@@ -38,3 +38,14 @@ test("stale or mismatched runtime, unknown review, and partial or unrelated STOP
   assert.deepEqual(pendingV4OwnerProofs([s.order],s.ledger,s.heartbeat,sha,at,sha,s.runtime),[]);
  }
 });
+
+test("fresh actual V4 healthy NO_SIGNAL ownership does not depend on the shared pending-health marker",()=>{
+ const s=sample();s.heartbeat.safetyState="HEALTHY";s.heartbeat.reason="NO_NATIVE_ENTRY_CANDIDATES";s.heartbeat.lastTickAt=at-5;
+ assert.equal(pendingV4OwnerProofs([s.order],s.ledger,s.heartbeat,sha,at,sha,s.runtime).length,1);
+});
+test("healthy fallback still rejects stale completed decisions or enabled-entry permission",()=>{
+ for(const change of [(s:any)=>s.heartbeat.lastTickAt=at-180001,(s:any)=>s.heartbeat.orderEnabled=true,(s:any)=>s.runtime.pid++]){
+  const s=sample();s.heartbeat.safetyState="HEALTHY";s.heartbeat.reason="NO_NATIVE_ENTRY_CANDIDATES";s.heartbeat.lastTickAt=at-5;change(s);
+  assert.deepEqual(pendingV4OwnerProofs([s.order],s.ledger,s.heartbeat,sha,at,sha,s.runtime),[]);
+ }
+});

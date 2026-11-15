@@ -35,12 +35,15 @@ export function pendingV4OwnerProofs(
 ){
  const unit=`disdex-v12-v4@${sha}.service`,cwd=`/home/deploy/disdex-trading/releases/${sha}`;
  const peerUnavailable=/^V4_PEER_ATTESTATION_RETRY_REQUIRED:V4_PEER_UNIT_NOT_RUNNING_OR_WRONG_SHA:disdex-(?:pengu-dual-ls-v2|hype-long|idle-priority-short|quality102-causal-v1|v52-aster-only|fet-brk48)@[a-f0-9]{40}\.service$/;
+ const ownHealthy=heartbeat?.safetyState==='HEALTHY'&&Number.isSafeInteger(heartbeat.lastTickAt)&&
+  heartbeat.lastTickAt>0&&heartbeat.lastTickAt<=now&&now-heartbeat.lastTickAt<=180000;
+ const ownPeerBlock=heartbeat?.safetyState==='BLOCKED'&&peerUnavailable.test(heartbeat.reason);
  if(!/^[a-f0-9]{40}$/.test(sha)||runtime.unit!==unit||runtime.cwd!==cwd||!Number.isSafeInteger(runtime.pid)||runtime.pid<1||
    heartbeat?.schema!=='disdex-v12-v4-runner-heartbeat/v1'||heartbeat.releaseSha!==sha||
    heartbeat.runtimeSha!==sha||heartbeat.expectedSha!==sha||heartbeat.serviceUnit!==unit||
    heartbeat.workingDirectory!==cwd||heartbeat.mainPid!==runtime.pid||heartbeat.mode!=='LIVE'||
    heartbeat.operationMode!=='CERTIFIED'||heartbeat.liveEnabled!==true||heartbeat.limitedLive!==false||
-   heartbeat.orderEnabled!==false||heartbeat.safetyState!=='BLOCKED'||!peerUnavailable.test(heartbeat.reason)||
+   heartbeat.orderEnabled!==false||!(ownHealthy||ownPeerBlock)||
    !Number.isSafeInteger(heartbeat.heartbeatAt)||heartbeat.heartbeatAt>now||now-heartbeat.heartbeatAt>180000||
    ledger?.schema!==2||ledger.state?.initial?.holdProtected!==false||ledger.state?.executionReview!=null)
   return [];
