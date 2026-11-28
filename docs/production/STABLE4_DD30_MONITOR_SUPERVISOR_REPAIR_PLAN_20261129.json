@@ -1,0 +1,52 @@
+{
+  "schema": "disdex-stable4-dd30-monitor-supervisor-repair/v1",
+  "targetSha": "GITHUB_RUN_HEAD_SHA",
+  "sourceBinding": "GITHUB_RUN_HEAD_SHA",
+  "deploymentTarget": "professional-dismanager.net",
+  "ownerGoalId": "8b007d5a-f46c-4752-9f71-70d3967712c0",
+  "scope": "FULL_PROJECT_MONITOR_ONLY",
+  "ordersEnabled": false,
+  "services": [
+    "disdex-runner-health-snapshot.service",
+    "disdex-runner-watchdog.service",
+    "disdex-seven-runner-readonly-audit.service",
+    "disdex-runner-watchdog.timer",
+    "disdex-seven-runner-readonly-audit.timer"
+  ],
+  "changes": {
+    "bindHealthSnapshotToCandidatePins": true,
+    "bindWatchdogToCandidatePins": true,
+    "normalizeReadonlyAuditAlertExit": true,
+    "archiveExistingDropIns": false,
+    "preserveMultiShaRunnerPins": true,
+    "preserveGlobalHold": true,
+    "preserveStops": true,
+    "preserveSharedRisk": true,
+    "preserveMarginGuard": true
+  },
+  "forbiddenEffects": [
+    "orders",
+    "cancels",
+    "positionChanges",
+    "globalHoldClear",
+    "stopRemoval",
+    "runnerPinChange",
+    "strategyChange"
+  ],
+  "verification": {
+    "healthSnapshotExecution": "success",
+    "watchdogExecution": "success",
+    "auditAlertExit": "0_or_2_with_journal_evidence",
+    "timers": "active_waiting",
+    "runnerRestartCounts": "unchanged",
+    "globalHoldDigest": "unchanged",
+    "tradingEffects": "zero"
+  },
+  "rollback": {
+    "rootBackup": true,
+    "removeOnlyNewDropInsAndEnv": true,
+    "daemonReload": true,
+    "preserveOldFiles": true
+  }
+}
+
