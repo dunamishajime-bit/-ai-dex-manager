@@ -318,7 +318,7 @@ function heartbeatModeAllowed(value, runnerKey, monitorOnly = false) {
     // Monitor-only snapshots are a read-only observation contract.  Accept
     // them only when the watchdog itself is explicitly pinned to monitor mode
     // and the snapshot proves that order authority is denied.
-    if (mode === "MONITOR_ONLY") {
+    if (mode === "MONITOR_ONLY" || mode === "DISABLED") {
         return monitorOnly
             && value?.monitorOnly === true
             && value?.liveEnabled === false
@@ -466,7 +466,15 @@ async function readHeartbeat(config, runner, now) {
     for (const key of required) if (!(key in value)) throw new Error(`${runner.key} heartbeat.${key} is missing`);
     const v4Schema = runner.key === "V12_V4" && value.schema === "disdex-v12-v4-runner-heartbeat/v1";
     if ((value.schema !== "disdex-runner-heartbeat/v1" && !v4Schema) || value.runnerId !== runner.key) throw new Error(`${runner.key} heartbeat identity is invalid`);
-    if (!serviceAllowed(runner, value.serviceUnit, runner.expectedSha) || value.serviceUnit !== runner.unit) throw new Error(`${runner.key} heartbeat service unit is invalid`);
+    const monitorDisabledObservation = config.monitorOnly
+        && value.mode === "DISABLED"
+        && value.monitorOnly === true
+        && value.liveEnabled === false
+        && value.newOrdersAllowed === false
+        && String(value.orderPermission || "").startsWith("DENIED_");
+    if (!monitorDisabledObservation && (!serviceAllowed(runner, value.serviceUnit, runner.expectedSha) || value.serviceUnit !== runner.unit)) {
+        throw new Error(`${runner.key} heartbeat service unit is invalid`);
+    }
     if (value.runtimeSha !== runner.expectedSha || value.expectedSha !== runner.expectedSha) throw new Error(`${runner.key} heartbeat SHA does not match release`);
     if (value.workingDirectory !== runner.expectedCwd) throw new Error(`${runner.key} heartbeat cwd does not match release`);
     if (!heartbeatModeAllowed(value, runner.key, config.monitorOnly)) throw new Error(`${runner.key} heartbeat mode is not compatible with watchdog mode`);
@@ -1053,6 +1061,15 @@ function selfTest() {
     if (!heartbeatModeAllowed(monitorHeartbeat, "V12_X1_ALL", true)) throw new Error("monitor-only heartbeat self-test failed");
     if (heartbeatModeAllowed(monitorHeartbeat, "V12_X1_ALL", false)) throw new Error("monitor-only heartbeat accepted without explicit watchdog mode");
     if (heartbeatModeAllowed({ ...monitorHeartbeat, orderPermission: "ALLOWED" }, "V12_X1_ALL", true)) throw new Error("monitor-only heartbeat accepted order authority");
+    const disabledMonitorHeartbeat = {
+        mode: "DISABLED",
+        monitorOnly: true,
+        liveEnabled: false,
+        newOrdersAllowed: false,
+        orderPermission: "DENIED_DISABLED",
+    };
+    if (!heartbeatModeAllowed(disabledMonitorHeartbeat, "V52", true)) throw new Error("disabled monitor heartbeat self-test failed");
+    if (heartbeatModeAllowed(disabledMonitorHeartbeat, "V52", false)) throw new Error("disabled monitor heartbeat accepted without explicit watchdog mode");
     const fatalService = {
         active: false,
         mainPid: 0,
