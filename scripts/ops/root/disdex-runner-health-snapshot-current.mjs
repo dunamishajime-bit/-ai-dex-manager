@@ -10,6 +10,9 @@ const SYSTEMCTL = "/usr/bin/systemctl";
 const DEFAULT_EXPECTED_SHA = String(process.env.DISDEX_HEALTH_SNAPSHOT_EXPECTED_SHA || "").trim().toLowerCase();
 const DEFAULT_RELEASE_ROOT = String(process.env.DISDEX_HEALTH_SNAPSHOT_RELEASE_ROOT || "").trim();
 const HEALTH_ROOT = String(process.env.DISDEX_HEALTH_SNAPSHOT_HEALTH_ROOT || "/var/lib/disdex/runner-health").trim();
+const HEALTH_SNAPSHOT_MODE = String(process.env.DISDEX_HEALTH_SNAPSHOT_MODE || "").trim().toUpperCase();
+const MONITOR_ONLY = HEALTH_SNAPSHOT_MODE === "MONITOR_ONLY";
+const MONITOR_ROOT = String(process.env.DISDEX_HEALTH_SNAPSHOT_MONITOR_ROOT || "").trim();
 const KILL_SWITCH_PATH = String(process.env.DISDEX_HEALTH_SNAPSHOT_KILL_SWITCH_PATH || "/var/lib/disdex/shared/kill-switch.json").trim();
 const MARGIN_STATE_PATH = String(process.env.DISDEX_HEALTH_SNAPSHOT_MARGIN_STATE_PATH || "/var/lib/disdex/shared/margin-risk/guard-live.json").trim();
 const SHARED_RISK_STATE_PATH = String(process.env.DISDEX_HEALTH_SNAPSHOT_SHARED_RISK_STATE_PATH || "/var/lib/disdex/shared/crypto-daily-risk.json").trim();
@@ -168,6 +171,61 @@ const RUNNERS = [
         maxStateAgeMs: 20 * 60_000,
     },
 ];
+
+const MONITOR_OBSERVATIONS = {
+    V12_V4: {
+        statePath: configuredPath("DISDEX_HEALTH_SNAPSHOT_V12_MONITOR_TICK_PATH", ""),
+        script: "scripts/v12-v4-production-runner.ts",
+    },
+    PENGU_V8: {
+        statePath: configuredPath("DISDEX_HEALTH_SNAPSHOT_PENGU_MONITOR_TICK_PATH", ""),
+        script: "scripts/disdex-pengu-dual-ls-v2-live-runner.ts",
+    },
+    QUALITY102_CAUSAL_V1: {
+        statePath: configuredPath("DISDEX_HEALTH_SNAPSHOT_Q102_MONITOR_TICK_PATH", ""),
+        script: "scripts/disdex-quality102-causal-v1-monitor.ts",
+    },
+    V52: {
+        statePath: configuredPath("DISDEX_HEALTH_SNAPSHOT_V52_MONITOR_TICK_PATH", ""),
+        script: "scripts/disdex_v52_aster_only_live_engine.py",
+    },
+    FET_BRK48_RESIDUAL: {
+        statePath: configuredPath("DISDEX_HEALTH_SNAPSHOT_FET_MONITOR_TICK_PATH", ""),
+        script: "scripts/disdex-fet-brk48-shadow-runner.ts",
+    },
+    HYPE_TREND_LONG: {
+        statePath: configuredPath("DISDEX_HEALTH_SNAPSHOT_HYPE_MONITOR_TICK_PATH", ""),
+        script: "scripts/disdex-hype-trend-live-runner.ts",
+    },
+    IDLE_PRIORITY_SHORT: {
+        statePath: configuredPath("DISDEX_HEALTH_SNAPSHOT_IDLE_MONITOR_TICK_PATH", ""),
+        script: "scripts/disdex-idle-priority-short-live-runner.ts",
+    },
+};
+
+function observationConfig(runner) {
+    if (!MONITOR_ONLY) {
+        return { monitor: false, statePath: runner.statePath, script: runner.script };
+    }
+    const configured = MONITOR_OBSERVATIONS[runner.key];
+    return {
+        monitor: true,
+        statePath: configured?.statePath || "",
+        script: configured?.script || "",
+    };
+}
+
+function monitorObservationIdentityMatches(runner, state, observation) {
+    if (!observation.monitor || !observation.statePath) return false;
+    const runtimeSha = String(
+        state?.runtimeSha || state?.releaseSha || state?.runtimeCommitSha || "",
+    ).toLowerCase();
+    if (runtimeSha && runtimeSha !== runner.expectedSha) return false;
+    const root = MONITOR_ROOT.replace(/\/+$/, "");
+    const expectedMonitorRoot = root ? `${root}/${runner.expectedSha}/` : "";
+    if (expectedMonitorRoot && observation.statePath.startsWith(expectedMonitorRoot)) return true;
+    return runtimeSha === runner.expectedSha;
+}
 
 function json(path) {
     return readFile(path, "utf8").then((raw) => JSON.parse(raw));
@@ -427,26 +485,38 @@ async function runnerOperatorGateReason(runner) {
 function runnerStateTimeEvidence(state, observedAt, maxStateAgeMs) {
     if (!Number.isSafeInteger(observedAt) || observedAt <= 0
         || !Number.isSafeInteger(maxStateAgeMs) || maxStateAgeMs < 0) {
-        return { stateAt: null, stateFresh: false, reason: "STATE_CLOCK_INVALID" };
+        return { stateAt: null, stateFresh: false, reason: "STATE_CLOCK_INVALID", source: null };
     }
-    const values = [state?.updatedAt, state?.lastReconciledAt, state?.initialDaemonReconciliation?.completedAt];
+    const values = [
+        ["tickCompletedAt", state?.tickCompletedAt],
+        ["updatedAt", state?.updatedAt],
+        ["lastReconciledAt", state?.lastReconciledAt],
+        ["initialDaemonReconciliation.completedAt", state?.initialDaemonReconciliation?.completedAt],
+    ];
     const stamps = [];
-    for (const value of values) {
+    for (const [field, value] of values) {
         if (value == null || value === 0 || value === "0") continue;
         const timestamp = typeof value === "string" && /^[1-9][0-9]*$/.test(value) ? Number(value) : value;
         if (!Number.isSafeInteger(timestamp) || timestamp <= 0)
-            return { stateAt: null, stateFresh: false, reason: "STATE_TIME_INVALID" };
+            return { stateAt: null, stateFresh: false, reason: "STATE_TIME_INVALID", source: field };
         if (timestamp > observedAt)
-            return { stateAt: null, stateFresh: false, reason: "STATE_TIME_FUTURE" };
-        stamps.push(timestamp);
+            return { stateAt: null, stateFresh: false, reason: "STATE_TIME_FUTURE", source: field };
+        stamps.push({ timestamp, field });
     }
-    if (!stamps.length) return { stateAt: null, stateFresh: false, reason: "STATE_TIME_MISSING" };
-    const stateAt = Math.max(...stamps);
-    const stateFresh = observedAt - stateAt <= maxStateAgeMs;
-    return { stateAt, stateFresh, reason: stateFresh ? "STATE_TIME_FRESH" : "STATE_TIME_STALE" };
+    if (!stamps.length) return { stateAt: null, stateFresh: false, reason: "STATE_TIME_MISSING", source: null };
+    const latest = stamps.reduce((best, item) => item.timestamp > best.timestamp ? item : best);
+    const stateFresh = observedAt - latest.timestamp <= maxStateAgeMs;
+    const source = latest.field === "tickCompletedAt" ? "RUNNER_TICK" : "RUNNER_STATE";
+    return {
+        stateAt: latest.timestamp,
+        stateFresh,
+        reason: stateFresh ? "STATE_TIME_FRESH" : "STATE_TIME_STALE",
+        source,
+    };
 }
 
 async function buildHeartbeat(runner, now, globalBlockReason) {
+    const observation = observationConfig(runner);
     if (runner.disabled) {
         const reason = runner.disabledReason || `${runner.key} is intentionally disabled`;
         const heartbeat = {
@@ -489,7 +559,7 @@ async function buildHeartbeat(runner, now, globalBlockReason) {
     let state;
     let stateError = "";
     try {
-        state = await json(runner.statePath);
+        state = await json(observation.statePath || runner.statePath);
     } catch {
         stateError = `${runner.key} state unavailable`;
     }
@@ -552,21 +622,25 @@ async function buildHeartbeat(runner, now, globalBlockReason) {
     const serviceActive = Boolean(service?.active);
     const processPresent = Boolean(service?.pid > 0);
     const cwdCurrent = Boolean(service?.cwd === runner.releaseRoot);
-    const commandCurrent = Boolean(service?.command.includes(runner.script) && service?.command.includes("--daemon"));
+    const commandCurrent = Boolean(service?.command.includes(observation.script) && service?.command.includes("--daemon"));
     const execCurrent = Boolean(service?.execStart.includes(runner.releaseRoot));
     const identityOk = serviceActive && processPresent && cwdCurrent && commandCurrent && execCurrent;
     const parityReason = await idleParityReason(runner);
     const manualReviewReason = state?.manualReview ? `${runner.key} manual review is active` : "";
     const operatorGateReason = await runnerOperatorGateReason(runner);
+    const effectiveOperatorGateReason = observation.monitor ? "" : operatorGateReason;
+    const stateIdentityOk = observation.monitor
+        ? monitorObservationIdentityMatches(runner, state, observation)
+        : stateIdentityMatches(runner, state);
     const blockedReason = globalBlockReason || stateError || serviceError || parityReason || !releaseValid(runner)
         ? (globalBlockReason || stateError || serviceError || parityReason || "release pin is invalid")
         : manualReviewReason
             ? manualReviewReason
-            : operatorGateReason
-                ? operatorGateReason
+            : effectiveOperatorGateReason
+                ? effectiveOperatorGateReason
                 : !identityOk
                 ? `${runner.key} service identity is not current`
-                : !stateIdentityMatches(runner, state)
+                : !stateIdentityOk
                     ? `${runner.key} state identity is invalid`
                     : !stateFresh
                         ? `${runner.key} state is stale or unverified: ${stateTime.reason}`
@@ -578,16 +652,22 @@ async function buildHeartbeat(runner, now, globalBlockReason) {
         runtimeSha: runner.expectedSha,
         expectedSha: runner.expectedSha,
         workingDirectory: runner.releaseRoot,
-        mode: String(state?.operationMode || "LIVE").toUpperCase() === "CANARY" ? "CANARY" : "LIVE",
-        liveEnabled: serviceActive,
+        mode: observation.monitor
+            ? "MONITOR_ONLY"
+            : String(state?.operationMode || "LIVE").toUpperCase() === "CANARY" ? "CANARY" : "LIVE",
+        liveEnabled: observation.monitor ? false : serviceActive,
         safetyState: blockedReason ? "BLOCKED" : "HEALTHY",
-        formalCertification: String(state?.operationMode || "").toUpperCase() === "CERTIFIED",
-        limitedLive: String(state?.operationMode || "").toUpperCase() === "CANARY",
-        orderPermission: blockedReason ? "DENIED_BLOCKED" : "ALLOWED",
-        newOrdersAllowed: !blockedReason,
+        formalCertification: !observation.monitor && String(state?.operationMode || "").toUpperCase() === "CERTIFIED",
+        limitedLive: !observation.monitor && String(state?.operationMode || "").toUpperCase() === "CANARY",
+        orderPermission: blockedReason ? "DENIED_BLOCKED" : observation.monitor ? "DENIED_MONITOR_ONLY" : "ALLOWED",
+        newOrdersAllowed: !observation.monitor && !blockedReason,
         heartbeatAt: now,
         lastTickAt: stateTime.stateAt,
         stateTimeEvidence: stateTime.reason,
+        stateTimeSource: stateTime.source,
+        observationSource: observation.monitor ? "RUNNER_MONITOR_OUTPUT" : "RUNNER_STATE",
+        observationPath: observation.statePath,
+        monitorOnly: observation.monitor,
         mainPid: Number(service?.pid || 0),
         nRestarts: Number(service?.nRestarts || 0),
         serviceResult: String(service?.result || ""),
@@ -622,7 +702,25 @@ async function buildHeartbeat(runner, now, globalBlockReason) {
     if (blockedReason) heartbeat.healthReason = blockedReason;
     return {
         heartbeat,
-        diagnostics: { active: serviceActive, disabled: false, processPresent, cwdCurrent, commandCurrent, execCurrent, stateFresh, stateTimeEvidence: stateTime.reason, strategyOk: stateIdentityMatches(runner, state), orderPermission: blockedReason ? "DENIED_BLOCKED" : "ALLOWED", mainPid: Number(service?.pid || 0), nRestarts: Number(service?.nRestarts || 0), serviceResult: String(service?.result || "") },
+        diagnostics: {
+            active: serviceActive,
+            disabled: false,
+            processPresent,
+            cwdCurrent,
+            commandCurrent,
+            execCurrent,
+            stateFresh,
+            stateTimeEvidence: stateTime.reason,
+            stateTimeSource: stateTime.source,
+            observationSource: observation.monitor ? "RUNNER_MONITOR_OUTPUT" : "RUNNER_STATE",
+            observationPath: observation.statePath,
+            monitorOnly: observation.monitor,
+            strategyOk: stateIdentityOk,
+            orderPermission: blockedReason ? "DENIED_BLOCKED" : observation.monitor ? "DENIED_MONITOR_ONLY" : "ALLOWED",
+            mainPid: Number(service?.pid || 0),
+            nRestarts: Number(service?.nRestarts || 0),
+            serviceResult: String(service?.result || ""),
+        },
     };
 }
 
@@ -662,9 +760,10 @@ async function main() {
         results.push({ runner: runner.key, safetyState: heartbeat.safetyState, stateAt: heartbeat.lastTickAt, ...diagnostics });
     }
     const overall = summarizeOverallSafety(globalReasons, results);
+    const globalOrdersAllowed = !MONITOR_ONLY && overall.globalOrdersAllowed;
     const runnerOrderPermissions = Object.fromEntries(results.map((result) => [
         result.runner,
-        overall.globalOrdersAllowed && result.safetyState === "HEALTHY" ? "ALLOWED" : result.safetyState === "DISABLED" ? "DENIED_DISABLED" : "DENIED_BLOCKED",
+        globalOrdersAllowed && result.safetyState === "HEALTHY" ? "ALLOWED" : result.safetyState === "DISABLED" ? "DENIED_DISABLED" : MONITOR_ONLY && result.safetyState === "HEALTHY" ? "DENIED_MONITOR_ONLY" : "DENIED_BLOCKED",
     ]));
     const overallSafetyState = overall.globalBlocked
         ? "BLOCKED"
@@ -675,9 +774,10 @@ async function main() {
                 : "HEALTHY";
     console.log(JSON.stringify({
         status: "DISDEX_RUNNER_HEALTH_SNAPSHOT_PASS",
+        monitorOnly: MONITOR_ONLY,
         overallSafetyState,
-        newOrdersAllowed: overall.globalOrdersAllowed,
-        globalOrdersAllowed: overall.globalOrdersAllowed,
+        newOrdersAllowed: globalOrdersAllowed,
+        globalOrdersAllowed,
         runnerOrderPermissions,
         disabledRunners: overall.disabledRunners,
         enabledRunnerBlocks: overall.enabledRunnerBlocks,
@@ -711,12 +811,15 @@ function selfTest() {
         [{ updatedAt: clock - 1, lastReconciledAt: true }, null, false, "STATE_TIME_INVALID"],
         [{ updatedAt: clock - 1, initialDaemonReconciliation: { completedAt: clock } }, clock, true, "STATE_TIME_FRESH"],
         [{ updatedAt: String(clock - 5) }, clock - 5, true, "STATE_TIME_FRESH"],
+        [{ tickCompletedAt: clock - 2, updatedAt: clock - 100 }, clock - 2, true, "STATE_TIME_FRESH"],
     ];
     for (const [state, stateAt, stateFresh, reason] of cases) {
         const actual = runnerStateTimeEvidence(state, clock, ageLimit);
         if (actual.stateAt !== stateAt || actual.stateFresh !== stateFresh || actual.reason !== reason)
             throw new Error("runner state time evidence self-test failed: " + reason);
     }
+    const tickEvidence = runnerStateTimeEvidence({ tickCompletedAt: clock - 1 }, clock, ageLimit);
+    if (tickEvidence.source !== "RUNNER_TICK") throw new Error("monitor tick source was not preserved");
     console.log("DISDEX_RUNNER_STATE_TIME_EVIDENCE_SELFTEST_PASS cases=" + cases.length);
     const scoped = classifySharedKillSwitch({
         active: true, action: "HOLD_PROTECTED", recoverable: true,
