@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.util
 import json
 import os
 try:
@@ -80,6 +81,13 @@ V52_TEMPLATE = Path("/etc/systemd/system/disdex-v52-aster-only@.service")
 V52_TEMPLATE_SHA256 = "1e8a2707e5835b77be8374f8b8b3d615dc1de754543cd36efca85ff1cdc5a45a"
 V4_OVERLAY_SCHEMA = "disdex-v4-staged-overlay/v1"
 V4_OVERLAY_BASE_SHA = "53a0be396719f0284af4e11b35c66a4ac7d58f79"
+MONITOR_RUNTIME = Path("/etc/disdex/current-runtime")
+MONITOR_SYSTEMD_ROOT = Path("/etc/systemd/system")
+MONITOR_HEALTH_ROOT = Path("/var/lib/disdex/runner-health")
+MONITOR_WATCHDOG_UNIT = "disdex-runner-watchdog.service"
+MONITOR_HEALTH_UNIT = "disdex-runner-health-snapshot.service"
+MONITOR_AUDIT_UNIT = "disdex-seven-runner-readonly-audit.service"
+
 
 
 class ContractError(RuntimeError):
@@ -1255,6 +1263,46 @@ def baseline(target: str, plan: dict, *, allow_stale_shared_risk: bool = False) 
     return pins_raw, plan_raw, hold_raw, observations[-1][1], states, old_units, margin_unit
 
 
+def monitor_supervisor_paths(target: str) -> list[Path]:
+    """Return only the monitor-service files owned by this candidate."""
+    return [
+        MONITOR_RUNTIME / f"{target}.watchdog.env",
+        MONITOR_RUNTIME / f"{target}.health-snapshot.env",
+        MONITOR_SYSTEMD_ROOT / "disdex-runner-watchdog.service.d" / f"~~~~disdex-monitor-supervisor-{target[:12]}.conf",
+        MONITOR_SYSTEMD_ROOT / "disdex-runner-health-snapshot.service.d" / f"~~~~disdex-monitor-supervisor-{target[:12]}.conf",
+        MONITOR_SYSTEMD_ROOT / "disdex-seven-runner-readonly-audit.service.d" / "~~~~disdex-monitor-audit-status.conf",
+    ]
+
+
+def bind_monitor_supervisors(target: str, pins: dict) -> list[Path]:
+    """Bind read-only watchdog/health/audit services before heartbeat polling.
+
+    The runner cutover must not depend on a stale supervisor generation.  This
+    transaction changes only monitor services; order authority, STOPs, HOLD and
+    Shared Risk remain untouched and are checked by the surrounding cutover.
+    """
+    helper_path = BASE / target / "scripts/ops/deploy/disdex_monitor_supervisor_repair.py"
+    require(helper_path.is_file() and not helper_path.is_symlink(), "MONITOR_REPAIR_HELPER_MISSING")
+    spec = importlib.util.spec_from_file_location("disdex_monitor_supervisor_repair", helper_path)
+    require(spec is not None and spec.loader is not None, "MONITOR_REPAIR_HELPER_IMPORT_FAILED")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    paths = monitor_supervisor_paths(target)
+    write_atomic(paths[0], module.build_watchdog_env(target, pins).encode("utf-8"), (0, 0, 0o600))
+    write_atomic(paths[1], module.build_health_env(target, pins).encode("utf-8"), (0, 0, 0o600))
+    write_atomic(paths[2], module.build_watchdog_dropin(target).encode("utf-8"), (0, 0, 0o644))
+    write_atomic(paths[3], module.build_health_dropin(target).encode("utf-8"), (0, 0, 0o644))
+    write_atomic(paths[4], module.build_audit_dropin().encode("utf-8"), (0, 0, 0o644))
+    run("/usr/bin/systemctl", "daemon-reload", timeout=30)
+    # These are read-only oneshot/supervisor services. Restarting them reloads
+    # the exact candidate ExecStart and cannot submit venue mutations.
+    for unit in (MONITOR_HEALTH_UNIT, MONITOR_WATCHDOG_UNIT, MONITOR_AUDIT_UNIT):
+        run("/usr/bin/systemctl", "restart", unit, timeout=90)
+        require(unit_property(unit, "Result") == "success", "MONITOR_SERVICE_FAILED:" + unit)
+        require(unit_property(unit, "ExecMainStatus") in ("", "0", "2"), "MONITOR_SERVICE_EXIT_INVALID:" + unit)
+    return paths
+
+
 def execute(target: str, plan: dict, execution_plan_sha256: str, tar_path: Path, manifest_path: Path, token: str, public_key: Path, approval_id: str, run_id: str) -> None:
     validate_token(token, public_key, target, execution_plan_sha256, approval_id)
     pins_raw, plan_raw, hold_raw, baseline_inventory, old_states, old_units, margin_unit = baseline(target, plan, allow_stale_shared_risk=True)
@@ -1265,8 +1313,10 @@ def execute(target: str, plan: dict, execution_plan_sha256: str, tar_path: Path,
     pengu_instance = Path("/etc/systemd/system") / units["PENGU_V8"]
     risk_unit = str((json.loads(pins_raw.decode("utf-8"))["runners"].get("SHARED_CRYPTO_RISK") or {}).get("serviceUnit") or "")
     q102_path = Path("/var/lib/disdex/quality102-causal-v1/state.json")
-    file_snapshot = snapshot_paths([PINS, CURRENT_PLAN, q102_path, q102_path.parent, PENDING_PROOF, *dropins.values(), instance, pengu_instance])
+    monitor_paths = monitor_supervisor_paths(target)
+    file_snapshot = snapshot_paths([PINS, CURRENT_PLAN, q102_path, q102_path.parent, PENDING_PROOF, *dropins.values(), instance, pengu_instance, *monitor_paths])
     state_root_created = False
+    monitor_bound = False
     release = BASE / target
     target_margin_unit = f"disdex-v12-v52-margin-guard@{target}.service"
     target_shared_risk_unit = f"disdex-shared-crypto-risk@{target}.service"
@@ -1352,6 +1402,8 @@ def execute(target: str, plan: dict, execution_plan_sha256: str, tar_path: Path,
             require(restart_snapshot[unit]["ActiveState"] == "active", "TARGET_RUNNER_NOT_ACTIVE:" + runner)
             pid = int(unit_property(unit, "MainPID") or "0")
             require(pid > 100 and Path(f"/proc/{pid}/cwd").resolve() == release, "TARGET_RUNNER_CWD_MISMATCH:" + runner)
+        bind_monitor_supervisors(target, json.loads(read_regular(PINS, 131_072).decode("utf-8")))
+        monitor_bound = True
         poll_cycles(target, units, paths, restart_before)
         for runner, unit in units.items():
             verify_running_gross_env(unit, runner)
@@ -1373,11 +1425,15 @@ def execute(target: str, plan: dict, execution_plan_sha256: str, tar_path: Path,
                           "sharedRiskRefreshes": len(shared_risk_refreshes),
                           "pendingProofDigest": pending_proof_digest,
                           "sharedRiskSingleWriter": True, "sharedRiskRetired": shared_risk_retired,
+                          "monitorSupervisorsBound": monitor_bound,
                           "effectiveGrossVerified": True,
                           "runnerGrossEnvironment": {runner: adopted_gross_env(runner) for runner in RUNNER_IDS},
                           "runnerUnits": units}, sort_keys=True))
     except Exception as exc:
         try:
+            if monitor_bound:
+                for monitor_unit in (MONITOR_AUDIT_UNIT, MONITOR_WATCHDOG_UNIT, MONITOR_HEALTH_UNIT):
+                    run("/usr/bin/systemctl", "stop", monitor_unit, check=False, timeout=60)
             # Quiesce candidate units before any rollback read.  If the signed
             # read is unavailable, fail closed with the candidate stopped
             # instead of leaving a partial target running.
@@ -1387,6 +1443,9 @@ def execute(target: str, plan: dict, execution_plan_sha256: str, tar_path: Path,
             _stamp, inv = signed_get(); require(inv == baseline_inventory, "ROLLBACK_VENUE_CHANGED_MANUAL_REVIEW")
             restore_paths(file_snapshot)
             run("/usr/bin/systemctl", "daemon-reload", timeout=30)
+            if monitor_bound:
+                for monitor_unit in (MONITOR_HEALTH_UNIT, MONITOR_WATCHDOG_UNIT, MONITOR_AUDIT_UNIT):
+                    run("/usr/bin/systemctl", "start", monitor_unit, check=False, timeout=90)
             for runner, unit in old_units.items():
                 prior = old_states[runner][0]
                 if prior == "active":
