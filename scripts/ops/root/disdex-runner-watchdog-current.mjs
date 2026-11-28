@@ -312,9 +312,19 @@ function heartbeatFreshness(value, runner, now) {
     return { heartbeatFresh, runnerTickFresh, fresh: heartbeatFresh && runnerTickFresh };
 }
 
-function heartbeatModeAllowed(value, runnerKey) {
+function heartbeatModeAllowed(value, runnerKey, monitorOnly = false) {
     const mode = String(value?.mode || "").toUpperCase();
     if (mode === "LIVE") return true;
+    // Monitor-only snapshots are a read-only observation contract.  Accept
+    // them only when the watchdog itself is explicitly pinned to monitor mode
+    // and the snapshot proves that order authority is denied.
+    if (mode === "MONITOR_ONLY") {
+        return monitorOnly
+            && value?.monitorOnly === true
+            && value?.liveEnabled === false
+            && value?.newOrdersAllowed === false
+            && String(value?.orderPermission || "").startsWith("DENIED_");
+    }
     // A V4 limited canary is intentionally not a formal full-LIVE run.  It is
     // nevertheless a live-enabled, operator-approved production process and
     // must remain under watchdog supervision.  Keep this exception narrow:
@@ -340,6 +350,10 @@ function operatorActivationPathForRunner(runner, env, defaultPath) {
 
 function buildConfig(env) {
     const v12Mode = String(env.DISDEX_WATCHDOG_V12_MODE || "LEGACY").trim().toUpperCase();
+    const watchdogMode = String(env.DISDEX_WATCHDOG_MODE || "LIVE").trim().toUpperCase();
+    if (watchdogMode !== "LIVE" && watchdogMode !== "MONITOR_ONLY") {
+        throw new Error("watchdog mode is invalid");
+    }
     const healthRoot = env.DISDEX_WATCHDOG_HEALTH_ROOT || DEFAULT_HEALTH_ROOT;
     const releaseRoot = env.DISDEX_WATCHDOG_RELEASE_ROOT;
     const expectedSha = String(env.DISDEX_WATCHDOG_EXPECTED_SHA || "").trim().toLowerCase();
@@ -397,7 +411,7 @@ function buildConfig(env) {
             script: "scripts/disdex_v96_v52_margin_guard_runtime.py",
         },
     ];
-    return { healthRoot, releaseRoot, expectedSha, approvedSha, v12Mode, v12DisabledReason: String(env.DISDEX_WATCHDOG_V12_DISABLED_REASON || "").trim(), sharedRiskExpectedSha, sharedRiskUnit, marginGuardExpectedSha, marginGuardUnit, safetyDaemons, runnerConfig, statePath, auditPath, lockPath, operatorActivationPath };
+    return { healthRoot, releaseRoot, expectedSha, approvedSha, watchdogMode, monitorOnly: watchdogMode === "MONITOR_ONLY", v12Mode, v12DisabledReason: String(env.DISDEX_WATCHDOG_V12_DISABLED_REASON || "").trim(), sharedRiskExpectedSha, sharedRiskUnit, marginGuardExpectedSha, marginGuardUnit, safetyDaemons, runnerConfig, statePath, auditPath, lockPath, operatorActivationPath };
 }
 
 async function assertRelease(config) {
@@ -455,7 +469,7 @@ async function readHeartbeat(config, runner, now) {
     if (!serviceAllowed(runner, value.serviceUnit, runner.expectedSha) || value.serviceUnit !== runner.unit) throw new Error(`${runner.key} heartbeat service unit is invalid`);
     if (value.runtimeSha !== runner.expectedSha || value.expectedSha !== runner.expectedSha) throw new Error(`${runner.key} heartbeat SHA does not match release`);
     if (value.workingDirectory !== runner.expectedCwd) throw new Error(`${runner.key} heartbeat cwd does not match release`);
-    if (!heartbeatModeAllowed(value, runner.key)) throw new Error(`${runner.key} heartbeat mode is not LIVE or approved limited CANARY`);
+    if (!heartbeatModeAllowed(value, runner.key, config.monitorOnly)) throw new Error(`${runner.key} heartbeat mode is not compatible with watchdog mode`);
     const healthReason = safeReason(value.healthReason || value.reason || "");
     if (value.liveEnabled !== true) return { present: true, valid: true, value, safeState: false, reason: healthReason || `${runner.key} service identity is not current` };
     if (value.safetyState !== "HEALTHY") return { present: true, valid: true, value, safeState: false, reason: healthReason || `safetyState=${value.safetyState}` };
@@ -1029,6 +1043,16 @@ function selfTest() {
     if (!heartbeatModeAllowed({ mode: "CANARY", liveEnabled: true, limitedLive: true, safetyState: "HEALTHY" }, "V12_V4")) throw new Error("limited V4 canary heartbeat self-test failed");
     if (heartbeatModeAllowed({ mode: "CANARY", liveEnabled: true, limitedLive: true, safetyState: "HEALTHY" }, "PENGU_V8")) throw new Error("limited V4 canary scope self-test failed");
     if (heartbeatModeAllowed({ mode: "CANARY", liveEnabled: true, limitedLive: false, safetyState: "HEALTHY" }, "V12_V4")) throw new Error("unattested canary heartbeat self-test failed");
+    const monitorHeartbeat = {
+        mode: "MONITOR_ONLY",
+        monitorOnly: true,
+        liveEnabled: false,
+        newOrdersAllowed: false,
+        orderPermission: "DENIED_MONITOR_ONLY",
+    };
+    if (!heartbeatModeAllowed(monitorHeartbeat, "V12_X1_ALL", true)) throw new Error("monitor-only heartbeat self-test failed");
+    if (heartbeatModeAllowed(monitorHeartbeat, "V12_X1_ALL", false)) throw new Error("monitor-only heartbeat accepted without explicit watchdog mode");
+    if (heartbeatModeAllowed({ ...monitorHeartbeat, orderPermission: "ALLOWED" }, "V12_X1_ALL", true)) throw new Error("monitor-only heartbeat accepted order authority");
     const fatalService = {
         active: false,
         mainPid: 0,
