@@ -24,6 +24,7 @@ class RuntimeHealthSnapshotCurrentTest(unittest.TestCase):
         self.assertIn("tickCompletedAt", source)
         self.assertIn("stateTimeSource", source)
         self.assertIn("DENIED_MONITOR_ONLY", source)
+        self.assertIn("monitorOnly: MONITOR_ONLY", source)
         self.assertIn("DISDEX_HEALTH_SNAPSHOT_Q102_MONITOR_TICK_PATH", source)
 
     def test_current_snapshot_is_read_only_and_release_pinned(self):
