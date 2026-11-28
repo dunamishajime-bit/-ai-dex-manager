@@ -423,6 +423,29 @@ async function runnerOperatorGateReason(runner) {
     }
 }
 
+// Report only observed runner-state timestamps, never the supervisor clock as a tick.
+function runnerStateTimeEvidence(state, observedAt, maxStateAgeMs) {
+    if (!Number.isSafeInteger(observedAt) || observedAt <= 0
+        || !Number.isSafeInteger(maxStateAgeMs) || maxStateAgeMs < 0) {
+        return { stateAt: null, stateFresh: false, reason: "STATE_CLOCK_INVALID" };
+    }
+    const values = [state?.updatedAt, state?.lastReconciledAt, state?.initialDaemonReconciliation?.completedAt];
+    const stamps = [];
+    for (const value of values) {
+        if (value == null || value === 0 || value === "0") continue;
+        const timestamp = typeof value === "string" && /^[1-9][0-9]*$/.test(value) ? Number(value) : value;
+        if (!Number.isSafeInteger(timestamp) || timestamp <= 0)
+            return { stateAt: null, stateFresh: false, reason: "STATE_TIME_INVALID" };
+        if (timestamp > observedAt)
+            return { stateAt: null, stateFresh: false, reason: "STATE_TIME_FUTURE" };
+        stamps.push(timestamp);
+    }
+    if (!stamps.length) return { stateAt: null, stateFresh: false, reason: "STATE_TIME_MISSING" };
+    const stateAt = Math.max(...stamps);
+    const stateFresh = observedAt - stateAt <= maxStateAgeMs;
+    return { stateAt, stateFresh, reason: stateFresh ? "STATE_TIME_FRESH" : "STATE_TIME_STALE" };
+}
+
 async function buildHeartbeat(runner, now, globalBlockReason) {
     if (runner.disabled) {
         const reason = runner.disabledReason || `${runner.key} is intentionally disabled`;
@@ -524,12 +547,8 @@ async function buildHeartbeat(runner, now, globalBlockReason) {
             },
         };
     }
-    const updatedAt = Math.max(
-        Number(state?.updatedAt || 0),
-        Number(state?.lastReconciledAt || 0),
-        Number(state?.initialDaemonReconciliation?.completedAt || 0),
-    );
-    const stateFresh = updatedAt > 0 && now - updatedAt <= runner.maxStateAgeMs;
+    const stateTime = runnerStateTimeEvidence(state, Date.now(), runner.maxStateAgeMs);
+    const stateFresh = stateTime.stateFresh;
     const serviceActive = Boolean(service?.active);
     const processPresent = Boolean(service?.pid > 0);
     const cwdCurrent = Boolean(service?.cwd === runner.releaseRoot);
@@ -550,7 +569,7 @@ async function buildHeartbeat(runner, now, globalBlockReason) {
                 : !stateIdentityMatches(runner, state)
                     ? `${runner.key} state identity is invalid`
                     : !stateFresh
-                        ? `${runner.key} state is stale`
+                        ? `${runner.key} state is stale or unverified: ${stateTime.reason}`
                         : "";
     const heartbeat = {
         schema: "disdex-runner-heartbeat/v1",
@@ -567,7 +586,8 @@ async function buildHeartbeat(runner, now, globalBlockReason) {
         orderPermission: blockedReason ? "DENIED_BLOCKED" : "ALLOWED",
         newOrdersAllowed: !blockedReason,
         heartbeatAt: now,
-        lastTickAt: updatedAt > 0 ? updatedAt : now,
+        lastTickAt: stateTime.stateAt,
+        stateTimeEvidence: stateTime.reason,
         mainPid: Number(service?.pid || 0),
         nRestarts: Number(service?.nRestarts || 0),
         serviceResult: String(service?.result || ""),
@@ -602,7 +622,7 @@ async function buildHeartbeat(runner, now, globalBlockReason) {
     if (blockedReason) heartbeat.healthReason = blockedReason;
     return {
         heartbeat,
-        diagnostics: { active: serviceActive, disabled: false, processPresent, cwdCurrent, commandCurrent, execCurrent, stateFresh, strategyOk: stateIdentityMatches(runner, state), orderPermission: blockedReason ? "DENIED_BLOCKED" : "ALLOWED", mainPid: Number(service?.pid || 0), nRestarts: Number(service?.nRestarts || 0), serviceResult: String(service?.result || "") },
+        diagnostics: { active: serviceActive, disabled: false, processPresent, cwdCurrent, commandCurrent, execCurrent, stateFresh, stateTimeEvidence: stateTime.reason, strategyOk: stateIdentityMatches(runner, state), orderPermission: blockedReason ? "DENIED_BLOCKED" : "ALLOWED", mainPid: Number(service?.pid || 0), nRestarts: Number(service?.nRestarts || 0), serviceResult: String(service?.result || "") },
     };
 }
 
@@ -679,6 +699,25 @@ async function main() {
 }
 
 function selfTest() {
+    const clock = 1_000_000;
+    const ageLimit = 300_000;
+    const cases = [
+        [{ updatedAt: clock }, clock, true, "STATE_TIME_FRESH"],
+        [{ updatedAt: clock - ageLimit }, clock - ageLimit, true, "STATE_TIME_FRESH"],
+        [{ updatedAt: clock - ageLimit - 1 }, clock - ageLimit - 1, false, "STATE_TIME_STALE"],
+        [{}, null, false, "STATE_TIME_MISSING"],
+        [{ updatedAt: null, lastReconciledAt: 0 }, null, false, "STATE_TIME_MISSING"],
+        [{ updatedAt: clock + 1, lastReconciledAt: clock - 1 }, null, false, "STATE_TIME_FUTURE"],
+        [{ updatedAt: clock - 1, lastReconciledAt: true }, null, false, "STATE_TIME_INVALID"],
+        [{ updatedAt: clock - 1, initialDaemonReconciliation: { completedAt: clock } }, clock, true, "STATE_TIME_FRESH"],
+        [{ updatedAt: String(clock - 5) }, clock - 5, true, "STATE_TIME_FRESH"],
+    ];
+    for (const [state, stateAt, stateFresh, reason] of cases) {
+        const actual = runnerStateTimeEvidence(state, clock, ageLimit);
+        if (actual.stateAt !== stateAt || actual.stateFresh !== stateFresh || actual.reason !== reason)
+            throw new Error("runner state time evidence self-test failed: " + reason);
+    }
+    console.log("DISDEX_RUNNER_STATE_TIME_EVIDENCE_SELFTEST_PASS cases=" + cases.length);
     const scoped = classifySharedKillSwitch({
         active: true, action: "HOLD_PROTECTED", recoverable: true,
         operator: "disdex-v52-aster-only", strategyId: "DISDEX_V35_STRONG_RESERVED_PENGU_V96",
