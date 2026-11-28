@@ -52,6 +52,7 @@ class MonitorSupervisorRepairTests(unittest.TestCase):
         rendered = MODULE.build_watchdog_env(TARGET, {"runners": pins()})
         self.assertIn(f"DISDEX_WATCHDOG_EXPECTED_SHA={TARGET}", rendered)
         self.assertIn(f"DISDEX_WATCHDOG_Q102_EXPECTED_SHA={TARGET}", rendered)
+        self.assertIn("DISDEX_WATCHDOG_MODE=MONITOR_ONLY", rendered)
         self.assertIn(f"DISDEX_WATCHDOG_SHARED_RISK_EXPECTED_SHA={SHARED}", rendered)
         self.assertIn(f"DISDEX_WATCHDOG_MARGIN_GUARD_EXPECTED_SHA={MARGIN}", rendered)
 

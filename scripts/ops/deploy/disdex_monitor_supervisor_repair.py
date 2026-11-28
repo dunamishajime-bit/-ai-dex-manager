@@ -215,6 +215,7 @@ def build_watchdog_env(target_sha: str, pins: dict[str, Any]) -> str:
         _line("DISDEX_WATCHDOG_RUNNER_ROOT", root),
         _line("DISDEX_WATCHDOG_V12_EXPECTED_SHA", target_sha),
         _line("DISDEX_WATCHDOG_V12_RELEASE_ROOT", root),
+        _line("DISDEX_WATCHDOG_MODE", "MONITOR_ONLY"),
         _line("DISDEX_WATCHDOG_V12_MODE", "V4"),
         _line("DISDEX_WATCHDOG_V12_DISABLED_REASON", "STABLE4_DD30_MONITOR_ONLY"),
         _line("DISDEX_WATCHDOG_V12_OPERATOR_ACTIVATION_PATH", "/var/lib/disdex/shared/operator-activation/v12-v4-full.json"),
