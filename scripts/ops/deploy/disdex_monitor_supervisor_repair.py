@@ -256,6 +256,8 @@ def build_health_env(target_sha: str, pins: dict[str, Any]) -> str:
         _line("DISDEX_HEALTH_SNAPSHOT_HEALTH_ROOT", HEALTH_ROOT),
         _line("DISDEX_HEALTH_SNAPSHOT_EXPECTED_SHA", target_sha),
         _line("DISDEX_HEALTH_SNAPSHOT_RELEASE_ROOT", root),
+        _line("DISDEX_HEALTH_SNAPSHOT_MODE", "MONITOR_ONLY"),
+        _line("DISDEX_HEALTH_SNAPSHOT_MONITOR_ROOT", Path("/var/lib/disdex/stable4-dd30-monitor") / target_sha),
         _line("DISDEX_HEALTH_SNAPSHOT_V12_MODE", "V4"),
         _line("DISDEX_HEALTH_SNAPSHOT_V12_DISABLED_REASON", "STABLE4_DD30_MONITOR_ONLY"),
         _line("DISDEX_HEALTH_SNAPSHOT_V12_EXPECTED_SHA", target_sha),
@@ -286,6 +288,17 @@ def build_health_env(target_sha: str, pins: dict[str, Any]) -> str:
     }
     for suffix, path in state_paths.items():
         rows.append(_line(f"DISDEX_HEALTH_SNAPSHOT_{suffix}_STATE_PATH", path))
+    monitor_paths = {
+        "V12": "/var/lib/disdex/runner-health/ticks/v12-v4.json",
+        "PENGU": f"/var/lib/disdex/stable4-dd30-monitor/{target_sha}/pengu/monitor-tick.json",
+        "Q102": "/var/lib/disdex/runner-health/ticks/quality102-causal-v1.json",
+        "V52": "/var/lib/disdex/runner-health/ticks/v52-monitor.json",
+        "FET": f"/var/lib/disdex/stable4-dd30-monitor/{target_sha}/fet/shadow.json",
+        "HYPE": f"/var/lib/disdex/stable4-dd30-monitor/{target_sha}/hype/runner.json",
+        "IDLE": f"/var/lib/disdex/stable4-dd30-monitor/{target_sha}/idle/state.json",
+    }
+    for suffix, path in monitor_paths.items():
+        rows.append(_line(f"DISDEX_HEALTH_SNAPSHOT_{suffix}_MONITOR_TICK_PATH", path))
     shared = pins["runners"]["SHARED_CRYPTO_RISK"]
     margin = pins["runners"]["MARGIN_GUARD"]
     rows.extend(
