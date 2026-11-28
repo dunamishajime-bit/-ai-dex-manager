@@ -16,6 +16,16 @@ class RuntimeHealthSnapshotCurrentTest(unittest.TestCase):
         self.assertIn("/var/lib/disdex/v52-aster-only/runner-live.json", source)
         self.assertIn("/var/lib/disdex/quality102-causal-v1/state.json", source)
 
+    def test_monitor_mode_uses_fresh_runner_tick_contract_without_enabling_orders(self):
+        source = SNAPSHOT.read_text(encoding="utf-8")
+        self.assertIn("DISDEX_HEALTH_SNAPSHOT_MODE", source)
+        self.assertIn("MONITOR_ONLY", source)
+        self.assertIn("RUNNER_MONITOR_OUTPUT", source)
+        self.assertIn("tickCompletedAt", source)
+        self.assertIn("stateTimeSource", source)
+        self.assertIn("DENIED_MONITOR_ONLY", source)
+        self.assertIn("DISDEX_HEALTH_SNAPSHOT_Q102_MONITOR_TICK_PATH", source)
+
     def test_current_snapshot_is_read_only_and_release_pinned(self):
         source = SNAPSHOT.read_text(encoding="utf-8")
         self.assertIn("DISDEX_HEALTH_SNAPSHOT_EXPECTED_SHA", source)
