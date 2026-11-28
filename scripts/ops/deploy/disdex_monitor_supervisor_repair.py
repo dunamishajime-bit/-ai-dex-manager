@@ -120,7 +120,6 @@ def systemd_show(unit: str) -> dict[str, str]:
         "-p",
         "MainPID",
         "-p",
-        "-p",
         "NRestarts",
         "-p",
         "ExecMainStatus",
@@ -421,7 +420,7 @@ def verify_effective(target_sha: str) -> dict[str, Any]:
         raise RepairError("WATCHDOG_EFFECTIVE_PIN_MISMATCH")
     if str(root) not in health.get("WorkingDirectory", "") or str(root) not in health.get("ExecStart", ""):
         raise RepairError("HEALTH_EFFECTIVE_PIN_MISMATCH")
-    if "SuccessExitStatus=2" not in "SuccessExitStatus=" + audit.get("SuccessExitStatus", "") and "2" not in audit.get("SuccessExitStatus", ""):
+    if "2" not in audit.get("SuccessExitStatus", "").split():
         raise RepairError("AUDIT_ALERT_EXIT_NOT_NORMALIZED")
     require_timer(WATCHDOG_TIMER)
     require_timer(AUDIT_TIMER)
