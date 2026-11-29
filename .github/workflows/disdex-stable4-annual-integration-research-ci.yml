@@ -1,0 +1,19 @@
+name: STABLE4 annual integration research only
+on:
+  push:
+    branches:
+      - research/stable4-dd30-gpt04-annual-integration
+permissions:
+  contents: read
+jobs:
+  evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Frozen annual evidence and offline fee-aware admission
+        run: python3 -B -m unittest -v tests.test_stable4_t14_frozen_annual_evidence tests.test_stable4_t13_offline_admission tests.test_stable4_t13_annual_admission_audit
+      - name: Explicit research boundary
+        run: echo 'OFFLINE ONLY; no native certification or order authority' >> "$GITHUB_STEP_SUMMARY"
