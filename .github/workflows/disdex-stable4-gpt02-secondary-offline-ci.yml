@@ -83,3 +83,16 @@ jobs:
           assert len(x['legacyPriceOnlySelectedAmznShort'])==24 and all(r['gate']['status']=='PASS' and r['nativeCandidate'] is None for r in x['legacyPriceOnlySelectedAmznShort'])
           assert not any(x[k] for k in ['orderAuthority','officialFillsProven','nativeCandidateReplayComplete','historicalL2Available'])
           PY
+      - name: Verify unresolved IDLE clocks remain explicitly unknown
+        run: |
+          python - <<'PY'
+          import json, pathlib
+          x=json.loads(pathlib.Path('docs/research/gpt02-secondary-20261129/IDLE-unresolved-clock-audit.json').read_text(encoding='utf-8'))
+          assert x['unknownCandidates']==len(x['rows'])==60
+          assert sum(r['archivedRetained'] for r in x['rows'])==51
+          missing={(m['symbol'],m['openTs'],m['availableM5']) for r in x['rows'] for m in r['missing']}
+          assert len(missing)==x['uniqueMissingH1']==1338
+          assert all(s=='TAOUSDT' and n==0 for s,t,n in missing)
+          assert all(r['admission']=='UNRESOLVED_NO_IMPUTATION' for r in x['rows'])
+          assert x['fullyM5RecoverableCandidateWindows']==0 and x['orderAuthority'] is False
+          PY
