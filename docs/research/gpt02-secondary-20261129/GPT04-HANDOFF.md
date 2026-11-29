@@ -20,3 +20,9 @@ Frozen `config/fetBrk48Runtime.ts`: lookbackHours=48, holdHours=24, postExitCool
 ## Blockers, not completion claims
 
 V52 annual paired ASTER L2/reference with seconds history and actual stock sessions; historical HYPE tick and sizing authority; IDLE 60 latest-gate unknown including 51 archived retained; separate FET trend/H48 adoption if any; seven-runner causal peer admission, preemption, pending, margin, official fills/funding/MTM. Do not label this full native seven-runner BT or production eligible. Current GitHub CI checks offline source fixtures and committed evidence; external archives and signed venue receipts are not supplied to CI.
+
+## HYPE post-period venue filter and GPT04 intake (2026-11-30)
+
+`HYPE-postperiod-filter-audit.json` pins the archived 2026-11-11 ASTER exchangeInfo snapshot: HYPEUSDT tick 0.001, LOT_SIZE and MARKET_LOT_SIZE step 0.01, min notional 5 USD. Replaying all 27 historical H48 candidates with the native STOP8 ceiling rounds two modeled exit prices, changes no exit time/reason. This post-period snapshot is not historical filter proof; the model uses trade OHLC instead of MARK_PRICE. Exact authorized quantity still unknown; 1.5x is an owner-approved cap in draft evidence, not an allocation rule or signed authorization. The frozen H48 all-runner precheck also checks portfolio current DD >=30, unlike the research runner-only cumulative DD gate; distinguish this source-level conflict rather than claiming live parity.
+
+GPT04 commit `33142315c7523ffd493425dbca470169059fbff2`, `docs/research/STABLE4_T15_ALIGNED_BULL_WALLET_20261130.json`, actually consumes GPT02 BULL candidate gzip (SHA256 7a4dbd76a88caf5a118413da374e0087e11682aaf9b1ee1d53b9f98c064aab82), 1503 IDLE, 44 FET, 46 HYPE. That is four-runner diagnostic only, not proof of full seven-runner intake. No other branch modified.

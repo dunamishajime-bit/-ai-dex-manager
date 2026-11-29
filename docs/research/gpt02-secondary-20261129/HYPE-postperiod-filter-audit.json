@@ -1,0 +1,647 @@
+{
+  "schema": "gpt02-hype-postperiod-filter-audit/v1",
+  "orderAuthority": false,
+  "officialFillsProven": false,
+  "historicalFilterVerified": false,
+  "markPriceTriggerVerified": false,
+  "quantityVerified": false,
+  "sourceSha": "41a7674285f6db85714d7030beac9c7c458655ff",
+  "snapshotDate": "2026-11-11",
+  "snapshotSha256": "ad17bb6da748b019417263fd25a004bb00fb94a95b30594a01ee1806a51a857a",
+  "filters": {
+    "price": {
+      "minPrice": "0.00100",
+      "maxPrice": "10000",
+      "filterType": "PRICE_FILTER",
+      "tickSize": "0.00100"
+    },
+    "lot": {
+      "stepSize": "0.01",
+      "filterType": "LOT_SIZE",
+      "maxQty": "200000",
+      "minQty": "0.01"
+    },
+    "marketLot": {
+      "stepSize": "0.01",
+      "filterType": "MARKET_LOT_SIZE",
+      "maxQty": "20000",
+      "minQty": "0.01"
+    },
+    "minimumNotional": {
+      "notional": "5",
+      "filterType": "MIN_NOTIONAL"
+    }
+  },
+  "inputs": {
+    "prefix": "7529686c7a509749be040eab12fe7d1e961bc391c43334e14cdfe959c5db046a",
+    "suffix": "21ca2e4c449033f39951a67014d35747af6350b94ed18141a5dfd6a7b4dd1148",
+    "candidates": "782bf0034fe4e1261d145e0ef53e3452d629d657a4aa45fca98d58eb439237ae",
+    "baselineExits": "80f085cda68703190a4baea42bd558d1aa688b9d493995404a6acc6634760802"
+  },
+  "candidates": 27,
+  "baselineMatches": 27,
+  "changedTime": 0,
+  "changedReason": 0,
+  "changedPrice": 2,
+  "limitations": [
+    "Archived exchangeInfo postdates annual evaluation end; cannot certify historical tick/lot rules.",
+    "M5 trade OHLC is not MARK_PRICE trigger stream or signed execution.",
+    "Gross 1.5 is a cap, not a verified sizing rule; actual quantity requires peer state and release-bound sizing/venue normalization."
+  ],
+  "rows": [
+    {
+      "id": 1759363200000,
+      "entryTs": 1759363200000,
+      "entryPrice": 47.223,
+      "logicalExitTs": 1759536000000,
+      "unroundedTrigger": 43.44516,
+      "postPeriodRoundedTrigger": 43.446,
+      "baseline": {
+        "exitTs": 1759536000000,
+        "exitPrice": 49.428,
+        "exitReason": "H48_TIME48_NEXTOPEN"
+      },
+      "rounded": {
+        "exitTs": 1759536000000,
+        "exitPrice": 49.428,
+        "exitReason": "H48_TIME48_NEXTOPEN"
+      },
+      "changedTime": false,
+      "changedReason": false,
+      "changedPrice": false,
+      "returnDifference": 0
+    },
+    {
+      "id": 1759665600000,
+      "entryTs": 1759665600000,
+      "entryPrice": 49.2895,
+      "logicalExitTs": 1759838400000,
+      "unroundedTrigger": 45.34634,
+      "postPeriodRoundedTrigger": 45.347,
+      "baseline": {
+        "exitTs": 1759838400000,
+        "exitPrice": 45.9695,
+        "exitReason": "H48_TIME48_NEXTOPEN"
+      },
+      "rounded": {
+        "exitTs": 1759838400000,
+        "exitPrice": 45.9695,
+        "exitReason": "H48_TIME48_NEXTOPEN"
+      },
+      "changedTime": false,
+      "changedReason": false,
+      "changedPrice": false,
+      "returnDifference": 0
+    },
+    {
+      "id": 1761307200000,
+      "entryTs": 1761307200000,
+      "entryPrice": 39.6435,
+      "logicalExitTs": 1761480000000,
+      "unroundedTrigger": 36.47202000000001,
+      "postPeriodRoundedTrigger": 36.473,
+      "baseline": {
+        "exitTs": 1761480000000,
+        "exitPrice": 47.8505,
+        "exitReason": "H48_TIME48_NEXTOPEN"
+      },
+      "rounded": {
+        "exitTs": 1761480000000,
+        "exitPrice": 47.8505,
+        "exitReason": "H48_TIME48_NEXTOPEN"
+      },
+      "changedTime": false,
+      "changedReason": false,
+      "changedPrice": false,
+      "returnDifference": 0
+    },
+    {
+      "id": 1763251200000,
+      "entryTs": 1763251200000,
+      "entryPrice": 38.5845,
+      "logicalExitTs": 1763424000000,
+      "unroundedTrigger": 35.49774,
+      "postPeriodRoundedTrigger": 35.498,
+      "baseline": {
+        "exitTs": 1763424000000,
+        "exitPrice": 39.316,
+        "exitReason": "H48_TIME48_NEXTOPEN"
+      },
+      "rounded": {
+        "exitTs": 1763424000000,
+        "exitPrice": 39.316,
+        "exitReason": "H48_TIME48_NEXTOPEN"
+      },
+      "changedTime": false,
+      "changedReason": false,
+      "changedPrice": false,
+      "returnDifference": 0
+    },
+    {
+      "id": 1763488800000,
+      "entryTs": 1763488800000,
+      "entryPrice": 38.5765,
+      "logicalExitTs": 1763661600000,
+      "unroundedTrigger": 35.49038,
+      "postPeriodRoundedTrigger": 35.491,
+      "baseline": {
+        "exitTs": 1763661600000,
+        "exitPrice": 38.2095,
+        "exitReason": "H48_TIME48_NEXTOPEN"
+      },
+      "rounded": {
+        "exitTs": 1763661600000,
+        "exitPrice": 38.2095,
+        "exitReason": "H48_TIME48_NEXTOPEN"
+      },
+      "changedTime": false,
+      "changedReason": false,
+      "changedPrice": false,
+      "returnDifference": 0
+    },
+    {
+      "id": 1764244800000,
+      "entryTs": 1764244800000,
+      "entryPrice": 34.7875,
+      "logicalExitTs": 1764417600000,
+      "unroundedTrigger": 32.0045,
+      "postPeriodRoundedTrigger": 32.005,
+      "baseline": {
+        "exitTs": 1764417600000,
+        "exitPrice": 35.6935,
+        "exitReason": "H48_TIME48_NEXTOPEN"
+      },
+      "rounded": {
+        "exitTs": 1764417600000,
+        "exitPrice": 35.6935,
+        "exitReason": "H48_TIME48_NEXTOPEN"
+      },
+      "changedTime": false,
+      "changedReason": false,
+      "changedPrice": false,
+      "returnDifference": 0
+    },
+    {
+      "id": 1764763200000,
+      "entryTs": 1764763200000,
+      "entryPrice": 33.771,
+      "logicalExitTs": 1764936000000,
+      "unroundedTrigger": 31.06932,
+      "postPeriodRoundedTrigger": 31.07,
+      "baseline": {
+        "exitTs": 1764936000000,
+        "exitPrice": 31.9155,
+        "exitReason": "H48_TIME48_NEXTOPEN"
+      },
+      "rounded": {
+        "exitTs": 1764936000000,
+        "exitPrice": 31.9155,
+        "exitReason": "H48_TIME48_NEXTOPEN"
+      },
+      "changedTime": false,
+      "changedReason": false,
+      "changedPrice": false,
+      "returnDifference": 0
+    },
+    {
+      "id": 1766858400000,
+      "entryTs": 1766858400000,
+      "entryPrice": 25.5525,
+      "logicalExitTs": 1767031200000,
+      "unroundedTrigger": 23.5083,
+      "postPeriodRoundedTrigger": 23.509,
+      "baseline": {
+        "exitTs": 1767031200000,
+        "exitPrice": 26.163,
+        "exitReason": "H48_TIME48_NEXTOPEN"
+      },
+      "rounded": {
+        "exitTs": 1767031200000,
+        "exitPrice": 26.163,
+        "exitReason": "H48_TIME48_NEXTOPEN"
+      },
+      "changedTime": false,
+      "changedReason": false,
+      "changedPrice": false,
+      "returnDifference": 0
+    },
+    {
+      "id": 1767528000000,
+      "entryTs": 1767528000000,
+      "entryPrice": 25.2265,
+      "logicalExitTs": 1767700800000,
+      "unroundedTrigger": 23.208380000000002,
+      "postPeriodRoundedTrigger": 23.209,
+      "baseline": {
+        "exitTs": 1767700800000,
+        "exitPrice": 26.9235,
+        "exitReason": "H48_TIME48_NEXTOPEN"
+      },
+      "rounded": {
+        "exitTs": 1767700800000,
+        "exitPrice": 26.9235,
+        "exitReason": "H48_TIME48_NEXTOPEN"
+      },
+      "changedTime": false,
+      "changedReason": false,
+      "changedPrice": false,
+      "returnDifference": 0
+    },
+    {
+      "id": 1771675200000,
+      "entryTs": 1771675200000,
+      "entryPrice": 30.127,
+      "logicalExitTs": 1771848000000,
+      "unroundedTrigger": 27.71684,
+      "postPeriodRoundedTrigger": 27.717,
+      "baseline": {
+        "exitTs": 1771809600000,
+        "exitPrice": 27.71684,
+        "exitReason": "H48_STOP8_M5_PROXY"
+      },
+      "rounded": {
+        "exitTs": 1771809600000,
+        "exitPrice": 27.717,
+        "exitReason": "H48_STOP8_M5_PROXY"
+      },
+      "changedTime": false,
+      "changedReason": false,
+      "changedPrice": true,
+      "returnDifference": 0.000005310850731818485
+    },
+    {
+      "id": 1771999200000,
+      "entryTs": 1771999200000,
+      "entryPrice": 26.91,
+      "logicalExitTs": 1772172000000,
+      "unroundedTrigger": 24.7572,
+      "postPeriodRoundedTrigger": 24.758,
+      "baseline": {
+        "exitTs": 1772172000000,
+        "exitPrice": 29.082,
+        "exitReason": "H48_TIME48_NEXTOPEN"
+      },
+      "rounded": {
+        "exitTs": 1772172000000,
+        "exitPrice": 29.082,
+        "exitReason": "H48_TIME48_NEXTOPEN"
+      },
+      "changedTime": false,
+      "changedReason": false,
+      "changedPrice": false,
+      "returnDifference": 0
+    },
+    {
+      "id": 1773360000000,
+      "entryTs": 1773360000000,
+      "entryPrice": 37.245,
+      "logicalExitTs": 1773532800000,
+      "unroundedTrigger": 34.2654,
+      "postPeriodRoundedTrigger": 34.266,
+      "baseline": {
+        "exitTs": 1773532800000,
+        "exitPrice": 37.8,
+        "exitReason": "H48_TIME48_NEXTOPEN"
+      },
+      "rounded": {
+        "exitTs": 1773532800000,
+        "exitPrice": 37.8,
+        "exitReason": "H48_TIME48_NEXTOPEN"
+      },
+      "changedTime": false,
+      "changedReason": false,
+      "changedPrice": false,
+      "returnDifference": 0
+    },
+    {
+      "id": 1775498400000,
+      "entryTs": 1775498400000,
+      "entryPrice": 36.926,
+      "logicalExitTs": 1775671200000,
+      "unroundedTrigger": 33.971920000000004,
+      "postPeriodRoundedTrigger": 33.972,
+      "baseline": {
+        "exitTs": 1775671200000,
+        "exitPrice": 38.611,
+        "exitReason": "H48_TIME48_NEXTOPEN"
+      },
+      "rounded": {
+        "exitTs": 1775671200000,
+        "exitPrice": 38.611,
+        "exitReason": "H48_TIME48_NEXTOPEN"
+      },
+      "changedTime": false,
+      "changedReason": false,
+      "changedPrice": false,
+      "returnDifference": 0
+    },
+    {
+      "id": 1775671200000,
+      "entryTs": 1775671200000,
+      "entryPrice": 38.611,
+      "logicalExitTs": 1775844000000,
+      "unroundedTrigger": 35.52212,
+      "postPeriodRoundedTrigger": 35.523,
+      "baseline": {
+        "exitTs": 1775844000000,
+        "exitPrice": 42.162,
+        "exitReason": "H48_TIME48_NEXTOPEN"
+      },
+      "rounded": {
+        "exitTs": 1775844000000,
+        "exitPrice": 42.162,
+        "exitReason": "H48_TIME48_NEXTOPEN"
+      },
+      "changedTime": false,
+      "changedReason": false,
+      "changedPrice": false,
+      "returnDifference": 0
+    },
+    {
+      "id": 1775887200000,
+      "entryTs": 1775887200000,
+      "entryPrice": 41.777,
+      "logicalExitTs": 1776060000000,
+      "unroundedTrigger": 38.43484,
+      "postPeriodRoundedTrigger": 38.435,
+      "baseline": {
+        "exitTs": 1776060000000,
+        "exitPrice": 41.157,
+        "exitReason": "H48_TIME48_NEXTOPEN"
+      },
+      "rounded": {
+        "exitTs": 1776060000000,
+        "exitPrice": 41.157,
+        "exitReason": "H48_TIME48_NEXTOPEN"
+      },
+      "changedTime": false,
+      "changedReason": false,
+      "changedPrice": false,
+      "returnDifference": 0
+    },
+    {
+      "id": 1776902400000,
+      "entryTs": 1776902400000,
+      "entryPrice": 41.148,
+      "logicalExitTs": 1777075200000,
+      "unroundedTrigger": 37.85616,
+      "postPeriodRoundedTrigger": 37.857,
+      "baseline": {
+        "exitTs": 1777075200000,
+        "exitPrice": 41.144,
+        "exitReason": "H48_TIME48_NEXTOPEN"
+      },
+      "rounded": {
+        "exitTs": 1777075200000,
+        "exitPrice": 41.144,
+        "exitReason": "H48_TIME48_NEXTOPEN"
+      },
+      "changedTime": false,
+      "changedReason": false,
+      "changedPrice": false,
+      "returnDifference": 0
+    },
+    {
+      "id": 1780855200000,
+      "entryTs": 1780855200000,
+      "entryPrice": 58.971,
+      "logicalExitTs": 1781028000000,
+      "unroundedTrigger": 54.25332,
+      "postPeriodRoundedTrigger": 54.254,
+      "baseline": {
+        "exitTs": 1781028000000,
+        "exitPrice": 59.096,
+        "exitReason": "H48_TIME48_NEXTOPEN"
+      },
+      "rounded": {
+        "exitTs": 1781028000000,
+        "exitPrice": 59.096,
+        "exitReason": "H48_TIME48_NEXTOPEN"
+      },
+      "changedTime": false,
+      "changedReason": false,
+      "changedPrice": false,
+      "returnDifference": 0
+    },
+    {
+      "id": 1785153600000,
+      "entryTs": 1785153600000,
+      "entryPrice": 59.823,
+      "logicalExitTs": 1785326400000,
+      "unroundedTrigger": 55.03716,
+      "postPeriodRoundedTrigger": 55.038,
+      "baseline": {
+        "exitTs": 1785218700000,
+        "exitPrice": 55.03716,
+        "exitReason": "H48_STOP8_M5_PROXY"
+      },
+      "rounded": {
+        "exitTs": 1785218700000,
+        "exitPrice": 55.038,
+        "exitReason": "H48_STOP8_M5_PROXY"
+      },
+      "changedTime": false,
+      "changedReason": false,
+      "changedPrice": true,
+      "returnDifference": 0.000014041422195420177
+    },
+    {
+      "id": 1785974400000,
+      "entryTs": 1785974400000,
+      "entryPrice": 56.976,
+      "logicalExitTs": 1786147200000,
+      "unroundedTrigger": 52.41792,
+      "postPeriodRoundedTrigger": 52.418,
+      "baseline": {
+        "exitTs": 1786147200000,
+        "exitPrice": 54.089,
+        "exitReason": "H48_TIME48_NEXTOPEN"
+      },
+      "rounded": {
+        "exitTs": 1786147200000,
+        "exitPrice": 54.089,
+        "exitReason": "H48_TIME48_NEXTOPEN"
+      },
+      "changedTime": false,
+      "changedReason": false,
+      "changedPrice": false,
+      "returnDifference": 0
+    },
+    {
+      "id": 1787011200000,
+      "entryTs": 1787011200000,
+      "entryPrice": 59.42,
+      "logicalExitTs": 1787184000000,
+      "unroundedTrigger": 54.6664,
+      "postPeriodRoundedTrigger": 54.667,
+      "baseline": {
+        "exitTs": 1787184000000,
+        "exitPrice": 69.774,
+        "exitReason": "H48_TIME48_NEXTOPEN"
+      },
+      "rounded": {
+        "exitTs": 1787184000000,
+        "exitPrice": 69.774,
+        "exitReason": "H48_TIME48_NEXTOPEN"
+      },
+      "changedTime": false,
+      "changedReason": false,
+      "changedPrice": false,
+      "returnDifference": 0
+    },
+    {
+      "id": 1787292000000,
+      "entryTs": 1787292000000,
+      "entryPrice": 73.124,
+      "logicalExitTs": 1787464800000,
+      "unroundedTrigger": 67.27408,
+      "postPeriodRoundedTrigger": 67.275,
+      "baseline": {
+        "exitTs": 1787464800000,
+        "exitPrice": 77.767,
+        "exitReason": "H48_TIME48_NEXTOPEN"
+      },
+      "rounded": {
+        "exitTs": 1787464800000,
+        "exitPrice": 77.767,
+        "exitReason": "H48_TIME48_NEXTOPEN"
+      },
+      "changedTime": false,
+      "changedReason": false,
+      "changedPrice": false,
+      "returnDifference": 0
+    },
+    {
+      "id": 1787551200000,
+      "entryTs": 1787551200000,
+      "entryPrice": 79.607,
+      "logicalExitTs": 1787724000000,
+      "unroundedTrigger": 73.23844,
+      "postPeriodRoundedTrigger": 73.239,
+      "baseline": {
+        "exitTs": 1787724000000,
+        "exitPrice": 82.406,
+        "exitReason": "H48_TIME48_NEXTOPEN"
+      },
+      "rounded": {
+        "exitTs": 1787724000000,
+        "exitPrice": 82.406,
+        "exitReason": "H48_TIME48_NEXTOPEN"
+      },
+      "changedTime": false,
+      "changedReason": false,
+      "changedPrice": false,
+      "returnDifference": 0
+    },
+    {
+      "id": 1788091200000,
+      "entryTs": 1788091200000,
+      "entryPrice": 83.582,
+      "logicalExitTs": 1788264000000,
+      "unroundedTrigger": 76.89544,
+      "postPeriodRoundedTrigger": 76.896,
+      "baseline": {
+        "exitTs": 1788264000000,
+        "exitPrice": 83.897,
+        "exitReason": "H48_TIME48_NEXTOPEN"
+      },
+      "rounded": {
+        "exitTs": 1788264000000,
+        "exitPrice": 83.897,
+        "exitReason": "H48_TIME48_NEXTOPEN"
+      },
+      "changedTime": false,
+      "changedReason": false,
+      "changedPrice": false,
+      "returnDifference": 0
+    },
+    {
+      "id": 1788523200000,
+      "entryTs": 1788523200000,
+      "entryPrice": 87.189,
+      "logicalExitTs": 1788696000000,
+      "unroundedTrigger": 80.21388,
+      "postPeriodRoundedTrigger": 80.214,
+      "baseline": {
+        "exitTs": 1788696000000,
+        "exitPrice": 88.504,
+        "exitReason": "H48_TIME48_NEXTOPEN"
+      },
+      "rounded": {
+        "exitTs": 1788696000000,
+        "exitPrice": 88.504,
+        "exitReason": "H48_TIME48_NEXTOPEN"
+      },
+      "changedTime": false,
+      "changedReason": false,
+      "changedPrice": false,
+      "returnDifference": 0
+    },
+    {
+      "id": 1788739200000,
+      "entryTs": 1788739200000,
+      "entryPrice": 87.981,
+      "logicalExitTs": 1788912000000,
+      "unroundedTrigger": 80.94252,
+      "postPeriodRoundedTrigger": 80.943,
+      "baseline": {
+        "exitTs": 1788912000000,
+        "exitPrice": 85.114,
+        "exitReason": "H48_TIME48_NEXTOPEN"
+      },
+      "rounded": {
+        "exitTs": 1788912000000,
+        "exitPrice": 85.114,
+        "exitReason": "H48_TIME48_NEXTOPEN"
+      },
+      "changedTime": false,
+      "changedReason": false,
+      "changedPrice": false,
+      "returnDifference": 0
+    },
+    {
+      "id": 1789430400000,
+      "entryTs": 1789430400000,
+      "entryPrice": 80.318,
+      "logicalExitTs": 1789603200000,
+      "unroundedTrigger": 73.89256,
+      "postPeriodRoundedTrigger": 73.893,
+      "baseline": {
+        "exitTs": 1789603200000,
+        "exitPrice": 78.27,
+        "exitReason": "H48_TIME48_NEXTOPEN"
+      },
+      "rounded": {
+        "exitTs": 1789603200000,
+        "exitPrice": 78.27,
+        "exitReason": "H48_TIME48_NEXTOPEN"
+      },
+      "changedTime": false,
+      "changedReason": false,
+      "changedPrice": false,
+      "returnDifference": 0
+    },
+    {
+      "id": 1789819200000,
+      "entryTs": 1789819200000,
+      "entryPrice": 92.48,
+      "logicalExitTs": 1789992000000,
+      "unroundedTrigger": 85.08160000000001,
+      "postPeriodRoundedTrigger": 85.082,
+      "baseline": {
+        "exitTs": 1789992000000,
+        "exitPrice": 95.421,
+        "exitReason": "H48_TIME48_NEXTOPEN"
+      },
+      "rounded": {
+        "exitTs": 1789992000000,
+        "exitPrice": 95.421,
+        "exitReason": "H48_TIME48_NEXTOPEN"
+      },
+      "changedTime": false,
+      "changedReason": false,
+      "changedPrice": false,
+      "returnDifference": 0
+    }
+  ]
+}

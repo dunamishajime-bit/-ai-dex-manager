@@ -55,3 +55,15 @@ jobs:
 
       - name: Verify committed annual and artificial integration tapes
         run: python -B scripts/research/gpt02-handoff-verify.py
+      - name: Verify HYPE post-period filter evidence boundary
+        run: |
+          python - <<'PY'
+          import json, pathlib
+          p=pathlib.Path('docs/research/gpt02-secondary-20261129/HYPE-postperiod-filter-audit.json')
+          x=json.loads(p.read_text(encoding='utf-8'))
+          assert x['candidates']==x['baselineMatches']==len(x['rows'])==27
+          assert x['changedTime']==x['changedReason']==0 and x['changedPrice']==2
+          assert x['filters']['price']['tickSize']=='0.00100'
+          assert x['filters']['marketLot']['stepSize']=='0.01'
+          assert all(x[k] is False for k in ['orderAuthority','officialFillsProven','historicalFilterVerified','markPriceTriggerVerified','quantityVerified'])
+          PY
