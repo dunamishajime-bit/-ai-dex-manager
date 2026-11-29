@@ -1,0 +1,424 @@
+{
+  "sourceCommit": "41a7674285f6db85714d7030beac9c7c458655ff",
+  "sourcePins": {
+    "config/v12X1AllRuntime.ts": "9060246d828c9a0052b677ffd424acb8607f217c1a79e46de0615fb49019fc3f",
+    "lib/v12-v4-live-candidate-builder.ts": "7182145d44e34894ca4f0b6950eccbd68365c0c9b9ed947315f94ee8be72f2db",
+    "lib/v12-v4-native-source.ts": "8220063dcd0ae2a738632b271b86dcfe7d0eb58affa6df2eaf9fdd2c578bcddb",
+    "lib/v12-v4-native-core.ts": "55bc8917969acee14b43e04d46bc51eb3b9a6a5f35460ad59d022bd0f1c9583c",
+    "lib/v12-v4-core-candidate.ts": "f3bb68b8c015f64be7191475b6616e725a04fca253227b54b88541eb5a5fe4c0",
+    "lib/v12-v4-production-features.ts": "03c71845c829751a1122747fa3e1a72f2bac067e18a8237d57a0d48a261c6a02",
+    "lib/v12-v4-production-lifecycle.ts": "f7154c9b3d24dd915e9b672d780a1869e3630505adbb3a270200e26cc7679f63",
+    "lib/v12-v4-adopted-r21.ts": "c8c4af97dbb08b125a93507623215a62171c5a6fe9238db7753ed3a9f1f28a26",
+    "lib/v12-multilogic-v4-shadow.ts": "b3045118116422d7c950de54b05e751b0f62dbe542413889f9943e45c09e0105",
+    "lib/v12-v4-v2-shadow.ts": "3261c99372725beb2c27984eb6878bdba6189d49ddf53f6b2e009174ab1b8d05"
+  },
+  "inputPins": {
+    "aster-public-v3-h1-early/BTCUSDT-synthetic.jsonl.gz": "4d3ba5e42ffcbc25737bba042fbd58b15b3ec631fd3f283362e719a0669d95b5",
+    "aster-public-v3-h1/BTCUSDT-synthetic.jsonl.gz": "51e20c9a5bc8a8e733b941d2ab824a9938502b69e8f00e8f6297d4f96da50d4a",
+    "aster-public-v3-h1-early/ETHUSDT-synthetic.jsonl.gz": "8cb655fd67b11da4546abba0c0933fe6045fd8a0619a2e8fda21ca9e7fcb24da",
+    "aster-public-v3-h1/ETHUSDT-synthetic.jsonl.gz": "6358e6e6735ef64e05a90eec42192112dee911c9643f8a65e9acd35a68495306",
+    "aster-public-v3-h1-early/BNBUSDT-synthetic.jsonl.gz": "ce3f7c0f3470d02360724e64375c11ab1254cc4261e57365d0e4f73046fb7202",
+    "aster-public-v3-h1/BNBUSDT-synthetic.jsonl.gz": "283bda1f8c9462fa363d39348c87e0a471c556588117112de7e053e4ce94996f",
+    "aster-public-v3-h1-early/SOLUSDT-synthetic.jsonl.gz": "282d4e6ed53ed45afd36e440766f1cf8a8788f0a778e04b75c69b2626995121a",
+    "aster-public-v3-h1/SOLUSDT-synthetic.jsonl.gz": "fcd6e2d2cd0ce588a0bdb5a599950a356b551620aa33ae7a46c852fba9faff35",
+    "aster-public-v3-h1-early/LINKUSDT-synthetic.jsonl.gz": "8827eeea3f3240133896c2c447b76eece79a5c3c962637be7721a18d1cbffdcf",
+    "aster-public-v3-h1/LINKUSDT-synthetic.jsonl.gz": "a08c758b95dd9592b042815ef2140976f1eeb7b0aa608d330532b4aa5ecc7c42",
+    "aster-public-v3-h1-early/AVAXUSDT-synthetic.jsonl.gz": "b1cbfd8b6c2e99cef4f318212dd0ebd47f19b9037c972cc324d42b0269605a8a",
+    "aster-public-v3-h1/AVAXUSDT-synthetic.jsonl.gz": "f67ea6a0f7eb553cb3957cd8ee5b8aaed69f588e6a8262932ef07840dbee220e",
+    "aster-public-v3-h1-early/DOGEUSDT-synthetic.jsonl.gz": "0bcdcb4c865b336057b29854c868c1a4c1759cc218ed4dc3fc8cf7eb925fdc70",
+    "aster-public-v3-h1/DOGEUSDT-synthetic.jsonl.gz": "c5cb13c3833b80fb966ee33a56f27203c6997ab4460f2429f4c0228aea734c50",
+    "aster-public-v3-h1-early/INJUSDT-synthetic.jsonl.gz": "6850971287867f30636ce36cc5de52b5f82229cc5e2b81fd617f188347502769",
+    "aster-public-v3-h1/INJUSDT-synthetic.jsonl.gz": "6b4f305ae168ab4cc31d1356a5b5f4f89b346c980dd8544b0ad0df529c93e277",
+    "aster-public-v3-h1-early/XRPUSDT-synthetic.jsonl.gz": "df1349f7982bc71b88c72add3ce693c84cbcf07da763f4cbfd6d7b1d5bd758cc",
+    "aster-public-v3-h1/XRPUSDT-synthetic.jsonl.gz": "7eb987010e9ab6b34d9668da16760377fb5aa1113c6e9433c2c5b1f0c6e3eac9",
+    "aster-public-v3-h1-early/ADAUSDT-synthetic.jsonl.gz": "e45965415a4d203a49b1ed17a9cc1667ab0c83e599f71128318f5c7949ff8e98",
+    "aster-public-v3-h1/ADAUSDT-synthetic.jsonl.gz": "ed539700ff4af8ca9432d4c5041570fae60e57ca89973d5680f73bfacbb42e03",
+    "aster-public-v3-h1-early/LTCUSDT-synthetic.jsonl.gz": "7e3ea85f37af4326dbfeae212793b34ef241fc82b71df1de355405e4b1f72b75",
+    "aster-public-v3-h1/LTCUSDT-synthetic.jsonl.gz": "bd921138e8b5bc4ad07dfe9b462abe483361b7be9d6ffc5abc79a3ac03c84337",
+    "aster-public-v3-h1-early/ATOMUSDT-synthetic.jsonl.gz": "22428ea510a46142159bce0e4c5391db41790271d8acac85e2b7fa6b15e3e72e",
+    "aster-public-v3-h1/ATOMUSDT-synthetic.jsonl.gz": "4cf97a2daf6562c076fbf76d87910cfc9375f5e2dfb6b4f8b1629f868fe67fca",
+    "aster-public-v3-h1-early/AAVEUSDT-synthetic.jsonl.gz": "710f6949a6a91000e0c91c88e912eb91997650d7534dd8c0102c06dfccc92286",
+    "aster-public-v3-h1/AAVEUSDT-synthetic.jsonl.gz": "3d8714d75955c25924ec16431818905c1eef263d540328a84498062d62bd57fa",
+    "aster-public-v3-h1-early/NEARUSDT-synthetic.jsonl.gz": "422c970be882d79b9ac6e7c4f455604e6e6d636f47e5b863d685988de0624329",
+    "aster-public-v3-h1/NEARUSDT-synthetic.jsonl.gz": "b5868c7d0b483446ab80e7ec97069d23bb2049ac82f50244ff25f94336f16704"
+  },
+  "r21InputSha256": "5039290b0295f9f7d2e3f2660ed2b41eccaf572d1a62e7a3603b916c19284e14",
+  "periodUtc": [
+    1759276800000,
+    1790812800000
+  ],
+  "orderAuthority": false,
+  "venueFillCertified": false,
+  "fullNativeBt": false,
+  "rejected": {
+    "BTC": [],
+    "ETH": [],
+    "BNB": [],
+    "SOL": [],
+    "LINK": [],
+    "AVAX": [],
+    "DOGE": [],
+    "INJ": [],
+    "XRP": [],
+    "ADA": [],
+    "LTC": [],
+    "ATOM": [],
+    "AAVE": [],
+    "NEAR": []
+  },
+  "closedH1Lookback": 499,
+  "lookbackConvention": "500 requested H1 including current partial, 499 closed; exact historical API response unavailable",
+  "catalog": [
+    {
+      "route": "CONT_SHORT_MID_AGE24_48",
+      "spec": {
+        "kind": "TIME",
+        "hours": 3
+      },
+      "replacedShortOnly": false
+    },
+    {
+      "route": "FAILED_BREAK_REV_SHORT_6H",
+      "spec": {
+        "kind": "TIME",
+        "hours": 9
+      },
+      "replacedShortOnly": false
+    },
+    {
+      "route": "REC_G1_MID_REL_LOWVOL",
+      "spec": {
+        "kind": "TIME",
+        "hours": 12
+      },
+      "replacedShortOnly": false
+    },
+    {
+      "route": "REC_G2_EARLY_BTC_OPPOSE_VOL",
+      "spec": {
+        "kind": "TIME",
+        "hours": 6
+      },
+      "replacedShortOnly": false
+    },
+    {
+      "route": "REC_G3_LATE_BTC_REL",
+      "spec": {
+        "kind": "NATIVE",
+        "hours": 46,
+        "source": "WR60_BASELINE_1978_PARITY"
+      },
+      "replacedShortOnly": false
+    },
+    {
+      "route": "REC_G4_MATURE_REL_RANGE",
+      "spec": {
+        "kind": "TIME",
+        "hours": 24
+      },
+      "replacedShortOnly": false
+    },
+    {
+      "route": "REC_G5_SLOW_TREND",
+      "spec": {
+        "kind": "TIME",
+        "hours": 48
+      },
+      "replacedShortOnly": false
+    },
+    {
+      "route": "REC_X01_TIME_24H",
+      "spec": {
+        "kind": "TIME",
+        "hours": 24
+      },
+      "replacedShortOnly": false
+    },
+    {
+      "route": "REC_X02_TIME_36H",
+      "spec": {
+        "kind": "TIME",
+        "hours": 36
+      },
+      "replacedShortOnly": false
+    },
+    {
+      "route": "REC_X03_TIME_12H",
+      "spec": {
+        "kind": "TIME",
+        "hours": 12
+      },
+      "replacedShortOnly": false
+    },
+    {
+      "route": "REC_X04_TIME_24H",
+      "spec": {
+        "kind": "TIME",
+        "hours": 24
+      },
+      "replacedShortOnly": false
+    },
+    {
+      "route": "REC_X05_TIME_36H",
+      "spec": {
+        "kind": "TIME",
+        "hours": 36
+      },
+      "replacedShortOnly": false
+    },
+    {
+      "route": "REC_X06_TIME_12H",
+      "spec": {
+        "kind": "TIME",
+        "hours": 18
+      },
+      "replacedShortOnly": false
+    },
+    {
+      "route": "REC_X07_TIME_6H",
+      "spec": {
+        "kind": "TIME",
+        "hours": 6
+      },
+      "replacedShortOnly": false
+    },
+    {
+      "route": "REC_X08_TIME_48H",
+      "spec": {
+        "kind": "TIME",
+        "hours": 48
+      },
+      "replacedShortOnly": false
+    },
+    {
+      "route": "REC_X09_TIME_48H",
+      "spec": {
+        "kind": "TIME",
+        "hours": 48
+      },
+      "replacedShortOnly": false
+    },
+    {
+      "route": "REC_X10_TIME_48H",
+      "spec": {
+        "kind": "TIME",
+        "hours": 48
+      },
+      "replacedShortOnly": false
+    },
+    {
+      "route": "REC_X11_TIME_48H",
+      "spec": {
+        "kind": "TIME",
+        "hours": 48
+      },
+      "replacedShortOnly": false
+    },
+    {
+      "route": "REC_X12_TIME_12H",
+      "spec": {
+        "kind": "TIME",
+        "hours": 12
+      },
+      "replacedShortOnly": false
+    },
+    {
+      "route": "REC_X13_TP1.5_SL1_H24",
+      "spec": {
+        "kind": "ATR",
+        "hours": 24,
+        "tp": 1.5,
+        "sl": 1
+      },
+      "replacedShortOnly": false
+    },
+    {
+      "route": "REC_X14_TIME_48H",
+      "spec": {
+        "kind": "TIME",
+        "hours": 48
+      },
+      "replacedShortOnly": false
+    },
+    {
+      "route": "REC_Y01_REV_D0_T72",
+      "spec": {
+        "kind": "TIME",
+        "hours": 72
+      },
+      "replacedShortOnly": false
+    },
+    {
+      "route": "REC_Y02_REV_D0_T12",
+      "spec": {
+        "kind": "TIME",
+        "hours": 12
+      },
+      "replacedShortOnly": false
+    },
+    {
+      "route": "REC_Y03_REV_D0_T36",
+      "spec": {
+        "kind": "TIME",
+        "hours": 36
+      },
+      "replacedShortOnly": false
+    },
+    {
+      "route": "REC_Y04_REV_D2_T36",
+      "spec": {
+        "kind": "TIME",
+        "hours": 36
+      },
+      "replacedShortOnly": false
+    },
+    {
+      "route": "REC_Y05_REV_D2_T9",
+      "spec": {
+        "kind": "TIME",
+        "hours": 9
+      },
+      "replacedShortOnly": false
+    },
+    {
+      "route": "REC_Y06_REV_D0_T72",
+      "spec": {
+        "kind": "TIME",
+        "hours": 72
+      },
+      "replacedShortOnly": true
+    },
+    {
+      "route": "REC_Y07_REV_D0_T72",
+      "spec": {
+        "kind": "TIME",
+        "hours": 72
+      },
+      "replacedShortOnly": false
+    },
+    {
+      "route": "REC_Y08_REV_D0_T6",
+      "spec": {
+        "kind": "TIME",
+        "hours": 6
+      },
+      "replacedShortOnly": false
+    },
+    {
+      "route": "REC_Y09_REV_D2_T24",
+      "spec": {
+        "kind": "TIME",
+        "hours": 24
+      },
+      "replacedShortOnly": false
+    },
+    {
+      "route": "REC_Y10_REV_D2_T24",
+      "spec": {
+        "kind": "TIME",
+        "hours": 24
+      },
+      "replacedShortOnly": false
+    },
+    {
+      "route": "REC_Y11_REV_D0_T36",
+      "spec": {
+        "kind": "TIME",
+        "hours": 36
+      },
+      "replacedShortOnly": false
+    },
+    {
+      "route": "REC_Y12_REV_D0_T24",
+      "spec": {
+        "kind": "TIME",
+        "hours": 24
+      },
+      "replacedShortOnly": false
+    },
+    {
+      "route": "REC_Y13_REV_D2_T36",
+      "spec": {
+        "kind": "TIME",
+        "hours": 36
+      },
+      "replacedShortOnly": false
+    },
+    {
+      "route": "REC_Y15_REV_D0_T3",
+      "spec": {
+        "kind": "TIME",
+        "hours": 3
+      },
+      "replacedShortOnly": false
+    },
+    {
+      "route": "REC_Y16_REV_D0_T6",
+      "spec": {
+        "kind": "TIME",
+        "hours": 6
+      },
+      "replacedShortOnly": false
+    },
+    {
+      "route": "REC_Y17_REV_D1_T3",
+      "spec": {
+        "kind": "TIME",
+        "hours": 3
+      },
+      "replacedShortOnly": false
+    },
+    {
+      "route": "REC_Y18_REV_D2_T18",
+      "spec": {
+        "kind": "TIME",
+        "hours": 18
+      },
+      "replacedShortOnly": false
+    },
+    {
+      "route": "REC_Y19_REV_D1_TP2_SL1_H36",
+      "spec": {
+        "kind": "ATR",
+        "hours": 36,
+        "tp": 2,
+        "sl": 1
+      },
+      "replacedShortOnly": false
+    },
+    {
+      "route": "REC_Z14_ORIG_D2_T6",
+      "spec": {
+        "kind": "TIME",
+        "hours": 6
+      },
+      "replacedShortOnly": false
+    },
+    {
+      "route": "REC_Z21_ORIG_D2_TP1_SL1_H24",
+      "spec": {
+        "kind": "ATR",
+        "hours": 24,
+        "tp": 1,
+        "sl": 1
+      },
+      "replacedShortOnly": false
+    }
+  ],
+  "adoptedR21ExitCatalog": [
+    {
+      "route": "R21_OLD24",
+      "spec": {
+        "kind": "TIME",
+        "hours": 24
+      }
+    },
+    {
+      "route": "R21_NEW48",
+      "spec": {
+        "kind": "TIME",
+        "hours": 48
+      }
+    }
+  ]
+}
