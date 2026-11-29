@@ -41,6 +41,8 @@ jobs:
           node --import tsx --test tests/stable4-adopted-offline-entry-review.test.ts tests/pengu-adopted-p91.test.ts
           node --import tsx scripts/disdex-quality102-highvol-d126-selftest.ts
           node --import tsx scripts/disdex-quality102-causal-v4-signal-selftest.ts
+      - name: Current V52 ASTER-only native method fixtures
+        run: python3 -B -m unittest -v tests.test_stable4_v52_current_native_offline_fixture
       - name: Explicit authority boundary
         run: |
           echo 'OFFLINE_REVIEW_ONLY; HISTORICAL_FORMAL_GATE=BLOCKED; LIVE_AUTHORITY=FALSE; NO_DEPLOYMENT' >> "$GITHUB_STEP_SUMMARY"

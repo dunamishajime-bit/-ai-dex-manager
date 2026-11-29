@@ -1,0 +1,51 @@
+{
+  "actualOwnerMtmReconciled": false,
+  "annualNativeReplayComplete": false,
+  "asterL2Required": true,
+  "contemporaneousReferenceRequired": true,
+  "currentRoutes": [
+    "V11_EQ",
+    "V50_POST_OPEN_BASIS"
+  ],
+  "evidencePins": {
+    "docs/research/STABLE4_MTM_COMMISSION_REBATE_OFFLINE_VALIDATION_20261128.json": "51dacc990a88204a24ddf51b0a1de9bb196496f0466616207e1362d3f3875874",
+    "docs/research/STABLE4_MTM_FINAL_TRADE_ORIGIN_CANDIDATE_REVIEW_20261128.json": "ca997bc7855d28937d6267083ea42fa8dda6289d0b572c2828b792309670532a",
+    "docs/research/STABLE4_V52_12_MONTHLY_ASTERVSXYZ_L2_SOURCE_HEADERS_20261128.json": "a903a34bbf74468c3e05693baf415884e8952b0d2de895db2798183d7d7bc533",
+    "docs/research/STABLE4_V52_PUBLIC_PAIRED_ONEHOUR_SOURCE_FRESHNESS_20261128.json": "fbb17f77e7caf42debee3e5842fe07b063dd6bb8f27421b8fb8b38cd50f4786a"
+  },
+  "fullSyntheticSharedWalletComplete": false,
+  "limitations": [
+    "Only selected AST methods executed against explicit synthetic in-memory book/reference fixtures. No client constructor, venue network, real order or real fill.",
+    "Historical V13D evidence is retained unchanged; does not establish current V52 coverage.",
+    "Existing PENGU/Q102 bridge yields modeled candidates; not all-account realized PnL."
+  ],
+  "orderAuthority": false,
+  "productionEligible": false,
+  "remainingInputGaps": [
+    "Full-period ASTER L2 sequence and contemporaneous reference quotes covering adopted V11/V50 session times and prior snapshots",
+    "V11 spread history and 2s mid history, execution assumptions for native candidate replay",
+    "AMZN SHORT Yahoo source gate and full universe coverage",
+    "Verified owner-specific private trade/income/commission/rebate export and account marks",
+    "One coherent seven-runner timeline with adopted native entry and exit models, 10/30bps simple/compound"
+  ],
+  "schema": "stable4-v52-current-offline-method-review/v1",
+  "slotGross": 2.0,
+  "sourceCommit": "5a41c3f88f177d5acdb9d25484c77309153d1d68",
+  "sourcePins": {
+    "config/v52V50Runtime.json": "e6f15b394f33b1e37329f5998844e8839059425e16cc3d25d4a227dc4cec559b",
+    "scripts/disdex_v11eq_aster_only_live_engine.py": "b72cf362c2d4c043df75076030daeb9391928716a2d4a5abfb0b851224a6fb1f",
+    "scripts/disdex_v13d_v11eq_stock_live_engine.py": "e1c6f16b5deb514fa636c44a859294fec8ee8f81e0dac3ef405cd55a3056a9d8",
+    "scripts/disdex_v52_aster_only_legacy_engine.py": "62d108844c999e4bd3579da1cac550a25bb55557727041092e21c8546b3693e5"
+  },
+  "status": "OFFLINE_SYNTHETIC_METHOD_FIXTURES_PASS_NOT_ANNUAL_REPLAY",
+  "stockGross": 4.0,
+  "syntheticMethodTestsPassed": 6,
+  "v11Spread30sAndMid2sRequired": true,
+  "v13dHedgeRouteAdopted": false,
+  "v50PreWindowSnapshotRequired": true,
+  "v50WindowsNy": [
+    "11:30",
+    "12:30",
+    "13:30"
+  ]
+}
