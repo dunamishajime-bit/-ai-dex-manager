@@ -16,6 +16,10 @@ jobs:
           persist-credentials: false
       - name: Validate standalone R21 modeled annual evidence
         run: python3 -B -m unittest -v tests.test_gpt01_r21_annual_evidence tests.test_gpt01_r21_annual_synthetic_evidence tests.test_gpt01_v4_annual_candidate_evidence tests.test_gpt01_v4_p91_annual_model_evidence tests.test_gpt01_q102_bounded_evidence tests.test_gpt01_supplemental_evidence
+      - name: Audit six strict-rank artificial market models
+        run: |
+          python3 -B scripts/research/gpt01-v4-six-strict-rank-audit.py
+          git diff --exit-code -- docs/research/stable4-dd30-gpt01/v4-synthetic-strict-rank-audit.json
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -24,7 +28,7 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Adopted core contracts
         run: |
-          node --import tsx --test tests/v12-v4-adopted-r21.test.ts tests/v12-v4-production-lifecycle.test.ts tests/v12-v4-independent-route-audit.test.ts tests/stable4-adopted-offline-entry-review.test.ts tests/pengu-adopted-p91.test.ts
+          node --import tsx --test tests/v12-v4-adopted-r21.test.ts tests/v12-v4-production-lifecycle.test.ts tests/v12-v4-independent-route-audit.test.ts tests/stable4-adopted-offline-entry-review.test.ts tests/pengu-adopted-p91.test.ts tests/gpt01-v4-reversal-ownership.test.ts
           node --import tsx scripts/disdex-quality102-highvol-d126-selftest.ts
           node --import tsx scripts/disdex-quality102-causal-v4-signal-selftest.ts
           npx --no-install tsc --noEmit --incremental false -p tsconfig.json
