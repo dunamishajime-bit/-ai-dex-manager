@@ -1,0 +1,1051 @@
+{
+  "schema": "gpt01-cross-branch-common-evidence-audit/v1",
+  "baseSourceCommit": "41a7674285f6db85714d7030beac9c7c458655ff",
+  "gpt01Commit": "0edbb8a67d2b2208798dff7e94a9e1254efd933a",
+  "gpt03Commit": "e3c0fdd53e23050dc2603256a2298ad21b8523d9",
+  "gpt04Commit": "d1193efba16cb4ed5f286055afafdeba1ffd8aca",
+  "periodUtc": [
+    1759276800000,
+    1790812800000
+  ],
+  "orderAuthority": false,
+  "venueFillCertified": false,
+  "fullNativeBt": false,
+  "fullSevenRunnerBt": false,
+  "peerHandoff": {
+    "commit": "e3c0fdd53e23050dc2603256a2298ad21b8523d9",
+    "path": "docs/research/gpt03-data-infrastructure/common-synthetic-handoff/handoff-manifest.json",
+    "sha256": "0137fad85b6023b0aeb1bd513808aed79a2a696a0f0929350806da4ea801d4e0",
+    "bytes": 36920
+  },
+  "commonMarketManifest": {
+    "commit": "e3c0fdd53e23050dc2603256a2298ad21b8523d9",
+    "path": "docs/research/gpt03-data-infrastructure/synthetic-gpt01-gpt02-aligned-manifest.json",
+    "sha256": "b72fc1d54d524f94656b7ea7181f4703d1787b34d056e7445b4c06cb7d21dcd0",
+    "bytes": 788321
+  },
+  "commonPrehistoryManifest": {
+    "commit": "e3c0fdd53e23050dc2603256a2298ad21b8523d9",
+    "path": "docs/research/gpt03-data-infrastructure/synthetic-common-prehistory-manifest.json",
+    "sha256": "a184d0b574444d4a4066297f2da4e0f1c4835e088226fbfe67c884ad49aa120e",
+    "bytes": 54462
+  },
+  "sourceManifest": {
+    "commit": "e3c0fdd53e23050dc2603256a2298ad21b8523d9",
+    "path": "docs/research/gpt03-data-infrastructure/source-manifest.json",
+    "sha256": "2b89d541285edb93790255319269f542f49abf216af0c3a25884b416d4ef3229",
+    "bytes": 802029
+  },
+  "q102VerifiedNativeSourcePins": {
+    "lib/disdex-quality102-causal-v1-market-data.ts": "b7b6af93a39222b8cf635e478cc89113d0001d00b1d25b2cf6737343d4341333",
+    "lib/disdex-quality102-causal-v4-signal.ts": "5fdc2d6bda0ddaf880be60c6a331bb0c4e6aa418529431582980b4d410e22f2a",
+    "lib/disdex-quality102-causal-v1-signal.ts": "340139275f8ba4637eb3f9d8081118e23c027c8cbfec7b64c8889b9c012d33e5",
+    "lib/disdex-quality102-causal-v4-s34.ts": "d549f1db65c2714854d9c9018258c43d1afc3bcbeeda9979d35aaf06c825b741",
+    "lib/disdex-quality102-causal-pipeline.ts": "60506624475511abfca2941f267c81d32c112c9d8bd6345995abc30cfa26aa81",
+    "lib/disdex-quality102-causal-selector.ts": "6bdd82f6230d54a1c40f58d13b2719db60bda6369135da417c04563efc4fab24",
+    "lib/disdex-quality102-highvol-d126.ts": "3ea7c2d2e24ceac55d7763d5e7a9f42587ee6755fe2d8f7ce47cf55bdc0c33b3"
+  },
+  "localScenarioPins": [
+    {
+      "regime": "BULL",
+      "localSummary": {
+        "commit": "0edbb8a67d2b2208798dff7e94a9e1254efd933a",
+        "path": "docs/research/stable4-dd30-gpt01/synthetic/BULL-202611272401/T02-summary.json",
+        "sha256": "e8efe417396dcf2498286b6ee56744cc7123db6be13ad6a143de24f78aa85468",
+        "bytes": 6806
+      },
+      "sourceScenarioSha256": "58e8d53e6b9c808a0de8ac3bc2e9f77e2966fb7ee0d720e68b566aa6298983e6",
+      "peerNumericExact": 14
+    },
+    {
+      "regime": "BULL_PULLBACK",
+      "localSummary": {
+        "commit": "0edbb8a67d2b2208798dff7e94a9e1254efd933a",
+        "path": "docs/research/stable4-dd30-gpt01/synthetic/BULL_PULLBACK-202611272401/T02-summary.json",
+        "sha256": "fcdd65df00e37cf7737f28f1944f72ca6f2e3df05556d4e7dbd1dab3a61e35d7",
+        "bytes": 6863
+      },
+      "sourceScenarioSha256": "45e8d642fa48a13a78bd1c157fcff2fc4f68ffa419c5e56d9fb8b3bcc42f5da6",
+      "peerNumericExact": 14
+    },
+    {
+      "regime": "BEAR",
+      "localSummary": {
+        "commit": "0edbb8a67d2b2208798dff7e94a9e1254efd933a",
+        "path": "docs/research/stable4-dd30-gpt01/synthetic/BEAR-202611272401/T02-summary.json",
+        "sha256": "0bb3ef76f239609d658a58c83b0995767f6d6c734106e685273ce41454c7774c",
+        "bytes": 6856
+      },
+      "sourceScenarioSha256": "0c851303dd0ff0f46950c497c67c2f38e5320ee04ddb03361254aaef6881ffdf",
+      "peerNumericExact": 14
+    },
+    {
+      "regime": "RANGE",
+      "localSummary": {
+        "commit": "0edbb8a67d2b2208798dff7e94a9e1254efd933a",
+        "path": "docs/research/stable4-dd30-gpt01/synthetic/RANGE-202611272401/T02-summary.json",
+        "sha256": "765adf7319232d5570c995a391883f2e2115af861234de255c6990217e713515",
+        "bytes": 6860
+      },
+      "sourceScenarioSha256": "5b4a95197e4182056fb7e2aa0db52c673e70363bd47f97dbb8ced2133176bf94",
+      "peerNumericExact": 14
+    },
+    {
+      "regime": "SQUEEZE",
+      "localSummary": {
+        "commit": "0edbb8a67d2b2208798dff7e94a9e1254efd933a",
+        "path": "docs/research/stable4-dd30-gpt01/synthetic/SQUEEZE-202611272401/T02-summary.json",
+        "sha256": "b42efb5ddfcc47939e299f70dfad58b8822f1576fd770e6a7359fe5ad2f20850",
+        "bytes": 6812
+      },
+      "sourceScenarioSha256": "703a2cca3a501d5271215f8c87e70c87b7e20d3e7e7bcff029b2bc63cf7c4ab7",
+      "peerNumericExact": 14
+    },
+    {
+      "regime": "REVERSAL",
+      "localSummary": {
+        "commit": "0edbb8a67d2b2208798dff7e94a9e1254efd933a",
+        "path": "docs/research/stable4-dd30-gpt01/synthetic/REVERSAL-202611272401/T02-summary.json",
+        "sha256": "e913a01820d52746ad5dca1a8b7a4090a6065a9abb0773e5e9061c714bf7161b",
+        "bytes": 6865
+      },
+      "sourceScenarioSha256": "e7e41d08be6ce7477a4ebb33574d5668e813f9acbf8e666c06b2b826a8f1be21",
+      "peerNumericExact": 14
+    }
+  ],
+  "commonSymbols": 38,
+  "commonCandidateIndex": {
+    "commit": "e3c0fdd53e23050dc2603256a2298ad21b8523d9",
+    "path": "docs/research/gpt03-data-infrastructure/common-synthetic-handoff/common-candidate-reference-index.json.gz",
+    "sha256": "1be55660ec8179d56ce2ecec1fc3c8f73f9a153a5f8a367b6650d6a69885f442",
+    "bytes": 310915
+  },
+  "candidateCount": 6238,
+  "verifiedCandidateAndAuditFiles": 24,
+  "commonCases": [
+    {
+      "regime": "BULL",
+      "candidateCounts": {
+        "PENGU": 101,
+        "Q102": 490
+      },
+      "decisionClocks": {
+        "PENGU": 8760,
+        "Q102": 8760
+      },
+      "nativeQ102ParityClocks": 16,
+      "files": [
+        {
+          "commit": "e3c0fdd53e23050dc2603256a2298ad21b8523d9",
+          "path": "docs/research/gpt03-data-infrastructure/common-synthetic-handoff/BULL/PENGU-candidates-and-decisions.json.gz",
+          "sha256": "e0316c7b9f5de66026a96ae3b3dc287a9d563500790c8ce8d8712ea29969636f",
+          "bytes": 81704
+        },
+        {
+          "commit": "e3c0fdd53e23050dc2603256a2298ad21b8523d9",
+          "path": "docs/research/gpt03-data-infrastructure/common-synthetic-handoff/BULL/Q102-monthly-decisions-and-exits.json.gz",
+          "sha256": "ef23f71603da54c932c7eb44ea784fd2480984489d67dc67a78990b1e2199b2c",
+          "bytes": 73626
+        }
+      ],
+      "audits": [
+        {
+          "runner": "PENGU",
+          "commit": "e3c0fdd53e23050dc2603256a2298ad21b8523d9",
+          "path": "docs/research/gpt03-data-infrastructure/p91-common-BULL-audit.json",
+          "sha256": "1220d5b34cc0b7e5d0440accee2bc84d96eef91b7c3263c6b0b85c09216766dd",
+          "bytes": 3032
+        },
+        {
+          "runner": "Q102",
+          "commit": "e3c0fdd53e23050dc2603256a2298ad21b8523d9",
+          "path": "docs/research/gpt03-data-infrastructure/q102-common-BULL-audit.json",
+          "sha256": "1a4e4031b1676d3eaee4d142c05fe8c2644a5d5de8892260ab3fdc969ed8e208",
+          "bytes": 5551
+        }
+      ],
+      "standalone30bpsCompound": {
+        "PENGU": {
+          "bps": 30,
+          "cashReconciled": true,
+          "closed": 19,
+          "ddLatched": true,
+          "maxObservedDdPct": 30.08202193643329,
+          "sizing": "CURRENT_EQUITY",
+          "terminalMarkedEquity": 8930.629434361406,
+          "terminalOpen": null,
+          "unknown": false,
+          "wins": 8
+        },
+        "Q102": {
+          "admissionCounts": {
+            "DD30_LATCHED": 466,
+            "MODEL_ENTER": 13,
+            "ONE_SLOT_OCCUPIED": 11
+          },
+          "bps": 30,
+          "cashReconciled": true,
+          "closed": 13,
+          "ddLatched": true,
+          "entered": 13,
+          "maxGross": 2.5968688243447136,
+          "maxObservedDdPct": 31.43120263999527,
+          "postMarkDdPct": 31.43120263999527,
+          "sizing": "CURRENT_EQUITY",
+          "terminalMarkedEquity": 7276.57380174386,
+          "terminalOpen": null,
+          "unknown": false,
+          "wins": 7
+        }
+      }
+    },
+    {
+      "regime": "BULL_PULLBACK",
+      "candidateCounts": {
+        "PENGU": 199,
+        "Q102": 862
+      },
+      "decisionClocks": {
+        "PENGU": 8760,
+        "Q102": 8760
+      },
+      "nativeQ102ParityClocks": 16,
+      "files": [
+        {
+          "commit": "e3c0fdd53e23050dc2603256a2298ad21b8523d9",
+          "path": "docs/research/gpt03-data-infrastructure/common-synthetic-handoff/BULL_PULLBACK/PENGU-candidates-and-decisions.json.gz",
+          "sha256": "8706b209b2b8461defa3fe219a9ed2ea367f0f381b0c92c7345ac2cc46ed903b",
+          "bytes": 87299
+        },
+        {
+          "commit": "e3c0fdd53e23050dc2603256a2298ad21b8523d9",
+          "path": "docs/research/gpt03-data-infrastructure/common-synthetic-handoff/BULL_PULLBACK/Q102-monthly-decisions-and-exits.json.gz",
+          "sha256": "fea6db9e0fa5f709e5ca52297b0f717441177bbed44ded63a45634749c84255a",
+          "bytes": 96016
+        }
+      ],
+      "audits": [
+        {
+          "runner": "PENGU",
+          "commit": "e3c0fdd53e23050dc2603256a2298ad21b8523d9",
+          "path": "docs/research/gpt03-data-infrastructure/p91-common-BULL_PULLBACK-audit.json",
+          "sha256": "11d7ef87d732c4731feff579447f530f2d32d2dedf22b0aeba9a3172b984fe5d",
+          "bytes": 3047
+        },
+        {
+          "runner": "Q102",
+          "commit": "e3c0fdd53e23050dc2603256a2298ad21b8523d9",
+          "path": "docs/research/gpt03-data-infrastructure/q102-common-BULL_PULLBACK-audit.json",
+          "sha256": "215ef05fd6fa333a8e4fe7b3edf22c3d5b44333517279bb3f62289fe45ae0462",
+          "bytes": 5507
+        }
+      ],
+      "standalone30bpsCompound": {
+        "PENGU": {
+          "bps": 30,
+          "cashReconciled": true,
+          "closed": 11,
+          "ddLatched": true,
+          "maxObservedDdPct": 32.60604300915283,
+          "sizing": "CURRENT_EQUITY",
+          "terminalMarkedEquity": 11201.535420117407,
+          "terminalOpen": null,
+          "unknown": false,
+          "wins": 5
+        },
+        "Q102": {
+          "admissionCounts": {
+            "DD30_LATCHED": 827,
+            "MODEL_ENTER": 20,
+            "ONE_SLOT_OCCUPIED": 15
+          },
+          "bps": 30,
+          "cashReconciled": true,
+          "closed": 20,
+          "ddLatched": true,
+          "entered": 20,
+          "maxGross": 2.044358228774771,
+          "maxObservedDdPct": 30.249262613168824,
+          "postMarkDdPct": 30.249262613168824,
+          "sizing": "CURRENT_EQUITY",
+          "terminalMarkedEquity": 7732.055181067889,
+          "terminalOpen": null,
+          "unknown": false,
+          "wins": 13
+        }
+      }
+    },
+    {
+      "regime": "BEAR",
+      "candidateCounts": {
+        "PENGU": 127,
+        "Q102": 1071
+      },
+      "decisionClocks": {
+        "PENGU": 8760,
+        "Q102": 8760
+      },
+      "nativeQ102ParityClocks": 16,
+      "files": [
+        {
+          "commit": "e3c0fdd53e23050dc2603256a2298ad21b8523d9",
+          "path": "docs/research/gpt03-data-infrastructure/common-synthetic-handoff/BEAR/PENGU-candidates-and-decisions.json.gz",
+          "sha256": "8c3995ac6c5d55b255b9bde3c985b6c05ef3505716effa622990dec84d9d2645",
+          "bytes": 82254
+        },
+        {
+          "commit": "e3c0fdd53e23050dc2603256a2298ad21b8523d9",
+          "path": "docs/research/gpt03-data-infrastructure/common-synthetic-handoff/BEAR/Q102-monthly-decisions-and-exits.json.gz",
+          "sha256": "e73e23a0196666c1dbc8268320a4ac66fadf2a72e7efccf5431c06506f6421d2",
+          "bytes": 106729
+        }
+      ],
+      "audits": [
+        {
+          "runner": "PENGU",
+          "commit": "e3c0fdd53e23050dc2603256a2298ad21b8523d9",
+          "path": "docs/research/gpt03-data-infrastructure/p91-common-BEAR-audit.json",
+          "sha256": "a4fcb5c7e5d39937c52b2f5f15e133a08e1c98a129cd3c6e662d220d900ff04e",
+          "bytes": 3029
+        },
+        {
+          "runner": "Q102",
+          "commit": "e3c0fdd53e23050dc2603256a2298ad21b8523d9",
+          "path": "docs/research/gpt03-data-infrastructure/q102-common-BEAR-audit.json",
+          "sha256": "dfe2eadb73ad8bc94d0fef66262309d4e39a846493ed52d98973276f47558b25",
+          "bytes": 5496
+        }
+      ],
+      "standalone30bpsCompound": {
+        "PENGU": {
+          "bps": 30,
+          "cashReconciled": true,
+          "closed": 4,
+          "ddLatched": true,
+          "maxObservedDdPct": 31.243192235894124,
+          "sizing": "CURRENT_EQUITY",
+          "terminalMarkedEquity": 8849.755471594834,
+          "terminalOpen": null,
+          "unknown": false,
+          "wins": 1
+        },
+        "Q102": {
+          "admissionCounts": {
+            "DD30_LATCHED": 997,
+            "MODEL_ENTER": 22,
+            "ONE_SLOT_OCCUPIED": 52
+          },
+          "bps": 30,
+          "cashReconciled": true,
+          "closed": 22,
+          "ddLatched": true,
+          "entered": 22,
+          "maxGross": 2.9338518071425157,
+          "maxObservedDdPct": 36.25899778666171,
+          "postMarkDdPct": 36.25899778666171,
+          "sizing": "CURRENT_EQUITY",
+          "terminalMarkedEquity": 6386.69298676751,
+          "terminalOpen": null,
+          "unknown": false,
+          "wins": 15
+        }
+      }
+    },
+    {
+      "regime": "RANGE",
+      "candidateCounts": {
+        "PENGU": 135,
+        "Q102": 842
+      },
+      "decisionClocks": {
+        "PENGU": 8760,
+        "Q102": 8760
+      },
+      "nativeQ102ParityClocks": 16,
+      "files": [
+        {
+          "commit": "e3c0fdd53e23050dc2603256a2298ad21b8523d9",
+          "path": "docs/research/gpt03-data-infrastructure/common-synthetic-handoff/RANGE/PENGU-candidates-and-decisions.json.gz",
+          "sha256": "322368ff614bb78f16b1732c57cf9db3df692338bc12b9b8c9b2b0bd7656713f",
+          "bytes": 82629
+        },
+        {
+          "commit": "e3c0fdd53e23050dc2603256a2298ad21b8523d9",
+          "path": "docs/research/gpt03-data-infrastructure/common-synthetic-handoff/RANGE/Q102-monthly-decisions-and-exits.json.gz",
+          "sha256": "ad4c5b846cfdbef895b5ee45e0194a60aa97c0e7dd10bcb330455be8f396fade",
+          "bytes": 94755
+        }
+      ],
+      "audits": [
+        {
+          "runner": "PENGU",
+          "commit": "e3c0fdd53e23050dc2603256a2298ad21b8523d9",
+          "path": "docs/research/gpt03-data-infrastructure/p91-common-RANGE-audit.json",
+          "sha256": "2577ea100c42067905c51bf52684279620609471c1931d44ed6302feb5aa524e",
+          "bytes": 3045
+        },
+        {
+          "runner": "Q102",
+          "commit": "e3c0fdd53e23050dc2603256a2298ad21b8523d9",
+          "path": "docs/research/gpt03-data-infrastructure/q102-common-RANGE-audit.json",
+          "sha256": "904f95299eb5d0d9457b2cd78e3775af12805e4760d9a9bb022d389dcf663de8",
+          "bytes": 5532
+        }
+      ],
+      "standalone30bpsCompound": {
+        "PENGU": {
+          "bps": 30,
+          "cashReconciled": true,
+          "closed": 26,
+          "ddLatched": true,
+          "maxObservedDdPct": 31.823150229502705,
+          "sizing": "CURRENT_EQUITY",
+          "terminalMarkedEquity": 12805.863748549147,
+          "terminalOpen": null,
+          "unknown": false,
+          "wins": 16
+        },
+        "Q102": {
+          "admissionCounts": {
+            "DD30_LATCHED": 790,
+            "MODEL_ENTER": 20,
+            "ONE_SLOT_OCCUPIED": 32
+          },
+          "bps": 30,
+          "cashReconciled": true,
+          "closed": 20,
+          "ddLatched": true,
+          "entered": 20,
+          "maxGross": 2.9930908180768183,
+          "maxObservedDdPct": 30.493109749353884,
+          "postMarkDdPct": 30.493109749353884,
+          "sizing": "CURRENT_EQUITY",
+          "terminalMarkedEquity": 7980.539824868072,
+          "terminalOpen": null,
+          "unknown": false,
+          "wins": 14
+        }
+      }
+    },
+    {
+      "regime": "SQUEEZE",
+      "candidateCounts": {
+        "PENGU": 206,
+        "Q102": 962
+      },
+      "decisionClocks": {
+        "PENGU": 8760,
+        "Q102": 8760
+      },
+      "nativeQ102ParityClocks": 16,
+      "files": [
+        {
+          "commit": "e3c0fdd53e23050dc2603256a2298ad21b8523d9",
+          "path": "docs/research/gpt03-data-infrastructure/common-synthetic-handoff/SQUEEZE/PENGU-candidates-and-decisions.json.gz",
+          "sha256": "91e0528caa0eb181344db3690dda27a11112ae4b81cb80ef78de0af7e25577a2",
+          "bytes": 86472
+        },
+        {
+          "commit": "e3c0fdd53e23050dc2603256a2298ad21b8523d9",
+          "path": "docs/research/gpt03-data-infrastructure/common-synthetic-handoff/SQUEEZE/Q102-monthly-decisions-and-exits.json.gz",
+          "sha256": "3abea446820b26cfb57c8239229b22adf0c62b338608567844388e63b4677746",
+          "bytes": 101022
+        }
+      ],
+      "audits": [
+        {
+          "runner": "PENGU",
+          "commit": "e3c0fdd53e23050dc2603256a2298ad21b8523d9",
+          "path": "docs/research/gpt03-data-infrastructure/p91-common-SQUEEZE-audit.json",
+          "sha256": "68df9bb0b5570a54c1cb1e417ce0a947c4c25d8775ca3ac15f36dd0db2ca5841",
+          "bytes": 3041
+        },
+        {
+          "runner": "Q102",
+          "commit": "e3c0fdd53e23050dc2603256a2298ad21b8523d9",
+          "path": "docs/research/gpt03-data-infrastructure/q102-common-SQUEEZE-audit.json",
+          "sha256": "7c0bc07bc18d8375274c10edfa68b71cb7563afedb896a2148dff5acf0835b52",
+          "bytes": 5527
+        }
+      ],
+      "standalone30bpsCompound": {
+        "PENGU": {
+          "bps": 30,
+          "cashReconciled": true,
+          "closed": 14,
+          "ddLatched": true,
+          "maxObservedDdPct": 34.8617438017715,
+          "sizing": "CURRENT_EQUITY",
+          "terminalMarkedEquity": 14843.218921720869,
+          "terminalOpen": null,
+          "unknown": false,
+          "wins": 8
+        },
+        "Q102": {
+          "admissionCounts": {
+            "DD30_LATCHED": 906,
+            "MODEL_ENTER": 25,
+            "ONE_SLOT_OCCUPIED": 31
+          },
+          "bps": 30,
+          "cashReconciled": true,
+          "closed": 25,
+          "ddLatched": true,
+          "entered": 25,
+          "maxGross": 2.977403348013447,
+          "maxObservedDdPct": 32.00093084137963,
+          "postMarkDdPct": 32.00093084137963,
+          "sizing": "CURRENT_EQUITY",
+          "terminalMarkedEquity": 8038.32634553073,
+          "terminalOpen": null,
+          "unknown": false,
+          "wins": 18
+        }
+      }
+    },
+    {
+      "regime": "REVERSAL",
+      "candidateCounts": {
+        "PENGU": 128,
+        "Q102": 1115
+      },
+      "decisionClocks": {
+        "PENGU": 8760,
+        "Q102": 8760
+      },
+      "nativeQ102ParityClocks": 16,
+      "files": [
+        {
+          "commit": "e3c0fdd53e23050dc2603256a2298ad21b8523d9",
+          "path": "docs/research/gpt03-data-infrastructure/common-synthetic-handoff/REVERSAL/PENGU-candidates-and-decisions.json.gz",
+          "sha256": "a62461973ea733ba6012ef98f97f8480e5f701ad038503fef2042786fc448c2b",
+          "bytes": 82241
+        },
+        {
+          "commit": "e3c0fdd53e23050dc2603256a2298ad21b8523d9",
+          "path": "docs/research/gpt03-data-infrastructure/common-synthetic-handoff/REVERSAL/Q102-monthly-decisions-and-exits.json.gz",
+          "sha256": "2162cc54b424e611ae8e0f3b36e42eaa4ee149facaec53a19da2b1cfb2558462",
+          "bytes": 108926
+        }
+      ],
+      "audits": [
+        {
+          "runner": "PENGU",
+          "commit": "e3c0fdd53e23050dc2603256a2298ad21b8523d9",
+          "path": "docs/research/gpt03-data-infrastructure/p91-common-REVERSAL-audit.json",
+          "sha256": "19c82e9c5b6ae20bae54534fe33e36fd24d79f223d2b3a66cc0785630b9a714f",
+          "bytes": 3040
+        },
+        {
+          "runner": "Q102",
+          "commit": "e3c0fdd53e23050dc2603256a2298ad21b8523d9",
+          "path": "docs/research/gpt03-data-infrastructure/q102-common-REVERSAL-audit.json",
+          "sha256": "a05d735fdf4b48e3dc213845344fd6a9c6108e00a47c9efcf753c56a11dec4bf",
+          "bytes": 5532
+        }
+      ],
+      "standalone30bpsCompound": {
+        "PENGU": {
+          "bps": 30,
+          "cashReconciled": true,
+          "closed": 16,
+          "ddLatched": true,
+          "maxObservedDdPct": 34.56959629740995,
+          "sizing": "CURRENT_EQUITY",
+          "terminalMarkedEquity": 11014.401952101915,
+          "terminalOpen": null,
+          "unknown": false,
+          "wins": 8
+        },
+        "Q102": {
+          "admissionCounts": {
+            "DD30_LATCHED": 1087,
+            "MODEL_ENTER": 15,
+            "ONE_SLOT_OCCUPIED": 13
+          },
+          "bps": 30,
+          "cashReconciled": true,
+          "closed": 15,
+          "ddLatched": true,
+          "entered": 15,
+          "maxGross": 2.980794601790381,
+          "maxObservedDdPct": 34.09125463096198,
+          "postMarkDdPct": 34.09125463096198,
+          "sizing": "CURRENT_EQUITY",
+          "terminalMarkedEquity": 7307.5104028661,
+          "terminalOpen": null,
+          "unknown": false,
+          "wins": 10
+        }
+      }
+    }
+  ],
+  "historicalQ102": {
+    "localReceipt": {
+      "commit": "0edbb8a67d2b2208798dff7e94a9e1254efd933a",
+      "path": "docs/research/stable4-dd30-gpt01/q102/T05-d126-reconciled-screen.json",
+      "sha256": "ecc242dca3a523e299b882e1484940f6321431cf2b954995f8260e9d268d4305",
+      "bytes": 213795
+    },
+    "peerDataManifest": {
+      "commit": "e3c0fdd53e23050dc2603256a2298ad21b8523d9",
+      "path": "docs/research/gpt03-data-infrastructure/data-manifest-final.json",
+      "sha256": "a4df671a20f94530e5854a81ed2c6db661f29d6683a52df18f213d8f93e68668",
+      "bytes": 903727
+    },
+    "peerGapRequestManifest": {
+      "commit": "e3c0fdd53e23050dc2603256a2298ad21b8523d9",
+      "path": "docs/research/gpt03-data-infrastructure/aster-gap-manifest.json",
+      "sha256": "132c391955980be0a4601c759d415c2f3a8f44d95e487ac28e23906431604809",
+      "bytes": 366212
+    },
+    "requiredHistoryHours": 5400,
+    "earliestPossibleReadyClock": 1787421600000,
+    "maximumReadyClocks": 942,
+    "minimumBlockedClocks": 7818,
+    "localReadyClocks": 942,
+    "localBlockedClocks": 7818,
+    "series": [
+      {
+        "symbol": "AAVEUSDT",
+        "first": 1739836800000,
+        "last": 1790809200000,
+        "annualRows": 8760,
+        "warmupRows": 5400,
+        "missingBars": 0,
+        "gapIntervals": [],
+        "sha256": "24c69249b3cd0625347144847da762c3c32e5c5934d5159730e4e8bb94006eff"
+      },
+      {
+        "symbol": "APTUSDT",
+        "first": 1739836800000,
+        "last": 1790809200000,
+        "annualRows": 8760,
+        "warmupRows": 5400,
+        "missingBars": 0,
+        "gapIntervals": [],
+        "sha256": "2a69ada9bbb18f1215617e57a5ad569259b4548352d031dafc8b6e4edf89f9c6"
+      },
+      {
+        "symbol": "ARBUSDT",
+        "first": 1739836800000,
+        "last": 1790809200000,
+        "annualRows": 8760,
+        "warmupRows": 5400,
+        "missingBars": 0,
+        "gapIntervals": [],
+        "sha256": "9e36e532ff486279f0786829049d47316bdf108a1250fd92ce1e5511ff897fb1"
+      },
+      {
+        "symbol": "AVAXUSDT",
+        "first": 1739836800000,
+        "last": 1790809200000,
+        "annualRows": 8760,
+        "warmupRows": 5400,
+        "missingBars": 0,
+        "gapIntervals": [],
+        "sha256": "0bf7253eaa4f75d099ea3be9d2490d426e3bbdba58ffb21cfc652fd1e59751f7"
+      },
+      {
+        "symbol": "BTCUSDT",
+        "first": 1739836800000,
+        "last": 1790809200000,
+        "annualRows": 8760,
+        "warmupRows": 5399,
+        "missingBars": 0,
+        "gapIntervals": [],
+        "sha256": "44d3e963092fd10d4f65458fb5bbfb1e53f9e5bd810a32e2f3e8cd7a6dcaf95b"
+      },
+      {
+        "symbol": "DOGEUSDT",
+        "first": 1739836800000,
+        "last": 1790809200000,
+        "annualRows": 8760,
+        "warmupRows": 5400,
+        "missingBars": 0,
+        "gapIntervals": [],
+        "sha256": "474354f4996229c72043933876c65fa9b5a51128b2c026cc6d701f222c7caf2c"
+      },
+      {
+        "symbol": "DOTUSDT",
+        "first": 1739836800000,
+        "last": 1790809200000,
+        "annualRows": 8760,
+        "warmupRows": 5400,
+        "missingBars": 0,
+        "gapIntervals": [],
+        "sha256": "ab38a7118a297a176b31bae3d52d6a2419737a188ae098e48786d37e4fde759e"
+      },
+      {
+        "symbol": "ENAUSDT",
+        "first": 1748350800000,
+        "last": 1790809200000,
+        "annualRows": 8760,
+        "warmupRows": 3035,
+        "missingBars": 0,
+        "gapIntervals": [],
+        "sha256": "678e8bcf91eccf207ecdf84c347900e9c13e5ba985c92e222d8fc4dafa163e1e"
+      },
+      {
+        "symbol": "FETUSDT",
+        "first": 1767981600000,
+        "last": 1790809200000,
+        "annualRows": 6342,
+        "warmupRows": 0,
+        "missingBars": 2418,
+        "gapIntervals": [
+          [
+            1759276800000,
+            1767981600000,
+            2418
+          ]
+        ],
+        "sha256": "f617b2ac58c4d9709355bf2986d0c69307130193b36e75a9c4afc00bbe6a50d4"
+      },
+      {
+        "symbol": "FILUSDT",
+        "first": 1762527600000,
+        "last": 1790809200000,
+        "annualRows": 7857,
+        "warmupRows": 0,
+        "missingBars": 903,
+        "gapIntervals": [
+          [
+            1759276800000,
+            1762527600000,
+            903
+          ]
+        ],
+        "sha256": "7a769ba6deac60914e5d2561942aa163acc09053931048731de3811e5200fc8f"
+      },
+      {
+        "symbol": "LDOUSDT",
+        "first": 1767981600000,
+        "last": 1790809200000,
+        "annualRows": 6342,
+        "warmupRows": 0,
+        "missingBars": 2418,
+        "gapIntervals": [
+          [
+            1759276800000,
+            1767981600000,
+            2418
+          ]
+        ],
+        "sha256": "242455135e3d95413177558043a8dbe247801de263a9dfc850ed1f2547c57c6f"
+      },
+      {
+        "symbol": "NEARUSDT",
+        "first": 1739836800000,
+        "last": 1790809200000,
+        "annualRows": 8760,
+        "warmupRows": 5400,
+        "missingBars": 0,
+        "gapIntervals": [],
+        "sha256": "0139eddbf86a36d307b0911252eaf80124556afb60ab90aa2e10361243dac18a"
+      },
+      {
+        "symbol": "ONDOUSDT",
+        "first": 1739836800000,
+        "last": 1790809200000,
+        "annualRows": 8760,
+        "warmupRows": 5400,
+        "missingBars": 0,
+        "gapIntervals": [],
+        "sha256": "55a3d3d3266ee738443f0989fc259db65dc8b9fc4594868d86c1e929ffc234ed"
+      },
+      {
+        "symbol": "OPUSDT",
+        "first": 1739836800000,
+        "last": 1790809200000,
+        "annualRows": 8760,
+        "warmupRows": 5400,
+        "missingBars": 0,
+        "gapIntervals": [],
+        "sha256": "d148f243fc32362f77a2d0785cf99f15752d95b73f713289588d7250a8b5d2aa"
+      },
+      {
+        "symbol": "RENDERUSDT",
+        "first": 1767704400000,
+        "last": 1790809200000,
+        "annualRows": 6419,
+        "warmupRows": 0,
+        "missingBars": 2341,
+        "gapIntervals": [
+          [
+            1759276800000,
+            1767704400000,
+            2341
+          ]
+        ],
+        "sha256": "425daf5769574d67cffdd4869533ed83b0deca206ce731c63c6b2f1f55febbac"
+      },
+      {
+        "symbol": "SEIUSDT",
+        "first": 1739836800000,
+        "last": 1790809200000,
+        "annualRows": 8760,
+        "warmupRows": 5400,
+        "missingBars": 0,
+        "gapIntervals": [],
+        "sha256": "aea5c6e9a2c85b6588c131e7f9d7a1aafe24b25c502214cb36ae0b2b06151c7a"
+      },
+      {
+        "symbol": "SOLUSDT",
+        "first": 1739836800000,
+        "last": 1790809200000,
+        "annualRows": 8760,
+        "warmupRows": 5400,
+        "missingBars": 0,
+        "gapIntervals": [],
+        "sha256": "d453d57c00a88afc8fea5ac69ddf37fffc11da978f851fa5dfadca4ae1f4bc4c"
+      },
+      {
+        "symbol": "SUIUSDT",
+        "first": 1739836800000,
+        "last": 1790809200000,
+        "annualRows": 8760,
+        "warmupRows": 5400,
+        "missingBars": 0,
+        "gapIntervals": [],
+        "sha256": "811f7cca37026e6ae5add5ef5bfacf40893ec69d43e9d9034d79d44f2b91106b"
+      },
+      {
+        "symbol": "TRXUSDT",
+        "first": 1739836800000,
+        "last": 1790809200000,
+        "annualRows": 8760,
+        "warmupRows": 5400,
+        "missingBars": 0,
+        "gapIntervals": [],
+        "sha256": "14642b035532653a3d136557dd9c6ae62a85b615bd4042011e73fd7389674efb"
+      },
+      {
+        "symbol": "UNIUSDT",
+        "first": 1739836800000,
+        "last": 1790809200000,
+        "annualRows": 8760,
+        "warmupRows": 5400,
+        "missingBars": 0,
+        "gapIntervals": [],
+        "sha256": "1f0450ec5f5241e9ab42198ace2a677938bf8cd66ee9471457d270fa357d510e"
+      }
+    ],
+    "emptyPrehistoryRequests": [
+      {
+        "symbol": "FETUSDT",
+        "start": 1739836800000,
+        "end": 1743436800000,
+        "status": "EMPTY",
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "symbol": "FETUSDT",
+        "start": 1743436800000,
+        "end": 1747036800000,
+        "status": "EMPTY",
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "symbol": "FETUSDT",
+        "start": 1747036800000,
+        "end": 1750636800000,
+        "status": "EMPTY",
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "symbol": "FETUSDT",
+        "start": 1750636800000,
+        "end": 1754236800000,
+        "status": "EMPTY",
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "symbol": "FETUSDT",
+        "start": 1754236800000,
+        "end": 1757836800000,
+        "status": "EMPTY",
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "symbol": "FETUSDT",
+        "start": 1757836800000,
+        "end": 1761436800000,
+        "status": "EMPTY",
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "symbol": "FETUSDT",
+        "start": 1761436800000,
+        "end": 1765036800000,
+        "status": "EMPTY",
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "symbol": "FETUSDT",
+        "start": 1765036800000,
+        "end": 1767981600000,
+        "status": "EMPTY",
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "symbol": "LDOUSDT",
+        "start": 1739836800000,
+        "end": 1743436800000,
+        "status": "EMPTY",
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "symbol": "LDOUSDT",
+        "start": 1743436800000,
+        "end": 1747036800000,
+        "status": "EMPTY",
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "symbol": "LDOUSDT",
+        "start": 1747036800000,
+        "end": 1750636800000,
+        "status": "EMPTY",
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "symbol": "LDOUSDT",
+        "start": 1750636800000,
+        "end": 1754236800000,
+        "status": "EMPTY",
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "symbol": "LDOUSDT",
+        "start": 1754236800000,
+        "end": 1757836800000,
+        "status": "EMPTY",
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "symbol": "LDOUSDT",
+        "start": 1757836800000,
+        "end": 1761436800000,
+        "status": "EMPTY",
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "symbol": "LDOUSDT",
+        "start": 1761436800000,
+        "end": 1765036800000,
+        "status": "EMPTY",
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "symbol": "LDOUSDT",
+        "start": 1765036800000,
+        "end": 1767981600000,
+        "status": "EMPTY",
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      }
+    ]
+  },
+  "gpt04ExistingCommonBull": {
+    "wallet": {
+      "commit": "d1193efba16cb4ed5f286055afafdeba1ffd8aca",
+      "path": "docs/research/STABLE4_T15_COMMON_SIX_BULL_WALLET_20261130.json",
+      "sha256": "aeb682ccf75eb6ee6da45ff3a6f37722392b4b2e57a20fc2013eb9471ae7bacf",
+      "bytes": 22085
+    },
+    "audit": {
+      "commit": "d1193efba16cb4ed5f286055afafdeba1ffd8aca",
+      "path": "docs/research/STABLE4_T15_COMMON_SIX_BULL_AUDIT_20261130.json",
+      "sha256": "43290ef60e01ca3c97fcb02860ebeb904d58313bf88b491c46f1dc9bfa20fdea",
+      "bytes": 4320
+    },
+    "sourceCommits": {
+      "gpt01": "f01f3c6aed3fa35b7541178f74dfc4d7c4b884b0",
+      "gpt02": "6b3f0dc6129f57f5fde73862b1297eda7170951c",
+      "gpt03": "343da169502bd19337e1bf8e4ca272c1c1c59f35"
+    },
+    "excluded": [
+      "V52_ACTIVE_BASIS_OVERLAY"
+    ],
+    "scope": [
+      "PENGU",
+      "V4",
+      "Q102",
+      "FET",
+      "HYPE",
+      "IDLE"
+    ],
+    "candidateCounts": {
+      "FET": 44,
+      "HYPE": 46,
+      "IDLE": 1503,
+      "PENGU": 101,
+      "Q102": 490,
+      "V4": 2402
+    },
+    "results": [
+      {
+        "bps": 10,
+        "mode": "FIXED_INITIAL",
+        "closed": 130,
+        "wins": 52,
+        "finalEquity": 4437.505930670288,
+        "maxDd": 0.5847420780316062,
+        "entryGrossBreaches": 0,
+        "markGrossBreachRows": 264
+      },
+      {
+        "bps": 10,
+        "mode": "CURRENT_EQUITY",
+        "closed": 341,
+        "wins": 153,
+        "finalEquity": 13794.477443061567,
+        "maxDd": 0.6718882460497244,
+        "entryGrossBreaches": 0,
+        "markGrossBreachRows": 137
+      },
+      {
+        "bps": 30,
+        "mode": "FIXED_INITIAL",
+        "closed": 124,
+        "wins": 48,
+        "finalEquity": 4530.361396105758,
+        "maxDd": 0.5734023925868312,
+        "entryGrossBreaches": 0,
+        "markGrossBreachRows": 237
+      },
+      {
+        "bps": 30,
+        "mode": "CURRENT_EQUITY",
+        "closed": 254,
+        "wins": 106,
+        "finalEquity": 8793.667291314583,
+        "maxDd": 0.7570331969287553,
+        "entryGrossBreaches": 0,
+        "markGrossBreachRows": 145
+      }
+    ]
+  },
+  "limitations": [
+    "Existing GPT03 results validated without rerunning the blocked GPT01 independent scenarios. Different artificial tapes are not interchangeable; common-market evidence is separately labeled.",
+    "All candidate/audit bytes, candidate identities, clocks and source pins checked; original native selector parity remains sampled, not all clocks.",
+    "Historical first-available times bound possible readiness, not exchange listing dates. No cross-venue imputation.",
+    "GPT04 common BULL is six crypto sleeves with V52 active stock basis excluded. No complete seven-runner result certified."
+  ]
+}
