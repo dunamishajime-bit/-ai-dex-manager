@@ -1,0 +1,145 @@
+{
+  "arms": {
+    "BEAR-10-CURRENT_EQUITY": {
+      "admissionsAfterObservedRunnerDD30": 0,
+      "byRunner": {
+        "FET": {
+          "closed": 21,
+          "netPnl": -1142.874440186407,
+          "wins": 8
+        },
+        "HYPE": {
+          "closed": 3,
+          "netPnl": -2637.3179862531497,
+          "wins": 0
+        },
+        "IDLE": {
+          "closed": 56,
+          "netPnl": -1354.1865330430674,
+          "wins": 30
+        },
+        "V4": {
+          "closed": 230,
+          "netPnl": 692.1340841039183,
+          "wins": 116
+        }
+      },
+      "closed": 310,
+      "entryGrossBreaches": 0,
+      "firstRunnerCrossing": {
+        "HYPE": 1766845200000,
+        "IDLE": 1770788400000,
+        "V4": 1764396000000
+      },
+      "markGrossBreaches": 18,
+      "mtmRows": 105121
+    },
+    "BEAR-10-FIXED_INITIAL": {
+      "admissionsAfterObservedRunnerDD30": 0,
+      "byRunner": {
+        "FET": {
+          "closed": 8,
+          "netPnl": -799.2978961123358,
+          "wins": 3
+        },
+        "HYPE": {
+          "closed": 8,
+          "netPnl": -4221.236283064578,
+          "wins": 2
+        },
+        "IDLE": {
+          "closed": 46,
+          "netPnl": 263.6373052461503,
+          "wins": 24
+        },
+        "V4": {
+          "closed": 425,
+          "netPnl": 4615.420415955938,
+          "wins": 229
+        }
+      },
+      "closed": 487,
+      "entryGrossBreaches": 0,
+      "firstRunnerCrossing": {
+        "HYPE": 1771764900000,
+        "IDLE": 1772141100000,
+        "V4": 1766067000000
+      },
+      "markGrossBreaches": 0,
+      "mtmRows": 105121
+    },
+    "BEAR-30-CURRENT_EQUITY": {
+      "admissionsAfterObservedRunnerDD30": 0,
+      "byRunner": {
+        "FET": {
+          "closed": 21,
+          "netPnl": -1202.0530755764385,
+          "wins": 8
+        },
+        "HYPE": {
+          "closed": 3,
+          "netPnl": -2483.94984008718,
+          "wins": 0
+        },
+        "IDLE": {
+          "closed": 56,
+          "netPnl": -1725.01716903651,
+          "wins": 29
+        },
+        "V4": {
+          "closed": 228,
+          "netPnl": -257.64524386717267,
+          "wins": 111
+        }
+      },
+      "closed": 308,
+      "entryGrossBreaches": 0,
+      "firstRunnerCrossing": {
+        "HYPE": 1766842800000,
+        "IDLE": 1770784200000,
+        "V4": 1764396000000
+      },
+      "markGrossBreaches": 18,
+      "mtmRows": 105121
+    },
+    "BEAR-30-FIXED_INITIAL": {
+      "admissionsAfterObservedRunnerDD30": 0,
+      "byRunner": {
+        "FET": {
+          "closed": 7,
+          "netPnl": -429.32823838772924,
+          "wins": 3
+        },
+        "HYPE": {
+          "closed": 8,
+          "netPnl": -4457.13299513755,
+          "wins": 2
+        },
+        "IDLE": {
+          "closed": 54,
+          "netPnl": 242.09435480455988,
+          "wins": 29
+        },
+        "V4": {
+          "closed": 342,
+          "netPnl": 4297.31801915395,
+          "wins": 184
+        }
+      },
+      "closed": 411,
+      "entryGrossBreaches": 0,
+      "firstRunnerCrossing": {
+        "HYPE": 1771763100000,
+        "IDLE": 1771817100000,
+        "V4": 1765123500000
+      },
+      "markGrossBreaches": 0,
+      "mtmRows": 105121
+    }
+  },
+  "candidateTapeSha256": "45b4663bbcf5fb4bac697a400538e3db562fee422a8143811bfe60840c462983",
+  "fullSevenRunnerBt": false,
+  "orderAuthority": false,
+  "reportSha256": "ce16848c38e0c1d30a1ac2b1ab39b07ae0eb109b77c7439ca63468e41e5c0d5b",
+  "schema": "stable4-t15-aligned-bear-audit/v1"
+}
