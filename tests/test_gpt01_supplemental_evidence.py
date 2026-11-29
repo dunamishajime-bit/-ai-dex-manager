@@ -221,4 +221,44 @@ class SupplementalEvidence(unittest.TestCase):
             self.assertFalse(d["fundEvents"])
             for x in d["ledger"]:
                 self.assertAlmostEqual(x["netPnl"],x["side"]*x["quantity"]*(x["exitPrice"]-x["entryPrice"])-x["entryFee"]-x["exitFee"],places=7)
+    def test_integration_handoff_reference_index(self):
+        import hashlib,subprocess
+        h=P/"handoff"
+        m=read(h/"handoff-manifest.json")
+        raw=(h/"historical-candidate-reference-index.json.gz").read_bytes()
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),m["historicalCandidateReferenceIndex"]["sha256"])
+        d=read(h/"historical-candidate-reference-index.json.gz")
+        self.assertEqual(len(d["rows"]),1578)
+        self.assertEqual(len({x["id"] for x in d["rows"]}),1578)
+        self.assertEqual(d["counts"],m["historicalCandidateReferenceIndex"]["counts"])
+        self.assertEqual(d["evidenceCommit"],m["immutableEvidenceCommit"])
+        self.assertEqual(d["periodUtc"],[1759276800000,1790812800000])
+        self.assertFalse(d["sharedWalletComplete"])
+        self.assertFalse(m["artificial"]["jointTapeCertified"])
+        self.assertEqual(m["historicalSources"]["Q102"]["blockedClocks"],7818)
+        self.assertEqual(sum(x.get("r21InsideV4",False) for x in d["rows"]),390)
+        self.assertEqual(len(m["evidenceFiles"]),325)
+        refs={}
+        for x in d["rows"]:
+            self.assertFalse(x["orderAuthority"])
+            self.assertFalse(x["venueFillCertified"])
+            self.assertEqual(x["sharedWalletAdmission"],"NOT_EVALUATED")
+            ref=x["source"];p=ref["path"]
+            self.assertEqual(ref["sha256"],m["evidenceFiles"][p]["sha256"])
+            if p not in refs:
+                blob=subprocess.check_output(["git","show","HEAD:docs/research/stable4-dd30-gpt01/"+p])
+                self.assertEqual(hashlib.sha256(blob).hexdigest(),ref["sha256"])
+                doc=json.loads(gzip.decompress(blob) if p.endswith(".gz") else blob)
+                refs[p]=doc.get("models",doc.get("rows"))
+            row=refs[p][ref["rowIndex"]]
+            if x["runner"]=="V4":
+                self.assertEqual(x["id"],"V4|"+row["key"])
+                self.assertEqual(x["route"],row["candidate"]["route"])
+            elif x["runner"]=="PENGU":
+                self.assertEqual(x["id"],"PENGU|"+row["id"])
+                self.assertEqual(x["requestedGrossModel"],1.0)
+            else:
+                self.assertEqual(x["decisionTs"],row["entryTs"])
+                self.assertEqual(x["symbol"],row["signal"]["symbol"])
+                self.assertEqual(x["requestedGrossModel"],row["signal"]["requestedGross"])
 if __name__=="__main__":unittest.main()
