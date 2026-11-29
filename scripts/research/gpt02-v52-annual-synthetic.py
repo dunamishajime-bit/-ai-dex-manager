@@ -95,7 +95,7 @@ def synthetic_yahoo(r):
         if i+12<=len(a) and np.all(a[i:i+12,8]==1):
             bars.append({"start_ms":t,"close":float(a[i+11,4])})
     return bars
-def replay(ns,risk,yahoo,a,r,overlay,reg,bps,sizing,out,control=False):
+def replay(ns,risk,yahoo,a,r,overlay,reg,bps,sizing,out,control=False,*,early_close_guard=False):
     out.mkdir(exist_ok=False)
     state={};positions={};trades=[];decisions=[];daily_events=[];native_telemetry=[];trace=[]
     now=START;cash=10000.;peak=10000.;maxdd=0.;maxgross=0.;latch=None;flatten=None;day=None;daycapital=10000.
@@ -160,6 +160,11 @@ def replay(ns,risk,yahoo,a,r,overlay,reg,bps,sizing,out,control=False):
             for slot in list(positions):close(slot,"V52_STRATEGY_DAILY_LOSS_3P5")
             flatten=risk["complete_v52_strategy_daily_flatten"](flatten,t)
         else:ns["manage_positions"](s,current)
+        # Research-only alternative: retain the native 30-minute exit buffer
+        # on the two documented 13:00 ET reference-market early closes.
+        cutoff=(clock("12:30:00") if early_close_guard and nyday in {"2025-11-28","2025-12-24"} else None)
+        if cutoff is not None and sec>=cutoff:
+            for held_slot in list(positions):close(held_slot,"EARLY_CLOSE_1230_RESEARCH")
         # V11 pre-signal at 10:00. V50 snapshots at entry-10s are
         # constructed from the last already observable 5m OPEN, not its close.
         if sec==clock("10:00:00"):ns["record_v11_signal"](s,current)
@@ -191,7 +196,8 @@ def replay(ns,risk,yahoo,a,r,overlay,reg,bps,sizing,out,control=False):
             elif slot==V11:candidate,reject=ns["v11_candidates"](s,current)
             else:candidate,reject=ns["v50_candidate"](s,window,current,notional)
             reason=None
-            if latch["tripped"]:reason="V52_DAILY_HOLD"
+            if cutoff is not None and sec>=cutoff:reason="EARLY_CLOSE_ENTRY_CUTOFF_RESEARCH"
+            elif latch["tripped"]:reason="V52_DAILY_HOLD"
             elif maxdd>.30+1e-12:reason="RUNNER_CUMULATIVE_DD30"
             elif slot in positions:reason="SLOT_OCCUPIED"
             elif slot==V50 and closed_today>=3:reason="V50_MAX_DAILY_TRADES"
