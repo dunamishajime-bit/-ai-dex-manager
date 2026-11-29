@@ -36,6 +36,11 @@ jobs:
         run: |
           python3 -B -m unittest -v tests.test_stable4_historical_synthetic_crlf_provenance
           node --import tsx --test tests/stable4-mtm-account-rebate-review.test.mjs tests/stable4-mtm-attribution-review.test.ts tests/stable4-mtm-income-window-review.test.ts tests/stable4-mtm-lossless-income-json.test.ts tests/stable4-mtm-mixed-commission-review.test.mjs tests/stable4-mtm-order-origin-review.test.ts tests/stable4-mtm-separated-account-review.test.mjs
+      - name: Adopted P91 and Q102 V4 offline entry bridge
+        run: |
+          node --import tsx --test tests/stable4-adopted-offline-entry-review.test.ts tests/pengu-adopted-p91.test.ts
+          node --import tsx scripts/disdex-quality102-highvol-d126-selftest.ts
+          node --import tsx scripts/disdex-quality102-causal-v4-signal-selftest.ts
       - name: Explicit authority boundary
         run: |
           echo 'OFFLINE_REVIEW_ONLY; HISTORICAL_FORMAL_GATE=BLOCKED; LIVE_AUTHORITY=FALSE; NO_DEPLOYMENT' >> "$GITHUB_STEP_SUMMARY"
