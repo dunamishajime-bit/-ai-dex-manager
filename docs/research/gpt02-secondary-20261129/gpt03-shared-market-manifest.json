@@ -1,0 +1,115 @@
+{
+  "schema": "gpt02-gpt03-shared-native-h1-adapter/v1",
+  "sourceManifestSha256": "b72fc1d54d524f94656b7ea7181f4703d1787b34d056e7445b4c06cb7d21dcd0",
+  "generatorSha256": "f39d036c612921a8e4e3b3358ea49c75cca0e53f8bb45f9fbb5789cfe3a94dbe",
+  "start": 1759276800000,
+  "end": 1790812800000,
+  "warmupDays": 10,
+  "seed": 202611272401,
+  "fundingPolicy": "SYNTHETIC_NO_FUNDING_BY_DESIGN",
+  "files": [
+    {
+      "regime": "BULL",
+      "file": "BULL.json",
+      "sha256": "d1d24fbdb115d745967ad90b4a7f5818f57e593d839eb4d2093bd12ce15a12fa",
+      "btcH1ArraySha256": "427251bc3622d5ba7cc5630311480560b74060a994d83cbc808871a89ecb13a3",
+      "btcM5ArraySha256": "758dabb67d7ab7b16352900f52d2e13eb30a1a93d032e19df4cbce7475cdb4f0",
+      "sourcePins": {
+        "BULL-202611272401/BTC.json.gz": "160254363312206f1f274f5467b091c77e703a1907c79a3d704c1943b152f170",
+        "BULL-202611272401/TAO.json.gz": "6eb435690f5f19a5bef1a7401042fa5689f001d93d1a197029adabd89b24723d",
+        "BULL-202611272401/TIA.json.gz": "525defa8add0bf85effa465244ea798ad7f74406532e4860444c605a0e366f72",
+        "BULL-202611272401/DOT.json.gz": "f57e42f3abd8039ce9548749d2fdf1e199f758511142474c48ad9fea83acc92c",
+        "BULL-202611272401/JUP.json.gz": "32196e2a8e9e7f0119bcba8ac3c44e230f70a8271f3a7e9bbbb9a29a789d897d",
+        "BULL-202611272401/RENDER.json.gz": "16914745ff5407b33c9ef68617b0553540751a6c23d2f51139899ddebc6ea5ea",
+        "BULL-202611272401/FET.json.gz": "1045de9805975bce6e434a235ae1b4d41be65fd3c950055ee244a2d4dd8e0b18",
+        "BULL-202611272401/HYPE.json.gz": "48b6f14f4143823ff02ad96e2911e0a5cd9d7dd74169e8dc9faac778e973486d"
+      }
+    },
+    {
+      "regime": "BULL_PULLBACK",
+      "file": "BULL_PULLBACK.json",
+      "sha256": "5aef5562a797543aed894fd8b173d1c6571f1ae4e081d19c19f3e2796cb88772",
+      "btcH1ArraySha256": "7fcbdefac09f3a8f2ac8a485504e3cc562365353e0194a4f2a4f2e429a735892",
+      "btcM5ArraySha256": "a132495633a11ca195acb85835443841ae4f86f28954cbf9dd338dff4bdedac3",
+      "sourcePins": {
+        "BULL_PULLBACK-202611272401/BTC.json.gz": "9368849f0b4a0e2fa52ae2256060288d152761a0e01c7d32cdfbb79b47da8291",
+        "BULL_PULLBACK-202611272401/TAO.json.gz": "fa50f9435e9311e807beb517894123277577c09f883adf632460b244bccc95fe",
+        "BULL_PULLBACK-202611272401/TIA.json.gz": "e12a0721cc70921971d957f3e234dc3ecdfe6282836e192898de89bc743fbc3e",
+        "BULL_PULLBACK-202611272401/DOT.json.gz": "2e22bc1a86c5e57b91c527f3c1bca91cbfbae4701d3d937253cbf114ee53b7f5",
+        "BULL_PULLBACK-202611272401/JUP.json.gz": "a1198e93b58054269b03e52414985d21a3f25a075a41cc05259778f61a8ba8b4",
+        "BULL_PULLBACK-202611272401/RENDER.json.gz": "11337d57d426ab9f085a90775049d6afcab5fce0f7d435988cf43fa817135968",
+        "BULL_PULLBACK-202611272401/FET.json.gz": "32ac0436dd7e217e18b0ce996827bc1ebbe13402415353ef3a042823ca00bfcb",
+        "BULL_PULLBACK-202611272401/HYPE.json.gz": "130cc5a484383f711838132d3aa3b4b147bc1769823e5ec18900985196b0ba3a"
+      }
+    },
+    {
+      "regime": "BEAR",
+      "file": "BEAR.json",
+      "sha256": "4361b427406fae0528485b2d347103ca1645c7e4aaf729e0851dbb652030894f",
+      "btcH1ArraySha256": "3908f19356f3497b8b59b47b28ca8a91d95e39b8e4db1924ae8ea079e48d1219",
+      "btcM5ArraySha256": "c96ee5733077889efc0609c7e364dce7d2ee42392eb3d3da5fe7ee55fc5fd9e1",
+      "sourcePins": {
+        "BEAR-202611272401/BTC.json.gz": "88d4ff2bec955fbfb8d10eeaeecf582aada89a83dee34934d7eb7a65258941e9",
+        "BEAR-202611272401/TAO.json.gz": "7f488f65cea883ab88b966fa0680dc1014ef5d420bca68edd068f0a2df152d60",
+        "BEAR-202611272401/TIA.json.gz": "de325786a041d9f188d2b4ffa68dec47c4fd297115e22228b24bb4fffea8d1d1",
+        "BEAR-202611272401/DOT.json.gz": "92aab8d5ccb0c06c3ebd6d5c08f55dc10eab15241d506d45c9c915c4521c3688",
+        "BEAR-202611272401/JUP.json.gz": "3626da93fc46f33900d382f8aee73909bf3f88ca2799adf51cf4becdab4d9927",
+        "BEAR-202611272401/RENDER.json.gz": "c8d4aa2b8a0572a3d17a47c394d6f7ace1675cca318eca824122b0c88186a884",
+        "BEAR-202611272401/FET.json.gz": "c278a4c893842450ca2361fd1c357a40d26d685ba95f99f767c29cdf645789f6",
+        "BEAR-202611272401/HYPE.json.gz": "e1da3074bdd26aab3704f40e2a1a1de9cce73c394c8287a58521f829c3f9e9e9"
+      }
+    },
+    {
+      "regime": "RANGE",
+      "file": "RANGE.json",
+      "sha256": "249e3e43cd8a94018bc9baa8f9bfe0afe81f593f86cfe18e3b94138ece545a18",
+      "btcH1ArraySha256": "2b901af78679138b2c7193ab359a4a1ec7d28c093bef0376424605389a8e3d01",
+      "btcM5ArraySha256": "0332691ca38210749855269dd9311356ba993b02a767b616bd2894ce520e209e",
+      "sourcePins": {
+        "RANGE-202611272401/BTC.json.gz": "fbd844db6d8bfccdeb9bd183668f919411452a7e032ea0360c985465faf87d2b",
+        "RANGE-202611272401/TAO.json.gz": "33fdad38910d3120ba4b618eff60fc4f6c6ada868da0d6a1e8872e0b8b3da09a",
+        "RANGE-202611272401/TIA.json.gz": "c8c7d597c7a0b50ac1da91788cc559ee67896ad4a14696fc6ce4f15757f82793",
+        "RANGE-202611272401/DOT.json.gz": "88443698d18e4c7679d980de6299e22b5f360af421dcb113b379b2f56f2e9377",
+        "RANGE-202611272401/JUP.json.gz": "6fbe5e409044dc66e25657c6479f06ba18a953e09c9c016477008dce6e58dcce",
+        "RANGE-202611272401/RENDER.json.gz": "6b7d4ce9e4882f6c1513225f0e21298a6b209300a5c491b48c562b14baa54b29",
+        "RANGE-202611272401/FET.json.gz": "73c6ae425cb0ae1732977db5d1d27857ebddd62791bfc0cff3ffe6681fdd247f",
+        "RANGE-202611272401/HYPE.json.gz": "ae749ed9c9e7c439d0eb32acdb81e3b91a9aaafd8e9c6399e8f32464c0e17039"
+      }
+    },
+    {
+      "regime": "SQUEEZE",
+      "file": "SQUEEZE.json",
+      "sha256": "fa87e805863e2c778d38e0690184a066f38baa36c1a5f757c7dab3f9e1f4f827",
+      "btcH1ArraySha256": "aceb711fe4ead29f057066eadb8b00b6c98a6ff468cdc09c3d77c981a4399b0c",
+      "btcM5ArraySha256": "1e5973a7d50fe29f558900214377502c89acf0ad2f99d18c766789d2e20210d7",
+      "sourcePins": {
+        "SQUEEZE-202611272401/BTC.json.gz": "717b51abec1d015f1e3cdeed85b9651a522023dfc1ca5c65a9a9e195bda8e474",
+        "SQUEEZE-202611272401/TAO.json.gz": "c8dbe26273739c4a8b6b38035e5db7fc91ff25282422c1997a26174bed238ec4",
+        "SQUEEZE-202611272401/TIA.json.gz": "a91497284a2d7e9c960a01cf45872e3d460bbc7c570aa21f491dc89b65175cec",
+        "SQUEEZE-202611272401/DOT.json.gz": "b733d4bd93151c645b0b87d349c00c259a80b2454f995bbfa900827dd789d6c7",
+        "SQUEEZE-202611272401/JUP.json.gz": "bf98864647afa4398d509fd957aa3ae57d7de14355e62603fe2f58998a7c54c6",
+        "SQUEEZE-202611272401/RENDER.json.gz": "5cb191fa92c3e58fac55550a793b13d1c48a1aa30cd7e175ca76f5cfddc73abf",
+        "SQUEEZE-202611272401/FET.json.gz": "7fc325fbf8639d0f79ccb87b06c041dd5c07c0849164cd0256e366d8d318bcf2",
+        "SQUEEZE-202611272401/HYPE.json.gz": "0880012dfc0837682374e393633a51dcaaa6cd7024bce27a3ecf011beb0ca094"
+      }
+    },
+    {
+      "regime": "REVERSAL",
+      "file": "REVERSAL.json",
+      "sha256": "c4351d2e2431f1613c48eface6c5bd8cb8f0b9ecf02b6ebca5816f0a4ba9a7a3",
+      "btcH1ArraySha256": "8d36e1df3cd38578cce432bfa4fd0c7dcdaf329966c06928a96181ada4b294f4",
+      "btcM5ArraySha256": "1c22d886644e10440951330a4ed7af9944cffb28a7ce912d620498e855b2571b",
+      "sourcePins": {
+        "REVERSAL-202611272401/BTC.json.gz": "fe6214c0e8b3a8a20f1c71fc5463aca501f89647ee9da5c1ec7b3b36155c1f6c",
+        "REVERSAL-202611272401/TAO.json.gz": "71e7106d173a7d2d9802e2f3d27b7c0c126dc0e9a36768cf14c0971be1397db7",
+        "REVERSAL-202611272401/TIA.json.gz": "937df9a44f7600a45ebc863fbf41e7814de1bcbc48680b7259c602fa388bf37b",
+        "REVERSAL-202611272401/DOT.json.gz": "0d5d37fd2b7e550429b2031eabf4d4122ee5aa48d9e2264db5535ec84d5f7468",
+        "REVERSAL-202611272401/JUP.json.gz": "920e261ac5e2eddd104321fc73813d6dd68d1cd6206bd5175402398e8dee8337",
+        "REVERSAL-202611272401/RENDER.json.gz": "5e41e9512dca7dbd2b0cf512b883897f5fcc846194055d47b48703f73676cada",
+        "REVERSAL-202611272401/FET.json.gz": "b8178d5c892ba1dea61e1725c44e106b12e89cddbf515a5cad7cc45feef1416c",
+        "REVERSAL-202611272401/HYPE.json.gz": "4d9c63ac3eeff4b82c6e73b8ca265b9ec13d725064fcfed21908ab2892ad096a"
+      }
+    }
+  ],
+  "orderAuthority": false
+}

@@ -1,0 +1,3015 @@
+{
+  "schema": "gpt02-shared-artificial-compare/v1",
+  "orderAuthority": false,
+  "sharedManifestSha256": "b72fc1d54d524f94656b7ea7181f4703d1787b34d056e7445b4c06cb7d21dcd0",
+  "rows": [
+    {
+      "regime": "BULL",
+      "symbols": [
+        {
+          "symbol": "BTCUSDT",
+          "5m": {
+            "match": true,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "differentRows": 0,
+            "sha256": "5b08114376a33cf568680b612b3389a980396a89f18cf32e2e1dab4936cf2874",
+            "rows": 108000
+          },
+          "1h": {
+            "match": false,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              5019
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              2.9103830456733704e-11
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              6.4230280885417e-16
+            ],
+            "differentRows": 5019,
+            "sha256": "03ab14a045e3f2e50ebe7c67bc8c4cb67213e72ce49479ce547320c401cfe319",
+            "rows": 9000
+          },
+          "legacyJson": {
+            "sha256": "160254363312206f1f274f5467b091c77e703a1907c79a3d704c1943b152f170",
+            "h1Exact": true,
+            "m5Exact": true
+          }
+        },
+        {
+          "symbol": "TAOUSDT",
+          "5m": {
+            "match": true,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "differentRows": 0,
+            "sha256": "5a03786f87105faad2a64ee1bc3741187399c453ea22026f41358f2038e23a68",
+            "rows": 108000
+          },
+          "1h": {
+            "match": false,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              4990
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              2.9103830456733704e-11
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.813703867656287e-16
+            ],
+            "differentRows": 4990,
+            "sha256": "5b25632bc1c32da343686b17533b57bbbd1e13524f047ee6690252059dc395ff",
+            "rows": 9000
+          },
+          "legacyJson": {
+            "sha256": "6eb435690f5f19a5bef1a7401042fa5689f001d93d1a197029adabd89b24723d",
+            "h1Exact": true,
+            "m5Exact": true
+          }
+        },
+        {
+          "symbol": "TIAUSDT",
+          "5m": {
+            "match": true,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "differentRows": 0,
+            "sha256": "ac01130d651e155ec626c27e1869a67f745d522dae6d27d72f8d194a32fa4c94",
+            "rows": 108000
+          },
+          "1h": {
+            "match": false,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              5175
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              2.9103830456733704e-11
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.212551616272863e-16
+            ],
+            "differentRows": 5175,
+            "sha256": "2511115f618edb6a681e5414137b1b08ddda9543e7f508705774797ed4ac0550",
+            "rows": 9000
+          },
+          "legacyJson": {
+            "sha256": "525defa8add0bf85effa465244ea798ad7f74406532e4860444c605a0e366f72",
+            "h1Exact": true,
+            "m5Exact": true
+          }
+        },
+        {
+          "symbol": "DOTUSDT",
+          "5m": {
+            "match": true,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "differentRows": 0,
+            "sha256": "7ddd8936012bb6212631596ac1f337967ab3253f8c627ab293d78e4f13932d62",
+            "rows": 108000
+          },
+          "1h": {
+            "match": false,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              5111
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              2.9103830456733704e-11
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              6.181270548086973e-16
+            ],
+            "differentRows": 5111,
+            "sha256": "70cee8965581a5b30b1f6a08f67da6d49ef7e6bc57117ff6205f503ff6ed7884",
+            "rows": 9000
+          },
+          "legacyJson": {
+            "sha256": "f57e42f3abd8039ce9548749d2fdf1e199f758511142474c48ad9fea83acc92c",
+            "h1Exact": true,
+            "m5Exact": true
+          }
+        },
+        {
+          "symbol": "JUPUSDT",
+          "5m": {
+            "match": true,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "differentRows": 0,
+            "sha256": "17b12158ea3424393c319836ab9dac8f87776337c014d54bccf050b5eb145dd2",
+            "rows": 108000
+          },
+          "1h": {
+            "match": false,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              5040
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              4.3655745685100555e-11
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              6.143142383314116e-16
+            ],
+            "differentRows": 5040,
+            "sha256": "dfbc0ab3eb49a23e4d9dd1758a414f5b0f7d2402c49a02d7ea76fbf9375b01f1",
+            "rows": 9000
+          },
+          "legacyJson": {
+            "sha256": "32196e2a8e9e7f0119bcba8ac3c44e230f70a8271f3a7e9bbbb9a29a789d897d",
+            "h1Exact": true,
+            "m5Exact": true
+          }
+        },
+        {
+          "symbol": "RENDERUSDT",
+          "5m": {
+            "match": true,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "differentRows": 0,
+            "sha256": "38aa47e846ce7c774dd385104bbfb32db22e86e1d1e309e567ac4d78fa4f7fb5",
+            "rows": 108000
+          },
+          "1h": {
+            "match": false,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              5132
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              2.9103830456733704e-11
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              6.116232710272483e-16
+            ],
+            "differentRows": 5132,
+            "sha256": "ed5d3297945160ca7d0956becf89244903bc25c97f802f2fd26a34f706ce6ed3",
+            "rows": 9000
+          },
+          "legacyJson": {
+            "sha256": "16914745ff5407b33c9ef68617b0553540751a6c23d2f51139899ddebc6ea5ea",
+            "h1Exact": true,
+            "m5Exact": true
+          }
+        },
+        {
+          "symbol": "FETUSDT",
+          "5m": {
+            "match": true,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "differentRows": 0,
+            "sha256": "33737fd4a5b5d21adb1e447a3524d55f46a400d821cc9d5277049b5941981feb",
+            "rows": 108000
+          },
+          "1h": {
+            "match": false,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              5106
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              4.3655745685100555e-11
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.604575620172416e-16
+            ],
+            "differentRows": 5106,
+            "sha256": "c4654e701bba40eae7c2eb0b694d443e1dfa6cad3e2114059f0b93a27abca895",
+            "rows": 9000
+          },
+          "legacyJson": {
+            "sha256": "1045de9805975bce6e434a235ae1b4d41be65fd3c950055ee244a2d4dd8e0b18",
+            "h1Exact": true,
+            "m5Exact": true
+          }
+        },
+        {
+          "symbol": "HYPEUSDT",
+          "5m": {
+            "match": true,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "differentRows": 0,
+            "sha256": "cec7ed716522c957e7213a791cf5e5fbdb16386b1c77bacbfcf6c103e32cc3a8",
+            "rows": 108000
+          },
+          "1h": {
+            "match": false,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              5123
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              2.9103830456733704e-11
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.867221936350235e-16
+            ],
+            "differentRows": 5123,
+            "sha256": "285714429525cc3dd48cc4723f7cff4a73517df0cac499f437d7755299bc6617",
+            "rows": 9000
+          },
+          "legacyJson": {
+            "sha256": "48b6f14f4143823ff02ad96e2911e0a5cd9d7dd74169e8dc9faac778e973486d",
+            "h1Exact": true,
+            "m5Exact": true
+          }
+        }
+      ]
+    },
+    {
+      "regime": "BULL_PULLBACK",
+      "symbols": [
+        {
+          "symbol": "BTCUSDT",
+          "5m": {
+            "match": true,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "differentRows": 0,
+            "sha256": "325476398a4c1c9f25f23ee36469f022a1461c41ee8829ee54e10150ec021164",
+            "rows": 108000
+          },
+          "1h": {
+            "match": false,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              5133
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              2.9103830456733704e-11
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.845191108772177e-16
+            ],
+            "differentRows": 5133,
+            "sha256": "699febebf6261547957dc05ac19fcb9f1c83d8de22c0a2e5cca0f2053ed5daf4",
+            "rows": 9000
+          },
+          "legacyJson": {
+            "sha256": "9368849f0b4a0e2fa52ae2256060288d152761a0e01c7d32cdfbb79b47da8291",
+            "h1Exact": true,
+            "m5Exact": true
+          }
+        },
+        {
+          "symbol": "TAOUSDT",
+          "5m": {
+            "match": true,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "differentRows": 0,
+            "sha256": "60c434e4b94c3acafee44efb6f9562d07df2f1ed0dcad1e5d105c5145cf181bc",
+            "rows": 108000
+          },
+          "1h": {
+            "match": false,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              5091
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              4.3655745685100555e-11
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.910510553668979e-16
+            ],
+            "differentRows": 5091,
+            "sha256": "16d4b3e4add89c0477e2528269eda2b65caf24f2454007721c7230407a847b6d",
+            "rows": 9000
+          },
+          "legacyJson": {
+            "sha256": "fa50f9435e9311e807beb517894123277577c09f883adf632460b244bccc95fe",
+            "h1Exact": true,
+            "m5Exact": true
+          }
+        },
+        {
+          "symbol": "TIAUSDT",
+          "5m": {
+            "match": true,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "differentRows": 0,
+            "sha256": "11528e7e3e724764be6fbaa8b83e061eb872cc127eb1d8cca2b5a6eacb480bdb",
+            "rows": 108000
+          },
+          "1h": {
+            "match": false,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              5056
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              2.9103830456733704e-11
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.538883210586084e-16
+            ],
+            "differentRows": 5056,
+            "sha256": "d87ba9703c12e7434a78c3bf8a87af3ea9dcf990913b5d23b8a1dad519955c28",
+            "rows": 9000
+          },
+          "legacyJson": {
+            "sha256": "e12a0721cc70921971d957f3e234dc3ecdfe6282836e192898de89bc743fbc3e",
+            "h1Exact": true,
+            "m5Exact": true
+          }
+        },
+        {
+          "symbol": "DOTUSDT",
+          "5m": {
+            "match": true,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "differentRows": 0,
+            "sha256": "1e0bc3b031d1ada6df73cc37c5f7e406483ea45c0d9674e453f8dde9fd59d449",
+            "rows": 108000
+          },
+          "1h": {
+            "match": false,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              5023
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              2.9103830456733704e-11
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.449155026526732e-16
+            ],
+            "differentRows": 5023,
+            "sha256": "42f4bcc635ec296acd6ef3e62a092e790d7ab1f7a41ed8f6ca46a6d1716cde59",
+            "rows": 9000
+          },
+          "legacyJson": {
+            "sha256": "2e22bc1a86c5e57b91c527f3c1bca91cbfbae4701d3d937253cbf114ee53b7f5",
+            "h1Exact": true,
+            "m5Exact": true
+          }
+        },
+        {
+          "symbol": "JUPUSDT",
+          "5m": {
+            "match": true,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "differentRows": 0,
+            "sha256": "e7dfc48e81e41054238473664805fc725dc4493a3d56b34be5e032bd79eac7af",
+            "rows": 108000
+          },
+          "1h": {
+            "match": false,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              5165
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              2.9103830456733704e-11
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.769891193871776e-16
+            ],
+            "differentRows": 5165,
+            "sha256": "d3655e9c0846d8b31ee9d817600c9d3e32d5e254e417ae437fc63fb52d8f2e22",
+            "rows": 9000
+          },
+          "legacyJson": {
+            "sha256": "a1198e93b58054269b03e52414985d21a3f25a075a41cc05259778f61a8ba8b4",
+            "h1Exact": true,
+            "m5Exact": true
+          }
+        },
+        {
+          "symbol": "RENDERUSDT",
+          "5m": {
+            "match": true,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "differentRows": 0,
+            "sha256": "c7dde7608dc99fabf560f858b5ba8f33b609e9a211edc7de63446d06576f4219",
+            "rows": 108000
+          },
+          "1h": {
+            "match": false,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              5136
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              2.9103830456733704e-11
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              6.009904250611063e-16
+            ],
+            "differentRows": 5136,
+            "sha256": "da724dae3f5369c06683f1901da475d8406d6528ee947c54e9ed02bd3c211f12",
+            "rows": 9000
+          },
+          "legacyJson": {
+            "sha256": "11337d57d426ab9f085a90775049d6afcab5fce0f7d435988cf43fa817135968",
+            "h1Exact": true,
+            "m5Exact": true
+          }
+        },
+        {
+          "symbol": "FETUSDT",
+          "5m": {
+            "match": true,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "differentRows": 0,
+            "sha256": "197585032dd3b04d5db3d1b4d15bf3377b724f86fa4006119aa2b0da43084f24",
+            "rows": 108000
+          },
+          "1h": {
+            "match": false,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              5164
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              2.9103830456733704e-11
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.614930080713632e-16
+            ],
+            "differentRows": 5164,
+            "sha256": "b661915bedc47128a4cf8457608eeabd410374ea8c715d47f83470d1013c8d25",
+            "rows": 9000
+          },
+          "legacyJson": {
+            "sha256": "32ac0436dd7e217e18b0ce996827bc1ebbe13402415353ef3a042823ca00bfcb",
+            "h1Exact": true,
+            "m5Exact": true
+          }
+        },
+        {
+          "symbol": "HYPEUSDT",
+          "5m": {
+            "match": true,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "differentRows": 0,
+            "sha256": "d2c6fd386929f3347dfeea556fe5799b53a4b3f777630d89bb751845edc8fb9e",
+            "rows": 108000
+          },
+          "1h": {
+            "match": false,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              5157
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.820766091346741e-11
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              6.633181007686803e-16
+            ],
+            "differentRows": 5157,
+            "sha256": "5e28a3f81c200f1316077e07bc3452a832c396cf0c8fab179099305cc507c8e7",
+            "rows": 9000
+          },
+          "legacyJson": {
+            "sha256": "130cc5a484383f711838132d3aa3b4b147bc1769823e5ec18900985196b0ba3a",
+            "h1Exact": true,
+            "m5Exact": true
+          }
+        }
+      ]
+    },
+    {
+      "regime": "BEAR",
+      "symbols": [
+        {
+          "symbol": "BTCUSDT",
+          "5m": {
+            "match": true,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "differentRows": 0,
+            "sha256": "bc7062c3ec43662da79ab58985ab19dac480c29e1423729f7166d0057f3d4cc2",
+            "rows": 108000
+          },
+          "1h": {
+            "match": false,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              5055
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              2.9103830456733704e-11
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.991232426337177e-16
+            ],
+            "differentRows": 5055,
+            "sha256": "43853ab88017130b8d3d920d4cf188297f4a3c8d656b98e16ee607897dd24d3c",
+            "rows": 9000
+          },
+          "legacyJson": {
+            "sha256": "88d4ff2bec955fbfb8d10eeaeecf582aada89a83dee34934d7eb7a65258941e9",
+            "h1Exact": true,
+            "m5Exact": true
+          }
+        },
+        {
+          "symbol": "TAOUSDT",
+          "5m": {
+            "match": true,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "differentRows": 0,
+            "sha256": "e84576e3485005a07820289da86fa642b3b820be334dcb3bcfda560aaa1d6057",
+            "rows": 108000
+          },
+          "1h": {
+            "match": false,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              5183
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              4.3655745685100555e-11
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              6.138995379511866e-16
+            ],
+            "differentRows": 5183,
+            "sha256": "19ced50e5f714c49e5063d54947711d362d2739215e48a823d58a51881d8b749",
+            "rows": 9000
+          },
+          "legacyJson": {
+            "sha256": "7f488f65cea883ab88b966fa0680dc1014ef5d420bca68edd068f0a2df152d60",
+            "h1Exact": true,
+            "m5Exact": true
+          }
+        },
+        {
+          "symbol": "TIAUSDT",
+          "5m": {
+            "match": true,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "differentRows": 0,
+            "sha256": "35f58d90742acaea3251db7e37c5832a07232cbe2b3743e9fc95e9573dd6e57b",
+            "rows": 108000
+          },
+          "1h": {
+            "match": false,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              5122
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              2.9103830456733704e-11
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.930078107768894e-16
+            ],
+            "differentRows": 5122,
+            "sha256": "8f519107fdff579bde38f222d819f76099533239f6827a8fc65b964e3746d23f",
+            "rows": 9000
+          },
+          "legacyJson": {
+            "sha256": "de325786a041d9f188d2b4ffa68dec47c4fd297115e22228b24bb4fffea8d1d1",
+            "h1Exact": true,
+            "m5Exact": true
+          }
+        },
+        {
+          "symbol": "DOTUSDT",
+          "5m": {
+            "match": true,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "differentRows": 0,
+            "sha256": "70f6426a682295ec14094b734b13ee191bc2f586dcf9f9cd94dde95a150b4070",
+            "rows": 108000
+          },
+          "1h": {
+            "match": false,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              5076
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              4.3655745685100555e-11
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.207482890032393e-16
+            ],
+            "differentRows": 5076,
+            "sha256": "5a3e537fd1fb87c01e0d7816e663b86713172d84ca48009807188c3c5970966a",
+            "rows": 9000
+          },
+          "legacyJson": {
+            "sha256": "92aab8d5ccb0c06c3ebd6d5c08f55dc10eab15241d506d45c9c915c4521c3688",
+            "h1Exact": true,
+            "m5Exact": true
+          }
+        },
+        {
+          "symbol": "JUPUSDT",
+          "5m": {
+            "match": true,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "differentRows": 0,
+            "sha256": "f739e856a76876743890c7a6d9f8a463fc185c1252174894ec2bdaedb1703fbf",
+            "rows": 108000
+          },
+          "1h": {
+            "match": false,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              5123
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              2.9103830456733704e-11
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.186076946296992e-16
+            ],
+            "differentRows": 5123,
+            "sha256": "f586101dc4a64faee6d9086d4ebc923aadbb03a941e14d59fd0cb7722b8b8278",
+            "rows": 9000
+          },
+          "legacyJson": {
+            "sha256": "3626da93fc46f33900d382f8aee73909bf3f88ca2799adf51cf4becdab4d9927",
+            "h1Exact": true,
+            "m5Exact": true
+          }
+        },
+        {
+          "symbol": "RENDERUSDT",
+          "5m": {
+            "match": true,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "differentRows": 0,
+            "sha256": "d39da05a4974e18e4ee25fab0019954a7e34bdac6fb2afeeb9d316bc01f97b63",
+            "rows": 108000
+          },
+          "1h": {
+            "match": false,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              5166
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.820766091346741e-11
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.615342923333617e-16
+            ],
+            "differentRows": 5166,
+            "sha256": "5ff56d5a35b1c01f2d9f1107ed6234ffa623d686a64380d045e06fb5b7f7b7e5",
+            "rows": 9000
+          },
+          "legacyJson": {
+            "sha256": "c8d4aa2b8a0572a3d17a47c394d6f7ace1675cca318eca824122b0c88186a884",
+            "h1Exact": true,
+            "m5Exact": true
+          }
+        },
+        {
+          "symbol": "FETUSDT",
+          "5m": {
+            "match": true,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "differentRows": 0,
+            "sha256": "15561f36033f35b566e5912dd2b3498ce8d545d9df200ea4d1ce2f328fd55802",
+            "rows": 108000
+          },
+          "1h": {
+            "match": false,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              5140
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              2.9103830456733704e-11
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.379004296896258e-16
+            ],
+            "differentRows": 5140,
+            "sha256": "14a9dac000cdc7883c39853dfad9d4f6864143f8ae498c641711d6a726720bbb",
+            "rows": 9000
+          },
+          "legacyJson": {
+            "sha256": "c278a4c893842450ca2361fd1c357a40d26d685ba95f99f767c29cdf645789f6",
+            "h1Exact": true,
+            "m5Exact": true
+          }
+        },
+        {
+          "symbol": "HYPEUSDT",
+          "5m": {
+            "match": true,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "differentRows": 0,
+            "sha256": "80e980893edd8119b1c8957de4d989d5e7a7a33389aecd635255f4cf033524ed",
+            "rows": 108000
+          },
+          "1h": {
+            "match": false,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              5097
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.820766091346741e-11
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.738210204760439e-16
+            ],
+            "differentRows": 5097,
+            "sha256": "48ddbdd6e1630d2bcdcf695ac9bd5519a38b8448527e894364b6a7af32a131e4",
+            "rows": 9000
+          },
+          "legacyJson": {
+            "sha256": "e1da3074bdd26aab3704f40e2a1a1de9cce73c394c8287a58521f829c3f9e9e9",
+            "h1Exact": true,
+            "m5Exact": true
+          }
+        }
+      ]
+    },
+    {
+      "regime": "RANGE",
+      "symbols": [
+        {
+          "symbol": "BTCUSDT",
+          "5m": {
+            "match": true,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "differentRows": 0,
+            "sha256": "d08086785885f93fe0234b52ae1d1555f76d847e18df21a7ab053a07b8ddcb24",
+            "rows": 108000
+          },
+          "1h": {
+            "match": false,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              5131
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              2.1827872842550278e-11
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.935913254809102e-16
+            ],
+            "differentRows": 5131,
+            "sha256": "766230fe56e895a2e2229e926b4733d9f9437d6efe563d720c2e4f543226908b",
+            "rows": 9000
+          },
+          "legacyJson": {
+            "sha256": "fbd844db6d8bfccdeb9bd183668f919411452a7e032ea0360c985465faf87d2b",
+            "h1Exact": true,
+            "m5Exact": true
+          }
+        },
+        {
+          "symbol": "TAOUSDT",
+          "5m": {
+            "match": true,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "differentRows": 0,
+            "sha256": "d3b26c01414509e3181d2a7bd30ceef37aabb731164249522885e7488dcd4515",
+            "rows": 108000
+          },
+          "1h": {
+            "match": false,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              5145
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              2.9103830456733704e-11
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.877864759223044e-16
+            ],
+            "differentRows": 5145,
+            "sha256": "db469915265e6f253a05cacd5e20268b69f587a851e94379a45d9c64b5c2e6c9",
+            "rows": 9000
+          },
+          "legacyJson": {
+            "sha256": "33fdad38910d3120ba4b618eff60fc4f6c6ada868da0d6a1e8872e0b8b3da09a",
+            "h1Exact": true,
+            "m5Exact": true
+          }
+        },
+        {
+          "symbol": "TIAUSDT",
+          "5m": {
+            "match": true,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "differentRows": 0,
+            "sha256": "02c61f199801890c3948d5a8120a1cc86a8668a22f28cced2e689bb297cf814b",
+            "rows": 108000
+          },
+          "1h": {
+            "match": false,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              5070
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.820766091346741e-11
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.605704589806941e-16
+            ],
+            "differentRows": 5070,
+            "sha256": "589a5dc78507ed222ac9c7f4340297452c9fbd7c3a58bd96d3a9823c88e0dc7d",
+            "rows": 9000
+          },
+          "legacyJson": {
+            "sha256": "c8c7d597c7a0b50ac1da91788cc559ee67896ad4a14696fc6ce4f15757f82793",
+            "h1Exact": true,
+            "m5Exact": true
+          }
+        },
+        {
+          "symbol": "DOTUSDT",
+          "5m": {
+            "match": true,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "differentRows": 0,
+            "sha256": "fc8a6e072c5984d7d195ad83929aa9053d600e114b66f4aef8f30834abb8316d",
+            "rows": 108000
+          },
+          "1h": {
+            "match": false,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              5084
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              4.3655745685100555e-11
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.813328699764709e-16
+            ],
+            "differentRows": 5084,
+            "sha256": "0d67689a999bc4db7f6b0add591f9c575a039f8e154a3c3c944e605f007e5f62",
+            "rows": 9000
+          },
+          "legacyJson": {
+            "sha256": "88443698d18e4c7679d980de6299e22b5f360af421dcb113b379b2f56f2e9377",
+            "h1Exact": true,
+            "m5Exact": true
+          }
+        },
+        {
+          "symbol": "JUPUSDT",
+          "5m": {
+            "match": true,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "differentRows": 0,
+            "sha256": "bd3291f918911f7f19c4cdb081fad7778a99bf37009c56152350f090d2eff646",
+            "rows": 108000
+          },
+          "1h": {
+            "match": false,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              5136
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              2.9103830456733704e-11
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.605770311126662e-16
+            ],
+            "differentRows": 5136,
+            "sha256": "87094bac84940103b5fe794b467013079cbf576168bc2a1373008ebccf2691d3",
+            "rows": 9000
+          },
+          "legacyJson": {
+            "sha256": "6fbe5e409044dc66e25657c6479f06ba18a953e09c9c016477008dce6e58dcce",
+            "h1Exact": true,
+            "m5Exact": true
+          }
+        },
+        {
+          "symbol": "RENDERUSDT",
+          "5m": {
+            "match": true,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "differentRows": 0,
+            "sha256": "a50877c63a4fa8f716db1b7fc442d435327470133939c0b26c2afdc7872a7bd9",
+            "rows": 108000
+          },
+          "1h": {
+            "match": false,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              5093
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              2.9103830456733704e-11
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              6.184101231541751e-16
+            ],
+            "differentRows": 5093,
+            "sha256": "20e8a676ec1cd1bbfb204454920fc8462fcdecb4cd190c993e6ff4409fedd1ed",
+            "rows": 9000
+          },
+          "legacyJson": {
+            "sha256": "6b7d4ce9e4882f6c1513225f0e21298a6b209300a5c491b48c562b14baa54b29",
+            "h1Exact": true,
+            "m5Exact": true
+          }
+        },
+        {
+          "symbol": "FETUSDT",
+          "5m": {
+            "match": true,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "differentRows": 0,
+            "sha256": "cae15a8fbad53835ef46e886e63e44d8110e89712b6d049c7ef7ac8fe7713d75",
+            "rows": 108000
+          },
+          "1h": {
+            "match": false,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              5107
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.820766091346741e-11
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.329148893833612e-16
+            ],
+            "differentRows": 5107,
+            "sha256": "48d1b2fbfb6ed19def70a0aab06355d27b8c35470373a329b91368f31529bdec",
+            "rows": 9000
+          },
+          "legacyJson": {
+            "sha256": "73c6ae425cb0ae1732977db5d1d27857ebddd62791bfc0cff3ffe6681fdd247f",
+            "h1Exact": true,
+            "m5Exact": true
+          }
+        },
+        {
+          "symbol": "HYPEUSDT",
+          "5m": {
+            "match": true,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "differentRows": 0,
+            "sha256": "455c6132570a15090cea097fd581767faf57d6cb154e684865b13a949de5067e",
+            "rows": 108000
+          },
+          "1h": {
+            "match": false,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              5002
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              4.3655745685100555e-11
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.307241012226767e-16
+            ],
+            "differentRows": 5002,
+            "sha256": "e70f5cbecb04288c05202cd8e0a6c547e31a9cd68debd0d22c008672a09bc9ae",
+            "rows": 9000
+          },
+          "legacyJson": {
+            "sha256": "ae749ed9c9e7c439d0eb32acdb81e3b91a9aaafd8e9c6399e8f32464c0e17039",
+            "h1Exact": true,
+            "m5Exact": true
+          }
+        }
+      ]
+    },
+    {
+      "regime": "SQUEEZE",
+      "symbols": [
+        {
+          "symbol": "BTCUSDT",
+          "5m": {
+            "match": true,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "differentRows": 0,
+            "sha256": "43b173c06ee44e89def320e9f83f70cd0c16a237454981ef7f48bbb092a44949",
+            "rows": 108000
+          },
+          "1h": {
+            "match": false,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              5058
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              4.3655745685100555e-11
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              6.482258244207211e-16
+            ],
+            "differentRows": 5058,
+            "sha256": "7d8fb7b24ab8a98b043333c8e15ec97a933598d49219f7eb612c9006eff60f6e",
+            "rows": 9000
+          },
+          "legacyJson": {
+            "sha256": "717b51abec1d015f1e3cdeed85b9651a522023dfc1ca5c65a9a9e195bda8e474",
+            "h1Exact": true,
+            "m5Exact": true
+          }
+        },
+        {
+          "symbol": "TAOUSDT",
+          "5m": {
+            "match": true,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "differentRows": 0,
+            "sha256": "6911e0e6a7817c147377339c117b8e5ff9eaf34df4c804e6412e507ae037b4cf",
+            "rows": 108000
+          },
+          "1h": {
+            "match": false,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              5063
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.820766091346741e-11
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.809050247565663e-16
+            ],
+            "differentRows": 5063,
+            "sha256": "528a4738dbf3e5eaa55f5f1c9dd85ee0acfaf77d70b70d4ea6569642c57e7633",
+            "rows": 9000
+          },
+          "legacyJson": {
+            "sha256": "c8dbe26273739c4a8b6b38035e5db7fc91ff25282422c1997a26174bed238ec4",
+            "h1Exact": true,
+            "m5Exact": true
+          }
+        },
+        {
+          "symbol": "TIAUSDT",
+          "5m": {
+            "match": true,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "differentRows": 0,
+            "sha256": "0a35e63a1d11aeb8428bdaca0540ef22b9c0a59df84d48e295a3fe50e7f6eff9",
+            "rows": 108000
+          },
+          "1h": {
+            "match": false,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              5153
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.820766091346741e-11
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.241245915202387e-16
+            ],
+            "differentRows": 5153,
+            "sha256": "ebd0fee619eda1ab44c50b62d2808c8246119b67d36a76a0edd5d6bdabba9e77",
+            "rows": 9000
+          },
+          "legacyJson": {
+            "sha256": "a91497284a2d7e9c960a01cf45872e3d460bbc7c570aa21f491dc89b65175cec",
+            "h1Exact": true,
+            "m5Exact": true
+          }
+        },
+        {
+          "symbol": "DOTUSDT",
+          "5m": {
+            "match": true,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "differentRows": 0,
+            "sha256": "05973a865a400314ed4f5bc5200003ea32f7a5bf32985c2d93f64185f26613c9",
+            "rows": 108000
+          },
+          "1h": {
+            "match": false,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              5200
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.820766091346741e-11
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.522371444204531e-16
+            ],
+            "differentRows": 5200,
+            "sha256": "63c400dcbd2fcf06c24119146ac31e5ecfd5550f6ebc02becb0c5a30aad040af",
+            "rows": 9000
+          },
+          "legacyJson": {
+            "sha256": "b733d4bd93151c645b0b87d349c00c259a80b2454f995bbfa900827dd789d6c7",
+            "h1Exact": true,
+            "m5Exact": true
+          }
+        },
+        {
+          "symbol": "JUPUSDT",
+          "5m": {
+            "match": true,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "differentRows": 0,
+            "sha256": "1ffa374e19a25b4e6d87db1bb80a3ac720d3f7497935bedfad6a0fe5233f2481",
+            "rows": 108000
+          },
+          "1h": {
+            "match": false,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              5096
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.820766091346741e-11
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              6.198033255653368e-16
+            ],
+            "differentRows": 5096,
+            "sha256": "409de47775f85e5753dcec7064b31fb0fc637813f62def253d99c1ca5ffddeba",
+            "rows": 9000
+          },
+          "legacyJson": {
+            "sha256": "bf98864647afa4398d509fd957aa3ae57d7de14355e62603fe2f58998a7c54c6",
+            "h1Exact": true,
+            "m5Exact": true
+          }
+        },
+        {
+          "symbol": "RENDERUSDT",
+          "5m": {
+            "match": true,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "differentRows": 0,
+            "sha256": "43bf432f200654860fdc79e49cdbbb8094c0e244d87a53b10ed297629c288368",
+            "rows": 108000
+          },
+          "1h": {
+            "match": false,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              5203
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              2.9103830456733704e-11
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              6.260207820669215e-16
+            ],
+            "differentRows": 5203,
+            "sha256": "ce0b4213b7452780fbc8190979d9294df636d37cee463bac2285107b6056c0d4",
+            "rows": 9000
+          },
+          "legacyJson": {
+            "sha256": "5cb191fa92c3e58fac55550a793b13d1c48a1aa30cd7e175ca76f5cfddc73abf",
+            "h1Exact": true,
+            "m5Exact": true
+          }
+        },
+        {
+          "symbol": "FETUSDT",
+          "5m": {
+            "match": true,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "differentRows": 0,
+            "sha256": "ee6ef17f4557e2b7689f1669c604be287df62798e13de9a37cbb97888cf54ae5",
+            "rows": 108000
+          },
+          "1h": {
+            "match": false,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              5167
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.820766091346741e-11
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.806549639764576e-16
+            ],
+            "differentRows": 5167,
+            "sha256": "793d9aa9651029df2ce3a706e3746e44b75e325e218411a8c62444e037dbb324",
+            "rows": 9000
+          },
+          "legacyJson": {
+            "sha256": "7fc325fbf8639d0f79ccb87b06c041dd5c07c0849164cd0256e366d8d318bcf2",
+            "h1Exact": true,
+            "m5Exact": true
+          }
+        },
+        {
+          "symbol": "HYPEUSDT",
+          "5m": {
+            "match": true,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "differentRows": 0,
+            "sha256": "70605c365eb23b7b2c09b3b543c872f9d81257cc7566b7f7e95371cbdf3574e6",
+            "rows": 108000
+          },
+          "1h": {
+            "match": false,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              5208
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              2.9103830456733704e-11
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              6.514058002786323e-16
+            ],
+            "differentRows": 5208,
+            "sha256": "c9a5d8a1fa03814a8273c94f1c6c912f02e43fcc847a69ae6805f54cd3a9b87d",
+            "rows": 9000
+          },
+          "legacyJson": {
+            "sha256": "0880012dfc0837682374e393633a51dcaaa6cd7024bce27a3ecf011beb0ca094",
+            "h1Exact": true,
+            "m5Exact": true
+          }
+        }
+      ]
+    },
+    {
+      "regime": "REVERSAL",
+      "symbols": [
+        {
+          "symbol": "BTCUSDT",
+          "5m": {
+            "match": true,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "differentRows": 0,
+            "sha256": "3423c5b25f961add2f2f258ea7cf9a2fbc07b86afc3b5e8d13c9bcb4f9d19006",
+            "rows": 108000
+          },
+          "1h": {
+            "match": false,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              5056
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              2.9103830456733704e-11
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              6.028721010398391e-16
+            ],
+            "differentRows": 5056,
+            "sha256": "aa8007ec595d1b4bd76b064d3175ce5e2c9c8023e7c956fdbd24dc79cacaad05",
+            "rows": 9000
+          },
+          "legacyJson": {
+            "sha256": "fe6214c0e8b3a8a20f1c71fc5463aca501f89647ee9da5c1ec7b3b36155c1f6c",
+            "h1Exact": true,
+            "m5Exact": true
+          }
+        },
+        {
+          "symbol": "TAOUSDT",
+          "5m": {
+            "match": true,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "differentRows": 0,
+            "sha256": "e74d364bced7b4c2874a03e6945191b3776ae52a3de7e0b9e1ba794d8f4b28de",
+            "rows": 108000
+          },
+          "1h": {
+            "match": false,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              5128
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              2.9103830456733704e-11
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.648295894526062e-16
+            ],
+            "differentRows": 5128,
+            "sha256": "488541ab370148b857a1a93e2d15c2ec96c70f90a289640778665cbe0e3976e3",
+            "rows": 9000
+          },
+          "legacyJson": {
+            "sha256": "71e7106d173a7d2d9802e2f3d27b7c0c126dc0e9a36768cf14c0971be1397db7",
+            "h1Exact": true,
+            "m5Exact": true
+          }
+        },
+        {
+          "symbol": "TIAUSDT",
+          "5m": {
+            "match": true,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "differentRows": 0,
+            "sha256": "e1a1036c1709d53ab9f315dcde4769ebacafec989633a600630a90222ed73f36",
+            "rows": 108000
+          },
+          "1h": {
+            "match": false,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              5136
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              2.9103830456733704e-11
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.912147473126078e-16
+            ],
+            "differentRows": 5136,
+            "sha256": "9ece50e7df80880926852515f1cdaecd8bebca37e62d05722e29ca058a92e3f1",
+            "rows": 9000
+          },
+          "legacyJson": {
+            "sha256": "937df9a44f7600a45ebc863fbf41e7814de1bcbc48680b7259c602fa388bf37b",
+            "h1Exact": true,
+            "m5Exact": true
+          }
+        },
+        {
+          "symbol": "DOTUSDT",
+          "5m": {
+            "match": true,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "differentRows": 0,
+            "sha256": "7edfcf799a3b3c0aadd4efd84e8dc6980fb23df819070210c664ef150a01e756",
+            "rows": 108000
+          },
+          "1h": {
+            "match": false,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              5057
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              2.9103830456733704e-11
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.858103085415154e-16
+            ],
+            "differentRows": 5057,
+            "sha256": "c32ccb8cad238d17f8aa5a79d9062bc9b1c278c97aad63b78cf016eea28559e1",
+            "rows": 9000
+          },
+          "legacyJson": {
+            "sha256": "0d5d37fd2b7e550429b2031eabf4d4122ee5aa48d9e2264db5535ec84d5f7468",
+            "h1Exact": true,
+            "m5Exact": true
+          }
+        },
+        {
+          "symbol": "JUPUSDT",
+          "5m": {
+            "match": true,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "differentRows": 0,
+            "sha256": "3d28a3e01bd59f4daa948e64335f70cabd7d6cfef060f9f5d8ea42cd79a9c0e0",
+            "rows": 108000
+          },
+          "1h": {
+            "match": false,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              5180
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.820766091346741e-11
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.196876605980336e-16
+            ],
+            "differentRows": 5180,
+            "sha256": "c1384fcf9e74004be5b061452c01d01bc885282c535eeeafbaa88659b59e99ef",
+            "rows": 9000
+          },
+          "legacyJson": {
+            "sha256": "920e261ac5e2eddd104321fc73813d6dd68d1cd6206bd5175402398e8dee8337",
+            "h1Exact": true,
+            "m5Exact": true
+          }
+        },
+        {
+          "symbol": "RENDERUSDT",
+          "5m": {
+            "match": true,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "differentRows": 0,
+            "sha256": "00a05425c5612e536cc132dabd8d29cfd71551dcbc3fdd474d2fbea80db1d142",
+            "rows": 108000
+          },
+          "1h": {
+            "match": false,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              5041
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              4.3655745685100555e-11
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.956012387677302e-16
+            ],
+            "differentRows": 5041,
+            "sha256": "254f8dd118e9d996318910b904d3b5246258617fc181206efcb7164242edf05d",
+            "rows": 9000
+          },
+          "legacyJson": {
+            "sha256": "5e41e9512dca7dbd2b0cf512b883897f5fcc846194055d47b48703f73676cada",
+            "h1Exact": true,
+            "m5Exact": true
+          }
+        },
+        {
+          "symbol": "FETUSDT",
+          "5m": {
+            "match": true,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "differentRows": 0,
+            "sha256": "82061b26d38dd4b78739ea5f4c1958f1039b8190c958dd3e484c9f1b7b8fe3ed",
+            "rows": 108000
+          },
+          "1h": {
+            "match": false,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              5104
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              4.3655745685100555e-11
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.913197127811996e-16
+            ],
+            "differentRows": 5104,
+            "sha256": "a215141857aae5470e393b439cb5caba36b02a73b09950fc2e2bdcc01a7cdf68",
+            "rows": 9000
+          },
+          "legacyJson": {
+            "sha256": "b8178d5c892ba1dea61e1725c44e106b12e89cddbf515a5cad7cc45feef1416c",
+            "h1Exact": true,
+            "m5Exact": true
+          }
+        },
+        {
+          "symbol": "HYPEUSDT",
+          "5m": {
+            "match": true,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "differentRows": 0,
+            "sha256": "9fb3c236f0792429bf8af205b6b6e491961f5f2f64fe29bef444a2287d76430f",
+            "rows": 108000
+          },
+          "1h": {
+            "match": false,
+            "differentRowsByField": [
+              0,
+              0,
+              0,
+              0,
+              5083
+            ],
+            "maxAbsoluteByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.820766091346741e-11
+            ],
+            "maxRelativeByField": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.601766563576528e-16
+            ],
+            "differentRows": 5083,
+            "sha256": "150e3fc1137775467a9ad84ff410834463f79d09f90f47c245c26ea9a9b12567",
+            "rows": 9000
+          },
+          "legacyJson": {
+            "sha256": "4d9c63ac3eeff4b82c6e73b8ca265b9ec13d725064fcfed21908ab2892ad096a",
+            "h1Exact": true,
+            "m5Exact": true
+          }
+        }
+      ]
+    }
+  ],
+  "matchedSeries": 48,
+  "seriesCount": 96
+}
