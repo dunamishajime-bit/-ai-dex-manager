@@ -35,6 +35,7 @@ jobs:
           tests/disdex-runner-cumulative-dd.test.ts
           tests/gpt02-secondary-peer-admission.test.ts
           tests/gpt02-hype-dd-contract-audit.test.ts
+          tests/gpt02-hype-dd-sizing-binding.test.ts
           tests/hype-h48-allrunner-risk-precheck.test.ts
       - name: Offline Python source fixtures
         run: >-
