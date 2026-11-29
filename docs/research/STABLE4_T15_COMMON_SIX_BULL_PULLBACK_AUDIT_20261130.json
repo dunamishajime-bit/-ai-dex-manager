@@ -1,0 +1,184 @@
+{
+  "arms": {
+    "BULL_PULLBACK-10-CURRENT_EQUITY": {
+      "admitted": 140,
+      "afterObservedRunnerDD30": 0,
+      "byRunner": {
+        "FET": {
+          "closed": 17,
+          "pnl": 874.5268830746597,
+          "wins": 10
+        },
+        "HYPE": {
+          "closed": 7,
+          "pnl": -847.1201221542462,
+          "wins": 2
+        },
+        "IDLE": {
+          "closed": 24,
+          "pnl": 493.3233245688071,
+          "wins": 11
+        },
+        "PENGU": {
+          "closed": 10,
+          "pnl": 1634.7436108142456,
+          "wins": 4
+        },
+        "Q102": {
+          "closed": 21,
+          "pnl": -3739.3767575563597,
+          "wins": 12
+        },
+        "V4": {
+          "closed": 61,
+          "pnl": -2220.7882931823756,
+          "wins": 26
+        }
+      },
+      "candidateRows": 7736,
+      "closed": 140,
+      "entryGrossBreaches": 0,
+      "markGrossBreaches": 9,
+      "maxTradeComponentError": 5.684341886080802e-14,
+      "mtmRows": 105121,
+      "partialModelsAdmitted": 0,
+      "terminalOpen": 0
+    },
+    "BULL_PULLBACK-10-FIXED_INITIAL": {
+      "admitted": 103,
+      "afterObservedRunnerDD30": 0,
+      "byRunner": {
+        "FET": {
+          "closed": 0,
+          "pnl": 0,
+          "wins": 0
+        },
+        "HYPE": {
+          "closed": 0,
+          "pnl": 0,
+          "wins": 0
+        },
+        "IDLE": {
+          "closed": 28,
+          "pnl": 684.7865722079061,
+          "wins": 14
+        },
+        "PENGU": {
+          "closed": 0,
+          "pnl": 0,
+          "wins": 0
+        },
+        "Q102": {
+          "closed": 27,
+          "pnl": -2269.4411826109895,
+          "wins": 16
+        },
+        "V4": {
+          "closed": 48,
+          "pnl": -1325.3580393823975,
+          "wins": 21
+        }
+      },
+      "candidateRows": 7736,
+      "closed": 103,
+      "entryGrossBreaches": 0,
+      "markGrossBreaches": 0,
+      "maxTradeComponentError": 7.105427357601002e-15,
+      "mtmRows": 105121,
+      "partialModelsAdmitted": 0,
+      "terminalOpen": 0
+    },
+    "BULL_PULLBACK-30-CURRENT_EQUITY": {
+      "admitted": 127,
+      "afterObservedRunnerDD30": 0,
+      "byRunner": {
+        "FET": {
+          "closed": 17,
+          "pnl": 630.6290305824466,
+          "wins": 10
+        },
+        "HYPE": {
+          "closed": 7,
+          "pnl": -938.9632650678999,
+          "wins": 2
+        },
+        "IDLE": {
+          "closed": 25,
+          "pnl": 168.48793999610302,
+          "wins": 12
+        },
+        "PENGU": {
+          "closed": 10,
+          "pnl": 1355.72299399767,
+          "wins": 4
+        },
+        "Q102": {
+          "closed": 20,
+          "pnl": -3645.7973502535215,
+          "wins": 12
+        },
+        "V4": {
+          "closed": 48,
+          "pnl": -1821.4050384385007,
+          "wins": 22
+        }
+      },
+      "candidateRows": 7736,
+      "closed": 127,
+      "entryGrossBreaches": 0,
+      "markGrossBreaches": 9,
+      "maxTradeComponentError": 5.684341886080802e-14,
+      "mtmRows": 105121,
+      "partialModelsAdmitted": 0,
+      "terminalOpen": 0
+    },
+    "BULL_PULLBACK-30-FIXED_INITIAL": {
+      "admitted": 102,
+      "afterObservedRunnerDD30": 0,
+      "byRunner": {
+        "FET": {
+          "closed": 0,
+          "pnl": 0,
+          "wins": 0
+        },
+        "HYPE": {
+          "closed": 0,
+          "pnl": 0,
+          "wins": 0
+        },
+        "IDLE": {
+          "closed": 28,
+          "pnl": 275.6759141091634,
+          "wins": 14
+        },
+        "PENGU": {
+          "closed": 0,
+          "pnl": 0,
+          "wins": 0
+        },
+        "Q102": {
+          "closed": 27,
+          "pnl": -2277.789902890392,
+          "wins": 17
+        },
+        "V4": {
+          "closed": 47,
+          "pnl": -1123.0524372170494,
+          "wins": 22
+        }
+      },
+      "candidateRows": 7736,
+      "closed": 102,
+      "entryGrossBreaches": 0,
+      "markGrossBreaches": 22,
+      "maxTradeComponentError": 7.105427357601002e-15,
+      "mtmRows": 105121,
+      "partialModelsAdmitted": 0,
+      "terminalOpen": 0
+    }
+  },
+  "fullSevenRunnerBt": false,
+  "orderAuthority": false,
+  "reportSha256": "624079c90384c28956f8eb17f55625288e7f9bb8bf9c08602eff5dec6ad392d7",
+  "schema": "stable4-t15-common-six-audit/v1"
+}

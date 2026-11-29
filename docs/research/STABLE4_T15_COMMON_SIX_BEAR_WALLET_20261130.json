@@ -1,0 +1,564 @@
+{
+  "candidateCounts": {
+    "FET": 26,
+    "HYPE": 33,
+    "IDLE": 2849,
+    "PENGU": 127,
+    "Q102": 1071,
+    "V4": 4176
+  },
+  "candidateTapeSha256": "40a9cbe36ac64d5e22f6312c6aa0b1088b3dfce21f7c0e48922c092991daeae7",
+  "commonReceipt": {
+    "PENGU": 127,
+    "PENGUaudit": [
+      {
+        "name": "T04-summary.json",
+        "sha256": "ecb83d37fb8f7d7ea3a2f690e8236309c296349f26dd32abe147bbfc56f2e22d"
+      },
+      {
+        "name": "T04-candidates-and-exits.json.gz",
+        "sha256": "8c3995ac6c5d55b255b9bde3c985b6c05ef3505716effa622990dec84d9d2645"
+      },
+      {
+        "name": "T04-10-FIXED_INITIAL.json.gz",
+        "sha256": "c507112b6839abe9041cbe035017be2e464727457eee7144c04fc78859492108"
+      },
+      {
+        "name": "T04-10-CURRENT_EQUITY.json.gz",
+        "sha256": "d35d3fffe42e1f40a2483e7dfa7eb311699a9e195f6978941e969ff145e267ee"
+      },
+      {
+        "name": "T04-30-FIXED_INITIAL.json.gz",
+        "sha256": "3db964e17e74aa011753076fc6076f9d07d7d9e9cf406781b9662a9561b586df"
+      },
+      {
+        "name": "T04-30-CURRENT_EQUITY.json.gz",
+        "sha256": "7198a126c6c91b75322b9475a485c44f193e4af4bf1fcd926f737b98837049b5"
+      }
+    ],
+    "Q102": 1071,
+    "Q102audit": [
+      {
+        "name": "2025-10.json",
+        "role": "decision",
+        "sha256": "0e1551bc14b2a77387c12a88eec2de03933a4803e2267a8f3f65178ab3ba264e"
+      },
+      {
+        "name": "2025-11.json",
+        "role": "decision",
+        "sha256": "a03baafc2dfd53efbc9e8bf0c6148db9e57c431fa36c5136fe612344e7d1811f"
+      },
+      {
+        "name": "2025-12.json",
+        "role": "decision",
+        "sha256": "c92b06c4ff1ab0cbbd295eb906a2310d5b1f479f3e798e89a7a2e49fc55655dc"
+      },
+      {
+        "name": "2026-01.json",
+        "role": "decision",
+        "sha256": "fc12d79c9bf99c6402fdb2dea9c2d7803773b184a89177dc0451488f42489481"
+      },
+      {
+        "name": "2026-02.json",
+        "role": "decision",
+        "sha256": "59afd6cfecde365ba12e0d41d23927a976d51afe9aa462b20c65dcc9253aa5ff"
+      },
+      {
+        "name": "2026-03.json",
+        "role": "decision",
+        "sha256": "edcbe51a7c7921f6e6a0e628b8dc070e1bef9136b15af56105131b6ddf2ace96"
+      },
+      {
+        "name": "2026-04.json",
+        "role": "decision",
+        "sha256": "02abd84c3147efca90963f2d5dc36133cf4c69849cba32237aa858dce651113f"
+      },
+      {
+        "name": "2026-05.json",
+        "role": "decision",
+        "sha256": "c99b94b6cc97dd5882cf26a58fd9473268ab1c59b27fdf9732eb8ddd2f3f0a52"
+      },
+      {
+        "name": "2026-06.json",
+        "role": "decision",
+        "sha256": "8a40f9bc0f32367ab97e11cea16b116ea9ed8b28ab842989b4e45d411a17f15e"
+      },
+      {
+        "name": "2026-07.json",
+        "role": "decision",
+        "sha256": "6eeaebeaca2ab5ad2759b8125be65bc9d29c5c7f68dae2ef9a72955ddd433abc"
+      },
+      {
+        "name": "2026-08.json",
+        "role": "decision",
+        "sha256": "28f6bb1356fa723020cd0abd6fbaf8e0d320bebc2630af9c7e7d1f9420fa86e0"
+      },
+      {
+        "name": "2026-09.json",
+        "role": "decision",
+        "sha256": "5cae01d377f5bc3cb9dbf808f68a70f217c73ba1f87906aae1fda33de73b3676"
+      },
+      {
+        "name": "T05-wallet-summary.json",
+        "role": "wallet",
+        "sha256": "240fa9e657e321eea48ab2f171af8cd34ef9b187f7a2378b04141c760c1fa118"
+      },
+      {
+        "name": "T05-10-FIXED_INITIAL.json.gz",
+        "role": "wallet",
+        "sha256": "0f66456934ca0fb0d394afd822f1e0a353d502753833185d5be33a4c7a176e63"
+      },
+      {
+        "name": "T05-10-CURRENT_EQUITY.json.gz",
+        "role": "wallet",
+        "sha256": "a7204a191055f151dadb20f5f2338077c5d92a4edf579d7af9b6c0c1c2c95023"
+      },
+      {
+        "name": "T05-30-FIXED_INITIAL.json.gz",
+        "role": "wallet",
+        "sha256": "3b2030e098842d5149ca8a947e57aebf3dfbeaa8c8358c3fd1058c9700954838"
+      },
+      {
+        "name": "T05-30-CURRENT_EQUITY.json.gz",
+        "role": "wallet",
+        "sha256": "21363917b109e698b3a50865a072d0e82e2e73f68c113cd4e2b450845dc05455"
+      }
+    ],
+    "V52ControlDecisions": 1002,
+    "V52ControlEntries": 0
+  },
+  "excluded": [
+    "V52_ACTIVE_BASIS_OVERLAY"
+  ],
+  "fullSevenRunnerBt": false,
+  "inputPins": {
+    "gpt01/docs/research/stable4-dd30-gpt01/v4-synthetic/BEAR-202611272401/exit/T03-independent-model-exits.json.gz": "847974e73ed4d8df600c72e0c0f4ed66310f2f616a56eadcada066296eba5677",
+    "gpt01/docs/research/stable4-dd30-gpt01/v4-synthetic/BEAR-202611272401/scenario.json": "bb055b3dc4fb6a4a36aa763dbc52412031f1b1957b8d9b3f6aaa2e0b5491a2c6",
+    "gpt02/docs/research/gpt02-secondary-20261129/aligned-synthetic-handoff/BEAR-candidates.jsonl.gz": "b101a41d52bedd1ada179db89eb5a28873150ae47b1f3280d68df35ec8e87da2",
+    "gpt02/docs/research/gpt02-secondary-20261129/aligned-synthetic-handoff/manifest.json": "ba089861866aef6bcc7a7e2fc05ea23c753efc49968c3cab7227f785a71b7be4",
+    "gpt02/docs/research/gpt02-secondary-20261129/gpt01-aligned-market-manifest.json": "d201506bb18f811759a32004699f42beff8a345d07a08f7ac28f73dfea7ca4ee",
+    "gpt02/docs/research/gpt02-secondary-20261129/v52-annual-synthetic-summary.json": "034a7dd709fa910306233f56202eb3d1c56faa1150eaa6eaf2cf5a7a94f93a1a",
+    "gpt03/docs/research/gpt03-data-infrastructure/p91-common-BEAR-audit.json": "a4fcb5c7e5d39937c52b2f5f15e133a08e1c98a129cd3c6e662d220d900ff04e",
+    "gpt03/docs/research/gpt03-data-infrastructure/q102-common-BEAR-audit.json": "dfe2eadb73ad8bc94d0fef66262309d4e39a846493ed52d98973276f47558b25",
+    "gpt03/docs/research/gpt03-data-infrastructure/synthetic-gpt01-gpt02-aligned-manifest.json": "b72fc1d54d524f94656b7ea7181f4703d1787b34d056e7445b4c06cb7d21dcd0",
+    "gpt03/docs/research/gpt03-data-infrastructure/three-way-synthetic-market-audit.json": "389a0e8d049d6971755f5097d76ed52752769583ff2e6593d4906c18216ec517"
+  },
+  "lateV4": 1,
+  "limitations": [
+    "Six crypto sleeves, V52 identical-price control zero entries; V52 active basis overlay not integrated. Not full native seven-runner BT.",
+    "PENGU strict fixed 1x, partial quantity exits and native cooldown/quarantine/realized DD model. Q102 delayed M5 entries, one slot, sampled native screen parity. Unresolved model inputs explicitly blocked.",
+    "V4 rank hold, no virtual preemption; IDLE all-or-none; HYPE modeled 1.5x ceiling; FET 24h. Runner DD30 only, account DD monitored. Diagnostic daily 7.5% hold, no forced close. Fee-net compound, fixed initial unchanged. Synthetic funding zero."
+  ],
+  "marketPins": {
+    "BEAR-202611272401/arrays/ASTER/AAVEUSDT/5m.npy": "a2f3610c2d987d9ad5315264b3189d551028da9a0ae42a5be8d2a8accafb204d",
+    "BEAR-202611272401/arrays/ASTER/ADAUSDT/5m.npy": "cb7a64215dbd2f2c5fa3b7dcdb76889fdb6fc1abf8985c266d0ea79279a67a1d",
+    "BEAR-202611272401/arrays/ASTER/APTUSDT/5m.npy": "6ef4caf15c2471307e9ebe503ad3ef6ea80f1fc35a8f2e6474527079e3f935d2",
+    "BEAR-202611272401/arrays/ASTER/ARBUSDT/5m.npy": "c4e14231ea9504a97b608263a13644bb7a92c979c1073dc212fbb07579fdb7fb",
+    "BEAR-202611272401/arrays/ASTER/ATOMUSDT/5m.npy": "4103a1e4579a612a0c85a3c6fa3263856a4b4f652ba3d0e63aa8075e6ef9f6fc",
+    "BEAR-202611272401/arrays/ASTER/AVAXUSDT/5m.npy": "48ccaf42da1372da36d25cb27c5272a31309e0ea7d7553b66168f9d65f9790c9",
+    "BEAR-202611272401/arrays/ASTER/BNBUSDT/5m.npy": "537b4e41d835d0e52987682aad7098d45331d3150c4a6790b61aad080c5f8114",
+    "BEAR-202611272401/arrays/ASTER/BTCUSDT/5m.npy": "bc7062c3ec43662da79ab58985ab19dac480c29e1423729f7166d0057f3d4cc2",
+    "BEAR-202611272401/arrays/ASTER/DOGEUSDT/5m.npy": "f09eebc918f4945529a91c64745977f29fd427c930b4cdc671ede24d3f5e8f9e",
+    "BEAR-202611272401/arrays/ASTER/DOTUSDT/5m.npy": "70f6426a682295ec14094b734b13ee191bc2f586dcf9f9cd94dde95a150b4070",
+    "BEAR-202611272401/arrays/ASTER/ENAUSDT/5m.npy": "feb9603e77d7590028860d7304832c666dbf0010b3a2b95398ab8c10ec6f89b9",
+    "BEAR-202611272401/arrays/ASTER/ETHUSDT/5m.npy": "ef1488aaa3dc64106fd3be114d39b26052641a261cbca650946ca40984baa382",
+    "BEAR-202611272401/arrays/ASTER/FETUSDT/5m.npy": "15561f36033f35b566e5912dd2b3498ce8d545d9df200ea4d1ce2f328fd55802",
+    "BEAR-202611272401/arrays/ASTER/FILUSDT/5m.npy": "ce6ead225b0e931c27c1ec52d81d11d7a20d33e85ced839031ae0771a8d3fe28",
+    "BEAR-202611272401/arrays/ASTER/HYPEUSDT/5m.npy": "80e980893edd8119b1c8957de4d989d5e7a7a33389aecd635255f4cf033524ed",
+    "BEAR-202611272401/arrays/ASTER/INJUSDT/5m.npy": "f2f0021431ef7ea61b3aa48fa20774fedeb68f793fd6b011b1f8b31bf5ac8631",
+    "BEAR-202611272401/arrays/ASTER/JUPUSDT/5m.npy": "f739e856a76876743890c7a6d9f8a463fc185c1252174894ec2bdaedb1703fbf",
+    "BEAR-202611272401/arrays/ASTER/LINKUSDT/5m.npy": "251fe224e16247e3b4ca78e2b61a2df05a602513c975a3380579481cf500e468",
+    "BEAR-202611272401/arrays/ASTER/LTCUSDT/5m.npy": "7ebd7a1e38896ea02921ce94d6e87e7d1d29ef2092b1487e9db9cd698437feb1",
+    "BEAR-202611272401/arrays/ASTER/NEARUSDT/5m.npy": "9ce33ffbfdf954c9712f10bef5fba187093c45593d183795b5ac6695386d6ba1",
+    "BEAR-202611272401/arrays/ASTER/ONDOUSDT/5m.npy": "0dd2935b4f6ab0599aaf5cee273f819b4434000de50ebdc78de2a4d1ab145c72",
+    "BEAR-202611272401/arrays/ASTER/OPUSDT/5m.npy": "19f6f474fa854576a906bb295cf6d0cc271e2d98dcc2a8227f67022088c92614",
+    "BEAR-202611272401/arrays/ASTER/PENGUUSDT/5m.npy": "93e249972f7abfc7632ce9e542f17c1c4fd21a51f6b60aab84093250e9fc4159",
+    "BEAR-202611272401/arrays/ASTER/RENDERUSDT/5m.npy": "d39da05a4974e18e4ee25fab0019954a7e34bdac6fb2afeeb9d316bc01f97b63",
+    "BEAR-202611272401/arrays/ASTER/SEIUSDT/5m.npy": "636d15068d77bd2575efe3af3d1e4e72128b76bcfa126a7028be91ae50e25835",
+    "BEAR-202611272401/arrays/ASTER/SOLUSDT/5m.npy": "3f0fd555d597485e2676105465f794f7e06ca9ea485918047d6e0c8cbc8e68b1",
+    "BEAR-202611272401/arrays/ASTER/SUIUSDT/5m.npy": "b96f17ccaaac4aeae9febbf326f9a91227c2b83b6dda716a6a6e9d64d4f8c7ee",
+    "BEAR-202611272401/arrays/ASTER/TAOUSDT/5m.npy": "e84576e3485005a07820289da86fa642b3b820be334dcb3bcfda560aaa1d6057",
+    "BEAR-202611272401/arrays/ASTER/TIAUSDT/5m.npy": "35f58d90742acaea3251db7e37c5832a07232cbe2b3743e9fc95e9573dd6e57b",
+    "BEAR-202611272401/arrays/ASTER/TRXUSDT/5m.npy": "d0f07f809b5eec8ea8b75857b3f06767a10f8b1d1e266d51ebcbe16e44d53b83",
+    "BEAR-202611272401/arrays/ASTER/UNIUSDT/5m.npy": "f6cc5abd0e0b1f7575d73ab77019a1290987fccaa1ef675f9b8ab6bb4e354757",
+    "BEAR-202611272401/arrays/ASTER/XRPUSDT/5m.npy": "d030482f4c105b0a91c523fe3503ea3fff03a5e428992f1ae02cec9ce46b0cbd"
+  },
+  "orderAuthority": false,
+  "period": [
+    1759276800000,
+    1790812800000
+  ],
+  "r21TimePriceCorrections": 0,
+  "results": [
+    {
+      "bps": 10,
+      "closed": 438,
+      "counts": {
+        "FET": {
+          "GROSS_FET_CAP": 19,
+          "MODEL_ADMITTED": 4,
+          "MODEL_DAILY_7P5_HOLD": 1,
+          "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 2
+        },
+        "HYPE": {
+          "GROSS_CRYPTO_CAP|GROSS_HYPE_CAP": 1,
+          "GROSS_HYPE_CAP": 23,
+          "HYPE_BASELINE_OPEN": 6,
+          "MODEL_ADMITTED": 2,
+          "MODEL_DAILY_7P5_HOLD": 1
+        },
+        "IDLE": {
+          "IDLE_COOLDOWN_12H": 7,
+          "IDLE_PEER_OPEN": 74,
+          "JUP_GATE": 872,
+          "MODEL_ADMITTED": 44,
+          "MODEL_DAILY_7P5_HOLD": 12,
+          "RENDER_REMOVED": 1141,
+          "RUNNER_CUMULATIVE_DD30": 239,
+          "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 33,
+          "TAO_RISK_OFF": 427
+        },
+        "PENGU": {
+          "GROSS_CRYPTO_CAP": 3,
+          "GROSS_CRYPTO_CAP|GROSS_PENGU_CAP": 2,
+          "GROSS_PENGU_CAP": 104,
+          "MODEL_ADMITTED": 9,
+          "MODEL_DAILY_7P5_HOLD": 5,
+          "PENGU_COOLDOWN": 1,
+          "PENGU_ROUTE_QUARANTINED": 2,
+          "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 1
+        },
+        "Q102": {
+          "GROSS_CRYPTO_CAP": 14,
+          "GROSS_FET_CAP": 2,
+          "MODEL_ADMITTED": 92,
+          "MODEL_DAILY_7P5_HOLD": 33,
+          "RUNNER_CUMULATIVE_DD30": 774,
+          "RUNNER_SLOT_BUSY": 91,
+          "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 65
+        },
+        "V4": {
+          "GROSS_CRYPTO_CAP": 13,
+          "GROSS_CRYPTO_CAP|GROSS_V4_CAP": 34,
+          "GROSS_V4_CAP": 69,
+          "HIGHER_RANK_ADMISSION_HOLD": 1323,
+          "LATE_FIRST_OBSERVATION": 1,
+          "MODEL_ADMITTED": 287,
+          "MODEL_DAILY_7P5_HOLD": 29,
+          "R21_COOLDOWN_12H": 3,
+          "R21_SINGLE_SLOT": 72,
+          "RUNNER_CUMULATIVE_DD30": 2294,
+          "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 45,
+          "V4_SHORT_COOLDOWN": 6
+        }
+      },
+      "entryGrossBreaches": 0,
+      "entryGrossMax": 2.9999999999997025,
+      "fees": 2273.4017166891886,
+      "finalEquity": 7601.869794750668,
+      "funding": 0.0,
+      "ledgerSha256": {
+        "decisions.jsonl.gz": "48cfc5dadaf1fefcb4c0514f2d2f37283b2f9af072ded707b8729d202c19f09e",
+        "mtm.jsonl.gz": "26e402fd792e6556cf27620f8c062b014106959400196257c700e996ecd3c697",
+        "trades.jsonl.gz": "9c88b037ae4b071176a4e37d4361e6174078cde62bf0dc699b7218ed800e05b2"
+      },
+      "markGrossBreachRows": 210,
+      "markGrossMax": 3.30513403837863,
+      "maxDd": 0.5994184965661222,
+      "mode": "FIXED_INITIAL",
+      "mtmRows": 105121,
+      "regime": "BEAR",
+      "runnerMaxDd": {
+        "FET": 0.07143554728537849,
+        "HYPE": 0.1455014081308914,
+        "IDLE": 0.32712786531524773,
+        "PENGU": 0.21755293969028944,
+        "Q102": 0.3041521061691841,
+        "V4": 0.30232411674531734
+      },
+      "terminalCash": 7601.869794750679,
+      "terminalOpen": 0,
+      "terminalOpenIds": [],
+      "wins": 243
+    },
+    {
+      "bps": 10,
+      "closed": 355,
+      "counts": {
+        "FET": {
+          "FET_COOLDOWN_24H": 1,
+          "MODEL_ADMITTED": 21,
+          "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 4
+        },
+        "HYPE": {
+          "HYPE_BASELINE_OPEN": 4,
+          "MODEL_ADMITTED": 4,
+          "MODEL_DAILY_7P5_HOLD": 1,
+          "RUNNER_CUMULATIVE_DD30": 24
+        },
+        "IDLE": {
+          "IDLE_COOLDOWN_12H": 7,
+          "IDLE_PEER_OPEN": 68,
+          "JUP_GATE": 872,
+          "MODEL_ADMITTED": 50,
+          "MODEL_DAILY_7P5_HOLD": 9,
+          "RENDER_REMOVED": 1141,
+          "RUNNER_CUMULATIVE_DD30": 238,
+          "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 37,
+          "TAO_RISK_OFF": 427
+        },
+        "PENGU": {
+          "MODEL_ADMITTED": 4,
+          "PENGU_COOLDOWN": 1,
+          "RUNNER_CUMULATIVE_DD30": 119,
+          "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 3
+        },
+        "Q102": {
+          "GROSS_CRYPTO_CAP": 21,
+          "GROSS_CRYPTO_CAP|GROSS_PENGU_CAP": 2,
+          "GROSS_CRYPTO_CAP|GROSS_TOTAL_CAP": 2,
+          "GROSS_CRYPTO_CAP|GROSS_V4_CAP": 2,
+          "GROSS_PENGU_CAP": 17,
+          "MODEL_ADMITTED": 49,
+          "MODEL_DAILY_7P5_HOLD": 24,
+          "RUNNER_CUMULATIVE_DD30": 856,
+          "RUNNER_SLOT_BUSY": 58,
+          "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 40
+        },
+        "V4": {
+          "GROSS_CRYPTO_CAP": 4,
+          "GROSS_CRYPTO_CAP|GROSS_V4_CAP": 41,
+          "GROSS_FET_CAP": 2,
+          "GROSS_V4_CAP": 73,
+          "HIGHER_RANK_ADMISSION_HOLD": 1342,
+          "LATE_FIRST_OBSERVATION": 1,
+          "MODEL_ADMITTED": 227,
+          "MODEL_DAILY_7P5_HOLD": 19,
+          "R21_SINGLE_SLOT": 73,
+          "RUNNER_CUMULATIVE_DD30": 2353,
+          "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 32,
+          "V4_SHORT_COOLDOWN": 9
+        }
+      },
+      "entryGrossBreaches": 0,
+      "entryGrossMax": 2.9999999999995444,
+      "fees": 1565.5264333422022,
+      "finalEquity": 3999.099149073558,
+      "funding": 0.0,
+      "ledgerSha256": {
+        "decisions.jsonl.gz": "5216b0f95cf4a580a95ad25e6f7edef6c6ad588639ed629326a0302a99d580e6",
+        "mtm.jsonl.gz": "9e79a1f8413b82ea51874d9fcd2858132958a9740552d9b61559d52e0344b180",
+        "trades.jsonl.gz": "4cff3086c1e76b6ecb5553784a50e32715419b8ee603df72ce4b29b5ee7c83b1"
+      },
+      "markGrossBreachRows": 226,
+      "markGrossMax": 3.4636485080942534,
+      "maxDd": 0.7349915043911642,
+      "mode": "CURRENT_EQUITY",
+      "mtmRows": 105121,
+      "regime": "BEAR",
+      "runnerMaxDd": {
+        "FET": 0.21280269689367692,
+        "HYPE": 0.3673593236083015,
+        "IDLE": 0.34577780200999797,
+        "PENGU": 0.3072267484611355,
+        "Q102": 0.31611996911535145,
+        "V4": 0.3683589643821069
+      },
+      "terminalCash": 3999.0991490735687,
+      "terminalOpen": 0,
+      "terminalOpenIds": [],
+      "wins": 194
+    },
+    {
+      "bps": 30,
+      "closed": 306,
+      "counts": {
+        "FET": {
+          "GROSS_FET_CAP": 26
+        },
+        "HYPE": {
+          "GROSS_HYPE_CAP": 28,
+          "HYPE_BASELINE_OPEN": 3,
+          "MODEL_DAILY_7P5_HOLD": 2
+        },
+        "IDLE": {
+          "IDLE_MULTI_SIGNAL_CAPACITY_AMBIGUOUS": 1,
+          "IDLE_PEER_OPEN": 56,
+          "JUP_GATE": 872,
+          "MODEL_ADMITTED": 24,
+          "MODEL_DAILY_7P5_HOLD": 4,
+          "RENDER_REMOVED": 1141,
+          "RUNNER_CUMULATIVE_DD30": 309,
+          "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 15,
+          "TAO_RISK_OFF": 427
+        },
+        "PENGU": {
+          "GROSS_CRYPTO_CAP|GROSS_PENGU_CAP": 7,
+          "GROSS_PENGU_CAP": 113,
+          "MODEL_ADMITTED": 1,
+          "MODEL_DAILY_7P5_HOLD": 4,
+          "PENGU_ROUTE_QUARANTINED": 2
+        },
+        "Q102": {
+          "GROSS_CRYPTO_CAP": 14,
+          "GROSS_CRYPTO_CAP|GROSS_PENGU_CAP": 1,
+          "GROSS_CRYPTO_CAP|GROSS_TOTAL_CAP": 3,
+          "GROSS_PENGU_CAP": 1,
+          "GROSS_V4_CAP": 2,
+          "MODEL_ADMITTED": 63,
+          "MODEL_DAILY_7P5_HOLD": 35,
+          "RUNNER_CUMULATIVE_DD30": 823,
+          "RUNNER_SLOT_BUSY": 79,
+          "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 50
+        },
+        "V4": {
+          "GROSS_CRYPTO_CAP": 23,
+          "GROSS_CRYPTO_CAP|GROSS_V4_CAP": 25,
+          "GROSS_PENGU_CAP": 1,
+          "GROSS_V4_CAP": 86,
+          "HIGHER_RANK_ADMISSION_HOLD": 1345,
+          "LATE_FIRST_OBSERVATION": 1,
+          "MODEL_ADMITTED": 218,
+          "MODEL_DAILY_7P5_HOLD": 41,
+          "R21_COOLDOWN_12H": 1,
+          "R21_SINGLE_SLOT": 64,
+          "RUNNER_CUMULATIVE_DD30": 2336,
+          "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 28,
+          "V4_SHORT_COOLDOWN": 7
+        }
+      },
+      "entryGrossBreaches": 0,
+      "entryGrossMax": 2.998900210472134,
+      "fees": 4211.7801062313065,
+      "finalEquity": 5463.698867211507,
+      "funding": 0.0,
+      "ledgerSha256": {
+        "decisions.jsonl.gz": "fbd420162354204fa15dd0215d8c0cef4d88fb3f6d0f11c105e10ad587f7cf46",
+        "mtm.jsonl.gz": "62371a4281eb25bb27336fcad1a98967aacb4e59714a73b09286133e33de809f",
+        "trades.jsonl.gz": "d524145083d59540b4282043650f6c538309eea5711f4947be4e35043046e894"
+      },
+      "markGrossBreachRows": 146,
+      "markGrossMax": 3.3456207647909957,
+      "maxDd": 0.6081317812029199,
+      "mode": "FIXED_INITIAL",
+      "mtmRows": 105121,
+      "regime": "BEAR",
+      "runnerMaxDd": {
+        "FET": 0.0,
+        "HYPE": 0.0,
+        "IDLE": 0.3092703073731772,
+        "PENGU": 0.08226237094729971,
+        "Q102": 0.30104625266099594,
+        "V4": 0.3125275558187295
+      },
+      "terminalCash": 5463.6988672115185,
+      "terminalOpen": 0,
+      "terminalOpenIds": [],
+      "wins": 170
+    },
+    {
+      "bps": 30,
+      "closed": 350,
+      "counts": {
+        "FET": {
+          "FET_COOLDOWN_24H": 1,
+          "MODEL_ADMITTED": 21,
+          "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 4
+        },
+        "HYPE": {
+          "HYPE_BASELINE_OPEN": 4,
+          "MODEL_ADMITTED": 4,
+          "MODEL_DAILY_7P5_HOLD": 1,
+          "RUNNER_CUMULATIVE_DD30": 24
+        },
+        "IDLE": {
+          "IDLE_COOLDOWN_12H": 7,
+          "IDLE_PEER_OPEN": 68,
+          "JUP_GATE": 872,
+          "MODEL_ADMITTED": 50,
+          "MODEL_DAILY_7P5_HOLD": 11,
+          "RENDER_REMOVED": 1141,
+          "RUNNER_CUMULATIVE_DD30": 238,
+          "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 35,
+          "TAO_RISK_OFF": 427
+        },
+        "PENGU": {
+          "MODEL_ADMITTED": 4,
+          "PENGU_COOLDOWN": 1,
+          "RUNNER_CUMULATIVE_DD30": 119,
+          "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 3
+        },
+        "Q102": {
+          "GROSS_CRYPTO_CAP": 18,
+          "GROSS_CRYPTO_CAP|GROSS_PENGU_CAP": 2,
+          "GROSS_CRYPTO_CAP|GROSS_TOTAL_CAP": 2,
+          "GROSS_CRYPTO_CAP|GROSS_V4_CAP": 4,
+          "GROSS_PENGU_CAP": 17,
+          "MODEL_ADMITTED": 48,
+          "MODEL_DAILY_7P5_HOLD": 26,
+          "RUNNER_CUMULATIVE_DD30": 858,
+          "RUNNER_SLOT_BUSY": 56,
+          "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 40
+        },
+        "V4": {
+          "GROSS_CRYPTO_CAP": 6,
+          "GROSS_CRYPTO_CAP|GROSS_V4_CAP": 39,
+          "GROSS_FET_CAP": 2,
+          "GROSS_V4_CAP": 76,
+          "HIGHER_RANK_ADMISSION_HOLD": 1343,
+          "LATE_FIRST_OBSERVATION": 1,
+          "MODEL_ADMITTED": 223,
+          "MODEL_DAILY_7P5_HOLD": 22,
+          "R21_SINGLE_SLOT": 72,
+          "RUNNER_CUMULATIVE_DD30": 2353,
+          "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 31,
+          "V4_SHORT_COOLDOWN": 8
+        }
+      },
+      "entryGrossBreaches": 0,
+      "entryGrossMax": 2.999999999999546,
+      "fees": 4015.9425985804914,
+      "finalEquity": 2809.4429404046205,
+      "funding": 0.0,
+      "ledgerSha256": {
+        "decisions.jsonl.gz": "b75efde13b911e3effe815f8be612caa753ac825adb580e84ce204f8cace8c23",
+        "mtm.jsonl.gz": "b14db6e73d8b2c88c6ecf5b6e64dc9f0dedd80285d24fa5ce9027abd2782270e",
+        "trades.jsonl.gz": "5593a6daf7b591387610a14ff9fe087132f27fcd355519ee0726a9301eddc864"
+      },
+      "markGrossBreachRows": 121,
+      "markGrossMax": 3.315133908273573,
+      "maxDd": 0.7876038419879136,
+      "mode": "CURRENT_EQUITY",
+      "mtmRows": 105121,
+      "regime": "BEAR",
+      "runnerMaxDd": {
+        "FET": 0.23196587686412629,
+        "HYPE": 0.3746854739642942,
+        "IDLE": 0.3581816971791759,
+        "PENGU": 0.3117805471644396,
+        "Q102": 0.33922283658669816,
+        "V4": 0.36317802238817687
+      },
+      "terminalCash": 2809.4429404046145,
+      "terminalOpen": 0,
+      "terminalOpenIds": [],
+      "wins": 189
+    }
+  ],
+  "schema": "stable4-t15-common-six-wallet/v1",
+  "scope": [
+    "PENGU",
+    "V4",
+    "Q102",
+    "FET",
+    "HYPE",
+    "IDLE"
+  ],
+  "seed": 202611272401,
+  "sourceCommits": {
+    "gpt01": "0edbb8a67d2b2208798dff7e94a9e1254efd933a",
+    "gpt02": "3d7c25af84f7322a09246e0b366e4a2fb7927963",
+    "gpt03": "e3c0fdd53e23050dc2603256a2298ad21b8523d9"
+  },
+  "warmupDays": 10
+}
