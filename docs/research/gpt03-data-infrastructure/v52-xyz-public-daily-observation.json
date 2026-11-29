@@ -1,0 +1,120 @@
+{
+  "actualHistoricalL2": false,
+  "fullNativeV52AnnualReplay": false,
+  "limits": [
+    "Daily candle first observation is not necessarily exact listing time; absence may reflect source availability. No synthetic history, no assumption of book availability.",
+    "Official API retains most recent 5000 candles, daily interval selected for annual observation only. No seconds reference or quote history, no synchronized L2, no queue/fill certification.",
+    "No paid archive, API credential, signed request or account access."
+  ],
+  "orderAuthority": false,
+  "results": [
+    {
+      "coin": "xyz:AMZN",
+      "daysBeforeFirstObservation": 48,
+      "firstObservedDayUtc": "2025-11-18T00:00:00+00:00",
+      "lastObservedDayUtc": "2026-09-30T00:00:00+00:00",
+      "missingDaysAfterFirstObservation": 0,
+      "nativeL2Certified": false,
+      "rawSha256": "a93908326d61fcf00a0d947d078a3bb8c52f87f6bfa902c79947088b67c75dc1",
+      "request": {
+        "req": {
+          "coin": "xyz:AMZN",
+          "endTime": 1790812799999,
+          "interval": "1d",
+          "startTime": 1759276800000
+        },
+        "type": "candleSnapshot"
+      },
+      "rows": 317,
+      "status": "PUBLIC_DAILY_RESPONSE"
+    },
+    {
+      "coin": "xyz:META",
+      "daysBeforeFirstObservation": 50,
+      "firstObservedDayUtc": "2025-11-20T00:00:00+00:00",
+      "lastObservedDayUtc": "2026-09-30T00:00:00+00:00",
+      "missingDaysAfterFirstObservation": 0,
+      "nativeL2Certified": false,
+      "rawSha256": "0a6f58164af250441244e20d8b4c7f922e2844e26e00ae4451d49d5cff8d7f76",
+      "request": {
+        "req": {
+          "coin": "xyz:META",
+          "endTime": 1790812799999,
+          "interval": "1d",
+          "startTime": 1759276800000
+        },
+        "type": "candleSnapshot"
+      },
+      "rows": 315,
+      "status": "PUBLIC_DAILY_RESPONSE"
+    },
+    {
+      "coin": "xyz:MSFT",
+      "daysBeforeFirstObservation": 49,
+      "firstObservedDayUtc": "2025-11-19T00:00:00+00:00",
+      "lastObservedDayUtc": "2026-09-30T00:00:00+00:00",
+      "missingDaysAfterFirstObservation": 0,
+      "nativeL2Certified": false,
+      "rawSha256": "899392f0adafb57f93664b8518564cfde6cde9f05a1b725fe16ba01bd790561e",
+      "request": {
+        "req": {
+          "coin": "xyz:MSFT",
+          "endTime": 1790812799999,
+          "interval": "1d",
+          "startTime": 1759276800000
+        },
+        "type": "candleSnapshot"
+      },
+      "rows": 316,
+      "status": "PUBLIC_DAILY_RESPONSE"
+    },
+    {
+      "coin": "xyz:NVDA",
+      "daysBeforeFirstObservation": 42,
+      "firstObservedDayUtc": "2025-11-12T00:00:00+00:00",
+      "lastObservedDayUtc": "2026-09-30T00:00:00+00:00",
+      "missingDaysAfterFirstObservation": 0,
+      "nativeL2Certified": false,
+      "rawSha256": "7164cd37a26a233b271c7fb7f5e7b75de460fa238318273272be83a1dd2dbab6",
+      "request": {
+        "req": {
+          "coin": "xyz:NVDA",
+          "endTime": 1790812799999,
+          "interval": "1d",
+          "startTime": 1759276800000
+        },
+        "type": "candleSnapshot"
+      },
+      "rows": 323,
+      "status": "PUBLIC_DAILY_RESPONSE"
+    },
+    {
+      "coin": "xyz:TSLA",
+      "daysBeforeFirstObservation": 43,
+      "firstObservedDayUtc": "2025-11-13T00:00:00+00:00",
+      "lastObservedDayUtc": "2026-09-30T00:00:00+00:00",
+      "missingDaysAfterFirstObservation": 0,
+      "nativeL2Certified": false,
+      "rawSha256": "ea9f678238b3236cb7ec7f6d37a7d43ccfc926330b2573e6957f7b7fc487d4c3",
+      "request": {
+        "req": {
+          "coin": "xyz:TSLA",
+          "endTime": 1790812799999,
+          "interval": "1d",
+          "startTime": 1759276800000
+        },
+        "type": "candleSnapshot"
+      },
+      "rows": 322,
+      "status": "PUBLIC_DAILY_RESPONSE"
+    }
+  ],
+  "schema": "gpt03-v52-hyperliquid-daily-source-observation/v1",
+  "sourceClass": "PUBLIC_DAILY_CANDLES_NOT_L2",
+  "sourceDocs": "https://hyperliquid.gitbook.io/Hyperliquid-docs/for-developers/api/info-endpoint",
+  "sourceUrl": "https://api.hyperliquid.xyz/info",
+  "window": [
+    1759276800000,
+    1790812800000
+  ]
+}
