@@ -1,0 +1,4 @@
+# GPT03 offline data infrastructure
+No release/order authority; no production manifest edits. Baseline 41a7674285f6db85714d7030beac9c7c458655ff. The full Git tree is pinned, including all seven runner representative source groups; this is a research snapshot, not proof of adoption or production attestation. A later integration changing any baseline file must explicitly review the diff and prepare a new reviewed pin, never regenerate silently. Existing historical manifest and gate remain unchanged.
+
+Windows: run `python -B scripts/research/stable4_gpt03_lineage.py --restore-crlf` in an isolated clean checkout. It restores only byte-exact LF-to-CRLF conversions; arbitrary changes fail closed. Then run without restore. No shared git configuration is changed. Separate read-only Windows/Linux research CI, no production deployment.
