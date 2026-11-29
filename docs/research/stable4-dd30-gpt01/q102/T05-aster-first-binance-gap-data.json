@@ -1,0 +1,1199 @@
+{
+  "schema": "gpt01-aster-first-binance-gap-data/v1",
+  "periodUtc": [
+    1759276800000,
+    1790812800000
+  ],
+  "warmupStartUtc": 1739836800000,
+  "policy": "ASTER_VALID_FIRST_BINANCE_ONLY_MISSING_OR_INVALID",
+  "sourceIntakeSha256": "a55affba588852c30aeec78bc947355ba1e706a9b2545f3b0e34c7363f53d464",
+  "marketManifestSha256": "a4df671a20f94530e5854a81ed2c6db661f29d6683a52df18f213d8f93e68668",
+  "symbolCount": 20,
+  "seriesCount": 40,
+  "annualCounts": {
+    "1h": {
+      "ASTER": 167120,
+      "BINANCE": 8080,
+      "MISSING": 0
+    },
+    "5m": {
+      "ASTER": 2005446,
+      "BINANCE": 96954,
+      "MISSING": 0
+    }
+  },
+  "warmupH1Counts": {
+    "ASTER": 84034,
+    "BINANCE": 23966,
+    "MISSING": 0
+  },
+  "annualClocksWithAnyH1Fallback": 2418,
+  "warmupClocksWithAnyH1Fallback": 5400,
+  "allUniverseHistoryReadyClocks": 8760,
+  "missingClocks": 0,
+  "rows": [
+    {
+      "symbol": "AAVEUSDT",
+      "interval": "1h",
+      "periodUtc": [
+        1739836800000,
+        1790812800000
+      ],
+      "expectedBars": 14160,
+      "counts": {
+        "warmup_ASTER": 5400,
+        "warmup_ASTER_zero_volume": 1524,
+        "annual_ASTER": 8760,
+        "annual_ASTER_zero_volume": 87
+      },
+      "invalidAsterBars": 0,
+      "invalidBinanceBars": 0,
+      "asterInputSha256": "24c69249b3cd0625347144847da762c3c32e5c5934d5159730e4e8bb94006eff",
+      "binanceInputSha256": "1e85952bb6f94704ba0f19bdacc3957aa4b3ae8b9e03261ebfe6aad9599a03ac",
+      "outputFile": "AAVEUSDT-1h.jsonl.gz",
+      "outputSha256": "03ea86f245d97fe1d59b9877c238a5c088125b6633bcc589592b49a3c5fff679",
+      "binanceFallbackRangesUtc": [],
+      "sourceSwitches": [],
+      "overlapBars": 14160,
+      "overlapAbsoluteCloseBasisMedianBps": 12.97367459386134,
+      "overlapAbsoluteCloseBasisMaxBps": 917.599641737572
+    },
+    {
+      "symbol": "AAVEUSDT",
+      "interval": "5m",
+      "periodUtc": [
+        1759276800000,
+        1790812800000
+      ],
+      "expectedBars": 105120,
+      "counts": {
+        "annual_ASTER": 105120,
+        "annual_ASTER_zero_volume": 39170
+      },
+      "invalidAsterBars": 0,
+      "invalidBinanceBars": 0,
+      "asterInputSha256": "a2b7ddc5ae8c49e4f2bb1f63b15c5ae8e06fd8d1c063ba6cf5ed83215cd1f6f3",
+      "binanceInputSha256": "11e76a40fc083aad46e1507f92737fda79fabdc4895160c304d49ce2d9bd47b4",
+      "outputFile": "AAVEUSDT-5m.jsonl.gz",
+      "outputSha256": "72a7f33f2846007f8f1b60137c2865b663c267085b4222ade67ac6f739470545",
+      "binanceFallbackRangesUtc": [],
+      "sourceSwitches": [],
+      "overlapBars": 105120,
+      "overlapAbsoluteCloseBasisMedianBps": 9.405469804242838,
+      "overlapAbsoluteCloseBasisMaxBps": 1041.436229047903
+    },
+    {
+      "symbol": "APTUSDT",
+      "interval": "1h",
+      "periodUtc": [
+        1739836800000,
+        1790812800000
+      ],
+      "expectedBars": 14160,
+      "counts": {
+        "warmup_ASTER": 5400,
+        "warmup_ASTER_zero_volume": 1798,
+        "annual_ASTER": 8760,
+        "annual_ASTER_zero_volume": 1053
+      },
+      "invalidAsterBars": 0,
+      "invalidBinanceBars": 0,
+      "asterInputSha256": "2a69ada9bbb18f1215617e57a5ad569259b4548352d031dafc8b6e4edf89f9c6",
+      "binanceInputSha256": "cdb91f92838615c547d0986e6eac3b9cdd4827d2dc147a41b5705f8644927768",
+      "outputFile": "APTUSDT-1h.jsonl.gz",
+      "outputSha256": "8de8510181b9ddaa3d0226ab764d048db60fc2dd20b80fc3cde3ba93baab3ecf",
+      "binanceFallbackRangesUtc": [],
+      "sourceSwitches": [],
+      "overlapBars": 14160,
+      "overlapAbsoluteCloseBasisMedianBps": 20.53196471453078,
+      "overlapAbsoluteCloseBasisMaxBps": 1311.5718785696984
+    },
+    {
+      "symbol": "APTUSDT",
+      "interval": "5m",
+      "periodUtc": [
+        1759276800000,
+        1790812800000
+      ],
+      "expectedBars": 105120,
+      "counts": {
+        "annual_ASTER": 105120,
+        "annual_ASTER_zero_volume": 68647
+      },
+      "invalidAsterBars": 0,
+      "invalidBinanceBars": 0,
+      "asterInputSha256": "4e9c86d5b6bb875ceadba149e8a9d1d22dced98e7eb9fa7244c114320d325a11",
+      "binanceInputSha256": "457e8dc88eb95546233fb5e4346eca5fa8a27ae2d623337eea403e2233db7e32",
+      "outputFile": "APTUSDT-5m.jsonl.gz",
+      "outputSha256": "9d97d1fa5f34ac252962b5801a425ef5903c76944b316f66d1ba071cead9ffef",
+      "binanceFallbackRangesUtc": [],
+      "sourceSwitches": [],
+      "overlapBars": 105120,
+      "overlapAbsoluteCloseBasisMedianBps": 18.450814932532424,
+      "overlapAbsoluteCloseBasisMaxBps": 3772.918998020145
+    },
+    {
+      "symbol": "ARBUSDT",
+      "interval": "1h",
+      "periodUtc": [
+        1739836800000,
+        1790812800000
+      ],
+      "expectedBars": 14160,
+      "counts": {
+        "warmup_ASTER": 5400,
+        "warmup_ASTER_zero_volume": 1566,
+        "annual_ASTER": 8760,
+        "annual_ASTER_zero_volume": 1338
+      },
+      "invalidAsterBars": 0,
+      "invalidBinanceBars": 0,
+      "asterInputSha256": "9e36e532ff486279f0786829049d47316bdf108a1250fd92ce1e5511ff897fb1",
+      "binanceInputSha256": "80ae48fde73a8b51b69cc95dda4cc24c178bf3687c05c532dfd38d183b2e494d",
+      "outputFile": "ARBUSDT-1h.jsonl.gz",
+      "outputSha256": "b10773cb70783feb653fc74a4554fb256d44872864c50d6230144e798fd50944",
+      "binanceFallbackRangesUtc": [],
+      "sourceSwitches": [],
+      "overlapBars": 14160,
+      "overlapAbsoluteCloseBasisMedianBps": 20.8080464033511,
+      "overlapAbsoluteCloseBasisMaxBps": 848.0825958702076
+    },
+    {
+      "symbol": "ARBUSDT",
+      "interval": "5m",
+      "periodUtc": [
+        1759276800000,
+        1790812800000
+      ],
+      "expectedBars": 105120,
+      "counts": {
+        "annual_ASTER": 105120,
+        "annual_ASTER_zero_volume": 70303
+      },
+      "invalidAsterBars": 0,
+      "invalidBinanceBars": 0,
+      "asterInputSha256": "e986fe7cce3027404eb9621e0193421797b8b1da1d1847dd4f9fb1abb4d9e944",
+      "binanceInputSha256": "e3dc964ac78cf8a8e1c3bab358291e0d971b1d6c2376917137cfd80d280f3acf",
+      "outputFile": "ARBUSDT-5m.jsonl.gz",
+      "outputSha256": "0fcefe72eb3ddeff8035ce8225df2a518f9ad40d5df3cce5fbb9f65ac34f2bea",
+      "binanceFallbackRangesUtc": [],
+      "sourceSwitches": [],
+      "overlapBars": 105120,
+      "overlapAbsoluteCloseBasisMedianBps": 18.678881197881637,
+      "overlapAbsoluteCloseBasisMaxBps": 3790.1736239379393
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "interval": "1h",
+      "periodUtc": [
+        1739836800000,
+        1790812800000
+      ],
+      "expectedBars": 14160,
+      "counts": {
+        "warmup_ASTER": 5400,
+        "warmup_ASTER_zero_volume": 1209,
+        "annual_ASTER": 8760,
+        "annual_ASTER_zero_volume": 150
+      },
+      "invalidAsterBars": 0,
+      "invalidBinanceBars": 0,
+      "asterInputSha256": "0bf7253eaa4f75d099ea3be9d2490d426e3bbdba58ffb21cfc652fd1e59751f7",
+      "binanceInputSha256": "c1f7a219d1930e3337781db7f7548b93562084fe4474ce91a07ccb1912cd6c8a",
+      "outputFile": "AVAXUSDT-1h.jsonl.gz",
+      "outputSha256": "5acad09317549d5c3c6a2e1a2772199ec1b36b22ebf4ebce3582460b0ac1af0f",
+      "binanceFallbackRangesUtc": [],
+      "sourceSwitches": [],
+      "overlapBars": 14160,
+      "overlapAbsoluteCloseBasisMedianBps": 11.748998966464308,
+      "overlapAbsoluteCloseBasisMaxBps": 581.8836232753455
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "interval": "5m",
+      "periodUtc": [
+        1759276800000,
+        1790812800000
+      ],
+      "expectedBars": 105120,
+      "counts": {
+        "annual_ASTER": 105120,
+        "annual_ASTER_zero_volume": 43005
+      },
+      "invalidAsterBars": 0,
+      "invalidBinanceBars": 0,
+      "asterInputSha256": "7d1b584ac2b24123c9837bc00513f77143d87326b98e95b588fbbddccdee30ff",
+      "binanceInputSha256": "1b40dc9aba7d4ee0bd71c3819b4bf0176b32a0d35426bdc9b4bbe07480aefb0f",
+      "outputFile": "AVAXUSDT-5m.jsonl.gz",
+      "outputSha256": "981440008e4c561a502396187887f67de47c6d953604e1eb87798e3d189dad4f",
+      "binanceFallbackRangesUtc": [],
+      "sourceSwitches": [],
+      "overlapBars": 105120,
+      "overlapAbsoluteCloseBasisMedianBps": 8.953553441523043,
+      "overlapAbsoluteCloseBasisMaxBps": 294.633461943179
+    },
+    {
+      "symbol": "BTCUSDT",
+      "interval": "1h",
+      "periodUtc": [
+        1739836800000,
+        1790812800000
+      ],
+      "expectedBars": 14160,
+      "counts": {
+        "warmup_ASTER": 5399,
+        "warmup_ASTER_zero_volume": 29,
+        "warmup_BINANCE": 1,
+        "annual_ASTER": 8760
+      },
+      "invalidAsterBars": 0,
+      "invalidBinanceBars": 0,
+      "asterInputSha256": "44d3e963092fd10d4f65458fb5bbfb1e53f9e5bd810a32e2f3e8cd7a6dcaf95b",
+      "binanceInputSha256": "3859c93eff34074e99d442ba1c549fc37605311dba5d7d06bf8d895c3a67fcb0",
+      "outputFile": "BTCUSDT-1h.jsonl.gz",
+      "outputSha256": "76599ca95ba24b199e10f80e15d81d360fef2c28f0320fc336c061a914abcaee",
+      "binanceFallbackRangesUtc": [
+        [
+          1757768400000,
+          1757772000000
+        ]
+      ],
+      "sourceSwitches": [
+        {
+          "ts": 1757768400000,
+          "from": "ASTER",
+          "to": "BINANCE",
+          "observedCrossBarReturnBps": 0.6986408416809198,
+          "sameTimestampCloseBasisBps": null
+        },
+        {
+          "ts": 1757772000000,
+          "from": "BINANCE",
+          "to": "ASTER",
+          "observedCrossBarReturnBps": -0.5531241141365495,
+          "sameTimestampCloseBasisBps": 1.088552915766705
+        }
+      ],
+      "overlapBars": 14159,
+      "overlapAbsoluteCloseBasisMedianBps": 0.7067180315367683,
+      "overlapAbsoluteCloseBasisMaxBps": 56.88999703762132
+    },
+    {
+      "symbol": "BTCUSDT",
+      "interval": "5m",
+      "periodUtc": [
+        1759276800000,
+        1790812800000
+      ],
+      "expectedBars": 105120,
+      "counts": {
+        "annual_ASTER": 105120,
+        "annual_ASTER_zero_volume": 3
+      },
+      "invalidAsterBars": 0,
+      "invalidBinanceBars": 0,
+      "asterInputSha256": "f07ea0783b6b59c2a074dbc88076d60f3eb207d82451134984f4f907f559d0bd",
+      "binanceInputSha256": "249f266a7cef2844c11ee286a7e86ac7ec08375793445ee1cd0d0d19622a78e8",
+      "outputFile": "BTCUSDT-5m.jsonl.gz",
+      "outputSha256": "edb3252171f23bbf3fcbf73c6c55d1e7f65f1612e5104989b7f827630d463685",
+      "binanceFallbackRangesUtc": [],
+      "sourceSwitches": [],
+      "overlapBars": 105120,
+      "overlapAbsoluteCloseBasisMedianBps": 0.4951660847180017,
+      "overlapAbsoluteCloseBasisMaxBps": 121.17017090852444
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "interval": "1h",
+      "periodUtc": [
+        1739836800000,
+        1790812800000
+      ],
+      "expectedBars": 14160,
+      "counts": {
+        "warmup_ASTER": 5400,
+        "warmup_ASTER_zero_volume": 523,
+        "annual_ASTER": 8760
+      },
+      "invalidAsterBars": 0,
+      "invalidBinanceBars": 0,
+      "asterInputSha256": "474354f4996229c72043933876c65fa9b5a51128b2c026cc6d701f222c7caf2c",
+      "binanceInputSha256": "8fdcdeaa38216c5bc68d5906a6daed03a92824e11d163d2be09daa18e46ba1b8",
+      "outputFile": "DOGEUSDT-1h.jsonl.gz",
+      "outputSha256": "006928ccce9b0142665eb834b2ce0c01d3bf98974ba8362be73b47734b7d8595",
+      "binanceFallbackRangesUtc": [],
+      "sourceSwitches": [],
+      "overlapBars": 14160,
+      "overlapAbsoluteCloseBasisMedianBps": 1.3706140350872031,
+      "overlapAbsoluteCloseBasisMaxBps": 368.41001991405386
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "interval": "5m",
+      "periodUtc": [
+        1759276800000,
+        1790812800000
+      ],
+      "expectedBars": 105120,
+      "counts": {
+        "annual_ASTER": 105120,
+        "annual_ASTER_zero_volume": 68
+      },
+      "invalidAsterBars": 0,
+      "invalidBinanceBars": 0,
+      "asterInputSha256": "c6f5a55ce75233129dcbab46e3400d98edb20d35381082a109c23fa71ddc107c",
+      "binanceInputSha256": "e04b892cd40308986de66947f735ba9fb509c1edf536b0413ef85f441d04d164",
+      "outputFile": "DOGEUSDT-5m.jsonl.gz",
+      "outputSha256": "11c6c6cad12fccb4ec0a32546f44fbbf6925a75c0e6d339ae8f6d1269bbf6f36",
+      "binanceFallbackRangesUtc": [],
+      "sourceSwitches": [],
+      "overlapBars": 105120,
+      "overlapAbsoluteCloseBasisMedianBps": 1.0690613641217706,
+      "overlapAbsoluteCloseBasisMaxBps": 523.3799325115351
+    },
+    {
+      "symbol": "DOTUSDT",
+      "interval": "1h",
+      "periodUtc": [
+        1739836800000,
+        1790812800000
+      ],
+      "expectedBars": 14160,
+      "counts": {
+        "warmup_ASTER": 5400,
+        "warmup_ASTER_zero_volume": 1863,
+        "annual_ASTER": 8760,
+        "annual_ASTER_zero_volume": 901
+      },
+      "invalidAsterBars": 0,
+      "invalidBinanceBars": 0,
+      "asterInputSha256": "ab38a7118a297a176b31bae3d52d6a2419737a188ae098e48786d37e4fde759e",
+      "binanceInputSha256": "7ec9af2a3f9d2467c8e13d16ceded59da61aff55e1a461e38e5608b25f8d2109",
+      "outputFile": "DOTUSDT-1h.jsonl.gz",
+      "outputSha256": "7fcc3321241c418333aeed283d121249d743af582482305f7780e2b2fdafffe2",
+      "binanceFallbackRangesUtc": [],
+      "sourceSwitches": [],
+      "overlapBars": 14160,
+      "overlapAbsoluteCloseBasisMedianBps": 17.355192761669414,
+      "overlapAbsoluteCloseBasisMaxBps": 537.1900826446274
+    },
+    {
+      "symbol": "DOTUSDT",
+      "interval": "5m",
+      "periodUtc": [
+        1759276800000,
+        1790812800000
+      ],
+      "expectedBars": 105120,
+      "counts": {
+        "annual_ASTER": 105120,
+        "annual_ASTER_zero_volume": 68902
+      },
+      "invalidAsterBars": 0,
+      "invalidBinanceBars": 0,
+      "asterInputSha256": "53f0c9bfb8b8a97d5b5d6ac9fc814b6b4bc4808ee89124c687cacfd98214331b",
+      "binanceInputSha256": "e02a19b618173572add52d21902dc9a9db489774f963f651427f4a9ad577c92f",
+      "outputFile": "DOTUSDT-5m.jsonl.gz",
+      "outputSha256": "6766017a8a2ae7bf2a17c129037b2c115f645593105bc86d854a55e8d707824d",
+      "binanceFallbackRangesUtc": [],
+      "sourceSwitches": [],
+      "overlapBars": 105120,
+      "overlapAbsoluteCloseBasisMedianBps": 15.123145928012116,
+      "overlapAbsoluteCloseBasisMaxBps": 3611.4819759679585
+    },
+    {
+      "symbol": "ENAUSDT",
+      "interval": "1h",
+      "periodUtc": [
+        1739836800000,
+        1790812800000
+      ],
+      "expectedBars": 14160,
+      "counts": {
+        "warmup_BINANCE": 2365,
+        "warmup_ASTER": 3035,
+        "warmup_ASTER_zero_volume": 53,
+        "annual_ASTER": 8760,
+        "annual_ASTER_zero_volume": 230
+      },
+      "invalidAsterBars": 0,
+      "invalidBinanceBars": 0,
+      "asterInputSha256": "678e8bcf91eccf207ecdf84c347900e9c13e5ba985c92e222d8fc4dafa163e1e",
+      "binanceInputSha256": "0edbeca59fc0cc0a1369c8269a5ee5feebdff3da2c53ce70549b1de6fa08da96",
+      "outputFile": "ENAUSDT-1h.jsonl.gz",
+      "outputSha256": "450a3d34074da093f93d45b58a40811b55c94d272f1e7fc3aa0183f48c3bcc96",
+      "binanceFallbackRangesUtc": [
+        [
+          1739836800000,
+          1748350800000
+        ]
+      ],
+      "sourceSwitches": [
+        {
+          "ts": 1748350800000,
+          "from": "BINANCE",
+          "to": "ASTER",
+          "observedCrossBarReturnBps": 98.15950920245342,
+          "sameTimestampCloseBasisBps": 297.79779779779636
+        }
+      ],
+      "overlapBars": 11795,
+      "overlapAbsoluteCloseBasisMedianBps": 8.911067545891438,
+      "overlapAbsoluteCloseBasisMaxBps": 778.3994162004382
+    },
+    {
+      "symbol": "ENAUSDT",
+      "interval": "5m",
+      "periodUtc": [
+        1759276800000,
+        1790812800000
+      ],
+      "expectedBars": 105120,
+      "counts": {
+        "annual_ASTER": 105120,
+        "annual_ASTER_zero_volume": 41292
+      },
+      "invalidAsterBars": 0,
+      "invalidBinanceBars": 0,
+      "asterInputSha256": "3ce35c5f58be95cd09431af8b41d595258ea54891d73778fba3a81f31ecb2290",
+      "binanceInputSha256": "cd0c793ce7676a94c28abd2c8479dc11a0a3ce279c484dc966899418aa6655ae",
+      "outputFile": "ENAUSDT-5m.jsonl.gz",
+      "outputSha256": "b7a52514f364c0796b2e2740f0858607e12a70240a399729e2256943631bf763",
+      "binanceFallbackRangesUtc": [],
+      "sourceSwitches": [],
+      "overlapBars": 105120,
+      "overlapAbsoluteCloseBasisMedianBps": 10.970653508701744,
+      "overlapAbsoluteCloseBasisMaxBps": 540.5405405405395
+    },
+    {
+      "symbol": "FETUSDT",
+      "interval": "1h",
+      "periodUtc": [
+        1739836800000,
+        1790812800000
+      ],
+      "expectedBars": 14160,
+      "counts": {
+        "warmup_BINANCE": 5400,
+        "annual_BINANCE": 2418,
+        "annual_ASTER": 6342,
+        "annual_ASTER_zero_volume": 1465
+      },
+      "invalidAsterBars": 0,
+      "invalidBinanceBars": 0,
+      "asterInputSha256": "f617b2ac58c4d9709355bf2986d0c69307130193b36e75a9c4afc00bbe6a50d4",
+      "binanceInputSha256": "ba1b4b964bf29267527abd2f328af9b491f1bb730bc794835e1ef4b5115c988d",
+      "outputFile": "FETUSDT-1h.jsonl.gz",
+      "outputSha256": "399d12bb944297df8d81a6974c3be750fbd4f9c19686dcaad15de77515fdc851",
+      "binanceFallbackRangesUtc": [
+        [
+          1739836800000,
+          1767981600000
+        ]
+      ],
+      "sourceSwitches": [
+        {
+          "ts": 1767981600000,
+          "from": "BINANCE",
+          "to": "ASTER",
+          "observedCrossBarReturnBps": -42.07573632538653,
+          "sameTimestampCloseBasisBps": 88.80994671403242
+        }
+      ],
+      "overlapBars": 6342,
+      "overlapAbsoluteCloseBasisMedianBps": 25.289779837677216,
+      "overlapAbsoluteCloseBasisMaxBps": 504.03225806451513
+    },
+    {
+      "symbol": "FETUSDT",
+      "interval": "5m",
+      "periodUtc": [
+        1759276800000,
+        1790812800000
+      ],
+      "expectedBars": 105120,
+      "counts": {
+        "annual_BINANCE": 29010,
+        "annual_ASTER": 76110,
+        "annual_ASTER_zero_volume": 55043
+      },
+      "invalidAsterBars": 0,
+      "invalidBinanceBars": 0,
+      "asterInputSha256": "06c782f0c6bf6285d8a0adb27afee4e66b9460ab45552536b8f7ddca4e577917",
+      "binanceInputSha256": "72778fc22fb692d05266264d18c3d81a62415a4347c29f025e3835c3e930584e",
+      "outputFile": "FETUSDT-5m.jsonl.gz",
+      "outputSha256": "0bfce087cb59d42d594c4df71cb119395f17f4507c22bf4bc5925a222ac1d8c4",
+      "binanceFallbackRangesUtc": [
+        [
+          1759276800000,
+          1767979800000
+        ]
+      ],
+      "sourceSwitches": [
+        {
+          "ts": 1767979800000,
+          "from": "BINANCE",
+          "to": "ASTER",
+          "observedCrossBarReturnBps": -10.552233556103685,
+          "sameTimestampCloseBasisBps": 7.0472163495405304
+        }
+      ],
+      "overlapBars": 76110,
+      "overlapAbsoluteCloseBasisMedianBps": 25.141420490257804,
+      "overlapAbsoluteCloseBasisMaxBps": 605.053191489362
+    },
+    {
+      "symbol": "FILUSDT",
+      "interval": "1h",
+      "periodUtc": [
+        1739836800000,
+        1790812800000
+      ],
+      "expectedBars": 14160,
+      "counts": {
+        "warmup_BINANCE": 5400,
+        "annual_BINANCE": 903,
+        "annual_ASTER": 7857,
+        "annual_ASTER_zero_volume": 1968
+      },
+      "invalidAsterBars": 0,
+      "invalidBinanceBars": 0,
+      "asterInputSha256": "7a769ba6deac60914e5d2561942aa163acc09053931048731de3811e5200fc8f",
+      "binanceInputSha256": "9b4354acb60a6980586687f2be631d015d4a7acebc709e5465ca6b1cc3c091a6",
+      "outputFile": "FILUSDT-1h.jsonl.gz",
+      "outputSha256": "ecb42dd49623abe1835d3f61a6f88be7a6da0c63d7def2985e4694ab7c19900f",
+      "binanceFallbackRangesUtc": [
+        [
+          1739836800000,
+          1762527600000
+        ]
+      ],
+      "sourceSwitches": [
+        {
+          "ts": 1762527600000,
+          "from": "BINANCE",
+          "to": "ASTER",
+          "observedCrossBarReturnBps": -30.728709394205467,
+          "sameTimestampCloseBasisBps": -440.7051282051277
+        }
+      ],
+      "overlapBars": 7857,
+      "overlapAbsoluteCloseBasisMedianBps": 22.857142857142243,
+      "overlapAbsoluteCloseBasisMaxBps": 440.7051282051277
+    },
+    {
+      "symbol": "FILUSDT",
+      "interval": "5m",
+      "periodUtc": [
+        1759276800000,
+        1790812800000
+      ],
+      "expectedBars": 105120,
+      "counts": {
+        "annual_BINANCE": 10836,
+        "annual_ASTER": 94284,
+        "annual_ASTER_zero_volume": 70338
+      },
+      "invalidAsterBars": 0,
+      "invalidBinanceBars": 0,
+      "asterInputSha256": "95ed4207e026d847e5dee99ed19738c11b6ac4ff4e11a34d418f50695f86090c",
+      "binanceInputSha256": "0124c0d7c5448b1f2239f9ec30356127bd3ed8c3636e1ee46c4e68146dac7c19",
+      "outputFile": "FILUSDT-5m.jsonl.gz",
+      "outputSha256": "85ba45e089e37c8605d9042baa5660f353bf478f323857eae0f5ad6fbcdb02d3",
+      "binanceFallbackRangesUtc": [
+        [
+          1759276800000,
+          1762527600000
+        ]
+      ],
+      "sourceSwitches": [
+        {
+          "ts": 1762527600000,
+          "from": "BINANCE",
+          "to": "ASTER",
+          "observedCrossBarReturnBps": -30.728709394205467,
+          "sameTimestampCloseBasisBps": -47.9511769834351
+        }
+      ],
+      "overlapBars": 94284,
+      "overlapAbsoluteCloseBasisMedianBps": 23.830801310695815,
+      "overlapAbsoluteCloseBasisMaxBps": 506.47820965842084
+    },
+    {
+      "symbol": "LDOUSDT",
+      "interval": "1h",
+      "periodUtc": [
+        1739836800000,
+        1790812800000
+      ],
+      "expectedBars": 14160,
+      "counts": {
+        "warmup_BINANCE": 5400,
+        "annual_BINANCE": 2418,
+        "annual_ASTER": 6342,
+        "annual_ASTER_zero_volume": 2553
+      },
+      "invalidAsterBars": 0,
+      "invalidBinanceBars": 0,
+      "asterInputSha256": "242455135e3d95413177558043a8dbe247801de263a9dfc850ed1f2547c57c6f",
+      "binanceInputSha256": "18a10888bbcb21f16098376643e92819822d2aa4f004826ae012e2fcd00c0395",
+      "outputFile": "LDOUSDT-1h.jsonl.gz",
+      "outputSha256": "42444d88450415123ff2a7e832368f42260bf14156c15f4205e5a59817c6544c",
+      "binanceFallbackRangesUtc": [
+        [
+          1739836800000,
+          1767981600000
+        ]
+      ],
+      "sourceSwitches": [
+        {
+          "ts": 1767981600000,
+          "from": "BINANCE",
+          "to": "ASTER",
+          "observedCrossBarReturnBps": -15.484670176525439,
+          "sameTimestampCloseBasisBps": 97.08737864077888
+        }
+      ],
+      "overlapBars": 6342,
+      "overlapAbsoluteCloseBasisMedianBps": 32.98645204380057,
+      "overlapAbsoluteCloseBasisMaxBps": 701.4253563390848
+    },
+    {
+      "symbol": "LDOUSDT",
+      "interval": "5m",
+      "periodUtc": [
+        1759276800000,
+        1790812800000
+      ],
+      "expectedBars": 105120,
+      "counts": {
+        "annual_BINANCE": 29010,
+        "annual_ASTER": 76110,
+        "annual_ASTER_zero_volume": 64345
+      },
+      "invalidAsterBars": 0,
+      "invalidBinanceBars": 0,
+      "asterInputSha256": "826a2c0c3ba30a15e37598a5f7510a06a28e26c95d2445715d6b7da8d2e51e43",
+      "binanceInputSha256": "9a28310d6ac3da760d063f8592ac534db9897aa366decd696508a47bcf9700ff",
+      "outputFile": "LDOUSDT-5m.jsonl.gz",
+      "outputSha256": "4777b9937ac2d5e57b998d770750d4a8589e0ed86e672eb20861c0e0bb6d5d93",
+      "binanceFallbackRangesUtc": [
+        [
+          1759276800000,
+          1767979800000
+        ]
+      ],
+      "sourceSwitches": [
+        {
+          "ts": 1767979800000,
+          "from": "BINANCE",
+          "to": "ASTER",
+          "observedCrossBarReturnBps": -17.091361093847233,
+          "sameTimestampCloseBasisBps": 7.789375292099887
+        }
+      ],
+      "overlapBars": 76110,
+      "overlapAbsoluteCloseBasisMedianBps": 33.19502074688785,
+      "overlapAbsoluteCloseBasisMaxBps": 782.3129251700677
+    },
+    {
+      "symbol": "NEARUSDT",
+      "interval": "1h",
+      "periodUtc": [
+        1739836800000,
+        1790812800000
+      ],
+      "expectedBars": 14160,
+      "counts": {
+        "warmup_ASTER": 5400,
+        "warmup_ASTER_zero_volume": 2077,
+        "annual_ASTER": 8760,
+        "annual_ASTER_zero_volume": 471
+      },
+      "invalidAsterBars": 0,
+      "invalidBinanceBars": 0,
+      "asterInputSha256": "0139eddbf86a36d307b0911252eaf80124556afb60ab90aa2e10361243dac18a",
+      "binanceInputSha256": "0ddbfab2a80a40f6c351b3e62de362ce6921b05280e6090b3964ecc6d554616a",
+      "outputFile": "NEARUSDT-1h.jsonl.gz",
+      "outputSha256": "a6587ee45b1947fc4be6d1a13a759b6f5a65f8ffba8564ef06e997a3f127648c",
+      "binanceFallbackRangesUtc": [],
+      "sourceSwitches": [],
+      "overlapBars": 14160,
+      "overlapAbsoluteCloseBasisMedianBps": 17.640574176377434,
+      "overlapAbsoluteCloseBasisMaxBps": 816.2518301610544
+    },
+    {
+      "symbol": "NEARUSDT",
+      "interval": "5m",
+      "periodUtc": [
+        1759276800000,
+        1790812800000
+      ],
+      "expectedBars": 105120,
+      "counts": {
+        "annual_ASTER": 105120,
+        "annual_ASTER_zero_volume": 50381
+      },
+      "invalidAsterBars": 0,
+      "invalidBinanceBars": 0,
+      "asterInputSha256": "a9b340676cb20f98b27bfb2fc46ddaf2853441e4ca5a9e3bc1cacbd9a223674f",
+      "binanceInputSha256": "534754618829d3d52564b6629b2c2606b626dd78b48935804ee4779914d046f9",
+      "outputFile": "NEARUSDT-5m.jsonl.gz",
+      "outputSha256": "f0fa9275b1dbde779a56376765d52ee32807a99e86b66a8879a4f14e1d8d6d15",
+      "binanceFallbackRangesUtc": [],
+      "sourceSwitches": [],
+      "overlapBars": 105120,
+      "overlapAbsoluteCloseBasisMedianBps": 13.513513513513375,
+      "overlapAbsoluteCloseBasisMaxBps": 488.9844169801183
+    },
+    {
+      "symbol": "ONDOUSDT",
+      "interval": "1h",
+      "periodUtc": [
+        1739836800000,
+        1790812800000
+      ],
+      "expectedBars": 14160,
+      "counts": {
+        "warmup_ASTER": 5400,
+        "warmup_ASTER_zero_volume": 5049,
+        "annual_ASTER": 8760,
+        "annual_ASTER_zero_volume": 1068
+      },
+      "invalidAsterBars": 0,
+      "invalidBinanceBars": 0,
+      "asterInputSha256": "55a3d3d3266ee738443f0989fc259db65dc8b9fc4594868d86c1e929ffc234ed",
+      "binanceInputSha256": "40b7f3e715b9edf85d711cd33ee0e55253e03e122a657bfd2e3d3fcf1fc78098",
+      "outputFile": "ONDOUSDT-1h.jsonl.gz",
+      "outputSha256": "887adf1f1e5cdbf264b9cc6cdbf531e7fea4ccc600a319dbc1438d5baecac4ea",
+      "binanceFallbackRangesUtc": [],
+      "sourceSwitches": [],
+      "overlapBars": 14160,
+      "overlapAbsoluteCloseBasisMedianBps": 32.76736343271636,
+      "overlapAbsoluteCloseBasisMaxBps": 11490.429871352368
+    },
+    {
+      "symbol": "ONDOUSDT",
+      "interval": "5m",
+      "periodUtc": [
+        1759276800000,
+        1790812800000
+      ],
+      "expectedBars": 105120,
+      "counts": {
+        "annual_ASTER": 105120,
+        "annual_ASTER_zero_volume": 62673
+      },
+      "invalidAsterBars": 0,
+      "invalidBinanceBars": 0,
+      "asterInputSha256": "a52201a5b13e027e33f4d8af927d8f8de59b786115d08dd37aa2ab7b951a06d0",
+      "binanceInputSha256": "816c1bb80968824424ed440487a95ad3f5a76855664a6faed3e5acbd1d281947",
+      "outputFile": "ONDOUSDT-5m.jsonl.gz",
+      "outputSha256": "717819094ce233ea9ef1ac36ae8d3e32b3097e8ca79ca5799df548410b044c09",
+      "binanceFallbackRangesUtc": [],
+      "sourceSwitches": [],
+      "overlapBars": 105120,
+      "overlapAbsoluteCloseBasisMedianBps": 15.05570611261664,
+      "overlapAbsoluteCloseBasisMaxBps": 4154.085257548846
+    },
+    {
+      "symbol": "OPUSDT",
+      "interval": "1h",
+      "periodUtc": [
+        1739836800000,
+        1790812800000
+      ],
+      "expectedBars": 14160,
+      "counts": {
+        "warmup_ASTER": 5400,
+        "warmup_ASTER_zero_volume": 2054,
+        "annual_ASTER": 8760,
+        "annual_ASTER_zero_volume": 1958
+      },
+      "invalidAsterBars": 0,
+      "invalidBinanceBars": 0,
+      "asterInputSha256": "d148f243fc32362f77a2d0785cf99f15752d95b73f713289588d7250a8b5d2aa",
+      "binanceInputSha256": "50d3fa759b21da59de52428aa5b345bde8f43ce053a97d2cea87cb045e3cd0f8",
+      "outputFile": "OPUSDT-1h.jsonl.gz",
+      "outputSha256": "c53225d9de47f593a38ade27307f3f41bba7e4a54cbfa6b4fabd7b8d70e26a05",
+      "binanceFallbackRangesUtc": [],
+      "sourceSwitches": [],
+      "overlapBars": 14160,
+      "overlapAbsoluteCloseBasisMedianBps": 23.99080385160568,
+      "overlapAbsoluteCloseBasisMaxBps": 1507.5107296137323
+    },
+    {
+      "symbol": "OPUSDT",
+      "interval": "5m",
+      "periodUtc": [
+        1759276800000,
+        1790812800000
+      ],
+      "expectedBars": 105120,
+      "counts": {
+        "annual_ASTER": 105120,
+        "annual_ASTER_zero_volume": 76176
+      },
+      "invalidAsterBars": 0,
+      "invalidBinanceBars": 0,
+      "asterInputSha256": "e9b7a15cd15e82bc7b98773f6dc7840804b3398227c0e153bf40ec383da9a109",
+      "binanceInputSha256": "9e49dbdd5a933618025e289aaf04b10efcd54a323833c67d53db01161029cbcd",
+      "outputFile": "OPUSDT-5m.jsonl.gz",
+      "outputSha256": "4fa058e6de0eafa0262428436a70c810e28532b486b02e8280a149f3934929d4",
+      "binanceFallbackRangesUtc": [],
+      "sourceSwitches": [],
+      "overlapBars": 105120,
+      "overlapAbsoluteCloseBasisMedianBps": 21.90580503833528,
+      "overlapAbsoluteCloseBasisMaxBps": 3062.4092888243813
+    },
+    {
+      "symbol": "RENDERUSDT",
+      "interval": "1h",
+      "periodUtc": [
+        1739836800000,
+        1790812800000
+      ],
+      "expectedBars": 14160,
+      "counts": {
+        "warmup_BINANCE": 5400,
+        "annual_BINANCE": 2341,
+        "annual_ASTER": 6419,
+        "annual_ASTER_zero_volume": 1183
+      },
+      "invalidAsterBars": 0,
+      "invalidBinanceBars": 0,
+      "asterInputSha256": "425daf5769574d67cffdd4869533ed83b0deca206ce731c63c6b2f1f55febbac",
+      "binanceInputSha256": "c4499c408c45e4efd10321c6ccf2fcbdb796eef428313ad46fcb3be8099d1919",
+      "outputFile": "RENDERUSDT-1h.jsonl.gz",
+      "outputSha256": "a297dcfe947e2b9b4ff8c8d85eab3ffd52cfc8683dc957f322e65d7bd9639ede",
+      "binanceFallbackRangesUtc": [
+        [
+          1739836800000,
+          1767704400000
+        ]
+      ],
+      "sourceSwitches": [
+        {
+          "ts": 1767704400000,
+          "from": "BINANCE",
+          "to": "ASTER",
+          "observedCrossBarReturnBps": -236.94779116465892,
+          "sameTimestampCloseBasisBps": -20.807324178110377
+        }
+      ],
+      "overlapBars": 6419,
+      "overlapAbsoluteCloseBasisMedianBps": 21.132713440404906,
+      "overlapAbsoluteCloseBasisMaxBps": 328.4416491963671
+    },
+    {
+      "symbol": "RENDERUSDT",
+      "interval": "5m",
+      "periodUtc": [
+        1759276800000,
+        1790812800000
+      ],
+      "expectedBars": 105120,
+      "counts": {
+        "annual_BINANCE": 28098,
+        "annual_ASTER": 77022,
+        "annual_ASTER_zero_volume": 55661
+      },
+      "invalidAsterBars": 0,
+      "invalidBinanceBars": 0,
+      "asterInputSha256": "37aab4574f83725f23a7caeb761388bc688f67e35d36e339abaafdc98bb21f48",
+      "binanceInputSha256": "cf1c55052f20302648ae49edab458f49eb03d99bd8930911053f70adb5f029ad",
+      "outputFile": "RENDERUSDT-5m.jsonl.gz",
+      "outputSha256": "2bbb1ce3e1f6ff351fd672cac8c99d405aba7ebb97899f8e0e3e0f796fbe4069",
+      "binanceFallbackRangesUtc": [
+        [
+          1759276800000,
+          1767706200000
+        ]
+      ],
+      "sourceSwitches": [
+        {
+          "ts": 1767706200000,
+          "from": "BINANCE",
+          "to": "ASTER",
+          "observedCrossBarReturnBps": 12.355848434926209,
+          "sameTimestampCloseBasisBps": 8.233841086868754
+        }
+      ],
+      "overlapBars": 77022,
+      "overlapAbsoluteCloseBasisMedianBps": 21.44772117962379,
+      "overlapAbsoluteCloseBasisMaxBps": 500.00000000000045
+    },
+    {
+      "symbol": "SEIUSDT",
+      "interval": "1h",
+      "periodUtc": [
+        1739836800000,
+        1790812800000
+      ],
+      "expectedBars": 14160,
+      "counts": {
+        "warmup_ASTER": 5400,
+        "warmup_ASTER_zero_volume": 1607,
+        "annual_ASTER": 8760,
+        "annual_ASTER_zero_volume": 2009
+      },
+      "invalidAsterBars": 0,
+      "invalidBinanceBars": 0,
+      "asterInputSha256": "aea5c6e9a2c85b6588c131e7f9d7a1aafe24b25c502214cb36ae0b2b06151c7a",
+      "binanceInputSha256": "b14783905469cec97a62eccd100281d731f5b9e72faa17af9c054592411658d0",
+      "outputFile": "SEIUSDT-1h.jsonl.gz",
+      "outputSha256": "b3a5a9234bead9b6a22ca9d67e56a5052344a0f8f6fed80d11813edb8e842f0a",
+      "binanceFallbackRangesUtc": [],
+      "sourceSwitches": [],
+      "overlapBars": 14160,
+      "overlapAbsoluteCloseBasisMedianBps": 23.00062425385052,
+      "overlapAbsoluteCloseBasisMaxBps": 1025.7568910980563
+    },
+    {
+      "symbol": "SEIUSDT",
+      "interval": "5m",
+      "periodUtc": [
+        1759276800000,
+        1790812800000
+      ],
+      "expectedBars": 105120,
+      "counts": {
+        "annual_ASTER": 105120,
+        "annual_ASTER_zero_volume": 78729
+      },
+      "invalidAsterBars": 0,
+      "invalidBinanceBars": 0,
+      "asterInputSha256": "ed6e600e460940b7189d754e459686231d16b825d62cf02e6280914654ef1e23",
+      "binanceInputSha256": "18619d8feff3cef9c82959678a310ad99ea9a322c7dd605576b33bc786a5cb18",
+      "outputFile": "SEIUSDT-5m.jsonl.gz",
+      "outputSha256": "1cb6eb00df54eec8736f39050038b21ff303982cdae54d9bb744dbabf656ffe8",
+      "binanceFallbackRangesUtc": [],
+      "sourceSwitches": [],
+      "overlapBars": 105120,
+      "overlapAbsoluteCloseBasisMedianBps": 21.960325130481184,
+      "overlapAbsoluteCloseBasisMaxBps": 2740.1574803149597
+    },
+    {
+      "symbol": "SOLUSDT",
+      "interval": "1h",
+      "periodUtc": [
+        1739836800000,
+        1790812800000
+      ],
+      "expectedBars": 14160,
+      "counts": {
+        "warmup_ASTER": 5400,
+        "warmup_ASTER_zero_volume": 76,
+        "annual_ASTER": 8760
+      },
+      "invalidAsterBars": 0,
+      "invalidBinanceBars": 0,
+      "asterInputSha256": "d453d57c00a88afc8fea5ac69ddf37fffc11da978f851fa5dfadca4ae1f4bc4c",
+      "binanceInputSha256": "712fe2d74999cdd0d733d1f52a9c694b8469eb8649e0decde068626f8d44301d",
+      "outputFile": "SOLUSDT-1h.jsonl.gz",
+      "outputSha256": "2fccc5c0a2d9aca22fdbe3799739de98209000f7dd1c2313f15c792570e7c699",
+      "binanceFallbackRangesUtc": [],
+      "sourceSwitches": [],
+      "overlapBars": 14160,
+      "overlapAbsoluteCloseBasisMedianBps": 1.2751849225461909,
+      "overlapAbsoluteCloseBasisMaxBps": 170.7299428488751
+    },
+    {
+      "symbol": "SOLUSDT",
+      "interval": "5m",
+      "periodUtc": [
+        1759276800000,
+        1790812800000
+      ],
+      "expectedBars": 105120,
+      "counts": {
+        "annual_ASTER": 105120,
+        "annual_ASTER_zero_volume": 4
+      },
+      "invalidAsterBars": 0,
+      "invalidBinanceBars": 0,
+      "asterInputSha256": "d364fc1d999124a689bd325c017fbd71b66fd627bdb48a7eb55829390b6df313",
+      "binanceInputSha256": "991f2fdf89d5fb5384bfe0727cc0b7e0551e6ad05f8595c12b380db8265ceaba",
+      "outputFile": "SOLUSDT-5m.jsonl.gz",
+      "outputSha256": "b21d91b9dc59fe629743982711ddd2a4c5adfc0c530569af73fabc60cd9f0492",
+      "binanceFallbackRangesUtc": [],
+      "sourceSwitches": [],
+      "overlapBars": 105120,
+      "overlapAbsoluteCloseBasisMedianBps": 1.114827201784685,
+      "overlapAbsoluteCloseBasisMaxBps": 852.4104497710749
+    },
+    {
+      "symbol": "SUIUSDT",
+      "interval": "1h",
+      "periodUtc": [
+        1739836800000,
+        1790812800000
+      ],
+      "expectedBars": 14160,
+      "counts": {
+        "warmup_ASTER": 5400,
+        "warmup_ASTER_zero_volume": 487,
+        "annual_ASTER": 8760,
+        "annual_ASTER_zero_volume": 5
+      },
+      "invalidAsterBars": 0,
+      "invalidBinanceBars": 0,
+      "asterInputSha256": "811f7cca37026e6ae5add5ef5bfacf40893ec69d43e9d9034d79d44f2b91106b",
+      "binanceInputSha256": "752d016747ad29ba8552187bb5adacda299cb03271901110bb7f2abb80abdce9",
+      "outputFile": "SUIUSDT-1h.jsonl.gz",
+      "outputSha256": "73a6d57aa009970a47f0cfd904b7370f9bff5849518aa460e8a31182b7361d6a",
+      "binanceFallbackRangesUtc": [],
+      "sourceSwitches": [],
+      "overlapBars": 14160,
+      "overlapAbsoluteCloseBasisMedianBps": 8.005830569430827,
+      "overlapAbsoluteCloseBasisMaxBps": 575.5790050705767
+    },
+    {
+      "symbol": "SUIUSDT",
+      "interval": "5m",
+      "periodUtc": [
+        1759276800000,
+        1790812800000
+      ],
+      "expectedBars": 105120,
+      "counts": {
+        "annual_ASTER": 105120,
+        "annual_ASTER_zero_volume": 22364
+      },
+      "invalidAsterBars": 0,
+      "invalidBinanceBars": 0,
+      "asterInputSha256": "814916c72db831a69055415ff5a11d8b05543aa72319e29f0c5a9a06876f8893",
+      "binanceInputSha256": "fe42a14cbf0518e68101e82d07baeda1f8c133e4765b948a8be5a50c4633d696",
+      "outputFile": "SUIUSDT-5m.jsonl.gz",
+      "outputSha256": "a3d2c9c62dfd5296c6165908030542726bb8a3aed78799672bd77971f9aed520",
+      "binanceFallbackRangesUtc": [],
+      "sourceSwitches": [],
+      "overlapBars": 105120,
+      "overlapAbsoluteCloseBasisMedianBps": 6.23707107209881,
+      "overlapAbsoluteCloseBasisMaxBps": 570.0513465367263
+    },
+    {
+      "symbol": "TRXUSDT",
+      "interval": "1h",
+      "periodUtc": [
+        1739836800000,
+        1790812800000
+      ],
+      "expectedBars": 14160,
+      "counts": {
+        "warmup_ASTER": 5400,
+        "warmup_ASTER_zero_volume": 2084,
+        "annual_ASTER": 8760,
+        "annual_ASTER_zero_volume": 635
+      },
+      "invalidAsterBars": 0,
+      "invalidBinanceBars": 0,
+      "asterInputSha256": "14642b035532653a3d136557dd9c6ae62a85b615bd4042011e73fd7389674efb",
+      "binanceInputSha256": "af8b399bfb1517235115ac65bd7dfb2efcff5c02583347cbe1732e8ec2baed93",
+      "outputFile": "TRXUSDT-1h.jsonl.gz",
+      "outputSha256": "f466e45ee3733cabd0e381c184562ccf62db3ba7a6efe207c2af6f0840d16323",
+      "binanceFallbackRangesUtc": [],
+      "sourceSwitches": [],
+      "overlapBars": 14160,
+      "overlapAbsoluteCloseBasisMedianBps": 6.68323300356044,
+      "overlapAbsoluteCloseBasisMaxBps": 318.9230507898755
+    },
+    {
+      "symbol": "TRXUSDT",
+      "interval": "5m",
+      "periodUtc": [
+        1759276800000,
+        1790812800000
+      ],
+      "expectedBars": 105120,
+      "counts": {
+        "annual_ASTER": 105120,
+        "annual_ASTER_zero_volume": 59533
+      },
+      "invalidAsterBars": 0,
+      "invalidBinanceBars": 0,
+      "asterInputSha256": "2bb1a2c7c761002a666a7db4619442d06328459711d6fc399584d614c8f148e3",
+      "binanceInputSha256": "87278c94929ee6931695342a664dac7b6ddb5580c80f2e96f9b104ec28783225",
+      "outputFile": "TRXUSDT-5m.jsonl.gz",
+      "outputSha256": "fb5beb5ebc4288ea8f0e207289ba4f2a4c9d0fe3a123ee006862e0341f66ea60",
+      "binanceFallbackRangesUtc": [],
+      "sourceSwitches": [],
+      "overlapBars": 105120,
+      "overlapAbsoluteCloseBasisMedianBps": 4.561766315918092,
+      "overlapAbsoluteCloseBasisMaxBps": 198.7668571750334
+    },
+    {
+      "symbol": "UNIUSDT",
+      "interval": "1h",
+      "periodUtc": [
+        1739836800000,
+        1790812800000
+      ],
+      "expectedBars": 14160,
+      "counts": {
+        "warmup_ASTER": 5400,
+        "warmup_ASTER_zero_volume": 802,
+        "annual_ASTER": 8760,
+        "annual_ASTER_zero_volume": 179
+      },
+      "invalidAsterBars": 0,
+      "invalidBinanceBars": 0,
+      "asterInputSha256": "1f0450ec5f5241e9ab42198ace2a677938bf8cd66ee9471457d270fa357d510e",
+      "binanceInputSha256": "f08e621ae5e92b6b9850070d0861498fe07dc7fb93edb161c0ef3894b2f7ba3e",
+      "outputFile": "UNIUSDT-1h.jsonl.gz",
+      "outputSha256": "6fdaed958e63f000193e5c9771a0cde6abd9a057e4ed4533d091a2483274678b",
+      "binanceFallbackRangesUtc": [],
+      "sourceSwitches": [],
+      "overlapBars": 14160,
+      "overlapAbsoluteCloseBasisMedianBps": 9.32062976027992,
+      "overlapAbsoluteCloseBasisMaxBps": 770.9320695102684
+    },
+    {
+      "symbol": "UNIUSDT",
+      "interval": "5m",
+      "periodUtc": [
+        1759276800000,
+        1790812800000
+      ],
+      "expectedBars": 105120,
+      "counts": {
+        "annual_ASTER": 105120,
+        "annual_ASTER_zero_volume": 44108
+      },
+      "invalidAsterBars": 0,
+      "invalidBinanceBars": 0,
+      "asterInputSha256": "f81a3bda18a13f6b0301ff92a40e9afc6d4939e4f615218b06899ad780f9ea9a",
+      "binanceInputSha256": "d28bc8c1a18b3fa54d787aa7e1d9e04d334ebf4c0753330b4575d188b887895c",
+      "outputFile": "UNIUSDT-5m.jsonl.gz",
+      "outputSha256": "3b81ec4323ae6fae3552ad174c9219b89ec407f434e537f62c408feef5e4d338",
+      "binanceFallbackRangesUtc": [],
+      "sourceSwitches": [],
+      "overlapBars": 105120,
+      "overlapAbsoluteCloseBasisMedianBps": 10.152284263960087,
+      "overlapAbsoluteCloseBasisMaxBps": 321.92575406032597
+    }
+  ],
+  "outputSchema": [
+    "openTime",
+    "open",
+    "high",
+    "low",
+    "close",
+    "baseVolume",
+    "closeTime",
+    "quoteVolume",
+    "tradeCount",
+    "takerBuyBaseVolume",
+    "takerBuyQuoteVolume",
+    "sourceVenue"
+  ],
+  "nativeAsterBt": false,
+  "modelBtExecuted": false,
+  "orderAuthority": false,
+  "venueFillCertified": false,
+  "limits": [
+    "Valid zero-volume ASTER bars retained; no Binance replacement for illiquidity. Binance fills missing or invalid price observations only.",
+    "Exchange transitions may create price and volume discontinuities; basis diagnostics are not a correction or a claim of execution. Mixed-source backtest must be labeled as such.",
+    "Binance M5 is a reference price for unavailable ASTER observations, not ASTER fills. No cross-venue funding substitution, no changes to adopted logic."
+  ]
+}

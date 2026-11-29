@@ -439,4 +439,36 @@ class SupplementalEvidence(unittest.TestCase):
             self.assertEqual(x["asterValidM5Bars"]+x["asterMissingOrInvalidM5Bars"],105120)
             self.assertGreaterEqual(x["asterPositiveFirstAndFollowingOpenClocks"],0)
             self.assertLessEqual(x["asterPositiveFirstAndFollowingOpenClocks"],8759)
+    def test_q102_aster_first_gap_data(self):
+        import hashlib
+        d=read(P/"q102/T05-aster-first-binance-gap-data.json")
+        self.assertEqual(d["policy"],"ASTER_VALID_FIRST_BINANCE_ONLY_MISSING_OR_INVALID")
+        self.assertEqual(d["periodUtc"],[1759276800000,1790812800000])
+        self.assertEqual((d["symbolCount"],d["seriesCount"],d["allUniverseHistoryReadyClocks"],d["missingClocks"]),(20,40,8760,0))
+        self.assertFalse(d["nativeAsterBt"]);self.assertFalse(d["modelBtExecuted"])
+        self.assertFalse(d["orderAuthority"]);self.assertFalse(d["venueFillCertified"])
+        self.assertEqual(d["outputSchema"][-1],"sourceVenue")
+        self.assertEqual(sum(d["annualCounts"]["1h"].values()),175200)
+        self.assertEqual(sum(d["annualCounts"]["5m"].values()),2102400)
+        self.assertEqual(sum(d["warmupH1Counts"].values()),108000)
+        self.assertEqual(d["annualCounts"]["1h"]["MISSING"],0)
+        self.assertEqual(d["annualCounts"]["5m"]["MISSING"],0)
+        self.assertEqual(d["warmupH1Counts"]["MISSING"],0)
+        raw=(P/"q102/T05-binance-separated-data-intake.json").read_bytes().replace(b"\r\n",b"\n")
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),d["sourceIntakeSha256"])
+        intake=json.loads(raw);by={x["symbol"]:x for x in intake["rows"]}
+        self.assertEqual(d["marketManifestSha256"],intake["marketManifestSha256"])
+        self.assertEqual(len({(x["symbol"],x["interval"]) for x in d["rows"]}),40)
+        for x in d["rows"]:
+            h=x["interval"]=="1h";step=3600000 if h else 300000
+            self.assertEqual(x["expectedBars"],14160 if h else 105120)
+            c=x["counts"];lo,hi=x["periodUtc"]
+            self.assertEqual(sum(v for k,v in c.items() if not k.endswith("zero_volume")),x["expectedBars"])
+            self.assertEqual(sum((b-a)//step for a,b in x["binanceFallbackRangesUtc"]),c.get("annual_BINANCE",0)+c.get("warmup_BINANCE",0))
+            self.assertTrue(all(lo<=a<b<=hi and a%step==b%step==0 for a,b in x["binanceFallbackRangesUtc"]))
+            self.assertEqual(x["invalidBinanceBars"],0)
+            if h:self.assertEqual(x["binanceInputSha256"],by[x["symbol"]]["binancePreparedSha256"])
+            else:
+                self.assertEqual(x["asterInputSha256"],by[x["symbol"]]["asterM5Sha256"])
+                self.assertEqual(c.get("annual_ASTER",0),by[x["symbol"]]["asterValidM5Bars"])
 if __name__=="__main__":unittest.main()
