@@ -1,0 +1,386 @@
+{
+  "fullQ102AnnualReplay": false,
+  "historyHours": 5400,
+  "limits": [
+    "ASTER history and current-hour open must exist for all 20 symbols; closed quoteVolume required",
+    "This is coverage only, no native signal or trade replay",
+    "Binance is separate counterfactual coverage and is not a substitute for the adopted ASTER source",
+    "Synthetic 10-day common tape has insufficient initial Q102 history, and synthetic quote volume requires separately labeled modeling; do not treat absent decisions as no signal"
+  ],
+  "orderAuthority": false,
+  "priorNativeReadyClocks": 942,
+  "referenceSha256": "d663fd8991e37f04a85c3892c4cf97a5c2c58314687af8a0a7aef339e50cc817",
+  "results": [
+    {
+      "blocked": 7818,
+      "firstReady": "2026-08-22T18:00:00+00:00",
+      "lastReady": "2026-09-30T23:00:00+00:00",
+      "nativeAster": true,
+      "ready": 942,
+      "readyByMonth": {
+        "2026-08": 222,
+        "2026-09": 720
+      },
+      "symbols": [
+        {
+          "blocked": 0,
+          "firstReady": "2025-10-01T00:00:00+00:00",
+          "lastReady": "2026-09-30T23:00:00+00:00",
+          "ready": 8760,
+          "sha256": "24c69249b3cd0625347144847da762c3c32e5c5934d5159730e4e8bb94006eff",
+          "symbol": "AAVEUSDT"
+        },
+        {
+          "blocked": 0,
+          "firstReady": "2025-10-01T00:00:00+00:00",
+          "lastReady": "2026-09-30T23:00:00+00:00",
+          "ready": 8760,
+          "sha256": "2a69ada9bbb18f1215617e57a5ad569259b4548352d031dafc8b6e4edf89f9c6",
+          "symbol": "APTUSDT"
+        },
+        {
+          "blocked": 0,
+          "firstReady": "2025-10-01T00:00:00+00:00",
+          "lastReady": "2026-09-30T23:00:00+00:00",
+          "ready": 8760,
+          "sha256": "9e36e532ff486279f0786829049d47316bdf108a1250fd92ce1e5511ff897fb1",
+          "symbol": "ARBUSDT"
+        },
+        {
+          "blocked": 0,
+          "firstReady": "2025-10-01T00:00:00+00:00",
+          "lastReady": "2026-09-30T23:00:00+00:00",
+          "ready": 8760,
+          "sha256": "0bf7253eaa4f75d099ea3be9d2490d426e3bbdba58ffb21cfc652fd1e59751f7",
+          "symbol": "AVAXUSDT"
+        },
+        {
+          "blocked": 4982,
+          "firstReady": "2026-04-26T14:00:00+00:00",
+          "lastReady": "2026-09-30T23:00:00+00:00",
+          "ready": 3778,
+          "sha256": "44d3e963092fd10d4f65458fb5bbfb1e53f9e5bd810a32e2f3e8cd7a6dcaf95b",
+          "symbol": "BTCUSDT"
+        },
+        {
+          "blocked": 0,
+          "firstReady": "2025-10-01T00:00:00+00:00",
+          "lastReady": "2026-09-30T23:00:00+00:00",
+          "ready": 8760,
+          "sha256": "474354f4996229c72043933876c65fa9b5a51128b2c026cc6d701f222c7caf2c",
+          "symbol": "DOGEUSDT"
+        },
+        {
+          "blocked": 0,
+          "firstReady": "2025-10-01T00:00:00+00:00",
+          "lastReady": "2026-09-30T23:00:00+00:00",
+          "ready": 8760,
+          "sha256": "ab38a7118a297a176b31bae3d52d6a2419737a188ae098e48786d37e4fde759e",
+          "symbol": "DOTUSDT"
+        },
+        {
+          "blocked": 2365,
+          "firstReady": "2026-01-07T13:00:00+00:00",
+          "lastReady": "2026-09-30T23:00:00+00:00",
+          "ready": 6395,
+          "sha256": "678e8bcf91eccf207ecdf84c347900e9c13e5ba985c92e222d8fc4dafa163e1e",
+          "symbol": "ENAUSDT"
+        },
+        {
+          "blocked": 7818,
+          "firstReady": "2026-08-22T18:00:00+00:00",
+          "lastReady": "2026-09-30T23:00:00+00:00",
+          "ready": 942,
+          "sha256": "f617b2ac58c4d9709355bf2986d0c69307130193b36e75a9c4afc00bbe6a50d4",
+          "symbol": "FETUSDT"
+        },
+        {
+          "blocked": 6303,
+          "firstReady": "2026-06-20T15:00:00+00:00",
+          "lastReady": "2026-09-30T23:00:00+00:00",
+          "ready": 2457,
+          "sha256": "7a769ba6deac60914e5d2561942aa163acc09053931048731de3811e5200fc8f",
+          "symbol": "FILUSDT"
+        },
+        {
+          "blocked": 7818,
+          "firstReady": "2026-08-22T18:00:00+00:00",
+          "lastReady": "2026-09-30T23:00:00+00:00",
+          "ready": 942,
+          "sha256": "242455135e3d95413177558043a8dbe247801de263a9dfc850ed1f2547c57c6f",
+          "symbol": "LDOUSDT"
+        },
+        {
+          "blocked": 0,
+          "firstReady": "2025-10-01T00:00:00+00:00",
+          "lastReady": "2026-09-30T23:00:00+00:00",
+          "ready": 8760,
+          "sha256": "0139eddbf86a36d307b0911252eaf80124556afb60ab90aa2e10361243dac18a",
+          "symbol": "NEARUSDT"
+        },
+        {
+          "blocked": 0,
+          "firstReady": "2025-10-01T00:00:00+00:00",
+          "lastReady": "2026-09-30T23:00:00+00:00",
+          "ready": 8760,
+          "sha256": "55a3d3d3266ee738443f0989fc259db65dc8b9fc4594868d86c1e929ffc234ed",
+          "symbol": "ONDOUSDT"
+        },
+        {
+          "blocked": 0,
+          "firstReady": "2025-10-01T00:00:00+00:00",
+          "lastReady": "2026-09-30T23:00:00+00:00",
+          "ready": 8760,
+          "sha256": "d148f243fc32362f77a2d0785cf99f15752d95b73f713289588d7250a8b5d2aa",
+          "symbol": "OPUSDT"
+        },
+        {
+          "blocked": 7741,
+          "firstReady": "2026-08-19T13:00:00+00:00",
+          "lastReady": "2026-09-30T23:00:00+00:00",
+          "ready": 1019,
+          "sha256": "425daf5769574d67cffdd4869533ed83b0deca206ce731c63c6b2f1f55febbac",
+          "symbol": "RENDERUSDT"
+        },
+        {
+          "blocked": 0,
+          "firstReady": "2025-10-01T00:00:00+00:00",
+          "lastReady": "2026-09-30T23:00:00+00:00",
+          "ready": 8760,
+          "sha256": "aea5c6e9a2c85b6588c131e7f9d7a1aafe24b25c502214cb36ae0b2b06151c7a",
+          "symbol": "SEIUSDT"
+        },
+        {
+          "blocked": 0,
+          "firstReady": "2025-10-01T00:00:00+00:00",
+          "lastReady": "2026-09-30T23:00:00+00:00",
+          "ready": 8760,
+          "sha256": "d453d57c00a88afc8fea5ac69ddf37fffc11da978f851fa5dfadca4ae1f4bc4c",
+          "symbol": "SOLUSDT"
+        },
+        {
+          "blocked": 0,
+          "firstReady": "2025-10-01T00:00:00+00:00",
+          "lastReady": "2026-09-30T23:00:00+00:00",
+          "ready": 8760,
+          "sha256": "811f7cca37026e6ae5add5ef5bfacf40893ec69d43e9d9034d79d44f2b91106b",
+          "symbol": "SUIUSDT"
+        },
+        {
+          "blocked": 0,
+          "firstReady": "2025-10-01T00:00:00+00:00",
+          "lastReady": "2026-09-30T23:00:00+00:00",
+          "ready": 8760,
+          "sha256": "14642b035532653a3d136557dd9c6ae62a85b615bd4042011e73fd7389674efb",
+          "symbol": "TRXUSDT"
+        },
+        {
+          "blocked": 0,
+          "firstReady": "2025-10-01T00:00:00+00:00",
+          "lastReady": "2026-09-30T23:00:00+00:00",
+          "ready": 8760,
+          "sha256": "1f0450ec5f5241e9ab42198ace2a677938bf8cd66ee9471457d270fa357d510e",
+          "symbol": "UNIUSDT"
+        }
+      ],
+      "venue": "ASTER"
+    },
+    {
+      "blocked": 264,
+      "firstReady": "2025-10-12T00:00:00+00:00",
+      "lastReady": "2026-09-30T23:00:00+00:00",
+      "nativeAster": false,
+      "ready": 8496,
+      "readyByMonth": {
+        "2025-10": 480,
+        "2025-11": 720,
+        "2025-12": 744,
+        "2026-01": 744,
+        "2026-02": 672,
+        "2026-03": 744,
+        "2026-04": 720,
+        "2026-05": 744,
+        "2026-06": 720,
+        "2026-07": 744,
+        "2026-08": 744,
+        "2026-09": 720
+      },
+      "symbols": [
+        {
+          "blocked": 264,
+          "firstReady": "2025-10-12T00:00:00+00:00",
+          "lastReady": "2026-09-30T23:00:00+00:00",
+          "ready": 8496,
+          "sha256": "d8f74a5f3c434b0ed4fdeb4d8adf3f0476f28e95e4e8b6799203ec5b86ad246e",
+          "symbol": "AAVEUSDT"
+        },
+        {
+          "blocked": 264,
+          "firstReady": "2025-10-12T00:00:00+00:00",
+          "lastReady": "2026-09-30T23:00:00+00:00",
+          "ready": 8496,
+          "sha256": "c1ef357e870e9cfb5c9f736d80555550860ffa9d4c4ca0966bb712d9905abfef",
+          "symbol": "APTUSDT"
+        },
+        {
+          "blocked": 264,
+          "firstReady": "2025-10-12T00:00:00+00:00",
+          "lastReady": "2026-09-30T23:00:00+00:00",
+          "ready": 8496,
+          "sha256": "c47d2e91fb92ba741943887a28175e7e516d42a742ad375bec4947e5b22e0e13",
+          "symbol": "ARBUSDT"
+        },
+        {
+          "blocked": 264,
+          "firstReady": "2025-10-12T00:00:00+00:00",
+          "lastReady": "2026-09-30T23:00:00+00:00",
+          "ready": 8496,
+          "sha256": "6c251a23854a3644843d228e6313bd51d69126bdb8d1095ce31a222f4c4282bf",
+          "symbol": "AVAXUSDT"
+        },
+        {
+          "blocked": 0,
+          "firstReady": "2025-10-01T00:00:00+00:00",
+          "lastReady": "2026-09-30T23:00:00+00:00",
+          "ready": 8760,
+          "sha256": "9e165c9464485ad75b4db225263ab0a3b01e2ba6b060fabb79e550cf894c404b",
+          "symbol": "BTCUSDT"
+        },
+        {
+          "blocked": 264,
+          "firstReady": "2025-10-12T00:00:00+00:00",
+          "lastReady": "2026-09-30T23:00:00+00:00",
+          "ready": 8496,
+          "sha256": "473683a29e7f97035e52e5b9d5072ca06afc3d3739439fe63af6980b7b30d5ef",
+          "symbol": "DOGEUSDT"
+        },
+        {
+          "blocked": 264,
+          "firstReady": "2025-10-12T00:00:00+00:00",
+          "lastReady": "2026-09-30T23:00:00+00:00",
+          "ready": 8496,
+          "sha256": "38f22bcc5f452f19c5b91ff940eee9008a002b3326b313037eca3069f7470737",
+          "symbol": "DOTUSDT"
+        },
+        {
+          "blocked": 264,
+          "firstReady": "2025-10-12T00:00:00+00:00",
+          "lastReady": "2026-09-30T23:00:00+00:00",
+          "ready": 8496,
+          "sha256": "dc90fccb63ca99eb52bcb5734d45509a58ea1a03aefb85b24384777f3c500ac7",
+          "symbol": "ENAUSDT"
+        },
+        {
+          "blocked": 264,
+          "firstReady": "2025-10-12T00:00:00+00:00",
+          "lastReady": "2026-09-30T23:00:00+00:00",
+          "ready": 8496,
+          "sha256": "c4efbd021b50dafa5ead4cedfd95a67482cffc471aa6f05d78e7ffab37ac67a1",
+          "symbol": "FETUSDT"
+        },
+        {
+          "blocked": 264,
+          "firstReady": "2025-10-12T00:00:00+00:00",
+          "lastReady": "2026-09-30T23:00:00+00:00",
+          "ready": 8496,
+          "sha256": "bd4c65f048ecfe708ac182204f9b4ad5016d775ec9b9ceabe4d097e80407f8dd",
+          "symbol": "FILUSDT"
+        },
+        {
+          "blocked": 264,
+          "firstReady": "2025-10-12T00:00:00+00:00",
+          "lastReady": "2026-09-30T23:00:00+00:00",
+          "ready": 8496,
+          "sha256": "a487364bc07046ae4765795ed0ac04757fc12f4046626683f20b3b437662264b",
+          "symbol": "LDOUSDT"
+        },
+        {
+          "blocked": 264,
+          "firstReady": "2025-10-12T00:00:00+00:00",
+          "lastReady": "2026-09-30T23:00:00+00:00",
+          "ready": 8496,
+          "sha256": "1c52011f41b1e505771bf560ac5374b429925fd9a0fe23cd822b5abfea02df6d",
+          "symbol": "NEARUSDT"
+        },
+        {
+          "blocked": 264,
+          "firstReady": "2025-10-12T00:00:00+00:00",
+          "lastReady": "2026-09-30T23:00:00+00:00",
+          "ready": 8496,
+          "sha256": "b9f98804710857dbfacaf77c1a77deed77da6e70120ef1ef4d9586930c8ee681",
+          "symbol": "ONDOUSDT"
+        },
+        {
+          "blocked": 264,
+          "firstReady": "2025-10-12T00:00:00+00:00",
+          "lastReady": "2026-09-30T23:00:00+00:00",
+          "ready": 8496,
+          "sha256": "7d2f805cb6677cb611df41f53c1591c013cc85893e356aa408e32792f093e7b4",
+          "symbol": "OPUSDT"
+        },
+        {
+          "blocked": 264,
+          "firstReady": "2025-10-12T00:00:00+00:00",
+          "lastReady": "2026-09-30T23:00:00+00:00",
+          "ready": 8496,
+          "sha256": "96da06828cf7a92df08201648f4329311a3863ff49de4898822a463f1a3e2354",
+          "symbol": "RENDERUSDT"
+        },
+        {
+          "blocked": 264,
+          "firstReady": "2025-10-12T00:00:00+00:00",
+          "lastReady": "2026-09-30T23:00:00+00:00",
+          "ready": 8496,
+          "sha256": "804ce2b5ff3dd6c4083e1348746fe8979b57494dff60949133f1f3ad4baa7b08",
+          "symbol": "SEIUSDT"
+        },
+        {
+          "blocked": 264,
+          "firstReady": "2025-10-12T00:00:00+00:00",
+          "lastReady": "2026-09-30T23:00:00+00:00",
+          "ready": 8496,
+          "sha256": "8257b2dd66f318d9682ca5c515bdf4e0a955625e841567c010b04176a20a8b51",
+          "symbol": "SOLUSDT"
+        },
+        {
+          "blocked": 264,
+          "firstReady": "2025-10-12T00:00:00+00:00",
+          "lastReady": "2026-09-30T23:00:00+00:00",
+          "ready": 8496,
+          "sha256": "598e79520620171be2727aabf3f966c247234ea61234627359192c114797bdc7",
+          "symbol": "SUIUSDT"
+        },
+        {
+          "blocked": 264,
+          "firstReady": "2025-10-12T00:00:00+00:00",
+          "lastReady": "2026-09-30T23:00:00+00:00",
+          "ready": 8496,
+          "sha256": "35008d6b57c1ce0fc729c853f758c91ad0ddbc7f64aff63f4ac6b88b6ad6059c",
+          "symbol": "TRXUSDT"
+        },
+        {
+          "blocked": 0,
+          "firstReady": "2025-10-01T00:00:00+00:00",
+          "lastReady": "2026-09-30T23:00:00+00:00",
+          "ready": 8760,
+          "sha256": "426d275b6e40333f1eabe9e09b041afc30d6f7d6039bedf49fe04521aa1d0b7c",
+          "symbol": "UNIUSDT"
+        }
+      ],
+      "venue": "BINANCE"
+    }
+  ],
+  "schema": "gpt03-q102-public-v4-readiness/v1",
+  "sourceClass": "PUBLIC_HISTORY_COVERAGE_ONLY",
+  "sourceManifestSha256": "a4df671a20f94530e5854a81ed2c6db661f29d6683a52df18f213d8f93e68668",
+  "syntheticClockOnly": {
+    "earliestPossibleDecisionUtc": "2026-05-04T00:00:00+00:00",
+    "fullNativeReadiness": false,
+    "potentialClocksAfterWarmup": 3600,
+    "warmupHours": 240
+  },
+  "window": [
+    1759276800000,
+    1790812800000
+  ]
+}
