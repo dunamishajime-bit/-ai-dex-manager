@@ -1,0 +1,358 @@
+{
+  "actualVenueFillCertified": false,
+  "adaptedSourceSha256": "1b5a1776c740f414c7fcef067e4314f449927b484fc6f4aa48f4b3624ac97172",
+  "asterInputPins": {
+    "ASTER/AMZNUSDT/5m.jsonl.gz": "e34b7e5b741e0595b0c3d298f36da9dea14dc2dff2022fc14d3bf9ca9fdb4ed0",
+    "ASTER/METAUSDT/5m.jsonl.gz": "3d1163b0d7b0ddd7a803add48ce400be16cdc3cdbf120ab32c4f8fca054d39a0",
+    "ASTER/MSFTUSDT/5m.jsonl.gz": "963da415d7a488772609fdfeda89e4e3814f2e81ac32815c03104128203e7262",
+    "ASTER/NVDAUSDT/5m.jsonl.gz": "92216054b7434d6919afbb6981d8a5651097a153fae5c5de179577f2653c02c5",
+    "ASTER/TSLAUSDT/5m.jsonl.gz": "f0375981a8a76cc2dbd39cdd88202054fd90ad7b2ccc46e3b25f7f5927120610"
+  },
+  "asterManifestSha256": "a4df671a20f94530e5854a81ed2c6db661f29d6683a52df18f213d8f93e68668",
+  "base": "41a7674285f6db85714d7030beac9c7c458655ff",
+  "fullNativeV52AnnualReplay": false,
+  "gapCaptureSha256": "c29be8858ed0e2e9384580356db98113bb601f0c5ec35fbca92b2c073ab0f007",
+  "historicalL2Certified": false,
+  "limits": [
+    "User-selected Yahoo stock-price reference for separate annual diagnostic, not production change. Actual ASTER prior completed M5 close and actual Yahoo H1 close plus delayed session opening print; no interpolated price or future H1 fields.",
+    "4bps fixed modeled bid/ask, 200000 modeled depth, instant complete maker/top-price exit per pinned peer, no queue, partial, actual quote timestamp, market impact or funding. Freshness is modeled; H1 carry is not live reference.",
+    "Native V11/V50 extracted methods and daily latch preserved; modeled 5m cadence, stock4x total4.25x, 2x slot, runner DD30, V52 daily 3.5%, standalone normalized 10000; no shared wallet, native lifecycle or venue fill certification.",
+    "Two gap dates re-fetched and replaced as full session snapshots, original archived bytes preserved. Yahoo returned extra out-of-period timestamp discarded. On two early-close dates the provider supplies a 13:00 zero-volume closing record instead of a 12:30-start final H1 interval; no fabricated H1, use only its close as observable at 13:00. Frozen AMZN H1 gate applies its own start+1h closure rule to provider records. Early-close guard not changed from adopted peer default."
+  ],
+  "orderAuthority": false,
+  "peerCommit": "9469b3c5a7998e302d5eed27d892a66ec57adf67",
+  "peerSha256": "280c42f3f5c01f9e64a47b17978fe3061150ddd8f08ffc64e41a5b204b1de774",
+  "periodUtc": [
+    1759276800000,
+    1790812800000
+  ],
+  "referenceAudit": [
+    {
+      "discardedOutOfWindowRows": 1,
+      "missingExpectedReferenceRecords": 0,
+      "newBars": 9,
+      "originalRows": 1742,
+      "originalSha256": "2811064c657bae360008c92a1055717e2058fce437674aa88a25eaaf80b61e99",
+      "providerClosingRecords": [
+        {
+          "date": "2025-11-28",
+          "kind": "PROVIDER_CLOSE_RECORD_NOT_H1",
+          "rawSha256": "41f8e0675cda8c505e79913bbd61bf37074257d05319c36e3a4bc63216d55d2b",
+          "time": 1764352800000
+        },
+        {
+          "date": "2025-12-24",
+          "kind": "PROVIDER_CLOSE_RECORD_NOT_H1",
+          "rawSha256": "71633a0d81e11e7413e21a59af4492a9cf8361bc56439428120d6740d30f5672",
+          "time": 1766599200000
+        }
+      ],
+      "recoveryRawSha256": "b4dd7d4519ff35a36c3fe3e903360225c354d8eb2a8b31f5aa01aa426dc6421d",
+      "replacedDifferentOverlaps": 3,
+      "rows": 1751,
+      "shortenedSessionMissingFinalH1Interval": 2,
+      "symbol": "AMZN"
+    },
+    {
+      "discardedOutOfWindowRows": 1,
+      "missingExpectedReferenceRecords": 0,
+      "newBars": 9,
+      "originalRows": 1742,
+      "originalSha256": "b03075b1764a166b018fa600f4e32b94eb4401bcbc0fd0fb0e3b4acdb1a3b610",
+      "providerClosingRecords": [
+        {
+          "date": "2025-11-28",
+          "kind": "PROVIDER_CLOSE_RECORD_NOT_H1",
+          "rawSha256": "d8d9ebf122509d76b840c64abcb53f356b4a7a961356121b05e4fbb633c14133",
+          "time": 1764352800000
+        },
+        {
+          "date": "2025-12-24",
+          "kind": "PROVIDER_CLOSE_RECORD_NOT_H1",
+          "rawSha256": "566a2bf62f409a55f467d2516eb569c759ce2edfcc8784db11e947b701b6504b",
+          "time": 1766599200000
+        }
+      ],
+      "recoveryRawSha256": "e69b1054465a5f371903909d3d5d18396b7f184b6344375dca238ea503a11962",
+      "replacedDifferentOverlaps": 2,
+      "rows": 1751,
+      "shortenedSessionMissingFinalH1Interval": 2,
+      "symbol": "META"
+    },
+    {
+      "discardedOutOfWindowRows": 1,
+      "missingExpectedReferenceRecords": 0,
+      "newBars": 9,
+      "originalRows": 1742,
+      "originalSha256": "fb2e8b45e5e40c865a90ce3d96d6c5d871f78674aac2ff023804a39fffe42a75",
+      "providerClosingRecords": [
+        {
+          "date": "2025-11-28",
+          "kind": "PROVIDER_CLOSE_RECORD_NOT_H1",
+          "rawSha256": "167afd023d5f2391a7806e316a37355624cebccb6e5f4ae208bd8868f2f2a645",
+          "time": 1764352800000
+        },
+        {
+          "date": "2025-12-24",
+          "kind": "PROVIDER_CLOSE_RECORD_NOT_H1",
+          "rawSha256": "17c078734857018b4075060dcc691d7656bc6db676c24c534488aa07027c5a47",
+          "time": 1766599200000
+        }
+      ],
+      "recoveryRawSha256": "843ccdbb7560bcf655e6e3d1f7dc9be6919ff91002f2d8bd47ae9738b38de34b",
+      "replacedDifferentOverlaps": 2,
+      "rows": 1751,
+      "shortenedSessionMissingFinalH1Interval": 2,
+      "symbol": "MSFT"
+    },
+    {
+      "discardedOutOfWindowRows": 1,
+      "missingExpectedReferenceRecords": 0,
+      "newBars": 9,
+      "originalRows": 1742,
+      "originalSha256": "524788892b31d246f63c905a7c2ed28d42e6a0ec0a550e50595a1fa6bed2a4db",
+      "providerClosingRecords": [
+        {
+          "date": "2025-11-28",
+          "kind": "PROVIDER_CLOSE_RECORD_NOT_H1",
+          "rawSha256": "66e1cc023161ef471c3ca973e9c78a0fdcc6352352f957ddbe104196e7dc7564",
+          "time": 1764352800000
+        },
+        {
+          "date": "2025-12-24",
+          "kind": "PROVIDER_CLOSE_RECORD_NOT_H1",
+          "rawSha256": "ace02bc821ada6caf59e2470ad5e738721bdca76b1c41c54bbf137e7ff78f3b3",
+          "time": 1766599200000
+        }
+      ],
+      "recoveryRawSha256": "d0e28636976a8c741f4f7a7e5c2ddaeb614f69bb728903af26cec6fe1e1abd6c",
+      "replacedDifferentOverlaps": 2,
+      "rows": 1751,
+      "shortenedSessionMissingFinalH1Interval": 2,
+      "symbol": "NVDA"
+    },
+    {
+      "discardedOutOfWindowRows": 1,
+      "missingExpectedReferenceRecords": 0,
+      "newBars": 9,
+      "originalRows": 1742,
+      "originalSha256": "955d8dbb54d924447fcac80ad5c81c3d067c1b73402e4f02e82073bc0652597f",
+      "providerClosingRecords": [
+        {
+          "date": "2025-11-28",
+          "kind": "PROVIDER_CLOSE_RECORD_NOT_H1",
+          "rawSha256": "62ca209ea140d4731b5cf8eafc9267b9cc99db1859dc18a26801dd8d36b6edbc",
+          "time": 1764352800000
+        },
+        {
+          "date": "2025-12-24",
+          "kind": "PROVIDER_CLOSE_RECORD_NOT_H1",
+          "rawSha256": "547320a1b333aaf8b123dc07c958fc5ff70e1ad18774b27f248429293ad3079e",
+          "time": 1766599200000
+        }
+      ],
+      "recoveryRawSha256": "7a55057006579762a6f76f3df2751bb795a657a2fb2f4efdd70ce60f983671fe",
+      "replacedDifferentOverlaps": 2,
+      "rows": 1751,
+      "shortenedSessionMissingFinalH1Interval": 2,
+      "symbol": "TSLA"
+    }
+  ],
+  "referenceManifestSha256": "12e901357a9332547192dcc100bdc3528c4b818f8e8b242108b28a4ef2f3de7b",
+  "results": [
+    {
+      "audit": {
+        "actualFillCertified": false,
+        "cashReconciled": true,
+        "entryCount": 71,
+        "referenceAgeMsMaxAtEntry": 0,
+        "referenceOlderThan5mEntries": 0,
+        "zeroVolumeDiagnostics": {
+          "entryCurrentM5ZeroVolumeRetrospective": 55,
+          "entryPriorM5ZeroVolume": 65,
+          "exitCurrentM5ZeroVolumeRetrospective": 60
+        }
+      },
+      "closed": 71,
+      "control": true,
+      "dailyTrips": 0,
+      "decisionCount": 1002,
+      "decisionReasons": {
+        "MODELED_MAKER_ENTRY": 71,
+        "NATIVE_REJECTED": 903,
+        "SLOT_OCCUPIED": 28
+      },
+      "entries": 71,
+      "exitReasons": {
+        "BASIS_CONVERGED": 51,
+        "BASIS_STOP": 2,
+        "TIME_3H": 18
+      },
+      "feeBps": 10,
+      "fees": 1419.30057197169,
+      "files": {
+        "daily-loss.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "decisions.jsonl": "9060854bab18c0b16348ae4809747eea3d2cc17e4f1be64e2ce10c3f41088399",
+        "mtm.jsonl": "8c2e78f0df798390d9d4e6473e9cfcdae64e84718c4751df811f97509d017315",
+        "terminal.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "trades.jsonl": "d37ce2ffda291d21521d0be8346b62d160ca1185369d1d2921e4c4c0d269baed"
+      },
+      "lastTradableMarkTs": 1790798100000,
+      "maxDd": 0.0580973758885438,
+      "maximumObservedGross": 2.503232170431445,
+      "regime": "PUBLIC_YAHOO_H1_ASTER_M5_PROXY",
+      "sizing": "simple",
+      "terminal": 21944.732079373356,
+      "terminalOpen": 0,
+      "wins": 58
+    },
+    {
+      "audit": {
+        "actualFillCertified": false,
+        "cashReconciled": true,
+        "entryCount": 71,
+        "referenceAgeMsMaxAtEntry": 0,
+        "referenceOlderThan5mEntries": 0,
+        "zeroVolumeDiagnostics": {
+          "entryCurrentM5ZeroVolumeRetrospective": 55,
+          "entryPriorM5ZeroVolume": 65,
+          "exitCurrentM5ZeroVolumeRetrospective": 60
+        }
+      },
+      "closed": 71,
+      "control": true,
+      "dailyTrips": 0,
+      "decisionCount": 1002,
+      "decisionReasons": {
+        "MODELED_MAKER_ENTRY": 71,
+        "NATIVE_REJECTED": 903,
+        "SLOT_OCCUPIED": 28
+      },
+      "entries": 71,
+      "exitReasons": {
+        "BASIS_CONVERGED": 51,
+        "BASIS_STOP": 2,
+        "TIME_3H": 18
+      },
+      "feeBps": 10,
+      "fees": 2762.279150401488,
+      "files": {
+        "daily-loss.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "decisions.jsonl": "1f9fce230b94a902fe3ea4002e89466746b50a7b7bf64aaf786b3bfe59fdd328",
+        "mtm.jsonl": "b5bc619c9070ffa4349d7c34076e9c0c0bfeb88aa287ac8db0306a579023136a",
+        "terminal.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "trades.jsonl": "4dce478fe3f563649b0d206d9d053d3bf36fc251ddd8ac238a9fb2cb51dbe989"
+      },
+      "lastTradableMarkTs": 1790798100000,
+      "maxDd": 0.0580973758885438,
+      "maximumObservedGross": 3.998001997204552,
+      "regime": "PUBLIC_YAHOO_H1_ASTER_M5_PROXY",
+      "sizing": "compound",
+      "terminal": 32391.076669095328,
+      "terminalOpen": 0,
+      "wins": 58
+    },
+    {
+      "audit": {
+        "actualFillCertified": false,
+        "cashReconciled": true,
+        "entryCount": 71,
+        "referenceAgeMsMaxAtEntry": 0,
+        "referenceOlderThan5mEntries": 0,
+        "zeroVolumeDiagnostics": {
+          "entryCurrentM5ZeroVolumeRetrospective": 55,
+          "entryPriorM5ZeroVolume": 65,
+          "exitCurrentM5ZeroVolumeRetrospective": 60
+        }
+      },
+      "closed": 71,
+      "control": true,
+      "dailyTrips": 0,
+      "decisionCount": 1002,
+      "decisionReasons": {
+        "MODELED_MAKER_ENTRY": 71,
+        "NATIVE_REJECTED": 903,
+        "SLOT_OCCUPIED": 28
+      },
+      "entries": 71,
+      "exitReasons": {
+        "BASIS_CONVERGED": 51,
+        "BASIS_STOP": 2,
+        "TIME_3H": 18
+      },
+      "feeBps": 30,
+      "fees": 4256.023247096416,
+      "files": {
+        "daily-loss.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "decisions.jsonl": "0ec0c595e8105b04aba740f9d8136bca00e9789d07a9043474cb87134d437a30",
+        "mtm.jsonl": "f1d5d1381e4e5ff9e8720e1b5b9a676328718ffdaf1a1734a64e92f9a97f2b46",
+        "terminal.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "trades.jsonl": "df3be2b10d076c158d4569426f43b6ba2c83c01c446060ffb1e03c149347208c"
+      },
+      "lastTradableMarkTs": 1790798100000,
+      "maxDd": 0.06567749344481377,
+      "maximumObservedGross": 2.7449091691885914,
+      "regime": "PUBLIC_YAHOO_H1_ASTER_M5_PROXY",
+      "sizing": "simple",
+      "terminal": 19101.02512864646,
+      "terminalOpen": 0,
+      "wins": 55
+    },
+    {
+      "audit": {
+        "actualFillCertified": false,
+        "cashReconciled": true,
+        "entryCount": 71,
+        "referenceAgeMsMaxAtEntry": 0,
+        "referenceOlderThan5mEntries": 0,
+        "zeroVolumeDiagnostics": {
+          "entryCurrentM5ZeroVolumeRetrospective": 55,
+          "entryPriorM5ZeroVolume": 65,
+          "exitCurrentM5ZeroVolumeRetrospective": 60
+        }
+      },
+      "closed": 71,
+      "control": true,
+      "dailyTrips": 0,
+      "decisionCount": 1002,
+      "decisionReasons": {
+        "MODELED_MAKER_ENTRY": 71,
+        "NATIVE_REJECTED": 903,
+        "SLOT_OCCUPIED": 28
+      },
+      "entries": 71,
+      "exitReasons": {
+        "BASIS_CONVERGED": 51,
+        "BASIS_STOP": 2,
+        "TIME_3H": 18
+      },
+      "feeBps": 30,
+      "fees": 7020.8723467977625,
+      "files": {
+        "daily-loss.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "decisions.jsonl": "7ec1be3126633e3b29cf1e528454bde00f4df923a37bf1ccd957e10bea156e93",
+        "mtm.jsonl": "dcaa97ebb1da88fa0203c0538ca2d869d45c6423b7a068a660e7bc6b1caf36c3",
+        "terminal.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "trades.jsonl": "52010f76775017950c08c117b801f537e612c6e67e337a8945aef8fc4a67a38a"
+      },
+      "lastTradableMarkTs": 1790798100000,
+      "maxDd": 0.06567749344481377,
+      "maximumObservedGross": 3.9980059772882166,
+      "regime": "PUBLIC_YAHOO_H1_ASTER_M5_PROXY",
+      "sizing": "compound",
+      "terminal": 24448.78747404,
+      "terminalOpen": 0,
+      "wins": 55
+    }
+  ],
+  "schema": "gpt03-v52-annual-public-yahoo-reference-proxy/v1",
+  "sessionM5Clocks": 19506,
+  "sourcePins": {
+    "config/v52V50Runtime.json": "e6f15b394f33b1e37329f5998844e8839059425e16cc3d25d4a227dc4cec559b",
+    "scripts/dd-reduction/v52_amzn_yahoo_gate.py": "75798fe52e74ff1c74af05fdb025a9e1741185893f3baee18b8a60e249930ffd",
+    "scripts/disdex_v11eq_aster_only_live_engine.py": "b72cf362c2d4c043df75076030daeb9391928716a2d4a5abfb0b851224a6fb1f",
+    "scripts/disdex_v13d_v11eq_stock_live_engine.py": "e1c6f16b5deb514fa636c44a859294fec8ee8f81e0dac3ef405cd55a3056a9d8",
+    "scripts/disdex_v52_aster_only_legacy_engine.py": "62d108844c999e4bd3579da1cac550a25bb55557727041092e21c8546b3693e5",
+    "scripts/disdex_v52_daily_loss.py": "c8c505fe5726124ef3c526ba48fce483d8c879a51be2971e9adeaf0ad17a8127"
+  }
+}

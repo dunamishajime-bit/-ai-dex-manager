@@ -1,0 +1,272 @@
+{
+  "schema": "gpt02-v52-yahoo-peer-audit/v1",
+  "orderAuthority": false,
+  "nativeAnnualCertified": false,
+  "actualVenueFillCertified": false,
+  "period": [
+    1759276800000,
+    1790812800000
+  ],
+  "summaries": {
+    "v52-yahoo-annual-proxy-v1": {
+      "sha256": "623b89d21944e1c661fffc011fe99a134fe993580dff8997bb7fada8fdc76ef7",
+      "peerCommit": "9469b3c5a7998e302d5eed27d892a66ec57adf67",
+      "limits": [
+        "User-selected Yahoo stock-price reference for separate annual diagnostic, not production change. Actual ASTER prior completed M5 close and actual Yahoo H1 close plus delayed session opening print; no interpolated price or future H1 fields.",
+        "4bps fixed modeled bid/ask, 200000 modeled depth, instant complete maker/top-price exit per pinned peer, no queue, partial, actual quote timestamp, market impact or funding. Freshness is modeled; H1 carry is not live reference.",
+        "Native V11/V50 extracted methods and daily latch preserved; modeled 5m cadence, stock4x total4.25x, 2x slot, runner DD30, V52 daily 3.5%, standalone normalized 10000; no shared wallet, native lifecycle or venue fill certification.",
+        "Two gap dates re-fetched and replaced as full session snapshots, original archived bytes preserved. Yahoo returned extra out-of-period timestamp discarded. On two early-close dates the provider supplies a 13:00 zero-volume closing record instead of a 12:30-start final H1 interval; no fabricated H1, use only its close as observable at 13:00. Frozen AMZN H1 gate applies its own start+1h closure rule to provider records. Early-close guard not changed from adopted peer default."
+      ]
+    },
+    "v52-yahoo-annual-proxy-prior-volume-v1": {
+      "sha256": "4b1ec43c23cc56615134dc4cc31b042047aea3f3472e1aa05642fdc63b13f78f",
+      "peerCommit": "9469b3c5a7998e302d5eed27d892a66ec57adf67",
+      "limits": [
+        "User-selected Yahoo stock-price reference for separate annual diagnostic, not production change. Actual ASTER prior completed M5 close and actual Yahoo H1 close plus delayed session opening print; no interpolated price or future H1 fields.",
+        "4bps fixed modeled bid/ask, 200000 modeled depth, instant complete maker/top-price exit per pinned peer, no queue, partial, actual quote timestamp, market impact or funding. Freshness is modeled; H1 carry is not live reference.",
+        "Native V11/V50 extracted methods and daily latch preserved; modeled 5m cadence, stock4x total4.25x, 2x slot, runner DD30, V52 daily 3.5%, standalone normalized 10000; no shared wallet, native lifecycle or venue fill certification.",
+        "Two gap dates re-fetched and replaced as full session snapshots, original archived bytes preserved. Yahoo returned extra out-of-period timestamp discarded. On two early-close dates the provider supplies a 13:00 zero-volume closing record instead of a 12:30-start final H1 interval; no fabricated H1, use only its close as observable at 13:00. Frozen AMZN H1 gate applies its own start+1h closure rule to provider records. Early-close guard not changed from adopted peer default.",
+        "Separate conservative entry diagnostic: reject selected candidate when preceding completed ASTER M5 had zero volume, without alternative selection. Not adopted strategy, not fill proof; exits still modeled."
+      ]
+    }
+  },
+  "cases": [
+    {
+      "variant": "v52-yahoo-annual-proxy-v1",
+      "feeBps": 10,
+      "sizing": "simple",
+      "fileHashes": {
+        "daily-loss.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "decisions.jsonl": "9060854bab18c0b16348ae4809747eea3d2cc17e4f1be64e2ce10c3f41088399",
+        "mtm.jsonl": "8c2e78f0df798390d9d4e6473e9cfcdae64e84718c4751df811f97509d017315",
+        "terminal.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "trades.jsonl": "d37ce2ffda291d21521d0be8346b62d160ca1185369d1d2921e4c4c0d269baed"
+      },
+      "closed": 71,
+      "wins": 58,
+      "terminal": 21944.732079373356,
+      "maximumDd": 0.0580973758885438,
+      "postMarkDd": 0.0580973758885438,
+      "decisions": 1002,
+      "mtmRows": 19506,
+      "volume": {
+        "entryPriorM5ZeroVolume": 65,
+        "entryCurrentM5ZeroVolumeRetrospective": 55,
+        "exitCurrentM5ZeroVolumeRetrospective": 60
+      },
+      "exitReasons": {
+        "TIME_3H": 18,
+        "BASIS_CONVERGED": 51,
+        "BASIS_STOP": 2
+      }
+    },
+    {
+      "variant": "v52-yahoo-annual-proxy-v1",
+      "feeBps": 10,
+      "sizing": "compound",
+      "fileHashes": {
+        "daily-loss.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "decisions.jsonl": "1f9fce230b94a902fe3ea4002e89466746b50a7b7bf64aaf786b3bfe59fdd328",
+        "mtm.jsonl": "b5bc619c9070ffa4349d7c34076e9c0c0bfeb88aa287ac8db0306a579023136a",
+        "terminal.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "trades.jsonl": "4dce478fe3f563649b0d206d9d053d3bf36fc251ddd8ac238a9fb2cb51dbe989"
+      },
+      "closed": 71,
+      "wins": 58,
+      "terminal": 32391.076669095328,
+      "maximumDd": 0.0580973758885438,
+      "postMarkDd": 0.0580973758885438,
+      "decisions": 1002,
+      "mtmRows": 19506,
+      "volume": {
+        "entryPriorM5ZeroVolume": 65,
+        "entryCurrentM5ZeroVolumeRetrospective": 55,
+        "exitCurrentM5ZeroVolumeRetrospective": 60
+      },
+      "exitReasons": {
+        "TIME_3H": 18,
+        "BASIS_CONVERGED": 51,
+        "BASIS_STOP": 2
+      }
+    },
+    {
+      "variant": "v52-yahoo-annual-proxy-v1",
+      "feeBps": 30,
+      "sizing": "simple",
+      "fileHashes": {
+        "daily-loss.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "decisions.jsonl": "0ec0c595e8105b04aba740f9d8136bca00e9789d07a9043474cb87134d437a30",
+        "mtm.jsonl": "f1d5d1381e4e5ff9e8720e1b5b9a676328718ffdaf1a1734a64e92f9a97f2b46",
+        "terminal.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "trades.jsonl": "df3be2b10d076c158d4569426f43b6ba2c83c01c446060ffb1e03c149347208c"
+      },
+      "closed": 71,
+      "wins": 55,
+      "terminal": 19101.02512864646,
+      "maximumDd": 0.06567749344481377,
+      "postMarkDd": 0.06567749344481377,
+      "decisions": 1002,
+      "mtmRows": 19506,
+      "volume": {
+        "entryPriorM5ZeroVolume": 65,
+        "entryCurrentM5ZeroVolumeRetrospective": 55,
+        "exitCurrentM5ZeroVolumeRetrospective": 60
+      },
+      "exitReasons": {
+        "TIME_3H": 18,
+        "BASIS_CONVERGED": 51,
+        "BASIS_STOP": 2
+      }
+    },
+    {
+      "variant": "v52-yahoo-annual-proxy-v1",
+      "feeBps": 30,
+      "sizing": "compound",
+      "fileHashes": {
+        "daily-loss.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "decisions.jsonl": "7ec1be3126633e3b29cf1e528454bde00f4df923a37bf1ccd957e10bea156e93",
+        "mtm.jsonl": "dcaa97ebb1da88fa0203c0538ca2d869d45c6423b7a068a660e7bc6b1caf36c3",
+        "terminal.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "trades.jsonl": "52010f76775017950c08c117b801f537e612c6e67e337a8945aef8fc4a67a38a"
+      },
+      "closed": 71,
+      "wins": 55,
+      "terminal": 24448.78747404,
+      "maximumDd": 0.06567749344481377,
+      "postMarkDd": 0.06567749344481377,
+      "decisions": 1002,
+      "mtmRows": 19506,
+      "volume": {
+        "entryPriorM5ZeroVolume": 65,
+        "entryCurrentM5ZeroVolumeRetrospective": 55,
+        "exitCurrentM5ZeroVolumeRetrospective": 60
+      },
+      "exitReasons": {
+        "TIME_3H": 18,
+        "BASIS_CONVERGED": 51,
+        "BASIS_STOP": 2
+      }
+    },
+    {
+      "variant": "v52-yahoo-annual-proxy-prior-volume-v1",
+      "feeBps": 10,
+      "sizing": "simple",
+      "fileHashes": {
+        "daily-loss.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "decisions.jsonl": "e366897723dab6206af7e75c03883331f16dde85da22988110eedcd87e3799b7",
+        "mtm.jsonl": "6a6e552879991fd426c1303083cd8f178b6204e67719b55d094ada6936a310bc",
+        "terminal.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "trades.jsonl": "b85d4958c644229ae19d620d0b48f6abf8b989e0cf0a4d96c1643ab30b028837"
+      },
+      "closed": 6,
+      "wins": 4,
+      "terminal": 10645.933028957992,
+      "maximumDd": 0.04902198998587304,
+      "postMarkDd": 0.04902198998587304,
+      "decisions": 1002,
+      "mtmRows": 19506,
+      "volume": {
+        "entryPriorM5ZeroVolume": 0,
+        "entryCurrentM5ZeroVolumeRetrospective": 4,
+        "exitCurrentM5ZeroVolumeRetrospective": 6
+      },
+      "exitReasons": {
+        "TIME_3H": 1,
+        "BASIS_CONVERGED": 4,
+        "BASIS_STOP": 1
+      }
+    },
+    {
+      "variant": "v52-yahoo-annual-proxy-prior-volume-v1",
+      "feeBps": 10,
+      "sizing": "compound",
+      "fileHashes": {
+        "daily-loss.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "decisions.jsonl": "ac17432da960e02a67fc77d20e96386d68b1e807ad798a8fa94d48bcbe540934",
+        "mtm.jsonl": "d357737fc3f3deb4136d53ec2924527459610eebc58d58b00f610d059c694a39",
+        "terminal.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "trades.jsonl": "517460cf6726b0947e33cf9ec0c0f619933ddc4ade060303056f3b80d637d8d2"
+      },
+      "closed": 6,
+      "wins": 4,
+      "terminal": 10659.987160056611,
+      "maximumDd": 0.04902198998587304,
+      "postMarkDd": 0.04902198998587304,
+      "decisions": 1002,
+      "mtmRows": 19506,
+      "volume": {
+        "entryPriorM5ZeroVolume": 0,
+        "entryCurrentM5ZeroVolumeRetrospective": 4,
+        "exitCurrentM5ZeroVolumeRetrospective": 6
+      },
+      "exitReasons": {
+        "TIME_3H": 1,
+        "BASIS_CONVERGED": 4,
+        "BASIS_STOP": 1
+      }
+    },
+    {
+      "variant": "v52-yahoo-annual-proxy-prior-volume-v1",
+      "feeBps": 30,
+      "sizing": "simple",
+      "fileHashes": {
+        "daily-loss.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "decisions.jsonl": "84eee3c427449049eeb637fdfb588789f4cec86d3942352e7a6dcf2b99c4c28f",
+        "mtm.jsonl": "96ba750caff4be2d1c8c3b3a06db3d0b64159dce5eb715d31d87a9f4c1e823e5",
+        "terminal.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "trades.jsonl": "4b6bc6a9b8d89f8e1c16fa313d1520a79dc085c54d7c5ce35bc2c2f2e9d4f40f"
+      },
+      "closed": 6,
+      "wins": 4,
+      "terminal": 10405.093033938987,
+      "maximumDd": 0.04902198998587304,
+      "postMarkDd": 0.04902198998587304,
+      "decisions": 1002,
+      "mtmRows": 19506,
+      "volume": {
+        "entryPriorM5ZeroVolume": 0,
+        "entryCurrentM5ZeroVolumeRetrospective": 4,
+        "exitCurrentM5ZeroVolumeRetrospective": 6
+      },
+      "exitReasons": {
+        "TIME_3H": 1,
+        "BASIS_CONVERGED": 4,
+        "BASIS_STOP": 1
+      }
+    },
+    {
+      "variant": "v52-yahoo-annual-proxy-prior-volume-v1",
+      "feeBps": 30,
+      "sizing": "compound",
+      "fileHashes": {
+        "daily-loss.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "decisions.jsonl": "d4862ebbffe0ddf9a44e1d97977c382d19bafd80c40beedcca139cd49c86a713",
+        "mtm.jsonl": "cebba1f8c984f1a677b16bf1ab2b4a44df6e4c065aa18e123e38bc1b5c0a36a6",
+        "terminal.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "trades.jsonl": "5b038a30db2edcb54ee65ca49ee2384fdc38ff40a1f397a2fb93bec5f9049e8a"
+      },
+      "closed": 6,
+      "wins": 4,
+      "terminal": 10408.323328015385,
+      "maximumDd": 0.04902198998587304,
+      "postMarkDd": 0.04902198998587304,
+      "decisions": 1002,
+      "mtmRows": 19506,
+      "volume": {
+        "entryPriorM5ZeroVolume": 0,
+        "entryCurrentM5ZeroVolumeRetrospective": 4,
+        "exitCurrentM5ZeroVolumeRetrospective": 6
+      },
+      "exitReasons": {
+        "TIME_3H": 1,
+        "BASIS_CONVERGED": 4,
+        "BASIS_STOP": 1
+      }
+    }
+  ],
+  "limitations": [
+    "No executable historical depth or signed fill inference. Zero prior trade volume is not proof of an empty order book; nonzero volume is not proof of fillability either.",
+    "Second variant is separate non-adopted diagnostic; current-M5 and exit-volume checks are retrospective only, not admission inputs.",
+    "Post-mark DD is independently recomputed; recorded intra-step DD may be higher. Source proxy freshness, maker fills and spread/depth remain modeled."
+  ]
+}
