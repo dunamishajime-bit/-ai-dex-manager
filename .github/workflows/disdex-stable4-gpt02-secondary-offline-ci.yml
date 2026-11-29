@@ -52,3 +52,6 @@ jobs:
               assert x['officialFillsProven'] is False
               assert x.get('completeContinuousWalletBt', x.get('nativeCandidateReplayComplete')) is False
           PY
+
+      - name: Verify committed annual and artificial integration tapes
+        run: python -B scripts/research/gpt02-handoff-verify.py
