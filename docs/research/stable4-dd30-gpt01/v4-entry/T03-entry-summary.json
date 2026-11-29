@@ -1,0 +1,940 @@
+{
+  "schema": "gpt01-v4-annual-candidate-audit/v1",
+  "sourceCommit": "41a7674285f6db85714d7030beac9c7c458655ff",
+  "clocks": 8760,
+  "statusCounts": {
+    "BLOCKED_H1_GAP": 81,
+    "OBSERVED": 8645,
+    "BLOCKED_NATIVE_ERROR": 34
+  },
+  "candidateObservations": 2537,
+  "uniqueCandidates": 1464,
+  "firstSeenLateCandidates": 1,
+  "uniqueByRoute": {
+    "REC_Y03_REV_D0_T36": 50,
+    "REC_X09_TIME_48H": 67,
+    "R21_OLD24": 307,
+    "REC_Y08_REV_D0_T6": 21,
+    "FAILED_BREAK_REV_SHORT_6H": 31,
+    "R21_NEW48": 83,
+    "REC_X02_TIME_36H": 55,
+    "REC_G3_LATE_BTC_REL": 64,
+    "REC_X07_TIME_6H": 28,
+    "REC_X13_TP1.5_SL1_H24": 37,
+    "REC_Y12_REV_D0_T24": 15,
+    "REC_X03_TIME_12H": 52,
+    "REC_G5_SLOW_TREND": 53,
+    "REC_X05_TIME_36H": 56,
+    "REC_X12_TIME_12H": 43,
+    "REC_X11_TIME_48H": 27,
+    "REC_Y02_REV_D0_T12": 28,
+    "REC_X06_TIME_12H": 51,
+    "REC_G2_EARLY_BTC_OPPOSE_VOL": 51,
+    "CONT_SHORT_MID_AGE24_48": 19,
+    "REC_Y16_REV_D0_T6": 14,
+    "REC_G1_MID_REL_LOWVOL": 17,
+    "REC_X04_TIME_24H": 48,
+    "REC_Y11_REV_D0_T36": 22,
+    "REC_G4_MATURE_REL_RANGE": 32,
+    "REC_Y07_REV_D0_T72": 32,
+    "REC_X10_TIME_48H": 35,
+    "REC_Y15_REV_D0_T3": 12,
+    "REC_X01_TIME_24H": 28,
+    "REC_X08_TIME_48H": 14,
+    "REC_X14_TIME_48H": 32,
+    "REC_Y01_REV_D0_T72": 40
+  },
+  "observationsByRoute": {
+    "REC_Y03_REV_D0_T36": 99,
+    "REC_X09_TIME_48H": 134,
+    "R21_OLD24": 307,
+    "REC_Y08_REV_D0_T6": 42,
+    "FAILED_BREAK_REV_SHORT_6H": 62,
+    "R21_NEW48": 83,
+    "REC_X02_TIME_36H": 110,
+    "REC_G3_LATE_BTC_REL": 128,
+    "REC_X07_TIME_6H": 56,
+    "REC_X13_TP1.5_SL1_H24": 74,
+    "REC_Y12_REV_D0_T24": 30,
+    "REC_X03_TIME_12H": 104,
+    "REC_G5_SLOW_TREND": 106,
+    "REC_X05_TIME_36H": 112,
+    "REC_X12_TIME_12H": 86,
+    "REC_X11_TIME_48H": 54,
+    "REC_Y02_REV_D0_T12": 56,
+    "REC_X06_TIME_12H": 102,
+    "REC_G2_EARLY_BTC_OPPOSE_VOL": 102,
+    "CONT_SHORT_MID_AGE24_48": 38,
+    "REC_Y16_REV_D0_T6": 28,
+    "REC_G1_MID_REL_LOWVOL": 34,
+    "REC_X04_TIME_24H": 96,
+    "REC_Y11_REV_D0_T36": 44,
+    "REC_G4_MATURE_REL_RANGE": 64,
+    "REC_Y07_REV_D0_T72": 64,
+    "REC_X10_TIME_48H": 70,
+    "REC_Y15_REV_D0_T3": 24,
+    "REC_X01_TIME_24H": 56,
+    "REC_X08_TIME_48H": 28,
+    "REC_X14_TIME_48H": 64,
+    "REC_Y01_REV_D0_T72": 80
+  },
+  "filteredObservationsByRoute": {
+    "REC_G3_LATE_BTC_REL": 104,
+    "REC_G4_MATURE_REL_RANGE": 72,
+    "REC_X07_TIME_6H": 52,
+    "REC_X06_TIME_12H": 20,
+    "REC_X10_TIME_48H": 58,
+    "REC_G1_MID_REL_LOWVOL": 40,
+    "REC_X03_TIME_12H": 30,
+    "REC_X13_TP1.5_SL1_H24": 2,
+    "REC_X08_TIME_48H": 30,
+    "REC_X14_TIME_48H": 78,
+    "CONT_SHORT_MID_AGE24_48": 14,
+    "REC_G2_EARLY_BTC_OPPOSE_VOL": 34
+  },
+  "months": [
+    {
+      "month": "2025-10",
+      "clocks": 744,
+      "pass": 661,
+      "blocked": 83,
+      "file": "T03-entry-2025-10.json.gz",
+      "sha256": "6bc3b6c331aafb7215d852981a1f6f36b0d41f7b39273b6f8498263386e7b639"
+    },
+    {
+      "month": "2025-11",
+      "clocks": 720,
+      "pass": 720,
+      "blocked": 0,
+      "file": "T03-entry-2025-11.json.gz",
+      "sha256": "e0cbfc1badd8c706879ef8d8ccd7253510922ca47227337f684903ada668679d"
+    },
+    {
+      "month": "2025-12",
+      "clocks": 744,
+      "pass": 738,
+      "blocked": 6,
+      "file": "T03-entry-2025-12.json.gz",
+      "sha256": "74b2095f8a24fa5f45083e0e7031f7240963a8d69006d39ab3a651a7c6bb2462"
+    },
+    {
+      "month": "2026-01",
+      "clocks": 744,
+      "pass": 740,
+      "blocked": 4,
+      "file": "T03-entry-2026-01.json.gz",
+      "sha256": "ba99eecc0fd251c0490c4e7f2026e5c29fa1f329f7af9e70deb4b5693eed99ff"
+    },
+    {
+      "month": "2026-02",
+      "clocks": 672,
+      "pass": 672,
+      "blocked": 0,
+      "file": "T03-entry-2026-02.json.gz",
+      "sha256": "bae24601daa2a17b56049220a1569b23489273989cb905a4265e1130f9213845"
+    },
+    {
+      "month": "2026-03",
+      "clocks": 744,
+      "pass": 742,
+      "blocked": 2,
+      "file": "T03-entry-2026-03.json.gz",
+      "sha256": "bfd3334884f34402cb43bf83cdb19bedf4cfdd31aa8fc0f5e2adf86cc506a419"
+    },
+    {
+      "month": "2026-04",
+      "clocks": 720,
+      "pass": 714,
+      "blocked": 6,
+      "file": "T03-entry-2026-04.json.gz",
+      "sha256": "cc1f6e2c0220e30e28afdef63c6d40a9541b254236936de5fb8e4feffc179b08"
+    },
+    {
+      "month": "2026-05",
+      "clocks": 744,
+      "pass": 736,
+      "blocked": 8,
+      "file": "T03-entry-2026-05.json.gz",
+      "sha256": "ea24a8fffc88828651817e4620a648429f6d08ad26e3ddb92b727781b15f786c"
+    },
+    {
+      "month": "2026-06",
+      "clocks": 720,
+      "pass": 718,
+      "blocked": 2,
+      "file": "T03-entry-2026-06.json.gz",
+      "sha256": "be669061d321a7db234b3ca1f62106582e9cc6365a965f9c0c65bd7d7b6d5171"
+    },
+    {
+      "month": "2026-07",
+      "clocks": 744,
+      "pass": 740,
+      "blocked": 4,
+      "file": "T03-entry-2026-07.json.gz",
+      "sha256": "0afe72d418e2135a3281eed9e7b458a8bcc7700740be2e386a76d85a6063dcab"
+    },
+    {
+      "month": "2026-08",
+      "clocks": 744,
+      "pass": 744,
+      "blocked": 0,
+      "file": "T03-entry-2026-08.json.gz",
+      "sha256": "d50956808a53ca24c462442b0c58f0b1eba1f8e968675d3a49e4066301eedfa8"
+    },
+    {
+      "month": "2026-09",
+      "clocks": 720,
+      "pass": 720,
+      "blocked": 0,
+      "file": "T03-entry-2026-09.json.gz",
+      "sha256": "9646e08bf7b74b7bc92b628fee26331f9155367e24b2242fcdde05f9efee6e29"
+    }
+  ],
+  "blockedClocks": [
+    {
+      "t": 1759276800000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759280400000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759284000000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759287600000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759291200000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759294800000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759298400000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759302000000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759305600000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759309200000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759312800000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759316400000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759320000000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759323600000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759327200000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759330800000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759334400000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759338000000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759341600000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759345200000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759348800000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759352400000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759356000000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759359600000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759363200000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759366800000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759370400000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759374000000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759377600000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759381200000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759384800000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759388400000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759392000000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759395600000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759399200000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759402800000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759406400000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759410000000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759413600000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759417200000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759420800000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759424400000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759428000000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759431600000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759435200000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759438800000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759442400000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759446000000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759449600000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759453200000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759456800000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759460400000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759464000000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759467600000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759471200000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759474800000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759478400000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759482000000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759485600000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759489200000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759492800000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759496400000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759500000000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759503600000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759507200000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759510800000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759514400000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759518000000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759521600000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759525200000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759528800000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759532400000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759536000000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759539600000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759543200000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759546800000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759550400000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759554000000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759557600000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759561200000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1759564800000,
+      "status": "BLOCKED_H1_GAP",
+      "reason": [
+        "BTC"
+      ]
+    },
+    {
+      "t": 1761249600000,
+      "status": "BLOCKED_NATIVE_ERROR",
+      "reason": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:LINKUSDT"
+    },
+    {
+      "t": 1761253200000,
+      "status": "BLOCKED_NATIVE_ERROR",
+      "reason": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:LINKUSDT"
+    },
+    {
+      "t": 1765555200000,
+      "status": "BLOCKED_NATIVE_ERROR",
+      "reason": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:LINKUSDT"
+    },
+    {
+      "t": 1765558800000,
+      "status": "BLOCKED_NATIVE_ERROR",
+      "reason": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:LINKUSDT"
+    },
+    {
+      "t": 1766325600000,
+      "status": "BLOCKED_NATIVE_ERROR",
+      "reason": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:ETHUSDT"
+    },
+    {
+      "t": 1766329200000,
+      "status": "BLOCKED_NATIVE_ERROR",
+      "reason": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:ETHUSDT"
+    },
+    {
+      "t": 1766952000000,
+      "status": "BLOCKED_NATIVE_ERROR",
+      "reason": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:BNBUSDT"
+    },
+    {
+      "t": 1766955600000,
+      "status": "BLOCKED_NATIVE_ERROR",
+      "reason": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:BNBUSDT"
+    },
+    {
+      "t": 1767333600000,
+      "status": "BLOCKED_NATIVE_ERROR",
+      "reason": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:LTCUSDT"
+    },
+    {
+      "t": 1767337200000,
+      "status": "BLOCKED_NATIVE_ERROR",
+      "reason": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:LTCUSDT"
+    },
+    {
+      "t": 1768305600000,
+      "status": "BLOCKED_NATIVE_ERROR",
+      "reason": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:AAVEUSDT"
+    },
+    {
+      "t": 1768309200000,
+      "status": "BLOCKED_NATIVE_ERROR",
+      "reason": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:AAVEUSDT"
+    },
+    {
+      "t": 1773172800000,
+      "status": "BLOCKED_NATIVE_ERROR",
+      "reason": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:SOLUSDT"
+    },
+    {
+      "t": 1773176400000,
+      "status": "BLOCKED_NATIVE_ERROR",
+      "reason": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:SOLUSDT"
+    },
+    {
+      "t": 1776146400000,
+      "status": "BLOCKED_NATIVE_ERROR",
+      "reason": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:AVAXUSDT"
+    },
+    {
+      "t": 1776150000000,
+      "status": "BLOCKED_NATIVE_ERROR",
+      "reason": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:AVAXUSDT"
+    },
+    {
+      "t": 1776859200000,
+      "status": "BLOCKED_NATIVE_ERROR",
+      "reason": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:INJUSDT"
+    },
+    {
+      "t": 1776862800000,
+      "status": "BLOCKED_NATIVE_ERROR",
+      "reason": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:INJUSDT"
+    },
+    {
+      "t": 1776873600000,
+      "status": "BLOCKED_NATIVE_ERROR",
+      "reason": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:SOLUSDT"
+    },
+    {
+      "t": 1776877200000,
+      "status": "BLOCKED_NATIVE_ERROR",
+      "reason": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:SOLUSDT"
+    },
+    {
+      "t": 1777658400000,
+      "status": "BLOCKED_NATIVE_ERROR",
+      "reason": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:INJUSDT"
+    },
+    {
+      "t": 1777662000000,
+      "status": "BLOCKED_NATIVE_ERROR",
+      "reason": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:INJUSDT"
+    },
+    {
+      "t": 1778076000000,
+      "status": "BLOCKED_NATIVE_ERROR",
+      "reason": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:AAVEUSDT"
+    },
+    {
+      "t": 1778079600000,
+      "status": "BLOCKED_NATIVE_ERROR",
+      "reason": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:AAVEUSDT"
+    },
+    {
+      "t": 1778450400000,
+      "status": "BLOCKED_NATIVE_ERROR",
+      "reason": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:NEARUSDT"
+    },
+    {
+      "t": 1778454000000,
+      "status": "BLOCKED_NATIVE_ERROR",
+      "reason": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:NEARUSDT"
+    },
+    {
+      "t": 1778659200000,
+      "status": "BLOCKED_NATIVE_ERROR",
+      "reason": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:NEARUSDT"
+    },
+    {
+      "t": 1778662800000,
+      "status": "BLOCKED_NATIVE_ERROR",
+      "reason": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:NEARUSDT"
+    },
+    {
+      "t": 1782770400000,
+      "status": "BLOCKED_NATIVE_ERROR",
+      "reason": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:XRPUSDT"
+    },
+    {
+      "t": 1782774000000,
+      "status": "BLOCKED_NATIVE_ERROR",
+      "reason": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:XRPUSDT"
+    },
+    {
+      "t": 1782950400000,
+      "status": "BLOCKED_NATIVE_ERROR",
+      "reason": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:LTCUSDT"
+    },
+    {
+      "t": 1782954000000,
+      "status": "BLOCKED_NATIVE_ERROR",
+      "reason": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:LTCUSDT"
+    },
+    {
+      "t": 1783382400000,
+      "status": "BLOCKED_NATIVE_ERROR",
+      "reason": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:ATOMUSDT"
+    },
+    {
+      "t": 1783386000000,
+      "status": "BLOCKED_NATIVE_ERROR",
+      "reason": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:ATOMUSDT"
+    }
+  ],
+  "orderAuthority": false,
+  "venueFillCertified": false,
+  "fullNativeBt": false,
+  "limitations": [
+    "Candidate observation only. No modeled V4 portfolio admission, STOP8 exit replay, fees, funding or MTM yet.",
+    "Late first observation is not retroactively fillable. Historical API response is unavailable; 499 closed H1 lookback assumption is declared in manifest.",
+    "81 blocked H1-gap clocks and 34 native core reconciliation failures preserved; no fabricated bars or override."
+  ]
+}
