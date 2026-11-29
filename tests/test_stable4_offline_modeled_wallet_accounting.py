@@ -7,7 +7,7 @@ def fixture():
     def frame(t,opens,exits,marks,funding):
         return {"atMs":t,"kind":"SYNTHETIC_MODELED_FRAME","opens":opens,"exits":exits,"marks":marks,"funding":funding}
     marks={k:"90" for k in RUNNERS}; zero={k:"0" for k in RUNNERS}
-    exits=[{"id":k,"runner":k,"symbol":k+"-fixture","price":"90"} for k in RUNNERS]
+    exits=[{"id":k,"runner":k,"symbol":k+"-fixture","price":"90","funding":"0"} for k in RUNNERS]
     return [frame(1000,opens,[],{k:"100" for k in RUNNERS},zero),frame(2000,[],[],marks,{**zero,"PENGU":"-1"}),frame(3000,[],exits,{}, {})]
 
 class ModeledWalletTest(unittest.TestCase):
@@ -38,3 +38,42 @@ class ModeledWalletTest(unittest.TestCase):
         f=r["frames"][1]
         self.assertLess(abs(D(f["cryptoGross"])+D(f["stockGross"])-D(f["totalGross"])),D("1e-25"))
         self.assertFalse(f["aboveGrossCap"])
+
+    def test_exit_timestamp_funding_is_attributed_once(self):
+        for bps in (10,30):
+            base=replay(fixture(),fee_bps=bps)
+            f=fixture();f[2]["exits"][2]["funding"]="-2.125"
+            out=replay(f,fee_bps=bps)
+            self.assertEqual(D(out["terminal"]),D(base["terminal"])-D("2.125"))
+            self.assertEqual(D(out["totalFunding"]),D("-3.125"))
+            self.assertEqual(D(out["frames"][-1]["runnerMtm"]["PENGU"]),D(base["frames"][-1]["runnerMtm"]["PENGU"])-D("2.125"))
+        f=fixture();del f[2]["exits"][0]["funding"]
+        with self.assertRaisesRegex(ValueError,"EXIT_FUNDING_COVERAGE"):replay(f)
+    def test_four_size_fee_scenarios_use_same_batch_preentry_equity(self):
+        def frame(t,opens,exits,marks,funding):
+            return {"atMs":t,"kind":"SYNTHETIC_MODELED_FRAME","opens":opens,"exits":exits,"marks":marks,"funding":funding}
+        def op(i,k,g):return {"id":i,"runner":k,"symbol":k+"-fixture","side":"LONG","gross":g,"price":"100"}
+        def ex(i,k,p):return {"id":i,"runner":k,"symbol":k+"-fixture","price":p,"funding":"0"}
+        f=[frame(1000,[op("a","V4","1")],[],{"a":"100"},{"a":"0"}),
+           frame(2000,[op("b","Q102","0.5"),op("c","PENGU","0.5")],[ex("a","V4","110")],{"b":"100","c":"100"},{"b":"0","c":"0"}),
+           frame(3000,[],[ex("b","Q102","110"),ex("c","PENGU","110")],{}, {})]
+        for bps in (10,30):
+            fixed=replay(f,fee_bps=bps,sizing="FIXED_INITIAL")
+            compound=replay(f,fee_bps=bps,sizing="CURRENT_EQUITY")
+            self.assertEqual(D(fixed["frames"][1]["opened"][0]["qty"]),D(50))
+            b=compound["frames"][1]
+            self.assertEqual(D(b["opened"][0]["qty"]),D(b["opened"][1]["qty"]))
+            self.assertGreater(D(b["opened"][0]["qty"]),D(50))
+            self.assertEqual(D(b["sizingBasis"]),D(b["preEntryEquity"]))
+            self.assertGreater(D(compound["terminal"]),D(fixed["terminal"]))
+            self.assertFalse(compound["fullNativeBt"])
+    def test_surviving_marks_and_funding_precede_sizing(self):
+        f=fixture()
+        # Test a supplied extra synthetic modeled open, not a signal.
+        for e in f[0]["opens"]:e["gross"]="0.01";del e["qty"]
+        f[1]["opens"]=[{"id":"new","runner":"V4","symbol":"additional-fixture","side":"LONG","gross":"0.1","price":"100"}]
+        f[1]["marks"]["new"]="100";f[1]["funding"]["new"]="0"
+        f[2]["exits"].append({"id":"new","runner":"V4","symbol":"additional-fixture","price":"100","funding":"0"})
+        out=replay(f,fee_bps=10,sizing="CURRENT_EQUITY")
+        self.assertEqual(D(out["frames"][1]["preEntryEquity"]),D("9988.65"))
+        self.assertEqual(D(out["frames"][1]["opened"][0]["qty"]),D("9.98865"))

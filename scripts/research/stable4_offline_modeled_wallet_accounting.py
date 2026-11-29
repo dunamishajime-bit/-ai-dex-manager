@@ -1,39 +1,41 @@
-"""Offline-only synthetic accounting for explicit modeled executions.
-No venue clients, order generation, signed proof, or production dependencies.
-Prices, quantities and funding are supplied by separately tested price models.
+"""Offline synthetic accounting only, not an admission or execution engine.
+All opens, closes, prices and funding are externally specified model events.
+No venue I/O, signed proof, or real-money order authority.
 """
-from decimal import Decimal, localcontext
+from decimal import Decimal, localcontext, ROUND_DOWN, InvalidOperation
 from collections import defaultdict
-from typing import Mapping
 
 RUNNERS=("V4","Q102","PENGU","FET","IDLE","HYPE","V52")
 D=Decimal
 
 def dec(x):
     if not isinstance(x,str) or len(x)>80: raise ValueError("DECIMAL_STRING_REQUIRED")
-    v=D(x)
+    try: v=D(x)
+    except InvalidOperation as e: raise ValueError("DECIMAL_INVALID") from e
     if not v.is_finite() or v.adjusted()>15 or v.as_tuple().exponent< -18:
         raise ValueError("DECIMAL_RANGE")
     return v
 
-def replay(frames, initial="10000", fee_bps=30):
-    """Process strictly increasing complete mark frames.
-    Each frame includes explicit model exits first, then opens, then all open
-    marks and funding per open position. No inferred fill or zero funding.
-    This accounts for supplied modeled executions; it is not a signal engine.
+def replay(frames, initial="10000", fee_bps=30, sizing="EXPLICIT_QUANTITY"):
+    """Accounting for supplied synthetic events, without entry admission.
+    FIXED_INITIAL and CURRENT_EQUITY size supplied gross requests against
+    one common pre-entry equity per timestamp (never against later marks).
+    All quantities are rounded down to 12 decimal places for the model only.
+    The 10/30bps rates are round-trip assumptions split equally by leg.
     """
     if fee_bps not in (10,30): raise ValueError("FEE_SCENARIO")
+    if sizing not in ("EXPLICIT_QUANTITY","FIXED_INITIAL","CURRENT_EQUITY"): raise ValueError("SIZING_SCENARIO")
     if not frames: raise ValueError("FRAMES_REQUIRED")
     with localcontext() as ctx:
-        ctx.prec=50
-        cash=dec(initial)
-        if cash<=0: raise ValueError("INITIAL")
-        peak=cash; maxdd=D(0); prior=cash; last=0
+        ctx.prec=70
+        start=dec(initial)
+        if start<=0: raise ValueError("INITIAL")
+        cash=start; peak=start; maxdd=D(0); prior=start; last=0
         positions={};seen=set()
         pnl={k:D(0) for k in RUNNERS}; prevnet=pnl.copy()
         indexes={k:D(1) for k in RUNNERS}; peaks=indexes.copy(); dds={k:D(0) for k in RUNNERS}
         closed=defaultdict(int); wins=defaultdict(int)
-        fee_total=D(0); result=[]
+        fee_total=D(0); funding_total=D(0); result=[]
         fee_rate=D(fee_bps)/D(20000)
         for frame in frames:
             t=frame["atMs"]
@@ -47,42 +49,65 @@ def replay(frames, initial="10000", fee_bps=30):
                 if e["runner"]!=p["runner"] or e["symbol"]!=p["symbol"]: raise ValueError("EXIT_OWNER_MISMATCH")
                 price=dec(e["price"])
                 if price<=0 or t<=p["at"]: raise ValueError("EXIT_PRICE_OR_CLOCK")
-                f=price*p["qty"]*fee_rate
-                delta=p["side"]*(price-p["entry"])*p["qty"]-f
-                cash+=delta;pnl[p["runner"]]+=delta;fee_total+=f
+                if "funding" not in e: raise ValueError("EXIT_FUNDING_COVERAGE")
+                f=price*p["qty"]*fee_rate; funding=dec(e["funding"])
+                gross_pnl=p["side"]*(price-p["entry"])*p["qty"]
+                delta=gross_pnl-f+funding
+                cash+=delta;pnl[p["runner"]]+=delta;fee_total+=f;funding_total+=funding
                 closed[p["runner"]]+=1
-                wins[p["runner"]]+=int(p["side"]*(price-p["entry"])*p["qty"]-f-p["entryFee"]+p["funding"]>0)
+                wins[p["runner"]]+=int(gross_pnl-f-p["entryFee"]+p["funding"]+funding>0)
+            marks=frame["marks"];funding=frame["funding"]
+            incoming=[e["id"] for e in frame["opens"]]
+            if len(set(incoming))!=len(incoming) or set(incoming)&seen: raise ValueError("OPEN_IDENTITY")
+            expected=set(positions)|set(incoming)
+            if set(marks)!=expected or set(funding)!=expected: raise ValueError("MARK_OR_FUNDING_COVERAGE")
+            prices={k:dec(v) for k,v in marks.items()};funds={k:dec(v) for k,v in funding.items()}
+            if any(v<=0 for v in prices.values()): raise ValueError("MARK_PRICE")
+            if any(funds[k]!=0 for k in incoming): raise ValueError("PRE_ENTRY_FUNDING")
+            unrealized={k:D(0) for k in RUNNERS}
+            for ident,p in positions.items():
+                f=funds[ident]
+                cash+=f;pnl[p["runner"]]+=f;p["funding"]+=f;funding_total+=f
+                unrealized[p["runner"]]+=p["side"]*(prices[ident]-p["entry"])*p["qty"]
+            before=cash+sum(unrealized.values())
+            if before<=0: raise ValueError("NONPOSITIVE_PRE_ENTRY_EQUITY")
+            basis=start if sizing=="FIXED_INITIAL" else before
+            # Simultaneous modeled opens use the same pre-entry sizing basis.
+            # No capacity allocation, automatic selection or order placement.
+            opened=[]
             for e in frame["opens"]:
-                ident=e["id"]; runner=e["runner"];symbol=e["symbol"]
+                ident=e["id"];runner=e["runner"];symbol=e["symbol"]
                 if not isinstance(ident,str) or not ident or ident in seen or runner not in RUNNERS or not isinstance(symbol,str) or not symbol: raise ValueError("OPEN_IDENTITY")
                 if e["side"] not in ("LONG","SHORT"): raise ValueError("SIDE")
-                qty=dec(e["qty"]);price=dec(e["price"])
-                if min(qty,price)<=0: raise ValueError("OPEN_QUANTITY_OR_PRICE")
+                price=dec(e["price"])
+                if price<=0: raise ValueError("OPEN_QUANTITY_OR_PRICE")
+                if sizing=="EXPLICIT_QUANTITY":
+                    if "gross" in e:raise ValueError("AMBIGUOUS_SIZE")
+                    qty=dec(e["qty"])
+                else:
+                    if "qty" in e:raise ValueError("AMBIGUOUS_SIZE")
+                    gross=dec(e["gross"])
+                    if gross<=0:raise ValueError("OPEN_GROSS")
+                    qty=(basis*gross/price).quantize(D("0.000000000001"),rounding=ROUND_DOWN)
+                if qty<=0: raise ValueError("OPEN_QUANTITY_OR_PRICE")
                 f=qty*price*fee_rate
                 cash-=f;pnl[runner]-=f;fee_total+=f;seen.add(ident)
-                positions[ident]={"runner":runner,"symbol":symbol,"qty":qty,"entry":price,"side":D(1 if e["side"]=="LONG" else -1),"entryFee":f,"funding":D(0),"at":t}
-            marks=frame["marks"];funding=frame["funding"]
-            if set(marks)!=set(positions) or set(funding)!=set(positions): raise ValueError("MARK_OR_FUNDING_COVERAGE")
-            net=pnl.copy(); crypto=D(0);stock=D(0)
-            for ident,p in positions.items():
-                m=dec(marks[ident]);f=dec(funding[ident])
-                if m<=0: raise ValueError("MARK_PRICE")
-                # Funding values are explicit modeled cash effects for this frame.
-                # No implicit zero, and entry-frame amounts cannot include past funding.
-                if p["at"]==t and f!=0: raise ValueError("PRE_ENTRY_FUNDING")
-                cash+=f;pnl[p["runner"]]+=f;p["funding"]+=f
-                net[p["runner"]]+=f+p["side"]*(m-p["entry"])*p["qty"]
-                if p["runner"]=="V52":stock+=m*p["qty"]
-                else:crypto+=m*p["qty"]
-            equity=cash+sum(net.values())-sum(pnl.values())
+                side=D(1 if e["side"]=="LONG" else -1)
+                positions[ident]={"runner":runner,"symbol":symbol,"qty":qty,"entry":price,"side":side,"entryFee":f,"funding":D(0),"at":t}
+                unrealized[runner]+=side*(prices[ident]-price)*qty
+                opened.append({"id":ident,"qty":str(qty),"entryNotional":str(qty*price)})
+            net={k:pnl[k]+unrealized[k] for k in RUNNERS}
+            crypto=sum((prices[i]*p["qty"] for i,p in positions.items() if p["runner"]!="V52"),D(0))
+            stock=sum((prices[i]*p["qty"] for i,p in positions.items() if p["runner"]=="V52"),D(0))
+            equity=cash+sum(unrealized.values())
             if equity<=0: raise ValueError("NONPOSITIVE_EQUITY")
-            if equity!=dec(initial)+sum(net.values()): raise ValueError("ACCOUNT_MTM_MISMATCH")
+            if equity!=start+sum(net.values()): raise ValueError("ACCOUNT_MTM_MISMATCH")
             peak=max(peak,equity);maxdd=max(maxdd,1-equity/peak)
             for k in RUNNERS:
                 factor=1+(net[k]-prevnet[k])/prior
                 if factor<=0:raise ValueError("NONPOSITIVE_RUNNER_INDEX")
                 indexes[k]*=factor;peaks[k]=max(peaks[k],indexes[k]);dds[k]=max(dds[k],1-indexes[k]/peaks[k])
-            result.append({"atMs":t,"equity":str(equity),"cryptoGross":str(crypto/equity),"stockGross":str(stock/equity),"totalGross":str((crypto+stock)/equity),"portfolioMaxDd":str(maxdd),"runnerMtm":{k:str(v) for k,v in net.items()},"runnerContributionMaxDd":{k:str(v) for k,v in dds.items()},"aboveGrossCap":crypto/equity>3 or stock/equity>4 or (crypto+stock)/equity>D("4.25")})
+            result.append({"atMs":t,"equity":str(equity),"preEntryEquity":str(before),"sizingBasis":str(basis),"opened":opened,"cryptoGross":str(crypto/equity),"stockGross":str(stock/equity),"totalGross":str((crypto+stock)/equity),"portfolioMaxDd":str(maxdd),"runnerMtm":{k:str(v) for k,v in net.items()},"runnerContributionMaxDd":{k:str(v) for k,v in dds.items()},"aboveGrossCap":crypto/equity>3 or stock/equity>4 or (crypto+stock)/equity>D("4.25")})
             prior=equity;prevnet=net
         if positions: raise ValueError("TERMINAL_OPEN_POSITIONS")
-        return {"status":"SYNTHETIC_ACCOUNTING_ONLY","feeBps":fee_bps,"initial":initial,"terminal":str(prior),"totalFees":str(fee_total),"closedByRunner":{k:closed[k] for k in RUNNERS},"winsByRunner":{k:wins[k] for k in RUNNERS},"frames":result,"fullNativeBt":False,"signedMtm":False,"orderAuthority":False}
+        return {"status":"SYNTHETIC_ACCOUNTING_ONLY","sizing":sizing,"feeBps":fee_bps,"initial":initial,"terminal":str(prior),"totalFees":str(fee_total),"totalFunding":str(funding_total),"closedByRunner":{k:closed[k] for k in RUNNERS},"winsByRunner":{k:wins[k] for k in RUNNERS},"frames":result,"fullNativeBt":False,"signedMtm":False,"orderAuthority":False}
