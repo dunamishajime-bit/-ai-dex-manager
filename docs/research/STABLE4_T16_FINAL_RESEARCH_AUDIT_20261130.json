@@ -1,0 +1,204 @@
+{
+  "addedFiles": {
+    "gpt01": 404,
+    "gpt02": 89,
+    "gpt03": 105,
+    "gpt04": 87
+  },
+  "assumptions": [
+    "Research only; no live changes. Fee-net compound, HYPE modeled cap 1.5x, FET24, no virtual preemption, modeled immediate fills, diagnostic daily hold, V52 synthetic basis overlay. T14 annual incomplete source coverage."
+  ],
+  "base": "41a7674285f6db85714d7030beac9c7c458655ff",
+  "baselineModifiedFiles": 0,
+  "blockers": [
+    {
+      "blockedClocks": 7818,
+      "id": "Q102_ASTER_HISTORY",
+      "readyClocks": 942,
+      "resolution": "Obtain missing source-native ASTER histories or formally review a different source; do not substitute Binance without strategy adoption.",
+      "status": "BLOCKED"
+    },
+    {
+      "id": "V52_L2",
+      "missingInitialBookSymbols": [
+        "META",
+        "MSFT"
+      ],
+      "resolution": "Acquire complete initialized paired books, source clocks and reference series, then replay native gates; no fabricated quotes.",
+      "sampleFiles": 10,
+      "sampleHour": "2026-09-09T16:00:00Z",
+      "status": "BLOCKED"
+    },
+    {
+      "id": "OFFICIAL_OWNER_MTM",
+      "resolution": "Recover signed raw trades/income/order readback, starting equity/positions, flows, fees/rebates and historical marks; verify exact IDs and attribution.",
+      "status": "BLOCKED"
+    },
+    {
+      "id": "HYPE_NATIVE_DD_SIZING",
+      "resolution": "Resolve frozen native portfolio current DD gate versus per-runner cumulative DD model, exact external sizing and resident STOP8 tick proof without bypassing any safety gate.",
+      "status": "BLOCKED"
+    },
+    {
+      "id": "NATIVE_LIFECYCLE",
+      "resolution": "Complete exact priority, reversal/preemption, pending reservations and partial fill parity; FET hold contract and IDLE history gaps remain.",
+      "status": "BLOCKED"
+    },
+    {
+      "id": "RISK_OUTCOME",
+      "resolution": "All synthetic arms exceed portfolio DD30 and at least one runner DD30; new-entry latch alone does not cap existing losses. Do not promote diagnostics to production.",
+      "status": "FAIL"
+    }
+  ],
+  "fullNativeSevenRunnerBt": false,
+  "inputPins": {
+    "gpt01/docs/research/stable4-dd30-gpt01/handoff/peer-matrix-acceptance.json": "3628ccb21c5dcc624bb5931a58c74352481f686fd93b9caa5254a42ab1d63560",
+    "gpt02/docs/research/gpt02-secondary-20261129/HYPE-DD-CONTRACT-AUDIT.md": "1cb13fde8667c7c581c5203c34014eb1d6cf98b5c2d2f0aa349560df0b8b3916",
+    "gpt02/docs/research/gpt02-secondary-20261129/handoff-verified.json": "acf74003aea78370d7668e445118e149d2dd951dc26361c7883e02c656af8660",
+    "gpt03/docs/research/gpt03-data-infrastructure/official-receipt-audit.json": "cc76fcdac87cef889df79692aa310c9dff7d7e9d80d9efe4f29f37308f62efea",
+    "gpt03/docs/research/gpt03-data-infrastructure/official-ui-snapshot-lineage.json": "33aa51de44e75e0c60996a46cf54a89c50238d6c9dc297af4cf310e30621334a",
+    "gpt03/docs/research/gpt03-data-infrastructure/q102-public-v4-readiness.json": "641aac2941891dafe2543e94664c41dfa8bb58a2cb0ae64f37a895f76feecd64",
+    "gpt03/docs/research/gpt03-data-infrastructure/v52-five-stock-l2-sample-audit.json": "d442f291c9016ba1bc436aed0ea36ce2258b4b0291c913e64c9a065c52684f58",
+    "gpt03/docs/research/gpt03-data-infrastructure/v52-preceding-hour-snapshot-audit.json": "e271749fca62256dfb9af3d1418d8e59d38b7ed4d0d680d2e41b0340bd12f616",
+    "gpt04/docs/research/STABLE4_T14_ANNUAL_PUBLIC_DIAGNOSTIC_20261130.json": "98c4e544181666c1c7fd05a911b1166dd2413ae58672e9983f9c0b8d729967b0",
+    "gpt04/docs/research/STABLE4_T14_ANNUAL_PUBLIC_DIAGNOSTIC_AUDIT_20261130.json": "3ad1531562baeb57ff04fa723c087a14c2a05f24629d0aaba9fafa3e6b570d1d",
+    "gpt04/docs/research/STABLE4_T14_ANNUAL_PUBLIC_DIAGNOSTIC_TAPE_20261130.json.gz": "e984a0e387f9d8dfbcde062b05c7583cb939dfbb0d848acf2ff6b84174906670",
+    "gpt04/docs/research/STABLE4_T15_COMMON_SIX_BEAR_AUDIT_20261130.json": "5c8e86cf720a9619aad17d177f77d00c73f96564a80218f4265780ce77feaa7b",
+    "gpt04/docs/research/STABLE4_T15_COMMON_SIX_BEAR_WALLET_20261130.json": "166103dc5c5eb6c335815b0f9b83ddb75cb024cc0116182a80a172ef9d96bc7d",
+    "gpt04/docs/research/STABLE4_T15_COMMON_SIX_BULL_AUDIT_20261130.json": "43290ef60e01ca3c97fcb02860ebeb904d58313bf88b491c46f1dc9bfa20fdea",
+    "gpt04/docs/research/STABLE4_T15_COMMON_SIX_BULL_PULLBACK_AUDIT_20261130.json": "31e6965f275d28845bea4d35f411112f5c9a1d9f483f2cd3ee457a765075cca3",
+    "gpt04/docs/research/STABLE4_T15_COMMON_SIX_BULL_PULLBACK_WALLET_20261130.json": "624079c90384c28956f8eb17f55625288e7f9bb8bf9c08602eff5dec6ad392d7",
+    "gpt04/docs/research/STABLE4_T15_COMMON_SIX_BULL_WALLET_20261130.json": "aeb682ccf75eb6ee6da45ff3a6f37722392b4b2e57a20fc2013eb9471ae7bacf",
+    "gpt04/docs/research/STABLE4_T15_COMMON_SIX_MATRIX_20261130.json": "8447040986730dc1f09dcdf7ed29d734a2261557fa41567054fa483a2795ed7a",
+    "gpt04/docs/research/STABLE4_T15_COMMON_SIX_RANGE_AUDIT_20261130.json": "fb78a5d98e56d296ea39096293f37e055f3de8fd5380afb723d5790b1c64ea70",
+    "gpt04/docs/research/STABLE4_T15_COMMON_SIX_RANGE_WALLET_20261130.json": "3771c684214e40a50f943b11500d99229646a4ead052764ebbbea8b9d7fde316",
+    "gpt04/docs/research/STABLE4_T15_COMMON_SIX_REVERSAL_AUDIT_20261130.json": "2d6b86b60a93e6ab6fff50a254ad85dfc8c1b498dd036c2f9764f51f0eddece1",
+    "gpt04/docs/research/STABLE4_T15_COMMON_SIX_REVERSAL_WALLET_20261130.json": "dbdf998019dcdd81ee066fff8d2dbccc30408e940578002d9578bf0738d0200f",
+    "gpt04/docs/research/STABLE4_T15_COMMON_SIX_SQUEEZE_AUDIT_20261130.json": "5542ba9936fe4492353023914e7ae2909c6a2ba596183f38c357e4e2ce400b41",
+    "gpt04/docs/research/STABLE4_T15_COMMON_SIX_SQUEEZE_WALLET_20261130.json": "26cbd034691e27045209093b78079b243e07f4d99c16f6c4b3cfa2d0fe21a75b",
+    "gpt04/docs/research/STABLE4_T15_SEVEN_BASIS_BEAR_AUDIT_20261130.json": "e93e0d0702d336b5a491d38898955e3565f7576868ad7f955259dab5454ceddf",
+    "gpt04/docs/research/STABLE4_T15_SEVEN_BASIS_BEAR_WALLET_20261130.json": "6f554d0e2d2c47ebd1f490c6dfff6de7c3345db915b58a9ef0b9966034e1df84",
+    "gpt04/docs/research/STABLE4_T15_SEVEN_BASIS_BULL_AUDIT_20261130.json": "2c270feab57bb305502a924a6ff6b9341355a6fb01874dde5dd38ff9546908c5",
+    "gpt04/docs/research/STABLE4_T15_SEVEN_BASIS_BULL_PULLBACK_AUDIT_20261130.json": "e1e08084677ba2a4aa4e23eac16bb07e3e6940db0dcba4d0ada808fd7cd600ac",
+    "gpt04/docs/research/STABLE4_T15_SEVEN_BASIS_BULL_PULLBACK_WALLET_20261130.json": "365b3d22f08042252e31fbdfd31d5c6e7f2e77ab9e9f7fecc4923b4f62343a87",
+    "gpt04/docs/research/STABLE4_T15_SEVEN_BASIS_BULL_WALLET_20261130.json": "7b40372dbf8a4c6bdf97da65e06a84b9730257875c721e0b90e82b6810499e1e",
+    "gpt04/docs/research/STABLE4_T15_SEVEN_BASIS_MATRIX_20261130.json": "85577ea2092f7999be9359a5b3a945ed4fd93e533307437cba3691cbae5ecd28",
+    "gpt04/docs/research/STABLE4_T15_SEVEN_BASIS_RANGE_AUDIT_20261130.json": "58327a2fedeca56b284c06f06034014c846da85044f7fd707a4e42880aaf340e",
+    "gpt04/docs/research/STABLE4_T15_SEVEN_BASIS_RANGE_WALLET_20261130.json": "797e50e9028122bcbc8cb4fad618eac33a67ac218cbf388820b6d31d8c3252b5",
+    "gpt04/docs/research/STABLE4_T15_SEVEN_BASIS_REVERSAL_AUDIT_20261130.json": "84263c430765d853f8e93563e46eb41926e702596e493b7a5fe155c7ffe4d337",
+    "gpt04/docs/research/STABLE4_T15_SEVEN_BASIS_REVERSAL_WALLET_20261130.json": "e7f79f93aed25de31208f05b71b31da87d639008e1f6676a37b0e8ed52dab275",
+    "gpt04/docs/research/STABLE4_T15_SEVEN_BASIS_SQUEEZE_AUDIT_20261130.json": "9dbfe42262dcdd010b8e161f3ecdb30e7d0c6e9a2c0ebe6124d87c6388283c0d",
+    "gpt04/docs/research/STABLE4_T15_SEVEN_BASIS_SQUEEZE_WALLET_20261130.json": "5a48066f56f37cebe3a1cc3ff98d2b51b192039612fed579512c19ee6f608b1b"
+  },
+  "matrix": {
+    "annual": {
+      "afterObservedRunnerDD30": 0,
+      "candidates": 2465,
+      "cases": 4,
+      "entryGrossBreaches": 0,
+      "modelReady": 1750,
+      "mtmRows": 420484,
+      "scope": [
+        "PENGU",
+        "V4",
+        "Q102",
+        "FET",
+        "HYPE",
+        "IDLE"
+      ],
+      "terminalOpenEach": 1,
+      "verifiedFundingEvents": 7043,
+      "worstDd": 0.4038843984706031
+    },
+    "seven": {
+      "afterObservedRunnerDD30": 0,
+      "cases": 24,
+      "closed": 10059,
+      "entryGrossBreaches": 0,
+      "markedGrossDrift": 3143,
+      "mtmRows": 2522904,
+      "portfolioDd30Overshoots": 24,
+      "profitableCases": 11,
+      "runnerDd30Overshoots": 24,
+      "worstDd": 0.8399031487802195
+    },
+    "six": {
+      "afterObservedRunnerDD30": 0,
+      "cases": 24,
+      "closed": 6152,
+      "entryGrossBreaches": 0,
+      "markedGrossDrift": 2244,
+      "mtmRows": 2522904,
+      "portfolioDd30Overshoots": 24,
+      "profitableCases": 5,
+      "runnerDd30Overshoots": 24,
+      "worstDd": 0.7900236510325221
+    }
+  },
+  "officialEvidence": {
+    "capturedIncome": 560,
+    "capturedTrades": 193,
+    "legacyUiRows": 13,
+    "newSignedRequests": 0,
+    "ownerAttestation": false,
+    "rawRowsReprocessed": 0,
+    "unresolvedFunding": 26,
+    "unresolvedRebates": 132
+  },
+  "officialMtmCertified": false,
+  "officialReceipts": {
+    "docs/research/STABLE4_MTM_ATTRIBUTION_COVERAGE_20261128.json": "9109ba2caa33349d0d8c905f63b7a4c33a328b654f4708c8197ebc87b72b6fcc",
+    "docs/research/STABLE4_MTM_COMMISSION_REBATE_OFFLINE_VALIDATION_20261128.json": "51dacc990a88204a24ddf51b0a1de9bb196496f0466616207e1362d3f3875874",
+    "docs/research/STABLE4_MTM_EXACT_ORDER_READBACK_REVIEW_20261128.json": "4796fa9761fcca157fe0d83590f693455e1a198f70d70eaa0872dac59a383f2d",
+    "docs/research/STABLE4_MTM_EXPANDED_FUNDING_OWNER_REVIEW_20261128.json": "25caf009043e5a32953054e2558e58773a191cfc9928d7c91c4a93e1e3e2a9a7",
+    "docs/research/STABLE4_MTM_EXTERNAL_CLOSE_OWNER_CANDIDATE_REVIEW_20261128.json": "92cd2c0dcc64a7f1e7e6097d0fd18a1e1073306c2ef2262b3837c650cea2c6d2",
+    "docs/research/STABLE4_MTM_FINAL_TRADE_ORIGIN_CANDIDATE_REVIEW_20261128.json": "ca997bc7855d28937d6267083ea42fa8dda6289d0b572c2828b792309670532a",
+    "docs/research/STABLE4_MTM_FULL_WINDOW_OWNER_REVIEW_20261128.json": "1e276348156f080baef40a655712d7969a969b9d988fc9ba1cafedf67626ed8c",
+    "docs/research/STABLE4_MTM_FUNDING_EXACT_ID_AND_OWNER_INTERVAL_REVIEW_20261128.json": "46d70dd2fb48062795c07c242287ff8caf9ae0d95f19c560612d9250c0578e67",
+    "docs/research/STABLE4_MTM_FUNDING_LOSSLESS_ID_REVIEW_20261128.json": "08da6857d5c92c0fc5870c1345925fb38b0ac3aea9a6a8b17fdc6d752575283e",
+    "docs/research/STABLE4_MTM_HISTORICAL_FILL_LINEAGE_REVIEW_20261128.json": "b41ff867e4ed6578e8096cb449c7fba82acfdf4583e0e22af01ebe32c2ead2d0",
+    "docs/research/STABLE4_MTM_INCOME_AND_OWNER_JOIN_COVERAGE_20261128.json": "59fa892761d5eac4907e1a5235acc2d178ad1083407f9a788477f05580650585",
+    "docs/research/STABLE4_MTM_ORDER_ORIGIN_REVIEW_20261128.json": "43a1233d081fd6c2ffb34e75926b8fddcc075e8e12b06ec38c3934261a706442",
+    "docs/research/STABLE4_MTM_SIGNED_GET_COVERAGE_20261128.json": "7dec7d3c85c8314aa8c6a3db39e4b4056c511a4e5540db32d3ed256ed2dc8981",
+    "docs/research/STABLE4_MTM_V4_NAMESPACE_CONFLICT_REVIEW_20261128.json": "9154f94e5ced3919e37bafe5e6d124ec492217447c8fef1f671061b4578ddadf"
+  },
+  "orderAuthority": false,
+  "peerPathOverlaps": {},
+  "period": [
+    1759276800000,
+    1790812800000
+  ],
+  "pinnedCommits": {
+    "gpt01": "b04b16efbab5397ee602b2ab15c8ac0b0ce26c00",
+    "gpt02": "293cc7ed18dfa3dc1c1e0bd7ee1a55654668855b",
+    "gpt03": "a135d96c599d418ac8de7d1b5b280f0287add3e6",
+    "gpt04": "7228138a7d6f7786479805c222ce6304070c0ef8"
+  },
+  "releaseRecommended": false,
+  "schema": "stable4-t16-final-research-audit/v1",
+  "status": "RESEARCH_AUDIT_COMPLETE_CERTIFICATION_BLOCKED",
+  "tasks": {
+    "T01": "SOURCE_PINS_AND_CI_VERIFIED",
+    "T02": "R21_MODEL_VERIFIED",
+    "T03": "V4_CANDIDATES_AND_EXIT_MODELS_VERIFIED_NATIVE_LIFECYCLE_OPEN",
+    "T04": "P91_MODEL_VERIFIED_EXECUTION_OPEN",
+    "T05": "SYNTHETIC_MODEL_VERIFIED_ANNUAL_SOURCE_BLOCKED",
+    "T06": "IDLE_PARTIAL_HISTORY_BLOCKED",
+    "T07": "FET_MODEL_HOLD_CONTRACT_OPEN",
+    "T08": "HYPE_MODEL_NATIVE_DD_AND_SIZING_OPEN",
+    "T09": "V52_SYNTHETIC_MODEL_ANNUAL_L2_BLOCKED",
+    "T10": "PUBLIC_DATA_MANIFEST_VERIFIED_WITH_GAPS",
+    "T11": "RECEIPT_HASH_AUDIT_COMPLETE_RAW_CERTIFICATION_BLOCKED",
+    "T12": "ALIGNED_SYNTHETIC_DATA_VERIFIED",
+    "T13": "MODELED_COMMON_ALLOCATOR_VERIFIED_NATIVE_PARITY_OPEN",
+    "T14": "ANNUAL_PARTIAL_DIAGNOSTIC_COMPLETE",
+    "T15": "48_SYNTHETIC_DIAGNOSTIC_ARMS_COMPLETE_NOT_NATIVE_CERTIFICATION",
+    "T16": "FINAL_RESEARCH_AUDIT_COMPLETE_CERTIFICATION_BLOCKED"
+  },
+  "verifiedPriorCiRuns": {
+    "gpt01": 46310479354,
+    "gpt02": 46310624529,
+    "gpt03": 46310782748,
+    "gpt04": 46310648277
+  }
+}
