@@ -1,0 +1,492 @@
+{
+  "alignedSynthetic": {
+    "localJsonHashesChecked": 228,
+    "manifestSha256": "b72fc1d54d524f94656b7ea7181f4703d1787b34d056e7445b4c06cb7d21dcd0",
+    "peerAuditVerifiedFiles": 3876,
+    "regimes": [
+      "BULL",
+      "BULL_PULLBACK",
+      "BEAR",
+      "RANGE",
+      "SQUEEZE",
+      "REVERSAL"
+    ],
+    "seed": 202611272401,
+    "symbols": 38,
+    "warmupDays": 10
+  },
+  "annualPeriodAligned": true,
+  "annualWindow": [
+    1759276800000,
+    1790812800000
+  ],
+  "base": "41a7674285f6db85714d7030beac9c7c458655ff",
+  "candidateRows": 2465,
+  "candidateTape": {
+    "decodedSha256": "9114621b1f37e349c4397fcb68922b25d3a7f68755d5e467688005f58feab2de",
+    "sha256": "a72a62b65f687a8a054e184ba995c89b6e5117b60f04780831b7bc3ff2466916"
+  },
+  "currentNativeBtComplete": false,
+  "inputPins": {
+    "gpt01/docs/research/stable4-dd30-gpt01/T02-candidates-and-independent-model-exits.json.gz": {
+      "bytes": 65467,
+      "sha256": "9e66dd13d77ae4ad3be395ca2a916e9dabbd182e96338d78ac1322bf0f7bfe93"
+    },
+    "gpt01/docs/research/stable4-dd30-gpt01/p91/T04-candidates-and-exits.json.gz": {
+      "bytes": 80267,
+      "sha256": "a5764e42fb44afa3e5e76fadfda90ee89b73132935f89aa03401665981584528"
+    },
+    "gpt01/docs/research/stable4-dd30-gpt01/q102/T05-annual-clock-candidates.json.gz": {
+      "bytes": 35918,
+      "sha256": "cb5358e64d88f31a44718565e16ae85ebb889a6009a63cd1fc290e9f518b6dbe"
+    },
+    "gpt01/docs/research/stable4-dd30-gpt01/synthetic/BULL-202611272401/T02-summary.json": {
+      "bytes": 6806,
+      "sha256": "e8efe417396dcf2498286b6ee56744cc7123db6be13ad6a143de24f78aa85468"
+    },
+    "gpt01/docs/research/stable4-dd30-gpt01/v4-entry/T03-entry-2025-10.json.gz": {
+      "bytes": 71482,
+      "sha256": "6bc3b6c331aafb7215d852981a1f6f36b0d41f7b39273b6f8498263386e7b639"
+    },
+    "gpt01/docs/research/stable4-dd30-gpt01/v4-entry/T03-entry-2025-11.json.gz": {
+      "bytes": 90462,
+      "sha256": "e0cbfc1badd8c706879ef8d8ccd7253510922ca47227337f684903ada668679d"
+    },
+    "gpt01/docs/research/stable4-dd30-gpt01/v4-entry/T03-entry-2025-12.json.gz": {
+      "bytes": 58099,
+      "sha256": "74b2095f8a24fa5f45083e0e7031f7240963a8d69006d39ab3a651a7c6bb2462"
+    },
+    "gpt01/docs/research/stable4-dd30-gpt01/v4-entry/T03-entry-2026-01.json.gz": {
+      "bytes": 72339,
+      "sha256": "ba99eecc0fd251c0490c4e7f2026e5c29fa1f329f7af9e70deb4b5693eed99ff"
+    },
+    "gpt01/docs/research/stable4-dd30-gpt01/v4-entry/T03-entry-2026-02.json.gz": {
+      "bytes": 77520,
+      "sha256": "bae24601daa2a17b56049220a1569b23489273989cb905a4265e1130f9213845"
+    },
+    "gpt01/docs/research/stable4-dd30-gpt01/v4-entry/T03-entry-2026-03.json.gz": {
+      "bytes": 61531,
+      "sha256": "bfd3334884f34402cb43bf83cdb19bedf4cfdd31aa8fc0f5e2adf86cc506a419"
+    },
+    "gpt01/docs/research/stable4-dd30-gpt01/v4-entry/T03-entry-2026-04.json.gz": {
+      "bytes": 50921,
+      "sha256": "cc1f6e2c0220e30e28afdef63c6d40a9541b254236936de5fb8e4feffc179b08"
+    },
+    "gpt01/docs/research/stable4-dd30-gpt01/v4-entry/T03-entry-2026-05.json.gz": {
+      "bytes": 51350,
+      "sha256": "ea24a8fffc88828651817e4620a648429f6d08ad26e3ddb92b727781b15f786c"
+    },
+    "gpt01/docs/research/stable4-dd30-gpt01/v4-entry/T03-entry-2026-06.json.gz": {
+      "bytes": 78809,
+      "sha256": "be669061d321a7db234b3ca1f62106582e9cc6365a965f9c0c65bd7d7b6d5171"
+    },
+    "gpt01/docs/research/stable4-dd30-gpt01/v4-entry/T03-entry-2026-07.json.gz": {
+      "bytes": 59294,
+      "sha256": "0afe72d418e2135a3281eed9e7b458a8bcc7700740be2e386a76d85a6063dcab"
+    },
+    "gpt01/docs/research/stable4-dd30-gpt01/v4-entry/T03-entry-2026-08.json.gz": {
+      "bytes": 58838,
+      "sha256": "d50956808a53ca24c462442b0c58f0b1eba1f8e968675d3a49e4066301eedfa8"
+    },
+    "gpt01/docs/research/stable4-dd30-gpt01/v4-entry/T03-entry-2026-09.json.gz": {
+      "bytes": 60754,
+      "sha256": "9646e08bf7b74b7bc92b628fee26331f9155367e24b2242fcdde05f9efee6e29"
+    },
+    "gpt01/docs/research/stable4-dd30-gpt01/v4-entry/T03-entry-summary.json": {
+      "bytes": 20582,
+      "sha256": "095ec3c1167892b45116fd20a9cc1b602bcabb5bdae10d30da93b4c9db13539f"
+    },
+    "gpt01/docs/research/stable4-dd30-gpt01/v4-entry/T03-unique-candidates.json.gz": {
+      "bytes": 290899,
+      "sha256": "fab121a77288a5fab3d4f1ec14863328d6339641ab4bae00ae1f76bf45b17c81"
+    },
+    "gpt01/docs/research/stable4-dd30-gpt01/v4-exit/T03-independent-model-exits.json.gz": {
+      "bytes": 355248,
+      "sha256": "aa8ff9b41e0167907391330456a62d489b9495c9dd4067aca0378c2dd0c510db"
+    },
+    "gpt02/docs/research/gpt02-secondary-20261129/gpt01-aligned-market-manifest.json": {
+      "bytes": 2542,
+      "sha256": "d201506bb18f811759a32004699f42beff8a345d07a08f7ac28f73dfea7ca4ee"
+    },
+    "gpt02/docs/research/gpt02-secondary-20261129/gpt01-aligned-tapes-manifest.json": {
+      "bytes": 2988,
+      "sha256": "6b292d43542cb03f31a30c7707a71f134a424e53b113ad2daec4a820ff82af07"
+    },
+    "gpt02/docs/research/gpt02-secondary-20261129/integration-tapes/FET-candidates.jsonl.gz": {
+      "bytes": 1558,
+      "sha256": "63c0371f2dd38cb008fc65bfef675e677793731e19ad32f363e5ae275b72dde0"
+    },
+    "gpt02/docs/research/gpt02-secondary-20261129/integration-tapes/FET-observations.jsonl.gz": {
+      "bytes": 32442,
+      "sha256": "a9482db3a7da800fa1ff601cbb6e8cf2e773035c98b77e5ac9f827b78633ae3f"
+    },
+    "gpt02/docs/research/gpt02-secondary-20261129/integration-tapes/HYPE-candidates.jsonl.gz": {
+      "bytes": 3430,
+      "sha256": "782bf0034fe4e1261d145e0ef53e3452d629d657a4aa45fca98d58eb439237ae"
+    },
+    "gpt02/docs/research/gpt02-secondary-20261129/integration-tapes/HYPE-observations.jsonl.gz": {
+      "bytes": 12706,
+      "sha256": "f9537f67c68c812d48750708ff7b7d84b816576814c28f58a3294b5d5e4c5ed5"
+    },
+    "gpt02/docs/research/gpt02-secondary-20261129/integration-tapes/IDLE-candidates.jsonl.gz": {
+      "bytes": 121079,
+      "sha256": "fd5e46017cb8a5145ef056d5af61cd1cf7dcf8e4a0399f758cc3eac135121525"
+    },
+    "gpt02/docs/research/gpt02-secondary-20261129/integration-tapes/IDLE-observations.jsonl.gz": {
+      "bytes": 2476133,
+      "sha256": "b4287bb98c366648416a8dc2b361e6e6f19760d9de408b72cc7935d6b30ad2b4"
+    },
+    "gpt02/docs/research/gpt02-secondary-20261129/integration-tapes/M5-exits-v2-HYPE-m5-exits.jsonl.gz": {
+      "bytes": 157000,
+      "sha256": "80f085cda68703190a4baea42bd558d1aa688b9d493995404a6acc6634760802"
+    },
+    "gpt02/docs/research/gpt02-secondary-20261129/integration-tapes/M5-exits-v2-IDLE-m5-exits.jsonl.gz": {
+      "bytes": 630855,
+      "sha256": "8cecdb10af9659653cb15becce34330f6e25824c7876e9dba148585eaea7c826"
+    },
+    "gpt02/docs/research/gpt02-secondary-20261129/integration-tapes/V52-AMZN-coverage.jsonl.gz": {
+      "bytes": 694016,
+      "sha256": "f65f86cc6abfff909db94a965fcfe9213ace636437a3da094a9ef4407b429c30"
+    },
+    "gpt02/docs/research/gpt02-secondary-20261129/integration-tapes/V52-META-coverage.jsonl.gz": {
+      "bytes": 694085,
+      "sha256": "a12fd79bfa1f538dae9ac8066c2a947245026151b18d12927e43448d3c1826e0"
+    },
+    "gpt02/docs/research/gpt02-secondary-20261129/integration-tapes/V52-MSFT-coverage.jsonl.gz": {
+      "bytes": 691913,
+      "sha256": "1bc373f4731bdde165733244da6cf9c33daa64213a92c2233d6305d4255f2e02"
+    },
+    "gpt02/docs/research/gpt02-secondary-20261129/integration-tapes/V52-NVDA-coverage.jsonl.gz": {
+      "bytes": 709368,
+      "sha256": "ba395992f126ccb613d7bbf0e4bd5976f35c0601fe93eeab8433da14c6dac648"
+    },
+    "gpt02/docs/research/gpt02-secondary-20261129/integration-tapes/V52-TSLA-coverage.jsonl.gz": {
+      "bytes": 712183,
+      "sha256": "b69ef8bf34c00afbaa932918a9ba28a7c3ae0962508482f758644e810279416d"
+    },
+    "gpt02/docs/research/gpt02-secondary-20261129/integration-tapes/funding-v1-FET-funding.jsonl.gz": {
+      "bytes": 4828,
+      "sha256": "cd1ccca8725c864dc196040c6c1fc8adcfb6b808fb2060e8dd3e7436434af69f"
+    },
+    "gpt02/docs/research/gpt02-secondary-20261129/integration-tapes/funding-v1-HYPE-funding.jsonl.gz": {
+      "bytes": 13366,
+      "sha256": "4c819bbe6ae13aed56b92776955cedeb36437591fd82b2a0092f9f75129cb733"
+    },
+    "gpt02/docs/research/gpt02-secondary-20261129/integration-tapes/funding-v1-IDLE-funding.jsonl.gz": {
+      "bytes": 233109,
+      "sha256": "0851da867971f2b1f5a4d55301fdf362426f2956ae2f415b02b590a92478d866"
+    },
+    "gpt02/docs/research/gpt02-secondary-20261129/integration-tapes/manifest.json": {
+      "bytes": 10203,
+      "sha256": "f239a19bbb00049a3394481bfb9d1a7ffc0541aa89ab806ed2116e05514cfbee"
+    },
+    "gpt02/docs/research/gpt02-secondary-20261129/synthetic-wallet-summary.json": {
+      "bytes": 33166,
+      "sha256": "cedc668da59263338dc73efb27d5fc6ce1ebfb2a8f0954358170ee2ae9941e11"
+    },
+    "gpt03/docs/research/gpt03-data-infrastructure/data-manifest-final.json": {
+      "bytes": 903727,
+      "sha256": "a4df671a20f94530e5854a81ed2c6db661f29d6683a52df18f213d8f93e68668"
+    },
+    "gpt03/docs/research/gpt03-data-infrastructure/synthetic-gpt01-gpt02-aligned-manifest.json": {
+      "bytes": 788321,
+      "sha256": "b72fc1d54d524f94656b7ea7181f4703d1787b34d056e7445b4c06cb7d21dcd0"
+    },
+    "gpt03/docs/research/gpt03-data-infrastructure/synthetic-manifest.json": {
+      "bytes": 551466,
+      "sha256": "dd2ba6c30b9c9125d6a4046439d2a8373722c5c36bf755c16b872ad2fc284796"
+    },
+    "gpt03/docs/research/gpt03-data-infrastructure/three-way-synthetic-market-audit.json": {
+      "bytes": 1871,
+      "sha256": "389a0e8d049d6971755f5097d76ed52752769583ff2e6593d4906c18216ec517"
+    }
+  },
+  "limitations": [
+    "Synthetic market alignment is not synchronized candidate replay. Q102 requires 225-day history, only 10-day warmup supplied. V52 L2 unavailable.",
+    "Annual public inputs are old archives, not all rerun on final public-v4. PENGU partial exits require stateful allocation; Q102 funding and delayed M5 alignment must be connected. HYPE sizing and IDLE history unresolved. No shared wallet results."
+  ],
+  "multiCandidateClocks": 527,
+  "officialFillsCertified": false,
+  "orderAuthority": false,
+  "peerCommits": {
+    "gpt01": "d4d9ccf118e9a854ba17b2f4e41d542307e16476",
+    "gpt02": "2fb0873e282cd1c4391f4e0fe6df462c253fe171",
+    "gpt03": "660971caad32e02fcf12ade99a73af4b304a3ad0"
+  },
+  "penguClockStatus": {
+    "BLOCKED_SOURCE": 926,
+    "MODEL_ENTRY_CANDIDATE": 76,
+    "NO_ENTRY": 7758
+  },
+  "priorUnadjudicatedTape": {
+    "decodedSha256": "42c58253c2cb36c6fdd48576f9f538f685a69ef462c0bbdb50d9f53c6887b4ce",
+    "sha256": "873dd7fb0d31cbed223fb3ab8aeb0c8b5d85417a32f401141e0a281aef7d8025"
+  },
+  "q102ClockStatus": {
+    "BLOCKED_REQUIRED_225D_SOURCE": 7818,
+    "NATIVE_CANDIDATE": 38,
+    "NATIVE_NECESSARY_CONDITION_NO_MATCH": 846,
+    "NATIVE_NO_ENTRY": 58
+  },
+  "r21ExitParity": {
+    "differentPriceOrClock": 22,
+    "exactPriceClock": 368
+  },
+  "r21TimeExitAdjudication": {
+    "marketPins": {
+      "ASTER/AAVEUSDT/5m.jsonl.gz": "a2b7ddc5ae8c49e4f2bb1f63b15c5ae8e06fd8d1c063ba6cf5ed83215cd1f6f3",
+      "ASTER/ADAUSDT/5m.jsonl.gz": "19887d8086a1337cb319fb82334a0e71e88015fc8e1cbc1883f4833dfe93fa3a",
+      "ASTER/AVAXUSDT/5m.jsonl.gz": "7d1b584ac2b24123c9837bc00513f77143d87326b98e95b588fbbddccdee30ff",
+      "ASTER/INJUSDT/5m.jsonl.gz": "881c18ce5966cada18e7c3719f0634f025b1cf044b69552612a463c56d13d05a",
+      "ASTER/LINKUSDT/5m.jsonl.gz": "23615fdc2845c6b0a35395d885db8d986e0e3cb0d75938a65b23a27d89178075",
+      "ASTER/LTCUSDT/5m.jsonl.gz": "ae0b5a9126ede05ffe4bf605c2cabef63e3087d83fe0db3ceca7cd488c1b7162",
+      "ASTER/NEARUSDT/5m.jsonl.gz": "a9b340676cb20f98b27bfb2fc46ddaf2853441e4ca5a9e3bc1cacbd9a223674f"
+    },
+    "modelOnly": true,
+    "orderAuthority": false,
+    "resolved": 22,
+    "rows": [
+      {
+        "entryTs": 1760533200000,
+        "exitTs": 1760619600000,
+        "expiryM5Open": 244.14,
+        "expiryM5Volume": 0.0,
+        "r21Price": 244.14,
+        "route": "R21_OLD24",
+        "symbol": "AAVEUSDT",
+        "v4Price": 243.95
+      },
+      {
+        "entryTs": 1769943600000,
+        "exitTs": 1770030000000,
+        "expiryM5Open": 126.57,
+        "expiryM5Volume": 0.0,
+        "r21Price": 126.57,
+        "route": "R21_OLD24",
+        "symbol": "AAVEUSDT",
+        "v4Price": 126.87
+      },
+      {
+        "entryTs": 1771160400000,
+        "exitTs": 1771333200000,
+        "expiryM5Open": 126.42,
+        "expiryM5Volume": 0.0,
+        "r21Price": 126.42,
+        "route": "R21_NEW48",
+        "symbol": "AAVEUSDT",
+        "v4Price": 126.77
+      },
+      {
+        "entryTs": 1783105200000,
+        "exitTs": 1783278000000,
+        "expiryM5Open": 88.54,
+        "expiryM5Volume": 0.0,
+        "r21Price": 88.54,
+        "route": "R21_NEW48",
+        "symbol": "AAVEUSDT",
+        "v4Price": 88.52
+      },
+      {
+        "entryTs": 1783501200000,
+        "exitTs": 1783587600000,
+        "expiryM5Open": 88.42,
+        "expiryM5Volume": 0.0,
+        "r21Price": 88.42,
+        "route": "R21_OLD24",
+        "symbol": "AAVEUSDT",
+        "v4Price": 88.25
+      },
+      {
+        "entryTs": 1761631200000,
+        "exitTs": 1761717600000,
+        "expiryM5Open": 0.6444,
+        "expiryM5Volume": 0.0,
+        "r21Price": 0.6444,
+        "route": "R21_OLD24",
+        "symbol": "ADAUSDT",
+        "v4Price": 0.6448
+      },
+      {
+        "entryTs": 1765414800000,
+        "exitTs": 1765501200000,
+        "expiryM5Open": 0.4183,
+        "expiryM5Volume": 0.0,
+        "r21Price": 0.4183,
+        "route": "R21_OLD24",
+        "symbol": "ADAUSDT",
+        "v4Price": 0.4191
+      },
+      {
+        "entryTs": 1765443600000,
+        "exitTs": 1765530000000,
+        "expiryM5Open": 0.4237,
+        "expiryM5Volume": 0.0,
+        "r21Price": 0.4237,
+        "route": "R21_OLD24",
+        "symbol": "ADAUSDT",
+        "v4Price": 0.4238
+      },
+      {
+        "entryTs": 1772067600000,
+        "exitTs": 1772240400000,
+        "expiryM5Open": 0.2778,
+        "expiryM5Volume": 0.0,
+        "r21Price": 0.2778,
+        "route": "R21_NEW48",
+        "symbol": "ADAUSDT",
+        "v4Price": 0.2784
+      },
+      {
+        "entryTs": 1787601600000,
+        "exitTs": 1787774400000,
+        "expiryM5Open": 0.2056,
+        "expiryM5Volume": 0.0,
+        "r21Price": 0.2056,
+        "route": "R21_NEW48",
+        "symbol": "ADAUSDT",
+        "v4Price": 0.2059
+      },
+      {
+        "entryTs": 1773262800000,
+        "exitTs": 1773435600000,
+        "expiryM5Open": 9.78,
+        "expiryM5Volume": 0.0,
+        "r21Price": 9.78,
+        "route": "R21_NEW48",
+        "symbol": "AVAXUSDT",
+        "v4Price": 9.81
+      },
+      {
+        "entryTs": 1784671200000,
+        "exitTs": 1784844000000,
+        "expiryM5Open": 6.309,
+        "expiryM5Volume": 0.0,
+        "r21Price": 6.309,
+        "route": "R21_NEW48",
+        "symbol": "AVAXUSDT",
+        "v4Price": 6.302
+      },
+      {
+        "entryTs": 1788120000000,
+        "exitTs": 1788292800000,
+        "expiryM5Open": 7.239,
+        "expiryM5Volume": 0.0,
+        "r21Price": 7.239,
+        "route": "R21_NEW48",
+        "symbol": "AVAXUSDT",
+        "v4Price": 7.233
+      },
+      {
+        "entryTs": 1769328000000,
+        "exitTs": 1769414400000,
+        "expiryM5Open": 4.421,
+        "expiryM5Volume": 0.0,
+        "r21Price": 4.421,
+        "route": "R21_OLD24",
+        "symbol": "INJUSDT",
+        "v4Price": 4.425
+      },
+      {
+        "entryTs": 1770292800000,
+        "exitTs": 1770379200000,
+        "expiryM5Open": 3.187,
+        "expiryM5Volume": 0.0,
+        "r21Price": 3.187,
+        "route": "R21_OLD24",
+        "symbol": "INJUSDT",
+        "v4Price": 3.169
+      },
+      {
+        "entryTs": 1781060400000,
+        "exitTs": 1781146800000,
+        "expiryM5Open": 4.99,
+        "expiryM5Volume": 0.0,
+        "r21Price": 4.99,
+        "route": "R21_OLD24",
+        "symbol": "INJUSDT",
+        "v4Price": 4.968
+      },
+      {
+        "entryTs": 1781082000000,
+        "exitTs": 1781168400000,
+        "expiryM5Open": 5.247,
+        "expiryM5Volume": 0.0,
+        "r21Price": 5.247,
+        "route": "R21_OLD24",
+        "symbol": "INJUSDT",
+        "v4Price": 5.229
+      },
+      {
+        "entryTs": 1767855600000,
+        "exitTs": 1767942000000,
+        "expiryM5Open": 13.32,
+        "expiryM5Volume": 0.0,
+        "r21Price": 13.32,
+        "route": "R21_OLD24",
+        "symbol": "LINKUSDT",
+        "v4Price": 13.311
+      },
+      {
+        "entryTs": 1764158400000,
+        "exitTs": 1764244800000,
+        "expiryM5Open": 86.44,
+        "expiryM5Volume": 0.0,
+        "r21Price": 86.44,
+        "route": "R21_OLD24",
+        "symbol": "LTCUSDT",
+        "v4Price": 86.41
+      },
+      {
+        "entryTs": 1788840000000,
+        "exitTs": 1789012800000,
+        "expiryM5Open": 52.79,
+        "expiryM5Volume": 0.0,
+        "r21Price": 52.79,
+        "route": "R21_NEW48",
+        "symbol": "LTCUSDT",
+        "v4Price": 52.87
+      },
+      {
+        "entryTs": 1781740800000,
+        "exitTs": 1781827200000,
+        "expiryM5Open": 2.234,
+        "expiryM5Volume": 0.0,
+        "r21Price": 2.234,
+        "route": "R21_OLD24",
+        "symbol": "NEARUSDT",
+        "v4Price": 2.239
+      },
+      {
+        "entryTs": 1784271600000,
+        "exitTs": 1784358000000,
+        "expiryM5Open": 1.914,
+        "expiryM5Volume": 0.0,
+        "r21Price": 1.914,
+        "route": "R21_OLD24",
+        "symbol": "NEARUSDT",
+        "v4Price": 1.913
+      }
+    ],
+    "sourceKernelSha256": "187781ef649d853de44542944521d3cccb29f61b51a36f869c49cde4d32a169c"
+  },
+  "schema": "stable4-t16-annual-handoff-v2",
+  "status": "SIX_RUNNER_CANDIDATE_UNION_NOT_PORTFOLIO_BT",
+  "statusCounts": {
+    "FET/MODEL_EXIT_AVAILABLE": 11,
+    "HYPE/HYPE_SIZING_UNVERIFIED": 27,
+    "IDLE/MODEL_EXIT_AVAILABLE": 146,
+    "IDLE/R26_FILTERED": 652,
+    "IDLE/R26_HISTORY_UNVERIFIED": 51,
+    "PENGU/MODEL_EXIT_AVAILABLE": 76,
+    "Q102/Q102_FIRST_CONFIRMED_M5_ZERO_VOLUME": 8,
+    "Q102/Q102_MODELED_EXIT_NOT_FILL": 26,
+    "Q102/Q102_STUDY_END_OPEN_POSITION": 1,
+    "Q102/Q102_TIME_EXIT_PRICE_UNAVAILABLE": 3,
+    "V4/LATE_OBSERVATION_BLOCK": 1,
+    "V4/MODEL_EXIT_AVAILABLE": 1462,
+    "V4/MODEL_TERMINAL_OR_UNRESOLVED": 1
+  },
+  "syntheticDataAligned": true,
+  "syntheticReplayComplete": false,
+  "v52CoverageRows": 525600
+}
