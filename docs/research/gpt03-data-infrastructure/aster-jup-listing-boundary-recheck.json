@@ -1,0 +1,25 @@
+{
+  "exactMissingBarReturned": false,
+  "limits": [
+    "Public read-only Kline response at currently reported JUP onboarding. Missing bar is not inferred from the H1 bar. Frozen annual source remains unchanged."
+  ],
+  "missingOpenTime": 1767967200000,
+  "orderAuthority": false,
+  "previousOnboardAuditSha256": "5a5282d0b61d1d6c80a146d0e74d7795947b97821fde6135251bf6552f70fff0",
+  "rawSha256": "8afc584516dbd3411ed8fd35d3889cadd0c124beea72701b7fff45f7c1fa4b53",
+  "returnedOpenTimes": [
+    1767967500000,
+    1767967800000,
+    1767968100000,
+    1767968400000,
+    1767968700000,
+    1767969000000,
+    1767969300000,
+    1767969600000,
+    1767969900000,
+    1767970200000,
+    1767970500000
+  ],
+  "schema": "gpt03-aster-jup-listing-boundary-recheck/v1",
+  "sourceUrl": "https://fapi.asterdex.com/fapi/v3/klines?symbol=JUPUSDT&interval=5m&startTime=1767967200000&endTime=1767970799999&limit=12"
+}

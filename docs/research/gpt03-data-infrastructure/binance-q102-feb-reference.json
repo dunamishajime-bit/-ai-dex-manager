@@ -1,0 +1,402 @@
+{
+  "allUniverseBlockedClocks": 0,
+  "allUniverseReadyClocks": 8760,
+  "historyHours": 5400,
+  "limits": [
+    "Binance reference coverage only, not adopted ASTER source, not Q102 signal/BT result.",
+    "Do not merge these bars with ASTER or change source universe. Existing evaluation prices unchanged."
+  ],
+  "marketManifestSha256": "a4df671a20f94530e5854a81ed2c6db661f29d6683a52df18f213d8f93e68668",
+  "nativeAster": false,
+  "orderAuthority": false,
+  "requestedArchives": 18,
+  "schema": "gpt03-binance-q102-full-225d-reference/v1",
+  "sourceClass": "BINANCE_COMPARISON_ONLY",
+  "studyWindow": [
+    1759276800000,
+    1790812800000
+  ],
+  "symbols": [
+    {
+      "additionalWarmupRows": 264,
+      "afterReady": 8760,
+      "archive": {
+        "bytes": 29901,
+        "checksumUrl": "https://data.binance.vision/data/futures/um/monthly/klines/AAVEUSDT/1h/AAVEUSDT-1h-2025-02.zip.CHECKSUM",
+        "interval": "1h",
+        "month": "2025-02",
+        "name": "AAVEUSDT-1h-2025-02.zip",
+        "publisherSha256": "48eacadf49c7cc918fcc8a4e1bd17455d3381d5c388545723849cbc4f893b85f",
+        "status": "VERIFIED_DOWNLOADED",
+        "symbol": "AAVEUSDT",
+        "url": "https://data.binance.vision/data/futures/um/monthly/klines/AAVEUSDT/1h/AAVEUSDT-1h-2025-02.zip"
+      },
+      "beforeReady": 8496,
+      "exactOverlapRows": 0,
+      "firstReady": "2025-10-01T00:00:00+00:00",
+      "sourceH1Sha256": "d8f74a5f3c434b0ed4fdeb4d8adf3f0476f28e95e4e8b6799203ec5b86ad246e",
+      "symbol": "AAVEUSDT"
+    },
+    {
+      "additionalWarmupRows": 264,
+      "afterReady": 8760,
+      "archive": {
+        "bytes": 33007,
+        "checksumUrl": "https://data.binance.vision/data/futures/um/monthly/klines/APTUSDT/1h/APTUSDT-1h-2025-02.zip.CHECKSUM",
+        "interval": "1h",
+        "month": "2025-02",
+        "name": "APTUSDT-1h-2025-02.zip",
+        "publisherSha256": "34aaee95bb389b65597e6cf40c8966370ff697d0634e8bf68efdb167ae4b3ffd",
+        "status": "VERIFIED_DOWNLOADED",
+        "symbol": "APTUSDT",
+        "url": "https://data.binance.vision/data/futures/um/monthly/klines/APTUSDT/1h/APTUSDT-1h-2025-02.zip"
+      },
+      "beforeReady": 8496,
+      "exactOverlapRows": 0,
+      "firstReady": "2025-10-01T00:00:00+00:00",
+      "sourceH1Sha256": "c1ef357e870e9cfb5c9f736d80555550860ffa9d4c4ca0966bb712d9905abfef",
+      "symbol": "APTUSDT"
+    },
+    {
+      "additionalWarmupRows": 264,
+      "afterReady": 8760,
+      "archive": {
+        "bytes": 32280,
+        "checksumUrl": "https://data.binance.vision/data/futures/um/monthly/klines/ARBUSDT/1h/ARBUSDT-1h-2025-02.zip.CHECKSUM",
+        "interval": "1h",
+        "month": "2025-02",
+        "name": "ARBUSDT-1h-2025-02.zip",
+        "publisherSha256": "9f50ca12cbdaa1d6ae6ded1eabb2cd7d313c5e74bc387e2446561bd4d5c1592c",
+        "status": "VERIFIED_DOWNLOADED",
+        "symbol": "ARBUSDT",
+        "url": "https://data.binance.vision/data/futures/um/monthly/klines/ARBUSDT/1h/ARBUSDT-1h-2025-02.zip"
+      },
+      "beforeReady": 8496,
+      "exactOverlapRows": 0,
+      "firstReady": "2025-10-01T00:00:00+00:00",
+      "sourceH1Sha256": "c47d2e91fb92ba741943887a28175e7e516d42a742ad375bec4947e5b22e0e13",
+      "symbol": "ARBUSDT"
+    },
+    {
+      "additionalWarmupRows": 264,
+      "afterReady": 8760,
+      "archive": {
+        "bytes": 29450,
+        "checksumUrl": "https://data.binance.vision/data/futures/um/monthly/klines/AVAXUSDT/1h/AVAXUSDT-1h-2025-02.zip.CHECKSUM",
+        "interval": "1h",
+        "month": "2025-02",
+        "name": "AVAXUSDT-1h-2025-02.zip",
+        "publisherSha256": "04c24f476d0bcdb121daff8dac9ea979d657a2433a5b6c5c315744ca17af670f",
+        "status": "VERIFIED_DOWNLOADED",
+        "symbol": "AVAXUSDT",
+        "url": "https://data.binance.vision/data/futures/um/monthly/klines/AVAXUSDT/1h/AVAXUSDT-1h-2025-02.zip"
+      },
+      "beforeReady": 8496,
+      "exactOverlapRows": 0,
+      "firstReady": "2025-10-01T00:00:00+00:00",
+      "sourceH1Sha256": "6c251a23854a3644843d228e6313bd51d69126bdb8d1095ce31a222f4c4282bf",
+      "symbol": "AVAXUSDT"
+    },
+    {
+      "additionalWarmupRows": 0,
+      "afterReady": 8760,
+      "archive": null,
+      "beforeReady": 8760,
+      "exactOverlapRows": 0,
+      "firstReady": "2025-10-01T00:00:00+00:00",
+      "sourceH1Sha256": "9e165c9464485ad75b4db225263ab0a3b01e2ba6b060fabb79e550cf894c404b",
+      "symbol": "BTCUSDT"
+    },
+    {
+      "additionalWarmupRows": 264,
+      "afterReady": 8760,
+      "archive": {
+        "bytes": 34080,
+        "checksumUrl": "https://data.binance.vision/data/futures/um/monthly/klines/DOGEUSDT/1h/DOGEUSDT-1h-2025-02.zip.CHECKSUM",
+        "interval": "1h",
+        "month": "2025-02",
+        "name": "DOGEUSDT-1h-2025-02.zip",
+        "publisherSha256": "617fe97855251983542f1bfb8badf2a30f908d4c88ad87d89d6ac205944fc056",
+        "status": "VERIFIED_DOWNLOADED",
+        "symbol": "DOGEUSDT",
+        "url": "https://data.binance.vision/data/futures/um/monthly/klines/DOGEUSDT/1h/DOGEUSDT-1h-2025-02.zip"
+      },
+      "beforeReady": 8496,
+      "exactOverlapRows": 0,
+      "firstReady": "2025-10-01T00:00:00+00:00",
+      "sourceH1Sha256": "473683a29e7f97035e52e5b9d5072ca06afc3d3739439fe63af6980b7b30d5ef",
+      "symbol": "DOGEUSDT"
+    },
+    {
+      "additionalWarmupRows": 264,
+      "afterReady": 8760,
+      "archive": {
+        "bytes": 29880,
+        "checksumUrl": "https://data.binance.vision/data/futures/um/monthly/klines/DOTUSDT/1h/DOTUSDT-1h-2025-02.zip.CHECKSUM",
+        "interval": "1h",
+        "month": "2025-02",
+        "name": "DOTUSDT-1h-2025-02.zip",
+        "publisherSha256": "e2040ee79a9619d38656b37c354bab84618aeeee259c0d57b5efdf00e5d7b259",
+        "status": "VERIFIED_DOWNLOADED",
+        "symbol": "DOTUSDT",
+        "url": "https://data.binance.vision/data/futures/um/monthly/klines/DOTUSDT/1h/DOTUSDT-1h-2025-02.zip"
+      },
+      "beforeReady": 8496,
+      "exactOverlapRows": 0,
+      "firstReady": "2025-10-01T00:00:00+00:00",
+      "sourceH1Sha256": "38f22bcc5f452f19c5b91ff940eee9008a002b3326b313037eca3069f7470737",
+      "symbol": "DOTUSDT"
+    },
+    {
+      "additionalWarmupRows": 264,
+      "afterReady": 8760,
+      "archive": {
+        "bytes": 32029,
+        "checksumUrl": "https://data.binance.vision/data/futures/um/monthly/klines/ENAUSDT/1h/ENAUSDT-1h-2025-02.zip.CHECKSUM",
+        "interval": "1h",
+        "month": "2025-02",
+        "name": "ENAUSDT-1h-2025-02.zip",
+        "publisherSha256": "caa7f18462f2691bb68ae701f567ff5eb31b014bb4f9864d5f0da3e848ef0ad0",
+        "status": "VERIFIED_DOWNLOADED",
+        "symbol": "ENAUSDT",
+        "url": "https://data.binance.vision/data/futures/um/monthly/klines/ENAUSDT/1h/ENAUSDT-1h-2025-02.zip"
+      },
+      "beforeReady": 8496,
+      "exactOverlapRows": 0,
+      "firstReady": "2025-10-01T00:00:00+00:00",
+      "sourceH1Sha256": "dc90fccb63ca99eb52bcb5734d45509a58ea1a03aefb85b24384777f3c500ac7",
+      "symbol": "ENAUSDT"
+    },
+    {
+      "additionalWarmupRows": 264,
+      "afterReady": 8760,
+      "archive": {
+        "bytes": 30838,
+        "checksumUrl": "https://data.binance.vision/data/futures/um/monthly/klines/FETUSDT/1h/FETUSDT-1h-2025-02.zip.CHECKSUM",
+        "interval": "1h",
+        "month": "2025-02",
+        "name": "FETUSDT-1h-2025-02.zip",
+        "publisherSha256": "a1dcedb43483e9e4b73fcf2f3b7c5580a19514af23678a00a9c68affc1e01f85",
+        "status": "VERIFIED_DOWNLOADED",
+        "symbol": "FETUSDT",
+        "url": "https://data.binance.vision/data/futures/um/monthly/klines/FETUSDT/1h/FETUSDT-1h-2025-02.zip"
+      },
+      "beforeReady": 8496,
+      "exactOverlapRows": 0,
+      "firstReady": "2025-10-01T00:00:00+00:00",
+      "sourceH1Sha256": "c4efbd021b50dafa5ead4cedfd95a67482cffc471aa6f05d78e7ffab37ac67a1",
+      "symbol": "FETUSDT"
+    },
+    {
+      "additionalWarmupRows": 264,
+      "afterReady": 8760,
+      "archive": {
+        "bytes": 29650,
+        "checksumUrl": "https://data.binance.vision/data/futures/um/monthly/klines/FILUSDT/1h/FILUSDT-1h-2025-02.zip.CHECKSUM",
+        "interval": "1h",
+        "month": "2025-02",
+        "name": "FILUSDT-1h-2025-02.zip",
+        "publisherSha256": "06240c2c818d1ab383cd3363f184878257346ad7c792a2d69adaa242f3bfd57a",
+        "status": "VERIFIED_DOWNLOADED",
+        "symbol": "FILUSDT",
+        "url": "https://data.binance.vision/data/futures/um/monthly/klines/FILUSDT/1h/FILUSDT-1h-2025-02.zip"
+      },
+      "beforeReady": 8496,
+      "exactOverlapRows": 0,
+      "firstReady": "2025-10-01T00:00:00+00:00",
+      "sourceH1Sha256": "bd4c65f048ecfe708ac182204f9b4ad5016d775ec9b9ceabe4d097e80407f8dd",
+      "symbol": "FILUSDT"
+    },
+    {
+      "additionalWarmupRows": 264,
+      "afterReady": 8760,
+      "archive": {
+        "bytes": 31334,
+        "checksumUrl": "https://data.binance.vision/data/futures/um/monthly/klines/LDOUSDT/1h/LDOUSDT-1h-2025-02.zip.CHECKSUM",
+        "interval": "1h",
+        "month": "2025-02",
+        "name": "LDOUSDT-1h-2025-02.zip",
+        "publisherSha256": "6fd73d736613fb15e1fef5d8b5cfe3ff8d024e5277f42cf9b785364deebe2e39",
+        "status": "VERIFIED_DOWNLOADED",
+        "symbol": "LDOUSDT",
+        "url": "https://data.binance.vision/data/futures/um/monthly/klines/LDOUSDT/1h/LDOUSDT-1h-2025-02.zip"
+      },
+      "beforeReady": 8496,
+      "exactOverlapRows": 0,
+      "firstReady": "2025-10-01T00:00:00+00:00",
+      "sourceH1Sha256": "a487364bc07046ae4765795ed0ac04757fc12f4046626683f20b3b437662264b",
+      "symbol": "LDOUSDT"
+    },
+    {
+      "additionalWarmupRows": 264,
+      "afterReady": 8760,
+      "archive": {
+        "bytes": 28205,
+        "checksumUrl": "https://data.binance.vision/data/futures/um/monthly/klines/NEARUSDT/1h/NEARUSDT-1h-2025-02.zip.CHECKSUM",
+        "interval": "1h",
+        "month": "2025-02",
+        "name": "NEARUSDT-1h-2025-02.zip",
+        "publisherSha256": "d81f1e70141212b6d875c5e64a208dba02a1ccd99bcdb30033c6365d232af934",
+        "status": "VERIFIED_DOWNLOADED",
+        "symbol": "NEARUSDT",
+        "url": "https://data.binance.vision/data/futures/um/monthly/klines/NEARUSDT/1h/NEARUSDT-1h-2025-02.zip"
+      },
+      "beforeReady": 8496,
+      "exactOverlapRows": 0,
+      "firstReady": "2025-10-01T00:00:00+00:00",
+      "sourceH1Sha256": "1c52011f41b1e505771bf560ac5374b429925fd9a0fe23cd822b5abfea02df6d",
+      "symbol": "NEARUSDT"
+    },
+    {
+      "additionalWarmupRows": 264,
+      "afterReady": 8760,
+      "archive": {
+        "bytes": 33649,
+        "checksumUrl": "https://data.binance.vision/data/futures/um/monthly/klines/ONDOUSDT/1h/ONDOUSDT-1h-2025-02.zip.CHECKSUM",
+        "interval": "1h",
+        "month": "2025-02",
+        "name": "ONDOUSDT-1h-2025-02.zip",
+        "publisherSha256": "52704d6a0ce3fb10712bbe78c74b6939f8ea10359b80ec6b13fcc888cdc01743",
+        "status": "VERIFIED_DOWNLOADED",
+        "symbol": "ONDOUSDT",
+        "url": "https://data.binance.vision/data/futures/um/monthly/klines/ONDOUSDT/1h/ONDOUSDT-1h-2025-02.zip"
+      },
+      "beforeReady": 8496,
+      "exactOverlapRows": 0,
+      "firstReady": "2025-10-01T00:00:00+00:00",
+      "sourceH1Sha256": "b9f98804710857dbfacaf77c1a77deed77da6e70120ef1ef4d9586930c8ee681",
+      "symbol": "ONDOUSDT"
+    },
+    {
+      "additionalWarmupRows": 264,
+      "afterReady": 8760,
+      "archive": {
+        "bytes": 32821,
+        "checksumUrl": "https://data.binance.vision/data/futures/um/monthly/klines/OPUSDT/1h/OPUSDT-1h-2025-02.zip.CHECKSUM",
+        "interval": "1h",
+        "month": "2025-02",
+        "name": "OPUSDT-1h-2025-02.zip",
+        "publisherSha256": "2794643a5bc684b885d62b47fe2cbdc450f97f7bff1e264f3531cdfbb50055ef",
+        "status": "VERIFIED_DOWNLOADED",
+        "symbol": "OPUSDT",
+        "url": "https://data.binance.vision/data/futures/um/monthly/klines/OPUSDT/1h/OPUSDT-1h-2025-02.zip"
+      },
+      "beforeReady": 8496,
+      "exactOverlapRows": 0,
+      "firstReady": "2025-10-01T00:00:00+00:00",
+      "sourceH1Sha256": "7d2f805cb6677cb611df41f53c1591c013cc85893e356aa408e32792f093e7b4",
+      "symbol": "OPUSDT"
+    },
+    {
+      "additionalWarmupRows": 264,
+      "afterReady": 8760,
+      "archive": {
+        "bytes": 30352,
+        "checksumUrl": "https://data.binance.vision/data/futures/um/monthly/klines/RENDERUSDT/1h/RENDERUSDT-1h-2025-02.zip.CHECKSUM",
+        "interval": "1h",
+        "month": "2025-02",
+        "name": "RENDERUSDT-1h-2025-02.zip",
+        "publisherSha256": "2cf7630eb562d4e55e23be9eab74396a38ac5e4e7012bbda7024133e12b5fd14",
+        "status": "VERIFIED_DOWNLOADED",
+        "symbol": "RENDERUSDT",
+        "url": "https://data.binance.vision/data/futures/um/monthly/klines/RENDERUSDT/1h/RENDERUSDT-1h-2025-02.zip"
+      },
+      "beforeReady": 8496,
+      "exactOverlapRows": 0,
+      "firstReady": "2025-10-01T00:00:00+00:00",
+      "sourceH1Sha256": "96da06828cf7a92df08201648f4329311a3863ff49de4898822a463f1a3e2354",
+      "symbol": "RENDERUSDT"
+    },
+    {
+      "additionalWarmupRows": 264,
+      "afterReady": 8760,
+      "archive": {
+        "bytes": 30249,
+        "checksumUrl": "https://data.binance.vision/data/futures/um/monthly/klines/SEIUSDT/1h/SEIUSDT-1h-2025-02.zip.CHECKSUM",
+        "interval": "1h",
+        "month": "2025-02",
+        "name": "SEIUSDT-1h-2025-02.zip",
+        "publisherSha256": "e468c2f15c85b924aedda922bbd663e3ef1571976a7e76bee03690524c755fca",
+        "status": "VERIFIED_DOWNLOADED",
+        "symbol": "SEIUSDT",
+        "url": "https://data.binance.vision/data/futures/um/monthly/klines/SEIUSDT/1h/SEIUSDT-1h-2025-02.zip"
+      },
+      "beforeReady": 8496,
+      "exactOverlapRows": 0,
+      "firstReady": "2025-10-01T00:00:00+00:00",
+      "sourceH1Sha256": "804ce2b5ff3dd6c4083e1348746fe8979b57494dff60949133f1f3ad4baa7b08",
+      "symbol": "SEIUSDT"
+    },
+    {
+      "additionalWarmupRows": 264,
+      "afterReady": 8760,
+      "archive": {
+        "bytes": 30836,
+        "checksumUrl": "https://data.binance.vision/data/futures/um/monthly/klines/SOLUSDT/1h/SOLUSDT-1h-2025-02.zip.CHECKSUM",
+        "interval": "1h",
+        "month": "2025-02",
+        "name": "SOLUSDT-1h-2025-02.zip",
+        "publisherSha256": "863aeb10c3a31a5a9da82bfbcd120740c0dfad5078a579366caf166f58aa9b34",
+        "status": "VERIFIED_DOWNLOADED",
+        "symbol": "SOLUSDT",
+        "url": "https://data.binance.vision/data/futures/um/monthly/klines/SOLUSDT/1h/SOLUSDT-1h-2025-02.zip"
+      },
+      "beforeReady": 8496,
+      "exactOverlapRows": 0,
+      "firstReady": "2025-10-01T00:00:00+00:00",
+      "sourceH1Sha256": "8257b2dd66f318d9682ca5c515bdf4e0a955625e841567c010b04176a20a8b51",
+      "symbol": "SOLUSDT"
+    },
+    {
+      "additionalWarmupRows": 264,
+      "afterReady": 8760,
+      "archive": {
+        "bytes": 34584,
+        "checksumUrl": "https://data.binance.vision/data/futures/um/monthly/klines/SUIUSDT/1h/SUIUSDT-1h-2025-02.zip.CHECKSUM",
+        "interval": "1h",
+        "month": "2025-02",
+        "name": "SUIUSDT-1h-2025-02.zip",
+        "publisherSha256": "f1257d71580905d76ea4852e7766340a4666c2d849d42cfc7865351cb48cd700",
+        "status": "VERIFIED_DOWNLOADED",
+        "symbol": "SUIUSDT",
+        "url": "https://data.binance.vision/data/futures/um/monthly/klines/SUIUSDT/1h/SUIUSDT-1h-2025-02.zip"
+      },
+      "beforeReady": 8496,
+      "exactOverlapRows": 0,
+      "firstReady": "2025-10-01T00:00:00+00:00",
+      "sourceH1Sha256": "598e79520620171be2727aabf3f966c247234ea61234627359192c114797bdc7",
+      "symbol": "SUIUSDT"
+    },
+    {
+      "additionalWarmupRows": 264,
+      "afterReady": 8760,
+      "archive": {
+        "bytes": 31571,
+        "checksumUrl": "https://data.binance.vision/data/futures/um/monthly/klines/TRXUSDT/1h/TRXUSDT-1h-2025-02.zip.CHECKSUM",
+        "interval": "1h",
+        "month": "2025-02",
+        "name": "TRXUSDT-1h-2025-02.zip",
+        "publisherSha256": "e474656d29f4cf6bc26f6c9734f75f97e274915c9a4786aee34e5c9b790263c3",
+        "status": "VERIFIED_DOWNLOADED",
+        "symbol": "TRXUSDT",
+        "url": "https://data.binance.vision/data/futures/um/monthly/klines/TRXUSDT/1h/TRXUSDT-1h-2025-02.zip"
+      },
+      "beforeReady": 8496,
+      "exactOverlapRows": 0,
+      "firstReady": "2025-10-01T00:00:00+00:00",
+      "sourceH1Sha256": "35008d6b57c1ce0fc729c853f758c91ad0ddbc7f64aff63f4ac6b88b6ad6059c",
+      "symbol": "TRXUSDT"
+    },
+    {
+      "additionalWarmupRows": 0,
+      "afterReady": 8760,
+      "archive": null,
+      "beforeReady": 8760,
+      "exactOverlapRows": 0,
+      "firstReady": "2025-10-01T00:00:00+00:00",
+      "sourceH1Sha256": "426d275b6e40333f1eabe9e09b041afc30d6f7d6039bedf49fe04521aa1d0b7c",
+      "symbol": "UNIUSDT"
+    }
+  ],
+  "verifiedArchives": 18
+}
