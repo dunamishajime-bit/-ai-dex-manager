@@ -353,4 +353,28 @@ class SupplementalEvidence(unittest.TestCase):
         self.assertTrue(all(x["allRollingWindowsContainExactPrefix"] and x["prefixRows"]==4656 for x in p["rows"]))
         for f,h in p["sourcePins"].items():
             self.assertEqual(hashlib.sha256(subprocess.check_output(["git","show",p["sourceCommit"]+":"+f])).hexdigest(),h)
+    def test_final_offline_handoff_addendum(self):
+        import hashlib,subprocess,math
+        d=read(P/"handoff/final-offline-handoff-addendum.json")
+        self.assertEqual(d["status"],"CORE_RESEARCH_EVIDENCE_SEALED_CERTIFICATION_BLOCKED")
+        self.assertFalse(d["orderAuthority"]);self.assertFalse(d["releaseRecommended"])
+        self.assertFalse(d["fullNativeBt"]);self.assertFalse(d["venueFillCertified"])
+        self.assertEqual(d["baselineModifiedFiles"],0)
+        self.assertEqual(d["candidateCounts"],{"V4":1464,"PENGU":76,"Q102":38})
+        self.assertEqual(d["r21SubsetOfV4"],390)
+        self.assertEqual((d["t16CrossBranchHashesVerified"],d["t16OfficialReceiptHashesVerified"]),(37,14))
+        self.assertEqual(d["q102"]["fullMemoizedSelectorClocks"],942)
+        self.assertEqual(d["q102"]["directNativeClocksCertified"],96)
+        self.assertEqual(d["q102"]["historicalBlocked"],7818)
+        self.assertEqual(d["v52Inventory"]["notAcquiredFiles"],87578)
+        self.assertEqual(d["annualPartialDiagnostic"]["modelReady"],1750)
+        self.assertEqual(d["annualPartialDiagnostic"]["fundingEvents"],7043)
+        self.assertEqual(len(d["annualPartialDiagnostic"]["results"]),4)
+        for x in d["annualPartialDiagnostic"]["results"]:
+            self.assertEqual(x["terminalOpen"],1)
+            self.assertTrue(math.isclose(x["terminalCash"]+x["terminalUnrealized"],x["finalEquity"],abs_tol=1e-6))
+            self.assertTrue(math.isclose(x["openFunding"]-x["openEntryFee"],x["openCashAdjustment"],abs_tol=1e-6))
+        for ref,h in d["inputPins"].items():
+            self.assertEqual(hashlib.sha256(subprocess.check_output(["git","show",ref])).hexdigest(),h,ref)
+        self.assertEqual(len(d["blockers"]),6)
 if __name__=="__main__":unittest.main()

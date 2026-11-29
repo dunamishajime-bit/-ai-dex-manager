@@ -1,0 +1,188 @@
+{
+  "schema": "gpt01-final-offline-handoff-addendum/v1",
+  "baseCommit": "41a7674285f6db85714d7030beac9c7c458655ff",
+  "gpt01EvidenceCommit": "c5872860b09b2546f476ef734cd35ed073d9dd89",
+  "gpt03L2InventoryCommit": "57c272868a37ed45fbdf2e8e001670e3a52aaa58",
+  "gpt04FinalAuditCommit": "816c36e09a160b70815b2f570de4a63aae1f1123",
+  "periodUtc": [
+    1759276800000,
+    1790812800000
+  ],
+  "inputPins": {
+    "c5872860b09b2546f476ef734cd35ed073d9dd89:docs/research/stable4-dd30-gpt01/handoff/handoff-manifest.json": "82c2dee76d760ef3fd1d362300ac327ff1ac9238bb8a9f5c3ec585f1af4df54c",
+    "c5872860b09b2546f476ef734cd35ed073d9dd89:docs/research/stable4-dd30-gpt01/handoff/historical-candidate-reference-index.json.gz": "ffcaba6e88039dbe5e22ce1c2143884190bc7f87161bff370b604a94f845c752",
+    "c5872860b09b2546f476ef734cd35ed073d9dd89:docs/research/stable4-dd30-gpt01/T02-summary.json": "68f694b34c9cc95ac1e6698e7ed47c224e047faafeb0181f8eb2b81f8d7d9376",
+    "c5872860b09b2546f476ef734cd35ed073d9dd89:docs/research/stable4-dd30-gpt01/v4-r21-m5-parity/T03-exit-summary.json": "541e40fca1875e80f9b998c4271f6c7a8dca123713c0c7fe42145ed69fab0fe7",
+    "c5872860b09b2546f476ef734cd35ed073d9dd89:docs/research/stable4-dd30-gpt01/p91-strict/T04-summary.json": "d0589c16c03f0c6f6f5c20670e13bb404ffd65893a526f5e8aa4cd0d3bb0c2e8",
+    "c5872860b09b2546f476ef734cd35ed073d9dd89:docs/research/stable4-dd30-gpt01/q102-all-ready-canonical/T05-ready-clock-canonical-selector.json": "8de0007310c5591ba4ebf66eb85d3cd2bef428d7d75cd29070c2323298c6657d",
+    "c5872860b09b2546f476ef734cd35ed073d9dd89:docs/research/stable4-dd30-gpt01/q102/T05-cache-source-prefix-equivalence.json": "16308642d633a5162469b9cbd5a4080f1d8f3a310bfadc2e30025e67807353d9",
+    "c5872860b09b2546f476ef734cd35ed073d9dd89:docs/research/stable4-dd30-gpt01/handoff/v4-native-timing-gap-audit.json": "b335c3f43c4d4581fdd0e11ed63a252cf1750fcd81ec70b7353e0c0a04a7ff4c",
+    "c5872860b09b2546f476ef734cd35ed073d9dd89:docs/research/stable4-dd30-gpt01/handoff/peer-matrix-acceptance.json": "3628ccb21c5dcc624bb5931a58c74352481f686fd93b9caa5254a42ab1d63560",
+    "c5872860b09b2546f476ef734cd35ed073d9dd89:docs/research/stable4-dd30-gpt01/handoff/peer-common-acceptance.json": "75a94568aca4753bc36c5a06bfa02d841e0adb299634f886389bcdff98af50e2",
+    "c5872860b09b2546f476ef734cd35ed073d9dd89:docs/research/stable4-dd30-gpt01/q102/T05-real-96-clock-rolling-parity.json": "2a76f767d2eaf3d1b09d6ee18953ef0815669a4d46d487eda638fae6e0f7ce8d",
+    "816c36e09a160b70815b2f570de4a63aae1f1123:docs/research/STABLE4_T16_FINAL_RESEARCH_AUDIT_20261130.json": "095e88858b7e9994ab2473eb0bd5dff2553792e18298735d0547e2c870377900",
+    "816c36e09a160b70815b2f570de4a63aae1f1123:docs/research/STABLE4_T14_ANNUAL_PUBLIC_DIAGNOSTIC_20261130.json": "98c4e544181666c1c7fd05a911b1166dd2413ae58672e9983f9c0b8d729967b0",
+    "816c36e09a160b70815b2f570de4a63aae1f1123:docs/research/STABLE4_T14_ANNUAL_PUBLIC_DIAGNOSTIC_AUDIT_20261130.json": "3ad1531562baeb57ff04fa723c087a14c2a05f24629d0aaba9fafa3e6b570d1d",
+    "57c272868a37ed45fbdf2e8e001670e3a52aaa58:docs/research/gpt03-data-infrastructure/v52-annual-l2-inventory/manifest.json": "4b5894bd3a1dfaa55d3ee2eede599757f073561f664cf1863eafb1f4e78ce3cf"
+  },
+  "gpt01PriorCiRun": 46315875934,
+  "baselineModifiedFiles": 0,
+  "addedFiles": 412,
+  "t16CrossBranchHashesVerified": 37,
+  "t16OfficialReceiptHashesVerified": 14,
+  "candidateCounts": {
+    "V4": 1464,
+    "PENGU": 76,
+    "Q102": 38
+  },
+  "r21SubsetOfV4": 390,
+  "q102": {
+    "historicalReady": 942,
+    "historicalBlocked": 7818,
+    "fullMemoizedSelectorClocks": 942,
+    "directNativeClocksCertified": 96,
+    "fullAnnualCertified": false,
+    "candidateCount": 38,
+    "symbolClockChecks": 18840
+  },
+  "v4": {
+    "nativeTimingAndOwnershipFixtures": 7,
+    "auditedArms": 28,
+    "laterTickAdmissionsAtMinimum": 985,
+    "expiryClassificationMismatch": true,
+    "actualTimingCertified": false
+  },
+  "commonSyntheticCandidates": {
+    "PENGU": 896,
+    "Q102": 5342
+  },
+  "annualPartialDiagnostic": {
+    "candidateRows": 2465,
+    "modelReady": 1750,
+    "fundingEvents": 7043,
+    "results": [
+      {
+        "bps": 10,
+        "mode": "FIXED_INITIAL",
+        "finalEquity": 31630.88075870836,
+        "maxDd": 0.31973203765290437,
+        "closed": 188,
+        "wins": 113,
+        "terminalOpen": 1,
+        "terminalCash": 31159.82718085866,
+        "terminalUnrealized": 471.05357784969436,
+        "openEntryFee": 5.0,
+        "openFunding": -5.206939949658397,
+        "openCashAdjustment": -10.206939949658397,
+        "terminalMark": 1.1648,
+        "terminalMarkSha256": "814916c72db831a69055415ff5a11d8b05543aa72319e29f0c5a9a06876f8893"
+      },
+      {
+        "bps": 10,
+        "mode": "CURRENT_EQUITY",
+        "finalEquity": 75367.8343044809,
+        "maxDd": 0.4038843984706031,
+        "closed": 175,
+        "wins": 107,
+        "terminalOpen": 1,
+        "terminalCash": 71843.93908850198,
+        "terminalUnrealized": 3523.8952159789546,
+        "openEntryFee": 37.40439921999036,
+        "openFunding": -38.95249211830782,
+        "openCashAdjustment": -76.35689133829818,
+        "terminalMark": 1.1648,
+        "terminalMarkSha256": "814916c72db831a69055415ff5a11d8b05543aa72319e29f0c5a9a06876f8893"
+      },
+      {
+        "bps": 30,
+        "mode": "FIXED_INITIAL",
+        "finalEquity": 27633.116411018684,
+        "maxDd": 0.3718422654887483,
+        "closed": 185,
+        "wins": 108,
+        "terminalOpen": 1,
+        "terminalCash": 27162.062833168984,
+        "terminalUnrealized": 471.05357784969436,
+        "openEntryFee": 15.0,
+        "openFunding": -5.206939949658397,
+        "openCashAdjustment": -20.2069399496584,
+        "terminalMark": 1.1648,
+        "terminalMarkSha256": "814916c72db831a69055415ff5a11d8b05543aa72319e29f0c5a9a06876f8893"
+      },
+      {
+        "bps": 30,
+        "mode": "CURRENT_EQUITY",
+        "finalEquity": 59652.32617558959,
+        "maxDd": 0.3898854288294391,
+        "closed": 174,
+        "wins": 104,
+        "terminalOpen": 1,
+        "terminalCash": 56860.27521218153,
+        "terminalUnrealized": 2792.0509634079176,
+        "openEntryFee": 88.90870682332923,
+        "openFunding": -30.86281982872393,
+        "openCashAdjustment": -119.77152665205315,
+        "terminalMark": 1.1648,
+        "terminalMarkSha256": "814916c72db831a69055415ff5a11d8b05543aa72319e29f0c5a9a06876f8893"
+      }
+    ],
+    "fullNativeBt": false
+  },
+  "v52Inventory": {
+    "indexedFiles": 87600,
+    "localHashVerifiedFiles": 22,
+    "notAcquiredFiles": 87578,
+    "fullAnnualL2Certified": false
+  },
+  "blockers": [
+    {
+      "blockedClocks": 7818,
+      "id": "Q102_ASTER_HISTORY",
+      "readyClocks": 942,
+      "resolution": "Obtain missing source-native ASTER histories or formally review a different source; do not substitute Binance without strategy adoption.",
+      "status": "BLOCKED"
+    },
+    {
+      "id": "V52_L2",
+      "missingInitialBookSymbols": [
+        "META",
+        "MSFT"
+      ],
+      "resolution": "Acquire complete initialized paired books, source clocks and reference series, then replay native gates; no fabricated quotes.",
+      "sampleFiles": 10,
+      "sampleHour": "2026-09-09T16:00:00Z",
+      "status": "BLOCKED"
+    },
+    {
+      "id": "OFFICIAL_OWNER_MTM",
+      "resolution": "Recover signed raw trades/income/order readback, starting equity/positions, flows, fees/rebates and historical marks; verify exact IDs and attribution.",
+      "status": "BLOCKED"
+    },
+    {
+      "id": "HYPE_NATIVE_DD_SIZING",
+      "resolution": "Resolve frozen native portfolio current DD gate versus per-runner cumulative DD model, exact external sizing and resident STOP8 tick proof without bypassing any safety gate.",
+      "status": "BLOCKED"
+    },
+    {
+      "id": "NATIVE_LIFECYCLE",
+      "resolution": "Complete exact priority, reversal/preemption, pending reservations and partial fill parity; FET hold contract and IDLE history gaps remain.",
+      "status": "BLOCKED"
+    },
+    {
+      "id": "RISK_OUTCOME",
+      "resolution": "All synthetic arms exceed portfolio DD30 and at least one runner DD30; new-entry latch alone does not cap existing losses. Do not promote diagnostics to production.",
+      "status": "FAIL"
+    }
+  ],
+  "orderAuthority": false,
+  "venueFillCertified": false,
+  "fullNativeBt": false,
+  "releaseRecommended": false,
+  "status": "CORE_RESEARCH_EVIDENCE_SEALED_CERTIFICATION_BLOCKED",
+  "limitations": [
+    "T16 older GPT01 evidence is retained; this addendum pins the newer 942-clock memoized result and timing audit without changing candidate count or any adopted source.",
+    "Direct untouched-native comparison for the additional 846 clocks is not certified in this snapshot. Pending calculation results cannot be treated as evidence.",
+    "V52 inventory counts are expected file keys, not proof of provider availability or initialized book coverage. Annual partial diagnostic excludes V52 and unavailable sources.",
+    "Independent summary and hash audit, not full raw replay, not official owner/MTM certification."
+  ]
+}
