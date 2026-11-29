@@ -1,0 +1,32 @@
+{
+  "schema": "gpt01-q102-overdue-exit-comparison/v1",
+  "originalExitSha256": "77c4422a70759234063252b4c9b2555044ba516b05d0aab2503bced7cd3889b9",
+  "sensitivityExitSha256": "dd05f4322fcbd2067028d8e0c3ba81f3adf274423debc5c68012c856557583e8",
+  "changed": [
+    {
+      "symbol": "AVAXUSDT",
+      "deadline": 1787907900000,
+      "exitTs": 1787908500000,
+      "delayMinutes": 10,
+      "modelExitPrice": 7.387
+    },
+    {
+      "symbol": "FETUSDT",
+      "deadline": 1788973500000,
+      "exitTs": 1788974100000,
+      "delayMinutes": 10,
+      "modelExitPrice": 0.1771
+    },
+    {
+      "symbol": "RENDERUSDT",
+      "deadline": 1790067900000,
+      "exitTs": 1790068200000,
+      "delayMinutes": 5,
+      "modelExitPrice": 1.812
+    }
+  ],
+  "unchanged": 35,
+  "fullAnnualReplay": false,
+  "orderAuthority": false,
+  "venueFillCertified": false
+}
