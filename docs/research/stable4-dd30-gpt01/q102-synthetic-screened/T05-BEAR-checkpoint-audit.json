@@ -1,0 +1,30 @@
+{
+  "schema": "gpt01-q102-screened-bear-checkpoint-audit/v1",
+  "months": 12,
+  "clocks": 8760,
+  "endExclusive": 1790812800000,
+  "counts": {
+    "NO_ENTRY": 2285,
+    "NO_ENTRY_SCREEN_ONLY": 5420,
+    "MODELED_EXIT_NOT_FILL": 1055
+  },
+  "nativeCacheParityChecks": 16,
+  "checkpointSha256": {
+    "2025-10.json": "3a92dd7f349cf1654561e374013eaea4dc1202eba5602060928085c2e13b6de3",
+    "2025-11.json": "0d02063bc9d66ac4d7c65e3a566ef842e8aa53fa8fff34661e0a740c359dd3a1",
+    "2025-12.json": "e574d23397e2b8a6891f2683e24fb271e86c33c1184ffaea0b7ce0130a1d300d",
+    "2026-01.json": "9fcda1497708bf5ac3d6a98b4693d65bd93557aeacf8f9d3da85b310515fbb3a",
+    "2026-02.json": "114a7e13a2280d510ba9d8b2c5eb95f696fd6e7f9bbc2292784c7e12cc5eeb23",
+    "2026-03.json": "d5a5e158e92869c0ba07d241380fb13af276790e3bd79c29e8e3d3cdc366a3f7",
+    "2026-04.json": "2e025cfaa88f82374e73e9d999a33e5c120fd99c4f0a5b68369ae52a94b06b30",
+    "2026-05.json": "2afcef4ea0f0108be214fc87ce9bd3f1869662b078fb8758c19a5541128f222f",
+    "2026-06.json": "b59aa142c50a28ff8e573dda0e0aba8cb15763dda7732935dbff420adb1a19b9",
+    "2026-07.json": "275f025fa85d306aac8d4a9cf05bbf5e7420fbed207253d4064a4b9eb7607a44",
+    "2026-08.json": "be10b8723b549b18e992a3faa25114e122d342df4274a16b0d30fdf7329b932e",
+    "2026-09.json": "74d98c1cba6d4ac5710f247adb590044a2acfc5a8208d5d2d8efb2097efc0c92"
+  },
+  "completeAnnual": true,
+  "fullNativeBt": false,
+  "orderAuthority": false,
+  "venueFillCertified": false
+}

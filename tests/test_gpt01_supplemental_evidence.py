@@ -89,4 +89,40 @@ class SupplementalEvidence(unittest.TestCase):
             for x in d["ledger"]:
                 sg=1 if x["side"]=="LONG" else -1
                 self.assertAlmostEqual(x["netPnl"],sg*x["qty"]*(x["exitPrice"]-x["entryPrice"])-x["entryFee"]-x["exitFee"]+x["funding"],places=8)
+    def test_q102_full_universe_bear_synthetic_wallet(self):
+        q=P/"q102-synthetic-screened"
+        audit=read(q/"T05-BEAR-checkpoint-audit.json")
+        s=read(q/"BEAR-wallet/T05-wallet-summary.json")
+        self.assertEqual((audit["months"],audit["clocks"],audit["nativeCacheParityChecks"]),(12,8760,16))
+        self.assertEqual(s["clocks"],8760)
+        self.assertEqual(s["candidateCount"],1055)
+        self.assertTrue(s["completeAnnual"])
+        self.assertFalse(s["fullNativeBt"])
+        self.assertFalse(s["orderAuthority"])
+        self.assertEqual(audit["checkpointSha256"],s["inputPins"])
+        cursor=1759276800000;count=0
+        for f in sorted((q/"T05-BEAR.json.BEAR.monthly").glob("*.json")):
+            d=read(f)
+            self.assertEqual(d["begin"],cursor)
+            for x in d["records"]:
+                self.assertEqual(x["decisionTs"],cursor)
+                cursor+=3600000
+                if x.get("signal"):
+                    self.assertEqual(x["signal"]["dataCutoffTs"],x["decisionTs"]-3600000)
+                    if x.get("exit",{}).get("entryPrice") is not None:
+                        self.assertEqual(x["exit"]["modelEntryTs"],x["decisionTs"]+300000)
+                        count+=1
+            self.assertEqual(d["finish"],cursor)
+        self.assertEqual((cursor,count),(1790812800000,1055))
+        for r in s["results"]:
+            d=read(q/"BEAR-wallet"/f'T05-{r["bps"]}-{r["sizing"]}.json.gz')
+            self.assertEqual(d["summary"],r)
+            self.assertEqual(len(d["marks"]),105121)
+            self.assertEqual((r["closed"],r["wins"]),(15,11))
+            self.assertTrue(r["ddLatched"])
+            self.assertFalse(r["unknown"])
+            self.assertEqual(len(d["admission"]),1055)
+            self.assertTrue(all(x["exitTs"]<=y["entryTs"] for x,y in zip(d["ledger"],d["ledger"][1:])))
+            for x in d["ledger"]:
+                self.assertAlmostEqual(x["netPnl"],x["side"]*x["quantity"]*(x["exitPrice"]-x["entryPrice"])-x["entryFee"]-x["exitFee"],places=8)
 if __name__=="__main__":unittest.main()

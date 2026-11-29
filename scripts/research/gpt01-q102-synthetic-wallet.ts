@@ -1,0 +1,85 @@
+/** Q102 synthetic wallet replay from already sealed full or contiguous-prefix decision checkpoints. */
+import assert from "node:assert/strict";
+import {readFileSync,writeFileSync,readdirSync,mkdirSync} from "node:fs";
+import {join} from "node:path";
+import {createHash} from "node:crypto";
+import {gzipSync} from "node:zlib";
+import type {Quality102Candle} from "../../lib/disdex-quality102-causal-pipeline";
+const H=3600000,M=300000,START=Date.UTC(2025,9,1),T=START-225*24*H,N=(225+365)*24;
+const regimes=[["BULL",.005,.035],["BEAR",-.006,.06],["RANGE",0,.04],["REVERSAL",.006,.06]] as const;
+const scope=JSON.parse(readFileSync("docs/research/STABLE4_Q102_FULL_UNIVERSE_ALL_READY_CLOCK_SCREEN_20261128.json","utf8"));
+const syms=["BTCUSDT","SOLUSDT",...scope.symbols.filter((s:string)=>s!=="BTCUSDT"&&s!=="SOLUSDT")] as string[];
+assert.equal(syms.length,20);
+type Sym=typeof syms[number];
+function rng(seed:number){let s=seed>>>0;return()=>{s=(s+0x6D2B79F5)>>>0;let t=Math.imul(s^s>>>15,s|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296;};}
+function generate(reg:typeof regimes[number],seed:number){
+ const r=rng(seed),norm=()=>Math.sqrt(-2*Math.log(Math.max(1e-12,r())))*Math.cos(2*Math.PI*r());
+ const shared=Array.from({length:N*12},norm),m5={} as Record<Sym,Float64Array>;
+ const quality={} as Record<Sym,Quality102Candle[]>;
+ for(const [idx,sym] of syms.entries()){
+  const qq:Quality102Candle[]=[],mm=new Float64Array(365*24*12*5);
+  let bp=100,ap=100;
+  for(let h=0;h<N;h++){
+   const bo=bp,ao=ap;let bh=bp,bl=bp,ah=ap,al=ap,bv=0,av=0;
+   for(let j=0;j<12;j++){
+    const k=h*12+j,t=T+h*H+j*M,drift=reg[0]==="REVERSAL"&&h>=N/2?-.009:reg[1];
+    const vol=reg[2]*(sym==="BTCUSDT"?.8:sym==="SOLUSDT"?1.4:1.4);
+    const ret=drift/288+vol/Math.sqrt(288)*(.65*shared[k]+Math.sqrt(1-.65**2)*norm());
+    const o=bp,c=o*Math.exp(ret),w=Math.abs(norm())*vol/Math.sqrt(288)*.4;
+    const high=Math.max(o,c)*Math.exp(w),low=Math.min(o,c)*Math.exp(-w),v=Math.exp(7+.65*norm());
+    bh=Math.max(bh,high);bl=Math.min(bl,low);bv+=v;bp=c;
+    const x=ap,y=x*Math.exp(ret+.0006*norm()),z=w*.9,hi=Math.max(x,y)*Math.exp(z),lo=Math.min(x,y)*Math.exp(-z);
+    const v2=v*Math.exp(.2*norm());
+    ah=Math.max(ah,hi);al=Math.min(al,lo);av+=v2;ap=y;
+    if(t>=START){const q=((t-START)/M)*5;mm[q]=x;mm[q+1]=hi;mm[q+2]=lo;mm[q+3]=y;mm[q+4]=v2;}
+   }
+   const t=T+h*H;
+   
+   qq.push({timestampMs:t,open:ao,high:ah,low:al,close:ap,baseVolume:av,quoteVolume:av*ap});
+  }
+  quality[sym]=qq;m5[sym]=mm;
+ }
+ return {quality,m5};
+}
+
+const [checkpoints,out,regime]=process.argv.slice(2);assert.ok(checkpoints&&out&&regime);
+const i=regimes.findIndex(x=>x[0]===regime);assert.ok(i>=0);
+const x=generate(regimes[i],2026112901+i),END=T+N*H;
+const sha=(b:Buffer)=>createHash("sha256").update(b).digest("hex");
+const files=readdirSync(checkpoints).filter(f=>/^\d{4}-\d\d\.json$/.test(f)).sort();
+assert.ok(files.length>0&&files.length<=12);
+let cursor=START;const rows:any[]=[],inputPins:Record<string,string>={};
+for(const f of files){const b=readFileSync(join(checkpoints,f)),d=JSON.parse(b.toString("utf8"));assert.equal(d.begin,cursor);assert.equal(d.records.length,(d.finish-d.begin)/H);assert.equal(d.orderAuthority,false);for(const r of d.records){assert.equal(r.decisionTs,cursor);cursor+=H;}assert.equal(cursor,d.finish);inputPins[f]=sha(b);rows.push(...d.records);}
+const markEnd=cursor;
+const bar=(sym:string,t:number)=>{const a=x.m5[sym],j=(t-START)/M*5;if(!a||!Number.isInteger(j)||j<0||j>=a.length)return;return {open:a[j],close:a[j+3]};};
+const by=new Map(rows.filter(r=>r.signal?.side!==0&&r.signal&&r.exit).map(r=>[r.decisionTs+M,r]));
+for(const [t,r] of by){assert.equal(r.signal.dataCutoffTs,r.decisionTs-H);assert.equal(r.signal.referenceTs,r.decisionTs);if(r.exit.entryPrice!==undefined){assert.equal(r.exit.modelEntryTs,t);assert.equal(bar(r.signal.symbol,t)?.open,r.exit.entryPrice,"SYNTHETIC_TAPE_REGENERATION_MISMATCH");}if(r.exit.exitTs!==undefined)assert.ok(r.exit.exitTs>t&&r.exit.exitTs<=END);}
+mkdirSync(out,{recursive:true});
+const gz=(n:string,v:unknown)=>writeFileSync(join(out,n),gzipSync(Buffer.from(JSON.stringify(v)+"\n"),{level:9}));
+const results=[];
+for(const bps of [10,30])for(const sizing of ["FIXED_INITIAL","CURRENT_EQUITY"] as const){
+ let cash=10000,equity=10000,peak=10000,dd=0,latched=false,unknown=false,pos:any=null,maxGross=0;
+ const fee=bps/20000,ledger:any[]=[],admission:any[]=[],marks:any[]=[];
+ function obs(e:number){peak=Math.max(peak,e);dd=Math.max(dd,1-e/peak);if(dd>.3+1e-12)latched=true;}
+ for(let t=START;t<=markEnd;t+=M){
+  if(pos){const {r,q,entryFee}=pos,e=r.exit,s=r.signal;
+   if(e.exitTs===t&&e.exitPrice!==undefined){const pnl=s.side*q*(e.exitPrice-e.entryPrice),xf=q*e.exitPrice*fee;cash+=pnl-xf;ledger.push({decisionTs:r.decisionTs,symbol:s.symbol,family:s.family,side:s.side,entryTs:e.modelEntryTs,entryPrice:e.entryPrice,exitTs:t,exitPrice:e.exitPrice,reason:e.reason,quantity:q,entryFee,exitFee:xf,funding:0,netPnl:pnl-entryFee-xf,capitalLockMs:t-e.modelEntryTs,modelOnly:true});pos=null;}
+   else if(t>(e.observedThrough??END)||!bar(s.symbol,t-M))unknown=true;
+  }
+  if(!unknown){equity=cash+(pos?pos.r.signal.side*pos.q*(bar(pos.r.signal.symbol,t-M)!.close-pos.r.exit.entryPrice):0);obs(equity);}
+  const r=by.get(t);
+  if(r&&t<markEnd){let reason="MODEL_ENTER";const e=r.exit,s=r.signal;
+   if(pos)reason="ONE_SLOT_OCCUPIED";else if(unknown)reason="UNRESOLVED_MARK_LATCH";else if(latched)reason="DD30_LATCHED";else if(e.entryPrice===undefined)reason=e.status;else if(equity<=0)reason="NO_CAPITAL";
+   else{const notional=s.requestedGross*(sizing==="FIXED_INITIAL"?10000:equity),entryFee=notional*fee;
+    if(notional/(equity-entryFee)>3)reason="CRYPTO_GROSS_CAP";
+    else{cash-=entryFee;equity-=entryFee;obs(equity);pos={r,q:notional/e.entryPrice,entryFee};}}
+   admission.push({decisionTs:r.decisionTs,ts:t,symbol:s.symbol,reason,requestedGross:s.requestedGross});
+  }
+  const gross=unknown?null:pos?pos.q*(pos.r.exit.modelEntryTs===t?pos.r.exit.entryPrice:bar(pos.r.signal.symbol,t-M)!.close)/equity:0;if(gross!==null)maxGross=Math.max(maxGross,gross);
+  marks.push({ts:t,equity:unknown?null:equity,cash,dd:unknown?null:1-equity/peak,gross,position:pos?.r.decisionTs??null,latched});
+ }
+ const summary={bps,sizing,entered:admission.filter(a=>a.reason==="MODEL_ENTER").length,closed:ledger.length,wins:ledger.filter(a=>a.netPnl>0).length,terminalMarkedEquity:unknown?null:equity,maxObservedDdPct:100*dd,maxGross,unknown,ddLatched:latched,terminalOpen:pos?.r.decisionTs??null,admissionCounts:Object.fromEntries([...new Set(admission.map(a=>a.reason))].map(k=>[k,admission.filter(a=>a.reason===k).length]))};
+ results.push(summary);gz("T05-"+bps+"-"+sizing+".json.gz",{summary,ledger,admission,marks,fundEvents:[]});
+}
+const report={schema:"gpt01-q102-synthetic-wallet/v1",sourceCommit:"41a7674285f6db85714d7030beac9c7c458655ff",generatorSourceSha256:sha(readFileSync("scripts/research/gpt01-q102-screened-annual-synthetic.ts")),regime,seed:2026112901+i,periodUtc:[START,markEnd],completeAnnual:markEnd===END,clocks:rows.length,candidateCount:by.size,inputPins,results,fullNativeBt:false,orderAuthority:false,venueFillCertified:false,limitations:["Synthetic generator replay, growing-prefix history and native necessary-condition screen, no market substitution.","One slot and DD30 modeled on M5 closes; no venue execution or other sleeve occupancy. Synthetic funding absent by design. Model fills are not actual fills."]};
+writeFileSync(join(out,"T05-wallet-summary.json"),JSON.stringify(report,null,2)+"\n");console.log(JSON.stringify(report,null,2));
