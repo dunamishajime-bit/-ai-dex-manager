@@ -1,0 +1,868 @@
+{
+  "schema": "gpt02-v52-annual-synthetic-audit/v1",
+  "orderAuthority": false,
+  "inputSummarySha256": "01a1f66451d3b668b94d49dac8a363dab80bc6b17a967704e80e2c6c8e7a887a",
+  "filesVerified": 150,
+  "caseCount": 30,
+  "decisionRows": 30060,
+  "mtmRows": 585180,
+  "controlCases": 6,
+  "results": [
+    {
+      "regime": "BULL",
+      "control": true,
+      "feeBps": 30,
+      "sizing": "compound",
+      "entryCount": 0,
+      "tradeCount": 0,
+      "postMarkDd": 0.0,
+      "recordedDd": 0.0,
+      "worstPostMark": null,
+      "grossDriftAboveStock4": 0,
+      "grossDriftAboveTotal4P25": 0,
+      "dailyTrips": 0,
+      "closedRoutes": {},
+      "exitReasons": {}
+    },
+    {
+      "regime": "BULL",
+      "control": false,
+      "feeBps": 10,
+      "sizing": "simple",
+      "entryCount": 357,
+      "tradeCount": 357,
+      "postMarkDd": 0.16527450762323181,
+      "recordedDd": 0.16527450762323181,
+      "worstPostMark": {
+        "at": 1772037600000,
+        "equity": 21574.641831716253,
+        "peak": 25846.391452937867,
+        "previousAt": 1772037300000,
+        "previousEquity": 21579.085546543454,
+        "gapMinutes": 5.0
+      },
+      "grossDriftAboveStock4": 17,
+      "grossDriftAboveTotal4P25": 0,
+      "dailyTrips": 9,
+      "closedRoutes": {
+        "V50_POST_OPEN_BASIS": 289,
+        "V11_EQ": 68
+      },
+      "exitReasons": {
+        "BASIS_CONVERGED": 139,
+        "V52_STRATEGY_DAILY_LOSS_3P5": 10,
+        "TIME_3H": 171,
+        "BASIS_STOP": 16,
+        "FINAL_1530": 19,
+        "MISSED_CHECKPOINT_FAIL_CLOSED": 2
+      }
+    },
+    {
+      "regime": "BULL",
+      "control": false,
+      "feeBps": 10,
+      "sizing": "compound",
+      "entryCount": 101,
+      "tradeCount": 101,
+      "postMarkDd": 0.30029590751371904,
+      "recordedDd": 0.30029590751371904,
+      "worstPostMark": {
+        "at": 1769541000000,
+        "equity": 29261.872195426316,
+        "peak": 41820.35307446776,
+        "previousAt": 1769540700000,
+        "previousEquity": 29753.136588128033,
+        "gapMinutes": 5.0
+      },
+      "grossDriftAboveStock4": 57,
+      "grossDriftAboveTotal4P25": 0,
+      "dailyTrips": 18,
+      "closedRoutes": {
+        "V50_POST_OPEN_BASIS": 90,
+        "V11_EQ": 11
+      },
+      "exitReasons": {
+        "BASIS_CONVERGED": 31,
+        "V52_STRATEGY_DAILY_LOSS_3P5": 20,
+        "TIME_3H": 43,
+        "BASIS_STOP": 3,
+        "FINAL_1530": 2,
+        "MISSED_CHECKPOINT_FAIL_CLOSED": 2
+      }
+    },
+    {
+      "regime": "BULL",
+      "control": false,
+      "feeBps": 30,
+      "sizing": "simple",
+      "entryCount": 356,
+      "tradeCount": 356,
+      "postMarkDd": 0.26320115141271394,
+      "recordedDd": 0.2632938534273459,
+      "worstPostMark": {
+        "at": 1772037600000,
+        "equity": 16303.01225485413,
+        "peak": 22126.815597110377,
+        "previousAt": 1772037300000,
+        "previousEquity": 16307.45596968133,
+        "gapMinutes": 5.0
+      },
+      "grossDriftAboveStock4": 23,
+      "grossDriftAboveTotal4P25": 0,
+      "dailyTrips": 16,
+      "closedRoutes": {
+        "V50_POST_OPEN_BASIS": 288,
+        "V11_EQ": 68
+      },
+      "exitReasons": {
+        "BASIS_CONVERGED": 139,
+        "V52_STRATEGY_DAILY_LOSS_3P5": 17,
+        "TIME_3H": 166,
+        "BASIS_STOP": 14,
+        "FINAL_1530": 18,
+        "MISSED_CHECKPOINT_FAIL_CLOSED": 2
+      }
+    },
+    {
+      "regime": "BULL",
+      "control": false,
+      "feeBps": 30,
+      "sizing": "compound",
+      "entryCount": 99,
+      "tradeCount": 99,
+      "postMarkDd": 0.3005493122078866,
+      "recordedDd": 0.300659221751125,
+      "worstPostMark": {
+        "at": 1769187000000,
+        "equity": 20293.37235066956,
+        "peak": 29013.29958617617,
+        "previousAt": 1769186700000,
+        "previousEquity": 20345.794116035726,
+        "gapMinutes": 5.0
+      },
+      "grossDriftAboveStock4": 58,
+      "grossDriftAboveTotal4P25": 0,
+      "dailyTrips": 19,
+      "closedRoutes": {
+        "V50_POST_OPEN_BASIS": 88,
+        "V11_EQ": 11
+      },
+      "exitReasons": {
+        "BASIS_CONVERGED": 31,
+        "V52_STRATEGY_DAILY_LOSS_3P5": 20,
+        "TIME_3H": 41,
+        "BASIS_STOP": 3,
+        "FINAL_1530": 2,
+        "MISSED_CHECKPOINT_FAIL_CLOSED": 2
+      }
+    },
+    {
+      "regime": "BULL_PULLBACK",
+      "control": true,
+      "feeBps": 30,
+      "sizing": "compound",
+      "entryCount": 0,
+      "tradeCount": 0,
+      "postMarkDd": 0.0,
+      "recordedDd": 0.0,
+      "worstPostMark": null,
+      "grossDriftAboveStock4": 0,
+      "grossDriftAboveTotal4P25": 0,
+      "dailyTrips": 0,
+      "closedRoutes": {},
+      "exitReasons": {}
+    },
+    {
+      "regime": "BULL_PULLBACK",
+      "control": false,
+      "feeBps": 10,
+      "sizing": "simple",
+      "entryCount": 50,
+      "tradeCount": 50,
+      "postMarkDd": 0.593776420948223,
+      "recordedDd": 0.593776420948223,
+      "worstPostMark": {
+        "at": 1764599400000,
+        "equity": 5499.014662085619,
+        "peak": 13536.916480627822,
+        "previousAt": 1764352500000,
+        "previousEquity": 13144.511964643869,
+        "gapMinutes": 4115.0
+      },
+      "grossDriftAboveStock4": 10,
+      "grossDriftAboveTotal4P25": 0,
+      "dailyTrips": 19,
+      "closedRoutes": {
+        "V50_POST_OPEN_BASIS": 42,
+        "V11_EQ": 8
+      },
+      "exitReasons": {
+        "V52_STRATEGY_DAILY_LOSS_3P5": 21,
+        "BASIS_CONVERGED": 16,
+        "TIME_3H": 13
+      }
+    },
+    {
+      "regime": "BULL_PULLBACK",
+      "control": false,
+      "feeBps": 10,
+      "sizing": "compound",
+      "entryCount": 50,
+      "tradeCount": 50,
+      "postMarkDd": 0.7018795189445675,
+      "recordedDd": 0.7018795189445675,
+      "worstPostMark": {
+        "at": 1764599400000,
+        "equity": 4159.78347365872,
+        "peak": 13953.363616387196,
+        "previousAt": 1764352500000,
+        "previousEquity": 12628.777600128702,
+        "gapMinutes": 4115.0
+      },
+      "grossDriftAboveStock4": 13,
+      "grossDriftAboveTotal4P25": 0,
+      "dailyTrips": 21,
+      "closedRoutes": {
+        "V50_POST_OPEN_BASIS": 42,
+        "V11_EQ": 8
+      },
+      "exitReasons": {
+        "V52_STRATEGY_DAILY_LOSS_3P5": 23,
+        "BASIS_CONVERGED": 16,
+        "TIME_3H": 11
+      }
+    },
+    {
+      "regime": "BULL_PULLBACK",
+      "control": false,
+      "feeBps": 30,
+      "sizing": "simple",
+      "entryCount": 48,
+      "tradeCount": 48,
+      "postMarkDd": 0.3123596197844387,
+      "recordedDd": 0.3123596197844387,
+      "worstPostMark": {
+        "at": 1764175800000,
+        "equity": 8357.061035657252,
+        "peak": 12153.243579205578,
+        "previousAt": 1764175500000,
+        "previousEquity": 8377.273021299892,
+        "gapMinutes": 5.0
+      },
+      "grossDriftAboveStock4": 11,
+      "grossDriftAboveTotal4P25": 0,
+      "dailyTrips": 19,
+      "closedRoutes": {
+        "V50_POST_OPEN_BASIS": 41,
+        "V11_EQ": 7
+      },
+      "exitReasons": {
+        "V52_STRATEGY_DAILY_LOSS_3P5": 21,
+        "BASIS_CONVERGED": 15,
+        "TIME_3H": 12
+      }
+    },
+    {
+      "regime": "BULL_PULLBACK",
+      "control": false,
+      "feeBps": 30,
+      "sizing": "compound",
+      "entryCount": 47,
+      "tradeCount": 47,
+      "postMarkDd": 0.3201054706323476,
+      "recordedDd": 0.3201054706323476,
+      "worstPostMark": {
+        "at": 1764086700000,
+        "equity": 8332.945360279065,
+        "peak": 12256.232401265626,
+        "previousAt": 1764086400000,
+        "previousEquity": 8454.328619444505,
+        "gapMinutes": 5.0
+      },
+      "grossDriftAboveStock4": 13,
+      "grossDriftAboveTotal4P25": 0,
+      "dailyTrips": 20,
+      "closedRoutes": {
+        "V50_POST_OPEN_BASIS": 40,
+        "V11_EQ": 7
+      },
+      "exitReasons": {
+        "V52_STRATEGY_DAILY_LOSS_3P5": 22,
+        "BASIS_CONVERGED": 14,
+        "TIME_3H": 11
+      }
+    },
+    {
+      "regime": "BEAR",
+      "control": true,
+      "feeBps": 30,
+      "sizing": "compound",
+      "entryCount": 0,
+      "tradeCount": 0,
+      "postMarkDd": 0.0,
+      "recordedDd": 0.0,
+      "worstPostMark": null,
+      "grossDriftAboveStock4": 0,
+      "grossDriftAboveTotal4P25": 0,
+      "dailyTrips": 0,
+      "closedRoutes": {},
+      "exitReasons": {}
+    },
+    {
+      "regime": "BEAR",
+      "control": false,
+      "feeBps": 10,
+      "sizing": "simple",
+      "entryCount": 326,
+      "tradeCount": 326,
+      "postMarkDd": 0.24728859056918995,
+      "recordedDd": 0.24728859056918995,
+      "worstPostMark": {
+        "at": 1786554600000,
+        "equity": 21402.862136201547,
+        "peak": 28434.353283399938,
+        "previousAt": 1786554300000,
+        "previousEquity": 21600.403950718413,
+        "gapMinutes": 5.0
+      },
+      "grossDriftAboveStock4": 24,
+      "grossDriftAboveTotal4P25": 0,
+      "dailyTrips": 37,
+      "closedRoutes": {
+        "V50_POST_OPEN_BASIS": 269,
+        "V11_EQ": 57
+      },
+      "exitReasons": {
+        "V52_STRATEGY_DAILY_LOSS_3P5": 43,
+        "TIME_3H": 142,
+        "FINAL_1530": 19,
+        "BASIS_STOP": 7,
+        "BASIS_CONVERGED": 114,
+        "MISSED_CHECKPOINT_FAIL_CLOSED": 1
+      }
+    },
+    {
+      "regime": "BEAR",
+      "control": false,
+      "feeBps": 10,
+      "sizing": "compound",
+      "entryCount": 167,
+      "tradeCount": 167,
+      "postMarkDd": 0.3166074760084775,
+      "recordedDd": 0.3166074760084775,
+      "worstPostMark": {
+        "at": 1776097800000,
+        "equity": 24671.230908203775,
+        "peak": 36101.11325787612,
+        "previousAt": 1776097500000,
+        "previousEquity": 24994.476857892885,
+        "gapMinutes": 5.0
+      },
+      "grossDriftAboveStock4": 109,
+      "grossDriftAboveTotal4P25": 2,
+      "dailyTrips": 53,
+      "closedRoutes": {
+        "V50_POST_OPEN_BASIS": 136,
+        "V11_EQ": 31
+      },
+      "exitReasons": {
+        "V52_STRATEGY_DAILY_LOSS_3P5": 61,
+        "TIME_3H": 52,
+        "FINAL_1530": 7,
+        "BASIS_STOP": 3,
+        "BASIS_CONVERGED": 43,
+        "MISSED_CHECKPOINT_FAIL_CLOSED": 1
+      }
+    },
+    {
+      "regime": "BEAR",
+      "control": false,
+      "feeBps": 30,
+      "sizing": "simple",
+      "entryCount": 233,
+      "tradeCount": 233,
+      "postMarkDd": 0.31028326971677933,
+      "recordedDd": 0.31028326971677933,
+      "worstPostMark": {
+        "at": 1782143400000,
+        "equity": 15452.532675294264,
+        "peak": 22404.172607135308,
+        "previousAt": 1782143100000,
+        "previousEquity": 15453.776453981993,
+        "gapMinutes": 5.0
+      },
+      "grossDriftAboveStock4": 24,
+      "grossDriftAboveTotal4P25": 0,
+      "dailyTrips": 40,
+      "closedRoutes": {
+        "V50_POST_OPEN_BASIS": 192,
+        "V11_EQ": 41
+      },
+      "exitReasons": {
+        "V52_STRATEGY_DAILY_LOSS_3P5": 45,
+        "TIME_3H": 98,
+        "FINAL_1530": 15,
+        "BASIS_STOP": 5,
+        "BASIS_CONVERGED": 69,
+        "MISSED_CHECKPOINT_FAIL_CLOSED": 1
+      }
+    },
+    {
+      "regime": "BEAR",
+      "control": false,
+      "feeBps": 30,
+      "sizing": "compound",
+      "entryCount": 147,
+      "tradeCount": 147,
+      "postMarkDd": 0.3088082832128196,
+      "recordedDd": 0.3088082832128196,
+      "worstPostMark": {
+        "at": 1774025400000,
+        "equity": 16347.742331777132,
+        "peak": 23651.531022051644,
+        "previousAt": 1774025100000,
+        "previousEquity": 16644.18311128123,
+        "gapMinutes": 5.0
+      },
+      "grossDriftAboveStock4": 105,
+      "grossDriftAboveTotal4P25": 2,
+      "dailyTrips": 47,
+      "closedRoutes": {
+        "V50_POST_OPEN_BASIS": 120,
+        "V11_EQ": 27
+      },
+      "exitReasons": {
+        "V52_STRATEGY_DAILY_LOSS_3P5": 52,
+        "TIME_3H": 46,
+        "FINAL_1530": 6,
+        "BASIS_STOP": 3,
+        "BASIS_CONVERGED": 39,
+        "MISSED_CHECKPOINT_FAIL_CLOSED": 1
+      }
+    },
+    {
+      "regime": "RANGE",
+      "control": true,
+      "feeBps": 30,
+      "sizing": "compound",
+      "entryCount": 0,
+      "tradeCount": 0,
+      "postMarkDd": 0.0,
+      "recordedDd": 0.0,
+      "worstPostMark": null,
+      "grossDriftAboveStock4": 0,
+      "grossDriftAboveTotal4P25": 0,
+      "dailyTrips": 0,
+      "closedRoutes": {},
+      "exitReasons": {}
+    },
+    {
+      "regime": "RANGE",
+      "control": false,
+      "feeBps": 10,
+      "sizing": "simple",
+      "entryCount": 316,
+      "tradeCount": 316,
+      "postMarkDd": 0.16909154931152692,
+      "recordedDd": 0.16909154931152692,
+      "worstPostMark": {
+        "at": 1762966200000,
+        "equity": 11566.599437701,
+        "peak": 13920.425803970535,
+        "previousAt": 1762965900000,
+        "previousEquity": 11619.697320566489,
+        "gapMinutes": 5.0
+      },
+      "grossDriftAboveStock4": 0,
+      "grossDriftAboveTotal4P25": 0,
+      "dailyTrips": 20,
+      "closedRoutes": {
+        "V50_POST_OPEN_BASIS": 265,
+        "V11_EQ": 51
+      },
+      "exitReasons": {
+        "TIME_3H": 157,
+        "BASIS_CONVERGED": 107,
+        "V52_STRATEGY_DAILY_LOSS_3P5": 21,
+        "BASIS_STOP": 16,
+        "FINAL_1530": 14,
+        "MISSED_CHECKPOINT_FAIL_CLOSED": 1
+      }
+    },
+    {
+      "regime": "RANGE",
+      "control": false,
+      "feeBps": 10,
+      "sizing": "compound",
+      "entryCount": 189,
+      "tradeCount": 189,
+      "postMarkDd": 0.2499790696458961,
+      "recordedDd": 0.2499790696458961,
+      "worstPostMark": {
+        "at": 1777395300000,
+        "equity": 37353.613219409555,
+        "peak": 49803.427754708086,
+        "previousAt": 1777395000000,
+        "previousEquity": 37590.282137824695,
+        "gapMinutes": 5.0
+      },
+      "grossDriftAboveStock4": 64,
+      "grossDriftAboveTotal4P25": 1,
+      "dailyTrips": 52,
+      "closedRoutes": {
+        "V50_POST_OPEN_BASIS": 161,
+        "V11_EQ": 28
+      },
+      "exitReasons": {
+        "TIME_3H": 65,
+        "BASIS_CONVERGED": 50,
+        "V52_STRATEGY_DAILY_LOSS_3P5": 57,
+        "BASIS_STOP": 11,
+        "MISSED_CHECKPOINT_FAIL_CLOSED": 1,
+        "FINAL_1530": 5
+      }
+    },
+    {
+      "regime": "RANGE",
+      "control": false,
+      "feeBps": 30,
+      "sizing": "simple",
+      "entryCount": 315,
+      "tradeCount": 315,
+      "postMarkDd": 0.22102822211109663,
+      "recordedDd": 0.22102822211109663,
+      "worstPostMark": {
+        "at": 1762966200000,
+        "equity": 9466.555549465404,
+        "peak": 12152.629682067274,
+        "previousAt": 1762965900000,
+        "previousEquity": 9517.104249678105,
+        "gapMinutes": 5.0
+      },
+      "grossDriftAboveStock4": 2,
+      "grossDriftAboveTotal4P25": 0,
+      "dailyTrips": 36,
+      "closedRoutes": {
+        "V50_POST_OPEN_BASIS": 264,
+        "V11_EQ": 51
+      },
+      "exitReasons": {
+        "TIME_3H": 143,
+        "BASIS_CONVERGED": 104,
+        "V52_STRATEGY_DAILY_LOSS_3P5": 39,
+        "BASIS_STOP": 15,
+        "FINAL_1530": 13,
+        "MISSED_CHECKPOINT_FAIL_CLOSED": 1
+      }
+    },
+    {
+      "regime": "RANGE",
+      "control": false,
+      "feeBps": 30,
+      "sizing": "compound",
+      "entryCount": 172,
+      "tradeCount": 172,
+      "postMarkDd": 0.3229754683089615,
+      "recordedDd": 0.3229754683089615,
+      "worstPostMark": {
+        "at": 1777395300000,
+        "equity": 18132.970129597496,
+        "peak": 26783.328049141524,
+        "previousAt": 1777395000000,
+        "previousEquity": 18247.858892915203,
+        "gapMinutes": 5.0
+      },
+      "grossDriftAboveStock4": 66,
+      "grossDriftAboveTotal4P25": 1,
+      "dailyTrips": 50,
+      "closedRoutes": {
+        "V50_POST_OPEN_BASIS": 144,
+        "V11_EQ": 28
+      },
+      "exitReasons": {
+        "TIME_3H": 58,
+        "BASIS_CONVERGED": 44,
+        "V52_STRATEGY_DAILY_LOSS_3P5": 55,
+        "BASIS_STOP": 9,
+        "MISSED_CHECKPOINT_FAIL_CLOSED": 1,
+        "FINAL_1530": 5
+      }
+    },
+    {
+      "regime": "SQUEEZE",
+      "control": true,
+      "feeBps": 30,
+      "sizing": "compound",
+      "entryCount": 0,
+      "tradeCount": 0,
+      "postMarkDd": 0.0,
+      "recordedDd": 0.0,
+      "worstPostMark": null,
+      "grossDriftAboveStock4": 0,
+      "grossDriftAboveTotal4P25": 0,
+      "dailyTrips": 0,
+      "closedRoutes": {},
+      "exitReasons": {}
+    },
+    {
+      "regime": "SQUEEZE",
+      "control": false,
+      "feeBps": 10,
+      "sizing": "simple",
+      "entryCount": 47,
+      "tradeCount": 47,
+      "postMarkDd": 0.5261306398016079,
+      "recordedDd": 0.5263064334726271,
+      "worstPostMark": {
+        "at": 1764599400000,
+        "equity": 8435.610980568905,
+        "peak": 17801.553949462395,
+        "previousAt": 1764352500000,
+        "previousEquity": 15580.492321870637,
+        "gapMinutes": 4115.0
+      },
+      "grossDriftAboveStock4": 0,
+      "grossDriftAboveTotal4P25": 0,
+      "dailyTrips": 19,
+      "closedRoutes": {
+        "V11_EQ": 10,
+        "V50_POST_OPEN_BASIS": 37
+      },
+      "exitReasons": {
+        "V52_STRATEGY_DAILY_LOSS_3P5": 22,
+        "BASIS_CONVERGED": 13,
+        "TIME_3H": 12
+      }
+    },
+    {
+      "regime": "SQUEEZE",
+      "control": false,
+      "feeBps": 10,
+      "sizing": "compound",
+      "entryCount": 47,
+      "tradeCount": 47,
+      "postMarkDd": 0.7379663110616863,
+      "recordedDd": 0.738139247582419,
+      "worstPostMark": {
+        "at": 1764599400000,
+        "equity": 5374.25357222441,
+        "peak": 20509.78099037327,
+        "previousAt": 1764352500000,
+        "previousEquity": 17573.483348002366,
+        "gapMinutes": 4115.0
+      },
+      "grossDriftAboveStock4": 20,
+      "grossDriftAboveTotal4P25": 3,
+      "dailyTrips": 21,
+      "closedRoutes": {
+        "V11_EQ": 10,
+        "V50_POST_OPEN_BASIS": 37
+      },
+      "exitReasons": {
+        "V52_STRATEGY_DAILY_LOSS_3P5": 23,
+        "BASIS_CONVERGED": 12,
+        "TIME_3H": 12
+      }
+    },
+    {
+      "regime": "SQUEEZE",
+      "control": false,
+      "feeBps": 30,
+      "sizing": "simple",
+      "entryCount": 47,
+      "tradeCount": 47,
+      "postMarkDd": 0.5747440725650621,
+      "recordedDd": 0.5754233851683306,
+      "worstPostMark": {
+        "at": 1764599400000,
+        "equity": 7071.679854283101,
+        "peak": 16629.23288791791,
+        "previousAt": 1764352500000,
+        "previousEquity": 14243.400167210806,
+        "gapMinutes": 4115.0
+      },
+      "grossDriftAboveStock4": 1,
+      "grossDriftAboveTotal4P25": 0,
+      "dailyTrips": 19,
+      "closedRoutes": {
+        "V11_EQ": 10,
+        "V50_POST_OPEN_BASIS": 37
+      },
+      "exitReasons": {
+        "V52_STRATEGY_DAILY_LOSS_3P5": 22,
+        "BASIS_CONVERGED": 13,
+        "TIME_3H": 12
+      }
+    },
+    {
+      "regime": "SQUEEZE",
+      "control": false,
+      "feeBps": 30,
+      "sizing": "compound",
+      "entryCount": 47,
+      "tradeCount": 47,
+      "postMarkDd": 0.746002388367031,
+      "recordedDd": 0.746676162784876,
+      "worstPostMark": {
+        "at": 1764599400000,
+        "equity": 4381.3161771498835,
+        "peak": 17249.4384848034,
+        "previousAt": 1764352500000,
+        "previousEquity": 14449.848963883656,
+        "gapMinutes": 4115.0
+      },
+      "grossDriftAboveStock4": 23,
+      "grossDriftAboveTotal4P25": 3,
+      "dailyTrips": 21,
+      "closedRoutes": {
+        "V11_EQ": 10,
+        "V50_POST_OPEN_BASIS": 37
+      },
+      "exitReasons": {
+        "V52_STRATEGY_DAILY_LOSS_3P5": 23,
+        "BASIS_CONVERGED": 12,
+        "TIME_3H": 12
+      }
+    },
+    {
+      "regime": "REVERSAL",
+      "control": true,
+      "feeBps": 30,
+      "sizing": "compound",
+      "entryCount": 0,
+      "tradeCount": 0,
+      "postMarkDd": 0.0,
+      "recordedDd": 0.0,
+      "worstPostMark": null,
+      "grossDriftAboveStock4": 0,
+      "grossDriftAboveTotal4P25": 0,
+      "dailyTrips": 0,
+      "closedRoutes": {},
+      "exitReasons": {}
+    },
+    {
+      "regime": "REVERSAL",
+      "control": false,
+      "feeBps": 10,
+      "sizing": "simple",
+      "entryCount": 20,
+      "tradeCount": 20,
+      "postMarkDd": 0.32650057830661094,
+      "recordedDd": 0.32650057830661094,
+      "worstPostMark": {
+        "at": 1761242100000,
+        "equity": 7555.611893975665,
+        "peak": 11218.438577094073,
+        "previousAt": 1761241800000,
+        "previousEquity": 7652.330414721496,
+        "gapMinutes": 5.0
+      },
+      "grossDriftAboveStock4": 0,
+      "grossDriftAboveTotal4P25": 0,
+      "dailyTrips": 10,
+      "closedRoutes": {
+        "V50_POST_OPEN_BASIS": 18,
+        "V11_EQ": 2
+      },
+      "exitReasons": {
+        "BASIS_CONVERGED": 5,
+        "V52_STRATEGY_DAILY_LOSS_3P5": 10,
+        "TIME_3H": 4,
+        "BASIS_STOP": 1
+      }
+    },
+    {
+      "regime": "REVERSAL",
+      "control": false,
+      "feeBps": 10,
+      "sizing": "compound",
+      "entryCount": 18,
+      "tradeCount": 18,
+      "postMarkDd": 0.31036124586274805,
+      "recordedDd": 0.31036124586274805,
+      "worstPostMark": {
+        "at": 1761152700000,
+        "equity": 7464.065878750339,
+        "peak": 10823.153185594962,
+        "previousAt": 1761152400000,
+        "previousEquity": 7673.285462662861,
+        "gapMinutes": 5.0
+      },
+      "grossDriftAboveStock4": 0,
+      "grossDriftAboveTotal4P25": 0,
+      "dailyTrips": 11,
+      "closedRoutes": {
+        "V50_POST_OPEN_BASIS": 16,
+        "V11_EQ": 2
+      },
+      "exitReasons": {
+        "BASIS_CONVERGED": 3,
+        "V52_STRATEGY_DAILY_LOSS_3P5": 11,
+        "TIME_3H": 3,
+        "BASIS_STOP": 1
+      }
+    },
+    {
+      "regime": "REVERSAL",
+      "control": false,
+      "feeBps": 30,
+      "sizing": "simple",
+      "entryCount": 18,
+      "tradeCount": 18,
+      "postMarkDd": 0.3262116740320048,
+      "recordedDd": 0.3262116740320048,
+      "worstPostMark": {
+        "at": 1761152700000,
+        "equity": 7277.97286229693,
+        "peak": 10801.571623908829,
+        "previousAt": 1761152400000,
+        "previousEquity": 7498.20625076851,
+        "gapMinutes": 5.0
+      },
+      "grossDriftAboveStock4": 0,
+      "grossDriftAboveTotal4P25": 0,
+      "dailyTrips": 10,
+      "closedRoutes": {
+        "V50_POST_OPEN_BASIS": 16,
+        "V11_EQ": 2
+      },
+      "exitReasons": {
+        "BASIS_CONVERGED": 3,
+        "V52_STRATEGY_DAILY_LOSS_3P5": 10,
+        "TIME_3H": 4,
+        "BASIS_STOP": 1
+      }
+    },
+    {
+      "regime": "REVERSAL",
+      "control": false,
+      "feeBps": 30,
+      "sizing": "compound",
+      "entryCount": 18,
+      "tradeCount": 18,
+      "postMarkDd": 0.33076464582207143,
+      "recordedDd": 0.33076464582207143,
+      "worstPostMark": {
+        "at": 1761152700000,
+        "equity": 7228.793611404888,
+        "peak": 10801.571623908829,
+        "previousAt": 1761152400000,
+        "previousEquity": 7447.538822705245,
+        "gapMinutes": 5.0
+      },
+      "grossDriftAboveStock4": 0,
+      "grossDriftAboveTotal4P25": 0,
+      "dailyTrips": 10,
+      "closedRoutes": {
+        "V50_POST_OPEN_BASIS": 16,
+        "V11_EQ": 2
+      },
+      "exitReasons": {
+        "BASIS_CONVERGED": 3,
+        "V52_STRATEGY_DAILY_LOSS_3P5": 10,
+        "TIME_3H": 4,
+        "BASIS_STOP": 1
+      }
+    }
+  ]
+}
