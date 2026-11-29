@@ -167,4 +167,58 @@ class SupplementalEvidence(unittest.TestCase):
                 self.assertFalse(d["fundEvents"])
                 for x in d["ledger"]:
                     self.assertAlmostEqual(x["netPnl"],(1 if x["side"]=="LONG" else -1)*x["qty"]*(x["exitPrice"]-x["entryPrice"])-x["entryFee"]-x["exitFee"],places=7)
+    def test_real_q102_rolling_parity(self):
+        q=P/"q102"
+        a=read(q/"T05-real-96-clock-rolling-parity.json")
+        b=read(q/"T05-d126-reconciled-screen.json")
+        self.assertEqual(a["historyHours"],5400)
+        self.assertEqual(a["fullNativeSelectorClocks"],96)
+        self.assertEqual((a["readyClocks"],a["blockedClocks"]),(942,7818))
+        self.assertFalse(a["fullAnnualReplay"]);self.assertFalse(a["orderAuthority"])
+        self.assertEqual(len(a["parity"]),96)
+        self.assertEqual([x["decisionTs"] for x in a["parity"]],[x["decisionTs"] for x in b["observations"]])
+        for p,o in zip(a["parity"],b["observations"]):
+            self.assertTrue(p["originalEqualsCanonicalCache"] and p["originalEqualsPriorCache"] and p["archivedSignalEqualsOriginal"])
+            self.assertEqual(p["side"],o["signal"]["side"])
+            self.assertEqual(p["symbol"],o["signal"].get("symbol"))
+            self.assertEqual(p["family"],o["signal"].get("family"))
+    def test_r21_v4_matched_m5_model(self):
+        r=read(P/"T02-T03-M5-parity.json")
+        self.assertEqual((r["r21Candidates"],r["v4R21Candidates"],r["matched"]),(390,390,390))
+        self.assertTrue(r["candidateIdentityEqual"] and r["matchedPriceTimingFundingEqual"])
+        self.assertFalse(r["priceTimingFundingDifferences"])
+        a=read(P/"v4-strict-rank/T03-exit-summary.json")
+        b=read(P/"v4-r21-m5-parity/T03-exit-summary.json")
+        self.assertEqual(b["r21TimeExitModel"],"DEADLINE_M5_OPEN_COMPARISON")
+        self.assertEqual(a["results"],b["results"])
+        self.assertFalse(b["fullNativeBt"])
+    def test_q102_rolling_bull(self):
+        q=P/"q102-synthetic-rolling"
+        s=read(q/"BULL-wallet/T05-wallet-summary.json")
+        self.assertEqual((s["clocks"],s["candidateCount"]),(8760,728))
+        self.assertTrue(s["completeAnnual"])
+        self.assertFalse(s["fullNativeBt"])
+        cursor=1759276800000; count=0
+        files=sorted((q/"T05-BULL.json.BULL.monthly").glob("*.json"))
+        self.assertEqual(len(files),12)
+        for f in files:
+            d=read(f)
+            self.assertEqual(d["begin"],cursor)
+            for x in d["records"]:
+                self.assertEqual(x["decisionTs"],cursor)
+                cursor+=3600000
+                if x.get("signal") and x["signal"]["side"]:
+                    self.assertEqual(x["signal"]["dataCutoffTs"],x["decisionTs"]-3600000)
+                    count+=1
+            self.assertEqual(d["finish"],cursor)
+        self.assertEqual((cursor,count,d["parityChecks"]),(1790812800000,728,16))
+        for r in s["results"]:
+            d=read(q/"BULL-wallet"/f'T05-{r["bps"]}-{r["sizing"]}.json.gz')
+            self.assertEqual(d["summary"],r);self.assertEqual(len(d["marks"]),105121)
+            self.assertEqual(len(d["ledger"]),r["closed"])
+            self.assertEqual(len(d["admission"]),728)
+            self.assertTrue(r["ddLatched"])
+            self.assertFalse(d["fundEvents"])
+            for x in d["ledger"]:
+                self.assertAlmostEqual(x["netPnl"],x["side"]*x["quantity"]*(x["exitPrice"]-x["entryPrice"])-x["entryFee"]-x["exitFee"],places=7)
 if __name__=="__main__":unittest.main()

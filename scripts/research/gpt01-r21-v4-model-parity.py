@@ -34,7 +34,22 @@ def main():
  for b in sorted((root/"v4-synthetic").glob("*/exit/T03-independent-model-exits.json.gz")):
   n=b.parent.parent.name
   a=root/"synthetic"/n/"T02-candidates-and-independent-model-exits.json.gz"
-  result.append(compare(a,b,n))
+  case=compare(a,b,n)
+  records={}
+  for f in sorted((b.parent.parent/"entry").glob("T03-entry-20*.json.gz")):
+   d,_=load(f)
+   for row in d["records"]:records[row["t"]]=row
+  assert len(records)==8760
+  details=[]
+  for route,symbol,t in case["onlyR21"]:
+   row=records[t]
+   reason=row["status"]
+   if reason=="OBSERVED":
+    reason="OBSERVED_WITHOUT_R21_CANDIDATE"
+   details.append({"route":route,"symbol":symbol,"ts":t,"status":reason,"missingSymbols":row.get("missing",[]),"errors":row.get("errors",[]),"sourceError":row.get("reason"),"filtered":row.get("filtered",[]) if reason=="OBSERVED_WITHOUT_R21_CANDIDATE" else []})
+  case["onlyR21SourceClockDetails"]=details
+  case["onlyR21SourceClockStatusCounts"]=dict(collections.Counter(d["status"] for d in details))
+  result.append(case)
  report={"schema":"gpt01-r21-v4-independent-model-parity/v1","sourceCommit":"41a7674285f6db85714d7030beac9c7c458655ff","orderAuthority":False,"venueFillCertified":False,"fullNativeBt":False,"cases":result,"limitations":["Candidate identity and independent price/time/funding comparison only; not shared-wallet admission parity. Source warmup and global entry batch quality may differ. Reason labels retained separately."] }
  args.out.write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8")
  for r in result:print(r["market"],r["r21Candidates"],r["v4R21Candidates"],r["matched"],len(r["priceTimingFundingDifferences"]),r["reasonLabelDifferences"])
