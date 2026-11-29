@@ -1,0 +1,227 @@
+{
+  "fullMtmCertified": false,
+  "historicalVersions": [
+    {
+      "commit": "7f66c3c36b4e556b8d98a6c0739330d5a7ef3f63",
+      "completeRawTradeSchemaRows": 0,
+      "entryCount": 13,
+      "fieldPresence": {
+        "closedAt": 6,
+        "commission": 13,
+        "destAmount": 13,
+        "entryPriceUsd": 13,
+        "exitPriceUsd": 6,
+        "netPnlUsd": 6,
+        "openedAt": 13,
+        "realizedPnlUsd": 6,
+        "sourceAmount": 13
+      },
+      "firstExecutedAt": "2026-08-20T13:20:10.200Z",
+      "fullWindowCertified": false,
+      "generatedAt": "2026-08-23T07:10:17.138Z",
+      "hasIncomeRows": false,
+      "hasOrderReadbackRows": false,
+      "idSchema": {
+        "orderId": {
+          "aboveJsSafeIntegerRows": 0,
+          "decimalStringRows": 13,
+          "distinctDecimalStrings": 13
+        },
+        "tradeId": {
+          "aboveJsSafeIntegerRows": 0,
+          "decimalStringRows": 13,
+          "distinctDecimalStrings": 13
+        }
+      },
+      "lastExecutedAt": "2026-08-22T10:00:08.400Z",
+      "ownerCertified": false,
+      "positionVerifiedLabels": {
+        "False": 6,
+        "None": 6,
+        "True": 1
+      },
+      "readOnlyClaim": true,
+      "sameAsLocal": true,
+      "schemaVersion": 2,
+      "sha256": "964baa833a6ef8626db7163f4c4b877175935047a653ef2cf848460d2dfc6880",
+      "source": "aster-official-userTrades",
+      "statusLabels": {
+        "closed": 6,
+        "open": 7
+      },
+      "strategyLabels": {
+        "PENGU_V2": 2,
+        "V12": 11
+      },
+      "tradeMutationClaim": 0
+    },
+    {
+      "commit": "ef6b3f8f80cb0f70bf7015efac66627c14998cbf",
+      "completeRawTradeSchemaRows": 0,
+      "entryCount": 13,
+      "fieldPresence": {
+        "closedAt": 6,
+        "commission": 13,
+        "destAmount": 13,
+        "entryPriceUsd": 13,
+        "exitPriceUsd": 6,
+        "netPnlUsd": 6,
+        "openedAt": 13,
+        "realizedPnlUsd": 6,
+        "sourceAmount": 13
+      },
+      "firstExecutedAt": "2026-08-20T13:20:10.200Z",
+      "fullWindowCertified": false,
+      "generatedAt": "2026-08-23T07:10:17.138Z",
+      "hasIncomeRows": false,
+      "hasOrderReadbackRows": false,
+      "idSchema": {
+        "orderId": {
+          "aboveJsSafeIntegerRows": 0,
+          "decimalStringRows": 13,
+          "distinctDecimalStrings": 13
+        },
+        "tradeId": {
+          "aboveJsSafeIntegerRows": 0,
+          "decimalStringRows": 13,
+          "distinctDecimalStrings": 13
+        }
+      },
+      "lastExecutedAt": "2026-08-22T10:00:08.400Z",
+      "ownerCertified": false,
+      "positionVerifiedLabels": {
+        "False": 6,
+        "None": 6,
+        "True": 1
+      },
+      "readOnlyClaim": true,
+      "sameAsLocal": true,
+      "schemaVersion": 2,
+      "sha256": "964baa833a6ef8626db7163f4c4b877175935047a653ef2cf848460d2dfc6880",
+      "source": "aster-official-userTrades",
+      "statusLabels": {
+        "closed": 6,
+        "open": 7
+      },
+      "strategyLabels": {
+        "PENGU_V2": 2,
+        "V12": 11
+      },
+      "tradeMutationClaim": 0
+    },
+    {
+      "commit": "5ba0a7717ee0ea0ddde8914a9489c3b16d80f15e",
+      "completeRawTradeSchemaRows": 0,
+      "entryCount": 7,
+      "fieldPresence": {
+        "closedAt": 0,
+        "commission": 0,
+        "destAmount": 7,
+        "entryPriceUsd": 0,
+        "exitPriceUsd": 0,
+        "netPnlUsd": 0,
+        "openedAt": 0,
+        "realizedPnlUsd": 0,
+        "sourceAmount": 7
+      },
+      "firstExecutedAt": "2026-04-05T12:08:39.000Z",
+      "fullWindowCertified": false,
+      "generatedAt": "2026-08-22T17:16:37.2580274Z",
+      "hasIncomeRows": false,
+      "hasOrderReadbackRows": false,
+      "idSchema": {
+        "orderId": {
+          "aboveJsSafeIntegerRows": 0,
+          "decimalStringRows": 0,
+          "distinctDecimalStrings": 0
+        },
+        "tradeId": {
+          "aboveJsSafeIntegerRows": 0,
+          "decimalStringRows": 0,
+          "distinctDecimalStrings": 0
+        }
+      },
+      "lastExecutedAt": "2026-04-10T15:30:13.000Z",
+      "ownerCertified": false,
+      "positionVerifiedLabels": {
+        "None": 7
+      },
+      "readOnlyClaim": null,
+      "sameAsLocal": false,
+      "schemaVersion": 1,
+      "sha256": "a279530e56830f613613a2b9746ea5b8067a34046af875dedc6c9159360cdacd",
+      "source": "runtime-trade-ledger",
+      "statusLabels": {
+        "None": 7
+      },
+      "strategyLabels": {
+        "None": 7
+      },
+      "tradeMutationClaim": null
+    }
+  ],
+  "limits": [
+    "Source label is self-reported in a UI-oriented derived snapshot, not signed HTTP response bytes. No numeric precision claim about upstream conversion. No order/client-order owner proof, no complete query window, no verified funding or account-equity history.",
+    "Legacy strategy labels V12 and PENGU_V2 must not be mapped to current V4/P91 without independent exact owner evidence.",
+    "Existing snapshot preserved in local private evidence only. No wallet addresses, trade IDs, order IDs, actual quantities or amounts are published in this receipt."
+  ],
+  "local": {
+    "completeRawTradeSchemaRows": 0,
+    "entryCount": 13,
+    "fieldPresence": {
+      "closedAt": 6,
+      "commission": 13,
+      "destAmount": 13,
+      "entryPriceUsd": 13,
+      "exitPriceUsd": 6,
+      "netPnlUsd": 6,
+      "openedAt": 13,
+      "realizedPnlUsd": 6,
+      "sourceAmount": 13
+    },
+    "firstExecutedAt": "2026-08-20T13:20:10.200Z",
+    "fullWindowCertified": false,
+    "generatedAt": "2026-08-23T07:10:17.138Z",
+    "hasIncomeRows": false,
+    "hasOrderReadbackRows": false,
+    "idSchema": {
+      "orderId": {
+        "aboveJsSafeIntegerRows": 0,
+        "decimalStringRows": 13,
+        "distinctDecimalStrings": 13
+      },
+      "tradeId": {
+        "aboveJsSafeIntegerRows": 0,
+        "decimalStringRows": 13,
+        "distinctDecimalStrings": 13
+      }
+    },
+    "lastExecutedAt": "2026-08-22T10:00:08.400Z",
+    "ownerCertified": false,
+    "positionVerifiedLabels": {
+      "False": 6,
+      "None": 6,
+      "True": 1
+    },
+    "readOnlyClaim": true,
+    "schemaVersion": 2,
+    "sha256": "964baa833a6ef8626db7163f4c4b877175935047a653ef2cf848460d2dfc6880",
+    "source": "aster-official-userTrades",
+    "statusLabels": {
+      "closed": 6,
+      "open": 7
+    },
+    "strategyLabels": {
+      "PENGU_V2": 2,
+      "V12": 11
+    },
+    "tradeMutationClaim": 0
+  },
+  "newSignedRequests": 0,
+  "official193RawReacquired": false,
+  "officialIncome560RawReacquired": false,
+  "orderAuthority": false,
+  "privateCopySha256": "964baa833a6ef8626db7163f4c4b877175935047a653ef2cf848460d2dfc6880",
+  "schema": "gpt03-official-ui-snapshot-limited-lineage/v1",
+  "sourcePath": "data/trade-history-git.json"
+}
