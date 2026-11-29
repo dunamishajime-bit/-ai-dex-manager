@@ -1,0 +1,131 @@
+{
+  "arms": {
+    "CURRENT_EQUITY/10": {
+      "admitted": 1083,
+      "closed": 1082,
+      "closedNetPnlJpy": 21296066.160472564,
+      "closedNetToTerminalCashResidualJpy": -22268.796792846173,
+      "markedGrossBreachRows": {
+        "crypto_gross_x": 185,
+        "stock_gross_x": 0,
+        "total_gross_x": 13
+      },
+      "maxDdPctRecomputed": -22.211052959077193,
+      "maxMarkedGross": {
+        "crypto_gross_x": 3.12137723818766,
+        "stock_gross_x": 2.068860867777385,
+        "total_gross_x": 4.250250090897049
+      },
+      "maximumClosedFillComponentErrorJpy": 2.3283064365386963e-10,
+      "missingMtmRows": 0,
+      "missingOrNonfiniteGrossRows": 0,
+      "mtmRows": 105121,
+      "mtmStepSecondsCounts": {
+        "300": 105120
+      },
+      "terminalCashJpy": 21283797.36367972,
+      "terminalEquityJpy": 22247848.470790964,
+      "terminalOpenCount": 1,
+      "terminalOpenMarkDeltaJpy": 964051.1071112454,
+      "winRatePct": 61.92236598890943
+    },
+    "CURRENT_EQUITY/30": {
+      "admitted": 1081,
+      "closed": 1080,
+      "closedNetPnlJpy": 6291999.37335688,
+      "closedNetToTerminalCashResidualJpy": -13067.926349185407,
+      "markedGrossBreachRows": {
+        "crypto_gross_x": 185,
+        "stock_gross_x": 0,
+        "total_gross_x": 20
+      },
+      "maxDdPctRecomputed": -23.086190282664422,
+      "maxMarkedGross": {
+        "crypto_gross_x": 3.129789144607396,
+        "stock_gross_x": 2.0731889640231094,
+        "total_gross_x": 4.2587503723703115
+      },
+      "maximumClosedFillComponentErrorJpy": 1.1641532182693481e-10,
+      "missingMtmRows": 0,
+      "missingOrNonfiniteGrossRows": 0,
+      "mtmRows": 105121,
+      "mtmStepSecondsCounts": {
+        "300": 105120
+      },
+      "terminalCashJpy": 6288931.447007694,
+      "terminalEquityJpy": 6574419.518648017,
+      "terminalOpenCount": 1,
+      "terminalOpenMarkDeltaJpy": 285488.0716403229,
+      "winRatePct": 58.51851851851852
+    },
+    "FIXED_INITIAL/10": {
+      "admitted": 1349,
+      "closed": 1348,
+      "closedNetPnlJpy": 87599.80749884751,
+      "closedNetToTerminalCashResidualJpy": -10.187163857815904,
+      "markedGrossBreachRows": {
+        "crypto_gross_x": 0,
+        "stock_gross_x": 0,
+        "total_gross_x": 0
+      },
+      "maxDdPctRecomputed": -13.553129520281004,
+      "maxMarkedGross": {
+        "crypto_gross_x": 2.9833906668673973,
+        "stock_gross_x": 2.0184829814742025,
+        "total_gross_x": 3.8044462723221613
+      },
+      "maximumClosedFillComponentErrorJpy": 5.684341886080802e-14,
+      "missingMtmRows": 0,
+      "missingOrNonfiniteGrossRows": 0,
+      "mtmRows": 105121,
+      "mtmStepSecondsCounts": {
+        "300": 105120
+      },
+      "terminalCashJpy": 97589.6203349897,
+      "terminalEquityJpy": 98030.63862111376,
+      "terminalOpenCount": 1,
+      "terminalOpenMarkDeltaJpy": 441.018286124061,
+      "winRatePct": 61.12759643916914
+    },
+    "FIXED_INITIAL/30": {
+      "admitted": 1348,
+      "closed": 1347,
+      "closedNetPnlJpy": 73291.6602228326,
+      "closedNetToTerminalCashResidualJpy": -20.187163857612177,
+      "markedGrossBreachRows": {
+        "crypto_gross_x": 12,
+        "stock_gross_x": 0,
+        "total_gross_x": 0
+      },
+      "maxDdPctRecomputed": -14.406808709492648,
+      "maxMarkedGross": {
+        "crypto_gross_x": 3.0141495110268393,
+        "stock_gross_x": 2.034260830615057,
+        "total_gross_x": 3.834184437023131
+      },
+      "maximumClosedFillComponentErrorJpy": 5.684341886080802e-14,
+      "missingMtmRows": 0,
+      "missingOrNonfiniteGrossRows": 0,
+      "mtmRows": 105121,
+      "mtmStepSecondsCounts": {
+        "300": 105120
+      },
+      "terminalCashJpy": 83271.47305897498,
+      "terminalEquityJpy": 83712.49134509904,
+      "terminalOpenCount": 1,
+      "terminalOpenMarkDeltaJpy": 441.018286124061,
+      "winRatePct": 58.05493689680772
+    }
+  },
+  "currentNativeBtComplete": false,
+  "limitations": [
+    "Gross mark observations are pre-admission ticks, not proof of instantaneous order admission compliance.",
+    "Marked exposures may exceed caps after prices or equity move; no fabricated close.",
+    "Source engine uses archived price and fee proxies; latest cumulative-DD gates and official ownership are not certified.",
+    "Terminal positions are marked, not counted as closed wins."
+  ],
+  "orderAuthority": false,
+  "reportSha256": "e20fb44ed7f426ddaa529900800713c538d510ede31faa7a6a10101ab6a38bdb",
+  "schema": "stable4-t14-frozen-annual-ledger-audit/v1",
+  "status": "FROZEN_MODEL_LEDGER_AUDIT_NOT_NATIVE_APPROVAL"
+}
