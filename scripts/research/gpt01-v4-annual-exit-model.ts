@@ -11,7 +11,7 @@ import {isAdoptedR21Route,adoptedR21M5Exit,R21_COOLDOWN_MS} from "../../lib/v12-
 import {protectiveLevels} from "../../lib/v12-x1-all";
 import type {V12V4ShadowCandidate} from "../../lib/v12-multilogic-v4-shadow";
 const H=3600000,M=300000,START=Date.UTC(2025,9,1),END=Date.UTC(2026,9,1),PIN="41a7674285f6db85714d7030beac9c7c458655ff";
-const [root,entry,out,mode]=process.argv.slice(2);const synthetic=mode==="SYNTHETIC_NO_FUNDING";assert.ok(root&&entry&&out);mkdirSync(out,{recursive:true});
+const [root,entry,out,mode]=process.argv.slice(2);const synthetic=mode==="SYNTHETIC_NO_FUNDING";const strictRank=mode==="STRICT_RANK_ADMISSION";assert.ok(root&&entry&&out);mkdirSync(out,{recursive:true});
 const sha=(b:Buffer)=>createHash("sha256").update(b).digest("hex"),inputs:Record<string,string>={};
 function read(p:string){const b=readFileSync(p);inputs[p]=sha(b);return p.endsWith(".gz")?gunzipSync(b).toString("utf8"):b.toString("utf8");}
 const sourcePins=Object.fromEntries(["lib/v12-v4-production-lifecycle.ts","lib/v12-v4-four-rule-policy.ts","lib/v12-v4-adopted-r21.ts","lib/v12-x1-all.ts","lib/v12-v4-time-stop-approval.ts","lib/v12-v4-runner-engine.ts"].map(p=>{const b=execFileSync("git",["show",PIN+":"+p]);assert.equal(readFileSync(p,"utf8").replace(/\r\n/g,"\n"),b.toString().replace(/\r\n/g,"\n"),p);return [p,sha(b)];}));
@@ -91,11 +91,15 @@ for(const bps of [10,30])for(const sizing of ["FIXED_INITIAL","CURRENT_EQUITY"] 
   const price=(p:Pos)=>p.m.entryTs===t?p.m.entryPrice!:m5.get(p.m.candidate.symbol)!.get(t-M)?.close;
   if(active.some(p=>t>p.m.observedThrough||price(p)===undefined))unknown=true;
   if(!unknown){equity=cash+active.reduce((s,p)=>s+(p.m.candidate.effectiveSide==="LONG"?1:-1)*p.qty*(price(p)!-p.m.entryPrice!),0);obs(equity);}
+  let rankedHold=false;
   for(const m of (t<END?byTime.get(t)??[]:[]).sort((a,b)=>a.candidate.rank-b.candidate.rank||a.candidate.symbol.localeCompare(b.candidate.symbol))){
    const c=m.candidate;let reason="MODEL_ENTER";const r21=isAdoptedR21Route(c.route);
-   if(m.entryPrice===null)reason=m.reason;else if(unknown)reason="UNRESOLVED_MARK_LATCH";else if(latched)reason="DD30_LATCHED";else if(equity<=0)reason="NO_CAPITAL";
+   if(strictRank&&rankedHold)reason="HIGHER_RANK_ADMISSION_HOLD";else if(m.entryPrice===null)reason=m.reason;else if(unknown)reason="UNRESOLVED_MARK_LATCH";else if(latched)reason="DD30_LATCHED";else if(equity<=0)reason="NO_CAPITAL";
    else if((cooldown[c.symbol+":SHORT"]??0)>t&&c.effectiveSide==="SHORT"||(cooldown[c.symbol+":R21"]??0)>t&&r21)reason="COOLDOWN";
-   else if(active.some(p=>p.m.candidate.symbol===c.symbol&&p.m.candidate.effectiveSide!==c.effectiveSide))reason="OPPOSITE_SYMBOL_OR_PREEMPT_CLOSE_REQUIRED";
+   else if(active.some(p=>p.m.candidate.symbol===c.symbol&&p.m.candidate.effectiveSide!==c.effectiveSide)){
+    const opposing=active.filter(p=>p.m.candidate.symbol===c.symbol&&p.m.candidate.effectiveSide!==c.effectiveSide);
+    reason=strictRank?(c.family==="RECOVERY_Y_REVERSAL"&&opposing.every(p=>["RECOVERY_X","RECOVERY_G"].includes(p.m.candidate.family))?"PREEMPT_CLOSE_FILL_REQUIRED":"OPPOSITE_SYMBOL_ACTIVE"):"OPPOSITE_SYMBOL_OR_PREEMPT_CLOSE_REQUIRED";
+   }
    else if(r21&&active.some(p=>isAdoptedR21Route(p.m.candidate.route)))reason="R21_SINGLE_SLOT";
    else if(c.family.startsWith("RECOVERY_")&&active.filter(p=>p.m.candidate.route===c.route).length>=16)reason="RECOVERY_ROUTE_SLOT";
    else{
@@ -105,6 +109,7 @@ for(const bps of [10,30])for(const sizing of ["FIXED_INITIAL","CURRENT_EQUITY"] 
     else if((gross+notional)/post>3+1e-12||(gross+notional)/post>4.25+1e-12)reason="SHARED_GROSS_CAP";
     else{const qty=notional/m.entryPrice;cash-=notional*fee;equity=post;obs(equity);active.push({m,qty,notional,fee:notional*fee,fund:0,fi:0});}
    }
+   if(strictRank&&reason!=="MODEL_ENTER"&&reason!=="LATE_FIRST_OBSERVATION"&&reason!=="HIGHER_RANK_ADMISSION_HOLD")rankedHold=true;
    admission.push({key:m.key,ts:t,rank:c.rank,reason});
   }
   const gross=unknown?null:active.reduce((s,p)=>s+p.qty*price(p)!,0)/equity;if(gross!==null)maxGross=Math.max(maxGross,gross);
@@ -113,7 +118,7 @@ for(const bps of [10,30])for(const sizing of ["FIXED_INITIAL","CURRENT_EQUITY"] 
  const summary={bps,sizing,closed:ledger.length,entered:admission.filter(x=>x.reason==="MODEL_ENTER").length,wins:ledger.filter(x=>x.netPnl>0).length,terminalMarkedEquity:unknown?null:equity,maxObservedDdPct:100*dd,maxGross,ddLatched:latched,unresolved:unknown,openAtEnd:active.map(p=>p.m.key),admissionCounts:Object.fromEntries([...new Set(admission.map(x=>x.reason))].map(k=>[k,admission.filter(x=>x.reason===k).length]))};
  results.push(summary);gz("T03-"+bps+"-"+sizing+".json.gz",{summary,ledger,marks,admission,fundEvents});
 }
-const report={schema:"gpt01-v4-annual-exit-model/v1",marketMode:synthetic?"SYNTHETIC_NO_FUNDING":"HISTORICAL",sourceCommit:PIN,sourcePins,inputs,rejected,candidates:models.length,modelExitCounts:Object.fromEntries([...new Set(models.map(x=>x.reason))].map(k=>[k,models.filter(x=>x.reason===k).length])),results,orderAuthority:false,venueFillCertified:false,fullNativeBt:false,limitations:["Model resident stop (TIME fixed8 or adopted LONG TIME stage5, ATR and G3 native initial level), M5 STOP priority; H1 native model exits; no proof of resident execution or historical mark/lot filters.","Portfolio research admission uses native rank, R21 single slot, route slots, opposite ownership blocks and published caps; no historical venue precision, minimum notional, foreign wallet, live certificate or actual preemption. Preemption opportunity remains blocked.","Funding uses previous closed M5 price proxy; boundary payments excluded. Unknown mark latches and remains unknown, not imputed.",synthetic?"Synthetic funding absent by design; quote volume proxy, 10-day warmup; no exchange evidence.":"No artificial V4 portfolio replay in this artifact."]};
+const report={schema:"gpt01-v4-annual-exit-model/v1",marketMode:synthetic?"SYNTHETIC_NO_FUNDING":"HISTORICAL",admissionMode:strictRank?"NATIVE_RANK_HOLD_SENSITIVITY":"INDEPENDENT_SAME_CLOCK_ADMISSION",sourceCommit:PIN,sourcePins,inputs,rejected,candidates:models.length,modelExitCounts:Object.fromEntries([...new Set(models.map(x=>x.reason))].map(k=>[k,models.filter(x=>x.reason===k).length])),results,orderAuthority:false,venueFillCertified:false,fullNativeBt:false,limitations:["Model resident stop (TIME fixed8 or adopted LONG TIME stage5, ATR and G3 native initial level), M5 STOP priority; H1 native model exits; no proof of resident execution or historical mark/lot filters.",strictRank?"Native runner returns after first blocked ranked candidate. Sensitivity blocks lower-ranked same-clock candidates, distinguishing opposing ownership from reversal awaiting reconciled close. Accepted candidates modeled at same clock; actual 15-minute runner polling, venue fills, historical minimum notional and certificate not attested.":"Portfolio research admission uses native rank, R21 single slot, route slots, opposite ownership blocks and published caps; no historical venue precision, minimum notional, foreign wallet, live certificate or actual preemption. Preemption opportunity remains blocked.","Funding uses previous closed M5 price proxy; boundary payments excluded. Unknown mark latches and remains unknown, not imputed.",synthetic?"Synthetic funding absent by design; quote volume proxy, 10-day warmup; no exchange evidence.":"No artificial V4 portfolio replay in this artifact."]};
 writeFileSync(join(out,"T03-exit-summary.json"),JSON.stringify(report,null,2)+"\n");
 console.log(JSON.stringify({candidateCount:report.candidates,exitCounts:report.modelExitCounts,results},null,2));
 

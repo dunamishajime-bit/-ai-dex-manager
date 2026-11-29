@@ -68,4 +68,25 @@ class SupplementalEvidence(unittest.TestCase):
                 self.assertEqual(sum(x["netPnl"]>0 for x in a["ledger"]),r["wins"])
                 self.assertFalse(a["fundEvents"])
                 self.assertAlmostEqual(100*max(x["dd"] for x in a["marks"] if x["dd"] is not None),r["maxObservedDdPct"],places=7)
+    def test_v4_strict_rank_hold(self):
+        a=read(P/"v4-exit/T03-independent-model-exits.json.gz")
+        b=read(P/"v4-strict-rank/T03-independent-model-exits.json.gz")
+        self.assertEqual(a,b)
+        s=read(P/"v4-strict-rank/T03-exit-summary.json")
+        self.assertEqual(s["admissionMode"],"NATIVE_RANK_HOLD_SENSITIVITY")
+        self.assertFalse(s["fullNativeBt"])
+        for r in s["results"]:
+            d=read(P/"v4-strict-rank"/f'T03-{r["bps"]}-{r["sizing"]}.json.gz')
+            self.assertEqual(d["summary"],r)
+            by=collections.defaultdict(list)
+            for x in d["admission"]:by[x["ts"]].append(x)
+            for v in by.values():
+                hold=False
+                for x in v:
+                    if hold:self.assertEqual(x["reason"],"HIGHER_RANK_ADMISSION_HOLD")
+                    elif x["reason"] not in ("MODEL_ENTER","LATE_FIRST_OBSERVATION"):hold=True
+            self.assertEqual(len(d["ledger"]),r["closed"])
+            for x in d["ledger"]:
+                sg=1 if x["side"]=="LONG" else -1
+                self.assertAlmostEqual(x["netPnl"],sg*x["qty"]*(x["exitPrice"]-x["entryPrice"])-x["entryFee"]-x["exitFee"]+x["funding"],places=8)
 if __name__=="__main__":unittest.main()
