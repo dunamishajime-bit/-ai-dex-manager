@@ -1,0 +1,188 @@
+{
+  "candidateCount": 1115,
+  "checks": [
+    {
+      "admissionCounts": {
+        "DD30_LATCHED": 1087,
+        "MODEL_ENTER": 15,
+        "ONE_SLOT_OCCUPIED": 13
+      },
+      "bps": 10,
+      "cashReconciled": true,
+      "closed": 15,
+      "ddLatched": true,
+      "entered": 15,
+      "maxGross": 3.5188048462439596,
+      "maxObservedDdPct": 33.85667060038775,
+      "postMarkDdPct": 33.85667060038775,
+      "sizing": "FIXED_INITIAL",
+      "terminalMarkedEquity": 7356.523237501375,
+      "terminalOpen": null,
+      "unknown": false,
+      "wins": 10
+    },
+    {
+      "admissionCounts": {
+        "DD30_LATCHED": 1087,
+        "MODEL_ENTER": 15,
+        "ONE_SLOT_OCCUPIED": 13
+      },
+      "bps": 10,
+      "cashReconciled": true,
+      "closed": 15,
+      "ddLatched": true,
+      "entered": 15,
+      "maxGross": 2.9723339290271418,
+      "maxObservedDdPct": 31.983714473096992,
+      "postMarkDdPct": 31.983714473096992,
+      "sizing": "CURRENT_EQUITY",
+      "terminalMarkedEquity": 7568.4833424356875,
+      "terminalOpen": null,
+      "unknown": false,
+      "wins": 10
+    },
+    {
+      "admissionCounts": {
+        "CRYPTO_GROSS_CAP": 2,
+        "DD30_LATCHED": 1082,
+        "MODEL_ENTER": 16,
+        "ONE_SLOT_OCCUPIED": 15
+      },
+      "bps": 30,
+      "cashReconciled": true,
+      "closed": 16,
+      "ddLatched": true,
+      "entered": 16,
+      "maxGross": 1.709577256754641,
+      "maxObservedDdPct": 31.7046138806908,
+      "postMarkDdPct": 31.7046138806908,
+      "sizing": "FIXED_INITIAL",
+      "terminalMarkedEquity": 7570.308922545544,
+      "terminalOpen": null,
+      "unknown": false,
+      "wins": 11
+    },
+    {
+      "admissionCounts": {
+        "DD30_LATCHED": 1087,
+        "MODEL_ENTER": 15,
+        "ONE_SLOT_OCCUPIED": 13
+      },
+      "bps": 30,
+      "cashReconciled": true,
+      "closed": 15,
+      "ddLatched": true,
+      "entered": 15,
+      "maxGross": 2.980794601790381,
+      "maxObservedDdPct": 34.09125463096198,
+      "postMarkDdPct": 34.09125463096198,
+      "sizing": "CURRENT_EQUITY",
+      "terminalMarkedEquity": 7307.5104028661,
+      "terminalOpen": null,
+      "unknown": false,
+      "wins": 10
+    }
+  ],
+  "commonManifestSha256": "b72fc1d54d524f94656b7ea7181f4703d1787b34d056e7445b4c06cb7d21dcd0",
+  "decisionClocks": 8760,
+  "end": 1790812800000,
+  "files": [
+    {
+      "name": "2025-10.json",
+      "role": "decision",
+      "sha256": "d39e0bc39aa301268995deed97f24ce0af08de89bb21eaf2b1306a67975a855d"
+    },
+    {
+      "name": "2025-11.json",
+      "role": "decision",
+      "sha256": "ab7eeb958989708c483cf9b9f0df9993c81bb73bf68e96e233586ac47f0e107b"
+    },
+    {
+      "name": "2025-12.json",
+      "role": "decision",
+      "sha256": "a70c603e46e77b32db2a22c83309e2fe77a470bba9e9e537767f4550b779a331"
+    },
+    {
+      "name": "2026-01.json",
+      "role": "decision",
+      "sha256": "e6f09f966e6b89fc39781ea2b5f35167aca8c920820f3fe3fc1cb81bd3d3aaa5"
+    },
+    {
+      "name": "2026-02.json",
+      "role": "decision",
+      "sha256": "434559f8daa99f8e2f3648686b9d6dce15f1785bc7044b1c0024e473ed8e651c"
+    },
+    {
+      "name": "2026-03.json",
+      "role": "decision",
+      "sha256": "990ae8f4f75c4471d9857fec8acbfcc5c2c71452e2ffc67bb5dfbcc92e1581fd"
+    },
+    {
+      "name": "2026-04.json",
+      "role": "decision",
+      "sha256": "403331871825d4477c8ccf836c2d9920fa1c7a027a3fb6750900a78a54c93084"
+    },
+    {
+      "name": "2026-05.json",
+      "role": "decision",
+      "sha256": "5998f4b1e20ad5a7e7a8ab2f9f2e5d73e7567402a45294a1bab763add70c0a21"
+    },
+    {
+      "name": "2026-06.json",
+      "role": "decision",
+      "sha256": "77bb1c0d2e419ca84f583ee6aa94ec82e5b7db9780807caac1b1d4b437960c43"
+    },
+    {
+      "name": "2026-07.json",
+      "role": "decision",
+      "sha256": "78b1f5e9cf48175a3a7b900ed28b29ab8cbd8e65b842cb3de4ae759435108dc7"
+    },
+    {
+      "name": "2026-08.json",
+      "role": "decision",
+      "sha256": "917f2b69cc71a4e401e474046543cb0a67f733cc13d6f180822d9199ac36075f"
+    },
+    {
+      "name": "2026-09.json",
+      "role": "decision",
+      "sha256": "45300cadb30f65a2d857208ec45561863158a8eeb0c9c6dd4c16f3450436eebc"
+    },
+    {
+      "name": "T05-wallet-summary.json",
+      "role": "wallet",
+      "sha256": "1d67425a5ff8e99cc05e9b8a4a2a9d4e37d044bb852f5be103daa8eeae88d1b9"
+    },
+    {
+      "name": "T05-10-FIXED_INITIAL.json.gz",
+      "role": "wallet",
+      "sha256": "e0327164546e605efd1097e763752b3557021d1657e97e63baeeed06bb68b9a7"
+    },
+    {
+      "name": "T05-10-CURRENT_EQUITY.json.gz",
+      "role": "wallet",
+      "sha256": "b36653f422f1e53e21df317a771b4ece4ff22cde36a7bdd2d7588bfd65f6588f"
+    },
+    {
+      "name": "T05-30-FIXED_INITIAL.json.gz",
+      "role": "wallet",
+      "sha256": "f7ec889832b29bc629b45fc28b02c69b3298ce9cf9b009dbebfb56d7d09dc65a"
+    },
+    {
+      "name": "T05-30-CURRENT_EQUITY.json.gz",
+      "role": "wallet",
+      "sha256": "cc487aae6dcb61de71d6138dfde88508991713f9b596e4a714a03e0310c81c05"
+    }
+  ],
+  "fullNativeBt": false,
+  "limitations": [
+    "Standalone wallet and necessary-condition screening, sampled native parity only. No actual fills or joint wallet.",
+    "Postmark DD is a lower bound on pre/post admission model DD. No synthetic funding."
+  ],
+  "nativeParityClocks": 16,
+  "orderAuthority": false,
+  "prehistoryManifestSha256": "a184d0b574444d4a4066297f2da4e0f1c4835e088226fbfe67c884ad49aa120e",
+  "regime": "REVERSAL",
+  "schema": "gpt03-q102-common-replay-audit/v1",
+  "seed": 202611272401,
+  "start": 1759276800000
+}

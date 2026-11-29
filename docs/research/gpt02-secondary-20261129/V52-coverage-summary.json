@@ -1,0 +1,245 @@
+{
+  "schema": "gpt02-v52-coverage/v1",
+  "orderAuthority": false,
+  "nativeCandidateReplayComplete": false,
+  "officialFillsProven": false,
+  "calendar": "FROZEN_SOURCE_REGULAR_SESSION_NOT_EARLY_CLOSE_AWARE",
+  "periodUtc": [
+    "2025-10-01T00:00:00+00:00",
+    "2026-10-01T00:00:00+00:00"
+  ],
+  "missingRequiredInputs": [
+    "ASTER historical L2 snapshots",
+    "simultaneous executable reference quotes",
+    "V11 prior signal and spread/mid history",
+    "AMZN Yahoo gate history"
+  ],
+  "binanceReferenceSha256": "d75335c24e008cf75c2586237504bcedaf4db7b3e96370d6647b6ca39578dfcf",
+  "symbols": [
+    {
+      "symbol": "AMZN",
+      "counts": {
+        "OUTSIDE_SOURCE_REGULAR_SESSION": 85542,
+        "ZERO_VOLUME": 93555,
+        "PRESENT": 11565,
+        "MISSING_NATIVE_L2_AND_REFERENCE": 19578
+      },
+      "asterSha256": "d84d4d5b7da27b155230f593a532bc384a6a485ca86fcf198fc7450709498d53",
+      "archiveRows": 105120,
+      "duplicateTimestamps": 0,
+      "coverageSha256": "11b0a173a0fc00f35970dd299b6df7eaab60d7c16689e4dceb763d2f63d1a798",
+      "binanceSamples": [
+        {
+          "openTime": 1789999200000,
+          "asterPresent": true,
+          "closeTimeEqual": true,
+          "asterClose": 254.36,
+          "binanceClose": 255.85,
+          "closeDifferenceBps": 58.57839282906063,
+          "asterVolume": 0.0,
+          "equivalentExecution": false
+        },
+        {
+          "openTime": 1789999500000,
+          "asterPresent": true,
+          "closeTimeEqual": true,
+          "asterClose": 254.36,
+          "binanceClose": 257.06,
+          "closeDifferenceBps": 106.1487655291704,
+          "asterVolume": 0.0,
+          "equivalentExecution": false
+        },
+        {
+          "openTime": 1789999800000,
+          "asterPresent": true,
+          "closeTimeEqual": true,
+          "asterClose": 254.36,
+          "binanceClose": 256.71,
+          "closeDifferenceBps": 92.38874036798128,
+          "asterVolume": 0.0,
+          "equivalentExecution": false
+        }
+      ]
+    },
+    {
+      "symbol": "META",
+      "counts": {
+        "OUTSIDE_SOURCE_REGULAR_SESSION": 85542,
+        "ZERO_VOLUME": 92058,
+        "PRESENT": 13062,
+        "MISSING_NATIVE_L2_AND_REFERENCE": 19578
+      },
+      "asterSha256": "54e3f005206caa131511b8cccacc621bb5503d71b19c55aafdecfcbcf40b8368",
+      "archiveRows": 105120,
+      "duplicateTimestamps": 0,
+      "coverageSha256": "a7853c3359584e526c56a850cb19135ffc1b32e71ad3a8c12728fddb42170207",
+      "binanceSamples": [
+        {
+          "openTime": 1789999200000,
+          "asterPresent": true,
+          "closeTimeEqual": true,
+          "asterClose": 711.34,
+          "binanceClose": 715.4,
+          "closeDifferenceBps": 57.07537886242786,
+          "asterVolume": 0.57,
+          "equivalentExecution": false
+        },
+        {
+          "openTime": 1789999500000,
+          "asterPresent": true,
+          "closeTimeEqual": true,
+          "asterClose": 712.83,
+          "binanceClose": 715.42,
+          "closeDifferenceBps": 36.33404879143542,
+          "asterVolume": 1.81,
+          "equivalentExecution": false
+        },
+        {
+          "openTime": 1789999800000,
+          "asterPresent": true,
+          "closeTimeEqual": true,
+          "asterClose": 713.56,
+          "binanceClose": 713.31,
+          "closeDifferenceBps": -3.5035596165700067,
+          "asterVolume": 6.75,
+          "equivalentExecution": false
+        }
+      ]
+    },
+    {
+      "symbol": "MSFT",
+      "counts": {
+        "OUTSIDE_SOURCE_REGULAR_SESSION": 85542,
+        "ZERO_VOLUME": 93555,
+        "PRESENT": 11565,
+        "MISSING_NATIVE_L2_AND_REFERENCE": 19578
+      },
+      "asterSha256": "8ef26027389a1b6c6943d63865fb2da05bf0fe5c260ead38bf1cc6cae58b10a6",
+      "archiveRows": 105120,
+      "duplicateTimestamps": 0,
+      "coverageSha256": "6720a14a846acd653d5ef5823fe37d96a30fc24ec3f3d982eb454e90d84ff00c",
+      "binanceSamples": [
+        {
+          "openTime": 1789999200000,
+          "asterPresent": true,
+          "closeTimeEqual": true,
+          "asterClose": 495.91,
+          "binanceClose": 496.71,
+          "closeDifferenceBps": 16.131959428120624,
+          "asterVolume": 13.55,
+          "equivalentExecution": false
+        },
+        {
+          "openTime": 1789999500000,
+          "asterPresent": true,
+          "closeTimeEqual": true,
+          "asterClose": 496.87,
+          "binanceClose": 496.53,
+          "closeDifferenceBps": -6.842836154327125,
+          "asterVolume": 8.75,
+          "equivalentExecution": false
+        },
+        {
+          "openTime": 1789999800000,
+          "asterPresent": true,
+          "closeTimeEqual": true,
+          "asterClose": 496.87,
+          "binanceClose": 494.87,
+          "closeDifferenceBps": -40.25197737838826,
+          "asterVolume": 0.0,
+          "equivalentExecution": false
+        }
+      ]
+    },
+    {
+      "symbol": "NVDA",
+      "counts": {
+        "OUTSIDE_SOURCE_REGULAR_SESSION": 85542,
+        "ZERO_VOLUME": 79547,
+        "PRESENT": 25573,
+        "MISSING_NATIVE_L2_AND_REFERENCE": 19578
+      },
+      "asterSha256": "a164a703b13ade1deeaa47cc3744e63eaf8bdf113b13a9a7d479ae7b76f4186d",
+      "archiveRows": 105120,
+      "duplicateTimestamps": 0,
+      "coverageSha256": "5cc74cd3fe00009120b347020ce6ddaf32f7bedc08c04b65d13200e37492281e",
+      "binanceSamples": [
+        {
+          "openTime": 1789999200000,
+          "asterPresent": true,
+          "closeTimeEqual": true,
+          "asterClose": 223.42,
+          "binanceClose": 223.19,
+          "closeDifferenceBps": -10.294512577208037,
+          "asterVolume": 1.11,
+          "equivalentExecution": false
+        },
+        {
+          "openTime": 1789999500000,
+          "asterPresent": true,
+          "closeTimeEqual": true,
+          "asterClose": 223.21,
+          "binanceClose": 222.92,
+          "closeDifferenceBps": -12.992249451190263,
+          "asterVolume": 0.03,
+          "equivalentExecution": false
+        },
+        {
+          "openTime": 1789999800000,
+          "asterPresent": true,
+          "closeTimeEqual": true,
+          "asterClose": 223.21,
+          "binanceClose": 223.48,
+          "closeDifferenceBps": 12.0962322476581,
+          "asterVolume": 0.0,
+          "equivalentExecution": false
+        }
+      ]
+    },
+    {
+      "symbol": "TSLA",
+      "counts": {
+        "OUTSIDE_SOURCE_REGULAR_SESSION": 85542,
+        "ZERO_VOLUME": 75625,
+        "PRESENT": 29495,
+        "MISSING_NATIVE_L2_AND_REFERENCE": 19578
+      },
+      "asterSha256": "ddbf9351faacd2777ab77a7bffe3ceb7f89ee86a7c6266af1902159e740a8e56",
+      "archiveRows": 105120,
+      "duplicateTimestamps": 0,
+      "coverageSha256": "f48ac5a87d984b93375704a2a936d83750c41210a789660bd061480bca5cee6f",
+      "binanceSamples": [
+        {
+          "openTime": 1789999200000,
+          "asterPresent": true,
+          "closeTimeEqual": true,
+          "asterClose": 377.23,
+          "binanceClose": 377.13,
+          "closeDifferenceBps": -2.6509026323473517,
+          "asterVolume": 0.27,
+          "equivalentExecution": false
+        },
+        {
+          "openTime": 1789999500000,
+          "asterPresent": true,
+          "closeTimeEqual": true,
+          "asterClose": 376.07,
+          "binanceClose": 375.98,
+          "closeDifferenceBps": -2.393171484031953,
+          "asterVolume": 29.36,
+          "equivalentExecution": false
+        },
+        {
+          "openTime": 1789999800000,
+          "asterPresent": true,
+          "closeTimeEqual": true,
+          "asterClose": 376.81,
+          "binanceClose": 376.07,
+          "closeDifferenceBps": -19.638544624611676,
+          "asterVolume": 10.11,
+          "equivalentExecution": false
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,2168 @@
+{
+  "counts": {
+    "1h": {
+      "after": 0,
+      "before": 15323,
+      "missingBars": 15326,
+      "series": 38,
+      "straddling": 3,
+      "unknown": 0
+    },
+    "5m": {
+      "after": 1,
+      "before": 183900,
+      "missingBars": 183901,
+      "series": 38,
+      "straddling": 0,
+      "unknown": 0
+    }
+  },
+  "exchangeInfoSha256": "2bd0445ee457ed959a05207aaecb52d7a011adbc3d7c004a2744abd2db8416a9",
+  "limits": [
+    "Current exchangeInfo onboardDate describes the currently reported contract; relisting, earlier symbols or metadata corrections may exist. Does not establish that historical trading was impossible on all venues.",
+    "Missing buckets before onboardDate are classified against that timestamp; straddling and later gaps reported separately. No zero fill, forward fill or Binance substitution. Current metadata is not used as a historical trading signal.",
+    "Completeness of OHLCV after reported onboarding does not establish executable fills, historical L2 or signed MTM."
+  ],
+  "marketManifestSha256": "a4df671a20f94530e5854a81ed2c6db661f29d6683a52df18f213d8f93e68668",
+  "orderAuthority": false,
+  "schema": "gpt03-aster-onboard-gap-audit/v1",
+  "series": [
+    {
+      "annualRows": 8760,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "AAVE",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1648623600000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "AAVEUSDT"
+      },
+      "dataSha256": "24c69249b3cd0625347144847da762c3c32e5c5934d5159730e4e8bb94006eff",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "1h",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2022-03-30T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "AAVEUSDT"
+    },
+    {
+      "annualRows": 105120,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "AAVE",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1648623600000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "AAVEUSDT"
+      },
+      "dataSha256": "a2b7ddc5ae8c49e4f2bb1f63b15c5ae8e06fd8d1c063ba6cf5ed83215cd1f6f3",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "5m",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2022-03-30T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "AAVEUSDT"
+    },
+    {
+      "annualRows": 8760,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "ADA",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1630998000000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "ADAUSDT"
+      },
+      "dataSha256": "53e6fe904c325c88bf07580ddb13d491d89dd54413f2583190a18589ddf69c32",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "1h",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2021-09-07T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "ADAUSDT"
+    },
+    {
+      "annualRows": 105120,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "ADA",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1630998000000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "ADAUSDT"
+      },
+      "dataSha256": "19887d8086a1337cb319fb82334a0e71e88015fc8e1cbc1883f4833dfe93fa3a",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "5m",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2021-09-07T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "ADAUSDT"
+    },
+    {
+      "annualRows": 8760,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "AMZN",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1752562800000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "AMZNUSDT"
+      },
+      "dataSha256": "62cb64c93b02e15493842175afd987ea34d2915a68b070aae84449a316f83914",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "1h",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2025-07-15T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "AMZNUSDT"
+    },
+    {
+      "annualRows": 105120,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "AMZN",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1752562800000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "AMZNUSDT"
+      },
+      "dataSha256": "e34b7e5b741e0595b0c3d298f36da9dea14dc2dff2022fc14d3bf9ca9fdb4ed0",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "5m",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2025-07-15T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "AMZNUSDT"
+    },
+    {
+      "annualRows": 8760,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "APT",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1666076400000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "APTUSDT"
+      },
+      "dataSha256": "2a69ada9bbb18f1215617e57a5ad569259b4548352d031dafc8b6e4edf89f9c6",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "1h",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2022-10-18T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "APTUSDT"
+    },
+    {
+      "annualRows": 105120,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "APT",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1666076400000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "APTUSDT"
+      },
+      "dataSha256": "4e9c86d5b6bb875ceadba149e8a9d1d22dced98e7eb9fa7244c114320d325a11",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "5m",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2022-10-18T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "APTUSDT"
+    },
+    {
+      "annualRows": 8760,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "ARB",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1679554800000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "ARBUSDT"
+      },
+      "dataSha256": "9e36e532ff486279f0786829049d47316bdf108a1250fd92ce1e5511ff897fb1",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "1h",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2023-03-23T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "ARBUSDT"
+    },
+    {
+      "annualRows": 105120,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "ARB",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1679554800000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "ARBUSDT"
+      },
+      "dataSha256": "e986fe7cce3027404eb9621e0193421797b8b1da1d1847dd4f9fb1abb4d9e944",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "5m",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2023-03-23T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "ARBUSDT"
+    },
+    {
+      "annualRows": 8760,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "ATOM",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1647846000000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "ATOMUSDT"
+      },
+      "dataSha256": "bd45dbd18f1b5f6d2b29f9c09b850004f5d1b29ef06a3b2af5bab109861a418a",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "1h",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2022-03-21T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "ATOMUSDT"
+    },
+    {
+      "annualRows": 105120,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "ATOM",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1647846000000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "ATOMUSDT"
+      },
+      "dataSha256": "2986d9b5d961283e850739abbcab1dcc5c455775241722e3449f58a485332df8",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "5m",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2022-03-21T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "ATOMUSDT"
+    },
+    {
+      "annualRows": 8760,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "AVAX",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1636959600000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "AVAXUSDT"
+      },
+      "dataSha256": "0bf7253eaa4f75d099ea3be9d2490d426e3bbdba58ffb21cfc652fd1e59751f7",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "1h",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2021-11-15T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "AVAXUSDT"
+    },
+    {
+      "annualRows": 105120,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "AVAX",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1636959600000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "AVAXUSDT"
+      },
+      "dataSha256": "7d1b584ac2b24123c9837bc00513f77143d87326b98e95b588fbbddccdee30ff",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "5m",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2021-11-15T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "AVAXUSDT"
+    },
+    {
+      "annualRows": 8760,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "BNB",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1640847600000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "BNBUSDT"
+      },
+      "dataSha256": "a71c0ba189e32618fedd7ac7620a1092094ffac7bf8af9615a733257aa98d526",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "1h",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2021-12-30T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "BNBUSDT"
+    },
+    {
+      "annualRows": 105120,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "BNB",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1640847600000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "BNBUSDT"
+      },
+      "dataSha256": "a4a22ffd18ec2cc7907fecfb8241942236861aa4a3f6b3d8f28d4233c494af5e",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "5m",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2021-12-30T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "BNBUSDT"
+    },
+    {
+      "annualRows": 8760,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "BTC",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1627628400000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "BTCUSDT"
+      },
+      "dataSha256": "44d3e963092fd10d4f65458fb5bbfb1e53f9e5bd810a32e2f3e8cd7a6dcaf95b",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "1h",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2021-07-30T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "BTCUSDT"
+    },
+    {
+      "annualRows": 105120,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "BTC",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1627628400000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "BTCUSDT"
+      },
+      "dataSha256": "f07ea0783b6b59c2a074dbc88076d60f3eb207d82451134984f4f907f559d0bd",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "5m",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2021-07-30T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "BTCUSDT"
+    },
+    {
+      "annualRows": 8760,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "DOGE",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1630998000000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "DOGEUSDT"
+      },
+      "dataSha256": "474354f4996229c72043933876c65fa9b5a51128b2c026cc6d701f222c7caf2c",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "1h",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2021-09-07T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "DOGEUSDT"
+    },
+    {
+      "annualRows": 105120,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "DOGE",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1630998000000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "DOGEUSDT"
+      },
+      "dataSha256": "c6f5a55ce75233129dcbab46e3400d98edb20d35381082a109c23fa71ddc107c",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "5m",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2021-09-07T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "DOGEUSDT"
+    },
+    {
+      "annualRows": 8760,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "DOT",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1636095600000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "DOTUSDT"
+      },
+      "dataSha256": "ab38a7118a297a176b31bae3d52d6a2419737a188ae098e48786d37e4fde759e",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "1h",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2021-11-05T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "DOTUSDT"
+    },
+    {
+      "annualRows": 105120,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "DOT",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1636095600000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "DOTUSDT"
+      },
+      "dataSha256": "53f0c9bfb8b8a97d5b5d6ac9fc814b6b4bc4808ee89124c687cacfd98214331b",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "5m",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2021-11-05T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "DOTUSDT"
+    },
+    {
+      "annualRows": 8760,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "ENA",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1747897200000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "ENAUSDT"
+      },
+      "dataSha256": "678e8bcf91eccf207ecdf84c347900e9c13e5ba985c92e222d8fc4dafa163e1e",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "1h",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2025-05-22T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "ENAUSDT"
+    },
+    {
+      "annualRows": 105120,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "ENA",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1747897200000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "ENAUSDT"
+      },
+      "dataSha256": "3ce35c5f58be95cd09431af8b41d595258ea54891d73778fba3a81f31ecb2290",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "5m",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2025-05-22T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "ENAUSDT"
+    },
+    {
+      "annualRows": 8760,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "ETH",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1630911600000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "ETHUSDT"
+      },
+      "dataSha256": "fe114d38d7cb57eb20c1a01f3194a37598ea9a1482e62c6bc35b2c5ef9bbb56b",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "1h",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2021-09-06T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "ETHUSDT"
+    },
+    {
+      "annualRows": 105120,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "ETH",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1630911600000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "ETHUSDT"
+      },
+      "dataSha256": "014bf3090338031b045337079befdf3bf02f01e20f87f43d44f7c075d1767922",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "5m",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2021-09-06T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "ETHUSDT"
+    },
+    {
+      "annualRows": 6342,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "FET",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1767979800000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "FETUSDT"
+      },
+      "dataSha256": "f617b2ac58c4d9709355bf2986d0c69307130193b36e75a9c4afc00bbe6a50d4",
+      "firstAnnual": 1767981600000,
+      "firstAnnualUtc": "2026-01-09T18:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "1h",
+      "missingBars": 2418,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 2417,
+        "ONBOARD_STRADDLING_BUCKET": 1
+      },
+      "onboardUtc": "2026-01-09T17:30:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "FETUSDT"
+    },
+    {
+      "annualRows": 76110,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "FET",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1767979800000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "FETUSDT"
+      },
+      "dataSha256": "06c782f0c6bf6285d8a0adb27afee4e66b9460ab45552536b8f7ddca4e577917",
+      "firstAnnual": 1767979800000,
+      "firstAnnualUtc": "2026-01-09T17:30:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "5m",
+      "missingBars": 29010,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 29010,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2026-01-09T17:30:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "FETUSDT"
+    },
+    {
+      "annualRows": 7857,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "FIL",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1762527600000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "FILUSDT"
+      },
+      "dataSha256": "7a769ba6deac60914e5d2561942aa163acc09053931048731de3811e5200fc8f",
+      "firstAnnual": 1762527600000,
+      "firstAnnualUtc": "2025-11-07T15:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "1h",
+      "missingBars": 903,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 903,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2025-11-07T15:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "FILUSDT"
+    },
+    {
+      "annualRows": 94284,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "FIL",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1762527600000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "FILUSDT"
+      },
+      "dataSha256": "95ed4207e026d847e5dee99ed19738c11b6ac4ff4e11a34d418f50695f86090c",
+      "firstAnnual": 1762527600000,
+      "firstAnnualUtc": "2025-11-07T15:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "5m",
+      "missingBars": 10836,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 10836,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2025-11-07T15:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "FILUSDT"
+    },
+    {
+      "annualRows": 8760,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "HYPE",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1758524400000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "HYPEUSDT"
+      },
+      "dataSha256": "7b8e0dc563cfb0f6ef51d76f988336e6b4d2f2c1c2dc78ac1a98be20a10e1cf1",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "1h",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2025-09-22T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "HYPEUSDT"
+    },
+    {
+      "annualRows": 105120,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "HYPE",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1758524400000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "HYPEUSDT"
+      },
+      "dataSha256": "b9ecb408965542d2e4d814d0b070a215dfe6ee7271f081eff604095dd66438b5",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "5m",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2025-09-22T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "HYPEUSDT"
+    },
+    {
+      "annualRows": 8760,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "INJ",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1683097200000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "INJUSDT"
+      },
+      "dataSha256": "b94aba9e8aced6afdc4e6905e78e3392395afe2bdaffa441c36b5f8a1795f502",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "1h",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2023-05-03T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "INJUSDT"
+    },
+    {
+      "annualRows": 105120,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "INJ",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1683097200000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "INJUSDT"
+      },
+      "dataSha256": "881c18ce5966cada18e7c3719f0634f025b1cf044b69552612a463c56d13d05a",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "5m",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2023-05-03T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "INJUSDT"
+    },
+    {
+      "annualRows": 6346,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "JUP",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1767967200000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "JUPUSDT"
+      },
+      "dataSha256": "85ed00414260210c49e20ecad459a2194e465c38a6120697dc546fa5cd6bb021",
+      "firstAnnual": 1767967200000,
+      "firstAnnualUtc": "2026-01-09T14:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "1h",
+      "missingBars": 2414,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 2414,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2026-01-09T14:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "JUPUSDT"
+    },
+    {
+      "annualRows": 76151,
+      "classification": "POST_ONBOARD_GAPS_REMAIN",
+      "currentContractMetadata": {
+        "baseAsset": "JUP",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1767967200000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "JUPUSDT"
+      },
+      "dataSha256": "76099eff6e180bcf5f83c258638c017be9a182d3161bef43a1c3aff858db8fd8",
+      "firstAnnual": 1767967500000,
+      "firstAnnualUtc": "2026-01-09T14:05:00+00:00",
+      "firstPostOnboardMissing": 1767967200000,
+      "interval": "5m",
+      "missingBars": 28969,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 1,
+        "BEFORE_REPORTED_ONBOARD": 28968,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2026-01-09T14:00:00+00:00",
+      "postOnboardMissingExamples": [
+        1767967200000
+      ],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "JUPUSDT"
+    },
+    {
+      "annualRows": 6342,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "LDO",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1767979800000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "LDOUSDT"
+      },
+      "dataSha256": "242455135e3d95413177558043a8dbe247801de263a9dfc850ed1f2547c57c6f",
+      "firstAnnual": 1767981600000,
+      "firstAnnualUtc": "2026-01-09T18:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "1h",
+      "missingBars": 2418,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 2417,
+        "ONBOARD_STRADDLING_BUCKET": 1
+      },
+      "onboardUtc": "2026-01-09T17:30:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "LDOUSDT"
+    },
+    {
+      "annualRows": 76110,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "LDO",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1767979800000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "LDOUSDT"
+      },
+      "dataSha256": "826a2c0c3ba30a15e37598a5f7510a06a28e26c95d2445715d6b7da8d2e51e43",
+      "firstAnnual": 1767979800000,
+      "firstAnnualUtc": "2026-01-09T17:30:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "5m",
+      "missingBars": 29010,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 29010,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2026-01-09T17:30:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "LDOUSDT"
+    },
+    {
+      "annualRows": 8760,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "LINK",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1649833200000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "LINKUSDT"
+      },
+      "dataSha256": "0287add16d4e4ac8d31d4bf29f531d066606550a3b5b831b16191129900fc787",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "1h",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2022-04-13T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "LINKUSDT"
+    },
+    {
+      "annualRows": 105120,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "LINK",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1649833200000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "LINKUSDT"
+      },
+      "dataSha256": "23615fdc2845c6b0a35395d885db8d986e0e3cb0d75938a65b23a27d89178075",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "5m",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2022-04-13T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "LINKUSDT"
+    },
+    {
+      "annualRows": 8760,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "LTC",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1630911600000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "LTCUSDT"
+      },
+      "dataSha256": "046bc8feb834df8f3e206299bf6803c48483af5d7d625655c019b5d4691dd339",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "1h",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2021-09-06T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "LTCUSDT"
+    },
+    {
+      "annualRows": 105120,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "LTC",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1630911600000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "LTCUSDT"
+      },
+      "dataSha256": "ae0b5a9126ede05ffe4bf605c2cabef63e3087d83fe0db3ceca7cd488c1b7162",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "5m",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2021-09-06T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "LTCUSDT"
+    },
+    {
+      "annualRows": 8760,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "META",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1752562800000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "METAUSDT"
+      },
+      "dataSha256": "978d22f4a43188e0e3aa225293ec65cbe67e52ac1fa6c7f5c1ed810b31481d1b",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "1h",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2025-07-15T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "METAUSDT"
+    },
+    {
+      "annualRows": 105120,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "META",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1752562800000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "METAUSDT"
+      },
+      "dataSha256": "3d1163b0d7b0ddd7a803add48ce400be16cdc3cdbf120ab32c4f8fca054d39a0",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "5m",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2025-07-15T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "METAUSDT"
+    },
+    {
+      "annualRows": 8760,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "MSFT",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1752562800000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "MSFTUSDT"
+      },
+      "dataSha256": "f96697568c5cbd443c7621e550754f9677330f707eb6c0f0d16e474c233bbcb6",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "1h",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2025-07-15T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "MSFTUSDT"
+    },
+    {
+      "annualRows": 105120,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "MSFT",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1752562800000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "MSFTUSDT"
+      },
+      "dataSha256": "963da415d7a488772609fdfeda89e4e3814f2e81ac32815c03104128203e7262",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "5m",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2025-07-15T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "MSFTUSDT"
+    },
+    {
+      "annualRows": 8760,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "NEAR",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1640847600000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "NEARUSDT"
+      },
+      "dataSha256": "0139eddbf86a36d307b0911252eaf80124556afb60ab90aa2e10361243dac18a",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "1h",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2021-12-30T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "NEARUSDT"
+    },
+    {
+      "annualRows": 105120,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "NEAR",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1640847600000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "NEARUSDT"
+      },
+      "dataSha256": "a9b340676cb20f98b27bfb2fc46ddaf2853441e4ca5a9e3bc1cacbd9a223674f",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "5m",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2021-12-30T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "NEARUSDT"
+    },
+    {
+      "annualRows": 8760,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "NVDA",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1752562800000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "NVDAUSDT"
+      },
+      "dataSha256": "296b9b68e76f088790d0ab897ef528a2ac97e400df9af057079abc4e39bcf59b",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "1h",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2025-07-15T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "NVDAUSDT"
+    },
+    {
+      "annualRows": 105120,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "NVDA",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1752562800000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "NVDAUSDT"
+      },
+      "dataSha256": "92216054b7434d6919afbb6981d8a5651097a153fae5c5de179577f2653c02c5",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "5m",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2025-07-15T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "NVDAUSDT"
+    },
+    {
+      "annualRows": 8760,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "ONDO",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1706079600000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "ONDOUSDT"
+      },
+      "dataSha256": "55a3d3d3266ee738443f0989fc259db65dc8b9fc4594868d86c1e929ffc234ed",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "1h",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2024-01-24T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "ONDOUSDT"
+    },
+    {
+      "annualRows": 105120,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "ONDO",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1706079600000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "ONDOUSDT"
+      },
+      "dataSha256": "a52201a5b13e027e33f4d8af927d8f8de59b786115d08dd37aa2ab7b951a06d0",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "5m",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2024-01-24T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "ONDOUSDT"
+    },
+    {
+      "annualRows": 8760,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "OP",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1654066800000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "OPUSDT"
+      },
+      "dataSha256": "d148f243fc32362f77a2d0785cf99f15752d95b73f713289588d7250a8b5d2aa",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "1h",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2022-06-01T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "OPUSDT"
+    },
+    {
+      "annualRows": 105120,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "OP",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1654066800000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "OPUSDT"
+      },
+      "dataSha256": "e9b7a15cd15e82bc7b98773f6dc7840804b3398227c0e153bf40ec383da9a109",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "5m",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2022-06-01T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "OPUSDT"
+    },
+    {
+      "annualRows": 8760,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "PENGU",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1752822000000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "PENGUUSDT"
+      },
+      "dataSha256": "a3f0218b6ed1fa8c71b3357ec70f7dbd44f8f7926fd20243ef381a5efb8b2470",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "1h",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2025-07-18T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "PENGUUSDT"
+    },
+    {
+      "annualRows": 105120,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "PENGU",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1752822000000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "PENGUUSDT"
+      },
+      "dataSha256": "076d059d2d7e52caaa638ec5be6532efd99de19e81a2c1738f68f97947b5d0b9",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "5m",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2025-07-18T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "PENGUUSDT"
+    },
+    {
+      "annualRows": 6419,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "RENDER",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1767706200000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "RENDERUSDT"
+      },
+      "dataSha256": "425daf5769574d67cffdd4869533ed83b0deca206ce731c63c6b2f1f55febbac",
+      "firstAnnual": 1767704400000,
+      "firstAnnualUtc": "2026-01-06T13:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "1h",
+      "missingBars": 2341,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 2341,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2026-01-06T13:30:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "RENDERUSDT"
+    },
+    {
+      "annualRows": 77022,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "RENDER",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1767706200000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "RENDERUSDT"
+      },
+      "dataSha256": "37aab4574f83725f23a7caeb761388bc688f67e35d36e339abaafdc98bb21f48",
+      "firstAnnual": 1767706200000,
+      "firstAnnualUtc": "2026-01-06T13:30:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "5m",
+      "missingBars": 28098,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 28098,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2026-01-06T13:30:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "RENDERUSDT"
+    },
+    {
+      "annualRows": 8760,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "SEI",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1697698800000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "SEIUSDT"
+      },
+      "dataSha256": "aea5c6e9a2c85b6588c131e7f9d7a1aafe24b25c502214cb36ae0b2b06151c7a",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "1h",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2023-10-19T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "SEIUSDT"
+    },
+    {
+      "annualRows": 105120,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "SEI",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1697698800000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "SEIUSDT"
+      },
+      "dataSha256": "ed6e600e460940b7189d754e459686231d16b825d62cf02e6280914654ef1e23",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "5m",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2023-10-19T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "SEIUSDT"
+    },
+    {
+      "annualRows": 8760,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "SOL",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1630998000000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "SOLUSDT"
+      },
+      "dataSha256": "d453d57c00a88afc8fea5ac69ddf37fffc11da978f851fa5dfadca4ae1f4bc4c",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "1h",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2021-09-07T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "SOLUSDT"
+    },
+    {
+      "annualRows": 105120,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "SOL",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1630998000000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "SOLUSDT"
+      },
+      "dataSha256": "d364fc1d999124a689bd325c017fbd71b66fd627bdb48a7eb55829390b6df313",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "5m",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2021-09-07T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "SOLUSDT"
+    },
+    {
+      "annualRows": 8760,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "SUI",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1683097200000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "SUIUSDT"
+      },
+      "dataSha256": "811f7cca37026e6ae5add5ef5bfacf40893ec69d43e9d9034d79d44f2b91106b",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "1h",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2023-05-03T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "SUIUSDT"
+    },
+    {
+      "annualRows": 105120,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "SUI",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1683097200000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "SUIUSDT"
+      },
+      "dataSha256": "814916c72db831a69055415ff5a11d8b05543aa72319e29f0c5a9a06876f8893",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "5m",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2023-05-03T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "SUIUSDT"
+    },
+    {
+      "annualRows": 6346,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "TAO",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1767967200000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "TAOUSDT"
+      },
+      "dataSha256": "e74d335dad4f43ba154b8919976099721781d22078b3278fec9216db14ad687e",
+      "firstAnnual": 1767967200000,
+      "firstAnnualUtc": "2026-01-09T14:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "1h",
+      "missingBars": 2414,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 2414,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2026-01-09T14:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "TAOUSDT"
+    },
+    {
+      "annualRows": 76152,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "TAO",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1767967200000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "TAOUSDT"
+      },
+      "dataSha256": "3f2d95affbc8363d9acf7c5dfcf3c9047e9a89a0208174b501463bddd77e09f0",
+      "firstAnnual": 1767967200000,
+      "firstAnnualUtc": "2026-01-09T14:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "5m",
+      "missingBars": 28968,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 28968,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2026-01-09T14:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "TAOUSDT"
+    },
+    {
+      "annualRows": 6342,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "TIA",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1767979800000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "TIAUSDT"
+      },
+      "dataSha256": "7f15f5183c271feeb18636a78805e194c35b9bf51894b95bca0411377b83a92c",
+      "firstAnnual": 1767981600000,
+      "firstAnnualUtc": "2026-01-09T18:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "1h",
+      "missingBars": 2418,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 2417,
+        "ONBOARD_STRADDLING_BUCKET": 1
+      },
+      "onboardUtc": "2026-01-09T17:30:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "TIAUSDT"
+    },
+    {
+      "annualRows": 76110,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "TIA",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1767979800000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "TIAUSDT"
+      },
+      "dataSha256": "f0126e4776c3a2cbac9738ea80282bb65094514660041381f18b4b757c9ae3a8",
+      "firstAnnual": 1767979800000,
+      "firstAnnualUtc": "2026-01-09T17:30:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "5m",
+      "missingBars": 29010,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 29010,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2026-01-09T17:30:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "TIAUSDT"
+    },
+    {
+      "annualRows": 8760,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "TRX",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1641452400000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "TRXUSDT"
+      },
+      "dataSha256": "14642b035532653a3d136557dd9c6ae62a85b615bd4042011e73fd7389674efb",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "1h",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2022-01-06T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "TRXUSDT"
+    },
+    {
+      "annualRows": 105120,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "TRX",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1641452400000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "TRXUSDT"
+      },
+      "dataSha256": "2bb1a2c7c761002a666a7db4619442d06328459711d6fc399584d614c8f148e3",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "5m",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2022-01-06T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "TRXUSDT"
+    },
+    {
+      "annualRows": 8760,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "TSLA",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1752562800000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "TSLAUSDT"
+      },
+      "dataSha256": "36a5ac599955dd5ac9a111380231cb457a26a3dde569a299300e8e09f0d2ce4e",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "1h",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2025-07-15T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "TSLAUSDT"
+    },
+    {
+      "annualRows": 105120,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "TSLA",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1752562800000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "TSLAUSDT"
+      },
+      "dataSha256": "f0375981a8a76cc2dbd39cdd88202054fd90ad7b2ccc46e3b25f7f5927120610",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "5m",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2025-07-15T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "TSLAUSDT"
+    },
+    {
+      "annualRows": 8760,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "UNI",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1650438000000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "UNIUSDT"
+      },
+      "dataSha256": "1f0450ec5f5241e9ab42198ace2a677938bf8cd66ee9471457d270fa357d510e",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "1h",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2022-04-20T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "UNIUSDT"
+    },
+    {
+      "annualRows": 105120,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "UNI",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1650438000000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "UNIUSDT"
+      },
+      "dataSha256": "f81a3bda18a13f6b0301ff92a40e9afc6d4939e4f615218b06899ad780f9ea9a",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "5m",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2022-04-20T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "UNIUSDT"
+    },
+    {
+      "annualRows": 8760,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "XRP",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1630998000000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "XRPUSDT"
+      },
+      "dataSha256": "cedab761ce02d7c5c7c9f98769f1580469264cd1f20156d0d72fa2076d416cc8",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "1h",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2021-09-07T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "XRPUSDT"
+    },
+    {
+      "annualRows": 105120,
+      "classification": "COMPLETE_FROM_REPORTED_ONBOARD",
+      "currentContractMetadata": {
+        "baseAsset": "XRP",
+        "contractType": "PERPETUAL",
+        "deliveryDate": 4133404800000,
+        "onboardDate": 1630998000000,
+        "quoteAsset": "USDT",
+        "status": "TRADING",
+        "symbol": "XRPUSDT"
+      },
+      "dataSha256": "ca7ada66be5a7661c85ac7089d1fa73746dfb93c9889a478be29361a88388556",
+      "firstAnnual": 1759276800000,
+      "firstAnnualUtc": "2025-10-01T00:00:00+00:00",
+      "firstPostOnboardMissing": null,
+      "interval": "5m",
+      "missingBars": 0,
+      "missingByClass": {
+        "AFTER_REPORTED_ONBOARD": 0,
+        "BEFORE_REPORTED_ONBOARD": 0,
+        "ONBOARD_STRADDLING_BUCKET": 0
+      },
+      "onboardUtc": "2021-09-07T07:00:00+00:00",
+      "postOnboardMissingExamples": [],
+      "presentBeforeReportedOnboard": 0,
+      "symbol": "XRPUSDT"
+    }
+  ],
+  "serverTime": 1795968358766,
+  "sourceClass": "PUBLIC_CURRENT_EXCHANGE_METADATA",
+  "sourceUrl": "https://fapi.asterdex.com/fapi/v3/exchangeInfo",
+  "window": [
+    1759276800000,
+    1790812800000
+  ]
+}

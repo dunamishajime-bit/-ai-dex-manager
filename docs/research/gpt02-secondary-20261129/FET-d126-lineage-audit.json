@@ -1,0 +1,187 @@
+{
+  "schema": "gpt02-fet-d126-lineage-audit/v1",
+  "orderAuthority": false,
+  "adopted": false,
+  "productionModified": false,
+  "fixedSourceSha": "41a7674285f6db85714d7030beac9c7c458655ff",
+  "archiveSummarySha256": "b8e1ee9976eaf161f77299729cc2e0f7ce43134d168036a342a3e27c1a461b59",
+  "archiveScriptSha256": "d504e8e0b5a870b9e4c68694475b1c7af5da925beb1a71b1d7c69a5ca03cef4b",
+  "archiveVetoSha256": "5e5cb626ed0c059cc2b6e1b2a04b1843f550b5ada39ec09747e3908453198b35",
+  "h1Sha256": "26d4ed70c9e887e655505b8824fe791effc1e9c566318bbed464d0f438eba477",
+  "candidateSha256": "63c0371f2dd38cb008fc65bfef675e677793731e19ad32f363e5ae275b72dde0",
+  "verifiedCandidates": 11,
+  "vetoCount": 1,
+  "rows": [
+    {
+      "entryTs": 1774342800000,
+      "symbol": "FETUSDT",
+      "trend": "BULL",
+      "returns": [
+        0.10823988298391019,
+        0.06165343297524517,
+        0.0030796304443467815
+      ],
+      "researchVeto": false,
+      "fullWindowComplete": true
+    },
+    {
+      "entryTs": 1774386000000,
+      "symbol": "FETUSDT",
+      "trend": "BULL",
+      "returns": [
+        0.10823988298391019,
+        0.006159260888693341,
+        0.004809794490599151
+      ],
+      "researchVeto": false,
+      "fullWindowComplete": true
+    },
+    {
+      "entryTs": 1777870800000,
+      "symbol": "FETUSDT",
+      "trend": "BEAR",
+      "returns": [
+        -0.008662175168431263,
+        -0.008184882041405883,
+        -0.011990407673860948
+      ],
+      "researchVeto": true,
+      "fullWindowComplete": true
+    },
+    {
+      "entryTs": 1779354000000,
+      "symbol": "FETUSDT",
+      "trend": "BULL",
+      "returns": [
+        0.009508716323296307,
+        0.009508716323296307,
+        0.014128728414442682
+      ],
+      "researchVeto": false,
+      "fullWindowComplete": true
+    },
+    {
+      "entryTs": 1779728400000,
+      "symbol": "FETUSDT",
+      "trend": "MIXED",
+      "returns": [
+        0.0028860028860029363,
+        0.02110311750599525,
+        -0.00046948356807507974
+      ],
+      "researchVeto": false,
+      "fullWindowComplete": true
+    },
+    {
+      "entryTs": 1780146000000,
+      "symbol": "FETUSDT",
+      "trend": "BULL",
+      "returns": [
+        0.06374674761491761,
+        0.0648185894822666,
+        0.08426733084267335
+      ],
+      "researchVeto": false,
+      "fullWindowComplete": true
+    },
+    {
+      "entryTs": 1785877200000,
+      "symbol": "FETUSDT",
+      "trend": "MIXED",
+      "returns": [
+        0.015427769985974837,
+        0.00828729281767937,
+        -0.009589041095890316
+      ],
+      "researchVeto": false,
+      "fullWindowComplete": true
+    },
+    {
+      "entryTs": 1787245200000,
+      "symbol": "FETUSDT",
+      "trend": "BULL",
+      "returns": [
+        0.07295081967213113,
+        0.03132161955691393,
+        0.03527607361963203
+      ],
+      "researchVeto": false,
+      "fullWindowComplete": true
+    },
+    {
+      "entryTs": 1789693200000,
+      "symbol": "FETUSDT",
+      "trend": "BULL",
+      "returns": [
+        0.12475884244372981,
+        0.11259541984732824,
+        0.043556085918854404
+      ],
+      "researchVeto": false,
+      "fullWindowComplete": true
+    },
+    {
+      "entryTs": 1789981200000,
+      "symbol": "FETUSDT",
+      "trend": "MIXED",
+      "returns": [
+        -0.010135135135135087,
+        0.031085043988269723,
+        0.03981797497155837
+      ],
+      "researchVeto": false,
+      "fullWindowComplete": true
+    },
+    {
+      "entryTs": 1789995600000,
+      "symbol": "FETUSDT",
+      "trend": "MIXED",
+      "returns": [
+        -0.010135135135135087,
+        0.11376564277588153,
+        0.07111597374179435
+      ],
+      "researchVeto": false,
+      "fullWindowComplete": true
+    }
+  ],
+  "archivedPortfolioCounterfactual": {
+    "10": {
+      "baseline": {
+        "terminal_jpy": 37224847.92209792,
+        "portfolio_max_dd_pct": 26.758913483924516,
+        "win_rate_pct": 62.620087336244545,
+        "profit_factor": 1.9465120160707101,
+        "source_sha256": "49657c2fb49319250411c2ebbf80ca6869b01a876951a2a1b0b7bc28bb90fd61"
+      },
+      "fetVeto": {
+        "terminal_jpy": 37393303.06398287,
+        "portfolio_max_dd_pct": 26.75891348392453,
+        "win_rate_pct": 62.67482517482518,
+        "profit_factor": 1.9468177404242968,
+        "source_sha256": "1fcac3eff524e156a34ee8222039d2d9d79a2046d4d061edd44f54d5536b1d7f"
+      }
+    },
+    "30": {
+      "baseline": {
+        "terminal_jpy": 11719567.929184852,
+        "portfolio_max_dd_pct": 21.36421195722947,
+        "win_rate_pct": 60.06974716652136,
+        "profit_factor": 1.8591312550280776,
+        "source_sha256": "093f997afd9f55a80bda826065589c4c640dd5163d6b840bde9413593eeb5acb"
+      },
+      "fetVeto": {
+        "terminal_jpy": 11776692.368597915,
+        "portfolio_max_dd_pct": 21.36421195722947,
+        "win_rate_pct": 60.12216404886562,
+        "profit_factor": 1.8595906297450064,
+        "source_sha256": "80f55c8ecdd346e5f58118c0665574059d2de693e99e2322d5b08791396fa053"
+      }
+    }
+  },
+  "limitations": [
+    "Archived D126 cross-runner test explicitly research only; not an adopted FET policy.",
+    "Pure archived trend function replay uses exact fixed ASTER H1 and checks all required completed H1; no direction flip.",
+    "Archived portfolio results are fixed-tape research proxies, not current native seven-runner BT; no new portfolio result claimed."
+  ]
+}

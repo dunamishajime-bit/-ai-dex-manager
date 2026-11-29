@@ -1,0 +1,62 @@
+{
+  "captureReceiptSha256": "258238275cf9939ba9ad107031a9fe3d4ca1df09dbff1da8f327def4a8b69666",
+  "cases": [
+    {
+      "currentHourFreshPairSeconds": 0,
+      "initialBookEstablished": false,
+      "priorHourEventCounts": [
+        {
+          "clocks": 51969,
+          "first": 1788966000030816199,
+          "last": 1788969599985026083,
+          "rows": 194344,
+          "type": "update"
+        }
+      ],
+      "priorHourSnapshotRows": 0,
+      "priorHourSource": {
+        "bytes": 2533250,
+        "datasetFile": "aster_futures/2026-09-09/15/METAUSDT_orderbook.parquet",
+        "headerHex": "50415231",
+        "httpStatus": 206,
+        "sha256": "0dd4c8b9dad1b3b7a7134adf6bda35143eade68265c52a73d77348d498916479",
+        "status": "FILE_ACQUIRED",
+        "symbol": "META"
+      },
+      "symbol": "META"
+    },
+    {
+      "currentHourFreshPairSeconds": 0,
+      "initialBookEstablished": false,
+      "priorHourEventCounts": [
+        {
+          "clocks": 47219,
+          "first": 1788966000080645902,
+          "last": 1788969599981697742,
+          "rows": 134909,
+          "type": "update"
+        }
+      ],
+      "priorHourSnapshotRows": 0,
+      "priorHourSource": {
+        "bytes": 2058635,
+        "datasetFile": "aster_futures/2026-09-09/15/MSFTUSDT_orderbook.parquet",
+        "headerHex": "50415231",
+        "httpStatus": 206,
+        "sha256": "58ef13ed2dd8e9deb79422288652bbdbac19769cc8f08e6109b022ef8e4981e7",
+        "status": "FILE_ACQUIRED",
+        "symbol": "MSFT"
+      },
+      "symbol": "MSFT"
+    }
+  ],
+  "fullAnnualL2Certified": false,
+  "limits": [
+    "Two consecutive hours contain only update packets for META and MSFT; no initial state can be established. This does not prove that earlier snapshots do not exist. No fabricated order book or fill."
+  ],
+  "orderAuthority": false,
+  "priorHourUtc": "2026-09-09T15:00:00Z",
+  "sampleAuditSha256": "d442f291c9016ba1bc436aed0ea36ce2258b4b0291c913e64c9a065c52684f58",
+  "sampleHourUtc": "2026-09-09T16:00:00Z",
+  "schema": "gpt03-v52-preceding-hour-snapshot-audit/v1"
+}

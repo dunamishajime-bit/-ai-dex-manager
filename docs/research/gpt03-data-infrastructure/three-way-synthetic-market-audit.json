@@ -1,0 +1,54 @@
+{
+  "commonManifestSha256": "b72fc1d54d524f94656b7ea7181f4703d1787b34d056e7445b4c06cb7d21dcd0",
+  "end": 1790812800000,
+  "gpt02Commit": "2fb0873e282cd1c4391f4e0fe6df462c253fe171",
+  "limits": [
+    "Peer comparisons only cover actual peer inputs on overlapping symbols; not proof of full seven-runner replay",
+    "Q102 native long warmup and V52 L2 not satisfied",
+    "Only original H1/M5 price and volume and GPT01 H1 flow compared; derived intrahour flow availability guard still required"
+  ],
+  "orderAuthority": false,
+  "regimes": [
+    {
+      "gpt01ExactSymbols": 14,
+      "gpt02ExactSymbols": 8,
+      "gpt02FileSha256": "d1d24fbdb115d745967ad90b4a7f5818f57e593d839eb4d2093bd12ce15a12fa",
+      "regime": "BULL"
+    },
+    {
+      "gpt01ExactSymbols": 14,
+      "gpt02ExactSymbols": 8,
+      "gpt02FileSha256": "5aef5562a797543aed894fd8b173d1c6571f1ae4e081d19c19f3e2796cb88772",
+      "regime": "BULL_PULLBACK"
+    },
+    {
+      "gpt01ExactSymbols": 14,
+      "gpt02ExactSymbols": 8,
+      "gpt02FileSha256": "4361b427406fae0528485b2d347103ca1645c7e4aaf729e0851dbb652030894f",
+      "regime": "BEAR"
+    },
+    {
+      "gpt01ExactSymbols": 14,
+      "gpt02ExactSymbols": 8,
+      "gpt02FileSha256": "249e3e43cd8a94018bc9baa8f9bfe0afe81f593f86cfe18e3b94138ece545a18",
+      "regime": "RANGE"
+    },
+    {
+      "gpt01ExactSymbols": 14,
+      "gpt02ExactSymbols": 8,
+      "gpt02FileSha256": "fa87e805863e2c778d38e0690184a066f38baa36c1a5f757c7dab3f9e1f4f827",
+      "regime": "SQUEEZE"
+    },
+    {
+      "gpt01ExactSymbols": 14,
+      "gpt02ExactSymbols": 8,
+      "gpt02FileSha256": "c4351d2e2431f1613c48eface6c5bd8cb8f0b9ecf02b6ebca5816f0a4ba9a7a3",
+      "regime": "REVERSAL"
+    }
+  ],
+  "schema": "gpt03-three-way-synthetic-market-audit/v1",
+  "seed": 202611272401,
+  "sourceClass": "SYNTHETIC_ONLY",
+  "start": 1759276800000,
+  "verifiedFiles": 3876
+}

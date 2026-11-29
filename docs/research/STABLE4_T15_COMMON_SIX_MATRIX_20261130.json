@@ -1,0 +1,1365 @@
+{
+  "V52": "IDENTICAL_PRICE_CONTROL_ZERO_ENTRIES_ONLY",
+  "afterObservedRunnerDD30": 0,
+  "candidateCounts": {
+    "BEAR": {
+      "FET": 26,
+      "HYPE": 33,
+      "IDLE": 2849,
+      "PENGU": 127,
+      "Q102": 1071,
+      "V4": 4176
+    },
+    "BULL": {
+      "FET": 44,
+      "HYPE": 46,
+      "IDLE": 1503,
+      "PENGU": 101,
+      "Q102": 490,
+      "V4": 2402
+    },
+    "BULL_PULLBACK": {
+      "FET": 19,
+      "HYPE": 32,
+      "IDLE": 2745,
+      "PENGU": 199,
+      "Q102": 862,
+      "V4": 3879
+    },
+    "RANGE": {
+      "FET": 31,
+      "HYPE": 36,
+      "IDLE": 2441,
+      "PENGU": 135,
+      "Q102": 842,
+      "V4": 3803
+    },
+    "REVERSAL": {
+      "FET": 21,
+      "HYPE": 34,
+      "IDLE": 3092,
+      "PENGU": 128,
+      "Q102": 1115,
+      "V4": 4357
+    },
+    "SQUEEZE": {
+      "FET": 13,
+      "HYPE": 31,
+      "IDLE": 3111,
+      "PENGU": 206,
+      "Q102": 962,
+      "V4": 4014
+    }
+  },
+  "entryGrossBreaches": 0,
+  "files": {
+    "STABLE4_T15_COMMON_SIX_BEAR_AUDIT_20261130.json": "5c8e86cf720a9619aad17d177f77d00c73f96564a80218f4265780ce77feaa7b",
+    "STABLE4_T15_COMMON_SIX_BEAR_WALLET_20261130.json": "166103dc5c5eb6c335815b0f9b83ddb75cb024cc0116182a80a172ef9d96bc7d",
+    "STABLE4_T15_COMMON_SIX_BULL_AUDIT_20261130.json": "43290ef60e01ca3c97fcb02860ebeb904d58313bf88b491c46f1dc9bfa20fdea",
+    "STABLE4_T15_COMMON_SIX_BULL_PULLBACK_AUDIT_20261130.json": "31e6965f275d28845bea4d35f411112f5c9a1d9f483f2cd3ee457a765075cca3",
+    "STABLE4_T15_COMMON_SIX_BULL_PULLBACK_WALLET_20261130.json": "624079c90384c28956f8eb17f55625288e7f9bb8bf9c08602eff5dec6ad392d7",
+    "STABLE4_T15_COMMON_SIX_BULL_WALLET_20261130.json": "aeb682ccf75eb6ee6da45ff3a6f37722392b4b2e57a20fc2013eb9471ae7bacf",
+    "STABLE4_T15_COMMON_SIX_RANGE_AUDIT_20261130.json": "fb78a5d98e56d296ea39096293f37e055f3de8fd5380afb723d5790b1c64ea70",
+    "STABLE4_T15_COMMON_SIX_RANGE_WALLET_20261130.json": "3771c684214e40a50f943b11500d99229646a4ead052764ebbbea8b9d7fde316",
+    "STABLE4_T15_COMMON_SIX_REVERSAL_AUDIT_20261130.json": "2d6b86b60a93e6ab6fff50a254ad85dfc8c1b498dd036c2f9764f51f0eddece1",
+    "STABLE4_T15_COMMON_SIX_REVERSAL_WALLET_20261130.json": "dbdf998019dcdd81ee066fff8d2dbccc30408e940578002d9578bf0738d0200f",
+    "STABLE4_T15_COMMON_SIX_SQUEEZE_AUDIT_20261130.json": "5542ba9936fe4492353023914e7ae2909c6a2ba596183f38c357e4e2ce400b41",
+    "STABLE4_T15_COMMON_SIX_SQUEEZE_WALLET_20261130.json": "26cbd034691e27045209093b78079b243e07f4d99c16f6c4b3cfa2d0fe21a75b"
+  },
+  "fullSevenRunnerBt": false,
+  "limits": [
+    "Synthetic diagnostic, not full native certification. V52 active basis, source gaps in real annual BT and signed account MTM unresolved.",
+    "Runner-only cumulative DD; 7.5% diagnostic daily equity hold; fee-net compound sizing; no virtual preemption; HYPE 1.5x ceiling modeled, FET 24h; Q102 native sampled parity."
+  ],
+  "markGrossBreaches": 2244,
+  "mtmRows": 2522904,
+  "orderAuthority": false,
+  "period": [
+    1759276800000,
+    1790812800000
+  ],
+  "results": [
+    {
+      "bps": 10,
+      "byRunner": {
+        "FET": {
+          "closed": 1,
+          "pnl": -7.724660820823292,
+          "wins": 0
+        },
+        "HYPE": {
+          "closed": 0,
+          "pnl": 0,
+          "wins": 0
+        },
+        "IDLE": {
+          "closed": 8,
+          "pnl": -556.0885731402649,
+          "wins": 3
+        },
+        "PENGU": {
+          "closed": 2,
+          "pnl": -85.20647388042406,
+          "wins": 1
+        },
+        "Q102": {
+          "closed": 9,
+          "pnl": -3160.5585270733022,
+          "wins": 3
+        },
+        "V4": {
+          "closed": 110,
+          "pnl": -1752.9158344148987,
+          "wins": 45
+        }
+      },
+      "closed": 130,
+      "entryGrossMax": 2.9999999999991074,
+      "finalEquity": 4437.505930670288,
+      "markGrossBreachRows": 264,
+      "markGrossMax": 3.3538588035221064,
+      "maxDd": 0.5847420780316062,
+      "mode": "FIXED_INITIAL",
+      "regime": "BULL",
+      "runnerMaxDd": {
+        "FET": 0.03923302481267055,
+        "HYPE": 0.0,
+        "IDLE": 0.310679706927795,
+        "PENGU": 0.11511731278030457,
+        "Q102": 0.330817156265961,
+        "V4": 0.3251550148803257
+      },
+      "terminalOpen": 0,
+      "wins": 52
+    },
+    {
+      "bps": 10,
+      "byRunner": {
+        "FET": {
+          "closed": 23,
+          "pnl": 762.5241108751268,
+          "wins": 12
+        },
+        "HYPE": {
+          "closed": 10,
+          "pnl": -802.5566783249691,
+          "wins": 3
+        },
+        "IDLE": {
+          "closed": 95,
+          "pnl": -3051.109679688272,
+          "wins": 46
+        },
+        "PENGU": {
+          "closed": 47,
+          "pnl": 11202.70453548958,
+          "wins": 32
+        },
+        "Q102": {
+          "closed": 13,
+          "pnl": -2232.585978021497,
+          "wins": 5
+        },
+        "V4": {
+          "closed": 153,
+          "pnl": -2084.4988672683976,
+          "wins": 55
+        }
+      },
+      "closed": 341,
+      "entryGrossMax": 2.999999999999489,
+      "finalEquity": 13794.477443061567,
+      "markGrossBreachRows": 137,
+      "markGrossMax": 3.2348352867542975,
+      "maxDd": 0.6718882460497244,
+      "mode": "CURRENT_EQUITY",
+      "regime": "BULL",
+      "runnerMaxDd": {
+        "FET": 0.12922633543555784,
+        "HYPE": 0.3091376059759854,
+        "IDLE": 0.33060017426237753,
+        "PENGU": 0.24379437474651278,
+        "Q102": 0.30566692450517496,
+        "V4": 0.31804398503880815
+      },
+      "terminalOpen": 0,
+      "wins": 153
+    },
+    {
+      "bps": 30,
+      "byRunner": {
+        "FET": {
+          "closed": 1,
+          "pnl": -17.524291976273425,
+          "wins": 0
+        },
+        "HYPE": {
+          "closed": 0,
+          "pnl": 0,
+          "wins": 0
+        },
+        "IDLE": {
+          "closed": 9,
+          "pnl": -785.5063709197617,
+          "wins": 3
+        },
+        "PENGU": {
+          "closed": 1,
+          "pnl": 82.90469767194553,
+          "wins": 1
+        },
+        "Q102": {
+          "closed": 9,
+          "pnl": -2843.276883296481,
+          "wins": 4
+        },
+        "V4": {
+          "closed": 104,
+          "pnl": -1906.2357553736708,
+          "wins": 40
+        }
+      },
+      "closed": 124,
+      "entryGrossMax": 2.9999999999990585,
+      "finalEquity": 4530.361396105758,
+      "markGrossBreachRows": 237,
+      "markGrossMax": 3.3434809499190727,
+      "maxDd": 0.5734023925868312,
+      "mode": "FIXED_INITIAL",
+      "regime": "BULL",
+      "runnerMaxDd": {
+        "FET": 0.041159604928477034,
+        "HYPE": 0.0,
+        "IDLE": 0.32585456459081386,
+        "PENGU": 0.11620881200830835,
+        "Q102": 0.30445112124039264,
+        "V4": 0.30148231024639705
+      },
+      "terminalOpen": 0,
+      "wins": 48
+    },
+    {
+      "bps": 30,
+      "byRunner": {
+        "FET": {
+          "closed": 24,
+          "pnl": -44.882238039468355,
+          "wins": 13
+        },
+        "HYPE": {
+          "closed": 5,
+          "pnl": -1585.8112102044324,
+          "wins": 0
+        },
+        "IDLE": {
+          "closed": 33,
+          "pnl": -1245.0767228132984,
+          "wins": 8
+        },
+        "PENGU": {
+          "closed": 47,
+          "pnl": 5905.566592188822,
+          "wins": 32
+        },
+        "Q102": {
+          "closed": 13,
+          "pnl": -2349.72843034734,
+          "wins": 5
+        },
+        "V4": {
+          "closed": 132,
+          "pnl": -1886.4006994696977,
+          "wins": 48
+        }
+      },
+      "closed": 254,
+      "entryGrossMax": 2.999999999999491,
+      "finalEquity": 8793.667291314583,
+      "markGrossBreachRows": 145,
+      "markGrossMax": 3.234708879445313,
+      "maxDd": 0.7570331969287553,
+      "mode": "CURRENT_EQUITY",
+      "regime": "BULL",
+      "runnerMaxDd": {
+        "FET": 0.13537153632413357,
+        "HYPE": 0.30006077907123785,
+        "IDLE": 0.3125244619475914,
+        "PENGU": 0.25261739313192255,
+        "Q102": 0.3209341399529807,
+        "V4": 0.31634074074741036
+      },
+      "terminalOpen": 0,
+      "wins": 106
+    },
+    {
+      "bps": 10,
+      "byRunner": {
+        "FET": {
+          "closed": 4,
+          "pnl": -127.05606599461632,
+          "wins": 2
+        },
+        "HYPE": {
+          "closed": 2,
+          "pnl": -569.8575216142485,
+          "wins": 1
+        },
+        "IDLE": {
+          "closed": 44,
+          "pnl": 690.8630768229905,
+          "wins": 23
+        },
+        "PENGU": {
+          "closed": 9,
+          "pnl": -1153.6061165857109,
+          "wins": 4
+        },
+        "Q102": {
+          "closed": 92,
+          "pnl": -3499.157909140077,
+          "wins": 64
+        },
+        "V4": {
+          "closed": 287,
+          "pnl": 2260.6843312623337,
+          "wins": 149
+        }
+      },
+      "closed": 438,
+      "entryGrossMax": 2.9999999999997025,
+      "finalEquity": 7601.869794750668,
+      "markGrossBreachRows": 210,
+      "markGrossMax": 3.30513403837863,
+      "maxDd": 0.5994184965661222,
+      "mode": "FIXED_INITIAL",
+      "regime": "BEAR",
+      "runnerMaxDd": {
+        "FET": 0.07143554728537849,
+        "HYPE": 0.1455014081308914,
+        "IDLE": 0.32712786531524773,
+        "PENGU": 0.21755293969028944,
+        "Q102": 0.3041521061691841,
+        "V4": 0.30232411674531734
+      },
+      "terminalOpen": 0,
+      "wins": 243
+    },
+    {
+      "bps": 10,
+      "byRunner": {
+        "FET": {
+          "closed": 21,
+          "pnl": -940.4582186232786,
+          "wins": 8
+        },
+        "HYPE": {
+          "closed": 4,
+          "pnl": -3008.2193518764425,
+          "wins": 0
+        },
+        "IDLE": {
+          "closed": 50,
+          "pnl": -473.68423882108675,
+          "wins": 28
+        },
+        "PENGU": {
+          "closed": 4,
+          "pnl": -1119.5505541961197,
+          "wins": 1
+        },
+        "Q102": {
+          "closed": 49,
+          "pnl": -1742.3233354631943,
+          "wins": 39
+        },
+        "V4": {
+          "closed": 227,
+          "pnl": 1283.3348480536808,
+          "wins": 118
+        }
+      },
+      "closed": 355,
+      "entryGrossMax": 2.9999999999995444,
+      "finalEquity": 3999.099149073558,
+      "markGrossBreachRows": 226,
+      "markGrossMax": 3.4636485080942534,
+      "maxDd": 0.7349915043911642,
+      "mode": "CURRENT_EQUITY",
+      "regime": "BEAR",
+      "runnerMaxDd": {
+        "FET": 0.21280269689367692,
+        "HYPE": 0.3673593236083015,
+        "IDLE": 0.34577780200999797,
+        "PENGU": 0.3072267484611355,
+        "Q102": 0.31611996911535145,
+        "V4": 0.3683589643821069
+      },
+      "terminalOpen": 0,
+      "wins": 194
+    },
+    {
+      "bps": 30,
+      "byRunner": {
+        "FET": {
+          "closed": 0,
+          "pnl": 0,
+          "wins": 0
+        },
+        "HYPE": {
+          "closed": 0,
+          "pnl": 0,
+          "wins": 0
+        },
+        "IDLE": {
+          "closed": 24,
+          "pnl": -189.42697824096706,
+          "wins": 13
+        },
+        "PENGU": {
+          "closed": 1,
+          "pnl": -831.2000000000011,
+          "wins": 0
+        },
+        "Q102": {
+          "closed": 63,
+          "pnl": -3180.1316059377396,
+          "wins": 46
+        },
+        "V4": {
+          "closed": 218,
+          "pnl": -335.54254860978443,
+          "wins": 111
+        }
+      },
+      "closed": 306,
+      "entryGrossMax": 2.998900210472134,
+      "finalEquity": 5463.698867211507,
+      "markGrossBreachRows": 146,
+      "markGrossMax": 3.3456207647909957,
+      "maxDd": 0.6081317812029199,
+      "mode": "FIXED_INITIAL",
+      "regime": "BEAR",
+      "runnerMaxDd": {
+        "FET": 0.0,
+        "HYPE": 0.0,
+        "IDLE": 0.3092703073731772,
+        "PENGU": 0.08226237094729971,
+        "Q102": 0.30104625266099594,
+        "V4": 0.3125275558187295
+      },
+      "terminalOpen": 0,
+      "wins": 170
+    },
+    {
+      "bps": 30,
+      "byRunner": {
+        "FET": {
+          "closed": 21,
+          "pnl": -909.4834116059554,
+          "wins": 8
+        },
+        "HYPE": {
+          "closed": 4,
+          "pnl": -2369.1419246672385,
+          "wins": 0
+        },
+        "IDLE": {
+          "closed": 50,
+          "pnl": -679.562557441876,
+          "wins": 27
+        },
+        "PENGU": {
+          "closed": 4,
+          "pnl": -1233.9333189106026,
+          "wins": 1
+        },
+        "Q102": {
+          "closed": 48,
+          "pnl": -2780.160505055714,
+          "wins": 38
+        },
+        "V4": {
+          "closed": 223,
+          "pnl": 781.7246580860058,
+          "wins": 115
+        }
+      },
+      "closed": 350,
+      "entryGrossMax": 2.999999999999546,
+      "finalEquity": 2809.4429404046205,
+      "markGrossBreachRows": 121,
+      "markGrossMax": 3.315133908273573,
+      "maxDd": 0.7876038419879136,
+      "mode": "CURRENT_EQUITY",
+      "regime": "BEAR",
+      "runnerMaxDd": {
+        "FET": 0.23196587686412629,
+        "HYPE": 0.3746854739642942,
+        "IDLE": 0.3581816971791759,
+        "PENGU": 0.3117805471644396,
+        "Q102": 0.33922283658669816,
+        "V4": 0.36317802238817687
+      },
+      "terminalOpen": 0,
+      "wins": 189
+    },
+    {
+      "bps": 10,
+      "byRunner": {
+        "FET": {
+          "closed": 0,
+          "pnl": 0,
+          "wins": 0
+        },
+        "HYPE": {
+          "closed": 0,
+          "pnl": 0,
+          "wins": 0
+        },
+        "IDLE": {
+          "closed": 28,
+          "pnl": 684.7865722079061,
+          "wins": 14
+        },
+        "PENGU": {
+          "closed": 0,
+          "pnl": 0,
+          "wins": 0
+        },
+        "Q102": {
+          "closed": 27,
+          "pnl": -2269.4411826109895,
+          "wins": 16
+        },
+        "V4": {
+          "closed": 48,
+          "pnl": -1325.3580393823975,
+          "wins": 21
+        }
+      },
+      "closed": 103,
+      "entryGrossMax": 2.8549730434855918,
+      "finalEquity": 7089.98735021452,
+      "markGrossBreachRows": 0,
+      "markGrossMax": 2.921560958449169,
+      "maxDd": 0.4405521974147779,
+      "mode": "FIXED_INITIAL",
+      "regime": "BULL_PULLBACK",
+      "runnerMaxDd": {
+        "FET": 0.0,
+        "HYPE": 0.0,
+        "IDLE": 0.3107878865487317,
+        "PENGU": 0.0,
+        "Q102": 0.3022807478201397,
+        "V4": 0.3283863411668798
+      },
+      "terminalOpen": 0,
+      "wins": 51
+    },
+    {
+      "bps": 10,
+      "byRunner": {
+        "FET": {
+          "closed": 17,
+          "pnl": 874.5268830746597,
+          "wins": 10
+        },
+        "HYPE": {
+          "closed": 7,
+          "pnl": -847.1201221542462,
+          "wins": 2
+        },
+        "IDLE": {
+          "closed": 24,
+          "pnl": 493.3233245688071,
+          "wins": 11
+        },
+        "PENGU": {
+          "closed": 10,
+          "pnl": 1634.7436108142456,
+          "wins": 4
+        },
+        "Q102": {
+          "closed": 21,
+          "pnl": -3739.3767575563597,
+          "wins": 12
+        },
+        "V4": {
+          "closed": 61,
+          "pnl": -2220.7882931823756,
+          "wins": 26
+        }
+      },
+      "closed": 140,
+      "entryGrossMax": 2.9438420417484656,
+      "finalEquity": 6195.308645564731,
+      "markGrossBreachRows": 9,
+      "markGrossMax": 3.0799406457652427,
+      "maxDd": 0.7684398038615924,
+      "mode": "CURRENT_EQUITY",
+      "regime": "BULL_PULLBACK",
+      "runnerMaxDd": {
+        "FET": 0.16360333254462256,
+        "HYPE": 0.3736225732335412,
+        "IDLE": 0.34998129699350977,
+        "PENGU": 0.31952045737694146,
+        "Q102": 0.326819372324034,
+        "V4": 0.31396628306082364
+      },
+      "terminalOpen": 0,
+      "wins": 65
+    },
+    {
+      "bps": 30,
+      "byRunner": {
+        "FET": {
+          "closed": 0,
+          "pnl": 0,
+          "wins": 0
+        },
+        "HYPE": {
+          "closed": 0,
+          "pnl": 0,
+          "wins": 0
+        },
+        "IDLE": {
+          "closed": 28,
+          "pnl": 275.6759141091634,
+          "wins": 14
+        },
+        "PENGU": {
+          "closed": 0,
+          "pnl": 0,
+          "wins": 0
+        },
+        "Q102": {
+          "closed": 27,
+          "pnl": -2277.789902890392,
+          "wins": 17
+        },
+        "V4": {
+          "closed": 47,
+          "pnl": -1123.0524372170494,
+          "wins": 22
+        }
+      },
+      "closed": 102,
+      "entryGrossMax": 2.9912587325738857,
+      "finalEquity": 6874.833574001721,
+      "markGrossBreachRows": 22,
+      "markGrossMax": 3.0457427610410615,
+      "maxDd": 0.4348238672132214,
+      "mode": "FIXED_INITIAL",
+      "regime": "BULL_PULLBACK",
+      "runnerMaxDd": {
+        "FET": 0.0,
+        "HYPE": 0.0,
+        "IDLE": 0.3291356216271505,
+        "PENGU": 0.0,
+        "Q102": 0.30175677689646097,
+        "V4": 0.3093159433843735
+      },
+      "terminalOpen": 0,
+      "wins": 53
+    },
+    {
+      "bps": 30,
+      "byRunner": {
+        "FET": {
+          "closed": 17,
+          "pnl": 630.6290305824466,
+          "wins": 10
+        },
+        "HYPE": {
+          "closed": 7,
+          "pnl": -938.9632650678999,
+          "wins": 2
+        },
+        "IDLE": {
+          "closed": 25,
+          "pnl": 168.48793999610302,
+          "wins": 12
+        },
+        "PENGU": {
+          "closed": 10,
+          "pnl": 1355.72299399767,
+          "wins": 4
+        },
+        "Q102": {
+          "closed": 20,
+          "pnl": -3645.7973502535215,
+          "wins": 12
+        },
+        "V4": {
+          "closed": 48,
+          "pnl": -1821.4050384385007,
+          "wins": 22
+        }
+      },
+      "closed": 127,
+      "entryGrossMax": 2.9457849123549056,
+      "finalEquity": 5748.674310816297,
+      "markGrossBreachRows": 9,
+      "markGrossMax": 3.0821122166045405,
+      "maxDd": 0.7695417233766662,
+      "mode": "CURRENT_EQUITY",
+      "regime": "BULL_PULLBACK",
+      "runnerMaxDd": {
+        "FET": 0.17444299625238346,
+        "HYPE": 0.38394372153103395,
+        "IDLE": 0.35926148878571007,
+        "PENGU": 0.32594460571079276,
+        "Q102": 0.32764459458194717,
+        "V4": 0.3091529673553287
+      },
+      "terminalOpen": 0,
+      "wins": 62
+    },
+    {
+      "bps": 10,
+      "byRunner": {
+        "FET": {
+          "closed": 0,
+          "pnl": 0,
+          "wins": 0
+        },
+        "HYPE": {
+          "closed": 0,
+          "pnl": 0,
+          "wins": 0
+        },
+        "IDLE": {
+          "closed": 10,
+          "pnl": -1589.8673264633321,
+          "wins": 4
+        },
+        "PENGU": {
+          "closed": 2,
+          "pnl": -229.10828372782066,
+          "wins": 1
+        },
+        "Q102": {
+          "closed": 31,
+          "pnl": -2272.8780676324177,
+          "wins": 19
+        },
+        "V4": {
+          "closed": 179,
+          "pnl": -500.5192970545973,
+          "wins": 96
+        }
+      },
+      "closed": 222,
+      "entryGrossMax": 2.987726449208573,
+      "finalEquity": 5407.627025121832,
+      "markGrossBreachRows": 113,
+      "markGrossMax": 3.119482701295045,
+      "maxDd": 0.5984124142980739,
+      "mode": "FIXED_INITIAL",
+      "regime": "RANGE",
+      "runnerMaxDd": {
+        "FET": 0.0,
+        "HYPE": 0.0,
+        "IDLE": 0.31724877917851757,
+        "PENGU": 0.10664874565391835,
+        "Q102": 0.33870273313238175,
+        "V4": 0.32353717461354914
+      },
+      "terminalOpen": 0,
+      "wins": 120
+    },
+    {
+      "bps": 10,
+      "byRunner": {
+        "FET": {
+          "closed": 21,
+          "pnl": 276.1589938333762,
+          "wins": 12
+        },
+        "HYPE": {
+          "closed": 4,
+          "pnl": -2015.5975956622895,
+          "wins": 1
+        },
+        "IDLE": {
+          "closed": 38,
+          "pnl": -1796.0515221593403,
+          "wins": 20
+        },
+        "PENGU": {
+          "closed": 25,
+          "pnl": 2298.4467722048894,
+          "wins": 15
+        },
+        "Q102": {
+          "closed": 21,
+          "pnl": -1992.2292215891905,
+          "wins": 13
+        },
+        "V4": {
+          "closed": 163,
+          "pnl": -680.0271462688922,
+          "wins": 85
+        }
+      },
+      "closed": 272,
+      "entryGrossMax": 2.9470465786046693,
+      "finalEquity": 6090.700280358553,
+      "markGrossBreachRows": 8,
+      "markGrossMax": 3.0503884174780405,
+      "maxDd": 0.641947933159152,
+      "mode": "CURRENT_EQUITY",
+      "regime": "RANGE",
+      "runnerMaxDd": {
+        "FET": 0.20566252775986005,
+        "HYPE": 0.3347391790350909,
+        "IDLE": 0.31860047322613616,
+        "PENGU": 0.33878059045055,
+        "Q102": 0.32845674390825463,
+        "V4": 0.3000179732630469
+      },
+      "terminalOpen": 0,
+      "wins": 146
+    },
+    {
+      "bps": 30,
+      "byRunner": {
+        "FET": {
+          "closed": 1,
+          "pnl": 95.16042729543206,
+          "wins": 1
+        },
+        "HYPE": {
+          "closed": 0,
+          "pnl": 0,
+          "wins": 0
+        },
+        "IDLE": {
+          "closed": 6,
+          "pnl": -1834.9385322599126,
+          "wins": 1
+        },
+        "PENGU": {
+          "closed": 2,
+          "pnl": -268.89907083764774,
+          "wins": 1
+        },
+        "Q102": {
+          "closed": 23,
+          "pnl": -2576.365340079285,
+          "wins": 15
+        },
+        "V4": {
+          "closed": 167,
+          "pnl": -1482.7907682353728,
+          "wins": 86
+        }
+      },
+      "closed": 199,
+      "entryGrossMax": 2.9999999999992233,
+      "finalEquity": 3932.1667158832142,
+      "markGrossBreachRows": 97,
+      "markGrossMax": 3.274462521289826,
+      "maxDd": 0.6694874781018108,
+      "mode": "FIXED_INITIAL",
+      "regime": "RANGE",
+      "runnerMaxDd": {
+        "FET": 0.01677006690009153,
+        "HYPE": 0.0,
+        "IDLE": 0.32142979699596275,
+        "PENGU": 0.1102842572623971,
+        "Q102": 0.3233071292320294,
+        "V4": 0.37457123124675296
+      },
+      "terminalOpen": 0,
+      "wins": 104
+    },
+    {
+      "bps": 30,
+      "byRunner": {
+        "FET": {
+          "closed": 21,
+          "pnl": -78.34141401488678,
+          "wins": 11
+        },
+        "HYPE": {
+          "closed": 4,
+          "pnl": -1841.2731670419885,
+          "wins": 1
+        },
+        "IDLE": {
+          "closed": 39,
+          "pnl": -2099.0154579443133,
+          "wins": 18
+        },
+        "PENGU": {
+          "closed": 25,
+          "pnl": 1820.375899010974,
+          "wins": 15
+        },
+        "Q102": {
+          "closed": 20,
+          "pnl": -1920.7944524856953,
+          "wins": 13
+        },
+        "V4": {
+          "closed": 157,
+          "pnl": -1006.064372768575,
+          "wins": 80
+        }
+      },
+      "closed": 266,
+      "entryGrossMax": 2.9567749853051204,
+      "finalEquity": 4874.887034755514,
+      "markGrossBreachRows": 16,
+      "markGrossMax": 3.061131080917467,
+      "maxDd": 0.6998685170277219,
+      "mode": "CURRENT_EQUITY",
+      "regime": "RANGE",
+      "runnerMaxDd": {
+        "FET": 0.21414206508691036,
+        "HYPE": 0.3398216545439442,
+        "IDLE": 0.3309536970208238,
+        "PENGU": 0.3486658725631431,
+        "Q102": 0.3161257302545192,
+        "V4": 0.31593139359492584
+      },
+      "terminalOpen": 0,
+      "wins": 138
+    },
+    {
+      "bps": 10,
+      "byRunner": {
+        "FET": {
+          "closed": 10,
+          "pnl": 723.7371203048382,
+          "wins": 6
+        },
+        "HYPE": {
+          "closed": 8,
+          "pnl": 636.4870981521981,
+          "wins": 3
+        },
+        "IDLE": {
+          "closed": 57,
+          "pnl": -1768.5375399873026,
+          "wins": 32
+        },
+        "PENGU": {
+          "closed": 63,
+          "pnl": 2996.421621314168,
+          "wins": 29
+        },
+        "Q102": {
+          "closed": 43,
+          "pnl": -3409.5253913988577,
+          "wins": 29
+        },
+        "V4": {
+          "closed": 309,
+          "pnl": 3816.8019969214065,
+          "wins": 159
+        }
+      },
+      "closed": 490,
+      "entryGrossMax": 2.8699869765846304,
+      "finalEquity": 12995.384905306451,
+      "markGrossBreachRows": 24,
+      "markGrossMax": 3.1643210156812844,
+      "maxDd": 0.40320769942459345,
+      "mode": "FIXED_INITIAL",
+      "regime": "SQUEEZE",
+      "runnerMaxDd": {
+        "FET": 0.1121422977589458,
+        "HYPE": 0.33868926781284225,
+        "IDLE": 0.3049182137895742,
+        "PENGU": 0.321728235871678,
+        "Q102": 0.30109182613368235,
+        "V4": 0.3076781127271453
+      },
+      "terminalOpen": 0,
+      "wins": 258
+    },
+    {
+      "bps": 10,
+      "byRunner": {
+        "FET": {
+          "closed": 10,
+          "pnl": 1620.8276583778375,
+          "wins": 6
+        },
+        "HYPE": {
+          "closed": 8,
+          "pnl": 5458.507687715386,
+          "wins": 4
+        },
+        "IDLE": {
+          "closed": 17,
+          "pnl": 1201.9680348188863,
+          "wins": 10
+        },
+        "PENGU": {
+          "closed": 13,
+          "pnl": 1201.2720927034557,
+          "wins": 6
+        },
+        "Q102": {
+          "closed": 38,
+          "pnl": -4641.830529624314,
+          "wins": 25
+        },
+        "V4": {
+          "closed": 229,
+          "pnl": 3905.1110366763064,
+          "wins": 114
+        }
+      },
+      "closed": 315,
+      "entryGrossMax": 2.999999999999634,
+      "finalEquity": 18745.855980667555,
+      "markGrossBreachRows": 185,
+      "markGrossMax": 3.331346685700321,
+      "maxDd": 0.5713136515172428,
+      "mode": "CURRENT_EQUITY",
+      "regime": "SQUEEZE",
+      "runnerMaxDd": {
+        "FET": 0.1470129728004378,
+        "HYPE": 0.3081468999401833,
+        "IDLE": 0.30377262738692823,
+        "PENGU": 0.34871591335979246,
+        "Q102": 0.3522944747860852,
+        "V4": 0.31393424429169325
+      },
+      "terminalOpen": 0,
+      "wins": 165
+    },
+    {
+      "bps": 30,
+      "byRunner": {
+        "FET": {
+          "closed": 10,
+          "pnl": 522.912971110136,
+          "wins": 6
+        },
+        "HYPE": {
+          "closed": 8,
+          "pnl": 1670.8599028956755,
+          "wins": 3
+        },
+        "IDLE": {
+          "closed": 45,
+          "pnl": -1768.5394814843623,
+          "wins": 23
+        },
+        "PENGU": {
+          "closed": 24,
+          "pnl": 1685.821883594314,
+          "wins": 11
+        },
+        "Q102": {
+          "closed": 34,
+          "pnl": -3811.6482917308335,
+          "wins": 23
+        },
+        "V4": {
+          "closed": 286,
+          "pnl": 2612.8448978771194,
+          "wins": 142
+        }
+      },
+      "closed": 407,
+      "entryGrossMax": 2.927927622687997,
+      "finalEquity": 10912.251882262046,
+      "markGrossBreachRows": 74,
+      "markGrossMax": 3.3287566789350103,
+      "maxDd": 0.49536795578584847,
+      "mode": "FIXED_INITIAL",
+      "regime": "SQUEEZE",
+      "runnerMaxDd": {
+        "FET": 0.1358444540171112,
+        "HYPE": 0.3554958443020717,
+        "IDLE": 0.31830288815280894,
+        "PENGU": 0.32832730207020344,
+        "Q102": 0.3257581315464032,
+        "V4": 0.30084608118057055
+      },
+      "terminalOpen": 0,
+      "wins": 208
+    },
+    {
+      "bps": 30,
+      "byRunner": {
+        "FET": {
+          "closed": 10,
+          "pnl": 1134.322523642641,
+          "wins": 6
+        },
+        "HYPE": {
+          "closed": 8,
+          "pnl": 4775.628328239486,
+          "wins": 4
+        },
+        "IDLE": {
+          "closed": 17,
+          "pnl": 951.9850972957963,
+          "wins": 10
+        },
+        "PENGU": {
+          "closed": 12,
+          "pnl": 57.24063321887593,
+          "wins": 5
+        },
+        "Q102": {
+          "closed": 34,
+          "pnl": -2492.038959353048,
+          "wins": 24
+        },
+        "V4": {
+          "closed": 230,
+          "pnl": 1843.466471972447,
+          "wins": 111
+        }
+      },
+      "closed": 311,
+      "entryGrossMax": 2.9999999999996403,
+      "finalEquity": 16270.604095016195,
+      "markGrossBreachRows": 188,
+      "markGrossMax": 3.3463051348439645,
+      "maxDd": 0.5627689265610014,
+      "mode": "CURRENT_EQUITY",
+      "regime": "SQUEEZE",
+      "runnerMaxDd": {
+        "FET": 0.152115577369917,
+        "HYPE": 0.3123488833063538,
+        "IDLE": 0.31773598957572435,
+        "PENGU": 0.30835029492516774,
+        "Q102": 0.30880525484784427,
+        "V4": 0.3086948822525887
+      },
+      "terminalOpen": 0,
+      "wins": 160
+    },
+    {
+      "bps": 10,
+      "byRunner": {
+        "FET": {
+          "closed": 4,
+          "pnl": -439.79999999956203,
+          "wins": 2
+        },
+        "HYPE": {
+          "closed": 2,
+          "pnl": -258.81434758120395,
+          "wins": 1
+        },
+        "IDLE": {
+          "closed": 57,
+          "pnl": 1665.41460174109,
+          "wins": 33
+        },
+        "PENGU": {
+          "closed": 10,
+          "pnl": -3132.8184199498055,
+          "wins": 3
+        },
+        "Q102": {
+          "closed": 16,
+          "pnl": -2545.6358932435755,
+          "wins": 11
+        },
+        "V4": {
+          "closed": 252,
+          "pnl": 3413.3480876052267,
+          "wins": 134
+        }
+      },
+      "closed": 341,
+      "entryGrossMax": 2.9200127160645026,
+      "finalEquity": 8701.69402857217,
+      "markGrossBreachRows": 4,
+      "markGrossMax": 3.0192944674787463,
+      "maxDd": 0.4683357927628313,
+      "mode": "FIXED_INITIAL",
+      "regime": "REVERSAL",
+      "runnerMaxDd": {
+        "FET": 0.08192415298667866,
+        "HYPE": 0.20074998436295932,
+        "IDLE": 0.3065465510679525,
+        "PENGU": 0.29237534279360156,
+        "Q102": 0.3004765130681053,
+        "V4": 0.3049511169164507
+      },
+      "terminalOpen": 0,
+      "wins": 184
+    },
+    {
+      "bps": 10,
+      "byRunner": {
+        "FET": {
+          "closed": 17,
+          "pnl": -1340.314694506364,
+          "wins": 7
+        },
+        "HYPE": {
+          "closed": 4,
+          "pnl": -2702.2083904190545,
+          "wins": 1
+        },
+        "IDLE": {
+          "closed": 28,
+          "pnl": 2336.1821683332782,
+          "wins": 14
+        },
+        "PENGU": {
+          "closed": 9,
+          "pnl": 3033.0323850177483,
+          "wins": 5
+        },
+        "Q102": {
+          "closed": 12,
+          "pnl": -4130.96880124347,
+          "wins": 7
+        },
+        "V4": {
+          "closed": 46,
+          "pnl": -1942.1843426164098,
+          "wins": 18
+        }
+      },
+      "closed": 116,
+      "entryGrossMax": 2.921531904973161,
+      "finalEquity": 5253.538324565729,
+      "markGrossBreachRows": 0,
+      "markGrossMax": 2.921531904973161,
+      "maxDd": 0.7571002047924812,
+      "mode": "CURRENT_EQUITY",
+      "regime": "REVERSAL",
+      "runnerMaxDd": {
+        "FET": 0.2658572444206756,
+        "HYPE": 0.36500610262575384,
+        "IDLE": 0.34905041810654225,
+        "PENGU": 0.313572664354265,
+        "Q102": 0.32581462649708093,
+        "V4": 0.3235108661571702
+      },
+      "terminalOpen": 0,
+      "wins": 52
+    },
+    {
+      "bps": 30,
+      "byRunner": {
+        "FET": {
+          "closed": 2,
+          "pnl": -259.6999999997414,
+          "wins": 1
+        },
+        "HYPE": {
+          "closed": 2,
+          "pnl": -670.2512331588011,
+          "wins": 1
+        },
+        "IDLE": {
+          "closed": 56,
+          "pnl": 2584.8985576558375,
+          "wins": 34
+        },
+        "PENGU": {
+          "closed": 8,
+          "pnl": -3497.1183846607537,
+          "wins": 2
+        },
+        "Q102": {
+          "closed": 16,
+          "pnl": -2904.1387902346814,
+          "wins": 11
+        },
+        "V4": {
+          "closed": 245,
+          "pnl": 3240.729904223901,
+          "wins": 128
+        }
+      },
+      "closed": 329,
+      "entryGrossMax": 2.922157435567833,
+      "finalEquity": 8494.420053825754,
+      "markGrossBreachRows": 9,
+      "markGrossMax": 3.1984837204121104,
+      "maxDd": 0.46622343487227236,
+      "mode": "FIXED_INITIAL",
+      "regime": "REVERSAL",
+      "runnerMaxDd": {
+        "FET": 0.07184935931905567,
+        "HYPE": 0.14946125404342459,
+        "IDLE": 0.31145058163134565,
+        "PENGU": 0.30831053921455487,
+        "Q102": 0.32818460632783697,
+        "V4": 0.3406556378961314
+      },
+      "terminalOpen": 0,
+      "wins": 177
+    },
+    {
+      "bps": 30,
+      "byRunner": {
+        "FET": {
+          "closed": 17,
+          "pnl": -1290.1962212828237,
+          "wins": 7
+        },
+        "HYPE": {
+          "closed": 4,
+          "pnl": -2430.218430968968,
+          "wins": 1
+        },
+        "IDLE": {
+          "closed": 27,
+          "pnl": 2486.473756862069,
+          "wins": 14
+        },
+        "PENGU": {
+          "closed": 8,
+          "pnl": 2251.771797700639,
+          "wins": 4
+        },
+        "Q102": {
+          "closed": 12,
+          "pnl": -4400.300507886368,
+          "wins": 7
+        },
+        "V4": {
+          "closed": 46,
+          "pnl": -2241.7117627524667,
+          "wins": 18
+        }
+      },
+      "closed": 114,
+      "entryGrossMax": 2.9295815617847665,
+      "finalEquity": 4375.818631672082,
+      "markGrossBreachRows": 0,
+      "markGrossMax": 2.9295815617847665,
+      "maxDd": 0.7900236510325221,
+      "mode": "CURRENT_EQUITY",
+      "regime": "REVERSAL",
+      "runnerMaxDd": {
+        "FET": 0.2893402978284306,
+        "HYPE": 0.3719961993792469,
+        "IDLE": 0.3120217665266035,
+        "PENGU": 0.3023575361818056,
+        "Q102": 0.3432676899920777,
+        "V4": 0.3413182006891271
+      },
+      "terminalOpen": 0,
+      "wins": 51
+    }
+  ],
+  "schema": "stable4-t15-common-six-matrix/v1",
+  "scope": [
+    "PENGU",
+    "V4",
+    "Q102",
+    "FET",
+    "HYPE",
+    "IDLE"
+  ],
+  "seed": 202611272401
+}

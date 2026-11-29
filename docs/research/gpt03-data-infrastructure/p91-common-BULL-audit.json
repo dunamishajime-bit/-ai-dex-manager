@@ -1,0 +1,98 @@
+{
+  "candidateCount": 101,
+  "checks": [
+    {
+      "bps": 10,
+      "cashReconciled": true,
+      "closed": 20,
+      "ddLatched": true,
+      "maxObservedDdPct": 32.133399703236655,
+      "sizing": "FIXED_INITIAL",
+      "terminalMarkedEquity": 8857.951606212082,
+      "terminalOpen": null,
+      "unknown": false,
+      "wins": 8
+    },
+    {
+      "bps": 10,
+      "cashReconciled": true,
+      "closed": 20,
+      "ddLatched": true,
+      "maxObservedDdPct": 35.0075789453836,
+      "sizing": "CURRENT_EQUITY",
+      "terminalMarkedEquity": 8527.775310189683,
+      "terminalOpen": null,
+      "unknown": false,
+      "wins": 8
+    },
+    {
+      "bps": 30,
+      "cashReconciled": true,
+      "closed": 20,
+      "ddLatched": true,
+      "maxObservedDdPct": 33.81341632190832,
+      "sizing": "FIXED_INITIAL",
+      "terminalMarkedEquity": 8458.00062735393,
+      "terminalOpen": null,
+      "unknown": false,
+      "wins": 8
+    },
+    {
+      "bps": 30,
+      "cashReconciled": true,
+      "closed": 19,
+      "ddLatched": true,
+      "maxObservedDdPct": 30.08202193643329,
+      "sizing": "CURRENT_EQUITY",
+      "terminalMarkedEquity": 8930.629434361406,
+      "terminalOpen": null,
+      "unknown": false,
+      "wins": 8
+    }
+  ],
+  "commonManifestSha256": "b72fc1d54d524f94656b7ea7181f4703d1787b34d056e7445b4c06cb7d21dcd0",
+  "end": 1790812800000,
+  "files": [
+    {
+      "name": "T04-summary.json",
+      "sha256": "5afe50d9fb0ea5942103a057e93eda69f52750f66d09557c7583930d3ceeb2bb"
+    },
+    {
+      "name": "T04-candidates-and-exits.json.gz",
+      "sha256": "e0316c7b9f5de66026a96ae3b3dc287a9d563500790c8ce8d8712ea29969636f"
+    },
+    {
+      "name": "T04-10-FIXED_INITIAL.json.gz",
+      "sha256": "2d93b7924fcefec3b9063b2d31a676828f32c230196a81533a92badd75336237"
+    },
+    {
+      "name": "T04-10-CURRENT_EQUITY.json.gz",
+      "sha256": "a203d33897fe9dc27c33cd52f5ff36c914e7f5aabb042ac5a5a6995e35931e05"
+    },
+    {
+      "name": "T04-30-FIXED_INITIAL.json.gz",
+      "sha256": "6a14b9823ada9433e629160e36e42688cdeab4f51cc6430334f8e87f1261b16e"
+    },
+    {
+      "name": "T04-30-CURRENT_EQUITY.json.gz",
+      "sha256": "39bddfff4c1fd566c37f4464a3f951b7b308c7682c27432513c4e851ed0e8ded"
+    }
+  ],
+  "fullNativeBt": false,
+  "fundingPolicy": "SYNTHETIC_NO_FUNDING_BY_DESIGN",
+  "grossMode": "STRICT_FIXED_1X",
+  "inputSha256": "845b57f489f7decc5cdda03aa87746cc423890767548d869ea01cbcf30bf7e3b",
+  "limits": [
+    "Standalone modeled P91, no venue fills or seven-runner wallet parity. Reported DD is peer model's observation; not separately reconstructed from pre-admission marks.",
+    "Input common market shares venue OHLC; separate independent-venue stress needed. No synthetic funding."
+  ],
+  "modeledExitCounts": {
+    "MODELED_EXIT_NOT_FILL": 101
+  },
+  "orderAuthority": false,
+  "prehistoryManifestSha256": "a184d0b574444d4a4066297f2da4e0f1c4835e088226fbfe67c884ad49aa120e",
+  "regime": "BULL",
+  "schema": "gpt03-p91-common-replay-audit/v1",
+  "seed": 202611272401,
+  "start": 1759276800000
+}

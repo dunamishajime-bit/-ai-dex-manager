@@ -1,0 +1,50 @@
+{
+  "gpt01Commit": "453fa3a475e5b6914b6170185cbc782639d3c97f",
+  "numpyVersion": "2.5.2",
+  "rows": [
+    {
+      "regime": "BULL",
+      "publishedGpt01GzipSha256": "17f074cd0243d48cb5e0ecf7ba245b9e4bb64ac3fa80df03ee923cb45979c42d",
+      "regeneratedGzipSha256": "17f074cd0243d48cb5e0ecf7ba245b9e4bb64ac3fa80df03ee923cb45979c42d",
+      "publishedBytesMatch": true,
+      "alignedArrayMatch": true
+    },
+    {
+      "regime": "BULL_PULLBACK",
+      "publishedGpt01GzipSha256": "3538b1893fa1ebb311ec19eda69c25f1a9eed0b3d7c487d49589ca87a8c90380",
+      "regeneratedGzipSha256": "3538b1893fa1ebb311ec19eda69c25f1a9eed0b3d7c487d49589ca87a8c90380",
+      "publishedBytesMatch": true,
+      "alignedArrayMatch": true
+    },
+    {
+      "regime": "BEAR",
+      "publishedGpt01GzipSha256": "ab0ad5eee446f238bfa08e970c4e18f8e9a1d20d55acf82d6e9f927437af65c0",
+      "regeneratedGzipSha256": "ab0ad5eee446f238bfa08e970c4e18f8e9a1d20d55acf82d6e9f927437af65c0",
+      "publishedBytesMatch": true,
+      "alignedArrayMatch": true
+    },
+    {
+      "regime": "RANGE",
+      "publishedGpt01GzipSha256": "f9340a2f10e2e916236dca443740a7c22b8c271cd0f69854d17449a23252b606",
+      "regeneratedGzipSha256": "f9340a2f10e2e916236dca443740a7c22b8c271cd0f69854d17449a23252b606",
+      "publishedBytesMatch": true,
+      "alignedArrayMatch": true
+    },
+    {
+      "regime": "SQUEEZE",
+      "publishedGpt01GzipSha256": "d26af319f36e2758164d5ca08c0fb600387b1a55a52c61434c15fd27d1da41c6",
+      "regeneratedGzipSha256": "d26af319f36e2758164d5ca08c0fb600387b1a55a52c61434c15fd27d1da41c6",
+      "publishedBytesMatch": true,
+      "alignedArrayMatch": true
+    },
+    {
+      "regime": "REVERSAL",
+      "publishedGpt01GzipSha256": "e47b54d487ce2fbb20ec00c0b68c3f7bb58f61c22d672dbe0b46b3fe066d6d8b",
+      "regeneratedGzipSha256": "e47b54d487ce2fbb20ec00c0b68c3f7bb58f61c22d672dbe0b46b3fe066d6d8b",
+      "publishedBytesMatch": true,
+      "alignedArrayMatch": true
+    }
+  ],
+  "publishedMatchCount": 6,
+  "orderAuthority": false
+}

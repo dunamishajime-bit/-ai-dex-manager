@@ -1,0 +1,267 @@
+{
+  "actualVenueFillCertified": false,
+  "bytes": 11266393,
+  "cases": [
+    {
+      "freshSeconds": {
+        "ASTER": 1096,
+        "HYPERLIQUID_XYZ": 998,
+        "both": 306
+      },
+      "longestPairedUnavailableSeconds": 1278,
+      "pairedFreshPct": 8.5,
+      "profile": {
+        "ASTER": {
+          "events": {
+            "CONTIGUOUS_DELTA_APPLIED": 14522,
+            "DELTA_SEQUENCE_MISMATCH_WAIT_FOR_SNAPSHOT": 3,
+            "DUPLICATE_IDENTICAL_SNAPSHOT": 11,
+            "FRESH_REINITIALIZED_SNAPSHOT": 25,
+            "INVALID_PENDING_NEW_SNAPSHOT": 31962,
+            "MIXED_CLOCK_INVALID": 14,
+            "OLDER_OR_EQUAL_DELTA_SUPERSEDED_BY_SNAPSHOT": 8
+          },
+          "first": 1788969600028894751,
+          "invalidPackets": 0,
+          "last": 1788973199941288485,
+          "receivedClocks": 46545,
+          "rows": 113366
+        },
+        "HYPERLIQUID_XYZ": {
+          "events": {
+            "XYZ_VALID_SNAPSHOT": 671
+          },
+          "first": 1788969600000000000,
+          "invalidPackets": 0,
+          "last": 1788973197245769203,
+          "receivedClocks": 671,
+          "rows": 26840
+        }
+      },
+      "sources": {
+        "ASTER": {
+          "bytes": 1910879,
+          "datasetFile": "aster_futures/2026-09-09/16/AMZNUSDT_orderbook.parquet",
+          "name": "AMZN-ASTER.parquet",
+          "sha256": "a2e50a48daabcff6657ab1efb81864b47b2169b37c201d22e1d10d550f620c1d"
+        },
+        "HYPERLIQUID_XYZ": {
+          "bytes": 97665,
+          "datasetFile": "hyperliquid_futures/2026-09-09/16/xyz:AMZN_orderbook.parquet",
+          "name": "AMZN-HYPERLIQUID_XYZ.parquet",
+          "sha256": "4896a97bdc5dedd702fc99dec2c292cc85b223af553f4a53b914dc28e0310571"
+        }
+      },
+      "symbol": "AMZN"
+    },
+    {
+      "freshSeconds": {
+        "ASTER": 0,
+        "HYPERLIQUID_XYZ": 995,
+        "both": 0
+      },
+      "longestPairedUnavailableSeconds": 3600,
+      "pairedFreshPct": 0.0,
+      "profile": {
+        "ASTER": {
+          "events": {
+            "INVALID_PENDING_NEW_SNAPSHOT": 54575
+          },
+          "first": 1788969600029272253,
+          "invalidPackets": 0,
+          "last": 1788973199985131875,
+          "receivedClocks": 54575,
+          "rows": 163157
+        },
+        "HYPERLIQUID_XYZ": {
+          "events": {
+            "XYZ_VALID_SNAPSHOT": 671
+          },
+          "first": 1788969600000000000,
+          "invalidPackets": 0,
+          "last": 1788973197221474056,
+          "receivedClocks": 671,
+          "rows": 26840
+        }
+      },
+      "sources": {
+        "ASTER": {
+          "bytes": 2378010,
+          "datasetFile": "aster_futures/2026-09-09/16/METAUSDT_orderbook.parquet",
+          "name": "META-ASTER.parquet",
+          "sha256": "04488be1c8b1eaa7681aaec356cf17835381dfa0e54211cf29445139a74a75b2"
+        },
+        "HYPERLIQUID_XYZ": {
+          "bytes": 119300,
+          "datasetFile": "hyperliquid_futures/2026-09-09/16/xyz:META_orderbook.parquet",
+          "name": "META-HYPERLIQUID_XYZ.parquet",
+          "sha256": "dfa92adf5f12caabc0c6d0c0c2b78c8de2d39fc11674466bf310f2f5b62cfa92"
+        }
+      },
+      "symbol": "META"
+    },
+    {
+      "freshSeconds": {
+        "ASTER": 0,
+        "HYPERLIQUID_XYZ": 998,
+        "both": 0
+      },
+      "longestPairedUnavailableSeconds": 3600,
+      "pairedFreshPct": 0.0,
+      "profile": {
+        "ASTER": {
+          "events": {
+            "INVALID_PENDING_NEW_SNAPSHOT": 50254
+          },
+          "first": 1788969600030669866,
+          "invalidPackets": 0,
+          "last": 1788973199984893030,
+          "receivedClocks": 50254,
+          "rows": 123340
+        },
+        "HYPERLIQUID_XYZ": {
+          "events": {
+            "XYZ_VALID_SNAPSHOT": 671
+          },
+          "first": 1788969600000000000,
+          "invalidPackets": 0,
+          "last": 1788973197221989578,
+          "receivedClocks": 671,
+          "rows": 26840
+        }
+      },
+      "sources": {
+        "ASTER": {
+          "bytes": 2052480,
+          "datasetFile": "aster_futures/2026-09-09/16/MSFTUSDT_orderbook.parquet",
+          "name": "MSFT-ASTER.parquet",
+          "sha256": "ab63795617b57aed132e20144a3f615379e7cafbef1696234807a74894fd736f"
+        },
+        "HYPERLIQUID_XYZ": {
+          "bytes": 92963,
+          "datasetFile": "hyperliquid_futures/2026-09-09/16/xyz:MSFT_orderbook.parquet",
+          "name": "MSFT-HYPERLIQUID_XYZ.parquet",
+          "sha256": "e8456223d99e541dac79ec45d4b198710fe11bdfbb732a503dd6f142fb178e07"
+        }
+      },
+      "symbol": "MSFT"
+    },
+    {
+      "freshSeconds": {
+        "ASTER": 817,
+        "HYPERLIQUID_XYZ": 996,
+        "both": 227
+      },
+      "longestPairedUnavailableSeconds": 1527,
+      "pairedFreshPct": 6.305555555555555,
+      "profile": {
+        "ASTER": {
+          "events": {
+            "CONTIGUOUS_DELTA_APPLIED": 10910,
+            "DELTA_SEQUENCE_MISMATCH_WAIT_FOR_SNAPSHOT": 2,
+            "DUPLICATE_IDENTICAL_SNAPSHOT": 8,
+            "FRESH_REINITIALIZED_SNAPSHOT": 25,
+            "INVALID_PENDING_NEW_SNAPSHOT": 35918,
+            "MIXED_CLOCK_INVALID": 17,
+            "OLDER_OR_EQUAL_DELTA_SUPERSEDED_BY_SNAPSHOT": 6
+          },
+          "first": 1788969600031211351,
+          "invalidPackets": 0,
+          "last": 1788973199940302107,
+          "receivedClocks": 46886,
+          "rows": 134458
+        },
+        "HYPERLIQUID_XYZ": {
+          "events": {
+            "XYZ_VALID_SNAPSHOT": 671
+          },
+          "first": 1788969600000000000,
+          "invalidPackets": 0,
+          "last": 1788973197223350655,
+          "receivedClocks": 671,
+          "rows": 26840
+        }
+      },
+      "sources": {
+        "ASTER": {
+          "bytes": 2060260,
+          "datasetFile": "aster_futures/2026-09-09/16/NVDAUSDT_orderbook.parquet",
+          "name": "NVDA-ASTER.parquet",
+          "sha256": "1a0501682a002e8057f2999800bd15d6dc2815020dcf31cba9d7249dc30a0593"
+        },
+        "HYPERLIQUID_XYZ": {
+          "bytes": 146738,
+          "datasetFile": "hyperliquid_futures/2026-09-09/16/xyz:NVDA_orderbook.parquet",
+          "name": "NVDA-HYPERLIQUID_XYZ.parquet",
+          "sha256": "33dad0e19c19aaa228ef6dabed41bd4b37c211df2b1ee0baac96aa07bcbafe12"
+        }
+      },
+      "symbol": "NVDA"
+    },
+    {
+      "freshSeconds": {
+        "ASTER": 680,
+        "HYPERLIQUID_XYZ": 1005,
+        "both": 187
+      },
+      "longestPairedUnavailableSeconds": 1119,
+      "pairedFreshPct": 5.194444444444445,
+      "profile": {
+        "ASTER": {
+          "events": {
+            "CONTIGUOUS_DELTA_APPLIED": 9815,
+            "DELTA_SEQUENCE_MISMATCH_WAIT_FOR_SNAPSHOT": 3,
+            "DUPLICATE_IDENTICAL_SNAPSHOT": 8,
+            "FRESH_REINITIALIZED_SNAPSHOT": 25,
+            "INVALID_PENDING_NEW_SNAPSHOT": 39582,
+            "MIXED_CLOCK_INVALID": 17,
+            "OLDER_OR_EQUAL_DELTA_SUPERSEDED_BY_SNAPSHOT": 5
+          },
+          "first": 1788969600083041019,
+          "invalidPackets": 0,
+          "last": 1788973199833019845,
+          "receivedClocks": 49455,
+          "rows": 164035
+        },
+        "HYPERLIQUID_XYZ": {
+          "events": {
+            "XYZ_VALID_SNAPSHOT": 671
+          },
+          "first": 1788969600000000000,
+          "invalidPackets": 0,
+          "last": 1788973197465908627,
+          "receivedClocks": 671,
+          "rows": 26840
+        }
+      },
+      "sources": {
+        "ASTER": {
+          "bytes": 2263808,
+          "datasetFile": "aster_futures/2026-09-09/16/TSLAUSDT_orderbook.parquet",
+          "name": "TSLA-ASTER.parquet",
+          "sha256": "54a91a040c319ea57ed94501be80027bff909221cbb38ca692df2c32edeb783a"
+        },
+        "HYPERLIQUID_XYZ": {
+          "bytes": 144290,
+          "datasetFile": "hyperliquid_futures/2026-09-09/16/xyz:TSLA_orderbook.parquet",
+          "name": "TSLA-HYPERLIQUID_XYZ.parquet",
+          "sha256": "b5cc9d28d873da6da32c092c7e1a5b55d341638eb1cf6d7c6391dc349224d0b9"
+        }
+      },
+      "symbol": "TSLA"
+    }
+  ],
+  "duckdbVersion": "1.4.3",
+  "files": 10,
+  "fullAnnualL2Certified": false,
+  "headerReceiptSha256": "f07449704372c5bebe15b4e836afbb0241c0ac7c2bbcf5353442e9ce36a7761f",
+  "limits": [
+    "Single source hour, third-party public archive only. StrictBook absolute delta semantics is a hypothesis. Same-clock mixed packets invalid, stale/duplicate packets cannot extend effective freshness.",
+    "One-second as-of received timestamps with 1500ms necessary freshness, not full V13D/V11EQ decision, reference/queue/hedge or actual fill proof. No interpolation or price substitution."
+  ],
+  "nativeV52EntryReplayComplete": false,
+  "orderAuthority": false,
+  "sampleHourUtc": "2026-09-09T16:00:00Z",
+  "schema": "gpt03-v52-five-stock-paired-source-book-sample/v1",
+  "strictBookCodeSha256": "f39e6578e5f780712dcb61c92b0b3fb6c6f26a7c3d3e0a737bd65d71e79d8d49"
+}

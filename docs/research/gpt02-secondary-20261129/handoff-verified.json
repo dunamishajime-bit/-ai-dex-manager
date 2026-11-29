@@ -1,0 +1,24 @@
+{
+  "schema": "gpt02-handoff-verified/v1",
+  "periodUtc": [
+    "2025-10-01T00:00:00Z",
+    "2026-10-01T00:00:00Z"
+  ],
+  "realCandidates": {
+    "IDLE": 849,
+    "FET": 11,
+    "HYPE": 27
+  },
+  "realObservations": {
+    "IDLE": 43800,
+    "FET": 8760,
+    "HYPE": 1460
+  },
+  "fundingEvents": 8522,
+  "v52CoverageRows": 525600,
+  "syntheticCandidates": 16107,
+  "syntheticObservations": 324120,
+  "compressedFilesVerified": 28,
+  "orderAuthority": false,
+  "fullNativeSevenRunnerBt": false
+}

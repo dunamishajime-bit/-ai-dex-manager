@@ -1,0 +1,315 @@
+{
+  "arms": {
+    "BEAR-10-CURRENT_EQUITY": {
+      "admissionsAfterObservedDd30": 0,
+      "admissionsAfterOwnObservedDd30": 0,
+      "closed": 116,
+      "entryGrossBreaches": 0,
+      "finalEquity": 38668.2809536954,
+      "firstAccountDd30Crossing": 1748735400000,
+      "maxDd": 0.3006701179546345,
+      "mtmRows": 78337,
+      "observedGrossBreachRows": 0,
+      "openPositionsAtCrossing": 1
+    },
+    "BEAR-10-FIXED_INITIAL": {
+      "admissionsAfterObservedDd30": 0,
+      "admissionsAfterOwnObservedDd30": 0,
+      "closed": 191,
+      "entryGrossBreaches": 0,
+      "finalEquity": 19076.128912005355,
+      "firstAccountDd30Crossing": 1757854200000,
+      "maxDd": 0.30155317553037786,
+      "mtmRows": 78337,
+      "observedGrossBreachRows": 0,
+      "openPositionsAtCrossing": 0
+    },
+    "BEAR-30-CURRENT_EQUITY": {
+      "admissionsAfterObservedDd30": 0,
+      "admissionsAfterOwnObservedDd30": 0,
+      "closed": 116,
+      "entryGrossBreaches": 0,
+      "finalEquity": 34554.920644216356,
+      "firstAccountDd30Crossing": 1748731500000,
+      "maxDd": 0.3158659844997507,
+      "mtmRows": 78337,
+      "observedGrossBreachRows": 0,
+      "openPositionsAtCrossing": 1
+    },
+    "BEAR-30-FIXED_INITIAL": {
+      "admissionsAfterObservedDd30": 0,
+      "admissionsAfterOwnObservedDd30": 0,
+      "closed": 191,
+      "entryGrossBreaches": 0,
+      "finalEquity": 17292.859659021557,
+      "firstAccountDd30Crossing": 1757811000000,
+      "maxDd": 0.33536028781342064,
+      "mtmRows": 78337,
+      "observedGrossBreachRows": 0,
+      "openPositionsAtCrossing": 1
+    },
+    "BULL-10-CURRENT_EQUITY": {
+      "admissionsAfterObservedDd30": 0,
+      "admissionsAfterOwnObservedDd30": 0,
+      "closed": 125,
+      "entryGrossBreaches": 0,
+      "finalEquity": 7322.633840448959,
+      "firstAccountDd30Crossing": 1752471900000,
+      "maxDd": 0.3090654087411917,
+      "mtmRows": 78337,
+      "observedGrossBreachRows": 0,
+      "openPositionsAtCrossing": 1
+    },
+    "BULL-10-FIXED_INITIAL": {
+      "admissionsAfterObservedDd30": 0,
+      "admissionsAfterOwnObservedDd30": 0,
+      "closed": 69,
+      "entryGrossBreaches": 0,
+      "finalEquity": 6914.491202348214,
+      "firstAccountDd30Crossing": 1745387700000,
+      "maxDd": 0.3096456407202026,
+      "mtmRows": 78337,
+      "observedGrossBreachRows": 0,
+      "openPositionsAtCrossing": 1
+    },
+    "BULL-30-CURRENT_EQUITY": {
+      "admissionsAfterObservedDd30": 0,
+      "admissionsAfterOwnObservedDd30": 0,
+      "closed": 125,
+      "entryGrossBreaches": 0,
+      "finalEquity": 6324.666611956394,
+      "firstAccountDd30Crossing": 1752397200000,
+      "maxDd": 0.36816068709243943,
+      "mtmRows": 78337,
+      "observedGrossBreachRows": 0,
+      "openPositionsAtCrossing": 2
+    },
+    "BULL-30-FIXED_INITIAL": {
+      "admissionsAfterObservedDd30": 0,
+      "admissionsAfterOwnObservedDd30": 0,
+      "closed": 58,
+      "entryGrossBreaches": 0,
+      "finalEquity": 6877.313556020119,
+      "firstAccountDd30Crossing": 1743860100000,
+      "maxDd": 0.3287367633681073,
+      "mtmRows": 78337,
+      "observedGrossBreachRows": 0,
+      "openPositionsAtCrossing": 2
+    },
+    "RANGE-10-CURRENT_EQUITY": {
+      "admissionsAfterObservedDd30": 0,
+      "admissionsAfterOwnObservedDd30": 0,
+      "closed": 27,
+      "entryGrossBreaches": 0,
+      "finalEquity": 9248.237935399136,
+      "firstAccountDd30Crossing": 1739373600000,
+      "maxDd": 0.3221714666429111,
+      "mtmRows": 78337,
+      "observedGrossBreachRows": 0,
+      "openPositionsAtCrossing": 1
+    },
+    "RANGE-10-FIXED_INITIAL": {
+      "admissionsAfterObservedDd30": 0,
+      "admissionsAfterOwnObservedDd30": 0,
+      "closed": 25,
+      "entryGrossBreaches": 0,
+      "finalEquity": 7307.248793041452,
+      "firstAccountDd30Crossing": 1739379000000,
+      "maxDd": 0.3555351329490216,
+      "mtmRows": 78337,
+      "observedGrossBreachRows": 0,
+      "openPositionsAtCrossing": 1
+    },
+    "RANGE-30-CURRENT_EQUITY": {
+      "admissionsAfterObservedDd30": 0,
+      "admissionsAfterOwnObservedDd30": 0,
+      "closed": 26,
+      "entryGrossBreaches": 0,
+      "finalEquity": 8236.351432750307,
+      "firstAccountDd30Crossing": 1739256900000,
+      "maxDd": 0.30735499798082244,
+      "mtmRows": 78337,
+      "observedGrossBreachRows": 0,
+      "openPositionsAtCrossing": 1
+    },
+    "RANGE-30-FIXED_INITIAL": {
+      "admissionsAfterObservedDd30": 0,
+      "admissionsAfterOwnObservedDd30": 0,
+      "closed": 24,
+      "entryGrossBreaches": 0,
+      "finalEquity": 6928.478888010853,
+      "firstAccountDd30Crossing": 1739258100000,
+      "maxDd": 0.3071521111989147,
+      "mtmRows": 78337,
+      "observedGrossBreachRows": 0,
+      "openPositionsAtCrossing": 1
+    },
+    "REVERSAL-10-CURRENT_EQUITY": {
+      "admissionsAfterObservedDd30": 0,
+      "admissionsAfterOwnObservedDd30": 0,
+      "closed": 41,
+      "entryGrossBreaches": 0,
+      "finalEquity": 7609.357460602774,
+      "firstAccountDd30Crossing": 1740680700000,
+      "maxDd": 0.31041299008003154,
+      "mtmRows": 78337,
+      "observedGrossBreachRows": 0,
+      "openPositionsAtCrossing": 1
+    },
+    "REVERSAL-10-FIXED_INITIAL": {
+      "admissionsAfterObservedDd30": 0,
+      "admissionsAfterOwnObservedDd30": 0,
+      "closed": 58,
+      "entryGrossBreaches": 0,
+      "finalEquity": 7527.173338014712,
+      "firstAccountDd30Crossing": 1743143100000,
+      "maxDd": 0.3060170843617027,
+      "mtmRows": 78337,
+      "observedGrossBreachRows": 0,
+      "openPositionsAtCrossing": 1
+    },
+    "REVERSAL-30-CURRENT_EQUITY": {
+      "admissionsAfterObservedDd30": 0,
+      "admissionsAfterOwnObservedDd30": 0,
+      "closed": 36,
+      "entryGrossBreaches": 0,
+      "finalEquity": 7631.13192491629,
+      "firstAccountDd30Crossing": 1740296700000,
+      "maxDd": 0.30177948300999347,
+      "mtmRows": 78337,
+      "observedGrossBreachRows": 0,
+      "openPositionsAtCrossing": 1
+    },
+    "REVERSAL-30-FIXED_INITIAL": {
+      "admissionsAfterObservedDd30": 0,
+      "admissionsAfterOwnObservedDd30": 0,
+      "closed": 51,
+      "entryGrossBreaches": 0,
+      "finalEquity": 7220.625896825952,
+      "firstAccountDd30Crossing": 1742123400000,
+      "maxDd": 0.3106462509823813,
+      "mtmRows": 78337,
+      "observedGrossBreachRows": 0,
+      "openPositionsAtCrossing": 2
+    }
+  },
+  "candidateCounts": {
+    "BEAR": {
+      "all": 3272,
+      "byRunner": {
+        "FET": 4,
+        "HYPE": 23,
+        "IDLE": 2589,
+        "V4": 656
+      },
+      "retained": {
+        "FET": 4,
+        "HYPE": 23,
+        "IDLE": 144,
+        "V4": 656
+      }
+    },
+    "BULL": {
+      "all": 2466,
+      "byRunner": {
+        "FET": 10,
+        "HYPE": 37,
+        "IDLE": 1745,
+        "V4": 674
+      },
+      "retained": {
+        "FET": 10,
+        "HYPE": 37,
+        "IDLE": 78,
+        "V4": 674
+      }
+    },
+    "RANGE": {
+      "all": 3242,
+      "byRunner": {
+        "FET": 10,
+        "HYPE": 31,
+        "IDLE": 2492,
+        "V4": 709
+      },
+      "retained": {
+        "FET": 10,
+        "HYPE": 31,
+        "IDLE": 186,
+        "V4": 709
+      }
+    },
+    "REVERSAL": {
+      "all": 3358,
+      "byRunner": {
+        "FET": 5,
+        "HYPE": 21,
+        "IDLE": 2651,
+        "V4": 681
+      },
+      "retained": {
+        "FET": 5,
+        "HYPE": 21,
+        "IDLE": 172,
+        "V4": 681
+      }
+    }
+  },
+  "fullSevenRunnerBt": false,
+  "orderAuthority": false,
+  "reportSha256": "6780af2cf0fbbc55506c2b724c5fe1a618f47b8bdc3931e87539b7404d398d9d",
+  "schema": "stable4-t15-shared-partial-wallet-audit/v1",
+  "sourcePin": "41a7674285f6db85714d7030beac9c7c458655ff",
+  "sourcePins": {
+    "config/idlePriorityShortPolicy.ts": {
+      "canonicalSha256": "6e08ee22503bc44da771cad89320f9d53ac75682881a5efd6eeaf6286e7d7aa8",
+      "normalizedEqual": true,
+      "workingSha256": "4faf0c02fcfad787305da17b75ca4ae8cfc9144681cea631cdfa7b340f8fe760"
+    },
+    "lib/disdex-exit-overlay-contract.ts": {
+      "canonicalSha256": "0404e6832f59fec37a8099f246341d45957d630533ed622809a90f0189627737",
+      "normalizedEqual": true,
+      "workingSha256": "0404e6832f59fec37a8099f246341d45957d630533ed622809a90f0189627737"
+    },
+    "lib/fet-brk48-signal.ts": {
+      "canonicalSha256": "91242302f27274450bcf72facad2b5126611cf9ad2d827af32c814ff23eabc65",
+      "normalizedEqual": true,
+      "workingSha256": "ee8213adbb695a387e653d89bb4a494c36640e0845ffcf648ec61927fc47be78"
+    },
+    "lib/hype-h48-research-sequence.ts": {
+      "canonicalSha256": "54f50aa04b6468671639523abeb69c73695c269ef7ba408625eabd2c582e788c",
+      "normalizedEqual": true,
+      "workingSha256": "478aaffa32f83b21d6b8c619655184162586b20fa1de3d7f6ddc48fd462caad0"
+    },
+    "lib/hype-h48-resident-stop8.ts": {
+      "canonicalSha256": "972d60ec72aecaa30bf7a1c5df126a72f89a562546aee30de61de000476c3a86",
+      "normalizedEqual": true,
+      "workingSha256": "08697241b6786c0a6405f552cb99e92c46b1a6aa78e7cc869f79935ec9f0d230"
+    },
+    "lib/idle-priority-short-signal.ts": {
+      "canonicalSha256": "dbd1dd40aaed0620dc071b39d9535280950ee71624769c5493d4bf35eab4aae7",
+      "normalizedEqual": true,
+      "workingSha256": "76f68ba1ec78f5adb34c68718a28b199f58bd29dd6651a404631326906c2f827"
+    },
+    "lib/stable4-fet-offline-m5-exit.ts": {
+      "canonicalSha256": "42ed94e32016fe5849c7713efcbaa0d7162ad453dc8a87e375ddbf6251e8c6c2",
+      "normalizedEqual": true,
+      "workingSha256": "56acf1025d0f0d258da1cf721728147ec2c66ca4d9265e7a4cb43e2bd8500df4"
+    },
+    "lib/stable4-idle-research-policy.ts": {
+      "canonicalSha256": "9ced88b6e3f29a2f56d1534380c1633ba7adc7ae052706857f1e3149b67d2604",
+      "normalizedEqual": true,
+      "workingSha256": "403c3ab77e153bc58e526089c74d332f68268b589a6696b0bceead8bb98d78c3"
+    },
+    "lib/stable4-r21-market-observation.ts": {
+      "canonicalSha256": "53934c7fb07b90408ea1b8d8104518dd0ca25243c77ddb17b7d4e95363edb02d",
+      "normalizedEqual": true,
+      "workingSha256": "0d2b8af2101cb7ffaeef66c1840533af66e7ae98750cb8c14ae9a7cdb72f7995"
+    },
+    "lib/v12-v4-adopted-r21.ts": {
+      "canonicalSha256": "c8c4af97dbb08b125a93507623215a62171c5a6fe9238db7753ed3a9f1f28a26",
+      "normalizedEqual": true,
+      "workingSha256": "30171fb991cad553a520767c5627b164bdd19f79d5bd39cf65e9664cf4e19ba6"
+    }
+  }
+}

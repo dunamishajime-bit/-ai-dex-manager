@@ -1,0 +1,498 @@
+{
+  "schema": "gpt02-aligned-synthetic-handoff/v1",
+  "orderAuthority": false,
+  "fullNativeSevenRunnerBt": false,
+  "start": 1759276800000,
+  "end": 1790812800000,
+  "seed": 202611272401,
+  "warmupDays": 10,
+  "fundingPolicy": "SYNTHETIC_NO_FUNDING_BY_DESIGN",
+  "files": [
+    {
+      "file": "BULL-observations.jsonl.gz",
+      "rows": 54020,
+      "gzipSha256": "8daa8ebc330c28b5ada5839e258da25b94dd45c82fde4659e1dbbb1fe5b1175e",
+      "decodedSha256": "4cc95454485be1793cb36b6d6f0975822f7805c237720365e16bf89988e6017b",
+      "sourceTapeSha256": "3d52f47a7ae15d6a4a8e351dce0b6af053a82d52a0f3679083ba24ff8c2d97b2",
+      "btcM5ArraySha256": "758dabb67d7ab7b16352900f52d2e13eb30a1a93d032e19df4cbce7475cdb4f0"
+    },
+    {
+      "file": "BULL-candidates.jsonl.gz",
+      "rows": 1593,
+      "gzipSha256": "7a4dbd76a88caf5a118413da374e0087e11682aaf9b1ee1d53b9f98c064aab82",
+      "decodedSha256": "011eaff5309f26392b3c28c69106dad3ffe7f8b1e71804f5a82963ee02515df7",
+      "sourceTapeSha256": "3d52f47a7ae15d6a4a8e351dce0b6af053a82d52a0f3679083ba24ff8c2d97b2",
+      "btcM5ArraySha256": "758dabb67d7ab7b16352900f52d2e13eb30a1a93d032e19df4cbce7475cdb4f0"
+    },
+    {
+      "file": "BULL_PULLBACK-observations.jsonl.gz",
+      "rows": 54020,
+      "gzipSha256": "2cec8eb3e564aa71e85a65bb48b8e991d458ec921a6924dae194dceb0eb07e17",
+      "decodedSha256": "7a8f3ea8dce355634570e7aff2ccc1680857a2284ad84786bd5c7d150b0f84bc",
+      "sourceTapeSha256": "a626f6458660afc43a81be150691b579230b506b5028f7dfd8f6ac096ca352e1",
+      "btcM5ArraySha256": "a132495633a11ca195acb85835443841ae4f86f28954cbf9dd338dff4bdedac3"
+    },
+    {
+      "file": "BULL_PULLBACK-candidates.jsonl.gz",
+      "rows": 2796,
+      "gzipSha256": "f01e3d2535449daa0f7867c2c16d864a7b7bcc843bae784545ce645eb153695d",
+      "decodedSha256": "3d5970090263914c6af8ad1654e2884f95d340b01bc4e65c6a5ce1c9de27f7a6",
+      "sourceTapeSha256": "a626f6458660afc43a81be150691b579230b506b5028f7dfd8f6ac096ca352e1",
+      "btcM5ArraySha256": "a132495633a11ca195acb85835443841ae4f86f28954cbf9dd338dff4bdedac3"
+    },
+    {
+      "file": "BEAR-observations.jsonl.gz",
+      "rows": 54020,
+      "gzipSha256": "11e67b570957fe0f39aaedc3a6cdf439531d038e52e295124bc38a1745b9b884",
+      "decodedSha256": "8adc1508a461b85f477d29d800d2096dca548e454fe28d547cf21845b7c4f7e9",
+      "sourceTapeSha256": "1cf3bf1afa77516287d0ea82fac7ee3bb516164f62dd2adb733ebd58f3091fe1",
+      "btcM5ArraySha256": "c96ee5733077889efc0609c7e364dce7d2ee42392eb3d3da5fe7ee55fc5fd9e1"
+    },
+    {
+      "file": "BEAR-candidates.jsonl.gz",
+      "rows": 2908,
+      "gzipSha256": "b101a41d52bedd1ada179db89eb5a28873150ae47b1f3280d68df35ec8e87da2",
+      "decodedSha256": "599c5949a6537b991c22a716027b55cc7d5870414358ccd34ff0fecf94fcdf59",
+      "sourceTapeSha256": "1cf3bf1afa77516287d0ea82fac7ee3bb516164f62dd2adb733ebd58f3091fe1",
+      "btcM5ArraySha256": "c96ee5733077889efc0609c7e364dce7d2ee42392eb3d3da5fe7ee55fc5fd9e1"
+    },
+    {
+      "file": "RANGE-observations.jsonl.gz",
+      "rows": 54020,
+      "gzipSha256": "0abaa7f050e6fbbf015cfebc21841dcf5ae09014c1d5b37ef35cba00c51bc95b",
+      "decodedSha256": "55a32d7adfa60863d5b56210b3a1c6dff1264c085a186a429974fd432fe5ef7f",
+      "sourceTapeSha256": "db7900242b3da559b66aeb96aa55a758c665ca3bfa7829f65ce49f4cb38f5e00",
+      "btcM5ArraySha256": "0332691ca38210749855269dd9311356ba993b02a767b616bd2894ce520e209e"
+    },
+    {
+      "file": "RANGE-candidates.jsonl.gz",
+      "rows": 2508,
+      "gzipSha256": "cf4bef9fc0b6ffb2171f9a7f39980344e99fefc708975584afbebd9745b768d2",
+      "decodedSha256": "11b6ada71d9ce5a984eb78843fe8c824f060e778c961e9ecfed7f586665c6b7a",
+      "sourceTapeSha256": "db7900242b3da559b66aeb96aa55a758c665ca3bfa7829f65ce49f4cb38f5e00",
+      "btcM5ArraySha256": "0332691ca38210749855269dd9311356ba993b02a767b616bd2894ce520e209e"
+    },
+    {
+      "file": "SQUEEZE-observations.jsonl.gz",
+      "rows": 54020,
+      "gzipSha256": "4feada3bd3e60597ff53035eb77fef05a49b5624eb20ea0c7b88ac6d9d382271",
+      "decodedSha256": "04b25c572878e449ac59913a4760db67e32957f6b3f4630166b4a96a08be5b7c",
+      "sourceTapeSha256": "9dbb01af7bd381683a1abe0c3b92298af1b2e041827d7bad0781cbe7a81c295e",
+      "btcM5ArraySha256": "1e5973a7d50fe29f558900214377502c89acf0ad2f99d18c766789d2e20210d7"
+    },
+    {
+      "file": "SQUEEZE-candidates.jsonl.gz",
+      "rows": 3155,
+      "gzipSha256": "14669223c4db7c28571f67c4cbccbfd1ebfa2261c497ca0725f89a17f1124982",
+      "decodedSha256": "47f39330d284301cb4ecf89d202a83845da8109aab9922a333140ff88651f778",
+      "sourceTapeSha256": "9dbb01af7bd381683a1abe0c3b92298af1b2e041827d7bad0781cbe7a81c295e",
+      "btcM5ArraySha256": "1e5973a7d50fe29f558900214377502c89acf0ad2f99d18c766789d2e20210d7"
+    },
+    {
+      "file": "REVERSAL-observations.jsonl.gz",
+      "rows": 54020,
+      "gzipSha256": "3876ebe65701d073c2936564536849be556b084f148a7e13d8a5d4cc64215338",
+      "decodedSha256": "039eb429a03e0dffd1a6f17089c9e29b2c1be5ad85b9fcd429784c1c17d7d3e4",
+      "sourceTapeSha256": "fc4fbe256fa52b21b96a424bb13e7e7bae1405957a43a90ff1834b602b6b6439",
+      "btcM5ArraySha256": "1c22d886644e10440951330a4ed7af9944cffb28a7ce912d620498e855b2571b"
+    },
+    {
+      "file": "REVERSAL-candidates.jsonl.gz",
+      "rows": 3147,
+      "gzipSha256": "716ab3fa7e385d67ed37ca5b978948af5d255acfce9474c6aa243d15e1f0e03b",
+      "decodedSha256": "62a2a722f1849d8ebebd9147fac2d3bf57a44397c467d709df390855e0326239",
+      "sourceTapeSha256": "fc4fbe256fa52b21b96a424bb13e7e7bae1405957a43a90ff1834b602b6b6439",
+      "btcM5ArraySha256": "1c22d886644e10440951330a4ed7af9944cffb28a7ce912d620498e855b2571b"
+    }
+  ],
+  "walletFiles": [
+    {
+      "relativePath": "BULL-10-simple/decisions.jsonl",
+      "sha256": "7629fa591014568135fee38af581a4a531dbacfb411d36da761a49006db77a0d"
+    },
+    {
+      "relativePath": "BULL-10-simple/mtm.jsonl",
+      "sha256": "dca5bde1f8f76f581f8a6f7539b39beffbd1fa4ba6c5d2d3878e9ac45ffbc378"
+    },
+    {
+      "relativePath": "BULL-10-simple/terminal-positions.json",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "relativePath": "BULL-10-simple/trades.jsonl",
+      "sha256": "3086aa5ed203d78f516dd365c9085c02f871a232f727ed453216981b796876bb"
+    },
+    {
+      "relativePath": "BULL-10-compound/decisions.jsonl",
+      "sha256": "eee7fb6ae87343452a095863299f94582cc26f2f22438aed68a9e39a23957a03"
+    },
+    {
+      "relativePath": "BULL-10-compound/mtm.jsonl",
+      "sha256": "652caab654623551e2d0aa1d42f5b9aca7810ebb0feda31edc24072de86114cb"
+    },
+    {
+      "relativePath": "BULL-10-compound/terminal-positions.json",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "relativePath": "BULL-10-compound/trades.jsonl",
+      "sha256": "fe866714c41eeb24ee756dd27043a0755fef1f7010a27646ffe332632d03cee5"
+    },
+    {
+      "relativePath": "BULL-30-simple/decisions.jsonl",
+      "sha256": "e5fb1abb6f0f6d6c73372848735160a357854aa8f6234b19c5418dfc2e952c6c"
+    },
+    {
+      "relativePath": "BULL-30-simple/mtm.jsonl",
+      "sha256": "61e9193af8cdf7ceea70dbec70f1c9263cc12741ae9c04b024dc2dcebe34f942"
+    },
+    {
+      "relativePath": "BULL-30-simple/terminal-positions.json",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "relativePath": "BULL-30-simple/trades.jsonl",
+      "sha256": "b36759337e342f9a58e5adbec9eb5da2e5e68ad06f31820e68a9dc06e1b1dcf5"
+    },
+    {
+      "relativePath": "BULL-30-compound/decisions.jsonl",
+      "sha256": "523431e327e0d9def479409ec976e054ae581ff1ce81cf1565e29828aaad676e"
+    },
+    {
+      "relativePath": "BULL-30-compound/mtm.jsonl",
+      "sha256": "fc2d392ac4057817d439c65e90088a1360bfc6a62ae4c9818e23d885f9114e80"
+    },
+    {
+      "relativePath": "BULL-30-compound/terminal-positions.json",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "relativePath": "BULL-30-compound/trades.jsonl",
+      "sha256": "5fb405de7b0b8684969d7738271a91897ccf3520f48918eb2cc30ab2dd08c00e"
+    },
+    {
+      "relativePath": "BULL_PULLBACK-10-simple/decisions.jsonl",
+      "sha256": "20afd165c9cf7dc4776837c80bfe953c164533acdc6348781c32033ebf1c75f4"
+    },
+    {
+      "relativePath": "BULL_PULLBACK-10-simple/mtm.jsonl",
+      "sha256": "2b437804fd73da4525c0fb08268cf30afc7930809b7af9baaf481abfeb2167b2"
+    },
+    {
+      "relativePath": "BULL_PULLBACK-10-simple/terminal-positions.json",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "relativePath": "BULL_PULLBACK-10-simple/trades.jsonl",
+      "sha256": "a7f83ce6ffbf4c96c921be0874d611eda888469b760937449a207423f276b1ae"
+    },
+    {
+      "relativePath": "BULL_PULLBACK-10-compound/decisions.jsonl",
+      "sha256": "80fb40606ce7b3ae661362719a32e1cb349757468fdaf8a456b192d016830a0e"
+    },
+    {
+      "relativePath": "BULL_PULLBACK-10-compound/mtm.jsonl",
+      "sha256": "25ed370e4dda0a1bbd28b2dba58f6ce38513000511f7ee35b65818eb50848e79"
+    },
+    {
+      "relativePath": "BULL_PULLBACK-10-compound/terminal-positions.json",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "relativePath": "BULL_PULLBACK-10-compound/trades.jsonl",
+      "sha256": "4e59ba92813458f0e27a7bf9cdf6461051739901e8930fbf9d9a87ef3dce829a"
+    },
+    {
+      "relativePath": "BULL_PULLBACK-30-simple/decisions.jsonl",
+      "sha256": "00a80a8f1ea9c237acd52a55ee21cf931003c5926c79ad5f52f5ac4ee5164cf1"
+    },
+    {
+      "relativePath": "BULL_PULLBACK-30-simple/mtm.jsonl",
+      "sha256": "b4acd7b2e38f8eb6eb2affb132e278994a750316fd9b2cee8835fa193b9ef730"
+    },
+    {
+      "relativePath": "BULL_PULLBACK-30-simple/terminal-positions.json",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "relativePath": "BULL_PULLBACK-30-simple/trades.jsonl",
+      "sha256": "58f23cc75169692838890bf6b0da6a9dd3eeeb6f08aff95a1eb312490eec06a0"
+    },
+    {
+      "relativePath": "BULL_PULLBACK-30-compound/decisions.jsonl",
+      "sha256": "3b0853d4f326e0f2e780271b09b1dd35fa40d32acf37342a02c82deb638f8975"
+    },
+    {
+      "relativePath": "BULL_PULLBACK-30-compound/mtm.jsonl",
+      "sha256": "d50bfbe68068cb9edcc363fe731edc1414bcbca0364f6ac7be202c0566dd3f48"
+    },
+    {
+      "relativePath": "BULL_PULLBACK-30-compound/terminal-positions.json",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "relativePath": "BULL_PULLBACK-30-compound/trades.jsonl",
+      "sha256": "63a16f9c09110229a99de9c39a7dde41a3b439044672734c76e206e14f10921b"
+    },
+    {
+      "relativePath": "BEAR-10-simple/decisions.jsonl",
+      "sha256": "bb4e9918a84db07645e2f48c79d252f78d6a178a647d040f8e3dc2e5ed70e9fe"
+    },
+    {
+      "relativePath": "BEAR-10-simple/mtm.jsonl",
+      "sha256": "c89fe4e8ce325aff0c5cecb117b0842b6a17e21ed556e6fa9d8f670f6493ff16"
+    },
+    {
+      "relativePath": "BEAR-10-simple/terminal-positions.json",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "relativePath": "BEAR-10-simple/trades.jsonl",
+      "sha256": "d903d6994901c253d805ddcd24e892c3aadfd7d1764e60473a9853062bf7d12c"
+    },
+    {
+      "relativePath": "BEAR-10-compound/decisions.jsonl",
+      "sha256": "bd86440aed98f149abfe10bbf4dd5cba033c89c550223a46b8c6bfce62e45cfa"
+    },
+    {
+      "relativePath": "BEAR-10-compound/mtm.jsonl",
+      "sha256": "a665a48471f6523e90c69033dababaea76fe170dabc42b4edd1a0552addda9b8"
+    },
+    {
+      "relativePath": "BEAR-10-compound/terminal-positions.json",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "relativePath": "BEAR-10-compound/trades.jsonl",
+      "sha256": "8ecb6bf7f1085c210167349521732f8e1d9e3f8235145d516e917c924aba03e5"
+    },
+    {
+      "relativePath": "BEAR-30-simple/decisions.jsonl",
+      "sha256": "a274a029cd3fa57bf2f0c86315dfd7ed4279f76eba6b902b7ef0e29da3477ec9"
+    },
+    {
+      "relativePath": "BEAR-30-simple/mtm.jsonl",
+      "sha256": "445e1007832abb918fb4eebc98de141d233eddad833c0babfa8d12ec54fbe437"
+    },
+    {
+      "relativePath": "BEAR-30-simple/terminal-positions.json",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "relativePath": "BEAR-30-simple/trades.jsonl",
+      "sha256": "962bac7ea96a6a69c7f8fada6a66f1b7d3bc3c9d8d693c6db7342f02748dbcba"
+    },
+    {
+      "relativePath": "BEAR-30-compound/decisions.jsonl",
+      "sha256": "86f0b725d7725970db9242c47c86f019871e439b40426f5a7da2bd1b676e1bfb"
+    },
+    {
+      "relativePath": "BEAR-30-compound/mtm.jsonl",
+      "sha256": "3468cbb482478e3666906c07cf11d800b590c98bb08231baa4c79fd7602b6b80"
+    },
+    {
+      "relativePath": "BEAR-30-compound/terminal-positions.json",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "relativePath": "BEAR-30-compound/trades.jsonl",
+      "sha256": "4fbbbbac52cf37fa7b98f77be3e3e7b08ed2f70a83698b0f699c22bbaad041f5"
+    },
+    {
+      "relativePath": "RANGE-10-simple/decisions.jsonl",
+      "sha256": "4bff3d27fad6dc39f0b7cce13504d16928d76545c431d86d54c4d54d4f788f10"
+    },
+    {
+      "relativePath": "RANGE-10-simple/mtm.jsonl",
+      "sha256": "f072f1a8e9d0ad08c6c09c95631136e0818a9ba089c9cfdbfde84402d1f78e48"
+    },
+    {
+      "relativePath": "RANGE-10-simple/terminal-positions.json",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "relativePath": "RANGE-10-simple/trades.jsonl",
+      "sha256": "49610cb42ca1293f632dee741d99f30043ce18cb294a69c053b5d868fcddfb7e"
+    },
+    {
+      "relativePath": "RANGE-10-compound/decisions.jsonl",
+      "sha256": "39c96114618b801a66c13456c4f07a63f859b7fce37fbcaa462e7a36d544e441"
+    },
+    {
+      "relativePath": "RANGE-10-compound/mtm.jsonl",
+      "sha256": "29108a3554a8f28f99be138ec5b7bf3dc2409babdd35d841b1be25322eeab911"
+    },
+    {
+      "relativePath": "RANGE-10-compound/terminal-positions.json",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "relativePath": "RANGE-10-compound/trades.jsonl",
+      "sha256": "17cd2cf582472e33d432c48a08738da38f4cec71ee7bf1b25a7258b4b9ae39e9"
+    },
+    {
+      "relativePath": "RANGE-30-simple/decisions.jsonl",
+      "sha256": "3c2959ce0ecda8b7f77aad4ed9a1220f44c90896313c995c883a9e5d12f208a4"
+    },
+    {
+      "relativePath": "RANGE-30-simple/mtm.jsonl",
+      "sha256": "120b67a86a414e31596a72d770b00680225daf2150b4ad4a550f6c7086915eb1"
+    },
+    {
+      "relativePath": "RANGE-30-simple/terminal-positions.json",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "relativePath": "RANGE-30-simple/trades.jsonl",
+      "sha256": "72cb037486f908b87c681e31d06f23ebcde6f384a5838e3e774ebe9b4d605d7a"
+    },
+    {
+      "relativePath": "RANGE-30-compound/decisions.jsonl",
+      "sha256": "e73b1459c92811134570fbabad23eb82cfe7b2bf8cb9c6b6b3e6a83e11d1a927"
+    },
+    {
+      "relativePath": "RANGE-30-compound/mtm.jsonl",
+      "sha256": "7580ef594e0b8173858bb9cd95e5c3a582321d6b4ef3beef2c28c72524434195"
+    },
+    {
+      "relativePath": "RANGE-30-compound/terminal-positions.json",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "relativePath": "RANGE-30-compound/trades.jsonl",
+      "sha256": "d19022d949a20bbe7e01be3ed2503c5099ac6658cd0b7a1a288f4c773f8d0354"
+    },
+    {
+      "relativePath": "SQUEEZE-10-simple/decisions.jsonl",
+      "sha256": "24b563fb82ca6b4f1983782ce53f2a88845758d29d8c7e1fb4d32d3c819a496e"
+    },
+    {
+      "relativePath": "SQUEEZE-10-simple/mtm.jsonl",
+      "sha256": "0582a291e4213fe6160dc199ab99e01e2f80456512142c2a87031ad79980f605"
+    },
+    {
+      "relativePath": "SQUEEZE-10-simple/terminal-positions.json",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "relativePath": "SQUEEZE-10-simple/trades.jsonl",
+      "sha256": "099ae768ed3ac2fd4133a251b9d1c7a06ce4a306d8f4ef11c7bf8abd71500b05"
+    },
+    {
+      "relativePath": "SQUEEZE-10-compound/decisions.jsonl",
+      "sha256": "202f82e34a251c52876c32a3167ca266a76e6fa831866e3d5169b2e639ee4bbc"
+    },
+    {
+      "relativePath": "SQUEEZE-10-compound/mtm.jsonl",
+      "sha256": "839ca315131b4092344d4a1c37750d9e79fa0217cd3c46f5875830dcadb8fe93"
+    },
+    {
+      "relativePath": "SQUEEZE-10-compound/terminal-positions.json",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "relativePath": "SQUEEZE-10-compound/trades.jsonl",
+      "sha256": "a0fbd630a2fe9161fe9fa274e27d443cfb70b9d5dd3b1ac40a4bda59bcd5adb5"
+    },
+    {
+      "relativePath": "SQUEEZE-30-simple/decisions.jsonl",
+      "sha256": "e632465528ec7b92eb77f3e38c02c962f73ee59d7126f52850ee2f3f7cdb0212"
+    },
+    {
+      "relativePath": "SQUEEZE-30-simple/mtm.jsonl",
+      "sha256": "5347376ffddd6aecb059dda1fe79c281d6d0a5913c60262a19bb2d5bea9027eb"
+    },
+    {
+      "relativePath": "SQUEEZE-30-simple/terminal-positions.json",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "relativePath": "SQUEEZE-30-simple/trades.jsonl",
+      "sha256": "a801d96996467701b231df1f1dbe966eec64b55b1477ee88f1a58edf10f9c1a7"
+    },
+    {
+      "relativePath": "SQUEEZE-30-compound/decisions.jsonl",
+      "sha256": "65706f6a92dc65d8c3d0118ff5db1c686d30ee39a749b7a74d97bd0b36aac45e"
+    },
+    {
+      "relativePath": "SQUEEZE-30-compound/mtm.jsonl",
+      "sha256": "b7132c18d48323bc91b5db9be00226bfe64f2ce16d051339e7a277259ab71527"
+    },
+    {
+      "relativePath": "SQUEEZE-30-compound/terminal-positions.json",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "relativePath": "SQUEEZE-30-compound/trades.jsonl",
+      "sha256": "79231dc304ce18289ba49940b23d0ccff21c1bae97305bd7595677e328728997"
+    },
+    {
+      "relativePath": "REVERSAL-10-simple/decisions.jsonl",
+      "sha256": "b645289c39f43c290e1deb451d0a77e3bd2cc7021577fadc0f299d4096169364"
+    },
+    {
+      "relativePath": "REVERSAL-10-simple/mtm.jsonl",
+      "sha256": "37a4a52b37f0e493fbcb5547f95cd18aecfc4e5e1851f36244f8b9c208e4e7a5"
+    },
+    {
+      "relativePath": "REVERSAL-10-simple/terminal-positions.json",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "relativePath": "REVERSAL-10-simple/trades.jsonl",
+      "sha256": "81dd4fa7fb7374019c5b3e743626047e5bac5577b6af7dcc70177960f015df04"
+    },
+    {
+      "relativePath": "REVERSAL-10-compound/decisions.jsonl",
+      "sha256": "369ff524422a0b3c9ba4e8b99f4a825f1515aaeb1074cb16b4894cb520a4d504"
+    },
+    {
+      "relativePath": "REVERSAL-10-compound/mtm.jsonl",
+      "sha256": "be490e41114bbbd8e7cb336ed71cf042955ac268986bc9ac026cc3a8e1e8eb2c"
+    },
+    {
+      "relativePath": "REVERSAL-10-compound/terminal-positions.json",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "relativePath": "REVERSAL-10-compound/trades.jsonl",
+      "sha256": "a4beb7e82d5f2f09f6014fc07b6fd3d7bb4e1312fe00a1c13595069c34132766"
+    },
+    {
+      "relativePath": "REVERSAL-30-simple/decisions.jsonl",
+      "sha256": "47e64471fc278cf0fba671c5e1dccbe38498dc1f8e7ef8a98ab71adaba409032"
+    },
+    {
+      "relativePath": "REVERSAL-30-simple/mtm.jsonl",
+      "sha256": "6a888323bfed04106c454f6b6fa20657a06b60bf66c7a47f28985e99da67058d"
+    },
+    {
+      "relativePath": "REVERSAL-30-simple/terminal-positions.json",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "relativePath": "REVERSAL-30-simple/trades.jsonl",
+      "sha256": "28c3b5ee5b14d61674e915417890eef25ced4facbae1cc705b33d6f53663fd50"
+    },
+    {
+      "relativePath": "REVERSAL-30-compound/decisions.jsonl",
+      "sha256": "768c2375b88325858ccfed7c2ddab6dc24de363717b64452adb3b4c2517d2ed3"
+    },
+    {
+      "relativePath": "REVERSAL-30-compound/mtm.jsonl",
+      "sha256": "359027da3475a5cab06182f58985071164755bb3d5c0b6cdb2212668c72b6aa2"
+    },
+    {
+      "relativePath": "REVERSAL-30-compound/terminal-positions.json",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "relativePath": "REVERSAL-30-compound/trades.jsonl",
+      "sha256": "264fbf90363966e70c25983d63cef47043d66a06630fb878bdcadca0810e83f6"
+    }
+  ],
+  "counts": {
+    "observations": 324120,
+    "candidates": 16107
+  }
+}

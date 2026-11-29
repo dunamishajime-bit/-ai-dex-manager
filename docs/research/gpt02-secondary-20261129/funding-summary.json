@@ -1,0 +1,55 @@
+{
+  "schema": "gpt02-secondary-funding/v1",
+  "orderAuthority": false,
+  "officialFundingProven": false,
+  "walletBtComplete": false,
+  "coverage": "PUBLIC_RATE_ARCHIVE_COUNT_AND_ENDPOINTS_MATCH_MANIFEST_NOT_VENUE_PAYMENT_PARITY",
+  "boundary": "strict entry < funding < exit; raw funding clock retained",
+  "mark": "last completed H1 close; no fallback to fabricated price",
+  "runners": {
+    "IDLE": {
+      "candidateCount": 849,
+      "counts": {
+        "coveredCandidates": 849,
+        "fundingEvents": 8086
+      },
+      "sha256": "3160a3fde63712dd217be519003c26c233d7e42de3c904d2fb577586c4f3fdaf"
+    },
+    "FET": {
+      "candidateCount": 11,
+      "counts": {
+        "coveredCandidates": 11,
+        "fundingEvents": 135
+      },
+      "sha256": "89fb006649bc824b92455a335a3062bec72bd67958f5a62acec12805ecb47354"
+    },
+    "HYPE": {
+      "candidateCount": 27,
+      "counts": {
+        "coveredCandidates": 27,
+        "fundingEvents": 301
+      },
+      "sha256": "c554747dc7bb0a388417039d03a599d17a16e82567b1a3189086bf217d3ee202"
+    }
+  },
+  "inputSha256": {
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-funding-historical-manifest.json": "90049f08c536ebd41e8dc8199a81a282036b4543924996d00d1aa512daff7f7c",
+    "C:\\Users\\dis\\Desktop\\disdex-gpt-worktrees\\gpt02-secondary-evidence\\M5-exits-v2\\IDLE-m5-exits.jsonl": "911361c5f28eaa4a6ce433e405c8479567b22d49418c8ec6c169a30473ff905b",
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-public-funding\\DOTUSDT-20251001-20261001.json": "799db0c71aa311a8801e4f68b8d185aed1e18088b2163675912744c7b056d379",
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-public-v3-h1\\DOTUSDT-1h-20250924-20261001.jsonl.gz": "50f7ae4847cab6914125ed0bb12961d4a77b4b29554ab78dfe00e34e2e443d4e",
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-public-funding\\RENDERUSDT-20251001-20261001.json": "262b1aceda90a79be4563a25d13c38fd34633b07c429c04ba7ff7669b4b04d9f",
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-public-v3-h1\\RENDERUSDT-1h-20250924-20261001.jsonl.gz": "cca4f2ba2c98dfdfded02b5a12e20953ee65e4456ad01a21680d43c1478e2e02",
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-public-funding\\JUPUSDT-20251001-20261001.json": "f2c4e7bc2622ce328956c611322cc0c8d336f814314aff18c00aa37a129dcad6",
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-public-v3-h1\\JUPUSDT-1h-20250924-20261001.jsonl.gz": "8ff145ed07cd872ce4cc8845d780ea8a094bd963ad6accd534f745a97644e908",
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-public-funding\\TAOUSDT-20251001-20261001.json": "d6584d1389c46cbee15700137095c896a5136571a5f7f20cbe538f3232212b08",
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-public-v3-h1\\TAOUSDT-1h-20250924-20261001.jsonl.gz": "f8e0ab84c87a112ff052ed6d1175b9a0a5a7b61c3db7a24e7e01b592caacc35b",
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-public-funding\\TIAUSDT-20251001-20261001.json": "5ad9ea3a4de87e11778d3fa791c47fcbe58a3dbee5c5c6a98906470017fb1de4",
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-public-v3-h1\\TIAUSDT-1h-20250924-20261001.jsonl.gz": "09916a5857d775a904976e150bc653aa35cea8fdc0a03f5a1b435e052ca6feb6",
+    "C:\\Users\\dis\\Desktop\\disdex-gpt-worktrees\\gpt02-secondary-evidence\\FET\\candidates.jsonl": "9dd1d77b8a16f30f92077bdb4175b4db7a7ae8be82b170f945d303919a9082f8",
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-public-funding\\FETUSDT-20251001-20261001.json": "210c7d7da54fbc14ae1ccaa4d74eb67ea4ed68ce072fb0fa2728653cfd98cd89",
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-public-v3-h1\\FETUSDT-1h-20250924-20261001.jsonl.gz": "26d4ed70c9e887e655505b8824fe791effc1e9c566318bbed464d0f438eba477",
+    "C:\\Users\\dis\\Desktop\\disdex-gpt-worktrees\\gpt02-secondary-evidence\\M5-exits-v2\\HYPE-m5-exits.jsonl": "8a3b65b792ba31dfa3a6b038be98f1a00c785b1f2f2e22ed1fe294dafc436c24",
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-public-funding\\HYPEUSDT-20251001-20261001.json": "22497333f29a6fb9b624efcb063f70b4f03433528ba89b0187cc7fdecc57f9ce",
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-public-v3-h1\\HYPEUSDT-1h-20250924-20261001.jsonl.gz": "2c12139b4b28bc86526a68bd32c73fa158388a103b993c73f29e257169d8d7bc"
+  }
+}

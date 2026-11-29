@@ -1,0 +1,68 @@
+{
+  "schema": "gpt02-idle-gpt03-gap-audit/v1",
+  "orderAuthority": false,
+  "fullNativeSevenRunnerBt": false,
+  "sourcePolicy": "Keep frozen existing ASTER bars; append only validated previously missing ASTER H1. Overlap differences audited, not overwritten. New candidates not adopted; exits/funding not replayed.",
+  "sharedManifestSha256": "a4df671a20f94530e5854a81ed2c6db661f29d6683a52df18f213d8f93e68668",
+  "oldTapeSha256": "c8efee57c1ef0db939ebe1c2a2fe792fe7241791d2f2c4702c65b653fed2fcfa",
+  "sources": [
+    {
+      "symbol": "BTCUSDT",
+      "sharedSha256": "44d3e963092fd10d4f65458fb5bbfb1e53f9e5bd810a32e2f3e8cd7a6dcaf95b",
+      "overlap": 8844,
+      "changed": 0,
+      "missingAdded": 0,
+      "invalid": 0
+    },
+    {
+      "symbol": "TAOUSDT",
+      "sharedSha256": "e74d335dad4f43ba154b8919976099721781d22078b3278fec9216db14ad687e",
+      "overlap": 6346,
+      "changed": 0,
+      "missingAdded": 0,
+      "invalid": 0
+    },
+    {
+      "symbol": "TIAUSDT",
+      "sharedSha256": "7f15f5183c271feeb18636a78805e194c35b9bf51894b95bca0411377b83a92c",
+      "overlap": 6342,
+      "changed": 0,
+      "missingAdded": 0,
+      "invalid": 0
+    },
+    {
+      "symbol": "DOTUSDT",
+      "sharedSha256": "ab38a7118a297a176b31bae3d52d6a2419737a188ae098e48786d37e4fde759e",
+      "overlap": 8844,
+      "changed": 0,
+      "missingAdded": 0,
+      "invalid": 0
+    },
+    {
+      "symbol": "JUPUSDT",
+      "sharedSha256": "85ed00414260210c49e20ecad459a2194e465c38a6120697dc546fa5cd6bb021",
+      "overlap": 6346,
+      "changed": 0,
+      "missingAdded": 0,
+      "invalid": 0
+    },
+    {
+      "symbol": "RENDERUSDT",
+      "sharedSha256": "425daf5769574d67cffdd4869533ed83b0deca206ce731c63c6b2f1f55febbac",
+      "overlap": 6419,
+      "changed": 0,
+      "missingAdded": 0,
+      "invalid": 0
+    }
+  ],
+  "oldCandidates": 849,
+  "recovered": 0,
+  "retainedRecovered": 0,
+  "stillUnknown": 60,
+  "changedKnown": 0,
+  "comparable": 32200,
+  "unknown": 11600,
+  "extra": 0,
+  "missing": [],
+  "gateTapeSha256": "dd50641c9b53e695aec425c32db15738ffe55809cfbdd0f082d39ed88a133d17"
+}

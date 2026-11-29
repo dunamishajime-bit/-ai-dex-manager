@@ -1,0 +1,1868 @@
+{
+  "admissionsAfterObservedRunnerDD30": 0,
+  "admissionsAfterV52DailyTrip": 0,
+  "allSevenModeled": true,
+  "cryptoDriftRows": 1567,
+  "entryGrossBreaches": 0,
+  "files": {
+    "STABLE4_T15_SEVEN_BASIS_BEAR_AUDIT_20261130.json": "e93e0d0702d336b5a491d38898955e3565f7576868ad7f955259dab5454ceddf",
+    "STABLE4_T15_SEVEN_BASIS_BEAR_WALLET_20261130.json": "6f554d0e2d2c47ebd1f490c6dfff6de7c3345db915b58a9ef0b9966034e1df84",
+    "STABLE4_T15_SEVEN_BASIS_BULL_AUDIT_20261130.json": "2c270feab57bb305502a924a6ff6b9341355a6fb01874dde5dd38ff9546908c5",
+    "STABLE4_T15_SEVEN_BASIS_BULL_PULLBACK_AUDIT_20261130.json": "e1e08084677ba2a4aa4e23eac16bb07e3e6940db0dcba4d0ada808fd7cd600ac",
+    "STABLE4_T15_SEVEN_BASIS_BULL_PULLBACK_WALLET_20261130.json": "365b3d22f08042252e31fbdfd31d5c6e7f2e77ab9e9f7fecc4923b4f62343a87",
+    "STABLE4_T15_SEVEN_BASIS_BULL_WALLET_20261130.json": "7b40372dbf8a4c6bdf97da65e06a84b9730257875c721e0b90e82b6810499e1e",
+    "STABLE4_T15_SEVEN_BASIS_RANGE_AUDIT_20261130.json": "58327a2fedeca56b284c06f06034014c846da85044f7fd707a4e42880aaf340e",
+    "STABLE4_T15_SEVEN_BASIS_RANGE_WALLET_20261130.json": "797e50e9028122bcbc8cb4fad618eac33a67ac218cbf388820b6d31d8c3252b5",
+    "STABLE4_T15_SEVEN_BASIS_REVERSAL_AUDIT_20261130.json": "84263c430765d853f8e93563e46eb41926e702596e493b7a5fe155c7ffe4d337",
+    "STABLE4_T15_SEVEN_BASIS_REVERSAL_WALLET_20261130.json": "e7f79f93aed25de31208f05b71b31da87d639008e1f6676a37b0e8ed52dab275",
+    "STABLE4_T15_SEVEN_BASIS_SQUEEZE_AUDIT_20261130.json": "9dbfe42262dcdd010b8e161f3ecdb30e7d0c6e9a2c0ebe6124d87c6388283c0d",
+    "STABLE4_T15_SEVEN_BASIS_SQUEEZE_WALLET_20261130.json": "5a48066f56f37cebe3a1cc3ff98d2b51b192039612fed579512c19ee6f608b1b"
+  },
+  "fullNativeSevenRunnerBt": false,
+  "limits": [
+    "Shared-market synthetic basis overlay, not actual L2 or official fills. Native candidate and management methods run on joint equity and exposure. No virtual preemption or pending/partial order simulation.",
+    "Runner-only cumulative DD30. V52 daily 3.5% modeled using joint equity at first tradable observation; closed-session stock marks carried from last tradable quote. Diagnostic daily equity hold, fee-net crypto compound sizing, HYPE ceiling assumption and FET24 retained."
+  ],
+  "markGrossBreachRows": 3143,
+  "mtmRows": 2522904,
+  "orderAuthority": false,
+  "period": [
+    1759276800000,
+    1790812800000
+  ],
+  "results": [
+    {
+      "audit": {
+        "admissionsAfterObservedRunnerDD30": 0,
+        "admissionsAfterV52DailyTrip": 0,
+        "byRunner": {
+          "FET": {
+            "closed": 31,
+            "pnl": 2482.947517483106,
+            "wins": 18
+          },
+          "HYPE": {
+            "closed": 14,
+            "pnl": 3652.5662342494456,
+            "wins": 9
+          },
+          "IDLE": {
+            "closed": 101,
+            "pnl": -3487.186661583804,
+            "wins": 42
+          },
+          "PENGU": {
+            "closed": 49,
+            "pnl": 14672.901355858326,
+            "wins": 33
+          },
+          "Q102": {
+            "closed": 18,
+            "pnl": -3022.445366449587,
+            "wins": 8
+          },
+          "V4": {
+            "closed": 171,
+            "pnl": -3398.235513892785,
+            "wins": 67
+          },
+          "V52": {
+            "closed": 354,
+            "pnl": 30498.12490524497,
+            "wins": 215
+          }
+        },
+        "cryptoDriftRows": 2,
+        "entryGrossBreaches": 0,
+        "markGrossBreachRows": 75,
+        "maxTradeComponentError": 2.0605739337042905e-13,
+        "mtmRows": 105121,
+        "stockAdmissions": 354,
+        "stockClosed": 354,
+        "stockDailyCloses": 17,
+        "stockDailyTrips": 15,
+        "stockDriftRows": 17,
+        "totalDriftRows": 56
+      },
+      "bps": 10,
+      "closed": 738,
+      "entryGrossMax": 4.249460486450407,
+      "finalEquity": 51398.67247090981,
+      "markGrossMax": 4.391697218963306,
+      "maxCryptoGross": 3.0099823726203385,
+      "maxDd": 0.3929610561445839,
+      "maxStockGross": 4.129503064954239,
+      "mode": "FIXED_INITIAL",
+      "regime": "BULL",
+      "runnerMaxDd": {
+        "FET": 0.09021835920861598,
+        "HYPE": 0.16197231446128157,
+        "IDLE": 0.16859434643581495,
+        "PENGU": 0.207829857471863,
+        "Q102": 0.31278856628863194,
+        "V4": 0.3125187046800547,
+        "V52": 0.23330796602099124
+      },
+      "stockDecisions": 1002,
+      "terminalOpen": 0,
+      "wins": 392
+    },
+    {
+      "audit": {
+        "admissionsAfterObservedRunnerDD30": 0,
+        "admissionsAfterV52DailyTrip": 0,
+        "byRunner": {
+          "FET": {
+            "closed": 23,
+            "pnl": 26.545569255229474,
+            "wins": 11
+          },
+          "HYPE": {
+            "closed": 12,
+            "pnl": -2873.3798340504263,
+            "wins": 5
+          },
+          "IDLE": {
+            "closed": 86,
+            "pnl": -6097.005137824292,
+            "wins": 39
+          },
+          "PENGU": {
+            "closed": 46,
+            "pnl": 16605.53587335658,
+            "wins": 31
+          },
+          "Q102": {
+            "closed": 18,
+            "pnl": -2533.261824917306,
+            "wins": 9
+          },
+          "V4": {
+            "closed": 154,
+            "pnl": -2892.5775852970173,
+            "wins": 58
+          },
+          "V52": {
+            "closed": 73,
+            "pnl": 6246.12545855746,
+            "wins": 41
+          }
+        },
+        "cryptoDriftRows": 58,
+        "entryGrossBreaches": 0,
+        "markGrossBreachRows": 124,
+        "maxTradeComponentError": 1.6342482922482304e-13,
+        "mtmRows": 105121,
+        "stockAdmissions": 73,
+        "stockClosed": 73,
+        "stockDailyCloses": 18,
+        "stockDailyTrips": 16,
+        "stockDriftRows": 17,
+        "totalDriftRows": 49
+      },
+      "bps": 10,
+      "closed": 412,
+      "entryGrossMax": 4.249999999999441,
+      "finalEquity": 18481.982519080226,
+      "markGrossMax": 4.433298190243271,
+      "maxCryptoGross": 3.091748870787351,
+      "maxDd": 0.551324311832305,
+      "maxStockGross": 4.129503064954239,
+      "mode": "CURRENT_EQUITY",
+      "regime": "BULL",
+      "runnerMaxDd": {
+        "FET": 0.17583863704095903,
+        "HYPE": 0.3018278439451836,
+        "IDLE": 0.34825769248387817,
+        "PENGU": 0.2439437715936269,
+        "Q102": 0.30207518006401857,
+        "V4": 0.32057341264015327,
+        "V52": 0.317212749620312
+      },
+      "stockDecisions": 1002,
+      "terminalOpen": 0,
+      "wins": 194
+    },
+    {
+      "audit": {
+        "admissionsAfterObservedRunnerDD30": 0,
+        "admissionsAfterV52DailyTrip": 0,
+        "byRunner": {
+          "FET": {
+            "closed": 27,
+            "pnl": 1711.4658093391533,
+            "wins": 16
+          },
+          "HYPE": {
+            "closed": 15,
+            "pnl": 6203.866232894366,
+            "wins": 10
+          },
+          "IDLE": {
+            "closed": 111,
+            "pnl": -5852.379439714329,
+            "wins": 42
+          },
+          "PENGU": {
+            "closed": 41,
+            "pnl": 11405.385817353805,
+            "wins": 28
+          },
+          "Q102": {
+            "closed": 18,
+            "pnl": -2857.0842726922388,
+            "wins": 9
+          },
+          "V4": {
+            "closed": 145,
+            "pnl": -2818.3951889039936,
+            "wins": 55
+          },
+          "V52": {
+            "closed": 110,
+            "pnl": 8062.603559970123,
+            "wins": 62
+          }
+        },
+        "cryptoDriftRows": 21,
+        "entryGrossBreaches": 0,
+        "markGrossBreachRows": 57,
+        "maxTradeComponentError": 2.5579538487363607e-13,
+        "mtmRows": 105121,
+        "stockAdmissions": 110,
+        "stockClosed": 110,
+        "stockDailyCloses": 15,
+        "stockDailyTrips": 13,
+        "stockDriftRows": 18,
+        "totalDriftRows": 18
+      },
+      "bps": 30,
+      "closed": 467,
+      "entryGrossMax": 4.249487891575129,
+      "finalEquity": 25855.462518246866,
+      "markGrossMax": 4.289986629325804,
+      "maxCryptoGross": 3.024571544836135,
+      "maxDd": 0.5329835756697727,
+      "maxStockGross": 4.133792252808586,
+      "mode": "FIXED_INITIAL",
+      "regime": "BULL",
+      "runnerMaxDd": {
+        "FET": 0.1152126518936788,
+        "HYPE": 0.19341933703068825,
+        "IDLE": 0.2913097046371944,
+        "PENGU": 0.1748911240626817,
+        "Q102": 0.3035344940068555,
+        "V4": 0.32013155730090914,
+        "V52": 0.3040891940837145
+      },
+      "stockDecisions": 1002,
+      "terminalOpen": 0,
+      "wins": 222
+    },
+    {
+      "audit": {
+        "admissionsAfterObservedRunnerDD30": 0,
+        "admissionsAfterV52DailyTrip": 0,
+        "byRunner": {
+          "FET": {
+            "closed": 23,
+            "pnl": -943.4896582973464,
+            "wins": 11
+          },
+          "HYPE": {
+            "closed": 12,
+            "pnl": -1972.4328789982696,
+            "wins": 5
+          },
+          "IDLE": {
+            "closed": 79,
+            "pnl": -2377.7317016054444,
+            "wins": 32
+          },
+          "PENGU": {
+            "closed": 45,
+            "pnl": 8257.158851567348,
+            "wins": 30
+          },
+          "Q102": {
+            "closed": 19,
+            "pnl": -2781.10056915461,
+            "wins": 10
+          },
+          "V4": {
+            "closed": 136,
+            "pnl": -2091.451349196205,
+            "wins": 53
+          },
+          "V52": {
+            "closed": 70,
+            "pnl": 3867.3811996783697,
+            "wins": 38
+          }
+        },
+        "cryptoDriftRows": 70,
+        "entryGrossBreaches": 0,
+        "markGrossBreachRows": 136,
+        "maxTradeComponentError": 1.1368683772161603e-13,
+        "mtmRows": 105121,
+        "stockAdmissions": 70,
+        "stockClosed": 70,
+        "stockDailyCloses": 17,
+        "stockDailyTrips": 16,
+        "stockDriftRows": 34,
+        "totalDriftRows": 32
+      },
+      "bps": 30,
+      "closed": 384,
+      "entryGrossMax": 4.249999999999446,
+      "finalEquity": 11958.333893993842,
+      "markGrossMax": 4.3996049130864385,
+      "maxCryptoGross": 3.10701202399166,
+      "maxDd": 0.6285015021672251,
+      "maxStockGross": 4.160257015001438,
+      "mode": "CURRENT_EQUITY",
+      "regime": "BULL",
+      "runnerMaxDd": {
+        "FET": 0.18323028369286576,
+        "HYPE": 0.30821360927368735,
+        "IDLE": 0.3031971581896089,
+        "PENGU": 0.25607664574950095,
+        "Q102": 0.3170026763197502,
+        "V4": 0.3172036829829755,
+        "V52": 0.30003424412499036
+      },
+      "stockDecisions": 1002,
+      "terminalOpen": 0,
+      "wins": 179
+    },
+    {
+      "audit": {
+        "admissionsAfterObservedRunnerDD30": 0,
+        "admissionsAfterV52DailyTrip": 0,
+        "byRunner": {
+          "FET": {
+            "closed": 19,
+            "pnl": -620.2106857120823,
+            "wins": 8
+          },
+          "HYPE": {
+            "closed": 8,
+            "pnl": -7981.930276924168,
+            "wins": 0
+          },
+          "IDLE": {
+            "closed": 93,
+            "pnl": -155.75581360935757,
+            "wins": 46
+          },
+          "PENGU": {
+            "closed": 56,
+            "pnl": -2554.7326219716533,
+            "wins": 27
+          },
+          "Q102": {
+            "closed": 391,
+            "pnl": 11694.030364568724,
+            "wins": 272
+          },
+          "V4": {
+            "closed": 397,
+            "pnl": 1710.9897904085594,
+            "wins": 207
+          },
+          "V52": {
+            "closed": 326,
+            "pnl": 20387.87943645807,
+            "wins": 173
+          }
+        },
+        "cryptoDriftRows": 235,
+        "entryGrossBreaches": 0,
+        "markGrossBreachRows": 344,
+        "maxTradeComponentError": 1.829647544582258e-13,
+        "mtmRows": 105121,
+        "stockAdmissions": 326,
+        "stockClosed": 326,
+        "stockDailyCloses": 27,
+        "stockDailyTrips": 21,
+        "stockDriftRows": 16,
+        "totalDriftRows": 93
+      },
+      "bps": 10,
+      "closed": 1290,
+      "entryGrossMax": 4.249608489334196,
+      "finalEquity": 32480.270193218224,
+      "markGrossMax": 4.692120317589728,
+      "maxCryptoGross": 3.444227531871591,
+      "maxDd": 0.3603250854265405,
+      "maxStockGross": 4.102774541527089,
+      "mode": "FIXED_INITIAL",
+      "regime": "BEAR",
+      "runnerMaxDd": {
+        "FET": 0.09487196267489328,
+        "HYPE": 0.22905334063022864,
+        "IDLE": 0.15095967188890969,
+        "PENGU": 0.20755502186497932,
+        "Q102": 0.27987917229948056,
+        "V4": 0.3083919329982624,
+        "V52": 0.22923460681634933
+      },
+      "stockDecisions": 1002,
+      "terminalOpen": 0,
+      "wins": 733
+    },
+    {
+      "audit": {
+        "admissionsAfterObservedRunnerDD30": 0,
+        "admissionsAfterV52DailyTrip": 0,
+        "byRunner": {
+          "FET": {
+            "closed": 21,
+            "pnl": -2451.7010882962804,
+            "wins": 8
+          },
+          "HYPE": {
+            "closed": 3,
+            "pnl": -6047.0645606110975,
+            "wins": 0
+          },
+          "IDLE": {
+            "closed": 47,
+            "pnl": -3124.219093951251,
+            "wins": 24
+          },
+          "PENGU": {
+            "closed": 4,
+            "pnl": -936.2857104910057,
+            "wins": 1
+          },
+          "Q102": {
+            "closed": 46,
+            "pnl": -3645.8669270810287,
+            "wins": 35
+          },
+          "V4": {
+            "closed": 204,
+            "pnl": 764.8541269202179,
+            "wins": 114
+          },
+          "V52": {
+            "closed": 162,
+            "pnl": 16788.623007554317,
+            "wins": 84
+          }
+        },
+        "cryptoDriftRows": 59,
+        "entryGrossBreaches": 0,
+        "markGrossBreachRows": 251,
+        "maxTradeComponentError": 2.042810365310288e-13,
+        "mtmRows": 105121,
+        "stockAdmissions": 162,
+        "stockClosed": 162,
+        "stockDailyCloses": 55,
+        "stockDailyTrips": 49,
+        "stockDriftRows": 60,
+        "totalDriftRows": 132
+      },
+      "bps": 10,
+      "closed": 487,
+      "entryGrossMax": 4.249469054465381,
+      "finalEquity": 11348.33975404388,
+      "markGrossMax": 4.693871708461007,
+      "maxCryptoGross": 3.108888812947306,
+      "maxDd": 0.5297889347504684,
+      "maxStockGross": 4.182298719942445,
+      "mode": "CURRENT_EQUITY",
+      "regime": "BEAR",
+      "runnerMaxDd": {
+        "FET": 0.21280269689367537,
+        "HYPE": 0.3220388076647681,
+        "IDLE": 0.3514869791562316,
+        "PENGU": 0.3110797134291041,
+        "Q102": 0.3062780774122459,
+        "V4": 0.35710825825153425,
+        "V52": 0.311106111246218
+      },
+      "stockDecisions": 1002,
+      "terminalOpen": 0,
+      "wins": 266
+    },
+    {
+      "audit": {
+        "admissionsAfterObservedRunnerDD30": 0,
+        "admissionsAfterV52DailyTrip": 0,
+        "byRunner": {
+          "FET": {
+            "closed": 10,
+            "pnl": -1811.0542168641414,
+            "wins": 3
+          },
+          "HYPE": {
+            "closed": 7,
+            "pnl": -5473.217997970292,
+            "wins": 1
+          },
+          "IDLE": {
+            "closed": 95,
+            "pnl": 3124.0449444031437,
+            "wins": 49
+          },
+          "PENGU": {
+            "closed": 20,
+            "pnl": -5263.445825600736,
+            "wins": 8
+          },
+          "Q102": {
+            "closed": 20,
+            "pnl": -2803.842909846211,
+            "wins": 13
+          },
+          "V4": {
+            "closed": 345,
+            "pnl": 2947.88922279651,
+            "wins": 180
+          },
+          "V52": {
+            "closed": 158,
+            "pnl": 6863.108051511638,
+            "wins": 83
+          }
+        },
+        "cryptoDriftRows": 162,
+        "entryGrossBreaches": 0,
+        "markGrossBreachRows": 262,
+        "maxTradeComponentError": 1.0125233984581428e-13,
+        "mtmRows": 105121,
+        "stockAdmissions": 158,
+        "stockClosed": 158,
+        "stockDailyCloses": 38,
+        "stockDailyTrips": 37,
+        "stockDriftRows": 17,
+        "totalDriftRows": 83
+      },
+      "bps": 30,
+      "closed": 655,
+      "entryGrossMax": 4.2496820099032,
+      "finalEquity": 7583.48126842988,
+      "markGrossMax": 4.803130072564034,
+      "maxCryptoGross": 3.2933420456997333,
+      "maxDd": 0.6930997869245514,
+      "maxStockGross": 4.1070973814211165,
+      "mode": "FIXED_INITIAL",
+      "regime": "BEAR",
+      "runnerMaxDd": {
+        "FET": 0.16815203383341892,
+        "HYPE": 0.3098988145484315,
+        "IDLE": 0.3609427150880731,
+        "PENGU": 0.3446350380236417,
+        "Q102": 0.3092404517906272,
+        "V4": 0.3296184185233564,
+        "V52": 0.30323291808029873
+      },
+      "stockDecisions": 1002,
+      "terminalOpen": 0,
+      "wins": 337
+    },
+    {
+      "audit": {
+        "admissionsAfterObservedRunnerDD30": 0,
+        "admissionsAfterV52DailyTrip": 0,
+        "byRunner": {
+          "FET": {
+            "closed": 21,
+            "pnl": -1623.1342087404546,
+            "wins": 8
+          },
+          "HYPE": {
+            "closed": 3,
+            "pnl": -4012.627644256733,
+            "wins": 0
+          },
+          "IDLE": {
+            "closed": 47,
+            "pnl": -2199.795502138204,
+            "wins": 23
+          },
+          "PENGU": {
+            "closed": 4,
+            "pnl": -1105.2991280869228,
+            "wins": 1
+          },
+          "Q102": {
+            "closed": 45,
+            "pnl": -3038.3505837170774,
+            "wins": 35
+          },
+          "V4": {
+            "closed": 202,
+            "pnl": 290.0932764038037,
+            "wins": 110
+          },
+          "V52": {
+            "closed": 148,
+            "pnl": 6907.842090537181,
+            "wins": 75
+          }
+        },
+        "cryptoDriftRows": 68,
+        "entryGrossBreaches": 0,
+        "markGrossBreachRows": 239,
+        "maxTradeComponentError": 2.1316282072803006e-13,
+        "mtmRows": 105121,
+        "stockAdmissions": 148,
+        "stockClosed": 148,
+        "stockDailyCloses": 49,
+        "stockDailyTrips": 46,
+        "stockDriftRows": 57,
+        "totalDriftRows": 114
+      },
+      "bps": 30,
+      "closed": 470,
+      "entryGrossMax": 4.249426008048745,
+      "finalEquity": 5218.7283000016,
+      "markGrossMax": 4.814351817055607,
+      "maxCryptoGross": 3.1275630278163655,
+      "maxDd": 0.7143422668636419,
+      "maxStockGross": 4.165328763853327,
+      "mode": "CURRENT_EQUITY",
+      "regime": "BEAR",
+      "runnerMaxDd": {
+        "FET": 0.22961231851034125,
+        "HYPE": 0.327852827406922,
+        "IDLE": 0.36273425193242137,
+        "PENGU": 0.3151469410048884,
+        "Q102": 0.30858207189407094,
+        "V4": 0.3364670846211497,
+        "V52": 0.31144946149250563
+      },
+      "stockDecisions": 1002,
+      "terminalOpen": 0,
+      "wins": 252
+    },
+    {
+      "audit": {
+        "admissionsAfterObservedRunnerDD30": 0,
+        "admissionsAfterV52DailyTrip": 0,
+        "byRunner": {
+          "FET": {
+            "closed": 0,
+            "pnl": 0,
+            "wins": 0
+          },
+          "HYPE": {
+            "closed": 0,
+            "pnl": 0,
+            "wins": 0
+          },
+          "IDLE": {
+            "closed": 28,
+            "pnl": 1462.2407192097812,
+            "wins": 15
+          },
+          "PENGU": {
+            "closed": 2,
+            "pnl": -1419.3000000000002,
+            "wins": 0
+          },
+          "Q102": {
+            "closed": 28,
+            "pnl": -2219.4099326109867,
+            "wins": 17
+          },
+          "V4": {
+            "closed": 43,
+            "pnl": -1339.6370077228137,
+            "wins": 20
+          },
+          "V52": {
+            "closed": 50,
+            "pnl": -3887.129433020319,
+            "wins": 21
+          }
+        },
+        "cryptoDriftRows": 24,
+        "entryGrossBreaches": 0,
+        "markGrossBreachRows": 47,
+        "maxTradeComponentError": 1.687538997430238e-13,
+        "mtmRows": 105121,
+        "stockAdmissions": 50,
+        "stockClosed": 50,
+        "stockDailyCloses": 23,
+        "stockDailyTrips": 21,
+        "stockDriftRows": 7,
+        "totalDriftRows": 16
+      },
+      "bps": 10,
+      "closed": 151,
+      "entryGrossMax": 4.249884287174381,
+      "finalEquity": 2596.764345855663,
+      "markGrossMax": 4.587301511019109,
+      "maxCryptoGross": 3.0735847686289612,
+      "maxDd": 0.798326192543978,
+      "maxStockGross": 4.129959242287914,
+      "mode": "FIXED_INITIAL",
+      "regime": "BULL_PULLBACK",
+      "runnerMaxDd": {
+        "FET": 0.0,
+        "HYPE": 0.0,
+        "IDLE": 0.3060186649519342,
+        "PENGU": 0.12833458293572597,
+        "Q102": 0.3325171490294925,
+        "V4": 0.33074067712209465,
+        "V52": 0.6978168554850814
+      },
+      "stockDecisions": 1002,
+      "terminalOpen": 0,
+      "wins": 73
+    },
+    {
+      "audit": {
+        "admissionsAfterObservedRunnerDD30": 0,
+        "admissionsAfterV52DailyTrip": 0,
+        "byRunner": {
+          "FET": {
+            "closed": 17,
+            "pnl": 816.0145728586672,
+            "wins": 10
+          },
+          "HYPE": {
+            "closed": 7,
+            "pnl": -444.46609501771076,
+            "wins": 2
+          },
+          "IDLE": {
+            "closed": 24,
+            "pnl": 1166.0084367813565,
+            "wins": 12
+          },
+          "PENGU": {
+            "closed": 10,
+            "pnl": 1025.6850896926042,
+            "wins": 4
+          },
+          "Q102": {
+            "closed": 21,
+            "pnl": -3295.1758315821103,
+            "wins": 12
+          },
+          "V4": {
+            "closed": 45,
+            "pnl": -1881.545716024801,
+            "wins": 21
+          },
+          "V52": {
+            "closed": 42,
+            "pnl": -1605.723735669392,
+            "wins": 18
+          }
+        },
+        "cryptoDriftRows": 9,
+        "entryGrossBreaches": 0,
+        "markGrossBreachRows": 30,
+        "maxTradeComponentError": 1.438849039914203e-13,
+        "mtmRows": 105121,
+        "stockAdmissions": 42,
+        "stockClosed": 42,
+        "stockDailyCloses": 20,
+        "stockDailyTrips": 18,
+        "stockDriftRows": 10,
+        "totalDriftRows": 11
+      },
+      "bps": 10,
+      "closed": 166,
+      "entryGrossMax": 4.249793328764143,
+      "finalEquity": 5780.796721038615,
+      "markGrossMax": 4.36096303550115,
+      "maxCryptoGross": 3.0799406457652423,
+      "maxDd": 0.7927378852856493,
+      "maxStockGross": 4.205440984288361,
+      "mode": "CURRENT_EQUITY",
+      "regime": "BULL_PULLBACK",
+      "runnerMaxDd": {
+        "FET": 0.16360333254462467,
+        "HYPE": 0.3692935001289247,
+        "IDLE": 0.32413302209331096,
+        "PENGU": 0.31917628070729964,
+        "Q102": 0.3114082847510813,
+        "V4": 0.3089225236176404,
+        "V52": 0.32799099689291855
+      },
+      "stockDecisions": 1002,
+      "terminalOpen": 0,
+      "wins": 79
+    },
+    {
+      "audit": {
+        "admissionsAfterObservedRunnerDD30": 0,
+        "admissionsAfterV52DailyTrip": 0,
+        "byRunner": {
+          "FET": {
+            "closed": 0,
+            "pnl": 0,
+            "wins": 0
+          },
+          "HYPE": {
+            "closed": 0,
+            "pnl": 0,
+            "wins": 0
+          },
+          "IDLE": {
+            "closed": 28,
+            "pnl": 349.77671184475616,
+            "wins": 14
+          },
+          "PENGU": {
+            "closed": 1,
+            "pnl": -828.7999999999996,
+            "wins": 0
+          },
+          "Q102": {
+            "closed": 11,
+            "pnl": -1685.698129481951,
+            "wins": 7
+          },
+          "V4": {
+            "closed": 40,
+            "pnl": -1569.866208419081,
+            "wins": 17
+          },
+          "V52": {
+            "closed": 47,
+            "pnl": -1500.7299234797013,
+            "wins": 19
+          }
+        },
+        "cryptoDriftRows": 0,
+        "entryGrossBreaches": 0,
+        "markGrossBreachRows": 14,
+        "maxTradeComponentError": 7.815970093361102e-14,
+        "mtmRows": 105121,
+        "stockAdmissions": 47,
+        "stockClosed": 47,
+        "stockDailyCloses": 22,
+        "stockDailyTrips": 20,
+        "stockDriftRows": 14,
+        "totalDriftRows": 0
+      },
+      "bps": 30,
+      "closed": 127,
+      "entryGrossMax": 4.00048770992362,
+      "finalEquity": 4764.682450464023,
+      "markGrossMax": 4.210070985501003,
+      "maxCryptoGross": 2.7205063517881514,
+      "maxDd": 0.5817332148374008,
+      "maxStockGross": 4.210070985501003,
+      "mode": "FIXED_INITIAL",
+      "regime": "BULL_PULLBACK",
+      "runnerMaxDd": {
+        "FET": 0.0,
+        "HYPE": 0.0,
+        "IDLE": 0.36086267209710865,
+        "PENGU": 0.12149901767519189,
+        "Q102": 0.3092906834380639,
+        "V4": 0.3011030218164279,
+        "V52": 0.3122209334353504
+      },
+      "stockDecisions": 1002,
+      "terminalOpen": 0,
+      "wins": 57
+    },
+    {
+      "audit": {
+        "admissionsAfterObservedRunnerDD30": 0,
+        "admissionsAfterV52DailyTrip": 0,
+        "byRunner": {
+          "FET": {
+            "closed": 17,
+            "pnl": 448.3839465382273,
+            "wins": 10
+          },
+          "HYPE": {
+            "closed": 7,
+            "pnl": -417.7106580238267,
+            "wins": 2
+          },
+          "IDLE": {
+            "closed": 24,
+            "pnl": 1103.374914573746,
+            "wins": 12
+          },
+          "PENGU": {
+            "closed": 10,
+            "pnl": 1455.1499320667972,
+            "wins": 4
+          },
+          "Q102": {
+            "closed": 21,
+            "pnl": -3592.3026985533115,
+            "wins": 12
+          },
+          "V4": {
+            "closed": 45,
+            "pnl": -2008.0985603584338,
+            "wins": 21
+          },
+          "V52": {
+            "closed": 42,
+            "pnl": -2901.428312721689,
+            "wins": 18
+          }
+        },
+        "cryptoDriftRows": 10,
+        "entryGrossBreaches": 0,
+        "markGrossBreachRows": 31,
+        "maxTradeComponentError": 1.4921397450962104e-13,
+        "mtmRows": 105121,
+        "stockAdmissions": 42,
+        "stockClosed": 42,
+        "stockDailyCloses": 20,
+        "stockDailyTrips": 18,
+        "stockDriftRows": 10,
+        "totalDriftRows": 11
+      },
+      "bps": 30,
+      "closed": 166,
+      "entryGrossMax": 4.249795957243638,
+      "finalEquity": 4087.368563521508,
+      "markGrossMax": 4.360322235112384,
+      "maxCryptoGross": 3.0821122166045405,
+      "maxDd": 0.8399031487802195,
+      "maxStockGross": 4.210070985501003,
+      "mode": "CURRENT_EQUITY",
+      "regime": "BULL_PULLBACK",
+      "runnerMaxDd": {
+        "FET": 0.17444299625238313,
+        "HYPE": 0.3797330381941715,
+        "IDLE": 0.33264901013347337,
+        "PENGU": 0.32594460571079187,
+        "Q102": 0.34194095764399357,
+        "V4": 0.3276353110827598,
+        "V52": 0.36718358203453716
+      },
+      "stockDecisions": 1002,
+      "terminalOpen": 0,
+      "wins": 79
+    },
+    {
+      "audit": {
+        "admissionsAfterObservedRunnerDD30": 0,
+        "admissionsAfterV52DailyTrip": 0,
+        "byRunner": {
+          "FET": {
+            "closed": 16,
+            "pnl": 1604.5533041076837,
+            "wins": 10
+          },
+          "HYPE": {
+            "closed": 20,
+            "pnl": -1272.0690841676249,
+            "wins": 9
+          },
+          "IDLE": {
+            "closed": 45,
+            "pnl": -3008.3664480844345,
+            "wins": 20
+          },
+          "PENGU": {
+            "closed": 8,
+            "pnl": -2885.2529934386794,
+            "wins": 3
+          },
+          "Q102": {
+            "closed": 25,
+            "pnl": -2859.3461743889184,
+            "wins": 15
+          },
+          "V4": {
+            "closed": 200,
+            "pnl": -1475.0819186612566,
+            "wins": 104
+          },
+          "V52": {
+            "closed": 312,
+            "pnl": 30253.342398815614,
+            "wins": 188
+          }
+        },
+        "cryptoDriftRows": 19,
+        "entryGrossBreaches": 0,
+        "markGrossBreachRows": 86,
+        "maxTradeComponentError": 1.1901590823981678e-13,
+        "mtmRows": 105121,
+        "stockAdmissions": 312,
+        "stockClosed": 312,
+        "stockDailyCloses": 48,
+        "stockDailyTrips": 46,
+        "stockDriftRows": 0,
+        "totalDriftRows": 67
+      },
+      "bps": 10,
+      "closed": 626,
+      "entryGrossMax": 4.2496665556747795,
+      "finalEquity": 30357.779084182504,
+      "markGrossMax": 4.463011238438515,
+      "maxCryptoGross": 3.034060763882751,
+      "maxDd": 0.4467901724214819,
+      "maxStockGross": 3.701692619392172,
+      "mode": "FIXED_INITIAL",
+      "regime": "RANGE",
+      "runnerMaxDd": {
+        "FET": 0.07037089110763861,
+        "HYPE": 0.2430028210418007,
+        "IDLE": 0.3017007834572625,
+        "PENGU": 0.30746078017532774,
+        "Q102": 0.32026870386234163,
+        "V4": 0.342543923780702,
+        "V52": 0.22061225294424747
+      },
+      "stockDecisions": 1002,
+      "terminalOpen": 0,
+      "wins": 349
+    },
+    {
+      "audit": {
+        "admissionsAfterObservedRunnerDD30": 0,
+        "admissionsAfterV52DailyTrip": 0,
+        "byRunner": {
+          "FET": {
+            "closed": 21,
+            "pnl": 373.2367712467868,
+            "wins": 12
+          },
+          "HYPE": {
+            "closed": 7,
+            "pnl": -3730.9301278038606,
+            "wins": 2
+          },
+          "IDLE": {
+            "closed": 32,
+            "pnl": -3803.3506682873535,
+            "wins": 15
+          },
+          "PENGU": {
+            "closed": 25,
+            "pnl": -116.34123181731277,
+            "wins": 14
+          },
+          "Q102": {
+            "closed": 21,
+            "pnl": -2241.2498683094886,
+            "wins": 13
+          },
+          "V4": {
+            "closed": 182,
+            "pnl": -623.5281618166114,
+            "wins": 101
+          },
+          "V52": {
+            "closed": 280,
+            "pnl": 19793.01817093751,
+            "wins": 149
+          }
+        },
+        "cryptoDriftRows": 0,
+        "entryGrossBreaches": 0,
+        "markGrossBreachRows": 188,
+        "maxTradeComponentError": 3.907985046680551e-13,
+        "mtmRows": 105121,
+        "stockAdmissions": 280,
+        "stockClosed": 280,
+        "stockDailyCloses": 92,
+        "stockDailyTrips": 86,
+        "stockDriftRows": 93,
+        "totalDriftRows": 108
+      },
+      "bps": 10,
+      "closed": 568,
+      "entryGrossMax": 4.249965479535332,
+      "finalEquity": 19650.85488414968,
+      "markGrossMax": 4.566805595295061,
+      "maxCryptoGross": 2.960685004941236,
+      "maxDd": 0.4666012095000618,
+      "maxStockGross": 4.256830939033706,
+      "mode": "CURRENT_EQUITY",
+      "regime": "RANGE",
+      "runnerMaxDd": {
+        "FET": 0.2071411204119723,
+        "HYPE": 0.31148649933157835,
+        "IDLE": 0.3178775805449714,
+        "PENGU": 0.3560976293451915,
+        "Q102": 0.3040882957349953,
+        "V4": 0.30153150646896243,
+        "V52": 0.31023179689379077
+      },
+      "stockDecisions": 1002,
+      "terminalOpen": 0,
+      "wins": 306
+    },
+    {
+      "audit": {
+        "admissionsAfterObservedRunnerDD30": 0,
+        "admissionsAfterV52DailyTrip": 0,
+        "byRunner": {
+          "FET": {
+            "closed": 15,
+            "pnl": 1090.4368361528461,
+            "wins": 8
+          },
+          "HYPE": {
+            "closed": 13,
+            "pnl": -3879.6670898414613,
+            "wins": 4
+          },
+          "IDLE": {
+            "closed": 9,
+            "pnl": -1972.3081901757578,
+            "wins": 2
+          },
+          "PENGU": {
+            "closed": 39,
+            "pnl": -1791.3013948680923,
+            "wins": 18
+          },
+          "Q102": {
+            "closed": 27,
+            "pnl": -2233.6984072275986,
+            "wins": 18
+          },
+          "V4": {
+            "closed": 176,
+            "pnl": -1103.850184726999,
+            "wins": 88
+          },
+          "V52": {
+            "closed": 309,
+            "pnl": 11937.6523861009,
+            "wins": 174
+          }
+        },
+        "cryptoDriftRows": 55,
+        "entryGrossBreaches": 0,
+        "markGrossBreachRows": 155,
+        "maxTradeComponentError": 1.3855583347321954e-13,
+        "mtmRows": 105121,
+        "stockAdmissions": 309,
+        "stockClosed": 309,
+        "stockDailyCloses": 73,
+        "stockDailyTrips": 67,
+        "stockDriftRows": 38,
+        "totalDriftRows": 74
+      },
+      "bps": 30,
+      "closed": 588,
+      "entryGrossMax": 4.249821077894308,
+      "finalEquity": 12047.263955413806,
+      "markGrossMax": 4.564701346354813,
+      "maxCryptoGross": 3.0471286629664927,
+      "maxDd": 0.5924281126968812,
+      "maxStockGross": 4.243165204760251,
+      "mode": "FIXED_INITIAL",
+      "regime": "RANGE",
+      "runnerMaxDd": {
+        "FET": 0.12436324761022732,
+        "HYPE": 0.32113415506056486,
+        "IDLE": 0.30028355037157384,
+        "PENGU": 0.3106992372480807,
+        "Q102": 0.31232869836493415,
+        "V4": 0.3150048940371466,
+        "V52": 0.28430612977897074
+      },
+      "stockDecisions": 1002,
+      "terminalOpen": 0,
+      "wins": 312
+    },
+    {
+      "audit": {
+        "admissionsAfterObservedRunnerDD30": 0,
+        "admissionsAfterV52DailyTrip": 0,
+        "byRunner": {
+          "FET": {
+            "closed": 22,
+            "pnl": 466.23431456075355,
+            "wins": 12
+          },
+          "HYPE": {
+            "closed": 8,
+            "pnl": -1922.1351746169921,
+            "wins": 3
+          },
+          "IDLE": {
+            "closed": 12,
+            "pnl": -2973.215876924745,
+            "wins": 3
+          },
+          "PENGU": {
+            "closed": 22,
+            "pnl": 2124.333446133912,
+            "wins": 14
+          },
+          "Q102": {
+            "closed": 20,
+            "pnl": -2508.183299024346,
+            "wins": 12
+          },
+          "V4": {
+            "closed": 162,
+            "pnl": -1335.1964470340388,
+            "wins": 81
+          },
+          "V52": {
+            "closed": 149,
+            "pnl": 3633.391501093204,
+            "wins": 81
+          }
+        },
+        "cryptoDriftRows": 0,
+        "entryGrossBreaches": 0,
+        "markGrossBreachRows": 133,
+        "maxTradeComponentError": 1.3855583347321954e-13,
+        "mtmRows": 105121,
+        "stockAdmissions": 149,
+        "stockClosed": 149,
+        "stockDailyCloses": 49,
+        "stockDailyTrips": 46,
+        "stockDriftRows": 41,
+        "totalDriftRows": 105
+      },
+      "bps": 30,
+      "closed": 395,
+      "entryGrossMax": 4.249965776148408,
+      "finalEquity": 7485.228464187747,
+      "markGrossMax": 4.600925928048248,
+      "maxCryptoGross": 2.9646923981845834,
+      "maxDd": 0.5670238255492165,
+      "maxStockGross": 4.254212042379088,
+      "mode": "CURRENT_EQUITY",
+      "regime": "RANGE",
+      "runnerMaxDd": {
+        "FET": 0.21414206508691236,
+        "HYPE": 0.3183617000106511,
+        "IDLE": 0.33106163010719947,
+        "PENGU": 0.3024021537046291,
+        "Q102": 0.3273416914514925,
+        "V4": 0.30595936489341147,
+        "V52": 0.334213666204234
+      },
+      "stockDecisions": 1002,
+      "terminalOpen": 0,
+      "wins": 206
+    },
+    {
+      "audit": {
+        "admissionsAfterObservedRunnerDD30": 0,
+        "admissionsAfterV52DailyTrip": 0,
+        "byRunner": {
+          "FET": {
+            "closed": 4,
+            "pnl": -217.46045908819036,
+            "wins": 2
+          },
+          "HYPE": {
+            "closed": 6,
+            "pnl": -15.393373874371377,
+            "wins": 2
+          },
+          "IDLE": {
+            "closed": 53,
+            "pnl": -951.5371193984456,
+            "wins": 29
+          },
+          "PENGU": {
+            "closed": 26,
+            "pnl": 6282.363556328544,
+            "wins": 14
+          },
+          "Q102": {
+            "closed": 51,
+            "pnl": -3480.6203913988556,
+            "wins": 36
+          },
+          "V4": {
+            "closed": 338,
+            "pnl": 717.565970682412,
+            "wins": 164
+          },
+          "V52": {
+            "closed": 47,
+            "pnl": -2870.451913901779,
+            "wins": 23
+          }
+        },
+        "cryptoDriftRows": 26,
+        "entryGrossBreaches": 0,
+        "markGrossBreachRows": 56,
+        "maxTradeComponentError": 3.872457909892546e-13,
+        "mtmRows": 105121,
+        "stockAdmissions": 47,
+        "stockClosed": 47,
+        "stockDailyCloses": 20,
+        "stockDailyTrips": 18,
+        "stockDriftRows": 0,
+        "totalDriftRows": 30
+      },
+      "bps": 10,
+      "closed": 525,
+      "entryGrossMax": 4.248185978266895,
+      "finalEquity": 9464.466269349316,
+      "markGrossMax": 4.44329437190526,
+      "maxCryptoGross": 3.1088692996183607,
+      "maxDd": 0.6269240370269612,
+      "maxStockGross": 3.9357083355550326,
+      "mode": "FIXED_INITIAL",
+      "regime": "SQUEEZE",
+      "runnerMaxDd": {
+        "FET": 0.07226718173996372,
+        "HYPE": 0.27673536135505306,
+        "IDLE": 0.3146199572962304,
+        "PENGU": 0.3314072181067186,
+        "Q102": 0.32522089063335047,
+        "V4": 0.3482002836002549,
+        "V52": 0.44711171105634373
+      },
+      "stockDecisions": 1002,
+      "terminalOpen": 0,
+      "wins": 270
+    },
+    {
+      "audit": {
+        "admissionsAfterObservedRunnerDD30": 0,
+        "admissionsAfterV52DailyTrip": 0,
+        "byRunner": {
+          "FET": {
+            "closed": 10,
+            "pnl": 1953.076195853445,
+            "wins": 6
+          },
+          "HYPE": {
+            "closed": 8,
+            "pnl": 7608.014676490277,
+            "wins": 4
+          },
+          "IDLE": {
+            "closed": 17,
+            "pnl": 1024.2907112187215,
+            "wins": 10
+          },
+          "PENGU": {
+            "closed": 13,
+            "pnl": -1298.6498070301218,
+            "wins": 6
+          },
+          "Q102": {
+            "closed": 44,
+            "pnl": -1213.0501513176862,
+            "wins": 30
+          },
+          "V4": {
+            "closed": 226,
+            "pnl": -3508.560249489676,
+            "wins": 108
+          },
+          "V52": {
+            "closed": 45,
+            "pnl": 11562.669512114515,
+            "wins": 20
+          }
+        },
+        "cryptoDriftRows": 378,
+        "entryGrossBreaches": 0,
+        "markGrossBreachRows": 434,
+        "maxTradeComponentError": 1.6058265828178264e-12,
+        "mtmRows": 105121,
+        "stockAdmissions": 45,
+        "stockClosed": 45,
+        "stockDailyCloses": 21,
+        "stockDailyTrips": 19,
+        "stockDriftRows": 0,
+        "totalDriftRows": 58
+      },
+      "bps": 10,
+      "closed": 363,
+      "entryGrossMax": 4.249533650663582,
+      "finalEquity": 26127.79088783948,
+      "markGrossMax": 4.688028289553257,
+      "maxCryptoGross": 3.322035089620671,
+      "maxDd": 0.5908293321224243,
+      "maxStockGross": 3.9357083355550317,
+      "mode": "CURRENT_EQUITY",
+      "regime": "SQUEEZE",
+      "runnerMaxDd": {
+        "FET": 0.14701297280043735,
+        "HYPE": 0.3081468999401836,
+        "IDLE": 0.31191263689014137,
+        "PENGU": 0.3496116025032955,
+        "Q102": 0.33127921674493455,
+        "V4": 0.30415897482351417,
+        "V52": 0.3025395114284416
+      },
+      "stockDecisions": 1002,
+      "terminalOpen": 0,
+      "wins": 184
+    },
+    {
+      "audit": {
+        "admissionsAfterObservedRunnerDD30": 0,
+        "admissionsAfterV52DailyTrip": 0,
+        "byRunner": {
+          "FET": {
+            "closed": 1,
+            "pnl": -529.2499999994707,
+            "wins": 0
+          },
+          "HYPE": {
+            "closed": 0,
+            "pnl": 0,
+            "wins": 0
+          },
+          "IDLE": {
+            "closed": 30,
+            "pnl": 657.5700176205045,
+            "wins": 18
+          },
+          "PENGU": {
+            "closed": 9,
+            "pnl": 3361.801513673568,
+            "wins": 6
+          },
+          "Q102": {
+            "closed": 37,
+            "pnl": -3686.1795417308317,
+            "wins": 26
+          },
+          "V4": {
+            "closed": 299,
+            "pnl": 137.13317766568355,
+            "wins": 141
+          },
+          "V52": {
+            "closed": 46,
+            "pnl": -3698.2692917712743,
+            "wins": 23
+          }
+        },
+        "cryptoDriftRows": 63,
+        "entryGrossBreaches": 0,
+        "markGrossBreachRows": 111,
+        "maxTradeComponentError": 2.5579538487363607e-13,
+        "mtmRows": 105121,
+        "stockAdmissions": 46,
+        "stockClosed": 46,
+        "stockDailyCloses": 19,
+        "stockDailyTrips": 18,
+        "stockDriftRows": 0,
+        "totalDriftRows": 48
+      },
+      "bps": 30,
+      "closed": 422,
+      "entryGrossMax": 4.248505288323718,
+      "finalEquity": 6242.8058754581825,
+      "markGrossMax": 4.629040145496129,
+      "maxCryptoGross": 3.2432185412518697,
+      "maxDd": 0.7217274676215629,
+      "maxStockGross": 3.939576412240643,
+      "mode": "FIXED_INITIAL",
+      "regime": "SQUEEZE",
+      "runnerMaxDd": {
+        "FET": 0.04759984054436739,
+        "HYPE": 0.0,
+        "IDLE": 0.3153744750225158,
+        "PENGU": 0.1305448544138823,
+        "Q102": 0.3171507696792665,
+        "V4": 0.30804332701566417,
+        "V52": 0.4825187269073915
+      },
+      "stockDecisions": 1002,
+      "terminalOpen": 0,
+      "wins": 214
+    },
+    {
+      "audit": {
+        "admissionsAfterObservedRunnerDD30": 0,
+        "admissionsAfterV52DailyTrip": 0,
+        "byRunner": {
+          "FET": {
+            "closed": 10,
+            "pnl": 992.6968693048784,
+            "wins": 6
+          },
+          "HYPE": {
+            "closed": 8,
+            "pnl": 5930.417403008288,
+            "wins": 4
+          },
+          "IDLE": {
+            "closed": 22,
+            "pnl": 769.6999591908719,
+            "wins": 13
+          },
+          "PENGU": {
+            "closed": 12,
+            "pnl": -1894.5765583271339,
+            "wins": 5
+          },
+          "Q102": {
+            "closed": 35,
+            "pnl": -2357.177485535025,
+            "wins": 24
+          },
+          "V4": {
+            "closed": 247,
+            "pnl": -1185.3191343685994,
+            "wins": 116
+          },
+          "V52": {
+            "closed": 45,
+            "pnl": 6652.548830394205,
+            "wins": 20
+          }
+        },
+        "cryptoDriftRows": 192,
+        "entryGrossBreaches": 0,
+        "markGrossBreachRows": 254,
+        "maxTradeComponentError": 7.673861546209082e-13,
+        "mtmRows": 105121,
+        "stockAdmissions": 45,
+        "stockClosed": 45,
+        "stockDailyCloses": 21,
+        "stockDailyTrips": 19,
+        "stockDriftRows": 0,
+        "totalDriftRows": 62
+      },
+      "bps": 30,
+      "closed": 379,
+      "entryGrossMax": 4.249539515416412,
+      "finalEquity": 18908.28988366748,
+      "markGrossMax": 4.687660230442752,
+      "maxCryptoGross": 3.3081115438604574,
+      "maxDd": 0.5843317936353165,
+      "maxStockGross": 3.939576412240644,
+      "mode": "CURRENT_EQUITY",
+      "regime": "SQUEEZE",
+      "runnerMaxDd": {
+        "FET": 0.15211557736991643,
+        "HYPE": 0.31234888330635413,
+        "IDLE": 0.306838563370637,
+        "PENGU": 0.3082167085593964,
+        "Q102": 0.31339352630550976,
+        "V4": 0.31620209256800713,
+        "V52": 0.3137852638116585
+      },
+      "stockDecisions": 1002,
+      "terminalOpen": 0,
+      "wins": 188
+    },
+    {
+      "audit": {
+        "admissionsAfterObservedRunnerDD30": 0,
+        "admissionsAfterV52DailyTrip": 0,
+        "byRunner": {
+          "FET": {
+            "closed": 1,
+            "pnl": 289.8499999997097,
+            "wins": 1
+          },
+          "HYPE": {
+            "closed": 1,
+            "pnl": 603.5008979302606,
+            "wins": 1
+          },
+          "IDLE": {
+            "closed": 58,
+            "pnl": 3539.8315426724994,
+            "wins": 35
+          },
+          "PENGU": {
+            "closed": 6,
+            "pnl": -3213.2796105370394,
+            "wins": 1
+          },
+          "Q102": {
+            "closed": 13,
+            "pnl": -2673.6821432435754,
+            "wins": 8
+          },
+          "V4": {
+            "closed": 218,
+            "pnl": 2314.5409741974086,
+            "wins": 108
+          },
+          "V52": {
+            "closed": 18,
+            "pnl": -2616.6242937227694,
+            "wins": 6
+          }
+        },
+        "cryptoDriftRows": 11,
+        "entryGrossBreaches": 0,
+        "markGrossBreachRows": 11,
+        "maxTradeComponentError": 6.394884621840902e-14,
+        "mtmRows": 105121,
+        "stockAdmissions": 18,
+        "stockClosed": 18,
+        "stockDailyCloses": 11,
+        "stockDailyTrips": 11,
+        "stockDriftRows": 0,
+        "totalDriftRows": 0
+      },
+      "bps": 10,
+      "closed": 315,
+      "entryGrossMax": 3.995310764020468,
+      "finalEquity": 8244.13736729649,
+      "markGrossMax": 4.190090735446081,
+      "maxCryptoGross": 3.2277830313040603,
+      "maxDd": 0.4817158284386237,
+      "maxStockGross": 2.110580907392162,
+      "mode": "FIXED_INITIAL",
+      "regime": "REVERSAL",
+      "runnerMaxDd": {
+        "FET": 0.05395849025372457,
+        "HYPE": 0.08542082321573574,
+        "IDLE": 0.31919908076615666,
+        "PENGU": 0.3289509375402335,
+        "Q102": 0.3002453553834078,
+        "V4": 0.3311166217399708,
+        "V52": 0.3118059002769732
+      },
+      "stockDecisions": 1002,
+      "terminalOpen": 0,
+      "wins": 160
+    },
+    {
+      "audit": {
+        "admissionsAfterObservedRunnerDD30": 0,
+        "admissionsAfterV52DailyTrip": 0,
+        "byRunner": {
+          "FET": {
+            "closed": 17,
+            "pnl": -1033.9221701659103,
+            "wins": 7
+          },
+          "HYPE": {
+            "closed": 4,
+            "pnl": -2084.4904369951564,
+            "wins": 1
+          },
+          "IDLE": {
+            "closed": 28,
+            "pnl": 2453.5976419173667,
+            "wins": 14
+          },
+          "PENGU": {
+            "closed": 9,
+            "pnl": 3701.636686523236,
+            "wins": 5
+          },
+          "Q102": {
+            "closed": 13,
+            "pnl": -3803.8604212277323,
+            "wins": 8
+          },
+          "V4": {
+            "closed": 45,
+            "pnl": -1563.5129434918588,
+            "wins": 18
+          },
+          "V52": {
+            "closed": 14,
+            "pnl": -3616.8555081428913,
+            "wins": 4
+          }
+        },
+        "cryptoDriftRows": 0,
+        "entryGrossBreaches": 0,
+        "markGrossBreachRows": 0,
+        "maxTradeComponentError": 3.090860900556436e-13,
+        "mtmRows": 105121,
+        "stockAdmissions": 14,
+        "stockClosed": 14,
+        "stockDailyCloses": 10,
+        "stockDailyTrips": 10,
+        "stockDriftRows": 0,
+        "totalDriftRows": 0
+      },
+      "bps": 10,
+      "closed": 130,
+      "entryGrossMax": 4.243736466807753,
+      "finalEquity": 4052.5928484170536,
+      "markGrossMax": 4.243736466807753,
+      "maxCryptoGross": 2.9215319049731607,
+      "maxDd": 0.8172392360353297,
+      "maxStockGross": 2.0999846269995763,
+      "mode": "CURRENT_EQUITY",
+      "regime": "REVERSAL",
+      "runnerMaxDd": {
+        "FET": 0.26585724442067493,
+        "HYPE": 0.36500610262575295,
+        "IDLE": 0.34905041810654414,
+        "PENGU": 0.3135726643542638,
+        "Q102": 0.307621644163268,
+        "V4": 0.30560412486242017,
+        "V52": 0.3164341987134863
+      },
+      "stockDecisions": 1002,
+      "terminalOpen": 0,
+      "wins": 57
+    },
+    {
+      "audit": {
+        "admissionsAfterObservedRunnerDD30": 0,
+        "admissionsAfterV52DailyTrip": 0,
+        "byRunner": {
+          "FET": {
+            "closed": 0,
+            "pnl": 0,
+            "wins": 0
+          },
+          "HYPE": {
+            "closed": 0,
+            "pnl": 0,
+            "wins": 0
+          },
+          "IDLE": {
+            "closed": 33,
+            "pnl": 1797.9723076938426,
+            "wins": 17
+          },
+          "PENGU": {
+            "closed": 0,
+            "pnl": 0,
+            "wins": 0
+          },
+          "Q102": {
+            "closed": 16,
+            "pnl": -2637.041379282041,
+            "wins": 11
+          },
+          "V4": {
+            "closed": 44,
+            "pnl": -1267.3041288175978,
+            "wins": 18
+          },
+          "V52": {
+            "closed": 17,
+            "pnl": -2270.973992516588,
+            "wins": 6
+          }
+        },
+        "cryptoDriftRows": 105,
+        "entryGrossBreaches": 0,
+        "markGrossBreachRows": 105,
+        "maxTradeComponentError": 7.638334409421077e-14,
+        "mtmRows": 105121,
+        "stockAdmissions": 17,
+        "stockClosed": 17,
+        "stockDailyCloses": 9,
+        "stockDailyTrips": 9,
+        "stockDriftRows": 0,
+        "totalDriftRows": 0
+      },
+      "bps": 30,
+      "closed": 110,
+      "entryGrossMax": 4.244582905606203,
+      "finalEquity": 5622.652807077617,
+      "markGrossMax": 4.244582905606203,
+      "maxCryptoGross": 3.2898419408845494,
+      "maxDd": 0.5583753016801942,
+      "maxStockGross": 2.1005588616879796,
+      "mode": "FIXED_INITIAL",
+      "regime": "REVERSAL",
+      "runnerMaxDd": {
+        "FET": 0.0,
+        "HYPE": 0.0,
+        "IDLE": 0.3902547783646193,
+        "PENGU": 0.0,
+        "Q102": 0.31150195467361796,
+        "V4": 0.31473592029968256,
+        "V52": 0.3010899527823767
+      },
+      "stockDecisions": 1002,
+      "terminalOpen": 0,
+      "wins": 52
+    },
+    {
+      "audit": {
+        "admissionsAfterObservedRunnerDD30": 0,
+        "admissionsAfterV52DailyTrip": 0,
+        "byRunner": {
+          "FET": {
+            "closed": 17,
+            "pnl": -1022.0977256558257,
+            "wins": 7
+          },
+          "HYPE": {
+            "closed": 4,
+            "pnl": -1925.2271012470674,
+            "wins": 1
+          },
+          "IDLE": {
+            "closed": 27,
+            "pnl": 2493.6835036999487,
+            "wins": 14
+          },
+          "PENGU": {
+            "closed": 8,
+            "pnl": 2978.89834689959,
+            "wins": 4
+          },
+          "Q102": {
+            "closed": 13,
+            "pnl": -4002.2819147391356,
+            "wins": 8
+          },
+          "V4": {
+            "closed": 43,
+            "pnl": -1551.2795321557448,
+            "wins": 18
+          },
+          "V52": {
+            "closed": 13,
+            "pnl": -3505.157543643163,
+            "wins": 4
+          }
+        },
+        "cryptoDriftRows": 0,
+        "entryGrossBreaches": 0,
+        "markGrossBreachRows": 0,
+        "maxTradeComponentError": 2.3092638912203256e-13,
+        "mtmRows": 105121,
+        "stockAdmissions": 13,
+        "stockClosed": 13,
+        "stockDailyCloses": 9,
+        "stockDailyTrips": 9,
+        "stockDriftRows": 0,
+        "totalDriftRows": 0
+      },
+      "bps": 30,
+      "closed": 125,
+      "entryGrossMax": 4.243784358185237,
+      "finalEquity": 3466.538033158604,
+      "markGrossMax": 4.243784358185237,
+      "maxCryptoGross": 2.929581561784766,
+      "maxDd": 0.83465844914435,
+      "maxStockGross": 2.0999846269991425,
+      "mode": "CURRENT_EQUITY",
+      "regime": "REVERSAL",
+      "runnerMaxDd": {
+        "FET": 0.28934029782843484,
+        "HYPE": 0.3719961993792471,
+        "IDLE": 0.3120217665266043,
+        "PENGU": 0.3023575361818017,
+        "Q102": 0.3250590934059582,
+        "V4": 0.3016857176720309,
+        "V52": 0.3041032079745516
+      },
+      "stockDecisions": 1002,
+      "terminalOpen": 0,
+      "wins": 56
+    }
+  ],
+  "schema": "stable4-t15-seven-basis-matrix/v1",
+  "seed": 202611272401,
+  "stockAdmissions": 2877,
+  "stockClosed": 2877,
+  "stockDailyCloses": 703,
+  "stockDailyTrips": 648,
+  "stockDecisions": 24048,
+  "stockDriftRows": 449,
+  "totalDriftRows": 1167
+}

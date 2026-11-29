@@ -1,0 +1,225 @@
+{
+  "actualRequests": 8,
+  "cases": [
+    {
+      "additionalReceipts": [
+        {
+          "bytes": 2669428,
+          "datasetFile": "aster_futures/2026-09-09/14/METAUSDT_orderbook.parquet",
+          "eventRows": {
+            "update": 211269
+          },
+          "hour": 14,
+          "name": "META-14.parquet",
+          "sha256": "28c9347a3839fb130f19cc9329042e9292bc5483e36512fe189e67cd4862ed93",
+          "status": "ACQUIRED"
+        },
+        {
+          "bytes": 2033785,
+          "datasetFile": "aster_futures/2026-09-09/13/METAUSDT_orderbook.parquet",
+          "eventRows": {
+            "update": 148656
+          },
+          "hour": 13,
+          "name": "META-13.parquet",
+          "sha256": "547c8b0275a9cc8a3c814281e955062c4017a8e83deeb29ce64ebf1e856f7a34",
+          "status": "ACQUIRED"
+        },
+        {
+          "bytes": 1256690,
+          "datasetFile": "aster_futures/2026-09-09/12/METAUSDT_orderbook.parquet",
+          "eventRows": {
+            "update": 62297
+          },
+          "hour": 12,
+          "name": "META-12.parquet",
+          "sha256": "87f40a21cd1cdbde09f2355bd8218484d2c8c36ece02cf12d47f1c066d5845f1",
+          "status": "ACQUIRED"
+        },
+        {
+          "bytes": 1451278,
+          "datasetFile": "aster_futures/2026-09-09/11/METAUSDT_orderbook.parquet",
+          "eventRows": {
+            "update": 76478
+          },
+          "hour": 11,
+          "name": "META-11.parquet",
+          "sha256": "9347b177a08aa2970a91a8ffdb0096376f6f75df196192fda59c258f68fab1fe",
+          "status": "ACQUIRED"
+        }
+      ],
+      "freshSeconds": {
+        "ASTER": 0,
+        "XYZ": 995,
+        "both": 0
+      },
+      "hours": [
+        {
+          "events": {
+            "INVALID_PENDING_NEW_SNAPSHOT": 41001
+          },
+          "hour": 11,
+          "rows": 76478,
+          "validAtEnd": false
+        },
+        {
+          "events": {
+            "INVALID_PENDING_NEW_SNAPSHOT": 36158
+          },
+          "hour": 12,
+          "rows": 62297,
+          "validAtEnd": false
+        },
+        {
+          "events": {
+            "INVALID_PENDING_NEW_SNAPSHOT": 47167
+          },
+          "hour": 13,
+          "rows": 148656,
+          "validAtEnd": false
+        },
+        {
+          "events": {
+            "INVALID_PENDING_NEW_SNAPSHOT": 55723
+          },
+          "hour": 14,
+          "rows": 211269,
+          "validAtEnd": false
+        },
+        {
+          "events": {
+            "INVALID_PENDING_NEW_SNAPSHOT": 51969
+          },
+          "hour": 15,
+          "rows": 194344,
+          "validAtEnd": false
+        },
+        {
+          "events": {
+            "INVALID_PENDING_NEW_SNAPSHOT": 54575
+          },
+          "hour": 16,
+          "rows": 163157,
+          "validAtEnd": false
+        }
+      ],
+      "initialSnapshotsApplied": 0,
+      "symbol": "META"
+    },
+    {
+      "additionalReceipts": [
+        {
+          "bytes": 2210656,
+          "datasetFile": "aster_futures/2026-09-09/14/MSFTUSDT_orderbook.parquet",
+          "eventRows": {
+            "update": 153298
+          },
+          "hour": 14,
+          "name": "MSFT-14.parquet",
+          "sha256": "623fba6c4c815d24ed20955af7bb6135b54174ab4ad8ab981cab840bc6b7cf09",
+          "status": "ACQUIRED"
+        },
+        {
+          "bytes": 1204521,
+          "datasetFile": "aster_futures/2026-09-09/13/MSFTUSDT_orderbook.parquet",
+          "eventRows": {
+            "update": 72185
+          },
+          "hour": 13,
+          "name": "MSFT-13.parquet",
+          "sha256": "123f685ff01d91cf6ab60b43148f64a6e3473c2d974b72e2d8a414f03a26afc4",
+          "status": "ACQUIRED"
+        },
+        {
+          "bytes": 187081,
+          "datasetFile": "aster_futures/2026-09-09/12/MSFTUSDT_orderbook.parquet",
+          "eventRows": {
+            "update": 8806
+          },
+          "hour": 12,
+          "name": "MSFT-12.parquet",
+          "sha256": "8739ef18a947369728fcd3875ca279641a55a32ef78df097f8dd0a1240a9fb99",
+          "status": "ACQUIRED"
+        },
+        {
+          "bytes": 203938,
+          "datasetFile": "aster_futures/2026-09-09/11/MSFTUSDT_orderbook.parquet",
+          "eventRows": {
+            "update": 9734
+          },
+          "hour": 11,
+          "name": "MSFT-11.parquet",
+          "sha256": "b7bbb91d1a7c54770514d84ad1316d242564309e3aa40deded6d358eabae6652",
+          "status": "ACQUIRED"
+        }
+      ],
+      "freshSeconds": {
+        "ASTER": 0,
+        "XYZ": 998,
+        "both": 0
+      },
+      "hours": [
+        {
+          "events": {
+            "INVALID_PENDING_NEW_SNAPSHOT": 5400
+          },
+          "hour": 11,
+          "rows": 9734,
+          "validAtEnd": false
+        },
+        {
+          "events": {
+            "INVALID_PENDING_NEW_SNAPSHOT": 4960
+          },
+          "hour": 12,
+          "rows": 8806,
+          "validAtEnd": false
+        },
+        {
+          "events": {
+            "INVALID_PENDING_NEW_SNAPSHOT": 25147
+          },
+          "hour": 13,
+          "rows": 72185,
+          "validAtEnd": false
+        },
+        {
+          "events": {
+            "INVALID_PENDING_NEW_SNAPSHOT": 51173
+          },
+          "hour": 14,
+          "rows": 153298,
+          "validAtEnd": false
+        },
+        {
+          "events": {
+            "INVALID_PENDING_NEW_SNAPSHOT": 47219
+          },
+          "hour": 15,
+          "rows": 134909,
+          "validAtEnd": false
+        },
+        {
+          "events": {
+            "INVALID_PENDING_NEW_SNAPSHOT": 50254
+          },
+          "hour": 16,
+          "rows": 123340,
+          "validAtEnd": false
+        }
+      ],
+      "initialSnapshotsApplied": 0,
+      "symbol": "MSFT"
+    }
+  ],
+  "fullAnnualL2Certified": false,
+  "limits": [
+    "Backtrack at most four additional contiguous hours per symbol; if missing or rate limited do not skip across gap. No book state inferred from empty book. Prior source updates and snapshot hypothesis only, no native fills."
+  ],
+  "maxAdditionalRequests": 8,
+  "nativeV52EntryReplayComplete": false,
+  "orderAuthority": false,
+  "sampleAuditSha256": "d442f291c9016ba1bc436aed0ea36ce2258b4b0291c913e64c9a065c52684f58",
+  "schema": "gpt03-v52-bounded-initial-book-backtrack/v1",
+  "stoppedOn429": false
+}

@@ -1,0 +1,68 @@
+{
+  "calendarBasis": "Pinned synthetic research NY regular session calendar, not independently certified native session gate",
+  "calendarSourceSha256": "8658190637a30804346d3cd28bad68b6ca1d34a5d68e861cbfd1aa7d286f635f",
+  "coverageByPriority": [
+    {
+      "count": 2,
+      "priority": "OFFSESSION_OR_POSITION_MARK",
+      "status": "LOCAL_HASH_VERIFIED_FILE"
+    },
+    {
+      "count": 67578,
+      "priority": "OFFSESSION_OR_POSITION_MARK",
+      "status": "NOT_ACQUIRED"
+    },
+    {
+      "count": 2,
+      "priority": "PRE_SESSION_SEED_SEARCH",
+      "status": "LOCAL_HASH_VERIFIED_FILE"
+    },
+    {
+      "count": 2508,
+      "priority": "PRE_SESSION_SEED_SEARCH",
+      "status": "NOT_ACQUIRED"
+    },
+    {
+      "count": 18,
+      "priority": "REGULAR_SESSION_INTERSECT",
+      "status": "LOCAL_HASH_VERIFIED_FILE"
+    },
+    {
+      "count": 17492,
+      "priority": "REGULAR_SESSION_INTERSECT",
+      "status": "NOT_ACQUIRED"
+    }
+  ],
+  "dailyFirstObservationNotListingProof": true,
+  "files": 87600,
+  "fullAnnualL2Certified": false,
+  "hours": {
+    "OFFSESSION_OR_POSITION_MARK": 6758,
+    "PRE_SESSION_SEED_SEARCH": 251,
+    "REGULAR_SESSION_INTERSECT": 1751
+  },
+  "index": {
+    "bytes": 445590,
+    "path": "annual-hourly-source-index.json.gz",
+    "sha256": "f661c86a308e8da79aef9818c1678aeffc0f51e2bca90029ebf6ea26097561b5"
+  },
+  "limits": [
+    "Inventory is a comprehensive annual file-key grid, not provider-confirmed availability or mandatory download scope. Regular session priority is a diagnostic scheduling aid, not a native restriction or justification to omit overnight positions.",
+    "No assumption that all requested keys exist. Before first observed daily candle is not a certified listing date. Local file hash is not initialized-book coverage. Preperiod seed sources may also be required.",
+    "Do not bulk download until disk and provider access/rate constraints are addressed; no paid access, no credentials or account data."
+  ],
+  "localBytes": 28845456,
+  "notAcquiredFiles": 87578,
+  "orderAuthority": false,
+  "periodUtc": [
+    1759276800000,
+    1790812800000
+  ],
+  "requiredAdditionalClasses": [
+    "Prior initialized book before every continuous run; gap invalidation and exact sequence.",
+    "Contemporaneous reference quotes and prior NY session V11EQ snapshot.",
+    "Native maker/IOC/hedge and order lifecycle evidence; resident marks and stops."
+  ],
+  "schema": "gpt03-v52-annual-l2-acquisition-inventory/v1",
+  "verifiedLocalFiles": 22
+}

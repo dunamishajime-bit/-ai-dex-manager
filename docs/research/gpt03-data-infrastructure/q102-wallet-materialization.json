@@ -1,0 +1,14 @@
+{
+  "limits": [
+    "External tape reader copied from common Q102 selector. Original wallet rules unchanged. Require full twelve months, exact checkpoint tape identity, strict rolling mode.",
+    "Standalone modeled equity, no foreign occupancy or actual fills."
+  ],
+  "modelSha256": "e39d932ef26ba92eb11148d3260b772418b7d2037a1777de35989a10553d9e5e",
+  "orderAuthority": false,
+  "outputPath": "scripts/research/gpt03-q102-common-wallet.ts",
+  "outputSha256": "1102a60e697889da791a110d7e0573f142c970e7ccf6dfca202d8cddc23999ce",
+  "peerCommit": "ed86e6febd850fcdd057e1fc701ee159d901395a",
+  "schema": "gpt03-common-q102-wallet-materialization/v1",
+  "sourcePath": "scripts/research/gpt01-q102-synthetic-wallet.ts",
+  "sourceSha256": "1f5a7db17671d07d9a494d2fb5359f49c85a11fd6076952368b058229587eb1e"
+}

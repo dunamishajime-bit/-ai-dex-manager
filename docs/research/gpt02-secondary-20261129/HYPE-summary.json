@@ -1,0 +1,36 @@
+{
+  "schema": "gpt02-secondary-candidate-observer/v1",
+  "runner": "HYPE",
+  "sourceSha": "41a7674285f6db85714d7030beac9c7c458655ff",
+  "periodUtc": [
+    "2025-10-01T00:00:00.000Z",
+    "2026-10-01T00:00:00.000Z"
+  ],
+  "orderAuthority": false,
+  "officialFillsProven": false,
+  "completeContinuousWalletBt": false,
+  "accountAdmission": "DEFERRED_REQUIRES_PEER_STATE",
+  "funding": "NOT_RECONCILED",
+  "capitalJpy": 10000,
+  "feeBps": [
+    10,
+    30
+  ],
+  "requestedGrossCaps": {
+    "crypto": 3,
+    "stock": 4,
+    "total": 4.25
+  },
+  "ddLimitPct": 30,
+  "actual": 27,
+  "sequenceComplete": true,
+  "exitEvidence": "H1_RESEARCH_STOP8_ONLY_NOT_NATIVE_TICK_M5",
+  "observations": 1460,
+  "candidateCount": 27,
+  "inputSha256": {
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-public-v3-h1\\HYPEUSDT-1h-20250924-20261001.jsonl.gz": "2c12139b4b28bc86526a68bd32c73fa158388a103b993c73f29e257169d8d7bc",
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-public-v3-h1\\BTCUSDT-1h-20250924-20261001.jsonl.gz": "e4eb9ad9f82ebe335b12ce50d84b4ee0e35f8f940f4c0119746453ed4e13492c"
+  },
+  "observationsSha256": "4b345b73650f7fb002b7421540b0a1adcef9c81ec72f53c19fa61fe5ac858954",
+  "candidatesSha256": "0cf80f54f7da0b7b26a56bda02fb63aff51aace23a9b0f2c29529ae073a90bc8"
+}

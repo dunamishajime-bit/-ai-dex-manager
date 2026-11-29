@@ -1,0 +1,1404 @@
+{
+  "cases": [
+    {
+      "p91": {
+        "h1Rows": 10104,
+        "m5Rows": 121248,
+        "path": "p91/BULL.json.gz",
+        "sha256": "845b57f489f7decc5cdda03aa87746cc423890767548d869ea01cbcf30bf7e3b"
+      },
+      "q102": [
+        {
+          "commonSha256": "4e6135d2fe801e00346d377ccd3091360aeb86df4d51a42e0b43bc920e5c8728",
+          "path": "q102/BULL/AAVEUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "1e57488cbf9ea76e8c5aa5f303f03135179f03cd51ef39d6a8fa697e3eeaa238",
+          "symbol": "AAVEUSDT"
+        },
+        {
+          "commonSha256": "eec69bd897e3fc5f0c41b27b4dd35f922dd345d7d4a6308e4f9def04279e79ba",
+          "path": "q102/BULL/APTUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "1add52806aec7cb4099ee3a671ada841d18ee5ea675070e0437738d8a4c82aa7",
+          "symbol": "APTUSDT"
+        },
+        {
+          "commonSha256": "2add189f7847a918c0d17f84196d89b0102610ccc786f3c54535f7217a00268b",
+          "path": "q102/BULL/ARBUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "94df0cb206a7386aa64a6dac286e6b680d42f000f9e977d7ae56b97a0b2e3e05",
+          "symbol": "ARBUSDT"
+        },
+        {
+          "commonSha256": "d02a6b3b68a150230249f9ea3d0dd7af7e179700c2dbb5103697ace54be57a52",
+          "path": "q102/BULL/AVAXUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "7a09c9cb01209ae1273e96e669d7896d8d67d8f6e6c39558968e3739c22859d7",
+          "symbol": "AVAXUSDT"
+        },
+        {
+          "commonSha256": "160254363312206f1f274f5467b091c77e703a1907c79a3d704c1943b152f170",
+          "path": "q102/BULL/BTCUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "bb7caa47673ad71677c0e57365097f714e397fb0221c727446932fdeefc0ac53",
+          "symbol": "BTCUSDT"
+        },
+        {
+          "commonSha256": "de62b63a549ef2b30a25d2167a5a481f1fbc8bc02ff004bca8b37d9924f21a1d",
+          "path": "q102/BULL/DOGEUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "ac4c61f7253f7baf64c83c37f909822efe41502951ad731ac0b1d0658ab5624f",
+          "symbol": "DOGEUSDT"
+        },
+        {
+          "commonSha256": "f57e42f3abd8039ce9548749d2fdf1e199f758511142474c48ad9fea83acc92c",
+          "path": "q102/BULL/DOTUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "a682c57a0e1f550dcb5ee774766a7d978198371a96eec8c6bcbcb9d429ba227e",
+          "symbol": "DOTUSDT"
+        },
+        {
+          "commonSha256": "56882fde65d5423664978a88a7a86c097ea237872fdb13cae83071994c6510f9",
+          "path": "q102/BULL/ENAUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "a546d75d96c59fccc169f3df0f2b7e8337110f6ae136866e0a5cffefa9668a7e",
+          "symbol": "ENAUSDT"
+        },
+        {
+          "commonSha256": "1045de9805975bce6e434a235ae1b4d41be65fd3c950055ee244a2d4dd8e0b18",
+          "path": "q102/BULL/FETUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "772bf563cda9446cdf1e4187461415063b91ea49e6f88025b75b914b7c72d0dd",
+          "symbol": "FETUSDT"
+        },
+        {
+          "commonSha256": "e15a4363101b0e967e10a143f8487f1499bb14d4c4a6c0d7445a93f53999380b",
+          "path": "q102/BULL/FILUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "f7128a4abc8cc00a8141ca8d23c4f6c37d832893f7025f27280935477fa5059d",
+          "symbol": "FILUSDT"
+        },
+        {
+          "commonSha256": "8b87af28791915c2b889c8d097b65629fa18bc220a7ef5c9e3c7fd3192811225",
+          "path": "q102/BULL/LDOUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "b2cf71fc3b5862263be671a5f2d074d4411d0af7d134fa052a64de91a1c4cf49",
+          "symbol": "LDOUSDT"
+        },
+        {
+          "commonSha256": "3c41a14c512ceef081a96f1829e5746bfe567d6099e83d24e00671343b7a7f16",
+          "path": "q102/BULL/NEARUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "2829c9c8fdf30f284d30c6abefb25f72547939aaddd5cda2b571d95730dc19d7",
+          "symbol": "NEARUSDT"
+        },
+        {
+          "commonSha256": "ac61b5c2abd1eee80daa18f43fb5a4ab683aa5d9d2920b1d1b3b27c994fdb5d7",
+          "path": "q102/BULL/ONDOUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "0d7b683b23aaa827d6a68cf2f3c67c54e6daf18f80756a877ce6e63d57abcadb",
+          "symbol": "ONDOUSDT"
+        },
+        {
+          "commonSha256": "4443ca9e6df06584a310ecde2af820d7cd67cbb13607527fa8e791ca6884ca72",
+          "path": "q102/BULL/OPUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "82afabd011d9200aa131506344b68bc0e8d73208977a0ae205b6413e3663a53d",
+          "symbol": "OPUSDT"
+        },
+        {
+          "commonSha256": "16914745ff5407b33c9ef68617b0553540751a6c23d2f51139899ddebc6ea5ea",
+          "path": "q102/BULL/RENDERUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "f20f3172cd964b4723443005253d8aa76c5956317176ef3e4e08d5f46565b75e",
+          "symbol": "RENDERUSDT"
+        },
+        {
+          "commonSha256": "e3abc5f69969ddb5805d3ce5047ff687cece5e0400c6cfb628a44354bd61ed84",
+          "path": "q102/BULL/SEIUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "812fc1be0a55a843f5b3d421a1c803ffeeb6ce00e924018c26119d0bebec3ad5",
+          "symbol": "SEIUSDT"
+        },
+        {
+          "commonSha256": "542f5cc3cd0d2a869c75590057735ea1518a4154e43e15e7c166f20d926a7135",
+          "path": "q102/BULL/SOLUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "c2816132ddca8b02fa8ae9b7d372e5a983ae1dabc0474250b36631e9133546a3",
+          "symbol": "SOLUSDT"
+        },
+        {
+          "commonSha256": "4a6f0004d25c732def9bd80e9fca2ec09de73840dd3bc756e1f6a9b95ed5da6b",
+          "path": "q102/BULL/SUIUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "8b11599f818d0306596ad8c1427ccf75a50c2e38c124a8c988d6fc6e41ebba1e",
+          "symbol": "SUIUSDT"
+        },
+        {
+          "commonSha256": "cde00bcee44fc3c230521f87908c60f7f4fc89eb7cb6efacbd0ecf50346da325",
+          "path": "q102/BULL/TRXUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "5af95c00f0a0f3c0721244a09067214a3ff50a18dd8f7442c05526d8791eb83d",
+          "symbol": "TRXUSDT"
+        },
+        {
+          "commonSha256": "9d11532f43151bc23cdd1bfa6cd4bf6cd47aa07c54c13109b7e5747a73ddc03d",
+          "path": "q102/BULL/UNIUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "4d5fe7f89bafd76d7a8e65d388f4d05c386f3a56fbeb81655ee9c3b0a490fb3c",
+          "symbol": "UNIUSDT"
+        }
+      ],
+      "regime": "BULL"
+    },
+    {
+      "p91": {
+        "h1Rows": 10104,
+        "m5Rows": 121248,
+        "path": "p91/BULL_PULLBACK.json.gz",
+        "sha256": "e339e97125e651cb99f40f32b787787d8ac1d1abc32fb866936cb73e16e6108b"
+      },
+      "q102": [
+        {
+          "commonSha256": "09070fe68e223d06dd8b2d9114557ca6cf5dcb3ea165cdef7cd792aa11ad70b7",
+          "path": "q102/BULL_PULLBACK/AAVEUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "7070ac583ad4c08dcc27aa4b5a0fac2e24315bd291176f8b8474eac055744209",
+          "symbol": "AAVEUSDT"
+        },
+        {
+          "commonSha256": "7f77b7d98ba489928215af65c7390bbe4f40af82c35fc328a808a7db2a0e6a3c",
+          "path": "q102/BULL_PULLBACK/APTUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "9309690c8fcb6206d2498c9ce15af2efcb0c637935d7f35453ca52d9d0ca4475",
+          "symbol": "APTUSDT"
+        },
+        {
+          "commonSha256": "b7b3dd0e0746af7c5ecfa83f32d240829a83347e0761e635f32334b0571292af",
+          "path": "q102/BULL_PULLBACK/ARBUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "ecd80051297131fcd91bb36c7fdd53d207fd114cf7911f7a99a23319727f2d29",
+          "symbol": "ARBUSDT"
+        },
+        {
+          "commonSha256": "0d8d4cf65b00afbec0e14ce3f9b156bd98b0a397425ced16fff38347e8de3218",
+          "path": "q102/BULL_PULLBACK/AVAXUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "b4c40765fd91e65ab94dbb9730a423edc3e71dee87bffaff95148d556212b9c5",
+          "symbol": "AVAXUSDT"
+        },
+        {
+          "commonSha256": "9368849f0b4a0e2fa52ae2256060288d152761a0e01c7d32cdfbb79b47da8291",
+          "path": "q102/BULL_PULLBACK/BTCUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "65b7ec748bcbe2acd1ad8143cb5aaf680f7a60244cf6695f7399deedefac58ec",
+          "symbol": "BTCUSDT"
+        },
+        {
+          "commonSha256": "7983b2d6ed32464201dbde68be0a807f0425e7955d50c4690b0d73ded8ad182a",
+          "path": "q102/BULL_PULLBACK/DOGEUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "b4225d9d5b338841d478ed48b2e1e514d58c826e7c22fb97fff6121d17d2a138",
+          "symbol": "DOGEUSDT"
+        },
+        {
+          "commonSha256": "2e22bc1a86c5e57b91c527f3c1bca91cbfbae4701d3d937253cbf114ee53b7f5",
+          "path": "q102/BULL_PULLBACK/DOTUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "451c947243e2dcb1dfa3bf28f769615426e19b4e1ee48f791c64faadd889ee2d",
+          "symbol": "DOTUSDT"
+        },
+        {
+          "commonSha256": "ac85f0f710b93540a5c9641c7a9a89fc98130f983d9be61ee39bbc5a90a4a942",
+          "path": "q102/BULL_PULLBACK/ENAUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "7d75fc40e7820d7428dc407107d1d6748be57889dcfe31432b3720680b2f0f61",
+          "symbol": "ENAUSDT"
+        },
+        {
+          "commonSha256": "32ac0436dd7e217e18b0ce996827bc1ebbe13402415353ef3a042823ca00bfcb",
+          "path": "q102/BULL_PULLBACK/FETUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "31daa499c206743a7e193cf11feeea1e3bae5a7be1494af785d31897c47ef853",
+          "symbol": "FETUSDT"
+        },
+        {
+          "commonSha256": "9267a03f0e3fa1c8e0ddcb4d9face99e92ca1fd030312aa16529f6f487e8bcce",
+          "path": "q102/BULL_PULLBACK/FILUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "f80546d8333c349bc11aaad2f8fc23259586e53d1117e872a6aac7ee29bc0ead",
+          "symbol": "FILUSDT"
+        },
+        {
+          "commonSha256": "988b03a66fbfec3e096acb64bcafe4071db5ee016b922faed764af67f0f23948",
+          "path": "q102/BULL_PULLBACK/LDOUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "f115e6b47de0940abf52e912ba1126ee21b905b300161752e547aaa14c30f4a7",
+          "symbol": "LDOUSDT"
+        },
+        {
+          "commonSha256": "2311476444c6c8dec7311d1e273bce90eb259803e6c7daa654fed1866e7f610f",
+          "path": "q102/BULL_PULLBACK/NEARUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "bc507b364459855313550383ceb3e73b1210a91090b2f1b576d8731f382c682a",
+          "symbol": "NEARUSDT"
+        },
+        {
+          "commonSha256": "b56184e683efe2c789b42003b3e8d0cc2cf5607eac574f4f3bbde60d6d468328",
+          "path": "q102/BULL_PULLBACK/ONDOUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "1ad0e1e65e549c774af234cc8d4732494a6abaae5a5a90d0e48243ff034b1000",
+          "symbol": "ONDOUSDT"
+        },
+        {
+          "commonSha256": "ca207b3d80f89d214fdc578dbcda1405845140572dcccc2bc52d99b012fe1fca",
+          "path": "q102/BULL_PULLBACK/OPUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "522da6900236a9a9d920cdb3dd73bbe51a27fc92665ef38256c37fc74a5a31f8",
+          "symbol": "OPUSDT"
+        },
+        {
+          "commonSha256": "11337d57d426ab9f085a90775049d6afcab5fce0f7d435988cf43fa817135968",
+          "path": "q102/BULL_PULLBACK/RENDERUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "a016be81a4a47ddb24a8caeedb63ccc461ffacae53b9859e6230e3c7fff9c1f3",
+          "symbol": "RENDERUSDT"
+        },
+        {
+          "commonSha256": "b5278f90cb8b29f4f1860eab4181b984b36222aae47a05dcc6604e48337a569b",
+          "path": "q102/BULL_PULLBACK/SEIUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "5856eb4c633d01c379e43d3f266972629d2310e14351c0965350c681412514b6",
+          "symbol": "SEIUSDT"
+        },
+        {
+          "commonSha256": "330096f2216a3de4c60b496796a248db4562a3c69721866ec9741e97ceae62e2",
+          "path": "q102/BULL_PULLBACK/SOLUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "aa3e1eeed74e90da49fe66f8f893f02ad8552ce9df8deee19b508a0b8a54cc7c",
+          "symbol": "SOLUSDT"
+        },
+        {
+          "commonSha256": "2b4b59cd524ddcff28357c636d058068832acd13e7d01586a5f73bed70fef9df",
+          "path": "q102/BULL_PULLBACK/SUIUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "a1ac6a5bcc6ca900f9ddfe3828e7f90d370401f71c825e3ec35e1e680a7e0bfa",
+          "symbol": "SUIUSDT"
+        },
+        {
+          "commonSha256": "3c2b1931390a5800e4b68ae882e5299dd6fcc0a8e541e6d97bbd6002e3671699",
+          "path": "q102/BULL_PULLBACK/TRXUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "495472fbe0e01e675dac8387ba36e2aa21739b2b9058638c163159e1c2322455",
+          "symbol": "TRXUSDT"
+        },
+        {
+          "commonSha256": "2e292f5d9f7f009ceb49cdcc16b35c9e3813eeff2c973f7757ef80077a68b10d",
+          "path": "q102/BULL_PULLBACK/UNIUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "3a88a921b9e14963c748c9c37200cb76176a04cf399dae1db7ccbd0a61f2ec84",
+          "symbol": "UNIUSDT"
+        }
+      ],
+      "regime": "BULL_PULLBACK"
+    },
+    {
+      "p91": {
+        "h1Rows": 10104,
+        "m5Rows": 121248,
+        "path": "p91/BEAR.json.gz",
+        "sha256": "903ebd11a13dffba486ee892870c846c58bcd167f7deade91033554cb7588957"
+      },
+      "q102": [
+        {
+          "commonSha256": "05b56182422924e7e74ef7872ae83760ba490873d696010133860bf78a957dce",
+          "path": "q102/BEAR/AAVEUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "847c0dd8ce2d6976ea7c22465794cdf2d20259560e95aecb0ecc48dabc734cf9",
+          "symbol": "AAVEUSDT"
+        },
+        {
+          "commonSha256": "6cb7f4a24b7431b02df32cdf5a881a7aef616b4654e4486e885b9aefd11cd248",
+          "path": "q102/BEAR/APTUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "54021c0883e8becf9586888166820242c50eeb6c860f8253e9ebb5035d9d2aed",
+          "symbol": "APTUSDT"
+        },
+        {
+          "commonSha256": "53ecff2a5083a0c3fb7b43e86f60027c5aa10f9a71fa523cae68dc97dd0f33cf",
+          "path": "q102/BEAR/ARBUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "2ba03eada895b31e59bb305b83ba78d7875e02fd74fd95855845a4ebca67ac25",
+          "symbol": "ARBUSDT"
+        },
+        {
+          "commonSha256": "a2de29136fb1bc4cc34ae5417de521b52272980426ab25769c31501eca2d05a5",
+          "path": "q102/BEAR/AVAXUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "2b78e4f82dc877cb7ce397d17b407e4c3d543c5fdcfaa3b16bfbe26ce17e8a5e",
+          "symbol": "AVAXUSDT"
+        },
+        {
+          "commonSha256": "88d4ff2bec955fbfb8d10eeaeecf582aada89a83dee34934d7eb7a65258941e9",
+          "path": "q102/BEAR/BTCUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "96c780e1956dd45b01a0ad75f7aa27c62fd8de848a1b157738cbdc22c26200fb",
+          "symbol": "BTCUSDT"
+        },
+        {
+          "commonSha256": "fa7b008ef29d47589662cd75c249b996dd878fcf3c0a32c62682b4bf458a0685",
+          "path": "q102/BEAR/DOGEUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "3a3621d70d02baa8874818bb6a67233bb926b4fd72df3232eead32af3a3ea28c",
+          "symbol": "DOGEUSDT"
+        },
+        {
+          "commonSha256": "92aab8d5ccb0c06c3ebd6d5c08f55dc10eab15241d506d45c9c915c4521c3688",
+          "path": "q102/BEAR/DOTUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "b1fad7395bf43d3b51fabe3cf674c7a9cb8310c398f8349f77ceba7c39b8fd22",
+          "symbol": "DOTUSDT"
+        },
+        {
+          "commonSha256": "b1b197bf72941b953c5d67ec10b0caa44a4a7be73c0db09e5478f40df0e9d82d",
+          "path": "q102/BEAR/ENAUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "a86b298411382ead8400d1e50bd7396d2c8550801b9ed71f28640678073565b1",
+          "symbol": "ENAUSDT"
+        },
+        {
+          "commonSha256": "c278a4c893842450ca2361fd1c357a40d26d685ba95f99f767c29cdf645789f6",
+          "path": "q102/BEAR/FETUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "3fad57eb3ed4b510929818be38ad6e5389acedf82d80ae509bf6cd762baa4f59",
+          "symbol": "FETUSDT"
+        },
+        {
+          "commonSha256": "ed7351ad867f7529964a1f52c875c643de4bda8f84e0a5091ec4f6a16cfc8222",
+          "path": "q102/BEAR/FILUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "7a74fa9ae568574bf98d13f963f8c2662917b7976e2046b570be357f249a284e",
+          "symbol": "FILUSDT"
+        },
+        {
+          "commonSha256": "12bf7fdaeb356120ed17f83fcba744766537326eec62602cbd68758323ddd2ca",
+          "path": "q102/BEAR/LDOUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "92a9cf8f568e6391f5cd09e193f158da146c6bcab0e6ca6e3bae9409e109e37d",
+          "symbol": "LDOUSDT"
+        },
+        {
+          "commonSha256": "217fe61ab7447f408fafbf231cd767e72aba26566f263f214412d80ccf328a7d",
+          "path": "q102/BEAR/NEARUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "096461cfcf4058d51f203ec286142e08224a06e82bbd990768126d30f9900847",
+          "symbol": "NEARUSDT"
+        },
+        {
+          "commonSha256": "a6428e4f3fbca27b0fcd585710a34bbb41310d368a5127d9f18ddf0c7262f8c1",
+          "path": "q102/BEAR/ONDOUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "770035c09256e2e8680f1f8462f2f6fd9e3a03d76c0f7406f3f87101517d84b5",
+          "symbol": "ONDOUSDT"
+        },
+        {
+          "commonSha256": "34fa31c8dd2a535831d93192ddfa1cecae707556f35f5eab6e1545699f004a94",
+          "path": "q102/BEAR/OPUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "be5d726b4b339c61615edf7fd833539f73428a803dc34f8b14ef81a19665cc80",
+          "symbol": "OPUSDT"
+        },
+        {
+          "commonSha256": "c8d4aa2b8a0572a3d17a47c394d6f7ace1675cca318eca824122b0c88186a884",
+          "path": "q102/BEAR/RENDERUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "d25784f57b626522f870d235f0fbeb43e7e597dd841c12bad18002fd9fc42d06",
+          "symbol": "RENDERUSDT"
+        },
+        {
+          "commonSha256": "f74dfb8bab1a6e29b97e8805871da374a2fbd3a75f4555f7edaf73a6fcc8a02e",
+          "path": "q102/BEAR/SEIUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "d220990cc2ed6e9719b194cda6c275a9d00c7788cc49c5eb21acad83f217646c",
+          "symbol": "SEIUSDT"
+        },
+        {
+          "commonSha256": "702e75060a3dc66f294115fdba91f1a86a252d9ca63a0ad3a9da334eea55b8c3",
+          "path": "q102/BEAR/SOLUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "d6e661168f586a574671d1fc1ba0a7df5b57a6db9741bec0caad8472880ed447",
+          "symbol": "SOLUSDT"
+        },
+        {
+          "commonSha256": "48d2956f17737cf7b307d85ef84239e459712a6df5f4c409e57d6ab6fafee9a2",
+          "path": "q102/BEAR/SUIUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "49c43e7f557db4a94fd7ba5f4f3c582ec0f6ea30a90ece5be0f8e27954f57f2c",
+          "symbol": "SUIUSDT"
+        },
+        {
+          "commonSha256": "0c14d435a7ed840fc391c200675f3dd893d59101f913ebf96b1d5ecb0939e8e2",
+          "path": "q102/BEAR/TRXUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "bbe04de66cb2a142d6ad8c11d8d1bb1b3d94201e5d81fdf38f4625c934f835e7",
+          "symbol": "TRXUSDT"
+        },
+        {
+          "commonSha256": "9bcfab7ca83d077e41edb8c5e0e4c04de64980149780e68f75477a1ac9b91f01",
+          "path": "q102/BEAR/UNIUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "d55807cf09fde14a0e47acce937d2e6afa51e032eb0a91a942faf1a18aea7da2",
+          "symbol": "UNIUSDT"
+        }
+      ],
+      "regime": "BEAR"
+    },
+    {
+      "p91": {
+        "h1Rows": 10104,
+        "m5Rows": 121248,
+        "path": "p91/RANGE.json.gz",
+        "sha256": "c8f44f032d8f697858977ad551a03bc08029ff071f95bfd3be1b978a55a8619a"
+      },
+      "q102": [
+        {
+          "commonSha256": "83786d6652898142d9015f38e32869d48afa0d476e80e1016e7b832a38fd0a5e",
+          "path": "q102/RANGE/AAVEUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "5012e0d74e717daa2efbb82c1231c0ffde4e80566c286f588e8810afe8dd8f27",
+          "symbol": "AAVEUSDT"
+        },
+        {
+          "commonSha256": "a5397b2cce64a45c955a7c7f95e84023ba7837ef6587b6d8f0399f9f3e389c55",
+          "path": "q102/RANGE/APTUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "ba91b00d82956379d3fa80aa63a38b2d72cfb6c63f1602766909217c30ddd34c",
+          "symbol": "APTUSDT"
+        },
+        {
+          "commonSha256": "1a73063a347f1aef5f6359bec6803de7af79485e903f7805a4aa855bc85c6077",
+          "path": "q102/RANGE/ARBUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "da4a1d2a3a1248341b7a46242a38b487ce0799e9e50199f82ce790cae3f33381",
+          "symbol": "ARBUSDT"
+        },
+        {
+          "commonSha256": "678b01f557681ea1a05e7c88c1a962e9d02090534da9801051552026d7f08544",
+          "path": "q102/RANGE/AVAXUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "3e743df4e744265b317ceb55525ee7f7a1760f03fb2fcf6aeb348636db868866",
+          "symbol": "AVAXUSDT"
+        },
+        {
+          "commonSha256": "fbd844db6d8bfccdeb9bd183668f919411452a7e032ea0360c985465faf87d2b",
+          "path": "q102/RANGE/BTCUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "27e71b8670c8cac3b8fa1f62725cc2bd58b134ce1394c9a93eec419bfde4e602",
+          "symbol": "BTCUSDT"
+        },
+        {
+          "commonSha256": "0c721a843f7be88439582ec492b73ef7e53d11f68068bbe529901fabffb018cb",
+          "path": "q102/RANGE/DOGEUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "248ab2addf1e1b1470ff1980ad028558c7e7bc434f47c4b586ff4ffe60b93193",
+          "symbol": "DOGEUSDT"
+        },
+        {
+          "commonSha256": "88443698d18e4c7679d980de6299e22b5f360af421dcb113b379b2f56f2e9377",
+          "path": "q102/RANGE/DOTUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "337d1d679b61b181485eb5603f1516849f4c066df6ddc71accb3cd477a071f28",
+          "symbol": "DOTUSDT"
+        },
+        {
+          "commonSha256": "539a07b0f65064f3d3b5498709fd99db140cae5b3dacec4d49e9d583bb4be7d8",
+          "path": "q102/RANGE/ENAUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "5ae5770d824e5a6ec1e01f78392e6ae27f6ac58196c53aee68ba718d11edbbc4",
+          "symbol": "ENAUSDT"
+        },
+        {
+          "commonSha256": "73c6ae425cb0ae1732977db5d1d27857ebddd62791bfc0cff3ffe6681fdd247f",
+          "path": "q102/RANGE/FETUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "441a85e119294b5038fcde4511cf32a08cfcb07a94286e6d1080a9ede4bc089f",
+          "symbol": "FETUSDT"
+        },
+        {
+          "commonSha256": "98d2f740425303b3904afb3174284e4cc78617c35ab839568ff10bd815719109",
+          "path": "q102/RANGE/FILUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "4e37fcd2ff51a1e7fa7b43d2feb3bc3a56b459758e55a5939c75ffa9dabf2bfd",
+          "symbol": "FILUSDT"
+        },
+        {
+          "commonSha256": "b99455c15d6901d917298483a602c41004a6643692752687e5e7b0cc07995183",
+          "path": "q102/RANGE/LDOUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "9e46f40898406a61d79b922d4c824d6cfa47ba804e88304631319f3576c62157",
+          "symbol": "LDOUSDT"
+        },
+        {
+          "commonSha256": "6dee6437a9fd995cd8f3432a2a847ea3bcfd92c9eae4272a458fd892d75783fc",
+          "path": "q102/RANGE/NEARUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "682f7dee6611ac374299f21585d28766b26bdb1a8bf0151f77e3ddb1c405f7bb",
+          "symbol": "NEARUSDT"
+        },
+        {
+          "commonSha256": "ea0affc1fd19e76ac5e25cf2ad7c358ecb428bde02a26b992ee33afa8cffd56d",
+          "path": "q102/RANGE/ONDOUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "90553e8a127fec3464fbfcaec52efc503830e9e890d2c26f9cc6353b654a91f8",
+          "symbol": "ONDOUSDT"
+        },
+        {
+          "commonSha256": "d64cb0a0b34fb57672cbdfaea1a09d4c2d8648ed872d511f6bd955e0738b9f29",
+          "path": "q102/RANGE/OPUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "1be15658afb3eec88019d94b7c5956ef57f5a851ea0375ecf85124437a75eb86",
+          "symbol": "OPUSDT"
+        },
+        {
+          "commonSha256": "6b7d4ce9e4882f6c1513225f0e21298a6b209300a5c491b48c562b14baa54b29",
+          "path": "q102/RANGE/RENDERUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "6e4038ea9374c68f107d810667084a64b92732742387c9e37b2d83120b693e02",
+          "symbol": "RENDERUSDT"
+        },
+        {
+          "commonSha256": "eaabc1817a0d75c52cf1d8fc724d2c19bc91bace57b4ff7472c4fd75b574a78c",
+          "path": "q102/RANGE/SEIUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "590ffb5149c9b2cbaf2d5015d96d0d8a561ac7e1f14832abd86918a0f4e11991",
+          "symbol": "SEIUSDT"
+        },
+        {
+          "commonSha256": "73b3df027de8bf37630aae3690654ce296cb59fe0b5d8f403b44ecaaab097d07",
+          "path": "q102/RANGE/SOLUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "3c10364d06b92e1ad4a6caf34315f30049916b5a34eda84708494d9693bc52e9",
+          "symbol": "SOLUSDT"
+        },
+        {
+          "commonSha256": "79c598795046a51347c66820b3147da465ea21e2c63c37eff2d2893790131664",
+          "path": "q102/RANGE/SUIUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "73ab193bc87dc5b11f28db57820210e6bbe0c5560428d1ac825e51ce016e3a1f",
+          "symbol": "SUIUSDT"
+        },
+        {
+          "commonSha256": "e37871c4ba11ea91852a41dd8e489fd7614ecc9ef7efd919549d3c5d759173e4",
+          "path": "q102/RANGE/TRXUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "433285a3d6ed219d8543cf48191a6417887cad280af0a5a625bb0a3bfeaae1d9",
+          "symbol": "TRXUSDT"
+        },
+        {
+          "commonSha256": "3ee0ee590f6144adcca2f24e17162efdfe418e64bec52d3a2d5d4bdc93ad3c11",
+          "path": "q102/RANGE/UNIUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "3120bf9ee8af4a981a390714648fdba9a9e1c59492a1317764f31c84a33672b2",
+          "symbol": "UNIUSDT"
+        }
+      ],
+      "regime": "RANGE"
+    },
+    {
+      "p91": {
+        "h1Rows": 10104,
+        "m5Rows": 121248,
+        "path": "p91/SQUEEZE.json.gz",
+        "sha256": "cb0688cd2d8e78e33327044385726539b039c436916c8deef2fa3eec027b1d3a"
+      },
+      "q102": [
+        {
+          "commonSha256": "4cc5fcdf368a78bb9c789311e9683a9db5b8741340c00fe465e7d0711e6c0dd9",
+          "path": "q102/SQUEEZE/AAVEUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "5a3e9808b522f073fcb04f7e211ec97d63c7eb11717dda0d64a8a1ae22913765",
+          "symbol": "AAVEUSDT"
+        },
+        {
+          "commonSha256": "dce95c9172d96bc6d90f7dca805d72fd5e30eed39e797d959a3a5391bc8ddd72",
+          "path": "q102/SQUEEZE/APTUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "9f055308fb0a5817203f10768247c3bd5ae9e17371aa680d51e3ce7787bfa6f7",
+          "symbol": "APTUSDT"
+        },
+        {
+          "commonSha256": "c2c089d3b4e598be3b0c81f7c3e715a36d37128ac1eac018ce5258559252fee4",
+          "path": "q102/SQUEEZE/ARBUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "0029aa49d82f3e6c0d5a1fd1dadaa8fdf4a3b5115d752f5f62d0a300941a048e",
+          "symbol": "ARBUSDT"
+        },
+        {
+          "commonSha256": "52c6639d52ff013334c486930f21e458250ad95fd8d06f765bdbc91826279cfc",
+          "path": "q102/SQUEEZE/AVAXUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "aeaf6c953636dfee294b0062ea14adf478af1e08794081f585452fc1737a13a8",
+          "symbol": "AVAXUSDT"
+        },
+        {
+          "commonSha256": "717b51abec1d015f1e3cdeed85b9651a522023dfc1ca5c65a9a9e195bda8e474",
+          "path": "q102/SQUEEZE/BTCUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "4a08ed7db481b8305ae0cf77a8f5e7fbbb93b907adeb35f53e3e2fbb94ca3327",
+          "symbol": "BTCUSDT"
+        },
+        {
+          "commonSha256": "705cde2b4091599b92e612a4f15ba7a02c105259afdfb20b8d0faee1a6cf0c2a",
+          "path": "q102/SQUEEZE/DOGEUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "9d77cb23b0e37818119bd3cef635832257158f04b8b33f1695d4d6d88f22e4c7",
+          "symbol": "DOGEUSDT"
+        },
+        {
+          "commonSha256": "b733d4bd93151c645b0b87d349c00c259a80b2454f995bbfa900827dd789d6c7",
+          "path": "q102/SQUEEZE/DOTUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "751d60ecb9833bcaf56411034e6fa409e21383e4b51f29525e0c208eae578c14",
+          "symbol": "DOTUSDT"
+        },
+        {
+          "commonSha256": "deadbb8453b8e917d8b989bb19c3ea27a104a0cc871172f37dafed900698a35d",
+          "path": "q102/SQUEEZE/ENAUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "5d8cb9c081c70869caded344c2959126b0791fa25b3e735f40fdf883fe3571a3",
+          "symbol": "ENAUSDT"
+        },
+        {
+          "commonSha256": "7fc325fbf8639d0f79ccb87b06c041dd5c07c0849164cd0256e366d8d318bcf2",
+          "path": "q102/SQUEEZE/FETUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "110d528e2406b471d3c36948fa52f6168ccec3cfdfbd788d1a09949b1a9932c5",
+          "symbol": "FETUSDT"
+        },
+        {
+          "commonSha256": "0af43081497b341f7d6842f58688a9788530eae9246f47b0e4b996d98b6d0bcd",
+          "path": "q102/SQUEEZE/FILUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "3007e96b42bc584311b7d57980981c544261c6ab79f9c1aaf20719440b8cbc89",
+          "symbol": "FILUSDT"
+        },
+        {
+          "commonSha256": "1dbf881520a010711e6bac85463c227ac6e9325648eb9bfe91406fc8408ae6d5",
+          "path": "q102/SQUEEZE/LDOUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "24aef98d01ce11ac02b0e4e8039fc6ccfa78fade9591327f1b99112dd15a165e",
+          "symbol": "LDOUSDT"
+        },
+        {
+          "commonSha256": "26ea95aaf830f0fbec05a5d4a9223f5736c7ba1744a8cfb392fdef2379352b70",
+          "path": "q102/SQUEEZE/NEARUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "9d712cf9327937a4b9a3536ce37dda8b31905279921c2698ab9d88121e4923cc",
+          "symbol": "NEARUSDT"
+        },
+        {
+          "commonSha256": "05fcdcf94d36cddeb9783b74a6efbc1dd3d6a019b4f0eeaebecf518804e86e93",
+          "path": "q102/SQUEEZE/ONDOUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "7aea3e10a709032e92c048e2cb68699733f13c776b195d91c2ce9250ef486312",
+          "symbol": "ONDOUSDT"
+        },
+        {
+          "commonSha256": "4cc134c536d3607b18beae7a63c724cd9336083bde10074ff3fc062e12ddae08",
+          "path": "q102/SQUEEZE/OPUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "eaa0e68cb149ed795b0f960a0a540078469be9de34e1e0287c56f5ab9dbf7a43",
+          "symbol": "OPUSDT"
+        },
+        {
+          "commonSha256": "5cb191fa92c3e58fac55550a793b13d1c48a1aa30cd7e175ca76f5cfddc73abf",
+          "path": "q102/SQUEEZE/RENDERUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "fef66cd7002435edd270658be5d1323e798b214dd209cf76da2700ce9825bae2",
+          "symbol": "RENDERUSDT"
+        },
+        {
+          "commonSha256": "bc8b6b050ae9194444751b4d1097f98a15e401e54885ba66728c70c747f488f9",
+          "path": "q102/SQUEEZE/SEIUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "1dc29d7d7b4668c82c3eef0b1a9c195aaf605800c73670201e998acb471ada5a",
+          "symbol": "SEIUSDT"
+        },
+        {
+          "commonSha256": "be8b7d3f288585b7a0a2db9681c9888db2c23c16f11afe4f6e5a17c37d6deb5e",
+          "path": "q102/SQUEEZE/SOLUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "bc55a6f8468330deb00293810679261e19dc4f610e5c1c309aea12732054e42c",
+          "symbol": "SOLUSDT"
+        },
+        {
+          "commonSha256": "c93271bada667670a44cc4b461ab6d92b4c87a6d9a432270e77c2ff95ee783ad",
+          "path": "q102/SQUEEZE/SUIUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "0d98ee783e2fad33778e371fff99aa36d5ead9046b5a958628cf3db03d570363",
+          "symbol": "SUIUSDT"
+        },
+        {
+          "commonSha256": "35244834bac1ce985f0faf5d4f7e155b18bc1ced96e6aae585ca1aa5712c2a9a",
+          "path": "q102/SQUEEZE/TRXUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "3f3e1c7489797dd56b0c24689a6f56b5d889a637076b60f056cc063bc2750f19",
+          "symbol": "TRXUSDT"
+        },
+        {
+          "commonSha256": "bc265a2b1d2639e2b99e9d1b5b9f56d3253f6bcb11cad0e1469d19d2b59bb130",
+          "path": "q102/SQUEEZE/UNIUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "a636f1fbb696dd98d263ebd5862fefcaa0953c1c367d6ca03aedec6bb7c00408",
+          "symbol": "UNIUSDT"
+        }
+      ],
+      "regime": "SQUEEZE"
+    },
+    {
+      "p91": {
+        "h1Rows": 10104,
+        "m5Rows": 121248,
+        "path": "p91/REVERSAL.json.gz",
+        "sha256": "13f3ab8b8a5b3dd5966b6f331a492686e0a38ce0c03b6623401ba4406daea3d0"
+      },
+      "q102": [
+        {
+          "commonSha256": "3b771b2f1d0f3ceb8f5bc24c6c750c83714e95b38b6724f35736cc8643ee2b41",
+          "path": "q102/REVERSAL/AAVEUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "72c4cd5b3908a8962a7ff8298711b340ee27ef794ebddd2cb2bd91e839396694",
+          "symbol": "AAVEUSDT"
+        },
+        {
+          "commonSha256": "124192466dcaee86e4f0677f9aed36c3abb96c90749e2b8eeb16b149ab5a6e2a",
+          "path": "q102/REVERSAL/APTUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "2e5cb6a22f6249e3f9c00cc30d1a31410f5cce18178cc07cbbf7fcaf8704b2c6",
+          "symbol": "APTUSDT"
+        },
+        {
+          "commonSha256": "92bc31a7bfa48773c79219c85fc9d59bf466916108d7876b294684b51b039f9b",
+          "path": "q102/REVERSAL/ARBUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "49fed5c0208b5b39cd17cf480847b89e531cbd11bfb652541f234df501e0e8db",
+          "symbol": "ARBUSDT"
+        },
+        {
+          "commonSha256": "8de63490444d7eae39f4c47d15a12867d648f23c2e29ba0d2894b50440dc1ee2",
+          "path": "q102/REVERSAL/AVAXUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "8c1b8e9af8a16cb2e38c0600a7d8eeff64428c521141d724b0695f56c893a0cc",
+          "symbol": "AVAXUSDT"
+        },
+        {
+          "commonSha256": "fe6214c0e8b3a8a20f1c71fc5463aca501f89647ee9da5c1ec7b3b36155c1f6c",
+          "path": "q102/REVERSAL/BTCUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "d48809908315fb8ed2906971f17a5699a0feee2f9ae3eb57aa6f99251531f4bc",
+          "symbol": "BTCUSDT"
+        },
+        {
+          "commonSha256": "28ea809a0e30cae1534dc956fd0cce66eee698868b3c9a46904a6162ccfeaad4",
+          "path": "q102/REVERSAL/DOGEUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "62a293371665a3b4250c0fcc0e1fe32f75aa181fee2720dcb42659edfb6cbdef",
+          "symbol": "DOGEUSDT"
+        },
+        {
+          "commonSha256": "0d5d37fd2b7e550429b2031eabf4d4122ee5aa48d9e2264db5535ec84d5f7468",
+          "path": "q102/REVERSAL/DOTUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "32301134ccb4e563220b42d06c28eff25d13d5d4280e3353405868d80cbeb0e4",
+          "symbol": "DOTUSDT"
+        },
+        {
+          "commonSha256": "61a5e6d76ebacdc136e9dbf33d832b07e4449de83baba3aa029b01366696ac95",
+          "path": "q102/REVERSAL/ENAUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "1beea4dccef01f59da6d9145f6da8b4f0b54b9af9158e3176807b494a4942e0c",
+          "symbol": "ENAUSDT"
+        },
+        {
+          "commonSha256": "b8178d5c892ba1dea61e1725c44e106b12e89cddbf515a5cad7cc45feef1416c",
+          "path": "q102/REVERSAL/FETUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "df39036b5a61ccb500121939391ff1907b38179c3971339df79e0838cabce310",
+          "symbol": "FETUSDT"
+        },
+        {
+          "commonSha256": "a325bfa201cc9e21b6358171bb4e70de7b21d6058f3a8259144ea25a1a7babe9",
+          "path": "q102/REVERSAL/FILUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "35ac30c43f1dcb8dacfe6410a2b7f838a48a4f6525a7976e29d7d0b3b8800311",
+          "symbol": "FILUSDT"
+        },
+        {
+          "commonSha256": "fe1a6d568231161fe59b5fd8525cecc6b586ca56b8a5663d589068652a226511",
+          "path": "q102/REVERSAL/LDOUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "78362f6de0fa7e3aa7ed7db4abf76d937189bf48a8cf0c3d4de6728f443426b5",
+          "symbol": "LDOUSDT"
+        },
+        {
+          "commonSha256": "2a1308bd868e700410114dff006939dea80ebbee4186e9d014ed82ad62c2587c",
+          "path": "q102/REVERSAL/NEARUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "b3fc1d36dfc5c905b0c837ff5a38b35a493f48f384c5ca6e2d0e1e87160ac86f",
+          "symbol": "NEARUSDT"
+        },
+        {
+          "commonSha256": "a21cacae3bc4bd3c7e8b88e5e32911a123808567a2249ab131f306bfb7ec1f73",
+          "path": "q102/REVERSAL/ONDOUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "8032150f1779450b5866cd51a4fa55450ef7d8f0e3e6f335a82dff4b284df808",
+          "symbol": "ONDOUSDT"
+        },
+        {
+          "commonSha256": "35999849b056feae2f6258f9ab6048832d4e95bdfa784e381ca7e80255f6fb3c",
+          "path": "q102/REVERSAL/OPUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "617504ac41d2ce135475aee39c79e5fa66ea196ab37e3ddc37cce4c79174038c",
+          "symbol": "OPUSDT"
+        },
+        {
+          "commonSha256": "5e41e9512dca7dbd2b0cf512b883897f5fcc846194055d47b48703f73676cada",
+          "path": "q102/REVERSAL/RENDERUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "f689b6cefd6682c099264860e2a488cb670ca191387d3fc3a7e2166013271a7c",
+          "symbol": "RENDERUSDT"
+        },
+        {
+          "commonSha256": "992bde75720a156f53a9ae7888949fca463fa19892eeee14f9e9b8b2c1d60173",
+          "path": "q102/REVERSAL/SEIUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "92bb084bd08b7becda4197addcb48ee6a89358416120dc521a72fcb94691a787",
+          "symbol": "SEIUSDT"
+        },
+        {
+          "commonSha256": "1e2133184709754b48f82429c8ab25f42355612b317050996e6ca76da584a688",
+          "path": "q102/REVERSAL/SOLUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "9b3a88683ef2fa871cbca78eaab392f2468ef36d99cffe3574304e703557de42",
+          "symbol": "SOLUSDT"
+        },
+        {
+          "commonSha256": "0b5c550085e48158dadf85abb6f19e6064ace6b44d6a136ff035dc6c707d9856",
+          "path": "q102/REVERSAL/SUIUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "c4c790e0297c761b22d0415273f6da33a40b1a4cd6d5930b9631bd599e1d14f8",
+          "symbol": "SUIUSDT"
+        },
+        {
+          "commonSha256": "f74b0ca4f6a6fb8dd568d04922faca3ef611ea7c0f58435606b81074c66297ae",
+          "path": "q102/REVERSAL/TRXUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "52ac96b3cd0613c660fac5ee02efde8e15bd97e3e39ffeaa1f4ac711279153ba",
+          "symbol": "TRXUSDT"
+        },
+        {
+          "commonSha256": "c17bbd169564db89783278ad4447b85543b0c1ff6e7cb38cd08cc2857d2ea6ba",
+          "path": "q102/REVERSAL/UNIUSDT.jsonl.gz",
+          "rows": 14160,
+          "sha256": "27a2bd4b679d25b007a4f30e9fc6e3b0c94e8078fa7780f9d5762702da52305c",
+          "symbol": "UNIUSDT"
+        }
+      ],
+      "regime": "REVERSAL"
+    }
+  ],
+  "commonManifestSha256": "b72fc1d54d524f94656b7ea7181f4703d1787b34d056e7445b4c06cb7d21dcd0",
+  "end": 1790812800000,
+  "fundingPolicy": "SYNTHETIC_NO_FUNDING_BY_DESIGN",
+  "generatorSha256": "f39d036c612921a8e4e3b3358ea49c75cca0e53f8bb45f9fbb5789cfe3a94dbe",
+  "limits": [
+    "New fixed independent synthetic prehistory design, not original GPT01/P91/Q102 results. Price rescaled to predetermined initial anchor before evaluation; no evaluated returns used. Prehistory is not real exchange data.",
+    "Common annual numeric arrays unchanged; use P91 and Q102 replay before integrating results, not prior standalone summaries.",
+    "Shared ASTER/Binance OHLC in original common market is not independent price corroboration. No synthetic funding.",
+    "Q102 quoteVolume modeled from close times base volume, not real taker/quote data. Coverage does not imply exact native selector replay.",
+    "No order authority, no historic fill or MTM certification."
+  ],
+  "orderAuthority": false,
+  "prefixEnd": 1758412800000,
+  "prefixRecords": [
+    {
+      "path": "prehistory/AAVE-ASTER-H1.npy",
+      "rows": 5160,
+      "sha256": "aa81fbc5b1380f0a9333ce39789eaaea04df23c081fade8026bca4c7645b7076",
+      "symbol": "AAVEUSDT",
+      "type": "ASTER-H1"
+    },
+    {
+      "path": "prehistory/AAVE-ASTER-M5.npy",
+      "rows": 61920,
+      "sha256": "d85e4f9833bfb15914f14412b2550001cfa03775dc5296d3500beb3f2529d152",
+      "symbol": "AAVEUSDT",
+      "type": "ASTER-M5"
+    },
+    {
+      "path": "prehistory/AAVE-BINANCE-H1.npy",
+      "rows": 5160,
+      "sha256": "0482f51d12229263b86cb616f26ffbbf321b1817b6a4c220405d63408ee270ca",
+      "symbol": "AAVEUSDT",
+      "type": "BINANCE-H1"
+    },
+    {
+      "path": "prehistory/APT-ASTER-H1.npy",
+      "rows": 5160,
+      "sha256": "bfa83b6af4002d758bc7f16f78d6a4eddddc3f65765606f71a835565af8d0296",
+      "symbol": "APTUSDT",
+      "type": "ASTER-H1"
+    },
+    {
+      "path": "prehistory/APT-ASTER-M5.npy",
+      "rows": 61920,
+      "sha256": "79cd2b22db5a97752bb1fbbd6067652abb256a232b61cd3422826c4344e4b258",
+      "symbol": "APTUSDT",
+      "type": "ASTER-M5"
+    },
+    {
+      "path": "prehistory/APT-BINANCE-H1.npy",
+      "rows": 5160,
+      "sha256": "cb624812b47c9d9fad59f27e28025ab47b992dd6c09ee2217f091bccbf4f5109",
+      "symbol": "APTUSDT",
+      "type": "BINANCE-H1"
+    },
+    {
+      "path": "prehistory/ARB-ASTER-H1.npy",
+      "rows": 5160,
+      "sha256": "d9af27717793714b86ef858d639ae0afd3043633433ba7b7a63ea07e073be27d",
+      "symbol": "ARBUSDT",
+      "type": "ASTER-H1"
+    },
+    {
+      "path": "prehistory/ARB-ASTER-M5.npy",
+      "rows": 61920,
+      "sha256": "8071d714f7f58362d0ed00b6d13e82de784a5e6d1a669a47f88c475dd6cf9ddb",
+      "symbol": "ARBUSDT",
+      "type": "ASTER-M5"
+    },
+    {
+      "path": "prehistory/ARB-BINANCE-H1.npy",
+      "rows": 5160,
+      "sha256": "de0efa799b9c49858521c4cd2ea3ad03bb67fa22987a61f08621a0aa79fed532",
+      "symbol": "ARBUSDT",
+      "type": "BINANCE-H1"
+    },
+    {
+      "path": "prehistory/AVAX-ASTER-H1.npy",
+      "rows": 5160,
+      "sha256": "3f15d80dc032300149e0067a4b7572ca373ef04fcc69dc72a7439529e8cfdf72",
+      "symbol": "AVAXUSDT",
+      "type": "ASTER-H1"
+    },
+    {
+      "path": "prehistory/AVAX-ASTER-M5.npy",
+      "rows": 61920,
+      "sha256": "41ff31662c60b2e9ba2c356b98b39a6fb51b369c9ce6595f6f0bda764dedd793",
+      "symbol": "AVAXUSDT",
+      "type": "ASTER-M5"
+    },
+    {
+      "path": "prehistory/AVAX-BINANCE-H1.npy",
+      "rows": 5160,
+      "sha256": "829c062e1b39456a7e0321ba14fd62437ed6c3376b8333e86207259fbf7eef4f",
+      "symbol": "AVAXUSDT",
+      "type": "BINANCE-H1"
+    },
+    {
+      "path": "prehistory/BTC-ASTER-H1.npy",
+      "rows": 5160,
+      "sha256": "076a05bfe1ffa70d5e5eb7a840012519982c80db077d52662e72739e521f5554",
+      "symbol": "BTCUSDT",
+      "type": "ASTER-H1"
+    },
+    {
+      "path": "prehistory/BTC-ASTER-M5.npy",
+      "rows": 61920,
+      "sha256": "956f30416a357750fdd4d0b46d018e5c9e91c6d1d821d40ca958bb8e1e58f725",
+      "symbol": "BTCUSDT",
+      "type": "ASTER-M5"
+    },
+    {
+      "path": "prehistory/BTC-BINANCE-H1.npy",
+      "rows": 5160,
+      "sha256": "21a30581e1bfbb363dee50f972bf47120f034a0f5c384eb15992408f1ec30a7d",
+      "symbol": "BTCUSDT",
+      "type": "BINANCE-H1"
+    },
+    {
+      "path": "prehistory/DOGE-ASTER-H1.npy",
+      "rows": 5160,
+      "sha256": "9264cd242d89f673b4771374188f0038de49d4bf5a42b4f81b8b0b7aa0dfbbee",
+      "symbol": "DOGEUSDT",
+      "type": "ASTER-H1"
+    },
+    {
+      "path": "prehistory/DOGE-ASTER-M5.npy",
+      "rows": 61920,
+      "sha256": "624f96cd28f3defa2529b2aafc4517b494f4db81274314b0a6c3682cd44ab66d",
+      "symbol": "DOGEUSDT",
+      "type": "ASTER-M5"
+    },
+    {
+      "path": "prehistory/DOGE-BINANCE-H1.npy",
+      "rows": 5160,
+      "sha256": "f6ab10fef0c3283a6673fb30a6c59d4f42ec1ab84425d840b8275896673a4355",
+      "symbol": "DOGEUSDT",
+      "type": "BINANCE-H1"
+    },
+    {
+      "path": "prehistory/DOT-ASTER-H1.npy",
+      "rows": 5160,
+      "sha256": "c4e6663574d50b363a4786cd1cd39466599092107bb4d37f7e0cf0d3820e727f",
+      "symbol": "DOTUSDT",
+      "type": "ASTER-H1"
+    },
+    {
+      "path": "prehistory/DOT-ASTER-M5.npy",
+      "rows": 61920,
+      "sha256": "5be57804a0d3104e867429eb30758e1d0f6104243354adf7bb6a90587d63b7a5",
+      "symbol": "DOTUSDT",
+      "type": "ASTER-M5"
+    },
+    {
+      "path": "prehistory/DOT-BINANCE-H1.npy",
+      "rows": 5160,
+      "sha256": "f35299e89d609f3c74f8f7e2faa6288cb78d25dd440a8c821ee651742e467712",
+      "symbol": "DOTUSDT",
+      "type": "BINANCE-H1"
+    },
+    {
+      "path": "prehistory/ENA-ASTER-H1.npy",
+      "rows": 5160,
+      "sha256": "efb7aa390ea838dfff466cea1551aed62860f4b4dfb0c331a6a9a3a7e9b01406",
+      "symbol": "ENAUSDT",
+      "type": "ASTER-H1"
+    },
+    {
+      "path": "prehistory/ENA-ASTER-M5.npy",
+      "rows": 61920,
+      "sha256": "f24e1c3bf836b3662be7f06d777e9c857b3872962da8b8d3e920e04867ffad41",
+      "symbol": "ENAUSDT",
+      "type": "ASTER-M5"
+    },
+    {
+      "path": "prehistory/ENA-BINANCE-H1.npy",
+      "rows": 5160,
+      "sha256": "f9384b842b82145ae0adacadb43535554202e4922aa36092116e752046e7a25c",
+      "symbol": "ENAUSDT",
+      "type": "BINANCE-H1"
+    },
+    {
+      "path": "prehistory/ETH-ASTER-H1.npy",
+      "rows": 5160,
+      "sha256": "5576fb2fa4b0d906b3a79a2a70cfd26eeeed4bbadf86fabefae8abcaf4f3d641",
+      "symbol": "ETHUSDT",
+      "type": "ASTER-H1"
+    },
+    {
+      "path": "prehistory/ETH-ASTER-M5.npy",
+      "rows": 61920,
+      "sha256": "85d8dfbd03db8249b6847af4392ef4325bbfad793252cc17e103f5a62c22d22e",
+      "symbol": "ETHUSDT",
+      "type": "ASTER-M5"
+    },
+    {
+      "path": "prehistory/ETH-BINANCE-H1.npy",
+      "rows": 5160,
+      "sha256": "08f5595ee37601064ad631c081c003199cdc89e4201dd48b6671dcd8650ee188",
+      "symbol": "ETHUSDT",
+      "type": "BINANCE-H1"
+    },
+    {
+      "path": "prehistory/FET-ASTER-H1.npy",
+      "rows": 5160,
+      "sha256": "bbb6a311e314994c6c05281a62015788f59c2fc64e7847d119d9de49c2b31af4",
+      "symbol": "FETUSDT",
+      "type": "ASTER-H1"
+    },
+    {
+      "path": "prehistory/FET-ASTER-M5.npy",
+      "rows": 61920,
+      "sha256": "17e51bce3c335bc7dc8e167769b201cf8cc46f5231e03a51ff666d45f6b7221f",
+      "symbol": "FETUSDT",
+      "type": "ASTER-M5"
+    },
+    {
+      "path": "prehistory/FET-BINANCE-H1.npy",
+      "rows": 5160,
+      "sha256": "6efd46763fb5366555108c9b6b9058fe57ca4b2f168f527043e755173dd269e7",
+      "symbol": "FETUSDT",
+      "type": "BINANCE-H1"
+    },
+    {
+      "path": "prehistory/FIL-ASTER-H1.npy",
+      "rows": 5160,
+      "sha256": "3c4b955610b2bac8be50340a7aab7b8cd7a36af9fea6cef8d530a9cf5595978c",
+      "symbol": "FILUSDT",
+      "type": "ASTER-H1"
+    },
+    {
+      "path": "prehistory/FIL-ASTER-M5.npy",
+      "rows": 61920,
+      "sha256": "5aa02e16c603bf4ff9e49d5f9d37202d78c549a5e164f565fcfaf13dd1fe21a9",
+      "symbol": "FILUSDT",
+      "type": "ASTER-M5"
+    },
+    {
+      "path": "prehistory/FIL-BINANCE-H1.npy",
+      "rows": 5160,
+      "sha256": "dcd2a15eb7b20656744ee04b8c747dac94345457199af7616f23a11a298f0ce5",
+      "symbol": "FILUSDT",
+      "type": "BINANCE-H1"
+    },
+    {
+      "path": "prehistory/LDO-ASTER-H1.npy",
+      "rows": 5160,
+      "sha256": "c0948206f864a037ae56f2e191a925434b1fee4fe54639184bd60df665801383",
+      "symbol": "LDOUSDT",
+      "type": "ASTER-H1"
+    },
+    {
+      "path": "prehistory/LDO-ASTER-M5.npy",
+      "rows": 61920,
+      "sha256": "45d2c92004284b7da2f6d348ff5cbc80cc2cdd6a089418bf8ae1b5cee27341b4",
+      "symbol": "LDOUSDT",
+      "type": "ASTER-M5"
+    },
+    {
+      "path": "prehistory/LDO-BINANCE-H1.npy",
+      "rows": 5160,
+      "sha256": "dcb9adb2c8f64beeb8ed4c0860733f767ba0e8cb54bfade7ff2e6a2a4882e800",
+      "symbol": "LDOUSDT",
+      "type": "BINANCE-H1"
+    },
+    {
+      "path": "prehistory/NEAR-ASTER-H1.npy",
+      "rows": 5160,
+      "sha256": "b06d216763331e266b2597f574f3686744055b794953a68f99ccccac3721dec3",
+      "symbol": "NEARUSDT",
+      "type": "ASTER-H1"
+    },
+    {
+      "path": "prehistory/NEAR-ASTER-M5.npy",
+      "rows": 61920,
+      "sha256": "7611697ad82afc4137e4a0e5ce265440d2b9bb55a6eb07350a45734706b1f3a6",
+      "symbol": "NEARUSDT",
+      "type": "ASTER-M5"
+    },
+    {
+      "path": "prehistory/NEAR-BINANCE-H1.npy",
+      "rows": 5160,
+      "sha256": "80a9f51ab845fc58d56c84e013a2e5e674e3359aa6b84b344b605e0b9308d8a6",
+      "symbol": "NEARUSDT",
+      "type": "BINANCE-H1"
+    },
+    {
+      "path": "prehistory/ONDO-ASTER-H1.npy",
+      "rows": 5160,
+      "sha256": "85f539baad644204617b59f04b2c6a883fb7e98e91c43fef9eddb099d0043b10",
+      "symbol": "ONDOUSDT",
+      "type": "ASTER-H1"
+    },
+    {
+      "path": "prehistory/ONDO-ASTER-M5.npy",
+      "rows": 61920,
+      "sha256": "c7dad7b6195bf2fae6e98f6c62c22b064bc484c0916a5c379ad943086f4551f6",
+      "symbol": "ONDOUSDT",
+      "type": "ASTER-M5"
+    },
+    {
+      "path": "prehistory/ONDO-BINANCE-H1.npy",
+      "rows": 5160,
+      "sha256": "a2bb7c2cae3a71a6a25e4baa138352abdfa32cc31974e64b65fc4964f8c74f0a",
+      "symbol": "ONDOUSDT",
+      "type": "BINANCE-H1"
+    },
+    {
+      "path": "prehistory/OP-ASTER-H1.npy",
+      "rows": 5160,
+      "sha256": "5e2b5df01973fb1bf87d46dfa6640a75ed71c3a250908185fe2ff5d3c51c9eed",
+      "symbol": "OPUSDT",
+      "type": "ASTER-H1"
+    },
+    {
+      "path": "prehistory/OP-ASTER-M5.npy",
+      "rows": 61920,
+      "sha256": "c3fa21129caf3986ff8a86fb6e6db1548590a99eee629edf5e64236302a98a50",
+      "symbol": "OPUSDT",
+      "type": "ASTER-M5"
+    },
+    {
+      "path": "prehistory/OP-BINANCE-H1.npy",
+      "rows": 5160,
+      "sha256": "6c7ca7dc5283035ff8b76286e7604e3a6f7482b520aff162a531a03a8f6017e4",
+      "symbol": "OPUSDT",
+      "type": "BINANCE-H1"
+    },
+    {
+      "path": "prehistory/PENGU-ASTER-H1.npy",
+      "rows": 5160,
+      "sha256": "1caac4caaaf07a97760eba679928c640004eab9ea77782852e1197917d22ab88",
+      "symbol": "PENGUUSDT",
+      "type": "ASTER-H1"
+    },
+    {
+      "path": "prehistory/PENGU-ASTER-M5.npy",
+      "rows": 61920,
+      "sha256": "c8fd1fd4865d3306897fc3a88bdbecf6c561085ab1b7333d3386e7dc826535fc",
+      "symbol": "PENGUUSDT",
+      "type": "ASTER-M5"
+    },
+    {
+      "path": "prehistory/PENGU-BINANCE-H1.npy",
+      "rows": 5160,
+      "sha256": "e8d31e409b5360a11a1bfcc8bf2c0ee3e3689019fe3d21b256655a4b198ab26a",
+      "symbol": "PENGUUSDT",
+      "type": "BINANCE-H1"
+    },
+    {
+      "path": "prehistory/RENDER-ASTER-H1.npy",
+      "rows": 5160,
+      "sha256": "d35862d099311ef57d290a4e674d9d59fe77e414591080ca7feaa2a8fc5ad187",
+      "symbol": "RENDERUSDT",
+      "type": "ASTER-H1"
+    },
+    {
+      "path": "prehistory/RENDER-ASTER-M5.npy",
+      "rows": 61920,
+      "sha256": "cc6416c7993d68cc7948a7fd6282f86347a090b6e60b6439c924d8657ad060a5",
+      "symbol": "RENDERUSDT",
+      "type": "ASTER-M5"
+    },
+    {
+      "path": "prehistory/RENDER-BINANCE-H1.npy",
+      "rows": 5160,
+      "sha256": "940969874b0512430dc3aa5445dcc6ee484e217af6950d34c84dc3a1422406fe",
+      "symbol": "RENDERUSDT",
+      "type": "BINANCE-H1"
+    },
+    {
+      "path": "prehistory/SEI-ASTER-H1.npy",
+      "rows": 5160,
+      "sha256": "99e964e35957f094233ea8567e298de782ea5b4beb884bc532011dfaec08c17d",
+      "symbol": "SEIUSDT",
+      "type": "ASTER-H1"
+    },
+    {
+      "path": "prehistory/SEI-ASTER-M5.npy",
+      "rows": 61920,
+      "sha256": "6b2dacdb7357c5e3f70eb939ee3519b6891b1ee19c3e8968785216c4d87e392b",
+      "symbol": "SEIUSDT",
+      "type": "ASTER-M5"
+    },
+    {
+      "path": "prehistory/SEI-BINANCE-H1.npy",
+      "rows": 5160,
+      "sha256": "fe5a4f0d3339789456f8b9a067c77b8b215e194b72cc75cd2215d7b98849b284",
+      "symbol": "SEIUSDT",
+      "type": "BINANCE-H1"
+    },
+    {
+      "path": "prehistory/SOL-ASTER-H1.npy",
+      "rows": 5160,
+      "sha256": "45aec43982cac63d3d8efc382412e09fb6d6b2e0e893c904303f42bce0d782ac",
+      "symbol": "SOLUSDT",
+      "type": "ASTER-H1"
+    },
+    {
+      "path": "prehistory/SOL-ASTER-M5.npy",
+      "rows": 61920,
+      "sha256": "92347ca4b2e34f569dea7a07ca127c7e6377d30365736102ae67db5be3e2a4d4",
+      "symbol": "SOLUSDT",
+      "type": "ASTER-M5"
+    },
+    {
+      "path": "prehistory/SOL-BINANCE-H1.npy",
+      "rows": 5160,
+      "sha256": "7aee5496993a84aa21e5ea260dc30e2dd2887b826337ff9665b212c33eb2b6a8",
+      "symbol": "SOLUSDT",
+      "type": "BINANCE-H1"
+    },
+    {
+      "path": "prehistory/SUI-ASTER-H1.npy",
+      "rows": 5160,
+      "sha256": "65a25defea2d6ab4ca95a9b8d8a0a2e676e977fa937373bf425cae7ca19065d5",
+      "symbol": "SUIUSDT",
+      "type": "ASTER-H1"
+    },
+    {
+      "path": "prehistory/SUI-ASTER-M5.npy",
+      "rows": 61920,
+      "sha256": "42579ed5b35401a3aedda82d26c390f225199e99d6cfad867d95822e0770cccb",
+      "symbol": "SUIUSDT",
+      "type": "ASTER-M5"
+    },
+    {
+      "path": "prehistory/SUI-BINANCE-H1.npy",
+      "rows": 5160,
+      "sha256": "fe02d3c4062489093a62c15db2360345d34820415e3cdcb4fb2655684f9826e2",
+      "symbol": "SUIUSDT",
+      "type": "BINANCE-H1"
+    },
+    {
+      "path": "prehistory/TRX-ASTER-H1.npy",
+      "rows": 5160,
+      "sha256": "9a2bf79463c57572dff13323245f5c9f31e7312264123efd829d6106bde1d7bd",
+      "symbol": "TRXUSDT",
+      "type": "ASTER-H1"
+    },
+    {
+      "path": "prehistory/TRX-ASTER-M5.npy",
+      "rows": 61920,
+      "sha256": "8b184a5a35cd51f123b0640975dff37ff7038a6747bec98adf031cab2c016f53",
+      "symbol": "TRXUSDT",
+      "type": "ASTER-M5"
+    },
+    {
+      "path": "prehistory/TRX-BINANCE-H1.npy",
+      "rows": 5160,
+      "sha256": "b49bf28196a50504c1b3ae02b3cc36251cd97bb677b5e3161f8fff1f97838e96",
+      "symbol": "TRXUSDT",
+      "type": "BINANCE-H1"
+    },
+    {
+      "path": "prehistory/UNI-ASTER-H1.npy",
+      "rows": 5160,
+      "sha256": "570fbd15690f1e72fa38130f60465c9a6091633e725978436dc8336f345e4072",
+      "symbol": "UNIUSDT",
+      "type": "ASTER-H1"
+    },
+    {
+      "path": "prehistory/UNI-ASTER-M5.npy",
+      "rows": 61920,
+      "sha256": "c743365d6a393bc569e81c509bc9f6ec0b9b2ce16ff20acba1700e4305687559",
+      "symbol": "UNIUSDT",
+      "type": "ASTER-M5"
+    },
+    {
+      "path": "prehistory/UNI-BINANCE-H1.npy",
+      "rows": 5160,
+      "sha256": "6dd01881f1f7f223dcca346d892fca85b79464b54505a61c80302dc61098ab9a",
+      "symbol": "UNIUSDT",
+      "type": "BINANCE-H1"
+    }
+  ],
+  "prefixRegime": "RANGE",
+  "prefixSeed": 202611272404,
+  "prefixStart": 1739836800000,
+  "q102Fields": [
+    "openTime",
+    "open",
+    "high",
+    "low",
+    "close",
+    "baseVolume",
+    "closeTime",
+    "modeledQuoteVolumeCloseTimesBase"
+  ],
+  "schema": "gpt03-common-synthetic-prehistory-addon/v1",
+  "seed": 202611272401,
+  "sourceClass": "SYNTHETIC_ONLY",
+  "start": 1759276800000
+}

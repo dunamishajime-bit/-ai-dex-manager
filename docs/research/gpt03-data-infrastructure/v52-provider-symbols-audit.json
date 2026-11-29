@@ -1,0 +1,119 @@
+{
+  "catalogNormalization": "Case-insensitive membership, exact archive path still requires separate check. XYZ namespace in catalog uppercase; successful captured file names use lowercase xyz:.",
+  "fullAnnualL2Certified": false,
+  "limits": [
+    "Catalog membership only, not historical availability at each hour. No credentials, no paid requests.",
+    "Case-insensitive symbol catalog matches do not imply either filename case exists at any historical hour. 404 applies only to exact checked key; 429 is unknown."
+  ],
+  "orderAuthority": false,
+  "postFirstDailyObservationFilenameChecks": [
+    {
+      "httpStatus": 404,
+      "path": "hyperliquid_futures/2025-12-10/16/xyz:AMZN_orderbook.parquet",
+      "status": "HTTP_404",
+      "symbol": "AMZN"
+    },
+    {
+      "httpStatus": 404,
+      "path": "hyperliquid_futures/2025-12-10/16/XYZ:AMZN_orderbook.parquet",
+      "status": "HTTP_404",
+      "symbol": "AMZN"
+    },
+    {
+      "httpStatus": 404,
+      "path": "hyperliquid_futures/2025-12-10/16/xyz:META_orderbook.parquet",
+      "status": "HTTP_404",
+      "symbol": "META"
+    },
+    {
+      "httpStatus": 404,
+      "path": "hyperliquid_futures/2025-12-10/16/XYZ:META_orderbook.parquet",
+      "status": "HTTP_404",
+      "symbol": "META"
+    },
+    {
+      "httpStatus": 404,
+      "path": "hyperliquid_futures/2025-12-10/16/xyz:MSFT_orderbook.parquet",
+      "status": "HTTP_404",
+      "symbol": "MSFT"
+    },
+    {
+      "httpStatus": 404,
+      "path": "hyperliquid_futures/2025-12-10/16/XYZ:MSFT_orderbook.parquet",
+      "status": "HTTP_404",
+      "symbol": "MSFT"
+    },
+    {
+      "httpStatus": 404,
+      "path": "hyperliquid_futures/2025-12-10/16/xyz:NVDA_orderbook.parquet",
+      "status": "HTTP_404",
+      "symbol": "NVDA"
+    },
+    {
+      "httpStatus": 404,
+      "path": "hyperliquid_futures/2025-12-10/16/XYZ:NVDA_orderbook.parquet",
+      "status": "HTTP_404",
+      "symbol": "NVDA"
+    },
+    {
+      "httpStatus": 404,
+      "path": "hyperliquid_futures/2025-12-10/16/xyz:TSLA_orderbook.parquet",
+      "status": "HTTP_404",
+      "symbol": "TSLA"
+    },
+    {
+      "httpStatus": 404,
+      "path": "hyperliquid_futures/2025-12-10/16/XYZ:TSLA_orderbook.parquet",
+      "status": "HTTP_404",
+      "symbol": "TSLA"
+    }
+  ],
+  "results": [
+    {
+      "catalogCount": 667,
+      "exchange": "aster_futures",
+      "httpStatus": 200,
+      "normalizedCatalogMembership": {
+        "AMZNUSDT": true,
+        "METAUSDT": true,
+        "MSFTUSDT": true,
+        "NVDAUSDT": true,
+        "TSLAUSDT": true
+      },
+      "rawSha256": "3c33432f01b0da90adb979b6a5b2cac4907d6d6a0d5dac4ae9a9800e9d8aed4e",
+      "status": "CATALOG_RESPONSE",
+      "targetPresence": {
+        "AMZNUSDT": true,
+        "METAUSDT": true,
+        "MSFTUSDT": true,
+        "NVDAUSDT": true,
+        "TSLAUSDT": true
+      },
+      "url": "https://api.cryptohftdata.com/symbols?exchange=aster_futures&data_type=orderbook"
+    },
+    {
+      "catalogCount": 470,
+      "exchange": "hyperliquid_futures",
+      "httpStatus": 200,
+      "normalizedCatalogMembership": {
+        "xyz:AMZN": true,
+        "xyz:META": true,
+        "xyz:MSFT": true,
+        "xyz:NVDA": true,
+        "xyz:TSLA": true
+      },
+      "rawSha256": "dd2eb2f323e3d05ab9a0cfedeb9da7ac0768a57cfce2928a015ceb4b106ef80c",
+      "status": "CATALOG_RESPONSE",
+      "targetPresence": {
+        "xyz:AMZN": false,
+        "xyz:META": false,
+        "xyz:MSFT": false,
+        "xyz:NVDA": false,
+        "xyz:TSLA": false
+      },
+      "url": "https://api.cryptohftdata.com/symbols?exchange=hyperliquid_futures&data_type=orderbook"
+    }
+  ],
+  "schema": "gpt03-v52-provider-symbols-catalog/v1",
+  "sourceDocs": "https://www.cryptohftdata.com/docs/rest-symbols"
+}

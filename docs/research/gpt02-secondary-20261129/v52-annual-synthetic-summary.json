@@ -1,0 +1,1170 @@
+{
+  "schema": "gpt02-v52-annual-synthetic-diagnostic/v1",
+  "orderAuthority": false,
+  "fullNativeSevenRunnerBt": false,
+  "actualHistoricalL2": false,
+  "sourceSha": "41a7674285f6db85714d7030beac9c7c458655ff",
+  "sourcePins": {
+    "scripts/disdex_v13d_v11eq_stock_live_engine.py": "e1c6f16b5deb514fa636c44a859294fec8ee8f81e0dac3ef405cd55a3056a9d8",
+    "scripts/disdex_v52_aster_only_legacy_engine.py": "62d108844c999e4bd3579da1cac550a25bb55557727041092e21c8546b3693e5",
+    "config/v52V50Runtime.json": "e6f15b394f33b1e37329f5998844e8839059425e16cc3d25d4a227dc4cec559b",
+    "scripts/disdex_v11eq_aster_only_live_engine.py": "b72cf362c2d4c043df75076030daeb9391928716a2d4a5abfb0b851224a6fb1f",
+    "scripts/disdex_v52_daily_loss.py": "c8c505fe5726124ef3c526ba48fce483d8c879a51be2971e9adeaf0ad17a8127",
+    "scripts/dd-reduction/v52_amzn_yahoo_gate.py": "75798fe52e74ff1c74af05fdb025a9e1741185893f3baee18b8a60e249930ffd"
+  },
+  "sharedManifestSha256": "b72fc1d54d524f94656b7ea7181f4703d1787b34d056e7445b4c06cb7d21dcd0",
+  "periodUtc": [
+    "2025-10-01T00:00Z",
+    "2026-10-01T00:00Z"
+  ],
+  "seed": 202611272401,
+  "limitations": [
+    "Control uses identical ASTER/reference price path; separately labeled stochastic basis overlay is invented stress data, not calibration or historical L2.",
+    "Native V11/V50 selected methods, pre-signal and exit intent, source daily loss latch; 5m management cadence and causal piecewise-constant synthetic 30s/2s quote samples, not live 250ms ticks.",
+    "Instant full maker entry at source candidate bid/ask; exit top price; artificial single-level depth, fees 10/30 bps split per leg. No queue/TTL/partial fill, tick/lot, signed receipts or funding.",
+    "Standalone normalized cash units, other runners flat as declared counterfactual, no Q102 preemption/margin/pending. 2x slots, stock4x,total4.25x fee-aware caps; runner DD30 sticky, source daily flatten 3.5% of modeled UTC starting equity.",
+    "Session mask from shared source (including early close); no new orders or fabricated marks when reference closed. Synthetic AMZN Yahoo-like H1 from completed 09:30-aligned shared reference bars, not actual Yahoo."
+  ],
+  "inputs": {
+    "BULL": {
+      "BULL-202611272401/arrays/ASTER/AMZNUSDT/5m.npy": "37587124d35375456e210e58ab9d772384ef786d24a54c576bccd83136eb3ef8",
+      "BULL-202611272401/arrays/STOCK_REFERENCE/AMZNUSDT/5m.npy": "55812957ad939274719326b4df49982a769447c44cddd22c4ab035c6eafddd1d",
+      "BULL-202611272401/arrays/ASTER/METAUSDT/5m.npy": "260ff4b337a59b962a06788b61dd5bd2a113ad2024cc389f1e0f09af7522ae8b",
+      "BULL-202611272401/arrays/STOCK_REFERENCE/METAUSDT/5m.npy": "672ed889e7e9961a5a6bf0e1d80a1c97aa842ebf87fa578b53efd1c54d79b2b3",
+      "BULL-202611272401/arrays/ASTER/MSFTUSDT/5m.npy": "ad059323de27ec76d34373c697d59ba0798b5fd4f85df267967fe05666a3ed46",
+      "BULL-202611272401/arrays/STOCK_REFERENCE/MSFTUSDT/5m.npy": "deecf5693b8c73c7a180ab7856c4c77c01adfb587a7d9b71ce62e7c7920cfa85",
+      "BULL-202611272401/arrays/ASTER/NVDAUSDT/5m.npy": "3b066a3e7eebd47c0582851662141e6063f336289af4c8a7c8d190c378208027",
+      "BULL-202611272401/arrays/STOCK_REFERENCE/NVDAUSDT/5m.npy": "46c5adf056a93b4bc1da642d42a4f256b8563f8aab5d183aba297d5a04beb0cb",
+      "BULL-202611272401/arrays/ASTER/TSLAUSDT/5m.npy": "7b2f21f96d274c77cc55ee77b23ad16e95c8f6b14540bfc31fe3f93478a1c49d",
+      "BULL-202611272401/arrays/STOCK_REFERENCE/TSLAUSDT/5m.npy": "6e282b2202b0c19ed41eac6ee83d78595fe1c926549e7336c01cafb9692c5bf3"
+    },
+    "BULL_PULLBACK": {
+      "BULL_PULLBACK-202611272401/arrays/ASTER/AMZNUSDT/5m.npy": "4bf3e34a8a7a7cb87ee4d47f3021d35ba9927aed541f9880fa767ea538c674d0",
+      "BULL_PULLBACK-202611272401/arrays/STOCK_REFERENCE/AMZNUSDT/5m.npy": "a6e31d38c0487a6eace4bdc43bf13358ab2c933a8cea93b976ebf8ac5ec93a00",
+      "BULL_PULLBACK-202611272401/arrays/ASTER/METAUSDT/5m.npy": "e2a392ab2078b03b5b339fff6e573deaeb55a80932e8f2e4893b1d424f89e1ce",
+      "BULL_PULLBACK-202611272401/arrays/STOCK_REFERENCE/METAUSDT/5m.npy": "2e5b67e928485ec861c922377a31caa364a3f07cf0b4e8c70b470c07a04c506a",
+      "BULL_PULLBACK-202611272401/arrays/ASTER/MSFTUSDT/5m.npy": "605745d72e07b99919e3e82f4b6cbcca585388dfbdaa7b0483619849f39fdab1",
+      "BULL_PULLBACK-202611272401/arrays/STOCK_REFERENCE/MSFTUSDT/5m.npy": "455deec9d986c16033fbbbda4c7a8e3a54f003e4f1867674b04715e60f73fe73",
+      "BULL_PULLBACK-202611272401/arrays/ASTER/NVDAUSDT/5m.npy": "19e5cc166c65cb00bc1cd28307ea34a9acbd6da62afdc952d438ef46caec8da8",
+      "BULL_PULLBACK-202611272401/arrays/STOCK_REFERENCE/NVDAUSDT/5m.npy": "9aa1e7d8a3c148b14135f3b283fd4cf7de0cda44fdd480753dd0a00e3504b24d",
+      "BULL_PULLBACK-202611272401/arrays/ASTER/TSLAUSDT/5m.npy": "1f2bb19fd782caa0ffad7d1b629ebc43c240519e8bf5352f7419184cf6c5c5cb",
+      "BULL_PULLBACK-202611272401/arrays/STOCK_REFERENCE/TSLAUSDT/5m.npy": "4d8260f5b801cda598e7b58a96a9fefd40d11e67f17affb87e33aa550ee1af12"
+    },
+    "BEAR": {
+      "BEAR-202611272401/arrays/ASTER/AMZNUSDT/5m.npy": "9f5fe73cccc68e13f804803431ea4376b2412ba9cfa54830c7b6e96d8d2180f4",
+      "BEAR-202611272401/arrays/STOCK_REFERENCE/AMZNUSDT/5m.npy": "42a22712cfd55ab07fc8585a17121935256f16c2f371dda0613ca5d2d2ad2150",
+      "BEAR-202611272401/arrays/ASTER/METAUSDT/5m.npy": "ec09cd922fe4c81bca52a1f10b823368ef34749926d1f856828b5a3a1a40b52f",
+      "BEAR-202611272401/arrays/STOCK_REFERENCE/METAUSDT/5m.npy": "f6b8007f4d616677edebd37d714f259a2ce854dbe56f8fc289c616e36bb9c0fe",
+      "BEAR-202611272401/arrays/ASTER/MSFTUSDT/5m.npy": "1282493613bbecb1a8cba5d7d0c8d9f5dc7f44e4c55876be3ba38f86a85a8d7c",
+      "BEAR-202611272401/arrays/STOCK_REFERENCE/MSFTUSDT/5m.npy": "f9773725355977066c1b7649a1d99f7433f80f6b89bf3e84962801c484009e38",
+      "BEAR-202611272401/arrays/ASTER/NVDAUSDT/5m.npy": "071d17b2b14cdee0df3b7055ffb12870055964b1d14d1d96c7565f607f144a9f",
+      "BEAR-202611272401/arrays/STOCK_REFERENCE/NVDAUSDT/5m.npy": "863e43d3bb7d9b748d7eb41b5d763fdc16fc13c566799bf4069c27faab88612b",
+      "BEAR-202611272401/arrays/ASTER/TSLAUSDT/5m.npy": "436ec2987d66026eb890c99108c2cef1c040325ccf44ffacd250306b6779b4f1",
+      "BEAR-202611272401/arrays/STOCK_REFERENCE/TSLAUSDT/5m.npy": "106a031e287dd56341ba2fe5025291b1c7629a855a0ca27a8c323f1f7b2854f8"
+    },
+    "RANGE": {
+      "RANGE-202611272401/arrays/ASTER/AMZNUSDT/5m.npy": "e79c7ccb9601aa155266b4de41c5001b7e552e94f775eaee637c3a393fa52eda",
+      "RANGE-202611272401/arrays/STOCK_REFERENCE/AMZNUSDT/5m.npy": "3b9574aa6676278c8471d0cd8afb9833bb4e2903b68190ee8c05b3fcb74268c5",
+      "RANGE-202611272401/arrays/ASTER/METAUSDT/5m.npy": "391ef35cd6b82793c3cb3fef8b14d6ebb6409867cfbeb74295b0ef94fcc74981",
+      "RANGE-202611272401/arrays/STOCK_REFERENCE/METAUSDT/5m.npy": "1ff94e54196b5e0e5e4b59a39840b0363c22e09f59d387cde60ffe22d13dcab1",
+      "RANGE-202611272401/arrays/ASTER/MSFTUSDT/5m.npy": "74d40368cc7daf753174f43808d79d31448e17e0b172fc8a28dac67033df215d",
+      "RANGE-202611272401/arrays/STOCK_REFERENCE/MSFTUSDT/5m.npy": "f1ade30a4cfa9376b2c54b01a22fc4610a9b2571741e5474d83beda47f5a0765",
+      "RANGE-202611272401/arrays/ASTER/NVDAUSDT/5m.npy": "1876dcd41bf4777700ff1121ae278192f7dd55983f3478cc88fb0acd510e3a09",
+      "RANGE-202611272401/arrays/STOCK_REFERENCE/NVDAUSDT/5m.npy": "59af3591054f35502c7e5e5e3ba9808a27b2296eb56a0fe66d27401ad685611c",
+      "RANGE-202611272401/arrays/ASTER/TSLAUSDT/5m.npy": "5c19c323e1050354207a55e4856eb7aba91ca14ccf3bbb351c5af350e7756db8",
+      "RANGE-202611272401/arrays/STOCK_REFERENCE/TSLAUSDT/5m.npy": "8a9c6245f53f9897a1e01897df1094066e73fbe77d1811ffe4f051574ad0063c"
+    },
+    "SQUEEZE": {
+      "SQUEEZE-202611272401/arrays/ASTER/AMZNUSDT/5m.npy": "2d87f50b7879cac65d39489d3d34a8d08980a7d860a07bfc3f74021716b2adb0",
+      "SQUEEZE-202611272401/arrays/STOCK_REFERENCE/AMZNUSDT/5m.npy": "196a05d416505a7aa301abd0ae1597bca3fc418adc649eaf92302520ffaa0181",
+      "SQUEEZE-202611272401/arrays/ASTER/METAUSDT/5m.npy": "78ebe2493788da77aa943fd7a2048177ca2404dbb409a815d043099eea6ddd46",
+      "SQUEEZE-202611272401/arrays/STOCK_REFERENCE/METAUSDT/5m.npy": "250b53df42c2acc2fab713f0562a830acb1eff8921c1b8f535623acee4cea071",
+      "SQUEEZE-202611272401/arrays/ASTER/MSFTUSDT/5m.npy": "7e5a50ff35ff5176ef5c19400625bef3a52769ed49ed0ea196b7ff4aaeded39f",
+      "SQUEEZE-202611272401/arrays/STOCK_REFERENCE/MSFTUSDT/5m.npy": "e00924257078adb35c18eb102926b951b8a4c23582362d2b1f0baa4f65253649",
+      "SQUEEZE-202611272401/arrays/ASTER/NVDAUSDT/5m.npy": "bf7dca7506642f6a50083e522dba79efa415a867502d6b3b53998ba6e020cb10",
+      "SQUEEZE-202611272401/arrays/STOCK_REFERENCE/NVDAUSDT/5m.npy": "b708b8121a28646256f22a3d62a128d52f53c9464715277af539e9cb4b0ed142",
+      "SQUEEZE-202611272401/arrays/ASTER/TSLAUSDT/5m.npy": "d852a1926d2d62e08fe7d12219a3b99f4c952272e788d0484b1285f8c13ee068",
+      "SQUEEZE-202611272401/arrays/STOCK_REFERENCE/TSLAUSDT/5m.npy": "edc8907c830b1ebd616a8a903f6904272b710cbe4d346b5419d73f5dbaf1477c"
+    },
+    "REVERSAL": {
+      "REVERSAL-202611272401/arrays/ASTER/AMZNUSDT/5m.npy": "3b3f3a6ade2455b431855c2173974eb5d2b1f1c4f25384ead9e154a0e43966da",
+      "REVERSAL-202611272401/arrays/STOCK_REFERENCE/AMZNUSDT/5m.npy": "2f660a1759a8bf4d06569a930eb1b5f8c8a8de9bb20463208486b2f5f5f7d122",
+      "REVERSAL-202611272401/arrays/ASTER/METAUSDT/5m.npy": "117a700dd529b4d9dc8c165f814f4bd7197e6cfe1ce9483b6eecd9874cecab02",
+      "REVERSAL-202611272401/arrays/STOCK_REFERENCE/METAUSDT/5m.npy": "32c5e468874577842cfea1332dff9958488c1b8b1b303339c6c2791d5ced288a",
+      "REVERSAL-202611272401/arrays/ASTER/MSFTUSDT/5m.npy": "8547ad07b1558e15688c0ff2119aa84977aeac2f1ec21cf958b0090feecae61a",
+      "REVERSAL-202611272401/arrays/STOCK_REFERENCE/MSFTUSDT/5m.npy": "3e3c98130134facec36871bb535f94e72a8d9be2902fa931b4f43d12c8a8d9f7",
+      "REVERSAL-202611272401/arrays/ASTER/NVDAUSDT/5m.npy": "8327adb4d1a93b5d620cdbf85cafdf37ffc36769d9d15cb2c3e899c6a45ae0c1",
+      "REVERSAL-202611272401/arrays/STOCK_REFERENCE/NVDAUSDT/5m.npy": "606517a779197854010f6ffd49a39d192f6dd0f081dc0520721664109e02a007",
+      "REVERSAL-202611272401/arrays/ASTER/TSLAUSDT/5m.npy": "d380c1de9187587d2034cc80eabcd34c5fd8f3ed8592c8ea254630a5fd622979",
+      "REVERSAL-202611272401/arrays/STOCK_REFERENCE/TSLAUSDT/5m.npy": "e7cc43e16b71ed4612d10adf44810ae367f6e41ba4511e3e152ad675225535cb"
+    }
+  },
+  "results": [
+    {
+      "regime": "BULL",
+      "control": true,
+      "feeBps": 30,
+      "sizing": "compound",
+      "terminal": 10000.0,
+      "maxDd": 0.0,
+      "maximumObservedGross": 0.0,
+      "entries": 0,
+      "closed": 0,
+      "wins": 0,
+      "fees": 0.0,
+      "terminalOpen": 0,
+      "lastTradableMarkTs": 1790798100000,
+      "decisionCount": 1002,
+      "dailyTrips": 0,
+      "decisionReasons": {
+        "NATIVE_REJECTED": 1002
+      },
+      "exitReasons": {},
+      "files": {
+        "daily-loss.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "decisions.jsonl": "907b2ba7532eb22c2cd0d48b68fdff1c830f8d52a695c49d8ba1b58c2d557742",
+        "mtm.jsonl": "732d240df964e906f548178f483ca6bdd6c298c811863efea97af451778a2b86",
+        "terminal.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "trades.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "regime": "BULL",
+      "control": false,
+      "feeBps": 10,
+      "sizing": "simple",
+      "terminal": 40785.83267120641,
+      "maxDd": 0.16527450762323181,
+      "maximumObservedGross": 4.129503065381523,
+      "entries": 357,
+      "closed": 357,
+      "wins": 217,
+      "fees": 7127.692255584072,
+      "terminalOpen": 0,
+      "lastTradableMarkTs": 1790798100000,
+      "decisionCount": 1002,
+      "dailyTrips": 9,
+      "decisionReasons": {
+        "NATIVE_REJECTED": 294,
+        "MODELED_MAKER_ENTRY": 357,
+        "SLOT_OCCUPIED": 347,
+        "V52_DAILY_HOLD": 4
+      },
+      "exitReasons": {
+        "BASIS_CONVERGED": 139,
+        "V52_STRATEGY_DAILY_LOSS_3P5": 10,
+        "TIME_3H": 171,
+        "BASIS_STOP": 16,
+        "FINAL_1530": 19,
+        "MISSED_CHECKPOINT_FAIL_CLOSED": 2
+      },
+      "files": {
+        "daily-loss.jsonl": "834efc9c3996e9d219f5682212f51da1ba15b3f015fc1f57f19b66f0c946d5ef",
+        "decisions.jsonl": "75586a107f03f4199a397cf62e4be1190c76c058f810ba84fce60a120cd08eef",
+        "mtm.jsonl": "98562555dbe646d1b0daec659cfccfb43ef14908bc6d54e45fe8c0f49ac56d50",
+        "terminal.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "trades.jsonl": "e142d2e6f4f438225f7d69b4dc9ea88a6c3ad8e2a881d98810a7884cbc34c80b"
+      }
+    },
+    {
+      "regime": "BULL",
+      "control": false,
+      "feeBps": 10,
+      "sizing": "compound",
+      "terminal": 29279.96548442492,
+      "maxDd": 0.30029590751371904,
+      "maximumObservedGross": 4.160656069766137,
+      "entries": 101,
+      "closed": 101,
+      "wins": 59,
+      "fees": 4751.433534560425,
+      "terminalOpen": 0,
+      "lastTradableMarkTs": 1790798100000,
+      "decisionCount": 1002,
+      "dailyTrips": 18,
+      "decisionReasons": {
+        "NATIVE_REJECTED": 96,
+        "MODELED_MAKER_ENTRY": 101,
+        "SLOT_OCCUPIED": 110,
+        "V52_DAILY_HOLD": 15,
+        "RUNNER_CUMULATIVE_DD30": 680
+      },
+      "exitReasons": {
+        "BASIS_CONVERGED": 31,
+        "V52_STRATEGY_DAILY_LOSS_3P5": 20,
+        "TIME_3H": 43,
+        "BASIS_STOP": 3,
+        "FINAL_1530": 2,
+        "MISSED_CHECKPOINT_FAIL_CLOSED": 2
+      },
+      "files": {
+        "daily-loss.jsonl": "9d54b7a27570058f67b0ca296d99f6b6c60169fb80b52f5707f3a504a89f8e7c",
+        "decisions.jsonl": "9ddab2909fae5b8de103d210f661fde5f2b555bb0abd44096dae5efac9b5e6cb",
+        "mtm.jsonl": "c7aed5d7dc65d75467c59b77862b86dc73e4a6a4e3b3f4a95c63bd89dc2900b5",
+        "terminal.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "trades.jsonl": "4d39fbd6b039d1c79098e8a47833b2234d1089601249080e96856d52aab1f850"
+      }
+    },
+    {
+      "regime": "BULL",
+      "control": false,
+      "feeBps": 30,
+      "sizing": "simple",
+      "terminal": 26354.199209566905,
+      "maxDd": 0.2632938534273459,
+      "maximumObservedGross": 4.133792253237613,
+      "entries": 356,
+      "closed": 356,
+      "wins": 195,
+      "fees": 21275.011870086724,
+      "terminalOpen": 0,
+      "lastTradableMarkTs": 1790798100000,
+      "decisionCount": 1002,
+      "dailyTrips": 16,
+      "decisionReasons": {
+        "NATIVE_REJECTED": 294,
+        "MODELED_MAKER_ENTRY": 356,
+        "SLOT_OCCUPIED": 343,
+        "V52_DAILY_HOLD": 9
+      },
+      "exitReasons": {
+        "BASIS_CONVERGED": 139,
+        "V52_STRATEGY_DAILY_LOSS_3P5": 17,
+        "TIME_3H": 166,
+        "BASIS_STOP": 14,
+        "FINAL_1530": 18,
+        "MISSED_CHECKPOINT_FAIL_CLOSED": 2
+      },
+      "files": {
+        "daily-loss.jsonl": "f921ca577b54b645da662300bd9b79b02b37357536f83c61a41b9b7aa93ec4eb",
+        "decisions.jsonl": "b14a25982a9d3b47f8994658f52d0cfb0aafcf90eb9a5bfff14585e85983de03",
+        "mtm.jsonl": "1c8a9ebb15953b1ce1535a5e83633cd026a3c6d5b5e6103dfe355a1d7e4ff0d0",
+        "terminal.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "trades.jsonl": "64829638dc27ae9fcd22cb3b172307c455e57461f4238eadde49aa9d44a9d882"
+      }
+    },
+    {
+      "regime": "BULL",
+      "control": false,
+      "feeBps": 30,
+      "sizing": "compound",
+      "terminal": 20852.535316604197,
+      "maxDd": 0.300659221751125,
+      "maximumObservedGross": 4.160257015205601,
+      "entries": 99,
+      "closed": 99,
+      "wins": 55,
+      "fees": 10663.65385429305,
+      "terminalOpen": 0,
+      "lastTradableMarkTs": 1790798100000,
+      "decisionCount": 1002,
+      "dailyTrips": 19,
+      "decisionReasons": {
+        "NATIVE_REJECTED": 94,
+        "MODELED_MAKER_ENTRY": 99,
+        "SLOT_OCCUPIED": 106,
+        "V52_DAILY_HOLD": 13,
+        "RUNNER_CUMULATIVE_DD30": 690
+      },
+      "exitReasons": {
+        "BASIS_CONVERGED": 31,
+        "V52_STRATEGY_DAILY_LOSS_3P5": 20,
+        "TIME_3H": 41,
+        "BASIS_STOP": 3,
+        "FINAL_1530": 2,
+        "MISSED_CHECKPOINT_FAIL_CLOSED": 2
+      },
+      "files": {
+        "daily-loss.jsonl": "d4f68c65dc7a746d9939a7caa05b54134c95734ddd4a9f289402a4c77b589114",
+        "decisions.jsonl": "4f5d01d45adb4e5407701133255a7885bc9da5f99bcbfaedc9ebb3f0aecc6083",
+        "mtm.jsonl": "3655c981e4f16a9220104b7f3db22ac28e2885de979dc70391b58fb54f621484",
+        "terminal.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "trades.jsonl": "2b5982db4c08b92284c1c6ffed0cda596ee0ecff9d2ba275733dd5add5b762c4"
+      }
+    },
+    {
+      "regime": "BULL_PULLBACK",
+      "control": true,
+      "feeBps": 30,
+      "sizing": "compound",
+      "terminal": 10000.0,
+      "maxDd": 0.0,
+      "maximumObservedGross": 0.0,
+      "entries": 0,
+      "closed": 0,
+      "wins": 0,
+      "fees": 0.0,
+      "terminalOpen": 0,
+      "lastTradableMarkTs": 1790798100000,
+      "decisionCount": 1002,
+      "dailyTrips": 0,
+      "decisionReasons": {
+        "NATIVE_REJECTED": 1002
+      },
+      "exitReasons": {},
+      "files": {
+        "daily-loss.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "decisions.jsonl": "22f63c20cb8901bc0e3232fca626d3f3f54189614533567c15fe7df3514910c8",
+        "mtm.jsonl": "732d240df964e906f548178f483ca6bdd6c298c811863efea97af451778a2b86",
+        "terminal.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "trades.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "regime": "BULL_PULLBACK",
+      "control": false,
+      "feeBps": 10,
+      "sizing": "simple",
+      "terminal": 5499.014662085619,
+      "maxDd": 0.593776420948223,
+      "maximumObservedGross": 4.205440984727311,
+      "entries": 50,
+      "closed": 50,
+      "wins": 22,
+      "fees": 982.7107291042869,
+      "terminalOpen": 0,
+      "lastTradableMarkTs": 1790798100000,
+      "decisionCount": 1002,
+      "dailyTrips": 19,
+      "decisionReasons": {
+        "NATIVE_REJECTED": 53,
+        "MODELED_MAKER_ENTRY": 50,
+        "SLOT_OCCUPIED": 40,
+        "V52_DAILY_HOLD": 28,
+        "RUNNER_CUMULATIVE_DD30": 831
+      },
+      "exitReasons": {
+        "V52_STRATEGY_DAILY_LOSS_3P5": 21,
+        "BASIS_CONVERGED": 16,
+        "TIME_3H": 13
+      },
+      "files": {
+        "daily-loss.jsonl": "bb51e1a6fc1e7c7a06bd42baadbe6a86db2d9177e42cf4102af6baa6c008ee7a",
+        "decisions.jsonl": "9d0da0132556b083ed1f73de1eba4237cba7da982a59a66b3555956ba043cf7c",
+        "mtm.jsonl": "a85977357571fe7f53cac487c1301dabf5a8fdea1dfb0f8e40acb5f48fc0f3b8",
+        "terminal.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "trades.jsonl": "9f204fe264d82cac67e1374674ea3375f215a3e959a886c7ce295e6a65f2dcaa"
+      }
+    },
+    {
+      "regime": "BULL_PULLBACK",
+      "control": false,
+      "feeBps": 10,
+      "sizing": "compound",
+      "terminal": 4159.78347365872,
+      "maxDd": 0.7018795189445675,
+      "maximumObservedGross": 4.2054409847273115,
+      "entries": 50,
+      "closed": 50,
+      "wins": 21,
+      "fees": 1091.5540311683947,
+      "terminalOpen": 0,
+      "lastTradableMarkTs": 1790798100000,
+      "decisionCount": 1002,
+      "dailyTrips": 21,
+      "decisionReasons": {
+        "NATIVE_REJECTED": 53,
+        "MODELED_MAKER_ENTRY": 50,
+        "SLOT_OCCUPIED": 38,
+        "V52_DAILY_HOLD": 30,
+        "RUNNER_CUMULATIVE_DD30": 831
+      },
+      "exitReasons": {
+        "V52_STRATEGY_DAILY_LOSS_3P5": 23,
+        "BASIS_CONVERGED": 16,
+        "TIME_3H": 11
+      },
+      "files": {
+        "daily-loss.jsonl": "b5fe6589aca3782c7916e30df23873add1b246ed72cd2714ef9efefe538b4d59",
+        "decisions.jsonl": "76e3d7c65d622b0be3b4b0a10e57881faffccfc386435502be46f701ee629510",
+        "mtm.jsonl": "07f249bf8d73039d74e761a929d08be1c10afae131ea8710f38eaf02af939b6a",
+        "terminal.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "trades.jsonl": "4cd3cf3f5fff023b5f0b41fdeba960e41a25aa75c91034e7ce6a3664fe9dca20"
+      }
+    },
+    {
+      "regime": "BULL_PULLBACK",
+      "control": false,
+      "feeBps": 30,
+      "sizing": "simple",
+      "terminal": 9049.182975825803,
+      "maxDd": 0.3123596197844387,
+      "maximumObservedGross": 4.210070985941818,
+      "entries": 48,
+      "closed": 48,
+      "wins": 20,
+      "fees": 2763.0218210315898,
+      "terminalOpen": 0,
+      "lastTradableMarkTs": 1790798100000,
+      "decisionCount": 1002,
+      "dailyTrips": 19,
+      "decisionReasons": {
+        "NATIVE_REJECTED": 52,
+        "MODELED_MAKER_ENTRY": 48,
+        "SLOT_OCCUPIED": 36,
+        "V52_DAILY_HOLD": 26,
+        "RUNNER_CUMULATIVE_DD30": 840
+      },
+      "exitReasons": {
+        "V52_STRATEGY_DAILY_LOSS_3P5": 21,
+        "BASIS_CONVERGED": 15,
+        "TIME_3H": 12
+      },
+      "files": {
+        "daily-loss.jsonl": "b86226ab8c58df6e058dd144be25817e5aca88f4993124575549178dfeab61b6",
+        "decisions.jsonl": "d2f0dbef061f940b07fd72de4d4b568c8994c1b1ae4c5d039553d8671d7a35a2",
+        "mtm.jsonl": "8c86d8db074dd5c0f016f2e19587069501578d417442cd4aad084b51680cb932",
+        "terminal.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "trades.jsonl": "7055b80ff516fb64b42adbab7d08348ad1a63b5078f76971d27f28fb0566a314"
+      }
+    },
+    {
+      "regime": "BULL_PULLBACK",
+      "control": false,
+      "feeBps": 30,
+      "sizing": "compound",
+      "terminal": 8332.945360279065,
+      "maxDd": 0.3201054706323476,
+      "maximumObservedGross": 4.210070985941818,
+      "entries": 47,
+      "closed": 47,
+      "wins": 19,
+      "fees": 2787.5415796143875,
+      "terminalOpen": 0,
+      "lastTradableMarkTs": 1790798100000,
+      "decisionCount": 1002,
+      "dailyTrips": 20,
+      "decisionReasons": {
+        "NATIVE_REJECTED": 51,
+        "MODELED_MAKER_ENTRY": 47,
+        "SLOT_OCCUPIED": 36,
+        "V52_DAILY_HOLD": 26,
+        "RUNNER_CUMULATIVE_DD30": 842
+      },
+      "exitReasons": {
+        "V52_STRATEGY_DAILY_LOSS_3P5": 22,
+        "BASIS_CONVERGED": 14,
+        "TIME_3H": 11
+      },
+      "files": {
+        "daily-loss.jsonl": "611b09827a5f28082d607bb2070c2185e1658a15285791a2bced11908fbb99d9",
+        "decisions.jsonl": "3a1e873b53c1ae05ff06afa14a2ee9b47468c15601e1a5c22dae3178ddc0d300",
+        "mtm.jsonl": "6ae978c68314a7c36285619381ef199d4f68b965f9f90b32f24c77d14108bd7e",
+        "terminal.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "trades.jsonl": "732802f99f634f064375064f1e7ec7353ae2f53f7cc5e44479a34eca39a87d08"
+      }
+    },
+    {
+      "regime": "BEAR",
+      "control": true,
+      "feeBps": 30,
+      "sizing": "compound",
+      "terminal": 10000.0,
+      "maxDd": 0.0,
+      "maximumObservedGross": 0.0,
+      "entries": 0,
+      "closed": 0,
+      "wins": 0,
+      "fees": 0.0,
+      "terminalOpen": 0,
+      "lastTradableMarkTs": 1790798100000,
+      "decisionCount": 1002,
+      "dailyTrips": 0,
+      "decisionReasons": {
+        "NATIVE_REJECTED": 1002
+      },
+      "exitReasons": {},
+      "files": {
+        "daily-loss.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "decisions.jsonl": "4e8a5b4a8c9810885f28195798fbdc3f71482523dab46f3f1d47f02f4cc937ea",
+        "mtm.jsonl": "732d240df964e906f548178f483ca6bdd6c298c811863efea97af451778a2b86",
+        "terminal.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "trades.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "regime": "BEAR",
+      "control": false,
+      "feeBps": 10,
+      "sizing": "simple",
+      "terminal": 25694.414219401962,
+      "maxDd": 0.24728859056918995,
+      "maximumObservedGross": 4.102774541951194,
+      "entries": 326,
+      "closed": 326,
+      "wins": 173,
+      "fees": 6490.315306408609,
+      "terminalOpen": 0,
+      "lastTradableMarkTs": 1790798100000,
+      "decisionCount": 1002,
+      "dailyTrips": 37,
+      "decisionReasons": {
+        "NATIVE_REJECTED": 299,
+        "MODELED_MAKER_ENTRY": 326,
+        "SLOT_OCCUPIED": 351,
+        "V52_DAILY_HOLD": 26
+      },
+      "exitReasons": {
+        "V52_STRATEGY_DAILY_LOSS_3P5": 43,
+        "TIME_3H": 142,
+        "FINAL_1530": 19,
+        "BASIS_STOP": 7,
+        "BASIS_CONVERGED": 114,
+        "MISSED_CHECKPOINT_FAIL_CLOSED": 1
+      },
+      "files": {
+        "daily-loss.jsonl": "71278f0727b428d1f8d924df787f82a1264ee7774e7f0d7e60ecc60dfff22438",
+        "decisions.jsonl": "ef25e4db038ae08ef6931f446f8d40a18818cfd30372a3e46494ca8dddb2d72a",
+        "mtm.jsonl": "4f0f9cda82223755c69818d284cf73285e28a8bb9cd9ce873fe505da0faac319",
+        "terminal.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "trades.jsonl": "a1ada818d58fed2a45dab60c812342c547361794c7ab2d06079f949d3d04fe59"
+      }
+    },
+    {
+      "regime": "BEAR",
+      "control": false,
+      "feeBps": 10,
+      "sizing": "compound",
+      "terminal": 24671.230908203775,
+      "maxDd": 0.3166074760084775,
+      "maximumObservedGross": 4.290059170383274,
+      "entries": 167,
+      "closed": 167,
+      "wins": 84,
+      "fees": 7851.893494918786,
+      "terminalOpen": 0,
+      "lastTradableMarkTs": 1790798100000,
+      "decisionCount": 1002,
+      "dailyTrips": 53,
+      "decisionReasons": {
+        "NATIVE_REJECTED": 153,
+        "MODELED_MAKER_ENTRY": 167,
+        "SLOT_OCCUPIED": 147,
+        "V52_DAILY_HOLD": 63,
+        "RUNNER_CUMULATIVE_DD30": 472
+      },
+      "exitReasons": {
+        "V52_STRATEGY_DAILY_LOSS_3P5": 61,
+        "TIME_3H": 52,
+        "FINAL_1530": 7,
+        "BASIS_STOP": 3,
+        "BASIS_CONVERGED": 43,
+        "MISSED_CHECKPOINT_FAIL_CLOSED": 1
+      },
+      "files": {
+        "daily-loss.jsonl": "d2e8770cdf3ec50fce33364ea49390936672120e13dd1d96b083a32b3c60c0e7",
+        "decisions.jsonl": "37c9ed3a07399f873e4497369d0f6b8d2fd6235add820f9ebfcad7aec1458678",
+        "mtm.jsonl": "a3dd6e5dd497d654846ccc62f7ec9a6794c835651f86f366e10e65793ec72c84",
+        "terminal.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "trades.jsonl": "659bca343543a28f26ffd6e7ef38b1fb714b8788c43dc14e589b46edb3238469"
+      }
+    },
+    {
+      "regime": "BEAR",
+      "control": false,
+      "feeBps": 30,
+      "sizing": "simple",
+      "terminal": 16236.298846016503,
+      "maxDd": 0.31028326971677933,
+      "maximumObservedGross": 4.107097381846971,
+      "entries": 233,
+      "closed": 233,
+      "wins": 120,
+      "fees": 13851.073893651992,
+      "terminalOpen": 0,
+      "lastTradableMarkTs": 1790798100000,
+      "decisionCount": 1002,
+      "dailyTrips": 40,
+      "decisionReasons": {
+        "NATIVE_REJECTED": 209,
+        "MODELED_MAKER_ENTRY": 233,
+        "SLOT_OCCUPIED": 237,
+        "V52_DAILY_HOLD": 41,
+        "RUNNER_CUMULATIVE_DD30": 282
+      },
+      "exitReasons": {
+        "V52_STRATEGY_DAILY_LOSS_3P5": 45,
+        "TIME_3H": 98,
+        "FINAL_1530": 15,
+        "BASIS_STOP": 5,
+        "BASIS_CONVERGED": 69,
+        "MISSED_CHECKPOINT_FAIL_CLOSED": 1
+      },
+      "files": {
+        "daily-loss.jsonl": "4a2a4d28a5e95117ddfaca169e11246b05eaf5aa646afbd1ad16b4ceadbb5d57",
+        "decisions.jsonl": "43b7176944dcd5acdc6ffb7324bca38c35b01dfda4339fb8f4e59ff025902e73",
+        "mtm.jsonl": "31b7e9108775549209c2b2c7c4f323993ed241d65980cd5117d325f91bb4a4eb",
+        "terminal.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "trades.jsonl": "4ca1e42390a65f0bd1c3d78ab3566d61c86ad028197727a20fa776ff5f561dcc"
+      }
+    },
+    {
+      "regime": "BEAR",
+      "control": false,
+      "feeBps": 30,
+      "sizing": "compound",
+      "terminal": 16347.742331777132,
+      "maxDd": 0.3088082832128196,
+      "maximumObservedGross": 4.294397600058485,
+      "entries": 147,
+      "closed": 147,
+      "wins": 73,
+      "fees": 14175.938953937355,
+      "terminalOpen": 0,
+      "lastTradableMarkTs": 1790798100000,
+      "decisionCount": 1002,
+      "dailyTrips": 47,
+      "decisionReasons": {
+        "NATIVE_REJECTED": 142,
+        "MODELED_MAKER_ENTRY": 147,
+        "SLOT_OCCUPIED": 128,
+        "V52_DAILY_HOLD": 53,
+        "RUNNER_CUMULATIVE_DD30": 532
+      },
+      "exitReasons": {
+        "V52_STRATEGY_DAILY_LOSS_3P5": 52,
+        "TIME_3H": 46,
+        "FINAL_1530": 6,
+        "BASIS_STOP": 3,
+        "BASIS_CONVERGED": 39,
+        "MISSED_CHECKPOINT_FAIL_CLOSED": 1
+      },
+      "files": {
+        "daily-loss.jsonl": "979e80ce56f18ca9afdbac9e9c926406d48920e7580f59138c753a61370e59bb",
+        "decisions.jsonl": "0fb66ed8bb288469ffa5948521e4227b04dc9b9d79f2255f3e5759507cdaa17c",
+        "mtm.jsonl": "4b21e4428d517549e9e6465c917cdb42a61180b98ef97f46f8a5d711c3a00757",
+        "terminal.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "trades.jsonl": "af67a6da12c6198600e1d3765aa8bb261f705c146288fcbf3b299015027ecc9c"
+      }
+    },
+    {
+      "regime": "RANGE",
+      "control": true,
+      "feeBps": 30,
+      "sizing": "compound",
+      "terminal": 10000.0,
+      "maxDd": 0.0,
+      "maximumObservedGross": 0.0,
+      "entries": 0,
+      "closed": 0,
+      "wins": 0,
+      "fees": 0.0,
+      "terminalOpen": 0,
+      "lastTradableMarkTs": 1790798100000,
+      "decisionCount": 1002,
+      "dailyTrips": 0,
+      "decisionReasons": {
+        "NATIVE_REJECTED": 1002
+      },
+      "exitReasons": {},
+      "files": {
+        "daily-loss.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "decisions.jsonl": "774909e0ef87d258b7c778955b7b344c09544e621838062be93fad1bd85f2a1c",
+        "mtm.jsonl": "732d240df964e906f548178f483ca6bdd6c298c811863efea97af451778a2b86",
+        "terminal.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "trades.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "regime": "RANGE",
+      "control": false,
+      "feeBps": 10,
+      "sizing": "simple",
+      "terminal": 44405.26087330195,
+      "maxDd": 0.16909154931152692,
+      "maximumObservedGross": 3.808846281363834,
+      "entries": 316,
+      "closed": 316,
+      "wins": 195,
+      "fees": 6315.076999148936,
+      "terminalOpen": 0,
+      "lastTradableMarkTs": 1790798100000,
+      "decisionCount": 1002,
+      "dailyTrips": 20,
+      "decisionReasons": {
+        "NATIVE_REJECTED": 324,
+        "MODELED_MAKER_ENTRY": 316,
+        "SLOT_OCCUPIED": 347,
+        "V52_DAILY_HOLD": 15
+      },
+      "exitReasons": {
+        "TIME_3H": 157,
+        "BASIS_CONVERGED": 107,
+        "V52_STRATEGY_DAILY_LOSS_3P5": 21,
+        "BASIS_STOP": 16,
+        "FINAL_1530": 14,
+        "MISSED_CHECKPOINT_FAIL_CLOSED": 1
+      },
+      "files": {
+        "daily-loss.jsonl": "c97d7cb6560f6a9d3760c2764f21d9c5a7e3e01c23e90b48f560643e0b442240",
+        "decisions.jsonl": "1d3fae03727b26fa0d0054e480aded29b8e3466a6e6b3a08311a45dc9accc4a1",
+        "mtm.jsonl": "06d5ca7b4a67dc1a2564931eaea97a1c0a81f74392bd721a4f2c2a77748c2eb1",
+        "terminal.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "trades.jsonl": "cbb5be887b0a9003c728f67eb7f7202aa52ac1c396a2737756b7f306d66b6291"
+      }
+    },
+    {
+      "regime": "RANGE",
+      "control": false,
+      "feeBps": 10,
+      "sizing": "compound",
+      "terminal": 50625.18493149257,
+      "maxDd": 0.2499790696458961,
+      "maximumObservedGross": 4.261589001642994,
+      "entries": 189,
+      "closed": 189,
+      "wins": 109,
+      "fees": 9473.334604556969,
+      "terminalOpen": 0,
+      "lastTradableMarkTs": 1790798100000,
+      "decisionCount": 1002,
+      "dailyTrips": 52,
+      "decisionReasons": {
+        "NATIVE_REJECTED": 573,
+        "MODELED_MAKER_ENTRY": 189,
+        "SLOT_OCCUPIED": 186,
+        "V52_DAILY_HOLD": 54
+      },
+      "exitReasons": {
+        "TIME_3H": 65,
+        "BASIS_CONVERGED": 50,
+        "V52_STRATEGY_DAILY_LOSS_3P5": 57,
+        "BASIS_STOP": 11,
+        "MISSED_CHECKPOINT_FAIL_CLOSED": 1,
+        "FINAL_1530": 5
+      },
+      "files": {
+        "daily-loss.jsonl": "a76f5654d3a4588212091bdcb5151ebaac12e82c24385c4d3a522ede44b26e2b",
+        "decisions.jsonl": "5d460dcd6152378f758b0d017be867cffd386dbfbb3e26c2a368ddc0f86b3247",
+        "mtm.jsonl": "80b6243a2cf09017c5257bad9d3800e325362de23a7d0225624d1ee570533de1",
+        "terminal.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "trades.jsonl": "bfe215fad1eb5b1172888d61954aadb2a135f8a60aeeff1468d308d8cfaf24b9"
+      }
+    },
+    {
+      "regime": "RANGE",
+      "control": false,
+      "feeBps": 30,
+      "sizing": "simple",
+      "terminal": 30539.337915324973,
+      "maxDd": 0.22102822211109663,
+      "maximumObservedGross": 4.043994415833786,
+      "entries": 315,
+      "closed": 315,
+      "wins": 184,
+      "fees": 18861.30210895714,
+      "terminalOpen": 0,
+      "lastTradableMarkTs": 1790798100000,
+      "decisionCount": 1002,
+      "dailyTrips": 36,
+      "decisionReasons": {
+        "NATIVE_REJECTED": 323,
+        "MODELED_MAKER_ENTRY": 315,
+        "SLOT_OCCUPIED": 343,
+        "V52_DAILY_HOLD": 21
+      },
+      "exitReasons": {
+        "TIME_3H": 143,
+        "BASIS_CONVERGED": 104,
+        "V52_STRATEGY_DAILY_LOSS_3P5": 39,
+        "BASIS_STOP": 15,
+        "FINAL_1530": 13,
+        "MISSED_CHECKPOINT_FAIL_CLOSED": 1
+      },
+      "files": {
+        "daily-loss.jsonl": "9c93589cae7f86f6bbcea6e6e6b878441b9e12fced029035376ec0b68d966e5c",
+        "decisions.jsonl": "9d9f2b9d2c91bf1ee53e2f26cc00383d08c3d0691790e8426ff2c3d2f78037dd",
+        "mtm.jsonl": "b6d65454cba6e07b06ac7f70fd815e930e0b84c997efa385e0a5b715249286df",
+        "terminal.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "trades.jsonl": "dde23865409686e097f5ae95b172b8c7cbd32ce68df71bc7fc6e91b929348bf2"
+      }
+    },
+    {
+      "regime": "RANGE",
+      "control": false,
+      "feeBps": 30,
+      "sizing": "compound",
+      "terminal": 19816.54188026415,
+      "maxDd": 0.3229754683089615,
+      "maximumObservedGross": 4.2658523315453385,
+      "entries": 172,
+      "closed": 172,
+      "wins": 95,
+      "fees": 15167.84851516094,
+      "terminalOpen": 0,
+      "lastTradableMarkTs": 1790798100000,
+      "decisionCount": 1002,
+      "dailyTrips": 50,
+      "decisionReasons": {
+        "NATIVE_REJECTED": 186,
+        "MODELED_MAKER_ENTRY": 172,
+        "SLOT_OCCUPIED": 159,
+        "V52_DAILY_HOLD": 55,
+        "RUNNER_CUMULATIVE_DD30": 430
+      },
+      "exitReasons": {
+        "TIME_3H": 58,
+        "BASIS_CONVERGED": 44,
+        "V52_STRATEGY_DAILY_LOSS_3P5": 55,
+        "BASIS_STOP": 9,
+        "MISSED_CHECKPOINT_FAIL_CLOSED": 1,
+        "FINAL_1530": 5
+      },
+      "files": {
+        "daily-loss.jsonl": "fbd23d168995bc634db094d92964fcd4fe20c5b819b318a4128f1cf54c11616c",
+        "decisions.jsonl": "41d5e8117bc9eb59794e146002732acf589efe7504ef67d8042c569bba52029e",
+        "mtm.jsonl": "f940e80962d41ce7fb02c71b17a1f6c6d81c4834f7b4c15298b6d2c62a149bf9",
+        "terminal.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "trades.jsonl": "33b61ca0087fbed20dd878c1937ad2367d851b367fa271a526c293e4d0fcabac"
+      }
+    },
+    {
+      "regime": "SQUEEZE",
+      "control": true,
+      "feeBps": 30,
+      "sizing": "compound",
+      "terminal": 10000.0,
+      "maxDd": 0.0,
+      "maximumObservedGross": 0.0,
+      "entries": 0,
+      "closed": 0,
+      "wins": 0,
+      "fees": 0.0,
+      "terminalOpen": 0,
+      "lastTradableMarkTs": 1790798100000,
+      "decisionCount": 1002,
+      "dailyTrips": 0,
+      "decisionReasons": {
+        "NATIVE_REJECTED": 1002
+      },
+      "exitReasons": {},
+      "files": {
+        "daily-loss.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "decisions.jsonl": "4d46491cf755129aefd117d18d73e358e7aedd7066c39a85689b60a91442ab9a",
+        "mtm.jsonl": "732d240df964e906f548178f483ca6bdd6c298c811863efea97af451778a2b86",
+        "terminal.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "trades.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "regime": "SQUEEZE",
+      "control": false,
+      "feeBps": 10,
+      "sizing": "simple",
+      "terminal": 8435.610980568905,
+      "maxDd": 0.5263064334726271,
+      "maximumObservedGross": 3.9357083359364022,
+      "entries": 47,
+      "closed": 47,
+      "wins": 23,
+      "fees": 938.0062400572571,
+      "terminalOpen": 0,
+      "lastTradableMarkTs": 1790798100000,
+      "decisionCount": 1002,
+      "dailyTrips": 19,
+      "decisionReasons": {
+        "MODELED_MAKER_ENTRY": 47,
+        "NATIVE_REJECTED": 51,
+        "V52_DAILY_HOLD": 26,
+        "SLOT_OCCUPIED": 47,
+        "RUNNER_CUMULATIVE_DD30": 831
+      },
+      "exitReasons": {
+        "V52_STRATEGY_DAILY_LOSS_3P5": 22,
+        "BASIS_CONVERGED": 13,
+        "TIME_3H": 12
+      },
+      "files": {
+        "daily-loss.jsonl": "cf3e71f49aca049355afb6beb5b975873064dcf505f04057fa19ae4efc34dde9",
+        "decisions.jsonl": "92a9fb2508d800c0a7020cc9f0d591d7e17b1ee286f45d516aa7425b572c7d83",
+        "mtm.jsonl": "770faed86df7ddf9f0d11295b5856f6b560279d0a7eda587f5a1cfc4ad9f7969",
+        "terminal.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "trades.jsonl": "b6c365ac16cbc19b17c75ab895677de63f4a5088f7e344835563b9a4915fe1da"
+      }
+    },
+    {
+      "regime": "SQUEEZE",
+      "control": false,
+      "feeBps": 10,
+      "sizing": "compound",
+      "terminal": 5374.25357222441,
+      "maxDd": 0.738139247582419,
+      "maximumObservedGross": 4.267472684933862,
+      "entries": 47,
+      "closed": 47,
+      "wins": 24,
+      "fees": 1238.8272262168437,
+      "terminalOpen": 0,
+      "lastTradableMarkTs": 1790798100000,
+      "decisionCount": 1002,
+      "dailyTrips": 21,
+      "decisionReasons": {
+        "MODELED_MAKER_ENTRY": 47,
+        "NATIVE_REJECTED": 51,
+        "V52_DAILY_HOLD": 30,
+        "SLOT_OCCUPIED": 43,
+        "RUNNER_CUMULATIVE_DD30": 831
+      },
+      "exitReasons": {
+        "V52_STRATEGY_DAILY_LOSS_3P5": 23,
+        "BASIS_CONVERGED": 12,
+        "TIME_3H": 12
+      },
+      "files": {
+        "daily-loss.jsonl": "314a592c1a8a0b5c14f163b4eb19931d026cec7d0844129dd36b75b0e1d41ecb",
+        "decisions.jsonl": "89a7757535f98b9a7ea686608629085825cc03ae8be8ecbc5773d8223822e1c9",
+        "mtm.jsonl": "5fcc38308f0dd8becd2aa329f4abbaea0f8fc1b08ea870759df17bac2316475b",
+        "terminal.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "trades.jsonl": "579378108ee409d9929eb63df00ccb5cd89f499d144a285e025a98994a0dcfe4"
+      }
+    },
+    {
+      "regime": "SQUEEZE",
+      "control": false,
+      "feeBps": 30,
+      "sizing": "simple",
+      "terminal": 7071.679854283101,
+      "maxDd": 0.5754233851683306,
+      "maximumObservedGross": 4.013515881719568,
+      "entries": 47,
+      "closed": 47,
+      "wins": 23,
+      "fees": 2807.4781560572446,
+      "terminalOpen": 0,
+      "lastTradableMarkTs": 1790798100000,
+      "decisionCount": 1002,
+      "dailyTrips": 19,
+      "decisionReasons": {
+        "MODELED_MAKER_ENTRY": 47,
+        "NATIVE_REJECTED": 51,
+        "V52_DAILY_HOLD": 27,
+        "SLOT_OCCUPIED": 46,
+        "RUNNER_CUMULATIVE_DD30": 831
+      },
+      "exitReasons": {
+        "V52_STRATEGY_DAILY_LOSS_3P5": 22,
+        "BASIS_CONVERGED": 13,
+        "TIME_3H": 12
+      },
+      "files": {
+        "daily-loss.jsonl": "4466c05378690f10b3b2a66e6401970cc5db35c210dcce9fb56a66e058bc5f06",
+        "decisions.jsonl": "7f33fdd837763b6b363c3430b8f95f61603144f2bcca8a6d74b670864da2418c",
+        "mtm.jsonl": "1173ec6a8c4e37e01d2ffb8eade90c490c349b46291f7e1c2b41df9fd76ecb1d",
+        "terminal.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "trades.jsonl": "7675fb5557b5571da546278bdf0ea884a3e236e6ba6fcb6e39c12beac3133dc2"
+      }
+    },
+    {
+      "regime": "SQUEEZE",
+      "control": false,
+      "feeBps": 30,
+      "sizing": "compound",
+      "terminal": 4381.3161771498835,
+      "maxDd": 0.746676162784876,
+      "maximumObservedGross": 4.272194144323222,
+      "entries": 47,
+      "closed": 47,
+      "wins": 23,
+      "fees": 3339.8220732952454,
+      "terminalOpen": 0,
+      "lastTradableMarkTs": 1790798100000,
+      "decisionCount": 1002,
+      "dailyTrips": 21,
+      "decisionReasons": {
+        "MODELED_MAKER_ENTRY": 47,
+        "NATIVE_REJECTED": 51,
+        "V52_DAILY_HOLD": 30,
+        "SLOT_OCCUPIED": 43,
+        "RUNNER_CUMULATIVE_DD30": 831
+      },
+      "exitReasons": {
+        "V52_STRATEGY_DAILY_LOSS_3P5": 23,
+        "BASIS_CONVERGED": 12,
+        "TIME_3H": 12
+      },
+      "files": {
+        "daily-loss.jsonl": "e25930f95e3dc34e2e1a365cf03727bbaaec449db79cb06c745adf713337758e",
+        "decisions.jsonl": "5185c59fab4725e66eecbe6783db34baeadb8e78b717a58ee150960c856b7bc9",
+        "mtm.jsonl": "8893d16bbd200933d1249162af9d1980dc3a3b10468eb45fdacddfece6ed39b5",
+        "terminal.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "trades.jsonl": "38a05a462fa6cc16185e7c88936342c3b02c44afe028fbe20208cc59c47dc124"
+      }
+    },
+    {
+      "regime": "REVERSAL",
+      "control": true,
+      "feeBps": 30,
+      "sizing": "compound",
+      "terminal": 10000.0,
+      "maxDd": 0.0,
+      "maximumObservedGross": 0.0,
+      "entries": 0,
+      "closed": 0,
+      "wins": 0,
+      "fees": 0.0,
+      "terminalOpen": 0,
+      "lastTradableMarkTs": 1790798100000,
+      "decisionCount": 1002,
+      "dailyTrips": 0,
+      "decisionReasons": {
+        "NATIVE_REJECTED": 1002
+      },
+      "exitReasons": {},
+      "files": {
+        "daily-loss.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "decisions.jsonl": "41e7d1036b2ecf2386d9d6bd074a193946236028964e676e101d2ecd8807aae9",
+        "mtm.jsonl": "732d240df964e906f548178f483ca6bdd6c298c811863efea97af451778a2b86",
+        "terminal.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "trades.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "regime": "REVERSAL",
+      "control": false,
+      "feeBps": 10,
+      "sizing": "simple",
+      "terminal": 7555.611893975665,
+      "maxDd": 0.32650057830661094,
+      "maximumObservedGross": 2.0946827325727604,
+      "entries": 20,
+      "closed": 20,
+      "wins": 7,
+      "fees": 387.2133565243589,
+      "terminalOpen": 0,
+      "lastTradableMarkTs": 1790798100000,
+      "decisionCount": 1002,
+      "dailyTrips": 10,
+      "decisionReasons": {
+        "NATIVE_REJECTED": 19,
+        "MODELED_MAKER_ENTRY": 20,
+        "SLOT_OCCUPIED": 16,
+        "V52_DAILY_HOLD": 11,
+        "RUNNER_CUMULATIVE_DD30": 936
+      },
+      "exitReasons": {
+        "BASIS_CONVERGED": 5,
+        "V52_STRATEGY_DAILY_LOSS_3P5": 10,
+        "TIME_3H": 4,
+        "BASIS_STOP": 1
+      },
+      "files": {
+        "daily-loss.jsonl": "92684d4c4a64943af88604f4248275e61c7a935509b7aec1a8ff837d31495238",
+        "decisions.jsonl": "91b41d4b1c1f2a3a3ea506cfa079270aa42c01a7bac390c159931a432f2581ea",
+        "mtm.jsonl": "8886e9fd3cce51fb057d5f2a4411896ad7dfe8b42251dae004c9a66d5ddf0916",
+        "terminal.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "trades.jsonl": "48b18130a7643ac106ab5f1cb7994cf87ce9b2d5aad113492b0483bd7caff193"
+      }
+    },
+    {
+      "regime": "REVERSAL",
+      "control": false,
+      "feeBps": 10,
+      "sizing": "compound",
+      "terminal": 7464.065878750339,
+      "maxDd": 0.31036124586274805,
+      "maximumObservedGross": 2.099984627216791,
+      "entries": 18,
+      "closed": 18,
+      "wins": 6,
+      "fees": 349.24511324520995,
+      "terminalOpen": 0,
+      "lastTradableMarkTs": 1790798100000,
+      "decisionCount": 1002,
+      "dailyTrips": 11,
+      "decisionReasons": {
+        "NATIVE_REJECTED": 18,
+        "MODELED_MAKER_ENTRY": 18,
+        "SLOT_OCCUPIED": 13,
+        "V52_DAILY_HOLD": 15,
+        "RUNNER_CUMULATIVE_DD30": 938
+      },
+      "exitReasons": {
+        "BASIS_CONVERGED": 3,
+        "V52_STRATEGY_DAILY_LOSS_3P5": 11,
+        "TIME_3H": 3,
+        "BASIS_STOP": 1
+      },
+      "files": {
+        "daily-loss.jsonl": "69b47f4ba5307191ad5431fdf6ff005961b3413ac9fc8f68c73347d7b39a3c55",
+        "decisions.jsonl": "f7cb58df26cad61558c64fbae1a7f2a1574855ea80c55b1ba33bc3fba6f2577b",
+        "mtm.jsonl": "2276b6574d0a18de83d49900741f28970e5684823253db74ce56b9784a26f7e5",
+        "terminal.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "trades.jsonl": "a910ee05941fc51d9c8ab26a96d4b2acfe194625c362977cce217218b3e17874"
+      }
+    },
+    {
+      "regime": "REVERSAL",
+      "control": false,
+      "feeBps": 30,
+      "sizing": "simple",
+      "terminal": 7277.97286229693,
+      "maxDd": 0.3262116740320048,
+      "maximumObservedGross": 2.094682732572761,
+      "entries": 18,
+      "closed": 18,
+      "wins": 6,
+      "fees": 1030.180009077896,
+      "terminalOpen": 0,
+      "lastTradableMarkTs": 1790798100000,
+      "decisionCount": 1002,
+      "dailyTrips": 10,
+      "decisionReasons": {
+        "NATIVE_REJECTED": 18,
+        "MODELED_MAKER_ENTRY": 18,
+        "SLOT_OCCUPIED": 14,
+        "V52_DAILY_HOLD": 13,
+        "RUNNER_CUMULATIVE_DD30": 939
+      },
+      "exitReasons": {
+        "BASIS_CONVERGED": 3,
+        "V52_STRATEGY_DAILY_LOSS_3P5": 10,
+        "TIME_3H": 4,
+        "BASIS_STOP": 1
+      },
+      "files": {
+        "daily-loss.jsonl": "06d61c0905bf169e909f68404f573ca0debf495fee4fa4596f84d97ab1822b98",
+        "decisions.jsonl": "6f739ce10d446b474f0670cc3bcbfd54398584784e3c71d9b6e3c960481bdd3e",
+        "mtm.jsonl": "b26b342dec806fea2d82ec585cf8e91349ffab36009c3a037d78b40a3420d3cd",
+        "terminal.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "trades.jsonl": "fa078fd9cca9fed61a0c372a80874bc646360ccf5913a762bf9bf6973f34aca0"
+      }
+    },
+    {
+      "regime": "REVERSAL",
+      "control": false,
+      "feeBps": 30,
+      "sizing": "compound",
+      "terminal": 7228.793611404888,
+      "maxDd": 0.33076464582207143,
+      "maximumObservedGross": 2.099984627216791,
+      "entries": 18,
+      "closed": 18,
+      "wins": 6,
+      "fees": 1037.2317005984119,
+      "terminalOpen": 0,
+      "lastTradableMarkTs": 1790798100000,
+      "decisionCount": 1002,
+      "dailyTrips": 10,
+      "decisionReasons": {
+        "NATIVE_REJECTED": 18,
+        "MODELED_MAKER_ENTRY": 18,
+        "SLOT_OCCUPIED": 14,
+        "V52_DAILY_HOLD": 13,
+        "RUNNER_CUMULATIVE_DD30": 939
+      },
+      "exitReasons": {
+        "BASIS_CONVERGED": 3,
+        "V52_STRATEGY_DAILY_LOSS_3P5": 10,
+        "TIME_3H": 4,
+        "BASIS_STOP": 1
+      },
+      "files": {
+        "daily-loss.jsonl": "831d0c9aeb2acbe67a899cc00ae532612d432536483bfad1569b2f5c5b69cb3d",
+        "decisions.jsonl": "1061d4af67bb5b510b04f5f6dce37cec883d6c9cf2b7c4655b46cfc417f5e2fb",
+        "mtm.jsonl": "09ee7687064aa8bce1a8dd689c1030cf37c52c6af60a3877f972c62c320e446e",
+        "terminal.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "trades.jsonl": "ff9e7bd2fb0239c9779518788b9c1fe2f89f017c948bcef652f8c255ef99569b"
+      }
+    }
+  ]
+}

@@ -1,0 +1,186 @@
+{
+  "arms": {
+    "CURRENT_EQUITY/10": {
+      "admissions": 1083,
+      "auditCsvSha256": "91686b8a9e6039603b117f8f3a98cfd258537a472209dec331e15866b6f1616e",
+      "crossedByRunner": {
+        "crypto/FET": 1,
+        "total/V52": 4,
+        "v4/V52": 1
+      },
+      "ddAtAdmission": {
+        "accountAbove30": 0,
+        "runnerAbove30": 0
+      },
+      "gross": {
+        "crypto": {
+          "alreadyOverBefore": 0,
+          "crossedAtEntry": 1,
+          "maxAfter": 3.000133204645077,
+          "stillOverAfter": 1
+        },
+        "stock": {
+          "alreadyOverBefore": 0,
+          "crossedAtEntry": 0,
+          "maxAfter": 2.034498506135928,
+          "stillOverAfter": 0
+        },
+        "total": {
+          "alreadyOverBefore": 0,
+          "crossedAtEntry": 4,
+          "maxAfter": 4.250250090897049,
+          "stillOverAfter": 4
+        },
+        "v4": {
+          "alreadyOverBefore": 1,
+          "crossedAtEntry": 1,
+          "maxAfter": 2.0043787536906685,
+          "stillOverAfter": 2
+        }
+      },
+      "maxImmediateEquityMinusFeeErrorJpy": 281125.68668893725,
+      "maxSameClockEntries": 3,
+      "referenceResultExact": true,
+      "sameClockMultiEntryClocks": 139
+    },
+    "CURRENT_EQUITY/30": {
+      "admissions": 1081,
+      "auditCsvSha256": "36e948e451c65aa89d80e7f5a216674cf7b8f76bfaf2c907b9dbd543f084c45e",
+      "crossedByRunner": {
+        "crypto/FET": 1,
+        "total/V52": 4,
+        "v4/V4": 2
+      },
+      "ddAtAdmission": {
+        "accountAbove30": 0,
+        "runnerAbove30": 0
+      },
+      "gross": {
+        "crypto": {
+          "alreadyOverBefore": 0,
+          "crossedAtEntry": 1,
+          "maxAfter": 3.000361037966439,
+          "stillOverAfter": 1
+        },
+        "stock": {
+          "alreadyOverBefore": 0,
+          "crossedAtEntry": 0,
+          "maxAfter": 2.041482394460379,
+          "stillOverAfter": 0
+        },
+        "total": {
+          "alreadyOverBefore": 0,
+          "crossedAtEntry": 4,
+          "maxAfter": 4.2587503723703115,
+          "stillOverAfter": 4
+        },
+        "v4": {
+          "alreadyOverBefore": 1,
+          "crossedAtEntry": 2,
+          "maxAfter": 2.013486244018796,
+          "stillOverAfter": 3
+        }
+      },
+      "maxImmediateEquityMinusFeeErrorJpy": 84311.68484203797,
+      "maxSameClockEntries": 3,
+      "referenceResultExact": true,
+      "sameClockMultiEntryClocks": 141
+    },
+    "FIXED_INITIAL/10": {
+      "admissions": 1349,
+      "auditCsvSha256": "564856bb3def79c9b37ae37f5f0d32d3396deb6e6978ad437a9a0c6d4c67c5b5",
+      "crossedByRunner": {},
+      "ddAtAdmission": {
+        "accountAbove30": 0,
+        "runnerAbove30": 0
+      },
+      "gross": {
+        "crypto": {
+          "alreadyOverBefore": 0,
+          "crossedAtEntry": 0,
+          "maxAfter": 2.9833906668673973,
+          "stillOverAfter": 0
+        },
+        "stock": {
+          "alreadyOverBefore": 0,
+          "crossedAtEntry": 0,
+          "maxAfter": 1.9392208412855638,
+          "stillOverAfter": 0
+        },
+        "total": {
+          "alreadyOverBefore": 0,
+          "crossedAtEntry": 0,
+          "maxAfter": 3.6702914001356755,
+          "stillOverAfter": 0
+        },
+        "v4": {
+          "alreadyOverBefore": 0,
+          "crossedAtEntry": 0,
+          "maxAfter": 1.8585438016526359,
+          "stillOverAfter": 0
+        }
+      },
+      "maxImmediateEquityMinusFeeErrorJpy": 371.3620488940651,
+      "maxSameClockEntries": 3,
+      "referenceResultExact": true,
+      "sameClockMultiEntryClocks": 230
+    },
+    "FIXED_INITIAL/30": {
+      "admissions": 1348,
+      "auditCsvSha256": "55fc6272ca6f963af12235b8babd1f9189a01d1fb99eba1eb265ad7e690e57c8",
+      "crossedByRunner": {},
+      "ddAtAdmission": {
+        "accountAbove30": 0,
+        "runnerAbove30": 0
+      },
+      "gross": {
+        "crypto": {
+          "alreadyOverBefore": 0,
+          "crossedAtEntry": 0,
+          "maxAfter": 2.992962450407033,
+          "stillOverAfter": 0
+        },
+        "stock": {
+          "alreadyOverBefore": 0,
+          "crossedAtEntry": 0,
+          "maxAfter": 1.9629433625698347,
+          "stillOverAfter": 0
+        },
+        "total": {
+          "alreadyOverBefore": 0,
+          "crossedAtEntry": 0,
+          "maxAfter": 3.6836644925251596,
+          "stillOverAfter": 0
+        },
+        "v4": {
+          "alreadyOverBefore": 0,
+          "crossedAtEntry": 0,
+          "maxAfter": 1.9677621664268252,
+          "stillOverAfter": 0
+        }
+      },
+      "maxImmediateEquityMinusFeeErrorJpy": 371.3620488940651,
+      "maxSameClockEntries": 3,
+      "referenceResultExact": true,
+      "sameClockMultiEntryClocks": 231
+    }
+  },
+  "caps": {
+    "crypto": 3.0,
+    "stock": 4.0,
+    "total": 4.25,
+    "v4": 2.0
+  },
+  "currentNativeBtComplete": false,
+  "limitations": [
+    "Archived price-model source, not current native all-runner integration.",
+    "Admissions audited without changing decisions. Gross uses mark_current and mtm_gross_state before and after each modeled entry.",
+    "Entry-time crossings and pre-existing breaches are distinguished; pre-entry tick gross alone is insufficient.",
+    "DD at admission is the archived prior tick maximum; same-tick fee/preemption changes may not be included until next tick. No signed provenance.",
+    "No live risk change or order."
+  ],
+  "orderAuthority": false,
+  "schema": "stable4-t13-annual-admission-audit/v1",
+  "sourceReportSha256": "4470374b0045f4e9adf7a0629fc43a7c8ceb854639616e95706a75c01bd49512",
+  "status": "ARCHIVED_MODEL_AUDIT_NOT_NATIVE_APPROVAL"
+}

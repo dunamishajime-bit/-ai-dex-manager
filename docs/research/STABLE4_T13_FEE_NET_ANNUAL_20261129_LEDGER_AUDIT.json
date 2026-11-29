@@ -1,0 +1,88 @@
+{
+  "arms": {
+    "CURRENT_EQUITY/10": {
+      "admissions": 1021,
+      "closed": 1020,
+      "entryCapBreaches": 0,
+      "markedGrossBreachRows": {
+        "crypto": 138,
+        "stock": 0,
+        "total": 0,
+        "v4": 577
+      },
+      "maxAfterEntry": {
+        "crypto": 2.9813573507997644,
+        "stock": 2.0324520251144067,
+        "total": 4.248959450326407,
+        "v4": 1.9999999999998084
+      },
+      "maxDdPct": -22.544407792891153,
+      "maxFillComponentError": 0.0,
+      "mtmRows": 105121
+    },
+    "CURRENT_EQUITY/30": {
+      "admissions": 1009,
+      "closed": 1008,
+      "entryCapBreaches": 0,
+      "markedGrossBreachRows": {
+        "crypto": 138,
+        "stock": 0,
+        "total": 0,
+        "v4": 541
+      },
+      "maxAfterEntry": {
+        "crypto": 2.9755396889788326,
+        "stock": 2.0353177895314665,
+        "total": 4.249999999842589,
+        "v4": 1.9993831776682331
+      },
+      "maxDdPct": -26.25335952708443,
+      "maxFillComponentError": 0.0,
+      "mtmRows": 105121
+    },
+    "FIXED_INITIAL/10": {
+      "admissions": 1347,
+      "closed": 1346,
+      "entryCapBreaches": 0,
+      "markedGrossBreachRows": {
+        "crypto": 0,
+        "stock": 0,
+        "total": 0,
+        "v4": 0
+      },
+      "maxAfterEntry": {
+        "crypto": 2.9143126460283812,
+        "stock": 1.9973701426797732,
+        "total": 3.1888341376857223,
+        "v4": 1.974632767492075
+      },
+      "maxDdPct": -13.967967509744595,
+      "maxFillComponentError": 0.0,
+      "mtmRows": 105121
+    },
+    "FIXED_INITIAL/30": {
+      "admissions": 1346,
+      "closed": 1345,
+      "entryCapBreaches": 0,
+      "markedGrossBreachRows": {
+        "crypto": 0,
+        "stock": 0,
+        "total": 0,
+        "v4": 0
+      },
+      "maxAfterEntry": {
+        "crypto": 2.9707444578635283,
+        "stock": 2.0029027462285978,
+        "total": 3.287597998189918,
+        "v4": 1.9546846115622716
+      },
+      "maxDdPct": -15.88943234315795,
+      "maxFillComponentError": 0.0,
+      "mtmRows": 105121
+    }
+  },
+  "nativeCertified": false,
+  "orderAuthority": false,
+  "schema": "stable4-t13-corrected-ledger-audit/v1",
+  "sourceReportSha256": "98d0ac5170a9c31c91585067e1450b79476e6800213982a435c45a201f63294e"
+}

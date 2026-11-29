@@ -1,0 +1,59 @@
+{
+  "generatorSha256": "f39d036c612921a8e4e3b3358ea49c75cca0e53f8bb45f9fbb5789cfe3a94dbe",
+  "seed": 202611272401,
+  "start": 1759276800000,
+  "end": 1790812800000,
+  "warmupDays": 10,
+  "numpyVersion": "2.5.2",
+  "fundingPolicy": "SYNTHETIC_NO_FUNDING_BY_DESIGN",
+  "files": [
+    {
+      "regime": "BULL",
+      "file": "BULL.json",
+      "sha256": "d1d24fbdb115d745967ad90b4a7f5818f57e593d839eb4d2093bd12ce15a12fa",
+      "originalSymbolsExact": true,
+      "btcH1ArraySha256": "427251bc3622d5ba7cc5630311480560b74060a994d83cbc808871a89ecb13a3",
+      "btcM5ArraySha256": "758dabb67d7ab7b16352900f52d2e13eb30a1a93d032e19df4cbce7475cdb4f0"
+    },
+    {
+      "regime": "BULL_PULLBACK",
+      "file": "BULL_PULLBACK.json",
+      "sha256": "5aef5562a797543aed894fd8b173d1c6571f1ae4e081d19c19f3e2796cb88772",
+      "originalSymbolsExact": true,
+      "btcH1ArraySha256": "7fcbdefac09f3a8f2ac8a485504e3cc562365353e0194a4f2a4f2e429a735892",
+      "btcM5ArraySha256": "a132495633a11ca195acb85835443841ae4f86f28954cbf9dd338dff4bdedac3"
+    },
+    {
+      "regime": "BEAR",
+      "file": "BEAR.json",
+      "sha256": "4361b427406fae0528485b2d347103ca1645c7e4aaf729e0851dbb652030894f",
+      "originalSymbolsExact": true,
+      "btcH1ArraySha256": "3908f19356f3497b8b59b47b28ca8a91d95e39b8e4db1924ae8ea079e48d1219",
+      "btcM5ArraySha256": "c96ee5733077889efc0609c7e364dce7d2ee42392eb3d3da5fe7ee55fc5fd9e1"
+    },
+    {
+      "regime": "RANGE",
+      "file": "RANGE.json",
+      "sha256": "249e3e43cd8a94018bc9baa8f9bfe0afe81f593f86cfe18e3b94138ece545a18",
+      "originalSymbolsExact": true,
+      "btcH1ArraySha256": "2b901af78679138b2c7193ab359a4a1ec7d28c093bef0376424605389a8e3d01",
+      "btcM5ArraySha256": "0332691ca38210749855269dd9311356ba993b02a767b616bd2894ce520e209e"
+    },
+    {
+      "regime": "SQUEEZE",
+      "file": "SQUEEZE.json",
+      "sha256": "fa87e805863e2c778d38e0690184a066f38baa36c1a5f757c7dab3f9e1f4f827",
+      "originalSymbolsExact": true,
+      "btcH1ArraySha256": "aceb711fe4ead29f057066eadb8b00b6c98a6ff468cdc09c3d77c981a4399b0c",
+      "btcM5ArraySha256": "1e5973a7d50fe29f558900214377502c89acf0ad2f99d18c766789d2e20210d7"
+    },
+    {
+      "regime": "REVERSAL",
+      "file": "REVERSAL.json",
+      "sha256": "c4351d2e2431f1613c48eface6c5bd8cb8f0b9ecf02b6ebca5816f0a4ba9a7a3",
+      "originalSymbolsExact": true,
+      "btcH1ArraySha256": "8d36e1df3cd38578cce432bfa4fd0c7dcdaf329966c06928a96181ada4b294f4",
+      "btcM5ArraySha256": "1c22d886644e10440951330a4ed7af9944cffb28a7ce912d620498e855b2571b"
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "schema": "gpt02-secondary-candidate-observer/v1",
+  "runner": "IDLE",
+  "sourceSha": "41a7674285f6db85714d7030beac9c7c458655ff",
+  "periodUtc": [
+    "2025-10-01T00:00:00.000Z",
+    "2026-10-01T00:00:00.000Z"
+  ],
+  "orderAuthority": false,
+  "officialFillsProven": false,
+  "completeContinuousWalletBt": false,
+  "accountAdmission": "DEFERRED_REQUIRES_PEER_STATE",
+  "funding": "NOT_RECONCILED",
+  "capitalJpy": 10000,
+  "feeBps": [
+    10,
+    30
+  ],
+  "requestedGrossCaps": {
+    "crypto": 3,
+    "stock": 4,
+    "total": 4.25
+  },
+  "ddLimitPct": 30,
+  "counts": {
+    "RETAINED": 197,
+    "RENDER_REMOVED": 234,
+    "JUP_GATE": 162,
+    "TAO_RISK_OFF": 256
+  },
+  "gaps": {
+    "IDLE_INSUFFICIENT_EXACT_CLOSED_H1_HISTORY": 9687,
+    "IDLE_H1_HISTORY_GAP": 192,
+    "IDLE_VOLUME_MEDIAN_INVALID": 1721
+  },
+  "expected": 849,
+  "actual": 849,
+  "missing": [],
+  "extra": [],
+  "featureMismatch": 0,
+  "latestGate": {
+    "comparable": 789,
+    "mismatch": 0,
+    "gap": 60
+  },
+  "exitEvidence": "ARCHIVED_M5_MODELED_EXIT_ONLY_NOT_REEXECUTED",
+  "observations": 43800,
+  "candidateCount": 849,
+  "inputSha256": {
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-public-v3-h1\\BTCUSDT-1h-20250924-20261001.jsonl.gz": "e4eb9ad9f82ebe335b12ce50d84b4ee0e35f8f940f4c0119746453ed4e13492c",
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-public-v3-h1\\TAOUSDT-1h-20250924-20261001.jsonl.gz": "f8e0ab84c87a112ff052ed6d1175b9a0a5a7b61c3db7a24e7e01b592caacc35b",
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-public-v3-h1\\TIAUSDT-1h-20250924-20261001.jsonl.gz": "09916a5857d775a904976e150bc653aa35cea8fdc0a03f5a1b435e052ca6feb6",
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-public-v3-h1\\DOTUSDT-1h-20250924-20261001.jsonl.gz": "50f7ae4847cab6914125ed0bb12961d4a77b4b29554ab78dfe00e34e2e443d4e",
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-public-v3-h1\\JUPUSDT-1h-20250924-20261001.jsonl.gz": "8ff145ed07cd872ce4cc8845d780ea8a094bd963ad6accd534f745a97644e908",
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-public-v3-h1\\RENDERUSDT-1h-20250924-20261001.jsonl.gz": "cca4f2ba2c98dfdfded02b5a12e20953ee65e4456ad01a21680d43c1478e2e02",
+    "C:\\tmp\\disdex-bt-20251001-20261001\\DIRECTION_RESEARCH_20261109\\IDLE_CURRENT_PRODUCTION_REPLAY_20261110\\idle-production-candidates-with-m5-exits.jsonl": "a4b75fb26bc4768065870fc5441943d052db72c229b2d579a6d75fe480ccbf62"
+  },
+  "observationsSha256": "34cf8f6b984d55a0d113660b0d0e6fdc3b27404d8116662522d320ca78b33ae3",
+  "candidatesSha256": "c8efee57c1ef0db939ebe1c2a2fe792fe7241791d2f2c4702c65b653fed2fcfa"
+}

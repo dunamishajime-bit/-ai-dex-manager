@@ -1,0 +1,49 @@
+{
+  "schema": "gpt02-gpt03-shared-replay-proof/v1",
+  "orderAuthority": false,
+  "sourceManifestSha256": "b72fc1d54d524f94656b7ea7181f4703d1787b34d056e7445b4c06cb7d21dcd0",
+  "sharedInputManifestSha256": "f45acb383526cbd71315cedef2d51c00d53d33c508a00d3baf31d5f3bf655f45",
+  "previousOutputManifestSha256": "6b292d43542cb03f31a30c7707a71f134a424e53b113ad2daec4a820ff82af07",
+  "newOutputManifestSha256": "6b292d43542cb03f31a30c7707a71f134a424e53b113ad2daec4a820ff82af07",
+  "byteExactOutputCount": 6,
+  "walletRecalculationRequired": false,
+  "walletReason": "Same candidates, observations and mark tapes byte-for-byte; previous diagnostic wallet code and input digest remain bound.",
+  "rows": [
+    {
+      "file": "BULL.json",
+      "sha256": "3d52f47a7ae15d6a4a8e351dce0b6af053a82d52a0f3679083ba24ff8c2d97b2",
+      "candidates": 1593,
+      "observations": 54020
+    },
+    {
+      "file": "BULL_PULLBACK.json",
+      "sha256": "a626f6458660afc43a81be150691b579230b506b5028f7dfd8f6ac096ca352e1",
+      "candidates": 2796,
+      "observations": 54020
+    },
+    {
+      "file": "BEAR.json",
+      "sha256": "1cf3bf1afa77516287d0ea82fac7ee3bb516164f62dd2adb733ebd58f3091fe1",
+      "candidates": 2908,
+      "observations": 54020
+    },
+    {
+      "file": "RANGE.json",
+      "sha256": "db7900242b3da559b66aeb96aa55a758c665ca3bfa7829f65ce49f4cb38f5e00",
+      "candidates": 2508,
+      "observations": 54020
+    },
+    {
+      "file": "SQUEEZE.json",
+      "sha256": "9dbb01af7bd381683a1abe0c3b92298af1b2e041827d7bad0781cbe7a81c295e",
+      "candidates": 3155,
+      "observations": 54020
+    },
+    {
+      "file": "REVERSAL.json",
+      "sha256": "fc4fbe256fa52b21b96a424bb13e7e7bae1405957a43a90ff1834b602b6b6439",
+      "candidates": 3147,
+      "observations": 54020
+    }
+  ]
+}

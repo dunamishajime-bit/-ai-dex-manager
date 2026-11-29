@@ -1,0 +1,111 @@
+name: GPT02 secondary offline regression
+on:
+  push:
+    branches:
+      - research/stable4-dd30-gpt02-secondary-runners
+permissions:
+  contents: read
+jobs:
+  offline-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Offline TypeScript source fixtures
+        run: >-
+          node --import tsx --test
+          tests/idle-priority-short-signal.test.ts
+          tests/idle-priority-short-baseline-admission.test.ts
+          tests/idle-priority-short-idle-gate.test.ts
+          tests/idle-r26-selected-release.test.ts
+          tests/fet-brk48-signal.test.ts
+          tests/fet-brk48-trailing-stop.test.ts
+          tests/stable4-fet-offline-m5-exit.test.ts
+          tests/hype-h48-research-entry.test.ts
+          tests/hype-h48-research-sequence.test.ts
+          tests/hype-h48-emergency-stop-research.test.ts
+          tests/stable4-portfolio-cumulative-dd.test.ts
+          tests/disdex-runner-cumulative-dd.test.ts
+          tests/gpt02-secondary-peer-admission.test.ts
+          tests/gpt02-hype-dd-contract-audit.test.ts
+          tests/gpt02-hype-dd-sizing-binding.test.ts
+          tests/hype-h48-allrunner-risk-precheck.test.ts
+      - name: Offline Python source fixtures
+        run: >-
+          python -m unittest
+          tests.test_stable4_v52_current_native_offline_fixture
+          tests.test_v52_daily_loss_recovery
+          tests.test_stable4_idle_r26_only_sevenrunner_ab_provenance
+          tests.test_stable4_offline_modeled_wallet_accounting
+      - name: Check checkpoint status remains non-authoritative
+        run: |
+          python - <<'PY'
+          import json, pathlib
+          p = pathlib.Path('docs/research/gpt02-secondary-20261129')
+          for name in ['IDLE-summary.json','FET-summary.json','HYPE-summary.json','V52-coverage-summary.json']:
+              x=json.loads((p/name).read_text(encoding='utf-8'))
+              assert x['orderAuthority'] is False
+              assert x['officialFillsProven'] is False
+              assert x.get('completeContinuousWalletBt', x.get('nativeCandidateReplayComplete')) is False
+          PY
+
+      - name: Verify committed annual and artificial integration tapes
+        run: python -B scripts/research/gpt02-handoff-verify.py
+      - name: Verify HYPE post-period filter evidence boundary
+        run: |
+          python - <<'PY'
+          import json, pathlib
+          p=pathlib.Path('docs/research/gpt02-secondary-20261129/HYPE-postperiod-filter-audit.json')
+          x=json.loads(p.read_text(encoding='utf-8'))
+          assert x['candidates']==x['baselineMatches']==len(x['rows'])==27
+          assert x['changedTime']==x['changedReason']==0 and x['changedPrice']==2
+          assert x['filters']['price']['tickSize']=='0.00100'
+          assert x['filters']['marketLot']['stepSize']=='0.01'
+          assert all(x[k] is False for k in ['orderAuthority','officialFillsProven','historicalFilterVerified','markPriceTriggerVerified','quantityVerified'])
+          PY
+      - name: Validate annual AMZN reference gate evidence (not L2)
+        run: |
+          python - <<'PY'
+          import json, pathlib, collections
+          x=json.loads(pathlib.Path('docs/research/gpt02-secondary-20261129/V52-AMZN-reference-audit.json').read_text(encoding='utf-8'))
+          assert x['sourceClockCount']==len(x['clocks'])==753
+          assert len({r['decisionTs'] for r in x['clocks']})==753
+          assert collections.Counter(r['gate']['status'] for r in x['clocks'])=={'PASS':536,'BLOCK':211,'DATA_UNAVAILABLE':6}
+          assert collections.Counter(r['gate']['status'] for r in x['clocks'] if r['referenceCashRegularSession'])=={'PASS':535,'BLOCK':210,'DATA_UNAVAILABLE':6}
+          assert all(1759276800000<=r['decisionTs']<1790812800000 and r['nativeTradeCandidate'] is None and r['officialFill'] is None for r in x['clocks'])
+          assert all(r['gate']['previousBarCompletedTs']<=r['gate']['latestBarCompletedTs']<=r['decisionTs'] for r in x['clocks'] if r['gate']['status']!='DATA_UNAVAILABLE')
+          assert len(x['legacyPriceOnlySelectedAmznShort'])==24 and all(r['gate']['status']=='PASS' and r['nativeCandidate'] is None for r in x['legacyPriceOnlySelectedAmznShort'])
+          assert not any(x[k] for k in ['orderAuthority','officialFillsProven','nativeCandidateReplayComplete','historicalL2Available'])
+          PY
+      - name: Verify unresolved IDLE clocks remain explicitly unknown
+        run: |
+          python - <<'PY'
+          import json, pathlib
+          x=json.loads(pathlib.Path('docs/research/gpt02-secondary-20261129/IDLE-unresolved-clock-audit.json').read_text(encoding='utf-8'))
+          assert x['unknownCandidates']==len(x['rows'])==60
+          assert sum(r['archivedRetained'] for r in x['rows'])==51
+          missing={(m['symbol'],m['openTs'],m['availableM5']) for r in x['rows'] for m in r['missing']}
+          assert len(missing)==x['uniqueMissingH1']==1338
+          assert all(s=='TAOUSDT' and n==0 for s,t,n in missing)
+          assert all(r['admission']=='UNRESOLVED_NO_IMPUTATION' for r in x['rows'])
+          assert x['fullyM5RecoverableCandidateWindows']==0 and x['orderAuthority'] is False
+          PY
+      - name: Check FET D126 research lineage without promoting policy
+        run: |
+          python - <<'PY'
+          import json, pathlib
+          x=json.loads(pathlib.Path('docs/research/gpt02-secondary-20261129/FET-d126-lineage-audit.json').read_text(encoding='utf-8'))
+          assert x['verifiedCandidates']==len(x['rows'])==11
+          assert all(r['fullWindowComplete'] for r in x['rows'])
+          v=[r for r in x['rows'] if r['researchVeto']]
+          assert len(v)==x['vetoCount']==1 and v[0]['entryTs']==1777870800000
+          assert all(t<0 for t in v[0]['returns'])
+          assert not any(x[k] for k in ['orderAuthority','adopted','productionModified'])
+          PY

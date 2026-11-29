@@ -1,0 +1,68 @@
+{
+  "schema": "gpt02-secondary-candidate-observer/v1",
+  "runner": "FET",
+  "sourceSha": "41a7674285f6db85714d7030beac9c7c458655ff",
+  "periodUtc": [
+    "2025-10-01T00:00:00.000Z",
+    "2026-10-01T00:00:00.000Z"
+  ],
+  "orderAuthority": false,
+  "officialFillsProven": false,
+  "completeContinuousWalletBt": false,
+  "accountAdmission": "DEFERRED_REQUIRES_PEER_STATE",
+  "funding": "NOT_RECONCILED",
+  "capitalJpy": 10000,
+  "feeBps": [
+    10,
+    30
+  ],
+  "requestedGrossCaps": {
+    "crypto": 3,
+    "stock": 4,
+    "total": 4.25
+  },
+  "ddLimitPct": 30,
+  "expected": 11,
+  "actual": 11,
+  "exitMatched": 11,
+  "mismatches": [],
+  "missing": [],
+  "sourceHoldHours": 24,
+  "requestedH48": "NOT_PROVEN_BY_CURRENT_FET_CONFIG",
+  "currentPolicy": {
+    "strategyId": "FET_BRK48_RESIDUAL",
+    "symbol": "FETUSDT",
+    "side": "LONG",
+    "lookbackHours": 48,
+    "volumeMedianHours": 72,
+    "minimumVolumeRatio": 1.2,
+    "maximumVolumeRatio": 10,
+    "minimumReturn72h": 0.02,
+    "maximumReturn72h": 0.15,
+    "postExitCooldownHours": 24,
+    "holdHours": 24,
+    "hardStopPct": 0.05,
+    "profitFloorTriggerPct": 0.05,
+    "profitFloorStopPct": 0.03,
+    "trailingStopPolicyId": "FET_TRAIL_8P_GIVEBACK_4P",
+    "trailingStopArmPct": 0.08,
+    "trailingStopGivebackPctPoints": 0.04,
+    "maximumGross": 1,
+    "minimumResidualGross": 0.05,
+    "decisionEntryHourModulo": 4,
+    "decisionEntryHourRemainder": 1,
+    "liveEntryWindowMs": 300000,
+    "requiredLeverage": 5,
+    "requiredMarginType": "cross"
+  },
+  "observations": 8760,
+  "candidateCount": 11,
+  "inputSha256": {
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-public-v3-h1\\FETUSDT-1h-20250924-20261001.jsonl.gz": "26d4ed70c9e887e655505b8824fe791effc1e9c566318bbed464d0f438eba477",
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-public-v3-5m-prefix\\FETUSDT-5m-20250924-20260803.jsonl.gz": "5da9f44eefb90996aa323b1ce6a4ea656564a956ccc7ce48474156bdc345ed17",
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-public-v3-5m-suffix\\FETUSDT-5m-20260803-20261001.jsonl.gz": "87a865c46f59e4cc739a331ca799719f9b8d080a9c0166c647747beb0c17fa09",
+    "C:\\tmp\\disdex-bt-20251001-20261001\\native-new-signal-20251001-20261001\\native-FET-all-intent-modeled-5m-exit-audit.json": "190c204a065d0eaaee3aa02ef9d8b91dab6c3968feede2f2e2d68539f9c6ecc7"
+  },
+  "observationsSha256": "db9934a6f7e4e18fc6e0d3e047707567f3285cf5cb483e4e8a3640b535fdadcc",
+  "candidatesSha256": "9dd1d77b8a16f30f92077bdb4175b4db7a7ae8be82b170f945d303919a9082f8"
+}

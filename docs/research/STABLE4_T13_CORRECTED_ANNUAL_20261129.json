@@ -1,0 +1,806 @@
+{
+  "archivePins": {
+    "engine": {
+      "filename": "replay_v4_y06_stop8_gap2pct_base_v2.py",
+      "sha256": "d39f1bdaeda85f453a1bf6987ffdc97e00af8ee2015282341997215eb13a0c43"
+    },
+    "parent": {
+      "filename": "y06_r18_portfolio_repair_20261127.py",
+      "sha256": "5f56241f465fd2351c9370302499bb132fa780d9c267fd0d3b8128dbf12ccb1e"
+    },
+    "protocol": {
+      "filename": "Y06_R26_SINGLE_ARM_REEXEC_PROTOCOL_20261127.json",
+      "sha256": "251422208c73917a167dbf3202fb4d64ae3c37871bd3851df2fe952861cd5855"
+    },
+    "r21": {
+      "filename": "y06_r21_bear_combination_20261127.py",
+      "sha256": "84d5c1a1b9cc792200b83c267d0425411d1b5c74a1ea8f1d0115f0c078efb92e"
+    },
+    "reference": {
+      "filename": "Y06_R26_SINGLE_ARM_REEXEC_RESULTS_20261127.json",
+      "sha256": "91decaf83f3ff84e05391ae943a49363ac949b6efc359c4e6c85fdbae1670ff1"
+    },
+    "wrapper": {
+      "filename": "y06_r26_single_arm_reexec_20261127.py",
+      "sha256": "ddafe69b010b68864edf0f644f92d94f115dc32cd96db864664fd9d23bd7d191"
+    }
+  },
+  "arms": {
+    "CURRENT_EQUITY/10": {
+      "ledgerHashes": {
+        "R21_ONE_10BPS_DECISIONS.csv": {
+          "bytes": 176513,
+          "sha256": "099259513a6450d0f66756cb81fb2e3ab16cac644eef94066233769e9fc70924"
+        },
+        "R21_ONE_10BPS_EQUITY_30MIN.csv": {
+          "bytes": 12478853,
+          "sha256": "15529e924e5fd6c2fd3571ea4a30f97a14b48af5c62392cd9c85074b99023dbf"
+        },
+        "R21_ONE_10BPS_FILLS.csv": {
+          "bytes": 386101,
+          "sha256": "af742bab6c396d9ff4d814ff8d5d5a80d2f9f576ce363e91343f4a85db7263d1"
+        },
+        "R21_ONE_10BPS_FUNDING.csv": {
+          "bytes": 238955,
+          "sha256": "2d2de3ec18ae47ac6ea55f6221504d3c6c2b557ca4dd80a14eafc3033cbf5246"
+        },
+        "R21_ONE_10BPS_PENGU_PARTIAL_EVENTS.csv": {
+          "bytes": 126,
+          "sha256": "90bf1f26e6c2c18a4de16fb188beb7949616d041c0c7729b034448988df902ec"
+        },
+        "R21_ONE_10BPS_RESIDUAL_PREEMPTIONS.csv": {
+          "bytes": 69,
+          "sha256": "24ea4f9079dcf36a0a789c6fc36dedd36d81fc61b2a50c68417f9b7af3f5cca1"
+        },
+        "R21_ONE_10BPS_RUNNER_DD_ATTRIBUTION.json": {
+          "bytes": 3766,
+          "sha256": "b5488dc6f7c552c66ed255fa53d2d80a37840b46eec0f01857a8a131c22a74bd"
+        },
+        "R21_ONE_10BPS_SHARED_RISK_EVENTS.csv": {
+          "bytes": 1944,
+          "sha256": "b77fea10535d75e22e1e0e8dab93d344870d4d20cf825c77037aa085e9acc7b3"
+        },
+        "R21_ONE_10BPS_SUMMARY.json": {
+          "bytes": 2130,
+          "sha256": "a4718f24ea0f7416295e90c4a60cb5f5f76d0f4073c0ac22d8816018853f6f71"
+        },
+        "R21_ONE_10BPS_T13_ADMISSION_AUDIT.csv": {
+          "bytes": 347738,
+          "sha256": "96b4dd679e0acb74f988886812013f108ebb9feaea5a87637bfcc6b9b3f11df6"
+        },
+        "R21_ONE_10BPS_V52_DAILY_RISK_EVENTS.csv": {
+          "bytes": 379,
+          "sha256": "4c193a3f141cede74a7ffd53678fb0aaa6d166a093b7534ac786debb748931fb"
+        }
+      },
+      "perRunner": {
+        "FET": {
+          "netPnlJpy": 227165.0703,
+          "signedVenueFills": 0,
+          "trades": 8,
+          "wins": 4
+        },
+        "IDLE": {
+          "netPnlJpy": -160765.642628,
+          "signedVenueFills": 0,
+          "trades": 11,
+          "wins": 4
+        },
+        "PENGU": {
+          "netPnlJpy": -16651.449182,
+          "signedVenueFills": 0,
+          "trades": 4,
+          "wins": 1
+        },
+        "Q102": {
+          "netPnlJpy": 1481388.512412,
+          "signedVenueFills": 0,
+          "trades": 122,
+          "wins": 74
+        },
+        "V4": {
+          "netPnlJpy": 1308557.003401,
+          "signedVenueFills": 0,
+          "trades": 796,
+          "wins": 475
+        },
+        "V52": {
+          "netPnlJpy": 990770.607925,
+          "signedVenueFills": 0,
+          "trades": 88,
+          "wins": 73
+        }
+      },
+      "result": {
+        "admitted_by_runner": {
+          "FET": 8,
+          "IDLE": 11,
+          "PENGU": 4,
+          "Q102": 123,
+          "V4": 796,
+          "V52": 88
+        },
+        "blocked_by_reason": {
+          "CRYPTO_GROSS_CAP": 29,
+          "DAILY_LOSS_7P5_GATE": 22,
+          "FET_POST_EXIT_COOLDOWN_24H": 2,
+          "FET_RESIDUAL_BELOW_MINIMUM": 1,
+          "HYPE_FORMAL_BASELINE_OPEN_GATE": 22,
+          "IDLE_BASELINE_OPEN_OR_PENDING": 178,
+          "IDLE_PER_SYMBOL_COOLDOWN_ACTIVE": 4,
+          "MISSING_GROSS": 1,
+          "R21_COOLDOWN": 8,
+          "R21_SLOT_LIMIT": 242,
+          "RUNNER_SLOT_BUSY": 38,
+          "SYMBOL_BUSY": 51,
+          "T13_GROSS_FET_CAP": 5,
+          "T13_GROSS_HYPE_CAP": 5,
+          "T13_GROSS_PENGU_CAP": 54,
+          "V4_FOREIGN_SYMBOL_OWNERSHIP": 11,
+          "V4_GROSS_CAP_CONFIG": 273,
+          "V4_OPPOSITE_SYMBOL_ACTIVE": 95,
+          "V4_SHORT_SYMBOL_COOLDOWN_12H": 10,
+          "V4_TOTAL_GROSS_CAP_4P25": 2
+        },
+        "case": "R21_ONE",
+        "cost_bps_roundtrip": 10,
+        "dd_time_utc": "2026-03-02T17:00:00Z",
+        "final_compounded_jpy": 4009956.81083381,
+        "initial_jpy": 10000.0,
+        "max_hourly_dd_pct": -22.00970905477301,
+        "modeled_fills": 1029,
+        "net_return_pct": 39999.5681083381,
+        "pengu_final_realized_dd_pct": -5.6084572461613025,
+        "pengu_final_realized_index": 1.0064869478005851,
+        "pengu_partial_events": 0,
+        "profit_factor": 2.142224462860364,
+        "residual_priority_exits": 0,
+        "shared_risk_flatten_count": 7,
+        "shared_risk_trip_count": 9,
+        "source_intents": 2083,
+        "status": "CAUSAL_THREE_PLUS_PRETARGET_STABLE_ROUTE_QUARANTINE_RESEARCH_ONLY",
+        "terminal_open_count": 1,
+        "terminal_open_positions": [
+          {
+            "entry_price": 1.1156,
+            "entry_utc": "2026-09-29T04:00:00Z",
+            "gross_x": 1.0,
+            "modeled_future_exit_utc": "2026-10-02T03:00:00Z",
+            "route": "HIGH_VOL|SUIUSDT",
+            "side": "LONG",
+            "strategy": "Q102",
+            "symbol": "SUIUSDT"
+          }
+        ],
+        "v4_stop8_missing_m5_observations": 0,
+        "v4_stop8_research_count": 26,
+        "v52_daily_trip_count": 1,
+        "v52_deferred_exit_count": 0,
+        "v52_flatten_complete_count": 1,
+        "v52_flatten_count": 1,
+        "v52_flatten_pending_at_end": false,
+        "win_rate_pct": 61.32167152575316
+      },
+      "runnerDdAttribution": {
+        "FET": 9.658798461825546,
+        "HYPE": 0.0,
+        "IDLE": 17.147499172411294,
+        "PENGU": 7.797145152765605,
+        "Q102": 17.078273920138965,
+        "RESIDUAL": 0.0,
+        "V4": 22.38829032204498,
+        "V52": 4.780899374918912
+      }
+    },
+    "CURRENT_EQUITY/30": {
+      "ledgerHashes": {
+        "R21_ONE_30BPS_DECISIONS.csv": {
+          "bytes": 176499,
+          "sha256": "fe6b773d1915c68a1827d1e04b36be2cc51b325389064a76f14484c634ce0739"
+        },
+        "R21_ONE_30BPS_EQUITY_30MIN.csv": {
+          "bytes": 12467906,
+          "sha256": "95f7a8ee0f7d36ddd62760375d79dffa8f9fef99f8c7cc19f1cea0bc3b5d4c8c"
+        },
+        "R21_ONE_30BPS_FILLS.csv": {
+          "bytes": 385452,
+          "sha256": "00ec0733d5b376a63b029e784e7563586a225b73099947ef61f61918a9a88f40"
+        },
+        "R21_ONE_30BPS_FUNDING.csv": {
+          "bytes": 238893,
+          "sha256": "89d101ae0b1641529b146a37bf4a5397a27d296a37d1144ac18125920e015c55"
+        },
+        "R21_ONE_30BPS_PENGU_PARTIAL_EVENTS.csv": {
+          "bytes": 126,
+          "sha256": "90bf1f26e6c2c18a4de16fb188beb7949616d041c0c7729b034448988df902ec"
+        },
+        "R21_ONE_30BPS_RESIDUAL_PREEMPTIONS.csv": {
+          "bytes": 69,
+          "sha256": "24ea4f9079dcf36a0a789c6fc36dedd36d81fc61b2a50c68417f9b7af3f5cca1"
+        },
+        "R21_ONE_30BPS_RUNNER_DD_ATTRIBUTION.json": {
+          "bytes": 3755,
+          "sha256": "d3d1ecf802094e45a0ce8a2f3bf7963c7c22f7fde9e6e9f0347819640d7c4135"
+        },
+        "R21_ONE_30BPS_SHARED_RISK_EVENTS.csv": {
+          "bytes": 1942,
+          "sha256": "e9c18a6995e45fbf6213ab4d523843a210860e262632525b372ee88cae1f1979"
+        },
+        "R21_ONE_30BPS_SUMMARY.json": {
+          "bytes": 2164,
+          "sha256": "708b2f4b0dbb6e3060c96a8980b87834e8ce3a3a6516496f9ef78f1136ec013c"
+        },
+        "R21_ONE_30BPS_T13_ADMISSION_AUDIT.csv": {
+          "bytes": 347333,
+          "sha256": "367afdf0b21edeb54ac17a5bec95caf64b214c1f4fb88077c235a4d0efa97f54"
+        },
+        "R21_ONE_30BPS_V52_DAILY_RISK_EVENTS.csv": {
+          "bytes": 379,
+          "sha256": "d341d377f977bf096c9d87391c157ddf0c7da303d7264e9ffd3909cbc6f7e19a"
+        }
+      },
+      "perRunner": {
+        "FET": {
+          "netPnlJpy": 75605.054196,
+          "signedVenueFills": 0,
+          "trades": 8,
+          "wins": 4
+        },
+        "IDLE": {
+          "netPnlJpy": -74241.311604,
+          "signedVenueFills": 0,
+          "trades": 11,
+          "wins": 4
+        },
+        "PENGU": {
+          "netPnlJpy": -8302.323701,
+          "signedVenueFills": 0,
+          "trades": 4,
+          "wins": 1
+        },
+        "Q102": {
+          "netPnlJpy": 477837.411437,
+          "signedVenueFills": 0,
+          "trades": 122,
+          "wins": 70
+        },
+        "V4": {
+          "netPnlJpy": 427718.11935,
+          "signedVenueFills": 0,
+          "trades": 794,
+          "wins": 442
+        },
+        "V52": {
+          "netPnlJpy": 293605.466241,
+          "signedVenueFills": 0,
+          "trades": 88,
+          "wins": 72
+        }
+      },
+      "result": {
+        "admitted_by_runner": {
+          "FET": 8,
+          "IDLE": 11,
+          "PENGU": 4,
+          "Q102": 123,
+          "V4": 794,
+          "V52": 88
+        },
+        "blocked_by_reason": {
+          "CRYPTO_GROSS_CAP": 28,
+          "DAILY_LOSS_7P5_GATE": 23,
+          "FET_POST_EXIT_COOLDOWN_24H": 2,
+          "FET_RESIDUAL_BELOW_MINIMUM": 1,
+          "HYPE_FORMAL_BASELINE_OPEN_GATE": 22,
+          "IDLE_BASELINE_OPEN_OR_PENDING": 178,
+          "IDLE_PER_SYMBOL_COOLDOWN_ACTIVE": 4,
+          "MISSING_GROSS": 1,
+          "R21_COOLDOWN": 8,
+          "R21_SLOT_LIMIT": 242,
+          "RUNNER_SLOT_BUSY": 37,
+          "SYMBOL_BUSY": 51,
+          "T13_GROSS_FET_CAP": 5,
+          "T13_GROSS_HYPE_CAP": 5,
+          "T13_GROSS_PENGU_CAP": 54,
+          "T13_GROSS_V4_CAP": 4,
+          "V4_FOREIGN_SYMBOL_OWNERSHIP": 11,
+          "V4_GROSS_CAP_CONFIG": 272,
+          "V4_OPPOSITE_SYMBOL_ACTIVE": 95,
+          "V4_SHORT_SYMBOL_COOLDOWN_12H": 10,
+          "V4_TOTAL_GROSS_CAP_4P25": 2
+        },
+        "case": "R21_ONE",
+        "cost_bps_roundtrip": 30,
+        "dd_time_utc": "2026-03-02T17:00:00Z",
+        "final_compounded_jpy": 1254103.6985522078,
+        "initial_jpy": 10000.0,
+        "max_hourly_dd_pct": -22.761794440644767,
+        "modeled_fills": 1027,
+        "net_return_pct": 12441.036985522078,
+        "pengu_final_realized_dd_pct": -5.6084572461613025,
+        "pengu_final_realized_index": 1.0064869478005851,
+        "pengu_partial_events": 0,
+        "profit_factor": 1.8534359854570661,
+        "residual_priority_exits": 0,
+        "shared_risk_flatten_count": 7,
+        "shared_risk_trip_count": 9,
+        "source_intents": 2083,
+        "status": "CAUSAL_THREE_PLUS_PRETARGET_STABLE_ROUTE_QUARANTINE_RESEARCH_ONLY",
+        "terminal_open_count": 1,
+        "terminal_open_positions": [
+          {
+            "entry_price": 1.1156,
+            "entry_utc": "2026-09-29T04:00:00Z",
+            "gross_x": 1.0,
+            "modeled_future_exit_utc": "2026-10-02T03:00:00Z",
+            "route": "HIGH_VOL|SUIUSDT",
+            "side": "LONG",
+            "strategy": "Q102",
+            "symbol": "SUIUSDT"
+          }
+        ],
+        "v4_stop8_missing_m5_observations": 0,
+        "v4_stop8_research_count": 26,
+        "v52_daily_trip_count": 1,
+        "v52_deferred_exit_count": 0,
+        "v52_flatten_complete_count": 1,
+        "v52_flatten_count": 1,
+        "v52_flatten_pending_at_end": false,
+        "win_rate_pct": 57.74099318403116
+      },
+      "runnerDdAttribution": {
+        "FET": 9.936266883459444,
+        "HYPE": 0.0,
+        "IDLE": 18.639502569487675,
+        "PENGU": 8.163706614130717,
+        "Q102": 18.281914931755683,
+        "RESIDUAL": 0.0,
+        "V4": 24.902597476996213,
+        "V52": 5.003483317428814
+      }
+    },
+    "FIXED_INITIAL/10": {
+      "ledgerHashes": {
+        "R21_ONE_10BPS_DECISIONS.csv": {
+          "bytes": 202110,
+          "sha256": "15ed4a9c753d22c0a86c7572afee0faa8ee5e738c851dad9e7be16622678ed27"
+        },
+        "R21_ONE_10BPS_EQUITY_30MIN.csv": {
+          "bytes": 12847174,
+          "sha256": "08d919865b439a467e41f94c7396f9b0b7dc5396d6f99c65fada72d6626cbbae"
+        },
+        "R21_ONE_10BPS_FILLS.csv": {
+          "bytes": 490934,
+          "sha256": "bc8e0940cd8f68ce620a97d3e7c674da6d6612d747c331fa3990ffd4b1aaf102"
+        },
+        "R21_ONE_10BPS_FUNDING.csv": {
+          "bytes": 343328,
+          "sha256": "536b0b65919e63b35ca2b6816acbc3df5f73be7f42aa18cf4c4a5e9de268cb46"
+        },
+        "R21_ONE_10BPS_PENGU_PARTIAL_EVENTS.csv": {
+          "bytes": 522,
+          "sha256": "8df2e9e873ae6fd55f664240f91749e3cbe22fafb0390a5b2d31358de4a3ce79"
+        },
+        "R21_ONE_10BPS_RESIDUAL_PREEMPTIONS.csv": {
+          "bytes": 490,
+          "sha256": "c1387f0f87383cf22e75d320b6495a9d8dc9d56d1e0de1ba14cf20c6369fc978"
+        },
+        "R21_ONE_10BPS_RUNNER_DD_ATTRIBUTION.json": {
+          "bytes": 3895,
+          "sha256": "5bb307c1822493e23950efc57b71873968414a0c62123db9f67281120e836e96"
+        },
+        "R21_ONE_10BPS_SHARED_RISK_EVENTS.csv": {
+          "bytes": 126,
+          "sha256": "42ddc16130e0a3928ec98d4fbfa1853bf84066a6382db89e09dc798bf998e208"
+        },
+        "R21_ONE_10BPS_SUMMARY.json": {
+          "bytes": 1986,
+          "sha256": "8c19eb7c04a14cf3d4e9c1dc20f5b7b35796167f4182cf9e24b8384fa9377bd2"
+        },
+        "R21_ONE_10BPS_T13_ADMISSION_AUDIT.csv": {
+          "bytes": 455430,
+          "sha256": "d13cab8861a1b923c37da165edfdf196b4a1907599dd12f2ed2d38a73dc59c29"
+        },
+        "R21_ONE_10BPS_V52_DAILY_RISK_EVENTS.csv": {
+          "bytes": 129,
+          "sha256": "41483ffc2fd3bc472683d166c0e0db480e3405ec08e7e7c749051f07097db2ea"
+        }
+      },
+      "perRunner": {
+        "FET": {
+          "netPnlJpy": 1609.554958,
+          "signedVenueFills": 0,
+          "trades": 8,
+          "wins": 4
+        },
+        "HYPE": {
+          "netPnlJpy": 1186.209747,
+          "signedVenueFills": 0,
+          "trades": 4,
+          "wins": 1
+        },
+        "IDLE": {
+          "netPnlJpy": -2096.707053,
+          "signedVenueFills": 0,
+          "trades": 9,
+          "wins": 2
+        },
+        "PENGU": {
+          "netPnlJpy": 14663.295483,
+          "signedVenueFills": 0,
+          "trades": 44,
+          "wins": 31
+        },
+        "Q102": {
+          "netPnlJpy": 17467.705116,
+          "signedVenueFills": 0,
+          "trades": 130,
+          "wins": 80
+        },
+        "V4": {
+          "netPnlJpy": 37956.321965,
+          "signedVenueFills": 0,
+          "trades": 1061,
+          "wins": 632
+        },
+        "V52": {
+          "netPnlJpy": 15967.359407,
+          "signedVenueFills": 0,
+          "trades": 90,
+          "wins": 75
+        }
+      },
+      "result": {
+        "admitted_by_runner": {
+          "FET": 8,
+          "HYPE": 4,
+          "IDLE": 9,
+          "PENGU": 44,
+          "Q102": 131,
+          "V4": 1061,
+          "V52": 90
+        },
+        "blocked_by_reason": {
+          "FET_POST_EXIT_COOLDOWN_24H": 2,
+          "HYPE_FORMAL_BASELINE_OPEN_GATE": 23,
+          "IDLE_BASELINE_OPEN_OR_PENDING": 185,
+          "IDLE_PER_SYMBOL_COOLDOWN_ACTIVE": 2,
+          "PENGU_ROUTE_QUARANTINE_60H": 7,
+          "R21_COOLDOWN": 10,
+          "R21_SLOT_LIMIT": 255,
+          "RUNNER_SLOT_BUSY": 37,
+          "SYMBOL_BUSY": 71,
+          "T13_GROSS_PENGU_CAP": 1,
+          "V4_FOREIGN_SYMBOL_OWNERSHIP": 8,
+          "V4_GROSS_CAP_CONFIG": 7,
+          "V4_OPPOSITE_SYMBOL_ACTIVE": 118,
+          "V4_SHORT_SYMBOL_COOLDOWN_12H": 10
+        },
+        "case": "R21_ONE",
+        "cost_bps_roundtrip": 10,
+        "dd_time_utc": "2025-11-10T10:00:00Z",
+        "final_compounded_jpy": 97184.57074474698,
+        "initial_jpy": 10000.0,
+        "max_hourly_dd_pct": -13.967967509744595,
+        "modeled_fills": 1346,
+        "net_return_pct": 871.8457074474697,
+        "pengu_final_realized_dd_pct": -0.6290589550703052,
+        "pengu_final_realized_index": 1.3027358892454959,
+        "pengu_partial_events": 3,
+        "profit_factor": 2.5032135976848937,
+        "residual_priority_exits": 4,
+        "shared_risk_flatten_count": 0,
+        "shared_risk_trip_count": 0,
+        "source_intents": 2083,
+        "status": "CAUSAL_THREE_PLUS_PRETARGET_STABLE_ROUTE_QUARANTINE_RESEARCH_ONLY",
+        "terminal_open_count": 1,
+        "terminal_open_positions": [
+          {
+            "entry_price": 1.1156,
+            "entry_utc": "2026-09-29T04:00:00Z",
+            "gross_x": 0.10308190953016336,
+            "modeled_future_exit_utc": "2026-10-02T03:00:00Z",
+            "route": "HIGH_VOL|SUIUSDT",
+            "side": "LONG",
+            "strategy": "Q102",
+            "symbol": "SUIUSDT"
+          }
+        ],
+        "v4_stop8_missing_m5_observations": 0,
+        "v4_stop8_research_count": 26,
+        "v52_daily_trip_count": 0,
+        "v52_deferred_exit_count": 0,
+        "v52_flatten_complete_count": 0,
+        "v52_flatten_count": 0,
+        "v52_flatten_pending_at_end": false,
+        "win_rate_pct": 61.292719167904906
+      },
+      "runnerDdAttribution": {
+        "FET": 1.5620229880656367,
+        "HYPE": 1.858636673876024,
+        "IDLE": 3.646115849578546,
+        "PENGU": 11.646437062952797,
+        "Q102": 5.525513231734013,
+        "RESIDUAL": 0.0,
+        "V4": 9.101882356876478,
+        "V52": 4.801618493784376
+      }
+    },
+    "FIXED_INITIAL/30": {
+      "ledgerHashes": {
+        "R21_ONE_30BPS_DECISIONS.csv": {
+          "bytes": 201942,
+          "sha256": "86ad83601828669ffc6cba7b364c6ca0591abdeeb1f3503cdecfefb331cb8d61"
+        },
+        "R21_ONE_30BPS_EQUITY_30MIN.csv": {
+          "bytes": 12851674,
+          "sha256": "dbaaa087cb91bc3e7a37502527bce9d99718d55710477b5f353905629b2ab6e5"
+        },
+        "R21_ONE_30BPS_FILLS.csv": {
+          "bytes": 489790,
+          "sha256": "a32aa321f4578bad00a8b17a71c284a48f3227019560a47e115cdbf1b777a953"
+        },
+        "R21_ONE_30BPS_FUNDING.csv": {
+          "bytes": 343076,
+          "sha256": "892e126e4e4a1722ed829efd0134512282990008695c48e97cb36a8ad1bbdc92"
+        },
+        "R21_ONE_30BPS_PENGU_PARTIAL_EVENTS.csv": {
+          "bytes": 518,
+          "sha256": "3521f66f85e6e5663bcbfff4f84708daf7b8908f1d54e48e607701d51bf1fbc4"
+        },
+        "R21_ONE_30BPS_RESIDUAL_PREEMPTIONS.csv": {
+          "bytes": 491,
+          "sha256": "7c11b769bcca3bae77fb29b72fea8f839c95837e1449305da7bb72734ac81347"
+        },
+        "R21_ONE_30BPS_RUNNER_DD_ATTRIBUTION.json": {
+          "bytes": 3908,
+          "sha256": "7f41034ce4c826bba2af2126685d02b1bc2849698e30a3b0c280125202b0fe34"
+        },
+        "R21_ONE_30BPS_SHARED_RISK_EVENTS.csv": {
+          "bytes": 126,
+          "sha256": "42ddc16130e0a3928ec98d4fbfa1853bf84066a6382db89e09dc798bf998e208"
+        },
+        "R21_ONE_30BPS_SUMMARY.json": {
+          "bytes": 2012,
+          "sha256": "006258b409bdb49397382865758f302ed232b477dab1df7ba2a43cfbda56d325"
+        },
+        "R21_ONE_30BPS_T13_ADMISSION_AUDIT.csv": {
+          "bytes": 453114,
+          "sha256": "b96ccbd02ba3986cfcbf015d746b1cb2c878ba545d94fa313fea8e527cc42177"
+        },
+        "R21_ONE_30BPS_V52_DAILY_RISK_EVENTS.csv": {
+          "bytes": 129,
+          "sha256": "41483ffc2fd3bc472683d166c0e0db480e3405ec08e7e7c749051f07097db2ea"
+        }
+      },
+      "perRunner": {
+        "FET": {
+          "netPnlJpy": 1449.554958,
+          "signedVenueFills": 0,
+          "trades": 8,
+          "wins": 4
+        },
+        "HYPE": {
+          "netPnlJpy": 1066.209747,
+          "signedVenueFills": 0,
+          "trades": 4,
+          "wins": 1
+        },
+        "IDLE": {
+          "netPnlJpy": -2246.707053,
+          "signedVenueFills": 0,
+          "trades": 9,
+          "wins": 2
+        },
+        "PENGU": {
+          "netPnlJpy": 13803.295483,
+          "signedVenueFills": 0,
+          "trades": 44,
+          "wins": 31
+        },
+        "Q102": {
+          "netPnlJpy": 14689.705116,
+          "signedVenueFills": 0,
+          "trades": 130,
+          "wins": 76
+        },
+        "V4": {
+          "netPnlJpy": 30644.995692,
+          "signedVenueFills": 0,
+          "trades": 1060,
+          "wins": 590
+        },
+        "V52": {
+          "netPnlJpy": 12367.359407,
+          "signedVenueFills": 0,
+          "trades": 90,
+          "wins": 74
+        }
+      },
+      "result": {
+        "admitted_by_runner": {
+          "FET": 8,
+          "HYPE": 4,
+          "IDLE": 9,
+          "PENGU": 44,
+          "Q102": 131,
+          "V4": 1060,
+          "V52": 90
+        },
+        "blocked_by_reason": {
+          "CRYPTO_GROSS_CAP": 2,
+          "FET_POST_EXIT_COOLDOWN_24H": 2,
+          "HYPE_FORMAL_BASELINE_OPEN_GATE": 23,
+          "IDLE_BASELINE_OPEN_OR_PENDING": 185,
+          "IDLE_PER_SYMBOL_COOLDOWN_ACTIVE": 2,
+          "PENGU_ROUTE_QUARANTINE_60H": 7,
+          "R21_COOLDOWN": 10,
+          "R21_SLOT_LIMIT": 255,
+          "RUNNER_SLOT_BUSY": 37,
+          "SYMBOL_BUSY": 71,
+          "T13_GROSS_PENGU_CAP": 1,
+          "V4_FOREIGN_SYMBOL_OWNERSHIP": 8,
+          "V4_GROSS_CAP_CONFIG": 8,
+          "V4_OPPOSITE_SYMBOL_ACTIVE": 116,
+          "V4_SHORT_SYMBOL_COOLDOWN_12H": 10
+        },
+        "case": "R21_ONE",
+        "cost_bps_roundtrip": 30,
+        "dd_time_utc": "2025-11-10T10:00:00Z",
+        "final_compounded_jpy": 82195.24447190338,
+        "initial_jpy": 10000.0,
+        "max_hourly_dd_pct": -15.88943234315795,
+        "modeled_fills": 1345,
+        "net_return_pct": 721.9524447190338,
+        "pengu_final_realized_dd_pct": -0.7431301228913112,
+        "pengu_final_realized_index": 1.3562286149523848,
+        "pengu_partial_events": 3,
+        "profit_factor": 2.139561919978179,
+        "residual_priority_exits": 4,
+        "shared_risk_flatten_count": 0,
+        "shared_risk_trip_count": 0,
+        "source_intents": 2083,
+        "status": "CAUSAL_THREE_PLUS_PRETARGET_STABLE_ROUTE_QUARANTINE_RESEARCH_ONLY",
+        "terminal_open_count": 1,
+        "terminal_open_positions": [
+          {
+            "entry_price": 1.1156,
+            "entry_utc": "2026-09-29T04:00:00Z",
+            "gross_x": 0.12188967098166893,
+            "modeled_future_exit_utc": "2026-10-02T03:00:00Z",
+            "route": "HIGH_VOL|SUIUSDT",
+            "side": "LONG",
+            "strategy": "Q102",
+            "symbol": "SUIUSDT"
+          }
+        ],
+        "v4_stop8_missing_m5_observations": 0,
+        "v4_stop8_research_count": 26,
+        "v52_daily_trip_count": 0,
+        "v52_deferred_exit_count": 0,
+        "v52_flatten_complete_count": 0,
+        "v52_flatten_count": 0,
+        "v52_flatten_pending_at_end": false,
+        "win_rate_pct": 57.843866171003725
+      },
+      "runnerDdAttribution": {
+        "FET": 1.848228068922575,
+        "HYPE": 2.1414570002781685,
+        "IDLE": 4.331009152775145,
+        "PENGU": 13.172880780427931,
+        "Q102": 6.047412213327242,
+        "RESIDUAL": 0.0,
+        "V4": 10.216036814830288,
+        "V52": 4.833365416767088
+      }
+    }
+  },
+  "baselineReportSha256": "e20fb44ed7f426ddaa529900800713c538d510ede31faa7a6a10101ab6a38bdb",
+  "candidateCounts": {
+    "FET": 11,
+    "HYPE": 27,
+    "IDLE": 197,
+    "PENGU": 64,
+    "Q102": 225,
+    "V4": 1469,
+    "V52": 90
+  },
+  "comparison": {
+    "CURRENT_EQUITY/10": {
+      "admissions": 1030,
+      "closedTradeDelta": -53,
+      "ddDeltaPercentagePoints": -0.20134390430418492,
+      "entryCapBreaches": 0,
+      "finalEquityDeltaJpy": -18237891.659957156,
+      "maximumAfterEntryGross": {
+        "crypto": 2.96943304462827,
+        "stock": 2.0227960154996483,
+        "total": 4.249999999801367,
+        "v4": 1.999999999999834
+      },
+      "newGateBlockReasons": {
+        "T13_GROSS_FET_CAP": 5,
+        "T13_GROSS_HYPE_CAP": 5,
+        "T13_GROSS_PENGU_CAP": 54
+      }
+    },
+    "CURRENT_EQUITY/30": {
+      "admissions": 1028,
+      "closedTradeDelta": -53,
+      "ddDeltaPercentagePoints": -0.3243958420196549,
+      "entryCapBreaches": 0,
+      "finalEquityDeltaJpy": -5320315.820095809,
+      "maximumAfterEntryGross": {
+        "crypto": 2.975348155680155,
+        "stock": 2.0268819445866666,
+        "total": 4.249999999801718,
+        "v4": 1.9998113389949237
+      },
+      "newGateBlockReasons": {
+        "T13_GROSS_FET_CAP": 5,
+        "T13_GROSS_HYPE_CAP": 5,
+        "T13_GROSS_PENGU_CAP": 54,
+        "T13_GROSS_V4_CAP": 4
+      }
+    },
+    "FIXED_INITIAL/10": {
+      "admissions": 1347,
+      "closedTradeDelta": -2,
+      "ddDeltaPercentagePoints": 0.4148379894635905,
+      "entryCapBreaches": 0,
+      "finalEquityDeltaJpy": -846.067876366782,
+      "maximumAfterEntryGross": {
+        "crypto": 2.9143126460283812,
+        "stock": 1.9973701426797732,
+        "total": 3.1888341376857223,
+        "v4": 1.974632767492075
+      },
+      "newGateBlockReasons": {
+        "T13_GROSS_PENGU_CAP": 1
+      }
+    },
+    "FIXED_INITIAL/30": {
+      "admissions": 1346,
+      "closedTradeDelta": -2,
+      "ddDeltaPercentagePoints": 1.4826236336653018,
+      "entryCapBreaches": 0,
+      "finalEquityDeltaJpy": -1517.2468731956615,
+      "maximumAfterEntryGross": {
+        "crypto": 2.9707444578635283,
+        "stock": 2.0029027462285978,
+        "total": 3.287597998189918,
+        "v4": 1.9546846115622716
+      },
+      "newGateBlockReasons": {
+        "T13_GROSS_PENGU_CAP": 1
+      }
+    }
+  },
+  "currentNativeBtComplete": false,
+  "grossCaps": {
+    "crypto": 3.0,
+    "stock": 4.0,
+    "total": 4.25
+  },
+  "initialCapitalJPY": 10000,
+  "limitations": [
+    "Archived candidate and price-proxy tape; not a current-native signal regeneration.",
+    "V52 L2 and synchronized reference history unavailable; proxy only.",
+    "Original archived risk/fee/funding/exit policies remain; current per-runner DD30 gate parity not established.",
+    "FIXED_INITIAL targets initial capital per route; FET/V52 residual sizing bounded by marked-equity headroom; exposure gates use actual current gross. Legacy per-route gross caps can block during drawdown.",
+    "Archived exit fee uses entry notional; not current exchange execution fee proof. No historical availability filtering correction.",
+    "T13 re-marks equity before each candidate; includes entry fee and immediate V52 price/mark proxy in gross projection; only FET/V52 residual sizing can be reduced.",
+    "Uses archived exits, priority, daily controls and contribution DD; not current native source parity. Preemption check uses hypothetical close proxy. No signed data.",
+    "Mark-only breaches can still occur; no forced liquidations invented."
+  ],
+  "officialFillsCertified": false,
+  "orderAuthority": false,
+  "p91Sha256": "ce82fe3224bc878f24a9fd73a13467572e254d3c523c09537cdaa397a5763398",
+  "patchedEngineSha256": "9081e2a6651773154afb79ad9c81037e0ea66c5111dd647552fbbe56f0e72bd5",
+  "periodUtc": [
+    "2025-10-01T00:00:00Z",
+    "2026-10-01T00:00:00Z"
+  ],
+  "schema": "stable4-t13-corrected-annual/v1",
+  "status": "CORRECTED_ARCHIVED_ALLOCATION_MODEL_NOT_NATIVE_BT"
+}

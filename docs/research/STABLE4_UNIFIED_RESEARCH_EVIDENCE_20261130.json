@@ -1,0 +1,3679 @@
+{
+  "addedFiles": {
+    "gpt01": 414,
+    "gpt02": 96,
+    "gpt03": 115,
+    "gpt04": 100
+  },
+  "base": "41a7674285f6db85714d7030beac9c7c458655ff",
+  "baselineModifiedFiles": 0,
+  "fullNativeSevenRunnerBt": false,
+  "hypeSizingLineage": {
+    "grossCeilingNotTarget": 1.5,
+    "legacyAtrSizingNotTransferred": true,
+    "legacyFunction": "lib/hype-zec-long-sleeves.ts:calculateHypeZecQuantity",
+    "nativeCoordinator": "lib/hype-h48-native-stop8-coordinator.ts",
+    "nativeCoordinatorInstantiationOutsideTestsFound": false,
+    "nativeRequestedQuantityExternallySupplied": true,
+    "walletAndEquityDenominatorsDistinct": true
+  },
+  "officialMtmCertified": false,
+  "officialRaw": {
+    "configuredSshAliasAvailable": false,
+    "exactPathKnown": false,
+    "newSignedGets": 0,
+    "priorVpsPrivateReceiptExists": true,
+    "rawRowsRecovered": 0
+  },
+  "orderAuthority": false,
+  "parents": {
+    "gpt01": "2b36024609605350f3b32c7316482e1944021041",
+    "gpt02": "7c8110163d9d032c5b706acd8b330baa377e9365",
+    "gpt03": "c44ce828579ad5e870af31045fc103d49551f723",
+    "gpt04": "0897f140b8f78f8127a95ca6ed34b2d363e24263"
+  },
+  "pathCollisions": 0,
+  "peerFiles": {
+    "gpt01": [
+      {
+        "gitBlob": "70bce08ccd2be72b393a691ff39e36205896e577",
+        "mode": "100644",
+        "path": ".github/workflows/disdex-stable4-gpt01-offline-core.yml"
+      },
+      {
+        "gitBlob": "0c4ffe12a263d1e334fc2eb118bfaefe3530c827",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/README.md"
+      },
+      {
+        "gitBlob": "ec8dbba2f3bc7037d37625eacf735dc4179753cc",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/T02-10-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "3e5e6d399019008d4ebe351703f53acb5a910adc",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/T02-10-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "3a953594bf08f86432f876f98347321243dc8265",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/T02-30-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "fe3e1aad1582eae1f8afcb4509f3500c71ee5a55",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/T02-30-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "d0034614c2cd14a850a65d9cac5aa1631b5172b4",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/T02-T03-M5-parity.json"
+      },
+      {
+        "gitBlob": "27e30a51d038524767c917374cd12623dbc7977a",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/T02-T03-parity-all-six.json"
+      },
+      {
+        "gitBlob": "e25bc2e61248dc4be63c8aa87b6c17b7e62c16ea",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/T02-T03-parity-attributed.json"
+      },
+      {
+        "gitBlob": "ba8d3344491bf1e4cfc415eb4b90a9072af2e494",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/T02-T03-parity-interim.json"
+      },
+      {
+        "gitBlob": "2cc3f8d5c090074a2fb46869aae553d6f3e52cba",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/T02-candidates-and-independent-model-exits.json.gz"
+      },
+      {
+        "gitBlob": "e3d2d3c13d883dafdfde6916a14e2bcbd41a8e75",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/T02-summary.json"
+      },
+      {
+        "gitBlob": "425477e9a4095e0ebb7f0ae0f3b86cc60ac0b1d3",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/handoff/final-offline-handoff-addendum.json"
+      },
+      {
+        "gitBlob": "9e4dcba2cd0a25046ed090db0d9f6e0be92636c0",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/handoff/handoff-manifest.json"
+      },
+      {
+        "gitBlob": "ba7b00c08654a4addc2617b5c71bb0c4c073694d",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/handoff/historical-candidate-reference-index.json.gz"
+      },
+      {
+        "gitBlob": "a48f51844265abb268c31536f24f6a80e27ab925",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/handoff/peer-common-acceptance.json"
+      },
+      {
+        "gitBlob": "bc3bc39e7b70a1fb4a0d46da5236f7874276f621",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/handoff/peer-common-evidence-20261130.json"
+      },
+      {
+        "gitBlob": "c808ccf080ce0d833297114e699f2ba235c0128f",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/handoff/peer-matrix-acceptance.json"
+      },
+      {
+        "gitBlob": "bdfe1bf6549bee9a4a68326a60a2e831d3281152",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/handoff/v4-native-timing-gap-audit.json"
+      },
+      {
+        "gitBlob": "0e37b3d8c75fbfe0d479fa3dac28d15700c791aa",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-strict-synthetic/BEAR/T04-10-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "0184dfd2dee9e0b2aae70b45b17f0c77f0e144b3",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-strict-synthetic/BEAR/T04-10-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "d6631295f46d3c338aaea0f5cc21db8c7e3d69d4",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-strict-synthetic/BEAR/T04-30-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "22bf04dd180c4faf3001c09d5dcc5c318ab2b505",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-strict-synthetic/BEAR/T04-30-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "17f79daf1a8da78689e89ed0b68726ade93eec84",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-strict-synthetic/BEAR/T04-candidates-and-exits.json.gz"
+      },
+      {
+        "gitBlob": "e265a0ce9d5a8a757d62df1baff805b862cadbdb",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-strict-synthetic/BEAR/T04-summary.json"
+      },
+      {
+        "gitBlob": "7f5b9824c11d4c755d3bbf6e63d947b9a84282a2",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-strict-synthetic/BULL/T04-10-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "aec9be105c3b172fc7b78bff7d5c9faf11ec2097",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-strict-synthetic/BULL/T04-10-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "31830cdf5b57ac0aeced178a3ee1f76e4f61dd02",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-strict-synthetic/BULL/T04-30-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "d233f771ddcf6dd4f2656feaa33f0808845aa7c6",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-strict-synthetic/BULL/T04-30-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "3fbc10410aec6163e5b6e4a7c25da66c02fc5726",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-strict-synthetic/BULL/T04-candidates-and-exits.json.gz"
+      },
+      {
+        "gitBlob": "01de8f99d40bbb603fa3b54f51a9eeadac96a011",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-strict-synthetic/BULL/T04-summary.json"
+      },
+      {
+        "gitBlob": "e9f1b6457d16c62f635b5187e635e184f0bdb765",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-strict-synthetic/RANGE/T04-10-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "a4c786377dee7184a72985b8d45322e70ed94956",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-strict-synthetic/RANGE/T04-10-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "61a1abacc3a223e254f7eb6733f4cea02df71218",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-strict-synthetic/RANGE/T04-30-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "1a828df68c36beefe3bd074c164a2b39036502e8",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-strict-synthetic/RANGE/T04-30-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "6efe72997f9dfd3a9db78eef0920f4808624257d",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-strict-synthetic/RANGE/T04-candidates-and-exits.json.gz"
+      },
+      {
+        "gitBlob": "4df7700ad09ae61550a185eb9ef18f1dcfcc3d06",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-strict-synthetic/RANGE/T04-summary.json"
+      },
+      {
+        "gitBlob": "c11f536de10c5357d7904948acecd1865d988e16",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-strict-synthetic/REVERSAL/T04-10-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "40fb2a95c2d794e59a6dbfa17bc90d2c6a11c8c2",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-strict-synthetic/REVERSAL/T04-10-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "616d251a3c8128343842f18eecefa34bf2b0d343",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-strict-synthetic/REVERSAL/T04-30-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "27e4077c403d0378eee4e416a309b14c3474568b",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-strict-synthetic/REVERSAL/T04-30-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "274d0bd5cef35a232050282430f7b7ef079552bc",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-strict-synthetic/REVERSAL/T04-candidates-and-exits.json.gz"
+      },
+      {
+        "gitBlob": "66319f7cfd44996a36cb8a410888d44bf0bc1b71",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-strict-synthetic/REVERSAL/T04-summary.json"
+      },
+      {
+        "gitBlob": "e6e06e1777afd1baf0bb42f9b34eea499cb60a4f",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-strict/T04-10-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "a2e65fc70cc0b0f34982e92f032dd2700a79b1d5",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-strict/T04-10-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "1e8c2a1430617e5c9afdab2ed637051105a58392",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-strict/T04-30-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "1f35213a9329a2ac38407232c0a7ae492704ce9c",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-strict/T04-30-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "a1fd6f0bbc1850fad04f4d831bc140546a295b7f",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-strict/T04-candidates-and-exits.json.gz"
+      },
+      {
+        "gitBlob": "f5534cfc751853c87a4903d8586c343e37ccab08",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-strict/T04-summary.json"
+      },
+      {
+        "gitBlob": "24d72dd09edef4cb27d7dbe908c88df05ec6b66a",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-synthetic/BEAR/T04-10-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "815fc43363e82dd110a257f2bb33894fc6372650",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-synthetic/BEAR/T04-10-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "33a8ce8dd27aeb2e38561c8aae35640a9f0697f6",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-synthetic/BEAR/T04-30-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "9fc056c24b67a5a2ef0f6b914920a98804f92ee8",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-synthetic/BEAR/T04-30-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "bf02086b208f53d8aad315f8d95cbfbb614db016",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-synthetic/BEAR/T04-candidates-and-exits.json.gz"
+      },
+      {
+        "gitBlob": "a7f942fc5526dd938114589d633d56f7b2bf93fb",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-synthetic/BEAR/T04-summary.json"
+      },
+      {
+        "gitBlob": "7f892edbc00807859b0a854c426a74ff3c82181e",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-synthetic/BULL/T04-10-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "ea1ea17eac4831ece9efc216fa71cf7865ca59ba",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-synthetic/BULL/T04-10-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "72e5fbe60be93f02045e73fa5d5d19fb2f70a9ac",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-synthetic/BULL/T04-30-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "53c23453e6c6ac96db55450d4a0b8744b2e61069",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-synthetic/BULL/T04-30-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "9a2dcce4c83d4fafe85ee0af449cdda0c257681d",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-synthetic/BULL/T04-candidates-and-exits.json.gz"
+      },
+      {
+        "gitBlob": "1fddd979e7decb061295ca43724c3857f3932f1e",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-synthetic/BULL/T04-summary.json"
+      },
+      {
+        "gitBlob": "f05772b202cf558373cdf176440a1165526caa52",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-synthetic/RANGE/T04-10-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "e73a15e008b55d85f145b0faf60313867689e584",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-synthetic/RANGE/T04-10-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "05c6142c6c043b1b8af9e381ee8935e0c88a73d1",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-synthetic/RANGE/T04-30-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "a3836941e25ee53d88ee6e73038271c5fcbc5a1b",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-synthetic/RANGE/T04-30-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "8089314b84b3a60841e46d4dcbfff2baa45fb8f7",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-synthetic/RANGE/T04-candidates-and-exits.json.gz"
+      },
+      {
+        "gitBlob": "625091ad5031393a6da35682bd44c0159e38cc1e",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-synthetic/RANGE/T04-summary.json"
+      },
+      {
+        "gitBlob": "4690036ae3f97c6b6745f10ca9ad24e06d8542e2",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-synthetic/REVERSAL/T04-10-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "ae456d300e9b4cc796a6357d3c9d98af71c870f7",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-synthetic/REVERSAL/T04-10-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "68a97e0f8d4d1def38c15fcfcbb50495fdbeb2fe",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-synthetic/REVERSAL/T04-30-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "b2af4d4cae5a101f182eadf613923e1fdf30bc93",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-synthetic/REVERSAL/T04-30-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "769fd77fd75b27e64ad20360b34c8460a19b2c13",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-synthetic/REVERSAL/T04-candidates-and-exits.json.gz"
+      },
+      {
+        "gitBlob": "42ff826852c21a3c5473169dd166ac34d313304d",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91-synthetic/REVERSAL/T04-summary.json"
+      },
+      {
+        "gitBlob": "9593b72e8a10cd8b5bb5c0c5e046df185d259228",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91/T04-10-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "bdac6c3ad60de7d6ecfb9415500d280bd81f932a",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91/T04-10-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "7ecdd367a6de971e423e0428175dc8e0b0365951",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91/T04-30-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "51a0d95441d0a0e6b3b6c9c66f2883262f8f8009",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91/T04-30-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "a1fd6f0bbc1850fad04f4d831bc140546a295b7f",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91/T04-candidates-and-exits.json.gz"
+      },
+      {
+        "gitBlob": "815c859e872dac4dd7f1bafb82c8711bc1a5dfe6",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/p91/T04-summary.json"
+      },
+      {
+        "gitBlob": "31d79f11a107e2806e4ae77f0203f9f4ad500e22",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-all-ready-canonical/T05-ready-clock-canonical-selector.json"
+      },
+      {
+        "gitBlob": "3b646abbb572e83d7882446944780c025c0c3f49",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-overdue-sensitivity/T05-10-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "6b7b7408d70b6c5c190e692cf9f39b57776ef638",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-overdue-sensitivity/T05-10-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "f2f7c9c0f98472a68d0d02de5eb4a786b41077dd",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-overdue-sensitivity/T05-30-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "a0121f60b525b987c020dcd43095e4b14159f316",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-overdue-sensitivity/T05-30-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "e5c7840f74b3e24ec3aff48cb51a1c60eed9d55c",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-overdue-sensitivity/T05-annual-clock-candidates.json.gz"
+      },
+      {
+        "gitBlob": "2b868c81df457ad625b6cb25be5cabbe2aac7db7",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-overdue-sensitivity/T05-comparison.json"
+      },
+      {
+        "gitBlob": "56115044369740f53dc28311440b1a5edb742a28",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-overdue-sensitivity/T05-d126-reconciled-screen.json"
+      },
+      {
+        "gitBlob": "ccd724639e0524f95be3b5a47d9e64525dbd1edf",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-overdue-sensitivity/T05-d126-selected-exits.json"
+      },
+      {
+        "gitBlob": "d30b1c1a2047d1c8d9006dccf1783a3f12a4104b",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-overdue-sensitivity/T05-summary.json"
+      },
+      {
+        "gitBlob": "853f8d3f179585da363fdc5fbbb7acc0c9843ee8",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-synthetic-rolling/BULL-wallet/T05-10-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "b4491f791c1d86a95ad557ce67a31fa5503211cf",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-synthetic-rolling/BULL-wallet/T05-10-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "66719c1e502c53667e95474f91fdd77cbbd23583",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-synthetic-rolling/BULL-wallet/T05-30-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "2c23108f520927e767b9bba0b4de583bcf9806ce",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-synthetic-rolling/BULL-wallet/T05-30-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "f5727fb8cddcc0559cca81a4212bdeb52168d1cb",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-synthetic-rolling/BULL-wallet/T05-wallet-summary.json"
+      },
+      {
+        "gitBlob": "04ac1696a83d4861c06ecb3d625b6ec97b5cb3fc",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-synthetic-rolling/T05-BULL.json"
+      },
+      {
+        "gitBlob": "f53d2b190e3d25b6531db828173c3f5fa7098e18",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-synthetic-rolling/T05-BULL.json.BULL.checkpoint.json"
+      },
+      {
+        "gitBlob": "cf519a7e83542fdac24392eb58a7350a52dc3fa1",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-synthetic-rolling/T05-BULL.json.BULL.monthly/2025-10.json"
+      },
+      {
+        "gitBlob": "77d880913707a22f276946f7cd3c58134950d2b8",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-synthetic-rolling/T05-BULL.json.BULL.monthly/2025-11.json"
+      },
+      {
+        "gitBlob": "017542ffa42309d4eadc353d9ba7c76aec6a5abc",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-synthetic-rolling/T05-BULL.json.BULL.monthly/2025-12.json"
+      },
+      {
+        "gitBlob": "b673920438e899efe9da4c3cbdb61e225eddb33a",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-synthetic-rolling/T05-BULL.json.BULL.monthly/2026-01.json"
+      },
+      {
+        "gitBlob": "4de094d44a05bb52b66084018065681d4fe9a5ca",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-synthetic-rolling/T05-BULL.json.BULL.monthly/2026-02.json"
+      },
+      {
+        "gitBlob": "d67f6d77768c3cae111873cd710aa9874c893a81",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-synthetic-rolling/T05-BULL.json.BULL.monthly/2026-03.json"
+      },
+      {
+        "gitBlob": "f655142ba9b7de55b9b407dc76fed7a572285f4e",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-synthetic-rolling/T05-BULL.json.BULL.monthly/2026-04.json"
+      },
+      {
+        "gitBlob": "d198e08de5060910417443142f058e47e83c1d8f",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-synthetic-rolling/T05-BULL.json.BULL.monthly/2026-05.json"
+      },
+      {
+        "gitBlob": "18334052766a73086e1a4be833a5e876195d1ecc",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-synthetic-rolling/T05-BULL.json.BULL.monthly/2026-06.json"
+      },
+      {
+        "gitBlob": "4aee9e6f7b66e520e6c52a7df475c52d8408b531",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-synthetic-rolling/T05-BULL.json.BULL.monthly/2026-07.json"
+      },
+      {
+        "gitBlob": "c5d57cf839e15f048f5d0d33c751ec3ff844ca81",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-synthetic-rolling/T05-BULL.json.BULL.monthly/2026-08.json"
+      },
+      {
+        "gitBlob": "e4844d48b02e93a8a288f51331915e9730b803bc",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-synthetic-rolling/T05-BULL.json.BULL.monthly/2026-09.json"
+      },
+      {
+        "gitBlob": "a7ec0377e04ded0d3118a943948bdb219bba542d",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-synthetic-screened/BEAR-wallet/T05-10-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "329fd4dfc5f8a96e3bff619b8bec31fd140784cb",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-synthetic-screened/BEAR-wallet/T05-10-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "dc3e55abfca36abd3b73dc845e6a240eee2ace6c",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-synthetic-screened/BEAR-wallet/T05-30-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "635d2ae41d2811844687646a7e65b1eed95f914a",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-synthetic-screened/BEAR-wallet/T05-30-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "526009e7fdf93898934c8d126478d8794dddf31a",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-synthetic-screened/BEAR-wallet/T05-wallet-summary.json"
+      },
+      {
+        "gitBlob": "916f4e0598907f9fcf2a865ddd023c5b99514759",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-synthetic-screened/T05-BEAR-checkpoint-audit.json"
+      },
+      {
+        "gitBlob": "f5503085342688437131ba06962af6140b799b67",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-synthetic-screened/T05-BEAR.json"
+      },
+      {
+        "gitBlob": "d5de16685bc9dc68bac8ef824e6e96d20258702a",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-synthetic-screened/T05-BEAR.json.BEAR.checkpoint.json"
+      },
+      {
+        "gitBlob": "f9a86bf6f81d1b0e6913c92a732de82d3859a2e6",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-synthetic-screened/T05-BEAR.json.BEAR.monthly/2025-10.json"
+      },
+      {
+        "gitBlob": "feb203fed43f8ee53b96dd0354ab6d4cf2cdb0df",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-synthetic-screened/T05-BEAR.json.BEAR.monthly/2025-11.json"
+      },
+      {
+        "gitBlob": "08dfacc8ffc159ec78aef4497d6a287e94a78c59",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-synthetic-screened/T05-BEAR.json.BEAR.monthly/2025-12.json"
+      },
+      {
+        "gitBlob": "ad01de8f2bf2129a830d820d092680b35dc0a53e",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-synthetic-screened/T05-BEAR.json.BEAR.monthly/2026-01.json"
+      },
+      {
+        "gitBlob": "6713573c7117eb8c73fa3e5f90e901cfde8addbf",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-synthetic-screened/T05-BEAR.json.BEAR.monthly/2026-02.json"
+      },
+      {
+        "gitBlob": "29918e3269f2ef3a93649d95d0f47ae0a700b9d9",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-synthetic-screened/T05-BEAR.json.BEAR.monthly/2026-03.json"
+      },
+      {
+        "gitBlob": "f4aeb1d84b89d1dac974a17214c420fc16e3f565",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-synthetic-screened/T05-BEAR.json.BEAR.monthly/2026-04.json"
+      },
+      {
+        "gitBlob": "660fd164ca49424b86b544e04acb904495f109ba",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-synthetic-screened/T05-BEAR.json.BEAR.monthly/2026-05.json"
+      },
+      {
+        "gitBlob": "81b1a595ef2a60726ff55e98a9f975fa6526f632",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-synthetic-screened/T05-BEAR.json.BEAR.monthly/2026-06.json"
+      },
+      {
+        "gitBlob": "2cf5a56ce431ec570a0d4c0ace0bcf4bd850c140",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-synthetic-screened/T05-BEAR.json.BEAR.monthly/2026-07.json"
+      },
+      {
+        "gitBlob": "e75e50893016cc2d24868586f60d730d84e28c9a",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-synthetic-screened/T05-BEAR.json.BEAR.monthly/2026-08.json"
+      },
+      {
+        "gitBlob": "ae6b6ba18566970f75b7734589874cc581e19388",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-synthetic-screened/T05-BEAR.json.BEAR.monthly/2026-09.json"
+      },
+      {
+        "gitBlob": "0e73834bc959d5776ae83210df4d1cc6fcf8d5bf",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102/T05-10-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "95ab6a54e24dba8aca81b954a2a90bb104482931",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102/T05-10-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "4e4d7478acb1cadf50b635d3d309ab9ac2a8ab69",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102/T05-30-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "f27ea6e090e3211bb1cbed6b408da26dc00a8a21",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102/T05-30-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "e6067d279eb439c7aa1c7207a4db25df0b815a39",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102/T05-annual-clock-candidates.json.gz"
+      },
+      {
+        "gitBlob": "4517ea5134ee9a5bf75aecf60e2a15e619902a28",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102/T05-aster-public-history-probe.json"
+      },
+      {
+        "gitBlob": "d74283824c59718de167917598e61c99c529319b",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102/T05-cache-source-prefix-equivalence.json"
+      },
+      {
+        "gitBlob": "56115044369740f53dc28311440b1a5edb742a28",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102/T05-d126-reconciled-screen.json"
+      },
+      {
+        "gitBlob": "2c3a7bd275edd4e2304653d30d435afc161a7372",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102/T05-d126-selected-exits.json"
+      },
+      {
+        "gitBlob": "2903c13ae12bda3263e3a010a9e26070ecfde063",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102/T05-expanded-local-archive-readiness.json"
+      },
+      {
+        "gitBlob": "642595e1d6db02ce530dafa14d066055cb6224db",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102/T05-real-96-clock-rolling-parity.json"
+      },
+      {
+        "gitBlob": "c538774dba04e7b39c460a687f5396ca1cd2888b",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102/T05-summary.json"
+      },
+      {
+        "gitBlob": "c9b512102001a9768440caa1cf7451345c053c95",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/synthetic/BEAR-202611272401/T02-10-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "3ff2c38ca4342adede4ae2de30e24434045f0ca3",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/synthetic/BEAR-202611272401/T02-10-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "3ffe06e5a891578974df2e40459a1b5c116ee1c1",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/synthetic/BEAR-202611272401/T02-30-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "36485d020ed221c3bfaff142f56aadbc431848f3",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/synthetic/BEAR-202611272401/T02-30-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "67bf218d5fa25dff720a78873d72a57439d3e616",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/synthetic/BEAR-202611272401/T02-candidates-and-independent-model-exits.json.gz"
+      },
+      {
+        "gitBlob": "c4881a79be98a19bf46e6dd379c31c48bb160d1c",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/synthetic/BEAR-202611272401/T02-summary.json"
+      },
+      {
+        "gitBlob": "03fd48415ad5b6ed0c667788ee0ab3c62cac3f11",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/synthetic/BULL-202611272401/T02-10-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "1c3852e1cb067e37bd674770877a91ff84b9004f",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/synthetic/BULL-202611272401/T02-10-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "a3539142e67b6cd7ffbd4dad1c4de4e3595af2ea",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/synthetic/BULL-202611272401/T02-30-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "69e23248af6c6e42466fbe939919d85ba15153c8",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/synthetic/BULL-202611272401/T02-30-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "31c185e311d13d06c522da075f53fd79621c73a9",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/synthetic/BULL-202611272401/T02-candidates-and-independent-model-exits.json.gz"
+      },
+      {
+        "gitBlob": "f7d2ec201a4eda3e5b97314232ab0e7535953b44",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/synthetic/BULL-202611272401/T02-summary.json"
+      },
+      {
+        "gitBlob": "fa5373618adbbd4994552900670eb3d34823bd95",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/synthetic/BULL_PULLBACK-202611272401/T02-10-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "8aafe4c53ef16bba5df10a0230b3fdf1850d4b2e",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/synthetic/BULL_PULLBACK-202611272401/T02-10-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "2efdfb31b257084417f2a5fa6e8f1260da1b3292",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/synthetic/BULL_PULLBACK-202611272401/T02-30-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "f1890315ae5c2c772eee6b559dca29df6901c876",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/synthetic/BULL_PULLBACK-202611272401/T02-30-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "c5a189a7a0c9483ba9527a2adc134a21046433bc",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/synthetic/BULL_PULLBACK-202611272401/T02-candidates-and-independent-model-exits.json.gz"
+      },
+      {
+        "gitBlob": "d045c8641f4b82f7545bb4e46c103d9379eaaf85",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/synthetic/BULL_PULLBACK-202611272401/T02-summary.json"
+      },
+      {
+        "gitBlob": "8fff1b489ed737cd46f02f1eb71a3239957342a9",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/synthetic/RANGE-202611272401/T02-10-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "7ef6c251da0efaadaddda24dc83be09181549fde",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/synthetic/RANGE-202611272401/T02-10-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "571b5027591953b99ff6cc9d353058c0fee41545",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/synthetic/RANGE-202611272401/T02-30-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "0c35473b51d383ae3f7790a683255f692675c7f6",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/synthetic/RANGE-202611272401/T02-30-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "8fbb983f04298160a7f6dea6b03d4ff3095a135f",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/synthetic/RANGE-202611272401/T02-candidates-and-independent-model-exits.json.gz"
+      },
+      {
+        "gitBlob": "640345dc760acc7fe206f5ac5bb195c80548c22b",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/synthetic/RANGE-202611272401/T02-summary.json"
+      },
+      {
+        "gitBlob": "c2055298facf465f1af69c7ff30708902f0675f5",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/synthetic/REVERSAL-202611272401/T02-10-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "df80d35b3a7d13fe4be210a6198688c9f27163f1",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/synthetic/REVERSAL-202611272401/T02-10-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "b5185ac7906c1e9b0a625e808a3ef0a9c78efe9b",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/synthetic/REVERSAL-202611272401/T02-30-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "c66580d8efa301f98a3e9076507cd33080e9ad94",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/synthetic/REVERSAL-202611272401/T02-30-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "09e6f21fb0e0856b1cf04c28af9deeb5f3a35047",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/synthetic/REVERSAL-202611272401/T02-candidates-and-independent-model-exits.json.gz"
+      },
+      {
+        "gitBlob": "fee6519f251b968a85bf3c4e9ce18b2f3dd65c46",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/synthetic/REVERSAL-202611272401/T02-summary.json"
+      },
+      {
+        "gitBlob": "fe22075403f486186e290fd65de14590e49ae179",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/synthetic/SQUEEZE-202611272401/T02-10-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "614233bd7d8d3ff9045656360ff73d52e0452a46",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/synthetic/SQUEEZE-202611272401/T02-10-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "4dc37b3b340e3e068c0ef04496e0f78a8f437ff4",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/synthetic/SQUEEZE-202611272401/T02-30-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "8ffe2433fe7a8ead7b6868e2a36ee28b47dfa9a7",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/synthetic/SQUEEZE-202611272401/T02-30-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "ddf5c9a47955dcd5182f78598f31b23bde02b1e0",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/synthetic/SQUEEZE-202611272401/T02-candidates-and-independent-model-exits.json.gz"
+      },
+      {
+        "gitBlob": "af122fc5974e76c7097e2be10530cba1811fb24b",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/synthetic/SQUEEZE-202611272401/T02-summary.json"
+      },
+      {
+        "gitBlob": "c4c5f9f62c5f765c7703d73f6596bcf50eeacfb3",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/synthetic/T02-synthetic-summary.json"
+      },
+      {
+        "gitBlob": "715c1a83f07de244aafe81a78a5748cd9ae11eb8",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-entry/T03-entry-2025-10.json.gz"
+      },
+      {
+        "gitBlob": "071e4a7861af9050f11b9eaeeb344b798e5b4c69",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-entry/T03-entry-2025-11.json.gz"
+      },
+      {
+        "gitBlob": "e96af13188d48fc4b88d7f6207cdb0b28062f90d",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-entry/T03-entry-2025-12.json.gz"
+      },
+      {
+        "gitBlob": "a49736d08021d5ccb5f6d4c04922dbc5b39fb385",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-entry/T03-entry-2026-01.json.gz"
+      },
+      {
+        "gitBlob": "ee1f010a59fc235bc889c35233841965a61c0e45",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-entry/T03-entry-2026-02.json.gz"
+      },
+      {
+        "gitBlob": "0ccd6f260f4d9336a5f43818ed291ef3bda89c42",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-entry/T03-entry-2026-03.json.gz"
+      },
+      {
+        "gitBlob": "a273794e45e4aa45c4b8d91dcb497a18a875e8f1",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-entry/T03-entry-2026-04.json.gz"
+      },
+      {
+        "gitBlob": "858e905361285387cc4bfaebaf15b2551ff64827",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-entry/T03-entry-2026-05.json.gz"
+      },
+      {
+        "gitBlob": "897c8868e1d3a111650e1e6628f9acc9143c070a",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-entry/T03-entry-2026-06.json.gz"
+      },
+      {
+        "gitBlob": "305f581e6fe843c690c7f4a56f978a7c7e77ad4a",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-entry/T03-entry-2026-07.json.gz"
+      },
+      {
+        "gitBlob": "7196c1f3fb05eb39917b1ec1d0936e7354c283bf",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-entry/T03-entry-2026-08.json.gz"
+      },
+      {
+        "gitBlob": "b97a0568ca550efb87511402a8471cae957bfa70",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-entry/T03-entry-2026-09.json.gz"
+      },
+      {
+        "gitBlob": "36bbeab675eb18551fd298aa67c75a09d1919177",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-entry/T03-entry-manifest.json"
+      },
+      {
+        "gitBlob": "f799c8b6638f7938f28fe2c6299793883ef633a7",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-entry/T03-entry-summary.json"
+      },
+      {
+        "gitBlob": "e9d54851c8d8f787159ef96bbe1ab7aca726cc69",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-entry/T03-unique-candidates.json.gz"
+      },
+      {
+        "gitBlob": "62e6c7e5e78c4602658816167313b48af425e464",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-exit/T03-10-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "4d658d4eedde74a1106e08a426e4e4155d43a12f",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-exit/T03-10-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "f82a82cbb5eacc1a5c32834f6673cbcb92ea95f0",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-exit/T03-30-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "d01e8c9061b3430c1868df8e778b225e55502454",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-exit/T03-30-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "8ee2dbef15dad6416fd8797a92c6e2ba465e704e",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-exit/T03-exit-summary.json"
+      },
+      {
+        "gitBlob": "8c0930311aad80001b00925611809c274620518c",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-exit/T03-independent-model-exits.json.gz"
+      },
+      {
+        "gitBlob": "ba3b418abad19b9f44ef3d04e49520390ea74852",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-r21-m5-parity/T03-10-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "5085bafe04d1f40ec12a540a950fd2a358e2dee7",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-r21-m5-parity/T03-10-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "8fee5de87adac959dd0bc1d3f7b51b338e7eee71",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-r21-m5-parity/T03-30-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "fbe20b6621945a4f3d27b8f10daf54eb3a542a17",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-r21-m5-parity/T03-30-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "7e6ff246e48035713691bcd3dee9f99ddbd36628",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-r21-m5-parity/T03-exit-summary.json"
+      },
+      {
+        "gitBlob": "7d3a9773c43deaea17289deea0d72c6915215cdf",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-r21-m5-parity/T03-independent-model-exits.json.gz"
+      },
+      {
+        "gitBlob": "8283874564108a5def3a4480b00ae6420f3d8a70",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-strict-rank/T03-10-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "ab0a38eb9d7ced30ee9a801d4872d9ac3fdab436",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-strict-rank/T03-10-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "d14cbaad36d5f0acf8b9eb5084184b60f379fb99",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-strict-rank/T03-30-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "53c9a9165bc3c1abda0268a21c5ba191d9e736fb",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-strict-rank/T03-30-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "76011b89a08017060a65e3495117e6e2590e236d",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-strict-rank/T03-exit-summary.json"
+      },
+      {
+        "gitBlob": "8c0930311aad80001b00925611809c274620518c",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-strict-rank/T03-independent-model-exits.json.gz"
+      },
+      {
+        "gitBlob": "61e4599b71c769e320dc26e0a2ff8fa39ad7c958",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic-strict-rank-audit.json"
+      },
+      {
+        "gitBlob": "a267161bd24de8fe0a1ff7d7aadc5380105378f4",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic-strict-rank/BEAR-202611272401/T03-10-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "1cd63d6dc304080b12d58bc5ec907ae5e3ad617d",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic-strict-rank/BEAR-202611272401/T03-10-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "b53937fc68c6009a1d43608443d540ddb3f51ccc",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic-strict-rank/BEAR-202611272401/T03-30-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "67968366d67b576eae5ddb76bc1a599fd25db861",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic-strict-rank/BEAR-202611272401/T03-30-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "fba6f61cd1d654b3205a3aaa92cd33dee69f4fba",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic-strict-rank/BEAR-202611272401/T03-exit-summary.json"
+      },
+      {
+        "gitBlob": "35c0b9f9080ccc0a3995226c6af733d3b943ab36",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic-strict-rank/BEAR-202611272401/T03-independent-model-exits.json.gz"
+      },
+      {
+        "gitBlob": "25f72f56ab4a818f61ee1b1ebe93a4576a2f8eb6",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic-strict-rank/BULL-202611272401/T03-10-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "e32d3c113bde0c4fe0e688de2df62f3ba117f32b",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic-strict-rank/BULL-202611272401/T03-10-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "03d29b2381b13316071780bae1adc8f8cbb7b692",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic-strict-rank/BULL-202611272401/T03-30-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "6d6997df8809d0298b05c51e1001b8d8f2b2e11d",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic-strict-rank/BULL-202611272401/T03-30-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "646e616d9a13459013dc4a86b8a2a8ed8615a327",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic-strict-rank/BULL-202611272401/T03-exit-summary.json"
+      },
+      {
+        "gitBlob": "64abbd87e5667cb3e68a1abeb1bac28fbae57d1e",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic-strict-rank/BULL-202611272401/T03-independent-model-exits.json.gz"
+      },
+      {
+        "gitBlob": "dee73f61efcba50f0daf2f0123d5eec28c0f0eed",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic-strict-rank/BULL_PULLBACK-202611272401/T03-10-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "94279efa77867932094626314fa4f4c8d6f62d8d",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic-strict-rank/BULL_PULLBACK-202611272401/T03-10-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "aee58442ef2b6550f83da254f2e58391bfd9bed4",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic-strict-rank/BULL_PULLBACK-202611272401/T03-30-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "e1aa4a748a208086faa5df4cc7d27a0e3538ed83",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic-strict-rank/BULL_PULLBACK-202611272401/T03-30-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "d72e7d0d63dac5ac140eb257000c345fac2d5c14",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic-strict-rank/BULL_PULLBACK-202611272401/T03-exit-summary.json"
+      },
+      {
+        "gitBlob": "097b3a17f77fa5fcb246d134c579ae75b4af5849",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic-strict-rank/BULL_PULLBACK-202611272401/T03-independent-model-exits.json.gz"
+      },
+      {
+        "gitBlob": "cb2f7ee9d3b693145717aa42a5388b799dcb692d",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic-strict-rank/RANGE-202611272401/T03-10-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "de22669b6edb0f141be73b7298da88fd38404c02",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic-strict-rank/RANGE-202611272401/T03-10-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "7111b46a3d20ded6c3ddd299e4e7edc90dba4f5e",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic-strict-rank/RANGE-202611272401/T03-30-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "8ccc62f8d271c17f4fbd00eba9c1bb0c51ea68d0",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic-strict-rank/RANGE-202611272401/T03-30-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "d0b43b832f43aad41a3cea0aad3ab2d69f031647",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic-strict-rank/RANGE-202611272401/T03-exit-summary.json"
+      },
+      {
+        "gitBlob": "a0f3c31782703885fd5ddaf4ff0444dbf3975199",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic-strict-rank/RANGE-202611272401/T03-independent-model-exits.json.gz"
+      },
+      {
+        "gitBlob": "6162f442b2e341b8a03b15c7d8805f65c13f7aba",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic-strict-rank/REVERSAL-202611272401/T03-10-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "791475041d6f5cc0d6904a5b6dcc82ba24f8c6d7",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic-strict-rank/REVERSAL-202611272401/T03-10-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "697aa3560f9f2299ea49667d652ce4abcc72683a",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic-strict-rank/REVERSAL-202611272401/T03-30-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "e19aa69893c0f50bc8d77f762007876031110aa5",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic-strict-rank/REVERSAL-202611272401/T03-30-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "539233d0c7aeeefdfb4334a678589e9aaf544f5c",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic-strict-rank/REVERSAL-202611272401/T03-exit-summary.json"
+      },
+      {
+        "gitBlob": "f78997bd51e439aad650780f3a7d672a74e042da",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic-strict-rank/REVERSAL-202611272401/T03-independent-model-exits.json.gz"
+      },
+      {
+        "gitBlob": "fc60d8e78f40a8cdd5c07c1467d762b0377820bd",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic-strict-rank/SQUEEZE-202611272401/T03-10-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "634a45d7267e7ded128390c22667a98f898cfdd6",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic-strict-rank/SQUEEZE-202611272401/T03-10-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "0c51b8cd94ee1c45fff26283fae0832a5ba0ca3c",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic-strict-rank/SQUEEZE-202611272401/T03-30-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "cdeaaa8cc6822a5b24234c4c8fe7ec1b85852a3e",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic-strict-rank/SQUEEZE-202611272401/T03-30-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "045022363c8ca10c3edaac8af402904614638e82",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic-strict-rank/SQUEEZE-202611272401/T03-exit-summary.json"
+      },
+      {
+        "gitBlob": "5263e52c3e1b866711f4193195259c6c0a6a4bdb",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic-strict-rank/SQUEEZE-202611272401/T03-independent-model-exits.json.gz"
+      },
+      {
+        "gitBlob": "60c367de37086617c7c8cc5d5de022accb839ee7",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BEAR-202611272401/entry/T03-entry-2025-10.json.gz"
+      },
+      {
+        "gitBlob": "f4c0cae62de441b975855cc6e5c557c8dde33a90",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BEAR-202611272401/entry/T03-entry-2025-11.json.gz"
+      },
+      {
+        "gitBlob": "85dee47b71ce0e2b2a5d352e479eba02496f7553",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BEAR-202611272401/entry/T03-entry-2025-12.json.gz"
+      },
+      {
+        "gitBlob": "3b9982e0d202ee1c616a4abed74c9392a14ed469",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BEAR-202611272401/entry/T03-entry-2026-01.json.gz"
+      },
+      {
+        "gitBlob": "6e5bc17809642252162412c27069e549351ca8c6",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BEAR-202611272401/entry/T03-entry-2026-02.json.gz"
+      },
+      {
+        "gitBlob": "cafbe73f2a1b4307e36bf6c3e3e6b2e8364037ee",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BEAR-202611272401/entry/T03-entry-2026-03.json.gz"
+      },
+      {
+        "gitBlob": "1e1f120b754136e9e30a1548e9b16755afad3648",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BEAR-202611272401/entry/T03-entry-2026-04.json.gz"
+      },
+      {
+        "gitBlob": "454c7c6442d9fdea93b9c9d8ffe51159d7aa95f4",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BEAR-202611272401/entry/T03-entry-2026-05.json.gz"
+      },
+      {
+        "gitBlob": "d6f031942ab8c03611eb72e191e5cc84bbe54c77",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BEAR-202611272401/entry/T03-entry-2026-06.json.gz"
+      },
+      {
+        "gitBlob": "140eef488903012ea7dbaefd6467d9bd8b66291c",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BEAR-202611272401/entry/T03-entry-2026-07.json.gz"
+      },
+      {
+        "gitBlob": "8fc785ceb5ecd4a07a6772ec57425c7e0b38e025",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BEAR-202611272401/entry/T03-entry-2026-08.json.gz"
+      },
+      {
+        "gitBlob": "e172d05ed40f7b22afaf92ec0ffd3bb7f5854f2d",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BEAR-202611272401/entry/T03-entry-2026-09.json.gz"
+      },
+      {
+        "gitBlob": "7d584dd701e7b3d19eb068490f41aef487fcfd5d",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BEAR-202611272401/entry/T03-entry-manifest.json"
+      },
+      {
+        "gitBlob": "a781eebb56c387c695473d6a6c95524118d4b7f2",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BEAR-202611272401/entry/T03-unique-candidates.json.gz"
+      },
+      {
+        "gitBlob": "0ad034a252dcad012371342e7312dfff49d33907",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BEAR-202611272401/exit/T03-10-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "2c1d7b135f8e5f5737a7146b6d6fbff2cfdc5d99",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BEAR-202611272401/exit/T03-10-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "dca14903565025df7bd75408fa605f6fbb058787",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BEAR-202611272401/exit/T03-30-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "7983b29c036c92fc4cb77d8c93551332fc16fe91",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BEAR-202611272401/exit/T03-30-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "abfa55e10ee78c0c66d8407119b856dd68b9f263",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BEAR-202611272401/exit/T03-exit-summary.json"
+      },
+      {
+        "gitBlob": "7bb0c62073f18319ef3821cc1a60ededc5538316",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BEAR-202611272401/exit/T03-independent-model-exits.json.gz"
+      },
+      {
+        "gitBlob": "b9720401f603f592e2faec978334d7837f617cd4",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BEAR-202611272401/scenario.json"
+      },
+      {
+        "gitBlob": "52b4cec17a9d477eb4cfbb104b70e704ebbaa228",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BULL-202611272401/entry/T03-entry-2025-10.json.gz"
+      },
+      {
+        "gitBlob": "4cac58d424bc85b3db59693a9d1c70933aa58f1b",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BULL-202611272401/entry/T03-entry-2025-11.json.gz"
+      },
+      {
+        "gitBlob": "fc86d8da8be31cb19e932c2104409b643354524e",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BULL-202611272401/entry/T03-entry-2025-12.json.gz"
+      },
+      {
+        "gitBlob": "a64fa48470688ca09ce9058d3b36156e2456ed46",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BULL-202611272401/entry/T03-entry-2026-01.json.gz"
+      },
+      {
+        "gitBlob": "c80510ebb4b07655667e6149567cae26a540a2ba",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BULL-202611272401/entry/T03-entry-2026-02.json.gz"
+      },
+      {
+        "gitBlob": "d65dcf294ab17c8c32b9d00fd74ff40c861f089e",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BULL-202611272401/entry/T03-entry-2026-03.json.gz"
+      },
+      {
+        "gitBlob": "f5756e5a2ed8df61122ef2f0e27de251439c267a",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BULL-202611272401/entry/T03-entry-2026-04.json.gz"
+      },
+      {
+        "gitBlob": "9bce95f9309c61dbad94ef3757373d4bab368769",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BULL-202611272401/entry/T03-entry-2026-05.json.gz"
+      },
+      {
+        "gitBlob": "5ad4f7b19d3e0ef1db3916ee10fcdda6d9edb031",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BULL-202611272401/entry/T03-entry-2026-06.json.gz"
+      },
+      {
+        "gitBlob": "91b47bd15b81d488df3272e4fab1127fa7d6ac37",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BULL-202611272401/entry/T03-entry-2026-07.json.gz"
+      },
+      {
+        "gitBlob": "a4b2d048115fb8c54325dbca9cee9c8b342fc23e",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BULL-202611272401/entry/T03-entry-2026-08.json.gz"
+      },
+      {
+        "gitBlob": "2f9498125f472acf3e153a4667acea0a03f14c8f",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BULL-202611272401/entry/T03-entry-2026-09.json.gz"
+      },
+      {
+        "gitBlob": "80d490fcef17955476bb3a391f67605f490f61e6",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BULL-202611272401/entry/T03-entry-manifest.json"
+      },
+      {
+        "gitBlob": "b17d76f5060a1ca9d83b4a7b0ebc438b7a3084f2",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BULL-202611272401/entry/T03-unique-candidates.json.gz"
+      },
+      {
+        "gitBlob": "ecdd6c7d37edcb24ff8f18110cceea67312883cc",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BULL-202611272401/exit/T03-10-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "ae4cfc56db219a1cf5aaa1e3ee9aca176f010ade",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BULL-202611272401/exit/T03-10-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "0379c7fb9f7b78a142695b73c1e24cea4701f6f3",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BULL-202611272401/exit/T03-30-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "8c72437e43aa6ca5971121aece5a16addcccf9d2",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BULL-202611272401/exit/T03-30-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "e08e68e17e56542279d04444bd94d14908ed5f37",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BULL-202611272401/exit/T03-exit-summary.json"
+      },
+      {
+        "gitBlob": "7964f05b220e9834e07f23e4912c6f1218a0cd6f",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BULL-202611272401/exit/T03-independent-model-exits.json.gz"
+      },
+      {
+        "gitBlob": "5f0a35ab6d9245bab45552ee3452f014c59d0b25",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BULL-202611272401/scenario.json"
+      },
+      {
+        "gitBlob": "18f4d93fe778d2c44de034567e8a3e09a018aedd",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BULL_PULLBACK-202611272401/entry/T03-entry-2025-10.json.gz"
+      },
+      {
+        "gitBlob": "f6ccad3ab8da6548ab30aaad987695a2402cca87",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BULL_PULLBACK-202611272401/entry/T03-entry-2025-11.json.gz"
+      },
+      {
+        "gitBlob": "bb758361fc5505829ec5c84c3561a5000b57ff84",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BULL_PULLBACK-202611272401/entry/T03-entry-2025-12.json.gz"
+      },
+      {
+        "gitBlob": "3c21b5f34f35e8fceb21ab36be662c5833bda74b",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BULL_PULLBACK-202611272401/entry/T03-entry-2026-01.json.gz"
+      },
+      {
+        "gitBlob": "b89cc3a71acdb85afbc826095587b6c47682fe4a",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BULL_PULLBACK-202611272401/entry/T03-entry-2026-02.json.gz"
+      },
+      {
+        "gitBlob": "3f86312a4bcc5c1ecdc7b91eac559f8cc466a572",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BULL_PULLBACK-202611272401/entry/T03-entry-2026-03.json.gz"
+      },
+      {
+        "gitBlob": "6219b865df408af82933fcafac8d29064ff58cf5",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BULL_PULLBACK-202611272401/entry/T03-entry-2026-04.json.gz"
+      },
+      {
+        "gitBlob": "31a8caa8a971ff79752cc576d3fc2edf85fd7cb4",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BULL_PULLBACK-202611272401/entry/T03-entry-2026-05.json.gz"
+      },
+      {
+        "gitBlob": "3eb1df47fc9f9a70b428eb898d83ecfde74a1387",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BULL_PULLBACK-202611272401/entry/T03-entry-2026-06.json.gz"
+      },
+      {
+        "gitBlob": "941691a8130243edc37ea2e24023fb973e13967d",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BULL_PULLBACK-202611272401/entry/T03-entry-2026-07.json.gz"
+      },
+      {
+        "gitBlob": "85b3bc6153929f0c9241a414a292ef924ad6c1e9",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BULL_PULLBACK-202611272401/entry/T03-entry-2026-08.json.gz"
+      },
+      {
+        "gitBlob": "dc4f8d621d7ea850089d88fb42958e0f1e565f70",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BULL_PULLBACK-202611272401/entry/T03-entry-2026-09.json.gz"
+      },
+      {
+        "gitBlob": "b3167f6e81aa0c4fe82b0d1f77014814512314f5",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BULL_PULLBACK-202611272401/entry/T03-entry-manifest.json"
+      },
+      {
+        "gitBlob": "756c92c9c80bca7a4ec343d48fc22dd2b249fc0a",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BULL_PULLBACK-202611272401/entry/T03-unique-candidates.json.gz"
+      },
+      {
+        "gitBlob": "87abcfccf1f7ae1ce4c43d75ebf07a5aba85d877",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BULL_PULLBACK-202611272401/exit/T03-10-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "f1c7201663ad248546260914ea909593e4876749",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BULL_PULLBACK-202611272401/exit/T03-10-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "02b88ef1c05fa8efca07c3f55bff205b624784e1",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BULL_PULLBACK-202611272401/exit/T03-30-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "6e19f0beb14eeca2f035f969f75cee98729c8108",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BULL_PULLBACK-202611272401/exit/T03-30-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "a33bdd2919f14fecb32437ddbd2486303462b575",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BULL_PULLBACK-202611272401/exit/T03-exit-summary.json"
+      },
+      {
+        "gitBlob": "aa1704d273cf514c9f31409742dab77b7a5743ed",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BULL_PULLBACK-202611272401/exit/T03-independent-model-exits.json.gz"
+      },
+      {
+        "gitBlob": "34a0eda3e0ab24b4f0150152d270f9892e6209aa",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/BULL_PULLBACK-202611272401/scenario.json"
+      },
+      {
+        "gitBlob": "18b7945af8bacdc89fdd5bbceab8a9080fbca527",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/RANGE-202611272401/entry/T03-entry-2025-10.json.gz"
+      },
+      {
+        "gitBlob": "2ed300c52c09f0f3dbfd773efa2b9b650a12212e",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/RANGE-202611272401/entry/T03-entry-2025-11.json.gz"
+      },
+      {
+        "gitBlob": "56b02cf384af1ed508bf31c9d3f8c58ce9265d52",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/RANGE-202611272401/entry/T03-entry-2025-12.json.gz"
+      },
+      {
+        "gitBlob": "af27af0c8c973d97cd85bbc3bdb45e4dd0a7fb98",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/RANGE-202611272401/entry/T03-entry-2026-01.json.gz"
+      },
+      {
+        "gitBlob": "6f0ac6a908f751d447283fa4dbf792f4e4ef7f23",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/RANGE-202611272401/entry/T03-entry-2026-02.json.gz"
+      },
+      {
+        "gitBlob": "d832d08c0b2e9c83197dadcee8e62912d940046a",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/RANGE-202611272401/entry/T03-entry-2026-03.json.gz"
+      },
+      {
+        "gitBlob": "8783f8447bd7d7b263a5db01bff9a3c2084894ab",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/RANGE-202611272401/entry/T03-entry-2026-04.json.gz"
+      },
+      {
+        "gitBlob": "f8d197f0552050cf56e8c6be3710956cf7df2286",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/RANGE-202611272401/entry/T03-entry-2026-05.json.gz"
+      },
+      {
+        "gitBlob": "627783a1877b04bcb8012fa958b8d69c6cfeee2e",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/RANGE-202611272401/entry/T03-entry-2026-06.json.gz"
+      },
+      {
+        "gitBlob": "652c5ed57fda47460b3944a38425872d4be05aee",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/RANGE-202611272401/entry/T03-entry-2026-07.json.gz"
+      },
+      {
+        "gitBlob": "8c34af56a6c6523e6126e4968852e19b5deed645",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/RANGE-202611272401/entry/T03-entry-2026-08.json.gz"
+      },
+      {
+        "gitBlob": "3ef2f2dea0298a6eacaf8fe335f50860eca88f7d",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/RANGE-202611272401/entry/T03-entry-2026-09.json.gz"
+      },
+      {
+        "gitBlob": "b2cbf68deee7d6577af1d7cc0c1317280251082f",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/RANGE-202611272401/entry/T03-entry-manifest.json"
+      },
+      {
+        "gitBlob": "ab8d239fb4162622fb745a07eb522e0c38070728",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/RANGE-202611272401/entry/T03-unique-candidates.json.gz"
+      },
+      {
+        "gitBlob": "bcdb8a068ab061df93c9a2de4883825c1445f9f2",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/RANGE-202611272401/exit/T03-10-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "cd31cc35e138832947b1b3d28e9369bffbc399a1",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/RANGE-202611272401/exit/T03-10-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "fb273fe0a03b9376ca9cc3147a24e6c49daade76",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/RANGE-202611272401/exit/T03-30-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "0887c7533200bdf0e1a2dcd9d3290c99fa023505",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/RANGE-202611272401/exit/T03-30-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "692f2bc6447142960f7fcd2d14d362234c55c15a",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/RANGE-202611272401/exit/T03-exit-summary.json"
+      },
+      {
+        "gitBlob": "b65f13fef2576b16a4ed6f7bad37c26dd03ed106",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/RANGE-202611272401/exit/T03-independent-model-exits.json.gz"
+      },
+      {
+        "gitBlob": "db13ba61d12a669dc93af69ef1b184d15754bb60",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/RANGE-202611272401/scenario.json"
+      },
+      {
+        "gitBlob": "56d8a923ebb71476fdddad831f01d76ef7971aa4",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/REVERSAL-202611272401/entry/T03-entry-2025-10.json.gz"
+      },
+      {
+        "gitBlob": "361d7ef52e11a8b0feacb79cddfec869ede47359",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/REVERSAL-202611272401/entry/T03-entry-2025-11.json.gz"
+      },
+      {
+        "gitBlob": "16e9fd63ed4ac51498940ba0648c83e1995b122c",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/REVERSAL-202611272401/entry/T03-entry-2025-12.json.gz"
+      },
+      {
+        "gitBlob": "595d520178ee37ccf7f9335fadbffb84925b9532",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/REVERSAL-202611272401/entry/T03-entry-2026-01.json.gz"
+      },
+      {
+        "gitBlob": "d036d14c0aadaafe79afbfda7644ec4d233df205",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/REVERSAL-202611272401/entry/T03-entry-2026-02.json.gz"
+      },
+      {
+        "gitBlob": "85c28ecc76a8085ee95644796deecf74c4cc5d95",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/REVERSAL-202611272401/entry/T03-entry-2026-03.json.gz"
+      },
+      {
+        "gitBlob": "462d7c80598b80b61e54791f9e3ec60be635e433",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/REVERSAL-202611272401/entry/T03-entry-2026-04.json.gz"
+      },
+      {
+        "gitBlob": "12dcdbb72d9533bdf88252de9e6ef54480d04e2a",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/REVERSAL-202611272401/entry/T03-entry-2026-05.json.gz"
+      },
+      {
+        "gitBlob": "bf904d38cba9ef0aaa1a0f0fd5865e72346771fe",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/REVERSAL-202611272401/entry/T03-entry-2026-06.json.gz"
+      },
+      {
+        "gitBlob": "831fa9d5584b7f0d5e9f8fe3891e54c98556f942",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/REVERSAL-202611272401/entry/T03-entry-2026-07.json.gz"
+      },
+      {
+        "gitBlob": "08fc54b32d013a6d7cd9e9604747eda68036b02b",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/REVERSAL-202611272401/entry/T03-entry-2026-08.json.gz"
+      },
+      {
+        "gitBlob": "468452f3ee3209ac288868afc77f7fe44cd19be2",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/REVERSAL-202611272401/entry/T03-entry-2026-09.json.gz"
+      },
+      {
+        "gitBlob": "45ba9442c02eba9092a05143e332c17f2ea48836",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/REVERSAL-202611272401/entry/T03-entry-manifest.json"
+      },
+      {
+        "gitBlob": "2844c95bc3da5f4920e950fe9abbbb361b303cfc",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/REVERSAL-202611272401/entry/T03-unique-candidates.json.gz"
+      },
+      {
+        "gitBlob": "d7658a98fcdf3db8bfd14b32a2530f9c2424647d",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/REVERSAL-202611272401/exit/T03-10-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "d78a1ec628eb58a8efdd31eed2ccb65c09b57286",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/REVERSAL-202611272401/exit/T03-10-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "dd28f2fc5147f6899227fa324bfb7fcaba3c2381",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/REVERSAL-202611272401/exit/T03-30-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "ebaffdd1881c9c08b64f52209d1f3d7f61c485b8",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/REVERSAL-202611272401/exit/T03-30-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "9eb53eca7f9ae356d476fef87724e7a4d2d2d139",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/REVERSAL-202611272401/exit/T03-exit-summary.json"
+      },
+      {
+        "gitBlob": "14ff45efe7c3e5b790edc5a2eab1cad49764a11c",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/REVERSAL-202611272401/exit/T03-independent-model-exits.json.gz"
+      },
+      {
+        "gitBlob": "43835e4ee7667f672c5b21656edf06ff13fc0af7",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/REVERSAL-202611272401/scenario.json"
+      },
+      {
+        "gitBlob": "9235f215c427844de2e6d1afbcb0f22994c34806",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/SQUEEZE-202611272401/entry/T03-entry-2025-10.json.gz"
+      },
+      {
+        "gitBlob": "8ce881e536a766e7f6491cc27b720325d486e396",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/SQUEEZE-202611272401/entry/T03-entry-2025-11.json.gz"
+      },
+      {
+        "gitBlob": "f9db6aa42c8a563b5de9f33b92c9a1ad1d27865d",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/SQUEEZE-202611272401/entry/T03-entry-2025-12.json.gz"
+      },
+      {
+        "gitBlob": "a9a32c72270334fc83878ab95a67c762c75acc67",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/SQUEEZE-202611272401/entry/T03-entry-2026-01.json.gz"
+      },
+      {
+        "gitBlob": "6638a83aed694f15feaef814bee48953f1b7798a",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/SQUEEZE-202611272401/entry/T03-entry-2026-02.json.gz"
+      },
+      {
+        "gitBlob": "189bb53518bde2bfd2d575e95dca6ad495ca7a19",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/SQUEEZE-202611272401/entry/T03-entry-2026-03.json.gz"
+      },
+      {
+        "gitBlob": "84587c13fb94867ccb22912c61f485f16d89ee1c",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/SQUEEZE-202611272401/entry/T03-entry-2026-04.json.gz"
+      },
+      {
+        "gitBlob": "362f2488daf3e1f446bba52e3e0d37928ed3d554",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/SQUEEZE-202611272401/entry/T03-entry-2026-05.json.gz"
+      },
+      {
+        "gitBlob": "bc8df900807bdc21a257f83d9e7e527d90b5abb7",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/SQUEEZE-202611272401/entry/T03-entry-2026-06.json.gz"
+      },
+      {
+        "gitBlob": "4e25f0e4343025f1eb26f3194f60f4fc992ca930",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/SQUEEZE-202611272401/entry/T03-entry-2026-07.json.gz"
+      },
+      {
+        "gitBlob": "b5f0762a2dbce1f218bd0b0cecbeba3a1fd889b6",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/SQUEEZE-202611272401/entry/T03-entry-2026-08.json.gz"
+      },
+      {
+        "gitBlob": "515f6144436b21d65f298856b6f1b71210787e94",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/SQUEEZE-202611272401/entry/T03-entry-2026-09.json.gz"
+      },
+      {
+        "gitBlob": "b5db6ce0d57b267a73b7434a2d3d8af06d863064",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/SQUEEZE-202611272401/entry/T03-entry-manifest.json"
+      },
+      {
+        "gitBlob": "3707ef02bf387561d87ac7bf75e78cdf8555d1cb",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/SQUEEZE-202611272401/entry/T03-unique-candidates.json.gz"
+      },
+      {
+        "gitBlob": "fe9e8c4ddc8513c470f262092dbf861f01ab608a",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/SQUEEZE-202611272401/exit/T03-10-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "8a0cc8c76d11aed709c7c73e16a0f3598a896a4d",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/SQUEEZE-202611272401/exit/T03-10-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "d748fb8c75d16dec5f2a7bb5b87524cf4d978d9a",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/SQUEEZE-202611272401/exit/T03-30-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "7c69fea7e140178d58dfc9da299165d576424fd5",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/SQUEEZE-202611272401/exit/T03-30-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "277263795bb41ebca7e2d7311105076fb6920448",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/SQUEEZE-202611272401/exit/T03-exit-summary.json"
+      },
+      {
+        "gitBlob": "cd21d3e20fdfaabcc7817a720aa9cc037f1137dc",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/SQUEEZE-202611272401/exit/T03-independent-model-exits.json.gz"
+      },
+      {
+        "gitBlob": "665924a3bbb418812e7460bd68d94a094401c499",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/v4-synthetic/SQUEEZE-202611272401/scenario.json"
+      },
+      {
+        "gitBlob": "68b33b3a191e9e530bde931dc84332a047344423",
+        "mode": "100644",
+        "path": "scripts/research/gpt01-cross-branch-common-evidence-audit.py"
+      },
+      {
+        "gitBlob": "e778bab839062a2b96471b44632880f436e64d5a",
+        "mode": "100644",
+        "path": "scripts/research/gpt01-final-offline-handoff-addendum.py"
+      },
+      {
+        "gitBlob": "bcc5be9849d482d2980d68f15288f24b5b242a46",
+        "mode": "100644",
+        "path": "scripts/research/gpt01-integration-handoff.py"
+      },
+      {
+        "gitBlob": "731292030e696e5a3b6fbc0d56123acdb0cfab34",
+        "mode": "100644",
+        "path": "scripts/research/gpt01-p91-annual-input.py"
+      },
+      {
+        "gitBlob": "cf8dc7903ac3da0223075f8774448d09ed1d55c8",
+        "mode": "100644",
+        "path": "scripts/research/gpt01-p91-annual-model.ts"
+      },
+      {
+        "gitBlob": "2e85c7a9505cad77fc80aed30b84ce5a9b3cbb62",
+        "mode": "100644",
+        "path": "scripts/research/gpt01-p91-annual-synthetic-input.ts"
+      },
+      {
+        "gitBlob": "a43163837b970c197513446e314e4e66d1ed9fdf",
+        "mode": "100644",
+        "path": "scripts/research/gpt01-peer-common-acceptance.py"
+      },
+      {
+        "gitBlob": "3a0f225f9357cdfe7f8e16b8d71572ee8376fd03",
+        "mode": "100644",
+        "path": "scripts/research/gpt01-peer-matrix-acceptance.py"
+      },
+      {
+        "gitBlob": "725a38821c136d99cb428bfa68a4fac60a894373",
+        "mode": "100644",
+        "path": "scripts/research/gpt01-q102-all-ready-canonical-selector.ts"
+      },
+      {
+        "gitBlob": "8902e995d05cb3fb759d40a5cbcac78a0ba23551",
+        "mode": "100644",
+        "path": "scripts/research/gpt01-q102-all-ready-direct-native-parity.ts"
+      },
+      {
+        "gitBlob": "7dc6c2fdb3b48ad8f96bdb455ee99e9743c78722",
+        "mode": "100644",
+        "path": "scripts/research/gpt01-q102-annual-synthetic.ts"
+      },
+      {
+        "gitBlob": "30666fda23934a41481a125d813ec6ae77466ff7",
+        "mode": "100644",
+        "path": "scripts/research/gpt01-q102-aster-public-history-probe.py"
+      },
+      {
+        "gitBlob": "c94bf91263e3afaa26081ac38b4aa733aa111fa9",
+        "mode": "100644",
+        "path": "scripts/research/gpt01-q102-bounded-annual-model.py"
+      },
+      {
+        "gitBlob": "22009b21fb5a559d98309ddae8d316a57332061c",
+        "mode": "100644",
+        "path": "scripts/research/gpt01-q102-cache-source-prefix-equivalence.py"
+      },
+      {
+        "gitBlob": "e9919b165367153f736388af314ff569d94d4cb6",
+        "mode": "100644",
+        "path": "scripts/research/gpt01-q102-d126-reconcile.ts"
+      },
+      {
+        "gitBlob": "5bd9b8c73ac553074ec3bef6453ca4dc51fa6db8",
+        "mode": "100644",
+        "path": "scripts/research/gpt01-q102-d126-selected-exits.ts"
+      },
+      {
+        "gitBlob": "e84cc0e057d49689190363205dfff3fd86f7e61f",
+        "mode": "100644",
+        "path": "scripts/research/gpt01-q102-expanded-source-inventory.py"
+      },
+      {
+        "gitBlob": "868d2a62c14416158a40188df8cde0c39e3aa1a1",
+        "mode": "100644",
+        "path": "scripts/research/gpt01-q102-overdue-exit-sensitivity.ts"
+      },
+      {
+        "gitBlob": "ad4d8d321256872e01d3fa4018c1c3a8031ad199",
+        "mode": "100644",
+        "path": "scripts/research/gpt01-q102-real-96-clock-rolling-parity.ts"
+      },
+      {
+        "gitBlob": "e81ae85dd48e8175a07f793fec17d506d1634de7",
+        "mode": "100644",
+        "path": "scripts/research/gpt01-q102-rolling-annual-synthetic.ts"
+      },
+      {
+        "gitBlob": "617cc03e050a61c4a9be7416caf0859494bc4ab2",
+        "mode": "100644",
+        "path": "scripts/research/gpt01-q102-rolling-cache/v1.ts"
+      },
+      {
+        "gitBlob": "8a85ecafd97ab876a279d18790fc1577b7aff635",
+        "mode": "100644",
+        "path": "scripts/research/gpt01-q102-rolling-cache/v4.ts"
+      },
+      {
+        "gitBlob": "537990e69c438a02a77f2f0cb5c0d23e72356d8a",
+        "mode": "100644",
+        "path": "scripts/research/gpt01-q102-screened-annual-synthetic.ts"
+      },
+      {
+        "gitBlob": "4ea7b6f209208bf65f1d82a97c80c1596035bef3",
+        "mode": "100644",
+        "path": "scripts/research/gpt01-q102-synthetic-wallet.ts"
+      },
+      {
+        "gitBlob": "b534df6462e36dad0433d4c4dc81c064076bff97",
+        "mode": "100644",
+        "path": "scripts/research/gpt01-r21-annual-model.ts"
+      },
+      {
+        "gitBlob": "3578a0fbd7dfb6f8ed8ba8c870ff740b7df55f01",
+        "mode": "100644",
+        "path": "scripts/research/gpt01-r21-synthetic-tape.py"
+      },
+      {
+        "gitBlob": "c315ce93e560f556727045c968bd527dddf32359",
+        "mode": "100644",
+        "path": "scripts/research/gpt01-r21-v4-model-parity.py"
+      },
+      {
+        "gitBlob": "ffa801b40454e05102247279b16a8d3d75a39b0d",
+        "mode": "100644",
+        "path": "scripts/research/gpt01-v4-annual-exit-model.ts"
+      },
+      {
+        "gitBlob": "c97edc6d15b7080069abb34bc03146cb81ba1b1b",
+        "mode": "100644",
+        "path": "scripts/research/gpt01-v4-native-annual-entry.ts"
+      },
+      {
+        "gitBlob": "a6119a003a4c196fe69db5910b4f9749dcf7443c",
+        "mode": "100644",
+        "path": "scripts/research/gpt01-v4-native-timing-gap-audit.py"
+      },
+      {
+        "gitBlob": "780148cf44bac4ee9c58db3cc6c1468102fb143f",
+        "mode": "100644",
+        "path": "scripts/research/gpt01-v4-r21-m5-parity-model.ts"
+      },
+      {
+        "gitBlob": "38bd579c28379ad037c954b900add7b50f7f3181",
+        "mode": "100644",
+        "path": "scripts/research/gpt01-v4-six-strict-rank-audit.py"
+      },
+      {
+        "gitBlob": "94d47687c4aa7d15d6d8f5fbd4fa44db4424e6a9",
+        "mode": "100644",
+        "path": "scripts/research/gpt01-v4-synthetic-replay.py"
+      },
+      {
+        "gitBlob": "f067cf322059b98e94620965f9120f54ccac5d1d",
+        "mode": "100644",
+        "path": "tests/gpt01-v4-native-timing.test.ts"
+      },
+      {
+        "gitBlob": "b6c47cc21ed05b4e6fd203c77681c34337ce52ca",
+        "mode": "100644",
+        "path": "tests/gpt01-v4-reversal-ownership.test.ts"
+      },
+      {
+        "gitBlob": "32adca6247ae6e724f6e0015cbd9b9389493900f",
+        "mode": "100644",
+        "path": "tests/test_gpt01_q102_bounded_evidence.py"
+      },
+      {
+        "gitBlob": "bbebe388ebc27b506a0567e64f6b26985fbfd309",
+        "mode": "100644",
+        "path": "tests/test_gpt01_r21_annual_evidence.py"
+      },
+      {
+        "gitBlob": "d34ec44ab9046fcdbbf125fe1d0330d7773103e7",
+        "mode": "100644",
+        "path": "tests/test_gpt01_r21_annual_synthetic_evidence.py"
+      },
+      {
+        "gitBlob": "60c061ceb1dc9c47602f2dbea80c3fdd47468484",
+        "mode": "100644",
+        "path": "tests/test_gpt01_supplemental_evidence.py"
+      },
+      {
+        "gitBlob": "40d70b36f24697da60a0f1efe887dac57dc4ea7e",
+        "mode": "100644",
+        "path": "tests/test_gpt01_v4_annual_candidate_evidence.py"
+      },
+      {
+        "gitBlob": "ee839682fcc88a28b8df98a58c54684050a5c585",
+        "mode": "100644",
+        "path": "tests/test_gpt01_v4_p91_annual_model_evidence.py"
+      }
+    ],
+    "gpt02": [
+      {
+        "gitBlob": "616bf2b25eb41b444809941a46d65f01b060f3cb",
+        "mode": "100644",
+        "path": ".github/workflows/disdex-stable4-gpt02-secondary-offline-ci.yml"
+      },
+      {
+        "gitBlob": "94023130b8a526aec93907d0d324f41a6eaa427a",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/FET-d126-lineage-audit.json"
+      },
+      {
+        "gitBlob": "00fad7f77bc8a68a64e2cc930ce4a95b4d6af8cb",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/FET-summary.json"
+      },
+      {
+        "gitBlob": "286200ce1d6cba27f98b90156278ecf74d1fa12f",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/FINAL-CHECKPOINT.md"
+      },
+      {
+        "gitBlob": "3182041cbdfc17a60d488f0a77a4306f82d6a15d",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/GPT04-HANDOFF.md"
+      },
+      {
+        "gitBlob": "f23a3806830b3a659f94178c70b766a72ac69ccc",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/HYPE-DD-CONTRACT-AUDIT.md"
+      },
+      {
+        "gitBlob": "b18be4f137d41ca3f080cc2614ea52223b50cd8b",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/HYPE-postperiod-filter-audit.json"
+      },
+      {
+        "gitBlob": "c31ca899a7f6094fbe24a1f7a19403b9a27c6db8",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/HYPE-summary.json"
+      },
+      {
+        "gitBlob": "2b4063f24985c7cd8f1deb33222af158e33bca1a",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/IDLE-summary.json"
+      },
+      {
+        "gitBlob": "719238fcf44a884255117a6fb793bd5a3401696a",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/IDLE-unresolved-clock-audit.json"
+      },
+      {
+        "gitBlob": "2e1de72462869763e380c2ddb376b1cd25b63ec8",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/M5-exits-summary.json"
+      },
+      {
+        "gitBlob": "c40047dc09f30f2bf75b3762267c5f6eafd4a8a7",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/README.md"
+      },
+      {
+        "gitBlob": "e973931d9c87de7502a4cef634b73ffc5655ed00",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/V52-AMZN-reference-audit.json"
+      },
+      {
+        "gitBlob": "fd2a274541474483cfc92c176de19869378df1a8",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/V52-binance-reference.json"
+      },
+      {
+        "gitBlob": "7cdde689cae599d9dc630d02cb54f47a6807686f",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/V52-coverage-summary.json"
+      },
+      {
+        "gitBlob": "4fc33e3731592cfe8434f14a231a1d357ccb7014",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/aligned-synthetic-handoff/BEAR-candidates.jsonl.gz"
+      },
+      {
+        "gitBlob": "58eaed9a1b7490c8bcbd6db855db29c228d08b1b",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/aligned-synthetic-handoff/BEAR-observations.jsonl.gz"
+      },
+      {
+        "gitBlob": "7a782a880857ad83146d63b4b38f9fd503a3d178",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/aligned-synthetic-handoff/BULL-candidates.jsonl.gz"
+      },
+      {
+        "gitBlob": "5ec6613581c0257321250d4b66a61dccb976d495",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/aligned-synthetic-handoff/BULL-observations.jsonl.gz"
+      },
+      {
+        "gitBlob": "c9cea7332fcf52d9d6afb13d30a9f36840558dab",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/aligned-synthetic-handoff/BULL_PULLBACK-candidates.jsonl.gz"
+      },
+      {
+        "gitBlob": "68d687db84afabf8d8ec42e7d09da66c161de8e4",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/aligned-synthetic-handoff/BULL_PULLBACK-observations.jsonl.gz"
+      },
+      {
+        "gitBlob": "4dbb15b227403191344a5e72900d6ef37466309d",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/aligned-synthetic-handoff/RANGE-candidates.jsonl.gz"
+      },
+      {
+        "gitBlob": "640f944ec6fe1cc2c4c395dd158dcf811e61319b",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/aligned-synthetic-handoff/RANGE-observations.jsonl.gz"
+      },
+      {
+        "gitBlob": "ab1b7fc91aaa0c1bbe98996d0e98119032048657",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/aligned-synthetic-handoff/REVERSAL-candidates.jsonl.gz"
+      },
+      {
+        "gitBlob": "a50be59819c8c6c963b89cf161b079b8cc465539",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/aligned-synthetic-handoff/REVERSAL-observations.jsonl.gz"
+      },
+      {
+        "gitBlob": "cf9182ecb016113eb3fa31aee82a598399987400",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/aligned-synthetic-handoff/SQUEEZE-candidates.jsonl.gz"
+      },
+      {
+        "gitBlob": "ed7f038fb116dcb7cd8ff29d52f7b99e4559d506",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/aligned-synthetic-handoff/SQUEEZE-observations.jsonl.gz"
+      },
+      {
+        "gitBlob": "e6aca08032b0405d2a376ca78387a6663a801604",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/aligned-synthetic-handoff/manifest.json"
+      },
+      {
+        "gitBlob": "31f0fa6655fc58c2b4ecce5a7bd699ff52027352",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/annual-wallet-v2-summary.json"
+      },
+      {
+        "gitBlob": "8b959ac11085cb8393d540cd1342625146eb5edf",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/funding-summary.json"
+      },
+      {
+        "gitBlob": "2c0e1047cc60880ec8db647150fc0a2014768bd5",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/gpt01-aligned-market-manifest.json"
+      },
+      {
+        "gitBlob": "dbd3e1070692e71041ab3e4ab96f5cd1cda8e3e0",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/gpt01-aligned-tapes-manifest.json"
+      },
+      {
+        "gitBlob": "096f4cb30e875d64ba64e63a462d12d5fb8dc174",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/gpt01-aligned-wallet-summary.json"
+      },
+      {
+        "gitBlob": "6925417aed30c019c6bca528d5fa4ea49ac5db39",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/gpt01-btc-digest-comparison.json"
+      },
+      {
+        "gitBlob": "a02fb1147db9d4bbd4e6529be79bcee621d90196",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/gpt03-idle-gap-audit-summary.json"
+      },
+      {
+        "gitBlob": "c2802004fcdf218abc1ed7e246b6ce69940f7a7c",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/gpt03-idle-gate-comparison.jsonl.gz"
+      },
+      {
+        "gitBlob": "74445a8c12423e5d191fd0329aef635baf381b40",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/gpt03-shared-artificial-comparison-v2.json"
+      },
+      {
+        "gitBlob": "66199fee3b4fb290485d717489b3244c17f0acce",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/gpt03-shared-market-manifest.json"
+      },
+      {
+        "gitBlob": "e6cccbf24ca6891d37ea95a602f7129f471256b7",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/gpt03-shared-replay-proof.json"
+      },
+      {
+        "gitBlob": "8b9474d2bdb1c42ae3aac5094615d32dbce4e131",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/handoff-verified.json"
+      },
+      {
+        "gitBlob": "0d8d787afef67285b1f9d535d661e81a970232c9",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/integration-tapes/FET-candidates.jsonl.gz"
+      },
+      {
+        "gitBlob": "ca7b8d817045877446a77b7568fa2c5d77132a56",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/integration-tapes/FET-observations.jsonl.gz"
+      },
+      {
+        "gitBlob": "9c556afa3333c89c19e0137c8cf0c721815ac79e",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/integration-tapes/HYPE-candidates.jsonl.gz"
+      },
+      {
+        "gitBlob": "fa969d0e1c9e9936a3b35ff9bf96dc9bbb7f04f3",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/integration-tapes/HYPE-observations.jsonl.gz"
+      },
+      {
+        "gitBlob": "43ece2829d31e3dd1082f793e143b75223c74c77",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/integration-tapes/IDLE-candidates.jsonl.gz"
+      },
+      {
+        "gitBlob": "7525bde6524a80a9ffbc2822f850a5a78d1bb8c3",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/integration-tapes/IDLE-observations.jsonl.gz"
+      },
+      {
+        "gitBlob": "046b5a6446de481352b43af748d303088dc03f14",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/integration-tapes/M5-exits-v2-HYPE-m5-exits.jsonl.gz"
+      },
+      {
+        "gitBlob": "2bdef082ec9ed2da7ac0c7199aad579b5dbc9f17",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/integration-tapes/M5-exits-v2-IDLE-m5-exits.jsonl.gz"
+      },
+      {
+        "gitBlob": "6948ee9968a9e68324463d2eaa0c39261ba7c932",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/integration-tapes/V52-AMZN-coverage.jsonl.gz"
+      },
+      {
+        "gitBlob": "b827cf8a72a026595eb9b27b66ba5fc30fef9d57",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/integration-tapes/V52-META-coverage.jsonl.gz"
+      },
+      {
+        "gitBlob": "ed131a13d54b5da14b71d9567eb80ad8a2ad45a3",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/integration-tapes/V52-MSFT-coverage.jsonl.gz"
+      },
+      {
+        "gitBlob": "20f3ca1c75817d5b3fb80bc02c0d9b55fa31e84c",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/integration-tapes/V52-NVDA-coverage.jsonl.gz"
+      },
+      {
+        "gitBlob": "c7d2e2dff8bebbb2e4ae3c8a0c739328746288b7",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/integration-tapes/V52-TSLA-coverage.jsonl.gz"
+      },
+      {
+        "gitBlob": "cd16bbd81e8f57f8e485d667dbab0961c3cdd015",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/integration-tapes/funding-v1-FET-funding.jsonl.gz"
+      },
+      {
+        "gitBlob": "f567457b8a613bffe382a9ae0b697011e6f76f04",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/integration-tapes/funding-v1-HYPE-funding.jsonl.gz"
+      },
+      {
+        "gitBlob": "bfdeeb4a4f96c32caca5233311aef6fc99cf70d5",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/integration-tapes/funding-v1-IDLE-funding.jsonl.gz"
+      },
+      {
+        "gitBlob": "629399f4582c8e9e4fd5ecdf2190821ca94c4318",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/integration-tapes/manifest.json"
+      },
+      {
+        "gitBlob": "0a2aa0fef0910414550a25f4e436a6b05ff93ee8",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/source-pins.json"
+      },
+      {
+        "gitBlob": "eda6d6e8807a7f4ec029e296e4b1c5c3a21e518a",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/synthetic-tapes-manifest.json"
+      },
+      {
+        "gitBlob": "c57733209fd5974990a8a25d8af30e8101d78284",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/synthetic-wallet-summary.json"
+      },
+      {
+        "gitBlob": "b9ffe550dedfaab98c9fb341322bdf2b97e0f183",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/v52-annual-synthetic-audit.json"
+      },
+      {
+        "gitBlob": "e9097f438c733a7e4db1af234322dca1414ffa66",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/v52-annual-synthetic-summary.json"
+      },
+      {
+        "gitBlob": "b77963f328f0004638b5c6f95d3be4e19c13e06d",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/v52-early-close-study-summary.json"
+      },
+      {
+        "gitBlob": "5ff7c85ed77a93b1c5d558532cfe9e50597e0dd6",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/wallet-diagnostic-summary.json"
+      },
+      {
+        "gitBlob": "c7b220d0e4246b08d9a31434644a4a431d0e6bec",
+        "mode": "100644",
+        "path": "scripts/research/gpt02-annual-wallet-v2.py"
+      },
+      {
+        "gitBlob": "e80a594bf62f6ae1d4a0178cbb07c6bab6e13d77",
+        "mode": "100644",
+        "path": "scripts/research/gpt02-audit-shared-artificial.py"
+      },
+      {
+        "gitBlob": "292a4fb8b5a80f8e1a0b6757b9644a90421426fe",
+        "mode": "100644",
+        "path": "scripts/research/gpt02-audit-v52-annual-synthetic.py"
+      },
+      {
+        "gitBlob": "83127b99405da745d106e418639666fd2085dfd1",
+        "mode": "100644",
+        "path": "scripts/research/gpt02-fet-d126-lineage-audit.py"
+      },
+      {
+        "gitBlob": "a42fd1b06f96010178ee7a31563734104ed4cc6c",
+        "mode": "100644",
+        "path": "scripts/research/gpt02-gpt01-aligned-market.py"
+      },
+      {
+        "gitBlob": "24913d45ed3c62b41b2a4872d09ad1d99a4ef1eb",
+        "mode": "100644",
+        "path": "scripts/research/gpt02-gpt01-aligned-synthetic.ts"
+      },
+      {
+        "gitBlob": "9e51b1a09f68024d88da36379f05e7b6b8cfbe1d",
+        "mode": "100644",
+        "path": "scripts/research/gpt02-gpt01-aligned-wallet.py"
+      },
+      {
+        "gitBlob": "28086e05a9bc56cf6e1f664109ce8b4f763a353e",
+        "mode": "100644",
+        "path": "scripts/research/gpt02-gpt03-idle-gap-audit.ts"
+      },
+      {
+        "gitBlob": "639ef95c4ce89926e1ce78aaff0c2c77f3d53e4d",
+        "mode": "100644",
+        "path": "scripts/research/gpt02-handoff-verify.py"
+      },
+      {
+        "gitBlob": "fabd68619d0bf207983491146be70956501145a0",
+        "mode": "100644",
+        "path": "scripts/research/gpt02-hype-dd-sizing-binding.ts"
+      },
+      {
+        "gitBlob": "67d7c01a183ba670575c5fbdd2517b3fbe91f403",
+        "mode": "100644",
+        "path": "scripts/research/gpt02-hype-tick-audit.ts"
+      },
+      {
+        "gitBlob": "cd56607dc03a48062c126b5f6fe274cbf5a31953",
+        "mode": "100644",
+        "path": "scripts/research/gpt02-idle-unresolved-clock-audit.py"
+      },
+      {
+        "gitBlob": "4e17b70cb7943501e9fdb1551e5deceb54afe89e",
+        "mode": "100644",
+        "path": "scripts/research/gpt02-import-shared-artificial.py"
+      },
+      {
+        "gitBlob": "de9481885a7f9159b8ceadae4ba64e5c28d2d970",
+        "mode": "100644",
+        "path": "scripts/research/gpt02-pack-aligned-handoff.py"
+      },
+      {
+        "gitBlob": "f13a6a66217079a712d3cb30dbd184f4f0e775aa",
+        "mode": "100644",
+        "path": "scripts/research/gpt02-secondary-funding.py"
+      },
+      {
+        "gitBlob": "9df3d4a1c7dda94cef8c965d7d15d5d3744b54e9",
+        "mode": "100644",
+        "path": "scripts/research/gpt02-secondary-handoff.py"
+      },
+      {
+        "gitBlob": "ec03640e6222305efca67f595a26d5b058b4f81f",
+        "mode": "100644",
+        "path": "scripts/research/gpt02-secondary-m5-exits.ts"
+      },
+      {
+        "gitBlob": "66055b19443db1a35e14345ab989b40f657bcaa2",
+        "mode": "100644",
+        "path": "scripts/research/gpt02-secondary-peer-admission.ts"
+      },
+      {
+        "gitBlob": "37862f09f2759aee521b911b011a18ecf8f5f077",
+        "mode": "100644",
+        "path": "scripts/research/gpt02-secondary-scan.ts"
+      },
+      {
+        "gitBlob": "61ff5c68416717aa45b994e892c4c69d29a92e34",
+        "mode": "100644",
+        "path": "scripts/research/gpt02-secondary-synthetic-wallet.py"
+      },
+      {
+        "gitBlob": "4da5daf8a6844262d58ec714f60aa44afb7728eb",
+        "mode": "100644",
+        "path": "scripts/research/gpt02-secondary-synthetic.ts"
+      },
+      {
+        "gitBlob": "a8f7e93cc37745a1a25ab96768e65f2fbdc4036c",
+        "mode": "100644",
+        "path": "scripts/research/gpt02-secondary-wallet.py"
+      },
+      {
+        "gitBlob": "2337a1e1510e51cbdc65d2488a240c91c8bba8d1",
+        "mode": "100644",
+        "path": "scripts/research/gpt02-v52-amzn-reference-audit.py"
+      },
+      {
+        "gitBlob": "d2b14a5a51667d066046febef56f5f63d83d1241",
+        "mode": "100644",
+        "path": "scripts/research/gpt02-v52-annual-synthetic.py"
+      },
+      {
+        "gitBlob": "7aaacb0e6b039e2e9cfa914a0aaf2e676e2c1457",
+        "mode": "100644",
+        "path": "scripts/research/gpt02-v52-coverage.py"
+      },
+      {
+        "gitBlob": "fbf212204e0472b65f3e5c696bc76218f42cdae3",
+        "mode": "100644",
+        "path": "scripts/research/gpt02-v52-early-close-study.py"
+      },
+      {
+        "gitBlob": "560999c7cbbfdc6b6ca0d1f0f32a568ec39aad82",
+        "mode": "100644",
+        "path": "scripts/research/gpt02-verify-annual-wallet.py"
+      },
+      {
+        "gitBlob": "bd0d7b9631c5b15f559021799a25621ec1378197",
+        "mode": "100644",
+        "path": "scripts/research/gpt02-verify-gpt01-btc.py"
+      },
+      {
+        "gitBlob": "4c2ba737a6a2f333e838ed1cc10552f1699ecfb1",
+        "mode": "100644",
+        "path": "scripts/research/gpt02-verify-shared-replay.py"
+      },
+      {
+        "gitBlob": "538fd9bcc1db605d5afaa062911be0f191a7153a",
+        "mode": "100644",
+        "path": "tests/gpt02-hype-dd-contract-audit.test.ts"
+      },
+      {
+        "gitBlob": "63463dea0f533fcc5706e37cf02be3a8212a2254",
+        "mode": "100644",
+        "path": "tests/gpt02-hype-dd-sizing-binding.test.ts"
+      },
+      {
+        "gitBlob": "58b32a50d9873bb6249e2dd1b23e780f523848a6",
+        "mode": "100644",
+        "path": "tests/gpt02-secondary-peer-admission.test.ts"
+      }
+    ],
+    "gpt03": [
+      {
+        "gitBlob": "cccf3e3b19d76e1a24e7607c4dd8c6eb7641ffa5",
+        "mode": "100644",
+        "path": ".github/workflows/disdex-stable4-gpt03-data-infrastructure.yml"
+      },
+      {
+        "gitBlob": "bc0f886d3301aed5f38d1be6a90b7edfe1ffb4c8",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/README.md"
+      },
+      {
+        "gitBlob": "cddadfbef56ef2ed8a0bc15f1fa51943234e28b8",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/aster-funding-supplement-manifest.json"
+      },
+      {
+        "gitBlob": "aa56b1d1edba43ae69873bbb3448062967267375",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/aster-gap-manifest.json"
+      },
+      {
+        "gitBlob": "6d2624d48b18dd5f86527039d2e3520edcf21ef1",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/aster-jup-listing-boundary-recheck.json"
+      },
+      {
+        "gitBlob": "b6a110e7610dbb3782d0db703347b58950ccbf8e",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/aster-onboard-gap-audit.json"
+      },
+      {
+        "gitBlob": "633c8dee7cc6d6fdfdde5753a16dfbfff52fbdf1",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/aster-zero-volume-ohlc-audit.json"
+      },
+      {
+        "gitBlob": "3076ee0f068438c97608ef50c0dd2f1299928180",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/binance-archive-manifest.json"
+      },
+      {
+        "gitBlob": "917322719106a4506c231b98161995922369a699",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/binance-q102-feb-reference.json"
+      },
+      {
+        "gitBlob": "d487c503605cb7b39f6b2d71a46b388129daf583",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/common-synthetic-handoff/BEAR/PENGU-candidates-and-decisions.json.gz"
+      },
+      {
+        "gitBlob": "de5415c489f53c9c59a565607199e5e03c636528",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/common-synthetic-handoff/BEAR/Q102-monthly-decisions-and-exits.json.gz"
+      },
+      {
+        "gitBlob": "a6776a584d0f509e44361a87cf4788f660e68226",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/common-synthetic-handoff/BULL/PENGU-candidates-and-decisions.json.gz"
+      },
+      {
+        "gitBlob": "ffaa1f796a4eaa0762476f3457481756fa23b0b2",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/common-synthetic-handoff/BULL/Q102-monthly-decisions-and-exits.json.gz"
+      },
+      {
+        "gitBlob": "f4c4a2fd245dd38741825efa27f73ff3f75389c1",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/common-synthetic-handoff/BULL_PULLBACK/PENGU-candidates-and-decisions.json.gz"
+      },
+      {
+        "gitBlob": "bbf043f36b3801d88cd6b587dc38bdc7f7d74d70",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/common-synthetic-handoff/BULL_PULLBACK/Q102-monthly-decisions-and-exits.json.gz"
+      },
+      {
+        "gitBlob": "9031f755d60bfafbbef76968e3d012d8d824ab75",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/common-synthetic-handoff/RANGE/PENGU-candidates-and-decisions.json.gz"
+      },
+      {
+        "gitBlob": "086527dde2d06268d7a242cb74b90d0ff1182fb8",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/common-synthetic-handoff/RANGE/Q102-monthly-decisions-and-exits.json.gz"
+      },
+      {
+        "gitBlob": "bb426603271e45128c5247ac5fc0223f838db4b5",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/common-synthetic-handoff/REVERSAL/PENGU-candidates-and-decisions.json.gz"
+      },
+      {
+        "gitBlob": "fdc13271acd8cc5a8cd93b12cee91f539166b8fb",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/common-synthetic-handoff/REVERSAL/Q102-monthly-decisions-and-exits.json.gz"
+      },
+      {
+        "gitBlob": "fa33144c0cb686b91fbaa488716792074ce2ae02",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/common-synthetic-handoff/SQUEEZE/PENGU-candidates-and-decisions.json.gz"
+      },
+      {
+        "gitBlob": "cba32a81f3f97b3fe5c02bb7d9f82fadbe726c00",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/common-synthetic-handoff/SQUEEZE/Q102-monthly-decisions-and-exits.json.gz"
+      },
+      {
+        "gitBlob": "30de7e783304b2117e23c20625523e8c7c8299f5",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/common-synthetic-handoff/common-candidate-reference-index.json.gz"
+      },
+      {
+        "gitBlob": "2cabac456023f68cbd10adca4423154137404dfc",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/common-synthetic-handoff/handoff-manifest.json"
+      },
+      {
+        "gitBlob": "af2e41413bd57ce1abbe5cefd84e7d4951f82143",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/data-manifest-binance-expanded.json"
+      },
+      {
+        "gitBlob": "ab79073a0b60707069f86064943811eedb59d493",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/data-manifest-final.json"
+      },
+      {
+        "gitBlob": "5b76884c26bc433f98fb252384687b6f33ca64cb",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/data-manifest.json"
+      },
+      {
+        "gitBlob": "04da15f50a65b2c19dd1f3c68a10874feed1a137",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/funding-reference-manifest.json"
+      },
+      {
+        "gitBlob": "4b4865a42bf0bf0f287730dfb2ddd8208caf90ff",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/official-receipt-audit.json"
+      },
+      {
+        "gitBlob": "d4f45c14a331d6a12f849d2dce249921cf587921",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/official-ui-snapshot-lineage.json"
+      },
+      {
+        "gitBlob": "763853e7fc4f58ed44973dae348a73a2571ec4c6",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/p91-common-BEAR-audit.json"
+      },
+      {
+        "gitBlob": "6945671a3d8d534ca3b280d2acd4a526bf08f008",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/p91-common-BULL-audit.json"
+      },
+      {
+        "gitBlob": "4e9a72fc1b9f2d76d66a628643f86def4b6b8655",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/p91-common-BULL_PULLBACK-audit.json"
+      },
+      {
+        "gitBlob": "fc3ad16922679d8b38c50f8ef7c9292ce727f511",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/p91-common-RANGE-audit.json"
+      },
+      {
+        "gitBlob": "89cb8baaa67b921b6daa35238b635a99887b7f40",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/p91-common-REVERSAL-audit.json"
+      },
+      {
+        "gitBlob": "60770da461703b588e295c8c1bba772722fdfc36",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/p91-common-SQUEEZE-audit.json"
+      },
+      {
+        "gitBlob": "1adfe5360cd3ff59eddd939d97b44f1c4f794ea6",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/peer-model-materialization.json"
+      },
+      {
+        "gitBlob": "8864fe607851b9dd3138775f7e732586c528b6e2",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/public-cross-timeframe-audit-final.json"
+      },
+      {
+        "gitBlob": "36b848d4fda34167ad866979ecd184dfcbb97f5b",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/public-cross-timeframe-audit-v3.json"
+      },
+      {
+        "gitBlob": "2bf9ebcc36bfb9f847e135b327173ed30de85b98",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/q102-common-BEAR-audit.json"
+      },
+      {
+        "gitBlob": "e5f4292939607f655f007661d6b7e74f4835b426",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/q102-common-BULL-audit.json"
+      },
+      {
+        "gitBlob": "ad22f330ab3741f634ec9ff2f8b54cdaac5416f9",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/q102-common-BULL_PULLBACK-audit.json"
+      },
+      {
+        "gitBlob": "143d61faaa1b29beb440428da7a1bd6d6028a82a",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/q102-common-RANGE-audit.json"
+      },
+      {
+        "gitBlob": "66b7f7e655368289f216ee1c8d5076e0fb22bffe",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/q102-common-REVERSAL-audit.json"
+      },
+      {
+        "gitBlob": "0a0b073a993508598851a80c3de3ca23949385ec",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/q102-common-SQUEEZE-audit.json"
+      },
+      {
+        "gitBlob": "88d35484aa002a6edcbb5d10594ee35a8aabb4dc",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/q102-public-v4-readiness.json"
+      },
+      {
+        "gitBlob": "bbd28a6ce71f5a0a34e573dffa7794ab624bd049",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/q102-wallet-materialization.json"
+      },
+      {
+        "gitBlob": "7bba4efbc820f43886b8ecd82a8b84955b5807c7",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/source-manifest.json"
+      },
+      {
+        "gitBlob": "34a1d6bd3f36bbb0ebe379126b0aa195d81bb06b",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/synthetic-common-prehistory-manifest.json"
+      },
+      {
+        "gitBlob": "8b391623c4be7f5026350cb5e87d1f8c7a80f16e",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/synthetic-common-prehistory-verification.json"
+      },
+      {
+        "gitBlob": "a556b26bf134980118a439409dc1ad08465b7c8b",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/synthetic-gpt01-gpt02-aligned-manifest.json"
+      },
+      {
+        "gitBlob": "49010ebe32dee1611ca0e398b2322b0e55e8c553",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/synthetic-manifest.json"
+      },
+      {
+        "gitBlob": "7480768853a85333f4f2770d4973112b5667454d",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/three-way-synthetic-market-audit.json"
+      },
+      {
+        "gitBlob": "b9d4335a95b1eb5cd9b1d358b94c0d27a24da9c3",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/v52-annual-l2-inventory/annual-hourly-source-index.json.gz"
+      },
+      {
+        "gitBlob": "a7b9317d24294a721c1f459ee58caeb5ec589807",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/v52-annual-l2-inventory/manifest.json"
+      },
+      {
+        "gitBlob": "b808a55fa882f28d8b35ba9e322c084722e04bbc",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/v52-five-stock-l2-sample-audit.json"
+      },
+      {
+        "gitBlob": "851f8fc469000fd08c97bb073079cb577d680471",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/v52-initial-book-backtrack-audit.json"
+      },
+      {
+        "gitBlob": "aa49c2df09c56d8ce79f7b35c8da542bdc83eb20",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/v52-l2-september-recheck.json"
+      },
+      {
+        "gitBlob": "a83ef37754b44de5e19121cb9957c562b2a5aa51",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/v52-preceding-hour-snapshot-audit.json"
+      },
+      {
+        "gitBlob": "8b6387914f6f211e17b7d4960f132c30f850af7e",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/v52-provider-symbols-audit.json"
+      },
+      {
+        "gitBlob": "05ae810e46dbe4a79da6cf10dbc94f9da3ab34ba",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/v52-xyz-public-daily-observation.json"
+      },
+      {
+        "gitBlob": "cf8dc7903ac3da0223075f8774448d09ed1d55c8",
+        "mode": "100644",
+        "path": "scripts/research/gpt03-p91-peer-model.ts"
+      },
+      {
+        "gitBlob": "617cc03e050a61c4a9be7416caf0859494bc4ab2",
+        "mode": "100644",
+        "path": "scripts/research/gpt03-peer-q102-cache/v1.ts"
+      },
+      {
+        "gitBlob": "8a85ecafd97ab876a279d18790fc1577b7aff635",
+        "mode": "100644",
+        "path": "scripts/research/gpt03-peer-q102-cache/v4.ts"
+      },
+      {
+        "gitBlob": "8c0c2b162a8e74cc0c326ce19d52c4f35e74a425",
+        "mode": "100644",
+        "path": "scripts/research/gpt03-q102-common-model.ts"
+      },
+      {
+        "gitBlob": "f664fcbea93da965ff042e716ded8c221b28ad85",
+        "mode": "100644",
+        "path": "scripts/research/gpt03-q102-common-wallet.ts"
+      },
+      {
+        "gitBlob": "85643a6f908779e9c56ca14621e0572f1c719d9a",
+        "mode": "100644",
+        "path": "scripts/research/stable4_gpt03_aligned_contract.py"
+      },
+      {
+        "gitBlob": "27b88912b050be866f8d7b1a2e724b14747fed5a",
+        "mode": "100644",
+        "path": "scripts/research/stable4_gpt03_aster_funding_supplement.py"
+      },
+      {
+        "gitBlob": "fc124352d8da00b0a5a40b32a0ef903fe1b3a45a",
+        "mode": "100644",
+        "path": "scripts/research/stable4_gpt03_aster_gaps.py"
+      },
+      {
+        "gitBlob": "df479672b6dfaf8e93c31193d93abb9b862211b8",
+        "mode": "100644",
+        "path": "scripts/research/stable4_gpt03_aster_onboard_audit.py"
+      },
+      {
+        "gitBlob": "733785dac26ca98189b864135eda4ccb6ee1feaf",
+        "mode": "100644",
+        "path": "scripts/research/stable4_gpt03_aster_trade_ohlc.py"
+      },
+      {
+        "gitBlob": "ca0d70f6bfcbb1b71c2448b2798fef3b51ce8bb4",
+        "mode": "100644",
+        "path": "scripts/research/stable4_gpt03_audit_p91_common.py"
+      },
+      {
+        "gitBlob": "1d8e30deaf08d753d712132dff66d12e6260b821",
+        "mode": "100644",
+        "path": "scripts/research/stable4_gpt03_audit_q102_common.py"
+      },
+      {
+        "gitBlob": "26534139ffa4d9105d683f2e88b6efecfde14ba8",
+        "mode": "100644",
+        "path": "scripts/research/stable4_gpt03_binance_archive.py"
+      },
+      {
+        "gitBlob": "f72008196946ebae4aadcfe9577697fc618b9a19",
+        "mode": "100644",
+        "path": "scripts/research/stable4_gpt03_binance_q102_reference.py"
+      },
+      {
+        "gitBlob": "7a5fb9497149d0da495a84d1e9cfae55b95bf6f5",
+        "mode": "100644",
+        "path": "scripts/research/stable4_gpt03_common_integration_handoff.py"
+      },
+      {
+        "gitBlob": "fdc628f8d3497ea842286db942e607eb75dda097",
+        "mode": "100644",
+        "path": "scripts/research/stable4_gpt03_common_prehistory.py"
+      },
+      {
+        "gitBlob": "142f8e2fdead664904838c8ad9d6d66c8f44e94e",
+        "mode": "100644",
+        "path": "scripts/research/stable4_gpt03_funding_reference.py"
+      },
+      {
+        "gitBlob": "e76419125d50f431eedd7a60c01bd8ee4fcbb7b6",
+        "mode": "100644",
+        "path": "scripts/research/stable4_gpt03_gpt01_aligned_synthetic.py"
+      },
+      {
+        "gitBlob": "66ee95bd5f8d954c970b9f544964a4f519cc34a6",
+        "mode": "100644",
+        "path": "scripts/research/stable4_gpt03_legacy_market.mjs"
+      },
+      {
+        "gitBlob": "11f07fa9ac3eeced9d1a434569fd03303fb28647",
+        "mode": "100644",
+        "path": "scripts/research/stable4_gpt03_lineage.py"
+      },
+      {
+        "gitBlob": "73103bda725e5412406fdd65b604d90d4c9cca95",
+        "mode": "100644",
+        "path": "scripts/research/stable4_gpt03_market.py"
+      },
+      {
+        "gitBlob": "7352ba6979cf3765e44cdb23a0ea74a377abedc9",
+        "mode": "100644",
+        "path": "scripts/research/stable4_gpt03_materialize_peer_models.py"
+      },
+      {
+        "gitBlob": "01d56b71cc76875afc5ae8f8dfa30e3f5aeb2e18",
+        "mode": "100644",
+        "path": "scripts/research/stable4_gpt03_materialize_q102_wallet.py"
+      },
+      {
+        "gitBlob": "dc0acb2c45c2c5f10ea3c4a33c5601597c3e867d",
+        "mode": "100644",
+        "path": "scripts/research/stable4_gpt03_mtm.py"
+      },
+      {
+        "gitBlob": "09c7e0ce55ea05e6782839e26e31ed0a777a57d2",
+        "mode": "100644",
+        "path": "scripts/research/stable4_gpt03_mtm_raw_intake.py"
+      },
+      {
+        "gitBlob": "5222d4ea9a11dbe082a1090da6e13e9f952e04af",
+        "mode": "100644",
+        "path": "scripts/research/stable4_gpt03_mtm_timeline.py"
+      },
+      {
+        "gitBlob": "ac567e95ac19be5f07bbd6f01a14841e1eaa4356",
+        "mode": "100644",
+        "path": "scripts/research/stable4_gpt03_official_ui_snapshot.py"
+      },
+      {
+        "gitBlob": "2e04a0056ad5f6d2c81314efb960e32c86f6bde6",
+        "mode": "100644",
+        "path": "scripts/research/stable4_gpt03_public_cross_audit.py"
+      },
+      {
+        "gitBlob": "3e5c1e08e1ccfe5fbdacadfefc5be809bdff14f0",
+        "mode": "100644",
+        "path": "scripts/research/stable4_gpt03_q102_readiness.py"
+      },
+      {
+        "gitBlob": "8918ee4fe4950ba3da3ff972fbd72e12bc2806f2",
+        "mode": "100644",
+        "path": "scripts/research/stable4_gpt03_synthetic.py"
+      },
+      {
+        "gitBlob": "4c283414fcb56bec8305e3039db384fd454efffe",
+        "mode": "100644",
+        "path": "scripts/research/stable4_gpt03_v52_annual_l2_inventory.py"
+      },
+      {
+        "gitBlob": "27a0de47422972d5a25e347b131c858ab3718951",
+        "mode": "100644",
+        "path": "scripts/research/stable4_gpt03_v52_five_stock_l2_sample.py"
+      },
+      {
+        "gitBlob": "82cd11264f0e7bf0a6506c5488a9dcbe0c132b1d",
+        "mode": "100644",
+        "path": "scripts/research/stable4_gpt03_v52_initial_book_backtrack.py"
+      },
+      {
+        "gitBlob": "7786c8ebf8073ddf4004ccad28a78f83b556c16f",
+        "mode": "100644",
+        "path": "scripts/research/stable4_gpt03_v52_l2_september_recheck.py"
+      },
+      {
+        "gitBlob": "65fa2f22086ae31006247f619859c88dbf0af4ef",
+        "mode": "100644",
+        "path": "scripts/research/stable4_gpt03_v52_provider_listing_match.py"
+      },
+      {
+        "gitBlob": "c56842b68addb6f48da9365b5adedaedd5205183",
+        "mode": "100644",
+        "path": "scripts/research/stable4_gpt03_v52_xyz_daily_observation.py"
+      },
+      {
+        "gitBlob": "4e5a67c863f8d7ef0a8f88b1dae212d714d086b3",
+        "mode": "100644",
+        "path": "scripts/research/stable4_gpt03_verify_aligned_peers.py"
+      },
+      {
+        "gitBlob": "734edcc1f08288e5bf2cc4fd38d8c21a3e0d3c51",
+        "mode": "100644",
+        "path": "scripts/research/stable4_gpt03_verify_common_prehistory.py"
+      },
+      {
+        "gitBlob": "49c63e18be49b64ff1d5fb0cf60fa7f476f1fdff",
+        "mode": "100644",
+        "path": "tests/test_stable4_gpt03_aligned_contract.py"
+      },
+      {
+        "gitBlob": "e410994b68bdb0f1d3fe078f918e8e2c058c5c9a",
+        "mode": "100644",
+        "path": "tests/test_stable4_gpt03_aster_gaps.py"
+      },
+      {
+        "gitBlob": "74ef8f50e92391b1f30a0a3a6eca03b250171dcc",
+        "mode": "100644",
+        "path": "tests/test_stable4_gpt03_aster_onboard_audit.py"
+      },
+      {
+        "gitBlob": "51770220f3550b20171f02c335973f91db37038d",
+        "mode": "100644",
+        "path": "tests/test_stable4_gpt03_aster_trade_ohlc.py"
+      },
+      {
+        "gitBlob": "6a9fb4f4868856dd086c7a734a28bd9204d6ead6",
+        "mode": "100644",
+        "path": "tests/test_stable4_gpt03_binance_archive.py"
+      },
+      {
+        "gitBlob": "ecec8b5897b3f7ae0410d63dfde7b9085627c2a4",
+        "mode": "100644",
+        "path": "tests/test_stable4_gpt03_common_handoff.py"
+      },
+      {
+        "gitBlob": "bb8cb04b6ad01bf9ff12998cf36f9c30e5b7d715",
+        "mode": "100644",
+        "path": "tests/test_stable4_gpt03_common_prehistory.py"
+      },
+      {
+        "gitBlob": "e77656ba4c6894286b0f92ad42066c1e63fe6d37",
+        "mode": "100644",
+        "path": "tests/test_stable4_gpt03_cross_audit.py"
+      },
+      {
+        "gitBlob": "f4ca50eed58375b9f132a898bcd4302a47d8f06c",
+        "mode": "100644",
+        "path": "tests/test_stable4_gpt03_lineage.py"
+      },
+      {
+        "gitBlob": "0ec5fabcc484300d5f09be25a07e157c3ffee309",
+        "mode": "100644",
+        "path": "tests/test_stable4_gpt03_market.py"
+      },
+      {
+        "gitBlob": "1197936966fccab79a0dc3911dee2649bfa35538",
+        "mode": "100644",
+        "path": "tests/test_stable4_gpt03_mtm.py"
+      },
+      {
+        "gitBlob": "a8f71928b8e1c0f8dfaed1fb61d4dae2c4e83c05",
+        "mode": "100644",
+        "path": "tests/test_stable4_gpt03_mtm_raw_intake.py"
+      },
+      {
+        "gitBlob": "63f9d340903d8bf6ad982f8c4e84b60ad8255e4d",
+        "mode": "100644",
+        "path": "tests/test_stable4_gpt03_mtm_timeline.py"
+      },
+      {
+        "gitBlob": "dee99ecb17603441f4af985e2225b5fd18f9d1e0",
+        "mode": "100644",
+        "path": "tests/test_stable4_gpt03_official_ui_snapshot.py"
+      },
+      {
+        "gitBlob": "2c1af95f6b1e4dca6ec23f35672fac9dcca08e9f",
+        "mode": "100644",
+        "path": "tests/test_stable4_gpt03_q102_readiness.py"
+      },
+      {
+        "gitBlob": "0f8e7409e21b655368e92351732f5461859680d0",
+        "mode": "100644",
+        "path": "tests/test_stable4_gpt03_synthetic.py"
+      },
+      {
+        "gitBlob": "f241671371ba81a5ea1a73641508074132b7d94e",
+        "mode": "100644",
+        "path": "tests/test_stable4_gpt03_v52_provider_listing_match.py"
+      }
+    ],
+    "gpt04": [
+      {
+        "gitBlob": "a7fe3af2038c293dbe50aa34e6a6c4c7f7c13e17",
+        "mode": "100644",
+        "path": ".github/workflows/disdex-stable4-annual-integration-research-ci.yml"
+      },
+      {
+        "gitBlob": "3c2534e18e5e6aefa91b791641a849296a15c022",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T13_ANNUAL_ADMISSION_AUDIT_20261129.json"
+      },
+      {
+        "gitBlob": "7be7fc5309bcf2ae7bc253c2163e907c5eb2d98b",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T13_ANNUAL_ADMISSION_AUDIT_20261129.md"
+      },
+      {
+        "gitBlob": "c241bf3d88c21900811c6ba66c37dbcb066c14e3",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T13_ANNUAL_REEXECUTION_20261129.json"
+      },
+      {
+        "gitBlob": "ad62fdfb97da33e929700462bd23bf12ed973b64",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T13_CORRECTED_ANNUAL_20261129.json"
+      },
+      {
+        "gitBlob": "1268b49651b266ba0f19071b11c2cb4e3245128c",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T13_CORRECTED_ANNUAL_20261129_LEDGER_AUDIT.json"
+      },
+      {
+        "gitBlob": "8e68b205afdeb7097c0d361dc4c6d1cf757676c8",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T13_FEE_NET_ANNUAL_20261129.json"
+      },
+      {
+        "gitBlob": "788e38beb2e7842a8111947ff7990af803b637e0",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T13_FEE_NET_ANNUAL_20261129_LEDGER_AUDIT.json"
+      },
+      {
+        "gitBlob": "b4412ce398578e8efb36f68ec7cc112789145ba6",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T14_ANNUAL_PUBLIC_DIAGNOSTIC_20261130.json"
+      },
+      {
+        "gitBlob": "49b35a141236d7a12286c9642553d86f41a92fd2",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T14_ANNUAL_PUBLIC_DIAGNOSTIC_AUDIT_20261130.json"
+      },
+      {
+        "gitBlob": "de9a7e4c00e1a1c0fa5f2434264785fa9a776b59",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T14_ANNUAL_PUBLIC_DIAGNOSTIC_TAPE_20261130.json.gz"
+      },
+      {
+        "gitBlob": "afa902e9729bb4d9844a6d04945500fe91e41335",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T14_FROZEN_ANNUAL_FOUR_ARM_20261129.json"
+      },
+      {
+        "gitBlob": "57bd29b7239aa9c62816efc3deaf6ac40b8aa51a",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T14_FROZEN_ANNUAL_LEDGER_AUDIT_20261129.json"
+      },
+      {
+        "gitBlob": "8585799d8950366f884cfa93f3df12e7a68bb885",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T15_ALIGNED_BEAR_AUDIT_20261130.json"
+      },
+      {
+        "gitBlob": "0851f7b3dd56ba06beac42deb773ec0e25af9e7b",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T15_ALIGNED_BEAR_WALLET_20261130.json"
+      },
+      {
+        "gitBlob": "be70f65b261f03bff6afcf6df39c13c573d226e6",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T15_ALIGNED_BULL_AUDIT_20261130.json"
+      },
+      {
+        "gitBlob": "0c7942a9ee01cc3097b661ff28460cc6a1f5f17d",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T15_ALIGNED_BULL_WALLET_20261130.json"
+      },
+      {
+        "gitBlob": "f0b7a88cfcc7aefdfdb3d377aa7a913d5698fa22",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T15_COMMON_SIX_BEAR_AUDIT_20261130.json"
+      },
+      {
+        "gitBlob": "99072150ca04245b1b5e54415bef7ece563a9cb7",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T15_COMMON_SIX_BEAR_WALLET_20261130.json"
+      },
+      {
+        "gitBlob": "ebc7b9d6d2412e111494537f566928c936d280b7",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T15_COMMON_SIX_BULL_AUDIT_20261130.json"
+      },
+      {
+        "gitBlob": "733101c1d445652dcbdf2be39d9c16a2dc728c5a",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T15_COMMON_SIX_BULL_PULLBACK_AUDIT_20261130.json"
+      },
+      {
+        "gitBlob": "fadda44cee80ec728a92c1d8240cff889892e228",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T15_COMMON_SIX_BULL_PULLBACK_WALLET_20261130.json"
+      },
+      {
+        "gitBlob": "97d9f190c1e40266e146976551d0b6f14ce2a3e8",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T15_COMMON_SIX_BULL_WALLET_20261130.json"
+      },
+      {
+        "gitBlob": "0383af9f6abc9bbfa64e32008bfce84169f06b37",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T15_COMMON_SIX_MATRIX_20261130.json"
+      },
+      {
+        "gitBlob": "1c5baecee1740ccd0556d73b4c4c26d6df3f1b23",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T15_COMMON_SIX_RANGE_AUDIT_20261130.json"
+      },
+      {
+        "gitBlob": "18e6a3c076860cda3b4de60307c923d7b1afe6f8",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T15_COMMON_SIX_RANGE_WALLET_20261130.json"
+      },
+      {
+        "gitBlob": "b4efb53b7aa57905a717582a768a359fa7a30c72",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T15_COMMON_SIX_REVERSAL_AUDIT_20261130.json"
+      },
+      {
+        "gitBlob": "5fad71f47ff2f8d98ba233c11d5ad5e4d5590bb0",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T15_COMMON_SIX_REVERSAL_WALLET_20261130.json"
+      },
+      {
+        "gitBlob": "a14de9e55615caef5024c77e6974147378a48c13",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T15_COMMON_SIX_SQUEEZE_AUDIT_20261130.json"
+      },
+      {
+        "gitBlob": "405be500c6cfaabb818373bcf1c2985d0efac1c5",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T15_COMMON_SIX_SQUEEZE_WALLET_20261130.json"
+      },
+      {
+        "gitBlob": "3de6b3bb923361a8877443814998804d2cdb189c",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T15_SEVEN_BASIS_BEAR_AUDIT_20261130.json"
+      },
+      {
+        "gitBlob": "1983ee011cb90fb7bbc9aed4e741408cbfb47034",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T15_SEVEN_BASIS_BEAR_WALLET_20261130.json"
+      },
+      {
+        "gitBlob": "6ef0db412d36f6879da27ac65d07722d615b1056",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T15_SEVEN_BASIS_BULL_AUDIT_20261130.json"
+      },
+      {
+        "gitBlob": "fff21e96030f3106015e5dbd805a7bb26407f457",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T15_SEVEN_BASIS_BULL_PULLBACK_AUDIT_20261130.json"
+      },
+      {
+        "gitBlob": "4726ffd8ed192ceafe80f7302b4d0f13e7faaf33",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T15_SEVEN_BASIS_BULL_PULLBACK_WALLET_20261130.json"
+      },
+      {
+        "gitBlob": "b7d2f1ffaf3d4e27a5a34fd52290a84df105fbb4",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T15_SEVEN_BASIS_BULL_WALLET_20261130.json"
+      },
+      {
+        "gitBlob": "74d48b64a37ca2f0b17200c6be6aa873d7fbc0c7",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T15_SEVEN_BASIS_MATRIX_20261130.json"
+      },
+      {
+        "gitBlob": "2dfdf7fe061a940427f1e9cb28cc0c22207a0f96",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T15_SEVEN_BASIS_RANGE_AUDIT_20261130.json"
+      },
+      {
+        "gitBlob": "190ec917e1b07f4f1efd327255d28e1e4d34197f",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T15_SEVEN_BASIS_RANGE_WALLET_20261130.json"
+      },
+      {
+        "gitBlob": "80fdfe80aca1d341bac9503a3ccf25fa6c896b99",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T15_SEVEN_BASIS_REVERSAL_AUDIT_20261130.json"
+      },
+      {
+        "gitBlob": "4cbd2a207759a02e96e08f37c71e79a2f75a3985",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T15_SEVEN_BASIS_REVERSAL_WALLET_20261130.json"
+      },
+      {
+        "gitBlob": "fd833ad7e792c7008453c69ed7490846391b939e",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T15_SEVEN_BASIS_SQUEEZE_AUDIT_20261130.json"
+      },
+      {
+        "gitBlob": "b2016f90199c6b8505aea98151157045fd6fd125",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T15_SEVEN_BASIS_SQUEEZE_WALLET_20261130.json"
+      },
+      {
+        "gitBlob": "0a2018fb091631ae585b06e60d35dd44c118a294",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T15_SHARED_PARTIAL_AUDIT_20261129.json"
+      },
+      {
+        "gitBlob": "ae758873645fb3d7b4f3bcdc351c733f3765ebff",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T15_SHARED_PARTIAL_WALLET_20261129.json"
+      },
+      {
+        "gitBlob": "443356701306707fcd86779083ff43f716002b82",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T16_ANNUAL_CANDIDATE_UNION_20261129.jsonl.gz"
+      },
+      {
+        "gitBlob": "c1d5d9fd1b475d3a057cfa1a74610ad8ceed203e",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T16_ANNUAL_CANDIDATE_UNION_V2_20261129.jsonl.gz"
+      },
+      {
+        "gitBlob": "a786e77eb8b158fe5a2578ca99c0c5908196e0ad",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T16_ANNUAL_HANDOFF_20261129.json"
+      },
+      {
+        "gitBlob": "2988f24494bbe42bf0f4b092f002b5e8a5e61cd9",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T16_ANNUAL_HANDOFF_V2_20261129.json"
+      },
+      {
+        "gitBlob": "5765adec442138848957ab46c368a87867b2d38c",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T16_FINAL_RESEARCH_AUDIT_20261130.json"
+      },
+      {
+        "gitBlob": "3af776516bdf5940a731b8c942b08a1e0956ec4e",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T16_HYPE_ENTRY_CONSISTENCY_20261130.json"
+      },
+      {
+        "gitBlob": "efa43b118a1c7e7f6cf252ce4b319b78db6aff2e",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T16_POST_FINAL_REMEDIATION_20261130.json"
+      },
+      {
+        "gitBlob": "a3a7610839d2b5febeff0879945b1b8eff36c096",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T16_V4_EXPIRY_REPAIR_CANDIDATE_20261130.json"
+      },
+      {
+        "gitBlob": "8ed0c5c7287e792a4c57b156611e04120814b116",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T16_V4_EXPIRY_REPAIR_CANDIDATE_20261130.patch"
+      },
+      {
+        "gitBlob": "105c2ab38781f4ec325f12030672fb7e8c02d1ce",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T16_V4_EXPIRY_REPAIR_FIXTURE_20261130.ts.txt"
+      },
+      {
+        "gitBlob": "ba1ff48405fd10153828968f427192679137a8e6",
+        "mode": "100644",
+        "path": "scripts/research/stable4-t16-hype-entry-consistency.ts"
+      },
+      {
+        "gitBlob": "c9b0d024155ddb91774250d726aaad17b1a1e5a8",
+        "mode": "100644",
+        "path": "scripts/research/stable4_t13_annual_admission_audit.py"
+      },
+      {
+        "gitBlob": "ecc07dcfe74bca65082fa89dd15bb3c1e2802952",
+        "mode": "100644",
+        "path": "scripts/research/stable4_t13_corrected_annual.py"
+      },
+      {
+        "gitBlob": "37b5e210bd915ae8f26ad6072a21759c3664a606",
+        "mode": "100644",
+        "path": "scripts/research/stable4_t13_corrected_ledger_audit.py"
+      },
+      {
+        "gitBlob": "131b1029e938e956c2e95a93e7bf5b173009f4c0",
+        "mode": "100644",
+        "path": "scripts/research/stable4_t13_fee_net_annual.py"
+      },
+      {
+        "gitBlob": "1e0e57be08db5535339a6b6bae09d1bb2882b03d",
+        "mode": "100644",
+        "path": "scripts/research/stable4_t13_offline_admission.py"
+      },
+      {
+        "gitBlob": "da45bb060eba76e3e96bbf3580ac35f97248a3ae",
+        "mode": "100644",
+        "path": "scripts/research/stable4_t14_annual_public_diagnostic.py"
+      },
+      {
+        "gitBlob": "5650f04d94e06ef76209434a7d449b9d09226b80",
+        "mode": "100644",
+        "path": "scripts/research/stable4_t14_annual_public_diagnostic_audit.py"
+      },
+      {
+        "gitBlob": "64cbc1eb08705d1d7b284011f32d444e76ed4aad",
+        "mode": "100644",
+        "path": "scripts/research/stable4_t14_frozen_annual_four_arm.py"
+      },
+      {
+        "gitBlob": "3e317035991c80f82a0a42e506402f0006374e76",
+        "mode": "100644",
+        "path": "scripts/research/stable4_t14_frozen_annual_ledger_audit.py"
+      },
+      {
+        "gitBlob": "8694e258002593b33ec953aae56923d6c56d459f",
+        "mode": "100644",
+        "path": "scripts/research/stable4_t15_aligned_bear_audit.py"
+      },
+      {
+        "gitBlob": "da87647ded159d8f4cd7176882678e51869bf048",
+        "mode": "100644",
+        "path": "scripts/research/stable4_t15_aligned_bear_wallet.py"
+      },
+      {
+        "gitBlob": "bcda47bc2aeaf679347e6c72033e9ccd2f523315",
+        "mode": "100644",
+        "path": "scripts/research/stable4_t15_aligned_bull_audit.py"
+      },
+      {
+        "gitBlob": "bbe4a91717ce912342d045ac5d6a379ce941862f",
+        "mode": "100644",
+        "path": "scripts/research/stable4_t15_aligned_bull_wallet.py"
+      },
+      {
+        "gitBlob": "d3e4bef5a53502eca108f72a691388e9b43d73d1",
+        "mode": "100644",
+        "path": "scripts/research/stable4_t15_common_six_audit.py"
+      },
+      {
+        "gitBlob": "9bb7bae5c5ee1163e466c553a0e1bcf75bf45c11",
+        "mode": "100644",
+        "path": "scripts/research/stable4_t15_common_six_wallet.py"
+      },
+      {
+        "gitBlob": "12a747be0ea4f5ad3e65703be774bb2a83488fe8",
+        "mode": "100644",
+        "path": "scripts/research/stable4_t15_seven_basis_audit.py"
+      },
+      {
+        "gitBlob": "b07d62348b433d28834218e95c3c4b0632828bca",
+        "mode": "100644",
+        "path": "scripts/research/stable4_t15_seven_basis_matrix.py"
+      },
+      {
+        "gitBlob": "f06581ba25d950bfe6b0a1dd3067884291d96017",
+        "mode": "100644",
+        "path": "scripts/research/stable4_t15_seven_basis_stress.py"
+      },
+      {
+        "gitBlob": "150dc1ff6bdb48e7b8a8fa4ca5c4ad5252fb6815",
+        "mode": "100644",
+        "path": "scripts/research/stable4_t15_shared_partial_audit.py"
+      },
+      {
+        "gitBlob": "ac69da73d08484c837af7490f872388672c8b273",
+        "mode": "100644",
+        "path": "scripts/research/stable4_t15_shared_partial_candidates.ts"
+      },
+      {
+        "gitBlob": "74901d1ee18407cd56b293049465eebdcde4a0a9",
+        "mode": "100644",
+        "path": "scripts/research/stable4_t15_shared_partial_wallet.py"
+      },
+      {
+        "gitBlob": "f5acfc6bf87eb4268ca42a0c37c13b365653b2a2",
+        "mode": "100644",
+        "path": "scripts/research/stable4_t16_annual_handoff_audit.py"
+      },
+      {
+        "gitBlob": "817c387bc3cb1e152728d8c88375877f7add9269",
+        "mode": "100644",
+        "path": "scripts/research/stable4_t16_annual_handoff_refresh.py"
+      },
+      {
+        "gitBlob": "fc0ac95f6f4328f8f2248a8ed2c869cf7171f7b7",
+        "mode": "100644",
+        "path": "scripts/research/stable4_t16_final_research_audit.py"
+      },
+      {
+        "gitBlob": "53359dd9613f7ee34362bed2a52586c12aae134a",
+        "mode": "100644",
+        "path": "scripts/research/stable4_t16_post_final_remediation.py"
+      },
+      {
+        "gitBlob": "cf800ff5614d6a4ce5ef93ecf05529406fd3a9ed",
+        "mode": "100644",
+        "path": "scripts/research/stable4_t16_r21_time_exit_adjudication.py"
+      },
+      {
+        "gitBlob": "d92aebdd7bbb98ecaf057702fdc6f73d01bffa7c",
+        "mode": "100644",
+        "path": "scripts/research/stable4_t16_v4_expiry_repair_candidate.py"
+      },
+      {
+        "gitBlob": "db3e2baeee3a4efc0dd0d5835d3e47acdac5b047",
+        "mode": "100644",
+        "path": "tests/gpt04-hype-entry-consistency.test.ts"
+      },
+      {
+        "gitBlob": "8cccdd07aeb90e6c5e34a3d729c5fa3b7ab5a999",
+        "mode": "100644",
+        "path": "tests/test_stable4_t13_annual_admission_audit.py"
+      },
+      {
+        "gitBlob": "c8ab1f1e26a2a6a1040fe2054904e6f2af34153e",
+        "mode": "100644",
+        "path": "tests/test_stable4_t13_corrected_annual.py"
+      },
+      {
+        "gitBlob": "35152263a3a63a9836dbf5f02c2f2d5e615e63c4",
+        "mode": "100644",
+        "path": "tests/test_stable4_t13_fee_net_annual.py"
+      },
+      {
+        "gitBlob": "f176fe184f6a79f4d06e7ff0006da418016332b5",
+        "mode": "100644",
+        "path": "tests/test_stable4_t13_offline_admission.py"
+      },
+      {
+        "gitBlob": "5df83b6867e0471b6aee2d7613e7b93b4ead5fa6",
+        "mode": "100644",
+        "path": "tests/test_stable4_t14_annual_public_diagnostic.py"
+      },
+      {
+        "gitBlob": "778f788f604792c7f54550e052be7d15a0e475c3",
+        "mode": "100644",
+        "path": "tests/test_stable4_t14_frozen_annual_evidence.py"
+      },
+      {
+        "gitBlob": "e09e9b2384898791d54ebd88fa5c2bc875962dbf",
+        "mode": "100644",
+        "path": "tests/test_stable4_t15_aligned_bear.py"
+      },
+      {
+        "gitBlob": "b7a6939eaa650523190358a341b76fad1b32ab5b",
+        "mode": "100644",
+        "path": "tests/test_stable4_t15_aligned_bull.py"
+      },
+      {
+        "gitBlob": "7636edaf3ba9945337ba527db0796a140bf3385d",
+        "mode": "100644",
+        "path": "tests/test_stable4_t15_common_six.py"
+      },
+      {
+        "gitBlob": "6b7e4fdb8645e5fbd3337ff4c483af2d5ad06ee5",
+        "mode": "100644",
+        "path": "tests/test_stable4_t15_seven_basis.py"
+      },
+      {
+        "gitBlob": "861a3ccb684c560ddfa1e0e1f25230326e6fcd90",
+        "mode": "100644",
+        "path": "tests/test_stable4_t15_seven_basis_matrix.py"
+      },
+      {
+        "gitBlob": "3f16e469b0422657e8b1b60699d37fdefbaab228",
+        "mode": "100644",
+        "path": "tests/test_stable4_t15_shared_partial.py"
+      },
+      {
+        "gitBlob": "59ee6ab16b6fe06be79b00689eaaf62b8ff1cb55",
+        "mode": "100644",
+        "path": "tests/test_stable4_t16_annual_handoff.py"
+      },
+      {
+        "gitBlob": "71ec5e6f8e59cc03f8f8edf16873f0afae93a00c",
+        "mode": "100644",
+        "path": "tests/test_stable4_t16_annual_handoff_v2.py"
+      },
+      {
+        "gitBlob": "5c2b072b0673c866516ea0832971d5fc6cf574a6",
+        "mode": "100644",
+        "path": "tests/test_stable4_t16_final_research_audit.py"
+      },
+      {
+        "gitBlob": "199a6c8bbd3e20a527c0a76ff3d7964adbfd5b03",
+        "mode": "100644",
+        "path": "tests/test_stable4_t16_post_final_remediation.py"
+      }
+    ]
+  },
+  "priorCiConfirmed": {
+    "gpt02": 46317291709,
+    "gpt04": 46317285818
+  },
+  "productionChanged": false,
+  "schema": "stable4-unified-research-evidence/v1",
+  "sizingCertified": false,
+  "status": "EVIDENCE_UNIFIED_CERTIFICATION_BLOCKED"
+}

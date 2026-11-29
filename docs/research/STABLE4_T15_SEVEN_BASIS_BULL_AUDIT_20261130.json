@@ -1,0 +1,216 @@
+{
+  "arms": {
+    "BULL-10-CURRENT_EQUITY": {
+      "admissionsAfterObservedRunnerDD30": 0,
+      "admissionsAfterV52DailyTrip": 0,
+      "byRunner": {
+        "FET": {
+          "closed": 23,
+          "pnl": 26.545569255229474,
+          "wins": 11
+        },
+        "HYPE": {
+          "closed": 12,
+          "pnl": -2873.3798340504263,
+          "wins": 5
+        },
+        "IDLE": {
+          "closed": 86,
+          "pnl": -6097.005137824292,
+          "wins": 39
+        },
+        "PENGU": {
+          "closed": 46,
+          "pnl": 16605.53587335658,
+          "wins": 31
+        },
+        "Q102": {
+          "closed": 18,
+          "pnl": -2533.261824917306,
+          "wins": 9
+        },
+        "V4": {
+          "closed": 154,
+          "pnl": -2892.5775852970173,
+          "wins": 58
+        },
+        "V52": {
+          "closed": 73,
+          "pnl": 6246.12545855746,
+          "wins": 41
+        }
+      },
+      "cryptoDriftRows": 58,
+      "entryGrossBreaches": 0,
+      "markGrossBreachRows": 124,
+      "maxTradeComponentError": 1.6342482922482304e-13,
+      "mtmRows": 105121,
+      "stockAdmissions": 73,
+      "stockClosed": 73,
+      "stockDailyCloses": 18,
+      "stockDailyTrips": 16,
+      "stockDriftRows": 17,
+      "totalDriftRows": 49
+    },
+    "BULL-10-FIXED_INITIAL": {
+      "admissionsAfterObservedRunnerDD30": 0,
+      "admissionsAfterV52DailyTrip": 0,
+      "byRunner": {
+        "FET": {
+          "closed": 31,
+          "pnl": 2482.947517483106,
+          "wins": 18
+        },
+        "HYPE": {
+          "closed": 14,
+          "pnl": 3652.5662342494456,
+          "wins": 9
+        },
+        "IDLE": {
+          "closed": 101,
+          "pnl": -3487.186661583804,
+          "wins": 42
+        },
+        "PENGU": {
+          "closed": 49,
+          "pnl": 14672.901355858326,
+          "wins": 33
+        },
+        "Q102": {
+          "closed": 18,
+          "pnl": -3022.445366449587,
+          "wins": 8
+        },
+        "V4": {
+          "closed": 171,
+          "pnl": -3398.235513892785,
+          "wins": 67
+        },
+        "V52": {
+          "closed": 354,
+          "pnl": 30498.12490524497,
+          "wins": 215
+        }
+      },
+      "cryptoDriftRows": 2,
+      "entryGrossBreaches": 0,
+      "markGrossBreachRows": 75,
+      "maxTradeComponentError": 2.0605739337042905e-13,
+      "mtmRows": 105121,
+      "stockAdmissions": 354,
+      "stockClosed": 354,
+      "stockDailyCloses": 17,
+      "stockDailyTrips": 15,
+      "stockDriftRows": 17,
+      "totalDriftRows": 56
+    },
+    "BULL-30-CURRENT_EQUITY": {
+      "admissionsAfterObservedRunnerDD30": 0,
+      "admissionsAfterV52DailyTrip": 0,
+      "byRunner": {
+        "FET": {
+          "closed": 23,
+          "pnl": -943.4896582973464,
+          "wins": 11
+        },
+        "HYPE": {
+          "closed": 12,
+          "pnl": -1972.4328789982696,
+          "wins": 5
+        },
+        "IDLE": {
+          "closed": 79,
+          "pnl": -2377.7317016054444,
+          "wins": 32
+        },
+        "PENGU": {
+          "closed": 45,
+          "pnl": 8257.158851567348,
+          "wins": 30
+        },
+        "Q102": {
+          "closed": 19,
+          "pnl": -2781.10056915461,
+          "wins": 10
+        },
+        "V4": {
+          "closed": 136,
+          "pnl": -2091.451349196205,
+          "wins": 53
+        },
+        "V52": {
+          "closed": 70,
+          "pnl": 3867.3811996783697,
+          "wins": 38
+        }
+      },
+      "cryptoDriftRows": 70,
+      "entryGrossBreaches": 0,
+      "markGrossBreachRows": 136,
+      "maxTradeComponentError": 1.1368683772161603e-13,
+      "mtmRows": 105121,
+      "stockAdmissions": 70,
+      "stockClosed": 70,
+      "stockDailyCloses": 17,
+      "stockDailyTrips": 16,
+      "stockDriftRows": 34,
+      "totalDriftRows": 32
+    },
+    "BULL-30-FIXED_INITIAL": {
+      "admissionsAfterObservedRunnerDD30": 0,
+      "admissionsAfterV52DailyTrip": 0,
+      "byRunner": {
+        "FET": {
+          "closed": 27,
+          "pnl": 1711.4658093391533,
+          "wins": 16
+        },
+        "HYPE": {
+          "closed": 15,
+          "pnl": 6203.866232894366,
+          "wins": 10
+        },
+        "IDLE": {
+          "closed": 111,
+          "pnl": -5852.379439714329,
+          "wins": 42
+        },
+        "PENGU": {
+          "closed": 41,
+          "pnl": 11405.385817353805,
+          "wins": 28
+        },
+        "Q102": {
+          "closed": 18,
+          "pnl": -2857.0842726922388,
+          "wins": 9
+        },
+        "V4": {
+          "closed": 145,
+          "pnl": -2818.3951889039936,
+          "wins": 55
+        },
+        "V52": {
+          "closed": 110,
+          "pnl": 8062.603559970123,
+          "wins": 62
+        }
+      },
+      "cryptoDriftRows": 21,
+      "entryGrossBreaches": 0,
+      "markGrossBreachRows": 57,
+      "maxTradeComponentError": 2.5579538487363607e-13,
+      "mtmRows": 105121,
+      "stockAdmissions": 110,
+      "stockClosed": 110,
+      "stockDailyCloses": 15,
+      "stockDailyTrips": 13,
+      "stockDriftRows": 18,
+      "totalDriftRows": 18
+    }
+  },
+  "fullNativeSevenRunnerBt": false,
+  "orderAuthority": false,
+  "reportSha256": "7b40372dbf8a4c6bdf97da65e06a84b9730257875c721e0b90e82b6810499e1e",
+  "schema": "stable4-t15-seven-basis-audit/v1"
+}

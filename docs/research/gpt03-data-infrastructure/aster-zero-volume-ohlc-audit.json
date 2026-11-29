@@ -1,0 +1,705 @@
+{
+  "classification": {
+    "CLOCK_MATCH": 227921,
+    "TRADE_ONLY_MATCH": 89631
+  },
+  "nativeParityCertified": false,
+  "orderAuthority": false,
+  "rules": [
+    "Compare only complete closed M5 hours with native H1",
+    "CLOCK_MATCH is regular OHLC aggregation, TRADE_ONLY_MATCH excludes volume-zero children for OHLC only",
+    "Never discard volume-zero clocks or forward-fill a missing candle",
+    "Native H1 remains source for existing native signal; do not replace or alter adopted logic",
+    "Zero-volume M5 is not proof of executable quote, stop fill or tradability",
+    "This is empirical explanation for compared hours, not a formal exchange specification or general proof of higher-timeframe parity"
+  ],
+  "schema": "gpt03-aster-zero-volume-ohlc-audit/v1",
+  "series": [
+    {
+      "counts": {
+        "CLOCK_MATCH": 6186,
+        "TRADE_ONLY_MATCH": 2574
+      },
+      "sources": [
+        {
+          "path": "ASTER/AAVEUSDT/5m.jsonl.gz",
+          "sha256": "a2b7ddc5ae8c49e4f2bb1f63b15c5ae8e06fd8d1c063ba6cf5ed83215cd1f6f3"
+        },
+        {
+          "path": "ASTER/AAVEUSDT/1h.jsonl.gz",
+          "sha256": "24c69249b3cd0625347144847da762c3c32e5c5934d5159730e4e8bb94006eff"
+        }
+      ],
+      "symbol": "AAVEUSDT",
+      "unresolvedExamples": []
+    },
+    {
+      "counts": {
+        "CLOCK_MATCH": 7001,
+        "TRADE_ONLY_MATCH": 1759
+      },
+      "sources": [
+        {
+          "path": "ASTER/ADAUSDT/5m.jsonl.gz",
+          "sha256": "19887d8086a1337cb319fb82334a0e71e88015fc8e1cbc1883f4833dfe93fa3a"
+        },
+        {
+          "path": "ASTER/ADAUSDT/1h.jsonl.gz",
+          "sha256": "53e6fe904c325c88bf07580ddb13d491d89dd54413f2583190a18589ddf69c32"
+        }
+      ],
+      "symbol": "ADAUSDT",
+      "unresolvedExamples": []
+    },
+    {
+      "counts": {
+        "CLOCK_MATCH": 6543,
+        "TRADE_ONLY_MATCH": 2217
+      },
+      "sources": [
+        {
+          "path": "ASTER/AMZNUSDT/5m.jsonl.gz",
+          "sha256": "e34b7e5b741e0595b0c3d298f36da9dea14dc2dff2022fc14d3bf9ca9fdb4ed0"
+        },
+        {
+          "path": "ASTER/AMZNUSDT/1h.jsonl.gz",
+          "sha256": "62cb64c93b02e15493842175afd987ea34d2915a68b070aae84449a316f83914"
+        }
+      ],
+      "symbol": "AMZNUSDT",
+      "unresolvedExamples": []
+    },
+    {
+      "counts": {
+        "CLOCK_MATCH": 4708,
+        "TRADE_ONLY_MATCH": 4052
+      },
+      "sources": [
+        {
+          "path": "ASTER/APTUSDT/5m.jsonl.gz",
+          "sha256": "4e9c86d5b6bb875ceadba149e8a9d1d22dced98e7eb9fa7244c114320d325a11"
+        },
+        {
+          "path": "ASTER/APTUSDT/1h.jsonl.gz",
+          "sha256": "2a69ada9bbb18f1215617e57a5ad569259b4548352d031dafc8b6e4edf89f9c6"
+        }
+      ],
+      "symbol": "APTUSDT",
+      "unresolvedExamples": []
+    },
+    {
+      "counts": {
+        "CLOCK_MATCH": 4973,
+        "TRADE_ONLY_MATCH": 3787
+      },
+      "sources": [
+        {
+          "path": "ASTER/ARBUSDT/5m.jsonl.gz",
+          "sha256": "e986fe7cce3027404eb9621e0193421797b8b1da1d1847dd4f9fb1abb4d9e944"
+        },
+        {
+          "path": "ASTER/ARBUSDT/1h.jsonl.gz",
+          "sha256": "9e36e532ff486279f0786829049d47316bdf108a1250fd92ce1e5511ff897fb1"
+        }
+      ],
+      "symbol": "ARBUSDT",
+      "unresolvedExamples": []
+    },
+    {
+      "counts": {
+        "CLOCK_MATCH": 4766,
+        "TRADE_ONLY_MATCH": 3994
+      },
+      "sources": [
+        {
+          "path": "ASTER/ATOMUSDT/5m.jsonl.gz",
+          "sha256": "2986d9b5d961283e850739abbcab1dcc5c455775241722e3449f58a485332df8"
+        },
+        {
+          "path": "ASTER/ATOMUSDT/1h.jsonl.gz",
+          "sha256": "bd45dbd18f1b5f6d2b29f9c09b850004f5d1b29ef06a3b2af5bab109861a418a"
+        }
+      ],
+      "symbol": "ATOMUSDT",
+      "unresolvedExamples": []
+    },
+    {
+      "counts": {
+        "CLOCK_MATCH": 6186,
+        "TRADE_ONLY_MATCH": 2574
+      },
+      "sources": [
+        {
+          "path": "ASTER/AVAXUSDT/5m.jsonl.gz",
+          "sha256": "7d1b584ac2b24123c9837bc00513f77143d87326b98e95b588fbbddccdee30ff"
+        },
+        {
+          "path": "ASTER/AVAXUSDT/1h.jsonl.gz",
+          "sha256": "0bf7253eaa4f75d099ea3be9d2490d426e3bbdba58ffb21cfc652fd1e59751f7"
+        }
+      ],
+      "symbol": "AVAXUSDT",
+      "unresolvedExamples": []
+    },
+    {
+      "counts": {
+        "CLOCK_MATCH": 8760
+      },
+      "sources": [
+        {
+          "path": "ASTER/BNBUSDT/5m.jsonl.gz",
+          "sha256": "a4a22ffd18ec2cc7907fecfb8241942236861aa4a3f6b3d8f28d4233c494af5e"
+        },
+        {
+          "path": "ASTER/BNBUSDT/1h.jsonl.gz",
+          "sha256": "a71c0ba189e32618fedd7ac7620a1092094ffac7bf8af9615a733257aa98d526"
+        }
+      ],
+      "symbol": "BNBUSDT",
+      "unresolvedExamples": []
+    },
+    {
+      "counts": {
+        "CLOCK_MATCH": 8760
+      },
+      "sources": [
+        {
+          "path": "ASTER/BTCUSDT/5m.jsonl.gz",
+          "sha256": "f07ea0783b6b59c2a074dbc88076d60f3eb207d82451134984f4f907f559d0bd"
+        },
+        {
+          "path": "ASTER/BTCUSDT/1h.jsonl.gz",
+          "sha256": "44d3e963092fd10d4f65458fb5bbfb1e53f9e5bd810a32e2f3e8cd7a6dcaf95b"
+        }
+      ],
+      "symbol": "BTCUSDT",
+      "unresolvedExamples": []
+    },
+    {
+      "counts": {
+        "CLOCK_MATCH": 8757,
+        "TRADE_ONLY_MATCH": 3
+      },
+      "sources": [
+        {
+          "path": "ASTER/DOGEUSDT/5m.jsonl.gz",
+          "sha256": "c6f5a55ce75233129dcbab46e3400d98edb20d35381082a109c23fa71ddc107c"
+        },
+        {
+          "path": "ASTER/DOGEUSDT/1h.jsonl.gz",
+          "sha256": "474354f4996229c72043933876c65fa9b5a51128b2c026cc6d701f222c7caf2c"
+        }
+      ],
+      "symbol": "DOGEUSDT",
+      "unresolvedExamples": []
+    },
+    {
+      "counts": {
+        "CLOCK_MATCH": 4688,
+        "TRADE_ONLY_MATCH": 4072
+      },
+      "sources": [
+        {
+          "path": "ASTER/DOTUSDT/5m.jsonl.gz",
+          "sha256": "53f0c9bfb8b8a97d5b5d6ac9fc814b6b4bc4808ee89124c687cacfd98214331b"
+        },
+        {
+          "path": "ASTER/DOTUSDT/1h.jsonl.gz",
+          "sha256": "ab38a7118a297a176b31bae3d52d6a2419737a188ae098e48786d37e4fde759e"
+        }
+      ],
+      "symbol": "DOTUSDT",
+      "unresolvedExamples": []
+    },
+    {
+      "counts": {
+        "CLOCK_MATCH": 6049,
+        "TRADE_ONLY_MATCH": 2711
+      },
+      "sources": [
+        {
+          "path": "ASTER/ENAUSDT/5m.jsonl.gz",
+          "sha256": "3ce35c5f58be95cd09431af8b41d595258ea54891d73778fba3a81f31ecb2290"
+        },
+        {
+          "path": "ASTER/ENAUSDT/1h.jsonl.gz",
+          "sha256": "678e8bcf91eccf207ecdf84c347900e9c13e5ba985c92e222d8fc4dafa163e1e"
+        }
+      ],
+      "symbol": "ENAUSDT",
+      "unresolvedExamples": []
+    },
+    {
+      "counts": {
+        "CLOCK_MATCH": 8760
+      },
+      "sources": [
+        {
+          "path": "ASTER/ETHUSDT/5m.jsonl.gz",
+          "sha256": "014bf3090338031b045337079befdf3bf02f01e20f87f43d44f7c075d1767922"
+        },
+        {
+          "path": "ASTER/ETHUSDT/1h.jsonl.gz",
+          "sha256": "fe114d38d7cb57eb20c1a01f3194a37598ea9a1482e62c6bc35b2c5ef9bbb56b"
+        }
+      ],
+      "symbol": "ETHUSDT",
+      "unresolvedExamples": []
+    },
+    {
+      "counts": {
+        "CLOCK_MATCH": 3768,
+        "TRADE_ONLY_MATCH": 2574
+      },
+      "sources": [
+        {
+          "path": "ASTER/FETUSDT/5m.jsonl.gz",
+          "sha256": "06c782f0c6bf6285d8a0adb27afee4e66b9460ab45552536b8f7ddca4e577917"
+        },
+        {
+          "path": "ASTER/FETUSDT/1h.jsonl.gz",
+          "sha256": "f617b2ac58c4d9709355bf2986d0c69307130193b36e75a9c4afc00bbe6a50d4"
+        }
+      ],
+      "symbol": "FETUSDT",
+      "unresolvedExamples": []
+    },
+    {
+      "counts": {
+        "CLOCK_MATCH": 4532,
+        "TRADE_ONLY_MATCH": 3325
+      },
+      "sources": [
+        {
+          "path": "ASTER/FILUSDT/5m.jsonl.gz",
+          "sha256": "95ed4207e026d847e5dee99ed19738c11b6ac4ff4e11a34d418f50695f86090c"
+        },
+        {
+          "path": "ASTER/FILUSDT/1h.jsonl.gz",
+          "sha256": "7a769ba6deac60914e5d2561942aa163acc09053931048731de3811e5200fc8f"
+        }
+      ],
+      "symbol": "FILUSDT",
+      "unresolvedExamples": []
+    },
+    {
+      "counts": {
+        "CLOCK_MATCH": 8759,
+        "TRADE_ONLY_MATCH": 1
+      },
+      "sources": [
+        {
+          "path": "ASTER/HYPEUSDT/5m.jsonl.gz",
+          "sha256": "b9ecb408965542d2e4d814d0b070a215dfe6ee7271f081eff604095dd66438b5"
+        },
+        {
+          "path": "ASTER/HYPEUSDT/1h.jsonl.gz",
+          "sha256": "7b8e0dc563cfb0f6ef51d76f988336e6b4d2f2c1c2dc78ac1a98be20a10e1cf1"
+        }
+      ],
+      "symbol": "HYPEUSDT",
+      "unresolvedExamples": []
+    },
+    {
+      "counts": {
+        "CLOCK_MATCH": 5233,
+        "TRADE_ONLY_MATCH": 3527
+      },
+      "sources": [
+        {
+          "path": "ASTER/INJUSDT/5m.jsonl.gz",
+          "sha256": "881c18ce5966cada18e7c3719f0634f025b1cf044b69552612a463c56d13d05a"
+        },
+        {
+          "path": "ASTER/INJUSDT/1h.jsonl.gz",
+          "sha256": "b94aba9e8aced6afdc4e6905e78e3392395afe2bdaffa441c36b5f8a1795f502"
+        }
+      ],
+      "symbol": "INJUSDT",
+      "unresolvedExamples": []
+    },
+    {
+      "counts": {
+        "CLOCK_MATCH": 3705,
+        "TRADE_ONLY_MATCH": 2640
+      },
+      "sources": [
+        {
+          "path": "ASTER/JUPUSDT/5m.jsonl.gz",
+          "sha256": "76099eff6e180bcf5f83c258638c017be9a182d3161bef43a1c3aff858db8fd8"
+        },
+        {
+          "path": "ASTER/JUPUSDT/1h.jsonl.gz",
+          "sha256": "85ed00414260210c49e20ecad459a2194e465c38a6120697dc546fa5cd6bb021"
+        }
+      ],
+      "symbol": "JUPUSDT",
+      "unresolvedExamples": []
+    },
+    {
+      "counts": {
+        "CLOCK_MATCH": 3957,
+        "TRADE_ONLY_MATCH": 2385
+      },
+      "sources": [
+        {
+          "path": "ASTER/LDOUSDT/5m.jsonl.gz",
+          "sha256": "826a2c0c3ba30a15e37598a5f7510a06a28e26c95d2445715d6b7da8d2e51e43"
+        },
+        {
+          "path": "ASTER/LDOUSDT/1h.jsonl.gz",
+          "sha256": "242455135e3d95413177558043a8dbe247801de263a9dfc850ed1f2547c57c6f"
+        }
+      ],
+      "symbol": "LDOUSDT",
+      "unresolvedExamples": []
+    },
+    {
+      "counts": {
+        "CLOCK_MATCH": 6848,
+        "TRADE_ONLY_MATCH": 1912
+      },
+      "sources": [
+        {
+          "path": "ASTER/LINKUSDT/5m.jsonl.gz",
+          "sha256": "23615fdc2845c6b0a35395d885db8d986e0e3cb0d75938a65b23a27d89178075"
+        },
+        {
+          "path": "ASTER/LINKUSDT/1h.jsonl.gz",
+          "sha256": "0287add16d4e4ac8d31d4bf29f531d066606550a3b5b831b16191129900fc787"
+        }
+      ],
+      "symbol": "LINKUSDT",
+      "unresolvedExamples": []
+    },
+    {
+      "counts": {
+        "CLOCK_MATCH": 6332,
+        "TRADE_ONLY_MATCH": 2428
+      },
+      "sources": [
+        {
+          "path": "ASTER/LTCUSDT/5m.jsonl.gz",
+          "sha256": "ae0b5a9126ede05ffe4bf605c2cabef63e3087d83fe0db3ceca7cd488c1b7162"
+        },
+        {
+          "path": "ASTER/LTCUSDT/1h.jsonl.gz",
+          "sha256": "046bc8feb834df8f3e206299bf6803c48483af5d7d625655c019b5d4691dd339"
+        }
+      ],
+      "symbol": "LTCUSDT",
+      "unresolvedExamples": []
+    },
+    {
+      "counts": {
+        "CLOCK_MATCH": 6692,
+        "TRADE_ONLY_MATCH": 2068
+      },
+      "sources": [
+        {
+          "path": "ASTER/METAUSDT/5m.jsonl.gz",
+          "sha256": "3d1163b0d7b0ddd7a803add48ce400be16cdc3cdbf120ab32c4f8fca054d39a0"
+        },
+        {
+          "path": "ASTER/METAUSDT/1h.jsonl.gz",
+          "sha256": "978d22f4a43188e0e3aa225293ec65cbe67e52ac1fa6c7f5c1ed810b31481d1b"
+        }
+      ],
+      "symbol": "METAUSDT",
+      "unresolvedExamples": []
+    },
+    {
+      "counts": {
+        "CLOCK_MATCH": 6781,
+        "TRADE_ONLY_MATCH": 1979
+      },
+      "sources": [
+        {
+          "path": "ASTER/MSFTUSDT/5m.jsonl.gz",
+          "sha256": "963da415d7a488772609fdfeda89e4e3814f2e81ac32815c03104128203e7262"
+        },
+        {
+          "path": "ASTER/MSFTUSDT/1h.jsonl.gz",
+          "sha256": "f96697568c5cbd443c7621e550754f9677330f707eb6c0f0d16e474c233bbcb6"
+        }
+      ],
+      "symbol": "MSFTUSDT",
+      "unresolvedExamples": []
+    },
+    {
+      "counts": {
+        "CLOCK_MATCH": 5694,
+        "TRADE_ONLY_MATCH": 3066
+      },
+      "sources": [
+        {
+          "path": "ASTER/NEARUSDT/5m.jsonl.gz",
+          "sha256": "a9b340676cb20f98b27bfb2fc46ddaf2853441e4ca5a9e3bc1cacbd9a223674f"
+        },
+        {
+          "path": "ASTER/NEARUSDT/1h.jsonl.gz",
+          "sha256": "0139eddbf86a36d307b0911252eaf80124556afb60ab90aa2e10361243dac18a"
+        }
+      ],
+      "symbol": "NEARUSDT",
+      "unresolvedExamples": []
+    },
+    {
+      "counts": {
+        "CLOCK_MATCH": 5363,
+        "TRADE_ONLY_MATCH": 3397
+      },
+      "sources": [
+        {
+          "path": "ASTER/NVDAUSDT/5m.jsonl.gz",
+          "sha256": "92216054b7434d6919afbb6981d8a5651097a153fae5c5de179577f2653c02c5"
+        },
+        {
+          "path": "ASTER/NVDAUSDT/1h.jsonl.gz",
+          "sha256": "296b9b68e76f088790d0ab897ef528a2ac97e400df9af057079abc4e39bcf59b"
+        }
+      ],
+      "symbol": "NVDAUSDT",
+      "unresolvedExamples": []
+    },
+    {
+      "counts": {
+        "CLOCK_MATCH": 5209,
+        "TRADE_ONLY_MATCH": 3551
+      },
+      "sources": [
+        {
+          "path": "ASTER/ONDOUSDT/5m.jsonl.gz",
+          "sha256": "a52201a5b13e027e33f4d8af927d8f8de59b786115d08dd37aa2ab7b951a06d0"
+        },
+        {
+          "path": "ASTER/ONDOUSDT/1h.jsonl.gz",
+          "sha256": "55a3d3d3266ee738443f0989fc259db65dc8b9fc4594868d86c1e929ffc234ed"
+        }
+      ],
+      "symbol": "ONDOUSDT",
+      "unresolvedExamples": []
+    },
+    {
+      "counts": {
+        "CLOCK_MATCH": 5183,
+        "TRADE_ONLY_MATCH": 3577
+      },
+      "sources": [
+        {
+          "path": "ASTER/OPUSDT/5m.jsonl.gz",
+          "sha256": "e9b7a15cd15e82bc7b98773f6dc7840804b3398227c0e153bf40ec383da9a109"
+        },
+        {
+          "path": "ASTER/OPUSDT/1h.jsonl.gz",
+          "sha256": "d148f243fc32362f77a2d0785cf99f15752d95b73f713289588d7250a8b5d2aa"
+        }
+      ],
+      "symbol": "OPUSDT",
+      "unresolvedExamples": []
+    },
+    {
+      "counts": {
+        "CLOCK_MATCH": 5266,
+        "TRADE_ONLY_MATCH": 3494
+      },
+      "sources": [
+        {
+          "path": "ASTER/PENGUUSDT/5m.jsonl.gz",
+          "sha256": "076d059d2d7e52caaa638ec5be6532efd99de19e81a2c1738f68f97947b5d0b9"
+        },
+        {
+          "path": "ASTER/PENGUUSDT/1h.jsonl.gz",
+          "sha256": "a3f0218b6ed1fa8c71b3357ec70f7dbd44f8f7926fd20243ef381a5efb8b2470"
+        }
+      ],
+      "symbol": "PENGUUSDT",
+      "unresolvedExamples": []
+    },
+    {
+      "counts": {
+        "CLOCK_MATCH": 3551,
+        "TRADE_ONLY_MATCH": 2867
+      },
+      "sources": [
+        {
+          "path": "ASTER/RENDERUSDT/5m.jsonl.gz",
+          "sha256": "37aab4574f83725f23a7caeb761388bc688f67e35d36e339abaafdc98bb21f48"
+        },
+        {
+          "path": "ASTER/RENDERUSDT/1h.jsonl.gz",
+          "sha256": "425daf5769574d67cffdd4869533ed83b0deca206ce731c63c6b2f1f55febbac"
+        }
+      ],
+      "symbol": "RENDERUSDT",
+      "unresolvedExamples": []
+    },
+    {
+      "counts": {
+        "CLOCK_MATCH": 4861,
+        "TRADE_ONLY_MATCH": 3899
+      },
+      "sources": [
+        {
+          "path": "ASTER/SEIUSDT/5m.jsonl.gz",
+          "sha256": "ed6e600e460940b7189d754e459686231d16b825d62cf02e6280914654ef1e23"
+        },
+        {
+          "path": "ASTER/SEIUSDT/1h.jsonl.gz",
+          "sha256": "aea5c6e9a2c85b6588c131e7f9d7a1aafe24b25c502214cb36ae0b2b06151c7a"
+        }
+      ],
+      "symbol": "SEIUSDT",
+      "unresolvedExamples": []
+    },
+    {
+      "counts": {
+        "CLOCK_MATCH": 8760
+      },
+      "sources": [
+        {
+          "path": "ASTER/SOLUSDT/5m.jsonl.gz",
+          "sha256": "d364fc1d999124a689bd325c017fbd71b66fd627bdb48a7eb55829390b6df313"
+        },
+        {
+          "path": "ASTER/SOLUSDT/1h.jsonl.gz",
+          "sha256": "d453d57c00a88afc8fea5ac69ddf37fffc11da978f851fa5dfadca4ae1f4bc4c"
+        }
+      ],
+      "symbol": "SOLUSDT",
+      "unresolvedExamples": []
+    },
+    {
+      "counts": {
+        "CLOCK_MATCH": 7380,
+        "TRADE_ONLY_MATCH": 1380
+      },
+      "sources": [
+        {
+          "path": "ASTER/SUIUSDT/5m.jsonl.gz",
+          "sha256": "814916c72db831a69055415ff5a11d8b05543aa72319e29f0c5a9a06876f8893"
+        },
+        {
+          "path": "ASTER/SUIUSDT/1h.jsonl.gz",
+          "sha256": "811f7cca37026e6ae5add5ef5bfacf40893ec69d43e9d9034d79d44f2b91106b"
+        }
+      ],
+      "symbol": "SUIUSDT",
+      "unresolvedExamples": []
+    },
+    {
+      "counts": {
+        "CLOCK_MATCH": 5070,
+        "TRADE_ONLY_MATCH": 1276
+      },
+      "sources": [
+        {
+          "path": "ASTER/TAOUSDT/5m.jsonl.gz",
+          "sha256": "3f2d95affbc8363d9acf7c5dfcf3c9047e9a89a0208174b501463bddd77e09f0"
+        },
+        {
+          "path": "ASTER/TAOUSDT/1h.jsonl.gz",
+          "sha256": "e74d335dad4f43ba154b8919976099721781d22078b3278fec9216db14ad687e"
+        }
+      ],
+      "symbol": "TAOUSDT",
+      "unresolvedExamples": []
+    },
+    {
+      "counts": {
+        "CLOCK_MATCH": 3544,
+        "TRADE_ONLY_MATCH": 2798
+      },
+      "sources": [
+        {
+          "path": "ASTER/TIAUSDT/5m.jsonl.gz",
+          "sha256": "f0126e4776c3a2cbac9738ea80282bb65094514660041381f18b4b757c9ae3a8"
+        },
+        {
+          "path": "ASTER/TIAUSDT/1h.jsonl.gz",
+          "sha256": "7f15f5183c271feeb18636a78805e194c35b9bf51894b95bca0411377b83a92c"
+        }
+      ],
+      "symbol": "TIAUSDT",
+      "unresolvedExamples": []
+    },
+    {
+      "counts": {
+        "CLOCK_MATCH": 5456,
+        "TRADE_ONLY_MATCH": 3304
+      },
+      "sources": [
+        {
+          "path": "ASTER/TRXUSDT/5m.jsonl.gz",
+          "sha256": "2bb1a2c7c761002a666a7db4619442d06328459711d6fc399584d614c8f148e3"
+        },
+        {
+          "path": "ASTER/TRXUSDT/1h.jsonl.gz",
+          "sha256": "14642b035532653a3d136557dd9c6ae62a85b615bd4042011e73fd7389674efb"
+        }
+      ],
+      "symbol": "TRXUSDT",
+      "unresolvedExamples": []
+    },
+    {
+      "counts": {
+        "CLOCK_MATCH": 5214,
+        "TRADE_ONLY_MATCH": 3546
+      },
+      "sources": [
+        {
+          "path": "ASTER/TSLAUSDT/5m.jsonl.gz",
+          "sha256": "f0375981a8a76cc2dbd39cdd88202054fd90ad7b2ccc46e3b25f7f5927120610"
+        },
+        {
+          "path": "ASTER/TSLAUSDT/1h.jsonl.gz",
+          "sha256": "36a5ac599955dd5ac9a111380231cb457a26a3dde569a299300e8e09f0d2ce4e"
+        }
+      ],
+      "symbol": "TSLAUSDT",
+      "unresolvedExamples": []
+    },
+    {
+      "counts": {
+        "CLOCK_MATCH": 5868,
+        "TRADE_ONLY_MATCH": 2892
+      },
+      "sources": [
+        {
+          "path": "ASTER/UNIUSDT/5m.jsonl.gz",
+          "sha256": "f81a3bda18a13f6b0301ff92a40e9afc6d4939e4f615218b06899ad780f9ea9a"
+        },
+        {
+          "path": "ASTER/UNIUSDT/1h.jsonl.gz",
+          "sha256": "1f0450ec5f5241e9ab42198ace2a677938bf8cd66ee9471457d270fa357d510e"
+        }
+      ],
+      "symbol": "UNIUSDT",
+      "unresolvedExamples": []
+    },
+    {
+      "counts": {
+        "CLOCK_MATCH": 8758,
+        "TRADE_ONLY_MATCH": 2
+      },
+      "sources": [
+        {
+          "path": "ASTER/XRPUSDT/5m.jsonl.gz",
+          "sha256": "ca7ada66be5a7661c85ac7089d1fa73746dfb93c9889a478be29361a88388556"
+        },
+        {
+          "path": "ASTER/XRPUSDT/1h.jsonl.gz",
+          "sha256": "cedab761ce02d7c5c7c9f98769f1580469264cd1f20156d0d72fa2076d416cc8"
+        }
+      ],
+      "symbol": "XRPUSDT",
+      "unresolvedExamples": []
+    }
+  ],
+  "sourceClass": "PUBLIC_MARKET_ONLY",
+  "sourceManifestSha256": "a4df671a20f94530e5854a81ed2c6db661f29d6683a52df18f213d8f93e68668",
+  "window": [
+    1759276800000,
+    1790812800000
+  ]
+}

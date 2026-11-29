@@ -1,0 +1,570 @@
+{
+  "schema": "gpt02-secondary-wallet-diagnostic/v1",
+  "orderAuthority": false,
+  "officialFillsProven": false,
+  "fullNativeSevenRunnerBt": false,
+  "initialJpy": 10000,
+  "scopeAssumptions": [
+    "Explicit counterfactual: excluded runners inactive, not evidence that they were flat.",
+    "HYPE requests 1.5x ceiling model; not certified sizing.",
+    "No external pending, immediate model fill, FET-HYPE-IDLE ordering, no live preemption, no verified margin or minimum USD order notional.",
+    "M5 close mark proxy; funding strict interior with raw timestamps. DD30 sticky account and per-sleeve contribution; 7.5% modeled daily equity hold, not official settled daily risk parity.",
+    "R26 latest-history unknown retained events blocked. Simple sizing fixed initial balance, subject to modeled gross caps. Fees split equally between legs. Gross cap checked at entry, drift recorded not liquidated."
+  ],
+  "results": [
+    {
+      "scope": [
+        "IDLE"
+      ],
+      "feeBps": 10,
+      "sizing": "simple",
+      "terminal": 12979.517239467215,
+      "maxDd": 0.1812920522638154,
+      "runnerMaxDd": {
+        "IDLE": 0.18129205226381595
+      },
+      "maxObservedGross": 1.798267277690848,
+      "fees": 663.1531518745126,
+      "funding": -51.02585963391907,
+      "trades": 83,
+      "wins": 46,
+      "counts": {
+        "IDLE": {
+          "R26_CURRENT_HISTORY_UNKNOWN": 51,
+          "RENDER_REMOVED": 234,
+          "JUP_GATE": 162,
+          "MODEL_ADMITTED": 83,
+          "SAME_SYMBOL_ACTIVE": 63,
+          "TAO_RISK_OFF": 256
+        }
+      },
+      "outputs": {
+        "decisions.jsonl": "2b8b2152fd09a7a44b7dd16f5443db18882f157867b0b0d3f23a89c14eb815da",
+        "mtm.jsonl": "b5f8f7cf9af4db58566667e2a438aa2ca283d2695507b32327de0b0ea47d210e",
+        "trades.jsonl": "7796a5bec445a4732a88a0b8a8d683500c23b4efffdc4e0e3fd32b5fdcdab0be"
+      }
+    },
+    {
+      "scope": [
+        "IDLE"
+      ],
+      "feeBps": 10,
+      "sizing": "compound",
+      "terminal": 12822.035061061113,
+      "maxDd": 0.23742536461335229,
+      "runnerMaxDd": {
+        "IDLE": 0.2374253646133515
+      },
+      "maxObservedGross": 2.262516329782391,
+      "fees": 839.8140086025246,
+      "funding": -60.183580977222974,
+      "trades": 83,
+      "wins": 46,
+      "counts": {
+        "IDLE": {
+          "R26_CURRENT_HISTORY_UNKNOWN": 51,
+          "RENDER_REMOVED": 234,
+          "JUP_GATE": 162,
+          "MODEL_ADMITTED": 83,
+          "SAME_SYMBOL_ACTIVE": 63,
+          "TAO_RISK_OFF": 256
+        }
+      },
+      "outputs": {
+        "decisions.jsonl": "84874499c5ca36777430ddd26f116ce5d8c69ed0040cef705bff65ef3c55ddfd",
+        "mtm.jsonl": "b79b22fe466231fe13796ce94b3f3fe76dc6ce934e1bb48a5fb2259da9acc16c",
+        "trades.jsonl": "43ae607fe1589f7151dc410a2a0f6064b1e13a0bdeb0649746a4c31876950d6e"
+      }
+    },
+    {
+      "scope": [
+        "IDLE"
+      ],
+      "feeBps": 30,
+      "sizing": "simple",
+      "terminal": 11653.210935718194,
+      "maxDd": 0.22290361424247263,
+      "runnerMaxDd": {
+        "IDLE": 0.22290361424247562
+      },
+      "maxObservedGross": 1.909398040734926,
+      "fees": 1989.4594556235363,
+      "funding": -51.02585963391907,
+      "trades": 83,
+      "wins": 45,
+      "counts": {
+        "IDLE": {
+          "R26_CURRENT_HISTORY_UNKNOWN": 51,
+          "RENDER_REMOVED": 234,
+          "JUP_GATE": 162,
+          "MODEL_ADMITTED": 83,
+          "SAME_SYMBOL_ACTIVE": 63,
+          "TAO_RISK_OFF": 256
+        }
+      },
+      "outputs": {
+        "decisions.jsonl": "42dcbf2a0fcb1726d0c7c54f93fd8fec0d65c4969507d22da07965045ba01640",
+        "mtm.jsonl": "9b6d07d881006a5caffc45e8c1ba2768cf0e29b54442b375992df6ca27e7d20c",
+        "trades.jsonl": "e39298ce2e36ee290a0ac82978768d33ca3dbadd2c960f0b90d0fac33604e91d"
+      }
+    },
+    {
+      "scope": [
+        "IDLE"
+      ],
+      "feeBps": 30,
+      "sizing": "compound",
+      "terminal": 11233.935313235426,
+      "maxDd": 0.27757994742950354,
+      "runnerMaxDd": {
+        "IDLE": 0.27757994742949976
+      },
+      "maxObservedGross": 2.266133026979286,
+      "fees": 2358.93056642373,
+      "funding": -58.22311448053345,
+      "trades": 83,
+      "wins": 45,
+      "counts": {
+        "IDLE": {
+          "R26_CURRENT_HISTORY_UNKNOWN": 51,
+          "RENDER_REMOVED": 234,
+          "JUP_GATE": 162,
+          "MODEL_ADMITTED": 83,
+          "SAME_SYMBOL_ACTIVE": 63,
+          "TAO_RISK_OFF": 256
+        }
+      },
+      "outputs": {
+        "decisions.jsonl": "37cd6d9ed525a7ab30fbf4b496aaf4f961209770e9805280ff530df15ca6f8c9",
+        "mtm.jsonl": "a7699d48a971bbc72de27581423918b6f46aceb2238b46951312d731565de158",
+        "trades.jsonl": "4fe0181e5c5f08bd93cac81a81b356787e4068a00c462639b5000eb24ca188a1"
+      }
+    },
+    {
+      "scope": [
+        "FET"
+      ],
+      "feeBps": 10,
+      "sizing": "simple",
+      "terminal": 12367.596302356806,
+      "maxDd": 0.10859775226878865,
+      "runnerMaxDd": {
+        "FET": 0.1085977522687891
+      },
+      "maxObservedGross": 1.0696906273472195,
+      "fees": 91.23732579905123,
+      "funding": -15.81796994658969,
+      "trades": 9,
+      "wins": 5,
+      "counts": {
+        "FET": {
+          "MODEL_ADMITTED": 9,
+          "FET_POST_EXIT_COOLDOWN_24H": 2
+        }
+      },
+      "outputs": {
+        "decisions.jsonl": "9d1f54bfe92b61de176f0ab5953301fe42c598c32ef1d59b38c89f6bc0cf19a2",
+        "mtm.jsonl": "f40069e34c8887179c91d7f0341c177183a361edf5d9cfc0bab79fac7755f414",
+        "trades.jsonl": "5aa6ac8a632124582b016a09d7158a16b339ae9a9c630094d78c5a3b44d22c9b"
+      }
+    },
+    {
+      "scope": [
+        "FET"
+      ],
+      "feeBps": 10,
+      "sizing": "compound",
+      "terminal": 12425.367002506333,
+      "maxDd": 0.10611799988100623,
+      "runnerMaxDd": {
+        "FET": 0.10611799988100656
+      },
+      "maxObservedGross": 1.0008227112212842,
+      "fees": 99.69332528418362,
+      "funding": -17.06284731016116,
+      "trades": 9,
+      "wins": 5,
+      "counts": {
+        "FET": {
+          "MODEL_ADMITTED": 9,
+          "FET_POST_EXIT_COOLDOWN_24H": 2
+        }
+      },
+      "outputs": {
+        "decisions.jsonl": "0550e75022adc548d83668882303c3092b5b8976b48de197b66782079e914add",
+        "mtm.jsonl": "ea3019fa626f551bc20194835e7fae13e109cbc6bbd583efbcc65ec4374b4c68",
+        "trades.jsonl": "f3587e0aea643d8db6c9ad52cfa7369031a616f01bd95d9b136de701403991d1"
+      }
+    },
+    {
+      "scope": [
+        "FET"
+      ],
+      "feeBps": 30,
+      "sizing": "simple",
+      "terminal": 12185.121650758703,
+      "maxDd": 0.11063808049727142,
+      "runnerMaxDd": {
+        "FET": 0.11063808049727142
+      },
+      "maxObservedGross": 1.0755159229770404,
+      "fees": 273.71197739715365,
+      "funding": -15.81796994658969,
+      "trades": 9,
+      "wins": 5,
+      "counts": {
+        "FET": {
+          "MODEL_ADMITTED": 9,
+          "FET_POST_EXIT_COOLDOWN_24H": 2
+        }
+      },
+      "outputs": {
+        "decisions.jsonl": "c6a4c0435eaa1fe2d56dce845f7aaa3f6242708270f92e2637085455be1aa71c",
+        "mtm.jsonl": "f00c1f6160499ff22200eb0e333bc6018f28e09085085ff314519100c605f058",
+        "trades.jsonl": "37e2d70f446f2f7c624e0c548bd70cf4b0cf519c026a942773f80baf1b44a0b5"
+      }
+    },
+    {
+      "scope": [
+        "FET"
+      ],
+      "feeBps": 30,
+      "sizing": "compound",
+      "terminal": 12205.791198376688,
+      "maxDd": 0.10800916358881685,
+      "runnerMaxDd": {
+        "FET": 0.10800916358881685
+      },
+      "maxObservedGross": 1.0018510427811789,
+      "fees": 296.5599611302043,
+      "funding": -16.911587037465853,
+      "trades": 9,
+      "wins": 5,
+      "counts": {
+        "FET": {
+          "MODEL_ADMITTED": 9,
+          "FET_POST_EXIT_COOLDOWN_24H": 2
+        }
+      },
+      "outputs": {
+        "decisions.jsonl": "b09b843caad403765de55f21a660c5726099b7554cd9c286594aff9fdced6bff",
+        "mtm.jsonl": "74d7018884f75752033f9788c05eaf634b9fa196391ee1b24a6c75ee57404ef8",
+        "trades.jsonl": "cf7752a6f6e380e00756acbf46e04c344850969b8e78c9ca29f22143a5f78571"
+      }
+    },
+    {
+      "scope": [
+        "HYPE"
+      ],
+      "feeBps": 10,
+      "sizing": "simple",
+      "terminal": 17282.3608228953,
+      "maxDd": 0.2317686474523939,
+      "runnerMaxDd": {
+        "HYPE": 0.23176864745239512
+      },
+      "maxObservedGross": 1.5160655313639686,
+      "fees": 408.2664251148317,
+      "funding": -172.44101495628044,
+      "trades": 27,
+      "wins": 17,
+      "counts": {
+        "HYPE": {
+          "MODEL_ADMITTED": 27
+        }
+      },
+      "outputs": {
+        "decisions.jsonl": "f06f4f1aa5a2c33c49a2e15760321b2f06d39e2235e19feca7ad99b6892f6ac0",
+        "mtm.jsonl": "21723f3926ac72cca4afb548ee7e927248e5532e5a06af446b87e08f3ec3682f",
+        "trades.jsonl": "417759e9c94935caeaa37de28973f66693615b3bbbb44ee6e1288d52acfcd1e4"
+      }
+    },
+    {
+      "scope": [
+        "HYPE"
+      ],
+      "feeBps": 10,
+      "sizing": "compound",
+      "terminal": 13055.305375945534,
+      "maxDd": 0.3062085627381983,
+      "runnerMaxDd": {
+        "HYPE": 0.3062085627381985
+      },
+      "maxObservedGross": 1.5706062334331996,
+      "fees": 378.075276657139,
+      "funding": -117.3341186456183,
+      "trades": 19,
+      "wins": 11,
+      "counts": {
+        "HYPE": {
+          "MODEL_ADMITTED": 19,
+          "CUMULATIVE_DD30": 8
+        }
+      },
+      "outputs": {
+        "decisions.jsonl": "c8e099baa1822ef16dc441fdcfd942cb53d3dcb5d0392336d46a59813e6d9da9",
+        "mtm.jsonl": "fffd1c7927f3bc66c159fcb2cc1175e7a962e1038f6696486b9c0a12cad20531",
+        "trades.jsonl": "2474c736add45672641b11f4cec301a53f6a52603d13ad793048c950d4a17fd8"
+      }
+    },
+    {
+      "scope": [
+        "HYPE"
+      ],
+      "feeBps": 30,
+      "sizing": "simple",
+      "terminal": 16442.147735853934,
+      "maxDd": 0.24439017389268913,
+      "runnerMaxDd": {
+        "HYPE": 0.2443901738926917
+      },
+      "maxObservedGross": 1.5160655313639686,
+      "fees": 1224.3592180195403,
+      "funding": -172.30204306922263,
+      "trades": 27,
+      "wins": 16,
+      "counts": {
+        "HYPE": {
+          "MODEL_ADMITTED": 27
+        }
+      },
+      "outputs": {
+        "decisions.jsonl": "b6284e50911b4ce632c6ae59414e67611bff5d18e5128afd0c147d025eb01d0d",
+        "mtm.jsonl": "1fa13600a5d930bfe3dd1377b5baff5f165aadd3d3ad74f7ea79decd2f07a26c",
+        "trades.jsonl": "ea0e1256474079d98f2e7120c95d4de43b10264e140b6ba8fae9a880509b7bd5"
+      }
+    },
+    {
+      "scope": [
+        "HYPE"
+      ],
+      "feeBps": 30,
+      "sizing": "compound",
+      "terminal": 12333.09171234075,
+      "maxDd": 0.31040506479638263,
+      "runnerMaxDd": {
+        "HYPE": 0.31040506479638175
+      },
+      "maxObservedGross": 1.5706062334331996,
+      "fees": 1100.4123938581708,
+      "funding": -116.73836655926546,
+      "trades": 19,
+      "wins": 10,
+      "counts": {
+        "HYPE": {
+          "MODEL_ADMITTED": 19,
+          "CUMULATIVE_DD30": 8
+        }
+      },
+      "outputs": {
+        "decisions.jsonl": "40098ded3c864922ca4b2c3726dd5a9ba9441d86fa2e8e3de303f86af54f0df3",
+        "mtm.jsonl": "0aef85fb9ce1afa813708773fdcd435676ffadd243012a14f588b5351fbcc012",
+        "trades.jsonl": "94c35a75e62916f84e30e1c0b5bb9e5a0de6b8b2b860b14799cb26432256f16f"
+      }
+    },
+    {
+      "scope": [
+        "IDLE",
+        "FET",
+        "HYPE"
+      ],
+      "feeBps": 10,
+      "sizing": "simple",
+      "terminal": 23871.740263802396,
+      "maxDd": 0.18774228473319854,
+      "runnerMaxDd": {
+        "IDLE": 0.12271555647701704,
+        "FET": 0.06706700453342496,
+        "HYPE": 0.17389792948263116
+      },
+      "maxObservedGross": 1.5160655313639686,
+      "fees": 1087.069223726752,
+      "funding": -247.9647478023865,
+      "trades": 110,
+      "wins": 66,
+      "counts": {
+        "IDLE": {
+          "R26_CURRENT_HISTORY_UNKNOWN": 51,
+          "RENDER_REMOVED": 234,
+          "JUP_GATE": 162,
+          "MODEL_ADMITTED": 74,
+          "SAME_SYMBOL_ACTIVE": 57,
+          "TAO_RISK_OFF": 256,
+          "NON_BASELINE_SIDECAR_EXPOSURE": 15
+        },
+        "FET": {
+          "MODEL_ADMITTED": 9,
+          "FET_POST_EXIT_COOLDOWN_24H": 2
+        },
+        "HYPE": {
+          "MODEL_ADMITTED": 27
+        }
+      },
+      "outputs": {
+        "decisions.jsonl": "0ed59559394c144e0bd05fb4c3e61180d508fb2a3ebe0e3118348ce56bd26129",
+        "mtm.jsonl": "5245912f6eb7fae1f378df59078475beb12362dc6ae6a50b0c1393cbd0a191e7",
+        "trades.jsonl": "d7f64e3308f2b3d9ffa9724b984271d09a01c8e295ce90c01de27bc1f14ec90e"
+      }
+    },
+    {
+      "scope": [
+        "IDLE",
+        "FET",
+        "HYPE"
+      ],
+      "feeBps": 10,
+      "sizing": "compound",
+      "terminal": 21589.660796320233,
+      "maxDd": 0.32177820221593245,
+      "runnerMaxDd": {
+        "IDLE": 0.20119493031411084,
+        "FET": 0.10611799988100667,
+        "HYPE": 0.30620856273819863
+      },
+      "maxObservedGross": 2.1767205116356627,
+      "fees": 1656.0479218985051,
+      "funding": -220.65820750436936,
+      "trades": 88,
+      "wins": 51,
+      "counts": {
+        "IDLE": {
+          "R26_CURRENT_HISTORY_UNKNOWN": 51,
+          "RENDER_REMOVED": 234,
+          "JUP_GATE": 162,
+          "MODEL_ADMITTED": 63,
+          "SAME_SYMBOL_ACTIVE": 52,
+          "TAO_RISK_OFF": 256,
+          "NON_BASELINE_SIDECAR_EXPOSURE": 5,
+          "CUMULATIVE_DD30": 26
+        },
+        "FET": {
+          "MODEL_ADMITTED": 6,
+          "FET_POST_EXIT_COOLDOWN_24H": 1,
+          "CUMULATIVE_DD30": 4
+        },
+        "HYPE": {
+          "MODEL_ADMITTED": 19,
+          "CUMULATIVE_DD30": 8
+        }
+      },
+      "outputs": {
+        "decisions.jsonl": "adc166cdac92e83cf54ddd315d736461647b8863a5c86aa6466ade2c17bbfc8f",
+        "mtm.jsonl": "9467dc2d05ee9dc0afd7db8aafcd127afac9e67fa6c238c66787324a917bb9f2",
+        "trades.jsonl": "0cd85cf3ed3b0015c35ae43927236b3c8a171aa179814627bac93649a3e0cc0e"
+      }
+    },
+    {
+      "scope": [
+        "IDLE",
+        "FET",
+        "HYPE"
+      ],
+      "feeBps": 30,
+      "sizing": "simple",
+      "terminal": 21673.92157953719,
+      "maxDd": 0.22423038352494173,
+      "runnerMaxDd": {
+        "IDLE": 0.13225836047657902,
+        "FET": 0.07151179950202291,
+        "HYPE": 0.1899230447902135
+      },
+      "maxObservedGross": 1.5160655313639686,
+      "fees": 3260.767613855301,
+      "funding": -247.8257759153287,
+      "trades": 110,
+      "wins": 64,
+      "counts": {
+        "IDLE": {
+          "R26_CURRENT_HISTORY_UNKNOWN": 51,
+          "RENDER_REMOVED": 234,
+          "JUP_GATE": 162,
+          "MODEL_ADMITTED": 74,
+          "SAME_SYMBOL_ACTIVE": 57,
+          "TAO_RISK_OFF": 256,
+          "NON_BASELINE_SIDECAR_EXPOSURE": 15
+        },
+        "FET": {
+          "MODEL_ADMITTED": 9,
+          "FET_POST_EXIT_COOLDOWN_24H": 2
+        },
+        "HYPE": {
+          "MODEL_ADMITTED": 27
+        }
+      },
+      "outputs": {
+        "decisions.jsonl": "343133dedf68e6e5865b335ea74ef367f4ee3942160d1ca754a39076d42963d8",
+        "mtm.jsonl": "1ae6243b30865aaad473874e6dc10c5639d5b2c5bddfc4d0160799ca1511ac70",
+        "trades.jsonl": "7385368528cde6c93c8027295147f80ac3972970e41681d93c8a6fc7e896eacd"
+      }
+    },
+    {
+      "scope": [
+        "IDLE",
+        "FET",
+        "HYPE"
+      ],
+      "feeBps": 30,
+      "sizing": "compound",
+      "terminal": 18277.375867104205,
+      "maxDd": 0.35619792172470977,
+      "runnerMaxDd": {
+        "IDLE": 0.2068815873665033,
+        "FET": 0.10800916358881707,
+        "HYPE": 0.31040506479638164
+      },
+      "maxObservedGross": 2.1812419429298013,
+      "fees": 4521.388223867899,
+      "funding": -212.1516382830035,
+      "trades": 88,
+      "wins": 49,
+      "counts": {
+        "IDLE": {
+          "R26_CURRENT_HISTORY_UNKNOWN": 51,
+          "RENDER_REMOVED": 234,
+          "JUP_GATE": 162,
+          "MODEL_ADMITTED": 63,
+          "SAME_SYMBOL_ACTIVE": 52,
+          "TAO_RISK_OFF": 256,
+          "NON_BASELINE_SIDECAR_EXPOSURE": 5,
+          "CUMULATIVE_DD30": 26
+        },
+        "FET": {
+          "MODEL_ADMITTED": 6,
+          "FET_POST_EXIT_COOLDOWN_24H": 1,
+          "CUMULATIVE_DD30": 4
+        },
+        "HYPE": {
+          "MODEL_ADMITTED": 19,
+          "CUMULATIVE_DD30": 8
+        }
+      },
+      "outputs": {
+        "decisions.jsonl": "1a3ec1e823f8a3c74ba6f3cde9773427c125bc573a9de352f80d223966a0dcbc",
+        "mtm.jsonl": "27abf23ea38e17a5392e7d22e90ed2fed5f8267996737a6c6e6db639e27bfb59",
+        "trades.jsonl": "ed726815a7711ceb9b3dced282e5973ff57b957d8d2108d611bee755770ad216"
+      }
+    }
+  ],
+  "inputSha256": {
+    "C:\\Users\\dis\\Desktop\\disdex-gpt-worktrees\\gpt02-secondary-evidence\\IDLE\\candidates.jsonl": "c8efee57c1ef0db939ebe1c2a2fe792fe7241791d2f2c4702c65b653fed2fcfa",
+    "C:\\Users\\dis\\Desktop\\disdex-gpt-worktrees\\gpt02-secondary-evidence\\funding-v1\\IDLE-funding.jsonl": "3160a3fde63712dd217be519003c26c233d7e42de3c904d2fb577586c4f3fdaf",
+    "C:\\Users\\dis\\Desktop\\disdex-gpt-worktrees\\gpt02-secondary-evidence\\FET\\candidates.jsonl": "9dd1d77b8a16f30f92077bdb4175b4db7a7ae8be82b170f945d303919a9082f8",
+    "C:\\Users\\dis\\Desktop\\disdex-gpt-worktrees\\gpt02-secondary-evidence\\funding-v1\\FET-funding.jsonl": "89fb006649bc824b92455a335a3062bec72bd67958f5a62acec12805ecb47354",
+    "C:\\Users\\dis\\Desktop\\disdex-gpt-worktrees\\gpt02-secondary-evidence\\HYPE\\candidates.jsonl": "0cf80f54f7da0b7b26a56bda02fb63aff51aace23a9b0f2c29529ae073a90bc8",
+    "C:\\Users\\dis\\Desktop\\disdex-gpt-worktrees\\gpt02-secondary-evidence\\funding-v1\\HYPE-funding.jsonl": "c554747dc7bb0a388417039d03a599d17a16e82567b1a3189086bf217d3ee202",
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-public-v3-5m-prefix\\DOTUSDT-5m-20250924-20260803.jsonl.gz": "75ac828db03cfab0cb530143ccb919835543510a4a5c4ffa47aaccc8075fb201",
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-public-v3-5m-suffix\\DOTUSDT-5m-20260803-20261001.jsonl.gz": "08da6c31c6cea9bc132d3912f905954963dec8ab13f63a0d371f554c254badd9",
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-public-v3-5m-prefix\\FETUSDT-5m-20250924-20260803.jsonl.gz": "5da9f44eefb90996aa323b1ce6a4ea656564a956ccc7ce48474156bdc345ed17",
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-public-v3-5m-suffix\\FETUSDT-5m-20260803-20261001.jsonl.gz": "87a865c46f59e4cc739a331ca799719f9b8d080a9c0166c647747beb0c17fa09",
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-public-v3-5m-prefix\\HYPEUSDT-5m-20250924-20260803.jsonl.gz": "7529686c7a509749be040eab12fe7d1e961bc391c43334e14cdfe959c5db046a",
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-public-v3-5m-suffix\\HYPEUSDT-5m-20260803-20261001.jsonl.gz": "21ca2e4c449033f39951a67014d35747af6350b94ed18141a5dfd6a7b4dd1148",
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-public-v3-5m-prefix\\JUPUSDT-5m-20250924-20260803.jsonl.gz": "3badd8e1f5895bd30148677b4b6f8e14f575ddfd4d6fc1f293557a2d3e72b7b7",
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-public-v3-5m-suffix\\JUPUSDT-5m-20260803-20261001.jsonl.gz": "5d733caee71a36e86738c629766d252647b509007b3bea19d6e41d9c8efa5c01",
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-public-v3-5m-prefix\\RENDERUSDT-5m-20250924-20260803.jsonl.gz": "169db218d7458357cb0652d3278ebb1b701b65f467af6743f64ed495f7153567",
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-public-v3-5m-suffix\\RENDERUSDT-5m-20260803-20261001.jsonl.gz": "d4a9ef7027ea180affd554f2eeef882a581e462992355053384be9cd17ba9048",
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-public-v3-5m-prefix\\TAOUSDT-5m-20250924-20260803.jsonl.gz": "078d6c750707a084b45dc3d8adef376b074c9dc321af764d1ea3eaba01b0396c",
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-public-v3-5m-suffix\\TAOUSDT-5m-20260803-20261001.jsonl.gz": "86c37e2236e1737435fc48868f47c3cfbc4b2a75b926e5c58fe7b27187f82e0a",
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-public-v3-5m-prefix\\TIAUSDT-5m-20250924-20260803.jsonl.gz": "4ee3ba22d736e503a54c45d6f90068a08e0cc7d873dedb456ef4c156ebec9c73",
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-public-v3-5m-suffix\\TIAUSDT-5m-20260803-20261001.jsonl.gz": "2957f8902931890651209decea2ddd2f41e67838844211e20db9a4d873fc87bb"
+  }
+}

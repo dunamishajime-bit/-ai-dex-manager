@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {auditHypeBinding,type HypeBindingInput} from "../scripts/research/gpt02-hype-dd-sizing-binding";
+import {RUNNER_DD_IDS,type RunnerDdState} from "../lib/disdex-runner-cumulative-dd";
+const sha="a".repeat(40),t=1800000000000;
+const fixture=():RunnerDdState=>({schema:"disdex-runner-cumulative-dd/v1",releaseSha:sha,updatedAt:t,proofId:"OFFLINE_TEST_ONLY",accountEquityUsd:1000,netMtmPnlUsd:Object.fromEntries(RUNNER_DD_IDS.map(k=>[k,0])) as RunnerDdState["netMtmPnlUsd"],runners:Object.fromEntries(RUNNER_DD_IDS.map(k=>[k,{index:1,peak:1,currentDd:0,maximumDd:0}])) as RunnerDdState["runners"]});
+const input=():HypeBindingInput=>({kind:"OFFLINE_HYPE_BINDING_DIAGNOSTIC",releaseSha:sha,atMs:t,equity:1000,walletBalance:1000,ddState:fixture(),quantity:10,referencePrice:30,riskNotional:300,normalizedQuantity:10,normalizedNotional:300});
+test("coherent offline inputs never certify order",()=>{const z=auditHypeBinding(input());assert.equal(z.status,"CONSISTENT_OFFLINE_ONLY");assert.equal(z.orderAuthority,false);assert.equal(z.equityGross,.3);});
+test("underreported requested notional is detected",()=>{assert.ok(auditHypeBinding({...input(),riskNotional:30}).blockers.includes("QUANTITY_PRICE_NOTIONAL_MISMATCH"));});
+test("normalization mismatch is detected",()=>{const z=auditHypeBinding({...input(),normalizedQuantity:9.99,normalizedNotional:299.7});assert.ok(z.blockers.includes("NORMALIZED_QUANTITY_MISMATCH"));assert.ok(z.blockers.includes("QUANTITY_PRICE_NOTIONAL_MISMATCH"));});
+test("missing stale or mismatched release DD never passes",()=>{const a=input();for(const ddState of [undefined,{...fixture(),updatedAt:t-120001},{...fixture(),releaseSha:"b".repeat(40)}])assert.equal(auditHypeBinding({...a,ddState}).status,"INCONSISTENT_OFFLINE");});
+test("DD denominator must agree with risk equity",()=>{assert.ok(auditHypeBinding({...input(),equity:900}).blockers.includes("DD_EQUITY_MISMATCH"));});
+test("wallet and equity gross differences are explicit; neither existing cap ignored",()=>{const a=input();const z=auditHypeBinding({...a,walletBalance:190});assert.equal(z.denominatorDifference,true);assert.ok(z.blockers.includes("WALLET_HYPE_CAP"));const q=auditHypeBinding({...a,equity:190,ddState:{...fixture(),accountEquityUsd:190}});assert.ok(q.blockers.includes("EQUITY_HYPE_CAP"));});
+test("recovered HYPE still exceeds cumulative DD limit",()=>{const a=fixture();const z=auditHypeBinding({...input(),ddState:{...a,runners:{...a.runners,HYPE:{index:1,peak:1,currentDd:0,maximumDd:.31}}}});assert.ok(z.blockers.includes("RUNNER_CUMULATIVE_MAX_DD_EXCEEDED"));assert.equal(z.orderAuthority,false);});
+test("invalid inputs fail closed",()=>{for(const patch of [{quantity:0},{referencePrice:Infinity},{riskNotional:NaN},{walletBalance:-1},{atMs:NaN}])assert.equal(auditHypeBinding({...input(),...patch}).status,"INCONSISTENT_OFFLINE");});

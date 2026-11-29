@@ -1,0 +1,69 @@
+{
+  "fullNativeSevenRunnerBt": false,
+  "idle": {
+    "fullyM5RecoverableCandidateWindows": 0,
+    "missingH1": 1338,
+    "retainedUnknown": 51,
+    "unknownCandidates": 60
+  },
+  "official": {
+    "intakeValidatorAvailable": true,
+    "mtmCertified": false,
+    "ownerCertified": false,
+    "recoveredRawRows": 0,
+    "signedRequests": 0
+  },
+  "officialMtmCertified": false,
+  "orderAuthority": false,
+  "peerCommits": {
+    "gpt01": "c5872860b09b2546f476ef734cd35ed073d9dd89",
+    "gpt02": "9469b3c5a7998e302d5eed27d892a66ec57adf67",
+    "gpt03": "57c272868a37ed45fbdf2e8e001670e3a52aaa58"
+  },
+  "peerPins": {
+    "gpt01/docs/research/stable4-dd30-gpt01/handoff/v4-native-timing-gap-audit.json": "b335c3f43c4d4581fdd0e11ed63a252cf1750fcd81ec70b7353e0c0a04a7ff4c",
+    "gpt01/docs/research/stable4-dd30-gpt01/q102-all-ready-canonical/T05-ready-clock-canonical-selector.json": "8de0007310c5591ba4ebf66eb85d3cd2bef428d7d75cd29070c2323298c6657d",
+    "gpt01/docs/research/stable4-dd30-gpt01/q102/T05-annual-clock-candidates.json.gz": "cb5358e64d88f31a44718565e16ae85ebb889a6009a63cd1fc290e9f518b6dbe",
+    "gpt01/docs/research/stable4-dd30-gpt01/q102/T05-cache-source-prefix-equivalence.json": "16308642d633a5162469b9cbd5a4080f1d8f3a310bfadc2e30025e67807353d9",
+    "gpt02/docs/research/gpt02-secondary-20261129/IDLE-unresolved-clock-audit.json": "db7f1f559e7bb5bdecfc584d9a0c2a479960e3caf5b7ed289c338ff6521ec1ae",
+    "gpt03/docs/research/gpt03-data-infrastructure/v52-annual-l2-inventory/annual-hourly-source-index.json.gz": "f661c86a308e8da79aef9818c1678aeffc0f51e2bca90029ebf6ea26097561b5",
+    "gpt03/docs/research/gpt03-data-infrastructure/v52-annual-l2-inventory/manifest.json": "4b5894bd3a1dfaa55d3ee2eede599757f073561f664cf1863eafb1f4e78ce3cf",
+    "gpt03/scripts/research/stable4_gpt03_mtm_raw_intake.py": "4cb77fb1ef88ab6f80586535511f2f6a468fe3bdb28ca351f741a884db79d7a0"
+  },
+  "priorAuditSha256": "095e88858b7e9994ab2473eb0bd5dff2553792e18298735d0547e2c870377900",
+  "productionChanged": false,
+  "q102": {
+    "blockedClocks": 7818,
+    "candidates": 38,
+    "directNativeAllReadyCertified": false,
+    "evaluatedReadyClocks": 942,
+    "newlyEvaluatedPreviouslyScreenedClocks": 846,
+    "signalContentDifferences": 0,
+    "symbolClockChecks": 18840
+  },
+  "releaseRecommended": false,
+  "remaining": [
+    "Q102 native ASTER source gaps; all-ready direct native parity not certified.",
+    "IDLE missing TAO history, V52 full initialized paired L2 and reference coverage.",
+    "Official signed raw export location unverified. Existing receipts do not prove wire provenance or complete account ledger.",
+    "V4 patch not applied or deployed; exact poll/partial/pending lifecycle remains unproven.",
+    "HYPE DD and external sizing contract discrepancy; FET hold contract; all diagnostic DD outcomes remain unchanged."
+  ],
+  "schema": "stable4-t16-post-final-remediation/v1",
+  "status": "ADDITIONAL_RESEARCH_VERIFIED_CERTIFICATION_BLOCKED",
+  "v4": {
+    "entryWindowMs": 900000,
+    "nativeLifecycleCertified": false,
+    "offlineRepairCandidateTestCount": 10,
+    "patchSha256": "06cd732c3ce132ef8c2502a44296ecdc073910d4e4b001ad152c3550226f551f",
+    "reportSha256": "ffebfe46672ed2e2f0d01f8ee2ef18bf417dbcf01cbe4338d120e19085018727"
+  },
+  "v52": {
+    "annualFileKeys": 87600,
+    "fullAnnualL2Certified": false,
+    "notAcquired": 87578,
+    "regularSessionKeys": 17510,
+    "verifiedLocalFiles": 22,
+    "verifiedRegularSessionFiles": 18
+  }
+}
