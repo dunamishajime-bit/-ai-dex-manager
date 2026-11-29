@@ -1,0 +1,19 @@
+{
+  "fullNativeBt": false,
+  "generatorSha256": "397ae8e0087edc7dd96b919a52cf08820c17750deecad20512837c430cb13376",
+  "localTypecheckPassed": true,
+  "orderAuthority": false,
+  "reportSha256": "361f6c3829c14529d727f6fb35d7c84857bed0d653cef5a8320457a36986de19",
+  "schema": "stable4-p91-artificial-exit-intent-receipt/v1",
+  "sourceCommit": "ea61fc6c5138f7461553cc8c7f804f2056344629",
+  "sourcePins": {
+    "docs/research/STABLE4_ADOPTED_ARTIFICIAL_ENTRY_OBSERVATIONS_20261129.json": "006123f5a42ce9fe8eab0c4d092487dd6326560d739ea4e1e7b4662b0438d2ab",
+    "lib/pengu-dual-ls-v2.ts": "5a7a0941245a594ec594ee0cc0fbb96ad14ae6e4e4962ccf1d512c90e68f7355",
+    "lib/pengu-short-v20-timed-stop.ts": "5ef6fc34d5ceb1c2a528488c02e07ed6401e9337de3e556145b2817f600820ba",
+    "lib/pengu-short-v20.ts": "b1cc8d66decba4f7ddcdd13330d31df42f8460722e17c0fea296b43c36ef9e46",
+    "lib/stable4-adopted-offline-entry-review.ts": "90aa55db3f19655caa11a01a55ec5de217753dcd7a8e16b526ee974a9bd5652f",
+    "lib/stable4-public-market-reconstruction.ts": "8d07ecec72b454a659d8f07c2a45b404ad9375a08282c5934440cecf94f93984",
+    "scripts/research/stable4-adopted-artificial-entry-observations.ts": "3b35e8e95f8b21571d8e2e6f540de7f0310d1fa47bfd3ebfa2f96b9154de0bf7"
+  },
+  "venueFillCertified": false
+}

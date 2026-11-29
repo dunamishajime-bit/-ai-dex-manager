@@ -1,0 +1,204 @@
+{
+  "schema": "stable4-p91-synthetic-exit-intent-review/v1",
+  "sourceCommit": "ea61fc6c5138f7461553cc8c7f804f2056344629",
+  "status": "P91_PRICE_DRIVEN_EXIT_INTENTS_ONLY",
+  "count": 9,
+  "withExitIntent": 9,
+  "counts": {
+    "SHORT_HARD_STOP": 5,
+    "TIMED_NEGATIVE_8H_EXIT": 1,
+    "SHORT_V20_VOL_TARGET_FAILURE_EXIT": 2,
+    "TIMED_NEGATIVE_3H_EXIT": 1
+  },
+  "rows": [
+    {
+      "regime": "BULL",
+      "entryTs": 1757235900000,
+      "gross": 0.75,
+      "h1Checks": 22,
+      "m5Checks": 275,
+      "firstHourHardStopTouched": false,
+      "intents": [
+        {
+          "source": "H1_POSITION_HELPER",
+          "observedAt": 1757318400000,
+          "reason": "SHORT_HARD_STOP",
+          "referenceTs": 1757314800000
+        }
+      ],
+      "status": "SOURCE_EXIT_INTENT_OBSERVED",
+      "residentStopVerified": false,
+      "venueFillCertified": false,
+      "orderAuthority": false
+    },
+    {
+      "regime": "BULL",
+      "entryTs": 1759212300000,
+      "gross": 0.75,
+      "h1Checks": 25,
+      "m5Checks": 311,
+      "firstHourHardStopTouched": false,
+      "intents": [
+        {
+          "source": "H1_POSITION_HELPER",
+          "observedAt": 1759305600000,
+          "reason": "SHORT_HARD_STOP",
+          "referenceTs": 1759302000000
+        }
+      ],
+      "status": "SOURCE_EXIT_INTENT_OBSERVED",
+      "residentStopVerified": false,
+      "venueFillCertified": false,
+      "orderAuthority": false
+    },
+    {
+      "regime": "BEAR",
+      "entryTs": 1758261900000,
+      "gross": 0.75,
+      "h1Checks": 14,
+      "m5Checks": 179,
+      "firstHourHardStopTouched": false,
+      "intents": [
+        {
+          "source": "H1_POSITION_HELPER",
+          "observedAt": 1758315600000,
+          "reason": "SHORT_HARD_STOP",
+          "referenceTs": 1758312000000
+        }
+      ],
+      "status": "SOURCE_EXIT_INTENT_OBSERVED",
+      "residentStopVerified": false,
+      "venueFillCertified": false,
+      "orderAuthority": false
+    },
+    {
+      "regime": "RANGE",
+      "entryTs": 1759039500000,
+      "gross": 0.75,
+      "h1Checks": 7,
+      "m5Checks": 97,
+      "firstHourHardStopTouched": false,
+      "intents": [
+        {
+          "source": "M5_TIMED_STOP",
+          "observedAt": 1759068600000,
+          "reason": "TIMED_NEGATIVE_8H_EXIT",
+          "referenceTs": 1759068600000
+        }
+      ],
+      "status": "SOURCE_EXIT_INTENT_OBSERVED",
+      "residentStopVerified": false,
+      "venueFillCertified": false,
+      "orderAuthority": false
+    },
+    {
+      "regime": "RANGE",
+      "entryTs": 1759057500000,
+      "gross": 0.75,
+      "h1Checks": 1,
+      "m5Checks": 23,
+      "firstHourHardStopTouched": false,
+      "intents": [
+        {
+          "source": "H1_POSITION_HELPER",
+          "observedAt": 1759064400000,
+          "reason": "SHORT_HARD_STOP",
+          "referenceTs": 1759060800000
+        }
+      ],
+      "status": "SOURCE_EXIT_INTENT_OBSERVED",
+      "residentStopVerified": false,
+      "venueFillCertified": false,
+      "orderAuthority": false
+    },
+    {
+      "regime": "RANGE",
+      "entryTs": 1759752300000,
+      "gross": 0.75,
+      "h1Checks": 6,
+      "m5Checks": 83,
+      "firstHourHardStopTouched": false,
+      "intents": [
+        {
+          "source": "H1_POSITION_HELPER",
+          "observedAt": 1759777200000,
+          "reason": "SHORT_V20_VOL_TARGET_FAILURE_EXIT",
+          "referenceTs": 1759773600000
+        }
+      ],
+      "status": "SOURCE_EXIT_INTENT_OBSERVED",
+      "residentStopVerified": false,
+      "venueFillCertified": false,
+      "orderAuthority": false
+    },
+    {
+      "regime": "REVERSAL",
+      "entryTs": 1759302300000,
+      "gross": 0.75,
+      "h1Checks": 44,
+      "m5Checks": 539,
+      "firstHourHardStopTouched": false,
+      "intents": [
+        {
+          "source": "H1_POSITION_HELPER",
+          "observedAt": 1759464000000,
+          "reason": "SHORT_HARD_STOP",
+          "referenceTs": 1759460400000
+        }
+      ],
+      "status": "SOURCE_EXIT_INTENT_OBSERVED",
+      "residentStopVerified": false,
+      "venueFillCertified": false,
+      "orderAuthority": false
+    },
+    {
+      "regime": "REVERSAL",
+      "entryTs": 1759313100000,
+      "gross": 0.75,
+      "h1Checks": 2,
+      "m5Checks": 37,
+      "firstHourHardStopTouched": false,
+      "intents": [
+        {
+          "source": "M5_TIMED_STOP",
+          "observedAt": 1759324200000,
+          "reason": "TIMED_NEGATIVE_3H_EXIT",
+          "referenceTs": 1759324200000
+        }
+      ],
+      "status": "SOURCE_EXIT_INTENT_OBSERVED",
+      "residentStopVerified": false,
+      "venueFillCertified": false,
+      "orderAuthority": false
+    },
+    {
+      "regime": "REVERSAL",
+      "entryTs": 1759334700000,
+      "gross": 0.75,
+      "h1Checks": 8,
+      "m5Checks": 107,
+      "firstHourHardStopTouched": false,
+      "intents": [
+        {
+          "source": "H1_POSITION_HELPER",
+          "observedAt": 1759366800000,
+          "reason": "SHORT_V20_VOL_TARGET_FAILURE_EXIT",
+          "referenceTs": 1759363200000
+        }
+      ],
+      "status": "SOURCE_EXIT_INTENT_OBSERVED",
+      "residentStopVerified": false,
+      "venueFillCertified": false,
+      "orderAuthority": false
+    }
+  ],
+  "fullNativeBt": false,
+  "venueFillCertified": false,
+  "orderAuthority": false,
+  "limitations": [
+    "The nine known synthetic P91 candidate clocks are re-evaluated from closed data; no all-hour search or independent full portfolio admission.",
+    "Each candidate is isolated; no one-slot/cooldown across candidates. Quantity=1, zero synthetic funding, and following M5 open as entry price proxy.",
+    "Native V20 state seeded from completed ASTER H1. M5 timed checks and H1 position helper use only completed bars. First partial H1 omitted; resident stops and exact runtime order precedence not established.",
+    "Output is first exit intent observation, not trade closure, execution price, signed evidence, profit, or DD."
+  ]
+}
