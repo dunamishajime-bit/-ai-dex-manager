@@ -1,0 +1,73 @@
+{
+  "schema": "gpt02-native-synthetic-tapes/v1",
+  "orderAuthority": false,
+  "syntheticOnly": true,
+  "manifest": [
+    {
+      "file": "BULL.json",
+      "sha256": "d952be7fcd05f2029c9b201728c7e90ab287c534fbeaa0cf4d082425ade9d15e",
+      "candidates": 101,
+      "observations": 5624,
+      "byRunner": {
+        "IDLE": 94,
+        "FET": 3,
+        "HYPE": 4
+      }
+    },
+    {
+      "file": "BEAR.json",
+      "sha256": "df13e852f657fd4731708e2780f9f4e089e5dc52ac32d3babb77d50708da441c",
+      "candidates": 253,
+      "observations": 5624,
+      "byRunner": {
+        "IDLE": 247,
+        "FET": 2,
+        "HYPE": 4
+      }
+    },
+    {
+      "file": "RANGE.json",
+      "sha256": "1fc21d9bf98cc14961fd6bf2b1bd3cb14782a703b60271f66bf15310f4b5912d",
+      "candidates": 200,
+      "observations": 5624,
+      "byRunner": {
+        "IDLE": 194,
+        "FET": 2,
+        "HYPE": 4
+      }
+    },
+    {
+      "file": "SQUEEZE.json",
+      "sha256": "d0cc874f0a5e30cb2fc031f546da0c1412017843a505820ee978215b0e89c84a",
+      "candidates": 362,
+      "observations": 5624,
+      "byRunner": {
+        "IDLE": 358,
+        "FET": 1,
+        "HYPE": 3
+      }
+    },
+    {
+      "file": "REVERSAL.json",
+      "sha256": "9346e39b3fcf8d775b1a98460bf825d2c449a7041917212caa2052b6191fa58c",
+      "candidates": 298,
+      "observations": 5624,
+      "byRunner": {
+        "IDLE": 291,
+        "FET": 2,
+        "HYPE": 5
+      }
+    },
+    {
+      "file": "PULLBACK.json",
+      "sha256": "bea38e6493d7addb651891161652136c591d4024fef3efd21c9f72290067dc8d",
+      "candidates": 290,
+      "observations": 5624,
+      "byRunner": {
+        "IDLE": 283,
+        "FET": 3,
+        "HYPE": 4
+      }
+    }
+  ]
+}

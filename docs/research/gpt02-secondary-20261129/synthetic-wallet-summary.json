@@ -1,0 +1,1159 @@
+{
+  "schema": "gpt02-synthetic-wallet/v1",
+  "orderAuthority": false,
+  "officialFillsProven": false,
+  "fullNativeSevenRunnerBt": false,
+  "syntheticOnly": true,
+  "scope": "IDLE,FET,HYPE only; no external positions or pending; model precedence FET,HYPE,IDLE; HYPE 1.5x ceiling; not official sizing; fixed synthetic funding; HYPE tick .001 assumed; FET frozen 24h exit; no peer preemptions",
+  "results": [
+    {
+      "scope": [
+        "IDLE",
+        "FET",
+        "HYPE"
+      ],
+      "feeBps": 10,
+      "sizing": "simple",
+      "terminal": 10667.301166370755,
+      "maxDd": 0.08789306696502508,
+      "runnerMaxDd": {
+        "IDLE": 0.07740778383585856,
+        "FET": 0.01768651333365423,
+        "HYPE": 0.08026661589346451
+      },
+      "maxObservedGross": 2.5377561356529097,
+      "fees": 125.40852612525708,
+      "funding": -0.44595817187281905,
+      "trades": 12,
+      "wins": 8,
+      "counts": {
+        "IDLE": {
+          "RENDER_REMOVED": 37,
+          "JUP_GATE": 32,
+          "MODEL_ADMITTED": 6,
+          "SAME_SYMBOL_ACTIVE": 6,
+          "TAO_RISK_OFF": 8,
+          "BASELINE_OPEN_OR_ACCEPTED": 1,
+          "NON_BASELINE_SIDECAR_EXPOSURE": 4
+        },
+        "FET": {
+          "MODEL_ADMITTED": 2,
+          "FET_POST_EXIT_COOLDOWN_24H": 1
+        },
+        "HYPE": {
+          "MODEL_ADMITTED": 4
+        }
+      },
+      "outputs": {
+        "decisions.jsonl": "7b7caa65939e1980b53f0e5c14c126a5d229c2d01f3413df3a3b061c53575a2b",
+        "mtm.jsonl": "59c982be622ab790f0b89245d82086042ade76988bda8da635b3301c0f95cb7a",
+        "trades.jsonl": "7c3c0a83237fe79c1695e38041e8603e1e15c3e14af73bc4e60a958ef1a09421"
+      },
+      "regime": "BULL",
+      "seed": 2026112801,
+      "candidateCount": 101,
+      "observationCount": 5624
+    },
+    {
+      "scope": [
+        "IDLE",
+        "FET",
+        "HYPE"
+      ],
+      "feeBps": 10,
+      "sizing": "compound",
+      "terminal": 10601.661025363876,
+      "maxDd": 0.08978645343214897,
+      "runnerMaxDd": {
+        "IDLE": 0.08168613146329484,
+        "FET": 0.01768651333365423,
+        "HYPE": 0.08226168749929141
+      },
+      "maxObservedGross": 2.5012460368216654,
+      "fees": 128.49375856500325,
+      "funding": -0.46538612310311755,
+      "trades": 12,
+      "wins": 8,
+      "counts": {
+        "IDLE": {
+          "RENDER_REMOVED": 37,
+          "JUP_GATE": 32,
+          "MODEL_ADMITTED": 6,
+          "SAME_SYMBOL_ACTIVE": 6,
+          "TAO_RISK_OFF": 8,
+          "BASELINE_OPEN_OR_ACCEPTED": 1,
+          "NON_BASELINE_SIDECAR_EXPOSURE": 4
+        },
+        "FET": {
+          "MODEL_ADMITTED": 2,
+          "FET_POST_EXIT_COOLDOWN_24H": 1
+        },
+        "HYPE": {
+          "MODEL_ADMITTED": 4
+        }
+      },
+      "outputs": {
+        "decisions.jsonl": "c1ddbbf2a4bf2d6867ef4995ec22582f34479e76250592422783b48d0aa33148",
+        "mtm.jsonl": "d7081db5604491499c652ac4a3a0af04d06a465e4de814bac63e393f29ada90b",
+        "trades.jsonl": "2e25dc35de71e51fadd574da8c8e1eedbe6648de7b28f77f13098f300dacd637"
+      },
+      "regime": "BULL",
+      "seed": 2026112801,
+      "candidateCount": 101,
+      "observationCount": 5624
+    },
+    {
+      "scope": [
+        "IDLE",
+        "FET",
+        "HYPE"
+      ],
+      "feeBps": 30,
+      "sizing": "simple",
+      "terminal": 10396.721333552347,
+      "maxDd": 0.09295414326573892,
+      "runnerMaxDd": {
+        "IDLE": 0.08498510224285794,
+        "FET": 0.017704180852585072,
+        "HYPE": 0.08089367981982853
+      },
+      "maxObservedGross": 2.55057072891232,
+      "fees": 374.84046848666446,
+      "funding": -0.4454319299990911,
+      "trades": 12,
+      "wins": 8,
+      "counts": {
+        "IDLE": {
+          "RENDER_REMOVED": 37,
+          "JUP_GATE": 32,
+          "MODEL_ADMITTED": 6,
+          "SAME_SYMBOL_ACTIVE": 6,
+          "TAO_RISK_OFF": 8,
+          "BASELINE_OPEN_OR_ACCEPTED": 1,
+          "NON_BASELINE_SIDECAR_EXPOSURE": 4
+        },
+        "FET": {
+          "MODEL_ADMITTED": 2,
+          "FET_POST_EXIT_COOLDOWN_24H": 1
+        },
+        "HYPE": {
+          "MODEL_ADMITTED": 4
+        }
+      },
+      "outputs": {
+        "decisions.jsonl": "0b49f6c2eeb82c68228d7c7bc11ddd1d7fc79e1f2d7fb737c6441808b63d9791",
+        "mtm.jsonl": "586595bc1bc54fbfd6e45f0b85e05eaac216410ceabcf42ac663b1d4fe270c07",
+        "trades.jsonl": "8e5819d3a619a9327e7d55bd14f03190a9afe90a0c63bb58c12be471eb9bbc59"
+      },
+      "regime": "BULL",
+      "seed": 2026112801,
+      "candidateCount": 101,
+      "observationCount": 5624
+    },
+    {
+      "scope": [
+        "IDLE",
+        "FET",
+        "HYPE"
+      ],
+      "feeBps": 30,
+      "sizing": "compound",
+      "terminal": 10339.94614689295,
+      "maxDd": 0.09431067538268811,
+      "runnerMaxDd": {
+        "IDLE": 0.08820924951113562,
+        "FET": 0.017704180852585072,
+        "HYPE": 0.08226168749929208
+      },
+      "maxObservedGross": 2.5037418198438064,
+      "fees": 380.8723908965,
+      "funding": -0.457137102018096,
+      "trades": 12,
+      "wins": 8,
+      "counts": {
+        "IDLE": {
+          "RENDER_REMOVED": 37,
+          "JUP_GATE": 32,
+          "MODEL_ADMITTED": 6,
+          "SAME_SYMBOL_ACTIVE": 6,
+          "TAO_RISK_OFF": 8,
+          "BASELINE_OPEN_OR_ACCEPTED": 1,
+          "NON_BASELINE_SIDECAR_EXPOSURE": 4
+        },
+        "FET": {
+          "MODEL_ADMITTED": 2,
+          "FET_POST_EXIT_COOLDOWN_24H": 1
+        },
+        "HYPE": {
+          "MODEL_ADMITTED": 4
+        }
+      },
+      "outputs": {
+        "decisions.jsonl": "3a06cc9e114bb5e2d940eaea959a34e72d70261c62ddd2959a7e3f10a39d4b25",
+        "mtm.jsonl": "f3fac2ca9aee0090ba38e771e5bab8afa0eccfc9ebda1d56cba2e3618df0b410",
+        "trades.jsonl": "b896496accb4d7add7dd7fe27fa306ddaf45c7de8c8dd688b062618fae85de55"
+      },
+      "regime": "BULL",
+      "seed": 2026112801,
+      "candidateCount": 101,
+      "observationCount": 5624
+    },
+    {
+      "scope": [
+        "IDLE",
+        "FET",
+        "HYPE"
+      ],
+      "feeBps": 10,
+      "sizing": "simple",
+      "terminal": 8592.152055727813,
+      "maxDd": 0.22410599430624867,
+      "runnerMaxDd": {
+        "IDLE": 0.13502176493114582,
+        "FET": 0.03507480341550251,
+        "HYPE": 0.15363611454494863
+      },
+      "maxObservedGross": 2.719084987402587,
+      "fees": 167.78351375824016,
+      "funding": 1.7299597580742132,
+      "trades": 18,
+      "wins": 10,
+      "counts": {
+        "IDLE": {
+          "RENDER_REMOVED": 128,
+          "JUP_GATE": 92,
+          "MODEL_ADMITTED": 13,
+          "SAME_SYMBOL_ACTIVE": 3,
+          "TAO_RISK_OFF": 6,
+          "NON_BASELINE_SIDECAR_EXPOSURE": 5
+        },
+        "FET": {
+          "MODEL_ADMITTED": 1,
+          "FET_POST_EXIT_COOLDOWN_24H": 1
+        },
+        "HYPE": {
+          "MODEL_ADMITTED": 4
+        }
+      },
+      "outputs": {
+        "decisions.jsonl": "6e201aa077c4da2ccf8bc88e50a871fd2f65ce4c339bf2936e3d983fc1260400",
+        "mtm.jsonl": "1f20bacb1645488a90772bf8bd6f4eaac30d806487a20681f1d610752cfc9b4b",
+        "trades.jsonl": "8dde7774a92bf34d51b162246bf10b87f7ef5aff0dbf79e08d824551c2691718"
+      },
+      "regime": "BEAR",
+      "seed": 2026112801,
+      "candidateCount": 253,
+      "observationCount": 5624
+    },
+    {
+      "scope": [
+        "IDLE",
+        "FET",
+        "HYPE"
+      ],
+      "feeBps": 10,
+      "sizing": "compound",
+      "terminal": 8495.339908864222,
+      "maxDd": 0.23561720270586528,
+      "runnerMaxDd": {
+        "IDLE": 0.1368624460058736,
+        "FET": 0.03507480341550251,
+        "HYPE": 0.16365154103794732
+      },
+      "maxObservedGross": 2.68055669976416,
+      "fees": 169.3633819777055,
+      "funding": 1.6921857159380334,
+      "trades": 18,
+      "wins": 10,
+      "counts": {
+        "IDLE": {
+          "RENDER_REMOVED": 128,
+          "JUP_GATE": 92,
+          "MODEL_ADMITTED": 13,
+          "SAME_SYMBOL_ACTIVE": 3,
+          "TAO_RISK_OFF": 6,
+          "NON_BASELINE_SIDECAR_EXPOSURE": 5
+        },
+        "FET": {
+          "MODEL_ADMITTED": 1,
+          "FET_POST_EXIT_COOLDOWN_24H": 1
+        },
+        "HYPE": {
+          "MODEL_ADMITTED": 4
+        }
+      },
+      "outputs": {
+        "decisions.jsonl": "97685f327e0d35781898fa18a3247e32f9840ebc2fecfb0401a5cd1808ec9b4b",
+        "mtm.jsonl": "30cadc1cb33ef993c24d342a46dd1f95be7ee0482ba61eae6fdc5f1ffe644fc2",
+        "trades.jsonl": "9bce08136ed072bd4fdb337cd3f07e871f64e8ab34062be568424322f47e68f1"
+      },
+      "regime": "BEAR",
+      "seed": 2026112801,
+      "candidateCount": 253,
+      "observationCount": 5624
+    },
+    {
+      "scope": [
+        "IDLE",
+        "FET",
+        "HYPE"
+      ],
+      "feeBps": 30,
+      "sizing": "simple",
+      "terminal": 8269.040246494213,
+      "maxDd": 0.24651597229170186,
+      "runnerMaxDd": {
+        "IDLE": 0.1467593043345048,
+        "FET": 0.035109826955082246,
+        "HYPE": 0.15751328973244894
+      },
+      "maxObservedGross": 2.7412170414902497,
+      "fees": 499.93031819097484,
+      "funding": 1.7331170704611625,
+      "trades": 18,
+      "wins": 10,
+      "counts": {
+        "IDLE": {
+          "RENDER_REMOVED": 128,
+          "JUP_GATE": 92,
+          "MODEL_ADMITTED": 13,
+          "SAME_SYMBOL_ACTIVE": 3,
+          "TAO_RISK_OFF": 6,
+          "NON_BASELINE_SIDECAR_EXPOSURE": 5
+        },
+        "FET": {
+          "MODEL_ADMITTED": 1,
+          "FET_POST_EXIT_COOLDOWN_24H": 1
+        },
+        "HYPE": {
+          "MODEL_ADMITTED": 4
+        }
+      },
+      "outputs": {
+        "decisions.jsonl": "210263396a4599921072a24f8c8208f96810061e82c59bb4442549303cf874a2",
+        "mtm.jsonl": "4016c2e28694bebc1659a71b219997d9b15e59d4b0fc19f4f0012e566db8a1a1",
+        "trades.jsonl": "84a87a66ba999822c7a90d7f0e1068b588e826ddad5a8fdf8f80dde1519c3a2d"
+      },
+      "regime": "BEAR",
+      "seed": 2026112801,
+      "candidateCount": 253,
+      "observationCount": 5624
+    },
+    {
+      "scope": [
+        "IDLE",
+        "FET",
+        "HYPE"
+      ],
+      "feeBps": 30,
+      "sizing": "compound",
+      "terminal": 8207.53585454362,
+      "maxDd": 0.2542362224973126,
+      "runnerMaxDd": {
+        "IDLE": 0.14669308370675194,
+        "FET": 0.035109826955082246,
+        "HYPE": 0.1662771382842082
+      },
+      "maxObservedGross": 2.683704456673726,
+      "fees": 500.0340518127939,
+      "funding": 1.6526276563316347,
+      "trades": 18,
+      "wins": 10,
+      "counts": {
+        "IDLE": {
+          "RENDER_REMOVED": 128,
+          "JUP_GATE": 92,
+          "MODEL_ADMITTED": 13,
+          "SAME_SYMBOL_ACTIVE": 3,
+          "TAO_RISK_OFF": 6,
+          "NON_BASELINE_SIDECAR_EXPOSURE": 5
+        },
+        "FET": {
+          "MODEL_ADMITTED": 1,
+          "FET_POST_EXIT_COOLDOWN_24H": 1
+        },
+        "HYPE": {
+          "MODEL_ADMITTED": 4
+        }
+      },
+      "outputs": {
+        "decisions.jsonl": "068068a410a5e30d128564a80a72085e62c373d9952dbdb9cd113d67c47a508a",
+        "mtm.jsonl": "e8251f64163d49adadb32538bdf471b98ed61f5377f431f91011d24cffcdedda",
+        "trades.jsonl": "3430a971b18a1b05f49de2fb1723a309ad1da06c53ef20e42bd2998ece3a71d2"
+      },
+      "regime": "BEAR",
+      "seed": 2026112801,
+      "candidateCount": 253,
+      "observationCount": 5624
+    },
+    {
+      "scope": [
+        "IDLE",
+        "FET",
+        "HYPE"
+      ],
+      "feeBps": 10,
+      "sizing": "simple",
+      "terminal": 9982.370723248994,
+      "maxDd": 0.1512918463322419,
+      "runnerMaxDd": {
+        "IDLE": 0.1394236957821332,
+        "FET": 0.028422588412425065,
+        "HYPE": 0.1379995041013521
+      },
+      "maxObservedGross": 2.0321513987332134,
+      "fees": 152.07568513190742,
+      "funding": -0.4474375085028668,
+      "trades": 17,
+      "wins": 10,
+      "counts": {
+        "IDLE": {
+          "RENDER_REMOVED": 96,
+          "JUP_GATE": 71,
+          "MODEL_ADMITTED": 12,
+          "SAME_SYMBOL_ACTIVE": 6,
+          "TAO_RISK_OFF": 5,
+          "NON_BASELINE_SIDECAR_EXPOSURE": 4
+        },
+        "FET": {
+          "MODEL_ADMITTED": 1,
+          "FET_POST_EXIT_COOLDOWN_24H": 1
+        },
+        "HYPE": {
+          "MODEL_ADMITTED": 4
+        }
+      },
+      "outputs": {
+        "decisions.jsonl": "1c55ad255803529e6b78a941638700c0ffa6c54f33aa09a4b0028946e6720a44",
+        "mtm.jsonl": "856c8b74f4fcc28da96f56df9a9ea75558c0ec81bebe71e8de6e3472aed7659d",
+        "trades.jsonl": "a2cf0b228f8eeeed40817298116e18a63dd5467be264bf2c7a59465e247f4f15"
+      },
+      "regime": "RANGE",
+      "seed": 2026112801,
+      "candidateCount": 200,
+      "observationCount": 5624
+    },
+    {
+      "scope": [
+        "IDLE",
+        "FET",
+        "HYPE"
+      ],
+      "feeBps": 10,
+      "sizing": "compound",
+      "terminal": 9834.0036587654,
+      "maxDd": 0.16417845524960473,
+      "runnerMaxDd": {
+        "IDLE": 0.1444482462630715,
+        "FET": 0.028422588412425065,
+        "HYPE": 0.15023601103448414
+      },
+      "maxObservedGross": 2.1523307412894326,
+      "fees": 157.6507956254709,
+      "funding": -0.5017212437573698,
+      "trades": 17,
+      "wins": 10,
+      "counts": {
+        "IDLE": {
+          "RENDER_REMOVED": 96,
+          "JUP_GATE": 71,
+          "MODEL_ADMITTED": 12,
+          "SAME_SYMBOL_ACTIVE": 6,
+          "TAO_RISK_OFF": 5,
+          "NON_BASELINE_SIDECAR_EXPOSURE": 4
+        },
+        "FET": {
+          "MODEL_ADMITTED": 1,
+          "FET_POST_EXIT_COOLDOWN_24H": 1
+        },
+        "HYPE": {
+          "MODEL_ADMITTED": 4
+        }
+      },
+      "outputs": {
+        "decisions.jsonl": "1c08123713e035e150dd8fdf1fb1b0f818f5a5a7517a35bcd0f1f1d8e40d1ca6",
+        "mtm.jsonl": "deea25860b5b05486823c5f97685b760c72084a0edb859effb34cf708d66cbf0",
+        "trades.jsonl": "86ddf03c7dc4bef415235ce317a95145c926c81927fb9464f1cdc978b6c453bb"
+      },
+      "regime": "RANGE",
+      "seed": 2026112801,
+      "candidateCount": 200,
+      "observationCount": 5624
+    },
+    {
+      "scope": [
+        "IDLE",
+        "FET",
+        "HYPE"
+      ],
+      "feeBps": 30,
+      "sizing": "simple",
+      "terminal": 9651.093193506846,
+      "maxDd": 0.16274358907077324,
+      "runnerMaxDd": {
+        "IDLE": 0.1479500090546242,
+        "FET": 0.02845096892026988,
+        "HYPE": 0.14175072824127832
+      },
+      "maxObservedGross": 2.09538905717432,
+      "fees": 454.5514457712925,
+      "funding": -0.4467285627601485,
+      "trades": 17,
+      "wins": 9,
+      "counts": {
+        "IDLE": {
+          "RENDER_REMOVED": 96,
+          "JUP_GATE": 71,
+          "MODEL_ADMITTED": 12,
+          "SAME_SYMBOL_ACTIVE": 6,
+          "TAO_RISK_OFF": 5,
+          "NON_BASELINE_SIDECAR_EXPOSURE": 4
+        },
+        "FET": {
+          "MODEL_ADMITTED": 1,
+          "FET_POST_EXIT_COOLDOWN_24H": 1
+        },
+        "HYPE": {
+          "MODEL_ADMITTED": 4
+        }
+      },
+      "outputs": {
+        "decisions.jsonl": "60ab45bccafa1f2482f96897c2efb7ad6082fcb9180d9c95c9fb231a84cc15a2",
+        "mtm.jsonl": "8352a8c38add8b11f1a5666b13dfbdc557c3db8fa7616fabb4ba6c9c4b68d4db",
+        "trades.jsonl": "915f23b8e35df9b22f04c68e1b7c1d1722c5fb394bd114c6f0a9bea612fb6936"
+      },
+      "regime": "RANGE",
+      "seed": 2026112801,
+      "candidateCount": 200,
+      "observationCount": 5624
+    },
+    {
+      "scope": [
+        "IDLE",
+        "FET",
+        "HYPE"
+      ],
+      "feeBps": 30,
+      "sizing": "compound",
+      "terminal": 9536.858354813967,
+      "maxDd": 0.17390700067379217,
+      "runnerMaxDd": {
+        "IDLE": 0.14998384443539137,
+        "FET": 0.02845096892026988,
+        "HYPE": 0.15283942690122876
+      },
+      "maxObservedGross": 2.1560285304887867,
+      "fees": 466.14347209874654,
+      "funding": -0.514599627873634,
+      "trades": 17,
+      "wins": 9,
+      "counts": {
+        "IDLE": {
+          "RENDER_REMOVED": 96,
+          "JUP_GATE": 71,
+          "MODEL_ADMITTED": 12,
+          "SAME_SYMBOL_ACTIVE": 6,
+          "TAO_RISK_OFF": 5,
+          "NON_BASELINE_SIDECAR_EXPOSURE": 4
+        },
+        "FET": {
+          "MODEL_ADMITTED": 1,
+          "FET_POST_EXIT_COOLDOWN_24H": 1
+        },
+        "HYPE": {
+          "MODEL_ADMITTED": 4
+        }
+      },
+      "outputs": {
+        "decisions.jsonl": "e31237a575f56e874bd3c8dae0361575b4732d615c5cd07792d9fe71b1dc47ce",
+        "mtm.jsonl": "a4cc84cf2ba8d7b64affa2837fd54e963c768f0a04530e86c41555655081905a",
+        "trades.jsonl": "90da44a28478b8a57ba6b56de2a8f7a7b0371cf75e7396994fce730bb7d4b017"
+      },
+      "regime": "RANGE",
+      "seed": 2026112801,
+      "candidateCount": 200,
+      "observationCount": 5624
+    },
+    {
+      "scope": [
+        "IDLE",
+        "FET",
+        "HYPE"
+      ],
+      "feeBps": 10,
+      "sizing": "simple",
+      "terminal": 8245.494769104182,
+      "maxDd": 0.3677139111569455,
+      "runnerMaxDd": {
+        "IDLE": 0.2632586225553768,
+        "FET": 0.033673073711646184,
+        "HYPE": 0.26294293837524485
+      },
+      "maxObservedGross": 2.200745992782279,
+      "fees": 104.72795183761528,
+      "funding": -0.38993618860472345,
+      "trades": 12,
+      "wins": 6,
+      "counts": {
+        "IDLE": {
+          "RENDER_REMOVED": 187,
+          "JUP_GATE": 136,
+          "MODEL_ADMITTED": 8,
+          "TAO_RISK_OFF": 18,
+          "NON_BASELINE_SIDECAR_EXPOSURE": 3,
+          "SAME_SYMBOL_ACTIVE": 1,
+          "IDLE_PER_SYMBOL_COOLDOWN_ACTIVE": 1,
+          "CUMULATIVE_DD30": 4
+        },
+        "FET": {
+          "MODEL_ADMITTED": 1
+        },
+        "HYPE": {
+          "MODEL_ADMITTED": 3
+        }
+      },
+      "outputs": {
+        "decisions.jsonl": "6e3ab8dfe17f714b2cfa5ab52e7454bbdee39a65669fea5ddea0b05a89ee3d9d",
+        "mtm.jsonl": "dcbabba766537b7bafbd23afd3155bc5be09d510a81e5ceb41900bbadf2011ea",
+        "trades.jsonl": "57d55c5708cd2a775a0b8fce084b07fba1d3457c3047b957b3a6477026e3b1ba"
+      },
+      "regime": "SQUEEZE",
+      "seed": 2026112801,
+      "candidateCount": 362,
+      "observationCount": 5624
+    },
+    {
+      "scope": [
+        "IDLE",
+        "FET",
+        "HYPE"
+      ],
+      "feeBps": 10,
+      "sizing": "compound",
+      "terminal": 10213.863263865458,
+      "maxDd": 0.30730153927845305,
+      "runnerMaxDd": {
+        "IDLE": 0.08842926597946998,
+        "FET": 0.037285448039207636,
+        "HYPE": 0.2978007379334643
+      },
+      "maxObservedGross": 2.596586586253512,
+      "fees": 85.02559895775825,
+      "funding": -1.5009575985666805,
+      "trades": 8,
+      "wins": 5,
+      "counts": {
+        "IDLE": {
+          "RENDER_REMOVED": 187,
+          "JUP_GATE": 136,
+          "MODEL_ADMITTED": 4,
+          "TAO_RISK_OFF": 18,
+          "NON_BASELINE_SIDECAR_EXPOSURE": 3,
+          "CUMULATIVE_DD30": 10
+        },
+        "FET": {
+          "MODEL_ADMITTED": 1
+        },
+        "HYPE": {
+          "MODEL_ADMITTED": 3
+        }
+      },
+      "outputs": {
+        "decisions.jsonl": "e0dfa21f8e372c62501f789ba17b34aaf57257f1de82af922b7864e30bc18de3",
+        "mtm.jsonl": "d133943f9b8f1e1f89cf1d74b488a8bd886c63bb6411753a87bbc43076e3fc0e",
+        "trades.jsonl": "17d0cb1f1f7929bce9637dc818cea21f838596ff17116d6335d38f200dc95fe0"
+      },
+      "regime": "SQUEEZE",
+      "seed": 2026112801,
+      "candidateCount": 362,
+      "observationCount": 5624
+    },
+    {
+      "scope": [
+        "IDLE",
+        "FET",
+        "HYPE"
+      ],
+      "feeBps": 30,
+      "sizing": "simple",
+      "terminal": 9055.338546111367,
+      "maxDd": 0.30269126841012794,
+      "runnerMaxDd": {
+        "IDLE": 0.17915900771858906,
+        "FET": 0.03469514367419557,
+        "HYPE": 0.26866192834343616
+      },
+      "maxObservedGross": 2.209131354886652,
+      "fees": 282.02703500799345,
+      "funding": -0.4024142638463648,
+      "trades": 11,
+      "wins": 6,
+      "counts": {
+        "IDLE": {
+          "RENDER_REMOVED": 187,
+          "JUP_GATE": 136,
+          "MODEL_ADMITTED": 7,
+          "TAO_RISK_OFF": 18,
+          "NON_BASELINE_SIDECAR_EXPOSURE": 3,
+          "SAME_SYMBOL_ACTIVE": 1,
+          "IDLE_PER_SYMBOL_COOLDOWN_ACTIVE": 1,
+          "CUMULATIVE_DD30": 5
+        },
+        "FET": {
+          "MODEL_ADMITTED": 1
+        },
+        "HYPE": {
+          "MODEL_ADMITTED": 3
+        }
+      },
+      "outputs": {
+        "decisions.jsonl": "940019cce91da2f2b195c35978b18256362a08f4c1f86b351b3ddc0e399e88d2",
+        "mtm.jsonl": "e9f7fa369e2547464b652137fc28f89da76da498a8ad883eec329bdc62685ddb",
+        "trades.jsonl": "3dbcdab701c86366cac2b39d1adae8e0def0bb02f2a7405f2950c4cd192bacd1"
+      },
+      "regime": "SQUEEZE",
+      "seed": 2026112801,
+      "candidateCount": 362,
+      "observationCount": 5624
+    },
+    {
+      "scope": [
+        "IDLE",
+        "FET",
+        "HYPE"
+      ],
+      "feeBps": 30,
+      "sizing": "compound",
+      "terminal": 9257.52791781856,
+      "maxDd": 0.3048314773624786,
+      "runnerMaxDd": {
+        "IDLE": 0.08851332019080227,
+        "FET": 0.03836915143533293,
+        "HYPE": 0.2931354751846895
+      },
+      "maxObservedGross": 2.599200575872986,
+      "fees": 210.4568291810164,
+      "funding": -1.535919500611492,
+      "trades": 7,
+      "wins": 4,
+      "counts": {
+        "IDLE": {
+          "RENDER_REMOVED": 187,
+          "JUP_GATE": 136,
+          "MODEL_ADMITTED": 4,
+          "TAO_RISK_OFF": 18,
+          "NON_BASELINE_SIDECAR_EXPOSURE": 3,
+          "CUMULATIVE_DD30": 10
+        },
+        "FET": {
+          "MODEL_ADMITTED": 1
+        },
+        "HYPE": {
+          "MODEL_ADMITTED": 2,
+          "CUMULATIVE_DD30": 1
+        }
+      },
+      "outputs": {
+        "decisions.jsonl": "07daf5944b6c9e89b08ca32d5dfd72ea1980a5d15bf37bba1f35a0b7dfcaed84",
+        "mtm.jsonl": "52dca99a8024822d06020afacd02ed17890baef84c67959b584533a08927be33",
+        "trades.jsonl": "72e291b36d214ec2b8ece80308118609ed9b6641cd98b2f6dee620a4edf6d851"
+      },
+      "regime": "SQUEEZE",
+      "seed": 2026112801,
+      "candidateCount": 362,
+      "observationCount": 5624
+    },
+    {
+      "scope": [
+        "IDLE",
+        "FET",
+        "HYPE"
+      ],
+      "feeBps": 10,
+      "sizing": "simple",
+      "terminal": 7160.725376317197,
+      "maxDd": 0.32856787654689623,
+      "runnerMaxDd": {
+        "IDLE": 0.19717210193205104,
+        "FET": 0.03384815358490423,
+        "HYPE": 0.3027455761955272
+      },
+      "maxObservedGross": 2.94190059238346,
+      "fees": 136.23040690061276,
+      "funding": 2.14255487800036,
+      "trades": 14,
+      "wins": 7,
+      "counts": {
+        "IDLE": {
+          "RENDER_REMOVED": 158,
+          "JUP_GATE": 105,
+          "MODEL_ADMITTED": 10,
+          "NON_BASELINE_SIDECAR_EXPOSURE": 2,
+          "TAO_RISK_OFF": 9,
+          "SAME_SYMBOL_ACTIVE": 3,
+          "CUMULATIVE_DD30": 4
+        },
+        "FET": {
+          "MODEL_ADMITTED": 1,
+          "FET_POST_EXIT_COOLDOWN_24H": 1
+        },
+        "HYPE": {
+          "MODEL_ADMITTED": 3,
+          "CUMULATIVE_DD30": 2
+        }
+      },
+      "outputs": {
+        "decisions.jsonl": "e1ea24dc0b11415fb3e8dc5588f236133a79853633e657b1c2542ea5ca935f91",
+        "mtm.jsonl": "29eaf005a0ab0db7f4885c50c56a8cb73d226ea632ecdf2126b3233de6f792aa",
+        "trades.jsonl": "019ea392d76184b99bca2c3af3d6d792099fa08366625b8afeddfaaf009a3d16"
+      },
+      "regime": "REVERSAL",
+      "seed": 2026112801,
+      "candidateCount": 298,
+      "observationCount": 5624
+    },
+    {
+      "scope": [
+        "IDLE",
+        "FET",
+        "HYPE"
+      ],
+      "feeBps": 10,
+      "sizing": "compound",
+      "terminal": 7305.842831774793,
+      "maxDd": 0.3108962945684879,
+      "runnerMaxDd": {
+        "IDLE": 0.16613955364407695,
+        "FET": 0.03307449404735441,
+        "HYPE": 0.30206687608984284
+      },
+      "maxObservedGross": 2.702913179249824,
+      "fees": 124.28194216493185,
+      "funding": 1.9424646145461386,
+      "trades": 14,
+      "wins": 7,
+      "counts": {
+        "IDLE": {
+          "RENDER_REMOVED": 158,
+          "JUP_GATE": 105,
+          "MODEL_ADMITTED": 10,
+          "NON_BASELINE_SIDECAR_EXPOSURE": 2,
+          "TAO_RISK_OFF": 9,
+          "SAME_SYMBOL_ACTIVE": 3,
+          "CUMULATIVE_DD30": 4
+        },
+        "FET": {
+          "MODEL_ADMITTED": 1,
+          "FET_POST_EXIT_COOLDOWN_24H": 1
+        },
+        "HYPE": {
+          "MODEL_ADMITTED": 3,
+          "CUMULATIVE_DD30": 2
+        }
+      },
+      "outputs": {
+        "decisions.jsonl": "b2c633ad343b7c7e9a7efbb4474548fc94f33c2db76f941c6bd632f93df3cdb3",
+        "mtm.jsonl": "4c273c0ca5974bca50293476149eabacfb4a29378cf3c6676d9c40ae0975be98",
+        "trades.jsonl": "acbfc37bb031575375d7b34d45706f004aed0acfaf1f82b95a52196e8cb567b0"
+      },
+      "regime": "REVERSAL",
+      "seed": 2026112801,
+      "candidateCount": 298,
+      "observationCount": 5624
+    },
+    {
+      "scope": [
+        "IDLE",
+        "FET",
+        "HYPE"
+      ],
+      "feeBps": 30,
+      "sizing": "simple",
+      "terminal": 6847.238168288217,
+      "maxDd": 0.35411573199256174,
+      "runnerMaxDd": {
+        "IDLE": 0.21176359372202713,
+        "FET": 0.033952752874424674,
+        "HYPE": 0.2672112134674849
+      },
+      "maxObservedGross": 1.9141084988552917,
+      "fees": 369.6067010673375,
+      "funding": 2.16049816510085,
+      "trades": 13,
+      "wins": 6,
+      "counts": {
+        "IDLE": {
+          "RENDER_REMOVED": 158,
+          "JUP_GATE": 105,
+          "MODEL_ADMITTED": 10,
+          "NON_BASELINE_SIDECAR_EXPOSURE": 2,
+          "TAO_RISK_OFF": 9,
+          "SAME_SYMBOL_ACTIVE": 3,
+          "CUMULATIVE_DD30": 4
+        },
+        "FET": {
+          "MODEL_ADMITTED": 1,
+          "FET_POST_EXIT_COOLDOWN_24H": 1
+        },
+        "HYPE": {
+          "MODEL_ADMITTED": 2,
+          "MODEL_GROSS_CAP": 1,
+          "MODEL_DAILY_7P5_HOLD": 1,
+          "CUMULATIVE_DD30": 1
+        }
+      },
+      "outputs": {
+        "decisions.jsonl": "ee7c697cbc278b05ebca9e6b7fc9273dfcf5b8a73bcadac497e6994b122c96d8",
+        "mtm.jsonl": "72cb401e75c9b898192596baeee8978b2641f704ad253eb30ffe35c00edd3dfa",
+        "trades.jsonl": "129b9166c8a23e4227b514273f1d20efbf4a50ad5defcdb4bff3452e4a192de7"
+      },
+      "regime": "REVERSAL",
+      "seed": 2026112801,
+      "candidateCount": 298,
+      "observationCount": 5624
+    },
+    {
+      "scope": [
+        "IDLE",
+        "FET",
+        "HYPE"
+      ],
+      "feeBps": 30,
+      "sizing": "compound",
+      "terminal": 7099.524314242886,
+      "maxDd": 0.3258598805686749,
+      "runnerMaxDd": {
+        "IDLE": 0.17353346806711178,
+        "FET": 0.03310747308652262,
+        "HYPE": 0.3064015662893347
+      },
+      "maxObservedGross": 2.706140726505453,
+      "fees": 368.115878040943,
+      "funding": 1.9252129855248117,
+      "trades": 14,
+      "wins": 7,
+      "counts": {
+        "IDLE": {
+          "RENDER_REMOVED": 158,
+          "JUP_GATE": 105,
+          "MODEL_ADMITTED": 10,
+          "NON_BASELINE_SIDECAR_EXPOSURE": 2,
+          "TAO_RISK_OFF": 9,
+          "SAME_SYMBOL_ACTIVE": 3,
+          "CUMULATIVE_DD30": 4
+        },
+        "FET": {
+          "MODEL_ADMITTED": 1,
+          "FET_POST_EXIT_COOLDOWN_24H": 1
+        },
+        "HYPE": {
+          "MODEL_ADMITTED": 3,
+          "CUMULATIVE_DD30": 2
+        }
+      },
+      "outputs": {
+        "decisions.jsonl": "76ed79c7bc0277bf9a949dd0a800c65196c66dbfd01c55ffc12e22e9168a2d8b",
+        "mtm.jsonl": "2a4dadbaa6b2b5f7229182c7a789775fde8ce39adc490456ccf3a9c3c68ba4d4",
+        "trades.jsonl": "877a2e5f9c9337ec0cb7684f996330bc45ce7968e075f84ca6379ec5d14d91ba"
+      },
+      "regime": "REVERSAL",
+      "seed": 2026112801,
+      "candidateCount": 298,
+      "observationCount": 5624
+    },
+    {
+      "scope": [
+        "IDLE",
+        "FET",
+        "HYPE"
+      ],
+      "feeBps": 10,
+      "sizing": "simple",
+      "terminal": 9997.225446693114,
+      "maxDd": 0.19131264324621422,
+      "runnerMaxDd": {
+        "IDLE": 0.1295597151263389,
+        "FET": 0.0343383857086611,
+        "HYPE": 0.2754401819412229
+      },
+      "maxObservedGross": 2.6859860960027566,
+      "fees": 146.17954534542963,
+      "funding": 2.2489172258595396,
+      "trades": 16,
+      "wins": 10,
+      "counts": {
+        "IDLE": {
+          "RENDER_REMOVED": 153,
+          "JUP_GATE": 100,
+          "MODEL_ADMITTED": 10,
+          "TAO_RISK_OFF": 14,
+          "NON_BASELINE_SIDECAR_EXPOSURE": 4,
+          "BASELINE_OPEN_OR_ACCEPTED": 1,
+          "SAME_SYMBOL_ACTIVE": 1
+        },
+        "FET": {
+          "MODEL_ADMITTED": 2,
+          "FET_POST_EXIT_COOLDOWN_24H": 1
+        },
+        "HYPE": {
+          "MODEL_ADMITTED": 4
+        }
+      },
+      "outputs": {
+        "decisions.jsonl": "accfd71b109710fa8d0ab1f715bd49b74296cbc0e57b88fb8b2f8e572d5e94d9",
+        "mtm.jsonl": "39dca4f9c9fe5fbb156d6a2831ae3c724b238ef3e80c48a5e9a21917ba1e934b",
+        "trades.jsonl": "0e9902708ef02d723c0e851876dd79846cc0c55489bce5f72be9cb280f088751"
+      },
+      "regime": "PULLBACK",
+      "seed": 2026112801,
+      "candidateCount": 290,
+      "observationCount": 5624
+    },
+    {
+      "scope": [
+        "IDLE",
+        "FET",
+        "HYPE"
+      ],
+      "feeBps": 10,
+      "sizing": "compound",
+      "terminal": 9776.487217310123,
+      "maxDd": 0.1984103561906314,
+      "runnerMaxDd": {
+        "IDLE": 0.1295534993399785,
+        "FET": 0.030454863301311086,
+        "HYPE": 0.2757737635904164
+      },
+      "maxObservedGross": 2.5012422887295696,
+      "fees": 139.66377817746996,
+      "funding": 2.2694199693478683,
+      "trades": 16,
+      "wins": 10,
+      "counts": {
+        "IDLE": {
+          "RENDER_REMOVED": 153,
+          "JUP_GATE": 100,
+          "MODEL_ADMITTED": 10,
+          "TAO_RISK_OFF": 14,
+          "NON_BASELINE_SIDECAR_EXPOSURE": 4,
+          "BASELINE_OPEN_OR_ACCEPTED": 1,
+          "SAME_SYMBOL_ACTIVE": 1
+        },
+        "FET": {
+          "MODEL_ADMITTED": 2,
+          "FET_POST_EXIT_COOLDOWN_24H": 1
+        },
+        "HYPE": {
+          "MODEL_ADMITTED": 4
+        }
+      },
+      "outputs": {
+        "decisions.jsonl": "a268798103510850568e9904473bdcf5a6def750c26d16ed835c1acfde8da744",
+        "mtm.jsonl": "4fcfb006c211550551c5fe9a5d2a70ada1e0cf6546475cb455c3c03742d1c1cf",
+        "trades.jsonl": "b63b2e4a69111f6ce6654ee767a35cb941224fd7fa63dcd33a384de7503e423b"
+      },
+      "regime": "PULLBACK",
+      "seed": 2026112801,
+      "candidateCount": 290,
+      "observationCount": 5624
+    },
+    {
+      "scope": [
+        "IDLE",
+        "FET",
+        "HYPE"
+      ],
+      "feeBps": 30,
+      "sizing": "simple",
+      "terminal": 9683.281153014972,
+      "maxDd": 0.201404850672103,
+      "runnerMaxDd": {
+        "IDLE": 0.13751138191470713,
+        "FET": 0.034969131870051684,
+        "HYPE": 0.279831859371118
+      },
+      "maxObservedGross": 2.7090075638309017,
+      "fees": 435.8335786218374,
+      "funding": 2.2421905308819756,
+      "trades": 16,
+      "wins": 10,
+      "counts": {
+        "IDLE": {
+          "RENDER_REMOVED": 153,
+          "JUP_GATE": 100,
+          "MODEL_ADMITTED": 10,
+          "TAO_RISK_OFF": 14,
+          "NON_BASELINE_SIDECAR_EXPOSURE": 4,
+          "BASELINE_OPEN_OR_ACCEPTED": 1,
+          "SAME_SYMBOL_ACTIVE": 1
+        },
+        "FET": {
+          "MODEL_ADMITTED": 2,
+          "FET_POST_EXIT_COOLDOWN_24H": 1
+        },
+        "HYPE": {
+          "MODEL_ADMITTED": 4
+        }
+      },
+      "outputs": {
+        "decisions.jsonl": "95a3945ea0fcc58f3270eaac9b11f77f955ced4536c2a45da5c7a8e7b2b9e18d",
+        "mtm.jsonl": "c7d0dd1cdddaacfab5c568c5e78e1b0a01f8b54b13cb51a6358c610228b624dc",
+        "trades.jsonl": "24c082de0037fceb6fa8cb93a7bbc24acf0e6f9fa6d9b228c3e74495250a741e"
+      },
+      "regime": "PULLBACK",
+      "seed": 2026112801,
+      "candidateCount": 290,
+      "observationCount": 5624
+    },
+    {
+      "scope": [
+        "IDLE",
+        "FET",
+        "HYPE"
+      ],
+      "feeBps": 30,
+      "sizing": "compound",
+      "terminal": 9487.897760387918,
+      "maxDd": 0.2082945649436566,
+      "runnerMaxDd": {
+        "IDLE": 0.13401741611916296,
+        "FET": 0.030485217268812037,
+        "HYPE": 0.2801998923299426
+      },
+      "maxObservedGross": 2.5037305364381073,
+      "fees": 413.03083460204886,
+      "funding": 2.2640101081428323,
+      "trades": 16,
+      "wins": 10,
+      "counts": {
+        "IDLE": {
+          "RENDER_REMOVED": 153,
+          "JUP_GATE": 100,
+          "MODEL_ADMITTED": 10,
+          "TAO_RISK_OFF": 14,
+          "NON_BASELINE_SIDECAR_EXPOSURE": 4,
+          "BASELINE_OPEN_OR_ACCEPTED": 1,
+          "SAME_SYMBOL_ACTIVE": 1
+        },
+        "FET": {
+          "MODEL_ADMITTED": 2,
+          "FET_POST_EXIT_COOLDOWN_24H": 1
+        },
+        "HYPE": {
+          "MODEL_ADMITTED": 4
+        }
+      },
+      "outputs": {
+        "decisions.jsonl": "ad13ece62d6cc24e463899bce9761961f7567a89fb4cc8d194fa961808446702",
+        "mtm.jsonl": "c360e41d7ce704f2e0f68e10c4a8979a3c4520a2bb3f2f5b71abc7f24e6363a9",
+        "trades.jsonl": "1c1ca0d5a42e6cf7d729e94d7d31e38f9385ed1bdfa75deaa957d136af873160"
+      },
+      "regime": "PULLBACK",
+      "seed": 2026112801,
+      "candidateCount": 290,
+      "observationCount": 5624
+    }
+  ],
+  "inputManifestSha256": "b881bf18eb22b85019992675fc589dd7656b632d903455750c31202b0734460c",
+  "walletSourceSha256": "4a06c5fcd42fb9b967e33b7283f916137c4ab0ca7e6eeaf5a87f574d8b726573"
+}

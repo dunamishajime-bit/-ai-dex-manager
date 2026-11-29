@@ -33,6 +33,7 @@ jobs:
           tests/hype-h48-emergency-stop-research.test.ts
           tests/stable4-portfolio-cumulative-dd.test.ts
           tests/disdex-runner-cumulative-dd.test.ts
+          tests/gpt02-secondary-peer-admission.test.ts
       - name: Offline Python source fixtures
         run: >-
           python -m unittest
