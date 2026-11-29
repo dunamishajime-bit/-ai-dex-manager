@@ -1,0 +1,5374 @@
+{
+  "schema": "gpt01-r21-v4-independent-model-parity/v1",
+  "sourceCommit": "41a7674285f6db85714d7030beac9c7c458655ff",
+  "orderAuthority": false,
+  "venueFillCertified": false,
+  "fullNativeBt": false,
+  "cases": [
+    {
+      "market": "HISTORICAL",
+      "r21LedgerSha256": "9e66dd13d77ae4ad3be395ca2a916e9dabbd182e96338d78ac1322bf0f7bfe93",
+      "v4LedgerSha256": "aa8ff9b41e0167907391330456a62d489b9495c9dd4067aca0378c2dd0c510db",
+      "r21Candidates": 390,
+      "v4R21Candidates": 390,
+      "matched": 390,
+      "onlyR21": [],
+      "onlyV4": [],
+      "priceTimingFundingDifferences": [
+        {
+          "key": [
+            "R21_NEW48",
+            "AAVE",
+            1771160400000
+          ],
+          "reasons": [
+            "R21_TIME48",
+            "TIME"
+          ],
+          "differences": {
+            "exitPrice": [
+              126.42,
+              126.77
+            ]
+          }
+        },
+        {
+          "key": [
+            "R21_NEW48",
+            "AAVE",
+            1783105200000
+          ],
+          "reasons": [
+            "R21_TIME48",
+            "TIME"
+          ],
+          "differences": {
+            "exitPrice": [
+              88.54,
+              88.52
+            ]
+          }
+        },
+        {
+          "key": [
+            "R21_NEW48",
+            "ADA",
+            1772067600000
+          ],
+          "reasons": [
+            "R21_TIME48",
+            "TIME"
+          ],
+          "differences": {
+            "exitPrice": [
+              0.2778,
+              0.2784
+            ]
+          }
+        },
+        {
+          "key": [
+            "R21_NEW48",
+            "ADA",
+            1787601600000
+          ],
+          "reasons": [
+            "R21_TIME48",
+            "TIME"
+          ],
+          "differences": {
+            "exitPrice": [
+              0.2056,
+              0.2059
+            ]
+          }
+        },
+        {
+          "key": [
+            "R21_NEW48",
+            "AVAX",
+            1773262800000
+          ],
+          "reasons": [
+            "R21_TIME48",
+            "TIME"
+          ],
+          "differences": {
+            "exitPrice": [
+              9.78,
+              9.81
+            ]
+          }
+        },
+        {
+          "key": [
+            "R21_NEW48",
+            "AVAX",
+            1784671200000
+          ],
+          "reasons": [
+            "R21_TIME48",
+            "TIME"
+          ],
+          "differences": {
+            "exitPrice": [
+              6.309,
+              6.302
+            ]
+          }
+        },
+        {
+          "key": [
+            "R21_NEW48",
+            "AVAX",
+            1788120000000
+          ],
+          "reasons": [
+            "R21_TIME48",
+            "TIME"
+          ],
+          "differences": {
+            "exitPrice": [
+              7.239,
+              7.233
+            ]
+          }
+        },
+        {
+          "key": [
+            "R21_NEW48",
+            "LTC",
+            1788840000000
+          ],
+          "reasons": [
+            "R21_TIME48",
+            "TIME"
+          ],
+          "differences": {
+            "exitPrice": [
+              52.79,
+              52.87
+            ]
+          }
+        },
+        {
+          "key": [
+            "R21_OLD24",
+            "AAVE",
+            1760533200000
+          ],
+          "reasons": [
+            "R21_TIME24",
+            "TIME"
+          ],
+          "differences": {
+            "exitPrice": [
+              244.14,
+              243.95
+            ]
+          }
+        },
+        {
+          "key": [
+            "R21_OLD24",
+            "AAVE",
+            1769943600000
+          ],
+          "reasons": [
+            "R21_TIME24",
+            "TIME"
+          ],
+          "differences": {
+            "exitPrice": [
+              126.57,
+              126.87
+            ]
+          }
+        },
+        {
+          "key": [
+            "R21_OLD24",
+            "AAVE",
+            1783501200000
+          ],
+          "reasons": [
+            "R21_TIME24",
+            "TIME"
+          ],
+          "differences": {
+            "exitPrice": [
+              88.42,
+              88.25
+            ]
+          }
+        },
+        {
+          "key": [
+            "R21_OLD24",
+            "ADA",
+            1761631200000
+          ],
+          "reasons": [
+            "R21_TIME24",
+            "TIME"
+          ],
+          "differences": {
+            "exitPrice": [
+              0.6444,
+              0.6448
+            ]
+          }
+        },
+        {
+          "key": [
+            "R21_OLD24",
+            "ADA",
+            1765414800000
+          ],
+          "reasons": [
+            "R21_TIME24",
+            "TIME"
+          ],
+          "differences": {
+            "exitPrice": [
+              0.4183,
+              0.4191
+            ]
+          }
+        },
+        {
+          "key": [
+            "R21_OLD24",
+            "ADA",
+            1765443600000
+          ],
+          "reasons": [
+            "R21_TIME24",
+            "TIME"
+          ],
+          "differences": {
+            "exitPrice": [
+              0.4237,
+              0.4238
+            ]
+          }
+        },
+        {
+          "key": [
+            "R21_OLD24",
+            "INJ",
+            1769328000000
+          ],
+          "reasons": [
+            "R21_TIME24",
+            "TIME"
+          ],
+          "differences": {
+            "exitPrice": [
+              4.421,
+              4.425
+            ]
+          }
+        },
+        {
+          "key": [
+            "R21_OLD24",
+            "INJ",
+            1770292800000
+          ],
+          "reasons": [
+            "R21_TIME24",
+            "TIME"
+          ],
+          "differences": {
+            "exitPrice": [
+              3.187,
+              3.169
+            ]
+          }
+        },
+        {
+          "key": [
+            "R21_OLD24",
+            "INJ",
+            1781060400000
+          ],
+          "reasons": [
+            "R21_TIME24",
+            "TIME"
+          ],
+          "differences": {
+            "exitPrice": [
+              4.99,
+              4.968
+            ]
+          }
+        },
+        {
+          "key": [
+            "R21_OLD24",
+            "INJ",
+            1781082000000
+          ],
+          "reasons": [
+            "R21_TIME24",
+            "TIME"
+          ],
+          "differences": {
+            "exitPrice": [
+              5.247,
+              5.229
+            ]
+          }
+        },
+        {
+          "key": [
+            "R21_OLD24",
+            "LINK",
+            1767855600000
+          ],
+          "reasons": [
+            "R21_TIME24",
+            "TIME"
+          ],
+          "differences": {
+            "exitPrice": [
+              13.32,
+              13.311
+            ]
+          }
+        },
+        {
+          "key": [
+            "R21_OLD24",
+            "LTC",
+            1764158400000
+          ],
+          "reasons": [
+            "R21_TIME24",
+            "TIME"
+          ],
+          "differences": {
+            "exitPrice": [
+              86.44,
+              86.41
+            ]
+          }
+        },
+        {
+          "key": [
+            "R21_OLD24",
+            "NEAR",
+            1781740800000
+          ],
+          "reasons": [
+            "R21_TIME24",
+            "TIME"
+          ],
+          "differences": {
+            "exitPrice": [
+              2.234,
+              2.239
+            ]
+          }
+        },
+        {
+          "key": [
+            "R21_OLD24",
+            "NEAR",
+            1784271600000
+          ],
+          "reasons": [
+            "R21_TIME24",
+            "TIME"
+          ],
+          "differences": {
+            "exitPrice": [
+              1.914,
+              1.913
+            ]
+          }
+        }
+      ],
+      "reasonLabelDifferences": [
+        {
+          "r21": "R21_TIME48",
+          "v4": "TIME",
+          "count": 67
+        },
+        {
+          "r21": "R21_TIME24",
+          "v4": "TIME",
+          "count": 290
+        }
+      ],
+      "candidateIdentityEqual": true,
+      "matchedPriceTimingFundingEqual": false
+    },
+    {
+      "market": "BEAR-202611272401",
+      "r21LedgerSha256": "96afb3c5bd72d82847f2e4f2a399ff11ff03f14bf6fb5f86bd0c42e728771183",
+      "v4LedgerSha256": "847974e73ed4d8df600c72e0c0f4ed66310f2f616a56eadcada066296eba5677",
+      "r21Candidates": 1193,
+      "v4R21Candidates": 1163,
+      "matched": 1163,
+      "onlyR21": [
+        [
+          "R21_NEW48",
+          "AAVE",
+          1759626000000
+        ],
+        [
+          "R21_NEW48",
+          "DOGE",
+          1759564800000
+        ],
+        [
+          "R21_NEW48",
+          "LINK",
+          1788973200000
+        ],
+        [
+          "R21_NEW48",
+          "LTC",
+          1760155200000
+        ],
+        [
+          "R21_OLD24",
+          "AAVE",
+          1759464000000
+        ],
+        [
+          "R21_OLD24",
+          "AAVE",
+          1759888800000
+        ],
+        [
+          "R21_OLD24",
+          "AAVE",
+          1759932000000
+        ],
+        [
+          "R21_OLD24",
+          "ADA",
+          1759323600000
+        ],
+        [
+          "R21_OLD24",
+          "ADA",
+          1759327200000
+        ],
+        [
+          "R21_OLD24",
+          "ADA",
+          1759996800000
+        ],
+        [
+          "R21_OLD24",
+          "ADA",
+          1760072400000
+        ],
+        [
+          "R21_OLD24",
+          "AVAX",
+          1759762800000
+        ],
+        [
+          "R21_OLD24",
+          "AVAX",
+          1759780800000
+        ],
+        [
+          "R21_OLD24",
+          "AVAX",
+          1760140800000
+        ],
+        [
+          "R21_OLD24",
+          "AVAX",
+          1785276000000
+        ],
+        [
+          "R21_OLD24",
+          "BNB",
+          1760169600000
+        ],
+        [
+          "R21_OLD24",
+          "DOGE",
+          1759633200000
+        ],
+        [
+          "R21_OLD24",
+          "DOGE",
+          1759644000000
+        ],
+        [
+          "R21_OLD24",
+          "DOGE",
+          1759647600000
+        ],
+        [
+          "R21_OLD24",
+          "DOGE",
+          1760148000000
+        ],
+        [
+          "R21_OLD24",
+          "ETH",
+          1759633200000
+        ],
+        [
+          "R21_OLD24",
+          "ETH",
+          1759644000000
+        ],
+        [
+          "R21_OLD24",
+          "INJ",
+          1759384800000
+        ],
+        [
+          "R21_OLD24",
+          "INJ",
+          1759633200000
+        ],
+        [
+          "R21_OLD24",
+          "INJ",
+          1759644000000
+        ],
+        [
+          "R21_OLD24",
+          "INJ",
+          1759708800000
+        ],
+        [
+          "R21_OLD24",
+          "INJ",
+          1759712400000
+        ],
+        [
+          "R21_OLD24",
+          "INJ",
+          1760140800000
+        ],
+        [
+          "R21_OLD24",
+          "LINK",
+          1759849200000
+        ],
+        [
+          "R21_OLD24",
+          "LINK",
+          1759852800000
+        ]
+      ],
+      "onlyV4": [],
+      "priceTimingFundingDifferences": [],
+      "reasonLabelDifferences": [
+        {
+          "r21": "R21_TIME48",
+          "v4": "TIME",
+          "count": 103
+        },
+        {
+          "r21": "R21_TIME24",
+          "v4": "TIME",
+          "count": 857
+        }
+      ],
+      "candidateIdentityEqual": false,
+      "matchedPriceTimingFundingEqual": true,
+      "onlyR21SourceClockDetails": [
+        {
+          "route": "R21_NEW48",
+          "symbol": "AAVE",
+          "ts": 1759626000000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_NEW48",
+          "symbol": "DOGE",
+          "ts": 1759564800000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_NEW48",
+          "symbol": "LINK",
+          "ts": 1788973200000,
+          "status": "BLOCKED_NATIVE_ERROR",
+          "missingSymbols": [],
+          "errors": [],
+          "sourceError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:NEARUSDT",
+          "filtered": []
+        },
+        {
+          "route": "R21_NEW48",
+          "symbol": "LTC",
+          "ts": 1760155200000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "AAVE",
+          "ts": 1759464000000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "AAVE",
+          "ts": 1759888800000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "AAVE",
+          "ts": 1759932000000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "ADA",
+          "ts": 1759323600000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "ADA",
+          "ts": 1759327200000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "ADA",
+          "ts": 1759996800000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "ADA",
+          "ts": 1760072400000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "AVAX",
+          "ts": 1759762800000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "AVAX",
+          "ts": 1759780800000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "AVAX",
+          "ts": 1760140800000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "AVAX",
+          "ts": 1785276000000,
+          "status": "BLOCKED_NATIVE_ERROR",
+          "missingSymbols": [],
+          "errors": [],
+          "sourceError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:AAVEUSDT",
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "BNB",
+          "ts": 1760169600000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "DOGE",
+          "ts": 1759633200000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "DOGE",
+          "ts": 1759644000000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "DOGE",
+          "ts": 1759647600000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "DOGE",
+          "ts": 1760148000000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "ETH",
+          "ts": 1759633200000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "ETH",
+          "ts": 1759644000000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "INJ",
+          "ts": 1759384800000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "INJ",
+          "ts": 1759633200000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "INJ",
+          "ts": 1759644000000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "INJ",
+          "ts": 1759708800000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "INJ",
+          "ts": 1759712400000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "INJ",
+          "ts": 1760140800000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "LINK",
+          "ts": 1759849200000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "LINK",
+          "ts": 1759852800000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        }
+      ],
+      "onlyR21SourceClockStatusCounts": {
+        "BLOCKED_H1_GAP": 28,
+        "BLOCKED_NATIVE_ERROR": 2
+      }
+    },
+    {
+      "market": "BULL-202611272401",
+      "r21LedgerSha256": "36aa4065c1b770c05b71389676e11d517d3b90b7a3d66a052e477d980ed0354a",
+      "v4LedgerSha256": "4df9ae77737547c69d6cd019213903eac09fb62f3b52c2dd53d1ad2660259ec0",
+      "r21Candidates": 1102,
+      "v4R21Candidates": 1079,
+      "matched": 1079,
+      "onlyR21": [
+        [
+          "R21_NEW48",
+          "DOGE",
+          1759564800000
+        ],
+        [
+          "R21_NEW48",
+          "LTC",
+          1760155200000
+        ],
+        [
+          "R21_OLD24",
+          "AAVE",
+          1760148000000
+        ],
+        [
+          "R21_OLD24",
+          "ADA",
+          1759345200000
+        ],
+        [
+          "R21_OLD24",
+          "ADA",
+          1759348800000
+        ],
+        [
+          "R21_OLD24",
+          "AVAX",
+          1760184000000
+        ],
+        [
+          "R21_OLD24",
+          "AVAX",
+          1760187600000
+        ],
+        [
+          "R21_OLD24",
+          "BNB",
+          1760169600000
+        ],
+        [
+          "R21_OLD24",
+          "DOGE",
+          1759633200000
+        ],
+        [
+          "R21_OLD24",
+          "DOGE",
+          1759644000000
+        ],
+        [
+          "R21_OLD24",
+          "DOGE",
+          1759647600000
+        ],
+        [
+          "R21_OLD24",
+          "DOGE",
+          1759680000000
+        ],
+        [
+          "R21_OLD24",
+          "DOGE",
+          1760148000000
+        ],
+        [
+          "R21_OLD24",
+          "DOGE",
+          1760166000000
+        ],
+        [
+          "R21_OLD24",
+          "ETH",
+          1788577200000
+        ],
+        [
+          "R21_OLD24",
+          "INJ",
+          1759384800000
+        ],
+        [
+          "R21_OLD24",
+          "INJ",
+          1759633200000
+        ],
+        [
+          "R21_OLD24",
+          "INJ",
+          1759644000000
+        ],
+        [
+          "R21_OLD24",
+          "INJ",
+          1759658400000
+        ],
+        [
+          "R21_OLD24",
+          "INJ",
+          1759708800000
+        ],
+        [
+          "R21_OLD24",
+          "INJ",
+          1759712400000
+        ],
+        [
+          "R21_OLD24",
+          "LINK",
+          1759849200000
+        ],
+        [
+          "R21_OLD24",
+          "LINK",
+          1759852800000
+        ]
+      ],
+      "onlyV4": [],
+      "priceTimingFundingDifferences": [],
+      "reasonLabelDifferences": [
+        {
+          "r21": "R21_TIME48",
+          "v4": "TIME",
+          "count": 163
+        },
+        {
+          "r21": "R21_TIME24",
+          "v4": "TIME",
+          "count": 873
+        }
+      ],
+      "candidateIdentityEqual": false,
+      "matchedPriceTimingFundingEqual": true,
+      "onlyR21SourceClockDetails": [
+        {
+          "route": "R21_NEW48",
+          "symbol": "DOGE",
+          "ts": 1759564800000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_NEW48",
+          "symbol": "LTC",
+          "ts": 1760155200000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "AAVE",
+          "ts": 1760148000000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "ADA",
+          "ts": 1759345200000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "ADA",
+          "ts": 1759348800000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "AVAX",
+          "ts": 1760184000000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "AVAX",
+          "ts": 1760187600000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "BNB",
+          "ts": 1760169600000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "DOGE",
+          "ts": 1759633200000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "DOGE",
+          "ts": 1759644000000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "DOGE",
+          "ts": 1759647600000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "DOGE",
+          "ts": 1759680000000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "DOGE",
+          "ts": 1760148000000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "DOGE",
+          "ts": 1760166000000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "ETH",
+          "ts": 1788577200000,
+          "status": "BLOCKED_NATIVE_ERROR",
+          "missingSymbols": [],
+          "errors": [],
+          "sourceError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:LTCUSDT",
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "INJ",
+          "ts": 1759384800000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "INJ",
+          "ts": 1759633200000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "INJ",
+          "ts": 1759644000000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "INJ",
+          "ts": 1759658400000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "INJ",
+          "ts": 1759708800000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "INJ",
+          "ts": 1759712400000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "LINK",
+          "ts": 1759849200000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "LINK",
+          "ts": 1759852800000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        }
+      ],
+      "onlyR21SourceClockStatusCounts": {
+        "BLOCKED_H1_GAP": 22,
+        "BLOCKED_NATIVE_ERROR": 1
+      }
+    },
+    {
+      "market": "BULL_PULLBACK-202611272401",
+      "r21LedgerSha256": "5039290b0295f9f7d2e3f2660ed2b41eccaf572d1a62e7a3603b916c19284e14",
+      "v4LedgerSha256": "9bb506631b14deb74e6e8b93b4cd11b5b3792675dc8cd21bd74a2093d21c6339",
+      "r21Candidates": 1178,
+      "v4R21Candidates": 1151,
+      "matched": 1151,
+      "onlyR21": [
+        [
+          "R21_NEW48",
+          "DOGE",
+          1759564800000
+        ],
+        [
+          "R21_NEW48",
+          "LTC",
+          1760155200000
+        ],
+        [
+          "R21_NEW48",
+          "SOL",
+          1760922000000
+        ],
+        [
+          "R21_OLD24",
+          "AAVE",
+          1759888800000
+        ],
+        [
+          "R21_OLD24",
+          "AAVE",
+          1759932000000
+        ],
+        [
+          "R21_OLD24",
+          "AAVE",
+          1760148000000
+        ],
+        [
+          "R21_OLD24",
+          "ADA",
+          1759327200000
+        ],
+        [
+          "R21_OLD24",
+          "ADA",
+          1759348800000
+        ],
+        [
+          "R21_OLD24",
+          "ADA",
+          1760072400000
+        ],
+        [
+          "R21_OLD24",
+          "AVAX",
+          1759752000000
+        ],
+        [
+          "R21_OLD24",
+          "AVAX",
+          1784260800000
+        ],
+        [
+          "R21_OLD24",
+          "BNB",
+          1760169600000
+        ],
+        [
+          "R21_OLD24",
+          "DOGE",
+          1759633200000
+        ],
+        [
+          "R21_OLD24",
+          "DOGE",
+          1759644000000
+        ],
+        [
+          "R21_OLD24",
+          "DOGE",
+          1759647600000
+        ],
+        [
+          "R21_OLD24",
+          "DOGE",
+          1759680000000
+        ],
+        [
+          "R21_OLD24",
+          "DOGE",
+          1760148000000
+        ],
+        [
+          "R21_OLD24",
+          "INJ",
+          1759384800000
+        ],
+        [
+          "R21_OLD24",
+          "INJ",
+          1759633200000
+        ],
+        [
+          "R21_OLD24",
+          "INJ",
+          1759644000000
+        ],
+        [
+          "R21_OLD24",
+          "INJ",
+          1759658400000
+        ],
+        [
+          "R21_OLD24",
+          "INJ",
+          1759708800000
+        ],
+        [
+          "R21_OLD24",
+          "INJ",
+          1759712400000
+        ],
+        [
+          "R21_OLD24",
+          "LINK",
+          1759849200000
+        ],
+        [
+          "R21_OLD24",
+          "LINK",
+          1759852800000
+        ],
+        [
+          "R21_OLD24",
+          "LINK",
+          1760918400000
+        ],
+        [
+          "R21_OLD24",
+          "NEAR",
+          1759752000000
+        ]
+      ],
+      "onlyV4": [],
+      "priceTimingFundingDifferences": [],
+      "reasonLabelDifferences": [
+        {
+          "r21": "R21_TIME48",
+          "v4": "TIME",
+          "count": 77
+        },
+        {
+          "r21": "R21_TIME24",
+          "v4": "TIME",
+          "count": 765
+        }
+      ],
+      "candidateIdentityEqual": false,
+      "matchedPriceTimingFundingEqual": true,
+      "onlyR21SourceClockDetails": [
+        {
+          "route": "R21_NEW48",
+          "symbol": "DOGE",
+          "ts": 1759564800000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_NEW48",
+          "symbol": "LTC",
+          "ts": 1760155200000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_NEW48",
+          "symbol": "SOL",
+          "ts": 1760922000000,
+          "status": "BLOCKED_NATIVE_ERROR",
+          "missingSymbols": [],
+          "errors": [],
+          "sourceError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:ATOMUSDT",
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "AAVE",
+          "ts": 1759888800000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "AAVE",
+          "ts": 1759932000000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "AAVE",
+          "ts": 1760148000000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "ADA",
+          "ts": 1759327200000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "ADA",
+          "ts": 1759348800000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "ADA",
+          "ts": 1760072400000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "AVAX",
+          "ts": 1759752000000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "AVAX",
+          "ts": 1784260800000,
+          "status": "BLOCKED_NATIVE_ERROR",
+          "missingSymbols": [],
+          "errors": [],
+          "sourceError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:ADAUSDT",
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "BNB",
+          "ts": 1760169600000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "DOGE",
+          "ts": 1759633200000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "DOGE",
+          "ts": 1759644000000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "DOGE",
+          "ts": 1759647600000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "DOGE",
+          "ts": 1759680000000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "DOGE",
+          "ts": 1760148000000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "INJ",
+          "ts": 1759384800000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "INJ",
+          "ts": 1759633200000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "INJ",
+          "ts": 1759644000000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "INJ",
+          "ts": 1759658400000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "INJ",
+          "ts": 1759708800000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "INJ",
+          "ts": 1759712400000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "LINK",
+          "ts": 1759849200000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "LINK",
+          "ts": 1759852800000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "LINK",
+          "ts": 1760918400000,
+          "status": "BLOCKED_NATIVE_ERROR",
+          "missingSymbols": [],
+          "errors": [],
+          "sourceError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:ATOMUSDT",
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "NEAR",
+          "ts": 1759752000000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        }
+      ],
+      "onlyR21SourceClockStatusCounts": {
+        "BLOCKED_H1_GAP": 24,
+        "BLOCKED_NATIVE_ERROR": 3
+      }
+    },
+    {
+      "market": "RANGE-202611272401",
+      "r21LedgerSha256": "bfcd9d593f74c1ca39be59fe9db0176136c103083414eeee5a350b2d8ccbdb73",
+      "v4LedgerSha256": "8be3fb09f521ef3816b8e8af6663769c7042b3f60d7c534dedc630c65dd3dd1b",
+      "r21Candidates": 1210,
+      "v4R21Candidates": 1180,
+      "matched": 1180,
+      "onlyR21": [
+        [
+          "R21_NEW48",
+          "AAVE",
+          1759626000000
+        ],
+        [
+          "R21_NEW48",
+          "DOGE",
+          1759564800000
+        ],
+        [
+          "R21_NEW48",
+          "LINK",
+          1774400400000
+        ],
+        [
+          "R21_NEW48",
+          "LTC",
+          1760155200000
+        ],
+        [
+          "R21_OLD24",
+          "AAVE",
+          1759888800000
+        ],
+        [
+          "R21_OLD24",
+          "AAVE",
+          1759932000000
+        ],
+        [
+          "R21_OLD24",
+          "AAVE",
+          1760148000000
+        ],
+        [
+          "R21_OLD24",
+          "ADA",
+          1759323600000
+        ],
+        [
+          "R21_OLD24",
+          "ADA",
+          1759327200000
+        ],
+        [
+          "R21_OLD24",
+          "ADA",
+          1759996800000
+        ],
+        [
+          "R21_OLD24",
+          "ADA",
+          1760072400000
+        ],
+        [
+          "R21_OLD24",
+          "AVAX",
+          1759752000000
+        ],
+        [
+          "R21_OLD24",
+          "AVAX",
+          1759780800000
+        ],
+        [
+          "R21_OLD24",
+          "AVAX",
+          1784260800000
+        ],
+        [
+          "R21_OLD24",
+          "BNB",
+          1760169600000
+        ],
+        [
+          "R21_OLD24",
+          "DOGE",
+          1759633200000
+        ],
+        [
+          "R21_OLD24",
+          "DOGE",
+          1759644000000
+        ],
+        [
+          "R21_OLD24",
+          "DOGE",
+          1759647600000
+        ],
+        [
+          "R21_OLD24",
+          "DOGE",
+          1759680000000
+        ],
+        [
+          "R21_OLD24",
+          "DOGE",
+          1760148000000
+        ],
+        [
+          "R21_OLD24",
+          "INJ",
+          1759384800000
+        ],
+        [
+          "R21_OLD24",
+          "INJ",
+          1759633200000
+        ],
+        [
+          "R21_OLD24",
+          "INJ",
+          1759644000000
+        ],
+        [
+          "R21_OLD24",
+          "INJ",
+          1759658400000
+        ],
+        [
+          "R21_OLD24",
+          "INJ",
+          1759708800000
+        ],
+        [
+          "R21_OLD24",
+          "INJ",
+          1759712400000
+        ],
+        [
+          "R21_OLD24",
+          "LINK",
+          1759849200000
+        ],
+        [
+          "R21_OLD24",
+          "LINK",
+          1759852800000
+        ],
+        [
+          "R21_OLD24",
+          "NEAR",
+          1759752000000
+        ],
+        [
+          "R21_OLD24",
+          "NEAR",
+          1774400400000
+        ]
+      ],
+      "onlyV4": [],
+      "priceTimingFundingDifferences": [],
+      "reasonLabelDifferences": [
+        {
+          "r21": "R21_TIME48",
+          "v4": "TIME",
+          "count": 121
+        },
+        {
+          "r21": "R21_TIME24",
+          "v4": "TIME",
+          "count": 905
+        }
+      ],
+      "candidateIdentityEqual": false,
+      "matchedPriceTimingFundingEqual": true,
+      "onlyR21SourceClockDetails": [
+        {
+          "route": "R21_NEW48",
+          "symbol": "AAVE",
+          "ts": 1759626000000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_NEW48",
+          "symbol": "DOGE",
+          "ts": 1759564800000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_NEW48",
+          "symbol": "LINK",
+          "ts": 1774400400000,
+          "status": "BLOCKED_NATIVE_ERROR",
+          "missingSymbols": [],
+          "errors": [],
+          "sourceError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:LINKUSDT",
+          "filtered": []
+        },
+        {
+          "route": "R21_NEW48",
+          "symbol": "LTC",
+          "ts": 1760155200000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "AAVE",
+          "ts": 1759888800000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "AAVE",
+          "ts": 1759932000000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "AAVE",
+          "ts": 1760148000000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "ADA",
+          "ts": 1759323600000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "ADA",
+          "ts": 1759327200000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "ADA",
+          "ts": 1759996800000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "ADA",
+          "ts": 1760072400000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "AVAX",
+          "ts": 1759752000000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "AVAX",
+          "ts": 1759780800000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "AVAX",
+          "ts": 1784260800000,
+          "status": "BLOCKED_NATIVE_ERROR",
+          "missingSymbols": [],
+          "errors": [],
+          "sourceError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:ADAUSDT",
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "BNB",
+          "ts": 1760169600000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "DOGE",
+          "ts": 1759633200000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "DOGE",
+          "ts": 1759644000000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "DOGE",
+          "ts": 1759647600000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "DOGE",
+          "ts": 1759680000000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "DOGE",
+          "ts": 1760148000000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "INJ",
+          "ts": 1759384800000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "INJ",
+          "ts": 1759633200000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "INJ",
+          "ts": 1759644000000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "INJ",
+          "ts": 1759658400000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "INJ",
+          "ts": 1759708800000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "INJ",
+          "ts": 1759712400000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "LINK",
+          "ts": 1759849200000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "LINK",
+          "ts": 1759852800000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "NEAR",
+          "ts": 1759752000000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "NEAR",
+          "ts": 1774400400000,
+          "status": "BLOCKED_NATIVE_ERROR",
+          "missingSymbols": [],
+          "errors": [],
+          "sourceError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:LINKUSDT",
+          "filtered": []
+        }
+      ],
+      "onlyR21SourceClockStatusCounts": {
+        "BLOCKED_H1_GAP": 27,
+        "BLOCKED_NATIVE_ERROR": 3
+      }
+    },
+    {
+      "market": "REVERSAL-202611272401",
+      "r21LedgerSha256": "b73f00e5dbf67dbec95071ef856a076ad9adf1f3d527409783db487f506cf0b3",
+      "v4LedgerSha256": "9ec919b1ab5681cacd22051e72d8fc2e9baa8d999ffff052b31ba6acc303f598",
+      "r21Candidates": 1163,
+      "v4R21Candidates": 1138,
+      "matched": 1138,
+      "onlyR21": [
+        [
+          "R21_NEW48",
+          "DOGE",
+          1759564800000
+        ],
+        [
+          "R21_NEW48",
+          "LINK",
+          1788973200000
+        ],
+        [
+          "R21_NEW48",
+          "LTC",
+          1760155200000
+        ],
+        [
+          "R21_OLD24",
+          "AAVE",
+          1760148000000
+        ],
+        [
+          "R21_OLD24",
+          "ADA",
+          1759348800000
+        ],
+        [
+          "R21_OLD24",
+          "ADA",
+          1759467600000
+        ],
+        [
+          "R21_OLD24",
+          "AVAX",
+          1759752000000
+        ],
+        [
+          "R21_OLD24",
+          "AVAX",
+          1760184000000
+        ],
+        [
+          "R21_OLD24",
+          "AVAX",
+          1760187600000
+        ],
+        [
+          "R21_OLD24",
+          "AVAX",
+          1785276000000
+        ],
+        [
+          "R21_OLD24",
+          "BNB",
+          1760169600000
+        ],
+        [
+          "R21_OLD24",
+          "DOGE",
+          1759633200000
+        ],
+        [
+          "R21_OLD24",
+          "DOGE",
+          1759644000000
+        ],
+        [
+          "R21_OLD24",
+          "DOGE",
+          1759647600000
+        ],
+        [
+          "R21_OLD24",
+          "DOGE",
+          1759680000000
+        ],
+        [
+          "R21_OLD24",
+          "DOGE",
+          1760148000000
+        ],
+        [
+          "R21_OLD24",
+          "DOGE",
+          1760166000000
+        ],
+        [
+          "R21_OLD24",
+          "INJ",
+          1759384800000
+        ],
+        [
+          "R21_OLD24",
+          "INJ",
+          1759633200000
+        ],
+        [
+          "R21_OLD24",
+          "INJ",
+          1759644000000
+        ],
+        [
+          "R21_OLD24",
+          "INJ",
+          1759658400000
+        ],
+        [
+          "R21_OLD24",
+          "INJ",
+          1759708800000
+        ],
+        [
+          "R21_OLD24",
+          "INJ",
+          1759712400000
+        ],
+        [
+          "R21_OLD24",
+          "LINK",
+          1759849200000
+        ],
+        [
+          "R21_OLD24",
+          "LINK",
+          1759852800000
+        ]
+      ],
+      "onlyV4": [],
+      "priceTimingFundingDifferences": [],
+      "reasonLabelDifferences": [
+        {
+          "r21": "R21_TIME48",
+          "v4": "TIME",
+          "count": 83
+        },
+        {
+          "r21": "R21_TIME24",
+          "v4": "TIME",
+          "count": 796
+        }
+      ],
+      "candidateIdentityEqual": false,
+      "matchedPriceTimingFundingEqual": true,
+      "onlyR21SourceClockDetails": [
+        {
+          "route": "R21_NEW48",
+          "symbol": "DOGE",
+          "ts": 1759564800000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_NEW48",
+          "symbol": "LINK",
+          "ts": 1788973200000,
+          "status": "BLOCKED_NATIVE_ERROR",
+          "missingSymbols": [],
+          "errors": [],
+          "sourceError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:NEARUSDT",
+          "filtered": []
+        },
+        {
+          "route": "R21_NEW48",
+          "symbol": "LTC",
+          "ts": 1760155200000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "AAVE",
+          "ts": 1760148000000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "ADA",
+          "ts": 1759348800000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "ADA",
+          "ts": 1759467600000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "AVAX",
+          "ts": 1759752000000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "AVAX",
+          "ts": 1760184000000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "AVAX",
+          "ts": 1760187600000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "AVAX",
+          "ts": 1785276000000,
+          "status": "BLOCKED_NATIVE_ERROR",
+          "missingSymbols": [],
+          "errors": [],
+          "sourceError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:AAVEUSDT",
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "BNB",
+          "ts": 1760169600000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "DOGE",
+          "ts": 1759633200000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "DOGE",
+          "ts": 1759644000000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "DOGE",
+          "ts": 1759647600000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "DOGE",
+          "ts": 1759680000000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "DOGE",
+          "ts": 1760148000000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "DOGE",
+          "ts": 1760166000000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "INJ",
+          "ts": 1759384800000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "INJ",
+          "ts": 1759633200000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "INJ",
+          "ts": 1759644000000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "INJ",
+          "ts": 1759658400000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "INJ",
+          "ts": 1759708800000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "INJ",
+          "ts": 1759712400000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "LINK",
+          "ts": 1759849200000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "LINK",
+          "ts": 1759852800000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        }
+      ],
+      "onlyR21SourceClockStatusCounts": {
+        "BLOCKED_H1_GAP": 23,
+        "BLOCKED_NATIVE_ERROR": 2
+      }
+    },
+    {
+      "market": "SQUEEZE-202611272401",
+      "r21LedgerSha256": "d9374d5aadc80cc80595a175cc1f0df23c65cd26efe85efdec0a952285e8ef23",
+      "v4LedgerSha256": "9aab625013efbe6b991c1b8150f9d2440662d9fb977c8ab4399588b32314b38f",
+      "r21Candidates": 1203,
+      "v4R21Candidates": 1173,
+      "matched": 1173,
+      "onlyR21": [
+        [
+          "R21_NEW48",
+          "NEAR",
+          1782802800000
+        ],
+        [
+          "R21_OLD24",
+          "AAVE",
+          1759928400000
+        ],
+        [
+          "R21_OLD24",
+          "AAVE",
+          1760144400000
+        ],
+        [
+          "R21_OLD24",
+          "ADA",
+          1759320000000
+        ],
+        [
+          "R21_OLD24",
+          "ADA",
+          1759323600000
+        ],
+        [
+          "R21_OLD24",
+          "ADA",
+          1760068800000
+        ],
+        [
+          "R21_OLD24",
+          "AVAX",
+          1759777200000
+        ],
+        [
+          "R21_OLD24",
+          "AVAX",
+          1759820400000
+        ],
+        [
+          "R21_OLD24",
+          "BNB",
+          1759474800000
+        ],
+        [
+          "R21_OLD24",
+          "DOGE",
+          1759366800000
+        ],
+        [
+          "R21_OLD24",
+          "DOGE",
+          1759370400000
+        ],
+        [
+          "R21_OLD24",
+          "DOGE",
+          1759629600000
+        ],
+        [
+          "R21_OLD24",
+          "DOGE",
+          1759640400000
+        ],
+        [
+          "R21_OLD24",
+          "DOGE",
+          1759644000000
+        ],
+        [
+          "R21_OLD24",
+          "DOGE",
+          1759676400000
+        ],
+        [
+          "R21_OLD24",
+          "DOGE",
+          1760144400000
+        ],
+        [
+          "R21_OLD24",
+          "INJ",
+          1759287600000
+        ],
+        [
+          "R21_OLD24",
+          "INJ",
+          1759330800000
+        ],
+        [
+          "R21_OLD24",
+          "INJ",
+          1759374000000
+        ],
+        [
+          "R21_OLD24",
+          "INJ",
+          1759381200000
+        ],
+        [
+          "R21_OLD24",
+          "INJ",
+          1759629600000
+        ],
+        [
+          "R21_OLD24",
+          "INJ",
+          1759640400000
+        ],
+        [
+          "R21_OLD24",
+          "INJ",
+          1759654800000
+        ],
+        [
+          "R21_OLD24",
+          "INJ",
+          1759705200000
+        ],
+        [
+          "R21_OLD24",
+          "INJ",
+          1759708800000
+        ],
+        [
+          "R21_OLD24",
+          "LINK",
+          1759845600000
+        ],
+        [
+          "R21_OLD24",
+          "LINK",
+          1759849200000
+        ],
+        [
+          "R21_OLD24",
+          "NEAR",
+          1759748400000
+        ],
+        [
+          "R21_OLD24",
+          "NEAR",
+          1759802400000
+        ],
+        [
+          "R21_OLD24",
+          "XRP",
+          1759928400000
+        ]
+      ],
+      "onlyV4": [],
+      "priceTimingFundingDifferences": [],
+      "reasonLabelDifferences": [
+        {
+          "r21": "R21_TIME48",
+          "v4": "TIME",
+          "count": 33
+        },
+        {
+          "r21": "R21_TIME24",
+          "v4": "TIME",
+          "count": 755
+        }
+      ],
+      "candidateIdentityEqual": false,
+      "matchedPriceTimingFundingEqual": true,
+      "onlyR21SourceClockDetails": [
+        {
+          "route": "R21_NEW48",
+          "symbol": "NEAR",
+          "ts": 1782802800000,
+          "status": "BLOCKED_NATIVE_ERROR",
+          "missingSymbols": [],
+          "errors": [],
+          "sourceError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:DOGEUSDT",
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "AAVE",
+          "ts": 1759928400000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "AAVE",
+          "ts": 1760144400000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "ADA",
+          "ts": 1759320000000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "ADA",
+          "ts": 1759323600000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "ADA",
+          "ts": 1760068800000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "AVAX",
+          "ts": 1759777200000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "AVAX",
+          "ts": 1759820400000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "BNB",
+          "ts": 1759474800000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "DOGE",
+          "ts": 1759366800000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "DOGE",
+          "ts": 1759370400000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "DOGE",
+          "ts": 1759629600000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "DOGE",
+          "ts": 1759640400000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "DOGE",
+          "ts": 1759644000000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "DOGE",
+          "ts": 1759676400000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "DOGE",
+          "ts": 1760144400000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "INJ",
+          "ts": 1759287600000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "INJ",
+          "ts": 1759330800000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "INJ",
+          "ts": 1759374000000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "INJ",
+          "ts": 1759381200000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "INJ",
+          "ts": 1759629600000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "INJ",
+          "ts": 1759640400000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "INJ",
+          "ts": 1759654800000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "INJ",
+          "ts": 1759705200000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "INJ",
+          "ts": 1759708800000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "LINK",
+          "ts": 1759845600000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "LINK",
+          "ts": 1759849200000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "NEAR",
+          "ts": 1759748400000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "NEAR",
+          "ts": 1759802400000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        },
+        {
+          "route": "R21_OLD24",
+          "symbol": "XRP",
+          "ts": 1759928400000,
+          "status": "BLOCKED_H1_GAP",
+          "missingSymbols": [
+            "BTC",
+            "ETH",
+            "BNB",
+            "SOL",
+            "LINK",
+            "AVAX",
+            "DOGE",
+            "INJ",
+            "XRP",
+            "ADA",
+            "LTC",
+            "ATOM",
+            "AAVE",
+            "NEAR"
+          ],
+          "errors": [],
+          "sourceError": null,
+          "filtered": []
+        }
+      ],
+      "onlyR21SourceClockStatusCounts": {
+        "BLOCKED_NATIVE_ERROR": 1,
+        "BLOCKED_H1_GAP": 29
+      }
+    }
+  ],
+  "limitations": [
+    "Candidate identity and independent price/time/funding comparison only; not shared-wallet admission parity. Source warmup and global entry batch quality may differ. Reason labels retained separately."
+  ]
+}
