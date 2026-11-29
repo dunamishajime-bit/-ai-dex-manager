@@ -1,0 +1,581 @@
+{
+  "schema": "gpt01-r21-annual-synthetic-summary/v1",
+  "sourceCommit": "41a7674285f6db85714d7030beac9c7c458655ff",
+  "cases": [
+    {
+      "regime": "BEAR",
+      "seed": 202611272401,
+      "clocks": 8760,
+      "candidates": 1193,
+      "results": [
+        {
+          "bps": 10,
+          "sizing": "FIXED_INITIAL",
+          "closed": 215,
+          "entered": 216,
+          "wins": 124,
+          "netRealizedPnl": 5114.795878080427,
+          "terminalMarkedEquity": 15117.290683160933,
+          "maxObservedDdPct": 16.15336712514084,
+          "maxGross": 0.3683682604318018,
+          "terminalOpen": "R21_NEW48|SOL|1790730000000",
+          "unresolved": false,
+          "ddLatched": false,
+          "admissionCounts": {
+            "MODEL_ENTER": 216,
+            "SLOT_OCCUPIED": 962,
+            "COOLDOWN": 15
+          }
+        },
+        {
+          "bps": 10,
+          "sizing": "CURRENT_EQUITY",
+          "closed": 215,
+          "entered": 216,
+          "wins": 124,
+          "netRealizedPnl": 6230.676745936604,
+          "terminalMarkedEquity": 16234.725983417193,
+          "maxObservedDdPct": 15.444827879915657,
+          "maxGross": 0.3318325785372226,
+          "terminalOpen": "R21_NEW48|SOL|1790730000000",
+          "unresolved": false,
+          "ddLatched": false,
+          "admissionCounts": {
+            "MODEL_ENTER": 216,
+            "SLOT_OCCUPIED": 962,
+            "COOLDOWN": 15
+          }
+        },
+        {
+          "bps": 30,
+          "sizing": "FIXED_INITIAL",
+          "closed": 215,
+          "entered": 216,
+          "wins": 122,
+          "netRealizedPnl": 3830.5527954997983,
+          "terminalMarkedEquity": 13830.047600580316,
+          "maxObservedDdPct": 16.99354379045337,
+          "maxGross": 0.37853856458885604,
+          "terminalOpen": "R21_NEW48|SOL|1790730000000",
+          "unresolved": false,
+          "ddLatched": false,
+          "admissionCounts": {
+            "MODEL_ENTER": 216,
+            "SLOT_OCCUPIED": 962,
+            "COOLDOWN": 15
+          }
+        },
+        {
+          "bps": 30,
+          "sizing": "CURRENT_EQUITY",
+          "closed": 215,
+          "entered": 216,
+          "wins": 122,
+          "netRealizedPnl": 4277.151150440627,
+          "terminalMarkedEquity": 14276.429876018032,
+          "maxObservedDdPct": 16.23752938062324,
+          "maxGross": 0.331934609077588,
+          "terminalOpen": "R21_NEW48|SOL|1790730000000",
+          "unresolved": false,
+          "ddLatched": false,
+          "admissionCounts": {
+            "MODEL_ENTER": 216,
+            "SLOT_OCCUPIED": 962,
+            "COOLDOWN": 15
+          }
+        }
+      ],
+      "artifactSha256": {
+        "T02-10-CURRENT_EQUITY.json.gz": "b7c4d03c82df252e68966f60ffcab5cfdef8072bddf07448edc078795055630f",
+        "T02-10-FIXED_INITIAL.json.gz": "fa316a6fbcf14fee944676d373addad20c45b0ac908f8aa6699324dd5f0ea52f",
+        "T02-30-CURRENT_EQUITY.json.gz": "06de0809f4014e8c6f566a2f7edd3da2a1bf11281bd3e2218e073d230cc621fa",
+        "T02-30-FIXED_INITIAL.json.gz": "ae507ec105a1aff2059013be26721f92b8468796f7b8f373ec81b965a1a08d98",
+        "T02-candidates-and-independent-model-exits.json.gz": "96afb3c5bd72d82847f2e4f2a399ff11ff03f14bf6fb5f86bd0c42e728771183",
+        "T02-summary.json": "0bb3ef76f239609d658a58c83b0995767f6d6c734106e685273ce41454c7774c"
+      }
+    },
+    {
+      "regime": "BULL",
+      "seed": 202611272401,
+      "clocks": 8760,
+      "candidates": 1102,
+      "results": [
+        {
+          "bps": 10,
+          "sizing": "FIXED_INITIAL",
+          "closed": 181,
+          "entered": 181,
+          "wins": 84,
+          "netRealizedPnl": -2397.498373744993,
+          "terminalMarkedEquity": 7602.501626255004,
+          "maxObservedDdPct": 28.820814394889727,
+          "maxGross": 0.4301222168947587,
+          "terminalOpen": null,
+          "unresolved": false,
+          "ddLatched": false,
+          "admissionCounts": {
+            "MODEL_ENTER": 181,
+            "SLOT_OCCUPIED": 912,
+            "COOLDOWN": 9
+          }
+        },
+        {
+          "bps": 10,
+          "sizing": "CURRENT_EQUITY",
+          "closed": 181,
+          "entered": 181,
+          "wins": 84,
+          "netRealizedPnl": -2206.578338149246,
+          "terminalMarkedEquity": 7793.421661850747,
+          "maxObservedDdPct": 26.602920662696494,
+          "maxGross": 0.33189393743269574,
+          "terminalOpen": null,
+          "unresolved": false,
+          "ddLatched": false,
+          "admissionCounts": {
+            "MODEL_ENTER": 181,
+            "SLOT_OCCUPIED": 912,
+            "COOLDOWN": 9
+          }
+        },
+        {
+          "bps": 30,
+          "sizing": "FIXED_INITIAL",
+          "closed": 133,
+          "entered": 133,
+          "wins": 57,
+          "netRealizedPnl": -2733.5169311837417,
+          "terminalMarkedEquity": 7266.4830688162665,
+          "maxObservedDdPct": 30.7232017081576,
+          "maxGross": 0.44855032546881257,
+          "terminalOpen": null,
+          "unresolved": false,
+          "ddLatched": true,
+          "admissionCounts": {
+            "MODEL_ENTER": 133,
+            "SLOT_OCCUPIED": 690,
+            "COOLDOWN": 6,
+            "DD30_LATCHED": 273
+          }
+        },
+        {
+          "bps": 30,
+          "sizing": "CURRENT_EQUITY",
+          "closed": 154,
+          "entered": 154,
+          "wins": 67,
+          "netRealizedPnl": -2715.69804775938,
+          "terminalMarkedEquity": 7284.301952240637,
+          "maxObservedDdPct": 30.10392201268015,
+          "maxGross": 0.3319959915424131,
+          "terminalOpen": null,
+          "unresolved": false,
+          "ddLatched": true,
+          "admissionCounts": {
+            "MODEL_ENTER": 154,
+            "SLOT_OCCUPIED": 787,
+            "COOLDOWN": 7,
+            "DD30_LATCHED": 154
+          }
+        }
+      ],
+      "artifactSha256": {
+        "T02-10-CURRENT_EQUITY.json.gz": "6253cbb89544c86abe490c36b3e22db6631203e7513e7961279367607f02a3b6",
+        "T02-10-FIXED_INITIAL.json.gz": "b7b471d9363bb9dc5b14054483ec4f217e08b953a0e12b7322989804fdd05ae9",
+        "T02-30-CURRENT_EQUITY.json.gz": "051fb904da6b491950c34a8f77adfca6569af6d76cfa3f72d203c49a2e52710f",
+        "T02-30-FIXED_INITIAL.json.gz": "691394b6ba560a429061e933199ee794277c4293649a833735d393f67850b330",
+        "T02-candidates-and-independent-model-exits.json.gz": "36aa4065c1b770c05b71389676e11d517d3b90b7a3d66a052e477d980ed0354a",
+        "T02-summary.json": "e8efe417396dcf2498286b6ee56744cc7123db6be13ad6a143de24f78aa85468"
+      }
+    },
+    {
+      "regime": "BULL_PULLBACK",
+      "seed": 202611272401,
+      "clocks": 8760,
+      "candidates": 1178,
+      "results": [
+        {
+          "bps": 10,
+          "sizing": "FIXED_INITIAL",
+          "closed": 55,
+          "entered": 55,
+          "wins": 20,
+          "netRealizedPnl": -2736.2772746332257,
+          "terminalMarkedEquity": 7263.722725366768,
+          "maxObservedDdPct": 30.346626043759027,
+          "maxGross": 0.4451930688960421,
+          "terminalOpen": null,
+          "unresolved": false,
+          "ddLatched": true,
+          "admissionCounts": {
+            "MODEL_ENTER": 55,
+            "SLOT_OCCUPIED": 232,
+            "COOLDOWN": 6,
+            "DD30_LATCHED": 885
+          }
+        },
+        {
+          "bps": 10,
+          "sizing": "CURRENT_EQUITY",
+          "closed": 80,
+          "entered": 80,
+          "wins": 32,
+          "netRealizedPnl": -2710.559702192311,
+          "terminalMarkedEquity": 7289.440297807686,
+          "maxObservedDdPct": 30.005723712874456,
+          "maxGross": 0.33180229661683963,
+          "terminalOpen": null,
+          "unresolved": false,
+          "ddLatched": true,
+          "admissionCounts": {
+            "MODEL_ENTER": 80,
+            "SLOT_OCCUPIED": 340,
+            "COOLDOWN": 6,
+            "DD30_LATCHED": 752
+          }
+        },
+        {
+          "bps": 30,
+          "sizing": "FIXED_INITIAL",
+          "closed": 41,
+          "entered": 41,
+          "wins": 15,
+          "netRealizedPnl": -2408.5573397533826,
+          "terminalMarkedEquity": 7591.442660246617,
+          "maxObservedDdPct": 30.18131217312702,
+          "maxGross": 0.4451290087239937,
+          "terminalOpen": null,
+          "unresolved": false,
+          "ddLatched": true,
+          "admissionCounts": {
+            "MODEL_ENTER": 41,
+            "SLOT_OCCUPIED": 187,
+            "COOLDOWN": 5,
+            "DD30_LATCHED": 945
+          }
+        },
+        {
+          "bps": 30,
+          "sizing": "CURRENT_EQUITY",
+          "closed": 56,
+          "entered": 56,
+          "wins": 19,
+          "netRealizedPnl": -2797.4845450463163,
+          "terminalMarkedEquity": 7202.515454953675,
+          "maxObservedDdPct": 31.297954523720627,
+          "maxGross": 0.33190431552586946,
+          "terminalOpen": null,
+          "unresolved": false,
+          "ddLatched": true,
+          "admissionCounts": {
+            "MODEL_ENTER": 56,
+            "SLOT_OCCUPIED": 232,
+            "COOLDOWN": 6,
+            "DD30_LATCHED": 884
+          }
+        }
+      ],
+      "artifactSha256": {
+        "T02-10-CURRENT_EQUITY.json.gz": "ac48ee674a61bbe01f07c679821ca88b29f148b7e7b1c7d8e4ab60b072bd4fb0",
+        "T02-10-FIXED_INITIAL.json.gz": "95e1d7366c851005301c8b4e2ef0b5e350c215edaed70eeb53de922951278e03",
+        "T02-30-CURRENT_EQUITY.json.gz": "f925fd5822a33fb481f7525a7eb595ff5f63f8e68adbc62f38cd1107ed7ea040",
+        "T02-30-FIXED_INITIAL.json.gz": "305afcfefaafb3ca930aaeedb46e44b868701a32897d2f50a165323e4defa39b",
+        "T02-candidates-and-independent-model-exits.json.gz": "5039290b0295f9f7d2e3f2660ed2b41eccaf572d1a62e7a3603b916c19284e14",
+        "T02-summary.json": "fcdd65df00e37cf7737f28f1944f72ca6f2e3df05556d4e7dbd1dab3a61e35d7"
+      }
+    },
+    {
+      "regime": "RANGE",
+      "seed": 202611272401,
+      "clocks": 8760,
+      "candidates": 1210,
+      "results": [
+        {
+          "bps": 10,
+          "sizing": "FIXED_INITIAL",
+          "closed": 196,
+          "entered": 197,
+          "wins": 100,
+          "netRealizedPnl": 691.5432025956987,
+          "terminalMarkedEquity": 10678.878028063067,
+          "maxObservedDdPct": 17.22670331059448,
+          "maxGross": 0.37929838578438363,
+          "terminalOpen": "R21_NEW48|SOL|1790730000000",
+          "unresolved": false,
+          "ddLatched": false,
+          "admissionCounts": {
+            "MODEL_ENTER": 197,
+            "SLOT_OCCUPIED": 993,
+            "COOLDOWN": 20
+          }
+        },
+        {
+          "bps": 10,
+          "sizing": "CURRENT_EQUITY",
+          "closed": 196,
+          "entered": 197,
+          "wins": 100,
+          "netRealizedPnl": 520.7961005938587,
+          "terminalMarkedEquity": 10507.471328710251,
+          "maxObservedDdPct": 16.556655873497363,
+          "maxGross": 0.3317276526790762,
+          "terminalOpen": "R21_NEW48|SOL|1790730000000",
+          "unresolved": false,
+          "ddLatched": false,
+          "admissionCounts": {
+            "MODEL_ENTER": 197,
+            "SLOT_OCCUPIED": 993,
+            "COOLDOWN": 20
+          }
+        },
+        {
+          "bps": 30,
+          "sizing": "FIXED_INITIAL",
+          "closed": 196,
+          "entered": 197,
+          "wins": 100,
+          "netRealizedPnl": -483.17789365357964,
+          "terminalMarkedEquity": 9501.156931813786,
+          "maxObservedDdPct": 19.110610685273322,
+          "maxGross": 0.3893839994974993,
+          "terminalOpen": "R21_NEW48|SOL|1790730000000",
+          "unresolved": false,
+          "ddLatched": false,
+          "admissionCounts": {
+            "MODEL_ENTER": 197,
+            "SLOT_OCCUPIED": 993,
+            "COOLDOWN": 20
+          }
+        },
+        {
+          "bps": 30,
+          "sizing": "CURRENT_EQUITY",
+          "closed": 196,
+          "entered": 197,
+          "wins": 100,
+          "netRealizedPnl": -645.7652431593438,
+          "terminalMarkedEquity": 9339.581184832165,
+          "maxObservedDdPct": 18.112783557517588,
+          "maxGross": 0.3318296429190548,
+          "terminalOpen": "R21_NEW48|SOL|1790730000000",
+          "unresolved": false,
+          "ddLatched": false,
+          "admissionCounts": {
+            "MODEL_ENTER": 197,
+            "SLOT_OCCUPIED": 993,
+            "COOLDOWN": 20
+          }
+        }
+      ],
+      "artifactSha256": {
+        "T02-10-CURRENT_EQUITY.json.gz": "9f63e520a5c9f36e2bdb635a3ac76d6bbdc1a47ab0f6a3f6d16e96ca2760c07f",
+        "T02-10-FIXED_INITIAL.json.gz": "37d335d78779d144b56772f28a1c55fd9bc1c43926499f34838b229a0253c0a2",
+        "T02-30-CURRENT_EQUITY.json.gz": "2dea302c1cd89e7a9d4ff0d0f1efe082197810e1585adce81bc0559cf4978576",
+        "T02-30-FIXED_INITIAL.json.gz": "a639287729ffe70462aa433b9138f8ae5e8991a9554c5e30f6e99f2a30e81a2c",
+        "T02-candidates-and-independent-model-exits.json.gz": "bfcd9d593f74c1ca39be59fe9db0176136c103083414eeee5a350b2d8ccbdb73",
+        "T02-summary.json": "765adf7319232d5570c995a391883f2e2115af861234de255c6990217e713515"
+      }
+    },
+    {
+      "regime": "REVERSAL",
+      "seed": 202611272401,
+      "clocks": 8760,
+      "candidates": 1163,
+      "results": [
+        {
+          "bps": 10,
+          "sizing": "FIXED_INITIAL",
+          "closed": 216,
+          "entered": 217,
+          "wins": 127,
+          "netRealizedPnl": 7684.7193747871615,
+          "terminalMarkedEquity": 17695.525590644298,
+          "maxObservedDdPct": 14.039501537546373,
+          "maxGross": 0.35785980575921145,
+          "terminalOpen": "R21_NEW48|SOL|1790730000000",
+          "unresolved": false,
+          "ddLatched": false,
+          "admissionCounts": {
+            "MODEL_ENTER": 217,
+            "SLOT_OCCUPIED": 931,
+            "COOLDOWN": 15
+          }
+        },
+        {
+          "bps": 10,
+          "sizing": "CURRENT_EQUITY",
+          "closed": 216,
+          "entered": 217,
+          "wins": 127,
+          "netRealizedPnl": 10818.177178140624,
+          "terminalMarkedEquity": 20840.673749774534,
+          "maxObservedDdPct": 13.689138226710117,
+          "maxGross": 0.3319004651806037,
+          "terminalOpen": "R21_NEW48|SOL|1790730000000",
+          "unresolved": false,
+          "ddLatched": false,
+          "admissionCounts": {
+            "MODEL_ENTER": 217,
+            "SLOT_OCCUPIED": 931,
+            "COOLDOWN": 15
+          }
+        },
+        {
+          "bps": 30,
+          "sizing": "FIXED_INITIAL",
+          "closed": 216,
+          "entered": 217,
+          "wins": 125,
+          "netRealizedPnl": 6397.047929884394,
+          "terminalMarkedEquity": 16404.854145741538,
+          "maxObservedDdPct": 15.035073711633462,
+          "maxGross": 0.3673971538276976,
+          "terminalOpen": "R21_NEW48|SOL|1790730000000",
+          "unresolved": false,
+          "ddLatched": false,
+          "admissionCounts": {
+            "MODEL_ENTER": 217,
+            "SLOT_OCCUPIED": 931,
+            "COOLDOWN": 15
+          }
+        },
+        {
+          "bps": 30,
+          "sizing": "CURRENT_EQUITY",
+          "closed": 216,
+          "entered": 217,
+          "wins": 125,
+          "netRealizedPnl": 8308.574204304527,
+          "terminalMarkedEquity": 18322.866272532097,
+          "maxObservedDdPct": 14.727545121787777,
+          "maxGross": 0.3320025217978803,
+          "terminalOpen": "R21_NEW48|SOL|1790730000000",
+          "unresolved": false,
+          "ddLatched": false,
+          "admissionCounts": {
+            "MODEL_ENTER": 217,
+            "SLOT_OCCUPIED": 931,
+            "COOLDOWN": 15
+          }
+        }
+      ],
+      "artifactSha256": {
+        "T02-10-CURRENT_EQUITY.json.gz": "e72b9969bc69688e4a3f88efca006a0eaf7b731a92efb9b13e1677134146d1f6",
+        "T02-10-FIXED_INITIAL.json.gz": "c59ace2c05ebc7160559977c43916c1b047ec6be4a9b67e2e32b788aca5c0361",
+        "T02-30-CURRENT_EQUITY.json.gz": "c22a2f8212a085401e74f68aac4f03de2841bd64f04a8dade064f11fbc27ba67",
+        "T02-30-FIXED_INITIAL.json.gz": "6cc696b8cb3e43a2cafdfde457206e188c1c42fa24399ef552773504e4d25dd9",
+        "T02-candidates-and-independent-model-exits.json.gz": "b73f00e5dbf67dbec95071ef856a076ad9adf1f3d527409783db487f506cf0b3",
+        "T02-summary.json": "e913a01820d52746ad5dca1a8b7a4090a6065a9abb0773e5e9061c714bf7161b"
+      }
+    },
+    {
+      "regime": "SQUEEZE",
+      "seed": 202611272401,
+      "clocks": 8760,
+      "candidates": 1203,
+      "results": [
+        {
+          "bps": 10,
+          "sizing": "FIXED_INITIAL",
+          "closed": 223,
+          "entered": 223,
+          "wins": 112,
+          "netRealizedPnl": -279.0946725664035,
+          "terminalMarkedEquity": 9720.90532743357,
+          "maxObservedDdPct": 21.371091840163615,
+          "maxGross": 0.3371843592600627,
+          "terminalOpen": null,
+          "unresolved": false,
+          "ddLatched": false,
+          "admissionCounts": {
+            "MODEL_ENTER": 223,
+            "SLOT_OCCUPIED": 965,
+            "COOLDOWN": 15
+          }
+        },
+        {
+          "bps": 10,
+          "sizing": "CURRENT_EQUITY",
+          "closed": 223,
+          "entered": 223,
+          "wins": 112,
+          "netRealizedPnl": -671.7647792094524,
+          "terminalMarkedEquity": 9328.235220790531,
+          "maxObservedDdPct": 25.36843373779233,
+          "maxGross": 0.3318232176588788,
+          "terminalOpen": null,
+          "unresolved": false,
+          "ddLatched": false,
+          "admissionCounts": {
+            "MODEL_ENTER": 223,
+            "SLOT_OCCUPIED": 965,
+            "COOLDOWN": 15
+          }
+        },
+        {
+          "bps": 30,
+          "sizing": "FIXED_INITIAL",
+          "closed": 215,
+          "entered": 215,
+          "wins": 107,
+          "netRealizedPnl": -1673.7161623717445,
+          "terminalMarkedEquity": 8326.28383762826,
+          "maxObservedDdPct": 30.10675635042602,
+          "maxGross": 0.3853063707853502,
+          "terminalOpen": null,
+          "unresolved": false,
+          "ddLatched": true,
+          "admissionCounts": {
+            "MODEL_ENTER": 215,
+            "SLOT_OCCUPIED": 917,
+            "COOLDOWN": 13,
+            "DD30_LATCHED": 58
+          }
+        },
+        {
+          "bps": 30,
+          "sizing": "CURRENT_EQUITY",
+          "closed": 194,
+          "entered": 194,
+          "wins": 98,
+          "netRealizedPnl": -1271.5621838770026,
+          "terminalMarkedEquity": 8728.437816122982,
+          "maxObservedDdPct": 30.18374057364953,
+          "maxGross": 0.3319252446036701,
+          "terminalOpen": null,
+          "unresolved": false,
+          "ddLatched": true,
+          "admissionCounts": {
+            "MODEL_ENTER": 194,
+            "SLOT_OCCUPIED": 815,
+            "COOLDOWN": 13,
+            "DD30_LATCHED": 181
+          }
+        }
+      ],
+      "artifactSha256": {
+        "T02-10-CURRENT_EQUITY.json.gz": "6f3cbba5017599b506f304078e7244df73067bdb0b8c6a4810049bcc511563a6",
+        "T02-10-FIXED_INITIAL.json.gz": "f4535214ffb60ea22db178b716f2a46364a1b2626da9622a81bb2bdb06e9af35",
+        "T02-30-CURRENT_EQUITY.json.gz": "2b228b61c0be23e5d9231365ecc1894d846d0ddf2ad50f279b0dcca886e64c81",
+        "T02-30-FIXED_INITIAL.json.gz": "e307069f08f9536324e71449da2b886fe7253980195399386ad665a19e3b5c1c",
+        "T02-candidates-and-independent-model-exits.json.gz": "d9374d5aadc80cc80595a175cc1f0df23c65cd26efe85efdec0a952285e8ef23",
+        "T02-summary.json": "b42efb5ddfcc47939e299f70dfad58b8822f1576fd770e6a7359fe5ad2f20850"
+      }
+    }
+  ],
+  "caseCount": 6,
+  "scenarioCount": 24,
+  "totalClocks": 52560,
+  "totalCandidates": 7049,
+  "maximumObservedDdPct": 31.297954523720627,
+  "overDd30Cases": 8,
+  "orderAuthority": false,
+  "venueFillCertified": false,
+  "fullNativeBt": false,
+  "limitations": [
+    "One preexisting seed per regime, annual extension of original generator; separate from previous 24 x 72d experiments.",
+    "No funding by synthetic design; no actual venue evidence.",
+    "R21 standalone only, no other V4 routes or common wallet.",
+    "DD30 latches new entry only; realized/marked DD may exceed 30%."
+  ]
+}

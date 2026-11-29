@@ -12,3 +12,8 @@ T02 remaining: independent continuous synthetic execution under the same replay,
 
 Next: T02 synthetic, then T03 full native entry replay; T04 full P91 dual-venue history and M5 exits; T05 full-universe Q102 monthly cache and selected model replay.
 
+
+## T02 annual artificial checkpoint
+Six annual regimes, one existing seed per regime (202611272401), four fee/sizing models each. Original SHA-verified market function extracted without executing other archived code; unmodified generator extended from 72 to 375 days including 10-day warmup. Same native R21 replay, no synthetic funding by design, no data substitution in real market. DD30 overshoot retained. See synthetic/T02-synthetic-summary.json and per-case candidate/admission/trade/MTM tapes. T02 standalone annual real and artificial replays saved; raw archive provenance and V4 portfolio priority remain unresolved. T03 native candidate replay started, not yet certified.
+
+DD peak observation includes pre-admission equity at each clock, then the fee-debited post-admission equity. The MTM tape records the latter; the independent audit reconstructs the former from sizing and fee.

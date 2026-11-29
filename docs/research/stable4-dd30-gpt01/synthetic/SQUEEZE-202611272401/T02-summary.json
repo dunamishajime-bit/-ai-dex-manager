@@ -1,0 +1,209 @@
+{
+  "schema": "gpt01-r21-annual-model/v1",
+  "marketMode": "SYNTHETIC",
+  "scenario": {
+    "schema": "gpt01-r21-synthetic-scenario/v1",
+    "regime": "SQUEEZE",
+    "seed": 202611272401,
+    "generatorSha256": "f39d036c612921a8e4e3b3358ea49c75cca0e53f8bb45f9fbb5789cfe3a94dbe",
+    "generatorAstSha256": "e80fd07299c2fabcb959ab7b01397bdf31fb8235abfdfaa01aaf77b8a0453e60",
+    "numpyVersion": "2.5.2",
+    "start": 1759276800000,
+    "end": 1790812800000,
+    "warmupDays": 10,
+    "fundingPolicy": "SYNTHETIC_NO_FUNDING_BY_DESIGN",
+    "pricePathPolicy": "original ASTER price path with distinct ASTER/Binance flow; Binance OHLC shared, not independent price path",
+    "regimeNotes": "Unmodified original generator, 375 total days instead of 72; REVERSAL still switches at day 36 of generated path; eight SQUEEZE jumps across extended path."
+  },
+  "sourceCommit": "41a7674285f6db85714d7030beac9c7c458655ff",
+  "sourcePins": {
+    "lib/stable4-r21-market-observation.ts": {
+      "gitSha256": "53934c7fb07b90408ea1b8d8104518dd0ca25243c77ddb17b7d4e95363edb02d",
+      "workingSha256": "0d2b8af2101cb7ffaeef66c1840533af66e7ae98750cb8c14ae9a7cdb72f7995"
+    },
+    "lib/v12-v4-adopted-r21.ts": {
+      "gitSha256": "c8c4af97dbb08b125a93507623215a62171c5a6fe9238db7753ed3a9f1f28a26",
+      "workingSha256": "30171fb991cad553a520767c5627b164bdd19f79d5bd39cf65e9664cf4e19ba6"
+    },
+    "lib/stable4-research-decision-observation.ts": {
+      "gitSha256": "93ce06b521c4d03fb030bf50a02c816793838376fdcc05a7660f1aa96250cdfd",
+      "workingSha256": "b22b757e84bbeae8761a88908de5e8268316f6bbd8c22d71c2cd0c315c2eee1d"
+    }
+  },
+  "inputs": {
+    "SYNTHETIC/scenario.json": {
+      "sha256": "703a2cca3a501d5271215f8c87e70c87b7e20d3e7e7bcff029b2bc63cf7c4ab7",
+      "bytes": 750
+    },
+    "R21/BTC.json.gz": {
+      "sha256": "d26af319f36e2758164d5ca08c0fb600387b1a55a52c61434c15fd27d1da41c6",
+      "bytes": 5081652
+    },
+    "R21/ETH.json.gz": {
+      "sha256": "fda2288eb26dd58b9aba82d2959b5010a1f6ba1c5d45f585e98238530986d75c",
+      "bytes": 5089943
+    },
+    "R21/BNB.json.gz": {
+      "sha256": "342cca59993106cf1662e3090fe38916bc98a9fde1a6592fa85ac3030240bc3d",
+      "bytes": 5107559
+    },
+    "R21/SOL.json.gz": {
+      "sha256": "a2e10cbb14b8f3869d44fdf704790c8f13f7214925acacd85fb78c5aae07742c",
+      "bytes": 5139198
+    },
+    "R21/LINK.json.gz": {
+      "sha256": "8232d93af3cbbb4a6aa795fa172fbf3525cf14674dd2257d464a72e35a6e2709",
+      "bytes": 5120261
+    },
+    "R21/AVAX.json.gz": {
+      "sha256": "e126b5752a607fd332629582866c1a0a0cd20d7997065603b08dce58a41bff60",
+      "bytes": 5117122
+    },
+    "R21/DOGE.json.gz": {
+      "sha256": "034a4e766072960f1ad002b754dbc61b29df324dceceef3b187cec2a508b0bd2",
+      "bytes": 5108324
+    },
+    "R21/INJ.json.gz": {
+      "sha256": "16821173254c2cd266f6ce6140e002513b7148b8d6520828dd262bff31e51f00",
+      "bytes": 5144109
+    },
+    "R21/XRP.json.gz": {
+      "sha256": "353c6ba32f7dbb55761a869e17e7f473393345c63c64a53734934965553a283c",
+      "bytes": 5116910
+    },
+    "R21/ADA.json.gz": {
+      "sha256": "c33db22eb484919f550c3c9c2180232617d6643840c33ff6eb372fb09ce215ae",
+      "bytes": 5134334
+    },
+    "R21/LTC.json.gz": {
+      "sha256": "0ab760a8288e3aa7c172db6f4bd8f8c1d65875bf5c0dcf753ebcd679d113594b",
+      "bytes": 5119966
+    },
+    "R21/ATOM.json.gz": {
+      "sha256": "4319be8d229d309b008c0123b572b0b9f8859ec2c932423180acb70964bf431e",
+      "bytes": 5118231
+    },
+    "R21/AAVE.json.gz": {
+      "sha256": "642924389052d05d3270c39bb5f86eec5f89c30ecbe53d9f48b05f9f80e07b09",
+      "bytes": 5114068
+    },
+    "R21/NEAR.json.gz": {
+      "sha256": "4f21dff7ae7d04327d3d948dfa51c54f944ae4275ba464fb04df6001106ad186",
+      "bytes": 5135832
+    }
+  },
+  "periodUtc": [
+    "2025-10-01",
+    "2026-10-01"
+  ],
+  "clocks": 8760,
+  "symbols": [
+    "ETH",
+    "BNB",
+    "SOL",
+    "LINK",
+    "AVAX",
+    "DOGE",
+    "INJ",
+    "XRP",
+    "ADA",
+    "LTC",
+    "ATOM",
+    "AAVE",
+    "NEAR"
+  ],
+  "candidates": 1203,
+  "duplicateCount": 0,
+  "parity": null,
+  "results": [
+    {
+      "bps": 10,
+      "sizing": "FIXED_INITIAL",
+      "closed": 223,
+      "entered": 223,
+      "wins": 112,
+      "netRealizedPnl": -279.0946725664035,
+      "terminalMarkedEquity": 9720.90532743357,
+      "maxObservedDdPct": 21.371091840163615,
+      "maxGross": 0.3371843592600627,
+      "terminalOpen": null,
+      "unresolved": false,
+      "ddLatched": false,
+      "admissionCounts": {
+        "MODEL_ENTER": 223,
+        "SLOT_OCCUPIED": 965,
+        "COOLDOWN": 15
+      }
+    },
+    {
+      "bps": 10,
+      "sizing": "CURRENT_EQUITY",
+      "closed": 223,
+      "entered": 223,
+      "wins": 112,
+      "netRealizedPnl": -671.7647792094524,
+      "terminalMarkedEquity": 9328.235220790531,
+      "maxObservedDdPct": 25.36843373779233,
+      "maxGross": 0.3318232176588788,
+      "terminalOpen": null,
+      "unresolved": false,
+      "ddLatched": false,
+      "admissionCounts": {
+        "MODEL_ENTER": 223,
+        "SLOT_OCCUPIED": 965,
+        "COOLDOWN": 15
+      }
+    },
+    {
+      "bps": 30,
+      "sizing": "FIXED_INITIAL",
+      "closed": 215,
+      "entered": 215,
+      "wins": 107,
+      "netRealizedPnl": -1673.7161623717445,
+      "terminalMarkedEquity": 8326.28383762826,
+      "maxObservedDdPct": 30.10675635042602,
+      "maxGross": 0.3853063707853502,
+      "terminalOpen": null,
+      "unresolved": false,
+      "ddLatched": true,
+      "admissionCounts": {
+        "MODEL_ENTER": 215,
+        "SLOT_OCCUPIED": 917,
+        "COOLDOWN": 13,
+        "DD30_LATCHED": 58
+      }
+    },
+    {
+      "bps": 30,
+      "sizing": "CURRENT_EQUITY",
+      "closed": 194,
+      "entered": 194,
+      "wins": 98,
+      "netRealizedPnl": -1271.5621838770026,
+      "terminalMarkedEquity": 8728.437816122982,
+      "maxObservedDdPct": 30.18374057364953,
+      "maxGross": 0.3319252446036701,
+      "terminalOpen": null,
+      "unresolved": false,
+      "ddLatched": true,
+      "admissionCounts": {
+        "MODEL_ENTER": 194,
+        "SLOT_OCCUPIED": 815,
+        "COOLDOWN": 13,
+        "DD30_LATCHED": 181
+      }
+    }
+  ],
+  "modelOnly": true,
+  "venueFillCertified": false,
+  "orderAuthority": false,
+  "fullNativeBt": false,
+  "limitations": [
+    "Standalone R21 only; V4 other-route and shared wallet priority excluded.",
+    "Synthetic scenario, zero funding by original design, no venue data; fees split across executed notional.",
+    "M5 close MTM, stop-before-target and adverse open stop model. Terminal open remains open; no post-period prices.",
+    "At equal timestamps candidate ordering is stable symbol order, preserving OLD24 before NEW48 for identical symbol as frozen source emits it; other V4 priority remains unverified.",
+    "No exchange lot rounding or slippage; no claims of exact actual fills."
+  ]
+}
