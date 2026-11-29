@@ -1,0 +1,53 @@
+name: GPT02 secondary offline regression
+on:
+  push:
+    branches:
+      - research/stable4-dd30-gpt02-secondary-runners
+permissions:
+  contents: read
+jobs:
+  offline-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Offline TypeScript source fixtures
+        run: >-
+          node --import tsx --test
+          tests/idle-priority-short-signal.test.ts
+          tests/idle-priority-short-baseline-admission.test.ts
+          tests/idle-priority-short-idle-gate.test.ts
+          tests/idle-r26-selected-release.test.ts
+          tests/fet-brk48-signal.test.ts
+          tests/fet-brk48-trailing-stop.test.ts
+          tests/stable4-fet-offline-m5-exit.test.ts
+          tests/hype-h48-research-entry.test.ts
+          tests/hype-h48-research-sequence.test.ts
+          tests/hype-h48-emergency-stop-research.test.ts
+          tests/stable4-portfolio-cumulative-dd.test.ts
+          tests/disdex-runner-cumulative-dd.test.ts
+      - name: Offline Python source fixtures
+        run: >-
+          python -m unittest
+          tests.test_stable4_v52_current_native_offline_fixture
+          tests.test_v52_daily_loss_recovery
+          tests.test_stable4_idle_r26_only_sevenrunner_ab_provenance
+          tests.test_stable4_offline_modeled_wallet_accounting
+      - name: Check checkpoint status remains non-authoritative
+        run: |
+          python - <<'PY'
+          import json, pathlib
+          p = pathlib.Path('docs/research/gpt02-secondary-20261129')
+          for name in ['IDLE-summary.json','FET-summary.json','HYPE-summary.json','V52-coverage-summary.json']:
+              x=json.loads((p/name).read_text(encoding='utf-8'))
+              assert x['orderAuthority'] is False
+              assert x['officialFillsProven'] is False
+              assert x.get('completeContinuousWalletBt', x.get('nativeCandidateReplayComplete')) is False
+          PY

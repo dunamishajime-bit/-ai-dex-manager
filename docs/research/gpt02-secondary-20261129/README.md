@@ -1,0 +1,15 @@
+# GPT02 secondary runner checkpoint (NOT complete portfolio BT)
+
+Frozen base: 41a7674285f6db85714d7030beac9c7c458655ff. No adopted strategy files modified. No live authority, orders, test orders, official fill verification or release action.
+
+Owner PC evidence root: C:\Users\dis\Desktop\disdex-gpt-worktrees\gpt02-secondary-evidence. IDLE/FET/HYPE contain observations.jsonl, candidates.jsonl, summary.json. V52 contains per-symbol coverage.jsonl and summary.json. Summary hashes pin raw inputs and output ledgers. Raw ledgers remain on owner PC. Full Git source blob hashes are in source-pins.json.
+
+- T06: 43,800 hourly symbol observations; raw 849 and frozen R26 retained 197; RENDER 234, JUP 162, TAO 256. Archived candidate features exact. Direct TAO market-history gate: 789 comparable, 60 unknown. Archived M5 outcomes attached, not independently regenerated. Need all-candidate M5 exit replay, causal peer admission, cooldown, DD, funding, wallet and synthetic sequences.
+- T07: 8,760 hourly observations; 11 native candidate and modeled exit matches. Frozen FET source uses 48h breakout lookback, 24h max holding; H48 holding adoption not evidenced. Need resolve H48 provenance rather than change policy, peer/residual gross, cooldown, funding, synthetic and wallet.
+- T08: 1,460 six-hour observations, 27 H48R4 candidates. Native research sequence replay; STOP8 H1 proxy is not exact resident M5/tick execution. Need precise exit replay, peer admission, funding, wallet and synthetic sequences.
+- T09: five symbols, 525,600 M5 coverage slots, 97,890 source-regular-session slots with native L2/reference inputs missing. No candidate/fill imputed. Binance five listed equity perps, 15 sampled bars time-aligned, but different price/volume and listing periods; not interchangeable with ASTER L2. Frozen calendar lacks early closing awareness; calendar policy not altered. Need verified historical L2, contemporaneous reference, V11 history, AMZN gate and authoritative market sessions before annual native replay.
+- Local source fixtures: TypeScript 75 passed; Python 22 passed (temporary exact Git blob LF restoration for 4 pinned V52 files, then restored checkout; no source changes). Fixture tests are NOT complete artificial-market continuous BT.
+- Common requested parameters are recorded, not claimed applied to a completed wallet. 10/30 bps simple/compound funding-adjusted results, time-series MTM and per-runner DD/Gross actual admission are pending. Do not treat missing as zero or historical candidates as official fills.
+- Integration contract: consume complete observation/candidate tapes (including rejected and unknown), not only retained or admitted trades. Preserve frozen entry policy; apply causal peer state and shared wallet in integration, resolve missing histories explicitly.
+
+Resume: read this checkpoint and summaries, verify source/input/output hashes, then complete missing exit and stateful wallet paths without editing adopted source or other GPT files. Do not overwrite existing evidence directory.
