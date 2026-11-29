@@ -1,0 +1,453 @@
+{
+  "schema": "gpt01-v4-six-strict-rank-audit/v1",
+  "sourceCommit": "41a7674285f6db85714d7030beac9c7c458655ff",
+  "orderAuthority": false,
+  "venueFillCertified": false,
+  "fullNativeBt": false,
+  "cases": [
+    {
+      "scenario": "BEAR-202611272401",
+      "candidateCount": 4176,
+      "allIndependentNumericModelsEqual": true,
+      "r21ReasonLabelChanges": {
+        "R21_TIME24": 857,
+        "R21_TIME48": 103
+      },
+      "baselineSha256": "847974e73ed4d8df600c72e0c0f4ed66310f2f616a56eadcada066296eba5677",
+      "strictSha256": "0bf65738de93549a35635fa437a5ffbb12bebe76e8cbc10f694fff7ac49c8cf7",
+      "arms": [
+        {
+          "bps": 10,
+          "sizing": "FIXED_INITIAL",
+          "strictEquity": 15785.468411798698,
+          "baselineEquity": 15609.98311555004,
+          "strictDdPct": 32.464293139603186,
+          "baselineDdPct": 30.694322151828214,
+          "strictClosed": 404,
+          "strictWins": 216,
+          "rankHoldClocks": 2486,
+          "higherRankHoldCandidates": 1285,
+          "preemptCloseRequired": 37,
+          "oppositeActive": 25,
+          "sameClockMultipleModeledEntries": 91
+        },
+        {
+          "bps": 10,
+          "sizing": "CURRENT_EQUITY",
+          "strictEquity": 14197.925657906791,
+          "baselineEquity": 14549.560456299416,
+          "strictDdPct": 37.14576099590323,
+          "baselineDdPct": 36.49489700982347,
+          "strictClosed": 238,
+          "strictWins": 126,
+          "rankHoldClocks": 2597,
+          "higherRankHoldCandidates": 1340,
+          "preemptCloseRequired": 21,
+          "oppositeActive": 16,
+          "sameClockMultipleModeledEntries": 49
+        },
+        {
+          "bps": 30,
+          "sizing": "FIXED_INITIAL",
+          "strictEquity": 13897.221326869992,
+          "baselineEquity": 14383.770972983459,
+          "strictDdPct": 30.162197341047293,
+          "baselineDdPct": 33.32873100814808,
+          "strictClosed": 333,
+          "strictWins": 178,
+          "rankHoldClocks": 2538,
+          "higherRankHoldCandidates": 1304,
+          "preemptCloseRequired": 29,
+          "oppositeActive": 21,
+          "sameClockMultipleModeledEntries": 62
+        },
+        {
+          "bps": 30,
+          "sizing": "CURRENT_EQUITY",
+          "strictEquity": 12579.729722968646,
+          "baselineEquity": 11620.615883398126,
+          "strictDdPct": 38.574485477591246,
+          "baselineDdPct": 37.84105215935926,
+          "strictClosed": 238,
+          "strictWins": 123,
+          "rankHoldClocks": 2598,
+          "higherRankHoldCandidates": 1339,
+          "preemptCloseRequired": 21,
+          "oppositeActive": 16,
+          "sameClockMultipleModeledEntries": 47
+        }
+      ]
+    },
+    {
+      "scenario": "BULL-202611272401",
+      "candidateCount": 2402,
+      "allIndependentNumericModelsEqual": true,
+      "r21ReasonLabelChanges": {
+        "R21_TIME24": 873,
+        "R21_TIME48": 163
+      },
+      "baselineSha256": "4df9ae77737547c69d6cd019213903eac09fb62f3b52c2dd53d1ad2660259ec0",
+      "strictSha256": "784d0224019bd0db98997c2cee1e07f36c4211575869abe94a76102988824287",
+      "arms": [
+        {
+          "bps": 10,
+          "sizing": "FIXED_INITIAL",
+          "strictEquity": 7649.412408702762,
+          "baselineEquity": 7723.293326336951,
+          "strictDdPct": 31.76303930955575,
+          "baselineDdPct": 30.340695368561597,
+          "strictClosed": 149,
+          "strictWins": 60,
+          "rankHoldClocks": 1711,
+          "higherRankHoldCandidates": 542,
+          "preemptCloseRequired": 14,
+          "oppositeActive": 12,
+          "sameClockMultipleModeledEntries": 16
+        },
+        {
+          "bps": 10,
+          "sizing": "CURRENT_EQUITY",
+          "strictEquity": 7942.487115067431,
+          "baselineEquity": 7690.265291484833,
+          "strictDdPct": 31.39213607979109,
+          "baselineDdPct": 30.88763988271551,
+          "strictClosed": 154,
+          "strictWins": 65,
+          "rankHoldClocks": 1708,
+          "higherRankHoldCandidates": 540,
+          "preemptCloseRequired": 14,
+          "oppositeActive": 12,
+          "sameClockMultipleModeledEntries": 20
+        },
+        {
+          "bps": 30,
+          "sizing": "FIXED_INITIAL",
+          "strictEquity": 7520.078117215112,
+          "baselineEquity": 7522.416899142996,
+          "strictDdPct": 31.946233963756043,
+          "baselineDdPct": 32.224068122817464,
+          "strictClosed": 135,
+          "strictWins": 53,
+          "rankHoldClocks": 1722,
+          "higherRankHoldCandidates": 545,
+          "preemptCloseRequired": 13,
+          "oppositeActive": 10,
+          "sameClockMultipleModeledEntries": 19
+        },
+        {
+          "bps": 30,
+          "sizing": "CURRENT_EQUITY",
+          "strictEquity": 7281.727623131516,
+          "baselineEquity": 7646.250682091009,
+          "strictDdPct": 34.59956435329702,
+          "baselineDdPct": 30.31101627036572,
+          "strictClosed": 142,
+          "strictWins": 55,
+          "rankHoldClocks": 1718,
+          "higherRankHoldCandidates": 542,
+          "preemptCloseRequired": 13,
+          "oppositeActive": 10,
+          "sameClockMultipleModeledEntries": 19
+        }
+      ]
+    },
+    {
+      "scenario": "BULL_PULLBACK-202611272401",
+      "candidateCount": 3879,
+      "allIndependentNumericModelsEqual": true,
+      "r21ReasonLabelChanges": {
+        "R21_TIME24": 765,
+        "R21_TIME48": 77
+      },
+      "baselineSha256": "9bb506631b14deb74e6e8b93b4cd11b5b3792675dc8cd21bd74a2093d21c6339",
+      "strictSha256": "b92eb97a9a8b728ce0214b31941b51cb2c25fdfbc0abfeea19125b644944548a",
+      "arms": [
+        {
+          "bps": 10,
+          "sizing": "FIXED_INITIAL",
+          "strictEquity": 8718.971395272205,
+          "baselineEquity": 8708.54392138961,
+          "strictDdPct": 32.13426625660165,
+          "baselineDdPct": 32.14306981811615,
+          "strictClosed": 52,
+          "strictWins": 23,
+          "rankHoldClocks": 2600,
+          "higherRankHoldCandidates": 1227,
+          "preemptCloseRequired": 5,
+          "oppositeActive": 3,
+          "sameClockMultipleModeledEntries": 13
+        },
+        {
+          "bps": 10,
+          "sizing": "CURRENT_EQUITY",
+          "strictEquity": 8789.713509381138,
+          "baselineEquity": 9097.968950056003,
+          "strictDdPct": 30.27033567587073,
+          "baselineDdPct": 30.25538102520473,
+          "strictClosed": 49,
+          "strictWins": 23,
+          "rankHoldClocks": 2601,
+          "higherRankHoldCandidates": 1229,
+          "preemptCloseRequired": 5,
+          "oppositeActive": 3,
+          "sameClockMultipleModeledEntries": 12
+        },
+        {
+          "bps": 30,
+          "sizing": "FIXED_INITIAL",
+          "strictEquity": 8514.817751140967,
+          "baselineEquity": 8485.200874465752,
+          "strictDdPct": 33.521272989555996,
+          "baselineDdPct": 33.50744451166856,
+          "strictClosed": 52,
+          "strictWins": 24,
+          "rankHoldClocks": 2601,
+          "higherRankHoldCandidates": 1226,
+          "preemptCloseRequired": 5,
+          "oppositeActive": 3,
+          "sameClockMultipleModeledEntries": 14
+        },
+        {
+          "bps": 30,
+          "sizing": "CURRENT_EQUITY",
+          "strictEquity": 8488.708531982651,
+          "baselineEquity": 8783.494044486602,
+          "strictDdPct": 32.35172890809086,
+          "baselineDdPct": 32.359958942703095,
+          "strictClosed": 49,
+          "strictWins": 23,
+          "rankHoldClocks": 2601,
+          "higherRankHoldCandidates": 1229,
+          "preemptCloseRequired": 5,
+          "oppositeActive": 3,
+          "sameClockMultipleModeledEntries": 12
+        }
+      ]
+    },
+    {
+      "scenario": "RANGE-202611272401",
+      "candidateCount": 3803,
+      "allIndependentNumericModelsEqual": true,
+      "r21ReasonLabelChanges": {
+        "R21_TIME24": 905,
+        "R21_TIME48": 121
+      },
+      "baselineSha256": "8be3fb09f521ef3816b8e8af6663769c7042b3f60d7c534dedc630c65dd3dd1b",
+      "strictSha256": "3467cffe40370ad3f92636be76af80796bd4798c780b8adf4be242242279e116",
+      "arms": [
+        {
+          "bps": 10,
+          "sizing": "FIXED_INITIAL",
+          "strictEquity": 7993.358506595457,
+          "baselineEquity": 11409.017677990843,
+          "strictDdPct": 34.57729844713269,
+          "baselineDdPct": 30.539437072303365,
+          "strictClosed": 221,
+          "strictWins": 112,
+          "rankHoldClocks": 2425,
+          "higherRankHoldCandidates": 1156,
+          "preemptCloseRequired": 14,
+          "oppositeActive": 34,
+          "sameClockMultipleModeledEntries": 40
+        },
+        {
+          "bps": 10,
+          "sizing": "CURRENT_EQUITY",
+          "strictEquity": 8435.604773271443,
+          "baselineEquity": 8640.975810155902,
+          "strictDdPct": 30.20152880949637,
+          "baselineDdPct": 31.53769571863836,
+          "strictClosed": 203,
+          "strictWins": 105,
+          "rankHoldClocks": 2438,
+          "higherRankHoldCandidates": 1161,
+          "preemptCloseRequired": 17,
+          "oppositeActive": 22,
+          "sameClockMultipleModeledEntries": 38
+        },
+        {
+          "bps": 30,
+          "sizing": "FIXED_INITIAL",
+          "strictEquity": 8005.175117664701,
+          "baselineEquity": 8056.361661709364,
+          "strictDdPct": 32.92879706817664,
+          "baselineDdPct": 33.81546806017083,
+          "strictClosed": 199,
+          "strictWins": 101,
+          "rankHoldClocks": 2442,
+          "higherRankHoldCandidates": 1161,
+          "preemptCloseRequired": 15,
+          "oppositeActive": 21,
+          "sameClockMultipleModeledEntries": 35
+        },
+        {
+          "bps": 30,
+          "sizing": "CURRENT_EQUITY",
+          "strictEquity": 8316.625560697777,
+          "baselineEquity": 8158.455751846837,
+          "strictDdPct": 30.951024300484875,
+          "baselineDdPct": 34.68678153389199,
+          "strictClosed": 194,
+          "strictWins": 98,
+          "rankHoldClocks": 2446,
+          "higherRankHoldCandidates": 1162,
+          "preemptCloseRequired": 16,
+          "oppositeActive": 20,
+          "sameClockMultipleModeledEntries": 36
+        }
+      ]
+    },
+    {
+      "scenario": "REVERSAL-202611272401",
+      "candidateCount": 4357,
+      "allIndependentNumericModelsEqual": true,
+      "r21ReasonLabelChanges": {
+        "R21_TIME24": 796,
+        "R21_TIME48": 83
+      },
+      "baselineSha256": "9ec919b1ab5681cacd22051e72d8fc2e9baa8d999ffff052b31ba6acc303f598",
+      "strictSha256": "24cc76803035c4c860715f7e81744782f2055cf09eddeb1f1ed1187d34a7d750",
+      "arms": [
+        {
+          "bps": 10,
+          "sizing": "FIXED_INITIAL",
+          "strictEquity": 15735.559158442647,
+          "baselineEquity": 13680.178320161775,
+          "strictDdPct": 31.637487663879128,
+          "baselineDdPct": 31.831692014531,
+          "strictClosed": 391,
+          "strictWins": 206,
+          "rankHoldClocks": 2609,
+          "higherRankHoldCandidates": 1357,
+          "preemptCloseRequired": 29,
+          "oppositeActive": 28,
+          "sameClockMultipleModeledEntries": 79
+        },
+        {
+          "bps": 10,
+          "sizing": "CURRENT_EQUITY",
+          "strictEquity": 13334.7677315427,
+          "baselineEquity": 14425.963940229896,
+          "strictDdPct": 34.748893889479625,
+          "baselineDdPct": 32.49917032158769,
+          "strictClosed": 231,
+          "strictWins": 118,
+          "rankHoldClocks": 2717,
+          "higherRankHoldCandidates": 1409,
+          "preemptCloseRequired": 17,
+          "oppositeActive": 16,
+          "sameClockMultipleModeledEntries": 42
+        },
+        {
+          "bps": 30,
+          "sizing": "FIXED_INITIAL",
+          "strictEquity": 13136.361496863561,
+          "baselineEquity": 11278.804596505423,
+          "strictDdPct": 32.90370093923334,
+          "baselineDdPct": 34.94672570734362,
+          "strictClosed": 278,
+          "strictWins": 140,
+          "rankHoldClocks": 2687,
+          "higherRankHoldCandidates": 1392,
+          "preemptCloseRequired": 23,
+          "oppositeActive": 23,
+          "sameClockMultipleModeledEntries": 54
+        },
+        {
+          "bps": 30,
+          "sizing": "CURRENT_EQUITY",
+          "strictEquity": 11560.616200333809,
+          "baselineEquity": 12476.547315440892,
+          "strictDdPct": 38.20476462619145,
+          "baselineDdPct": 34.33848098660667,
+          "strictClosed": 230,
+          "strictWins": 113,
+          "rankHoldClocks": 2718,
+          "higherRankHoldCandidates": 1409,
+          "preemptCloseRequired": 17,
+          "oppositeActive": 16,
+          "sameClockMultipleModeledEntries": 42
+        }
+      ]
+    },
+    {
+      "scenario": "SQUEEZE-202611272401",
+      "candidateCount": 4014,
+      "allIndependentNumericModelsEqual": true,
+      "r21ReasonLabelChanges": {
+        "R21_TIME24": 755,
+        "R21_TIME48": 33
+      },
+      "baselineSha256": "9aab625013efbe6b991c1b8150f9d2440662d9fb977c8ab4399588b32314b38f",
+      "strictSha256": "044444f1a3e72fbfb8b88a1a34f09c534fb3975e9d6282076d177c9022c6b45b",
+      "arms": [
+        {
+          "bps": 10,
+          "sizing": "FIXED_INITIAL",
+          "strictEquity": 11009.783216518028,
+          "baselineEquity": 10851.99039988242,
+          "strictDdPct": 33.8243488938213,
+          "baselineDdPct": 30.550295834886164,
+          "strictClosed": 279,
+          "strictWins": 140,
+          "rankHoldClocks": 2527,
+          "higherRankHoldCandidates": 1206,
+          "preemptCloseRequired": 28,
+          "oppositeActive": 18,
+          "sameClockMultipleModeledEntries": 50
+        },
+        {
+          "bps": 10,
+          "sizing": "CURRENT_EQUITY",
+          "strictEquity": 11827.490352659579,
+          "baselineEquity": 12168.261290454515,
+          "strictDdPct": 30.775645885911384,
+          "baselineDdPct": 32.24159636211016,
+          "strictClosed": 281,
+          "strictWins": 140,
+          "rankHoldClocks": 2527,
+          "higherRankHoldCandidates": 1204,
+          "preemptCloseRequired": 35,
+          "oppositeActive": 21,
+          "sameClockMultipleModeledEntries": 41
+        },
+        {
+          "bps": 30,
+          "sizing": "FIXED_INITIAL",
+          "strictEquity": 11094.644335864432,
+          "baselineEquity": 10514.462190792432,
+          "strictDdPct": 34.022060219628216,
+          "baselineDdPct": 31.002621013191256,
+          "strictClosed": 278,
+          "strictWins": 142,
+          "rankHoldClocks": 2530,
+          "higherRankHoldCandidates": 1204,
+          "preemptCloseRequired": 25,
+          "oppositeActive": 20,
+          "sameClockMultipleModeledEntries": 47
+        },
+        {
+          "bps": 30,
+          "sizing": "CURRENT_EQUITY",
+          "strictEquity": 10921.999485706772,
+          "baselineEquity": 9935.427459214054,
+          "strictDdPct": 31.443884663554343,
+          "baselineDdPct": 35.53891250412187,
+          "strictClosed": 259,
+          "strictWins": 129,
+          "rankHoldClocks": 2538,
+          "higherRankHoldCandidates": 1215,
+          "preemptCloseRequired": 33,
+          "oppositeActive": 10,
+          "sameClockMultipleModeledEntries": 38
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "Strict-rank model returns on a blocked higher candidate; accepted same-clock candidates can still be modeled together. Actual runner returns after the first submission and may revisit on a subsequent tick in the 15-minute window; exact polling and quote evidence unavailable.",
+    "Preemption requires reconciled close trades; no forced virtual close. Actual native certificate blocks new R21 release, excluded from research performance model.",
+    "Native planner uses current equity and venue min-notional/lot filters; fixed-initial model and fee-adjusted exposure are research conventions, not native entry parity.",
+    "All synthetic tapes lack funding by design. No live or order authority."
+  ]
+}
