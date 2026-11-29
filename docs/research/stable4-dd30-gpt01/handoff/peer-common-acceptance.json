@@ -1,0 +1,299 @@
+{
+  "schema": "gpt01-peer-handoff-acceptance/v1",
+  "sourceCommit": "41a7674285f6db85714d7030beac9c7c458655ff",
+  "gpt03Commit": "e3c0fdd53e23050dc2603256a2298ad21b8523d9",
+  "gpt04Commit": "d1193efba16cb4ed5f286055afafdeba1ffd8aca",
+  "periodUtc": [
+    1759276800000,
+    1790812800000
+  ],
+  "commonManifestSha256": "b72fc1d54d524f94656b7ea7181f4703d1787b34d056e7445b4c06cb7d21dcd0",
+  "prehistoryManifestSha256": "a184d0b574444d4a4066297f2da4e0f1c4835e088226fbfe67c884ad49aa120e",
+  "commonHandoffSha256": "0137fad85b6023b0aeb1bd513808aed79a2a696a0f0929350806da4ea801d4e0",
+  "commonIndexSha256": "1be55660ec8179d56ce2ecec1fc3c8f73f9a153a5f8a367b6650d6a69885f442",
+  "candidateTotals": {
+    "PENGU": 896,
+    "Q102": 5342
+  },
+  "cases": [
+    {
+      "regime": "BULL",
+      "candidateCounts": {
+        "PENGU": 101,
+        "Q102": 490
+      },
+      "decisionClocks": {
+        "PENGU": 8760,
+        "Q102": 8760
+      },
+      "nativeQ102ParityClocks": 16,
+      "peerV4R21NumericExactSymbols": 14,
+      "localScenarioSha256MatchesPeer": true,
+      "files": [
+        {
+          "bytes": 81704,
+          "path": "BULL/PENGU-candidates-and-decisions.json.gz",
+          "sha256": "e0316c7b9f5de66026a96ae3b3dc287a9d563500790c8ce8d8712ea29969636f"
+        },
+        {
+          "bytes": 73626,
+          "path": "BULL/Q102-monthly-decisions-and-exits.json.gz",
+          "sha256": "ef23f71603da54c932c7eb44ea784fd2480984489d67dc67a78990b1e2199b2c"
+        }
+      ],
+      "receipts": {
+        "PENGU": {
+          "path": "docs/research/gpt03-data-infrastructure/p91-common-BULL-audit.json",
+          "sha256": "1220d5b34cc0b7e5d0440accee2bc84d96eef91b7c3263c6b0b85c09216766dd"
+        },
+        "Q102": {
+          "path": "docs/research/gpt03-data-infrastructure/q102-common-BULL-audit.json",
+          "sha256": "1a4e4031b1676d3eaee4d142c05fe8c2644a5d5de8892260ab3fdc969ed8e208"
+        }
+      }
+    },
+    {
+      "regime": "BULL_PULLBACK",
+      "candidateCounts": {
+        "PENGU": 199,
+        "Q102": 862
+      },
+      "decisionClocks": {
+        "PENGU": 8760,
+        "Q102": 8760
+      },
+      "nativeQ102ParityClocks": 16,
+      "peerV4R21NumericExactSymbols": 14,
+      "localScenarioSha256MatchesPeer": true,
+      "files": [
+        {
+          "bytes": 87299,
+          "path": "BULL_PULLBACK/PENGU-candidates-and-decisions.json.gz",
+          "sha256": "8706b209b2b8461defa3fe219a9ed2ea367f0f381b0c92c7345ac2cc46ed903b"
+        },
+        {
+          "bytes": 96016,
+          "path": "BULL_PULLBACK/Q102-monthly-decisions-and-exits.json.gz",
+          "sha256": "fea6db9e0fa5f709e5ca52297b0f717441177bbed44ded63a45634749c84255a"
+        }
+      ],
+      "receipts": {
+        "PENGU": {
+          "path": "docs/research/gpt03-data-infrastructure/p91-common-BULL_PULLBACK-audit.json",
+          "sha256": "11d7ef87d732c4731feff579447f530f2d32d2dedf22b0aeba9a3172b984fe5d"
+        },
+        "Q102": {
+          "path": "docs/research/gpt03-data-infrastructure/q102-common-BULL_PULLBACK-audit.json",
+          "sha256": "215ef05fd6fa333a8e4fe7b3edf22c3d5b44333517279bb3f62289fe45ae0462"
+        }
+      }
+    },
+    {
+      "regime": "BEAR",
+      "candidateCounts": {
+        "PENGU": 127,
+        "Q102": 1071
+      },
+      "decisionClocks": {
+        "PENGU": 8760,
+        "Q102": 8760
+      },
+      "nativeQ102ParityClocks": 16,
+      "peerV4R21NumericExactSymbols": 14,
+      "localScenarioSha256MatchesPeer": true,
+      "files": [
+        {
+          "bytes": 82254,
+          "path": "BEAR/PENGU-candidates-and-decisions.json.gz",
+          "sha256": "8c3995ac6c5d55b255b9bde3c985b6c05ef3505716effa622990dec84d9d2645"
+        },
+        {
+          "bytes": 106729,
+          "path": "BEAR/Q102-monthly-decisions-and-exits.json.gz",
+          "sha256": "e73e23a0196666c1dbc8268320a4ac66fadf2a72e7efccf5431c06506f6421d2"
+        }
+      ],
+      "receipts": {
+        "PENGU": {
+          "path": "docs/research/gpt03-data-infrastructure/p91-common-BEAR-audit.json",
+          "sha256": "a4fcb5c7e5d39937c52b2f5f15e133a08e1c98a129cd3c6e662d220d900ff04e"
+        },
+        "Q102": {
+          "path": "docs/research/gpt03-data-infrastructure/q102-common-BEAR-audit.json",
+          "sha256": "dfe2eadb73ad8bc94d0fef66262309d4e39a846493ed52d98973276f47558b25"
+        }
+      }
+    },
+    {
+      "regime": "RANGE",
+      "candidateCounts": {
+        "PENGU": 135,
+        "Q102": 842
+      },
+      "decisionClocks": {
+        "PENGU": 8760,
+        "Q102": 8760
+      },
+      "nativeQ102ParityClocks": 16,
+      "peerV4R21NumericExactSymbols": 14,
+      "localScenarioSha256MatchesPeer": true,
+      "files": [
+        {
+          "bytes": 82629,
+          "path": "RANGE/PENGU-candidates-and-decisions.json.gz",
+          "sha256": "322368ff614bb78f16b1732c57cf9db3df692338bc12b9b8c9b2b0bd7656713f"
+        },
+        {
+          "bytes": 94755,
+          "path": "RANGE/Q102-monthly-decisions-and-exits.json.gz",
+          "sha256": "ad4c5b846cfdbef895b5ee45e0194a60aa97c0e7dd10bcb330455be8f396fade"
+        }
+      ],
+      "receipts": {
+        "PENGU": {
+          "path": "docs/research/gpt03-data-infrastructure/p91-common-RANGE-audit.json",
+          "sha256": "2577ea100c42067905c51bf52684279620609471c1931d44ed6302feb5aa524e"
+        },
+        "Q102": {
+          "path": "docs/research/gpt03-data-infrastructure/q102-common-RANGE-audit.json",
+          "sha256": "904f95299eb5d0d9457b2cd78e3775af12805e4760d9a9bb022d389dcf663de8"
+        }
+      }
+    },
+    {
+      "regime": "SQUEEZE",
+      "candidateCounts": {
+        "PENGU": 206,
+        "Q102": 962
+      },
+      "decisionClocks": {
+        "PENGU": 8760,
+        "Q102": 8760
+      },
+      "nativeQ102ParityClocks": 16,
+      "peerV4R21NumericExactSymbols": 14,
+      "localScenarioSha256MatchesPeer": true,
+      "files": [
+        {
+          "bytes": 86472,
+          "path": "SQUEEZE/PENGU-candidates-and-decisions.json.gz",
+          "sha256": "91e0528caa0eb181344db3690dda27a11112ae4b81cb80ef78de0af7e25577a2"
+        },
+        {
+          "bytes": 101022,
+          "path": "SQUEEZE/Q102-monthly-decisions-and-exits.json.gz",
+          "sha256": "3abea446820b26cfb57c8239229b22adf0c62b338608567844388e63b4677746"
+        }
+      ],
+      "receipts": {
+        "PENGU": {
+          "path": "docs/research/gpt03-data-infrastructure/p91-common-SQUEEZE-audit.json",
+          "sha256": "68df9bb0b5570a54c1cb1e417ce0a947c4c25d8775ca3ac15f36dd0db2ca5841"
+        },
+        "Q102": {
+          "path": "docs/research/gpt03-data-infrastructure/q102-common-SQUEEZE-audit.json",
+          "sha256": "7c0bc07bc18d8375274c10edfa68b71cb7563afedb896a2148dff5acf0835b52"
+        }
+      }
+    },
+    {
+      "regime": "REVERSAL",
+      "candidateCounts": {
+        "PENGU": 128,
+        "Q102": 1115
+      },
+      "decisionClocks": {
+        "PENGU": 8760,
+        "Q102": 8760
+      },
+      "nativeQ102ParityClocks": 16,
+      "peerV4R21NumericExactSymbols": 14,
+      "localScenarioSha256MatchesPeer": true,
+      "files": [
+        {
+          "bytes": 82241,
+          "path": "REVERSAL/PENGU-candidates-and-decisions.json.gz",
+          "sha256": "a62461973ea733ba6012ef98f97f8480e5f701ad038503fef2042786fc448c2b"
+        },
+        {
+          "bytes": 108926,
+          "path": "REVERSAL/Q102-monthly-decisions-and-exits.json.gz",
+          "sha256": "2162cc54b424e611ae8e0f3b36e42eaa4ee149facaec53a19da2b1cfb2558462"
+        }
+      ],
+      "receipts": {
+        "PENGU": {
+          "path": "docs/research/gpt03-data-infrastructure/p91-common-REVERSAL-audit.json",
+          "sha256": "19c82e9c5b6ae20bae54534fe33e36fd24d79f223d2b3a66cc0785630b9a714f"
+        },
+        "Q102": {
+          "path": "docs/research/gpt03-data-infrastructure/q102-common-REVERSAL-audit.json",
+          "sha256": "a05d735fdf4b48e3dc213845344fd6a9c6108e00a47c9efcf753c56a11dec4bf"
+        }
+      }
+    }
+  ],
+  "peerBULLSixRunnerWallet": {
+    "path": "docs/research/STABLE4_T15_COMMON_SIX_BULL_WALLET_20261130.json",
+    "sha256": "aeb682ccf75eb6ee6da45ff3a6f37722392b4b2e57a20fc2013eb9471ae7bacf",
+    "auditPath": "docs/research/STABLE4_T15_COMMON_SIX_BULL_AUDIT_20261130.json",
+    "auditSha256": "43290ef60e01ca3c97fcb02860ebeb904d58313bf88b491c46f1dc9bfa20fdea",
+    "arms": 4,
+    "fullSevenRunnerBt": false
+  },
+  "asterPublicProbe": {
+    "path": "q102/T05-aster-public-history-probe.json",
+    "sha256": "b4b957a98fddbff62fee7f6fbca86847f1723434133c5e9ec66c922dcd1093ee",
+    "matchedVersionPairs": 16,
+    "uniqueSupplementBars": 2640,
+    "unavailableWindows": [
+      {
+        "symbol": "BTCUSDT",
+        "startUtc": "2025-09-13T13:00:00+00:00",
+        "endExclusiveUtc": "2025-09-13T14:00:00+00:00",
+        "invalid": 1
+      },
+      {
+        "symbol": "ENAUSDT",
+        "startUtc": "2025-05-16T13:00:00+00:00",
+        "endExclusiveUtc": "2025-05-27T13:00:00+00:00",
+        "invalid": 0
+      },
+      {
+        "symbol": "FETUSDT",
+        "startUtc": "2025-12-29T18:00:00+00:00",
+        "endExclusiveUtc": "2026-01-09T18:00:00+00:00",
+        "invalid": 0
+      },
+      {
+        "symbol": "FILUSDT",
+        "startUtc": "2025-10-27T15:00:00+00:00",
+        "endExclusiveUtc": "2025-11-07T15:00:00+00:00",
+        "invalid": 0
+      },
+      {
+        "symbol": "LDOUSDT",
+        "startUtc": "2025-12-29T18:00:00+00:00",
+        "endExclusiveUtc": "2026-01-09T18:00:00+00:00",
+        "invalid": 0
+      },
+      {
+        "symbol": "RENDERUSDT",
+        "startUtc": "2025-12-26T13:00:00+00:00",
+        "endExclusiveUtc": "2026-01-06T13:00:00+00:00",
+        "invalid": 0
+      }
+    ],
+    "historicalReadyClocksUnchanged": 942,
+    "historicalBlockedClocksUnchanged": 7818
+  },
+  "orderAuthority": false,
+  "venueFillCertified": false,
+  "fullNativeBt": false,
+  "limits": [
+    "Existing peer evidence accepted by immutable Git blob checks; not rerun by GPT01. Common PENGU/Q102 candidate tapes supersede older non-common synthetic scenarios for integration, not historical sources.",
+    "Q102 screen plus sampled native/cache parity is not all-clock native replay; underlying shared-tape receipt checked, full raw array regeneration not performed.",
+    "Public H1 supplements do not resolve FET/LDO history or BTC invalid bar; source dates alone do not prove complete archival availability.",
+    "V52 remains excluded from peer six-runner BULL wallet. No full seven-runner result or live certification."
+  ]
+}

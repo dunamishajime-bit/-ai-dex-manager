@@ -261,4 +261,31 @@ class SupplementalEvidence(unittest.TestCase):
                 self.assertEqual(x["decisionTs"],row["entryTs"])
                 self.assertEqual(x["symbol"],row["signal"]["symbol"])
                 self.assertEqual(x["requestedGrossModel"],row["signal"]["requestedGross"])
+    def test_peer_common_acceptance_and_public_probe(self):
+        import hashlib
+        d=read(P/"handoff/peer-common-acceptance.json")
+        self.assertEqual(d["periodUtc"],[1759276800000,1790812800000])
+        self.assertEqual(d["candidateTotals"],{"PENGU":896,"Q102":5342})
+        self.assertEqual(len(d["cases"]),6)
+        self.assertEqual({x["regime"] for x in d["cases"]},{"BULL","BULL_PULLBACK","BEAR","RANGE","SQUEEZE","REVERSAL"})
+        self.assertFalse(d["orderAuthority"]);self.assertFalse(d["fullNativeBt"])
+        self.assertFalse(d["peerBULLSixRunnerWallet"]["fullSevenRunnerBt"])
+        for c in d["cases"]:
+            self.assertEqual(c["decisionClocks"],{"PENGU":8760,"Q102":8760})
+            self.assertEqual(c["nativeQ102ParityClocks"],16)
+            self.assertEqual(c["peerV4R21NumericExactSymbols"],14)
+            self.assertTrue(c["localScenarioSha256MatchesPeer"])
+            self.assertEqual(len(c["files"]),2)
+            self.assertEqual(len(c["receipts"]),2)
+        x=d["asterPublicProbe"]
+        raw=(P/x["path"]).read_bytes()
+        self.assertEqual(hashlib.sha256(raw.replace(b"\r\n",b"\n")).hexdigest(),x["sha256"])
+        p=json.loads(raw)
+        self.assertFalse(p["sourceArchiveModified"])
+        self.assertEqual(len(p["probes"]),32)
+        self.assertEqual(sum(r["validInRange"] for r in p["probes"][::2]),2640)
+        for a,b in zip(p["probes"][::2],p["probes"][1::2]):
+            self.assertEqual(a["symbol"],b["symbol"])
+            self.assertEqual(a["rows"],b["rows"])
+        self.assertEqual((x["historicalReadyClocksUnchanged"],x["historicalBlockedClocksUnchanged"]),(942,7818))
 if __name__=="__main__":unittest.main()
