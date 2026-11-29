@@ -1,0 +1,32 @@
+{
+  "baseCommit": "41a7674285f6db85714d7030beac9c7c458655ff",
+  "files": {
+    "scripts/research/gpt01-p91-annual-model.ts": {
+      "output": "scripts/research/gpt03-p91-peer-model.ts",
+      "outputSha256": "8f0a836bdd5b0a73bd5bd07b7ae5b6e1fd521015baa02c289a6c6e71e7850255",
+      "sourceSha256": "8f0a836bdd5b0a73bd5bd07b7ae5b6e1fd521015baa02c289a6c6e71e7850255"
+    },
+    "scripts/research/gpt01-q102-rolling-annual-synthetic.ts": {
+      "output": "scripts/research/gpt03-q102-common-model.ts",
+      "outputSha256": "e39d932ef26ba92eb11148d3260b772418b7d2037a1777de35989a10553d9e5e",
+      "sourceSha256": "76e4e15122d3716401d2dbbbfa2f376454100773762202c4a3778b362d1c5828"
+    },
+    "scripts/research/gpt01-q102-rolling-cache/v1.ts": {
+      "output": "scripts/research/gpt03-peer-q102-cache/v1.ts",
+      "outputSha256": "79362318ea15ef0838a8502b7ad845688defbee0e09c77d2e5165d2dcba158d4",
+      "sourceSha256": "79362318ea15ef0838a8502b7ad845688defbee0e09c77d2e5165d2dcba158d4"
+    },
+    "scripts/research/gpt01-q102-rolling-cache/v4.ts": {
+      "output": "scripts/research/gpt03-peer-q102-cache/v4.ts",
+      "outputSha256": "19bc61a0cbcdbec06543c307c7a78c204265e8dfd6c63d7bb63a96cd673a52e3",
+      "sourceSha256": "19bc61a0cbcdbec06543c307c7a78c204265e8dfd6c63d7bb63a96cd673a52e3"
+    }
+  },
+  "limits": [
+    "P91 exact byte copy. Q102 only external tape input, six regime IDs, seed, receipt paths and input identity changed; original screening, parity and exit routines retained.",
+    "Derived cache is GPT01 research code, not native runtime authorization. No source equivalence certified by materialization alone."
+  ],
+  "orderAuthority": false,
+  "peerCommit": "f49ec41c537eb8b4aec3c1b0f84e840381a290e4",
+  "schema": "gpt03-peer-model-materialization/v1"
+}
