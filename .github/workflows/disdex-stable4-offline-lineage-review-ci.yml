@@ -32,6 +32,10 @@ jobs:
         run: |
           node --import tsx --test tests/disdex-runner-cumulative-dd.test.ts tests/v12-v4-adopted-r21.test.ts tests/v12-v4-production-lifecycle.test.ts tests/stable4-four-formal-source-delta-readonly-regression.test.ts tests/v12-v4-shared-reservations.test.ts tests/hype-h48-stop8-root-authority.test.ts tests/hype-h48-native-monitor.test.ts tests/hype-h48-protected-restart.test.ts tests/hype-h48-journal-store.test.ts tests/hype-h48-stop8-journal-store.test.ts tests/stable4-portfolio-cumulative-dd.test.ts tests/stable4-seven-runner-dry-coordinator.test.ts tests/stable4-seven-runner-dryrun-gate.test.ts tests/stable4-fet-offline-m5-exit.test.ts tests/stable4-hype-offline-m5-exit.test.ts tests/stable4-native-aster-m5-causal-observation.test.ts
           npx --no-install tsc --noEmit --incremental false -p tsconfig.json
+      - name: Historical BT provenance and offline MTM accounting
+        run: |
+          python3 -B -m unittest -v tests.test_stable4_historical_synthetic_crlf_provenance
+          node --import tsx --test tests/stable4-mtm-account-rebate-review.test.mjs tests/stable4-mtm-attribution-review.test.ts tests/stable4-mtm-income-window-review.test.ts tests/stable4-mtm-lossless-income-json.test.ts tests/stable4-mtm-mixed-commission-review.test.mjs tests/stable4-mtm-order-origin-review.test.ts tests/stable4-mtm-separated-account-review.test.mjs
       - name: Explicit authority boundary
         run: |
           echo 'OFFLINE_REVIEW_ONLY; HISTORICAL_FORMAL_GATE=BLOCKED; LIVE_AUTHORITY=FALSE; NO_DEPLOYMENT' >> "$GITHUB_STEP_SUMMARY"

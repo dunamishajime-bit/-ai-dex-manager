@@ -1,0 +1,27 @@
+{
+  "currentSourceFullBt": false,
+  "historicalExactGateChanged": false,
+  "orderAuthority": false,
+  "productionEligible": false,
+  "rows": [
+    {
+      "conversion": "LF_TO_CRLF_ONLY",
+      "exactHistoricalBytesMatch": false,
+      "gitExactSha256": "2a9234b659876425249566d36e089d0eaef457f3f096897e97523ee6f1defaf2",
+      "historicalWindowsCrlfSha256": "a80fc095036953d947541f07cbaba36509d5ce2f38987f0c2019ffe4bbad24e0",
+      "path": "scripts/stable4-three-sleeve-native-synthetic.ts",
+      "reconstructedHistoricalBytesMatch": true
+    },
+    {
+      "conversion": "LF_TO_CRLF_ONLY",
+      "exactHistoricalBytesMatch": false,
+      "gitExactSha256": "2388abfb9480905c6a8128bf7a62baa53929d6030a3f0b6ea2dca13aea40e0c3",
+      "historicalWindowsCrlfSha256": "558314c2f6d833ae5491623f99466b20026bc566a9be51eee13ddb4b844f09bd",
+      "path": "scripts/stable4-q102-hype-monthly-native-v4-synthetic.ts",
+      "reconstructedHistoricalBytesMatch": true
+    }
+  ],
+  "schema": "stable4-historical-synthetic-line-ending-provenance/v1",
+  "sourceCommit": "5cc01c0e7add6390a60ca67cfb08467826a01cb3",
+  "status": "HISTORICAL_CRLF_REPRODUCED_REVIEW_ONLY"
+}
