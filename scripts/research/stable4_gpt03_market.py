@@ -102,7 +102,7 @@ def write_series(root,relative,rows):
         with gzip.GzipFile(filename="",mode="wb",fileobj=f,mtime=0,compresslevel=3) as z:
             for r in rows:z.write((json.dumps(r,separators=(",",":"),allow_nan=False)+"\n").encode())
     return sha(p)
-def source_inventory(archive,binance,verified=None):
+def source_inventory(archive,binance,verified=None,aster_gaps=None):
     groups=defaultdict(list);refs=[]
     names=["aster-public-v3-5m-prefix","aster-public-v3-5m-suffix","aster-public-v3-h1","aster-public-v3-h1-early","aster-public-v3-h1-q102-prewarm","aster-public-v3-h1-q102-warmup","aster-public-v3-h1-warmup","V11_ASTER_5M_FULLPERIOD_20261111","binance-um-1h-aster-early-gap-proxy","binance-um-1h-uni-extended-pretarget"]
     for d in names:
@@ -118,6 +118,14 @@ def source_inventory(archive,binance,verified=None):
             p=verified/f["name"]
             if p.name!=f["name"] or p.is_symlink() or not p.is_file() or sha(p)!=f["publisherSha256"]:raise ValueError("verified archive digest mismatch")
             groups[("BINANCE",f["symbol"],f["interval"])].append(("binance-verified-monthly/"+p.name,p))
+    if aster_gaps is not None:
+        v=json.loads((aster_gaps/"archive-manifest.json").read_bytes())
+        if v.get("sourceClass")!="PUBLIC_ASTER_GET_ONLY" or v.get("orderAuthority") is not False:raise ValueError("invalid ASTER manifest")
+        for f in v["results"]:
+            if f["status"]!="ROWS":continue
+            p=aster_gaps/f["name"]
+            if p.name!=f["name"] or p.is_symlink() or not p.is_file() or sha(p)!=f["sha256"]:raise ValueError("ASTER raw response digest mismatch")
+            groups[("ASTER",f["symbol"],f["interval"])].append(("aster-gap-raw/"+p.name,p))
     for p in sorted(binance.glob("*_H1_*.json")):
         groups[("BINANCE",p.name.split("_")[0],"1h")].append(("binance-refetch/"+p.name,p))
     for d in ["aster-public-funding","yahoo-public-stock-h1","hype-aster-historical"]:
@@ -125,8 +133,8 @@ def source_inventory(archive,binance,verified=None):
             if p.is_file() and not p.is_symlink():refs.append(("archive/"+d+"/"+p.name,p))
     for p in sorted(binance.glob("*FUNDING*.json")):refs.append(("binance-refetch/"+p.name,p))
     return groups,refs
-def run(archive,binance,output,report,verified=None):
-    groups,refs=source_inventory(archive,binance,verified)
+def run(archive,binance,output,report,verified=None,aster_gaps=None):
+    groups,refs=source_inventory(archive,binance,verified,aster_gaps)
     if not groups:raise ValueError("no data")
     output.mkdir(parents=True,exist_ok=False)
     rowsout=[];refout=[];symbols=sorted({key[1] for key in groups})
@@ -162,4 +170,5 @@ if __name__=="__main__":
     p=argparse.ArgumentParser()
     for name in ("archive","binance","output","report"):p.add_argument("--"+name,type=Path,required=True)
     p.add_argument("--verified",type=Path)
-    a=p.parse_args();run(a.archive,a.binance,a.output,a.report,a.verified)
+    p.add_argument("--aster-gaps",type=Path)
+    a=p.parse_args();run(a.archive,a.binance,a.output,a.report,a.verified,a.aster_gaps)
