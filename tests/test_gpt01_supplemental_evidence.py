@@ -1,0 +1,71 @@
+"""Independent checks of supplemental GPT01 offline evidence; no order authority."""
+import gzip,json,math,unittest,collections
+from pathlib import Path
+P=Path(__file__).resolve().parents[1]/"docs/research/stable4-dd30-gpt01"
+def read(p):
+    b=p.read_bytes()
+    return json.loads(gzip.decompress(b) if p.suffix==".gz" else b)
+class SupplementalEvidence(unittest.TestCase):
+    def test_p91_strict_gross(self):
+        a=read(P/"p91/T04-candidates-and-exits.json.gz")
+        b=read(P/"p91-strict/T04-candidates-and-exits.json.gz")
+        self.assertEqual(a["decisions"],b["decisions"])
+        s=read(P/"p91-strict/T04-summary.json")
+        self.assertEqual(s["grossMode"],"STRICT_FIXED_1X")
+        self.assertFalse(s["fullNativeBt"])
+        for r in s["results"]:
+            d=read(P/"p91-strict"/f'T04-{r["bps"]}-{r["sizing"]}.json.gz')
+            self.assertEqual(d["summary"],r)
+            self.assertEqual((r["closed"],r["wins"]),(47,29))
+            self.assertEqual(len(d["marks"]),105121)
+            for x in d["ledger"]:
+                self.assertAlmostEqual(x["entryFee"],x["notional"]*r["bps"]/20000,places=8)
+                if r["sizing"]=="FIXED_INITIAL":self.assertAlmostEqual(x["notional"],10000.,places=8)
+                self.assertAlmostEqual(x["netPnl"],sum(y["pnl"]-y["fee"] for y in d["partialEvents"] if y["id"]==x["id"])-x["entryFee"]+x["funding"],places=8)
+    def test_q102_overdue_sensitivity(self):
+        a=read(P/"q102/T05-d126-selected-exits.json")
+        b=read(P/"q102-overdue-sensitivity/T05-d126-selected-exits.json")
+        changed=[]
+        for x,y in zip(a["rows"],b["rows"],strict=True):
+            self.assertEqual(x["signal"],y["signal"])
+            if x!=y:
+                self.assertEqual(x["status"],"TIME_EXIT_PRICE_UNAVAILABLE")
+                self.assertEqual(y["reason"],"TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE")
+                self.assertEqual(x["entryPrice"],y["entryPrice"])
+                changed.append((x["signal"]["symbol"],(y["exitTs"]-x["observedThrough"])//60000))
+        self.assertEqual(sorted(changed),[("AVAXUSDT",10),("FETUSDT",10),("RENDERUSDT",5)])
+        s=read(P/"q102-overdue-sensitivity/T05-summary.json")
+        self.assertFalse(s["fullNativeBt"])
+        for r in s["results"]:
+            d=read(P/"q102-overdue-sensitivity"/f'T05-{r["bps"]}-{r["sizing"]}.json.gz')
+            self.assertEqual(d["summary"],r)
+            self.assertFalse(r["unresolved"])
+            self.assertEqual(len(d["ledger"]),13)
+            self.assertEqual(len(d["marks"]),105121)
+            for x in d["ledger"]:
+                self.assertAlmostEqual(x["netPnl"],x["side"]*x["quantity"]*(x["exitPrice"]-x["entryPrice"])-x["entryFee"]-x["exitFee"]+x["funding"],places=8)
+    def test_expanded_local_archive(self):
+        r=read(P/"q102/T05-expanded-local-archive-readiness.json")
+        self.assertEqual((r["readyClocks"],r["blockedClocks"]),(942,7818))
+        self.assertFalse(r["fullAnnualReplay"])
+        self.assertEqual(len(r["symbols"]),20)
+        by={x["symbol"]:x for x in r["symbols"]}
+        for s in ("FETUSDT","LDOUSDT"):
+            self.assertEqual(by[s]["firstValidUtc"],"2026-01-09T18:00:00+00:00")
+            self.assertEqual(by[s]["readyClocks"],942)
+    def test_synthetic_evidence(self):
+        paths=sorted((P/"p91-synthetic").glob("*/T04-summary.json"))
+        self.assertEqual(len(paths),4)
+        paths+=[P/"v4-synthetic/BEAR-202611272401/exit/T03-exit-summary.json"]
+        for f in paths:
+            d=read(f);prefix="T04" if "p91-synthetic" in str(f) else "T03"
+            self.assertFalse(d["orderAuthority"]);self.assertFalse(d["venueFillCertified"])
+            for r in d["results"]:
+                a=read(f.parent/f'{prefix}-{r["bps"]}-{r["sizing"]}.json.gz')
+                self.assertEqual(a["summary"],r)
+                self.assertEqual(len(a["marks"]),105121)
+                self.assertEqual(len(a["ledger"]),r["closed"])
+                self.assertEqual(sum(x["netPnl"]>0 for x in a["ledger"]),r["wins"])
+                self.assertFalse(a["fundEvents"])
+                self.assertAlmostEqual(100*max(x["dd"] for x in a["marks"] if x["dd"] is not None),r["maxObservedDdPct"],places=7)
+if __name__=="__main__":unittest.main()

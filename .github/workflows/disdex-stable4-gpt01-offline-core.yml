@@ -15,7 +15,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Validate standalone R21 modeled annual evidence
-        run: python3 -B -m unittest -v tests.test_gpt01_r21_annual_evidence tests.test_gpt01_r21_annual_synthetic_evidence tests.test_gpt01_v4_annual_candidate_evidence tests.test_gpt01_v4_p91_annual_model_evidence tests.test_gpt01_q102_bounded_evidence
+        run: python3 -B -m unittest -v tests.test_gpt01_r21_annual_evidence tests.test_gpt01_r21_annual_synthetic_evidence tests.test_gpt01_v4_annual_candidate_evidence tests.test_gpt01_v4_p91_annual_model_evidence tests.test_gpt01_q102_bounded_evidence tests.test_gpt01_supplemental_evidence
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
