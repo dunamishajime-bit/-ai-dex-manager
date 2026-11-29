@@ -1,0 +1,247 @@
+{
+  "addedFiles": {
+    "gpt01": 66,
+    "gpt02": 40,
+    "gpt03": 36
+  },
+  "annualPeriodAligned": true,
+  "annualWindow": [
+    1759276800000,
+    1790812800000
+  ],
+  "base": "41a7674285f6db85714d7030beac9c7c458655ff",
+  "baselineChanges": 0,
+  "candidateRows": 2351,
+  "candidateStatusCounts": {
+    "FET/MODEL_EXIT_AVAILABLE": 11,
+    "HYPE/HYPE_SIZING_UNVERIFIED": 27,
+    "IDLE/MODEL_EXIT_AVAILABLE": 146,
+    "IDLE/R26_FILTERED": 652,
+    "IDLE/R26_HISTORY_UNVERIFIED": 51,
+    "V4/EXIT_REPLAY_PENDING": 1073,
+    "V4/LATE_OBSERVATION_BLOCK": 1,
+    "V4/MODEL_EXIT_AVAILABLE": 389,
+    "V4/MODEL_TERMINAL_OR_UNRESOLVED": 1
+  },
+  "candidateTape": {
+    "bytes": 791568,
+    "decodedSha256": "495186a3ca740cb91ee666e9be2cca015f2a382506f361c3c50f46c948e1f167",
+    "sha256": "7282132e3cddc7a941b53de28c35a7ce0280b78a4039f6bd058b436a15b390b3"
+  },
+  "crossPeerFileConflicts": 0,
+  "currentNativeBtComplete": false,
+  "distinctCandidateClocks": 1669,
+  "gpt02VerifiedFiles": {
+    "FET-candidates.jsonl.gz": 11,
+    "FET-observations.jsonl.gz": 8760,
+    "HYPE-candidates.jsonl.gz": 27,
+    "HYPE-observations.jsonl.gz": 1460,
+    "IDLE-candidates.jsonl.gz": 849,
+    "IDLE-observations.jsonl.gz": 43800,
+    "M5-exits-v2-HYPE-m5-exits.jsonl.gz": 27,
+    "M5-exits-v2-IDLE-m5-exits.jsonl.gz": 849,
+    "V52-AMZN-coverage.jsonl.gz": 105120,
+    "V52-META-coverage.jsonl.gz": 105120,
+    "V52-MSFT-coverage.jsonl.gz": 105120,
+    "V52-NVDA-coverage.jsonl.gz": 105120,
+    "V52-TSLA-coverage.jsonl.gz": 105120,
+    "funding-v1-FET-funding.jsonl.gz": 11,
+    "funding-v1-HYPE-funding.jsonl.gz": 27,
+    "funding-v1-IDLE-funding.jsonl.gz": 849
+  },
+  "inputPins": {
+    "gpt01/docs/research/stable4-dd30-gpt01/T02-candidates-and-independent-model-exits.json.gz": {
+      "bytes": 65467,
+      "sha256": "9e66dd13d77ae4ad3be395ca2a916e9dabbd182e96338d78ac1322bf0f7bfe93"
+    },
+    "gpt01/docs/research/stable4-dd30-gpt01/synthetic/BULL-202611272401/T02-summary.json": {
+      "bytes": 6806,
+      "sha256": "e8efe417396dcf2498286b6ee56744cc7123db6be13ad6a143de24f78aa85468"
+    },
+    "gpt01/docs/research/stable4-dd30-gpt01/v4-entry/T03-entry-2025-10.json.gz": {
+      "bytes": 71482,
+      "sha256": "6bc3b6c331aafb7215d852981a1f6f36b0d41f7b39273b6f8498263386e7b639"
+    },
+    "gpt01/docs/research/stable4-dd30-gpt01/v4-entry/T03-entry-2025-11.json.gz": {
+      "bytes": 90462,
+      "sha256": "e0cbfc1badd8c706879ef8d8ccd7253510922ca47227337f684903ada668679d"
+    },
+    "gpt01/docs/research/stable4-dd30-gpt01/v4-entry/T03-entry-2025-12.json.gz": {
+      "bytes": 58099,
+      "sha256": "74b2095f8a24fa5f45083e0e7031f7240963a8d69006d39ab3a651a7c6bb2462"
+    },
+    "gpt01/docs/research/stable4-dd30-gpt01/v4-entry/T03-entry-2026-01.json.gz": {
+      "bytes": 72339,
+      "sha256": "ba99eecc0fd251c0490c4e7f2026e5c29fa1f329f7af9e70deb4b5693eed99ff"
+    },
+    "gpt01/docs/research/stable4-dd30-gpt01/v4-entry/T03-entry-2026-02.json.gz": {
+      "bytes": 77520,
+      "sha256": "bae24601daa2a17b56049220a1569b23489273989cb905a4265e1130f9213845"
+    },
+    "gpt01/docs/research/stable4-dd30-gpt01/v4-entry/T03-entry-2026-03.json.gz": {
+      "bytes": 61531,
+      "sha256": "bfd3334884f34402cb43bf83cdb19bedf4cfdd31aa8fc0f5e2adf86cc506a419"
+    },
+    "gpt01/docs/research/stable4-dd30-gpt01/v4-entry/T03-entry-2026-04.json.gz": {
+      "bytes": 50921,
+      "sha256": "cc1f6e2c0220e30e28afdef63c6d40a9541b254236936de5fb8e4feffc179b08"
+    },
+    "gpt01/docs/research/stable4-dd30-gpt01/v4-entry/T03-entry-2026-05.json.gz": {
+      "bytes": 51350,
+      "sha256": "ea24a8fffc88828651817e4620a648429f6d08ad26e3ddb92b727781b15f786c"
+    },
+    "gpt01/docs/research/stable4-dd30-gpt01/v4-entry/T03-entry-2026-06.json.gz": {
+      "bytes": 78809,
+      "sha256": "be669061d321a7db234b3ca1f62106582e9cc6365a965f9c0c65bd7d7b6d5171"
+    },
+    "gpt01/docs/research/stable4-dd30-gpt01/v4-entry/T03-entry-2026-07.json.gz": {
+      "bytes": 59294,
+      "sha256": "0afe72d418e2135a3281eed9e7b458a8bcc7700740be2e386a76d85a6063dcab"
+    },
+    "gpt01/docs/research/stable4-dd30-gpt01/v4-entry/T03-entry-2026-08.json.gz": {
+      "bytes": 58838,
+      "sha256": "d50956808a53ca24c462442b0c58f0b1eba1f8e968675d3a49e4066301eedfa8"
+    },
+    "gpt01/docs/research/stable4-dd30-gpt01/v4-entry/T03-entry-2026-09.json.gz": {
+      "bytes": 60754,
+      "sha256": "9646e08bf7b74b7bc92b628fee26331f9155367e24b2242fcdde05f9efee6e29"
+    },
+    "gpt01/docs/research/stable4-dd30-gpt01/v4-entry/T03-entry-summary.json": {
+      "bytes": 20582,
+      "sha256": "095ec3c1167892b45116fd20a9cc1b602bcabb5bdae10d30da93b4c9db13539f"
+    },
+    "gpt01/docs/research/stable4-dd30-gpt01/v4-entry/T03-unique-candidates.json.gz": {
+      "bytes": 290899,
+      "sha256": "fab121a77288a5fab3d4f1ec14863328d6339641ab4bae00ae1f76bf45b17c81"
+    },
+    "gpt02/docs/research/gpt02-secondary-20261129/integration-tapes/FET-candidates.jsonl.gz": {
+      "bytes": 1558,
+      "sha256": "63c0371f2dd38cb008fc65bfef675e677793731e19ad32f363e5ae275b72dde0"
+    },
+    "gpt02/docs/research/gpt02-secondary-20261129/integration-tapes/FET-observations.jsonl.gz": {
+      "bytes": 32442,
+      "sha256": "a9482db3a7da800fa1ff601cbb6e8cf2e773035c98b77e5ac9f827b78633ae3f"
+    },
+    "gpt02/docs/research/gpt02-secondary-20261129/integration-tapes/HYPE-candidates.jsonl.gz": {
+      "bytes": 3430,
+      "sha256": "782bf0034fe4e1261d145e0ef53e3452d629d657a4aa45fca98d58eb439237ae"
+    },
+    "gpt02/docs/research/gpt02-secondary-20261129/integration-tapes/HYPE-observations.jsonl.gz": {
+      "bytes": 12706,
+      "sha256": "f9537f67c68c812d48750708ff7b7d84b816576814c28f58a3294b5d5e4c5ed5"
+    },
+    "gpt02/docs/research/gpt02-secondary-20261129/integration-tapes/IDLE-candidates.jsonl.gz": {
+      "bytes": 121079,
+      "sha256": "fd5e46017cb8a5145ef056d5af61cd1cf7dcf8e4a0399f758cc3eac135121525"
+    },
+    "gpt02/docs/research/gpt02-secondary-20261129/integration-tapes/IDLE-observations.jsonl.gz": {
+      "bytes": 2476133,
+      "sha256": "b4287bb98c366648416a8dc2b361e6e6f19760d9de408b72cc7935d6b30ad2b4"
+    },
+    "gpt02/docs/research/gpt02-secondary-20261129/integration-tapes/M5-exits-v2-HYPE-m5-exits.jsonl.gz": {
+      "bytes": 157000,
+      "sha256": "80f085cda68703190a4baea42bd558d1aa688b9d493995404a6acc6634760802"
+    },
+    "gpt02/docs/research/gpt02-secondary-20261129/integration-tapes/M5-exits-v2-IDLE-m5-exits.jsonl.gz": {
+      "bytes": 630855,
+      "sha256": "8cecdb10af9659653cb15becce34330f6e25824c7876e9dba148585eaea7c826"
+    },
+    "gpt02/docs/research/gpt02-secondary-20261129/integration-tapes/V52-AMZN-coverage.jsonl.gz": {
+      "bytes": 694016,
+      "sha256": "f65f86cc6abfff909db94a965fcfe9213ace636437a3da094a9ef4407b429c30"
+    },
+    "gpt02/docs/research/gpt02-secondary-20261129/integration-tapes/V52-META-coverage.jsonl.gz": {
+      "bytes": 694085,
+      "sha256": "a12fd79bfa1f538dae9ac8066c2a947245026151b18d12927e43448d3c1826e0"
+    },
+    "gpt02/docs/research/gpt02-secondary-20261129/integration-tapes/V52-MSFT-coverage.jsonl.gz": {
+      "bytes": 691913,
+      "sha256": "1bc373f4731bdde165733244da6cf9c33daa64213a92c2233d6305d4255f2e02"
+    },
+    "gpt02/docs/research/gpt02-secondary-20261129/integration-tapes/V52-NVDA-coverage.jsonl.gz": {
+      "bytes": 709368,
+      "sha256": "ba395992f126ccb613d7bbf0e4bd5976f35c0601fe93eeab8433da14c6dac648"
+    },
+    "gpt02/docs/research/gpt02-secondary-20261129/integration-tapes/V52-TSLA-coverage.jsonl.gz": {
+      "bytes": 712183,
+      "sha256": "b69ef8bf34c00afbaa932918a9ba28a7c3ae0962508482f758644e810279416d"
+    },
+    "gpt02/docs/research/gpt02-secondary-20261129/integration-tapes/funding-v1-FET-funding.jsonl.gz": {
+      "bytes": 4828,
+      "sha256": "cd1ccca8725c864dc196040c6c1fc8adcfb6b808fb2060e8dd3e7436434af69f"
+    },
+    "gpt02/docs/research/gpt02-secondary-20261129/integration-tapes/funding-v1-HYPE-funding.jsonl.gz": {
+      "bytes": 13366,
+      "sha256": "4c819bbe6ae13aed56b92776955cedeb36437591fd82b2a0092f9f75129cb733"
+    },
+    "gpt02/docs/research/gpt02-secondary-20261129/integration-tapes/funding-v1-IDLE-funding.jsonl.gz": {
+      "bytes": 233109,
+      "sha256": "0851da867971f2b1f5a4d55301fdf362426f2956ae2f415b02b590a92478d866"
+    },
+    "gpt02/docs/research/gpt02-secondary-20261129/integration-tapes/manifest.json": {
+      "bytes": 10203,
+      "sha256": "f239a19bbb00049a3394481bfb9d1a7ffc0541aa89ab806ed2116e05514cfbee"
+    },
+    "gpt02/docs/research/gpt02-secondary-20261129/synthetic-wallet-summary.json": {
+      "bytes": 33166,
+      "sha256": "cedc668da59263338dc73efb27d5fc6ce1ebfb2a8f0954358170ee2ae9941e11"
+    },
+    "gpt03/docs/research/gpt03-data-infrastructure/data-manifest-final.json": {
+      "bytes": 903727,
+      "sha256": "a4df671a20f94530e5854a81ed2c6db661f29d6683a52df18f213d8f93e68668"
+    },
+    "gpt03/docs/research/gpt03-data-infrastructure/synthetic-manifest.json": {
+      "bytes": 551466,
+      "sha256": "dd2ba6c30b9c9125d6a4046439d2a8373722c5c36bf755c16b872ad2fc284796"
+    }
+  },
+  "limitations": [
+    "V4 non-R21 exits not available; one late observation cannot enter retroactively.",
+    "HYPE requested gross unavailable in source tape; no assumed value. IDLE latest TAO history unknown remains blocked.",
+    "V52 coverage rows are unknown native decisions, not zero opportunities. PENGU/Q102 latest full annual tapes missing.",
+    "Same annual window is not proof of identical raw market sources. GPT03 latest public archive is not signed fills; new coverage needs replays.",
+    "Synthetic periods/seeds differ; no cross-tape synthetic union permitted. No annual capital allocation performed."
+  ],
+  "maxCandidatesAtClock": 6,
+  "missingRunners": [
+    "PENGU",
+    "Q102"
+  ],
+  "multiCandidateClocks": 518,
+  "officialFillsCertified": false,
+  "orderAuthority": false,
+  "peerCommits": {
+    "gpt01": "453fa3a475e5b6914b6170185cbc782639d3c97f",
+    "gpt02": "350107b2578d3f7f250e1b246998dda630711b54",
+    "gpt03": "e78ae8b1299b1623dd30521a5effa45cc8764f2b"
+  },
+  "r21Deduplicated": 390,
+  "schema": "stable4-t16-annual-handoff-audit/v1",
+  "status": "PARTIAL_CANDIDATE_UNION_NOT_PORTFOLIO_BT",
+  "syntheticAligned": false,
+  "syntheticScopes": {
+    "gpt01": {
+      "end": 1790812800000,
+      "fundingPolicy": "SYNTHETIC_NO_FUNDING_BY_DESIGN",
+      "generatorAstSha256": "e80fd07299c2fabcb959ab7b01397bdf31fb8235abfdfaa01aaf77b8a0453e60",
+      "generatorSha256": "f39d036c612921a8e4e3b3358ea49c75cca0e53f8bb45f9fbb5789cfe3a94dbe",
+      "numpyVersion": "2.5.2",
+      "pricePathPolicy": "original ASTER price path with distinct ASTER/Binance flow; Binance OHLC shared, not independent price path",
+      "regime": "BULL",
+      "regimeNotes": "Unmodified original generator, 375 total days instead of 72; REVERSAL still switches at day 36 of generated path; eight SQUEEZE jumps across extended path.",
+      "schema": "gpt01-r21-synthetic-scenario/v1",
+      "seed": 202611272401,
+      "start": 1759276800000,
+      "warmupDays": 10
+    },
+    "gpt02": "IDLE,FET,HYPE only; no external positions or pending; model precedence FET,HYPE,IDLE; HYPE 1.5x ceiling; not official sizing; fixed synthetic funding; HYPE tick .001 assumed; FET frozen 24h exit; no peer preemptions",
+    "gpt03": {
+      "period": [
+        1735689600000,
+        1759881600000
+      ],
+      "seed": "2026112901..04 legacy Mulberry32; extended SHA256-derived PCG64"
+    }
+  },
+  "v52CoverageRows": 525600
+}
