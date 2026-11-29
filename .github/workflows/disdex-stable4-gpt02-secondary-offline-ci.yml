@@ -109,3 +109,18 @@ jobs:
           assert all(t<0 for t in v[0]['returns'])
           assert not any(x[k] for k in ['orderAuthority','adopted','productionModified'])
           PY
+      - name: Verify independent V52 Yahoo proxy audit boundaries
+        run: |
+          python - <<'PY'
+          import json, pathlib
+          x=json.loads(pathlib.Path('docs/research/gpt02-secondary-20261129/V52-yahoo-peer-audit.json').read_text(encoding='utf-8'))
+          assert len(x['cases'])==8 and sum(len(c['fileHashes']) for c in x['cases'])==40
+          assert sum(c['decisions'] for c in x['cases'])==8016 and sum(c['mtmRows'] for c in x['cases'])==156048
+          assert not any(x[k] for k in ['orderAuthority','nativeAnnualCertified','actualVenueFillCertified'])
+          for c in x['cases']:
+              conservative='prior-volume' in c['variant']
+              assert c['closed']==(6 if conservative else 71)
+              assert c['volume']['entryPriorM5ZeroVolume']==(0 if conservative else 65)
+              assert c['volume']['exitCurrentM5ZeroVolumeRetrospective']==(6 if conservative else 60)
+              assert abs(c['postMarkDd']-c['maximumDd'])<1e-9
+          PY
