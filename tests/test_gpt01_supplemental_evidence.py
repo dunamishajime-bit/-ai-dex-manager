@@ -308,4 +308,20 @@ class SupplementalEvidence(unittest.TestCase):
         q=d["historicalQ102"]
         self.assertEqual((q["asterReady"],q["asterBlocked"],q["binanceReferenceReady"]),(942,7818,8760))
         self.assertFalse(q["binanceIsAdoptedSource"])
+    def test_v4_native_timing_gap_audit(self):
+        import subprocess,hashlib
+        d=read(P/"handoff/v4-native-timing-gap-audit.json")
+        self.assertFalse(d["orderAuthority"]);self.assertFalse(d["fullNativeBt"])
+        self.assertFalse(d["actualPollingCertified"])
+        self.assertEqual((d["entryWindowMs"],d["defaultWaitAfterTickMs"],d["minimumConfiguredWaitMs"]),(900000,60000,15000))
+        self.assertTrue(d["knownIssue"]["classificationMismatch"])
+        self.assertFalse(d["knownIssue"]["productionSourceChanged"])
+        self.assertEqual(d["totals"],{"arms":28,"multiEntryClocks":942,"entriesRequiringLaterTickAtMinimum":985,"maxEntriesAtOneClock":3})
+        for p,h in d["sourcePins"].items():
+            b=subprocess.check_output(["git","show",d["baseSourceCommit"]+":"+p])
+            self.assertEqual(hashlib.sha256(b).hexdigest(),h)
+        self.assertEqual(len(d["cases"]),28)
+        for x in d["cases"]:
+            self.assertEqual(x["entriesRequiringLaterTickAtMinimum"],x["modeledEntries"]-x["distinctEntryClocks"])
+            self.assertFalse(x["actualPollingCertified"])
 if __name__=="__main__":unittest.main()

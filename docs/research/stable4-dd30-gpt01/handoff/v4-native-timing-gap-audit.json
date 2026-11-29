@@ -1,0 +1,539 @@
+{
+  "schema": "gpt01-v4-native-timing-gap-audit/v1",
+  "baseSourceCommit": "41a7674285f6db85714d7030beac9c7c458655ff",
+  "evidenceCommit": "b04b16efbab5397ee602b2ab15c8ac0b0ce26c00",
+  "sourcePins": {
+    "lib/v12-v4-runner-engine.ts": "b217deffbb2002f4ed3cf052dd91b06f9e84d1a845e1b400d49ec1f0e83847d0",
+    "lib/v12-v4-production-lifecycle.ts": "f7154c9b3d24dd915e9b672d780a1869e3630505adbb3a270200e26cc7679f63",
+    "scripts/v12-v4-production-runner.ts": "a58a83e7f90ee49fbeb136814c737bea5872ec48cf5e46f3efaede0db068599a"
+  },
+  "entryWindowMs": 900000,
+  "defaultWaitAfterTickMs": 60000,
+  "minimumConfiguredWaitMs": 15000,
+  "oneSubmissionPerTick": true,
+  "actualPollingCertified": false,
+  "knownIssue": {
+    "plannerError": "ENTRY_LIVE_OBSERVATION_STALE_OR_REVERSED",
+    "engineHoldAllowlistContains": "ENTRY_LIVE_OBSERVATION_EXPIRED",
+    "classificationMismatch": true,
+    "reproduction": "Clock crosses expiry during mocked price read; planner rejects, no authority call, exception propagates from candidate loop.",
+    "recommendedRepair": "Separate elapsed-expiry from reversed journal time; classify only elapsed expiry as bounded admission hold. Keep reversed clock/state integrity fail-closed. Validate before and after delayed quote acquisition. Never relax 900000 ms expiry.",
+    "productionSourceChanged": false
+  },
+  "cases": [
+    {
+      "scenario": "HISTORICAL",
+      "bps": 10,
+      "mode": "FIXED_INITIAL",
+      "ledgerSha256": "be4723adf63628083180f6077c1312be40639c7f23692eabd9d513d5a20a34a7",
+      "modeledEntries": 34,
+      "distinctEntryClocks": 25,
+      "multiEntryClocks": 7,
+      "entriesRequiringLaterTickAtMinimum": 9,
+      "maxEntriesAtOneClock": 3,
+      "maxOptimisticLaterTickOffsetMs": 120000,
+      "clockCounts": {
+        "1": 18,
+        "2": 5,
+        "3": 2
+      },
+      "actualPollingCertified": false
+    },
+    {
+      "scenario": "HISTORICAL",
+      "bps": 10,
+      "mode": "CURRENT_EQUITY",
+      "ledgerSha256": "5809b685cfdd87bf40adb68fb434d195ecb6dccb6cbbfce2d32b8e8ee0165c7d",
+      "modeledEntries": 32,
+      "distinctEntryClocks": 24,
+      "multiEntryClocks": 6,
+      "entriesRequiringLaterTickAtMinimum": 8,
+      "maxEntriesAtOneClock": 3,
+      "maxOptimisticLaterTickOffsetMs": 120000,
+      "clockCounts": {
+        "1": 18,
+        "2": 4,
+        "3": 2
+      },
+      "actualPollingCertified": false
+    },
+    {
+      "scenario": "HISTORICAL",
+      "bps": 30,
+      "mode": "FIXED_INITIAL",
+      "ledgerSha256": "8e2c4e92ed9eff617025593b7920c120534f0308552046eff46c692c57c570a3",
+      "modeledEntries": 34,
+      "distinctEntryClocks": 25,
+      "multiEntryClocks": 7,
+      "entriesRequiringLaterTickAtMinimum": 9,
+      "maxEntriesAtOneClock": 3,
+      "maxOptimisticLaterTickOffsetMs": 120000,
+      "clockCounts": {
+        "1": 18,
+        "2": 5,
+        "3": 2
+      },
+      "actualPollingCertified": false
+    },
+    {
+      "scenario": "HISTORICAL",
+      "bps": 30,
+      "mode": "CURRENT_EQUITY",
+      "ledgerSha256": "80dfa5cf889d0e8c278e084cd9fc9bd2496dbd1c827ab040ebabb7382b5e6200",
+      "modeledEntries": 31,
+      "distinctEntryClocks": 23,
+      "multiEntryClocks": 6,
+      "entriesRequiringLaterTickAtMinimum": 8,
+      "maxEntriesAtOneClock": 3,
+      "maxOptimisticLaterTickOffsetMs": 120000,
+      "clockCounts": {
+        "1": 17,
+        "2": 4,
+        "3": 2
+      },
+      "actualPollingCertified": false
+    },
+    {
+      "scenario": "BEAR-202611272401",
+      "bps": 10,
+      "mode": "FIXED_INITIAL",
+      "ledgerSha256": "e0935d05b9e868eb7c975e5d0082d0b5af44f52c97694fae1b9ef61f4d0a4528",
+      "modeledEntries": 404,
+      "distinctEntryClocks": 311,
+      "multiEntryClocks": 91,
+      "entriesRequiringLaterTickAtMinimum": 93,
+      "maxEntriesAtOneClock": 3,
+      "maxOptimisticLaterTickOffsetMs": 120000,
+      "clockCounts": {
+        "2": 89,
+        "1": 220,
+        "3": 2
+      },
+      "actualPollingCertified": false
+    },
+    {
+      "scenario": "BEAR-202611272401",
+      "bps": 10,
+      "mode": "CURRENT_EQUITY",
+      "ledgerSha256": "e6c4cb7cf51beb97d1c26ac26c9aa97039d9a247a57b490ca7c220c0c0cc9b2e",
+      "modeledEntries": 238,
+      "distinctEntryClocks": 188,
+      "multiEntryClocks": 49,
+      "entriesRequiringLaterTickAtMinimum": 50,
+      "maxEntriesAtOneClock": 3,
+      "maxOptimisticLaterTickOffsetMs": 120000,
+      "clockCounts": {
+        "2": 48,
+        "1": 139,
+        "3": 1
+      },
+      "actualPollingCertified": false
+    },
+    {
+      "scenario": "BEAR-202611272401",
+      "bps": 30,
+      "mode": "FIXED_INITIAL",
+      "ledgerSha256": "cd288ae7e4fe38ef672486a3da61ad3a9ea031c9c5060e58abce81576c88f71a",
+      "modeledEntries": 333,
+      "distinctEntryClocks": 270,
+      "multiEntryClocks": 62,
+      "entriesRequiringLaterTickAtMinimum": 63,
+      "maxEntriesAtOneClock": 3,
+      "maxOptimisticLaterTickOffsetMs": 120000,
+      "clockCounts": {
+        "2": 61,
+        "1": 208,
+        "3": 1
+      },
+      "actualPollingCertified": false
+    },
+    {
+      "scenario": "BEAR-202611272401",
+      "bps": 30,
+      "mode": "CURRENT_EQUITY",
+      "ledgerSha256": "8bacac54509db29b7a0b5a90a81a765e67c84be81a215dd308865d3a70f6a20d",
+      "modeledEntries": 238,
+      "distinctEntryClocks": 190,
+      "multiEntryClocks": 47,
+      "entriesRequiringLaterTickAtMinimum": 48,
+      "maxEntriesAtOneClock": 3,
+      "maxOptimisticLaterTickOffsetMs": 120000,
+      "clockCounts": {
+        "2": 46,
+        "1": 143,
+        "3": 1
+      },
+      "actualPollingCertified": false
+    },
+    {
+      "scenario": "BULL-202611272401",
+      "bps": 10,
+      "mode": "FIXED_INITIAL",
+      "ledgerSha256": "b322ae6b0c5771267a0d27b46b4ec4fad53090e5dc15c3ff4af51d30a8473e55",
+      "modeledEntries": 149,
+      "distinctEntryClocks": 132,
+      "multiEntryClocks": 16,
+      "entriesRequiringLaterTickAtMinimum": 17,
+      "maxEntriesAtOneClock": 3,
+      "maxOptimisticLaterTickOffsetMs": 120000,
+      "clockCounts": {
+        "3": 1,
+        "1": 116,
+        "2": 15
+      },
+      "actualPollingCertified": false
+    },
+    {
+      "scenario": "BULL-202611272401",
+      "bps": 10,
+      "mode": "CURRENT_EQUITY",
+      "ledgerSha256": "7f6572ae83be8dbdf0861f789da53afd45eeed067ad692633256c1382ee26965",
+      "modeledEntries": 154,
+      "distinctEntryClocks": 133,
+      "multiEntryClocks": 20,
+      "entriesRequiringLaterTickAtMinimum": 21,
+      "maxEntriesAtOneClock": 3,
+      "maxOptimisticLaterTickOffsetMs": 120000,
+      "clockCounts": {
+        "3": 1,
+        "1": 113,
+        "2": 19
+      },
+      "actualPollingCertified": false
+    },
+    {
+      "scenario": "BULL-202611272401",
+      "bps": 30,
+      "mode": "FIXED_INITIAL",
+      "ledgerSha256": "a7ace33f9068cf7c3066fb7aa5a96adc777425b8df0c1a95e0591a8909e1ccaf",
+      "modeledEntries": 135,
+      "distinctEntryClocks": 115,
+      "multiEntryClocks": 19,
+      "entriesRequiringLaterTickAtMinimum": 20,
+      "maxEntriesAtOneClock": 3,
+      "maxOptimisticLaterTickOffsetMs": 120000,
+      "clockCounts": {
+        "3": 1,
+        "1": 96,
+        "2": 18
+      },
+      "actualPollingCertified": false
+    },
+    {
+      "scenario": "BULL-202611272401",
+      "bps": 30,
+      "mode": "CURRENT_EQUITY",
+      "ledgerSha256": "5a921951c7d0c3bd0845076840415b4267d72b364488eb035eafb4c9848e6e6c",
+      "modeledEntries": 142,
+      "distinctEntryClocks": 122,
+      "multiEntryClocks": 19,
+      "entriesRequiringLaterTickAtMinimum": 20,
+      "maxEntriesAtOneClock": 3,
+      "maxOptimisticLaterTickOffsetMs": 120000,
+      "clockCounts": {
+        "3": 1,
+        "1": 103,
+        "2": 18
+      },
+      "actualPollingCertified": false
+    },
+    {
+      "scenario": "BULL_PULLBACK-202611272401",
+      "bps": 10,
+      "mode": "FIXED_INITIAL",
+      "ledgerSha256": "c1a51b14fc789b190adb9112fee92402f8dfbdcdec898fb261b8a79c2ca12006",
+      "modeledEntries": 52,
+      "distinctEntryClocks": 39,
+      "multiEntryClocks": 13,
+      "entriesRequiringLaterTickAtMinimum": 13,
+      "maxEntriesAtOneClock": 2,
+      "maxOptimisticLaterTickOffsetMs": 60000,
+      "clockCounts": {
+        "1": 26,
+        "2": 13
+      },
+      "actualPollingCertified": false
+    },
+    {
+      "scenario": "BULL_PULLBACK-202611272401",
+      "bps": 10,
+      "mode": "CURRENT_EQUITY",
+      "ledgerSha256": "443f5920391f951848a2ec686bbc1c39034765258df3b2ff084d8d148373b2b5",
+      "modeledEntries": 49,
+      "distinctEntryClocks": 37,
+      "multiEntryClocks": 12,
+      "entriesRequiringLaterTickAtMinimum": 12,
+      "maxEntriesAtOneClock": 2,
+      "maxOptimisticLaterTickOffsetMs": 60000,
+      "clockCounts": {
+        "1": 25,
+        "2": 12
+      },
+      "actualPollingCertified": false
+    },
+    {
+      "scenario": "BULL_PULLBACK-202611272401",
+      "bps": 30,
+      "mode": "FIXED_INITIAL",
+      "ledgerSha256": "ffee90a51f2b0f80aadd7b2c1c1617f3c2705738a8bf78d622e583ac65c5b460",
+      "modeledEntries": 52,
+      "distinctEntryClocks": 38,
+      "multiEntryClocks": 14,
+      "entriesRequiringLaterTickAtMinimum": 14,
+      "maxEntriesAtOneClock": 2,
+      "maxOptimisticLaterTickOffsetMs": 60000,
+      "clockCounts": {
+        "1": 24,
+        "2": 14
+      },
+      "actualPollingCertified": false
+    },
+    {
+      "scenario": "BULL_PULLBACK-202611272401",
+      "bps": 30,
+      "mode": "CURRENT_EQUITY",
+      "ledgerSha256": "62e03e1893891ef3f791869c761605ffc3f261967a5e98b1c1a328b3e715f327",
+      "modeledEntries": 49,
+      "distinctEntryClocks": 37,
+      "multiEntryClocks": 12,
+      "entriesRequiringLaterTickAtMinimum": 12,
+      "maxEntriesAtOneClock": 2,
+      "maxOptimisticLaterTickOffsetMs": 60000,
+      "clockCounts": {
+        "1": 25,
+        "2": 12
+      },
+      "actualPollingCertified": false
+    },
+    {
+      "scenario": "RANGE-202611272401",
+      "bps": 10,
+      "mode": "FIXED_INITIAL",
+      "ledgerSha256": "b1be79b393403b594544263add4e0b81f3ed2eb080c21b4248cb2f86af9d49c9",
+      "modeledEntries": 221,
+      "distinctEntryClocks": 180,
+      "multiEntryClocks": 40,
+      "entriesRequiringLaterTickAtMinimum": 41,
+      "maxEntriesAtOneClock": 3,
+      "maxOptimisticLaterTickOffsetMs": 120000,
+      "clockCounts": {
+        "2": 39,
+        "1": 140,
+        "3": 1
+      },
+      "actualPollingCertified": false
+    },
+    {
+      "scenario": "RANGE-202611272401",
+      "bps": 10,
+      "mode": "CURRENT_EQUITY",
+      "ledgerSha256": "73e4c34144a1946cfab7ac69941e13de91d0af755cc9fd733b68b4f6fc134210",
+      "modeledEntries": 203,
+      "distinctEntryClocks": 163,
+      "multiEntryClocks": 38,
+      "entriesRequiringLaterTickAtMinimum": 40,
+      "maxEntriesAtOneClock": 3,
+      "maxOptimisticLaterTickOffsetMs": 120000,
+      "clockCounts": {
+        "2": 36,
+        "1": 125,
+        "3": 2
+      },
+      "actualPollingCertified": false
+    },
+    {
+      "scenario": "RANGE-202611272401",
+      "bps": 30,
+      "mode": "FIXED_INITIAL",
+      "ledgerSha256": "ff1aec728a0cad94748ce40ae6aa956f85816ced4daf7f0089d2802829b32dfa",
+      "modeledEntries": 199,
+      "distinctEntryClocks": 163,
+      "multiEntryClocks": 35,
+      "entriesRequiringLaterTickAtMinimum": 36,
+      "maxEntriesAtOneClock": 3,
+      "maxOptimisticLaterTickOffsetMs": 120000,
+      "clockCounts": {
+        "2": 34,
+        "1": 128,
+        "3": 1
+      },
+      "actualPollingCertified": false
+    },
+    {
+      "scenario": "RANGE-202611272401",
+      "bps": 30,
+      "mode": "CURRENT_EQUITY",
+      "ledgerSha256": "48d3c58f314eb6b22d3cdd2202f2e2f56c9aa4434b92779e5eebf37b8629a791",
+      "modeledEntries": 194,
+      "distinctEntryClocks": 156,
+      "multiEntryClocks": 36,
+      "entriesRequiringLaterTickAtMinimum": 38,
+      "maxEntriesAtOneClock": 3,
+      "maxOptimisticLaterTickOffsetMs": 120000,
+      "clockCounts": {
+        "2": 34,
+        "1": 120,
+        "3": 2
+      },
+      "actualPollingCertified": false
+    },
+    {
+      "scenario": "REVERSAL-202611272401",
+      "bps": 10,
+      "mode": "FIXED_INITIAL",
+      "ledgerSha256": "9362fe3e2da2f6611d014c762091e74c30f6d4cb5a37be15e3200c4c3405d189",
+      "modeledEntries": 391,
+      "distinctEntryClocks": 309,
+      "multiEntryClocks": 79,
+      "entriesRequiringLaterTickAtMinimum": 82,
+      "maxEntriesAtOneClock": 3,
+      "maxOptimisticLaterTickOffsetMs": 120000,
+      "clockCounts": {
+        "1": 230,
+        "3": 3,
+        "2": 76
+      },
+      "actualPollingCertified": false
+    },
+    {
+      "scenario": "REVERSAL-202611272401",
+      "bps": 10,
+      "mode": "CURRENT_EQUITY",
+      "ledgerSha256": "7f725182f1fcfdf53fb0dca4c6c05d6782decf4297e391c7e8a10500e70358cb",
+      "modeledEntries": 231,
+      "distinctEntryClocks": 187,
+      "multiEntryClocks": 42,
+      "entriesRequiringLaterTickAtMinimum": 44,
+      "maxEntriesAtOneClock": 3,
+      "maxOptimisticLaterTickOffsetMs": 120000,
+      "clockCounts": {
+        "1": 145,
+        "3": 2,
+        "2": 40
+      },
+      "actualPollingCertified": false
+    },
+    {
+      "scenario": "REVERSAL-202611272401",
+      "bps": 30,
+      "mode": "FIXED_INITIAL",
+      "ledgerSha256": "be0e8495fa4e6a19f217e8ba3f6bec0b220fc27a6a669c90a45f001f17d850a4",
+      "modeledEntries": 278,
+      "distinctEntryClocks": 221,
+      "multiEntryClocks": 54,
+      "entriesRequiringLaterTickAtMinimum": 57,
+      "maxEntriesAtOneClock": 3,
+      "maxOptimisticLaterTickOffsetMs": 120000,
+      "clockCounts": {
+        "1": 167,
+        "3": 3,
+        "2": 51
+      },
+      "actualPollingCertified": false
+    },
+    {
+      "scenario": "REVERSAL-202611272401",
+      "bps": 30,
+      "mode": "CURRENT_EQUITY",
+      "ledgerSha256": "493975d4bd7fd152001cae592840155b49d74237c4d48a394320dfd6cfa75548",
+      "modeledEntries": 230,
+      "distinctEntryClocks": 186,
+      "multiEntryClocks": 42,
+      "entriesRequiringLaterTickAtMinimum": 44,
+      "maxEntriesAtOneClock": 3,
+      "maxOptimisticLaterTickOffsetMs": 120000,
+      "clockCounts": {
+        "1": 144,
+        "3": 2,
+        "2": 40
+      },
+      "actualPollingCertified": false
+    },
+    {
+      "scenario": "SQUEEZE-202611272401",
+      "bps": 10,
+      "mode": "FIXED_INITIAL",
+      "ledgerSha256": "af7e033480a89f79e2433ace205939beb9293083eb7bbaa37bf962ca54dcc07c",
+      "modeledEntries": 279,
+      "distinctEntryClocks": 226,
+      "multiEntryClocks": 50,
+      "entriesRequiringLaterTickAtMinimum": 53,
+      "maxEntriesAtOneClock": 3,
+      "maxOptimisticLaterTickOffsetMs": 120000,
+      "clockCounts": {
+        "1": 176,
+        "2": 47,
+        "3": 3
+      },
+      "actualPollingCertified": false
+    },
+    {
+      "scenario": "SQUEEZE-202611272401",
+      "bps": 10,
+      "mode": "CURRENT_EQUITY",
+      "ledgerSha256": "cbbc1e7da196d064cd771aa075247905acf994040d09ac459e713f105686f1e9",
+      "modeledEntries": 281,
+      "distinctEntryClocks": 238,
+      "multiEntryClocks": 41,
+      "entriesRequiringLaterTickAtMinimum": 43,
+      "maxEntriesAtOneClock": 3,
+      "maxOptimisticLaterTickOffsetMs": 120000,
+      "clockCounts": {
+        "1": 197,
+        "2": 39,
+        "3": 2
+      },
+      "actualPollingCertified": false
+    },
+    {
+      "scenario": "SQUEEZE-202611272401",
+      "bps": 30,
+      "mode": "FIXED_INITIAL",
+      "ledgerSha256": "40dd715b81e75d631c78dceef810c13b2062a73cf8925bc6853f918f17b69108",
+      "modeledEntries": 278,
+      "distinctEntryClocks": 228,
+      "multiEntryClocks": 47,
+      "entriesRequiringLaterTickAtMinimum": 50,
+      "maxEntriesAtOneClock": 3,
+      "maxOptimisticLaterTickOffsetMs": 120000,
+      "clockCounts": {
+        "1": 181,
+        "2": 44,
+        "3": 3
+      },
+      "actualPollingCertified": false
+    },
+    {
+      "scenario": "SQUEEZE-202611272401",
+      "bps": 30,
+      "mode": "CURRENT_EQUITY",
+      "ledgerSha256": "e054998aa0d8da214af2f995784999509f27cf8565998e3af5b3c66d309218ad",
+      "modeledEntries": 259,
+      "distinctEntryClocks": 219,
+      "multiEntryClocks": 38,
+      "entriesRequiringLaterTickAtMinimum": 40,
+      "maxEntriesAtOneClock": 3,
+      "maxOptimisticLaterTickOffsetMs": 120000,
+      "clockCounts": {
+        "1": 181,
+        "2": 36,
+        "3": 2
+      },
+      "actualPollingCertified": false
+    }
+  ],
+  "totals": {
+    "arms": 28,
+    "multiEntryClocks": 942,
+    "entriesRequiringLaterTickAtMinimum": 985,
+    "maxEntriesAtOneClock": 3
+  },
+  "orderAuthority": false,
+  "venueFillCertified": false,
+  "fullNativeBt": false,
+  "limitations": [
+    "Timing lower bound is hypothetical zero-duration ticks and default wait; actual start, completion, quote, lease, partial fill and account ledger timing unknown. No reprice or PnL change inferred.",
+    "Old research 15-minute polling terminology corrected: 15 minutes is candidate eligibility window. Wait is configurable and starts after tick work; lock contention changes it.",
+    "R21 certificate gate remains closed at frozen source; modeled candidate replay is not actual certified runner execution."
+  ]
+}
