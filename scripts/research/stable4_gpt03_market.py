@@ -102,7 +102,7 @@ def write_series(root,relative,rows):
         with gzip.GzipFile(filename="",mode="wb",fileobj=f,mtime=0,compresslevel=3) as z:
             for r in rows:z.write((json.dumps(r,separators=(",",":"),allow_nan=False)+"\n").encode())
     return sha(p)
-def source_inventory(archive,binance):
+def source_inventory(archive,binance,verified=None):
     groups=defaultdict(list);refs=[]
     names=["aster-public-v3-5m-prefix","aster-public-v3-5m-suffix","aster-public-v3-h1","aster-public-v3-h1-early","aster-public-v3-h1-q102-prewarm","aster-public-v3-h1-q102-warmup","aster-public-v3-h1-warmup","V11_ASTER_5M_FULLPERIOD_20261111","binance-um-1h-aster-early-gap-proxy","binance-um-1h-uni-extended-pretarget"]
     for d in names:
@@ -110,6 +110,14 @@ def source_inventory(archive,binance):
             m=re.match(r"^([A-Z0-9]+USDT)-(5m|1h)-",p.name)
             if m and p.is_file() and not p.is_symlink():
                 groups[("BINANCE" if d.startswith("binance") else "ASTER",m[1],m[2])].append(("archive/"+d+"/"+p.name,p))
+    if verified is not None:
+        v=json.loads((verified/"archive-manifest.json").read_bytes())
+        if v.get("sourceClass")!="PUBLIC_MARKET_ARCHIVE_ONLY" or v.get("orderAuthority") is not False:raise ValueError("invalid archive manifest")
+        for f in v["files"]:
+            if not f["status"].startswith("VERIFIED_"):continue
+            p=verified/f["name"]
+            if p.name!=f["name"] or p.is_symlink() or not p.is_file() or sha(p)!=f["publisherSha256"]:raise ValueError("verified archive digest mismatch")
+            groups[("BINANCE",f["symbol"],f["interval"])].append(("binance-verified-monthly/"+p.name,p))
     for p in sorted(binance.glob("*_H1_*.json")):
         groups[("BINANCE",p.name.split("_")[0],"1h")].append(("binance-refetch/"+p.name,p))
     for d in ["aster-public-funding","yahoo-public-stock-h1","hype-aster-historical"]:
@@ -117,8 +125,8 @@ def source_inventory(archive,binance):
             if p.is_file() and not p.is_symlink():refs.append(("archive/"+d+"/"+p.name,p))
     for p in sorted(binance.glob("*FUNDING*.json")):refs.append(("binance-refetch/"+p.name,p))
     return groups,refs
-def run(archive,binance,output,report):
-    groups,refs=source_inventory(archive,binance)
+def run(archive,binance,output,report,verified=None):
+    groups,refs=source_inventory(archive,binance,verified)
     if not groups:raise ValueError("no data")
     output.mkdir(parents=True,exist_ok=False)
     rowsout=[];refout=[];symbols=sorted({key[1] for key in groups})
@@ -146,11 +154,12 @@ def run(archive,binance,output,report):
         refout.append(info)
     bykey={(x["venue"],x["symbol"],x["sourceInterval"]):x for x in rowsout}
     missing=[{"venue":v,"symbol":s,"interval":tf} for s in symbols if s not in STOCK for v in ("ASTER","BINANCE") for tf in ("5m","1h") if (v,s,tf) not in bykey]
-    doc={"schema":"stable4-gpt03-public-data/v1","status":"PARTIAL_ARCHIVE_COVERAGE_REVIEW_ONLY","sourceClass":"PUBLIC_ARCHIVE_NOT_SIGNED_NOT_EXECUTABLE","orderAuthority":False,"window":[START,END],"barFields":FIELDS,"availabilityRule":"closeTime < decisionTime; timestamps UTC ms; no fill-forward","venueSymbolsObserved":symbols,"adoptionUniverseCertified":False,"groups":rowsout,"rawReferenceFiles":refout,"missingVenueSeries":missing,"limits":["Archived source names indicate venue; raw fetch provenance not independently certified","Conflicting overlapping timestamps are excluded, not reconciled by price guessing","Stock zero-volume bars are not executable; Yahoo underlying references separate, no paired L2 coverage","Incomplete higher timeframes omitted; weekly Monday UTC anchor","Binary64 normalized values; raw archive retained for exact source strings","No full warmup certification; per-series warmup counts provided","No BTC/ETH Binance M5 refetch assumed; missing feeds remain blocked"]}
+    doc={"schema":"stable4-gpt03-public-data/v1","status":"PARTIAL_ARCHIVE_COVERAGE_REVIEW_ONLY","sourceClass":"PUBLIC_ARCHIVE_NOT_SIGNED_NOT_EXECUTABLE","orderAuthority":False,"window":[START,END],"barFields":FIELDS,"availabilityRule":"closeTime < decisionTime; timestamps UTC ms; no fill-forward","venueSymbolsObserved":symbols,"adoptionUniverseCertified":False,"groups":rowsout,"rawReferenceFiles":refout,"missingVenueSeries":missing,"limits":["Archived source names indicate venue; raw fetch provenance not independently certified","Conflicting overlapping timestamps are excluded, not reconciled by price guessing","Stock zero-volume bars are not executable; Yahoo underlying references separate, no paired L2 coverage","Incomplete higher timeframes omitted; weekly Monday UTC anchor","Binary64 normalized values; raw archive retained for exact source strings","No full warmup certification; per-series warmup counts provided","Missing feeds remain blocked; publisher-checksummed Binance monthly archive used when supplied"]}
     payload=(json.dumps(doc,sort_keys=True,separators=(",",":"))+"\n").encode()
     (output/"data-manifest.json").write_bytes(payload)
     report.write_bytes(payload)
 if __name__=="__main__":
     p=argparse.ArgumentParser()
     for name in ("archive","binance","output","report"):p.add_argument("--"+name,type=Path,required=True)
-    a=p.parse_args();run(a.archive,a.binance,a.output,a.report)
+    p.add_argument("--verified",type=Path)
+    a=p.parse_args();run(a.archive,a.binance,a.output,a.report,a.verified)
