@@ -288,4 +288,24 @@ class SupplementalEvidence(unittest.TestCase):
             self.assertEqual(a["symbol"],b["symbol"])
             self.assertEqual(a["rows"],b["rows"])
         self.assertEqual((x["historicalReadyClocksUnchanged"],x["historicalBlockedClocksUnchanged"]),(942,7818))
+    def test_peer_matrix_acceptance(self):
+        d=read(P/"handoff/peer-matrix-acceptance.json")
+        self.assertFalse(d["orderAuthority"]);self.assertFalse(d["fullNativeBt"])
+        self.assertFalse(d["venueFillCertified"])
+        self.assertEqual(d["periodUtc"],[1759276800000,1790812800000])
+        for key,drift in [("sixRunnerZeroBasis",2244),("sevenRunnerSyntheticBasis",3143)]:
+            m=d[key]
+            self.assertEqual((m["cases"],m["verifiedFiles"],m["flatCashReconciledCases"]),(24,12,24))
+            self.assertEqual(m["admissionsAfterObservedRunnerDD30"],0)
+            self.assertEqual(m["markGrossDriftRows"],drift)
+            self.assertEqual(m["runnerDd30OvershootCases"],24)
+            self.assertEqual(m["portfolioDd30OvershootCases"],24)
+            self.assertEqual(len({(x["regime"],x["bps"],x["mode"]) for x in m["rows"]}),24)
+            for x in m["rows"]:
+                self.assertTrue(x["cashReconciledWhenFlat"])
+                self.assertEqual(x["terminalOpen"],0)
+                self.assertTrue(any(v>.30 for v in x["runnerMaxDd"].values()))
+        q=d["historicalQ102"]
+        self.assertEqual((q["asterReady"],q["asterBlocked"],q["binanceReferenceReady"]),(942,7818,8760))
+        self.assertFalse(q["binanceIsAdoptedSource"])
 if __name__=="__main__":unittest.main()
