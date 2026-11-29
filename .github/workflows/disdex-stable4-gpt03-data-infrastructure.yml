@@ -26,5 +26,7 @@ jobs:
         run: python -B scripts/research/stable4_gpt03_lineage.py
       - name: Historical authority refusal and evidence integrity
         run: python -B -m unittest -v tests.test_stable4_offline_source_lineage_review tests.test_stable4_historical_synthetic_crlf_provenance tests.test_stable4_artificial_stateful_provenance
+      - name: Pinned offline numerical test dependencies
+        run: python -m pip install numpy==2.2.6 tzdata==2025.2
       - name: GPT03 data contract
         run: python -B -m unittest discover -s tests -p test_stable4_gpt03*.py
