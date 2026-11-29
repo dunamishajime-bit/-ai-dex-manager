@@ -1,0 +1,90 @@
+{
+  "schema": "gpt02-gpt01-aligned-tapes/v1",
+  "orderAuthority": false,
+  "syntheticOnly": true,
+  "start": 1759276800000,
+  "end": 1790812800000,
+  "warmupDays": 10,
+  "seed": 202611272401,
+  "fundingPolicy": "SYNTHETIC_NO_FUNDING_BY_DESIGN",
+  "manifest": [
+    {
+      "file": "BULL.json",
+      "sha256": "3d52f47a7ae15d6a4a8e351dce0b6af053a82d52a0f3679083ba24ff8c2d97b2",
+      "marketSha256": "d1d24fbdb115d745967ad90b4a7f5818f57e593d839eb4d2093bd12ce15a12fa",
+      "btcM5ArraySha256": "758dabb67d7ab7b16352900f52d2e13eb30a1a93d032e19df4cbce7475cdb4f0",
+      "candidates": 1593,
+      "observations": 54020,
+      "byRunner": {
+        "IDLE": 1503,
+        "FET": 44,
+        "HYPE": 46
+      }
+    },
+    {
+      "file": "BULL_PULLBACK.json",
+      "sha256": "a626f6458660afc43a81be150691b579230b506b5028f7dfd8f6ac096ca352e1",
+      "marketSha256": "5aef5562a797543aed894fd8b173d1c6571f1ae4e081d19c19f3e2796cb88772",
+      "btcM5ArraySha256": "a132495633a11ca195acb85835443841ae4f86f28954cbf9dd338dff4bdedac3",
+      "candidates": 2796,
+      "observations": 54020,
+      "byRunner": {
+        "IDLE": 2745,
+        "FET": 19,
+        "HYPE": 32
+      }
+    },
+    {
+      "file": "BEAR.json",
+      "sha256": "1cf3bf1afa77516287d0ea82fac7ee3bb516164f62dd2adb733ebd58f3091fe1",
+      "marketSha256": "4361b427406fae0528485b2d347103ca1645c7e4aaf729e0851dbb652030894f",
+      "btcM5ArraySha256": "c96ee5733077889efc0609c7e364dce7d2ee42392eb3d3da5fe7ee55fc5fd9e1",
+      "candidates": 2908,
+      "observations": 54020,
+      "byRunner": {
+        "IDLE": 2849,
+        "FET": 26,
+        "HYPE": 33
+      }
+    },
+    {
+      "file": "RANGE.json",
+      "sha256": "db7900242b3da559b66aeb96aa55a758c665ca3bfa7829f65ce49f4cb38f5e00",
+      "marketSha256": "249e3e43cd8a94018bc9baa8f9bfe0afe81f593f86cfe18e3b94138ece545a18",
+      "btcM5ArraySha256": "0332691ca38210749855269dd9311356ba993b02a767b616bd2894ce520e209e",
+      "candidates": 2508,
+      "observations": 54020,
+      "byRunner": {
+        "IDLE": 2441,
+        "FET": 31,
+        "HYPE": 36
+      }
+    },
+    {
+      "file": "SQUEEZE.json",
+      "sha256": "9dbb01af7bd381683a1abe0c3b92298af1b2e041827d7bad0781cbe7a81c295e",
+      "marketSha256": "fa87e805863e2c778d38e0690184a066f38baa36c1a5f757c7dab3f9e1f4f827",
+      "btcM5ArraySha256": "1e5973a7d50fe29f558900214377502c89acf0ad2f99d18c766789d2e20210d7",
+      "candidates": 3155,
+      "observations": 54020,
+      "byRunner": {
+        "IDLE": 3111,
+        "FET": 13,
+        "HYPE": 31
+      }
+    },
+    {
+      "file": "REVERSAL.json",
+      "sha256": "fc4fbe256fa52b21b96a424bb13e7e7bae1405957a43a90ff1834b602b6b6439",
+      "marketSha256": "c4351d2e2431f1613c48eface6c5bd8cb8f0b9ecf02b6ebca5816f0a4ba9a7a3",
+      "btcM5ArraySha256": "1c22d886644e10440951330a4ed7af9944cffb28a7ce912d620498e855b2571b",
+      "candidates": 3147,
+      "observations": 54020,
+      "byRunner": {
+        "IDLE": 3092,
+        "FET": 21,
+        "HYPE": 34
+      }
+    }
+  ]
+}

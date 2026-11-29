@@ -38,11 +38,12 @@ def prepare(root,evidence):
                     d[t]=v
         bars[sym]=d
     return candidates,bars,pins
-def replay(candidates,bars,scope,bps,sizing,out):
+def replay(candidates,bars,scope,bps,sizing,out,*,terminal_mark=False,runner_dd_only=False):
     chosen=[x for x in candidates if x["runner"] in scope]
     by=defaultdict(list); clocks=set(range(START,END+1,M))
     for x in chosen:
-        by[x["entryTs"]].append(x);clocks.add(x["exitTs"])
+        by[x["entryTs"]].append(x)
+        if x["exitTs"] is not None and (not terminal_mark or x["exitTs"]<END):clocks.add(x["exitTs"])
         clocks.update(z["atMs"] for z in x["fundingEvents"])
     active={};last_idle={};fet_until=0; cash=10000.;fee=0.;fund=0.;prev=10000.;peak=prev;maxdd=0.
     net={r:0. for r in scope};previous_net=net.copy();index={r:1. for r in scope};rpeak=index.copy();rdd={r:0. for r in scope}
@@ -75,7 +76,7 @@ def replay(candidates,bars,scope,bps,sizing,out):
                 for z in p["fundingEvents"]:
                     if z["atMs"]==t:
                         a=z["cashflowPerUnit"]*p["qty"];cash+=a;net[p["runner"]]+=a;fund+=a;p["funded"]+=a
-                if p["exitTs"]==t:
+                if p["exitTs"]==t and (not terminal_mark or t<END):
                     gross=p["sign"]*(p["exitPrice"]-p["entryPrice"])*p["qty"];f=p["exitPrice"]*p["qty"]*rate
                     cash+=gross-f;net[p["runner"]]+=gross-f;fee+=f
                     trades.append(dict(id=ident,runner=p["runner"],symbol=p["symbol"],entryTs=p["entryTs"],exitTs=t,entryPrice=p["entryPrice"],exitPrice=p["exitPrice"],qty=p["qty"],allocatedGross=p["allocatedGross"],entryFee=p["entryFee"],exitFee=f,funding=p["funded"],netPnl=gross-f-p["entryFee"]+p["funded"]))
@@ -92,7 +93,7 @@ def replay(candidates,bars,scope,bps,sizing,out):
             for x in batch:
                 r=x["runner"];sym=x["symbol"];reason=x["entryFilter"];target=x["requestedGross"]
                 eq,mtm,used=snapshot(t);available=max(0.,min(3*eq-used,4.25*eq-used))
-                if reason is None and (maxdd>.30+1e-12 or rdd[r]>.30+1e-12):reason="CUMULATIVE_DD30"
+                if reason is None and ((not runner_dd_only and maxdd>.30+1e-12) or rdd[r]>.30+1e-12):reason="CUMULATIVE_DD30"
                 if reason is None and daily_block:reason="MODEL_DAILY_7P5_HOLD"
                 if reason is None and any(p["symbol"]==sym for p in active.values()):reason="SAME_SYMBOL_ACTIVE"
                 if reason is None and r=="FET" and t<fet_until:reason="FET_POST_EXIT_COOLDOWN_24H"
@@ -124,10 +125,12 @@ def replay(candidates,bars,scope,bps,sizing,out):
                 records.append(dict(id=x["id"],atMs=t,runner=r,symbol=sym,reason=reason,modelEquity=eq,availableNotional=available,requestedGross=x["requestedGross"],pendingAssumption="INSTANT_MODEL_FILL_NO_EXTERNAL_PENDING"))
             eq,mtm,used=snapshot(t);advance(eq,mtm);gross_max=max(gross_max,used/eq)
             trace.write(json.dumps(dict(atMs=t,equity=eq,cryptoGross=used/eq,stockGross=0,totalGross=used/eq,maxDd=maxdd,runnerMtm=mtm,runnerContributionMaxDd=rdd,positions=len(active)),separators=(",",":"))+"\n")
-    assert not active
+    if not terminal_mark:assert not active
+    terminal_positions=[dict(id=p["id"],runner=p["runner"],entryTs=p["entryTs"],qty=p["qty"],entryPrice=p["entryPrice"],mark=mark(p,END),exitTs=None) for p in active.values()]
+    if terminal_mark:(out/"terminal-positions.json").write_text(json.dumps(terminal_positions,indent=2),encoding="utf-8")
     for name,data in (("decisions",records),("trades",trades)):
         (out/(name+".jsonl")).write_text("".join(json.dumps(x,separators=(",",":"))+"\n" for x in data),encoding="utf-8")
-    return dict(scope=scope,feeBps=bps,sizing=sizing,terminal=prev,maxDd=maxdd,runnerMaxDd=rdd,maxObservedGross=gross_max,fees=fee,funding=fund,trades=len(trades),wins=sum(t["netPnl"]>0 for t in trades),counts={r:{reason:n for (rr,reason),n in counts.items() if rr==r} for r in scope},outputs={p.name:sha(p) for p in out.iterdir() if p.is_file()})
+    return dict(terminalOpen=len(terminal_positions),scope=scope,feeBps=bps,sizing=sizing,terminal=prev,maxDd=maxdd,runnerMaxDd=rdd,maxObservedGross=gross_max,fees=fee,funding=fund,trades=len(trades),wins=sum(t["netPnl"]>0 for t in trades),counts={r:{reason:n for (rr,reason),n in counts.items() if rr==r} for r in scope},outputs={p.name:sha(p) for p in out.iterdir() if p.is_file()})
 def main():
     root,evidence,out=map(Path,sys.argv[1:4]);out.mkdir(parents=True,exist_ok=False)
     candidates,bars,pins=prepare(root,evidence)
