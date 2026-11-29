@@ -1,0 +1,357 @@
+{
+  "schema": "gpt02-v52-binance-public-reference-check/v1",
+  "serverTime": 1795852116268,
+  "source": "Binance public USD-M exchange information and 5m kline samples",
+  "sampleUtc": [
+    "2026-09-21T14:00:00.000Z",
+    "2026-09-21T14:15:00.000Z"
+  ],
+  "periodUtc": [
+    "2025-10-01T00:00:00Z",
+    "2026-10-01T00:00:00Z"
+  ],
+  "nativeAsterL2Coverage": false,
+  "orderAuthority": false,
+  "notes": [
+    "Same named stock underlying and USDT margin do not establish same venue contract specifications, historical Aster execution book or quote freshness.",
+    "All listed Binance TradFi perpetuals began during the target period; pre-onboard data cannot be backfilled.",
+    "5m bars are candidate reference observations only, not ASTER L2 or simultaneous executable reference quotes."
+  ],
+  "items": [
+    {
+      "underlying": "AMZN",
+      "binanceSymbol": "AMZNUSDT",
+      "metadata": {
+        "contractType": "TRADIFI_PERPETUAL",
+        "baseAsset": "AMZN",
+        "quoteAsset": "USDT",
+        "marginAsset": "USDT",
+        "onboardDate": 1770648000000,
+        "onboardUtc": "2026-02-09T14:40:00.000Z",
+        "pricePrecision": 5,
+        "quantityPrecision": 2,
+        "status": "TRADING",
+        "underlyingType": "EQUITY",
+        "underlyingSubType": [
+          "TradFi"
+        ]
+      },
+      "preListingAnnualCoverage": "UNAVAILABLE_BEFORE_LISTING",
+      "equivalentToAsterExecution": false,
+      "sample": {
+        "result": [
+          [
+            1789999200000,
+            "254.96000",
+            "255.90000",
+            "254.66000",
+            "255.85000",
+            "1333.60",
+            1789999499999,
+            "340203.2327000",
+            803,
+            "807.32",
+            "205944.1748000",
+            "0"
+          ],
+          [
+            1789999500000,
+            "255.80000",
+            "257.14000",
+            "255.56000",
+            "257.06000",
+            "1784.25",
+            1789999799999,
+            "457488.5898000",
+            1145,
+            "1206.72",
+            "309407.4346000",
+            "0"
+          ],
+          [
+            1789999800000,
+            "257.08000",
+            "257.30000",
+            "256.65000",
+            "256.71000",
+            "1433.23",
+            1790000099999,
+            "368303.9474000",
+            974,
+            "587.83",
+            "151080.5531000",
+            "0"
+          ]
+        ]
+      }
+    },
+    {
+      "underlying": "META",
+      "binanceSymbol": "METAUSDT",
+      "metadata": {
+        "contractType": "TRADIFI_PERPETUAL",
+        "baseAsset": "META",
+        "quoteAsset": "USDT",
+        "marginAsset": "USDT",
+        "onboardDate": 1774535400000,
+        "onboardUtc": "2026-03-26T14:30:00.000Z",
+        "pricePrecision": 5,
+        "quantityPrecision": 2,
+        "status": "TRADING",
+        "underlyingType": "EQUITY",
+        "underlyingSubType": [
+          "TradFi"
+        ]
+      },
+      "preListingAnnualCoverage": "UNAVAILABLE_BEFORE_LISTING",
+      "equivalentToAsterExecution": false,
+      "sample": {
+        "result": [
+          [
+            1789999200000,
+            "712.59000",
+            "715.66000",
+            "709.93000",
+            "715.40000",
+            "4085.54",
+            1789999499999,
+            "2907150.6280000",
+            4502,
+            "2066.57",
+            "1470770.4670000",
+            "0"
+          ],
+          [
+            1789999500000,
+            "715.37000",
+            "716.65000",
+            "712.19000",
+            "715.42000",
+            "4513.08",
+            1789999799999,
+            "3224549.9979000",
+            4684,
+            "2007.52",
+            "1434415.3155000",
+            "0"
+          ],
+          [
+            1789999800000,
+            "715.49000",
+            "715.49000",
+            "712.29000",
+            "713.31000",
+            "3435.88",
+            1790000099999,
+            "2453176.8852000",
+            3853,
+            "1544.32",
+            "1102673.0015000",
+            "0"
+          ]
+        ]
+      }
+    },
+    {
+      "underlying": "MSFT",
+      "binanceSymbol": "MSFTUSDT",
+      "metadata": {
+        "contractType": "TRADIFI_PERPETUAL",
+        "baseAsset": "MSFT",
+        "quoteAsset": "USDT",
+        "marginAsset": "USDT",
+        "onboardDate": 1776691800000,
+        "onboardUtc": "2026-04-20T13:30:00.000Z",
+        "pricePrecision": 5,
+        "quantityPrecision": 2,
+        "status": "TRADING",
+        "underlyingType": "EQUITY",
+        "underlyingSubType": [
+          "TradFi"
+        ]
+      },
+      "preListingAnnualCoverage": "UNAVAILABLE_BEFORE_LISTING",
+      "equivalentToAsterExecution": false,
+      "sample": {
+        "result": [
+          [
+            1789999200000,
+            "496.27000",
+            "496.78000",
+            "495.54000",
+            "496.71000",
+            "621.12",
+            1789999499999,
+            "308213.8714000",
+            788,
+            "382.97",
+            "190056.7822000",
+            "0"
+          ],
+          [
+            1789999500000,
+            "496.80000",
+            "497.61000",
+            "496.19000",
+            "496.53000",
+            "549.32",
+            1789999799999,
+            "272920.8060000",
+            832,
+            "341.85",
+            "169832.5506000",
+            "0"
+          ],
+          [
+            1789999800000,
+            "496.48000",
+            "496.48000",
+            "494.78000",
+            "494.87000",
+            "517.57",
+            1790000099999,
+            "256482.0354000",
+            625,
+            "159.67",
+            "79148.9735000",
+            "0"
+          ]
+        ]
+      }
+    },
+    {
+      "underlying": "NVDA",
+      "binanceSymbol": "NVDAUSDT",
+      "metadata": {
+        "contractType": "TRADIFI_PERPETUAL",
+        "baseAsset": "NVDA",
+        "quoteAsset": "USDT",
+        "marginAsset": "USDT",
+        "onboardDate": 1774536000000,
+        "onboardUtc": "2026-03-26T14:40:00.000Z",
+        "pricePrecision": 5,
+        "quantityPrecision": 2,
+        "status": "TRADING",
+        "underlyingType": "EQUITY",
+        "underlyingSubType": [
+          "TradFi"
+        ]
+      },
+      "preListingAnnualCoverage": "UNAVAILABLE_BEFORE_LISTING",
+      "equivalentToAsterExecution": false,
+      "sample": {
+        "result": [
+          [
+            1789999200000,
+            "224.33000",
+            "224.48000",
+            "223.16000",
+            "223.19000",
+            "9298.01",
+            1789999499999,
+            "2080520.5633000",
+            4266,
+            "3772.78",
+            "844111.5739000",
+            "0"
+          ],
+          [
+            1789999500000,
+            "223.19000",
+            "223.29000",
+            "222.86000",
+            "222.92000",
+            "8091.69",
+            1789999799999,
+            "1804904.7150000",
+            3511,
+            "4049.77",
+            "903294.4132000",
+            "0"
+          ],
+          [
+            1789999800000,
+            "222.94000",
+            "223.53000",
+            "222.86000",
+            "223.48000",
+            "4319.30",
+            1790000099999,
+            "964059.1294000",
+            2046,
+            "2385.01",
+            "532331.0515000",
+            "0"
+          ]
+        ]
+      }
+    },
+    {
+      "underlying": "TSLA",
+      "binanceSymbol": "TSLAUSDT",
+      "metadata": {
+        "contractType": "TRADIFI_PERPETUAL",
+        "baseAsset": "TSLA",
+        "quoteAsset": "USDT",
+        "marginAsset": "USDT",
+        "onboardDate": 1769610600000,
+        "onboardUtc": "2026-01-28T14:30:00.000Z",
+        "pricePrecision": 5,
+        "quantityPrecision": 2,
+        "status": "TRADING",
+        "underlyingType": "EQUITY",
+        "underlyingSubType": [
+          "TradFi"
+        ]
+      },
+      "preListingAnnualCoverage": "UNAVAILABLE_BEFORE_LISTING",
+      "equivalentToAsterExecution": false,
+      "sample": {
+        "result": [
+          [
+            1789999200000,
+            "376.44000",
+            "377.65000",
+            "376.17000",
+            "377.13000",
+            "5378.63",
+            1789999499999,
+            "2028310.4604000",
+            5449,
+            "2703.59",
+            "1019540.9691000",
+            "0"
+          ],
+          [
+            1789999500000,
+            "377.13000",
+            "377.13000",
+            "374.35000",
+            "375.98000",
+            "6340.77",
+            1789999799999,
+            "2381946.8372000",
+            6298,
+            "2785.52",
+            "1046032.5583000",
+            "0"
+          ],
+          [
+            1789999800000,
+            "375.98000",
+            "376.88000",
+            "375.75000",
+            "376.07000",
+            "5682.72",
+            1790000099999,
+            "2137857.4253000",
+            4409,
+            "2604.06",
+            "979710.3642000",
+            "0"
+          ]
+        ]
+      }
+    }
+  ]
+}
