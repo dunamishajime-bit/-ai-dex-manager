@@ -1,0 +1,131 @@
+{
+  "schema": "gpt01-p91-annual-model/v1",
+  "sourceCommit": "41a7674285f6db85714d7030beac9c7c458655ff",
+  "sourcePins": {
+    "lib/stable4-adopted-offline-entry-review.ts": "90aa55db3f19655caa11a01a55ec5de217753dcd7a8e16b526ee974a9bd5652f",
+    "lib/stable4-public-market-reconstruction.ts": "8d07ecec72b454a659d8f07c2a45b404ad9375a08282c5934440cecf94f93984",
+    "lib/pengu-adopted-p91.ts": "e3929a219c3d052341a73b7615d1f817f85cf2dd4d5470e3d51f76a7744a865b",
+    "lib/stable4-research-decision-observation.ts": "93ce06b521c4d03fb030bf50a02c816793838376fdcc05a7660f1aa96250cdfd",
+    "lib/pengu-dual-ls-v2.ts": "5a7a0941245a594ec594ee0cc0fbb96ad14ae6e4e4962ccf1d512c90e68f7355",
+    "lib/pengu-short-v20.ts": "b1cc8d66decba4f7ddcdd13330d31df42f8460722e17c0fea296b43c36ef9e46",
+    "lib/pengu-short-v20-timed-stop.ts": "5ef6fc34d5ceb1c2a528488c02e07ed6401e9337de3e556145b2817f600820ba",
+    "lib/pengu-recovery-v8.ts": "5eae34015f3b06ad2ecdd98c0f2366e46513eb7577d6c2c2c1cdca20a827b5ad",
+    "lib/pengu-route-quarantine-dd-governor.ts": "37617133bc86cdbea930208e7aad1cd43a4b14c3fbbcb3ab45ff1a3888754bfa",
+    "config/penguDualLsV2Runtime.ts": "18ed5fee4f5f40cb012285a76f5bf9215d03961153df493a362d09aa4dcf26d0",
+    "config/penguRecoveryV8.ts": "a24b94ab37edb50d1de216eab7e545c0d0693a5fb18c9dddaeb282693ebecc64"
+  },
+  "inputSha256": "9432ca4b98b7f0e63754ae7b8e7dd6d818dce2fe8c0534c78468daec44212bbf",
+  "inputPins": {
+    "generatorSha256": "08b479b180772fc50cf947857e69bb090bdb1fc959c1886251a491a43bf85c4d"
+  },
+  "invalidBars": {
+    "asterPengu": 0,
+    "asterBtc": 0,
+    "binancePengu": 0,
+    "binanceBtc": 0,
+    "binanceEth": 0,
+    "asterM5": 0
+  },
+  "clocks": 8760,
+  "statusCounts": {
+    "NO_ENTRY": 8650,
+    "MODEL_ENTRY_CANDIDATE": 110
+  },
+  "candidateCount": 110,
+  "routeCounts": {
+    "LONG_V2_FINAL": 64,
+    "RECOVERY_V8": 24,
+    "SHORT_V20": 22
+  },
+  "modelStatusCounts": {
+    "MODELED_EXIT_NOT_FILL": 110
+  },
+  "results": [
+    {
+      "bps": 10,
+      "sizing": "FIXED_INITIAL",
+      "entered": 56,
+      "closed": 56,
+      "wins": 29,
+      "terminalMarkedEquity": 14998.97486866328,
+      "maxObservedDdPct": 27.169969114520153,
+      "ddLatched": false,
+      "unknown": false,
+      "terminalOpen": null,
+      "admissionCounts": {
+        "MODEL_ENTER": 56,
+        "OCCUPIED": 36,
+        "COOLDOWN": 11,
+        "PENGU_REALIZED_DD_HOLD": 4,
+        "PENGU_ROUTE_QUARANTINED": 3
+      }
+    },
+    {
+      "bps": 10,
+      "sizing": "CURRENT_EQUITY",
+      "entered": 31,
+      "closed": 31,
+      "wins": 20,
+      "terminalMarkedEquity": 17803.21105327386,
+      "maxObservedDdPct": 32.843250182319665,
+      "ddLatched": true,
+      "unknown": false,
+      "terminalOpen": null,
+      "admissionCounts": {
+        "MODEL_ENTER": 31,
+        "OCCUPIED": 23,
+        "COOLDOWN": 5,
+        "PENGU_REALIZED_DD_HOLD": 10,
+        "DD30_LATCHED": 41
+      }
+    },
+    {
+      "bps": 30,
+      "sizing": "FIXED_INITIAL",
+      "entered": 56,
+      "closed": 56,
+      "wins": 29,
+      "terminalMarkedEquity": 14097.360937592366,
+      "maxObservedDdPct": 30.51986506593185,
+      "ddLatched": true,
+      "unknown": false,
+      "terminalOpen": null,
+      "admissionCounts": {
+        "MODEL_ENTER": 56,
+        "OCCUPIED": 36,
+        "COOLDOWN": 11,
+        "PENGU_REALIZED_DD_HOLD": 4,
+        "PENGU_ROUTE_QUARANTINED": 3
+      }
+    },
+    {
+      "bps": 30,
+      "sizing": "CURRENT_EQUITY",
+      "entered": 29,
+      "closed": 29,
+      "wins": 20,
+      "terminalMarkedEquity": 19672.67985947074,
+      "maxObservedDdPct": 30.656388222634657,
+      "ddLatched": true,
+      "unknown": false,
+      "terminalOpen": null,
+      "admissionCounts": {
+        "MODEL_ENTER": 29,
+        "OCCUPIED": 22,
+        "COOLDOWN": 5,
+        "PENGU_REALIZED_DD_HOLD": 7,
+        "DD30_LATCHED": 47
+      }
+    }
+  ],
+  "orderAuthority": false,
+  "venueFillCertified": false,
+  "fullNativeBt": false,
+  "limitations": [
+    "Historical M5 next-open model; stop touches with zero volume unresolved; no actual fills or venue mark/lot filters.",
+    "Recovery V8 partial model uses next M5 open; actual resident partial timing unverified.",
+    "Base long gross uses source review; Recovery gross uses adopted 0.5 initial gross. Historical effective runtime config not attested.",
+    "Funding from ASTER with previous closed M5 price proxy; no fabricated funding.",
+    "Standalone wallet only; no foreign ownership or joint account DD."
+  ]
+}

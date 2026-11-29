@@ -11,12 +11,12 @@ import {isAdoptedR21Route,adoptedR21M5Exit,R21_COOLDOWN_MS} from "../../lib/v12-
 import {protectiveLevels} from "../../lib/v12-x1-all";
 import type {V12V4ShadowCandidate} from "../../lib/v12-multilogic-v4-shadow";
 const H=3600000,M=300000,START=Date.UTC(2025,9,1),END=Date.UTC(2026,9,1),PIN="41a7674285f6db85714d7030beac9c7c458655ff";
-const [root,entry,out]=process.argv.slice(2);assert.ok(root&&entry&&out);mkdirSync(out,{recursive:true});
+const [root,entry,out,mode]=process.argv.slice(2);const synthetic=mode==="SYNTHETIC_NO_FUNDING";assert.ok(root&&entry&&out);mkdirSync(out,{recursive:true});
 const sha=(b:Buffer)=>createHash("sha256").update(b).digest("hex"),inputs:Record<string,string>={};
 function read(p:string){const b=readFileSync(p);inputs[p]=sha(b);return p.endsWith(".gz")?gunzipSync(b).toString("utf8"):b.toString("utf8");}
 const sourcePins=Object.fromEntries(["lib/v12-v4-production-lifecycle.ts","lib/v12-v4-four-rule-policy.ts","lib/v12-v4-adopted-r21.ts","lib/v12-x1-all.ts","lib/v12-v4-time-stop-approval.ts","lib/v12-v4-runner-engine.ts"].map(p=>{const b=execFileSync("git",["show",PIN+":"+p]);assert.equal(readFileSync(p,"utf8").replace(/\r\n/g,"\n"),b.toString().replace(/\r\n/g,"\n"),p);return [p,sha(b)];}));
 type Entry={key:string;firstObservedTs:number;entryEligibleTs:number;firstObservedAtEligibleClock:boolean;candidate:V12V4ShadowCandidate;entryAtr:number};
-const entries=JSON.parse(read(entry)).candidates as Entry[];assert.equal(entries.length,1464);
+const entries=JSON.parse(read(entry)).candidates as Entry[];if(!synthetic)assert.equal(entries.length,1464);
 type Bar=H1Bar&{volume:number};const h1=new Map<string,Map<number,Bar>>(),m5=new Map<string,Map<number,Bar>>();
 const funds=new Map<string,{ts:number;rate:number}[]>();
 const rejected:Record<string,number>={};
@@ -30,6 +30,7 @@ function loadTape(sym:string,width:number,folders:string[]){
 }
 for(const sym of [...new Set(entries.map(e=>e.candidate.symbol))]){
  h1.set(sym,loadTape(sym,H,["aster-public-v3-h1"]));m5.set(sym,loadTape(sym,M,["aster-public-v3-5m-prefix","aster-public-v3-5m-suffix"]));
+ if(synthetic){funds.set(sym,[]);continue;}
  const a=JSON.parse(read(join(root,"aster-public-funding",sym+"-20251001-20261001.json"))) as {fundingTime:number;fundingRate:string;symbol:string}[];
  const f=a.map(x=>{assert.equal(x.symbol,sym);assert.ok(Number.isFinite(Number(x.fundingRate)));return {ts:x.fundingTime,rate:Number(x.fundingRate)};}).sort((a,b)=>a.ts-b.ts);
  assert.equal(f.length,1095);f.forEach((x,i)=>assert.ok(Math.abs(x.ts-(START+i*8*H))<60000));funds.set(sym,f);
@@ -112,7 +113,7 @@ for(const bps of [10,30])for(const sizing of ["FIXED_INITIAL","CURRENT_EQUITY"] 
  const summary={bps,sizing,closed:ledger.length,entered:admission.filter(x=>x.reason==="MODEL_ENTER").length,wins:ledger.filter(x=>x.netPnl>0).length,terminalMarkedEquity:unknown?null:equity,maxObservedDdPct:100*dd,maxGross,ddLatched:latched,unresolved:unknown,openAtEnd:active.map(p=>p.m.key),admissionCounts:Object.fromEntries([...new Set(admission.map(x=>x.reason))].map(k=>[k,admission.filter(x=>x.reason===k).length]))};
  results.push(summary);gz("T03-"+bps+"-"+sizing+".json.gz",{summary,ledger,marks,admission,fundEvents});
 }
-const report={schema:"gpt01-v4-annual-exit-model/v1",sourceCommit:PIN,sourcePins,inputs,rejected,candidates:models.length,modelExitCounts:Object.fromEntries([...new Set(models.map(x=>x.reason))].map(k=>[k,models.filter(x=>x.reason===k).length])),results,orderAuthority:false,venueFillCertified:false,fullNativeBt:false,limitations:["Model resident stop (TIME fixed8 or adopted LONG TIME stage5, ATR and G3 native initial level), M5 STOP priority; H1 native model exits; no proof of resident execution or historical mark/lot filters.","Portfolio research admission uses native rank, R21 single slot, route slots, opposite ownership blocks and published caps; no historical venue precision, minimum notional, foreign wallet, live certificate or actual preemption. Preemption opportunity remains blocked.","Funding uses previous closed M5 price proxy; boundary payments excluded. Unknown mark latches and remains unknown, not imputed.","No artificial V4 portfolio replay in this artifact."]};
+const report={schema:"gpt01-v4-annual-exit-model/v1",marketMode:synthetic?"SYNTHETIC_NO_FUNDING":"HISTORICAL",sourceCommit:PIN,sourcePins,inputs,rejected,candidates:models.length,modelExitCounts:Object.fromEntries([...new Set(models.map(x=>x.reason))].map(k=>[k,models.filter(x=>x.reason===k).length])),results,orderAuthority:false,venueFillCertified:false,fullNativeBt:false,limitations:["Model resident stop (TIME fixed8 or adopted LONG TIME stage5, ATR and G3 native initial level), M5 STOP priority; H1 native model exits; no proof of resident execution or historical mark/lot filters.","Portfolio research admission uses native rank, R21 single slot, route slots, opposite ownership blocks and published caps; no historical venue precision, minimum notional, foreign wallet, live certificate or actual preemption. Preemption opportunity remains blocked.","Funding uses previous closed M5 price proxy; boundary payments excluded. Unknown mark latches and remains unknown, not imputed.",synthetic?"Synthetic funding absent by design; quote volume proxy, 10-day warmup; no exchange evidence.":"No artificial V4 portfolio replay in this artifact."]};
 writeFileSync(join(out,"T03-exit-summary.json"),JSON.stringify(report,null,2)+"\n");
 console.log(JSON.stringify({candidateCount:report.candidates,exitCounts:report.modelExitCounts,results},null,2));
 
