@@ -21,3 +21,7 @@ Fixed source: 41a7674285f6db85714d7030beac9c7c458655ff. No adopted source change
 5. Integrated causal peer admission, preemption, pending, margin, official fills and funding/MTM; actual signed proof not manufactured. Full native T14/T15 acceptance belongs to integration owner.
 
 Use GPT04-HANDOFF.md and manifest-pinned tapes, not diagnostic admitted fills, as inputs. Prior CI 46310624529 SUCCESS at 293cc7ed18dfa3dc1c1e0bd7ee1a55654668855b. Final checkpoint CI must be checked separately.
+
+## Addendum — FET D126 research lineage verified
+
+`FET-d126-lineage-audit.json` verifies the 2026-11-26 archived research-only FET_LONG_ONLY veto artifact and exact archived trend function against all 11 frozen candidates and completed ASTER H1 windows. One BEAR veto at 1777870800000 (D/12H/6H returns -0.8662%/-0.8185%/-1.1990%), exactly matches archived FET_00003. Archived 30bps portfolio proxy terminal 11,719,567.93 → 11,776,692.37 JPY, maximum DD unchanged 21.3642%; not a new native integrated BT. Source release candidate documentation restricts new D126 adoption to Q102 HIGH_VOL; no separate FET adoption found. Preserve FET24 baseline; no production policy modification. Remaining blocker is exact adoption evidence if a different FET policy is asserted, not an unperformed D126 lineage replay.

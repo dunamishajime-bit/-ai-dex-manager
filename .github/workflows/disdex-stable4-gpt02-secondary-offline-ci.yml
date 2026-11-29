@@ -96,3 +96,15 @@ jobs:
           assert all(r['admission']=='UNRESOLVED_NO_IMPUTATION' for r in x['rows'])
           assert x['fullyM5RecoverableCandidateWindows']==0 and x['orderAuthority'] is False
           PY
+      - name: Check FET D126 research lineage without promoting policy
+        run: |
+          python - <<'PY'
+          import json, pathlib
+          x=json.loads(pathlib.Path('docs/research/gpt02-secondary-20261129/FET-d126-lineage-audit.json').read_text(encoding='utf-8'))
+          assert x['verifiedCandidates']==len(x['rows'])==11
+          assert all(r['fullWindowComplete'] for r in x['rows'])
+          v=[r for r in x['rows'] if r['researchVeto']]
+          assert len(v)==x['vetoCount']==1 and v[0]['entryTs']==1777870800000
+          assert all(t<0 for t in v[0]['returns'])
+          assert not any(x[k] for k in ['orderAuthority','adopted','productionModified'])
+          PY
