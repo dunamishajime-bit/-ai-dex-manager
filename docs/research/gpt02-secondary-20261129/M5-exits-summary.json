@@ -1,0 +1,52 @@
+{
+  "schema": "gpt02-secondary-m5-exits/v1",
+  "officialFillsProven": false,
+  "orderAuthority": false,
+  "completeWalletBt": false,
+  "model": "M5 confirmed-close stop touch, gap-aware open proxy; not resident tick or signed execution; zero volume not executable evidence",
+  "runners": {
+    "IDLE": {
+      "candidateCount": 849,
+      "counts": {
+        "MAX_HOLD": 706,
+        "IDLE_HARD_STOP": 142,
+        "IDLE_NATIVE_TRAIL": 1
+      },
+      "matchedArchived": 849,
+      "matchedPriceReason": 849,
+      "retained": 197,
+      "complete": 849,
+      "outputSha256": "911361c5f28eaa4a6ce433e405c8479567b22d49418c8ec6c169a30473ff905b",
+      "stopTimeBoundaryAmbiguous": 0
+    },
+    "HYPE": {
+      "candidateCount": 27,
+      "counts": {
+        "H48_TIME48_NEXTOPEN": 25,
+        "H48_STOP8_M5_PROXY": 2
+      },
+      "matchedArchived": null,
+      "matchedPriceReason": null,
+      "retained": 27,
+      "complete": 27,
+      "outputSha256": "8a3b65b792ba31dfa3a6b038be98f1a00c785b1f2f2e22ed1fe294dafc436c24",
+      "stopTimeBoundaryAmbiguous": 0
+    }
+  },
+  "inputSha256": {
+    "C:\\Users\\dis\\Desktop\\disdex-gpt-worktrees\\gpt02-secondary-evidence\\IDLE\\candidates.jsonl": "c8efee57c1ef0db939ebe1c2a2fe792fe7241791d2f2c4702c65b653fed2fcfa",
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-public-v3-5m-prefix\\DOTUSDT-5m-20250924-20260803.jsonl.gz": "75ac828db03cfab0cb530143ccb919835543510a4a5c4ffa47aaccc8075fb201",
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-public-v3-5m-suffix\\DOTUSDT-5m-20260803-20261001.jsonl.gz": "08da6c31c6cea9bc132d3912f905954963dec8ab13f63a0d371f554c254badd9",
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-public-v3-5m-prefix\\RENDERUSDT-5m-20250924-20260803.jsonl.gz": "169db218d7458357cb0652d3278ebb1b701b65f467af6743f64ed495f7153567",
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-public-v3-5m-suffix\\RENDERUSDT-5m-20260803-20261001.jsonl.gz": "d4a9ef7027ea180affd554f2eeef882a581e462992355053384be9cd17ba9048",
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-public-v3-5m-prefix\\JUPUSDT-5m-20250924-20260803.jsonl.gz": "3badd8e1f5895bd30148677b4b6f8e14f575ddfd4d6fc1f293557a2d3e72b7b7",
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-public-v3-5m-suffix\\JUPUSDT-5m-20260803-20261001.jsonl.gz": "5d733caee71a36e86738c629766d252647b509007b3bea19d6e41d9c8efa5c01",
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-public-v3-5m-prefix\\TAOUSDT-5m-20250924-20260803.jsonl.gz": "078d6c750707a084b45dc3d8adef376b074c9dc321af764d1ea3eaba01b0396c",
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-public-v3-5m-suffix\\TAOUSDT-5m-20260803-20261001.jsonl.gz": "86c37e2236e1737435fc48868f47c3cfbc4b2a75b926e5c58fe7b27187f82e0a",
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-public-v3-5m-prefix\\TIAUSDT-5m-20250924-20260803.jsonl.gz": "4ee3ba22d736e503a54c45d6f90068a08e0cc7d873dedb456ef4c156ebec9c73",
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-public-v3-5m-suffix\\TIAUSDT-5m-20260803-20261001.jsonl.gz": "2957f8902931890651209decea2ddd2f41e67838844211e20db9a4d873fc87bb",
+    "C:\\Users\\dis\\Desktop\\disdex-gpt-worktrees\\gpt02-secondary-evidence\\HYPE\\candidates.jsonl": "0cf80f54f7da0b7b26a56bda02fb63aff51aace23a9b0f2c29529ae073a90bc8",
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-public-v3-5m-prefix\\HYPEUSDT-5m-20250924-20260803.jsonl.gz": "7529686c7a509749be040eab12fe7d1e961bc391c43334e14cdfe959c5db046a",
+    "C:\\tmp\\disdex-bt-20251001-20261001\\aster-public-v3-5m-suffix\\HYPEUSDT-5m-20260803-20261001.jsonl.gz": "21ca2e4c449033f39951a67014d35747af6350b94ed18141a5dfd6a7b4dd1148"
+  }
+}
