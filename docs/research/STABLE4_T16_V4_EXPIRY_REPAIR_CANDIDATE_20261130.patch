@@ -1,0 +1,76 @@
+--- a/lib/v12-v4-production-lifecycle.ts
++++ b/lib/v12-v4-production-lifecycle.ts
+@@ -138,6 +138,13 @@
+   minimumOrderNotionalUsd: number; entryAtr?: number; nativeExitEvidence?:"WR60_BASELINE_1978_PARITY";
+   quantityNormalizer: Parameters<typeof normalizeDisDexV96OrderQuantity>[0]["executor"];
+ };
++/** Reject invalid/reversed observation before classifying ordinary elapsed expiry. */
++export function assertV4EntryObservation(state: State, eligibleTs: number, observedAtMs: number, minimumObservedAtMs=eligibleTs): void {
++  if(!Number.isFinite(eligibleTs)||!Number.isFinite(observedAtMs)||!Number.isFinite(minimumObservedAtMs)||
++    observedAtMs<eligibleTs||observedAtMs<minimumObservedAtMs||
++    observedAtMs<(state.journal.at(-1)?.ts??0))throw Error("ENTRY_LIVE_OBSERVATION_STALE_OR_REVERSED");
++  if(observedAtMs-eligibleTs>15*60_000)throw Error("ENTRY_LIVE_OBSERVATION_EXPIRED");
++}
+ /** Normalization reuses the existing floor/min-notional contract. Only normalizeMarketQuantity is called. */
+ export async function planProductionEntry(state: State, input: EntryPlanInput): Promise<EntryEvent> {
+   const { candidate:c } = input;
+@@ -145,8 +152,7 @@
+   if(state.executionReview)throw Error("UNRESOLVED_EXECUTION_REVIEW:"+state.executionReview);
+   if (!Number.isFinite(input.ts) || input.ts !== c.eligibleEntryTs || input.ts % HOUR !== 0) throw Error("ENTRY_TIME_MISMATCH");
+   const observedAtMs=input.observedAtMs??input.ts;
+-  if(!Number.isFinite(observedAtMs)||observedAtMs<input.ts||observedAtMs-input.ts>15*60_000||
+-    observedAtMs<(state.journal.at(-1)?.ts??0))throw Error("ENTRY_LIVE_OBSERVATION_STALE_OR_REVERSED");
++  assertV4EntryObservation(state,input.ts,observedAtMs);
+   if (state.foreign.some(x=>x.symbol === c.symbol)) throw Error("FOREIGN_SYMBOL_OWNERSHIP");
+   if (state.legs[key(c)] || state.journal.some(x=>x.eventId===input.eventId)) throw Error("DUPLICATE_ENTRY");
+   if ((state.cooldown[c.symbol+":"+c.route]??0)>input.ts ||
+--- a/lib/v12-v4-runner-engine.ts
++++ b/lib/v12-v4-runner-engine.ts
+@@ -17,7 +17,7 @@
+ import {planV4RetiredStops,attestV4CompletedExitMissingStop} from "./v12-v4-stop-retirement";
+ import {appendV4ClosedExitBars,type V4ExitFeed} from "./v12-v4-live-exit-feed";
+ import {createV4FourRuleState,desiredV4FourRuleStop} from "./v12-v4-four-rule-policy";
+-import {applyProductionEvent,planProductionEntry,productionExitSpec,nativeEvidenceForProductionRoute,type EntryPlanInput,type ExitDecision} from "./v12-v4-production-lifecycle";
++import {applyProductionEvent,assertV4EntryObservation,planProductionEntry,productionExitSpec,nativeEvidenceForProductionRoute,type EntryPlanInput,type ExitDecision} from "./v12-v4-production-lifecycle";
+ import {buildV4AccountMark,type V4SignedMark} from "./v12-v4-peer-account-mark";
+ import type {V4PeerSource,V4PeerLineageMode} from "./v12-v4-peer-state-owners";
+ import type {V4LiveDecisionSnapshot} from "./v12-v4-live-candidate-builder";
+@@ -587,6 +587,14 @@
+     quantityNormalizer:d.quantityNormalizer};
+    // The natural candidate must be admissible under ordinary strategy/risk rules.
+    // Canary mode changes only size, never route eligibility or ownership rules.
++   const validateElapsed=():V4TickResult|undefined=>{
++    try{assertV4EntryObservation(d.store.read().state,candidate.eligibleEntryTs,this.now(),baseInput.observedAtMs);}
++    catch(error){
++     if(!(error instanceof Error)||error.message!=="ENTRY_LIVE_OBSERVATION_EXPIRED")throw error;
++     return {status:"blocked",reason:"V4_ENTRY_ADMISSION_HOLD:ENTRY_LIVE_OBSERVATION_EXPIRED",
++      eventTs:this.now(),candidateCount:decision.candidateCount,orderEnabled:false};
++    }
++   };
+    let ordinaryPlan:Awaited<ReturnType<typeof planProductionEntry>>;
+    try{ordinaryPlan=await planProductionEntry(state,{candidate,...baseInput});}
+    catch(error){
+@@ -597,6 +605,8 @@
+     // A normal admission hold must not stop reconciliation of existing legs.
+     return {status:"blocked",reason:"V4_ENTRY_ADMISSION_HOLD:"+reason,eventTs:this.now(),candidateCount:decision.candidateCount,orderEnabled:false};
+    }
++   const afterNormalization=validateElapsed();
++   if(afterNormalization)return afterNormalization;
+    let plan=ordinaryPlan;
+    if(d.canaryEntry){
+     if(min>d.canaryEntry.maxNotionalUsd+1e-8)
+@@ -609,10 +619,14 @@
+     if(plan.leg.reservationUsd>d.canaryEntry.maxNotionalUsd+1e-8)
+      throw Error("V4_CANARY_RESERVATION_EXCEEDS_CAP");
+    }
++   const beforeAuthority=validateElapsed();
++   if(beforeAuthority)return beforeAuthority;
+    const command:V4DurableOrderCommand={legId:plan.leg.id,action:"ENTRY",sequence:0,
+     symbol:candidate.symbol,positionSide:candidate.effectiveSide,
+     quantity:plan.leg.requestedQty,price,signalTs:candidate.eligibleEntryTs};
+    await d.assertAuthority(command);
++   const afterAuthority=validateElapsed();
++   if(afterAuthority)return afterAuthority;
+    if(!hasFreshV4SharedAccountLedger(d.store.read(),this.now()))
+     return {status:"blocked",reason:"V4_ENTRY_ACCOUNT_LEDGER_REFRESH_REQUIRED",
+      eventTs:this.now(),candidateCount:decision.candidateCount,orderEnabled:false};

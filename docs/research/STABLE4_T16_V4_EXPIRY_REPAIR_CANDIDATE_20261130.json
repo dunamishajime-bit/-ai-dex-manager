@@ -1,0 +1,24 @@
+{
+  "base": "41a7674285f6db85714d7030beac9c7c458655ff",
+  "candidatePins": {
+    "lib/v12-v4-production-lifecycle.ts": "69663206ace15ca82c07cf3bb362b989a62970ffc6f567d469860b2c9875d334",
+    "lib/v12-v4-runner-engine.ts": "3595aa5254329554f3b641102c7703546f92dbd8d7939ffd8cc957ce2a0fe05f"
+  },
+  "fixtureSha256": "ac5c7eb3fdf6817ee9f5bec6488634507042adc14432398d71a29287628aa42e",
+  "guardMs": 900000,
+  "limitations": [
+    "Patch candidate only; not merged, deployed, or live certified. Fixture has no venue adapter or dispatch capability. Production guards and R21 certificate gate preserved.",
+    "Tested elapsed expiry at quote, normalization and after mocked authority; reversed/nonfinite/journal-invalid times stay fail closed. No assertion of actual polling or signed fills."
+  ],
+  "orderAuthority": false,
+  "patchSha256": "06cd732c3ce132ef8c2502a44296ecdc073910d4e4b001ad152c3550226f551f",
+  "peer": "c5872860b09b2546f476ef734cd35ed073d9dd89",
+  "productionChanged": false,
+  "schema": "stable4-t16-v4-expiry-repair-candidate/v1",
+  "sourcePins": {
+    "lib/v12-v4-production-lifecycle.ts": "f7154c9b3d24dd915e9b672d780a1869e3630505adbb3a270200e26cc7679f63",
+    "lib/v12-v4-runner-engine.ts": "b217deffbb2002f4ed3cf052dd91b06f9e84d1a845e1b400d49ec1f0e83847d0"
+  },
+  "testsFailed": 0,
+  "testsPassed": 10
+}
