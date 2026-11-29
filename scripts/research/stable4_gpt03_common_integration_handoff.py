@@ -1,8 +1,12 @@
 """Publish immutable synthetic-only P91/Q102 handoff; re-audit original bytes and preserve every decision."""
 import argparse,collections,gzip,hashlib,json,shutil
 from pathlib import Path
-from stable4_gpt03_audit_p91_common import audit as p91_audit
-from stable4_gpt03_audit_q102_common import audit as q102_audit
+if __package__:
+    from .stable4_gpt03_audit_p91_common import audit as p91_audit
+    from .stable4_gpt03_audit_q102_common import audit as q102_audit
+else:
+    from stable4_gpt03_audit_p91_common import audit as p91_audit
+    from stable4_gpt03_audit_q102_common import audit as q102_audit
 START=1759276800000;END=1790812800000;H=3600000;M=300000
 REGIMES=("BULL","BULL_PULLBACK","BEAR","RANGE","SQUEEZE","REVERSAL")
 BASE="41a7674285f6db85714d7030beac9c7c458655ff"
