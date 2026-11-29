@@ -1,0 +1,14 @@
+# GPT01 checkpoint — offline research only
+
+Base: 41a7674285f6db85714d7030beac9c7c458655ff. No native strategy changes.
+
+T02 annual standalone R21: 8760 H1 decision clocks; 390 unique candidates (307 OLD24, 83 NEW48), all 378 archived expected candidates reproduced. 12 additional late-period candidates are retained independently of model exit availability. At equal symbol/time the native source order is preserved (OLD24 before NEW48). 115 admitted, 114 closed, one open at the end. All four fee/sizing models saved independently. Model entry/exit, quantity, funding and MTM are not venue execution evidence. 70 clocks passed the native quality condition for all 13 symbols simultaneously; per-symbol quality blocks are retained, not bypassed. Funding archive has 1095 scheduled observations for each of 13 symbols; last closed M5 mark is a proxy. Exact entry/exit funding boundaries excluded. Initial 10000 JPY. No forced period-end exit.
+
+Input archive: C:/tmp/disdex-d126-crossrunner-research-20261126/R21_TS_RAW_INPUT_20261127; ASTER funding: C:/tmp/disdex-bt-20251001-20261001/aster-public-funding. Input byte hashes and source Git/working byte hashes in T02-summary.json.
+
+Reproduce from repository root: node --import tsx scripts/research/gpt01-r21-annual-model.ts INPUT_ARCHIVE FUNDING_ARCHIVE OUTPUT_DIRECTORY
+
+T02 remaining: independent continuous synthetic execution under the same replay, complete raw archive provenance and integration with V4 other-route priority. Existing 24-case 72-day synthetic evidence remains separate, not annual evidence. T03/T04/T05 remain incomplete; do not treat this checkpoint as complete or ready for LIVE. No private input archives included, only derived modeled evidence.
+
+Next: T02 synthetic, then T03 full native entry replay; T04 full P91 dual-venue history and M5 exits; T05 full-universe Q102 monthly cache and selected model replay.
+

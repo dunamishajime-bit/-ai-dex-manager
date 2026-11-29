@@ -1,0 +1,262 @@
+{
+  "schema": "gpt01-r21-annual-model/v1",
+  "sourceCommit": "41a7674285f6db85714d7030beac9c7c458655ff",
+  "sourcePins": {
+    "lib/stable4-r21-market-observation.ts": {
+      "gitSha256": "53934c7fb07b90408ea1b8d8104518dd0ca25243c77ddb17b7d4e95363edb02d",
+      "workingSha256": "0d2b8af2101cb7ffaeef66c1840533af66e7ae98750cb8c14ae9a7cdb72f7995"
+    },
+    "lib/v12-v4-adopted-r21.ts": {
+      "gitSha256": "c8c4af97dbb08b125a93507623215a62171c5a6fe9238db7753ed3a9f1f28a26",
+      "workingSha256": "30171fb991cad553a520767c5627b164bdd19f79d5bd39cf65e9664cf4e19ba6"
+    },
+    "lib/stable4-research-decision-observation.ts": {
+      "gitSha256": "93ce06b521c4d03fb030bf50a02c816793838376fdcc05a7660f1aa96250cdfd",
+      "workingSha256": "b22b757e84bbeae8761a88908de5e8268316f6bbd8c22d71c2cd0c315c2eee1d"
+    }
+  },
+  "inputs": {
+    "R21/BTC.json.gz": {
+      "sha256": "54ce2eeed439a21cb7c4268468067c932499894567c6464cbbfe53c39eb835ff",
+      "bytes": 1918068
+    },
+    "R21/ETH.json.gz": {
+      "sha256": "0a61a156c7decdc820c89e0b7a5922b7d3cf627531e918ae3975d915e0725cd3",
+      "bytes": 1839888
+    },
+    "ASTER_FUNDING/ETH": {
+      "sha256": "33c53e28a577e83a72a46ff698ec6fd622b939c8464bfb664ff0dc9383062e59",
+      "bytes": 83416
+    },
+    "R21/BNB.json.gz": {
+      "sha256": "0d329eb6dd8ccdacf07d7462441a2f7520d6d6aa977168b8dc3d27f2f9f4aad8",
+      "bytes": 1506785
+    },
+    "ASTER_FUNDING/BNB": {
+      "sha256": "51f0b3918b20bcea938b2b122c46587b4a0a97f21596c7ed1446b234ad78582a",
+      "bytes": 83234
+    },
+    "R21/SOL.json.gz": {
+      "sha256": "e718c6e9da98f683ec8ec311b6eaf3f43b07f49c44de35c2ff69499939576bfe",
+      "bytes": 1554143
+    },
+    "ASTER_FUNDING/SOL": {
+      "sha256": "c921824b1ed3c985ff2f73a2ef1a4cdd8ca706df7304e7c94a3fe03121558087",
+      "bytes": 83671
+    },
+    "R21/LINK.json.gz": {
+      "sha256": "cff19e9e8dc84a6e6c774a52491e341d174fac2c4e37fa996184b8e37ceb0226",
+      "bytes": 1038812
+    },
+    "ASTER_FUNDING/LINK": {
+      "sha256": "79a9076726759360284df8e317afcd28b33a588be4738541487c427fc36129fd",
+      "bytes": 84356
+    },
+    "R21/AVAX.json.gz": {
+      "sha256": "a98f42ae85fead112469f67f25d553c3d9f41e6e08b1c6149a6f1cfb7be32d32",
+      "bytes": 690645
+    },
+    "ASTER_FUNDING/AVAX": {
+      "sha256": "bb2aa500bd2efe72ea15d1bb95b489a743cfa91926913e00a06edb7105b03609",
+      "bytes": 84431
+    },
+    "R21/DOGE.json.gz": {
+      "sha256": "e41b5813cc883e6eef924f465db9f1d9f2e11380913977adce2957b894db1622",
+      "bytes": 1575491
+    },
+    "ASTER_FUNDING/DOGE": {
+      "sha256": "7739cf0428261b6a0604857064cbe6335d4a0c2792cd8ac1d42be171710f9abd",
+      "bytes": 84560
+    },
+    "R21/INJ.json.gz": {
+      "sha256": "f30845f5cac76bd799338106df579cf21246a21ec82ae28820577558967f254b",
+      "bytes": 633657
+    },
+    "ASTER_FUNDING/INJ": {
+      "sha256": "307b45b88603dd225978fe59567abe4b979b3f18d4fd18b45580051d1fe93525",
+      "bytes": 83444
+    },
+    "R21/XRP.json.gz": {
+      "sha256": "5496e0eb9f27354ec0cfbd9ff93c0946c9a68e7ad56ac498b87c067ef349621a",
+      "bytes": 1569143
+    },
+    "ASTER_FUNDING/XRP": {
+      "sha256": "b42d91529260580b80623a6cee51847e89282b5bb88f75028008d6709d33a3a8",
+      "bytes": 83603
+    },
+    "R21/ADA.json.gz": {
+      "sha256": "264363973fc755cb81d3d725e872cf839faf3a475313f376c24ddb7c0ed60049",
+      "bytes": 906909
+    },
+    "ASTER_FUNDING/ADA": {
+      "sha256": "49ef99f552e31daccd8ad8525ccaa21d0709a8139244902355743ea3b873ae94",
+      "bytes": 83432
+    },
+    "R21/LTC.json.gz": {
+      "sha256": "40a1ae9371db319aba0e379c5cde03f6bd648b8b9cbb3e2cbb100120ec7f8406",
+      "bytes": 908116
+    },
+    "ASTER_FUNDING/LTC": {
+      "sha256": "cfefe77b32cbc4404bd862c04ba22bea068ec2153563a6e7d1b263e9aff49ba0",
+      "bytes": 83380
+    },
+    "R21/ATOM.json.gz": {
+      "sha256": "c7cd90e2f7f51c6d674c73bfdd6340e01ad313088c9308e090004a7f0ee70f55",
+      "bytes": 461014
+    },
+    "ASTER_FUNDING/ATOM": {
+      "sha256": "ff45ee06275d18720fb74a7341aa7d4e6bf5290f14d8a3c49798124ebc487b86",
+      "bytes": 84690
+    },
+    "R21/AAVE.json.gz": {
+      "sha256": "ffd7835d27f6957181d2651ab5fe99c52c4aa3c4b582948d9f89e3633e7061cc",
+      "bytes": 844811
+    },
+    "ASTER_FUNDING/AAVE": {
+      "sha256": "8d1a7b0ea6d00d3bd5c5f5b8ce235612789e4756772393515472a5c95ee3964c",
+      "bytes": 84404
+    },
+    "R21/NEAR.json.gz": {
+      "sha256": "c53f7b5a5489e095f68a98139d1ad65e7e919e56e6085d05858711e3754d924b",
+      "bytes": 678750
+    },
+    "ASTER_FUNDING/NEAR": {
+      "sha256": "43ca42a1ae99fde56c56077d1b0b9c34ad0df38842183f6605e71d6272d298bb",
+      "bytes": 84378
+    },
+    "R21/expected.json": {
+      "sha256": "90577ff70594bc3b31fc2e3cbff173ed4cca7f2de02322fec0eb7d75415cadb7",
+      "bytes": 31765
+    }
+  },
+  "periodUtc": [
+    "2025-10-01",
+    "2026-10-01"
+  ],
+  "clocks": 8760,
+  "symbols": [
+    "ETH",
+    "BNB",
+    "SOL",
+    "LINK",
+    "AVAX",
+    "DOGE",
+    "INJ",
+    "XRP",
+    "ADA",
+    "LTC",
+    "ATOM",
+    "AAVE",
+    "NEAR"
+  ],
+  "candidates": 390,
+  "duplicateCount": 0,
+  "parity": {
+    "expected": 378,
+    "actual": 390,
+    "missing": [],
+    "extra": [
+      "R21_OLD24|ETH|1790560800000",
+      "R21_OLD24|AAVE|1790564400000",
+      "R21_OLD24|XRP|1790568000000",
+      "R21_OLD24|AAVE|1790568000000",
+      "R21_OLD24|LINK|1790582400000",
+      "R21_OLD24|AAVE|1790582400000",
+      "R21_OLD24|LINK|1790589600000",
+      "R21_OLD24|AAVE|1790589600000",
+      "R21_OLD24|AAVE|1790607600000",
+      "R21_OLD24|LTC|1790647200000",
+      "R21_OLD24|NEAR|1790650800000",
+      "R21_OLD24|LINK|1790751600000"
+    ]
+  },
+  "results": [
+    {
+      "bps": 10,
+      "sizing": "FIXED_INITIAL",
+      "closed": 114,
+      "entered": 115,
+      "wins": 70,
+      "netRealizedPnl": 2631.302544313781,
+      "terminalMarkedEquity": 12616.978781729866,
+      "maxObservedDdPct": 5.232367408566896,
+      "maxGross": 0.33030593733453506,
+      "terminalOpen": "R21_OLD24|LINK|1790751600000",
+      "unresolved": false,
+      "ddLatched": false,
+      "admissionCounts": {
+        "MODEL_ENTER": 115,
+        "SLOT_OCCUPIED": 269,
+        "COOLDOWN": 6
+      }
+    },
+    {
+      "bps": 10,
+      "sizing": "CURRENT_EQUITY",
+      "closed": 114,
+      "entered": 115,
+      "wins": 70,
+      "netRealizedPnl": 2907.157163208047,
+      "terminalMarkedEquity": 12888.669257724183,
+      "maxObservedDdPct": 6.247490084261653,
+      "maxGross": 0.33058847356269894,
+      "terminalOpen": "R21_OLD24|LINK|1790751600000",
+      "unresolved": false,
+      "ddLatched": false,
+      "admissionCounts": {
+        "MODEL_ENTER": 115,
+        "SLOT_OCCUPIED": 269,
+        "COOLDOWN": 6
+      }
+    },
+    {
+      "bps": 30,
+      "sizing": "FIXED_INITIAL",
+      "closed": 114,
+      "entered": 115,
+      "wins": 65,
+      "netRealizedPnl": 1950.2233441487606,
+      "terminalMarkedEquity": 11932.899581564849,
+      "maxObservedDdPct": 5.450384924573726,
+      "maxGross": 0.3314344170874368,
+      "terminalOpen": "R21_OLD24|LINK|1790751600000",
+      "unresolved": false,
+      "ddLatched": false,
+      "admissionCounts": {
+        "MODEL_ENTER": 115,
+        "SLOT_OCCUPIED": 269,
+        "COOLDOWN": 6
+      }
+    },
+    {
+      "bps": 30,
+      "sizing": "CURRENT_EQUITY",
+      "closed": 114,
+      "entered": 115,
+      "wins": 65,
+      "netRealizedPnl": 2058.698300603531,
+      "terminalMarkedEquity": 12037.808097960475,
+      "maxObservedDdPct": 6.4799284162160635,
+      "maxGross": 0.33069002184134116,
+      "terminalOpen": "R21_OLD24|LINK|1790751600000",
+      "unresolved": false,
+      "ddLatched": false,
+      "admissionCounts": {
+        "MODEL_ENTER": 115,
+        "SLOT_OCCUPIED": 269,
+        "COOLDOWN": 6
+      }
+    }
+  ],
+  "modelOnly": true,
+  "venueFillCertified": false,
+  "orderAuthority": false,
+  "fullNativeBt": false,
+  "limitations": [
+    "Standalone R21 only; V4 other-route and shared wallet priority excluded.",
+    "Archived processed market arrays, not signed venue fills. Funding uses last closed M5 price proxy; boundary funding excluded; fees split across executed notional.",
+    "M5 close MTM, stop-before-target and adverse open stop model. Terminal open remains open; no post-period prices.",
+    "At equal timestamps candidate ordering is stable symbol order, preserving OLD24 before NEW48 for identical symbol as frozen source emits it; other V4 priority remains unverified.",
+    "No exchange lot rounding or slippage; no claims of exact actual fills."
+  ]
+}

@@ -1,0 +1,33 @@
+name: STABLE4 GPT01 offline core evidence (NO RELEASE AUTHORITY)
+on:
+  push:
+    branches:
+      - research/stable4-dd30-gpt01-core-runners
+permissions:
+  contents: read
+jobs:
+  offline-evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate standalone R21 modeled annual evidence
+        run: python3 -B -m unittest -v tests.test_gpt01_r21_annual_evidence
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Locked dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Adopted core contracts
+        run: |
+          node --import tsx --test tests/v12-v4-adopted-r21.test.ts tests/v12-v4-production-lifecycle.test.ts tests/v12-v4-independent-route-audit.test.ts tests/stable4-adopted-offline-entry-review.test.ts tests/pengu-adopted-p91.test.ts
+          node --import tsx scripts/disdex-quality102-highvol-d126-selftest.ts
+          node --import tsx scripts/disdex-quality102-causal-v4-signal-selftest.ts
+          npx --no-install tsc --noEmit --incremental false -p tsconfig.json
+      - name: Offline only
+        run: echo 'OFFLINE MODEL EVIDENCE ONLY; NO RELEASE OR ORDER AUTHORITY' >> "$GITHUB_STEP_SUMMARY"
+
