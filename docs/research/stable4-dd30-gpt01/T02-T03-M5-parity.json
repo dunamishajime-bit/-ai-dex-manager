@@ -1,0 +1,14 @@
+{
+  "market": "HISTORICAL_M5_TIME_PARITY",
+  "r21LedgerSha256": "9e66dd13d77ae4ad3be395ca2a916e9dabbd182e96338d78ac1322bf0f7bfe93",
+  "v4LedgerSha256": "a71bf2af9740855cb8b16f80fe919a4eb2edcb07d8563224194e778fa7ac9499",
+  "r21Candidates": 390,
+  "v4R21Candidates": 390,
+  "matched": 390,
+  "onlyR21": [],
+  "onlyV4": [],
+  "priceTimingFundingDifferences": [],
+  "reasonLabelDifferences": [],
+  "candidateIdentityEqual": true,
+  "matchedPriceTimingFundingEqual": true
+}
