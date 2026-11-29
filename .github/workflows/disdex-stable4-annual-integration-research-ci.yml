@@ -14,6 +14,6 @@ jobs:
         with:
           persist-credentials: false
       - name: Frozen annual evidence and offline fee-aware admission
-        run: python3 -B -m unittest -v tests.test_stable4_t14_frozen_annual_evidence tests.test_stable4_t13_offline_admission tests.test_stable4_t13_annual_admission_audit tests.test_stable4_t13_corrected_annual tests.test_stable4_t13_fee_net_annual tests.test_stable4_t15_shared_partial tests.test_stable4_t16_annual_handoff tests.test_stable4_t16_annual_handoff_v2 tests.test_stable4_t15_aligned_bear
+        run: python3 -B -m unittest -v tests.test_stable4_t14_frozen_annual_evidence tests.test_stable4_t13_offline_admission tests.test_stable4_t13_annual_admission_audit tests.test_stable4_t13_corrected_annual tests.test_stable4_t13_fee_net_annual tests.test_stable4_t15_shared_partial tests.test_stable4_t16_annual_handoff tests.test_stable4_t16_annual_handoff_v2 tests.test_stable4_t15_aligned_bear tests.test_stable4_t15_aligned_bull
       - name: Explicit research boundary
         run: echo 'OFFLINE ONLY; no native certification or order authority' >> "$GITHUB_STEP_SUMMARY"

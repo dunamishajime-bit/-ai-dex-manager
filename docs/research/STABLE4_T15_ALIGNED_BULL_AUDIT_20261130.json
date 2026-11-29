@@ -1,0 +1,143 @@
+{
+  "arms": {
+    "BULL-10-CURRENT_EQUITY": {
+      "admissionsAfterObservedRunnerDD30": 0,
+      "byRunner": {
+        "FET": {
+          "closed": 31,
+          "netPnl": 34.54163921388649,
+          "wins": 16
+        },
+        "HYPE": {
+          "closed": 19,
+          "netPnl": -343.76689520826716,
+          "wins": 8
+        },
+        "IDLE": {
+          "closed": 38,
+          "netPnl": -2051.6829419471082,
+          "wins": 12
+        },
+        "V4": {
+          "closed": 152,
+          "netPnl": -2335.8011979032144,
+          "wins": 61
+        }
+      },
+      "closed": 240,
+      "entryGrossBreaches": 0,
+      "firstRunnerCrossing": {
+        "HYPE": 1780072500000,
+        "IDLE": 1770808500000,
+        "V4": 1764786600000
+      },
+      "markGrossBreaches": 22,
+      "mtmRows": 105121
+    },
+    "BULL-10-FIXED_INITIAL": {
+      "admissionsAfterObservedRunnerDD30": 0,
+      "byRunner": {
+        "FET": {
+          "closed": 0,
+          "netPnl": 0,
+          "wins": 0
+        },
+        "HYPE": {
+          "closed": 0,
+          "netPnl": 0,
+          "wins": 0
+        },
+        "IDLE": {
+          "closed": 18,
+          "netPnl": -1635.536566826309,
+          "wins": 5
+        },
+        "V4": {
+          "closed": 157,
+          "netPnl": -2289.074854029649,
+          "wins": 62
+        }
+      },
+      "closed": 175,
+      "entryGrossBreaches": 0,
+      "firstRunnerCrossing": {
+        "IDLE": 1766628300000,
+        "V4": 1764830400000
+      },
+      "markGrossBreaches": 0,
+      "mtmRows": 105121
+    },
+    "BULL-30-CURRENT_EQUITY": {
+      "admissionsAfterObservedRunnerDD30": 0,
+      "byRunner": {
+        "FET": {
+          "closed": 30,
+          "netPnl": -250.0446826922394,
+          "wins": 16
+        },
+        "HYPE": {
+          "closed": 19,
+          "netPnl": -579.2252138307277,
+          "wins": 8
+        },
+        "IDLE": {
+          "closed": 15,
+          "netPnl": -1908.660401240494,
+          "wins": 2
+        },
+        "V4": {
+          "closed": 140,
+          "netPnl": -2661.955261157895,
+          "wins": 53
+        }
+      },
+      "closed": 204,
+      "entryGrossBreaches": 0,
+      "firstRunnerCrossing": {
+        "HYPE": 1780070400000,
+        "IDLE": 1766631300000,
+        "V4": 1764396300000
+      },
+      "markGrossBreaches": 22,
+      "mtmRows": 105121
+    },
+    "BULL-30-FIXED_INITIAL": {
+      "admissionsAfterObservedRunnerDD30": 0,
+      "byRunner": {
+        "FET": {
+          "closed": 0,
+          "netPnl": 0,
+          "wins": 0
+        },
+        "HYPE": {
+          "closed": 0,
+          "netPnl": 0,
+          "wins": 0
+        },
+        "IDLE": {
+          "closed": 20,
+          "netPnl": -2198.2771895560854,
+          "wins": 5
+        },
+        "V4": {
+          "closed": 142,
+          "netPnl": -2358.1220807688455,
+          "wins": 55
+        }
+      },
+      "closed": 162,
+      "entryGrossBreaches": 0,
+      "firstRunnerCrossing": {
+        "IDLE": 1766593500000,
+        "V4": 1764389700000
+      },
+      "markGrossBreaches": 0,
+      "mtmRows": 105121
+    }
+  },
+  "candidateTapeSha256": "58979f3af72007bf67926fc2e437508679f5412771100d6804929a81e160670f",
+  "fullSevenRunnerBt": false,
+  "orderAuthority": false,
+  "reportSha256": "1d63e5c55a060f536f7f031f57ce84041c99eb01ee35c3e2d0dcc2f364509720",
+  "schema": "stable4-t15-aligned-bull-audit/v1"
+}
