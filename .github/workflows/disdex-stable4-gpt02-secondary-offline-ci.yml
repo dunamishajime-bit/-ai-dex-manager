@@ -69,3 +69,17 @@ jobs:
           assert x['filters']['marketLot']['stepSize']=='0.01'
           assert all(x[k] is False for k in ['orderAuthority','officialFillsProven','historicalFilterVerified','markPriceTriggerVerified','quantityVerified'])
           PY
+      - name: Validate annual AMZN reference gate evidence (not L2)
+        run: |
+          python - <<'PY'
+          import json, pathlib, collections
+          x=json.loads(pathlib.Path('docs/research/gpt02-secondary-20261129/V52-AMZN-reference-audit.json').read_text(encoding='utf-8'))
+          assert x['sourceClockCount']==len(x['clocks'])==753
+          assert len({r['decisionTs'] for r in x['clocks']})==753
+          assert collections.Counter(r['gate']['status'] for r in x['clocks'])=={'PASS':536,'BLOCK':211,'DATA_UNAVAILABLE':6}
+          assert collections.Counter(r['gate']['status'] for r in x['clocks'] if r['referenceCashRegularSession'])=={'PASS':535,'BLOCK':210,'DATA_UNAVAILABLE':6}
+          assert all(1759276800000<=r['decisionTs']<1790812800000 and r['nativeTradeCandidate'] is None and r['officialFill'] is None for r in x['clocks'])
+          assert all(r['gate']['previousBarCompletedTs']<=r['gate']['latestBarCompletedTs']<=r['decisionTs'] for r in x['clocks'] if r['gate']['status']!='DATA_UNAVAILABLE')
+          assert len(x['legacyPriceOnlySelectedAmznShort'])==24 and all(r['gate']['status']=='PASS' and r['nativeCandidate'] is None for r in x['legacyPriceOnlySelectedAmznShort'])
+          assert not any(x[k] for k in ['orderAuthority','officialFillsProven','nativeCandidateReplayComplete','historicalL2Available'])
+          PY
