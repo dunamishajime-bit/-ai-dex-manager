@@ -1,0 +1,237 @@
+{
+  "schema": "gpt02-integration-handoff/v1",
+  "sourceSha": "41a7674285f6db85714d7030beac9c7c458655ff",
+  "orderAuthority": false,
+  "fullNativeSevenRunnerBt": false,
+  "officialFillsProven": false,
+  "files": [
+    {
+      "file": "IDLE-observations.jsonl.gz",
+      "original": "IDLE/observations.jsonl",
+      "sourceRows": 43800,
+      "originalSha256": "34cf8f6b984d55a0d113660b0d0e6fdc3b27404d8116662522d320ca78b33ae3",
+      "decodedSha256": "34cf8f6b984d55a0d113660b0d0e6fdc3b27404d8116662522d320ca78b33ae3",
+      "gzipSha256": "b4287bb98c366648416a8dc2b361e6e6f19760d9de408b72cc7935d6b30ad2b4",
+      "bytes": 2476133,
+      "transformed": false
+    },
+    {
+      "file": "IDLE-candidates.jsonl.gz",
+      "original": "IDLE/candidates.jsonl",
+      "sourceRows": 849,
+      "originalSha256": "c8efee57c1ef0db939ebe1c2a2fe792fe7241791d2f2c4702c65b653fed2fcfa",
+      "decodedSha256": "c8efee57c1ef0db939ebe1c2a2fe792fe7241791d2f2c4702c65b653fed2fcfa",
+      "gzipSha256": "fd5e46017cb8a5145ef056d5af61cd1cf7dcf8e4a0399f758cc3eac135121525",
+      "bytes": 121079,
+      "transformed": false
+    },
+    {
+      "file": "funding-v1-IDLE-funding.jsonl.gz",
+      "original": "funding-v1/IDLE-funding.jsonl",
+      "sourceRows": 849,
+      "originalSha256": "3160a3fde63712dd217be519003c26c233d7e42de3c904d2fb577586c4f3fdaf",
+      "decodedSha256": "3160a3fde63712dd217be519003c26c233d7e42de3c904d2fb577586c4f3fdaf",
+      "gzipSha256": "0851da867971f2b1f5a4d55301fdf362426f2956ae2f415b02b590a92478d866",
+      "bytes": 233109,
+      "transformed": false
+    },
+    {
+      "file": "FET-observations.jsonl.gz",
+      "original": "FET/observations.jsonl",
+      "sourceRows": 8760,
+      "originalSha256": "db9934a6f7e4e18fc6e0d3e047707567f3285cf5cb483e4e8a3640b535fdadcc",
+      "decodedSha256": "db9934a6f7e4e18fc6e0d3e047707567f3285cf5cb483e4e8a3640b535fdadcc",
+      "gzipSha256": "a9482db3a7da800fa1ff601cbb6e8cf2e773035c98b77e5ac9f827b78633ae3f",
+      "bytes": 32442,
+      "transformed": false
+    },
+    {
+      "file": "FET-candidates.jsonl.gz",
+      "original": "FET/candidates.jsonl",
+      "sourceRows": 11,
+      "originalSha256": "9dd1d77b8a16f30f92077bdb4175b4db7a7ae8be82b170f945d303919a9082f8",
+      "decodedSha256": "9dd1d77b8a16f30f92077bdb4175b4db7a7ae8be82b170f945d303919a9082f8",
+      "gzipSha256": "63c0371f2dd38cb008fc65bfef675e677793731e19ad32f363e5ae275b72dde0",
+      "bytes": 1558,
+      "transformed": false
+    },
+    {
+      "file": "funding-v1-FET-funding.jsonl.gz",
+      "original": "funding-v1/FET-funding.jsonl",
+      "sourceRows": 11,
+      "originalSha256": "89fb006649bc824b92455a335a3062bec72bd67958f5a62acec12805ecb47354",
+      "decodedSha256": "89fb006649bc824b92455a335a3062bec72bd67958f5a62acec12805ecb47354",
+      "gzipSha256": "cd1ccca8725c864dc196040c6c1fc8adcfb6b808fb2060e8dd3e7436434af69f",
+      "bytes": 4828,
+      "transformed": false
+    },
+    {
+      "file": "HYPE-observations.jsonl.gz",
+      "original": "HYPE/observations.jsonl",
+      "sourceRows": 1460,
+      "originalSha256": "4b345b73650f7fb002b7421540b0a1adcef9c81ec72f53c19fa61fe5ac858954",
+      "decodedSha256": "4b345b73650f7fb002b7421540b0a1adcef9c81ec72f53c19fa61fe5ac858954",
+      "gzipSha256": "f9537f67c68c812d48750708ff7b7d84b816576814c28f58a3294b5d5e4c5ed5",
+      "bytes": 12706,
+      "transformed": false
+    },
+    {
+      "file": "HYPE-candidates.jsonl.gz",
+      "original": "HYPE/candidates.jsonl",
+      "sourceRows": 27,
+      "originalSha256": "0cf80f54f7da0b7b26a56bda02fb63aff51aace23a9b0f2c29529ae073a90bc8",
+      "decodedSha256": "0cf80f54f7da0b7b26a56bda02fb63aff51aace23a9b0f2c29529ae073a90bc8",
+      "gzipSha256": "782bf0034fe4e1261d145e0ef53e3452d629d657a4aa45fca98d58eb439237ae",
+      "bytes": 3430,
+      "transformed": false
+    },
+    {
+      "file": "funding-v1-HYPE-funding.jsonl.gz",
+      "original": "funding-v1/HYPE-funding.jsonl",
+      "sourceRows": 27,
+      "originalSha256": "c554747dc7bb0a388417039d03a599d17a16e82567b1a3189086bf217d3ee202",
+      "decodedSha256": "c554747dc7bb0a388417039d03a599d17a16e82567b1a3189086bf217d3ee202",
+      "gzipSha256": "4c819bbe6ae13aed56b92776955cedeb36437591fd82b2a0092f9f75129cb733",
+      "bytes": 13366,
+      "transformed": false
+    },
+    {
+      "file": "M5-exits-v2-IDLE-m5-exits.jsonl.gz",
+      "original": "M5-exits-v2/IDLE-m5-exits.jsonl",
+      "sourceRows": 849,
+      "originalSha256": "911361c5f28eaa4a6ce433e405c8479567b22d49418c8ec6c169a30473ff905b",
+      "decodedSha256": "911361c5f28eaa4a6ce433e405c8479567b22d49418c8ec6c169a30473ff905b",
+      "gzipSha256": "8cecdb10af9659653cb15becce34330f6e25824c7876e9dba148585eaea7c826",
+      "bytes": 630855,
+      "transformed": false
+    },
+    {
+      "file": "M5-exits-v2-HYPE-m5-exits.jsonl.gz",
+      "original": "M5-exits-v2/HYPE-m5-exits.jsonl",
+      "sourceRows": 27,
+      "originalSha256": "8a3b65b792ba31dfa3a6b038be98f1a00c785b1f2f2e22ed1fe294dafc436c24",
+      "decodedSha256": "8a3b65b792ba31dfa3a6b038be98f1a00c785b1f2f2e22ed1fe294dafc436c24",
+      "gzipSha256": "80f085cda68703190a4baea42bd558d1aa688b9d493995404a6acc6634760802",
+      "bytes": 157000,
+      "transformed": false
+    },
+    {
+      "file": "V52-AMZN-coverage.jsonl.gz",
+      "original": "V52/AMZN-coverage.jsonl",
+      "sourceRows": 105120,
+      "originalSha256": "11b0a173a0fc00f35970dd299b6df7eaab60d7c16689e4dceb763d2f63d1a798",
+      "decodedSha256": "bbae84a0c7f61d0df742373912654b9ebc87e10423727b221e4ab81986d58ecd",
+      "gzipSha256": "f65f86cc6abfff909db94a965fcfe9213ace636437a3da094a9ef4407b429c30",
+      "bytes": 694016,
+      "transformed": true
+    },
+    {
+      "file": "V52-META-coverage.jsonl.gz",
+      "original": "V52/META-coverage.jsonl",
+      "sourceRows": 105120,
+      "originalSha256": "a7853c3359584e526c56a850cb19135ffc1b32e71ad3a8c12728fddb42170207",
+      "decodedSha256": "7c08d5c7a9996d1a68058b6815019fbf6c559adf8dc04c796174a50f174f41c6",
+      "gzipSha256": "a12fd79bfa1f538dae9ac8066c2a947245026151b18d12927e43448d3c1826e0",
+      "bytes": 694085,
+      "transformed": true
+    },
+    {
+      "file": "V52-MSFT-coverage.jsonl.gz",
+      "original": "V52/MSFT-coverage.jsonl",
+      "sourceRows": 105120,
+      "originalSha256": "6720a14a846acd653d5ef5823fe37d96a30fc24ec3f3d982eb454e90d84ff00c",
+      "decodedSha256": "ff5353d2fc2f7809c3a31b8706fd89d3e4f0fedcca34b75b0a9967a28025ac15",
+      "gzipSha256": "1bc373f4731bdde165733244da6cf9c33daa64213a92c2233d6305d4255f2e02",
+      "bytes": 691913,
+      "transformed": true
+    },
+    {
+      "file": "V52-NVDA-coverage.jsonl.gz",
+      "original": "V52/NVDA-coverage.jsonl",
+      "sourceRows": 105120,
+      "originalSha256": "5cc74cd3fe00009120b347020ce6ddaf32f7bedc08c04b65d13200e37492281e",
+      "decodedSha256": "fabc2bc51acad2e4fa93f6fc688101def3435941454b53770a3b3adb4f3c0a07",
+      "gzipSha256": "ba395992f126ccb613d7bbf0e4bd5976f35c0601fe93eeab8433da14c6dac648",
+      "bytes": 709368,
+      "transformed": true
+    },
+    {
+      "file": "V52-TSLA-coverage.jsonl.gz",
+      "original": "V52/TSLA-coverage.jsonl",
+      "sourceRows": 105120,
+      "originalSha256": "f48ac5a87d984b93375704a2a936d83750c41210a789660bd061480bca5cee6f",
+      "decodedSha256": "748131d17bb44bd394eecff285dff13f3aa59d360234f7375d827d8669fb2f2f",
+      "gzipSha256": "b69ef8bf34c00afbaa932918a9ba28a7c3ae0962508482f758644e810279416d",
+      "bytes": 712183,
+      "transformed": true
+    }
+  ],
+  "v52CalendarAudit": {
+    "AMZN": {
+      "referenceRegularL2Unknown": 19506,
+      "sourceRegularL2Unknown": 19578,
+      "referenceRegularBeforeBinanceListing": 6872,
+      "sourceRegularButExchangeEarlyClosed": 72
+    },
+    "META": {
+      "referenceRegularL2Unknown": 19506,
+      "sourceRegularL2Unknown": 19578,
+      "referenceRegularBeforeBinanceListing": 9378,
+      "sourceRegularButExchangeEarlyClosed": 72
+    },
+    "MSFT": {
+      "referenceRegularL2Unknown": 19506,
+      "sourceRegularL2Unknown": 19578,
+      "referenceRegularBeforeBinanceListing": 10614,
+      "sourceRegularButExchangeEarlyClosed": 72
+    },
+    "NVDA": {
+      "referenceRegularL2Unknown": 19506,
+      "sourceRegularL2Unknown": 19578,
+      "referenceRegularBeforeBinanceListing": 9380,
+      "sourceRegularButExchangeEarlyClosed": 72
+    },
+    "TSLA": {
+      "referenceRegularL2Unknown": 19506,
+      "sourceRegularL2Unknown": 19578,
+      "referenceRegularBeforeBinanceListing": 6246,
+      "sourceRegularButExchangeEarlyClosed": 72
+    }
+  },
+  "blocked": [
+    "V52 annual paired L2 and seconds-level reference",
+    "Full seven-runner causal peer state and preemption",
+    "FET separate H48 hold/trend adoption evidence",
+    "HYPE historical tick/authorized sizing",
+    "IDLE missing complete TAO history"
+  ],
+  "calendarReference": {
+    "url": "https://ir.theice.com/press/news-details/2024/NYSE-Group-Announces-2025-2026-and-2027-Holiday-and-Early-Closings-Calendar/default.aspx",
+    "dates": [
+      "2025-11-28",
+      "2025-12-24"
+    ],
+    "regularCloseEt": "13:00",
+    "note": "Reference exchange early closes only; ASTER trading hours and extended-hours liquidity differ. No entry rule modification."
+  },
+  "counts": {
+    "candidateRows": 887,
+    "cryptoObservations": 54020,
+    "v52CoverageRows": 525600
+  },
+  "sourceProofs": {
+    "config/fetBrk48Runtime.ts": "39151c4ae6950bd14e89410ccbf6ca0f411798da44639fe5eef9e3c987b518be",
+    "lib/fet-brk48-signal.ts": "91242302f27274450bcf72facad2b5126611cf9ad2d827af32c814ff23eabc65",
+    "docs/implementation/H48_NON_HYPE_RESEARCH_CHECKPOINT_20261121.md": "6973138213abc50e286f8f13bee270a769fcbee0f9ebf26c0c685e7a805a45cb",
+    "docs/research/STABLE4_FET_BRK48_M5_MODEL_PARITY_20261127.json": "141ed1e087a625a686ad9979d9875d105a6b26d4dc1095eab00ef82006052842",
+    "scripts/disdex_us_equity_calendar.py": "29be682cbcdf6f2a489f8fd0f3ba4386c48b4f2ce9b5c1dfc5ceb5e29450c425"
+  },
+  "fetFinding": {
+    "lookbackHours": 48,
+    "maxHoldHours": 24,
+    "postExitCooldownHours": 24,
+    "hardStopPct": 5,
+    "status": "FROZEN_BRK48_PARITY_PASS_H48_HOLD_NOT_ADOPTED_IN_PINNED_SOURCE",
+    "note": "Do not confuse the Q102 FET-symbol H48 route with the independent FET runner. No adopted policy change."
+  }
+}
