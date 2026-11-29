@@ -18,3 +18,16 @@ The earlier limitation regarding exit-boundary funding is superseded.
 No trade selection, risk admission, venue action, real source certification,
 complete native signal/exit integration, or annual/artificial portfolio
 performance is asserted. Gross breaches remain reported, not enforced.
+
+## Offline gross consistency audit
+
+Ten accounting regression tests passed. An opt-in gross audit now rejects
+a supplied synthetic entry batch if the marked wallet is already above
+the normal 3.0x crypto / 4.0x stock / 4.25x total caps, or the complete
+batch would leave the marked wallet above these caps after entry fees.
+A mark-only breach is recorded without inventing a liquidation. This is
+a consistency check on an externally supplied model tape, not a candidate
+allocator, priority policy, dynamic gross governor or live risk admission.
+The older non-auditing mode remains available for historical comparisons.
+No production configuration, native strategy, real account, or order
+authority is changed. Full native seven-runner replay remains incomplete.

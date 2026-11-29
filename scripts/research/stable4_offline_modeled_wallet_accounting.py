@@ -16,7 +16,7 @@ def dec(x):
         raise ValueError("DECIMAL_RANGE")
     return v
 
-def replay(frames, initial="10000", fee_bps=30, sizing="EXPLICIT_QUANTITY"):
+def replay(frames, initial="10000", fee_bps=30, sizing="EXPLICIT_QUANTITY", audit_gross=False):
     """Accounting for supplied synthetic events, without entry admission.
     FIXED_INITIAL and CURRENT_EQUITY size supplied gross requests against
     one common pre-entry equity per timestamp (never against later marks).
@@ -25,6 +25,7 @@ def replay(frames, initial="10000", fee_bps=30, sizing="EXPLICIT_QUANTITY"):
     """
     if fee_bps not in (10,30): raise ValueError("FEE_SCENARIO")
     if sizing not in ("EXPLICIT_QUANTITY","FIXED_INITIAL","CURRENT_EQUITY"): raise ValueError("SIZING_SCENARIO")
+    if type(audit_gross) is not bool: raise ValueError("GROSS_AUDIT_FLAG")
     if not frames: raise ValueError("FRAMES_REQUIRED")
     with localcontext() as ctx:
         ctx.prec=70
@@ -71,6 +72,15 @@ def replay(frames, initial="10000", fee_bps=30, sizing="EXPLICIT_QUANTITY"):
                 unrealized[p["runner"]]+=p["side"]*(prices[ident]-p["entry"])*p["qty"]
             before=cash+sum(unrealized.values())
             if before<=0: raise ValueError("NONPOSITIVE_PRE_ENTRY_EQUITY")
+            before_crypto=sum((prices[i]*p["qty"] for i,p in positions.items() if p["runner"]!="V52"),D(0))
+            before_stock=sum((prices[i]*p["qty"] for i,p in positions.items() if p["runner"]=="V52"),D(0))
+            def breaches(c,s,e):
+                return c>3*e or s>4*e or c+s>D("4.25")*e
+            before_breach=breaches(before_crypto,before_stock,before)
+            # A marked breach with no opens is an observed risk event, not an
+            # invented liquidation. A new batch cannot add to an over-cap wallet.
+            if audit_gross and incoming and before_breach:
+                raise ValueError("MODEL_PRE_ENTRY_GROSS_CAP_EXCEEDED:"+str(t))
             basis=start if sizing=="FIXED_INITIAL" else before
             # Simultaneous modeled opens use the same pre-entry sizing basis.
             # No capacity allocation, automatic selection or order placement.
@@ -102,12 +112,18 @@ def replay(frames, initial="10000", fee_bps=30, sizing="EXPLICIT_QUANTITY"):
             equity=cash+sum(unrealized.values())
             if equity<=0: raise ValueError("NONPOSITIVE_EQUITY")
             if equity!=start+sum(net.values()): raise ValueError("ACCOUNT_MTM_MISMATCH")
+            after_breach=breaches(crypto,stock,equity)
+            # Check the entire supplied batch at a common mark after fees.
+            # This rejects an inconsistent modeled tape; never clips, prioritizes,
+            # or fabricates an accepted subset.
+            if audit_gross and incoming and after_breach:
+                raise ValueError("MODEL_POST_ENTRY_GROSS_CAP_EXCEEDED:"+str(t))
             peak=max(peak,equity);maxdd=max(maxdd,1-equity/peak)
             for k in RUNNERS:
                 factor=1+(net[k]-prevnet[k])/prior
                 if factor<=0:raise ValueError("NONPOSITIVE_RUNNER_INDEX")
                 indexes[k]*=factor;peaks[k]=max(peaks[k],indexes[k]);dds[k]=max(dds[k],1-indexes[k]/peaks[k])
-            result.append({"atMs":t,"equity":str(equity),"preEntryEquity":str(before),"sizingBasis":str(basis),"opened":opened,"cryptoGross":str(crypto/equity),"stockGross":str(stock/equity),"totalGross":str((crypto+stock)/equity),"portfolioMaxDd":str(maxdd),"runnerMtm":{k:str(v) for k,v in net.items()},"runnerContributionMaxDd":{k:str(v) for k,v in dds.items()},"aboveGrossCap":crypto/equity>3 or stock/equity>4 or (crypto+stock)/equity>D("4.25")})
+            result.append({"atMs":t,"equity":str(equity),"preEntryEquity":str(before),"sizingBasis":str(basis),"opened":opened,"cryptoGross":str(crypto/equity),"stockGross":str(stock/equity),"totalGross":str((crypto+stock)/equity),"portfolioMaxDd":str(maxdd),"runnerMtm":{k:str(v) for k,v in net.items()},"runnerContributionMaxDd":{k:str(v) for k,v in dds.items()},"aboveGrossCap":after_breach,"preEntryAboveGrossCap":before_breach})
             prior=equity;prevnet=net
         if positions: raise ValueError("TERMINAL_OPEN_POSITIONS")
-        return {"status":"SYNTHETIC_ACCOUNTING_ONLY","sizing":sizing,"feeBps":fee_bps,"initial":initial,"terminal":str(prior),"totalFees":str(fee_total),"totalFunding":str(funding_total),"closedByRunner":{k:closed[k] for k in RUNNERS},"winsByRunner":{k:wins[k] for k in RUNNERS},"frames":result,"fullNativeBt":False,"signedMtm":False,"orderAuthority":False}
+        return {"status":"SYNTHETIC_ACCOUNTING_ONLY","sizing":sizing,"grossAdmissionAudit":audit_gross,"feeBps":fee_bps,"initial":initial,"terminal":str(prior),"totalFees":str(fee_total),"totalFunding":str(funding_total),"closedByRunner":{k:closed[k] for k in RUNNERS},"winsByRunner":{k:wins[k] for k in RUNNERS},"frames":result,"fullNativeBt":False,"signedMtm":False,"orderAuthority":False}

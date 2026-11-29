@@ -77,3 +77,31 @@ class ModeledWalletTest(unittest.TestCase):
         out=replay(f,fee_bps=10,sizing="CURRENT_EQUITY")
         self.assertEqual(D(out["frames"][1]["preEntryEquity"]),D("9988.65"))
         self.assertEqual(D(out["frames"][1]["opened"][0]["qty"]),D("9.98865"))
+
+    def test_gross_audit_checks_simultaneous_batch_and_fees(self):
+        def frame(t,opens,exits,marks,funding):
+            return {"atMs":t,"kind":"SYNTHETIC_MODELED_FRAME","opens":opens,"exits":exits,"marks":marks,"funding":funding}
+        def tape(crypto,stock):
+            ops=[{"id":"c","runner":"V4","symbol":"BTCUSDT","side":"LONG","qty":str(crypto),"price":"100"},
+                 {"id":"s","runner":"V52","symbol":"NVDA","side":"LONG","qty":str(stock),"price":"100"}]
+            exits=[{k:e[k] for k in ("id","runner","symbol","price")} | {"funding":"0"} for e in ops]
+            return [frame(1000,ops,[],{"c":"100","s":"100"},{"c":"0","s":"0"}),frame(2000,[],exits,{}, {})]
+        for bps in (10,30):
+            self.assertTrue(replay(tape(200,200),fee_bps=bps,audit_gross=True)["grossAdmissionAudit"])
+            for c,s in [(300,10),(1,400),(250,175)]:
+                with self.assertRaisesRegex(ValueError,"POST_ENTRY_GROSS_CAP_EXCEEDED"):
+                    replay(tape(c,s),fee_bps=bps,audit_gross=True)
+            self.assertTrue(replay(tape(250,175),fee_bps=bps)["frames"][0]["aboveGrossCap"])
+    def test_mark_drift_does_not_invent_an_exit_or_admit_new_batch(self):
+        e={"id":"a","runner":"V4","symbol":"BTCUSDT","side":"SHORT","qty":"290","price":"100"}
+        f=[{"atMs":1000,"kind":"SYNTHETIC_MODELED_FRAME","opens":[e],"exits":[],"marks":{"a":"100"},"funding":{"a":"0"}},
+           {"atMs":2000,"kind":"SYNTHETIC_MODELED_FRAME","opens":[],"exits":[],"marks":{"a":"102"},"funding":{"a":"0"}},
+           {"atMs":3000,"kind":"SYNTHETIC_MODELED_FRAME","opens":[],"exits":[{"id":"a","runner":"V4","symbol":"BTCUSDT","price":"102","funding":"0"}],"marks":{},"funding":{}}]
+        r=replay(f,fee_bps=30,audit_gross=True)
+        self.assertTrue(r["frames"][1]["aboveGrossCap"])
+        self.assertEqual(r["closedByRunner"]["V4"],1)
+        self.assertEqual(r["frames"][1]["opened"],[])
+        f[1]["opens"]=[{"id":"b","runner":"PENGU","symbol":"PENGUUSDT","side":"LONG","qty":"1","price":"100"}]
+        f[1]["marks"]["b"]="100";f[1]["funding"]["b"]="0"
+        with self.assertRaisesRegex(ValueError,"PRE_ENTRY_GROSS_CAP_EXCEEDED"):
+            replay(f,fee_bps=30,audit_gross=True)
