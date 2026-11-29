@@ -8,12 +8,18 @@ permissions:
 jobs:
   evidence:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
       - name: Frozen annual evidence and offline fee-aware admission
         run: python3 -B -m unittest -v tests.test_stable4_t14_frozen_annual_evidence tests.test_stable4_t13_offline_admission tests.test_stable4_t13_annual_admission_audit tests.test_stable4_t13_corrected_annual tests.test_stable4_t13_fee_net_annual tests.test_stable4_t15_shared_partial tests.test_stable4_t16_annual_handoff tests.test_stable4_t16_annual_handoff_v2 tests.test_stable4_t15_aligned_bear tests.test_stable4_t15_aligned_bull tests.test_stable4_t15_common_six tests.test_stable4_t15_seven_basis tests.test_stable4_t15_seven_basis_matrix tests.test_stable4_t14_annual_public_diagnostic tests.test_stable4_t16_final_research_audit tests.test_stable4_t16_post_final_remediation
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: H48 offline risk consistency regression
+        run: node --import tsx --test tests/gpt04-hype-entry-consistency.test.ts tests/hype-h48-allrunner-risk-precheck.test.ts tests/hype-h48-native-stop8-coordinator.test.ts tests/disdex-runner-cumulative-dd.test.ts
       - name: Explicit research boundary
         run: echo 'OFFLINE ONLY; no native certification or order authority' >> "$GITHUB_STEP_SUMMARY"

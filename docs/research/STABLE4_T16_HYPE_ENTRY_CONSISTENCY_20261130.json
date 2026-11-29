@@ -1,0 +1,64 @@
+{
+  "base": "41a7674285f6db85714d7030beac9c7c458655ff",
+  "existingAccountDdThresholdPct": 30,
+  "fet": {
+    "applied": false,
+    "unadoptedD126VetoCount": 1,
+    "verifiedCandidates": 11
+  },
+  "grossCaps": {
+    "crypto": 3,
+    "hype": 1.5,
+    "stock": 4,
+    "total": 4.25
+  },
+  "limitations": [
+    "Conjunction of existing native account-DD and per-runner cumulative-DD checks is a conservative offline candidate only, not an approved production rule. No native replacement, STOP8 or Owner gate relaxation.",
+    "Quantity times reference price must match declared requested notional, but this does not establish actual fill price or certified sizing. Runner DD account equity must match risk snapshot. Review quote age 30s is an explicit diagnostic assumption.",
+    "Actual signed owner-attributed MTM, persisted monotonic state and exact quantity source remain missing. FET D126 is research-only; no veto added. V52 404 applies to exact checked file keys only. No new signed GET or order request."
+  ],
+  "localTests": {
+    "existing": 18,
+    "failed": 0,
+    "new": 18,
+    "passed": 36
+  },
+  "official": {
+    "knownProjectEvidenceFolderInspected": true,
+    "newSignedRequests": 0,
+    "recoveredRawRows": 0
+  },
+  "officialMtmCertified": false,
+  "orderAuthority": false,
+  "peerCommits": {
+    "gpt01": "2b36024609605350f3b32c7316482e1944021041",
+    "gpt02": "36536c80263f0fe4f4ee76ed62c5e9832e883e4f",
+    "gpt03": "c44ce828579ad5e870af31045fc103d49551f723"
+  },
+  "peerPins": {
+    "gpt01/docs/research/stable4-dd30-gpt01/handoff/final-offline-handoff-addendum.json": "30bb477163c94c4794e9f898a84c7d6fc8a566fb4e2ecb021bf7f7b896c4c03b",
+    "gpt02/docs/research/gpt02-secondary-20261129/FET-d126-lineage-audit.json": "177fb3743e8ba6241e8af5f517fe41d456050037f13f9a20f2b6428992d76725",
+    "gpt03/docs/research/gpt03-data-infrastructure/v52-provider-symbols-audit.json": "4ed7f5693403eac71d5843376c90a86a2601b8acdd8ac9068801c0903c04e84c"
+  },
+  "productionChanged": false,
+  "releaseRecommended": false,
+  "reviewMaxQuoteAgeMs": 30000,
+  "reviewPins": {
+    "scripts/research/stable4-t16-hype-entry-consistency.ts": "13dc04a7ad2b562d165a88d04321edddf83691d33ddaee7ff2311a42a0f17d12",
+    "tests/gpt04-hype-entry-consistency.test.ts": "d9477f029c6e5afff3ef274fce3d51c649c2a03244490012309c5d29ae3e9841"
+  },
+  "runnerDdThreshold": 0.3,
+  "schema": "stable4-t16-hype-entry-consistency/v1",
+  "sizingCertified": false,
+  "sourcePins": {
+    "lib/disdex-runner-cumulative-dd.ts": "3dc32921a0f94bc830e9fbe09b38e45c9809a2e78bd075bb77ff6abcbb491934",
+    "lib/hype-h48-allrunner-risk-precheck.ts": "cd240d85cf1f64a74d5958b03552e55db3356e0fb1f7d494569b9658ba09bdc2",
+    "lib/hype-h48-native-stop8-coordinator.ts": "3798ec14bdd8892ac9e2fd065166cd694020dfec3b243f99f427797c07ac243a",
+    "lib/stable4-dd30-owner-hard-gross-candidate.ts": "8b070cd80b92aa658499d1de70f520bcbdcd2771c0c5bbc28e635426b943fe75"
+  },
+  "status": "OFFLINE_CONSISTENCY_VERIFIED_NATIVE_AUTHORITY_BLOCKED",
+  "v52": {
+    "annualL2Certified": false,
+    "exactHistoricalFilename404": 10
+  }
+}
