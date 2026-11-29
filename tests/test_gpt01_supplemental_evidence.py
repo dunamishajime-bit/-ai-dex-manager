@@ -125,4 +125,46 @@ class SupplementalEvidence(unittest.TestCase):
             self.assertTrue(all(x["exitTs"]<=y["entryTs"] for x,y in zip(d["ledger"],d["ledger"][1:])))
             for x in d["ledger"]:
                 self.assertAlmostEqual(x["netPnl"],x["side"]*x["quantity"]*(x["exitPrice"]-x["entryPrice"])-x["entryFee"]-x["exitFee"],places=8)
+    def test_strict_synthetic_p91_checkpoints(self):
+        cases=sorted((P/"p91-strict-synthetic").glob("*/T04-summary.json"))
+        self.assertTrue(cases)
+        for f in cases:
+            regime=f.parent.name
+            s=read(f)
+            self.assertEqual(s["grossMode"],"STRICT_FIXED_1X")
+            self.assertEqual(s["marketMode"],"SYNTHETIC")
+            self.assertEqual(s["clocks"],8760)
+            self.assertFalse(s["orderAuthority"]);self.assertFalse(s["venueFillCertified"])
+            a=read(P/"p91-synthetic"/regime/"T04-candidates-and-exits.json.gz")
+            b=read(f.parent/"T04-candidates-and-exits.json.gz")
+            self.assertEqual(a["decisions"],b["decisions"])
+            self.assertEqual(len(b["models"]),s["candidateCount"])
+            for r in s["results"]:
+                d=read(f.parent/f'T04-{r["bps"]}-{r["sizing"]}.json.gz')
+                self.assertEqual(d["summary"],r)
+                self.assertEqual(len(d["marks"]),105121)
+                self.assertEqual(len(d["ledger"]),r["closed"])
+                self.assertEqual(sum(x["netPnl"]>0 for x in d["ledger"]),r["wins"])
+                self.assertFalse(d["fundEvents"])
+                for x in d["ledger"]:
+                    self.assertAlmostEqual(x["entryFee"],x["notional"]*r["bps"]/20000,places=7)
+                    if r["sizing"]=="FIXED_INITIAL":self.assertAlmostEqual(x["notional"],10000.,places=7)
+                    self.assertAlmostEqual(x["netPnl"],sum(y["pnl"]-y["fee"] for y in d["partialEvents"] if y["id"]==x["id"])-x["entryFee"]+x["funding"],places=7)
+    def test_v4_all_sealed_synthetic_checkpoints(self):
+        cases=sorted((P/"v4-synthetic").glob("*/exit/T03-exit-summary.json"))
+        self.assertTrue(cases)
+        for f in cases:
+            s=read(f);self.assertFalse(s["orderAuthority"]);self.assertFalse(s["venueFillCertified"])
+            models=read(f.parent/"T03-independent-model-exits.json.gz")["models"]
+            self.assertEqual(len(models),s["candidates"])
+            self.assertEqual(len(set(x["key"] for x in models)),len(models))
+            for r in s["results"]:
+                d=read(f.parent/f'T03-{r["bps"]}-{r["sizing"]}.json.gz')
+                self.assertEqual(d["summary"],r)
+                self.assertEqual(len(d["marks"]),105121)
+                self.assertEqual(len(d["ledger"]),r["closed"])
+                self.assertEqual(len(d["admission"]),len(models))
+                self.assertFalse(d["fundEvents"])
+                for x in d["ledger"]:
+                    self.assertAlmostEqual(x["netPnl"],(1 if x["side"]=="LONG" else -1)*x["qty"]*(x["exitPrice"]-x["entryPrice"])-x["entryFee"]-x["exitFee"],places=7)
 if __name__=="__main__":unittest.main()

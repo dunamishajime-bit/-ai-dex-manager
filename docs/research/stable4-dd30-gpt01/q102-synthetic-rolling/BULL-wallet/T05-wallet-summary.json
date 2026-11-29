@@ -1,0 +1,109 @@
+{
+  "schema": "gpt01-q102-synthetic-wallet/v1",
+  "sourceCommit": "41a7674285f6db85714d7030beac9c7c458655ff",
+  "generatorSourceSha256": "76e4e15122d3716401d2dbbbfa2f376454100773762202c4a3778b362d1c5828",
+  "regime": "BULL",
+  "seed": 2026112901,
+  "periodUtc": [
+    1759276800000,
+    1790812800000
+  ],
+  "completeAnnual": true,
+  "clocks": 8760,
+  "candidateCount": 728,
+  "inputPins": {
+    "2025-10.json": "986c3263da0dfd2394bb679efe060b232783047c6f2a6ff880b6bb5b7ce17624",
+    "2025-11.json": "07896d2e234721a024c030d41891716ca756832057e1c7adfc8a747c875ec2ed",
+    "2025-12.json": "ebc94b6e189af7be287c89797e51a8ffdfb80c240854c0aad748ed2105867c68",
+    "2026-01.json": "51b793d23fb30d7912aa18f62bb35528e1d5932006d94f76d179c314db55d5be",
+    "2026-02.json": "e014d744d6f4848ac6a390b98bb078581a73b3bf0002d874e274ee62bbfaf56c",
+    "2026-03.json": "697d7208648e5332f88e3ad71dbd78b831a083c20ae1b8a3d54559f362c30fbf",
+    "2026-04.json": "3c0b319eeb5d95789ce1a82eb5622cacfae45bf8869ee538d17fc21a59b83ffc",
+    "2026-05.json": "603bff59a907220216c9fc29c3ef3e625290283f7459c41643e8defad1aabcd8",
+    "2026-06.json": "77fb9cd43ab820d00a0ea34532122cf6908f0cefe6c4c5fb9bbfc625a75c05d0",
+    "2026-07.json": "8e7ea5d8c3fd09e36ebf3d5133352519bfd6bc08c601b24388c442c1971f6d0d",
+    "2026-08.json": "0ffd956107653643446af864d85d0817353f4cb35e76b5566b711051e5ff6c82",
+    "2026-09.json": "ad045039a94d961030d78e5c7c3a6f5d98eba4b8017cf902cb417c63598a531a"
+  },
+  "results": [
+    {
+      "bps": 10,
+      "sizing": "FIXED_INITIAL",
+      "entered": 31,
+      "closed": 31,
+      "wins": 18,
+      "terminalMarkedEquity": 9882.692450489592,
+      "maxObservedDdPct": 30.67431148856803,
+      "maxGross": 2.5701001263017336,
+      "unknown": false,
+      "ddLatched": true,
+      "terminalOpen": null,
+      "admissionCounts": {
+        "MODEL_ENTER": 31,
+        "ONE_SLOT_OCCUPIED": 60,
+        "DD30_LATCHED": 637
+      }
+    },
+    {
+      "bps": 10,
+      "sizing": "CURRENT_EQUITY",
+      "entered": 27,
+      "closed": 27,
+      "wins": 17,
+      "terminalMarkedEquity": 9991.039460360282,
+      "maxObservedDdPct": 31.277307468957872,
+      "maxGross": 2.9935870765818176,
+      "unknown": false,
+      "ddLatched": true,
+      "terminalOpen": null,
+      "admissionCounts": {
+        "MODEL_ENTER": 27,
+        "ONE_SLOT_OCCUPIED": 49,
+        "DD30_LATCHED": 652
+      }
+    },
+    {
+      "bps": 30,
+      "sizing": "FIXED_INITIAL",
+      "entered": 28,
+      "closed": 28,
+      "wins": 17,
+      "terminalMarkedEquity": 9816.74623005116,
+      "maxObservedDdPct": 30.473783102841256,
+      "maxGross": 2.633030052909172,
+      "unknown": false,
+      "ddLatched": true,
+      "terminalOpen": null,
+      "admissionCounts": {
+        "MODEL_ENTER": 28,
+        "ONE_SLOT_OCCUPIED": 52,
+        "DD30_LATCHED": 648
+      }
+    },
+    {
+      "bps": 30,
+      "sizing": "CURRENT_EQUITY",
+      "entered": 24,
+      "closed": 24,
+      "wins": 16,
+      "terminalMarkedEquity": 9990.28268219957,
+      "maxObservedDdPct": 31.523932118410357,
+      "maxGross": 3.002153967103385,
+      "unknown": false,
+      "ddLatched": true,
+      "terminalOpen": null,
+      "admissionCounts": {
+        "MODEL_ENTER": 24,
+        "ONE_SLOT_OCCUPIED": 45,
+        "DD30_LATCHED": 659
+      }
+    }
+  ],
+  "fullNativeBt": false,
+  "orderAuthority": false,
+  "venueFillCertified": false,
+  "limitations": [
+    "Synthetic generator replay, exact 5400-bar rolling selector input and native necessary-condition screen, no market substitution.",
+    "One slot and DD30 modeled on M5 closes; no venue execution or other sleeve occupancy. Synthetic funding absent by design. Model fills are not actual fills."
+  ]
+}

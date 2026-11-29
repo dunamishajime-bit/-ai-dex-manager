@@ -42,7 +42,7 @@ function generate(reg:typeof regimes[number],seed:number){
  return {quality,m5};
 }
 
-const [checkpoints,out,regime]=process.argv.slice(2);assert.ok(checkpoints&&out&&regime);
+const [checkpoints,out,regime,historyMode]=process.argv.slice(2);const rolling=historyMode==="ROLLING_225D";assert.ok(checkpoints&&out&&regime);
 const i=regimes.findIndex(x=>x[0]===regime);assert.ok(i>=0);
 const x=generate(regimes[i],2026112901+i),END=T+N*H;
 const sha=(b:Buffer)=>createHash("sha256").update(b).digest("hex");
@@ -81,5 +81,5 @@ for(const bps of [10,30])for(const sizing of ["FIXED_INITIAL","CURRENT_EQUITY"] 
  const summary={bps,sizing,entered:admission.filter(a=>a.reason==="MODEL_ENTER").length,closed:ledger.length,wins:ledger.filter(a=>a.netPnl>0).length,terminalMarkedEquity:unknown?null:equity,maxObservedDdPct:100*dd,maxGross,unknown,ddLatched:latched,terminalOpen:pos?.r.decisionTs??null,admissionCounts:Object.fromEntries([...new Set(admission.map(a=>a.reason))].map(k=>[k,admission.filter(a=>a.reason===k).length]))};
  results.push(summary);gz("T05-"+bps+"-"+sizing+".json.gz",{summary,ledger,admission,marks,fundEvents:[]});
 }
-const report={schema:"gpt01-q102-synthetic-wallet/v1",sourceCommit:"41a7674285f6db85714d7030beac9c7c458655ff",generatorSourceSha256:sha(readFileSync("scripts/research/gpt01-q102-screened-annual-synthetic.ts")),regime,seed:2026112901+i,periodUtc:[START,markEnd],completeAnnual:markEnd===END,clocks:rows.length,candidateCount:by.size,inputPins,results,fullNativeBt:false,orderAuthority:false,venueFillCertified:false,limitations:["Synthetic generator replay, growing-prefix history and native necessary-condition screen, no market substitution.","One slot and DD30 modeled on M5 closes; no venue execution or other sleeve occupancy. Synthetic funding absent by design. Model fills are not actual fills."]};
+const report={schema:"gpt01-q102-synthetic-wallet/v1",sourceCommit:"41a7674285f6db85714d7030beac9c7c458655ff",generatorSourceSha256:sha(readFileSync(rolling?"scripts/research/gpt01-q102-rolling-annual-synthetic.ts":"scripts/research/gpt01-q102-screened-annual-synthetic.ts")),regime,seed:2026112901+i,periodUtc:[START,markEnd],completeAnnual:markEnd===END,clocks:rows.length,candidateCount:by.size,inputPins,results,fullNativeBt:false,orderAuthority:false,venueFillCertified:false,limitations:[rolling?"Synthetic generator replay, exact 5400-bar rolling selector input and native necessary-condition screen, no market substitution.":"Synthetic generator replay, growing-prefix history and native necessary-condition screen, no market substitution.","One slot and DD30 modeled on M5 closes; no venue execution or other sleeve occupancy. Synthetic funding absent by design. Model fills are not actual fills."]};
 writeFileSync(join(out,"T05-wallet-summary.json"),JSON.stringify(report,null,2)+"\n");console.log(JSON.stringify(report,null,2));

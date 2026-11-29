@@ -1,0 +1,35 @@
+{
+  "scenario": {
+    "schema": "gpt01-r21-synthetic-scenario/v1",
+    "regime": "BULL",
+    "seed": 202611272401,
+    "generatorSha256": "f39d036c612921a8e4e3b3358ea49c75cca0e53f8bb45f9fbb5789cfe3a94dbe",
+    "generatorAstSha256": "e80fd07299c2fabcb959ab7b01397bdf31fb8235abfdfaa01aaf77b8a0453e60",
+    "numpyVersion": "2.5.2",
+    "start": 1759276800000,
+    "end": 1790812800000,
+    "warmupDays": 10,
+    "fundingPolicy": "SYNTHETIC_NO_FUNDING_BY_DESIGN",
+    "pricePathPolicy": "original ASTER price path with distinct ASTER/Binance flow; Binance OHLC shared, not independent price path",
+    "regimeNotes": "Unmodified original generator, 375 total days instead of 72; REVERSAL still switches at day 36 of generated path; eight SQUEEZE jumps across extended path."
+  },
+  "inputPins": {
+    "AAVE.json.gz": "2bfa2497887f62a276b89307558a318eb7b8f560de007bd8d01c31bd78bb1697",
+    "ADA.json.gz": "ee00a802b61ae2a42b4561f25c141129fb33cb94604c6eeb1e18d68c1dd75c22",
+    "ATOM.json.gz": "024f1700aa4c094ad17826f510ec3c3227a9ba200ee1471ab7b5350ae1afc7af",
+    "AVAX.json.gz": "1a5ef3edf61b5e2c0f52721efc7212aa387e734b03cd632f89ed22eeaa008cd1",
+    "BNB.json.gz": "8ddf0d0244080acb7ca8a25a010720ad633de0b547a143a0fd5780aa9404e5d8",
+    "BTC.json.gz": "17f074cd0243d48cb5e0ecf7ba245b9e4bb64ac3fa80df03ee923cb45979c42d",
+    "DOGE.json.gz": "8d8a67bcfc3ddb12070cf69647fb15274f9698f3171e9ef27dcf8cb2eded0406",
+    "ETH.json.gz": "c79b17da04c4223e992d16510acd2689ccd521041bd0a9e7f610aca674b21649",
+    "INJ.json.gz": "3ed6928013542eb6aebe867f38adfac8b4a28d0c724e9185e019f6bafe9a81da",
+    "LINK.json.gz": "693628aba0ffa594bc048314eabaa6e0664b92dcbb75183d89ba31f1e42dd2d8",
+    "LTC.json.gz": "68b5b284fb98416a0695f068d5274f2953d298773eaee622e2ed3a3e478dd7a8",
+    "NEAR.json.gz": "37e4d4850f21750923cfe44d2e96e76509235a4f644ffbe52fccd81d2d476dcd",
+    "SOL.json.gz": "30c37074f14383576783c97492af424c7250954262ac257b8aeb993972124bc8",
+    "XRP.json.gz": "6bb57c5c0f3bd96bddc6a8c770d46e39cedd113b409dd2df74ff28ee5c5ee592"
+  },
+  "quoteVolumeConvention": "synthetic H1 close times synthetic H1 volume; not exchange evidence",
+  "funding": "ABSENT_BY_DESIGN",
+  "warmupLimitation": "10-day source warmup; first 259 clocks blocked by 499 closed H1 requirement"
+}
