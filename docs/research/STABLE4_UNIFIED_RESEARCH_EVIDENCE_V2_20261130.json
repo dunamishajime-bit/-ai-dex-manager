@@ -3,7 +3,89 @@
     "gpt01": 414,
     "gpt02": 98,
     "gpt03": 119,
-    "gpt04": 100
+    "gpt04": 105
+  },
+  "annualYahooJoint": {
+    "afterRunnerDD30": 0,
+    "afterV52DailyTrip": 0,
+    "cases": 8,
+    "entryGrossBreaches": 0,
+    "fullNativeSevenRunnerBt": false,
+    "mtmRows": 840968,
+    "results": [
+      {
+        "bps": 10,
+        "closed": 1176,
+        "finalEquity": 75413.18107756978,
+        "maxDd": 0.2865461884330045,
+        "mode": "FIXED_INITIAL",
+        "variant": "PROXY",
+        "wins": 718
+      },
+      {
+        "bps": 10,
+        "closed": 205,
+        "finalEquity": 124717.99313834214,
+        "maxDd": 0.4038843984706031,
+        "mode": "CURRENT_EQUITY",
+        "variant": "PROXY",
+        "wins": 130
+      },
+      {
+        "bps": 30,
+        "closed": 268,
+        "finalEquity": 35847.45073859232,
+        "maxDd": 0.29916616932030493,
+        "mode": "FIXED_INITIAL",
+        "variant": "PROXY",
+        "wins": 169
+      },
+      {
+        "bps": 30,
+        "closed": 209,
+        "finalEquity": 82028.22481982848,
+        "maxDd": 0.389885428829439,
+        "mode": "CURRENT_EQUITY",
+        "variant": "PROXY",
+        "wins": 129
+      },
+      {
+        "bps": 10,
+        "closed": 195,
+        "finalEquity": 32153.374787503883,
+        "maxDd": 0.30916577837697334,
+        "mode": "FIXED_INITIAL",
+        "variant": "PRIOR_VOLUME",
+        "wins": 117
+      },
+      {
+        "bps": 10,
+        "closed": 181,
+        "finalEquity": 79899.97946576189,
+        "maxDd": 0.4038843984706031,
+        "mode": "CURRENT_EQUITY",
+        "variant": "PRIOR_VOLUME",
+        "wins": 111
+      },
+      {
+        "bps": 30,
+        "closed": 194,
+        "finalEquity": 28824.400677160735,
+        "maxDd": 0.3178766206581244,
+        "mode": "FIXED_INITIAL",
+        "variant": "PRIOR_VOLUME",
+        "wins": 114
+      },
+      {
+        "bps": 30,
+        "closed": 180,
+        "finalEquity": 61811.00639634129,
+        "maxDd": 0.389885428829439,
+        "mode": "CURRENT_EQUITY",
+        "variant": "PRIOR_VOLUME",
+        "wins": 108
+      }
+    ]
   },
   "base": "41a7674285f6db85714d7030beac9c7c458655ff",
   "baselineModifiedFiles": 0,
@@ -25,7 +107,7 @@
     "gpt01": "2b36024609605350f3b32c7316482e1944021041",
     "gpt02": "b8e6e14d5a6ed51d7b595f5b3f381a5bcaad4b58",
     "gpt03": "ae10cbd3550275fb06299f0e170cbcbeffb2294f",
-    "gpt04": "0897f140b8f78f8127a95ca6ed34b2d363e24263"
+    "gpt04": "12678a822972591cbaa4d20364dc9da82de5e7ae"
   },
   "pathCollisions": 0,
   "peerFiles": {
@@ -3192,7 +3274,7 @@
     ],
     "gpt04": [
       {
-        "gitBlob": "a7fe3af2038c293dbe50aa34e6a6c4c7f7c13e17",
+        "gitBlob": "d71ed51c56c69b9c09f30cf16b40c9059cab1827",
         "mode": "100644",
         "path": ".github/workflows/disdex-stable4-annual-integration-research-ci.yml"
       },
@@ -3245,6 +3327,16 @@
         "gitBlob": "de9a7e4c00e1a1c0fa5f2434264785fa9a776b59",
         "mode": "100644",
         "path": "docs/research/STABLE4_T14_ANNUAL_PUBLIC_DIAGNOSTIC_TAPE_20261130.json.gz"
+      },
+      {
+        "gitBlob": "d087f898e5f8c0a8a6892e4496b631af1b0ad2ad",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T14_ANNUAL_YAHOO_JOINT_20261130.json"
+      },
+      {
+        "gitBlob": "939bebd9de916d6846ecd6cf41f9db558120f9c3",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T14_ANNUAL_YAHOO_JOINT_AUDIT_20261130.json"
       },
       {
         "gitBlob": "afa902e9729bb4d9844a6d04945500fe91e41335",
@@ -3507,6 +3599,16 @@
         "path": "scripts/research/stable4_t14_annual_public_diagnostic_audit.py"
       },
       {
+        "gitBlob": "ce0250b89254fa42d7120dcfc71dcb88038f9714",
+        "mode": "100644",
+        "path": "scripts/research/stable4_t14_annual_yahoo_joint.py"
+      },
+      {
+        "gitBlob": "b012aa1ef9d1222b3b1dfa2e465f20557b91b10d",
+        "mode": "100644",
+        "path": "scripts/research/stable4_t14_annual_yahoo_joint_audit.py"
+      },
+      {
         "gitBlob": "64cbc1eb08705d1d7b284011f32d444e76ed4aad",
         "mode": "100644",
         "path": "scripts/research/stable4_t14_frozen_annual_four_arm.py"
@@ -3637,6 +3739,11 @@
         "path": "tests/test_stable4_t14_annual_public_diagnostic.py"
       },
       {
+        "gitBlob": "3ebbc279300075c68a1343480e057fbf145540fc",
+        "mode": "100644",
+        "path": "tests/test_stable4_t14_annual_yahoo_joint.py"
+      },
+      {
         "gitBlob": "778f788f604792c7f54550e052be7d15a0e475c3",
         "mode": "100644",
         "path": "tests/test_stable4_t14_frozen_annual_evidence.py"
@@ -3693,7 +3800,8 @@
       }
     ]
   },
-  "previousUnifiedCommit": "01d43a36384e9907a7a54e4dc25600b4ea1ea716",
+  "previousUnifiedCommit": "3777a56d6637901b2de3f73738e334ed1a334b26",
+  "priorUnifiedCiSuccess": 46318160980,
   "productionChanged": false,
   "schema": "stable4-unified-research-evidence/v2",
   "sizingCertified": false,
