@@ -1,0 +1,1318 @@
+{
+  "schema": "stable4-pengu-artificial-stateful/v1",
+  "sourceCommit": "8303425a65435642da9213bd214e99415b4ad1b2",
+  "sourcePins": {
+    "scripts/research/stable4-pengu-artificial-stateful.ts": "16c12e6a98516c6a35bb15b5f586f52a119cbf9cc8496a06bc7b52614b38bece",
+    "scripts/research/stable4-p91-artificial-exit-intent-review.ts": "397ae8e0087edc7dd96b919a52cf08820c17750deecad20512837c430cb13376",
+    "lib/pengu-dual-ls-v2.ts": "5a7a0941245a594ec594ee0cc0fbb96ad14ae6e4e4962ccf1d512c90e68f7355",
+    "lib/pengu-adopted-p91.ts": "e3929a219c3d052341a73b7615d1f817f85cf2dd4d5470e3d51f76a7744a865b",
+    "lib/pengu-short-v20-timed-stop.ts": "5ef6fc34d5ceb1c2a528488c02e07ed6401e9337de3e556145b2817f600820ba",
+    "lib/pengu-dual-ls-v2-portfolio-runner.ts": "efb790eec6b44be68537e2222c7962a1291c97be32d2de3b16e0db0f72360520"
+  },
+  "inputSha256": "006123f5a42ce9fe8eab0c4d092487dd6326560d739ea4e1e7b4662b0438d2ab",
+  "results": [
+    {
+      "regime": "BULL",
+      "counts": {
+        "NO_ENTRY": 39,
+        "MODELED_SOURCE_EXIT_NOT_FILL": 2,
+        "BLOCKED_OCCUPIED_MODEL_SLOT": 4
+      },
+      "rows": [
+        {
+          "checkpoint": 1756771200000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 0,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1756857600000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 0,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1756944000000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 0,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1757030400000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 0,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1757116800000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 0,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1757203200000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 0,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1757235600000,
+          "status": "MODELED_SOURCE_EXIT_NOT_FILL",
+          "entryTs": 1757235900000,
+          "entryPriceProxy": 87.87228531943502,
+          "route": "SHORT_V20",
+          "side": -1,
+          "gross": 0.75,
+          "exit": {
+            "reason": "SHORT_HARD_STOP",
+            "referenceTs": 1757314800000,
+            "observedAt": 1757318400000,
+            "priceProxy": 94.43327484253837,
+            "cooldownUntilTs": 1757401200000
+          },
+          "m5Checks": 275,
+          "h1Checks": 22,
+          "residentStopVerified": false,
+          "venueFillCertified": false,
+          "orderAuthority": false
+        },
+        {
+          "checkpoint": 1757250000000,
+          "status": "BLOCKED_OCCUPIED_MODEL_SLOT",
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1757282400000,
+          "status": "BLOCKED_OCCUPIED_MODEL_SLOT",
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1757289600000,
+          "status": "BLOCKED_OCCUPIED_MODEL_SLOT",
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1757376000000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V2決済後6時間のcooldown中です。",
+          "cooldownUntilTs": 1757401200000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1757462400000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1757401200000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1757548800000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1757401200000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1757635200000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1757401200000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1757721600000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1757401200000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1757808000000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1757401200000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1757894400000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1757401200000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1757980800000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1757401200000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1758067200000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1757401200000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1758153600000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1757401200000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1758240000000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1757401200000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1758326400000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1757401200000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1758412800000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1757401200000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1758499200000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1757401200000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1758585600000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1757401200000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1758672000000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1757401200000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1758700800000,
+          "status": "NO_ENTRY",
+          "reason": "P91_LEGACY_V20_REPLACED_NO_CONFIRMED_SIGNAL",
+          "cooldownUntilTs": 1757401200000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1758758400000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1757401200000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1758844800000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1757401200000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1758931200000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1757401200000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1758970800000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1757401200000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1759017600000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1757401200000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1759035600000,
+          "status": "NO_ENTRY",
+          "reason": "P91_LEGACY_V20_REPLACED_NO_CONFIRMED_SIGNAL",
+          "cooldownUntilTs": 1757401200000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1759104000000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1757401200000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1759140000000,
+          "status": "NO_ENTRY",
+          "reason": "P91_LEGACY_V20_REPLACED_NO_CONFIRMED_SIGNAL",
+          "cooldownUntilTs": 1757401200000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1759176000000,
+          "status": "NO_ENTRY",
+          "reason": "P91_LEGACY_V20_REPLACED_NO_CONFIRMED_SIGNAL",
+          "cooldownUntilTs": 1757401200000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1759186800000,
+          "status": "NO_ENTRY",
+          "reason": "P91_LEGACY_V20_REPLACED_NO_CONFIRMED_SIGNAL",
+          "cooldownUntilTs": 1757401200000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1759190400000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1757401200000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1759212000000,
+          "status": "MODELED_SOURCE_EXIT_NOT_FILL",
+          "entryTs": 1759212300000,
+          "entryPriceProxy": 94.34524744405218,
+          "route": "SHORT_V20",
+          "side": -1,
+          "gross": 0.75,
+          "exit": {
+            "reason": "SHORT_HARD_STOP",
+            "referenceTs": 1759302000000,
+            "observedAt": 1759305600000,
+            "priceProxy": 101.80925248323558,
+            "cooldownUntilTs": 1759388400000
+          },
+          "m5Checks": 311,
+          "h1Checks": 25,
+          "residentStopVerified": false,
+          "venueFillCertified": false,
+          "orderAuthority": false
+        },
+        {
+          "checkpoint": 1759276800000,
+          "status": "BLOCKED_OCCUPIED_MODEL_SLOT",
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1759363200000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V2決済後6時間のcooldown中です。",
+          "cooldownUntilTs": 1759388400000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1759449600000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1759388400000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1759536000000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1759388400000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1759622400000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1759388400000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1759708800000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1759388400000,
+          "priorStatus": "NO_ENTRY"
+        }
+      ]
+    },
+    {
+      "regime": "BEAR",
+      "counts": {
+        "NO_ENTRY": 37,
+        "MODELED_SOURCE_EXIT_NOT_FILL": 1
+      },
+      "rows": [
+        {
+          "checkpoint": 1756771200000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 0,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1756778400000,
+          "status": "NO_ENTRY",
+          "reason": "P91_LEGACY_V20_REPLACED_NO_CONFIRMED_SIGNAL",
+          "cooldownUntilTs": 0,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1756857600000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 0,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1756944000000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 0,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1757030400000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 0,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1757116800000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 0,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1757203200000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 0,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1757289600000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 0,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1757376000000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 0,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1757462400000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 0,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1757548800000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 0,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1757635200000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 0,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1757721600000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 0,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1757808000000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 0,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1757894400000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 0,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1757980800000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 0,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1758067200000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 0,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1758142800000,
+          "status": "NO_ENTRY",
+          "reason": "P91_LEGACY_V20_REPLACED_NO_CONFIRMED_SIGNAL",
+          "cooldownUntilTs": 0,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1758153600000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 0,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1758240000000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 0,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1758261600000,
+          "status": "MODELED_SOURCE_EXIT_NOT_FILL",
+          "entryTs": 1758261900000,
+          "entryPriceProxy": 3.351429113556621,
+          "route": "SHORT_V20",
+          "side": -1,
+          "gross": 0.75,
+          "exit": {
+            "reason": "SHORT_HARD_STOP",
+            "referenceTs": 1758312000000,
+            "observedAt": 1758315600000,
+            "priceProxy": 3.776751092675,
+            "cooldownUntilTs": 1758398400000
+          },
+          "m5Checks": 179,
+          "h1Checks": 14,
+          "residentStopVerified": false,
+          "venueFillCertified": false,
+          "orderAuthority": false
+        },
+        {
+          "checkpoint": 1758326400000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V2決済後6時間のcooldown中です。",
+          "cooldownUntilTs": 1758398400000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1758412800000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1758398400000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1758499200000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1758398400000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1758585600000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1758398400000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1758672000000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1758398400000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1758758400000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1758398400000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1758844800000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1758398400000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1758931200000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1758398400000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1759017600000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1758398400000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1759104000000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1758398400000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1759190400000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1758398400000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1759276800000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1758398400000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1759363200000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1758398400000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1759449600000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1758398400000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1759536000000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1758398400000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1759622400000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1758398400000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1759708800000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1758398400000,
+          "priorStatus": "NO_ENTRY"
+        }
+      ]
+    },
+    {
+      "regime": "RANGE",
+      "counts": {
+        "MODELED_SOURCE_EXIT_NOT_FILL": 3,
+        "BLOCKED_OCCUPIED_MODEL_SLOT": 2,
+        "NO_ENTRY": 39
+      },
+      "rows": [
+        {
+          "checkpoint": 1756771200000,
+          "status": "MODELED_SOURCE_EXIT_NOT_FILL",
+          "entryTs": 1756771500000,
+          "entryPriceProxy": 240.72005996725002,
+          "route": "LONG_V2_FINAL",
+          "side": 1,
+          "gross": 1,
+          "exit": {
+            "reason": "LONG_HARD_STOP",
+            "referenceTs": 1756861200000,
+            "observedAt": 1756864800000,
+            "priceProxy": 221.42843545056488,
+            "cooldownUntilTs": 1756947600000
+          },
+          "m5Checks": 0,
+          "h1Checks": 25,
+          "residentStopVerified": false,
+          "venueFillCertified": false,
+          "orderAuthority": false
+        },
+        {
+          "checkpoint": 1756857600000,
+          "status": "BLOCKED_OCCUPIED_MODEL_SLOT",
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1756944000000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V2決済後6時間のcooldown中です。",
+          "cooldownUntilTs": 1756947600000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1757030400000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1756947600000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1757116800000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1756947600000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1757203200000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1756947600000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1757289600000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1756947600000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1757376000000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1756947600000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1757462400000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1756947600000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1757548800000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1756947600000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1757635200000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1756947600000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1757721600000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1756947600000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1757772000000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1756947600000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1757808000000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1756947600000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1757894400000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1756947600000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1757980800000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1756947600000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1758063600000,
+          "status": "NO_ENTRY",
+          "reason": "P91_LEGACY_V20_REPLACED_NO_CONFIRMED_SIGNAL",
+          "cooldownUntilTs": 1756947600000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1758067200000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1756947600000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1758153600000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1756947600000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1758178800000,
+          "status": "NO_ENTRY",
+          "reason": "P91_LEGACY_V20_REPLACED_NO_CONFIRMED_SIGNAL",
+          "cooldownUntilTs": 1756947600000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1758240000000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1756947600000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1758326400000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1756947600000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1758412800000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1756947600000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1758499200000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1756947600000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1758585600000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1756947600000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1758672000000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1756947600000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1758758400000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1756947600000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1758844800000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1756947600000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1758931200000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1756947600000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1759017600000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1756947600000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1759039200000,
+          "status": "MODELED_SOURCE_EXIT_NOT_FILL",
+          "entryTs": 1759039500000,
+          "entryPriceProxy": 107.3634680577473,
+          "route": "SHORT_V20",
+          "side": -1,
+          "gross": 0.75,
+          "exit": {
+            "reason": "SHORT_V20_TIMED_NEGATIVE_8H_EXIT",
+            "referenceTs": 1759064400000,
+            "observedAt": 1759068600000,
+            "priceProxy": 112.23079941752465,
+            "cooldownUntilTs": 1759086000000
+          },
+          "m5Checks": 97,
+          "h1Checks": 7,
+          "residentStopVerified": false,
+          "venueFillCertified": false,
+          "orderAuthority": false
+        },
+        {
+          "checkpoint": 1759057200000,
+          "status": "BLOCKED_OCCUPIED_MODEL_SLOT",
+          "priorStatus": "MODEL_ENTRY_CANDIDATE"
+        },
+        {
+          "checkpoint": 1759089600000,
+          "status": "NO_ENTRY",
+          "reason": "P91_LEGACY_V20_REPLACED_NO_CONFIRMED_SIGNAL",
+          "cooldownUntilTs": 1759086000000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1759104000000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1759086000000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1759190400000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1759086000000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1759276800000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1759086000000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1759363200000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1759086000000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1759428000000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1759086000000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1759449600000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1759086000000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1759536000000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1759086000000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1759622400000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1759086000000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1759708800000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1759086000000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1759719600000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1759086000000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1759752000000,
+          "status": "MODELED_SOURCE_EXIT_NOT_FILL",
+          "entryTs": 1759752300000,
+          "entryPriceProxy": 102.07179969723035,
+          "route": "SHORT_V20",
+          "side": -1,
+          "gross": 0.75,
+          "exit": {
+            "reason": "SHORT_V20_VOL_TARGET_FAILURE_EXIT",
+            "referenceTs": 1759773600000,
+            "observedAt": 1759777200000,
+            "priceProxy": 101.18371052031927,
+            "cooldownUntilTs": 1759795200000
+          },
+          "m5Checks": 83,
+          "h1Checks": 6,
+          "residentStopVerified": false,
+          "venueFillCertified": false,
+          "orderAuthority": false
+        }
+      ]
+    },
+    {
+      "regime": "REVERSAL",
+      "counts": {
+        "NO_ENTRY": 32,
+        "MODELED_SOURCE_EXIT_NOT_FILL": 2,
+        "BLOCKED_OCCUPIED_MODEL_SLOT": 6
+      },
+      "rows": [
+        {
+          "checkpoint": 1756771200000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 0,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1756857600000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 0,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1756944000000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 0,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1757030400000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 0,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1757116800000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 0,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1757203200000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 0,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1757289600000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 0,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1757376000000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 0,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1757462400000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 0,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1757548800000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 0,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1757635200000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 0,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1757721600000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 0,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1757808000000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 0,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1757894400000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 0,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1757980800000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 0,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1758067200000,
+          "status": "MODELED_SOURCE_EXIT_NOT_FILL",
+          "entryTs": 1758067500000,
+          "entryPriceProxy": 52.45182725661629,
+          "route": "LONG_V2_FINAL",
+          "side": 1,
+          "gross": 1,
+          "exit": {
+            "reason": "LONG_HARD_STOP",
+            "referenceTs": 1758092400000,
+            "observedAt": 1758096000000,
+            "priceProxy": 47.54568733122123,
+            "cooldownUntilTs": 1758178800000
+          },
+          "m5Checks": 0,
+          "h1Checks": 7,
+          "residentStopVerified": false,
+          "venueFillCertified": false,
+          "orderAuthority": false
+        },
+        {
+          "checkpoint": 1758153600000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V2決済後6時間のcooldown中です。",
+          "cooldownUntilTs": 1758178800000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1758240000000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1758178800000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1758326400000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1758178800000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1758412800000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1758178800000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1758499200000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1758178800000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1758585600000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1758178800000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1758672000000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1758178800000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1758758400000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1758178800000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1758844800000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1758178800000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1758931200000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1758178800000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1759017600000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1758178800000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1759104000000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1758178800000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1759190400000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1758178800000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1759276800000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1758178800000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1759302000000,
+          "status": "MODELED_SOURCE_EXIT_NOT_FILL",
+          "entryTs": 1759302300000,
+          "entryPriceProxy": 38.86742201036258,
+          "route": "SHORT_V20",
+          "side": -1,
+          "gross": 0.75,
+          "exit": {
+            "reason": "SHORT_HARD_STOP",
+            "referenceTs": 1759460400000,
+            "observedAt": 1759464000000,
+            "priceProxy": 41.316881085035924,
+            "cooldownUntilTs": 1759546800000
+          },
+          "m5Checks": 539,
+          "h1Checks": 44,
+          "residentStopVerified": false,
+          "venueFillCertified": false,
+          "orderAuthority": false
+        },
+        {
+          "checkpoint": 1759312800000,
+          "status": "BLOCKED_OCCUPIED_MODEL_SLOT",
+          "priorStatus": "MODEL_ENTRY_CANDIDATE"
+        },
+        {
+          "checkpoint": 1759334400000,
+          "status": "BLOCKED_OCCUPIED_MODEL_SLOT",
+          "priorStatus": "MODEL_ENTRY_CANDIDATE"
+        },
+        {
+          "checkpoint": 1759352400000,
+          "status": "BLOCKED_OCCUPIED_MODEL_SLOT",
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1759363200000,
+          "status": "BLOCKED_OCCUPIED_MODEL_SLOT",
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1759377600000,
+          "status": "BLOCKED_OCCUPIED_MODEL_SLOT",
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1759449600000,
+          "status": "BLOCKED_OCCUPIED_MODEL_SLOT",
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1759536000000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V2決済後6時間のcooldown中です。",
+          "cooldownUntilTs": 1759546800000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1759622400000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1759546800000,
+          "priorStatus": "NO_ENTRY"
+        },
+        {
+          "checkpoint": 1759708800000,
+          "status": "NO_ENTRY",
+          "reason": "PENGU V8 base Long/Short conditions are not active.",
+          "cooldownUntilTs": 1759546800000,
+          "priorStatus": "NO_ENTRY"
+        }
+      ]
+    }
+  ],
+  "fullNativeBt": false,
+  "orderAuthority": false,
+  "venueFillCertified": false,
+  "limitations": [
+    "Previous fixed checkpoints only; not all-hour PENGU scan. Both observed LONG_V2_FINAL and P91 SHORT_V20 candidates are considered in chronological order.",
+    "Model slot stays occupied until first native exit intent with next M5 open price proxy. Source exit reference clock drives cooldown; unresolved positions latch. No actual resident stop, partial-hour H1 exit, funding or venue fill. No shared wallet admission."
+  ]
+}

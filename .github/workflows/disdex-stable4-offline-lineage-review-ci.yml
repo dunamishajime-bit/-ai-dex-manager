@@ -51,6 +51,8 @@ jobs:
         run: python3 -B -m unittest -v tests.test_stable4_remaining_exit_wallet_bridge
       - name: All seven overlapping modeled exits in a single wallet
         run: python3 -B -m unittest -v tests.test_stable4_seven_overlapping_exit_wallet_fixture
+      - name: Stateful PENGU and continuous Q102 evidence provenance
+        run: python3 -B -m unittest -v tests.test_stable4_artificial_stateful_provenance
       - name: Explicit authority boundary
         run: |
           echo 'OFFLINE_REVIEW_ONLY; HISTORICAL_FORMAL_GATE=BLOCKED; LIVE_AUTHORITY=FALSE; NO_DEPLOYMENT' >> "$GITHUB_STEP_SUMMARY"
