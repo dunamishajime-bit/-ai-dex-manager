@@ -43,6 +43,8 @@ jobs:
           node --import tsx scripts/disdex-quality102-causal-v4-signal-selftest.ts
       - name: Current V52 ASTER-only native method fixtures
         run: python3 -B -m unittest -v tests.test_stable4_v52_current_native_offline_fixture
+      - name: Seven-runner modeled wallet accounting fixtures
+        run: python3 -B -m unittest -v tests.test_stable4_offline_modeled_wallet_accounting
       - name: Explicit authority boundary
         run: |
           echo 'OFFLINE_REVIEW_ONLY; HISTORICAL_FORMAL_GATE=BLOCKED; LIVE_AUTHORITY=FALSE; NO_DEPLOYMENT' >> "$GITHUB_STEP_SUMMARY"
