@@ -324,4 +324,33 @@ class SupplementalEvidence(unittest.TestCase):
         for x in d["cases"]:
             self.assertEqual(x["entriesRequiringLaterTickAtMinimum"],x["modeledEntries"]-x["distinctEntryClocks"])
             self.assertFalse(x["actualPollingCertified"])
+    def test_q102_all_ready_canonical_and_training_prefix(self):
+        import hashlib,subprocess
+        a=read(P/"q102-all-ready-canonical/T05-ready-clock-canonical-selector.json")
+        p=read(P/"q102/T05-cache-source-prefix-equivalence.json")
+        self.assertEqual((a["readyClocks"],a["blockedClocks"],a["screenedClocksNowEvaluated"],a["candidates"]),(942,7818,846,38))
+        self.assertEqual((p["readyClocks"],p["blockedClocks"],p["symbolClockWindowChecks"],p["monthSymbolChecks"]),(942,7818,18840,40))
+        self.assertEqual((p["nativeFeatureLookbackHours"],p["monthlyTrainingDays"],p["monthlyPrefixHours"],p["rollingHours"]),(336,180,4656,5400))
+        self.assertTrue(p["nativeCodeUnchangedExceptImportsAndMonthlyMemoization"])
+        self.assertFalse(p["directNativeAllReadyCertified"])
+        self.assertFalse(a["fullAnnualReplay"]);self.assertFalse(a["orderAuthority"])
+        q=read(P/"q102/T05-d126-reconciled-screen.json")
+        native={x["decisionTs"]:x["signal"] for x in q["observations"]}
+        self.assertEqual(len(native),96)
+        self.assertEqual(len(a["rows"]),942)
+        self.assertEqual([x["decisionTs"] for x in a["rows"]],[x["decisionTs"] for x in q["rawScreens"]])
+        self.assertEqual(sum(x["signal"]["side"]!=0 for x in a["rows"]),38)
+        for x in a["rows"]:
+            t=x["decisionTs"]
+            self.assertEqual(x["signal"]["dataCutoffTs"],t-3600000)
+            if t in native:
+                self.assertTrue(x["archivedDirectNative"])
+                self.assertEqual(x["signal"],native[t])
+            else:
+                self.assertFalse(x["archivedDirectNative"])
+                self.assertEqual(x["signal"]["side"],0)
+        self.assertEqual(sum(x["decisionClocks"] for x in p["rows"]),18840)
+        self.assertTrue(all(x["allRollingWindowsContainExactPrefix"] and x["prefixRows"]==4656 for x in p["rows"]))
+        for f,h in p["sourcePins"].items():
+            self.assertEqual(hashlib.sha256(subprocess.check_output(["git","show",p["sourceCommit"]+":"+f])).hexdigest(),h)
 if __name__=="__main__":unittest.main()
