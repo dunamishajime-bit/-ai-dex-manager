@@ -1,6 +1,7 @@
 # STABLE4 DD30 final integration handoff
 
-Candidate source base: `master@5f1dfb6487259514c561dc400036aae31b75f0b1`.
+Candidate source base: `master@97ef8e69500e5e875228f062ecd2d94cc1f830cf`.
+The earlier local comparison snapshot `5f1dfb6487259514c561dc400036aae31b75f0b1` is retained only as provenance; it is not the PR base.
 Latest verified research reference: `research/dd30-verified-offline-20261130@2f18e00f540c49173ab9330e1c69a6e7b32fe1f1`.
 
 Selective integration is complete for the V4 causal repair, QAON7 observation kernel/adapter, cumulative runner-DD ledger, HYPE priority-exit conflict gate, official-MTM intake gate, V52 evidence gate, and pinned annual/synthetic report validators. The research branch was not merged wholesale.

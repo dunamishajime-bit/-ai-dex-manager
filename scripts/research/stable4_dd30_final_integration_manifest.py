@@ -16,7 +16,8 @@ from typing import Any
 
 
 SOURCE_SHAS = {
-    "master": "5f1dfb6487259514c561dc400036aae31b75f0b1",
+    "master": "97ef8e69500e5e875228f062ecd2d94cc1f830cf",
+    "local_comparison_snapshot": "5f1dfb6487259514c561dc400036aae31b75f0b1",
     "prior_codex_integration": "02cf27dd9e9b1b241cb85dbc0e990ee42be1d2c8",
     "gpt01_core": "2e15f95b0951748f0b1ae48c95c8be1303233014",
     "gpt02_secondary": "da2ba1fa537efb637d28495403086fbe82269cc4",

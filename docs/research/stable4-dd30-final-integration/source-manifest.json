@@ -65,7 +65,8 @@
     "gpt03_data": "fd6ff9eeb46339e9a90e853fa65d7ee457e56852",
     "gpt04_annual": "cc5c7715fb3235ad67f8460a76ff3508a198ec85",
     "latest_research": "2f18e00f540c49173ab9330e1c69a6e7b32fe1f1",
-    "master": "5f1dfb6487259514c561dc400036aae31b75f0b1",
+    "local_comparison_snapshot": "5f1dfb6487259514c561dc400036aae31b75f0b1",
+    "master": "97ef8e69500e5e875228f062ecd2d94cc1f830cf",
     "prior_codex_integration": "02cf27dd9e9b1b241cb85dbc0e990ee42be1d2c8"
   }
 }
