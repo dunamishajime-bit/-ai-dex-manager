@@ -1,0 +1,3693 @@
+{
+  "adopted": false,
+  "arms": {
+    "PRIOR_VOLUME-10-CURRENT_EQUITY": {
+      "activeRunnerPresenceOnDrift": {
+        "HYPE": 11,
+        "IDLE": 43,
+        "PENGU": 110,
+        "Q102": 189,
+        "V4": 335,
+        "V52": 18
+      },
+      "byCap": {
+        "cryptoGross": 335,
+        "gross": 18
+      },
+      "byRunner": {
+        "FET": {
+          "admitted": 6,
+          "closed": 6,
+          "endMtm": 84180.32808329444,
+          "fees": 2763.227872622501,
+          "firstDdCrossing": null,
+          "funding": -562.5404575977017,
+          "netPnl": 84180.32808329444,
+          "rejections": {
+            "GROSS_PENGU_CAP": 4,
+            "MODEL_DAILY_7P5_HOLD": 1
+          },
+          "runnerMaxDd": 0.06925303505474945,
+          "wins": 4
+        },
+        "HYPE": {
+          "admitted": 7,
+          "closed": 7,
+          "endMtm": 90570.48322149515,
+          "fees": 2592.15379567674,
+          "firstDdCrossing": null,
+          "funding": -312.73282267634653,
+          "netPnl": 90570.4832214951,
+          "rejections": {
+            "HYPE_BASELINE_OPEN": 19,
+            "MODEL_DAILY_7P5_HOLD": 1
+          },
+          "runnerMaxDd": 0.2038054614706768,
+          "wins": 5
+        },
+        "IDLE": {
+          "admitted": 13,
+          "closed": 13,
+          "endMtm": -40630.997469823364,
+          "fees": 3489.0874786072395,
+          "firstDdCrossing": null,
+          "funding": 183.20169470870601,
+          "netPnl": -40630.99746982337,
+          "rejections": {
+            "IDLE_PEER_OPEN": 156,
+            "R26_FILTERED": 652,
+            "R26_HISTORY_UNVERIFIED": 23,
+            "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 5
+          },
+          "runnerMaxDd": 0.18300682430421178,
+          "wins": 5
+        },
+        "PENGU": {
+          "admitted": 46,
+          "closed": 46,
+          "endMtm": 97299.20632760157,
+          "fees": 11105.192432140373,
+          "firstDdCrossing": null,
+          "funding": -3834.8162508991227,
+          "netPnl": 97299.20632760142,
+          "rejections": {
+            "GROSS_CRYPTO_CAP": 3,
+            "GROSS_FET_CAP": 2,
+            "MODEL_DAILY_7P5_HOLD": 2,
+            "PENGU_COOLDOWN": 6,
+            "PENGU_ROUTE_QUARANTINED": 5,
+            "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 12
+          },
+          "runnerMaxDd": 0.185598692800666,
+          "wins": 29
+        },
+        "Q102": {
+          "admitted": 27,
+          "closed": 27,
+          "endMtm": -2299.581998421966,
+          "fees": 509.5312191949773,
+          "firstDdCrossing": {
+            "accountEquity": 20530.39203044584,
+            "activeIds": [
+              "Q102:AVAXUSDT:REV:REV12_T0.03_H12:1762736700000"
+            ],
+            "dd": 0.30031664832252913,
+            "ts": 1762767300000
+          },
+          "funding": 1.0755661871274342,
+          "netPnl": -2299.5819984219675,
+          "rejections": {
+            "FIRST_CONFIRMED_M5_ZERO_VOLUME": 132,
+            "GROSS_CRYPTO_CAP": 3,
+            "GROSS_CRYPTO_CAP|GROSS_TOTAL_CAP": 1,
+            "MODEL_DAILY_7P5_HOLD": 11,
+            "RUNNER_CUMULATIVE_DD30": 243,
+            "RUNNER_SLOT_BUSY": 28,
+            "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 14
+          },
+          "runnerMaxDd": 0.3062395721662531,
+          "wins": 14
+        },
+        "V4": {
+          "admitted": 713,
+          "closed": 712,
+          "endMtm": 403625.0495377202,
+          "fees": 41577.59952428112,
+          "firstDdCrossing": null,
+          "funding": 3190.9620941440944,
+          "netPnl": 404548.06976671936,
+          "rejections": {
+            "GROSS_CRYPTO_CAP": 5,
+            "GROSS_CRYPTO_CAP|GROSS_V4_CAP": 14,
+            "GROSS_FET_CAP": 6,
+            "GROSS_HYPE_CAP": 5,
+            "GROSS_HYPE_CAP|GROSS_PENGU_CAP": 2,
+            "GROSS_PENGU_CAP": 66,
+            "GROSS_V4_CAP": 177,
+            "HIGHER_RANK_ADMISSION_HOLD": 210,
+            "LATE_OBSERVATION_BLOCK": 1,
+            "MODEL_DAILY_7P5_HOLD": 18,
+            "R21_COOLDOWN_12H": 7,
+            "R21_SINGLE_SLOT": 158,
+            "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 78,
+            "V4_SHORT_COOLDOWN": 4
+          },
+          "runnerMaxDd": 0.28253288223745754,
+          "wins": 435
+        },
+        "V52": {
+          "admitted": 6,
+          "closed": 6,
+          "endMtm": 827.0350543373265,
+          "fees": 155.40976333092289,
+          "firstDdCrossing": null,
+          "funding": 0.0,
+          "netPnl": 827.0350543373263,
+          "rejections": {
+            "DIAGNOSTIC_PRIOR_M5_ZERO_VOLUME": 33,
+            "NATIVE_REJECTED": 963
+          },
+          "runnerMaxDd": 0.04550077672232011,
+          "wins": 4
+        }
+      },
+      "changedActiveSetRows": 0,
+      "closed": 817,
+      "driftRows": 353,
+      "episodes": [
+        {
+          "caps": [
+            "gross"
+          ],
+          "end": 1759340700000,
+          "maxRatios": {
+            "cryptoGross": 2.426080915840686,
+            "gross": 4.29385282387797,
+            "stockGross": 1.8677719080372837
+          },
+          "rows": 3,
+          "start": 1759340100000
+        },
+        {
+          "caps": [
+            "gross"
+          ],
+          "end": 1759342800000,
+          "maxRatios": {
+            "cryptoGross": 2.4983462965054057,
+            "gross": 4.444409324701091,
+            "stockGross": 1.9460630281956852
+          },
+          "rows": 3,
+          "start": 1759342200000
+        },
+        {
+          "caps": [
+            "gross"
+          ],
+          "end": 1759346700000,
+          "maxRatios": {
+            "cryptoGross": 2.492524338490946,
+            "gross": 4.404329308869816,
+            "stockGross": 1.91180497037887
+          },
+          "rows": 12,
+          "start": 1759343400000
+        },
+        {
+          "caps": [
+            "cryptoGross"
+          ],
+          "end": 1761504300000,
+          "maxRatios": {
+            "cryptoGross": 3.003716379460578,
+            "gross": 3.003716379460578,
+            "stockGross": 0.0
+          },
+          "rows": 2,
+          "start": 1761504000000
+        },
+        {
+          "caps": [
+            "cryptoGross"
+          ],
+          "end": 1761508800000,
+          "maxRatios": {
+            "cryptoGross": 3.0040077740924707,
+            "gross": 3.0040077740924707,
+            "stockGross": 0.0
+          },
+          "rows": 1,
+          "start": 1761508800000
+        },
+        {
+          "caps": [
+            "cryptoGross"
+          ],
+          "end": 1761536400000,
+          "maxRatios": {
+            "cryptoGross": 3.082773243454136,
+            "gross": 3.082773243454136,
+            "stockGross": 0.0
+          },
+          "rows": 68,
+          "start": 1761516300000
+        },
+        {
+          "caps": [
+            "cryptoGross"
+          ],
+          "end": 1761544800000,
+          "maxRatios": {
+            "cryptoGross": 3.0925863750660123,
+            "gross": 3.0925863750660123,
+            "stockGross": 0.0
+          },
+          "rows": 27,
+          "start": 1761537000000
+        },
+        {
+          "caps": [
+            "cryptoGross"
+          ],
+          "end": 1761548700000,
+          "maxRatios": {
+            "cryptoGross": 3.0290333664273152,
+            "gross": 3.0290333664273152,
+            "stockGross": 0.0
+          },
+          "rows": 10,
+          "start": 1761546000000
+        },
+        {
+          "caps": [
+            "cryptoGross"
+          ],
+          "end": 1762320900000,
+          "maxRatios": {
+            "cryptoGross": 3.0356178920311847,
+            "gross": 3.0356178920311847,
+            "stockGross": 0.0
+          },
+          "rows": 6,
+          "start": 1762319400000
+        },
+        {
+          "caps": [
+            "cryptoGross"
+          ],
+          "end": 1762362000000,
+          "maxRatios": {
+            "cryptoGross": 3.2660291344385564,
+            "gross": 3.2660291344385564,
+            "stockGross": 0.0
+          },
+          "rows": 57,
+          "start": 1762345200000
+        },
+        {
+          "caps": [
+            "cryptoGross"
+          ],
+          "end": 1767892200000,
+          "maxRatios": {
+            "cryptoGross": 3.003942512418679,
+            "gross": 3.003942512418679,
+            "stockGross": 0.0
+          },
+          "rows": 2,
+          "start": 1767891900000
+        },
+        {
+          "caps": [
+            "cryptoGross"
+          ],
+          "end": 1767902400000,
+          "maxRatios": {
+            "cryptoGross": 3.046441169367316,
+            "gross": 3.046441169367316,
+            "stockGross": 0.0
+          },
+          "rows": 29,
+          "start": 1767894000000
+        },
+        {
+          "caps": [
+            "cryptoGross"
+          ],
+          "end": 1767922200000,
+          "maxRatios": {
+            "cryptoGross": 3.014353246971489,
+            "gross": 3.014353246971489,
+            "stockGross": 0.0
+          },
+          "rows": 1,
+          "start": 1767922200000
+        },
+        {
+          "caps": [
+            "cryptoGross"
+          ],
+          "end": 1767945900000,
+          "maxRatios": {
+            "cryptoGross": 3.049120628415847,
+            "gross": 3.049120628415847,
+            "stockGross": 0.0
+          },
+          "rows": 75,
+          "start": 1767923700000
+        },
+        {
+          "caps": [
+            "cryptoGross"
+          ],
+          "end": 1767947100000,
+          "maxRatios": {
+            "cryptoGross": 3.0026605211025643,
+            "gross": 3.0026605211025643,
+            "stockGross": 0.0
+          },
+          "rows": 3,
+          "start": 1767946500000
+        },
+        {
+          "caps": [
+            "cryptoGross"
+          ],
+          "end": 1775775600000,
+          "maxRatios": {
+            "cryptoGross": 3.053514886020817,
+            "gross": 3.053514886020817,
+            "stockGross": 0.0
+          },
+          "rows": 9,
+          "start": 1775773200000
+        },
+        {
+          "caps": [
+            "cryptoGross"
+          ],
+          "end": 1775776500000,
+          "maxRatios": {
+            "cryptoGross": 3.008243104486644,
+            "gross": 3.008243104486644,
+            "stockGross": 0.0
+          },
+          "rows": 2,
+          "start": 1775776200000
+        },
+        {
+          "caps": [
+            "cryptoGross"
+          ],
+          "end": 1780473300000,
+          "maxRatios": {
+            "cryptoGross": 3.184790888112819,
+            "gross": 3.184790888112819,
+            "stockGross": 0.0
+          },
+          "rows": 35,
+          "start": 1780463100000
+        },
+        {
+          "caps": [
+            "cryptoGross"
+          ],
+          "end": 1780487100000,
+          "maxRatios": {
+            "cryptoGross": 3.046849905319168,
+            "gross": 3.046849905319168,
+            "stockGross": 0.0
+          },
+          "rows": 8,
+          "start": 1780485000000
+        }
+      ],
+      "fees": 62288.861768349154,
+      "finalEquity": 643571.5227562034,
+      "firstCapCrossings": [
+        {
+          "cap": "gross",
+          "enteredIds": [],
+          "equityDelta": -88.80629620775471,
+          "equityTerm": 0.03706387951571018,
+          "exposureDelta": 88.8062962077529,
+          "exposureTerm": 0.00872488715249118,
+          "previousRatio": 4.248064057209769,
+          "ratio": 4.29385282387797,
+          "removedIds": [],
+          "ts": 1759340100000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "gross",
+          "enteredIds": [],
+          "equityDelta": -459.0827019503449,
+          "equityTerm": 0.1949627132530149,
+          "exposureDelta": 459.08270195034856,
+          "exposureTerm": 0.04638589023206171,
+          "previousRatio": 4.203060721216015,
+          "ratio": 4.444409324701091,
+          "removedIds": [],
+          "ts": 1759342200000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "gross",
+          "enteredIds": [],
+          "equityDelta": -336.2400624180391,
+          "equityTerm": 0.13749895288919828,
+          "exposureDelta": 336.24006241803727,
+          "exposureTerm": 0.03317124990682019,
+          "previousRatio": 4.145124265001754,
+          "ratio": 4.315794467797772,
+          "removedIds": [],
+          "ts": 1759343400000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "cryptoGross",
+          "enteredIds": [],
+          "equityDelta": -28.21201045221096,
+          "equityTerm": 0.003650334286839265,
+          "exposureDelta": 82.8501779458893,
+          "exposureTerm": 0.0035774982093214097,
+          "previousRatio": 2.9964885469644176,
+          "ratio": 3.003716379460578,
+          "removedIds": [],
+          "ts": 1761504000000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "cryptoGross",
+          "enteredIds": [],
+          "equityDelta": -70.2369752744271,
+          "equityTerm": 0.009083050886886346,
+          "exposureDelta": 81.27237219350354,
+          "exposureTerm": 0.003513441734188294,
+          "previousRatio": 2.9914112814713962,
+          "ratio": 3.0040077740924707,
+          "removedIds": [],
+          "ts": 1761508800000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "cryptoGross",
+          "enteredIds": [],
+          "equityDelta": -152.18078254687134,
+          "equityTerm": 0.01973480071179861,
+          "exposureDelta": 684.0237374653516,
+          "exposureTerm": 0.02967702212137228,
+          "previousRatio": 2.9889853391696146,
+          "ratio": 3.038397162002785,
+          "removedIds": [],
+          "ts": 1761516300000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "cryptoGross",
+          "enteredIds": [],
+          "equityDelta": -87.95675161424151,
+          "equityTerm": 0.011274001746307901,
+          "exposureDelta": 157.20641141173837,
+          "exposureTerm": 0.006745438643852899,
+          "previousRatio": 2.987232143164388,
+          "ratio": 3.005251583554549,
+          "removedIds": [],
+          "ts": 1761537000000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "cryptoGross",
+          "enteredIds": [],
+          "equityDelta": -75.13432595306585,
+          "equityTerm": 0.009667165598793126,
+          "exposureDelta": 182.75073571724351,
+          "exposureTerm": 0.007845994104678186,
+          "previousRatio": 2.996897711299397,
+          "ratio": 3.0144108710028683,
+          "removedIds": [],
+          "ts": 1761546000000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "cryptoGross",
+          "enteredIds": [],
+          "equityDelta": -178.51746709550935,
+          "equityTerm": 0.023205615129776574,
+          "exposureDelta": 178.51746709551662,
+          "exposureTerm": 0.007754394840429404,
+          "previousRatio": 2.992575901447492,
+          "ratio": 3.0235359114176985,
+          "removedIds": [],
+          "ts": 1762319400000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "cryptoGross",
+          "enteredIds": [],
+          "equityDelta": -188.99441205422409,
+          "equityTerm": 0.024454802451495526,
+          "exposureDelta": 188.99441205422045,
+          "exposureTerm": 0.008205044923217997,
+          "previousRatio": 2.980459300386615,
+          "ratio": 3.0131191477613286,
+          "removedIds": [],
+          "ts": 1762345200000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "cryptoGross",
+          "enteredIds": [],
+          "equityDelta": -123.21847414152944,
+          "equityTerm": 0.013041698658553895,
+          "exposureDelta": 123.2184741415258,
+          "exposureTerm": 0.004366834178924139,
+          "previousRatio": 2.9865339795812007,
+          "ratio": 3.003942512418679,
+          "removedIds": [],
+          "ts": 1767891900000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "cryptoGross",
+          "enteredIds": [],
+          "equityDelta": -107.08526050916043,
+          "equityTerm": 0.01145128544836939,
+          "exposureDelta": 107.08526050916407,
+          "exposureTerm": 0.0038217878188386385,
+          "previousRatio": 2.9963163815434886,
+          "ratio": 3.0115894548106965,
+          "removedIds": [],
+          "ts": 1767894000000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "cryptoGross",
+          "enteredIds": [],
+          "equityDelta": -48.42828764800288,
+          "equityTerm": 0.005180091134394394,
+          "exposureDelta": 666.2321363074589,
+          "exposureTerm": 0.023871274671034972,
+          "previousRatio": 2.985301881166059,
+          "ratio": 3.014353246971489,
+          "removedIds": [],
+          "ts": 1767922200000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "cryptoGross",
+          "enteredIds": [],
+          "equityDelta": -39.51952311911373,
+          "equityTerm": 0.0042742195482999715,
+          "exposureDelta": 1.7910438116814476,
+          "exposureTerm": 6.457190833053811e-05,
+          "previousRatio": 2.9999064990122584,
+          "ratio": 3.004245290468889,
+          "removedIds": [],
+          "ts": 1767923700000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "cryptoGross",
+          "enteredIds": [],
+          "equityDelta": -7.475214532143582,
+          "equityTerm": 0.0008035009261752621,
+          "exposureDelta": 92.36429297391442,
+          "exposureTerm": 0.003311528781099748,
+          "previousRatio": 2.9980460331278684,
+          "ratio": 3.0021610628351434,
+          "removedIds": [],
+          "ts": 1767946500000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "cryptoGross",
+          "enteredIds": [],
+          "equityDelta": -734.8265353784082,
+          "equityTerm": 0.01449552544005669,
+          "exposureDelta": 3739.3911291097174,
+          "exposureTerm": 0.024730509769204236,
+          "previousRatio": 2.9827507020059802,
+          "ratio": 3.0219767372152413,
+          "removedIds": [],
+          "ts": 1775773200000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "cryptoGross",
+          "enteredIds": [],
+          "equityDelta": -1063.503113717743,
+          "equityTerm": 0.021209909910704997,
+          "exposureDelta": 145.12676620000275,
+          "exposureTerm": 0.0009692782705235447,
+          "previousRatio": 2.9860639163054152,
+          "ratio": 3.008243104486644,
+          "removedIds": [],
+          "ts": 1775776200000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "cryptoGross",
+          "enteredIds": [],
+          "equityDelta": -12764.75045542093,
+          "equityTerm": 0.12793082716209425,
+          "exposureDelta": 12764.75045542093,
+          "exposureTerm": 0.04488957506338428,
+          "previousRatio": 2.8499006056852934,
+          "ratio": 3.022721007910772,
+          "removedIds": [],
+          "ts": 1780463100000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "cryptoGross",
+          "enteredIds": [],
+          "equityDelta": -3011.716684032406,
+          "equityTerm": 0.034158785672915935,
+          "exposureDelta": 3011.7166840324644,
+          "exposureTerm": 0.011448375750163817,
+          "previousRatio": 2.9837233174695403,
+          "ratio": 3.0293304788926205,
+          "removedIds": [],
+          "ts": 1780485000000,
+          "unchangedActiveSet": true
+        }
+      ],
+      "funding": -1296.247120888368,
+      "maxDd": 0.3232436207455144,
+      "maxGross": {
+        "cryptoGross": 3.2660291344385564,
+        "gross": 4.444409324701091,
+        "stockGross": 2.03545920766256
+      },
+      "mtmRows": 105121,
+      "sameActiveSetRows": 353,
+      "sampledWorst": {
+        "peakEquity": 23149.18269951018,
+        "peakTs": 1760131200000,
+        "sampledDd": 0.3232436207455144,
+        "troughEquity": 15666.357066421087,
+        "troughTs": 1761060300000
+      },
+      "wins": 496
+    },
+    "PRIOR_VOLUME-10-FIXED_INITIAL": {
+      "activeRunnerPresenceOnDrift": {
+        "Q102": 41,
+        "V4": 23,
+        "V52": 18
+      },
+      "byCap": {
+        "cryptoGross": 23,
+        "gross": 18
+      },
+      "byRunner": {
+        "FET": {
+          "admitted": 9,
+          "closed": 9,
+          "endMtm": 2367.5963023544373,
+          "fees": 91.23732579896,
+          "firstDdCrossing": null,
+          "funding": -15.817969946573868,
+          "netPnl": 2367.5963023544373,
+          "rejections": {
+            "FET_COOLDOWN_24H": 2
+          },
+          "runnerMaxDd": 0.01873516126395902,
+          "wins": 5
+        },
+        "HYPE": {
+          "admitted": 3,
+          "closed": 3,
+          "endMtm": 5717.4406987626735,
+          "fees": 47.887799357152446,
+          "firstDdCrossing": null,
+          "funding": -10.270216185058986,
+          "netPnl": 5717.440698762674,
+          "rejections": {
+            "HYPE_BASELINE_OPEN": 24
+          },
+          "runnerMaxDd": 0.033276650435901,
+          "wins": 3
+        },
+        "IDLE": {
+          "admitted": 7,
+          "closed": 7,
+          "endMtm": -1686.2320343788133,
+          "fees": 63.310807942236245,
+          "firstDdCrossing": null,
+          "funding": -1.3053419640893278,
+          "netPnl": -1686.2320343788138,
+          "rejections": {
+            "IDLE_PEER_OPEN": 164,
+            "R26_FILTERED": 652,
+            "R26_HISTORY_UNVERIFIED": 23,
+            "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 3
+          },
+          "runnerMaxDd": 0.032052886282330606,
+          "wins": 2
+        },
+        "PENGU": {
+          "admitted": 51,
+          "closed": 51,
+          "endMtm": 6373.265232153019,
+          "fees": 514.0504144051587,
+          "firstDdCrossing": null,
+          "funding": -179.12288821235057,
+          "netPnl": 6373.265232153014,
+          "rejections": {
+            "PENGU_COOLDOWN": 7,
+            "PENGU_ROUTE_QUARANTINED": 5,
+            "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 13
+          },
+          "runnerMaxDd": 0.09527034871496376,
+          "wins": 31
+        },
+        "Q102": {
+          "admitted": 169,
+          "closed": 168,
+          "endMtm": 14688.674545903667,
+          "fees": 1947.6918617701413,
+          "firstDdCrossing": null,
+          "funding": -37.355945831650736,
+          "netPnl": 14227.827908003646,
+          "rejections": {
+            "FIRST_CONFIRMED_M5_ZERO_VOLUME": 132,
+            "MODEL_DAILY_7P5_HOLD": 5,
+            "RUNNER_SLOT_BUSY": 81,
+            "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 72
+          },
+          "runnerMaxDd": 0.1437726485985158,
+          "wins": 108
+        },
+        "V4": {
+          "admitted": 1016,
+          "closed": 1015,
+          "endMtm": 40926.569812149464,
+          "fees": 3361.643033987946,
+          "firstDdCrossing": null,
+          "funding": 202.19279013131526,
+          "netPnl": 40940.89357473333,
+          "rejections": {
+            "GROSS_CRYPTO_CAP": 2,
+            "GROSS_CRYPTO_CAP|GROSS_V4_CAP": 2,
+            "GROSS_V4_CAP": 3,
+            "HIGHER_RANK_ADMISSION_HOLD": 125,
+            "LATE_OBSERVATION_BLOCK": 1,
+            "MODEL_DAILY_7P5_HOLD": 2,
+            "R21_COOLDOWN_12H": 6,
+            "R21_SINGLE_SLOT": 183,
+            "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 119,
+            "V4_SHORT_COOLDOWN": 5
+          },
+          "runnerMaxDd": 0.24444878264051184,
+          "wins": 606
+        },
+        "V52": {
+          "admitted": 6,
+          "closed": 6,
+          "endMtm": 659.440170252347,
+          "fees": 119.10664111715076,
+          "firstDdCrossing": null,
+          "funding": 0.0,
+          "netPnl": 659.440170252347,
+          "rejections": {
+            "DIAGNOSTIC_PRIOR_M5_ZERO_VOLUME": 72,
+            "NATIVE_REJECTED": 924
+          },
+          "runnerMaxDd": 0.0454299723657674,
+          "wins": 4
+        }
+      },
+      "changedActiveSetRows": 0,
+      "closed": 1259,
+      "driftRows": 41,
+      "episodes": [
+        {
+          "caps": [
+            "gross"
+          ],
+          "end": 1759340700000,
+          "maxRatios": {
+            "cryptoGross": 2.4290025399787925,
+            "gross": 4.293794535786165,
+            "stockGross": 1.8647919958073726
+          },
+          "rows": 3,
+          "start": 1759340100000
+        },
+        {
+          "caps": [
+            "gross"
+          ],
+          "end": 1759342800000,
+          "maxRatios": {
+            "cryptoGross": 2.501264338986812,
+            "gross": 4.444152165746845,
+            "stockGross": 1.9428878267600327
+          },
+          "rows": 3,
+          "start": 1759342200000
+        },
+        {
+          "caps": [
+            "gross"
+          ],
+          "end": 1759346700000,
+          "maxRatios": {
+            "cryptoGross": 2.495553377159651,
+            "gross": 4.404329140484776,
+            "stockGross": 1.9087757633251257
+          },
+          "rows": 12,
+          "start": 1759343400000
+        },
+        {
+          "caps": [
+            "cryptoGross"
+          ],
+          "end": 1762365600000,
+          "maxRatios": {
+            "cryptoGross": 3.0011725460987457,
+            "gross": 3.0011725460987457,
+            "stockGross": 0.0
+          },
+          "rows": 1,
+          "start": 1762365600000
+        },
+        {
+          "caps": [
+            "cryptoGross"
+          ],
+          "end": 1762369200000,
+          "maxRatios": {
+            "cryptoGross": 3.07052522972129,
+            "gross": 3.07052522972129,
+            "stockGross": 0.0
+          },
+          "rows": 9,
+          "start": 1762366800000
+        },
+        {
+          "caps": [
+            "cryptoGross"
+          ],
+          "end": 1762374300000,
+          "maxRatios": {
+            "cryptoGross": 3.00479018465614,
+            "gross": 3.00479018465614,
+            "stockGross": 0.0
+          },
+          "rows": 3,
+          "start": 1762373700000
+        },
+        {
+          "caps": [
+            "cryptoGross"
+          ],
+          "end": 1762383600000,
+          "maxRatios": {
+            "cryptoGross": 3.0080084262070748,
+            "gross": 3.0080084262070748,
+            "stockGross": 0.0
+          },
+          "rows": 1,
+          "start": 1762383600000
+        },
+        {
+          "caps": [
+            "cryptoGross"
+          ],
+          "end": 1762386900000,
+          "maxRatios": {
+            "cryptoGross": 3.0659648333454927,
+            "gross": 3.0659648333454927,
+            "stockGross": 0.0
+          },
+          "rows": 9,
+          "start": 1762384500000
+        }
+      ],
+      "fees": 6151.427884378749,
+      "finalEquity": 79046.75472719679,
+      "firstCapCrossings": [
+        {
+          "cap": "gross",
+          "enteredIds": [],
+          "equityDelta": -88.69130095161199,
+          "equityTerm": 0.037014221106276224,
+          "exposureDelta": 88.69130095160654,
+          "exposureTerm": 0.00871319120683103,
+          "previousRatio": 4.248067123473058,
+          "ratio": 4.293794535786165,
+          "removedIds": [],
+          "ts": 1759340100000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "gross",
+          "enteredIds": [],
+          "equityDelta": -458.3372477370449,
+          "equityTerm": 0.19463702827842028,
+          "exposureDelta": 458.33724773705035,
+          "exposureTerm": 0.04630677604873276,
+          "previousRatio": 4.203208361419692,
+          "ratio": 4.444152165746845,
+          "removedIds": [],
+          "ts": 1759342200000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "gross",
+          "enteredIds": [],
+          "equityDelta": -335.7529083184545,
+          "equityTerm": 0.13730148239473572,
+          "exposureDelta": 335.7529083184563,
+          "exposureTerm": 0.033121865002821556,
+          "previousRatio": 4.1453427330568555,
+          "ratio": 4.315766080454413,
+          "removedIds": [],
+          "ts": 1759343400000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "cryptoGross",
+          "enteredIds": [],
+          "equityDelta": -195.52188187738284,
+          "equityTerm": 0.028490028310656584,
+          "exposureDelta": 237.59433999970497,
+          "exposureTerm": 0.011692210270395758,
+          "previousRatio": 2.9609903075176933,
+          "ratio": 3.0011725460987457,
+          "removedIds": [],
+          "ts": 1762365600000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "cryptoGross",
+          "enteredIds": [],
+          "equityDelta": -257.71234212283525,
+          "equityTerm": 0.03757752711865828,
+          "exposureDelta": 260.04970090740244,
+          "exposureTerm": 0.012817411317149549,
+          "previousRatio": 2.958346339489473,
+          "ratio": 3.008741277925281,
+          "removedIds": [],
+          "ts": 1762366800000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "cryptoGross",
+          "enteredIds": [],
+          "equityDelta": -73.2481369777015,
+          "equityTerm": 0.01077665246187704,
+          "exposureDelta": 98.95908360800968,
+          "exposureTerm": 0.004876813511429089,
+          "previousRatio": 2.9854294365462906,
+          "ratio": 3.0010829025195966,
+          "removedIds": [],
+          "ts": 1762373700000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "cryptoGross",
+          "enteredIds": [],
+          "equityDelta": -83.73872878781185,
+          "equityTerm": 0.012361348901022584,
+          "exposureDelta": 81.40137000323739,
+          "exposureTerm": 0.004016643362597701,
+          "previousRatio": 2.9916304339434543,
+          "ratio": 3.0080084262070748,
+          "removedIds": [],
+          "ts": 1762383600000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "cryptoGross",
+          "enteredIds": [],
+          "equityDelta": -61.1690642846188,
+          "equityTerm": 0.009047627886444544,
+          "exposureDelta": 89.21736969950143,
+          "exposureTerm": 0.004403998511880345,
+          "previousRatio": 2.996436958841977,
+          "ratio": 3.009888585240302,
+          "removedIds": [],
+          "ts": 1762384500000,
+          "unchangedActiveSet": true
+        }
+      ],
+      "funding": -46.28745575001282,
+      "maxDd": 0.2984032489114111,
+      "maxGross": {
+        "cryptoGross": 3.07052522972129,
+        "gross": 4.444152165746845,
+        "stockGross": 1.9428878267600327
+      },
+      "mtmRows": 105121,
+      "sameActiveSetRows": 41,
+      "sampledWorst": {
+        "peakEquity": 21572.462399309446,
+        "peakTs": 1760131200000,
+        "sampledDd": 0.2984032489114111,
+        "troughEquity": 15135.169532336253,
+        "troughTs": 1760350200000
+      },
+      "wins": 759
+    },
+    "PRIOR_VOLUME-30-CURRENT_EQUITY": {
+      "activeRunnerPresenceOnDrift": {
+        "IDLE": 35,
+        "Q102": 53,
+        "V52": 18
+      },
+      "byCap": {
+        "cryptoGross": 35,
+        "gross": 18
+      },
+      "byRunner": {
+        "FET": {
+          "admitted": 9,
+          "closed": 9,
+          "endMtm": 7040.642672772097,
+          "fees": 889.5897665640426,
+          "firstDdCrossing": null,
+          "funding": -51.60778354552605,
+          "netPnl": 7040.642672772097,
+          "rejections": {
+            "FET_COOLDOWN_24H": 2
+          },
+          "runnerMaxDd": 0.107852686225686,
+          "wins": 5
+        },
+        "HYPE": {
+          "admitted": 12,
+          "closed": 12,
+          "endMtm": -1803.4471181127292,
+          "fees": 1383.2291178253372,
+          "firstDdCrossing": {
+            "accountEquity": 34364.6107451234,
+            "activeIds": [
+              "HYPE:HYPEUSDT:HYPE_REDESIGN_CAUSAL_H48R4_WSIG:1785974400000"
+            ],
+            "dd": 0.3063930988690188,
+            "ts": 1786123500000
+          },
+          "funding": -67.09970652906527,
+          "netPnl": -1803.4471181127294,
+          "rejections": {
+            "HYPE_BASELINE_OPEN": 7,
+            "RUNNER_CUMULATIVE_DD30": 8
+          },
+          "runnerMaxDd": 0.3122871333461117,
+          "wins": 6
+        },
+        "IDLE": {
+          "admitted": 74,
+          "closed": 74,
+          "endMtm": -842.5448886727175,
+          "fees": 6023.835815184615,
+          "firstDdCrossing": null,
+          "funding": -150.20296384843397,
+          "netPnl": -842.5448886727225,
+          "rejections": {
+            "IDLE_PEER_OPEN": 47,
+            "R26_FILTERED": 652,
+            "R26_HISTORY_UNVERIFIED": 23,
+            "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 53
+          },
+          "runnerMaxDd": 0.2774448212691075,
+          "wins": 39
+        },
+        "PENGU": {
+          "admitted": 7,
+          "closed": 7,
+          "endMtm": -4516.631869750886,
+          "fees": 322.90530867935064,
+          "firstDdCrossing": {
+            "accountEquity": 14046.08076650991,
+            "activeIds": [
+              "PENGU:PENGUUSDT:RECOVERY_V8:1766592300000"
+            ],
+            "dd": 0.3003925730827114,
+            "ts": 1766706000000
+          },
+          "funding": -32.20681442362076,
+          "netPnl": -4516.631869750886,
+          "rejections": {
+            "MODEL_DAILY_7P5_HOLD": 1,
+            "PENGU_COOLDOWN": 2,
+            "PENGU_REALIZED_DD_HOLD": 2,
+            "PENGU_ROUTE_QUARANTINED": 1,
+            "RUNNER_CUMULATIVE_DD30": 62,
+            "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 1
+          },
+          "runnerMaxDd": 0.30175725054225644,
+          "wins": 2
+        },
+        "Q102": {
+          "admitted": 158,
+          "closed": 157,
+          "endMtm": 22362.788473585035,
+          "fees": 12391.542392127032,
+          "firstDdCrossing": null,
+          "funding": -44.042929023586105,
+          "netPnl": 20850.64742267002,
+          "rejections": {
+            "FIRST_CONFIRMED_M5_ZERO_VOLUME": 132,
+            "GROSS_CRYPTO_CAP": 4,
+            "GROSS_CRYPTO_CAP|GROSS_HYPE_CAP": 1,
+            "GROSS_CRYPTO_CAP|GROSS_PENGU_CAP": 3,
+            "GROSS_HYPE_CAP": 2,
+            "GROSS_PENGU_CAP": 6,
+            "MODEL_DAILY_7P5_HOLD": 13,
+            "RUNNER_SLOT_BUSY": 81,
+            "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 59
+          },
+          "runnerMaxDd": 0.2992836722154433,
+          "wins": 99
+        },
+        "V4": {
+          "admitted": 63,
+          "closed": 63,
+          "endMtm": 1021.600013251193,
+          "fees": 780.8818737063651,
+          "firstDdCrossing": {
+            "accountEquity": 14425.78533372688,
+            "activeIds": [
+              "V4:LINKUSDT:REC_Y03_REV_D0_T36:1760976000000",
+              "V4:DOGEUSDT:R21_NEW48:1761037200000"
+            ],
+            "dd": 0.30109207152993156,
+            "ts": 1761060300000
+          },
+          "funding": -4.041678916794061,
+          "netPnl": 1021.6000132511932,
+          "rejections": {
+            "GROSS_CRYPTO_CAP|GROSS_V4_CAP": 3,
+            "GROSS_V4_CAP": 6,
+            "HIGHER_RANK_ADMISSION_HOLD": 400,
+            "LATE_OBSERVATION_BLOCK": 1,
+            "MODEL_DAILY_7P5_HOLD": 3,
+            "R21_COOLDOWN_12H": 1,
+            "R21_SINGLE_SLOT": 8,
+            "RUNNER_CUMULATIVE_DD30": 972,
+            "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 7
+          },
+          "runnerMaxDd": 0.30109207152993156,
+          "wins": 35
+        },
+        "V52": {
+          "admitted": 6,
+          "closed": 6,
+          "endMtm": 492.56981699807056,
+          "fees": 445.84621767231164,
+          "firstDdCrossing": null,
+          "funding": 0.0,
+          "netPnl": 492.56981699807056,
+          "rejections": {
+            "DIAGNOSTIC_PRIOR_M5_ZERO_VOLUME": 72,
+            "NATIVE_REJECTED": 924
+          },
+          "runnerMaxDd": 0.045393778409294705,
+          "wins": 4
+        }
+      },
+      "changedActiveSetRows": 0,
+      "closed": 328,
+      "driftRows": 53,
+      "episodes": [
+        {
+          "caps": [
+            "gross"
+          ],
+          "end": 1759340700000,
+          "maxRatios": {
+            "cryptoGross": 2.4304959345714905,
+            "gross": 4.293764741699259,
+            "stockGross": 1.8632688071277683
+          },
+          "rows": 3,
+          "start": 1759340100000
+        },
+        {
+          "caps": [
+            "gross"
+          ],
+          "end": 1759342800000,
+          "maxRatios": {
+            "cryptoGross": 2.5027558211623626,
+            "gross": 4.444020725577078,
+            "stockGross": 1.9412649044147154
+          },
+          "rows": 3,
+          "start": 1759342200000
+        },
+        {
+          "caps": [
+            "gross"
+          ],
+          "end": 1759346700000,
+          "maxRatios": {
+            "cryptoGross": 2.4971017026145237,
+            "gross": 4.4043290544121305,
+            "stockGross": 1.9072273517976073
+          },
+          "rows": 12,
+          "start": 1759343400000
+        },
+        {
+          "caps": [
+            "cryptoGross"
+          ],
+          "end": 1788926700000,
+          "maxRatios": {
+            "cryptoGross": 3.128028831963733,
+            "gross": 3.128028831963733,
+            "stockGross": 0.0
+          },
+          "rows": 35,
+          "start": 1788916500000
+        }
+      ],
+      "fees": 22288.140539249674,
+      "finalEquity": 33754.977100070064,
+      "firstCapCrossings": [
+        {
+          "cap": "gross",
+          "enteredIds": [],
+          "equityDelta": -88.24506979225407,
+          "equityTerm": 0.0369888380737828,
+          "exposureDelta": 88.2450697922468,
+          "exposureTerm": 0.008707212798524558,
+          "previousRatio": 4.248068690826951,
+          "ratio": 4.293764741699259,
+          "removedIds": [],
+          "ts": 1759340100000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "gross",
+          "enteredIds": [],
+          "equityDelta": -455.954277218947,
+          "equityTerm": 0.19447055417829243,
+          "exposureDelta": 455.9542772189452,
+          "exposureTerm": 0.046266338873782176,
+          "previousRatio": 4.2032838325250035,
+          "ratio": 4.444020725577078,
+          "removedIds": [],
+          "ts": 1759342200000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "gross",
+          "enteredIds": [],
+          "equityDelta": -334.037263965507,
+          "equityTerm": 0.13720053598607748,
+          "exposureDelta": 334.03726396551065,
+          "exposureTerm": 0.033096621584397544,
+          "previousRatio": 4.1454544125059085,
+          "ratio": 4.315751570076383,
+          "removedIds": [],
+          "ts": 1759343400000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "cryptoGross",
+          "enteredIds": [],
+          "equityDelta": -100.7629464733036,
+          "equityTerm": 0.008098598881494853,
+          "exposureDelta": 100.7629464732745,
+          "exposureTerm": 0.002702128695227085,
+          "previousRatio": 2.9971181223890846,
+          "ratio": 3.0079188499658067,
+          "removedIds": [],
+          "ts": 1788916500000,
+          "unchangedActiveSet": true
+        }
+      ],
+      "funding": -366.66596936355836,
+      "maxDd": 0.40894908348798253,
+      "maxGross": {
+        "cryptoGross": 3.128028831963733,
+        "gross": 4.444020725577078,
+        "stockGross": 2.035875838125641
+      },
+      "mtmRows": 105121,
+      "sameActiveSetRows": 53,
+      "sampledWorst": {
+        "peakEquity": 22392.12243061093,
+        "peakTs": 1760131200000,
+        "sampledDd": 0.40894908348798253,
+        "troughEquity": 13234.884485261893,
+        "troughTs": 1766957100000
+      },
+      "wins": 190
+    },
+    "PRIOR_VOLUME-30-FIXED_INITIAL": {
+      "activeRunnerPresenceOnDrift": {
+        "Q102": 18,
+        "V52": 18
+      },
+      "byCap": {
+        "gross": 18
+      },
+      "byRunner": {
+        "FET": {
+          "admitted": 9,
+          "closed": 9,
+          "endMtm": 2185.121650756518,
+          "fees": 273.71197739688,
+          "firstDdCrossing": null,
+          "funding": -15.817969946573868,
+          "netPnl": 2185.1216507565177,
+          "rejections": {
+            "FET_COOLDOWN_24H": 2
+          },
+          "runnerMaxDd": 0.021756555438800285,
+          "wins": 5
+        },
+        "HYPE": {
+          "admitted": 3,
+          "closed": 3,
+          "endMtm": 5621.665100048369,
+          "fees": 143.66339807145732,
+          "firstDdCrossing": null,
+          "funding": -10.270216185058986,
+          "netPnl": 5621.66510004837,
+          "rejections": {
+            "HYPE_BASELINE_OPEN": 24
+          },
+          "runnerMaxDd": 0.03528480559518998,
+          "wins": 3
+        },
+        "IDLE": {
+          "admitted": 7,
+          "closed": 7,
+          "endMtm": -1812.8536502632855,
+          "fees": 189.93242382670874,
+          "firstDdCrossing": null,
+          "funding": -1.3053419640893278,
+          "netPnl": -1812.8536502632862,
+          "rejections": {
+            "IDLE_PEER_OPEN": 164,
+            "R26_FILTERED": 652,
+            "R26_HISTORY_UNVERIFIED": 23,
+            "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 3
+          },
+          "runnerMaxDd": 0.03841956602869512,
+          "wins": 2
+        },
+        "PENGU": {
+          "admitted": 51,
+          "closed": 51,
+          "endMtm": 5345.164403342699,
+          "fees": 1542.1512432154761,
+          "firstDdCrossing": null,
+          "funding": -179.12288821235057,
+          "netPnl": 5345.1644033426965,
+          "rejections": {
+            "PENGU_COOLDOWN": 7,
+            "PENGU_ROUTE_QUARANTINED": 5,
+            "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 13
+          },
+          "runnerMaxDd": 0.10728573294544252,
+          "wins": 31
+        },
+        "Q102": {
+          "admitted": 168,
+          "closed": 167,
+          "endMtm": 10904.926735313082,
+          "fees": 5711.08264765017,
+          "firstDdCrossing": null,
+          "funding": -43.004744045186904,
+          "netPnl": 10454.080097413065,
+          "rejections": {
+            "FIRST_CONFIRMED_M5_ZERO_VOLUME": 132,
+            "GROSS_CRYPTO_CAP": 1,
+            "MODEL_DAILY_7P5_HOLD": 5,
+            "RUNNER_SLOT_BUSY": 83,
+            "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 70
+          },
+          "runnerMaxDd": 0.17017387987744437,
+          "wins": 104
+        },
+        "V4": {
+          "admitted": 1011,
+          "closed": 1010,
+          "endMtm": 34133.610583563495,
+          "fees": 10027.77652399031,
+          "firstDdCrossing": null,
+          "funding": 201.67553602511,
+          "netPnl": 34150.934346147325,
+          "rejections": {
+            "GROSS_CRYPTO_CAP": 1,
+            "GROSS_CRYPTO_CAP|GROSS_V4_CAP": 2,
+            "GROSS_V4_CAP": 6,
+            "HIGHER_RANK_ADMISSION_HOLD": 127,
+            "LATE_OBSERVATION_BLOCK": 1,
+            "MODEL_DAILY_7P5_HOLD": 3,
+            "R21_COOLDOWN_12H": 6,
+            "R21_SINGLE_SLOT": 183,
+            "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 119,
+            "V4_SHORT_COOLDOWN": 5
+          },
+          "runnerMaxDd": 0.255372899902199,
+          "wins": 571
+        },
+        "V52": {
+          "admitted": 6,
+          "closed": 6,
+          "endMtm": 423.06528570023977,
+          "fees": 356.7617622676139,
+          "firstDdCrossing": null,
+          "funding": 0.0,
+          "netPnl": 423.06528570023966,
+          "rejections": {
+            "DIAGNOSTIC_PRIOR_M5_ZERO_VOLUME": 72,
+            "NATIVE_REJECTED": 924
+          },
+          "runnerMaxDd": 0.04518093901924358,
+          "wins": 4
+        }
+      },
+      "changedActiveSetRows": 0,
+      "closed": 1253,
+      "driftRows": 18,
+      "episodes": [
+        {
+          "caps": [
+            "gross"
+          ],
+          "end": 1759340700000,
+          "maxRatios": {
+            "cryptoGross": 2.43927665933226,
+            "gross": 4.293589561160362,
+            "stockGross": 1.8543129018281022
+          },
+          "rows": 3,
+          "start": 1759340100000
+        },
+        {
+          "caps": [
+            "gross"
+          ],
+          "end": 1759342800000,
+          "maxRatios": {
+            "cryptoGross": 2.511524184531036,
+            "gross": 4.443247994141981,
+            "stockGross": 1.931723809610945
+          },
+          "rows": 3,
+          "start": 1759342200000
+        },
+        {
+          "caps": [
+            "gross"
+          ],
+          "end": 1759346700000,
+          "maxRatios": {
+            "cryptoGross": 2.5062057563377063,
+            "gross": 4.4043285483154415,
+            "stockGross": 1.8981227919777355
+          },
+          "rows": 12,
+          "start": 1759343400000
+        }
+      ],
+      "fees": 18264.57997641864,
+      "finalEquity": 66800.70010846111,
+      "firstCapCrossings": [
+        {
+          "cap": "gross",
+          "enteredIds": [],
+          "equityDelta": -87.90084271135856,
+          "equityTerm": 0.03683959286826652,
+          "exposureDelta": 87.90084271135856,
+          "exposureTerm": 0.008672061500890206,
+          "previousRatio": 4.248077906791205,
+          "ratio": 4.293589561160362,
+          "removedIds": [],
+          "ts": 1759340100000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "gross",
+          "enteredIds": [],
+          "equityDelta": -453.7228976035967,
+          "equityTerm": 0.19349174169056757,
+          "exposureDelta": 453.72289760359126,
+          "exposureTerm": 0.04602861035835923,
+          "previousRatio": 4.203727642093053,
+          "ratio": 4.443247994141981,
+          "removedIds": [],
+          "ts": 1759342200000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "gross",
+          "enteredIds": [],
+          "equityDelta": -332.5790379223163,
+          "equityTerm": 0.13660687829805548,
+          "exposureDelta": 332.5790379223108,
+          "exposureTerm": 0.032948194684932736,
+          "previousRatio": 4.146111178604997,
+          "ratio": 4.315666251587985,
+          "removedIds": [],
+          "ts": 1759343400000,
+          "unchangedActiveSet": true
+        }
+      ],
+      "funding": -52.45350806975426,
+      "maxDd": 0.3115711610174664,
+      "maxGross": {
+        "cryptoGross": 2.8402804095742935,
+        "gross": 4.443247994141981,
+        "stockGross": 1.9571485175253749
+      },
+      "mtmRows": 105121,
+      "sameActiveSetRows": 18,
+      "sampledWorst": {
+        "peakEquity": 21193.819636879707,
+        "peakTs": 1760131200000,
+        "sampledDd": 0.3115711610174664,
+        "troughEquity": 14590.436646222319,
+        "troughTs": 1760517300000
+      },
+      "wins": 720
+    },
+    "PROXY-10-CURRENT_EQUITY": {
+      "activeRunnerPresenceOnDrift": {
+        "HYPE": 11,
+        "IDLE": 43,
+        "PENGU": 110,
+        "Q102": 189,
+        "V4": 335,
+        "V52": 18
+      },
+      "byCap": {
+        "cryptoGross": 335,
+        "gross": 18
+      },
+      "byRunner": {
+        "FET": {
+          "admitted": 6,
+          "closed": 6,
+          "endMtm": 136404.84639012106,
+          "fees": 4477.503023426358,
+          "firstDdCrossing": null,
+          "funding": -911.5341606998397,
+          "netPnl": 136404.8463901211,
+          "rejections": {
+            "GROSS_PENGU_CAP": 4,
+            "MODEL_DAILY_7P5_HOLD": 1
+          },
+          "runnerMaxDd": 0.069253035054749,
+          "wins": 4
+        },
+        "HYPE": {
+          "admitted": 7,
+          "closed": 7,
+          "endMtm": 144714.3229143225,
+          "fees": 4189.306386554171,
+          "firstDdCrossing": null,
+          "funding": -501.0295294998979,
+          "netPnl": 144714.32291432246,
+          "rejections": {
+            "HYPE_BASELINE_OPEN": 19,
+            "MODEL_DAILY_7P5_HOLD": 1
+          },
+          "runnerMaxDd": 0.20380546147067602,
+          "wins": 5
+        },
+        "IDLE": {
+          "admitted": 13,
+          "closed": 13,
+          "endMtm": -65838.00627463362,
+          "fees": 5653.6776750287245,
+          "firstDdCrossing": null,
+          "funding": 296.8579428726418,
+          "netPnl": -65838.00627463362,
+          "rejections": {
+            "IDLE_PEER_OPEN": 156,
+            "R26_FILTERED": 652,
+            "R26_HISTORY_UNVERIFIED": 23,
+            "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 5
+          },
+          "runnerMaxDd": 0.18300682430421267,
+          "wins": 5
+        },
+        "PENGU": {
+          "admitted": 46,
+          "closed": 46,
+          "endMtm": 157813.54420784456,
+          "fees": 17992.42757851261,
+          "firstDdCrossing": null,
+          "funding": -6213.539461763145,
+          "netPnl": 157813.5442078446,
+          "rejections": {
+            "GROSS_CRYPTO_CAP": 3,
+            "GROSS_FET_CAP": 2,
+            "MODEL_DAILY_7P5_HOLD": 2,
+            "PENGU_COOLDOWN": 6,
+            "PENGU_ROUTE_QUARANTINED": 5,
+            "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 12
+          },
+          "runnerMaxDd": 0.185598692800665,
+          "wins": 29
+        },
+        "Q102": {
+          "admitted": 27,
+          "closed": 27,
+          "endMtm": -4850.074029009647,
+          "fees": 648.4230976456709,
+          "firstDdCrossing": {
+            "accountEquity": 29785.103539168747,
+            "activeIds": [
+              "Q102:AVAXUSDT:REV:REV12_T0.03_H12:1762736700000"
+            ],
+            "dd": 0.30097148722871125,
+            "ts": 1762767300000
+          },
+          "funding": 10.70260072059268,
+          "netPnl": -4850.074029009648,
+          "rejections": {
+            "FIRST_CONFIRMED_M5_ZERO_VOLUME": 132,
+            "GROSS_CRYPTO_CAP": 3,
+            "GROSS_CRYPTO_CAP|GROSS_TOTAL_CAP": 1,
+            "MODEL_DAILY_7P5_HOLD": 11,
+            "RUNNER_CUMULATIVE_DD30": 243,
+            "RUNNER_SLOT_BUSY": 28,
+            "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 14
+          },
+          "runnerMaxDd": 0.30688886776350555,
+          "wins": 14
+        },
+        "V4": {
+          "admitted": 713,
+          "closed": 712,
+          "endMtm": 650981.9300539237,
+          "fees": 67091.67256874465,
+          "firstDdCrossing": null,
+          "funding": 5170.2432906250815,
+          "netPnl": 652477.5815370922,
+          "rejections": {
+            "GROSS_CRYPTO_CAP": 5,
+            "GROSS_CRYPTO_CAP|GROSS_V4_CAP": 12,
+            "GROSS_FET_CAP": 6,
+            "GROSS_HYPE_CAP": 5,
+            "GROSS_HYPE_CAP|GROSS_PENGU_CAP": 2,
+            "GROSS_PENGU_CAP": 66,
+            "GROSS_TOTAL_CAP": 1,
+            "GROSS_V4_CAP": 177,
+            "HIGHER_RANK_ADMISSION_HOLD": 211,
+            "LATE_OBSERVATION_BLOCK": 1,
+            "MODEL_DAILY_7P5_HOLD": 18,
+            "R21_COOLDOWN_12H": 7,
+            "R21_SINGLE_SLOT": 158,
+            "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 78,
+            "V4_SHORT_COOLDOWN": 4
+          },
+          "runnerMaxDd": 0.2815924816836286,
+          "wins": 435
+        },
+        "V52": {
+          "admitted": 32,
+          "closed": 32,
+          "endMtm": 13609.41399513453,
+          "fees": 1432.0348351366574,
+          "firstDdCrossing": null,
+          "funding": 0.0,
+          "netPnl": 13609.413995134531,
+          "rejections": {
+            "GROSS_HYPE_CAP": 2,
+            "GROSS_V4_CAP": 1,
+            "NATIVE_REJECTED": 958,
+            "SLOT_OCCUPIED": 9
+          },
+          "runnerMaxDd": 0.05512235718436487,
+          "wins": 26
+        }
+      },
+      "changedActiveSetRows": 0,
+      "closed": 843,
+      "driftRows": 353,
+      "episodes": [
+        {
+          "caps": [
+            "gross"
+          ],
+          "end": 1759340700000,
+          "maxRatios": {
+            "cryptoGross": 2.426080915840686,
+            "gross": 4.29385282387797,
+            "stockGross": 1.8677719080372837
+          },
+          "rows": 3,
+          "start": 1759340100000
+        },
+        {
+          "caps": [
+            "gross"
+          ],
+          "end": 1759342800000,
+          "maxRatios": {
+            "cryptoGross": 2.4983462965054057,
+            "gross": 4.444409324701091,
+            "stockGross": 1.9460630281956852
+          },
+          "rows": 3,
+          "start": 1759342200000
+        },
+        {
+          "caps": [
+            "gross"
+          ],
+          "end": 1759346700000,
+          "maxRatios": {
+            "cryptoGross": 2.492524338490946,
+            "gross": 4.404329308869816,
+            "stockGross": 1.91180497037887
+          },
+          "rows": 12,
+          "start": 1759343400000
+        },
+        {
+          "caps": [
+            "cryptoGross"
+          ],
+          "end": 1761504300000,
+          "maxRatios": {
+            "cryptoGross": 3.0037163794605775,
+            "gross": 3.0037163794605775,
+            "stockGross": 0.0
+          },
+          "rows": 2,
+          "start": 1761504000000
+        },
+        {
+          "caps": [
+            "cryptoGross"
+          ],
+          "end": 1761508800000,
+          "maxRatios": {
+            "cryptoGross": 3.004007774092471,
+            "gross": 3.004007774092471,
+            "stockGross": 0.0
+          },
+          "rows": 1,
+          "start": 1761508800000
+        },
+        {
+          "caps": [
+            "cryptoGross"
+          ],
+          "end": 1761536400000,
+          "maxRatios": {
+            "cryptoGross": 3.082773243454136,
+            "gross": 3.082773243454136,
+            "stockGross": 0.0
+          },
+          "rows": 68,
+          "start": 1761516300000
+        },
+        {
+          "caps": [
+            "cryptoGross"
+          ],
+          "end": 1761544800000,
+          "maxRatios": {
+            "cryptoGross": 3.092586375066012,
+            "gross": 3.092586375066012,
+            "stockGross": 0.0
+          },
+          "rows": 27,
+          "start": 1761537000000
+        },
+        {
+          "caps": [
+            "cryptoGross"
+          ],
+          "end": 1761548700000,
+          "maxRatios": {
+            "cryptoGross": 3.029033366427315,
+            "gross": 3.029033366427315,
+            "stockGross": 0.0
+          },
+          "rows": 10,
+          "start": 1761546000000
+        },
+        {
+          "caps": [
+            "cryptoGross"
+          ],
+          "end": 1762320900000,
+          "maxRatios": {
+            "cryptoGross": 3.0356178920311847,
+            "gross": 3.0356178920311847,
+            "stockGross": 0.0
+          },
+          "rows": 6,
+          "start": 1762319400000
+        },
+        {
+          "caps": [
+            "cryptoGross"
+          ],
+          "end": 1762362000000,
+          "maxRatios": {
+            "cryptoGross": 3.266029134438556,
+            "gross": 3.266029134438556,
+            "stockGross": 0.0
+          },
+          "rows": 57,
+          "start": 1762345200000
+        },
+        {
+          "caps": [
+            "cryptoGross"
+          ],
+          "end": 1767892200000,
+          "maxRatios": {
+            "cryptoGross": 3.003942512418678,
+            "gross": 3.003942512418678,
+            "stockGross": 0.0
+          },
+          "rows": 2,
+          "start": 1767891900000
+        },
+        {
+          "caps": [
+            "cryptoGross"
+          ],
+          "end": 1767902400000,
+          "maxRatios": {
+            "cryptoGross": 3.0464411693673155,
+            "gross": 3.0464411693673155,
+            "stockGross": 0.0
+          },
+          "rows": 29,
+          "start": 1767894000000
+        },
+        {
+          "caps": [
+            "cryptoGross"
+          ],
+          "end": 1767922200000,
+          "maxRatios": {
+            "cryptoGross": 3.0143532469714893,
+            "gross": 3.0143532469714893,
+            "stockGross": 0.0
+          },
+          "rows": 1,
+          "start": 1767922200000
+        },
+        {
+          "caps": [
+            "cryptoGross"
+          ],
+          "end": 1767945900000,
+          "maxRatios": {
+            "cryptoGross": 3.049120628415847,
+            "gross": 3.049120628415847,
+            "stockGross": 0.0
+          },
+          "rows": 75,
+          "start": 1767923700000
+        },
+        {
+          "caps": [
+            "cryptoGross"
+          ],
+          "end": 1767947100000,
+          "maxRatios": {
+            "cryptoGross": 3.0026605211025648,
+            "gross": 3.0026605211025648,
+            "stockGross": 0.0
+          },
+          "rows": 3,
+          "start": 1767946500000
+        },
+        {
+          "caps": [
+            "cryptoGross"
+          ],
+          "end": 1775775600000,
+          "maxRatios": {
+            "cryptoGross": 3.0535148860208174,
+            "gross": 3.0535148860208174,
+            "stockGross": 0.0
+          },
+          "rows": 9,
+          "start": 1775773200000
+        },
+        {
+          "caps": [
+            "cryptoGross"
+          ],
+          "end": 1775776500000,
+          "maxRatios": {
+            "cryptoGross": 3.008243104486644,
+            "gross": 3.008243104486644,
+            "stockGross": 0.0
+          },
+          "rows": 2,
+          "start": 1775776200000
+        },
+        {
+          "caps": [
+            "cryptoGross"
+          ],
+          "end": 1780473300000,
+          "maxRatios": {
+            "cryptoGross": 3.1847908881128197,
+            "gross": 3.1847908881128197,
+            "stockGross": 0.0
+          },
+          "rows": 35,
+          "start": 1780463100000
+        },
+        {
+          "caps": [
+            "cryptoGross"
+          ],
+          "end": 1780487100000,
+          "maxRatios": {
+            "cryptoGross": 3.0468499053191676,
+            "gross": 3.0468499053191676,
+            "stockGross": 0.0
+          },
+          "rows": 8,
+          "start": 1780485000000
+        }
+      ],
+      "fees": 101641.67141542239,
+      "finalEquity": 1042835.9772577031,
+      "firstCapCrossings": [
+        {
+          "cap": "gross",
+          "enteredIds": [],
+          "equityDelta": -88.80629620775471,
+          "equityTerm": 0.03706387951571018,
+          "exposureDelta": 88.8062962077529,
+          "exposureTerm": 0.00872488715249118,
+          "previousRatio": 4.248064057209769,
+          "ratio": 4.29385282387797,
+          "removedIds": [],
+          "ts": 1759340100000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "gross",
+          "enteredIds": [],
+          "equityDelta": -459.0827019503449,
+          "equityTerm": 0.1949627132530149,
+          "exposureDelta": 459.08270195034856,
+          "exposureTerm": 0.04638589023206171,
+          "previousRatio": 4.203060721216015,
+          "ratio": 4.444409324701091,
+          "removedIds": [],
+          "ts": 1759342200000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "gross",
+          "enteredIds": [],
+          "equityDelta": -336.2400624180391,
+          "equityTerm": 0.13749895288919828,
+          "exposureDelta": 336.24006241803727,
+          "exposureTerm": 0.03317124990682019,
+          "previousRatio": 4.145124265001754,
+          "ratio": 4.315794467797772,
+          "removedIds": [],
+          "ts": 1759343400000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "cryptoGross",
+          "enteredIds": [],
+          "equityDelta": -35.092024585312174,
+          "equityTerm": 0.0036503342868393963,
+          "exposureDelta": 103.0547073665366,
+          "exposureTerm": 0.003577498209321003,
+          "previousRatio": 2.996488546964417,
+          "ratio": 3.0037163794605775,
+          "removedIds": [],
+          "ts": 1761504000000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "cryptoGross",
+          "enteredIds": [],
+          "equityDelta": -87.3655448023892,
+          "equityTerm": 0.009083050886886067,
+          "exposureDelta": 101.09212485767785,
+          "exposureTerm": 0.0035134417341882787,
+          "previousRatio": 2.9914112814713967,
+          "ratio": 3.004007774092471,
+          "removedIds": [],
+          "ts": 1761508800000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "cryptoGross",
+          "enteredIds": [],
+          "equityDelta": -189.29284644895233,
+          "equityTerm": 0.019734800711797965,
+          "exposureDelta": 850.8354217694432,
+          "exposureTerm": 0.02967702212137214,
+          "previousRatio": 2.988985339169615,
+          "ratio": 3.038397162002785,
+          "removedIds": [],
+          "ts": 1761516300000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "cryptoGross",
+          "enteredIds": [],
+          "equityDelta": -109.40661231214108,
+          "equityTerm": 0.011274001746308063,
+          "exposureDelta": 195.54406672202458,
+          "exposureTerm": 0.006745438643853186,
+          "previousRatio": 2.987232143164388,
+          "ratio": 3.005251583554549,
+          "removedIds": [],
+          "ts": 1761537000000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "cryptoGross",
+          "enteredIds": [],
+          "equityDelta": -93.45720391008945,
+          "equityTerm": 0.009667165598793354,
+          "exposureDelta": 227.31784115976188,
+          "exposureTerm": 0.007845994104678075,
+          "previousRatio": 2.996897711299397,
+          "ratio": 3.0144108710028683,
+          "removedIds": [],
+          "ts": 1761546000000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "cryptoGross",
+          "enteredIds": [],
+          "equityDelta": -254.29271252613398,
+          "equityTerm": 0.023205615129776525,
+          "exposureDelta": 254.29271252613398,
+          "exposureTerm": 0.007754394840428911,
+          "previousRatio": 2.9925759014474926,
+          "ratio": 3.0235359114176976,
+          "removedIds": [],
+          "ts": 1762319400000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "cryptoGross",
+          "enteredIds": [],
+          "equityDelta": -269.2168025655337,
+          "equityTerm": 0.024454802451495134,
+          "exposureDelta": 269.216802565541,
+          "exposureTerm": 0.008205044923218255,
+          "previousRatio": 2.980459300386615,
+          "ratio": 3.013119147761328,
+          "removedIds": [],
+          "ts": 1762345200000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "cryptoGross",
+          "enteredIds": [],
+          "equityDelta": -199.66181435013277,
+          "equityTerm": 0.013041698658553558,
+          "exposureDelta": 199.66181435014005,
+          "exposureTerm": 0.004366834178924313,
+          "previousRatio": 2.9865339795812003,
+          "ratio": 3.003942512418678,
+          "removedIds": [],
+          "ts": 1767891900000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "cryptoGross",
+          "enteredIds": [],
+          "equityDelta": -173.5197384351486,
+          "equityTerm": 0.0114512854483692,
+          "exposureDelta": 173.51973843513406,
+          "exposureTerm": 0.0038217878188382165,
+          "previousRatio": 2.9963163815434886,
+          "ratio": 3.011589454810696,
+          "removedIds": [],
+          "ts": 1767894000000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "cryptoGross",
+          "enteredIds": [],
+          "equityDelta": -78.47264661437657,
+          "equityTerm": 0.0051800911343949695,
+          "exposureDelta": 1079.554977776541,
+          "exposureTerm": 0.02387127467103541,
+          "previousRatio": 2.985301881166059,
+          "ratio": 3.0143532469714893,
+          "removedIds": [],
+          "ts": 1767922200000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "cryptoGross",
+          "enteredIds": [],
+          "equityDelta": -64.03698587560211,
+          "equityTerm": 0.004274219548299804,
+          "exposureDelta": 2.902187025989406,
+          "exposureTerm": 6.457190832960876e-05,
+          "previousRatio": 2.999906499012259,
+          "ratio": 3.0042452904688886,
+          "removedIds": [],
+          "ts": 1767923700000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "cryptoGross",
+          "enteredIds": [],
+          "equityDelta": -12.112752625303983,
+          "equityTerm": 0.0008035009261745592,
+          "exposureDelta": 149.66605003690347,
+          "exposureTerm": 0.003311528781099315,
+          "previousRatio": 2.998046033127869,
+          "ratio": 3.002161062835143,
+          "removedIds": [],
+          "ts": 1767946500000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "cryptoGross",
+          "enteredIds": [],
+          "equityDelta": -1190.704562026658,
+          "equityTerm": 0.014495525440057435,
+          "exposureDelta": 6059.266864035977,
+          "exposureTerm": 0.024730509769203813,
+          "previousRatio": 2.98275070200598,
+          "ratio": 3.021976737215241,
+          "removedIds": [],
+          "ts": 1775773200000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "cryptoGross",
+          "enteredIds": [],
+          "equityDelta": -1723.2883521022159,
+          "equityTerm": 0.02120990991070531,
+          "exposureDelta": 235.16176167689264,
+          "exposureTerm": 0.0009692782705235421,
+          "previousRatio": 2.9860639163054157,
+          "ratio": 3.008243104486644,
+          "removedIds": [],
+          "ts": 1775776200000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "cryptoGross",
+          "enteredIds": [],
+          "equityDelta": -20683.856486720673,
+          "equityTerm": 0.12793082716209486,
+          "exposureDelta": 20683.85648672073,
+          "exposureTerm": 0.04488957506338454,
+          "previousRatio": 2.8499006056852934,
+          "ratio": 3.0227210079107727,
+          "removedIds": [],
+          "ts": 1780463100000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "cryptoGross",
+          "enteredIds": [],
+          "equityDelta": -4880.15146780503,
+          "equityTerm": 0.03415878567291554,
+          "exposureDelta": 4880.15146780503,
+          "exposureTerm": 0.01144837575016341,
+          "previousRatio": 2.9837233174695412,
+          "ratio": 3.02933047889262,
+          "removedIds": [],
+          "ts": 1780485000000,
+          "unchangedActiveSet": true
+        }
+      ],
+      "funding": -2085.747365990987,
+      "maxDd": 0.3154627081442005,
+      "maxGross": {
+        "cryptoGross": 3.266029134438556,
+        "gross": 4.444409324701091,
+        "stockGross": 2.0354578731711754
+      },
+      "mtmRows": 105121,
+      "sameActiveSetRows": 353,
+      "sampledWorst": {
+        "peakEquity": 25352.2914705462,
+        "peakTs": 1760131200000,
+        "sampledDd": 0.3154627081442005,
+        "troughEquity": 17354.58894558658,
+        "troughTs": 1760350200000
+      },
+      "wins": 518
+    },
+    "PROXY-10-FIXED_INITIAL": {
+      "activeRunnerPresenceOnDrift": {
+        "Q102": 18,
+        "V52": 18
+      },
+      "byCap": {
+        "gross": 18
+      },
+      "byRunner": {
+        "FET": {
+          "admitted": 9,
+          "closed": 9,
+          "endMtm": 2367.5963023544373,
+          "fees": 91.23732579896,
+          "firstDdCrossing": null,
+          "funding": -15.817969946573868,
+          "netPnl": 2367.5963023544373,
+          "rejections": {
+            "FET_COOLDOWN_24H": 2
+          },
+          "runnerMaxDd": 0.017200866333954012,
+          "wins": 5
+        },
+        "HYPE": {
+          "admitted": 3,
+          "closed": 3,
+          "endMtm": 5717.4406987626735,
+          "fees": 47.887799357152446,
+          "firstDdCrossing": null,
+          "funding": -10.270216185058986,
+          "netPnl": 5717.440698762674,
+          "rejections": {
+            "HYPE_BASELINE_OPEN": 24
+          },
+          "runnerMaxDd": 0.02910051573801442,
+          "wins": 3
+        },
+        "IDLE": {
+          "admitted": 7,
+          "closed": 7,
+          "endMtm": -1686.2320343788133,
+          "fees": 63.310807942236245,
+          "firstDdCrossing": null,
+          "funding": -1.3053419640893278,
+          "netPnl": -1686.2320343788138,
+          "rejections": {
+            "IDLE_PEER_OPEN": 164,
+            "R26_FILTERED": 652,
+            "R26_HISTORY_UNVERIFIED": 23,
+            "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 3
+          },
+          "runnerMaxDd": 0.02925468465931924,
+          "wins": 2
+        },
+        "PENGU": {
+          "admitted": 51,
+          "closed": 51,
+          "endMtm": 6373.265232153019,
+          "fees": 514.0504144051587,
+          "firstDdCrossing": null,
+          "funding": -179.12288821235057,
+          "netPnl": 6373.265232153014,
+          "rejections": {
+            "PENGU_COOLDOWN": 7,
+            "PENGU_ROUTE_QUARANTINED": 5,
+            "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 13
+          },
+          "runnerMaxDd": 0.08313166815477346,
+          "wins": 31
+        },
+        "Q102": {
+          "admitted": 169,
+          "closed": 168,
+          "endMtm": 13874.48649699391,
+          "fees": 1948.0981117701413,
+          "firstDdCrossing": null,
+          "funding": -38.6377447414024,
+          "netPnl": 13413.639859093892,
+          "rejections": {
+            "FIRST_CONFIRMED_M5_ZERO_VOLUME": 132,
+            "MODEL_DAILY_7P5_HOLD": 5,
+            "RUNNER_SLOT_BUSY": 80,
+            "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 73
+          },
+          "runnerMaxDd": 0.1543380445362923,
+          "wins": 107
+        },
+        "V4": {
+          "admitted": 1021,
+          "closed": 1020,
+          "endMtm": 40850.665485398174,
+          "fees": 3378.770622578599,
+          "firstDdCrossing": null,
+          "funding": 203.18380399611596,
+          "netPnl": 40864.989247982056,
+          "rejections": {
+            "GROSS_CRYPTO_CAP|GROSS_V4_CAP": 2,
+            "GROSS_V4_CAP": 1,
+            "HIGHER_RANK_ADMISSION_HOLD": 124,
+            "LATE_OBSERVATION_BLOCK": 1,
+            "MODEL_DAILY_7P5_HOLD": 2,
+            "R21_COOLDOWN_12H": 6,
+            "R21_SINGLE_SLOT": 183,
+            "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 119,
+            "V4_SHORT_COOLDOWN": 5
+          },
+          "runnerMaxDd": 0.2330074412459513,
+          "wins": 610
+        },
+        "V52": {
+          "admitted": 71,
+          "closed": 71,
+          "endMtm": 11961.26744672595,
+          "fees": 1419.1453046521171,
+          "firstDdCrossing": null,
+          "funding": 0.0,
+          "netPnl": 11961.267446725926,
+          "rejections": {
+            "NATIVE_REJECTED": 903,
+            "SLOT_OCCUPIED": 28
+          },
+          "runnerMaxDd": 0.05492888772119042,
+          "wins": 58
+        }
+      },
+      "changedActiveSetRows": 0,
+      "closed": 1329,
+      "driftRows": 18,
+      "episodes": [
+        {
+          "caps": [
+            "gross"
+          ],
+          "end": 1759340700000,
+          "maxRatios": {
+            "cryptoGross": 2.4290025399787925,
+            "gross": 4.293794535786165,
+            "stockGross": 1.8647919958073726
+          },
+          "rows": 3,
+          "start": 1759340100000
+        },
+        {
+          "caps": [
+            "gross"
+          ],
+          "end": 1759342800000,
+          "maxRatios": {
+            "cryptoGross": 2.501264338986812,
+            "gross": 4.444152165746845,
+            "stockGross": 1.9428878267600327
+          },
+          "rows": 3,
+          "start": 1759342200000
+        },
+        {
+          "caps": [
+            "gross"
+          ],
+          "end": 1759346700000,
+          "maxRatios": {
+            "cryptoGross": 2.495553377159651,
+            "gross": 4.404329140484776,
+            "stockGross": 1.9087757633251257
+          },
+          "rows": 12,
+          "start": 1759343400000
+        }
+      ],
+      "fees": 7469.000386504346,
+      "finalEquity": 89458.48962800935,
+      "firstCapCrossings": [
+        {
+          "cap": "gross",
+          "enteredIds": [],
+          "equityDelta": -88.69130095161199,
+          "equityTerm": 0.037014221106276224,
+          "exposureDelta": 88.69130095160654,
+          "exposureTerm": 0.00871319120683103,
+          "previousRatio": 4.248067123473058,
+          "ratio": 4.293794535786165,
+          "removedIds": [],
+          "ts": 1759340100000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "gross",
+          "enteredIds": [],
+          "equityDelta": -458.3372477370449,
+          "equityTerm": 0.19463702827842028,
+          "exposureDelta": 458.33724773705035,
+          "exposureTerm": 0.04630677604873276,
+          "previousRatio": 4.203208361419692,
+          "ratio": 4.444152165746845,
+          "removedIds": [],
+          "ts": 1759342200000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "gross",
+          "enteredIds": [],
+          "equityDelta": -335.7529083184545,
+          "equityTerm": 0.13730148239473572,
+          "exposureDelta": 335.7529083184563,
+          "exposureTerm": 0.033121865002821556,
+          "previousRatio": 4.1453427330568555,
+          "ratio": 4.315766080454413,
+          "removedIds": [],
+          "ts": 1759343400000,
+          "unchangedActiveSet": true
+        }
+      ],
+      "funding": -46.5782407949638,
+      "maxDd": 0.2849024858344129,
+      "maxGross": {
+        "cryptoGross": 2.899492476516576,
+        "gross": 4.444152165746845,
+        "stockGross": 2.0289574500986602
+      },
+      "mtmRows": 105121,
+      "sameActiveSetRows": 18,
+      "sampledWorst": {
+        "peakEquity": 22594.723412538384,
+        "peakTs": 1760131200000,
+        "sampledDd": 0.2849024858344129,
+        "troughEquity": 16157.430545565188,
+        "troughTs": 1760350200000
+      },
+      "wins": 816
+    },
+    "PROXY-30-CURRENT_EQUITY": {
+      "activeRunnerPresenceOnDrift": {
+        "HYPE": 1,
+        "IDLE": 35,
+        "Q102": 54,
+        "V52": 19
+      },
+      "byCap": {
+        "cryptoGross": 35,
+        "gross": 19
+      },
+      "byRunner": {
+        "FET": {
+          "admitted": 9,
+          "closed": 9,
+          "endMtm": 12754.678428785164,
+          "fees": 1524.2613079619312,
+          "firstDdCrossing": null,
+          "funding": -90.23151410508041,
+          "netPnl": 12754.678428785164,
+          "rejections": {
+            "FET_COOLDOWN_24H": 2
+          },
+          "runnerMaxDd": 0.10785268622568622,
+          "wins": 5
+        },
+        "HYPE": {
+          "admitted": 12,
+          "closed": 12,
+          "endMtm": -6285.995407417066,
+          "fees": 2161.0863111755866,
+          "firstDdCrossing": {
+            "accountEquity": 60071.14789716758,
+            "activeIds": [
+              "HYPE:HYPEUSDT:HYPE_REDESIGN_CAUSAL_H48R4_WSIG:1785974400000"
+            ],
+            "dd": 0.3063930988690219,
+            "ts": 1786123500000
+          },
+          "funding": -106.88540935790436,
+          "netPnl": -6285.9954074170655,
+          "rejections": {
+            "HYPE_BASELINE_OPEN": 7,
+            "RUNNER_CUMULATIVE_DD30": 8
+          },
+          "runnerMaxDd": 0.3122871333461148,
+          "wins": 6
+        },
+        "IDLE": {
+          "admitted": 74,
+          "closed": 74,
+          "endMtm": -2169.188558922635,
+          "fees": 10214.390243951575,
+          "firstDdCrossing": null,
+          "funding": -225.61839800402961,
+          "netPnl": -2169.188558922635,
+          "rejections": {
+            "IDLE_PEER_OPEN": 47,
+            "R26_FILTERED": 652,
+            "R26_HISTORY_UNVERIFIED": 23,
+            "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 53
+          },
+          "runnerMaxDd": 0.27744482126911063,
+          "wins": 39
+        },
+        "PENGU": {
+          "admitted": 7,
+          "closed": 7,
+          "endMtm": -6331.83105632041,
+          "fees": 457.6339796789464,
+          "firstDdCrossing": {
+            "accountEquity": 20158.228431861422,
+            "activeIds": [
+              "PENGU:PENGUUSDT:RECOVERY_V8:1766592300000"
+            ],
+            "dd": 0.3003925730827114,
+            "ts": 1766706000000
+          },
+          "funding": -45.64881962897398,
+          "netPnl": -6331.83105632041,
+          "rejections": {
+            "MODEL_DAILY_7P5_HOLD": 1,
+            "PENGU_COOLDOWN": 2,
+            "PENGU_REALIZED_DD_HOLD": 2,
+            "PENGU_ROUTE_QUARANTINED": 1,
+            "RUNNER_CUMULATIVE_DD30": 62,
+            "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 1
+          },
+          "runnerMaxDd": 0.30175725054225633,
+          "wins": 2
+        },
+        "Q102": {
+          "admitted": 158,
+          "closed": 157,
+          "endMtm": 34032.98680699311,
+          "fees": 19268.873897334484,
+          "firstDdCrossing": null,
+          "funding": -73.50960067054024,
+          "netPnl": 31389.684678980957,
+          "rejections": {
+            "FIRST_CONFIRMED_M5_ZERO_VOLUME": 132,
+            "GROSS_CRYPTO_CAP": 4,
+            "GROSS_CRYPTO_CAP|GROSS_HYPE_CAP": 1,
+            "GROSS_CRYPTO_CAP|GROSS_PENGU_CAP": 3,
+            "GROSS_HYPE_CAP": 2,
+            "GROSS_PENGU_CAP": 6,
+            "MODEL_DAILY_7P5_HOLD": 13,
+            "RUNNER_SLOT_BUSY": 81,
+            "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 59
+          },
+          "runnerMaxDd": 0.2992836722154426,
+          "wins": 99
+        },
+        "V4": {
+          "admitted": 63,
+          "closed": 63,
+          "endMtm": 1013.6309510594149,
+          "fees": 850.1115186902197,
+          "firstDdCrossing": {
+            "accountEquity": 16417.603503777384,
+            "activeIds": [
+              "V4:LINKUSDT:REC_Y03_REV_D0_T36:1760976000000",
+              "V4:DOGEUSDT:R21_NEW48:1761037200000"
+            ],
+            "dd": 0.30028437494065074,
+            "ts": 1761060300000
+          },
+          "funding": -3.2812641530139466,
+          "netPnl": 1013.6309510594159,
+          "rejections": {
+            "GROSS_CRYPTO_CAP|GROSS_V4_CAP": 3,
+            "GROSS_V4_CAP": 6,
+            "HIGHER_RANK_ADMISSION_HOLD": 400,
+            "LATE_OBSERVATION_BLOCK": 1,
+            "MODEL_DAILY_7P5_HOLD": 3,
+            "R21_COOLDOWN_12H": 1,
+            "R21_SINGLE_SLOT": 8,
+            "RUNNER_CUMULATIVE_DD30": 972,
+            "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 7
+          },
+          "runnerMaxDd": 0.30028437494065074,
+          "wins": 35
+        },
+        "V52": {
+          "admitted": 45,
+          "closed": 45,
+          "endMtm": 15991.19504164733,
+          "fees": 6777.0707120733705,
+          "firstDdCrossing": null,
+          "funding": 0.0,
+          "netPnl": 15991.19504164733,
+          "rejections": {
+            "GROSS_FET_CAP": 1,
+            "GROSS_HYPE_CAP": 3,
+            "GROSS_PENGU_CAP": 1,
+            "NATIVE_REJECTED": 936,
+            "SLOT_OCCUPIED": 16
+          },
+          "runnerMaxDd": 0.06251444516773508,
+          "wins": 35
+        }
+      },
+      "changedActiveSetRows": 0,
+      "closed": 367,
+      "driftRows": 54,
+      "episodes": [
+        {
+          "caps": [
+            "gross"
+          ],
+          "end": 1759340700000,
+          "maxRatios": {
+            "cryptoGross": 2.4304959345714905,
+            "gross": 4.293764741699259,
+            "stockGross": 1.8632688071277683
+          },
+          "rows": 3,
+          "start": 1759340100000
+        },
+        {
+          "caps": [
+            "gross"
+          ],
+          "end": 1759342800000,
+          "maxRatios": {
+            "cryptoGross": 2.5027558211623626,
+            "gross": 4.444020725577078,
+            "stockGross": 1.9412649044147154
+          },
+          "rows": 3,
+          "start": 1759342200000
+        },
+        {
+          "caps": [
+            "gross"
+          ],
+          "end": 1759346700000,
+          "maxRatios": {
+            "cryptoGross": 2.4971017026145237,
+            "gross": 4.4043290544121305,
+            "stockGross": 1.9072273517976073
+          },
+          "rows": 12,
+          "start": 1759343400000
+        },
+        {
+          "caps": [
+            "gross"
+          ],
+          "end": 1763656500000,
+          "maxRatios": {
+            "cryptoGross": 2.6628258868154355,
+            "gross": 4.258001409849604,
+            "stockGross": 1.5951755230341687
+          },
+          "rows": 1,
+          "start": 1763656500000
+        },
+        {
+          "caps": [
+            "cryptoGross"
+          ],
+          "end": 1788926700000,
+          "maxRatios": {
+            "cryptoGross": 3.128028831963734,
+            "gross": 3.128028831963734,
+            "stockGross": 0.0
+          },
+          "rows": 35,
+          "start": 1788916500000
+        }
+      ],
+      "fees": 41341.37258126594,
+      "finalEquity": 59005.47620582491,
+      "firstCapCrossings": [
+        {
+          "cap": "gross",
+          "enteredIds": [],
+          "equityDelta": -88.24506979225407,
+          "equityTerm": 0.0369888380737828,
+          "exposureDelta": 88.2450697922468,
+          "exposureTerm": 0.008707212798524558,
+          "previousRatio": 4.248068690826951,
+          "ratio": 4.293764741699259,
+          "removedIds": [],
+          "ts": 1759340100000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "gross",
+          "enteredIds": [],
+          "equityDelta": -455.954277218947,
+          "equityTerm": 0.19447055417829243,
+          "exposureDelta": 455.9542772189452,
+          "exposureTerm": 0.046266338873782176,
+          "previousRatio": 4.2032838325250035,
+          "ratio": 4.444020725577078,
+          "removedIds": [],
+          "ts": 1759342200000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "gross",
+          "enteredIds": [],
+          "equityDelta": -334.037263965507,
+          "equityTerm": 0.13720053598607748,
+          "exposureDelta": 334.03726396551065,
+          "exposureTerm": 0.033096621584397544,
+          "previousRatio": 4.1454544125059085,
+          "ratio": 4.315751570076383,
+          "removedIds": [],
+          "ts": 1759343400000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "gross",
+          "enteredIds": [],
+          "equityDelta": -37.501580139942234,
+          "equityTerm": 0.007235146503623807,
+          "exposureDelta": 39.672275102784624,
+          "exposureTerm": 0.0018013650231084243,
+          "previousRatio": 4.248964898322872,
+          "ratio": 4.258001409849604,
+          "removedIds": [],
+          "ts": 1763656500000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "cryptoGross",
+          "enteredIds": [],
+          "equityDelta": -176.1389327248762,
+          "equityTerm": 0.00809859888149492,
+          "exposureDelta": 176.13893272489076,
+          "exposureTerm": 0.002702128695227931,
+          "previousRatio": 2.9971181223890846,
+          "ratio": 3.007918849965807,
+          "removedIds": [],
+          "ts": 1788916500000,
+          "unchangedActiveSet": true
+        }
+      ],
+      "funding": -575.7031596027364,
+      "maxDd": 0.39232362279248134,
+      "maxGross": {
+        "cryptoGross": 3.128028831963734,
+        "gross": 4.444020725577078,
+        "stockGross": 3.9929261684631405
+      },
+      "mtmRows": 105121,
+      "sameActiveSetRows": 54,
+      "sampledWorst": {
+        "peakEquity": 85781.67905936425,
+        "peakTs": 1780933500000,
+        "sampledDd": 0.39232362279248134,
+        "troughEquity": 52127.49996157254,
+        "troughTs": 1790242500000
+      },
+      "wins": 221
+    },
+    "PROXY-30-FIXED_INITIAL": {
+      "activeRunnerPresenceOnDrift": {
+        "Q102": 31,
+        "V4": 13,
+        "V52": 18
+      },
+      "byCap": {
+        "cryptoGross": 13,
+        "gross": 18
+      },
+      "byRunner": {
+        "FET": {
+          "admitted": 9,
+          "closed": 9,
+          "endMtm": 2185.121650756518,
+          "fees": 273.71197739688,
+          "firstDdCrossing": null,
+          "funding": -15.817969946573868,
+          "netPnl": 2185.1216507565177,
+          "rejections": {
+            "FET_COOLDOWN_24H": 2
+          },
+          "runnerMaxDd": 0.020090321359015895,
+          "wins": 5
+        },
+        "HYPE": {
+          "admitted": 3,
+          "closed": 3,
+          "endMtm": 5621.665100048369,
+          "fees": 143.66339807145732,
+          "firstDdCrossing": null,
+          "funding": -10.270216185058986,
+          "netPnl": 5621.66510004837,
+          "rejections": {
+            "HYPE_BASELINE_OPEN": 24
+          },
+          "runnerMaxDd": 0.031502188182457425,
+          "wins": 3
+        },
+        "IDLE": {
+          "admitted": 7,
+          "closed": 7,
+          "endMtm": -1812.8536502632855,
+          "fees": 189.93242382670874,
+          "firstDdCrossing": null,
+          "funding": -1.3053419640893278,
+          "netPnl": -1812.8536502632862,
+          "rejections": {
+            "IDLE_PEER_OPEN": 164,
+            "R26_FILTERED": 652,
+            "R26_HISTORY_UNVERIFIED": 23,
+            "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 3
+          },
+          "runnerMaxDd": 0.035284776939616846,
+          "wins": 2
+        },
+        "PENGU": {
+          "admitted": 51,
+          "closed": 51,
+          "endMtm": 5345.164403342699,
+          "fees": 1542.1512432154761,
+          "firstDdCrossing": null,
+          "funding": -179.12288821235057,
+          "netPnl": 5345.1644033426965,
+          "rejections": {
+            "PENGU_COOLDOWN": 7,
+            "PENGU_ROUTE_QUARANTINED": 5,
+            "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 13
+          },
+          "runnerMaxDd": 0.09523180103604867,
+          "wins": 31
+        },
+        "Q102": {
+          "admitted": 169,
+          "closed": 168,
+          "endMtm": 9968.290273453633,
+          "fees": 5844.294335310424,
+          "firstDdCrossing": null,
+          "funding": -38.6377447414024,
+          "netPnl": 9517.443635553609,
+          "rejections": {
+            "FIRST_CONFIRMED_M5_ZERO_VOLUME": 132,
+            "MODEL_DAILY_7P5_HOLD": 5,
+            "RUNNER_SLOT_BUSY": 80,
+            "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 73
+          },
+          "runnerMaxDd": 0.18644150536255655,
+          "wins": 103
+        },
+        "V4": {
+          "admitted": 1017,
+          "closed": 1016,
+          "endMtm": 34507.63802457232,
+          "fees": 10098.339588834677,
+          "firstDdCrossing": null,
+          "funding": 202.30596344644286,
+          "netPnl": 34524.96178715615,
+          "rejections": {
+            "GROSS_CRYPTO_CAP": 1,
+            "GROSS_CRYPTO_CAP|GROSS_V4_CAP": 2,
+            "GROSS_V4_CAP": 4,
+            "HIGHER_RANK_ADMISSION_HOLD": 124,
+            "LATE_OBSERVATION_BLOCK": 1,
+            "MODEL_DAILY_7P5_HOLD": 2,
+            "R21_COOLDOWN_12H": 6,
+            "R21_SINGLE_SLOT": 183,
+            "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 119,
+            "V4_SHORT_COOLDOWN": 5
+          },
+          "runnerMaxDd": 0.24633208011725305,
+          "wins": 576
+        },
+        "V52": {
+          "admitted": 71,
+          "closed": 71,
+          "endMtm": 9126.993420381881,
+          "fees": 4256.1683509666855,
+          "firstDdCrossing": null,
+          "funding": 0.0,
+          "netPnl": 9126.993420381876,
+          "rejections": {
+            "NATIVE_REJECTED": 903,
+            "SLOT_OCCUPIED": 28
+          },
+          "runnerMaxDd": 0.06226464577910629,
+          "wins": 55
+        }
+      },
+      "changedActiveSetRows": 0,
+      "closed": 1325,
+      "driftRows": 31,
+      "episodes": [
+        {
+          "caps": [
+            "gross"
+          ],
+          "end": 1759340700000,
+          "maxRatios": {
+            "cryptoGross": 2.43927665933226,
+            "gross": 4.293589561160362,
+            "stockGross": 1.8543129018281022
+          },
+          "rows": 3,
+          "start": 1759340100000
+        },
+        {
+          "caps": [
+            "gross"
+          ],
+          "end": 1759342800000,
+          "maxRatios": {
+            "cryptoGross": 2.511524184531036,
+            "gross": 4.443247994141981,
+            "stockGross": 1.931723809610945
+          },
+          "rows": 3,
+          "start": 1759342200000
+        },
+        {
+          "caps": [
+            "gross"
+          ],
+          "end": 1759346700000,
+          "maxRatios": {
+            "cryptoGross": 2.5062057563377063,
+            "gross": 4.4043285483154415,
+            "stockGross": 1.8981227919777355
+          },
+          "rows": 12,
+          "start": 1759343400000
+        },
+        {
+          "caps": [
+            "cryptoGross"
+          ],
+          "end": 1762386900000,
+          "maxRatios": {
+            "cryptoGross": 3.0830805812861595,
+            "gross": 3.0830805812861595,
+            "stockGross": 0.0
+          },
+          "rows": 13,
+          "start": 1762383300000
+        }
+      ],
+      "fees": 22367.76131762231,
+      "finalEquity": 74942.01922229213,
+      "firstCapCrossings": [
+        {
+          "cap": "gross",
+          "enteredIds": [],
+          "equityDelta": -87.90084271135856,
+          "equityTerm": 0.03683959286826652,
+          "exposureDelta": 87.90084271135856,
+          "exposureTerm": 0.008672061500890206,
+          "previousRatio": 4.248077906791205,
+          "ratio": 4.293589561160362,
+          "removedIds": [],
+          "ts": 1759340100000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "gross",
+          "enteredIds": [],
+          "equityDelta": -453.7228976035967,
+          "equityTerm": 0.19349174169056757,
+          "exposureDelta": 453.72289760359126,
+          "exposureTerm": 0.04602861035835923,
+          "previousRatio": 4.203727642093053,
+          "ratio": 4.443247994141981,
+          "removedIds": [],
+          "ts": 1759342200000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "gross",
+          "enteredIds": [],
+          "equityDelta": -332.5790379223163,
+          "equityTerm": 0.13660687829805548,
+          "exposureDelta": 332.5790379223108,
+          "exposureTerm": 0.032948194684932736,
+          "previousRatio": 4.146111178604997,
+          "ratio": 4.315666251587985,
+          "removedIds": [],
+          "ts": 1759343400000,
+          "unchangedActiveSet": true
+        },
+        {
+          "cap": "cryptoGross",
+          "enteredIds": [],
+          "equityDelta": -155.2155918919343,
+          "equityTerm": 0.021055756143607916,
+          "exposureDelta": 180.92653852223884,
+          "exposureTerm": 0.008215458213361929,
+          "previousRatio": 2.9874866977411427,
+          "ratio": 3.0167579120981127,
+          "removedIds": [],
+          "ts": 1762383300000,
+          "unchangedActiveSet": true
+        }
+      ],
+      "funding": -47.45608134463685,
+      "maxDd": 0.29978547482025086,
+      "maxGross": {
+        "cryptoGross": 3.0830805812861595,
+        "gross": 4.443247994141981,
+        "stockGross": 2.0314600605590636
+      },
+      "mtmRows": 105121,
+      "sameActiveSetRows": 31,
+      "sampledWorst": {
+        "peakEquity": 22099.486023780013,
+        "peakTs": 1760131200000,
+        "sampledDd": 0.29978547482025086,
+        "troughEquity": 15474.381112857624,
+        "troughTs": 1760350200000
+      },
+      "wins": 775
+    }
+  },
+  "byCap": {
+    "cryptoGross": 776,
+    "gross": 145,
+    "stockGross": 0
+  },
+  "changedActiveSetRows": 0,
+  "feePairs": {
+    "PRIOR_VOLUME-CURRENT_EQUITY": {
+      "byRunner": {
+        "FET": {
+          "admissionDifferences": 3,
+          "closed10": 6,
+          "closed30": 9,
+          "commonClosed": 6,
+          "commonNetPnlDelta": 76482.39185574635,
+          "firstAdmissionDifference": {
+            "atMs": 1774342800000,
+            "id": "FET:FETUSDT:FET_BRK48_RESIDUAL:1774342800000",
+            "reason10": "GROSS_PENGU_CAP",
+            "reason30": "MODEL_ADMITTED"
+          },
+          "firstDd10": null,
+          "firstDd30": null,
+          "only10Closed": 0,
+          "only10NetPnl": 0,
+          "only30Closed": 3,
+          "only30NetPnl": -657.2935547759922,
+          "terminalMtmDelta": 0.0,
+          "totalMtmDelta": 77139.68541052235
+        },
+        "HYPE": {
+          "admissionDifferences": 13,
+          "closed10": 7,
+          "closed30": 12,
+          "commonClosed": 3,
+          "commonNetPnlDelta": -30345.20973704005,
+          "firstAdmissionDifference": {
+            "atMs": 1763488800000,
+            "id": "HYPE:HYPEUSDT:HYPE_REDESIGN_CAUSAL_H48R4_WSIG:1763488800000",
+            "reason10": "MODEL_DAILY_7P5_HOLD",
+            "reason30": "MODEL_ADMITTED"
+          },
+          "firstDd10": null,
+          "firstDd30": {
+            "accountEquity": 34364.6107451234,
+            "activeIds": [
+              "HYPE:HYPEUSDT:HYPE_REDESIGN_CAUSAL_H48R4_WSIG:1785974400000"
+            ],
+            "dd": 0.3063930988690188,
+            "ts": 1786123500000
+          },
+          "only10Closed": 4,
+          "only10NetPnl": 118746.46623376627,
+          "only30Closed": 9,
+          "only30NetPnl": -3972.673842881615,
+          "terminalMtmDelta": 4.3428372009657323e-11,
+          "totalMtmDelta": 92373.93033960788
+        },
+        "IDLE": {
+          "admissionDifferences": 75,
+          "closed10": 13,
+          "closed30": 74,
+          "commonClosed": 6,
+          "commonNetPnlDelta": -33285.93373041157,
+          "firstAdmissionDifference": {
+            "atMs": 1762113600000,
+            "id": "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1762113600000",
+            "reason10": "IDLE_PEER_OPEN",
+            "reason30": "MODEL_ADMITTED"
+          },
+          "firstDd10": null,
+          "firstDd30": null,
+          "only10Closed": 7,
+          "only10NetPnl": -1837.7037545625349,
+          "only30Closed": 68,
+          "only30NetPnl": 4664.815096176539,
+          "terminalMtmDelta": 2.2737367544323206e-12,
+          "totalMtmDelta": -39788.45258115065
+        },
+        "PENGU": {
+          "admissionDifferences": 41,
+          "closed10": 46,
+          "closed30": 7,
+          "commonClosed": 6,
+          "commonNetPnlDelta": -877.2276452384857,
+          "firstAdmissionDifference": {
+            "atMs": 1762751100000,
+            "id": "PENGU:PENGUUSDT:LONG_V2_FINAL:1762751100000",
+            "reason10": "GROSS_CRYPTO_CAP",
+            "reason30": "MODEL_ADMITTED"
+          },
+          "firstDd10": null,
+          "firstDd30": {
+            "accountEquity": 14046.08076650991,
+            "activeIds": [
+              "PENGU:PENGUUSDT:RECOVERY_V8:1766592300000"
+            ],
+            "dd": 0.3003925730827114,
+            "ts": 1766706000000
+          },
+          "only10Closed": 40,
+          "only10NetPnl": 101317.8190471378,
+          "only30Closed": 1,
+          "only30NetPnl": -1375.2467954529886,
+          "terminalMtmDelta": 1.4551915228366852e-10,
+          "totalMtmDelta": 101815.83819735245
+        },
+        "Q102": {
+          "admissionDifferences": 133,
+          "closed10": 27,
+          "closed30": 157,
+          "commonClosed": 26,
+          "commonNetPnlDelta": -20.450659319936744,
+          "firstAdmissionDifference": {
+            "atMs": 1762362300000,
+            "id": "Q102:FETUSDT:PB:PB168_0.1_P24_0.02_H12:1762362300000",
+            "reason10": "MODEL_DAILY_7P5_HOLD",
+            "reason30": "MODEL_ADMITTED"
+          },
+          "firstDd10": {
+            "accountEquity": 20530.39203044584,
+            "activeIds": [
+              "Q102:AVAXUSDT:REV:REV12_T0.03_H12:1762736700000"
+            ],
+            "dd": 0.30031664832252913,
+            "ts": 1762767300000
+          },
+          "firstDd30": null,
+          "only10Closed": 1,
+          "only10NetPnl": -1906.9729756095219,
+          "only30Closed": 131,
+          "only30NetPnl": 21222.805786162528,
+          "terminalMtmDelta": -1512.1410509150141,
+          "totalMtmDelta": -24662.370472007
+        },
+        "V4": {
+          "admissionDifferences": 650,
+          "closed10": 712,
+          "closed30": 63,
+          "commonClosed": 63,
+          "commonNetPnlDelta": 531.7493551712918,
+          "firstAdmissionDifference": {
+            "atMs": 1761062400000,
+            "id": "V4:LINKUSDT:REC_Y08_REV_D0_T6:1761062400000",
+            "reason10": "MODEL_ADMITTED",
+            "reason30": "RUNNER_CUMULATIVE_DD30"
+          },
+          "firstDd10": null,
+          "firstDd30": {
+            "accountEquity": 14425.78533372688,
+            "activeIds": [
+              "V4:LINKUSDT:REC_Y03_REV_D0_T36:1760976000000",
+              "V4:DOGEUSDT:R21_NEW48:1761037200000"
+            ],
+            "dd": 0.30109207152993156,
+            "ts": 1761060300000
+          },
+          "only10Closed": 649,
+          "only10NetPnl": 402994.7203982969,
+          "only30Closed": 0,
+          "only30NetPnl": 0,
+          "terminalMtmDelta": -923.0202289991428,
+          "totalMtmDelta": 402603.44952446903
+        },
+        "V52": {
+          "admissionDifferences": 0,
+          "closed10": 6,
+          "closed30": 6,
+          "commonClosed": 6,
+          "commonNetPnlDelta": 334.4652373392558,
+          "firstAdmissionDifference": null,
+          "firstDd10": null,
+          "firstDd30": null,
+          "only10Closed": 0,
+          "only10NetPnl": 0,
+          "only30Closed": 0,
+          "only30NetPnl": 0,
+          "terminalMtmDelta": 2.2737367544323206e-13,
+          "totalMtmDelta": 334.46523733925596
+        }
+      },
+      "closed10": 817,
+      "closed30": 328,
+      "equity10": 643571.5227562034,
+      "equity30": 33754.977100070064,
+      "equityDelta": 609816.5456561333,
+      "fees10": 62288.861768349154,
+      "fees30": 22288.140539249674
+    },
+    "PRIOR_VOLUME-FIXED_INITIAL": {
+      "byRunner": {
+        "FET": {
+          "admissionDifferences": 0,
+          "closed10": 9,
+          "closed30": 9,
+          "commonClosed": 9,
+          "commonNetPnlDelta": 182.47465159791966,
+          "firstAdmissionDifference": null,
+          "firstDd10": null,
+          "firstDd30": null,
+          "only10Closed": 0,
+          "only10NetPnl": 0,
+          "only30Closed": 0,
+          "only30NetPnl": 0,
+          "terminalMtmDelta": -4.547473508864641e-13,
+          "totalMtmDelta": 182.4746515979191
+        },
+        "HYPE": {
+          "admissionDifferences": 0,
+          "closed10": 3,
+          "closed30": 3,
+          "commonClosed": 3,
+          "commonNetPnlDelta": 95.77559871430486,
+          "firstAdmissionDifference": null,
+          "firstDd10": null,
+          "firstDd30": null,
+          "only10Closed": 0,
+          "only10NetPnl": 0,
+          "only30Closed": 0,
+          "only30NetPnl": 0,
+          "terminalMtmDelta": 0.0,
+          "totalMtmDelta": 95.77559871430458
+        },
+        "IDLE": {
+          "admissionDifferences": 0,
+          "closed10": 7,
+          "closed30": 7,
+          "commonClosed": 7,
+          "commonNetPnlDelta": 126.62161588447249,
+          "firstAdmissionDifference": null,
+          "firstDd10": null,
+          "firstDd30": null,
+          "only10Closed": 0,
+          "only10NetPnl": 0,
+          "only30Closed": 0,
+          "only30NetPnl": 0,
+          "terminalMtmDelta": -2.2737367544323206e-13,
+          "totalMtmDelta": 126.62161588447225
+        },
+        "PENGU": {
+          "admissionDifferences": 0,
+          "closed10": 51,
+          "closed30": 51,
+          "commonClosed": 51,
+          "commonNetPnlDelta": 1028.100828810317,
+          "firstAdmissionDifference": null,
+          "firstDd10": null,
+          "firstDd30": null,
+          "only10Closed": 0,
+          "only10NetPnl": 0,
+          "only30Closed": 0,
+          "only30NetPnl": 0,
+          "terminalMtmDelta": 1.8189894035458565e-12,
+          "totalMtmDelta": 1028.1008288103194
+        },
+        "Q102": {
+          "admissionDifferences": 3,
+          "closed10": 168,
+          "closed30": 167,
+          "commonClosed": 166,
+          "commonNetPnlDelta": 3795.4175658374566,
+          "firstAdmissionDifference": {
+            "atMs": 1762362300000,
+            "id": "Q102:FETUSDT:PB:PB168_0.1_P24_0.02_H12:1762362300000",
+            "reason10": "MODEL_ADMITTED",
+            "reason30": "GROSS_CRYPTO_CAP"
+          },
+          "firstDd10": null,
+          "firstDd30": null,
+          "only10Closed": 2,
+          "only10NetPnl": -12.179291567352308,
+          "only30Closed": 1,
+          "only30NetPnl": 9.490463679524712,
+          "terminalMtmDelta": 10.000000000003638,
+          "totalMtmDelta": 3783.747810590585
+        },
+        "V4": {
+          "admissionDifferences": 7,
+          "closed10": 1015,
+          "closed30": 1010,
+          "commonClosed": 1009,
+          "commonNetPnlDelta": 6680.302406976923,
+          "firstAdmissionDifference": {
+            "atMs": 1760284800000,
+            "id": "V4:ADAUSDT:REC_X11_TIME_48H:1760284800000",
+            "reason10": "MODEL_ADMITTED",
+            "reason30": "MODEL_DAILY_7P5_HOLD"
+          },
+          "firstDd10": null,
+          "firstDd30": null,
+          "only10Closed": 6,
+          "only10NetPnl": 220.27785960835087,
+          "only30Closed": 1,
+          "only30NetPnl": 110.62103799926743,
+          "terminalMtmDelta": 2.99999999996362,
+          "totalMtmDelta": 6792.959228585969
+        },
+        "V52": {
+          "admissionDifferences": 0,
+          "closed10": 6,
+          "closed30": 6,
+          "commonClosed": 6,
+          "commonNetPnlDelta": 236.37488455210732,
+          "firstAdmissionDifference": null,
+          "firstDd10": null,
+          "firstDd30": null,
+          "only10Closed": 0,
+          "only10NetPnl": 0,
+          "only30Closed": 0,
+          "only30NetPnl": 0,
+          "terminalMtmDelta": -1.1368683772161603e-13,
+          "totalMtmDelta": 236.37488455210723
+        }
+      },
+      "closed10": 1259,
+      "closed30": 1253,
+      "equity10": 79046.75472719679,
+      "equity30": 66800.70010846111,
+      "equityDelta": 12246.054618735681,
+      "fees10": 6151.427884378749,
+      "fees30": 18264.57997641864
+    },
+    "PROXY-CURRENT_EQUITY": {
+      "byRunner": {
+        "FET": {
+          "admissionDifferences": 3,
+          "closed10": 6,
+          "closed30": 9,
+          "commonClosed": 6,
+          "commonNetPnlDelta": 122948.44878801447,
+          "firstAdmissionDifference": {
+            "atMs": 1774342800000,
+            "id": "FET:FETUSDT:FET_BRK48_RESIDUAL:1774342800000",
+            "reason10": "GROSS_PENGU_CAP",
+            "reason30": "MODEL_ADMITTED"
+          },
+          "firstDd10": null,
+          "firstDd30": null,
+          "only10Closed": 0,
+          "only10NetPnl": 0,
+          "only30Closed": 3,
+          "only30NetPnl": -701.719173321452,
+          "terminalMtmDelta": -2.9103830456733704e-11,
+          "totalMtmDelta": 123650.1679613359
+        },
+        "HYPE": {
+          "admissionDifferences": 13,
+          "closed10": 7,
+          "closed30": 12,
+          "commonClosed": 3,
+          "commonNetPnlDelta": -48779.32065833126,
+          "firstAdmissionDifference": {
+            "atMs": 1763488800000,
+            "id": "HYPE:HYPEUSDT:HYPE_REDESIGN_CAUSAL_H48R4_WSIG:1763488800000",
+            "reason10": "MODEL_DAILY_7P5_HOLD",
+            "reason30": "MODEL_ADMITTED"
+          },
+          "firstDd10": null,
+          "firstDd30": {
+            "accountEquity": 60071.14789716758,
+            "activeIds": [
+              "HYPE:HYPEUSDT:HYPE_REDESIGN_CAUSAL_H48R4_WSIG:1785974400000"
+            ],
+            "dd": 0.3063930988690219,
+            "ts": 1786123500000
+          },
+          "only10Closed": 4,
+          "only10NetPnl": 192415.42358874468,
+          "only30Closed": 9,
+          "only30NetPnl": -7364.215391326116,
+          "terminalMtmDelta": 3.001332515850663e-11,
+          "totalMtmDelta": 151000.31832173956
+        },
+        "IDLE": {
+          "admissionDifferences": 75,
+          "closed10": 13,
+          "closed30": 74,
+          "commonClosed": 6,
+          "commonNetPnlDelta": -54163.69793841419,
+          "firstAdmissionDifference": {
+            "atMs": 1762113600000,
+            "id": "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1762113600000",
+            "reason10": "IDLE_PEER_OPEN",
+            "reason30": "MODEL_ADMITTED"
+          },
+          "firstDd10": null,
+          "firstDd30": null,
+          "only10Closed": 7,
+          "only10NetPnl": -2977.7942668935284,
+          "only30Closed": 68,
+          "only30NetPnl": 6527.325510403265,
+          "terminalMtmDelta": 0.0,
+          "totalMtmDelta": -63668.81771571098
+        },
+        "PENGU": {
+          "admissionDifferences": 41,
+          "closed10": 46,
+          "closed30": 7,
+          "commonClosed": 6,
+          "commonNetPnlDelta": -1921.5512143912083,
+          "firstAdmissionDifference": {
+            "atMs": 1762751100000,
+            "id": "PENGU:PENGUUSDT:LONG_V2_FINAL:1762751100000",
+            "reason10": "GROSS_CRYPTO_CAP",
+            "reason30": "MODEL_ADMITTED"
+          },
+          "firstDd10": null,
+          "firstDd30": {
+            "accountEquity": 20158.228431861422,
+            "activeIds": [
+              "PENGU:PENGUUSDT:RECOVERY_V8:1766592300000"
+            ],
+            "dd": 0.3003925730827114,
+            "ts": 1766706000000
+          },
+          "only10Closed": 40,
+          "only10NetPnl": 164174.24187313818,
+          "only30Closed": 1,
+          "only30NetPnl": -1892.684605418019,
+          "terminalMtmDelta": -2.9103830456733704e-11,
+          "totalMtmDelta": 164145.37526416496
+        },
+        "Q102": {
+          "admissionDifferences": 133,
+          "closed10": 27,
+          "closed30": 157,
+          "commonClosed": 26,
+          "commonNetPnlDelta": -464.18489510862923,
+          "firstAdmissionDifference": {
+            "atMs": 1762362300000,
+            "id": "Q102:FETUSDT:PB:PB168_0.1_P24_0.02_H12:1762362300000",
+            "reason10": "MODEL_DAILY_7P5_HOLD",
+            "reason30": "MODEL_ADMITTED"
+          },
+          "firstDd10": {
+            "accountEquity": 29785.103539168747,
+            "activeIds": [
+              "Q102:AVAXUSDT:REV:REV12_T0.03_H12:1762736700000"
+            ],
+            "dd": 0.30097148722871125,
+            "ts": 1762767300000
+          },
+          "firstDd30": null,
+          "only10Closed": 1,
+          "only10NetPnl": -2770.622729845796,
+          "only30Closed": 131,
+          "only30NetPnl": 33004.95108303618,
+          "terminalMtmDelta": -2643.302128012153,
+          "totalMtmDelta": -38883.060836002755
+        },
+        "V4": {
+          "admissionDifferences": 650,
+          "closed10": 712,
+          "closed30": 63,
+          "commonClosed": 63,
+          "commonNetPnlDelta": 589.5215224876985,
+          "firstAdmissionDifference": {
+            "atMs": 1761062400000,
+            "id": "V4:LINKUSDT:REC_Y08_REV_D0_T6:1761062400000",
+            "reason10": "MODEL_ADMITTED",
+            "reason30": "RUNNER_CUMULATIVE_DD30"
+          },
+          "firstDd10": null,
+          "firstDd30": {
+            "accountEquity": 16417.603503777384,
+            "activeIds": [
+              "V4:LINKUSDT:REC_Y03_REV_D0_T36:1760976000000",
+              "V4:DOGEUSDT:R21_NEW48:1761037200000"
+            ],
+            "dd": 0.30028437494065074,
+            "ts": 1761060300000
+          },
+          "only10Closed": 649,
+          "only10NetPnl": 650874.4290635451,
+          "only30Closed": 0,
+          "only30NetPnl": 0,
+          "terminalMtmDelta": -1495.6514831684754,
+          "totalMtmDelta": 649968.2991028643
+        },
+        "V52": {
+          "admissionDifferences": 17,
+          "closed10": 32,
+          "closed30": 45,
+          "commonClosed": 30,
+          "commonNetPnlDelta": 4314.431246545184,
+          "firstAdmissionDifference": {
+            "atMs": 1762875000000,
+            "id": "V52:V11_EQ:1762875000000",
+            "reason10": "MODEL_ADMITTED",
+            "reason30": "GROSS_PENGU_CAP"
+          },
+          "firstDd10": null,
+          "firstDd30": null,
+          "only10Closed": 2,
+          "only10NetPnl": 1496.977199332105,
+          "only30Closed": 15,
+          "only30NetPnl": 8193.189492390089,
+          "terminalMtmDelta": -1.8189894035458565e-12,
+          "totalMtmDelta": -2381.7810465128005
+        }
+      },
+      "closed10": 843,
+      "closed30": 367,
+      "equity10": 1042835.9772577031,
+      "equity30": 59005.47620582491,
+      "equityDelta": 983830.5010518782,
+      "fees10": 101641.67141542239,
+      "fees30": 41341.37258126594
+    },
+    "PROXY-FIXED_INITIAL": {
+      "byRunner": {
+        "FET": {
+          "admissionDifferences": 0,
+          "closed10": 9,
+          "closed30": 9,
+          "commonClosed": 9,
+          "commonNetPnlDelta": 182.47465159791966,
+          "firstAdmissionDifference": null,
+          "firstDd10": null,
+          "firstDd30": null,
+          "only10Closed": 0,
+          "only10NetPnl": 0,
+          "only30Closed": 0,
+          "only30NetPnl": 0,
+          "terminalMtmDelta": -4.547473508864641e-13,
+          "totalMtmDelta": 182.4746515979191
+        },
+        "HYPE": {
+          "admissionDifferences": 0,
+          "closed10": 3,
+          "closed30": 3,
+          "commonClosed": 3,
+          "commonNetPnlDelta": 95.77559871430486,
+          "firstAdmissionDifference": null,
+          "firstDd10": null,
+          "firstDd30": null,
+          "only10Closed": 0,
+          "only10NetPnl": 0,
+          "only30Closed": 0,
+          "only30NetPnl": 0,
+          "terminalMtmDelta": 0.0,
+          "totalMtmDelta": 95.77559871430458
+        },
+        "IDLE": {
+          "admissionDifferences": 0,
+          "closed10": 7,
+          "closed30": 7,
+          "commonClosed": 7,
+          "commonNetPnlDelta": 126.62161588447249,
+          "firstAdmissionDifference": null,
+          "firstDd10": null,
+          "firstDd30": null,
+          "only10Closed": 0,
+          "only10NetPnl": 0,
+          "only30Closed": 0,
+          "only30NetPnl": 0,
+          "terminalMtmDelta": -2.2737367544323206e-13,
+          "totalMtmDelta": 126.62161588447225
+        },
+        "PENGU": {
+          "admissionDifferences": 0,
+          "closed10": 51,
+          "closed30": 51,
+          "commonClosed": 51,
+          "commonNetPnlDelta": 1028.100828810317,
+          "firstAdmissionDifference": null,
+          "firstDd10": null,
+          "firstDd30": null,
+          "only10Closed": 0,
+          "only10NetPnl": 0,
+          "only30Closed": 0,
+          "only30NetPnl": 0,
+          "terminalMtmDelta": 1.8189894035458565e-12,
+          "totalMtmDelta": 1028.1008288103194
+        },
+        "Q102": {
+          "admissionDifferences": 0,
+          "closed10": 168,
+          "closed30": 168,
+          "commonClosed": 168,
+          "commonNetPnlDelta": 3896.1962235402825,
+          "firstAdmissionDifference": null,
+          "firstDd10": null,
+          "firstDd30": null,
+          "only10Closed": 0,
+          "only10NetPnl": 0,
+          "only30Closed": 0,
+          "only30NetPnl": 0,
+          "terminalMtmDelta": 9.999999999994543,
+          "totalMtmDelta": 3906.196223540277
+        },
+        "V4": {
+          "admissionDifferences": 4,
+          "closed10": 1020,
+          "closed30": 1016,
+          "commonClosed": 1016,
+          "commonNetPnlDelta": 6732.226392556451,
+          "firstAdmissionDifference": {
+            "atMs": 1759658400000,
+            "id": "V4:SOLUSDT:REC_X09_TIME_48H:1759658400000",
+            "reason10": "MODEL_ADMITTED",
+            "reason30": "GROSS_V4_CAP"
+          },
+          "firstDd10": null,
+          "firstDd30": null,
+          "only10Closed": 4,
+          "only10NetPnl": -392.19893173054504,
+          "only30Closed": 0,
+          "only30NetPnl": 0,
+          "terminalMtmDelta": 2.9999999999490683,
+          "totalMtmDelta": 6343.027460825855
+        },
+        "V52": {
+          "admissionDifferences": 0,
+          "closed10": 71,
+          "closed30": 71,
+          "commonClosed": 71,
+          "commonNetPnlDelta": 2834.27402634405,
+          "firstAdmissionDifference": null,
+          "firstDd10": null,
+          "firstDd30": null,
+          "only10Closed": 0,
+          "only10NetPnl": 0,
+          "only30Closed": 0,
+          "only30NetPnl": 0,
+          "terminalMtmDelta": 1.8189894035458565e-11,
+          "totalMtmDelta": 2834.2740263440683
+        }
+      },
+      "closed10": 1329,
+      "closed30": 1325,
+      "equity10": 89458.48962800935,
+      "equity30": 74942.01922229213,
+      "equityDelta": 14516.47040571722,
+      "fees10": 7469.000386504346,
+      "fees30": 22367.76131762231
+    }
+  },
+  "fullNativeSevenRunnerBt": false,
+  "limits": [
+    "Attribution of sealed model outcomes only. Gross decomposition is exact arithmetic between completed M5 snapshots, not causal execution attribution. Active-set change may include simultaneous events; unchanged IDs may still include partial quantities.",
+    "10/30bps difference includes nonlinear admissions, not just direct fees. Common/unique trade IDs describe realized paths; no counterfactual causal attribution or new strategy. No margin or live order changes."
+  ],
+  "orderAuthority": false,
+  "sameActiveSetRows": 921,
+  "schema": "stable4-t13-overdue-gross-fee-attribution/v1",
+  "sourceAuditSha256": "fec697acca49a82e3d2d838a862e19b1e42f7cfa2537ff254fe1d385c2b1982f",
+  "sourceReportSha256": "93e87d0109091c4f0c2c247957780b981008b34cda063fd7bc1decf77a85027d",
+  "totalDriftRows": 921,
+  "totalEpisodes": 65,
+  "totalMtmRows": 840968
+}
