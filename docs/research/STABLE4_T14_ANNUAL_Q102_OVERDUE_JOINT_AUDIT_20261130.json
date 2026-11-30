@@ -1,0 +1,432 @@
+{
+  "arms": {
+    "PRIOR_VOLUME-10-CURRENT_EQUITY": {
+      "admissionsAfterObservedDd30": 0,
+      "closed": 817,
+      "entryGrossBreaches": 0,
+      "finalEquity": 643571.5227562034,
+      "firstUnknownTs": null,
+      "lastKnownEquity": 643571.5227562034,
+      "lastKnownTs": 1790812800000,
+      "maxComponentError": 2.9103830456733704e-11,
+      "mtmRows": 105121,
+      "notEvaluatedCandidates": 0,
+      "terminalOpen": 1
+    },
+    "PRIOR_VOLUME-10-FIXED_INITIAL": {
+      "admissionsAfterObservedDd30": 0,
+      "closed": 1259,
+      "entryGrossBreaches": 0,
+      "finalEquity": 79046.75472719679,
+      "firstUnknownTs": null,
+      "lastKnownEquity": 79046.75472719679,
+      "lastKnownTs": 1790812800000,
+      "maxComponentError": 1.4551915228366852e-11,
+      "mtmRows": 105121,
+      "notEvaluatedCandidates": 0,
+      "terminalOpen": 2
+    },
+    "PRIOR_VOLUME-30-CURRENT_EQUITY": {
+      "admissionsAfterObservedDd30": 0,
+      "closed": 328,
+      "entryGrossBreaches": 0,
+      "finalEquity": 33754.977100070064,
+      "firstUnknownTs": null,
+      "lastKnownEquity": 33754.977100070064,
+      "lastKnownTs": 1790812800000,
+      "maxComponentError": 7.275957614183426e-12,
+      "mtmRows": 105121,
+      "notEvaluatedCandidates": 0,
+      "terminalOpen": 1
+    },
+    "PRIOR_VOLUME-30-FIXED_INITIAL": {
+      "admissionsAfterObservedDd30": 0,
+      "closed": 1253,
+      "entryGrossBreaches": 0,
+      "finalEquity": 66800.70010846111,
+      "firstUnknownTs": null,
+      "lastKnownEquity": 66800.70010846111,
+      "lastKnownTs": 1790812800000,
+      "maxComponentError": 1.4551915228366852e-11,
+      "mtmRows": 105121,
+      "notEvaluatedCandidates": 0,
+      "terminalOpen": 2
+    },
+    "PROXY-10-CURRENT_EQUITY": {
+      "admissionsAfterObservedDd30": 0,
+      "closed": 843,
+      "entryGrossBreaches": 0,
+      "finalEquity": 1042835.977257703,
+      "firstUnknownTs": null,
+      "lastKnownEquity": 1042835.977257703,
+      "lastKnownTs": 1790812800000,
+      "maxComponentError": 4.656612873077393e-10,
+      "mtmRows": 105121,
+      "notEvaluatedCandidates": 0,
+      "terminalOpen": 1
+    },
+    "PROXY-10-FIXED_INITIAL": {
+      "admissionsAfterObservedDd30": 0,
+      "closed": 1329,
+      "entryGrossBreaches": 0,
+      "finalEquity": 89458.48962800935,
+      "firstUnknownTs": null,
+      "lastKnownEquity": 89458.48962800935,
+      "lastKnownTs": 1790812800000,
+      "maxComponentError": 7.275957614183426e-12,
+      "mtmRows": 105121,
+      "notEvaluatedCandidates": 0,
+      "terminalOpen": 2
+    },
+    "PROXY-30-CURRENT_EQUITY": {
+      "admissionsAfterObservedDd30": 0,
+      "closed": 367,
+      "entryGrossBreaches": 0,
+      "finalEquity": 59005.47620582491,
+      "firstUnknownTs": null,
+      "lastKnownEquity": 59005.47620582491,
+      "lastKnownTs": 1790812800000,
+      "maxComponentError": 7.275957614183426e-12,
+      "mtmRows": 105121,
+      "notEvaluatedCandidates": 0,
+      "terminalOpen": 1
+    },
+    "PROXY-30-FIXED_INITIAL": {
+      "admissionsAfterObservedDd30": 0,
+      "closed": 1325,
+      "entryGrossBreaches": 0,
+      "finalEquity": 74942.01922229213,
+      "firstUnknownTs": null,
+      "lastKnownEquity": 74942.01922229213,
+      "lastKnownTs": 1790812800000,
+      "maxComponentError": 3.637978807091713e-12,
+      "mtmRows": 105121,
+      "notEvaluatedCandidates": 0,
+      "terminalOpen": 2
+    }
+  },
+  "candidateTapeSha256": "f239f223c2b624e9a697a9bba2cf2d4e9e2eb4e15008b2ca13f3e4ee0cb137eb",
+  "comparison": {
+    "adopted": false,
+    "changed": [
+      {
+        "deadline": 1760159100000,
+        "decisionTs": 1760072400000,
+        "delayMs": 300000,
+        "exitPrice": 5.919,
+        "exitTs": 1760159400000,
+        "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+        "symbol": "UNIUSDT"
+      },
+      {
+        "deadline": 1760187900000,
+        "decisionTs": 1760101200000,
+        "delayMs": 300000,
+        "exitPrice": 5.991,
+        "exitTs": 1760188200000,
+        "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+        "symbol": "UNIUSDT"
+      },
+      {
+        "deadline": 1761109500000,
+        "decisionTs": 1761066000000,
+        "delayMs": 300000,
+        "exitPrice": 19.57,
+        "exitTs": 1761109800000,
+        "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+        "symbol": "AVAXUSDT"
+      },
+      {
+        "deadline": 1764263100000,
+        "decisionTs": 1764219600000,
+        "delayMs": 300000,
+        "exitPrice": 15.13,
+        "exitTs": 1764263400000,
+        "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+        "symbol": "AVAXUSDT"
+      },
+      {
+        "deadline": 1765731900000,
+        "decisionTs": 1765645200000,
+        "delayMs": 600000,
+        "exitPrice": 1.63,
+        "exitTs": 1765732500000,
+        "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+        "symbol": "APTUSDT"
+      },
+      {
+        "deadline": 1769087100000,
+        "decisionTs": 1769043600000,
+        "delayMs": 1500000,
+        "exitPrice": 0.2409,
+        "exitTs": 1769088600000,
+        "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+        "symbol": "FETUSDT"
+      },
+      {
+        "deadline": 1769605500000,
+        "decisionTs": 1769562000000,
+        "delayMs": 600000,
+        "exitPrice": 12.2,
+        "exitTs": 1769606100000,
+        "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+        "symbol": "AVAXUSDT"
+      },
+      {
+        "deadline": 1770253500000,
+        "decisionTs": 1770166800000,
+        "delayMs": 1500000,
+        "exitPrice": 1.228,
+        "exitTs": 1770255000000,
+        "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+        "symbol": "APTUSDT"
+      },
+      {
+        "deadline": 1770570300000,
+        "decisionTs": 1770483600000,
+        "delayMs": 600000,
+        "exitPrice": 1.062,
+        "exitTs": 1770570900000,
+        "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+        "symbol": "APTUSDT"
+      },
+      {
+        "deadline": 1771045500000,
+        "decisionTs": 1771002000000,
+        "delayMs": 600000,
+        "exitPrice": 9.15,
+        "exitTs": 1771046100000,
+        "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+        "symbol": "AVAXUSDT"
+      },
+      {
+        "deadline": 1771923900000,
+        "decisionTs": 1771837200000,
+        "delayMs": 1800000,
+        "exitPrice": 0.804,
+        "exitTs": 1771925700000,
+        "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+        "symbol": "APTUSDT"
+      },
+      {
+        "deadline": 1772125500000,
+        "decisionTs": 1772038800000,
+        "delayMs": 300000,
+        "exitPrice": 9.17,
+        "exitTs": 1772125800000,
+        "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+        "symbol": "AVAXUSDT"
+      },
+      {
+        "deadline": 1773464700000,
+        "decisionTs": 1773421200000,
+        "delayMs": 300000,
+        "exitPrice": 0.1815,
+        "exitTs": 1773465000000,
+        "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+        "symbol": "FETUSDT"
+      },
+      {
+        "deadline": 1774098300000,
+        "decisionTs": 1773925200000,
+        "delayMs": 3000000,
+        "exitPrice": 1.31,
+        "exitTs": 1774101300000,
+        "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+        "symbol": "NEARUSDT"
+      },
+      {
+        "deadline": 1774861500000,
+        "decisionTs": 1774818000000,
+        "delayMs": 600000,
+        "exitPrice": 0.2484,
+        "exitTs": 1774862100000,
+        "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+        "symbol": "FETUSDT"
+      },
+      {
+        "deadline": 1775138700000,
+        "decisionTs": 1774879200000,
+        "delayMs": 900000,
+        "exitPrice": 0.1056,
+        "exitTs": 1775139600000,
+        "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+        "symbol": "OPUSDT"
+      },
+      {
+        "deadline": 1775495100000,
+        "decisionTs": 1775451600000,
+        "delayMs": 300000,
+        "exitPrice": 1.934,
+        "exitTs": 1775495400000,
+        "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+        "symbol": "RENDERUSDT"
+      },
+      {
+        "deadline": 1776531900000,
+        "decisionTs": 1776445200000,
+        "delayMs": 1800000,
+        "exitPrice": 9.413,
+        "exitTs": 1776533700000,
+        "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+        "symbol": "AVAXUSDT"
+      },
+      {
+        "deadline": 1777338300000,
+        "decisionTs": 1777251600000,
+        "delayMs": 1800000,
+        "exitPrice": 3.247,
+        "exitTs": 1777340100000,
+        "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+        "symbol": "UNIUSDT"
+      },
+      {
+        "deadline": 1778216700000,
+        "decisionTs": 1778173200000,
+        "delayMs": 3600000,
+        "exitPrice": 0.2236,
+        "exitTs": 1778220300000,
+        "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+        "symbol": "FETUSDT"
+      },
+      {
+        "deadline": 1778864700000,
+        "decisionTs": 1778778000000,
+        "delayMs": 300000,
+        "exitPrice": 9.586,
+        "exitTs": 1778865000000,
+        "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+        "symbol": "AVAXUSDT"
+      },
+      {
+        "deadline": 1779195900000,
+        "decisionTs": 1779152400000,
+        "delayMs": 1200000,
+        "exitPrice": 0.1923,
+        "exitTs": 1779197100000,
+        "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+        "symbol": "FETUSDT"
+      },
+      {
+        "deadline": 1779224700000,
+        "decisionTs": 1779181200000,
+        "delayMs": 900000,
+        "exitPrice": 0.1899,
+        "exitTs": 1779225600000,
+        "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+        "symbol": "FETUSDT"
+      },
+      {
+        "deadline": 1781427900000,
+        "decisionTs": 1781398800000,
+        "delayMs": 300000,
+        "exitPrice": 0.2107,
+        "exitTs": 1781428200000,
+        "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+        "symbol": "FETUSDT"
+      },
+      {
+        "deadline": 1781557500000,
+        "decisionTs": 1781528400000,
+        "delayMs": 300000,
+        "exitPrice": 0.2203,
+        "exitTs": 1781557800000,
+        "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+        "symbol": "FETUSDT"
+      },
+      {
+        "deadline": 1782219900000,
+        "decisionTs": 1782176400000,
+        "delayMs": 600000,
+        "exitPrice": 0.1726,
+        "exitTs": 1782220500000,
+        "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+        "symbol": "FETUSDT"
+      },
+      {
+        "deadline": 1782939900000,
+        "decisionTs": 1782910800000,
+        "delayMs": 300000,
+        "exitPrice": 0.1781,
+        "exitTs": 1782940200000,
+        "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+        "symbol": "FETUSDT"
+      },
+      {
+        "deadline": 1783011900000,
+        "decisionTs": 1782925200000,
+        "delayMs": 2700000,
+        "exitPrice": 0.6089,
+        "exitTs": 1783014600000,
+        "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+        "symbol": "APTUSDT"
+      },
+      {
+        "deadline": 1783602300000,
+        "decisionTs": 1783515600000,
+        "delayMs": 300000,
+        "exitPrice": 3.325,
+        "exitTs": 1783602600000,
+        "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+        "symbol": "UNIUSDT"
+      },
+      {
+        "deadline": 1785431100000,
+        "decisionTs": 1785402000000,
+        "delayMs": 300000,
+        "exitPrice": 0.1412,
+        "exitTs": 1785431400000,
+        "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+        "symbol": "FETUSDT"
+      },
+      {
+        "deadline": 1787346300000,
+        "decisionTs": 1787259600000,
+        "delayMs": 300000,
+        "exitPrice": 7.646,
+        "exitTs": 1787346600000,
+        "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+        "symbol": "AVAXUSDT"
+      },
+      {
+        "deadline": 1787907900000,
+        "decisionTs": 1787821200000,
+        "delayMs": 600000,
+        "exitPrice": 7.387,
+        "exitTs": 1787908500000,
+        "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+        "symbol": "AVAXUSDT"
+      },
+      {
+        "deadline": 1788973500000,
+        "decisionTs": 1788930000000,
+        "delayMs": 600000,
+        "exitPrice": 0.1771,
+        "exitTs": 1788974100000,
+        "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+        "symbol": "FETUSDT"
+      },
+      {
+        "deadline": 1790067900000,
+        "decisionTs": 1790024400000,
+        "delayMs": 300000,
+        "exitPrice": 1.812,
+        "exitTs": 1790068200000,
+        "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+        "symbol": "RENDERUSDT"
+      }
+    ],
+    "extraFundingEvents": 1,
+    "maxDelayMs": 3600000,
+    "orderAuthority": false,
+    "overdueTapeSha256": "462a719f90396777c8062eae03c1476c27595cbc7d0d701016b27c4d9861b060",
+    "strictTapeSha256": "40b29f99d991cab4278a3d691191824d6e9ddd9e1d1392f5441aba09de8dd1f8",
+    "unchanged": 425
+  },
+  "fullNativeSevenRunnerBt": false,
+  "mtmRows": 840968,
+  "orderAuthority": false,
+  "overdueAdopted": false,
+  "reportSha256": "93e87d0109091c4f0c2c247957780b981008b34cda063fd7bc1decf77a85027d",
+  "schema": "stable4-t14-q102-overdue-joint-audit/v1"
+}
