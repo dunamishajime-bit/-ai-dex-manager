@@ -1,0 +1,87 @@
+/** Offline candidate: bind H48 sizing and cumulative DD before ENTRY intent.
+ * No default allocation, trust key, actual venue access, or order permission.
+ * The future issuer must independently authenticate the entire receipt and
+ * persistent DD continuity; a proofId or provenance string is not a signature.
+ */
+import {isDeepStrictEqual} from "node:util";
+import {evaluateRunnerDdEntry,RUNNER_DD_IDS,type RunnerDdState} from "../../lib/disdex-runner-cumulative-dd";
+import {inspectH48AllRunnerGrossAndRisk,type H48AllRunnerRiskObservation} from "../../lib/hype-h48-allrunner-risk-precheck";
+import type {H48EntryBoundary} from "../../lib/hype-h48-research-entry";
+import type {H48SignedVenueSnapshot} from "../../lib/hype-h48-execution-journal";
+import type {NormalizedOrderQuantity} from "../../lib/direct-trade-executor";
+
+export type H48SizingContext=Readonly<{sourceSha:string;planSha256:string;now:number;entry:H48EntryBoundary;venue:H48SignedVenueSnapshot}>;
+export type H48SizingDdReceipt=Readonly<{
+ schema:"H48_SIZING_DD_CANDIDATE_V1";scope:"HYPE_TREND_LONG";accountScope:"ASTER_FUTURES";
+ sourceSha:string;planSha256:string;entryTs:number;issuedAt:number;expiresAt:number;
+ proofId:string;policyDigest:string;dd:RunnerDdState;
+ // Explicit allocation from independently approved policy. Never infer from cap.
+ targetGross:number;equityUsd:number;walletBalanceUsd:number;referencePrice:number;
+ accountObservedAt:number;normalized:NormalizedOrderQuantity;risk:H48AllRunnerRiskObservation;
+}>;
+export type H48SizingDdVerifier=Readonly<{
+ // Must authenticate receipt bytes, issuer, approved allocation policy,
+ // account/quote/filter provenance and persisted non-reset DD continuity.
+ assertVerified(receipt:H48SizingDdReceipt,context:H48SizingContext):Promise<void>;
+}>;
+type Decision=Readonly<{status:"BLOCKED";reason:string;orderAuthority:false}|{
+ status:"CANDIDATE_ENTRY_READY_NOT_AUTHORIZED";quantity:number;notionalUsd:number;targetGross:number;runnerMaxDd:number;orderAuthority:false;
+}>;
+const pos=(n:unknown):n is number=>typeof n==="number"&&Number.isFinite(n)&&n>0;
+const equal=(a:number,b:number)=>Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a-b)<=Math.max(1e-9,1e-10*Math.max(Math.abs(a),Math.abs(b)));
+const block=(reason:string):Decision=>({status:"BLOCKED",reason,orderAuthority:false});
+const fresh=(t:number,now:number,age:number)=>Number.isSafeInteger(t)&&t>0&&t<=now&&now-t<=age;
+export async function evaluateH48SizingDdCandidate(
+ context:H48SizingContext,receipt:H48SizingDdReceipt|undefined,verifier:H48SizingDdVerifier|undefined,
+):Promise<Decision>{
+ try{
+  if(!receipt||!verifier)return block("VERIFIED_SIZING_DD_RECEIPT_REQUIRED");
+  const e=structuredClone(receipt),c=structuredClone(context),now=c.now;
+  if(!Number.isSafeInteger(now)||now<=0||!(/^[a-f0-9]{40}$/).test(c.sourceSha)||!(/^[a-f0-9]{64}$/).test(c.planSha256)
+   ||e.schema!=="H48_SIZING_DD_CANDIDATE_V1"||e.scope!=="HYPE_TREND_LONG"||e.accountScope!=="ASTER_FUTURES"
+   ||e.sourceSha!==c.sourceSha||e.planSha256!==c.planSha256||e.entryTs!==c.entry.openTs
+   ||!fresh(e.issuedAt,now,30_000)||!Number.isSafeInteger(e.expiresAt)||e.expiresAt<=now||e.expiresAt-e.issuedAt>30_000
+   ||!fresh(e.accountObservedAt,now,30_000)||!fresh(c.entry.observedAt,now,30_000)
+   ||!(/^[a-f0-9]{64}$/).test(e.policyDigest)||typeof e.proofId!=="string"||!e.proofId||e.proofId.length>160)
+   return block("SIZING_RECEIPT_SCOPE_CLOCK_OR_PIN_INVALID");
+  if(![e.targetGross,e.equityUsd,e.walletBalanceUsd,e.referencePrice].every(pos)||e.targetGross>1.5
+   ||e.referencePrice!==c.entry.open)return block("SIZING_TARGET_OR_REFERENCE_INVALID");
+  // Verifier is a required external authority; this module issues nothing.
+  try{await verifier.assertVerified(structuredClone(e),structuredClone(c));}catch{return block("SIZING_DD_AUTHENTICITY_OR_CONTINUITY_UNVERIFIED");}
+  if(!e.dd||e.dd.proofId!==e.proofId||!equal(e.dd.accountEquityUsd,e.equityUsd)
+   ||!e.dd.netMtmPnlUsd||Object.keys(e.dd.netMtmPnlUsd).length!==RUNNER_DD_IDS.length
+   ||RUNNER_DD_IDS.some(k=>!Number.isFinite(e.dd.netMtmPnlUsd[k])))return block("DD_ACCOUNT_OR_LEDGER_BINDING_INVALID");
+  const dd=evaluateRunnerDdEntry(e.dd,"HYPE",now,c.sourceSha);
+  if(dd.status!=="ENTRY_ALLOWED_BY_THIS_DD_ONLY")return block(dd.reason);
+  // Other runners' losses must not be mislabeled as HYPE DD. Validate all
+  // attribution rows, without substituting their maximum for HYPE's.
+  for(const k of RUNNER_DD_IDS){
+   const d=evaluateRunnerDdEntry(e.dd,k,now,c.sourceSha,1);
+   if(d.status!=="ENTRY_ALLOWED_BY_THIS_DD_ONLY")return block("RUNNER_LEDGER_STATE_INVALID:"+k);
+  }
+  const n=e.normalized,raw=e.targetGross*e.equityUsd/e.referencePrice;
+  if(!n||n.symbol!=="HYPEUSDT"||![n.quantity,n.stepSize,n.maxQuantity,n.notional,raw].every(pos)
+   ||!Number.isFinite(n.minQuantity)||n.minQuantity<0||n.minQuantity>n.maxQuantity
+   ||!Number.isFinite(n.minNotional)||n.minNotional<0||typeof n.quantityText!=="string"||!n.quantityText.trim()
+   ||!equal(Number(n.quantityText),n.quantity))return block("NORMALIZED_FILTER_INVALID");
+  // Mirror frozen Aster integer floor, without accepting a one-step undersize.
+  const text=n.stepSize.toString().toLowerCase();
+  const decimals=text.includes("e-")?Number(text.split("e-")[1]):(text.split(".")[1]?.length??0);
+  const scale=10**Math.min(12,decimals),bound=Math.min(raw,n.maxQuantity);
+  const integerValue=Math.floor(bound*scale+1e-9),integerStep=Math.max(1,Math.round(n.stepSize*scale));
+  if(!Number.isSafeInteger(integerValue)||!Number.isSafeInteger(integerStep)||!equal(integerStep/scale,n.stepSize))
+   return block("NORMALIZED_FILTER_INVALID");
+  const expected=Math.floor(integerValue/integerStep)*integerStep/scale;
+  if(n.quantity!==expected||n.quantity>bound+1e-9||n.quantity<n.minQuantity
+   ||!equal(n.notional,n.quantity*e.referencePrice)||n.notional+1e-9<n.minNotional)
+   return block("QUANTITY_NOTIONAL_OR_STEP_MISMATCH");
+  if(n.notional/e.equityUsd>1.5+1e-12||n.notional/e.walletBalanceUsd>1.5+1e-12)
+   return block("HYPE_EQUITY_OR_WALLET_CAP");
+  const r=e.risk;
+  if(!r||r.now!==now||!isDeepStrictEqual(r.venue,c.venue)||!equal(r.accountEquityUsd,e.equityUsd)
+   ||!equal(r.requestedHypeNotionalUsd,n.notional))return block("RISK_SNAPSHOT_OR_NOTIONAL_MISMATCH");
+  const risk=inspectH48AllRunnerGrossAndRisk(r);
+  if(risk.status!=="SOURCE_EVIDENCE_READY_NOT_AUTHORIZED")return block("PORTFOLIO_RISK_OR_GROSS_BLOCKED:"+risk.blockers.join(","));
+  return Object.freeze({status:"CANDIDATE_ENTRY_READY_NOT_AUTHORIZED",quantity:n.quantity,notionalUsd:n.notional,targetGross:e.targetGross,runnerMaxDd:dd.runnerMaxDd!,orderAuthority:false});
+ }catch{return block("SIZING_DD_EVIDENCE_INVALID");}
+}
