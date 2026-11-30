@@ -1,0 +1,46 @@
+{
+  "blockers": [
+    "Q102_STRICT_EXIT",
+    "H48_SIZING",
+    "V52_L2",
+    "OFFICIAL_MTM",
+    "RISK_OUTCOME",
+    "V4_NATIVE_INTERNAL_ERRORS"
+  ],
+  "ciRunId": "not-run-integration-branch",
+  "executeEligible": false,
+  "executionPlanSha256": "a9159e73589cc6cb27bfe78889e3b556e6b85647a956b42216c47ec3aa9ea216",
+  "formalWorkflow": {
+    "executed": false,
+    "mode": "preflight",
+    "reason": "Candidate is not a master release and certification blockers remain."
+  },
+  "globalHold": {
+    "active": true,
+    "digestUnchanged": true
+  },
+  "goalPlanSha256": "8d16f659d9c58160b476ef1b15f7e8d938ca947f8cfdded2040e7e8ee399b370",
+  "mutationCounters": {
+    "cancels": 0,
+    "orders": 0,
+    "positionChanges": 0
+  },
+  "orderAuthority": false,
+  "ordersEnabled": false,
+  "postCutoverCycles": 0,
+  "safety": {
+    "globalHoldActive": true,
+    "mutationCountersZero": true,
+    "postCyclesAtLeast3": false,
+    "sharedRiskSingleWriter": true,
+    "signedGetsAtLeast3": false
+  },
+  "schema": "stable4-dd30-integration-preflight/v1",
+  "signedGets": {
+    "after": 0,
+    "before": 0
+  },
+  "status": "BLOCKED",
+  "targetSha": "05cb35ad790c4bae244b3698beb07a9d3e9c943b"
+}
+
