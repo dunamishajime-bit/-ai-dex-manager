@@ -2,8 +2,16 @@
   "addedFiles": {
     "gpt01": 528,
     "gpt02": 102,
-    "gpt03": 125,
-    "gpt04": 111
+    "gpt03": 128,
+    "gpt04": 114
+  },
+  "annualDdClockParity": {
+    "admissionsAfterEventCrossing": 0,
+    "admissionsAfterSampledCrossing": 0,
+    "maxAbsRunnerDdDelta": 4.1602367706450316e-05,
+    "mtmRows": 1681936,
+    "officialMtmCertified": false,
+    "thresholdClassificationDifferences": 0
   },
   "annualIdleGap": {
     "addedFundingEvents": 76,
@@ -209,11 +217,36 @@
     "recoveredRows": 0
   },
   "orderAuthority": false,
+  "parallelHandoff": {
+    "coordinationRule": "Refresh peer refs and verify immutable source and data manifests before each joint replay. Do not repeat other workstreams or mutate their branches. Pending mixed Q102 replay remains with GPT01. Do not infer unavailable official MTM or sizing evidence.",
+    "gpt01": {
+      "ci": 46318734042,
+      "sha": "4411545f223d1d0ae8851dae0bd7da517d309685",
+      "status": "MIXED_SOURCE_DATA_READY_MODEL_PENDING"
+    },
+    "gpt02": {
+      "ci": 46318710389,
+      "sha": "6dd63047663a288e8deea46f4dc4c9ef1662f218",
+      "status": "IDLE_GAP_DIAGNOSTIC_ALREADY_INTEGRATED"
+    },
+    "gpt03": {
+      "auditSha256": "6c80d732d99f2ef5c7920b82f386f31a7034208d3ac052182e711b00c9efe702",
+      "ci": 46346241644,
+      "sha": "ae46b6ebe44593018236115d7787b903d8e5d367",
+      "status": "Q102_SELECTED_LOSS_ATTRIBUTION_ONLY"
+    },
+    "gpt04": {
+      "auditSha256": "2a1d384b0c15c7427a1124e2744d27d294d7c1d3eafaf1bcc00d710bd9abfd48",
+      "localRegressionTests": 40,
+      "sha": "b2c5960455a45bcd594d20fbe67efe567f354242",
+      "status": "DD_CLOCK_PARITY_AUDITED"
+    }
+  },
   "parents": {
     "gpt01": "4411545f223d1d0ae8851dae0bd7da517d309685",
     "gpt02": "6dd63047663a288e8deea46f4dc4c9ef1662f218",
-    "gpt03": "c9e500d7253dc40d8c06fe87108dfdbe4c56c4e6",
-    "gpt04": "83f547712c84764dfe361c7edbeba7c77912e900"
+    "gpt03": "ae46b6ebe44593018236115d7787b903d8e5d367",
+    "gpt04": "b2c5960455a45bcd594d20fbe67efe567f354242"
   },
   "pathCollisions": 0,
   "peerFiles": {
@@ -3598,6 +3631,11 @@
         "path": "docs/research/gpt03-data-infrastructure/q102-common-SQUEEZE-audit.json"
       },
       {
+        "gitBlob": "8dd6e0d0efd68984b71bfe3dc67e899b60c7e3fc",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/q102-native-selected-loss-audit.json"
+      },
+      {
         "gitBlob": "88d35484aa002a6edcbb5d10594ee35a8aabb4dc",
         "mode": "100644",
         "path": "docs/research/gpt03-data-infrastructure/q102-public-v4-readiness.json"
@@ -3838,6 +3876,11 @@
         "path": "scripts/research/stable4_gpt03_public_cross_audit.py"
       },
       {
+        "gitBlob": "a0f69070965692b261ad9c02deff1092416c8132",
+        "mode": "100644",
+        "path": "scripts/research/stable4_gpt03_q102_native_loss_audit.py"
+      },
+      {
         "gitBlob": "3e5c1e08e1ccfe5fbdacadfefc5be809bdff14f0",
         "mode": "100644",
         "path": "scripts/research/stable4_gpt03_q102_readiness.py"
@@ -3973,6 +4016,11 @@
         "path": "tests/test_stable4_gpt03_official_ui_snapshot.py"
       },
       {
+        "gitBlob": "feb6b5c5d4d316fdabe0715e63afc4982dd832a3",
+        "mode": "100644",
+        "path": "tests/test_stable4_gpt03_q102_native_loss_audit.py"
+      },
+      {
         "gitBlob": "2c1af95f6b1e4dca6ec23f35672fac9dcca08e9f",
         "mode": "100644",
         "path": "tests/test_stable4_gpt03_q102_readiness.py"
@@ -4000,7 +4048,7 @@
     ],
     "gpt04": [
       {
-        "gitBlob": "f346c9703898ea7cee7b8eba06c0f5147e112916",
+        "gitBlob": "ab2f409f72c3569a7b0bb0cc420ffd012efbab07",
         "mode": "100644",
         "path": ".github/workflows/disdex-stable4-annual-integration-research-ci.yml"
       },
@@ -4013,6 +4061,11 @@
         "gitBlob": "7be7fc5309bcf2ae7bc253c2163e907c5eb2d98b",
         "mode": "100644",
         "path": "docs/research/STABLE4_T13_ANNUAL_ADMISSION_AUDIT_20261129.md"
+      },
+      {
+        "gitBlob": "eb818d8505419658ac9fcb945162499c9ed3f5f9",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T13_ANNUAL_DD_CLOCK_PARITY_20261130.json"
       },
       {
         "gitBlob": "c241bf3d88c21900811c6ba66c37dbcb066c14e3",
@@ -4310,6 +4363,11 @@
         "path": "scripts/research/stable4_t13_annual_admission_audit.py"
       },
       {
+        "gitBlob": "8d5284f0ddc9db8235de66810b509154798cbb7f",
+        "mode": "100644",
+        "path": "scripts/research/stable4_t13_annual_dd_clock_parity.py"
+      },
+      {
         "gitBlob": "ecc07dcfe74bca65082fa89dd15bb3c1e2802952",
         "mode": "100644",
         "path": "scripts/research/stable4_t13_corrected_annual.py"
@@ -4470,6 +4528,11 @@
         "path": "tests/test_stable4_t13_annual_admission_audit.py"
       },
       {
+        "gitBlob": "6fe2a1e4fff25b734942e2b9a8f74cd5683b06eb",
+        "mode": "100644",
+        "path": "tests/test_stable4_t13_annual_dd_clock_parity.py"
+      },
+      {
         "gitBlob": "c8ab1f1e26a2a6a1040fe2054904e6f2af34153e",
         "mode": "100644",
         "path": "tests/test_stable4_t13_corrected_annual.py"
@@ -4556,8 +4619,8 @@
       }
     ]
   },
-  "previousUnifiedCommit": "a363808c34ad96ef9384432b61dd18e7be4da384",
-  "priorUnifiedCiSuccess": 46318882220,
+  "previousUnifiedCommit": "7d6627df34fa80b9fc196cac9659dc3e0867e458",
+  "priorUnifiedCiSuccess": 46346155332,
   "productionChanged": false,
   "q102MixedHistory": {
     "allUniverseHistoryReadyClocks": 8760,
@@ -4582,6 +4645,49 @@
       "BINANCE": 23966,
       "MISSING": 0
     }
+  },
+  "q102SelectedLossAudit": {
+    "candidateCount": 38,
+    "closedTradeCount": 8,
+    "directionDiagnosticClosedTradeGroups": {
+      "ASTER": {
+        "ALIGNED": {
+          "closed": 1,
+          "netPnl": 6836.312197020496,
+          "wins": 1
+        },
+        "NOT_ALIGNED": {
+          "closed": 7,
+          "netPnl": -15776.652736257498,
+          "wins": 3
+        },
+        "UNKNOWN": {
+          "closed": 0,
+          "netPnl": 0,
+          "wins": 0
+        }
+      },
+      "BINANCE": {
+        "ALIGNED": {
+          "closed": 1,
+          "netPnl": 6836.312197020496,
+          "wins": 1
+        },
+        "NOT_ALIGNED": {
+          "closed": 7,
+          "netPnl": -15776.652736257498,
+          "wins": 3
+        },
+        "UNKNOWN": {
+          "closed": 0,
+          "netPnl": 0,
+          "wins": 0
+        }
+      }
+    },
+    "fetPbLongClosedCount": 3,
+    "fetPbLongNetPnl": -24823.86373651198,
+    "fullNativeAnnualReplay": false
   },
   "schema": "stable4-unified-research-evidence/v2",
   "sizingCertified": false,

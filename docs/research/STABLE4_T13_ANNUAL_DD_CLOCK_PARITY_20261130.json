@@ -1,0 +1,623 @@
+{
+  "admissionsAfterEventCrossing": 0,
+  "admissionsAfterSampledCrossing": 0,
+  "ddSourceSha256": "3dc32921a0f94bc830e9fbe09b38e45c9809a2e78bd075bb77ff6abcbb491934",
+  "fullNativeSevenRunnerBt": false,
+  "limits": [
+    "Independent 5m end-of-clock contribution-index calculation, not signed account or native polling evidence. Intra-clock modeled entries/exits may make the original event-step DD differ. Do not replace production guard or change adopted logic.",
+    "Zero initial external flows and no deposits in these model ledgers. Index denominator is previous account equity; not standalone runner allocation. Neither sampled nor intra-clock results certify actual execution."
+  ],
+  "maxAbsRunnerDdDelta": 4.1602367706450316e-05,
+  "mtmRows": 1681936,
+  "officialMtmCertified": false,
+  "orderAuthority": false,
+  "period": [
+    1759276800000,
+    1790812800000
+  ],
+  "results": [
+    {
+      "accountDdEvent": 0.2865461884330045,
+      "accountDdSampled": 0.2865461884330045,
+      "admissionsAfterEventCrossing": 0,
+      "admissionsAfterSampledCrossing": 0,
+      "eventFirstCrossing": {},
+      "eventRunnerDd": {
+        "FET": 0.02104287039611774,
+        "HYPE": 0.08082998931688157,
+        "IDLE": 0.03614709486464107,
+        "PENGU": 0.09515369277539565,
+        "Q102": 0.04353520272266531,
+        "V4": 0.28669226747043797,
+        "V52": 0.057976946050819045
+      },
+      "key": "PROXY-10-FIXED_INITIAL",
+      "maxAbsRunnerDdDelta": 5.386299637422098e-07,
+      "maxAccountDeltaResidual": 2.091837814077735e-11,
+      "mtmRows": 105121,
+      "mtmSha256": "d349a7cb85a34d351dd2d89570fb07281c510e8f47f3c9787b2f64ce32b736e3",
+      "sampledFirstCrossing": {},
+      "sampledRunnerDd": {
+        "FET": 0.021042850776639366,
+        "HYPE": 0.08082998931688157,
+        "IDLE": 0.03614709486464107,
+        "PENGU": 0.09515323495241146,
+        "Q102": 0.04353466409270157,
+        "V4": 0.2866922674704403,
+        "V52": 0.05797737888802379
+      },
+      "scope": "BASE",
+      "sourceReportSha256": "ad63d24ea1b073e096504877502c8267b0e0a2dd331db03aa1b4c2c31b07861b",
+      "thresholdClassificationDifferences": []
+    },
+    {
+      "accountDdEvent": 0.4038843984706031,
+      "accountDdSampled": 0.4038843984706031,
+      "admissionsAfterEventCrossing": 0,
+      "admissionsAfterSampledCrossing": 0,
+      "eventFirstCrossing": {
+        "V4": 1760289300000
+      },
+      "eventRunnerDd": {
+        "FET": 0.06868154332873366,
+        "HYPE": 0.23395299739441633,
+        "IDLE": 0.2419964388349901,
+        "PENGU": 0.23040045963588607,
+        "Q102": 0.2670540565264087,
+        "V4": 0.3074546846653773,
+        "V52": 0.057966792222747254
+      },
+      "key": "PROXY-10-CURRENT_EQUITY",
+      "maxAbsRunnerDdDelta": 1.3873292437072138e-05,
+      "maxAccountDeltaResidual": 4.001776687800884e-11,
+      "mtmRows": 105121,
+      "mtmSha256": "ad738d04369214bc23ceeef6037242dec9d7b539ff5b66ab7613faed2f500d36",
+      "sampledFirstCrossing": {
+        "V4": 1760289300000
+      },
+      "sampledRunnerDd": {
+        "FET": 0.06868154332873289,
+        "HYPE": 0.23395299739441633,
+        "IDLE": 0.24199643883498922,
+        "PENGU": 0.23040045963588607,
+        "Q102": 0.2670401832339716,
+        "V4": 0.30745468466537673,
+        "V52": 0.05796690295024365
+      },
+      "scope": "BASE",
+      "sourceReportSha256": "ad63d24ea1b073e096504877502c8267b0e0a2dd331db03aa1b4c2c31b07861b",
+      "thresholdClassificationDifferences": []
+    },
+    {
+      "accountDdEvent": 0.29916616932030493,
+      "accountDdSampled": 0.29916616932030493,
+      "admissionsAfterEventCrossing": 0,
+      "admissionsAfterSampledCrossing": 0,
+      "eventFirstCrossing": {
+        "V4": 1760517300000
+      },
+      "eventRunnerDd": {
+        "FET": 0.04253474254531242,
+        "HYPE": 0.12303806768935222,
+        "IDLE": 0.09844136418653615,
+        "PENGU": 0.13473222824409214,
+        "Q102": 0.09088267367311254,
+        "V4": 0.30190286920848397,
+        "V52": 0.06558969466248477
+      },
+      "key": "PROXY-30-FIXED_INITIAL",
+      "maxAbsRunnerDdDelta": 4.727499510637223e-06,
+      "maxAccountDeltaResidual": 1.0686562745831907e-11,
+      "mtmRows": 105121,
+      "mtmSha256": "5dda36c54e3a0417847b3bb6a604bbedc40d7f040940768791d97bd4205f06d2",
+      "sampledFirstCrossing": {
+        "V4": 1760517300000
+      },
+      "sampledRunnerDd": {
+        "FET": 0.04253413168476594,
+        "HYPE": 0.12303806768935222,
+        "IDLE": 0.09844145281591499,
+        "PENGU": 0.13473222824409214,
+        "Q102": 0.0908779461736019,
+        "V4": 0.30190286920848386,
+        "V52": 0.06559160611001258
+      },
+      "scope": "BASE",
+      "sourceReportSha256": "ad63d24ea1b073e096504877502c8267b0e0a2dd331db03aa1b4c2c31b07861b",
+      "thresholdClassificationDifferences": []
+    },
+    {
+      "accountDdEvent": 0.389885428829439,
+      "accountDdSampled": 0.389885428829439,
+      "admissionsAfterEventCrossing": 0,
+      "admissionsAfterSampledCrossing": 0,
+      "eventFirstCrossing": {
+        "V4": 1760285100000
+      },
+      "eventRunnerDd": {
+        "FET": 0.0714211180110349,
+        "HYPE": 0.23856698368886198,
+        "IDLE": 0.2566395538859747,
+        "PENGU": 0.24039516770543123,
+        "Q102": 0.2808967932852916,
+        "V4": 0.3143801570594128,
+        "V52": 0.06547204075334079
+      },
+      "key": "PROXY-30-CURRENT_EQUITY",
+      "maxAbsRunnerDdDelta": 4.160236770567316e-05,
+      "maxAccountDeltaResidual": 2.091837814077735e-11,
+      "mtmRows": 105121,
+      "mtmSha256": "70dec72363e0e7fb54058189f5c502bd1d4ea68086cae3178f4f88038160e109",
+      "sampledFirstCrossing": {
+        "V4": 1760285100000
+      },
+      "sampledRunnerDd": {
+        "FET": 0.07142111801103479,
+        "HYPE": 0.23856698368886198,
+        "IDLE": 0.25663955388597626,
+        "PENGU": 0.24039516770543123,
+        "Q102": 0.28085519091758593,
+        "V4": 0.3143801570594116,
+        "V52": 0.06546836309952575
+      },
+      "scope": "BASE",
+      "sourceReportSha256": "ad63d24ea1b073e096504877502c8267b0e0a2dd331db03aa1b4c2c31b07861b",
+      "thresholdClassificationDifferences": []
+    },
+    {
+      "accountDdEvent": 0.30916577837697334,
+      "accountDdSampled": 0.30916577837697334,
+      "admissionsAfterEventCrossing": 0,
+      "admissionsAfterSampledCrossing": 0,
+      "eventFirstCrossing": {
+        "V4": 1760314800000
+      },
+      "eventRunnerDd": {
+        "FET": 0.046641606880700515,
+        "HYPE": 0.15028496702144822,
+        "IDLE": 0.093279236586576,
+        "PENGU": 0.15833488934711226,
+        "Q102": 0.09400629086054191,
+        "V4": 0.30356441609773444,
+        "V52": 0.049021989981040126
+      },
+      "key": "PRIOR_VOLUME-10-FIXED_INITIAL",
+      "maxAbsRunnerDdDelta": 1.941676930683478e-06,
+      "maxAccountDeltaResidual": 1.0459189070388675e-11,
+      "mtmRows": 105121,
+      "mtmSha256": "11cadff20355eb0618fb4dfc7773e6c47e5ab606480d59ed4cd32311a36f6537",
+      "sampledFirstCrossing": {
+        "V4": 1760314800000
+      },
+      "sampledRunnerDd": {
+        "FET": 0.046641363380574896,
+        "HYPE": 0.15028496702144822,
+        "IDLE": 0.09327929928121925,
+        "PENGU": 0.15833488934711226,
+        "Q102": 0.09400434918361122,
+        "V4": 0.30356441609773355,
+        "V52": 0.049021989981040126
+      },
+      "scope": "BASE",
+      "sourceReportSha256": "ad63d24ea1b073e096504877502c8267b0e0a2dd331db03aa1b4c2c31b07861b",
+      "thresholdClassificationDifferences": []
+    },
+    {
+      "accountDdEvent": 0.4038843984706031,
+      "accountDdSampled": 0.4038843984706031,
+      "admissionsAfterEventCrossing": 0,
+      "admissionsAfterSampledCrossing": 0,
+      "eventFirstCrossing": {
+        "V4": 1760287800000
+      },
+      "eventRunnerDd": {
+        "FET": 0.06868154332873322,
+        "HYPE": 0.23395299739441533,
+        "IDLE": 0.24199643883498956,
+        "PENGU": 0.2304004596358845,
+        "Q102": 0.26705405652640946,
+        "V4": 0.3089544872960993,
+        "V52": 0.049021989981040126
+      },
+      "key": "PRIOR_VOLUME-10-CURRENT_EQUITY",
+      "maxAbsRunnerDdDelta": 1.3873292437405205e-05,
+      "maxAccountDeltaResidual": 2.091837814077735e-11,
+      "mtmRows": 105121,
+      "mtmSha256": "6246eff401ff387a534f317cb04b7cc82d27abfc80cb76b320b1c92c76529666",
+      "sampledFirstCrossing": {
+        "V4": 1760287800000
+      },
+      "sampledRunnerDd": {
+        "FET": 0.068681543328733,
+        "HYPE": 0.23395299739441533,
+        "IDLE": 0.2419964388349891,
+        "PENGU": 0.2304004596358845,
+        "Q102": 0.26704018323397205,
+        "V4": 0.308954487296099,
+        "V52": 0.049021989981040126
+      },
+      "scope": "BASE",
+      "sourceReportSha256": "ad63d24ea1b073e096504877502c8267b0e0a2dd331db03aa1b4c2c31b07861b",
+      "thresholdClassificationDifferences": []
+    },
+    {
+      "accountDdEvent": 0.3178766206581244,
+      "accountDdSampled": 0.3178766206581244,
+      "admissionsAfterEventCrossing": 0,
+      "admissionsAfterSampledCrossing": 0,
+      "eventFirstCrossing": {
+        "V4": 1760299500000
+      },
+      "eventRunnerDd": {
+        "FET": 0.05042896131247099,
+        "HYPE": 0.15803738603330053,
+        "IDLE": 0.1051190425411812,
+        "PENGU": 0.16802123974838667,
+        "Q102": 0.1105118553664578,
+        "V4": 0.3027829710715729,
+        "V52": 0.04902198998103047
+      },
+      "key": "PRIOR_VOLUME-30-FIXED_INITIAL",
+      "maxAbsRunnerDdDelta": 7.120631535073585e-06,
+      "maxAccountDeltaResidual": 8.185452315956354e-12,
+      "mtmRows": 105121,
+      "mtmSha256": "29de74aac305f07b50e8e71b1a6917637da8b93739ae667d1ce1840eeae2b8c4",
+      "sampledFirstCrossing": {
+        "V4": 1760299500000
+      },
+      "sampledRunnerDd": {
+        "FET": 0.05042813472125507,
+        "HYPE": 0.15803738603330053,
+        "IDLE": 0.1051191748309731,
+        "PENGU": 0.16802123974838667,
+        "Q102": 0.11050473473492273,
+        "V4": 0.30278297107157237,
+        "V52": 0.04902198998103047
+      },
+      "scope": "BASE",
+      "sourceReportSha256": "ad63d24ea1b073e096504877502c8267b0e0a2dd331db03aa1b4c2c31b07861b",
+      "thresholdClassificationDifferences": []
+    },
+    {
+      "accountDdEvent": 0.389885428829439,
+      "accountDdSampled": 0.389885428829439,
+      "admissionsAfterEventCrossing": 0,
+      "admissionsAfterSampledCrossing": 0,
+      "eventFirstCrossing": {
+        "V4": 1760285100000
+      },
+      "eventRunnerDd": {
+        "FET": 0.07142111801103457,
+        "HYPE": 0.23856698368886242,
+        "IDLE": 0.25663955388597626,
+        "PENGU": 0.24039516770543068,
+        "Q102": 0.2808967932852924,
+        "V4": 0.31567221486668795,
+        "V52": 0.04902198998103047
+      },
+      "key": "PRIOR_VOLUME-30-CURRENT_EQUITY",
+      "maxAbsRunnerDdDelta": 4.1602367706450316e-05,
+      "maxAccountDeltaResidual": 2.000888343900442e-11,
+      "mtmRows": 105121,
+      "mtmSha256": "61befd93ef9434292ec78b4e05cbb5ed22d4f3d284f4178ac86e8507c8c5f892",
+      "sampledFirstCrossing": {
+        "V4": 1760285100000
+      },
+      "sampledRunnerDd": {
+        "FET": 0.07142111801103468,
+        "HYPE": 0.23856698368886242,
+        "IDLE": 0.25663955388597637,
+        "PENGU": 0.24039516770543068,
+        "Q102": 0.28085519091758593,
+        "V4": 0.3156722148666883,
+        "V52": 0.04902198998103047
+      },
+      "scope": "BASE",
+      "sourceReportSha256": "ad63d24ea1b073e096504877502c8267b0e0a2dd331db03aa1b4c2c31b07861b",
+      "thresholdClassificationDifferences": []
+    },
+    {
+      "accountDdEvent": 0.2865461884330045,
+      "accountDdSampled": 0.2865461884330045,
+      "admissionsAfterEventCrossing": 0,
+      "admissionsAfterSampledCrossing": 0,
+      "eventFirstCrossing": {},
+      "eventRunnerDd": {
+        "FET": 0.02104287039611774,
+        "HYPE": 0.08082998931688157,
+        "IDLE": 0.03614709486464107,
+        "PENGU": 0.09515369277539565,
+        "Q102": 0.04353520272266531,
+        "V4": 0.28669226747043797,
+        "V52": 0.057976946050819045
+      },
+      "key": "PROXY-10-FIXED_INITIAL",
+      "maxAbsRunnerDdDelta": 5.386299637422098e-07,
+      "maxAccountDeltaResidual": 2.091837814077735e-11,
+      "mtmRows": 105121,
+      "mtmSha256": "28c2e8974d67d7d2877b3af976ea9415c9a48dc7769af020aa6aba431f1407e2",
+      "sampledFirstCrossing": {},
+      "sampledRunnerDd": {
+        "FET": 0.021042850776639366,
+        "HYPE": 0.08082998931688157,
+        "IDLE": 0.03614709486464107,
+        "PENGU": 0.09515323495241146,
+        "Q102": 0.04353466409270157,
+        "V4": 0.2866922674704403,
+        "V52": 0.05797737888802379
+      },
+      "scope": "IDLE_GAP",
+      "sourceReportSha256": "b35b8982c7dc83e32615faea79c9d45ffde837695236800a0d3db714b89506a7",
+      "thresholdClassificationDifferences": []
+    },
+    {
+      "accountDdEvent": 0.4038843984706031,
+      "accountDdSampled": 0.4038843984706031,
+      "admissionsAfterEventCrossing": 0,
+      "admissionsAfterSampledCrossing": 0,
+      "eventFirstCrossing": {
+        "V4": 1760289300000
+      },
+      "eventRunnerDd": {
+        "FET": 0.06868154332873322,
+        "HYPE": 0.23395299739441633,
+        "IDLE": 0.241996438834991,
+        "PENGU": 0.2304004596358833,
+        "Q102": 0.26705405652640946,
+        "V4": 0.3074546846653773,
+        "V52": 0.057966792222747254
+      },
+      "key": "PROXY-10-CURRENT_EQUITY",
+      "maxAbsRunnerDdDelta": 1.3873292437405205e-05,
+      "maxAccountDeltaResidual": 4.001776687800884e-11,
+      "mtmRows": 105121,
+      "mtmSha256": "03c5910d48f1deb8e4994762cdfeefdb6235325538c6753bbc513eafbba25453",
+      "sampledFirstCrossing": {
+        "V4": 1760289300000
+      },
+      "sampledRunnerDd": {
+        "FET": 0.06868154332873322,
+        "HYPE": 0.23395299739441633,
+        "IDLE": 0.2419964388349901,
+        "PENGU": 0.2304004596358833,
+        "Q102": 0.26704018323397205,
+        "V4": 0.30745468466537673,
+        "V52": 0.05796690295024365
+      },
+      "scope": "IDLE_GAP",
+      "sourceReportSha256": "b35b8982c7dc83e32615faea79c9d45ffde837695236800a0d3db714b89506a7",
+      "thresholdClassificationDifferences": []
+    },
+    {
+      "accountDdEvent": 0.29916616932030493,
+      "accountDdSampled": 0.29916616932030493,
+      "admissionsAfterEventCrossing": 0,
+      "admissionsAfterSampledCrossing": 0,
+      "eventFirstCrossing": {
+        "V4": 1760517300000
+      },
+      "eventRunnerDd": {
+        "FET": 0.042999070016157215,
+        "HYPE": 0.1230082848767391,
+        "IDLE": 0.09950021093951666,
+        "PENGU": 0.13399455336245436,
+        "Q102": 0.09154131816212197,
+        "V4": 0.30190286920848397,
+        "V52": 0.06558969466248477
+      },
+      "key": "PROXY-30-FIXED_INITIAL",
+      "maxAbsRunnerDdDelta": 4.798793341920238e-06,
+      "maxAccountDeltaResidual": 1.0459189070388675e-11,
+      "mtmRows": 105121,
+      "mtmSha256": "4d446acee1ee7d4d2c9e7805b03953470200ac9e21ea7d5513997dc5a9386b1d",
+      "sampledFirstCrossing": {
+        "V4": 1760517300000
+      },
+      "sampledRunnerDd": {
+        "FET": 0.042998446637376064,
+        "HYPE": 0.1230082848767391,
+        "IDLE": 0.09950030149881894,
+        "PENGU": 0.13399455336245436,
+        "Q102": 0.09153651936878004,
+        "V4": 0.30190286920848386,
+        "V52": 0.06559160611001258
+      },
+      "scope": "IDLE_GAP",
+      "sourceReportSha256": "b35b8982c7dc83e32615faea79c9d45ffde837695236800a0d3db714b89506a7",
+      "thresholdClassificationDifferences": []
+    },
+    {
+      "accountDdEvent": 0.389885428829439,
+      "accountDdSampled": 0.389885428829439,
+      "admissionsAfterEventCrossing": 0,
+      "admissionsAfterSampledCrossing": 0,
+      "eventFirstCrossing": {
+        "V4": 1760285100000
+      },
+      "eventRunnerDd": {
+        "FET": 0.07142111801103468,
+        "HYPE": 0.23856698368886253,
+        "IDLE": 0.2566395538859757,
+        "PENGU": 0.24039516770542968,
+        "Q102": 0.28089679328529216,
+        "V4": 0.3143801570594128,
+        "V52": 0.06547204075334079
+      },
+      "key": "PROXY-30-CURRENT_EQUITY",
+      "maxAbsRunnerDdDelta": 4.160236770600623e-05,
+      "maxAccountDeltaResidual": 2.000888343900442e-11,
+      "mtmRows": 105121,
+      "mtmSha256": "504886088147f9ff584c8fcfacbb8ec74ca42df070d7048337ac0ef4860e2542",
+      "sampledFirstCrossing": {
+        "V4": 1760285100000
+      },
+      "sampledRunnerDd": {
+        "FET": 0.07142111801103512,
+        "HYPE": 0.23856698368886253,
+        "IDLE": 0.25663955388597715,
+        "PENGU": 0.24039516770542968,
+        "Q102": 0.28085519091758615,
+        "V4": 0.3143801570594116,
+        "V52": 0.06546836309952575
+      },
+      "scope": "IDLE_GAP",
+      "sourceReportSha256": "b35b8982c7dc83e32615faea79c9d45ffde837695236800a0d3db714b89506a7",
+      "thresholdClassificationDifferences": []
+    },
+    {
+      "accountDdEvent": 0.31488691870685737,
+      "accountDdSampled": 0.31488691870685737,
+      "admissionsAfterEventCrossing": 0,
+      "admissionsAfterSampledCrossing": 0,
+      "eventFirstCrossing": {
+        "V4": 1760314800000
+      },
+      "eventRunnerDd": {
+        "FET": 0.047392576674890385,
+        "HYPE": 0.15125181292688272,
+        "IDLE": 0.09479966087185854,
+        "PENGU": 0.15842717973328868,
+        "Q102": 0.09500712321135496,
+        "V4": 0.30356441609773444,
+        "V52": 0.049021989981040126
+      },
+      "key": "PRIOR_VOLUME-10-FIXED_INITIAL",
+      "maxAbsRunnerDdDelta": 1.9849312239417216e-06,
+      "maxAccountDeltaResidual": 1.0516032489249483e-11,
+      "mtmRows": 105121,
+      "mtmSha256": "5cf26959675efec4bb06a9f42d089814303669a7d1e10b6f8d970f2ef0abc89b",
+      "sampledFirstCrossing": {
+        "V4": 1760314800000
+      },
+      "sampledRunnerDd": {
+        "FET": 0.04739232596724552,
+        "HYPE": 0.15125181292688272,
+        "IDLE": 0.09479972565552242,
+        "PENGU": 0.15842717973328868,
+        "Q102": 0.09500513828013102,
+        "V4": 0.30356441609773355,
+        "V52": 0.049021989981040126
+      },
+      "scope": "IDLE_GAP",
+      "sourceReportSha256": "b35b8982c7dc83e32615faea79c9d45ffde837695236800a0d3db714b89506a7",
+      "thresholdClassificationDifferences": []
+    },
+    {
+      "accountDdEvent": 0.4038843984706033,
+      "accountDdSampled": 0.4038843984706033,
+      "admissionsAfterEventCrossing": 0,
+      "admissionsAfterSampledCrossing": 0,
+      "eventFirstCrossing": {
+        "V4": 1760287800000
+      },
+      "eventRunnerDd": {
+        "FET": 0.06868154332873333,
+        "HYPE": 0.2339529973944161,
+        "IDLE": 0.2419964388349929,
+        "PENGU": 0.23040045963588374,
+        "Q102": 0.26705405652640923,
+        "V4": 0.3089544872960993,
+        "V52": 0.049021989981040126
+      },
+      "key": "PRIOR_VOLUME-10-CURRENT_EQUITY",
+      "maxAbsRunnerDdDelta": 1.3873292437405205e-05,
+      "maxAccountDeltaResidual": 2.000888343900442e-11,
+      "mtmRows": 105121,
+      "mtmSha256": "2bc1ba9d0d57e950618d83036f85aa60c4fc2985b37b056103d9df2ec332c6ea",
+      "sampledFirstCrossing": {
+        "V4": 1760287800000
+      },
+      "sampledRunnerDd": {
+        "FET": 0.06868154332873322,
+        "HYPE": 0.2339529973944161,
+        "IDLE": 0.241996438834991,
+        "PENGU": 0.23040045963588374,
+        "Q102": 0.26704018323397183,
+        "V4": 0.308954487296099,
+        "V52": 0.049021989981040126
+      },
+      "scope": "IDLE_GAP",
+      "sourceReportSha256": "b35b8982c7dc83e32615faea79c9d45ffde837695236800a0d3db714b89506a7",
+      "thresholdClassificationDifferences": []
+    },
+    {
+      "accountDdEvent": 0.3242776277344376,
+      "accountDdSampled": 0.3242776277344376,
+      "admissionsAfterEventCrossing": 0,
+      "admissionsAfterSampledCrossing": 0,
+      "eventFirstCrossing": {
+        "V4": 1760299500000
+      },
+      "eventRunnerDd": {
+        "FET": 0.05141143360002021,
+        "HYPE": 0.15949290739196542,
+        "IDLE": 0.10717348738895449,
+        "PENGU": 0.16844128011877657,
+        "Q102": 0.11197308899236436,
+        "V4": 0.3027829710715729,
+        "V52": 0.04902198998103047
+      },
+      "key": "PRIOR_VOLUME-30-FIXED_INITIAL",
+      "maxAbsRunnerDdDelta": 7.31905110984421e-06,
+      "maxAccountDeltaResidual": 7.275957614183426e-12,
+      "mtmRows": 105121,
+      "mtmSha256": "125ce5dc55ffb3c31abb3164e188f903f500135490d90bd8c85d36b8f2bbb814",
+      "sampledFirstCrossing": {
+        "V4": 1760299500000
+      },
+      "sampledRunnerDd": {
+        "FET": 0.051410577325576634,
+        "HYPE": 0.15949290739196542,
+        "IDLE": 0.10717362499978444,
+        "PENGU": 0.16844128011877657,
+        "Q102": 0.11196576994125451,
+        "V4": 0.30278297107157237,
+        "V52": 0.04902198998103047
+      },
+      "scope": "IDLE_GAP",
+      "sourceReportSha256": "b35b8982c7dc83e32615faea79c9d45ffde837695236800a0d3db714b89506a7",
+      "thresholdClassificationDifferences": []
+    },
+    {
+      "accountDdEvent": 0.389885428829439,
+      "accountDdSampled": 0.389885428829439,
+      "admissionsAfterEventCrossing": 0,
+      "admissionsAfterSampledCrossing": 0,
+      "eventFirstCrossing": {
+        "V4": 1760285100000
+      },
+      "eventRunnerDd": {
+        "FET": 0.07142111801103501,
+        "HYPE": 0.23856698368886287,
+        "IDLE": 0.2566395538859749,
+        "PENGU": 0.24039516770543068,
+        "Q102": 0.28089679328529193,
+        "V4": 0.31567221486668795,
+        "V52": 0.04902198998103047
+      },
+      "key": "PRIOR_VOLUME-30-CURRENT_EQUITY",
+      "maxAbsRunnerDdDelta": 4.160236770600623e-05,
+      "maxAccountDeltaResidual": 2.1373125491663814e-11,
+      "mtmRows": 105121,
+      "mtmSha256": "f2c9a8691042212d52a92984758c951971a15e7ffcddffd8ddeac12093b5225e",
+      "sampledFirstCrossing": {
+        "V4": 1760285100000
+      },
+      "sampledRunnerDd": {
+        "FET": 0.07142111801103435,
+        "HYPE": 0.23856698368886287,
+        "IDLE": 0.2566395538859745,
+        "PENGU": 0.24039516770543068,
+        "Q102": 0.28085519091758593,
+        "V4": 0.3156722148666883,
+        "V52": 0.04902198998103047
+      },
+      "scope": "IDLE_GAP",
+      "sourceReportSha256": "b35b8982c7dc83e32615faea79c9d45ffde837695236800a0d3db714b89506a7",
+      "thresholdClassificationDifferences": []
+    }
+  ],
+  "schema": "stable4-t13-annual-dd-clock-parity/v1",
+  "sourceCommit": "41a7674285f6db85714d7030beac9c7c458655ff",
+  "thresholdClassificationDifferences": 0
+}
