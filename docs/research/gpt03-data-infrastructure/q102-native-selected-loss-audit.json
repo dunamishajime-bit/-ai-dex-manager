@@ -1,0 +1,3118 @@
+{
+  "candidateCount": 38,
+  "candidates": [
+    {
+      "causalFeatures": {
+        "ASTER": {
+          "closedAlignedReturnPct": {
+            "12": -0.3053232443913534,
+            "24": -4.440768545616491,
+            "6": -1.0670530891845664
+          },
+          "lastAllowedH1Open": 1787457600000,
+          "rollingReturnPct": {
+            "1": -0.7558374949385938,
+            "12": -3.262728588343644,
+            "168": 16.032823102414383,
+            "24": -10.666990645122098,
+            "4": -2.9947229551451238,
+            "6": -1.7504008551576744
+          }
+        },
+        "BINANCE": {
+          "closedAlignedReturnPct": {
+            "12": -0.4648074369189903,
+            "24": -4.412702461420737,
+            "6": -1.1344149848305007
+          },
+          "lastAllowedH1Open": 1787457600000,
+          "rollingReturnPct": {
+            "1": -1.026056433103817,
+            "12": -3.5394736842105146,
+            "168": 15.649156018299415,
+            "24": -11.107069237298406,
+            "4": -3.1571994715984153,
+            "6": -2.0966880341880323
+          }
+        }
+      },
+      "decisionUtc": "2026-08-23T05:00:00+00:00",
+      "directionDiagnostic": {
+        "ASTER": "NOT_ALIGNED",
+        "BINANCE": "NOT_ALIGNED"
+      },
+      "effectiveSideDiffersFromGrid": false,
+      "entryFilter": "Q102_FIRST_CONFIRMED_M5_ZERO_VOLUME",
+      "entryUtc": "2026-08-23T05:05:00+00:00",
+      "family": "PB",
+      "familySideTableGross": 2.0,
+      "id": "Q102:AVAXUSDT:PB168_0.1_P24_0.04_H24:1787461500000",
+      "jointAdmission": "Q102_FIRST_CONFIRMED_M5_ZERO_VOLUME",
+      "jointClosed": null,
+      "priceModelExcursion": null,
+      "route": "PB168_0.1_P24_0.04_H24",
+      "side": "LONG",
+      "sourceSignal": {
+        "brkEnabled": true,
+        "dataCutoffTs": 1787457600000,
+        "exitPolicy": "FIXED_HOLD_STOP",
+        "family": "PB",
+        "hardStop": 0.07,
+        "layer": "S3",
+        "maxHoldHours": 24,
+        "reason": "QUALITY102_CAUSAL_V4_NATURAL_SIGNAL",
+        "referenceTs": 1787461200000,
+        "requestedGross": 2,
+        "side": 1,
+        "strategyId": "QUALITY102_CAUSAL_V1",
+        "symbol": "AVAXUSDT",
+        "variant": "PB168_0.1_P24_0.04_H24"
+      },
+      "symbol": "AVAXUSDT"
+    },
+    {
+      "causalFeatures": {
+        "ASTER": {
+          "closedAlignedReturnPct": {
+            "12": -2.0485175202156314,
+            "24": -8.301791572041385,
+            "6": -2.8893780957622517
+          },
+          "lastAllowedH1Open": 1787461200000,
+          "rollingReturnPct": {
+            "1": 0.28417163967036085,
+            "12": -5.439442658092175,
+            "168": 9.155583049798954,
+            "24": -9.74424552429668,
+            "4": -3.4209085933223915,
+            "6": -2.8893780957622517
+          }
+        },
+        "BINANCE": {
+          "closedAlignedReturnPct": {
+            "12": -1.9973009446693668,
+            "24": -8.562075044069505,
+            "6": -3.0570090884053935
+          },
+          "lastAllowedH1Open": 1787461200000,
+          "rollingReturnPct": {
+            "1": 0.17074558907228532,
+            "12": -5.655320289466637,
+            "168": 8.776266996291703,
+            "24": -9.766726480389654,
+            "4": -3.6672140120416086,
+            "6": -3.0570090884053935
+          }
+        }
+      },
+      "decisionUtc": "2026-08-23T06:00:00+00:00",
+      "directionDiagnostic": {
+        "ASTER": "NOT_ALIGNED",
+        "BINANCE": "NOT_ALIGNED"
+      },
+      "effectiveSideDiffersFromGrid": false,
+      "entryFilter": null,
+      "entryUtc": "2026-08-23T06:05:00+00:00",
+      "family": "HIGH_VOL",
+      "familySideTableGross": 1.0,
+      "id": "Q102:ONDOUSDT:HIGH_VOL:1787465100000",
+      "jointAdmission": "MODEL_ADMITTED",
+      "jointClosed": {
+        "entryNotional": 118556.40721398151,
+        "fees": 368.8869998079289,
+        "funding": -82.6228850955651,
+        "netPnl": 8360.342225752722,
+        "netPnlPctNotional": 7.0517843971631216
+      },
+      "priceModelExcursion": {
+        "bars": 623,
+        "entryBarVolumeExPost": 764.5,
+        "exitReason": "TRAIL_5P_AFTER_12P",
+        "firstHardStopTouch": null,
+        "firstM5Volume": 5626.9,
+        "firstPbInitialAdverseClose": null,
+        "heldHours": 51.916666666666664,
+        "observedCloseMfeBeforeExitBarPct": 13.106382978723419,
+        "signedPriceReturnPct": 7.432624113475184,
+        "wholeHoldingCloseMaeExPostPct": 0.0,
+        "wholeHoldingCloseMfeExPostPct": 13.106382978723419,
+        "zeroVolumeBars": 94
+      },
+      "route": "HIGH_VOL",
+      "side": "LONG",
+      "sourceSignal": {
+        "brkEnabled": true,
+        "dataCutoffTs": 1787461200000,
+        "exitPolicy": "HIGH_VOL_TRAIL72",
+        "family": "HIGH_VOL",
+        "hardStop": 0.1,
+        "maxHoldHours": 72,
+        "reason": "QUALITY102_CAUSAL_V1_HIGH_VOL_SIGNAL",
+        "referenceTs": 1787464800000,
+        "requestedGross": 1,
+        "side": 1,
+        "strategyId": "QUALITY102_CAUSAL_V1",
+        "symbol": "ONDOUSDT"
+      },
+      "symbol": "ONDOUSDT"
+    },
+    {
+      "causalFeatures": {
+        "ASTER": {
+          "closedAlignedReturnPct": {
+            "12": -0.25392428439520165,
+            "24": 4.7388781431334515,
+            "6": 6.428571428571428
+          },
+          "lastAllowedH1Open": 1787500800000,
+          "rollingReturnPct": {
+            "1": 0.043907793633390924,
+            "12": 11.745953898970086,
+            "168": 37.88199697428141,
+            "24": 6.372549019607865,
+            "4": 4.422548120989922,
+            "6": 8.190883190883213
+          }
+        },
+        "BINANCE": {
+          "closedAlignedReturnPct": {
+            "12": 0.5350081414282393,
+            "24": 3.991291727140789,
+            "6": 6.716049382716061
+          },
+          "lastAllowedH1Open": 1787500800000,
+          "rollingReturnPct": {
+            "1": -0.2629848783694877,
+            "12": 12.231812577065359,
+            "168": 37.74213075060533,
+            "24": 6.406359597848965,
+            "4": 4.070432197576035,
+            "6": 7.563223824155063
+          }
+        }
+      },
+      "decisionUtc": "2026-08-23T17:00:00+00:00",
+      "directionDiagnostic": {
+        "ASTER": "NOT_ALIGNED",
+        "BINANCE": "NOT_ALIGNED"
+      },
+      "effectiveSideDiffersFromGrid": false,
+      "entryFilter": null,
+      "entryUtc": "2026-08-23T17:05:00+00:00",
+      "family": "MR",
+      "familySideTableGross": 0.75,
+      "id": "Q102:UNIUSDT:MR48_Z1.5_H24:1787504700000",
+      "jointAdmission": "RUNNER_SLOT_BUSY",
+      "jointClosed": null,
+      "priceModelExcursion": {
+        "bars": 137,
+        "entryBarVolumeExPost": 3356.0,
+        "exitReason": "PROFIT_FLOOR_0P5",
+        "firstHardStopTouch": null,
+        "firstM5Volume": 6434.0,
+        "firstPbInitialAdverseClose": null,
+        "heldHours": 11.416666666666666,
+        "observedCloseMfeBeforeExitBarPct": 3.195944456689437,
+        "signedPriceReturnPct": 0.5000000000000004,
+        "wholeHoldingCloseMaeExPostPct": -3.46043641172582,
+        "wholeHoldingCloseMfeExPostPct": 3.195944456689437,
+        "zeroVolumeBars": 26
+      },
+      "route": "MR48_Z1.5_H24",
+      "side": "SHORT",
+      "sourceSignal": {
+        "brkEnabled": true,
+        "dataCutoffTs": 1787500800000,
+        "exitPolicy": "FIXED_HOLD_STOP",
+        "family": "MR",
+        "hardStop": 0.07,
+        "layer": "S4",
+        "maxHoldHours": 24,
+        "reason": "QUALITY102_CAUSAL_V4_NATURAL_SIGNAL",
+        "referenceTs": 1787504400000,
+        "requestedGross": 0.75,
+        "side": -1,
+        "strategyId": "QUALITY102_CAUSAL_V1",
+        "symbol": "UNIUSDT",
+        "variant": "MR48_Z1.5_H24"
+      },
+      "symbol": "UNIUSDT"
+    },
+    {
+      "causalFeatures": {
+        "ASTER": {
+          "closedAlignedReturnPct": {
+            "12": -0.25392428439520165,
+            "24": 4.7388781431334515,
+            "6": 5.50798426290211
+          },
+          "lastAllowedH1Open": 1787515200000,
+          "rollingReturnPct": {
+            "1": 0.5046072838964522,
+            "12": 10.678907948779903,
+            "168": 39.02883156297421,
+            "24": 4.7804208600183085,
+            "4": 0.5266622778143493,
+            "6": 1.7095914742451424
+          }
+        },
+        "BINANCE": {
+          "closedAlignedReturnPct": {
+            "12": 0.5350081414282393,
+            "24": 3.991291727140789,
+            "6": 5.298472929199449
+          },
+          "lastAllowedH1Open": 1787515200000,
+          "rollingReturnPct": {
+            "1": 0.3731343283582156,
+            "12": 10.299083453931512,
+            "168": 38.912515188335384,
+            "24": 4.597438243366891,
+            "4": 0.4834102395077977,
+            "6": 1.4418811002661958
+          }
+        }
+      },
+      "decisionUtc": "2026-08-23T21:00:00+00:00",
+      "directionDiagnostic": {
+        "ASTER": "NOT_ALIGNED",
+        "BINANCE": "NOT_ALIGNED"
+      },
+      "effectiveSideDiffersFromGrid": false,
+      "entryFilter": null,
+      "entryUtc": "2026-08-23T21:05:00+00:00",
+      "family": "MR",
+      "familySideTableGross": 0.75,
+      "id": "Q102:UNIUSDT:MR48_Z1.5_H24:1787519100000",
+      "jointAdmission": "RUNNER_SLOT_BUSY",
+      "jointClosed": null,
+      "priceModelExcursion": {
+        "bars": 288,
+        "entryBarVolumeExPost": 10.0,
+        "exitReason": "TIME",
+        "firstHardStopTouch": null,
+        "firstM5Volume": 1948.0,
+        "firstPbInitialAdverseClose": null,
+        "heldHours": 24.0,
+        "observedCloseMfeBeforeExitBarPct": 7.675581648184382,
+        "signedPriceReturnPct": 6.327462491846059,
+        "wholeHoldingCloseMaeExPostPct": -2.0656664492280985,
+        "wholeHoldingCloseMfeExPostPct": 7.675581648184382,
+        "zeroVolumeBars": 58
+      },
+      "route": "MR48_Z1.5_H24",
+      "side": "SHORT",
+      "sourceSignal": {
+        "brkEnabled": true,
+        "dataCutoffTs": 1787515200000,
+        "exitPolicy": "FIXED_HOLD_STOP",
+        "family": "MR",
+        "hardStop": 0.07,
+        "layer": "S4",
+        "maxHoldHours": 24,
+        "reason": "QUALITY102_CAUSAL_V4_NATURAL_SIGNAL",
+        "referenceTs": 1787518800000,
+        "requestedGross": 0.75,
+        "side": -1,
+        "strategyId": "QUALITY102_CAUSAL_V1",
+        "symbol": "UNIUSDT",
+        "variant": "MR48_Z1.5_H24"
+      },
+      "symbol": "UNIUSDT"
+    },
+    {
+      "causalFeatures": {
+        "ASTER": {
+          "closedAlignedReturnPct": {
+            "12": -2.6455729859079957,
+            "24": -2.839325991773911,
+            "6": -2.2035256410256387
+          },
+          "lastAllowedH1Open": 1787716800000,
+          "rollingReturnPct": {
+            "1": -0.27159152634437245,
+            "12": -1.6604177825388255,
+            "168": 15.70820860248936,
+            "24": -4.0000000000000036,
+            "4": -0.2309468822170868,
+            "6": -0.5417118093174467
+          }
+        },
+        "BINANCE": {
+          "closedAlignedReturnPct": {
+            "12": -2.6067296183003075,
+            "24": -2.9166114278138644,
+            "6": -2.138179874381918
+          },
+          "lastAllowedH1Open": 1787716800000,
+          "rollingReturnPct": {
+            "1": -0.4481260184682201,
+            "12": -1.7687257135200252,
+            "168": 15.521588402143083,
+            "24": -4.144874476987437,
+            "4": -0.31275496328527774,
+            "6": -0.7446520444083338
+          }
+        }
+      },
+      "decisionUtc": "2026-08-26T05:00:00+00:00",
+      "directionDiagnostic": {
+        "ASTER": "NOT_ALIGNED",
+        "BINANCE": "NOT_ALIGNED"
+      },
+      "effectiveSideDiffersFromGrid": false,
+      "entryFilter": "Q102_FIRST_CONFIRMED_M5_ZERO_VOLUME",
+      "entryUtc": "2026-08-26T05:05:00+00:00",
+      "family": "PB",
+      "familySideTableGross": 2.0,
+      "id": "Q102:AVAXUSDT:PB168_0.1_P24_0.04_H24:1787720700000",
+      "jointAdmission": "Q102_FIRST_CONFIRMED_M5_ZERO_VOLUME",
+      "jointClosed": null,
+      "priceModelExcursion": null,
+      "route": "PB168_0.1_P24_0.04_H24",
+      "side": "LONG",
+      "sourceSignal": {
+        "brkEnabled": true,
+        "dataCutoffTs": 1787716800000,
+        "exitPolicy": "FIXED_HOLD_STOP",
+        "family": "PB",
+        "hardStop": 0.07,
+        "layer": "S3",
+        "maxHoldHours": 24,
+        "reason": "QUALITY102_CAUSAL_V4_NATURAL_SIGNAL",
+        "referenceTs": 1787720400000,
+        "requestedGross": 2,
+        "side": 1,
+        "strategyId": "QUALITY102_CAUSAL_V1",
+        "symbol": "AVAXUSDT",
+        "variant": "PB168_0.1_P24_0.04_H24"
+      },
+      "symbol": "AVAXUSDT"
+    },
+    {
+      "causalFeatures": {
+        "ASTER": {
+          "closedAlignedReturnPct": {
+            "12": 1.293396868618113,
+            "24": 1.5977058582548054,
+            "6": -1.3306451612903225
+          },
+          "lastAllowedH1Open": 1787817600000,
+          "rollingReturnPct": {
+            "1": 1.2338983050847574,
+            "12": 2.837465564738295,
+            "168": 7.672339198154021,
+            "24": 1.481582166644002,
+            "4": 1.7443445080403297,
+            "6": 1.6612200435729862
+          }
+        },
+        "BINANCE": {
+          "closedAlignedReturnPct": {
+            "12": 1.4040348964013072,
+            "24": 1.5840502526287104,
+            "6": -1.2501680333378173
+          },
+          "lastAllowedH1Open": 1787817600000,
+          "rollingReturnPct": {
+            "1": 1.247626796853818,
+            "12": 2.710138946209928,
+            "168": 7.983800983511724,
+            "24": 1.3575889220744042,
+            "4": 1.7859577368779744,
+            "6": 1.6473791695030604
+          }
+        }
+      },
+      "decisionUtc": "2026-08-27T09:00:00+00:00",
+      "directionDiagnostic": {
+        "ASTER": "NOT_ALIGNED",
+        "BINANCE": "NOT_ALIGNED"
+      },
+      "effectiveSideDiffersFromGrid": false,
+      "entryFilter": "Q102_TIME_EXIT_PRICE_UNAVAILABLE",
+      "entryUtc": "2026-08-27T09:05:00+00:00",
+      "family": "MR",
+      "familySideTableGross": 0.75,
+      "id": "Q102:AVAXUSDT:MR24_Z1.5_H24:1787821500000",
+      "jointAdmission": "Q102_TIME_EXIT_PRICE_UNAVAILABLE",
+      "jointClosed": null,
+      "priceModelExcursion": null,
+      "route": "MR24_Z1.5_H24",
+      "side": "SHORT",
+      "sourceSignal": {
+        "brkEnabled": true,
+        "dataCutoffTs": 1787817600000,
+        "exitPolicy": "FIXED_HOLD_STOP",
+        "family": "MR",
+        "hardStop": 0.07,
+        "layer": "S3",
+        "maxHoldHours": 24,
+        "reason": "QUALITY102_CAUSAL_V4_NATURAL_SIGNAL",
+        "referenceTs": 1787821200000,
+        "requestedGross": 0.75,
+        "side": -1,
+        "strategyId": "QUALITY102_CAUSAL_V1",
+        "symbol": "AVAXUSDT",
+        "variant": "MR24_Z1.5_H24"
+      },
+      "symbol": "AVAXUSDT"
+    },
+    {
+      "causalFeatures": {
+        "ASTER": {
+          "closedAlignedReturnPct": {
+            "12": 1.0505581089954141,
+            "24": 2.5316455696202445,
+            "6": 3.49697377269671
+          },
+          "lastAllowedH1Open": 1788220800000,
+          "rollingReturnPct": {
+            "1": 1.1695906432748426,
+            "12": 3.6617842876165207,
+            "168": -10.671256454388988,
+            "24": 4.707464694014796,
+            "4": 1.7647058823529571,
+            "6": 4.707464694014796
+          }
+        },
+        "BINANCE": {
+          "closedAlignedReturnPct": {
+            "12": 1.7904509283819703,
+            "24": 3.5762483130904243,
+            "6": 2.2651565622918035
+          },
+          "lastAllowedH1Open": 1788220800000,
+          "rollingReturnPct": {
+            "1": 2.345276872964175,
+            "12": 4.52428476380573,
+            "168": -10.382201939532242,
+            "24": 4.733333333333323,
+            "4": 2.2121014964215924,
+            "6": 3.2873109796186517
+          }
+        }
+      },
+      "decisionUtc": "2026-09-01T01:00:00+00:00",
+      "directionDiagnostic": {
+        "ASTER": "ALIGNED",
+        "BINANCE": "ALIGNED"
+      },
+      "effectiveSideDiffersFromGrid": false,
+      "entryFilter": "Q102_FIRST_CONFIRMED_M5_ZERO_VOLUME",
+      "entryUtc": "2026-09-01T01:05:00+00:00",
+      "family": "BRK",
+      "familySideTableGross": 0.75,
+      "id": "Q102:FETUSDT:BRK24_H48_V1.2:1788224700000",
+      "jointAdmission": "Q102_FIRST_CONFIRMED_M5_ZERO_VOLUME",
+      "jointClosed": null,
+      "priceModelExcursion": null,
+      "route": "BRK24_H48_V1.2",
+      "side": "LONG",
+      "sourceSignal": {
+        "brkEnabled": true,
+        "dataCutoffTs": 1788220800000,
+        "exitPolicy": "FIXED_HOLD_STOP",
+        "family": "BRK",
+        "hardStop": 0.08,
+        "layer": "S3",
+        "maxHoldHours": 48,
+        "reason": "QUALITY102_CAUSAL_V4_NATURAL_SIGNAL",
+        "referenceTs": 1788224400000,
+        "requestedGross": 0.75,
+        "side": 1,
+        "strategyId": "QUALITY102_CAUSAL_V1",
+        "symbol": "FETUSDT",
+        "variant": "BRK24_H48_V1.2"
+      },
+      "symbol": "FETUSDT"
+    },
+    {
+      "causalFeatures": {
+        "ASTER": {
+          "closedAlignedReturnPct": {
+            "12": 1.0505581089954141,
+            "24": 2.5316455696202445,
+            "6": 3.49697377269671
+          },
+          "lastAllowedH1Open": 1788235200000,
+          "rollingReturnPct": {
+            "1": 0.0,
+            "12": 3.3977348434377053,
+            "168": -10.650546919976966,
+            "24": 3.6740146960587916,
+            "4": -0.32113037893384266,
+            "6": 0.8447043534762777
+          }
+        },
+        "BINANCE": {
+          "closedAlignedReturnPct": {
+            "12": 1.7904509283819703,
+            "24": 3.5762483130904243,
+            "6": 2.2651565622918035
+          },
+          "lastAllowedH1Open": 1788235200000,
+          "rollingReturnPct": {
+            "1": -0.3824091778202754,
+            "12": 4.339118825100141,
+            "168": -10.787671232876717,
+            "24": 4.478609625668439,
+            "4": -0.5092297899427112,
+            "6": 2.0234986945169675
+          }
+        }
+      },
+      "decisionUtc": "2026-09-01T05:00:00+00:00",
+      "directionDiagnostic": {
+        "ASTER": "NOT_ALIGNED",
+        "BINANCE": "NOT_ALIGNED"
+      },
+      "effectiveSideDiffersFromGrid": false,
+      "entryFilter": "Q102_FIRST_CONFIRMED_M5_ZERO_VOLUME",
+      "entryUtc": "2026-09-01T05:05:00+00:00",
+      "family": "PB",
+      "familySideTableGross": 2.5,
+      "id": "Q102:FETUSDT:PB168_0.1_P24_0.02_H12:1788239100000",
+      "jointAdmission": "Q102_FIRST_CONFIRMED_M5_ZERO_VOLUME",
+      "jointClosed": null,
+      "priceModelExcursion": null,
+      "route": "PB168_0.1_P24_0.02_H12",
+      "side": "SHORT",
+      "sourceSignal": {
+        "brkEnabled": true,
+        "dataCutoffTs": 1788235200000,
+        "exitPolicy": "FIXED_HOLD_STOP",
+        "family": "PB",
+        "hardStop": 0.05,
+        "layer": "S3",
+        "maxHoldHours": 12,
+        "reason": "QUALITY102_CAUSAL_V4_NATURAL_SIGNAL",
+        "referenceTs": 1788238800000,
+        "requestedGross": 2.5,
+        "side": -1,
+        "strategyId": "QUALITY102_CAUSAL_V1",
+        "symbol": "FETUSDT",
+        "variant": "PB168_0.1_P24_0.02_H12"
+      },
+      "symbol": "FETUSDT"
+    },
+    {
+      "causalFeatures": {
+        "ASTER": {
+          "closedAlignedReturnPct": {
+            "12": 1.0684661886686264,
+            "24": -0.09727626459143934,
+            "6": 0.6721747654390153
+          },
+          "lastAllowedH1Open": 1788408000000,
+          "rollingReturnPct": {
+            "1": 0.3991741225051637,
+            "12": 1.9426974143955222,
+            "168": -0.5996184246388703,
+            "24": 1.0249307479224257,
+            "4": 1.928451648965912,
+            "6": 1.9569471624266033
+          }
+        },
+        "BINANCE": {
+          "closedAlignedReturnPct": {
+            "12": 1.0683159966263789,
+            "24": -0.3326864430274523,
+            "6": 0.39095224797542905
+          },
+          "lastAllowedH1Open": 1788408000000,
+          "rollingReturnPct": {
+            "1": 0.27491408934707806,
+            "12": 2.17086834733895,
+            "168": -0.5453306066803054,
+            "24": 0.9269507470946348,
+            "4": 1.9424259362772478,
+            "6": 2.0850825636719916
+          }
+        }
+      },
+      "decisionUtc": "2026-09-03T05:00:00+00:00",
+      "directionDiagnostic": {
+        "ASTER": "NOT_ALIGNED",
+        "BINANCE": "NOT_ALIGNED"
+      },
+      "effectiveSideDiffersFromGrid": false,
+      "entryFilter": null,
+      "entryUtc": "2026-09-03T05:05:00+00:00",
+      "family": "MR",
+      "familySideTableGross": 0.75,
+      "id": "Q102:AVAXUSDT:MR24_Z1.5_H24:1788411900000",
+      "jointAdmission": "MODEL_ADMITTED",
+      "jointClosed": {
+        "entryNotional": 87839.60930355263,
+        "fees": 267.241559946702,
+        "funding": 26.83138031544947,
+        "netPnl": -2722.231536994001,
+        "netPnlPctNotional": -3.099093402825395
+      },
+      "priceModelExcursion": {
+        "bars": 288,
+        "entryBarVolumeExPost": 0.0,
+        "exitReason": "TIME",
+        "firstHardStopTouch": null,
+        "firstM5Volume": 12.0,
+        "firstPbInitialAdverseClose": null,
+        "heldHours": 24.0,
+        "observedCloseMfeBeforeExitBarPct": 1.0149499382800853,
+        "signedPriceReturnPct": -2.825401179536402,
+        "wholeHoldingCloseMaeExPostPct": -3.7717734192840524,
+        "wholeHoldingCloseMfeExPostPct": 1.0149499382800853,
+        "zeroVolumeBars": 178
+      },
+      "route": "MR24_Z1.5_H24",
+      "side": "SHORT",
+      "sourceSignal": {
+        "brkEnabled": true,
+        "dataCutoffTs": 1788408000000,
+        "exitPolicy": "FIXED_HOLD_STOP",
+        "family": "MR",
+        "hardStop": 0.07,
+        "layer": "S3",
+        "maxHoldHours": 24,
+        "reason": "QUALITY102_CAUSAL_V4_NATURAL_SIGNAL",
+        "referenceTs": 1788411600000,
+        "requestedGross": 0.75,
+        "side": -1,
+        "strategyId": "QUALITY102_CAUSAL_V1",
+        "symbol": "AVAXUSDT",
+        "variant": "MR24_Z1.5_H24"
+      },
+      "symbol": "AVAXUSDT"
+    },
+    {
+      "causalFeatures": {
+        "ASTER": {
+          "closedAlignedReturnPct": {
+            "12": 1.8479990209276709,
+            "24": 0.08574228319451205,
+            "6": 0.32549728752260254
+          },
+          "lastAllowedH1Open": 1788436800000,
+          "rollingReturnPct": {
+            "1": 0.5046863734679219,
+            "12": 2.789725943222332,
+            "168": -4.487838300787928,
+            "24": 3.5276643148904663,
+            "4": 0.6256015399422665,
+            "6": 0.8318264014466559
+          }
+        },
+        "BINANCE": {
+          "closedAlignedReturnPct": {
+            "12": 1.847772883015164,
+            "24": 0.09799118079372171,
+            "6": 0.33755274261604296
+          },
+          "lastAllowedH1Open": 1788436800000,
+          "rollingReturnPct": {
+            "1": 0.46858104049021243,
+            "12": 2.777777777777768,
+            "168": -4.5324808768124285,
+            "24": 3.502908775838587,
+            "4": 0.5894382292794376,
+            "6": 0.7955641272902492
+          }
+        }
+      },
+      "decisionUtc": "2026-09-03T13:00:00+00:00",
+      "directionDiagnostic": {
+        "ASTER": "NOT_ALIGNED",
+        "BINANCE": "NOT_ALIGNED"
+      },
+      "effectiveSideDiffersFromGrid": false,
+      "entryFilter": null,
+      "entryUtc": "2026-09-03T13:05:00+00:00",
+      "family": "MR",
+      "familySideTableGross": 0.75,
+      "id": "Q102:DOGEUSDT:MR48_Z2.0_H12:1788440700000",
+      "jointAdmission": "RUNNER_SLOT_BUSY",
+      "jointClosed": null,
+      "priceModelExcursion": {
+        "bars": 23,
+        "entryBarVolumeExPost": 383860.0,
+        "exitReason": "HARD_STOP",
+        "firstHardStopTouch": {
+          "at": 1788447600000,
+          "modelPrice": 0.08760150000000001,
+          "positiveVolume": true
+        },
+        "firstM5Volume": 562944.0,
+        "firstPbInitialAdverseClose": null,
+        "heldHours": 1.9166666666666667,
+        "observedCloseMfeBeforeExitBarPct": 0.10787486515643208,
+        "signedPriceReturnPct": -5.000000000000004,
+        "wholeHoldingCloseMaeExPostPct": -5.32182668104999,
+        "wholeHoldingCloseMfeExPostPct": 0.10787486515643208,
+        "zeroVolumeBars": 0
+      },
+      "route": "MR48_Z2.0_H12",
+      "side": "SHORT",
+      "sourceSignal": {
+        "brkEnabled": true,
+        "dataCutoffTs": 1788436800000,
+        "exitPolicy": "FIXED_HOLD_STOP",
+        "family": "MR",
+        "hardStop": 0.05,
+        "layer": "S4",
+        "maxHoldHours": 12,
+        "reason": "QUALITY102_CAUSAL_V4_NATURAL_SIGNAL",
+        "referenceTs": 1788440400000,
+        "requestedGross": 0.75,
+        "side": -1,
+        "strategyId": "QUALITY102_CAUSAL_V1",
+        "symbol": "DOGEUSDT",
+        "variant": "MR48_Z2.0_H12"
+      },
+      "symbol": "DOGEUSDT"
+    },
+    {
+      "causalFeatures": {
+        "ASTER": {
+          "closedAlignedReturnPct": {
+            "12": 1.8479990209276709,
+            "24": 0.08574228319451205,
+            "6": 7.390050468637344
+          },
+          "lastAllowedH1Open": 1788465600000,
+          "rollingReturnPct": {
+            "1": -0.7838745800672009,
+            "12": 6.592877767083727,
+            "168": -0.09021199819575498,
+            "24": 8.511941212492346,
+            "4": -0.9502515371716092,
+            "6": 0.8307727324456504
+          }
+        },
+        "BINANCE": {
+          "closedAlignedReturnPct": {
+            "12": 1.847772883015164,
+            "24": 0.09799118079372171,
+            "6": 7.389162561576357
+          },
+          "lastAllowedH1Open": 1788465600000,
+          "rollingReturnPct": {
+            "1": -0.7615634449546382,
+            "12": 6.592084686635391,
+            "168": -0.09020182658699971,
+            "24": 8.510898848885628,
+            "4": -0.9501453163424989,
+            "6": 0.8306781975421007
+          }
+        }
+      },
+      "decisionUtc": "2026-09-03T21:00:00+00:00",
+      "directionDiagnostic": {
+        "ASTER": "NOT_ALIGNED",
+        "BINANCE": "NOT_ALIGNED"
+      },
+      "effectiveSideDiffersFromGrid": false,
+      "entryFilter": null,
+      "entryUtc": "2026-09-03T21:05:00+00:00",
+      "family": "MR",
+      "familySideTableGross": 0.75,
+      "id": "Q102:DOGEUSDT:MR48_Z2.0_H12:1788469500000",
+      "jointAdmission": "RUNNER_SLOT_BUSY",
+      "jointClosed": null,
+      "priceModelExcursion": {
+        "bars": 144,
+        "entryBarVolumeExPost": 253800.0,
+        "exitReason": "TIME",
+        "firstHardStopTouch": null,
+        "firstM5Volume": 103666.0,
+        "firstPbInitialAdverseClose": null,
+        "heldHours": 12.0,
+        "observedCloseMfeBeforeExitBarPct": 2.290420850727748,
+        "signedPriceReturnPct": 0.9928917973598184,
+        "wholeHoldingCloseMaeExPostPct": -0.6205573733498726,
+        "wholeHoldingCloseMfeExPostPct": 2.290420850727748,
+        "zeroVolumeBars": 0
+      },
+      "route": "MR48_Z2.0_H12",
+      "side": "SHORT",
+      "sourceSignal": {
+        "brkEnabled": true,
+        "dataCutoffTs": 1788465600000,
+        "exitPolicy": "FIXED_HOLD_STOP",
+        "family": "MR",
+        "hardStop": 0.05,
+        "layer": "S4",
+        "maxHoldHours": 12,
+        "reason": "QUALITY102_CAUSAL_V4_NATURAL_SIGNAL",
+        "referenceTs": 1788469200000,
+        "requestedGross": 0.75,
+        "side": -1,
+        "strategyId": "QUALITY102_CAUSAL_V1",
+        "symbol": "DOGEUSDT",
+        "variant": "MR48_Z2.0_H12"
+      },
+      "symbol": "DOGEUSDT"
+    },
+    {
+      "causalFeatures": {
+        "ASTER": {
+          "closedAlignedReturnPct": {
+            "12": -2.358189929891652,
+            "24": -2.1086261980830634,
+            "6": 0.06531678641410466
+          },
+          "lastAllowedH1Open": 1788580800000,
+          "rollingReturnPct": {
+            "1": 1.1138613861386037,
+            "12": 6.657963446475179,
+            "168": 10.629654705484093,
+            "24": 2.7027027027026973,
+            "4": 6.657963446475179,
+            "6": 6.657963446475179
+          }
+        },
+        "BINANCE": {
+          "closedAlignedReturnPct": {
+            "12": -1.898734177215189,
+            "24": -1.4621741894469187,
+            "6": 1.7060367454068137
+          },
+          "lastAllowedH1Open": 1788580800000,
+          "rollingReturnPct": {
+            "1": 1.115241635687747,
+            "12": 5.836575875486383,
+            "168": 9.751176866173505,
+            "24": 3.619047619047633,
+            "4": 3.9490445859872603,
+            "6": 6.38852672750978
+          }
+        }
+      },
+      "decisionUtc": "2026-09-05T05:00:00+00:00",
+      "directionDiagnostic": {
+        "ASTER": "NOT_ALIGNED",
+        "BINANCE": "NOT_ALIGNED"
+      },
+      "effectiveSideDiffersFromGrid": false,
+      "entryFilter": "Q102_FIRST_CONFIRMED_M5_ZERO_VOLUME",
+      "entryUtc": "2026-09-05T05:05:00+00:00",
+      "family": "REV",
+      "familySideTableGross": 1.25,
+      "id": "Q102:FETUSDT:REV12_T0.05_H12:1788584700000",
+      "jointAdmission": "Q102_FIRST_CONFIRMED_M5_ZERO_VOLUME",
+      "jointClosed": null,
+      "priceModelExcursion": null,
+      "route": "REV12_T0.05_H12",
+      "side": "SHORT",
+      "sourceSignal": {
+        "brkEnabled": true,
+        "dataCutoffTs": 1788580800000,
+        "exitPolicy": "FIXED_HOLD_STOP",
+        "family": "REV",
+        "hardStop": 0.045,
+        "layer": "S3",
+        "maxHoldHours": 12,
+        "reason": "QUALITY102_CAUSAL_V4_NATURAL_SIGNAL",
+        "referenceTs": 1788584400000,
+        "requestedGross": 1.25,
+        "side": -1,
+        "strategyId": "QUALITY102_CAUSAL_V1",
+        "symbol": "FETUSDT",
+        "variant": "REV12_T0.05_H12"
+      },
+      "symbol": "FETUSDT"
+    },
+    {
+      "causalFeatures": {
+        "ASTER": {
+          "closedAlignedReturnPct": {
+            "12": 4.495876562915657,
+            "24": -4.070435115477855,
+            "6": 1.9465351674020193
+          },
+          "lastAllowedH1Open": 1788613200000,
+          "rollingReturnPct": {
+            "1": -0.8742350443362024,
+            "12": 3.819489862655323,
+            "168": 7.7079658026869335,
+            "24": 5.321125265392768,
+            "4": 1.0439210693825585,
+            "6": 0.0
+          }
+        },
+        "BINANCE": {
+          "closedAlignedReturnPct": {
+            "12": 3.893008474576276,
+            "24": -3.5627633763248623,
+            "6": 1.922577292803318
+          },
+          "lastAllowedH1Open": 1788613200000,
+          "rollingReturnPct": {
+            "1": -0.824896887889015,
+            "12": 3.9837504914165933,
+            "168": 7.564050427002833,
+            "24": 5.336519315013932,
+            "4": 1.1343359673719133,
+            "6": 0.025211143325343244
+          }
+        }
+      },
+      "decisionUtc": "2026-09-05T14:00:00+00:00",
+      "directionDiagnostic": {
+        "ASTER": "NOT_ALIGNED",
+        "BINANCE": "NOT_ALIGNED"
+      },
+      "effectiveSideDiffersFromGrid": false,
+      "entryFilter": null,
+      "entryUtc": "2026-09-05T14:05:00+00:00",
+      "family": "HIGH_VOL",
+      "familySideTableGross": 0.6,
+      "id": "Q102:SUIUSDT:HIGH_VOL:1788617100000",
+      "jointAdmission": "GROSS_HYPE_CAP",
+      "jointClosed": null,
+      "priceModelExcursion": {
+        "bars": 864,
+        "entryBarVolumeExPost": 624.1,
+        "exitReason": "TIME",
+        "firstHardStopTouch": null,
+        "firstM5Volume": 1586.8,
+        "firstPbInitialAdverseClose": null,
+        "heldHours": 72.0,
+        "observedCloseMfeBeforeExitBarPct": 1.206939904450588,
+        "signedPriceReturnPct": -0.8549157656525086,
+        "wholeHoldingCloseMaeExPostPct": -5.97183806889614,
+        "wholeHoldingCloseMfeExPostPct": 1.206939904450588,
+        "zeroVolumeBars": 147
+      },
+      "route": "HIGH_VOL",
+      "side": "SHORT",
+      "sourceSignal": {
+        "brkEnabled": true,
+        "dataCutoffTs": 1788613200000,
+        "exitPolicy": "HIGH_VOL_TRAIL72",
+        "family": "HIGH_VOL",
+        "hardStop": 0.1,
+        "maxHoldHours": 72,
+        "reason": "QUALITY102_CAUSAL_V1_HIGH_VOL_SIGNAL",
+        "referenceTs": 1788616800000,
+        "requestedGross": 0.6,
+        "side": -1,
+        "strategyId": "QUALITY102_CAUSAL_V1",
+        "symbol": "SUIUSDT"
+      },
+      "symbol": "SUIUSDT"
+    },
+    {
+      "causalFeatures": {
+        "ASTER": {
+          "closedAlignedReturnPct": {
+            "12": 4.495876562915657,
+            "24": -4.070435115477855,
+            "6": 1.9465351674020193
+          },
+          "lastAllowedH1Open": 1788620400000,
+          "rollingReturnPct": {
+            "1": -0.5621486570893119,
+            "12": 3.930016973495243,
+            "168": 7.003629520096788,
+            "24": 6.175803654795242,
+            "4": 1.3238289205702802,
+            "6": 1.3367281985996238
+          }
+        },
+        "BINANCE": {
+          "closedAlignedReturnPct": {
+            "12": 3.893008474576276,
+            "24": -3.5627633763248623,
+            "6": 1.922577292803318
+          },
+          "lastAllowedH1Open": 1788620400000,
+          "rollingReturnPct": {
+            "1": -0.3003754693366778,
+            "12": 4.049111807732508,
+            "168": 7.05550329256821,
+            "24": 6.3693417011617015,
+            "4": 1.529441753759886,
+            "6": 1.529441753759886
+          }
+        }
+      },
+      "decisionUtc": "2026-09-05T16:00:00+00:00",
+      "directionDiagnostic": {
+        "ASTER": "NOT_ALIGNED",
+        "BINANCE": "NOT_ALIGNED"
+      },
+      "effectiveSideDiffersFromGrid": false,
+      "entryFilter": null,
+      "entryUtc": "2026-09-05T16:05:00+00:00",
+      "family": "HIGH_VOL",
+      "familySideTableGross": 0.6,
+      "id": "Q102:SUIUSDT:HIGH_VOL:1788624300000",
+      "jointAdmission": "GROSS_HYPE_CAP",
+      "jointClosed": null,
+      "priceModelExcursion": {
+        "bars": 864,
+        "entryBarVolumeExPost": 890.3,
+        "exitReason": "TIME",
+        "firstHardStopTouch": null,
+        "firstM5Volume": 67.2,
+        "firstPbInitialAdverseClose": null,
+        "heldHours": 72.0,
+        "observedCloseMfeBeforeExitBarPct": 1.2814070351758744,
+        "signedPriceReturnPct": -3.756281407035167,
+        "wholeHoldingCloseMaeExPostPct": -5.891959798994972,
+        "wholeHoldingCloseMfeExPostPct": 1.2814070351758744,
+        "zeroVolumeBars": 147
+      },
+      "route": "HIGH_VOL",
+      "side": "SHORT",
+      "sourceSignal": {
+        "brkEnabled": true,
+        "dataCutoffTs": 1788620400000,
+        "exitPolicy": "HIGH_VOL_TRAIL72",
+        "family": "HIGH_VOL",
+        "hardStop": 0.1,
+        "maxHoldHours": 72,
+        "reason": "QUALITY102_CAUSAL_V1_HIGH_VOL_SIGNAL",
+        "referenceTs": 1788624000000,
+        "requestedGross": 0.6,
+        "side": -1,
+        "strategyId": "QUALITY102_CAUSAL_V1",
+        "symbol": "SUIUSDT"
+      },
+      "symbol": "SUIUSDT"
+    },
+    {
+      "causalFeatures": {
+        "ASTER": {
+          "closedAlignedReturnPct": {
+            "12": 4.495876562915657,
+            "24": -4.070435115477855,
+            "6": 2.189409368635431
+          },
+          "lastAllowedH1Open": 1788638400000,
+          "rollingReturnPct": {
+            "1": -0.47310756972112067,
+            "12": 1.588511882068877,
+            "168": 7.388500806018272,
+            "24": 5.489575085774612,
+            "4": 0.037542235014376146,
+            "6": -0.1374141161773923
+          }
+        },
+        "BINANCE": {
+          "closedAlignedReturnPct": {
+            "12": 3.893008474576276,
+            "24": -3.5627633763248623,
+            "6": 2.2941626306398177
+          },
+          "lastAllowedH1Open": 1788638400000,
+          "rollingReturnPct": {
+            "1": -0.5235602094240788,
+            "12": 1.4234875444839812,
+            "168": 7.229239451760283,
+            "24": 5.45790934320074,
+            "4": 0.0,
+            "6": -0.12515644555695093
+          }
+        }
+      },
+      "decisionUtc": "2026-09-05T21:00:00+00:00",
+      "directionDiagnostic": {
+        "ASTER": "NOT_ALIGNED",
+        "BINANCE": "NOT_ALIGNED"
+      },
+      "effectiveSideDiffersFromGrid": false,
+      "entryFilter": "Q102_FIRST_CONFIRMED_M5_ZERO_VOLUME",
+      "entryUtc": "2026-09-05T21:05:00+00:00",
+      "family": "HIGH_VOL",
+      "familySideTableGross": 0.6,
+      "id": "Q102:SUIUSDT:HIGH_VOL:1788642300000",
+      "jointAdmission": "Q102_FIRST_CONFIRMED_M5_ZERO_VOLUME",
+      "jointClosed": null,
+      "priceModelExcursion": null,
+      "route": "HIGH_VOL",
+      "side": "SHORT",
+      "sourceSignal": {
+        "brkEnabled": true,
+        "dataCutoffTs": 1788638400000,
+        "exitPolicy": "HIGH_VOL_TRAIL72",
+        "family": "HIGH_VOL",
+        "hardStop": 0.1,
+        "maxHoldHours": 72,
+        "reason": "QUALITY102_CAUSAL_V1_HIGH_VOL_SIGNAL",
+        "referenceTs": 1788642000000,
+        "requestedGross": 0.6,
+        "side": -1,
+        "strategyId": "QUALITY102_CAUSAL_V1",
+        "symbol": "SUIUSDT"
+      },
+      "symbol": "SUIUSDT"
+    },
+    {
+      "causalFeatures": {
+        "ASTER": {
+          "closedAlignedReturnPct": {
+            "12": -1.0946907498631697,
+            "24": 4.579278763594741,
+            "6": -0.22136137244052057
+          },
+          "lastAllowedH1Open": 1788897600000,
+          "rollingReturnPct": {
+            "1": 0.44893378226711356,
+            "12": -2.2925764192139764,
+            "168": 15.48387096774193,
+            "24": -3.347732181425489,
+            "4": -2.0787746170678356,
+            "6": -1.104972375690605
+          }
+        },
+        "BINANCE": {
+          "closedAlignedReturnPct": {
+            "12": -0.6010928961748596,
+            "24": 4.571428571428582,
+            "6": -1.319406267179779
+          },
+          "lastAllowedH1Open": 1788897600000,
+          "rollingReturnPct": {
+            "1": 0.5056179775281056,
+            "12": -2.5599128540305105,
+            "168": 16.851730894839957,
+            "24": -3.1926406926406914,
+            "4": -2.0799124247400047,
+            "6": -1.050884955752207
+          }
+        }
+      },
+      "decisionUtc": "2026-09-08T21:00:00+00:00",
+      "directionDiagnostic": {
+        "ASTER": "NOT_ALIGNED",
+        "BINANCE": "NOT_ALIGNED"
+      },
+      "effectiveSideDiffersFromGrid": false,
+      "entryFilter": null,
+      "entryUtc": "2026-09-08T21:05:00+00:00",
+      "family": "PB",
+      "familySideTableGross": 2.0,
+      "id": "Q102:FETUSDT:PB168_0.1_P24_0.02_H12:1788901500000",
+      "jointAdmission": "GROSS_CRYPTO_CAP|GROSS_HYPE_CAP",
+      "jointClosed": null,
+      "priceModelExcursion": {
+        "bars": 73,
+        "entryBarVolumeExPost": 21.0,
+        "exitReason": "Q102_PB_LONG_INITIAL_ADVERSE_1P5",
+        "firstHardStopTouch": null,
+        "firstM5Volume": 11.0,
+        "firstPbInitialAdverseClose": {
+          "at": 1788923400000,
+          "mfePct": 0.2780867630700845,
+          "price": 0.1761
+        },
+        "heldHours": 6.083333333333333,
+        "observedCloseMfeBeforeExitBarPct": 0.2780867630700845,
+        "signedPriceReturnPct": -2.057842046718561,
+        "wholeHoldingCloseMaeExPostPct": -2.057842046718561,
+        "wholeHoldingCloseMfeExPostPct": 0.2780867630700845,
+        "zeroVolumeBars": 54
+      },
+      "route": "PB168_0.1_P24_0.02_H12",
+      "side": "LONG",
+      "sourceSignal": {
+        "brkEnabled": true,
+        "dataCutoffTs": 1788897600000,
+        "exitPolicy": "FIXED_HOLD_STOP",
+        "family": "PB",
+        "hardStop": 0.05,
+        "layer": "S3",
+        "maxHoldHours": 12,
+        "reason": "QUALITY102_CAUSAL_V4_NATURAL_SIGNAL",
+        "referenceTs": 1788901200000,
+        "requestedGross": 2,
+        "side": 1,
+        "strategyId": "QUALITY102_CAUSAL_V1",
+        "symbol": "FETUSDT",
+        "variant": "PB168_0.1_P24_0.02_H12"
+      },
+      "symbol": "FETUSDT"
+    },
+    {
+      "causalFeatures": {
+        "ASTER": {
+          "closedAlignedReturnPct": {
+            "12": -0.8854454897620267,
+            "24": -1.9704433497536922,
+            "6": -0.6655574043261114
+          },
+          "lastAllowedH1Open": 1788912000000,
+          "rollingReturnPct": {
+            "1": 0.4466778336124966,
+            "12": -0.4427227448810189,
+            "168": 17.12239583333335,
+            "24": -2.96655879180151,
+            "4": 0.5027932960893988,
+            "6": 1.63841807909606
+          }
+        },
+        "BINANCE": {
+          "closedAlignedReturnPct": {
+            "12": -1.5393073117097256,
+            "24": -2.1311475409836023,
+            "6": -0.22284122562673536
+          },
+          "lastAllowedH1Open": 1788912000000,
+          "rollingReturnPct": {
+            "1": 0.670016750418756,
+            "12": -0.7705008255366019,
+            "168": 17.61252446183952,
+            "24": -2.803234501347718,
+            "4": 0.7825600894354245,
+            "6": 1.6920473773265554
+          }
+        }
+      },
+      "decisionUtc": "2026-09-09T01:00:00+00:00",
+      "directionDiagnostic": {
+        "ASTER": "NOT_ALIGNED",
+        "BINANCE": "NOT_ALIGNED"
+      },
+      "effectiveSideDiffersFromGrid": false,
+      "entryFilter": null,
+      "entryUtc": "2026-09-09T01:05:00+00:00",
+      "family": "PB",
+      "familySideTableGross": 2.0,
+      "id": "Q102:FETUSDT:PB168_0.1_P24_0.02_H12:1788915900000",
+      "jointAdmission": "MODEL_ADMITTED",
+      "jointClosed": {
+        "entryNotional": 226075.45785572863,
+        "fees": 672.9454118152723,
+        "funding": -8.325373333299463,
+        "netPnl": -4201.911953090949,
+        "netPnlPctNotional": -1.8586325083426012
+      },
+      "priceModelExcursion": {
+        "bars": 37,
+        "entryBarVolumeExPost": 21.0,
+        "exitReason": "Q102_PB_LONG_INITIAL_ADVERSE_1P5",
+        "firstHardStopTouch": null,
+        "firstM5Volume": 12.0,
+        "firstPbInitialAdverseClose": {
+          "at": 1788927000000,
+          "mfePct": 0.0,
+          "price": 0.177
+        },
+        "heldHours": 3.0833333333333335,
+        "observedCloseMfeBeforeExitBarPct": 0.0,
+        "signedPriceReturnPct": -1.5572858731924377,
+        "wholeHoldingCloseMaeExPostPct": -2.8921023359288034,
+        "wholeHoldingCloseMfeExPostPct": 0.0,
+        "zeroVolumeBars": 27
+      },
+      "route": "PB168_0.1_P24_0.02_H12",
+      "side": "LONG",
+      "sourceSignal": {
+        "brkEnabled": true,
+        "dataCutoffTs": 1788912000000,
+        "exitPolicy": "FIXED_HOLD_STOP",
+        "family": "PB",
+        "hardStop": 0.05,
+        "layer": "S3",
+        "maxHoldHours": 12,
+        "reason": "QUALITY102_CAUSAL_V4_NATURAL_SIGNAL",
+        "referenceTs": 1788915600000,
+        "requestedGross": 2,
+        "side": 1,
+        "strategyId": "QUALITY102_CAUSAL_V1",
+        "symbol": "FETUSDT",
+        "variant": "PB168_0.1_P24_0.02_H12"
+      },
+      "symbol": "FETUSDT"
+    },
+    {
+      "causalFeatures": {
+        "ASTER": {
+          "closedAlignedReturnPct": {
+            "12": -0.8854454897620267,
+            "24": -1.9704433497536922,
+            "6": -0.6655574043261114
+          },
+          "lastAllowedH1Open": 1788926400000,
+          "rollingReturnPct": {
+            "1": 2.004581901489111,
+            "12": -2.571115973741789,
+            "168": 14.903225806451626,
+            "24": -3.4164859002169146,
+            "4": -1.0005558643690904,
+            "6": -0.9454949944382562
+          }
+        },
+        "BINANCE": {
+          "closedAlignedReturnPct": {
+            "12": -1.5393073117097256,
+            "24": -2.1311475409836023,
+            "6": -0.22284122562673536
+          },
+          "lastAllowedH1Open": 1788926400000,
+          "rollingReturnPct": {
+            "1": 2.2272986864648736,
+            "12": -2.025177887246854,
+            "168": 15.11254019292605,
+            "24": -2.0787746170678356,
+            "4": -0.7210205213532994,
+            "6": -0.3895381190873737
+          }
+        }
+      },
+      "decisionUtc": "2026-09-09T05:00:00+00:00",
+      "directionDiagnostic": {
+        "ASTER": "NOT_ALIGNED",
+        "BINANCE": "NOT_ALIGNED"
+      },
+      "effectiveSideDiffersFromGrid": false,
+      "entryFilter": "Q102_TIME_EXIT_PRICE_UNAVAILABLE",
+      "entryUtc": "2026-09-09T05:05:00+00:00",
+      "family": "PB",
+      "familySideTableGross": 2.0,
+      "id": "Q102:FETUSDT:PB168_0.1_P24_0.02_H12:1788930300000",
+      "jointAdmission": "Q102_TIME_EXIT_PRICE_UNAVAILABLE",
+      "jointClosed": null,
+      "priceModelExcursion": null,
+      "route": "PB168_0.1_P24_0.02_H12",
+      "side": "LONG",
+      "sourceSignal": {
+        "brkEnabled": true,
+        "dataCutoffTs": 1788926400000,
+        "exitPolicy": "FIXED_HOLD_STOP",
+        "family": "PB",
+        "hardStop": 0.05,
+        "layer": "S3",
+        "maxHoldHours": 12,
+        "reason": "QUALITY102_CAUSAL_V4_NATURAL_SIGNAL",
+        "referenceTs": 1788930000000,
+        "requestedGross": 2,
+        "side": 1,
+        "strategyId": "QUALITY102_CAUSAL_V1",
+        "symbol": "FETUSDT",
+        "variant": "PB168_0.1_P24_0.02_H12"
+      },
+      "symbol": "FETUSDT"
+    },
+    {
+      "causalFeatures": {
+        "ASTER": {
+          "closedAlignedReturnPct": {
+            "12": -0.1116694584031297,
+            "24": -1.9704433497536922,
+            "6": -0.278706800445927
+          },
+          "lastAllowedH1Open": 1788969600000,
+          "rollingReturnPct": {
+            "1": 0.0,
+            "12": -2.7512633352049454,
+            "168": 14.172709294660502,
+            "24": -5.251641137855579,
+            "4": -3.509749303621168,
+            "6": -2.0361990950226394
+          }
+        },
+        "BINANCE": {
+          "closedAlignedReturnPct": {
+            "12": 0.2233389168062372,
+            "24": -2.1311475409836023,
+            "6": 1.2408347433727984
+          },
+          "lastAllowedH1Open": 1788969600000,
+          "rollingReturnPct": {
+            "1": 0.5747126436781658,
+            "12": -2.2346368715083775,
+            "168": 15.664243225380048,
+            "24": -4.214559386973182,
+            "4": -2.506963788300842,
+            "6": -0.9060022650056676
+          }
+        }
+      },
+      "decisionUtc": "2026-09-09T17:00:00+00:00",
+      "directionDiagnostic": {
+        "ASTER": "NOT_ALIGNED",
+        "BINANCE": "NOT_ALIGNED"
+      },
+      "effectiveSideDiffersFromGrid": false,
+      "entryFilter": "Q102_FIRST_CONFIRMED_M5_ZERO_VOLUME",
+      "entryUtc": "2026-09-09T17:05:00+00:00",
+      "family": "PB",
+      "familySideTableGross": 2.0,
+      "id": "Q102:FETUSDT:PB168_0.1_P24_0.02_H12:1788973500000",
+      "jointAdmission": "Q102_FIRST_CONFIRMED_M5_ZERO_VOLUME",
+      "jointClosed": null,
+      "priceModelExcursion": null,
+      "route": "PB168_0.1_P24_0.02_H12",
+      "side": "LONG",
+      "sourceSignal": {
+        "brkEnabled": true,
+        "dataCutoffTs": 1788969600000,
+        "exitPolicy": "FIXED_HOLD_STOP",
+        "family": "PB",
+        "hardStop": 0.05,
+        "layer": "S3",
+        "maxHoldHours": 12,
+        "reason": "QUALITY102_CAUSAL_V4_NATURAL_SIGNAL",
+        "referenceTs": 1788973200000,
+        "requestedGross": 2,
+        "side": 1,
+        "strategyId": "QUALITY102_CAUSAL_V1",
+        "symbol": "FETUSDT",
+        "variant": "PB168_0.1_P24_0.02_H12"
+      },
+      "symbol": "FETUSDT"
+    },
+    {
+      "causalFeatures": {
+        "ASTER": {
+          "closedAlignedReturnPct": {
+            "12": -0.1116694584031297,
+            "24": -1.9704433497536922,
+            "6": -1.285634432643934
+          },
+          "lastAllowedH1Open": 1788984000000,
+          "rollingReturnPct": {
+            "1": -0.572737686139746,
+            "12": -3.4482758620689613,
+            "168": 14.13543721236028,
+            "24": -3.016759776536304,
+            "4": 0.23094688221709792,
+            "6": -2.3622047244094557
+          }
+        },
+        "BINANCE": {
+          "closedAlignedReturnPct": {
+            "12": 0.2233389168062372,
+            "24": -2.1311475409836023,
+            "6": -2.4512534818941445
+          },
+          "lastAllowedH1Open": 1788984000000,
+          "rollingReturnPct": {
+            "1": 0.11614401858304202,
+            "12": -3.5254616675993278,
+            "168": 13.123359580052485,
+            "24": -3.633314700950252,
+            "4": -1.485714285714279,
+            "6": -2.4886877828054432
+          }
+        }
+      },
+      "decisionUtc": "2026-09-09T21:00:00+00:00",
+      "directionDiagnostic": {
+        "ASTER": "NOT_ALIGNED",
+        "BINANCE": "NOT_ALIGNED"
+      },
+      "effectiveSideDiffersFromGrid": false,
+      "entryFilter": "Q102_FIRST_CONFIRMED_M5_ZERO_VOLUME",
+      "entryUtc": "2026-09-09T21:05:00+00:00",
+      "family": "PB",
+      "familySideTableGross": 2.0,
+      "id": "Q102:FETUSDT:PB168_0.1_P24_0.02_H12:1788987900000",
+      "jointAdmission": "Q102_FIRST_CONFIRMED_M5_ZERO_VOLUME",
+      "jointClosed": null,
+      "priceModelExcursion": null,
+      "route": "PB168_0.1_P24_0.02_H12",
+      "side": "LONG",
+      "sourceSignal": {
+        "brkEnabled": true,
+        "dataCutoffTs": 1788984000000,
+        "exitPolicy": "FIXED_HOLD_STOP",
+        "family": "PB",
+        "hardStop": 0.05,
+        "layer": "S3",
+        "maxHoldHours": 12,
+        "reason": "QUALITY102_CAUSAL_V4_NATURAL_SIGNAL",
+        "referenceTs": 1788987600000,
+        "requestedGross": 2,
+        "side": 1,
+        "strategyId": "QUALITY102_CAUSAL_V1",
+        "symbol": "FETUSDT",
+        "variant": "PB168_0.1_P24_0.02_H12"
+      },
+      "symbol": "FETUSDT"
+    },
+    {
+      "causalFeatures": {
+        "ASTER": {
+          "closedAlignedReturnPct": {
+            "12": -5.366126327557296,
+            "24": -5.471803461753211,
+            "6": -4.133635334088337
+          },
+          "lastAllowedH1Open": 1788998400000,
+          "rollingReturnPct": {
+            "1": -0.7088009450679333,
+            "12": -6.350974930362119,
+            "168": 10.229508196721305,
+            "24": -6.559199555308504,
+            "4": -3.1682027649769573,
+            "6": -4.052511415525107
+          }
+        },
+        "BINANCE": {
+          "closedAlignedReturnPct": {
+            "12": -5.515320334261831,
+            "24": -5.304299274148527,
+            "6": -3.1410622501427787
+          },
+          "lastAllowedH1Open": 1788998400000,
+          "rollingReturnPct": {
+            "1": -0.8844339622641528,
+            "12": -6.350974930362119,
+            "168": 10.446780551905377,
+            "24": -6.766500277315579,
+            "4": -2.494199535962871,
+            "6": -3.667621776504293
+          }
+        }
+      },
+      "decisionUtc": "2026-09-10T01:00:00+00:00",
+      "directionDiagnostic": {
+        "ASTER": "NOT_ALIGNED",
+        "BINANCE": "NOT_ALIGNED"
+      },
+      "effectiveSideDiffersFromGrid": false,
+      "entryFilter": null,
+      "entryUtc": "2026-09-10T01:05:00+00:00",
+      "family": "PB",
+      "familySideTableGross": 2.0,
+      "id": "Q102:FETUSDT:PB168_0.1_P24_0.02_H12:1789002300000",
+      "jointAdmission": "MODEL_ADMITTED",
+      "jointClosed": {
+        "entryNotional": 204000.83258014705,
+        "fees": 596.7024352969302,
+        "funding": 0.0,
+        "netPnl": -10796.744064304296,
+        "netPnlPctNotional": -5.292500000000007
+      },
+      "priceModelExcursion": {
+        "bars": 78,
+        "entryBarVolumeExPost": 0.0,
+        "exitReason": "HARD_STOP",
+        "firstHardStopTouch": {
+          "at": 1789025700000,
+          "modelPrice": 0.161025,
+          "positiveVolume": true
+        },
+        "firstM5Volume": 3955.0,
+        "firstPbInitialAdverseClose": null,
+        "heldHours": 6.5,
+        "observedCloseMfeBeforeExitBarPct": 0.5899705014749346,
+        "signedPriceReturnPct": -5.000000000000004,
+        "wholeHoldingCloseMaeExPostPct": -1.7109144542772903,
+        "wholeHoldingCloseMfeExPostPct": 0.5899705014749346,
+        "zeroVolumeBars": 62
+      },
+      "route": "PB168_0.1_P24_0.02_H12",
+      "side": "LONG",
+      "sourceSignal": {
+        "brkEnabled": true,
+        "dataCutoffTs": 1788998400000,
+        "exitPolicy": "FIXED_HOLD_STOP",
+        "family": "PB",
+        "hardStop": 0.05,
+        "layer": "S3",
+        "maxHoldHours": 12,
+        "reason": "QUALITY102_CAUSAL_V4_NATURAL_SIGNAL",
+        "referenceTs": 1789002000000,
+        "requestedGross": 2,
+        "side": 1,
+        "strategyId": "QUALITY102_CAUSAL_V1",
+        "symbol": "FETUSDT",
+        "variant": "PB168_0.1_P24_0.02_H12"
+      },
+      "symbol": "FETUSDT"
+    },
+    {
+      "causalFeatures": {
+        "ASTER": {
+          "closedAlignedReturnPct": {
+            "12": 3.13176504546111,
+            "24": 4.078065831634148,
+            "6": 0.5037783375314797
+          },
+          "lastAllowedH1Open": 1789628400000,
+          "rollingReturnPct": {
+            "1": -0.12449854751694911,
+            "12": 2.208380520951292,
+            "168": -5.423107152213779,
+            "24": 5.293860288756025,
+            "4": 0.04156851877510359,
+            "6": 0.7113962895801462
+          }
+        },
+        "BINANCE": {
+          "closedAlignedReturnPct": {
+            "12": 3.1231925968768115,
+            "24": 3.889293517844128,
+            "6": 0.855300056085273
+          },
+          "lastAllowedH1Open": 1789628400000,
+          "rollingReturnPct": {
+            "1": -0.055340343110121815,
+            "12": 2.120441051738764,
+            "168": -5.395495023572538,
+            "24": 5.367561260210052,
+            "4": 0.26370575988896583,
+            "6": 0.556792873051215
+          }
+        }
+      },
+      "decisionUtc": "2026-09-17T08:00:00+00:00",
+      "directionDiagnostic": {
+        "ASTER": "ALIGNED",
+        "BINANCE": "ALIGNED"
+      },
+      "effectiveSideDiffersFromGrid": true,
+      "entryFilter": null,
+      "entryUtc": "2026-09-17T08:05:00+00:00",
+      "family": "HIGH_VOL",
+      "familySideTableGross": 1.0,
+      "id": "Q102:SUIUSDT:HIGH_VOL:1789632300000",
+      "jointAdmission": "MODEL_ADMITTED",
+      "jointClosed": {
+        "entryNotional": 46202.21185591863,
+        "fees": 149.14611519749246,
+        "funding": -40.86144093972061,
+        "netPnl": 6836.312197020496,
+        "netPnlPctNotional": 14.796504155124657
+      },
+      "priceModelExcursion": {
+        "bars": 800,
+        "entryBarVolumeExPost": 1589.2,
+        "exitReason": "TRAIL_5P_AFTER_12P",
+        "firstHardStopTouch": null,
+        "firstM5Volume": 14.4,
+        "firstPbInitialAdverseClose": null,
+        "heldHours": 66.66666666666667,
+        "observedCloseMfeBeforeExitBarPct": 22.631578947368425,
+        "signedPriceReturnPct": 15.207756232686975,
+        "wholeHoldingCloseMaeExPostPct": -0.8171745152354637,
+        "wholeHoldingCloseMfeExPostPct": 22.631578947368425,
+        "zeroVolumeBars": 110
+      },
+      "route": "HIGH_VOL",
+      "side": "LONG",
+      "sourceSignal": {
+        "brkEnabled": true,
+        "dataCutoffTs": 1789628400000,
+        "exitPolicy": "HIGH_VOL_TRAIL72",
+        "family": "HIGH_VOL",
+        "hardStop": 0.1,
+        "maxHoldHours": 72,
+        "reason": "QUALITY102_CAUSAL_V1_HIGH_VOL_SIGNAL",
+        "referenceTs": 1789632000000,
+        "requestedGross": 0.6,
+        "side": -1,
+        "strategyId": "QUALITY102_CAUSAL_V1",
+        "symbol": "SUIUSDT"
+      },
+      "symbol": "SUIUSDT"
+    },
+    {
+      "causalFeatures": {
+        "ASTER": {
+          "closedAlignedReturnPct": {
+            "12": 3.13176504546111,
+            "24": 4.078065831634148,
+            "6": 0.5037783375314797
+          },
+          "lastAllowedH1Open": 1789635600000,
+          "rollingReturnPct": {
+            "1": -0.37272225289896044,
+            "12": 2.2962437987243067,
+            "168": -5.189174986862843,
+            "24": 5.06623962731112,
+            "4": 0.4873294346978696,
+            "6": 0.0
+          }
+        },
+        "BINANCE": {
+          "closedAlignedReturnPct": {
+            "12": 3.1231925968768115,
+            "24": 3.889293517844128,
+            "6": 0.855300056085273
+          },
+          "lastAllowedH1Open": 1789635600000,
+          "rollingReturnPct": {
+            "1": -0.3177673390439284,
+            "12": 2.3114010209869473,
+            "168": -5.227899645343481,
+            "24": 4.671405773973603,
+            "4": 0.30585291255387226,
+            "6": 0.1387925052047212
+          }
+        }
+      },
+      "decisionUtc": "2026-09-17T10:00:00+00:00",
+      "directionDiagnostic": {
+        "ASTER": "ALIGNED",
+        "BINANCE": "ALIGNED"
+      },
+      "effectiveSideDiffersFromGrid": true,
+      "entryFilter": null,
+      "entryUtc": "2026-09-17T10:05:00+00:00",
+      "family": "HIGH_VOL",
+      "familySideTableGross": 1.0,
+      "id": "Q102:SUIUSDT:HIGH_VOL:1789639500000",
+      "jointAdmission": "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED",
+      "jointClosed": null,
+      "priceModelExcursion": {
+        "bars": 776,
+        "entryBarVolumeExPost": 29288.0,
+        "exitReason": "TRAIL_5P_AFTER_12P",
+        "firstHardStopTouch": null,
+        "firstM5Volume": 27418.6,
+        "firstPbInitialAdverseClose": null,
+        "heldHours": 64.66666666666667,
+        "observedCloseMfeBeforeExitBarPct": 23.26326047612417,
+        "signedPriceReturnPct": 15.801197271335088,
+        "wholeHoldingCloseMaeExPostPct": -0.3062787136294154,
+        "wholeHoldingCloseMfeExPostPct": 23.26326047612417,
+        "zeroVolumeBars": 105
+      },
+      "route": "HIGH_VOL",
+      "side": "LONG",
+      "sourceSignal": {
+        "brkEnabled": true,
+        "dataCutoffTs": 1789635600000,
+        "exitPolicy": "HIGH_VOL_TRAIL72",
+        "family": "HIGH_VOL",
+        "hardStop": 0.1,
+        "maxHoldHours": 72,
+        "reason": "QUALITY102_CAUSAL_V1_HIGH_VOL_SIGNAL",
+        "referenceTs": 1789639200000,
+        "requestedGross": 0.6,
+        "side": -1,
+        "strategyId": "QUALITY102_CAUSAL_V1",
+        "symbol": "SUIUSDT"
+      },
+      "symbol": "SUIUSDT"
+    },
+    {
+      "causalFeatures": {
+        "ASTER": {
+          "closedAlignedReturnPct": {
+            "12": 2.368891537544715,
+            "24": 5.451688923802034,
+            "6": 1.898264867269761
+          },
+          "lastAllowedH1Open": 1789646400000,
+          "rollingReturnPct": {
+            "1": 0.7131421918206815,
+            "12": 3.9507285564067907,
+            "168": 17.74714990641484,
+            "24": 10.278884462151394,
+            "4": -1.452577613215611,
+            "6": 2.1703824007087036
+          }
+        },
+        "BINANCE": {
+          "closedAlignedReturnPct": {
+            "12": 2.430296704935153,
+            "24": 5.455974842767297,
+            "6": 1.9893111638954908
+          },
+          "lastAllowedH1Open": 1789646400000,
+          "rollingReturnPct": {
+            "1": 0.5822416302765587,
+            "12": 3.7226058240768634,
+            "168": 17.517006802721102,
+            "24": 9.996816300541234,
+            "4": -1.5949871831387075,
+            "6": 2.1735916013603473
+          }
+        }
+      },
+      "decisionUtc": "2026-09-17T13:00:00+00:00",
+      "directionDiagnostic": {
+        "ASTER": "NOT_ALIGNED",
+        "BINANCE": "NOT_ALIGNED"
+      },
+      "effectiveSideDiffersFromGrid": false,
+      "entryFilter": null,
+      "entryUtc": "2026-09-17T13:05:00+00:00",
+      "family": "MR",
+      "familySideTableGross": 0.75,
+      "id": "Q102:UNIUSDT:MR72_Z1.5_H24:1789650300000",
+      "jointAdmission": "RUNNER_SLOT_BUSY",
+      "jointClosed": null,
+      "priceModelExcursion": {
+        "bars": 45,
+        "entryBarVolumeExPost": 1079.0,
+        "exitReason": "HARD_STOP",
+        "firstHardStopTouch": {
+          "at": 1789663800000,
+          "modelPrice": 7.456830000000001,
+          "positiveVolume": true
+        },
+        "firstM5Volume": 790.0,
+        "firstPbInitialAdverseClose": null,
+        "heldHours": 3.75,
+        "observedCloseMfeBeforeExitBarPct": 0.330033003300334,
+        "signedPriceReturnPct": -7.000000000000006,
+        "wholeHoldingCloseMaeExPostPct": -7.232027550581144,
+        "wholeHoldingCloseMfeExPostPct": 0.330033003300334,
+        "zeroVolumeBars": 0
+      },
+      "route": "MR72_Z1.5_H24",
+      "side": "SHORT",
+      "sourceSignal": {
+        "brkEnabled": true,
+        "dataCutoffTs": 1789646400000,
+        "exitPolicy": "FIXED_HOLD_STOP",
+        "family": "MR",
+        "hardStop": 0.07,
+        "layer": "S4",
+        "maxHoldHours": 24,
+        "reason": "QUALITY102_CAUSAL_V4_NATURAL_SIGNAL",
+        "referenceTs": 1789650000000,
+        "requestedGross": 0.75,
+        "side": -1,
+        "strategyId": "QUALITY102_CAUSAL_V1",
+        "symbol": "UNIUSDT",
+        "variant": "MR72_Z1.5_H24"
+      },
+      "symbol": "UNIUSDT"
+    },
+    {
+      "causalFeatures": {
+        "ASTER": {
+          "closedAlignedReturnPct": {
+            "12": 0.8643042350907626,
+            "24": 5.437424058323215,
+            "6": 0.11438375750643104
+          },
+          "lastAllowedH1Open": 1789653600000,
+          "rollingReturnPct": {
+            "1": -0.5130974885228179,
+            "12": 4.778156996587035,
+            "168": 5.317324185248706,
+            "24": 11.873671424233233,
+            "4": 5.3775743707093815,
+            "6": 4.244482173174879
+          }
+        },
+        "BINANCE": {
+          "closedAlignedReturnPct": {
+            "12": 0.7772020725388629,
+            "24": 5.946935041171075,
+            "6": 0.11438375750643104
+          },
+          "lastAllowedH1Open": 1789653600000,
+          "rollingReturnPct": {
+            "1": -0.7285483000539661,
+            "12": 4.784961549416122,
+            "168": 5.054254711593376,
+            "24": 11.552456033959979,
+            "4": 5.2044609665427455,
+            "6": 4.191447182101382
+          }
+        }
+      },
+      "decisionUtc": "2026-09-17T15:00:00+00:00",
+      "directionDiagnostic": {
+        "ASTER": "ALIGNED",
+        "BINANCE": "ALIGNED"
+      },
+      "effectiveSideDiffersFromGrid": true,
+      "entryFilter": null,
+      "entryUtc": "2026-09-17T15:05:00+00:00",
+      "family": "HIGH_VOL",
+      "familySideTableGross": 1.0,
+      "id": "Q102:ONDOUSDT:HIGH_VOL:1789657500000",
+      "jointAdmission": "RUNNER_SLOT_BUSY",
+      "jointClosed": null,
+      "priceModelExcursion": {
+        "bars": 83,
+        "entryBarVolumeExPost": 80.0,
+        "exitReason": "PROFIT_FLOOR_0P5",
+        "firstHardStopTouch": null,
+        "firstM5Volume": 5086.8,
+        "firstPbInitialAdverseClose": null,
+        "heldHours": 6.916666666666667,
+        "observedCloseMfeBeforeExitBarPct": 3.3833560709413346,
+        "signedPriceReturnPct": 0.49999999999998934,
+        "wholeHoldingCloseMaeExPostPct": 0.0,
+        "wholeHoldingCloseMfeExPostPct": 3.3833560709413346,
+        "zeroVolumeBars": 18
+      },
+      "route": "HIGH_VOL",
+      "side": "LONG",
+      "sourceSignal": {
+        "brkEnabled": true,
+        "dataCutoffTs": 1789653600000,
+        "exitPolicy": "HIGH_VOL_TRAIL72",
+        "family": "HIGH_VOL",
+        "hardStop": 0.1,
+        "maxHoldHours": 72,
+        "reason": "QUALITY102_CAUSAL_V1_HIGH_VOL_SIGNAL",
+        "referenceTs": 1789657200000,
+        "requestedGross": 0.6,
+        "side": -1,
+        "strategyId": "QUALITY102_CAUSAL_V1",
+        "symbol": "ONDOUSDT"
+      },
+      "symbol": "ONDOUSDT"
+    },
+    {
+      "causalFeatures": {
+        "ASTER": {
+          "closedAlignedReturnPct": {
+            "12": 0.8676182479708805,
+            "24": 4.078065831634148,
+            "6": 0.36201615148985233
+          },
+          "lastAllowedH1Open": 1789660800000,
+          "rollingReturnPct": {
+            "1": 0.12285012285011554,
+            "12": 1.5084417381677317,
+            "168": -0.878378378378375,
+            "24": 6.753019938873517,
+            "4": 1.298163237121952,
+            "6": 2.073476203729485
+          }
+        },
+        "BINANCE": {
+          "closedAlignedReturnPct": {
+            "12": 1.1777902411665764,
+            "24": 3.889293517844128,
+            "6": 0.31975531766994525
+          },
+          "lastAllowedH1Open": 1789660800000,
+          "rollingReturnPct": {
+            "1": 0.013633265167012354,
+            "12": 1.5222806531967947,
+            "168": -0.9719222462203025,
+            "24": 6.7986606492939305,
+            "4": 1.2979839823253458,
+            "6": 2.073187700013923
+          }
+        }
+      },
+      "decisionUtc": "2026-09-17T17:00:00+00:00",
+      "directionDiagnostic": {
+        "ASTER": "ALIGNED",
+        "BINANCE": "ALIGNED"
+      },
+      "effectiveSideDiffersFromGrid": true,
+      "entryFilter": null,
+      "entryUtc": "2026-09-17T17:05:00+00:00",
+      "family": "HIGH_VOL",
+      "familySideTableGross": 1.0,
+      "id": "Q102:SUIUSDT:HIGH_VOL:1789664700000",
+      "jointAdmission": "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED",
+      "jointClosed": null,
+      "priceModelExcursion": {
+        "bars": 692,
+        "entryBarVolumeExPost": 306.2,
+        "exitReason": "TRAIL_5P_AFTER_12P",
+        "firstHardStopTouch": null,
+        "firstM5Volume": 3593.0,
+        "firstPbInitialAdverseClose": null,
+        "heldHours": 57.666666666666664,
+        "observedCloseMfeBeforeExitBarPct": 20.021689033482424,
+        "signedPriceReturnPct": 12.755862816863228,
+        "wholeHoldingCloseMaeExPostPct": -1.057340382269223,
+        "wholeHoldingCloseMfeExPostPct": 20.021689033482424,
+        "zeroVolumeBars": 86
+      },
+      "route": "HIGH_VOL",
+      "side": "LONG",
+      "sourceSignal": {
+        "brkEnabled": true,
+        "dataCutoffTs": 1789660800000,
+        "exitPolicy": "HIGH_VOL_TRAIL72",
+        "family": "HIGH_VOL",
+        "hardStop": 0.1,
+        "maxHoldHours": 72,
+        "reason": "QUALITY102_CAUSAL_V1_HIGH_VOL_SIGNAL",
+        "referenceTs": 1789664400000,
+        "requestedGross": 0.6,
+        "side": -1,
+        "strategyId": "QUALITY102_CAUSAL_V1",
+        "symbol": "SUIUSDT"
+      },
+      "symbol": "SUIUSDT"
+    },
+    {
+      "causalFeatures": {
+        "ASTER": {
+          "closedAlignedReturnPct": {
+            "12": 11.259541984732824,
+            "24": 12.475884244372981,
+            "6": 2.2870211549456787
+          },
+          "lastAllowedH1Open": 1789718400000,
+          "rollingReturnPct": {
+            "1": 2.207505518763808,
+            "12": 9.585798816568047,
+            "168": 12.242424242424232,
+            "24": 18.18761965539246,
+            "4": 1.8701870187018743,
+            "6": 3.8698822209758843
+          }
+        },
+        "BINANCE": {
+          "closedAlignedReturnPct": {
+            "12": 10.462904248573235,
+            "24": 10.322989233692192,
+            "6": 2.4110218140068973
+          },
+          "lastAllowedH1Open": 1789718400000,
+          "rollingReturnPct": {
+            "1": 2.426916712631,
+            "12": 10.011848341232232,
+            "168": 12.613705275924803,
+            "24": 17.680608365019012,
+            "4": 2.3704520396912843,
+            "6": 3.281423804226935
+          }
+        }
+      },
+      "decisionUtc": "2026-09-18T09:00:00+00:00",
+      "directionDiagnostic": {
+        "ASTER": "ALIGNED",
+        "BINANCE": "ALIGNED"
+      },
+      "effectiveSideDiffersFromGrid": false,
+      "entryFilter": null,
+      "entryUtc": "2026-09-18T09:05:00+00:00",
+      "family": "BRK",
+      "familySideTableGross": 0.75,
+      "id": "Q102:FETUSDT:BRK24_H48_V1.2:1789722300000",
+      "jointAdmission": "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED",
+      "jointClosed": null,
+      "priceModelExcursion": {
+        "bars": 523,
+        "entryBarVolumeExPost": 10.0,
+        "exitReason": "HARD_STOP",
+        "firstHardStopTouch": {
+          "at": 1789879200000,
+          "modelPrice": 0.1707,
+          "positiveVolume": true
+        },
+        "firstM5Volume": 1007.0,
+        "firstPbInitialAdverseClose": null,
+        "heldHours": 43.583333333333336,
+        "observedCloseMfeBeforeExitBarPct": 1.2917115177610405,
+        "signedPriceReturnPct": -8.127018299246503,
+        "wholeHoldingCloseMaeExPostPct": -8.127018299246503,
+        "wholeHoldingCloseMfeExPostPct": 1.2917115177610405,
+        "zeroVolumeBars": 365
+      },
+      "route": "BRK24_H48_V1.2",
+      "side": "LONG",
+      "sourceSignal": {
+        "brkEnabled": true,
+        "dataCutoffTs": 1789718400000,
+        "exitPolicy": "FIXED_HOLD_STOP",
+        "family": "BRK",
+        "hardStop": 0.08,
+        "layer": "S3",
+        "maxHoldHours": 48,
+        "reason": "QUALITY102_CAUSAL_V4_NATURAL_SIGNAL",
+        "referenceTs": 1789722000000,
+        "requestedGross": 0.75,
+        "side": 1,
+        "strategyId": "QUALITY102_CAUSAL_V1",
+        "symbol": "FETUSDT",
+        "variant": "BRK24_H48_V1.2"
+      },
+      "symbol": "FETUSDT"
+    },
+    {
+      "causalFeatures": {
+        "ASTER": {
+          "closedAlignedReturnPct": {
+            "12": 3.2590914810620264,
+            "24": 7.8459718754106955,
+            "6": 0.7984277115833383
+          },
+          "lastAllowedH1Open": 1789776000000,
+          "rollingReturnPct": {
+            "1": 1.8888618084328623,
+            "12": 4.656402553511096,
+            "168": 12.152917505030182,
+            "24": 9.408531797958663,
+            "4": 1.5177270519669772,
+            "6": 1.9137006338371565
+          }
+        },
+        "BINANCE": {
+          "closedAlignedReturnPct": {
+            "12": 3.2733224222585955,
+            "24": 7.820715036803372,
+            "6": 0.8358942839582051
+          },
+          "lastAllowedH1Open": 1789776000000,
+          "rollingReturnPct": {
+            "1": 1.8042179690357374,
+            "12": 4.36140964758811,
+            "168": 11.9436997319035,
+            "24": 9.24908424908426,
+            "4": 1.38399902877262,
+            "6": 1.8290452383855627
+          }
+        }
+      },
+      "decisionUtc": "2026-09-19T01:00:00+00:00",
+      "directionDiagnostic": {
+        "ASTER": "NOT_ALIGNED",
+        "BINANCE": "NOT_ALIGNED"
+      },
+      "effectiveSideDiffersFromGrid": false,
+      "entryFilter": null,
+      "entryUtc": "2026-09-19T01:05:00+00:00",
+      "family": "MR",
+      "familySideTableGross": 0.75,
+      "id": "Q102:AVAXUSDT:MR24_Z1.5_H24:1789779900000",
+      "jointAdmission": "RUNNER_SLOT_BUSY",
+      "jointClosed": null,
+      "priceModelExcursion": {
+        "bars": 99,
+        "entryBarVolumeExPost": 150.0,
+        "exitReason": "HARD_STOP",
+        "firstHardStopTouch": {
+          "at": 1789809600000,
+          "modelPrice": 8.9345,
+          "positiveVolume": true
+        },
+        "firstM5Volume": 17.0,
+        "firstPbInitialAdverseClose": null,
+        "heldHours": 8.25,
+        "observedCloseMfeBeforeExitBarPct": 0.6586826347305341,
+        "signedPriceReturnPct": -7.000000000000006,
+        "wholeHoldingCloseMaeExPostPct": -7.209580838323348,
+        "wholeHoldingCloseMfeExPostPct": 0.6586826347305341,
+        "zeroVolumeBars": 12
+      },
+      "route": "MR24_Z1.5_H24",
+      "side": "SHORT",
+      "sourceSignal": {
+        "brkEnabled": true,
+        "dataCutoffTs": 1789776000000,
+        "exitPolicy": "FIXED_HOLD_STOP",
+        "family": "MR",
+        "hardStop": 0.07,
+        "layer": "S3",
+        "maxHoldHours": 24,
+        "reason": "QUALITY102_CAUSAL_V4_NATURAL_SIGNAL",
+        "referenceTs": 1789779600000,
+        "requestedGross": 0.75,
+        "side": -1,
+        "strategyId": "QUALITY102_CAUSAL_V1",
+        "symbol": "AVAXUSDT",
+        "variant": "MR24_Z1.5_H24"
+      },
+      "symbol": "AVAXUSDT"
+    },
+    {
+      "causalFeatures": {
+        "ASTER": {
+          "closedAlignedReturnPct": {
+            "12": 13.89252948885975,
+            "24": 10.841836734693878,
+            "6": -1.3233601841196707
+          },
+          "lastAllowedH1Open": 1789977600000,
+          "rollingReturnPct": {
+            "1": 1.6421291053227538,
+            "12": 5.650382577987045,
+            "168": 28.305932809149393,
+            "24": 17.550753110674535,
+            "4": 4.178757980266967,
+            "6": 4.725787631271872
+          }
+        },
+        "BINANCE": {
+          "closedAlignedReturnPct": {
+            "12": 13.704918032786884,
+            "24": 10.16518424396442,
+            "6": -1.3264129181084106
+          },
+          "lastAllowedH1Open": 1789977600000,
+          "rollingReturnPct": {
+            "1": 1.6458569807037415,
+            "12": 5.976331360946752,
+            "168": 28.756290438533426,
+            "24": 18.061964403427822,
+            "4": 4.492415402567085,
+            "6": 4.675628287551126
+          }
+        }
+      },
+      "decisionUtc": "2026-09-21T09:00:00+00:00",
+      "directionDiagnostic": {
+        "ASTER": "NOT_ALIGNED",
+        "BINANCE": "NOT_ALIGNED"
+      },
+      "effectiveSideDiffersFromGrid": false,
+      "entryFilter": null,
+      "entryUtc": "2026-09-21T09:05:00+00:00",
+      "family": "BRK",
+      "familySideTableGross": 0.75,
+      "id": "Q102:RENDERUSDT:BRK168_H12_V1.2:1789981500000",
+      "jointAdmission": "MODEL_ADMITTED",
+      "jointClosed": {
+        "entryNotional": 61714.08177816304,
+        "fees": 185.60510094782535,
+        "funding": -3.049583806930966,
+        "netPnl": 119.91572413604857,
+        "netPnlPctNotional": 0.19430852842807694
+      },
+      "priceModelExcursion": {
+        "bars": 61,
+        "entryBarVolumeExPost": 17.4,
+        "exitReason": "PROFIT_FLOOR_0P5",
+        "firstHardStopTouch": null,
+        "firstM5Volume": 594.1,
+        "firstPbInitialAdverseClose": null,
+        "heldHours": 5.083333333333333,
+        "observedCloseMfeBeforeExitBarPct": 2.006688963210701,
+        "signedPriceReturnPct": 0.49999999999998934,
+        "wholeHoldingCloseMaeExPostPct": -1.8952062430323324,
+        "wholeHoldingCloseMfeExPostPct": 2.006688963210701,
+        "zeroVolumeBars": 3
+      },
+      "route": "BRK168_H12_V1.2",
+      "side": "LONG",
+      "sourceSignal": {
+        "brkEnabled": true,
+        "dataCutoffTs": 1789977600000,
+        "exitPolicy": "FIXED_HOLD_STOP",
+        "family": "BRK",
+        "hardStop": 0.05,
+        "layer": "S4",
+        "maxHoldHours": 12,
+        "reason": "QUALITY102_CAUSAL_V4_NATURAL_SIGNAL",
+        "referenceTs": 1789981200000,
+        "requestedGross": 0.75,
+        "side": 1,
+        "strategyId": "QUALITY102_CAUSAL_V1",
+        "symbol": "RENDERUSDT",
+        "variant": "BRK168_H12_V1.2"
+      },
+      "symbol": "RENDERUSDT"
+    },
+    {
+      "causalFeatures": {
+        "ASTER": {
+          "closedAlignedReturnPct": {
+            "12": 2.013808975834297,
+            "24": 10.841836734693878,
+            "6": 0.3948110547095318
+          },
+          "lastAllowedH1Open": 1790020800000,
+          "rollingReturnPct": {
+            "1": 1.7553483269336256,
+            "12": 3.342618384401108,
+            "168": 32.78453829634931,
+            "24": 9.181871689228949,
+            "4": 2.8840820854131977,
+            "6": 3.457891801450086
+          }
+        },
+        "BINANCE": {
+          "closedAlignedReturnPct": {
+            "12": 2.133794694348312,
+            "24": 10.16518424396442,
+            "6": 0.39525691699604515
+          },
+          "lastAllowedH1Open": 1790020800000,
+          "rollingReturnPct": {
+            "1": 2.148760330578514,
+            "12": 3.5175879396984966,
+            "168": 32.61802575107298,
+            "24": 9.704142011834339,
+            "4": 3.171953255425719,
+            "6": 3.807390817469214
+          }
+        }
+      },
+      "decisionUtc": "2026-09-21T21:00:00+00:00",
+      "directionDiagnostic": {
+        "ASTER": "ALIGNED",
+        "BINANCE": "ALIGNED"
+      },
+      "effectiveSideDiffersFromGrid": false,
+      "entryFilter": "Q102_TIME_EXIT_PRICE_UNAVAILABLE",
+      "entryUtc": "2026-09-21T21:05:00+00:00",
+      "family": "BRK",
+      "familySideTableGross": 0.75,
+      "id": "Q102:RENDERUSDT:BRK168_H12_V1.2:1790024700000",
+      "jointAdmission": "Q102_TIME_EXIT_PRICE_UNAVAILABLE",
+      "jointClosed": null,
+      "priceModelExcursion": null,
+      "route": "BRK168_H12_V1.2",
+      "side": "LONG",
+      "sourceSignal": {
+        "brkEnabled": true,
+        "dataCutoffTs": 1790020800000,
+        "exitPolicy": "FIXED_HOLD_STOP",
+        "family": "BRK",
+        "hardStop": 0.05,
+        "layer": "S4",
+        "maxHoldHours": 12,
+        "reason": "QUALITY102_CAUSAL_V4_NATURAL_SIGNAL",
+        "referenceTs": 1790024400000,
+        "requestedGross": 0.75,
+        "side": 1,
+        "strategyId": "QUALITY102_CAUSAL_V1",
+        "symbol": "RENDERUSDT",
+        "variant": "BRK168_H12_V1.2"
+      },
+      "symbol": "RENDERUSDT"
+    },
+    {
+      "causalFeatures": {
+        "ASTER": {
+          "closedAlignedReturnPct": {
+            "12": 7.073196870646226,
+            "24": 14.510028653295137,
+            "6": 2.6086063469241028
+          },
+          "lastAllowedH1Open": 1790035200000,
+          "rollingReturnPct": {
+            "1": -0.48043238915023156,
+            "12": 6.387759469291687,
+            "168": 18.8217017208413,
+            "24": 12.059055561816745,
+            "4": -0.7981642222887331,
+            "6": -0.20074274816821447
+          }
+        },
+        "BINANCE": {
+          "closedAlignedReturnPct": {
+            "12": 6.985215341761308,
+            "24": 14.452722063037271,
+            "6": 2.5361946811787606
+          },
+          "lastAllowedH1Open": 1790035200000,
+          "rollingReturnPct": {
+            "1": -0.4205888243540956,
+            "12": 6.398459233896858,
+            "168": 18.833652007648173,
+            "24": 12.108229988726048,
+            "4": -0.7287611061195909,
+            "6": -0.23076151299287195
+          }
+        }
+      },
+      "decisionUtc": "2026-09-22T01:00:00+00:00",
+      "directionDiagnostic": {
+        "ASTER": "NOT_ALIGNED",
+        "BINANCE": "NOT_ALIGNED"
+      },
+      "effectiveSideDiffersFromGrid": false,
+      "entryFilter": null,
+      "entryUtc": "2026-09-22T01:05:00+00:00",
+      "family": "MR",
+      "familySideTableGross": 0.75,
+      "id": "Q102:DOGEUSDT:MR72_Z1.5_H12:1790039100000",
+      "jointAdmission": "GROSS_PENGU_CAP",
+      "jointClosed": null,
+      "priceModelExcursion": {
+        "bars": 36,
+        "entryBarVolumeExPost": 2319165.0,
+        "exitReason": "HARD_STOP",
+        "firstHardStopTouch": {
+          "at": 1790049900000,
+          "modelPrice": 0.10397100000000001,
+          "positiveVolume": true
+        },
+        "firstM5Volume": 4619388.0,
+        "firstPbInitialAdverseClose": null,
+        "heldHours": 3.0,
+        "observedCloseMfeBeforeExitBarPct": 0.5554433447788276,
+        "signedPriceReturnPct": -5.000000000000004,
+        "wholeHoldingCloseMaeExPostPct": -5.766511815794795,
+        "wholeHoldingCloseMfeExPostPct": 0.5554433447788276,
+        "zeroVolumeBars": 0
+      },
+      "route": "MR72_Z1.5_H12",
+      "side": "SHORT",
+      "sourceSignal": {
+        "brkEnabled": true,
+        "dataCutoffTs": 1790035200000,
+        "exitPolicy": "FIXED_HOLD_STOP",
+        "family": "MR",
+        "hardStop": 0.05,
+        "layer": "S4",
+        "maxHoldHours": 12,
+        "reason": "QUALITY102_CAUSAL_V4_NATURAL_SIGNAL",
+        "referenceTs": 1790038800000,
+        "requestedGross": 0.75,
+        "side": -1,
+        "strategyId": "QUALITY102_CAUSAL_V1",
+        "symbol": "DOGEUSDT",
+        "variant": "MR72_Z1.5_H12"
+      },
+      "symbol": "DOGEUSDT"
+    },
+    {
+      "causalFeatures": {
+        "ASTER": {
+          "closedAlignedReturnPct": {
+            "12": 4.647599591419804,
+            "24": 16.552901023890776,
+            "6": -2.2938018545632044
+          },
+          "lastAllowedH1Open": 1790064000000,
+          "rollingReturnPct": {
+            "1": 4.648862512364005,
+            "12": 4.908279623202794,
+            "168": 33.75474083438685,
+            "24": 10.036401456058242,
+            "4": 6.814740030287747,
+            "6": 2.8682547399125013
+          }
+        },
+        "BINANCE": {
+          "closedAlignedReturnPct": {
+            "12": 5.017921146953408,
+            "24": 16.866096866096882,
+            "6": -1.7064846416382284
+          },
+          "lastAllowedH1Open": 1790064000000,
+          "rollingReturnPct": {
+            "1": 4.698318496538079,
+            "12": 4.905847373637262,
+            "168": 33.144654088050316,
+            "24": 10.72175732217573,
+            "4": 7.352941176470584,
+            "6": 2.866861030126322
+          }
+        }
+      },
+      "decisionUtc": "2026-09-22T09:00:00+00:00",
+      "directionDiagnostic": {
+        "ASTER": "NOT_ALIGNED",
+        "BINANCE": "NOT_ALIGNED"
+      },
+      "effectiveSideDiffersFromGrid": false,
+      "entryFilter": null,
+      "entryUtc": "2026-09-22T09:05:00+00:00",
+      "family": "BRK",
+      "familySideTableGross": 0.75,
+      "id": "Q102:FETUSDT:BRK24_H48_V1.2:1790067900000",
+      "jointAdmission": "GROSS_PENGU_CAP",
+      "jointClosed": null,
+      "priceModelExcursion": {
+        "bars": 251,
+        "entryBarVolumeExPost": 7639.0,
+        "exitReason": "PROFIT_FLOOR_0P5",
+        "firstHardStopTouch": null,
+        "firstM5Volume": 8903.0,
+        "firstPbInitialAdverseClose": null,
+        "heldHours": 20.916666666666668,
+        "observedCloseMfeBeforeExitBarPct": 2.5286259541984712,
+        "signedPriceReturnPct": 0.49999999999998934,
+        "wholeHoldingCloseMaeExPostPct": -3.8167938931297773,
+        "wholeHoldingCloseMfeExPostPct": 2.5286259541984712,
+        "zeroVolumeBars": 10
+      },
+      "route": "BRK24_H48_V1.2",
+      "side": "LONG",
+      "sourceSignal": {
+        "brkEnabled": true,
+        "dataCutoffTs": 1790064000000,
+        "exitPolicy": "FIXED_HOLD_STOP",
+        "family": "BRK",
+        "hardStop": 0.08,
+        "layer": "S3",
+        "maxHoldHours": 48,
+        "reason": "QUALITY102_CAUSAL_V4_NATURAL_SIGNAL",
+        "referenceTs": 1790067600000,
+        "requestedGross": 0.75,
+        "side": 1,
+        "strategyId": "QUALITY102_CAUSAL_V1",
+        "symbol": "FETUSDT",
+        "variant": "BRK24_H48_V1.2"
+      },
+      "symbol": "FETUSDT"
+    },
+    {
+      "causalFeatures": {
+        "ASTER": {
+          "closedAlignedReturnPct": {
+            "12": -0.5681818181818232,
+            "24": 2.489019033674955,
+            "6": 0.7619047619047636
+          },
+          "lastAllowedH1Open": 1790150400000,
+          "rollingReturnPct": {
+            "1": -1.241642788920727,
+            "12": -0.5769230769230638,
+            "168": 39.071956960322794,
+            "24": -2.2684310018903586,
+            "4": -2.682352941176458,
+            "6": -1.3358778625954137
+          }
+        },
+        "BINANCE": {
+          "closedAlignedReturnPct": {
+            "12": -0.42694497153699107,
+            "24": 2.3403217942467025,
+            "6": 0.8099094807050955
+          },
+          "lastAllowedH1Open": 1790150400000,
+          "rollingReturnPct": {
+            "1": -1.0047846889952083,
+            "12": -0.528846153846152,
+            "168": 38.48728246318607,
+            "24": -2.2673594709494593,
+            "4": -2.5435704192180775,
+            "6": -1.288167938931306
+          }
+        }
+      },
+      "decisionUtc": "2026-09-23T09:00:00+00:00",
+      "directionDiagnostic": {
+        "ASTER": "NOT_ALIGNED",
+        "BINANCE": "NOT_ALIGNED"
+      },
+      "effectiveSideDiffersFromGrid": false,
+      "entryFilter": null,
+      "entryUtc": "2026-09-23T09:05:00+00:00",
+      "family": "PB",
+      "familySideTableGross": 2.0,
+      "id": "Q102:FETUSDT:PB168_0.1_P24_0.02_H12:1790154300000",
+      "jointAdmission": "MODEL_ADMITTED",
+      "jointClosed": {
+        "entryNotional": 185643.98146654203,
+        "fees": 543.0086457896355,
+        "funding": 0.0,
+        "netPnl": -9825.207719116734,
+        "netPnlPctNotional": -5.292499999999999
+      },
+      "priceModelExcursion": {
+        "bars": 62,
+        "entryBarVolumeExPost": 243.0,
+        "exitReason": "HARD_STOP",
+        "firstHardStopTouch": {
+          "at": 1790172900000,
+          "modelPrice": 0.19665,
+          "positiveVolume": true
+        },
+        "firstM5Volume": 81.0,
+        "firstPbInitialAdverseClose": null,
+        "heldHours": 5.166666666666667,
+        "observedCloseMfeBeforeExitBarPct": 1.449275362318847,
+        "signedPriceReturnPct": -5.000000000000004,
+        "wholeHoldingCloseMaeExPostPct": -4.251207729468598,
+        "wholeHoldingCloseMfeExPostPct": 1.449275362318847,
+        "zeroVolumeBars": 7
+      },
+      "route": "PB168_0.1_P24_0.02_H12",
+      "side": "LONG",
+      "sourceSignal": {
+        "brkEnabled": true,
+        "dataCutoffTs": 1790150400000,
+        "exitPolicy": "FIXED_HOLD_STOP",
+        "family": "PB",
+        "hardStop": 0.05,
+        "layer": "S3",
+        "maxHoldHours": 12,
+        "reason": "QUALITY102_CAUSAL_V4_NATURAL_SIGNAL",
+        "referenceTs": 1790154000000,
+        "requestedGross": 2,
+        "side": 1,
+        "strategyId": "QUALITY102_CAUSAL_V1",
+        "symbol": "FETUSDT",
+        "variant": "PB168_0.1_P24_0.02_H12"
+      },
+      "symbol": "FETUSDT"
+    },
+    {
+      "causalFeatures": {
+        "ASTER": {
+          "closedAlignedReturnPct": {
+            "12": -1.4285714285714346,
+            "24": 2.489019033674955,
+            "6": -2.1739130434782705
+          },
+          "lastAllowedH1Open": 1790164800000,
+          "rollingReturnPct": {
+            "1": -0.28985507246376274,
+            "12": -1.0546500479386434,
+            "168": 36.50793650793651,
+            "24": -3.0985915492957705,
+            "4": -0.19342359767892114,
+            "6": -3.821062441752099
+          }
+        },
+        "BINANCE": {
+          "closedAlignedReturnPct": {
+            "12": -1.5245354930919497,
+            "24": 2.3403217942467025,
+            "6": -2.3156899810964138
+          },
+          "lastAllowedH1Open": 1790164800000,
+          "rollingReturnPct": {
+            "1": -0.09675858732463016,
+            "12": -0.9117082533589338,
+            "168": 36.3036303630363,
+            "24": -2.960526315789469,
+            "4": -0.19333011116482446,
+            "6": -3.7744641192917205
+          }
+        }
+      },
+      "decisionUtc": "2026-09-23T13:00:00+00:00",
+      "directionDiagnostic": {
+        "ASTER": "NOT_ALIGNED",
+        "BINANCE": "NOT_ALIGNED"
+      },
+      "effectiveSideDiffersFromGrid": false,
+      "entryFilter": null,
+      "entryUtc": "2026-09-23T13:05:00+00:00",
+      "family": "PB",
+      "familySideTableGross": 2.0,
+      "id": "Q102:FETUSDT:PB168_0.1_P24_0.02_H12:1790168700000",
+      "jointAdmission": "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED",
+      "jointClosed": null,
+      "priceModelExcursion": {
+        "bars": 14,
+        "entryBarVolumeExPost": 218.0,
+        "exitReason": "HARD_STOP",
+        "firstHardStopTouch": {
+          "at": 1790172900000,
+          "modelPrice": 0.19474999999999998,
+          "positiveVolume": true
+        },
+        "firstM5Volume": 108.0,
+        "firstPbInitialAdverseClose": null,
+        "heldHours": 1.1666666666666667,
+        "observedCloseMfeBeforeExitBarPct": 0.09756097560975618,
+        "signedPriceReturnPct": -5.000000000000004,
+        "wholeHoldingCloseMaeExPostPct": -3.3170731707317103,
+        "wholeHoldingCloseMfeExPostPct": 0.09756097560975618,
+        "zeroVolumeBars": 1
+      },
+      "route": "PB168_0.1_P24_0.02_H12",
+      "side": "LONG",
+      "sourceSignal": {
+        "brkEnabled": true,
+        "dataCutoffTs": 1790164800000,
+        "exitPolicy": "FIXED_HOLD_STOP",
+        "family": "PB",
+        "hardStop": 0.05,
+        "layer": "S3",
+        "maxHoldHours": 12,
+        "reason": "QUALITY102_CAUSAL_V4_NATURAL_SIGNAL",
+        "referenceTs": 1790168400000,
+        "requestedGross": 2,
+        "side": 1,
+        "strategyId": "QUALITY102_CAUSAL_V1",
+        "symbol": "FETUSDT",
+        "variant": "PB168_0.1_P24_0.02_H12"
+      },
+      "symbol": "FETUSDT"
+    },
+    {
+      "causalFeatures": {
+        "ASTER": {
+          "closedAlignedReturnPct": {
+            "12": -1.906779661016944,
+            "24": 0.8996169947448118,
+            "6": -0.7147962830593269
+          },
+          "lastAllowedH1Open": 1790179200000,
+          "rollingReturnPct": {
+            "1": 0.43002345582485724,
+            "12": -7.689543657923103,
+            "168": 42.22837370242214,
+            "24": -7.155764365739071,
+            "4": -4.284649776453064,
+            "6": -8.380884450784587
+          }
+        },
+        "BINANCE": {
+          "closedAlignedReturnPct": {
+            "12": -1.759504862953143,
+            "24": 0.7392892135031692,
+            "6": -0.7326007326007189
+          },
+          "lastAllowedH1Open": 1790179200000,
+          "rollingReturnPct": {
+            "1": 0.43031784841076615,
+            "12": -7.7689958685108635,
+            "168": 41.680463576158935,
+            "24": -7.202241098861384,
+            "4": -4.429967426710091,
+            "6": -8.435131520285333
+          }
+        }
+      },
+      "decisionUtc": "2026-09-23T17:00:00+00:00",
+      "directionDiagnostic": {
+        "ASTER": "NOT_ALIGNED",
+        "BINANCE": "NOT_ALIGNED"
+      },
+      "effectiveSideDiffersFromGrid": false,
+      "entryFilter": null,
+      "entryUtc": "2026-09-23T17:05:00+00:00",
+      "family": "REV",
+      "familySideTableGross": 1.5,
+      "id": "Q102:AVAXUSDT:REV12_T0.03_H12:1790183100000",
+      "jointAdmission": "MODEL_DAILY_7P5_HOLD",
+      "jointClosed": null,
+      "priceModelExcursion": {
+        "bars": 144,
+        "entryBarVolumeExPost": 67.0,
+        "exitReason": "TIME",
+        "firstHardStopTouch": null,
+        "firstM5Volume": 982.0,
+        "firstPbInitialAdverseClose": null,
+        "heldHours": 12.0,
+        "observedCloseMfeBeforeExitBarPct": 1.4843749999999822,
+        "signedPriceReturnPct": 0.9374999999999911,
+        "wholeHoldingCloseMaeExPostPct": -0.78125,
+        "wholeHoldingCloseMfeExPostPct": 1.4843749999999822,
+        "zeroVolumeBars": 6
+      },
+      "route": "REV12_T0.03_H12",
+      "side": "LONG",
+      "sourceSignal": {
+        "brkEnabled": true,
+        "dataCutoffTs": 1790179200000,
+        "exitPolicy": "FIXED_HOLD_STOP",
+        "family": "REV",
+        "hardStop": 0.045,
+        "layer": "S3",
+        "maxHoldHours": 12,
+        "reason": "QUALITY102_CAUSAL_V4_NATURAL_SIGNAL",
+        "referenceTs": 1790182800000,
+        "requestedGross": 1.5,
+        "side": 1,
+        "strategyId": "QUALITY102_CAUSAL_V1",
+        "symbol": "AVAXUSDT",
+        "variant": "REV12_T0.03_H12"
+      },
+      "symbol": "AVAXUSDT"
+    },
+    {
+      "causalFeatures": {
+        "ASTER": {
+          "closedAlignedReturnPct": {
+            "12": -9.762247838616723,
+            "24": -9.326737451737454,
+            "6": -2.250260145681593
+          },
+          "lastAllowedH1Open": 1790222400000,
+          "rollingReturnPct": {
+            "1": 2.0493956910141886,
+            "12": 0.8307372793354251,
+            "168": 37.80379634557389,
+            "24": -7.347328244274809,
+            "4": 3.407880724174661,
+            "6": 2.426160337552763
+          }
+        },
+        "BINANCE": {
+          "closedAlignedReturnPct": {
+            "12": -9.61630695443645,
+            "24": -9.158833453844295,
+            "6": -1.9510926118626482
+          },
+          "lastAllowedH1Open": 1790222400000,
+          "rollingReturnPct": {
+            "1": 1.8763941739929013,
+            "12": 0.7395873880887471,
+            "168": 37.29442970822281,
+            "24": -7.4612634088200185,
+            "4": 3.3821571238348946,
+            "6": 2.4004220522289677
+          }
+        }
+      },
+      "decisionUtc": "2026-09-24T05:00:00+00:00",
+      "directionDiagnostic": {
+        "ASTER": "NOT_ALIGNED",
+        "BINANCE": "NOT_ALIGNED"
+      },
+      "effectiveSideDiffersFromGrid": false,
+      "entryFilter": null,
+      "entryUtc": "2026-09-24T05:05:00+00:00",
+      "family": "REV",
+      "familySideTableGross": 1.5,
+      "id": "Q102:APTUSDT:REV24_T0.05_H24:1790226300000",
+      "jointAdmission": "MODEL_ADMITTED",
+      "jointClosed": {
+        "entryNotional": 124632.45046599738,
+        "fees": 379.45787611109046,
+        "funding": -38.37401192809478,
+        "netPnl": 3289.184587359711,
+        "netPnlPctNotional": 2.639107692307692
+      },
+      "priceModelExcursion": {
+        "bars": 288,
+        "entryBarVolumeExPost": 7.1,
+        "exitReason": "TIME",
+        "firstHardStopTouch": null,
+        "firstM5Volume": 21.3,
+        "firstPbInitialAdverseClose": null,
+        "heldHours": 24.0,
+        "observedCloseMfeBeforeExitBarPct": 8.435897435897433,
+        "signedPriceReturnPct": 2.9743589743589816,
+        "wholeHoldingCloseMaeExPostPct": -4.615384615384621,
+        "wholeHoldingCloseMfeExPostPct": 8.435897435897433,
+        "zeroVolumeBars": 21
+      },
+      "route": "REV24_T0.05_H24",
+      "side": "LONG",
+      "sourceSignal": {
+        "brkEnabled": true,
+        "dataCutoffTs": 1790222400000,
+        "exitPolicy": "FIXED_HOLD_STOP",
+        "family": "REV",
+        "hardStop": 0.06,
+        "layer": "S3",
+        "maxHoldHours": 24,
+        "reason": "QUALITY102_CAUSAL_V4_NATURAL_SIGNAL",
+        "referenceTs": 1790226000000,
+        "requestedGross": 1.5,
+        "side": 1,
+        "strategyId": "QUALITY102_CAUSAL_V1",
+        "symbol": "APTUSDT",
+        "variant": "REV24_T0.05_H24"
+      },
+      "symbol": "APTUSDT"
+    },
+    {
+      "causalFeatures": {
+        "ASTER": {
+          "closedAlignedReturnPct": {
+            "12": 1.4637391882900808,
+            "24": -9.326737451737454,
+            "6": -0.716145833333337
+          },
+          "lastAllowedH1Open": 1790251200000,
+          "rollingReturnPct": {
+            "1": 1.613114754098377,
+            "12": 3.1416400425985147,
+            "168": 35.07670850767086,
+            "24": -7.320574162679416,
+            "4": 2.2433359725521296,
+            "6": 0.7804370447450637
+          }
+        },
+        "BINANCE": {
+          "closedAlignedReturnPct": {
+            "12": 1.1010878217033726,
+            "24": -9.158833453844295,
+            "6": -0.6647549530761188
+          },
+          "lastAllowedH1Open": 1790251200000,
+          "rollingReturnPct": {
+            "1": 1.6533263351266259,
+            "12": 3.1557922769640534,
+            "168": 34.87116991643455,
+            "24": -7.398995935931141,
+            "4": 2.0550652087999,
+            "6": 0.6888484533402739
+          }
+        }
+      },
+      "decisionUtc": "2026-09-24T13:00:00+00:00",
+      "directionDiagnostic": {
+        "ASTER": "NOT_ALIGNED",
+        "BINANCE": "NOT_ALIGNED"
+      },
+      "effectiveSideDiffersFromGrid": false,
+      "entryFilter": null,
+      "entryUtc": "2026-09-24T13:05:00+00:00",
+      "family": "REV",
+      "familySideTableGross": 1.5,
+      "id": "Q102:APTUSDT:REV24_T0.05_H24:1790255100000",
+      "jointAdmission": "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED",
+      "jointClosed": null,
+      "priceModelExcursion": {
+        "bars": 288,
+        "entryBarVolumeExPost": 14.3,
+        "exitReason": "TIME",
+        "firstHardStopTouch": null,
+        "firstM5Volume": 4912.1,
+        "firstPbInitialAdverseClose": null,
+        "heldHours": 24.0,
+        "observedCloseMfeBeforeExitBarPct": 10.433884297520656,
+        "signedPriceReturnPct": 9.50413223140496,
+        "wholeHoldingCloseMaeExPostPct": 0.0,
+        "wholeHoldingCloseMfeExPostPct": 10.433884297520656,
+        "zeroVolumeBars": 21
+      },
+      "route": "REV24_T0.05_H24",
+      "side": "LONG",
+      "sourceSignal": {
+        "brkEnabled": true,
+        "dataCutoffTs": 1790251200000,
+        "exitPolicy": "FIXED_HOLD_STOP",
+        "family": "REV",
+        "hardStop": 0.06,
+        "layer": "S3",
+        "maxHoldHours": 24,
+        "reason": "QUALITY102_CAUSAL_V4_NATURAL_SIGNAL",
+        "referenceTs": 1790254800000,
+        "requestedGross": 1.5,
+        "side": 1,
+        "strategyId": "QUALITY102_CAUSAL_V1",
+        "symbol": "APTUSDT",
+        "variant": "REV24_T0.05_H24"
+      },
+      "symbol": "APTUSDT"
+    },
+    {
+      "causalFeatures": {
+        "ASTER": {
+          "closedAlignedReturnPct": {
+            "12": -1.5424814565070832,
+            "24": -7.543137565299995,
+            "6": 0.04282288454950933
+          },
+          "lastAllowedH1Open": 1790650800000,
+          "rollingReturnPct": {
+            "1": 0.3328834907782241,
+            "12": -3.186040454900596,
+            "168": 7.468439818830097,
+            "24": -9.641873278236911,
+            "4": -4.52872185600548,
+            "6": -2.7215631542219176
+          }
+        },
+        "BINANCE": {
+          "closedAlignedReturnPct": {
+            "12": -1.4939230249831237,
+            "24": -7.614976648460381,
+            "6": 0.04285959197667388
+          },
+          "lastAllowedH1Open": 1790650800000,
+          "rollingReturnPct": {
+            "1": 0.34194186988212305,
+            "12": -2.9841656516443327,
+            "168": 7.510605476282306,
+            "24": -9.76695258132384,
+            "4": -4.455487961614257,
+            "6": -2.696335078534029
+          }
+        }
+      },
+      "decisionUtc": "2026-09-29T04:00:00+00:00",
+      "directionDiagnostic": {
+        "ASTER": "NOT_ALIGNED",
+        "BINANCE": "NOT_ALIGNED"
+      },
+      "effectiveSideDiffersFromGrid": false,
+      "entryFilter": null,
+      "entryUtc": "2026-09-29T04:05:00+00:00",
+      "family": "HIGH_VOL",
+      "familySideTableGross": 1.0,
+      "id": "Q102:SUIUSDT:HIGH_VOL:1790654700000",
+      "jointAdmission": "MODEL_ADMITTED",
+      "jointClosed": null,
+      "priceModelExcursion": null,
+      "route": "HIGH_VOL",
+      "side": "LONG",
+      "sourceSignal": {
+        "brkEnabled": true,
+        "dataCutoffTs": 1790650800000,
+        "exitPolicy": "HIGH_VOL_TRAIL72",
+        "family": "HIGH_VOL",
+        "hardStop": 0.1,
+        "maxHoldHours": 72,
+        "reason": "QUALITY102_CAUSAL_V1_HIGH_VOL_SIGNAL",
+        "referenceTs": 1790654400000,
+        "requestedGross": 1,
+        "side": 1,
+        "strategyId": "QUALITY102_CAUSAL_V1",
+        "symbol": "SUIUSDT"
+      },
+      "symbol": "SUIUSDT"
+    }
+  ],
+  "closedTradeCount": 8,
+  "directionDiagnosticClosedTradeGroups": {
+    "ASTER": {
+      "ALIGNED": {
+        "closed": 1,
+        "netPnl": 6836.312197020496,
+        "wins": 1
+      },
+      "NOT_ALIGNED": {
+        "closed": 7,
+        "netPnl": -15776.652736257498,
+        "wins": 3
+      },
+      "UNKNOWN": {
+        "closed": 0,
+        "netPnl": 0,
+        "wins": 0
+      }
+    },
+    "BINANCE": {
+      "ALIGNED": {
+        "closed": 1,
+        "netPnl": 6836.312197020496,
+        "wins": 1
+      },
+      "NOT_ALIGNED": {
+        "closed": 7,
+        "netPnl": -15776.652736257498,
+        "wins": 3
+      },
+      "UNKNOWN": {
+        "closed": 0,
+        "netPnl": 0,
+        "wins": 0
+      }
+    }
+  },
+  "fetPbLongClosedCount": 3,
+  "fetPbLongNetPnl": -24823.86373651198,
+  "fullNativeAnnualReplay": false,
+  "gridSha256": "03ea6dceb8e3f5425d392dfa17cba035f496a63b4f805983d5b657e74c13f254",
+  "limits": [
+    "Selected 38 native candidates only, not all annual opportunities. Only 8 closed joint positions; no inference of robust predictive power.",
+    "D/12H/6H diagnostic uses last fully closed aligned UTC periods, close-to-close returns; no threshold search, no new gate adoption. Binance independent comparison only. Grouped realized PnL is attribution, not counterfactual shared-wallet replay.",
+    "Positive-volume M5 close path for observed favorable/adverse moves. Stop touch uses OHLC, model prices not fill proof. Whole holding close includes exit candle ex-post, not available at entry. No user account data."
+  ],
+  "marketManifestSha256": "a4df671a20f94530e5854a81ed2c6db661f29d6683a52df18f213d8f93e68668",
+  "marketPins": {
+    "ASTER/APTUSDT/1h.jsonl.gz": "2a69ada9bbb18f1215617e57a5ad569259b4548352d031dafc8b6e4edf89f9c6",
+    "ASTER/APTUSDT/5m.jsonl.gz": "4e9c86d5b6bb875ceadba149e8a9d1d22dced98e7eb9fa7244c114320d325a11",
+    "ASTER/AVAXUSDT/1h.jsonl.gz": "0bf7253eaa4f75d099ea3be9d2490d426e3bbdba58ffb21cfc652fd1e59751f7",
+    "ASTER/AVAXUSDT/5m.jsonl.gz": "7d1b584ac2b24123c9837bc00513f77143d87326b98e95b588fbbddccdee30ff",
+    "ASTER/DOGEUSDT/1h.jsonl.gz": "474354f4996229c72043933876c65fa9b5a51128b2c026cc6d701f222c7caf2c",
+    "ASTER/DOGEUSDT/5m.jsonl.gz": "c6f5a55ce75233129dcbab46e3400d98edb20d35381082a109c23fa71ddc107c",
+    "ASTER/FETUSDT/1h.jsonl.gz": "f617b2ac58c4d9709355bf2986d0c69307130193b36e75a9c4afc00bbe6a50d4",
+    "ASTER/FETUSDT/5m.jsonl.gz": "06c782f0c6bf6285d8a0adb27afee4e66b9460ab45552536b8f7ddca4e577917",
+    "ASTER/ONDOUSDT/1h.jsonl.gz": "55a3d3d3266ee738443f0989fc259db65dc8b9fc4594868d86c1e929ffc234ed",
+    "ASTER/ONDOUSDT/5m.jsonl.gz": "a52201a5b13e027e33f4d8af927d8f8de59b786115d08dd37aa2ab7b951a06d0",
+    "ASTER/RENDERUSDT/1h.jsonl.gz": "425daf5769574d67cffdd4869533ed83b0deca206ce731c63c6b2f1f55febbac",
+    "ASTER/RENDERUSDT/5m.jsonl.gz": "37aab4574f83725f23a7caeb761388bc688f67e35d36e339abaafdc98bb21f48",
+    "ASTER/SUIUSDT/1h.jsonl.gz": "811f7cca37026e6ae5add5ef5bfacf40893ec69d43e9d9034d79d44f2b91106b",
+    "ASTER/SUIUSDT/5m.jsonl.gz": "814916c72db831a69055415ff5a11d8b05543aa72319e29f0c5a9a06876f8893",
+    "ASTER/UNIUSDT/1h.jsonl.gz": "1f0450ec5f5241e9ab42198ace2a677938bf8cd66ee9471457d270fa357d510e",
+    "ASTER/UNIUSDT/5m.jsonl.gz": "f81a3bda18a13f6b0301ff92a40e9afc6d4939e4f615218b06899ad780f9ea9a",
+    "BINANCE/APTUSDT/1h.jsonl.gz": "c1ef357e870e9cfb5c9f736d80555550860ffa9d4c4ca0966bb712d9905abfef",
+    "BINANCE/AVAXUSDT/1h.jsonl.gz": "6c251a23854a3644843d228e6313bd51d69126bdb8d1095ce31a222f4c4282bf",
+    "BINANCE/DOGEUSDT/1h.jsonl.gz": "473683a29e7f97035e52e5b9d5072ca06afc3d3739439fe63af6980b7b30d5ef",
+    "BINANCE/FETUSDT/1h.jsonl.gz": "c4efbd021b50dafa5ead4cedfd95a67482cffc471aa6f05d78e7ffab37ac67a1",
+    "BINANCE/ONDOUSDT/1h.jsonl.gz": "b9f98804710857dbfacaf77c1a77deed77da6e70120ef1ef4d9586930c8ee681",
+    "BINANCE/RENDERUSDT/1h.jsonl.gz": "96da06828cf7a92df08201648f4329311a3863ff49de4898822a463f1a3e2354",
+    "BINANCE/SUIUSDT/1h.jsonl.gz": "598e79520620171be2727aabf3f966c247234ea61234627359192c114797bdc7",
+    "BINANCE/UNIUSDT/1h.jsonl.gz": "426d275b6e40333f1eabe9e09b041afc30d6f7d6039bedf49fe04521aa1d0b7c"
+  },
+  "nativeBlockedHours": 7818,
+  "nativeReadyHours": 942,
+  "orderAuthority": false,
+  "schema": "gpt03-q102-native-selected-loss-audit/v1",
+  "sourcePins": {
+    "adoptedExit": "9bca19692ca2b2610005d8d1cd940a2cf6a0838debf4bdb766998819079eccd5",
+    "familyGross": "954159f85bd6dbd9dbb9bdf4a26715b67c2c0617c5ed0d128412afaf09a1256f"
+  },
+  "tapeSha256": "e984a0e387f9d8dfbcde062b05c7583cb939dfbb0d848acf2ff6b84174906670",
+  "walletReportSha256": "3ae6bcbc91b28c782b31c298de1a916fb4f6a88077183b72169529c0548bb0be"
+}
