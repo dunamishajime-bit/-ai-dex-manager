@@ -1,0 +1,618 @@
+{
+  "actualVenueFillCertified": false,
+  "annualCounts": {
+    "1h": {
+      "ASTER": 167120,
+      "BINANCE": 8080,
+      "MISSING": 0
+    },
+    "5m": {
+      "ASTER": 2005446,
+      "BINANCE": 96954,
+      "MISSING": 0
+    }
+  },
+  "februaryPublisherRowsVerified": 4752,
+  "limits": [
+    "All merged OHLCV rows validated from exact source archives, not signal or fill certification. Mixed H1/M5 source mismatch is a provenance flag, not a defect by itself. Price jumps across source switches contain venue basis and actual market movement; not pure returns attributable to either.",
+    "Preserve valid ASTER zero-volume rows. Binance fallback M5 is not ASTER order execution. No rescale, forward fill, optimization, or new strategy."
+  ],
+  "mixedH1M5SourceMismatchSymbolHours": 3,
+  "orderAuthority": false,
+  "peerCommit": "4411545f223d1d0ae8851dae0bd7da517d309685",
+  "peerReceiptSha256": "96849531732976528f92af3afc513a4f61188c08168b1ac1498be93728a0ae79",
+  "periodUtc": [
+    1759276800000,
+    1790812800000
+  ],
+  "rowsVerified": 2385600,
+  "schema": "gpt03-independent-peer01-mixed-source-audit/v1",
+  "series": [
+    {
+      "counts": {
+        "annual_ASTER": 8760,
+        "annual_ASTER_zero_volume": 87,
+        "warmup_ASTER": 5400,
+        "warmup_ASTER_zero_volume": 1524
+      },
+      "interval": "1h",
+      "rows": 14160,
+      "sha256": "03ea86f245d97fe1d59b9877c238a5c088125b6633bcc589592b49a3c5fff679",
+      "switchCount": 0,
+      "symbol": "AAVEUSDT"
+    },
+    {
+      "counts": {
+        "annual_ASTER": 105120,
+        "annual_ASTER_zero_volume": 39170
+      },
+      "interval": "5m",
+      "rows": 105120,
+      "sha256": "72a7f33f2846007f8f1b60137c2865b663c267085b4222ade67ac6f739470545",
+      "switchCount": 0,
+      "symbol": "AAVEUSDT"
+    },
+    {
+      "counts": {
+        "annual_ASTER": 8760,
+        "annual_ASTER_zero_volume": 1053,
+        "warmup_ASTER": 5400,
+        "warmup_ASTER_zero_volume": 1798
+      },
+      "interval": "1h",
+      "rows": 14160,
+      "sha256": "8de8510181b9ddaa3d0226ab764d048db60fc2dd20b80fc3cde3ba93baab3ecf",
+      "switchCount": 0,
+      "symbol": "APTUSDT"
+    },
+    {
+      "counts": {
+        "annual_ASTER": 105120,
+        "annual_ASTER_zero_volume": 68647
+      },
+      "interval": "5m",
+      "rows": 105120,
+      "sha256": "9d97d1fa5f34ac252962b5801a425ef5903c76944b316f66d1ba071cead9ffef",
+      "switchCount": 0,
+      "symbol": "APTUSDT"
+    },
+    {
+      "counts": {
+        "annual_ASTER": 8760,
+        "annual_ASTER_zero_volume": 1338,
+        "warmup_ASTER": 5400,
+        "warmup_ASTER_zero_volume": 1566
+      },
+      "interval": "1h",
+      "rows": 14160,
+      "sha256": "b10773cb70783feb653fc74a4554fb256d44872864c50d6230144e798fd50944",
+      "switchCount": 0,
+      "symbol": "ARBUSDT"
+    },
+    {
+      "counts": {
+        "annual_ASTER": 105120,
+        "annual_ASTER_zero_volume": 70303
+      },
+      "interval": "5m",
+      "rows": 105120,
+      "sha256": "0fcefe72eb3ddeff8035ce8225df2a518f9ad40d5df3cce5fbb9f65ac34f2bea",
+      "switchCount": 0,
+      "symbol": "ARBUSDT"
+    },
+    {
+      "counts": {
+        "annual_ASTER": 8760,
+        "annual_ASTER_zero_volume": 150,
+        "warmup_ASTER": 5400,
+        "warmup_ASTER_zero_volume": 1209
+      },
+      "interval": "1h",
+      "rows": 14160,
+      "sha256": "5acad09317549d5c3c6a2e1a2772199ec1b36b22ebf4ebce3582460b0ac1af0f",
+      "switchCount": 0,
+      "symbol": "AVAXUSDT"
+    },
+    {
+      "counts": {
+        "annual_ASTER": 105120,
+        "annual_ASTER_zero_volume": 43005
+      },
+      "interval": "5m",
+      "rows": 105120,
+      "sha256": "981440008e4c561a502396187887f67de47c6d953604e1eb87798e3d189dad4f",
+      "switchCount": 0,
+      "symbol": "AVAXUSDT"
+    },
+    {
+      "counts": {
+        "annual_ASTER": 8760,
+        "warmup_ASTER": 5399,
+        "warmup_ASTER_zero_volume": 29,
+        "warmup_BINANCE": 1
+      },
+      "interval": "1h",
+      "rows": 14160,
+      "sha256": "76599ca95ba24b199e10f80e15d81d360fef2c28f0320fc336c061a914abcaee",
+      "switchCount": 2,
+      "symbol": "BTCUSDT"
+    },
+    {
+      "counts": {
+        "annual_ASTER": 105120,
+        "annual_ASTER_zero_volume": 3
+      },
+      "interval": "5m",
+      "rows": 105120,
+      "sha256": "edb3252171f23bbf3fcbf73c6c55d1e7f65f1612e5104989b7f827630d463685",
+      "switchCount": 0,
+      "symbol": "BTCUSDT"
+    },
+    {
+      "counts": {
+        "annual_ASTER": 8760,
+        "warmup_ASTER": 5400,
+        "warmup_ASTER_zero_volume": 523
+      },
+      "interval": "1h",
+      "rows": 14160,
+      "sha256": "006928ccce9b0142665eb834b2ce0c01d3bf98974ba8362be73b47734b7d8595",
+      "switchCount": 0,
+      "symbol": "DOGEUSDT"
+    },
+    {
+      "counts": {
+        "annual_ASTER": 105120,
+        "annual_ASTER_zero_volume": 68
+      },
+      "interval": "5m",
+      "rows": 105120,
+      "sha256": "11c6c6cad12fccb4ec0a32546f44fbbf6925a75c0e6d339ae8f6d1269bbf6f36",
+      "switchCount": 0,
+      "symbol": "DOGEUSDT"
+    },
+    {
+      "counts": {
+        "annual_ASTER": 8760,
+        "annual_ASTER_zero_volume": 901,
+        "warmup_ASTER": 5400,
+        "warmup_ASTER_zero_volume": 1863
+      },
+      "interval": "1h",
+      "rows": 14160,
+      "sha256": "7fcc3321241c418333aeed283d121249d743af582482305f7780e2b2fdafffe2",
+      "switchCount": 0,
+      "symbol": "DOTUSDT"
+    },
+    {
+      "counts": {
+        "annual_ASTER": 105120,
+        "annual_ASTER_zero_volume": 68902
+      },
+      "interval": "5m",
+      "rows": 105120,
+      "sha256": "6766017a8a2ae7bf2a17c129037b2c115f645593105bc86d854a55e8d707824d",
+      "switchCount": 0,
+      "symbol": "DOTUSDT"
+    },
+    {
+      "counts": {
+        "annual_ASTER": 8760,
+        "annual_ASTER_zero_volume": 230,
+        "warmup_ASTER": 3035,
+        "warmup_ASTER_zero_volume": 53,
+        "warmup_BINANCE": 2365
+      },
+      "interval": "1h",
+      "rows": 14160,
+      "sha256": "450a3d34074da093f93d45b58a40811b55c94d272f1e7fc3aa0183f48c3bcc96",
+      "switchCount": 1,
+      "symbol": "ENAUSDT"
+    },
+    {
+      "counts": {
+        "annual_ASTER": 105120,
+        "annual_ASTER_zero_volume": 41292
+      },
+      "interval": "5m",
+      "rows": 105120,
+      "sha256": "b7a52514f364c0796b2e2740f0858607e12a70240a399729e2256943631bf763",
+      "switchCount": 0,
+      "symbol": "ENAUSDT"
+    },
+    {
+      "counts": {
+        "annual_ASTER": 6342,
+        "annual_ASTER_zero_volume": 1465,
+        "annual_BINANCE": 2418,
+        "warmup_BINANCE": 5400
+      },
+      "interval": "1h",
+      "rows": 14160,
+      "sha256": "399d12bb944297df8d81a6974c3be750fbd4f9c19686dcaad15de77515fdc851",
+      "switchCount": 1,
+      "symbol": "FETUSDT"
+    },
+    {
+      "counts": {
+        "annual_ASTER": 76110,
+        "annual_ASTER_zero_volume": 55043,
+        "annual_BINANCE": 29010
+      },
+      "interval": "5m",
+      "rows": 105120,
+      "sha256": "0bfce087cb59d42d594c4df71cb119395f17f4507c22bf4bc5925a222ac1d8c4",
+      "switchCount": 1,
+      "symbol": "FETUSDT"
+    },
+    {
+      "counts": {
+        "annual_ASTER": 7857,
+        "annual_ASTER_zero_volume": 1968,
+        "annual_BINANCE": 903,
+        "warmup_BINANCE": 5400
+      },
+      "interval": "1h",
+      "rows": 14160,
+      "sha256": "ecb42dd49623abe1835d3f61a6f88be7a6da0c63d7def2985e4694ab7c19900f",
+      "switchCount": 1,
+      "symbol": "FILUSDT"
+    },
+    {
+      "counts": {
+        "annual_ASTER": 94284,
+        "annual_ASTER_zero_volume": 70338,
+        "annual_BINANCE": 10836
+      },
+      "interval": "5m",
+      "rows": 105120,
+      "sha256": "85ba45e089e37c8605d9042baa5660f353bf478f323857eae0f5ad6fbcdb02d3",
+      "switchCount": 1,
+      "symbol": "FILUSDT"
+    },
+    {
+      "counts": {
+        "annual_ASTER": 6342,
+        "annual_ASTER_zero_volume": 2553,
+        "annual_BINANCE": 2418,
+        "warmup_BINANCE": 5400
+      },
+      "interval": "1h",
+      "rows": 14160,
+      "sha256": "42444d88450415123ff2a7e832368f42260bf14156c15f4205e5a59817c6544c",
+      "switchCount": 1,
+      "symbol": "LDOUSDT"
+    },
+    {
+      "counts": {
+        "annual_ASTER": 76110,
+        "annual_ASTER_zero_volume": 64345,
+        "annual_BINANCE": 29010
+      },
+      "interval": "5m",
+      "rows": 105120,
+      "sha256": "4777b9937ac2d5e57b998d770750d4a8589e0ed86e672eb20861c0e0bb6d5d93",
+      "switchCount": 1,
+      "symbol": "LDOUSDT"
+    },
+    {
+      "counts": {
+        "annual_ASTER": 8760,
+        "annual_ASTER_zero_volume": 471,
+        "warmup_ASTER": 5400,
+        "warmup_ASTER_zero_volume": 2077
+      },
+      "interval": "1h",
+      "rows": 14160,
+      "sha256": "a6587ee45b1947fc4be6d1a13a759b6f5a65f8ffba8564ef06e997a3f127648c",
+      "switchCount": 0,
+      "symbol": "NEARUSDT"
+    },
+    {
+      "counts": {
+        "annual_ASTER": 105120,
+        "annual_ASTER_zero_volume": 50381
+      },
+      "interval": "5m",
+      "rows": 105120,
+      "sha256": "f0fa9275b1dbde779a56376765d52ee32807a99e86b66a8879a4f14e1d8d6d15",
+      "switchCount": 0,
+      "symbol": "NEARUSDT"
+    },
+    {
+      "counts": {
+        "annual_ASTER": 8760,
+        "annual_ASTER_zero_volume": 1068,
+        "warmup_ASTER": 5400,
+        "warmup_ASTER_zero_volume": 5049
+      },
+      "interval": "1h",
+      "rows": 14160,
+      "sha256": "887adf1f1e5cdbf264b9cc6cdbf531e7fea4ccc600a319dbc1438d5baecac4ea",
+      "switchCount": 0,
+      "symbol": "ONDOUSDT"
+    },
+    {
+      "counts": {
+        "annual_ASTER": 105120,
+        "annual_ASTER_zero_volume": 62673
+      },
+      "interval": "5m",
+      "rows": 105120,
+      "sha256": "717819094ce233ea9ef1ac36ae8d3e32b3097e8ca79ca5799df548410b044c09",
+      "switchCount": 0,
+      "symbol": "ONDOUSDT"
+    },
+    {
+      "counts": {
+        "annual_ASTER": 8760,
+        "annual_ASTER_zero_volume": 1958,
+        "warmup_ASTER": 5400,
+        "warmup_ASTER_zero_volume": 2054
+      },
+      "interval": "1h",
+      "rows": 14160,
+      "sha256": "c53225d9de47f593a38ade27307f3f41bba7e4a54cbfa6b4fabd7b8d70e26a05",
+      "switchCount": 0,
+      "symbol": "OPUSDT"
+    },
+    {
+      "counts": {
+        "annual_ASTER": 105120,
+        "annual_ASTER_zero_volume": 76176
+      },
+      "interval": "5m",
+      "rows": 105120,
+      "sha256": "4fa058e6de0eafa0262428436a70c810e28532b486b02e8280a149f3934929d4",
+      "switchCount": 0,
+      "symbol": "OPUSDT"
+    },
+    {
+      "counts": {
+        "annual_ASTER": 6419,
+        "annual_ASTER_zero_volume": 1183,
+        "annual_BINANCE": 2341,
+        "warmup_BINANCE": 5400
+      },
+      "interval": "1h",
+      "rows": 14160,
+      "sha256": "a297dcfe947e2b9b4ff8c8d85eab3ffd52cfc8683dc957f322e65d7bd9639ede",
+      "switchCount": 1,
+      "symbol": "RENDERUSDT"
+    },
+    {
+      "counts": {
+        "annual_ASTER": 77022,
+        "annual_ASTER_zero_volume": 55661,
+        "annual_BINANCE": 28098
+      },
+      "interval": "5m",
+      "rows": 105120,
+      "sha256": "2bbb1ce3e1f6ff351fd672cac8c99d405aba7ebb97899f8e0e3e0f796fbe4069",
+      "switchCount": 1,
+      "symbol": "RENDERUSDT"
+    },
+    {
+      "counts": {
+        "annual_ASTER": 8760,
+        "annual_ASTER_zero_volume": 2009,
+        "warmup_ASTER": 5400,
+        "warmup_ASTER_zero_volume": 1607
+      },
+      "interval": "1h",
+      "rows": 14160,
+      "sha256": "b3a5a9234bead9b6a22ca9d67e56a5052344a0f8f6fed80d11813edb8e842f0a",
+      "switchCount": 0,
+      "symbol": "SEIUSDT"
+    },
+    {
+      "counts": {
+        "annual_ASTER": 105120,
+        "annual_ASTER_zero_volume": 78729
+      },
+      "interval": "5m",
+      "rows": 105120,
+      "sha256": "1cb6eb00df54eec8736f39050038b21ff303982cdae54d9bb744dbabf656ffe8",
+      "switchCount": 0,
+      "symbol": "SEIUSDT"
+    },
+    {
+      "counts": {
+        "annual_ASTER": 8760,
+        "warmup_ASTER": 5400,
+        "warmup_ASTER_zero_volume": 76
+      },
+      "interval": "1h",
+      "rows": 14160,
+      "sha256": "2fccc5c0a2d9aca22fdbe3799739de98209000f7dd1c2313f15c792570e7c699",
+      "switchCount": 0,
+      "symbol": "SOLUSDT"
+    },
+    {
+      "counts": {
+        "annual_ASTER": 105120,
+        "annual_ASTER_zero_volume": 4
+      },
+      "interval": "5m",
+      "rows": 105120,
+      "sha256": "b21d91b9dc59fe629743982711ddd2a4c5adfc0c530569af73fabc60cd9f0492",
+      "switchCount": 0,
+      "symbol": "SOLUSDT"
+    },
+    {
+      "counts": {
+        "annual_ASTER": 8760,
+        "annual_ASTER_zero_volume": 5,
+        "warmup_ASTER": 5400,
+        "warmup_ASTER_zero_volume": 487
+      },
+      "interval": "1h",
+      "rows": 14160,
+      "sha256": "73a6d57aa009970a47f0cfd904b7370f9bff5849518aa460e8a31182b7361d6a",
+      "switchCount": 0,
+      "symbol": "SUIUSDT"
+    },
+    {
+      "counts": {
+        "annual_ASTER": 105120,
+        "annual_ASTER_zero_volume": 22364
+      },
+      "interval": "5m",
+      "rows": 105120,
+      "sha256": "a3d2c9c62dfd5296c6165908030542726bb8a3aed78799672bd77971f9aed520",
+      "switchCount": 0,
+      "symbol": "SUIUSDT"
+    },
+    {
+      "counts": {
+        "annual_ASTER": 8760,
+        "annual_ASTER_zero_volume": 635,
+        "warmup_ASTER": 5400,
+        "warmup_ASTER_zero_volume": 2084
+      },
+      "interval": "1h",
+      "rows": 14160,
+      "sha256": "f466e45ee3733cabd0e381c184562ccf62db3ba7a6efe207c2af6f0840d16323",
+      "switchCount": 0,
+      "symbol": "TRXUSDT"
+    },
+    {
+      "counts": {
+        "annual_ASTER": 105120,
+        "annual_ASTER_zero_volume": 59533
+      },
+      "interval": "5m",
+      "rows": 105120,
+      "sha256": "fb5beb5ebc4288ea8f0e207289ba4f2a4c9d0fe3a123ee006862e0341f66ea60",
+      "switchCount": 0,
+      "symbol": "TRXUSDT"
+    },
+    {
+      "counts": {
+        "annual_ASTER": 8760,
+        "annual_ASTER_zero_volume": 179,
+        "warmup_ASTER": 5400,
+        "warmup_ASTER_zero_volume": 802
+      },
+      "interval": "1h",
+      "rows": 14160,
+      "sha256": "6fdaed958e63f000193e5c9771a0cde6abd9a057e4ed4533d091a2483274678b",
+      "switchCount": 0,
+      "symbol": "UNIUSDT"
+    },
+    {
+      "counts": {
+        "annual_ASTER": 105120,
+        "annual_ASTER_zero_volume": 44108
+      },
+      "interval": "5m",
+      "rows": 105120,
+      "sha256": "3b81ec4323ae6fae3552ad174c9219b89ec407f434e537f62c408feef5e4d338",
+      "switchCount": 0,
+      "symbol": "UNIUSDT"
+    }
+  ],
+  "seriesVerified": 40,
+  "sourceIntakeSha256": "a55affba588852c30aeec78bc947355ba1e706a9b2545f3b0e34c7363f53d464",
+  "sourceSwitches": [
+    {
+      "crossBarReturnBps": 0.6986408416809198,
+      "from": "ASTER",
+      "interval": "1h",
+      "symbol": "BTCUSDT",
+      "to": "BINANCE",
+      "ts": 1757768400000
+    },
+    {
+      "crossBarReturnBps": -0.5531241141365495,
+      "from": "BINANCE",
+      "interval": "1h",
+      "symbol": "BTCUSDT",
+      "to": "ASTER",
+      "ts": 1757772000000
+    },
+    {
+      "crossBarReturnBps": 98.15950920245342,
+      "from": "BINANCE",
+      "interval": "1h",
+      "symbol": "ENAUSDT",
+      "to": "ASTER",
+      "ts": 1748350800000
+    },
+    {
+      "crossBarReturnBps": -42.07573632538653,
+      "from": "BINANCE",
+      "interval": "1h",
+      "symbol": "FETUSDT",
+      "to": "ASTER",
+      "ts": 1767981600000
+    },
+    {
+      "crossBarReturnBps": -10.552233556103685,
+      "from": "BINANCE",
+      "interval": "5m",
+      "symbol": "FETUSDT",
+      "to": "ASTER",
+      "ts": 1767979800000
+    },
+    {
+      "crossBarReturnBps": -30.728709394205467,
+      "from": "BINANCE",
+      "interval": "1h",
+      "symbol": "FILUSDT",
+      "to": "ASTER",
+      "ts": 1762527600000
+    },
+    {
+      "crossBarReturnBps": -30.728709394205467,
+      "from": "BINANCE",
+      "interval": "5m",
+      "symbol": "FILUSDT",
+      "to": "ASTER",
+      "ts": 1762527600000
+    },
+    {
+      "crossBarReturnBps": -15.484670176525439,
+      "from": "BINANCE",
+      "interval": "1h",
+      "symbol": "LDOUSDT",
+      "to": "ASTER",
+      "ts": 1767981600000
+    },
+    {
+      "crossBarReturnBps": -17.091361093847233,
+      "from": "BINANCE",
+      "interval": "5m",
+      "symbol": "LDOUSDT",
+      "to": "ASTER",
+      "ts": 1767979800000
+    },
+    {
+      "crossBarReturnBps": -236.94779116465892,
+      "from": "BINANCE",
+      "interval": "1h",
+      "symbol": "RENDERUSDT",
+      "to": "ASTER",
+      "ts": 1767704400000
+    },
+    {
+      "crossBarReturnBps": 12.355848434926209,
+      "from": "BINANCE",
+      "interval": "5m",
+      "symbol": "RENDERUSDT",
+      "to": "ASTER",
+      "ts": 1767706200000
+    }
+  ],
+  "sourceSwitchesOver100Bps": 1,
+  "sourceSwitchesOver500Bps": 0,
+  "trainingClocksPureAster": 942,
+  "trainingClocksWithAnyBinanceRow": 7818,
+  "trainingWindowBinanceRowsMax": 23966,
+  "trainingWindowBinanceRowsMin": 0,
+  "warmupH1Counts": {
+    "ASTER": 84034,
+    "BINANCE": 23966,
+    "MISSING": 0
+  }
+}
