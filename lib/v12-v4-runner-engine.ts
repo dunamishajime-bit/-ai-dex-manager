@@ -17,7 +17,7 @@ import {verifyV4ResidentStops} from "./v12-v4-resident-stop-owners";
 import {planV4RetiredStops,attestV4CompletedExitMissingStop} from "./v12-v4-stop-retirement";
 import {appendV4ClosedExitBars,type V4ExitFeed} from "./v12-v4-live-exit-feed";
 import {createV4FourRuleState,desiredV4FourRuleStop} from "./v12-v4-four-rule-policy";
-import {applyProductionEvent,planProductionEntry,productionExitSpec,nativeEvidenceForProductionRoute,type EntryPlanInput,type ExitDecision} from "./v12-v4-production-lifecycle";
+import {applyProductionEvent,assertV4EntryObservation,planProductionEntry,productionExitSpec,nativeEvidenceForProductionRoute,type EntryPlanInput,type ExitDecision} from "./v12-v4-production-lifecycle";
 import {buildV4AccountMark,type V4SignedMark} from "./v12-v4-peer-account-mark";
 import type {V4PeerSource,V4PeerLineageMode} from "./v12-v4-peer-state-owners";
 import type {V4LiveDecisionSnapshot} from "./v12-v4-live-candidate-builder";
@@ -571,6 +571,14 @@ export class V4RunnerEngine{
     quantityNormalizer:d.quantityNormalizer};
    // The natural candidate must be admissible under ordinary strategy/risk rules.
    // Canary mode changes only size, never route eligibility or ownership rules.
+   const validateElapsed=():V4TickResult|undefined=>{
+    try{assertV4EntryObservation(d.store.read().state,candidate.eligibleEntryTs,this.now(),baseInput.observedAtMs);}
+    catch(error){
+     if(!(error instanceof Error)||error.message!=="ENTRY_LIVE_OBSERVATION_EXPIRED")throw error;
+     return {status:"blocked",reason:"V4_ENTRY_ADMISSION_HOLD:ENTRY_LIVE_OBSERVATION_EXPIRED",
+      eventTs:this.now(),candidateCount:decision.candidateCount,orderEnabled:false};
+    }
+   };
    let ordinaryPlan:Awaited<ReturnType<typeof planProductionEntry>>;
    try{ordinaryPlan=await planProductionEntry(state,{candidate,...baseInput});}
    catch(error){
@@ -581,6 +589,8 @@ export class V4RunnerEngine{
     // A normal admission hold must not stop reconciliation of existing legs.
     return {status:"blocked",reason:"V4_ENTRY_ADMISSION_HOLD:"+reason,eventTs:this.now(),candidateCount:decision.candidateCount,orderEnabled:false};
    }
+   const afterNormalization=validateElapsed();
+   if(afterNormalization)return afterNormalization;
    let plan=ordinaryPlan;
    if(d.canaryEntry){
     if(min>d.canaryEntry.maxNotionalUsd+1e-8)
@@ -593,10 +603,14 @@ export class V4RunnerEngine{
     if(plan.leg.reservationUsd>d.canaryEntry.maxNotionalUsd+1e-8)
      throw Error("V4_CANARY_RESERVATION_EXCEEDS_CAP");
    }
+   const beforeAuthority=validateElapsed();
+   if(beforeAuthority)return beforeAuthority;
    const command:V4DurableOrderCommand={legId:plan.leg.id,action:"ENTRY",sequence:0,
     symbol:candidate.symbol,positionSide:candidate.effectiveSide,
     quantity:plan.leg.requestedQty,price,signalTs:candidate.eligibleEntryTs};
    await d.assertAuthority(command);
+   const afterAuthority=validateElapsed();
+   if(afterAuthority)return afterAuthority;
    if(!hasFreshV4SharedAccountLedger(d.store.read(),this.now()))
     return {status:"blocked",reason:"V4_ENTRY_ACCOUNT_LEDGER_REFRESH_REQUIRED",
      eventTs:this.now(),candidateCount:decision.candidateCount,orderEnabled:false};
@@ -629,3 +643,4 @@ export class V4RunnerEngine{
    eventTs:this.now(),candidateCount:decision.candidateCount,orderEnabled:false};
  }
 }
+
