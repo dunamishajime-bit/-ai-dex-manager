@@ -1,0 +1,401 @@
+{
+  "schema": "gpt02-peer-idle-funding-reconciliation/v1",
+  "orderAuthority": false,
+  "adopted": false,
+  "fullNativeSevenRunnerBt": false,
+  "peerCommit": "b2c5960455a45bcd594d20fbe67efe567f354242",
+  "baseTapeSha256": "e984a0e387f9d8dfbcde062b05c7583cb939dfbb0d848acf2ff6b84174906670",
+  "peerTapeSha256": "6630967ea24dae5dc6e2a3f9387efe9681fd65238b74c716635a5d9a0a481c30",
+  "localFundingTapeSha256": "0851da867971f2b1f5a4d55301fdf362426f2956ae2f415b02b590a92478d866",
+  "localComparisonSha256": "8e09fd1763988a1f8d9a2dd7f4c881d5dca69129ea2776c4346f149c34a61223",
+  "peerSummarySha256": "b35b8982c7dc83e32615faea79c9d45ffde837695236800a0d3db714b89506a7",
+  "changedCandidates": 28,
+  "verifiedPeerEvents": 76,
+  "legacyEvents": 76,
+  "rawTimeRateMatchCandidates": 28,
+  "rows": [
+    {
+      "id": "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1759856400000",
+      "symbol": "DOTUSDT",
+      "entryTs": 1759856400000,
+      "peerEvents": 3,
+      "legacyEvents": 3,
+      "exactRawTimeRateMatch": true,
+      "legacyH1CashflowPerUnit": 0.0012427,
+      "peerM5CashflowPerUnit": 0.0012427
+    },
+    {
+      "id": "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1759860000000",
+      "symbol": "DOTUSDT",
+      "entryTs": 1759860000000,
+      "peerEvents": 3,
+      "legacyEvents": 3,
+      "exactRawTimeRateMatch": true,
+      "legacyH1CashflowPerUnit": 0.0012427,
+      "peerM5CashflowPerUnit": 0.0012427
+    },
+    {
+      "id": "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1760241600000",
+      "symbol": "DOTUSDT",
+      "entryTs": 1760241600000,
+      "peerEvents": 2,
+      "legacyEvents": 2,
+      "exactRawTimeRateMatch": true,
+      "legacyH1CashflowPerUnit": 0.0006229,
+      "peerM5CashflowPerUnit": 0.0006229
+    },
+    {
+      "id": "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1760428800000",
+      "symbol": "DOTUSDT",
+      "entryTs": 1760428800000,
+      "peerEvents": 2,
+      "legacyEvents": 2,
+      "exactRawTimeRateMatch": true,
+      "legacyH1CashflowPerUnit": 0.0006486,
+      "peerM5CashflowPerUnit": 0.0006486
+    },
+    {
+      "id": "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1760432400000",
+      "symbol": "DOTUSDT",
+      "entryTs": 1760432400000,
+      "peerEvents": 3,
+      "legacyEvents": 3,
+      "exactRawTimeRateMatch": true,
+      "legacyH1CashflowPerUnit": 0.0009766000000000002,
+      "peerM5CashflowPerUnit": 0.0009766000000000002
+    },
+    {
+      "id": "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1760436000000",
+      "symbol": "DOTUSDT",
+      "entryTs": 1760436000000,
+      "peerEvents": 3,
+      "legacyEvents": 3,
+      "exactRawTimeRateMatch": true,
+      "legacyH1CashflowPerUnit": 0.0009766000000000002,
+      "peerM5CashflowPerUnit": 0.0009766000000000002
+    },
+    {
+      "id": "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1760439600000",
+      "symbol": "DOTUSDT",
+      "entryTs": 1760439600000,
+      "peerEvents": 3,
+      "legacyEvents": 3,
+      "exactRawTimeRateMatch": true,
+      "legacyH1CashflowPerUnit": 0.0009766000000000002,
+      "peerM5CashflowPerUnit": 0.0009766000000000002
+    },
+    {
+      "id": "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1760443200000",
+      "symbol": "DOTUSDT",
+      "entryTs": 1760443200000,
+      "peerEvents": 3,
+      "legacyEvents": 3,
+      "exactRawTimeRateMatch": true,
+      "legacyH1CashflowPerUnit": 0.0009766000000000002,
+      "peerM5CashflowPerUnit": 0.0009766000000000002
+    },
+    {
+      "id": "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1760450400000",
+      "symbol": "DOTUSDT",
+      "entryTs": 1760450400000,
+      "peerEvents": 3,
+      "legacyEvents": 3,
+      "exactRawTimeRateMatch": true,
+      "legacyH1CashflowPerUnit": 0.0009766000000000002,
+      "peerM5CashflowPerUnit": 0.0009766000000000002
+    },
+    {
+      "id": "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1760454000000",
+      "symbol": "DOTUSDT",
+      "entryTs": 1760454000000,
+      "peerEvents": 3,
+      "legacyEvents": 3,
+      "exactRawTimeRateMatch": true,
+      "legacyH1CashflowPerUnit": 0.0009766000000000002,
+      "peerM5CashflowPerUnit": 0.0009766000000000002
+    },
+    {
+      "id": "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1760641200000",
+      "symbol": "DOTUSDT",
+      "entryTs": 1760641200000,
+      "peerEvents": 0,
+      "legacyEvents": 0,
+      "exactRawTimeRateMatch": true,
+      "legacyH1CashflowPerUnit": 0,
+      "peerM5CashflowPerUnit": 0
+    },
+    {
+      "id": "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1760662800000",
+      "symbol": "DOTUSDT",
+      "entryTs": 1760662800000,
+      "peerEvents": 1,
+      "legacyEvents": 1,
+      "exactRawTimeRateMatch": true,
+      "legacyH1CashflowPerUnit": 0.00023127570000000002,
+      "peerM5CashflowPerUnit": 0.00023127570000000002
+    },
+    {
+      "id": "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1760670000000",
+      "symbol": "DOTUSDT",
+      "entryTs": 1760670000000,
+      "peerEvents": 1,
+      "legacyEvents": 1,
+      "exactRawTimeRateMatch": true,
+      "legacyH1CashflowPerUnit": 0.00023127570000000002,
+      "peerM5CashflowPerUnit": 0.00023127570000000002
+    },
+    {
+      "id": "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1761688800000",
+      "symbol": "DOTUSDT",
+      "entryTs": 1761688800000,
+      "peerEvents": 3,
+      "legacyEvents": 3,
+      "exactRawTimeRateMatch": true,
+      "legacyH1CashflowPerUnit": -0.0009337368599999999,
+      "peerM5CashflowPerUnit": -0.0009337368599999999
+    },
+    {
+      "id": "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1761703200000",
+      "symbol": "DOTUSDT",
+      "entryTs": 1761703200000,
+      "peerEvents": 3,
+      "legacyEvents": 3,
+      "exactRawTimeRateMatch": true,
+      "legacyH1CashflowPerUnit": -4.3560799999999944e-05,
+      "peerM5CashflowPerUnit": -4.3560799999999944e-05
+    },
+    {
+      "id": "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1761822000000",
+      "symbol": "DOTUSDT",
+      "entryTs": 1761822000000,
+      "peerEvents": 1,
+      "legacyEvents": 1,
+      "exactRawTimeRateMatch": true,
+      "legacyH1CashflowPerUnit": -0.00056805471,
+      "peerM5CashflowPerUnit": -0.00056805471
+    },
+    {
+      "id": "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1762113600000",
+      "symbol": "DOTUSDT",
+      "entryTs": 1762113600000,
+      "peerEvents": 1,
+      "legacyEvents": 1,
+      "exactRawTimeRateMatch": true,
+      "legacyH1CashflowPerUnit": 0.00029800000000000003,
+      "peerM5CashflowPerUnit": 0.00029800000000000003
+    },
+    {
+      "id": "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1762848000000",
+      "symbol": "DOTUSDT",
+      "entryTs": 1762848000000,
+      "peerEvents": 3,
+      "legacyEvents": 3,
+      "exactRawTimeRateMatch": true,
+      "legacyH1CashflowPerUnit": -0.00010735440000000004,
+      "peerM5CashflowPerUnit": -0.00010735440000000004
+    },
+    {
+      "id": "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1762851600000",
+      "symbol": "DOTUSDT",
+      "entryTs": 1762851600000,
+      "peerEvents": 1,
+      "legacyEvents": 1,
+      "exactRawTimeRateMatch": true,
+      "legacyH1CashflowPerUnit": 0.00020186416,
+      "peerM5CashflowPerUnit": 0.00020186416
+    },
+    {
+      "id": "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1762862400000",
+      "symbol": "DOTUSDT",
+      "entryTs": 1762862400000,
+      "peerEvents": 2,
+      "legacyEvents": 2,
+      "exactRawTimeRateMatch": true,
+      "legacyH1CashflowPerUnit": 5.1216599999999966e-05,
+      "peerM5CashflowPerUnit": 5.1216599999999966e-05
+    },
+    {
+      "id": "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1763413200000",
+      "symbol": "DOTUSDT",
+      "entryTs": 1763413200000,
+      "peerEvents": 3,
+      "legacyEvents": 3,
+      "exactRawTimeRateMatch": true,
+      "legacyH1CashflowPerUnit": 0.00017046850000000007,
+      "peerM5CashflowPerUnit": 0.00017046850000000007
+    },
+    {
+      "id": "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1763427600000",
+      "symbol": "DOTUSDT",
+      "entryTs": 1763427600000,
+      "peerEvents": 3,
+      "legacyEvents": 3,
+      "exactRawTimeRateMatch": true,
+      "legacyH1CashflowPerUnit": 0.0008237000000000001,
+      "peerM5CashflowPerUnit": 0.0008237000000000001
+    },
+    {
+      "id": "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1764090000000",
+      "symbol": "DOTUSDT",
+      "entryTs": 1764090000000,
+      "peerEvents": 3,
+      "legacyEvents": 3,
+      "exactRawTimeRateMatch": true,
+      "legacyH1CashflowPerUnit": -0.0006867881899999999,
+      "peerM5CashflowPerUnit": -0.0006867881899999999
+    },
+    {
+      "id": "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1765566000000",
+      "symbol": "DOTUSDT",
+      "entryTs": 1765566000000,
+      "peerEvents": 3,
+      "legacyEvents": 3,
+      "exactRawTimeRateMatch": true,
+      "legacyH1CashflowPerUnit": -0.0006799588699999999,
+      "peerM5CashflowPerUnit": -0.0006799588699999999
+    },
+    {
+      "id": "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1767722400000",
+      "symbol": "DOTUSDT",
+      "entryTs": 1767722400000,
+      "peerEvents": 3,
+      "legacyEvents": 3,
+      "exactRawTimeRateMatch": true,
+      "legacyH1CashflowPerUnit": 0.00026665127,
+      "peerM5CashflowPerUnit": 0.00026665127
+    },
+    {
+      "id": "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1767726000000",
+      "symbol": "DOTUSDT",
+      "entryTs": 1767726000000,
+      "peerEvents": 3,
+      "legacyEvents": 3,
+      "exactRawTimeRateMatch": true,
+      "legacyH1CashflowPerUnit": 0.00026665127,
+      "peerM5CashflowPerUnit": 0.00026665127
+    },
+    {
+      "id": "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1768230000000",
+      "symbol": "DOTUSDT",
+      "entryTs": 1768230000000,
+      "peerEvents": 3,
+      "legacyEvents": 3,
+      "exactRawTimeRateMatch": true,
+      "legacyH1CashflowPerUnit": -4.2460949999999995e-05,
+      "peerM5CashflowPerUnit": -4.2460949999999995e-05
+    },
+    {
+      "id": "IDLE:JUPUSDT:IDLE_JUP_RELATIVE_SHORT:1768244400000",
+      "symbol": "JUPUSDT",
+      "entryTs": 1768244400000,
+      "peerEvents": 11,
+      "legacyEvents": 11,
+      "exactRawTimeRateMatch": true,
+      "legacyH1CashflowPerUnit": -3.7144015e-05,
+      "peerM5CashflowPerUnit": -3.7144015e-05
+    }
+  ],
+  "cases": [
+    {
+      "variant": "PRIOR_VOLUME",
+      "bps": 30,
+      "mode": "CURRENT_EQUITY",
+      "before": 61811.00639634129,
+      "localWithoutRestoredFunding": 59710.901777608844,
+      "peerWithRestoredFunding": 59709.78443638077,
+      "delta": -1.1173412280768389,
+      "peerMaxDd": 0.389885428829439,
+      "closed": 189,
+      "wins": 111
+    },
+    {
+      "variant": "PROXY",
+      "bps": 30,
+      "mode": "CURRENT_EQUITY",
+      "before": 82028.22481982848,
+      "localWithoutRestoredFunding": 79247.17363157615,
+      "peerWithRestoredFunding": 79245.79831727744,
+      "delta": -1.3753142987116007,
+      "peerMaxDd": 0.389885428829439,
+      "closed": 218,
+      "wins": 132
+    },
+    {
+      "variant": "PRIOR_VOLUME",
+      "bps": 30,
+      "mode": "FIXED_INITIAL",
+      "before": 28824.400677160735,
+      "localWithoutRestoredFunding": 28403.608097119723,
+      "peerWithRestoredFunding": 28402.556055916364,
+      "delta": -1.0520412033583852,
+      "peerMaxDd": 0.3242776277344376,
+      "closed": 204,
+      "wins": 117
+    },
+    {
+      "variant": "PROXY",
+      "bps": 30,
+      "mode": "FIXED_INITIAL",
+      "before": 35847.45073859232,
+      "localWithoutRestoredFunding": 35566.10385263871,
+      "peerWithRestoredFunding": 35564.53076387751,
+      "delta": -1.5730887612007791,
+      "peerMaxDd": 0.29916616932030493,
+      "closed": 277,
+      "wins": 172
+    },
+    {
+      "variant": "PRIOR_VOLUME",
+      "bps": 10,
+      "mode": "CURRENT_EQUITY",
+      "before": 79899.97946576189,
+      "localWithoutRestoredFunding": 77536.23089827187,
+      "peerWithRestoredFunding": 77534.77348394864,
+      "delta": -1.4574143232312053,
+      "peerMaxDd": 0.4038843984706033,
+      "closed": 190,
+      "wins": 114
+    },
+    {
+      "variant": "PROXY",
+      "bps": 10,
+      "mode": "CURRENT_EQUITY",
+      "before": 124717.99313834214,
+      "localWithoutRestoredFunding": 120399.44980610083,
+      "peerWithRestoredFunding": 120397.38137827754,
+      "delta": -2.068427823294769,
+      "peerMaxDd": 0.4038843984706031,
+      "closed": 213,
+      "wins": 132
+    },
+    {
+      "variant": "PRIOR_VOLUME",
+      "bps": 10,
+      "mode": "FIXED_INITIAL",
+      "before": 32153.374787503883,
+      "localWithoutRestoredFunding": 31782.927482130905,
+      "peerWithRestoredFunding": 31781.875440927543,
+      "delta": -1.0520412033620232,
+      "peerMaxDd": 0.31488691870685737,
+      "closed": 205,
+      "wins": 120
+    },
+    {
+      "variant": "PROXY",
+      "bps": 10,
+      "mode": "FIXED_INITIAL",
+      "before": 75413.18107756978,
+      "localWithoutRestoredFunding": 75413.18107756978,
+      "peerWithRestoredFunding": 75413.18107756978,
+      "delta": 0.0,
+      "peerMaxDd": 0.2865461884330045,
+      "closed": 1176,
+      "wins": 718
+    }
+  ],
+  "limitations": [
+    "Previous GPT02 joint counterfactual retained empty funding fields for the 28 re-enabled candidates; superseded for funded joint diagnostic by GPT04 result. Earlier standalone/three-runner comparison used its own H1 funding model.",
+    "GPT04 public rate plus previous confirmed M5 mark proxy; earlier GPT02 H1 mark proxy and raw timestamps distinct. No actual funding payment or venue fill certified.",
+    "No further duplicate wallet replay: GPT04 already executed all eight funded cases; verify exact tape differences, input hashes and arithmetic outcomes here."
+  ]
+}
