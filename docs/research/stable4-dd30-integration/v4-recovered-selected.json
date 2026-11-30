@@ -1,0 +1,1129 @@
+{
+  "schema": "dd30-v4-native-error-replay/v1",
+  "scope": "34 previously blocked historical clocks, peer ASTER public-v3 H1 archive; not original raw archive byte identity, not full annual wallet",
+  "r21Sha256": "9e66dd13d77ae4ad3be395ca2a916e9dabbd182e96338d78ac1322bf0f7bfe93",
+  "summarySha256": "095ec3c1167892b45116fd20a9cc1b602bcabb5bdae10d30da93b4c9db13539f",
+  "inputSha256": {
+    "BTC": "9e796789cc17c0e71b353168fa819209f5298e13cd55de4c522067359a99fe8a",
+    "ETH": "368c18c3ddfc5ef0d60e52919ae58f182ba085eb4791e5a6eac3e7512a3a7663",
+    "BNB": "8c85288e94c84b4d52f444ca622fc7944e8c98e70e0230a9ee4cfe9cd0f93fde",
+    "SOL": "fdb8357080295835cfc643a4ff4966d03ba50533b25ad1c8adb954463b909c74",
+    "LINK": "520cb790cee9cd4f01e58c2d35f2336a8b52ca237d15fa735689caf90975bc5c",
+    "AVAX": "39efaccf4a4c885ec927472df5851b323b46e9f9255f80c3813b7144e2b6eeaa",
+    "DOGE": "7f87655254e674bfd4734b7e305e8184cd9bfc14548606278c611dcfeee5829a",
+    "INJ": "be2a4643939ae1d5d59fb757bccc16708c63e01d70e596896a946c0bfa2ca421",
+    "XRP": "32bee9c05db53e31c77734c0d1f7b67c5e1462318891a53db8b9ac1477f19793",
+    "ADA": "421b3934d8f45dacc3e9bcecf0ee4230af731955ae97244315511fdbdb9cbab4",
+    "LTC": "1ed0b11adbb0738cafa91654f621fd3d4a47dcb48e82bc9eb894859cd277415a",
+    "ATOM": "3da5e6f5195b441ce71a7e2433356915ad65f6677a6da5e680a8e03ac4e68ca7",
+    "AAVE": "1bd1a7dbbf96e04248481e240448424716f9af4abb52ac6d0fabfdc81701a8b5",
+    "NEAR": "992bbf149bf8d130c816d2942a0cfe256ff4b1bb2d222f72a26e6abeccce05f4"
+  },
+  "clockCount": 34,
+  "originalErrorMatches": 34,
+  "remainingErrors": 0,
+  "normalRejectedRows": 36,
+  "baseObservations": 4,
+  "newCoreObservations": 0,
+  "orderAuthority": false,
+  "rows": [
+    {
+      "clock": 1761249600000,
+      "expected": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:LINKUSDT",
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:LINKUSDT",
+      "matched": true,
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "LINKUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1761249600000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "baseCandidateCount": 0,
+      "addedCandidateCount": 0,
+      "added": [],
+      "baseCandidates": [],
+      "decisionTs": 1761249600000,
+      "sourceFingerprint": "fbba059231ba481559c247da1c7f3445cd97ee9c7a2ed5fd02a10827fc8b7375",
+      "errors": [],
+      "selectedCandidates": [],
+      "entryAtrByCandidate": {}
+    },
+    {
+      "clock": 1761253200000,
+      "expected": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:LINKUSDT",
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:LINKUSDT",
+      "matched": true,
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "LINKUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1761249600000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "baseCandidateCount": 0,
+      "addedCandidateCount": 0,
+      "added": [],
+      "baseCandidates": [],
+      "decisionTs": 1761249600000,
+      "sourceFingerprint": "e15f835ab300d41b3f03a7ddf55f4e395cfe46e7738992a1461f3ebed3cc3426",
+      "errors": [],
+      "selectedCandidates": [],
+      "entryAtrByCandidate": {}
+    },
+    {
+      "clock": 1765555200000,
+      "expected": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:LINKUSDT",
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:LINKUSDT",
+      "matched": true,
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "LINKUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1765555200000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "baseCandidateCount": 0,
+      "addedCandidateCount": 0,
+      "added": [],
+      "baseCandidates": [],
+      "decisionTs": 1765555200000,
+      "sourceFingerprint": "05b3fe6716a9834472b9097d6e33fadf6d064200442537a843fff7cf39100c99",
+      "errors": [],
+      "selectedCandidates": [],
+      "entryAtrByCandidate": {}
+    },
+    {
+      "clock": 1765558800000,
+      "expected": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:LINKUSDT",
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:LINKUSDT",
+      "matched": true,
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "LINKUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1765555200000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "baseCandidateCount": 0,
+      "addedCandidateCount": 0,
+      "added": [],
+      "baseCandidates": [],
+      "decisionTs": 1765555200000,
+      "sourceFingerprint": "7f3d4d92ed22739a56918ab6b43ae7ed88344f1812c133426aef5d61d669242c",
+      "errors": [],
+      "selectedCandidates": [],
+      "entryAtrByCandidate": {}
+    },
+    {
+      "clock": 1766325600000,
+      "expected": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:ETHUSDT",
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:ETHUSDT",
+      "matched": true,
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "ETHUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1766325600000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "baseCandidateCount": 0,
+      "addedCandidateCount": 0,
+      "added": [],
+      "baseCandidates": [],
+      "decisionTs": 1766325600000,
+      "sourceFingerprint": "2d5ffefaa515a95373d3cc4004ee85b8ba24345c962f7367327ea3d43366474f",
+      "errors": [],
+      "selectedCandidates": [],
+      "entryAtrByCandidate": {}
+    },
+    {
+      "clock": 1766329200000,
+      "expected": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:ETHUSDT",
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:ETHUSDT",
+      "matched": true,
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "ETHUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1766325600000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "baseCandidateCount": 0,
+      "addedCandidateCount": 0,
+      "added": [],
+      "baseCandidates": [],
+      "decisionTs": 1766325600000,
+      "sourceFingerprint": "fab793b401a4e40bbb383a4cec0e5129b64747dcf6159731b18e50cd8e81b2bf",
+      "errors": [],
+      "selectedCandidates": [],
+      "entryAtrByCandidate": {}
+    },
+    {
+      "clock": 1766952000000,
+      "expected": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:BNBUSDT",
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:BNBUSDT",
+      "matched": true,
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "BNBUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1766952000000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "baseCandidateCount": 0,
+      "addedCandidateCount": 0,
+      "added": [],
+      "baseCandidates": [],
+      "decisionTs": 1766952000000,
+      "sourceFingerprint": "314dc2d19080e235d600ec1e58d797ff728f133610166be3f849cfae94969ae2",
+      "errors": [],
+      "selectedCandidates": [],
+      "entryAtrByCandidate": {}
+    },
+    {
+      "clock": 1766955600000,
+      "expected": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:BNBUSDT",
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:BNBUSDT",
+      "matched": true,
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "BNBUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1766952000000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "baseCandidateCount": 0,
+      "addedCandidateCount": 0,
+      "added": [],
+      "baseCandidates": [],
+      "decisionTs": 1766952000000,
+      "sourceFingerprint": "53de9d4e7ac520f787a8e364411a3130e99ff4a0ffeae96ca4c050b42df2ec63",
+      "errors": [],
+      "selectedCandidates": [],
+      "entryAtrByCandidate": {}
+    },
+    {
+      "clock": 1767333600000,
+      "expected": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:LTCUSDT",
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:LTCUSDT",
+      "matched": true,
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "LTCUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1767333600000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "baseCandidateCount": 0,
+      "addedCandidateCount": 0,
+      "added": [],
+      "baseCandidates": [],
+      "decisionTs": 1767333600000,
+      "sourceFingerprint": "7201411783103f779d7e561804cc5514f91e300b191ccbaecf72cde062035b6f",
+      "errors": [],
+      "selectedCandidates": [],
+      "entryAtrByCandidate": {}
+    },
+    {
+      "clock": 1767337200000,
+      "expected": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:LTCUSDT",
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:LTCUSDT",
+      "matched": true,
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "LTCUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1767333600000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "baseCandidateCount": 0,
+      "addedCandidateCount": 0,
+      "added": [],
+      "baseCandidates": [],
+      "decisionTs": 1767333600000,
+      "sourceFingerprint": "712d1c7855c823c412d64fe2ac8ecac77a744846b0801df26a0fa1c57be41f84",
+      "errors": [],
+      "selectedCandidates": [],
+      "entryAtrByCandidate": {}
+    },
+    {
+      "clock": 1768305600000,
+      "expected": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:AAVEUSDT",
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:AAVEUSDT",
+      "matched": true,
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "AAVEUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1768305600000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "baseCandidateCount": 0,
+      "addedCandidateCount": 0,
+      "added": [],
+      "baseCandidates": [],
+      "decisionTs": 1768305600000,
+      "sourceFingerprint": "c036862cf6da8c5ec2bf62e999744fcdef9f48aa555764ebcb1988ed59e4dd7e",
+      "errors": [],
+      "selectedCandidates": [],
+      "entryAtrByCandidate": {}
+    },
+    {
+      "clock": 1768309200000,
+      "expected": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:AAVEUSDT",
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:AAVEUSDT",
+      "matched": true,
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "AAVEUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1768305600000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "baseCandidateCount": 0,
+      "addedCandidateCount": 0,
+      "added": [],
+      "baseCandidates": [],
+      "decisionTs": 1768305600000,
+      "sourceFingerprint": "75e9843250359617070ceef5a2e71120471e2aae6755b5dc73e3d451fbfdfcfa",
+      "errors": [],
+      "selectedCandidates": [],
+      "entryAtrByCandidate": {}
+    },
+    {
+      "clock": 1773172800000,
+      "expected": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:SOLUSDT",
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:SOLUSDT",
+      "matched": true,
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "SOLUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1773172800000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        },
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "ADAUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1773172800000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "baseCandidateCount": 0,
+      "addedCandidateCount": 0,
+      "added": [],
+      "baseCandidates": [],
+      "decisionTs": 1773172800000,
+      "sourceFingerprint": "d6f879563de4a2d8a53817002a1372022e51e67318eb070119ed0846389b4020",
+      "errors": [],
+      "selectedCandidates": [],
+      "entryAtrByCandidate": {}
+    },
+    {
+      "clock": 1773176400000,
+      "expected": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:SOLUSDT",
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:SOLUSDT",
+      "matched": true,
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "SOLUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1773172800000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        },
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "ADAUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1773172800000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "baseCandidateCount": 0,
+      "addedCandidateCount": 0,
+      "added": [],
+      "baseCandidates": [],
+      "decisionTs": 1773172800000,
+      "sourceFingerprint": "f623a370e09eaf58a5f1e2e9fd4ecc91f7d6a46831c8637760ec8f8c32301527",
+      "errors": [],
+      "selectedCandidates": [],
+      "entryAtrByCandidate": {}
+    },
+    {
+      "clock": 1776146400000,
+      "expected": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:AVAXUSDT",
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:AVAXUSDT",
+      "matched": true,
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "AVAXUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1776146400000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "baseCandidateCount": 0,
+      "addedCandidateCount": 0,
+      "added": [],
+      "baseCandidates": [],
+      "decisionTs": 1776146400000,
+      "sourceFingerprint": "e9e787d50a56ce4590e494b707f2226d071d91e0a3091602d03b35fe52aafc67",
+      "errors": [],
+      "selectedCandidates": [],
+      "entryAtrByCandidate": {}
+    },
+    {
+      "clock": 1776150000000,
+      "expected": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:AVAXUSDT",
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:AVAXUSDT",
+      "matched": true,
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "AVAXUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1776146400000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "baseCandidateCount": 0,
+      "addedCandidateCount": 0,
+      "added": [],
+      "baseCandidates": [],
+      "decisionTs": 1776146400000,
+      "sourceFingerprint": "9de4aaac3329fa850b540d8b847a9376dbdb0dd080714d1f4feda21dad6db3c5",
+      "errors": [],
+      "selectedCandidates": [],
+      "entryAtrByCandidate": {}
+    },
+    {
+      "clock": 1776859200000,
+      "expected": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:INJUSDT",
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:INJUSDT",
+      "matched": true,
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "INJUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1776859200000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "baseCandidateCount": 0,
+      "addedCandidateCount": 0,
+      "added": [],
+      "baseCandidates": [],
+      "decisionTs": 1776859200000,
+      "sourceFingerprint": "2f33fcb8d2245c2d67d5d93de6376d7fe418fd6922148a1407caba36cacf2405",
+      "errors": [],
+      "selectedCandidates": [],
+      "entryAtrByCandidate": {}
+    },
+    {
+      "clock": 1776862800000,
+      "expected": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:INJUSDT",
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:INJUSDT",
+      "matched": true,
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "INJUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1776859200000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "baseCandidateCount": 0,
+      "addedCandidateCount": 0,
+      "added": [],
+      "baseCandidates": [],
+      "decisionTs": 1776859200000,
+      "sourceFingerprint": "7d120c8e387055289e818f66ab3399fbb10a649d2d8dc6329776521cdde1ade9",
+      "errors": [],
+      "selectedCandidates": [],
+      "entryAtrByCandidate": {}
+    },
+    {
+      "clock": 1776873600000,
+      "expected": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:SOLUSDT",
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:SOLUSDT",
+      "matched": true,
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "SOLUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1776873600000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "baseCandidateCount": 0,
+      "addedCandidateCount": 0,
+      "added": [],
+      "baseCandidates": [],
+      "decisionTs": 1776873600000,
+      "sourceFingerprint": "fa452414dfd6b6c908632b6f45901b463456f050f3799264d05512856dbd6a92",
+      "errors": [],
+      "selectedCandidates": [],
+      "entryAtrByCandidate": {}
+    },
+    {
+      "clock": 1776877200000,
+      "expected": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:SOLUSDT",
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:SOLUSDT",
+      "matched": true,
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "SOLUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1776873600000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "baseCandidateCount": 0,
+      "addedCandidateCount": 0,
+      "added": [],
+      "baseCandidates": [],
+      "decisionTs": 1776873600000,
+      "sourceFingerprint": "7396e83d8f1cb2da677fe1b5cdfa6920911a92dc542776252e1c598930477fa4",
+      "errors": [],
+      "selectedCandidates": [],
+      "entryAtrByCandidate": {}
+    },
+    {
+      "clock": 1777658400000,
+      "expected": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:INJUSDT",
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:INJUSDT",
+      "matched": true,
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "INJUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1777658400000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "baseCandidateCount": 0,
+      "addedCandidateCount": 0,
+      "added": [],
+      "baseCandidates": [],
+      "decisionTs": 1777658400000,
+      "sourceFingerprint": "2c5eedbec55e50953a5fb9418b3f9bb5a926388d43b2f0b495be66d5f3f3856c",
+      "errors": [],
+      "selectedCandidates": [],
+      "entryAtrByCandidate": {}
+    },
+    {
+      "clock": 1777662000000,
+      "expected": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:INJUSDT",
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:INJUSDT",
+      "matched": true,
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "INJUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1777658400000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "baseCandidateCount": 0,
+      "addedCandidateCount": 0,
+      "added": [],
+      "baseCandidates": [],
+      "decisionTs": 1777658400000,
+      "sourceFingerprint": "bb55f5606b6993ee1779a416e854d7218af4132e2fea79755811509282f68000",
+      "errors": [],
+      "selectedCandidates": [],
+      "entryAtrByCandidate": {}
+    },
+    {
+      "clock": 1778076000000,
+      "expected": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:AAVEUSDT",
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:AAVEUSDT",
+      "matched": true,
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "AAVEUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1778076000000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "baseCandidateCount": 1,
+      "addedCandidateCount": 0,
+      "added": [],
+      "baseCandidates": [
+        {
+          "strategyId": "V12",
+          "architecture": "MULTILOGIC_V4",
+          "shadow": true,
+          "orderEnabled": false,
+          "route": "REC_Y06_REV_D0_T72",
+          "family": "RECOVERY_Y_REVERSAL",
+          "symbol": "NEARUSDT",
+          "sourceSide": "LONG",
+          "effectiveSide": "SHORT",
+          "sourceSignalTs": 1778076000000,
+          "eligibleEntryTs": 1778076000000,
+          "entryDelayHours": 0,
+          "rank": 24,
+          "requestedGross": 0.30000000000000004,
+          "entryRuleTokens": [
+            "SIDE_LONG",
+            "REL24_POS"
+          ],
+          "features": {
+            "symbol": "NEARUSDT",
+            "sret6": 0.06932153392330376,
+            "btc6": 0.003640803558913275,
+            "btc24": 0.004270570344450997,
+            "rel12": 0.10143289790899779,
+            "rel24": 0.12413409891624938,
+            "ema12Dist": 1.2533799785832092,
+            "break24Atr": -2.4400871459694997,
+            "volRatio": 627.5534849669722,
+            "er24": 0.3563714902807772,
+            "rangeLoc24": 0.6958174904942964,
+            "pullback12Atr": 2.4400871459694997,
+            "compression": 2.2950819672131133,
+            "bodyAtr": -0.7930283224400874,
+            "clv": 0,
+            "sourceSide": "LONG",
+            "sourceSignalTs": 1778076000000,
+            "age": 12,
+            "nativeDiagnosticRet6": 0.06932153392330376,
+            "nativeDiagnosticEma12Atr": 3.846351049530715,
+            "v2EntryFeatures": {
+              "symbol": "NEARUSDT",
+              "sret6": -0.06932153392330376,
+              "btc6": -0.003640803558913275,
+              "btc24": -0.004270570344450997,
+              "rel12": -0.10143289790899779,
+              "rel24": -0.12413409891624938,
+              "ema12Dist": -1.2533799785832092,
+              "break24Atr": -5.581699346405227,
+              "volRatio": 627.5534849669722,
+              "er24": 0.3563714902807772,
+              "rangeLoc24": 0.3041825095057036,
+              "pullback12Atr": 4.575163398692805,
+              "compression": 2.2950819672131133,
+              "bodyAtr": 0.7930283224400874,
+              "clv": 1,
+              "entryTsMs": 1778076000000,
+              "lastClosedBarTsMs": 1778072400000
+            }
+          },
+          "plannedExitPolicy": "REV_D0_T72",
+          "decision": "CANDIDATE",
+          "reason": "ROUTE_ELIGIBLE"
+        }
+      ],
+      "decisionTs": 1778076000000,
+      "sourceFingerprint": "80ec58e2e74b9f80951f183d44487c4dc4bdfc4a5d57951053cb71e808a7957d",
+      "errors": [],
+      "selectedCandidates": [],
+      "entryAtrByCandidate": {
+        "NEARUSDT|REC_Y06_REV_D0_T72|SHORT|1778076000000": 0.03278571428571431
+      }
+    },
+    {
+      "clock": 1778079600000,
+      "expected": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:AAVEUSDT",
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:AAVEUSDT",
+      "matched": true,
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "AAVEUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1778076000000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "baseCandidateCount": 1,
+      "addedCandidateCount": 0,
+      "added": [],
+      "baseCandidates": [
+        {
+          "strategyId": "V12",
+          "architecture": "MULTILOGIC_V4",
+          "shadow": true,
+          "orderEnabled": false,
+          "route": "REC_Y06_REV_D0_T72",
+          "family": "RECOVERY_Y_REVERSAL",
+          "symbol": "NEARUSDT",
+          "sourceSide": "LONG",
+          "effectiveSide": "SHORT",
+          "sourceSignalTs": 1778076000000,
+          "eligibleEntryTs": 1778076000000,
+          "entryDelayHours": 0,
+          "rank": 24,
+          "requestedGross": 0.30000000000000004,
+          "entryRuleTokens": [
+            "SIDE_LONG",
+            "REL24_POS"
+          ],
+          "features": {
+            "symbol": "NEARUSDT",
+            "sret6": 0.06932153392330376,
+            "btc6": 0.003640803558913275,
+            "btc24": 0.004270570344450997,
+            "rel12": 0.10143289790899779,
+            "rel24": 0.12413409891624938,
+            "ema12Dist": 1.2533799785832092,
+            "break24Atr": -2.4400871459694997,
+            "volRatio": 627.5534849669722,
+            "er24": 0.3563714902807772,
+            "rangeLoc24": 0.6958174904942964,
+            "pullback12Atr": 2.4400871459694997,
+            "compression": 2.2950819672131133,
+            "bodyAtr": -0.7930283224400874,
+            "clv": 0,
+            "sourceSide": "LONG",
+            "sourceSignalTs": 1778076000000,
+            "age": 12,
+            "nativeDiagnosticRet6": 0.06932153392330376,
+            "nativeDiagnosticEma12Atr": 3.846351049530715,
+            "v2EntryFeatures": {
+              "symbol": "NEARUSDT",
+              "sret6": -0.06932153392330376,
+              "btc6": -0.003640803558913275,
+              "btc24": -0.004270570344450997,
+              "rel12": -0.10143289790899779,
+              "rel24": -0.12413409891624938,
+              "ema12Dist": -1.2533799785832092,
+              "break24Atr": -5.581699346405227,
+              "volRatio": 627.5534849669722,
+              "er24": 0.3563714902807772,
+              "rangeLoc24": 0.3041825095057036,
+              "pullback12Atr": 4.575163398692805,
+              "compression": 2.2950819672131133,
+              "bodyAtr": 0.7930283224400874,
+              "clv": 1,
+              "entryTsMs": 1778076000000,
+              "lastClosedBarTsMs": 1778072400000
+            }
+          },
+          "plannedExitPolicy": "REV_D0_T72",
+          "decision": "CANDIDATE",
+          "reason": "ROUTE_ELIGIBLE"
+        }
+      ],
+      "decisionTs": 1778076000000,
+      "sourceFingerprint": "089d7a0195cdae48476674d7e0f5db0a1e79a88901bbb4b6b79a3d540828b75a",
+      "errors": [],
+      "selectedCandidates": [],
+      "entryAtrByCandidate": {
+        "NEARUSDT|REC_Y06_REV_D0_T72|SHORT|1778076000000": 0.03278571428571431
+      }
+    },
+    {
+      "clock": 1778450400000,
+      "expected": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:NEARUSDT",
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:NEARUSDT",
+      "matched": true,
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "NEARUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1778450400000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "baseCandidateCount": 0,
+      "addedCandidateCount": 0,
+      "added": [],
+      "baseCandidates": [],
+      "decisionTs": 1778450400000,
+      "sourceFingerprint": "8a8e30c35304218b0468f6daab4a524a074ef7a7dff9877a292632d8a8ebf4d0",
+      "errors": [],
+      "selectedCandidates": [],
+      "entryAtrByCandidate": {}
+    },
+    {
+      "clock": 1778454000000,
+      "expected": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:NEARUSDT",
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:NEARUSDT",
+      "matched": true,
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "NEARUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1778450400000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "baseCandidateCount": 0,
+      "addedCandidateCount": 0,
+      "added": [],
+      "baseCandidates": [],
+      "decisionTs": 1778450400000,
+      "sourceFingerprint": "2cdb20c5cd7678c25312f14abb0a4cfa8a4c34adb30f1b0c4aa0e757b7bd1a48",
+      "errors": [],
+      "selectedCandidates": [],
+      "entryAtrByCandidate": {}
+    },
+    {
+      "clock": 1778659200000,
+      "expected": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:NEARUSDT",
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:NEARUSDT",
+      "matched": true,
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "NEARUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1778659200000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "baseCandidateCount": 0,
+      "addedCandidateCount": 0,
+      "added": [],
+      "baseCandidates": [],
+      "decisionTs": 1778659200000,
+      "sourceFingerprint": "493100023b17d864e7cf9af7e55a5eb469c5e0680642a3386c2d096da40ef559",
+      "errors": [],
+      "selectedCandidates": [],
+      "entryAtrByCandidate": {}
+    },
+    {
+      "clock": 1778662800000,
+      "expected": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:NEARUSDT",
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:NEARUSDT",
+      "matched": true,
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "NEARUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1778659200000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "baseCandidateCount": 0,
+      "addedCandidateCount": 0,
+      "added": [],
+      "baseCandidates": [],
+      "decisionTs": 1778659200000,
+      "sourceFingerprint": "fe27e890353dbaf76ca874d691b0811c5402e1ee52389f112e064b2420809574",
+      "errors": [],
+      "selectedCandidates": [],
+      "entryAtrByCandidate": {}
+    },
+    {
+      "clock": 1782770400000,
+      "expected": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:XRPUSDT",
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:XRPUSDT",
+      "matched": true,
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "XRPUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1782770400000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "baseCandidateCount": 0,
+      "addedCandidateCount": 0,
+      "added": [],
+      "baseCandidates": [],
+      "decisionTs": 1782770400000,
+      "sourceFingerprint": "fb2aa0dbf66b06890098fef526c66dab4246d3d525f74d360fc689b4f38366d1",
+      "errors": [],
+      "selectedCandidates": [],
+      "entryAtrByCandidate": {}
+    },
+    {
+      "clock": 1782774000000,
+      "expected": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:XRPUSDT",
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:XRPUSDT",
+      "matched": true,
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "XRPUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1782770400000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "baseCandidateCount": 0,
+      "addedCandidateCount": 0,
+      "added": [],
+      "baseCandidates": [],
+      "decisionTs": 1782770400000,
+      "sourceFingerprint": "865bad7bd08f24abc7e8dd5f3a32df06f0f18cc69d2d20bf4f051a89d5e49625",
+      "errors": [],
+      "selectedCandidates": [],
+      "entryAtrByCandidate": {}
+    },
+    {
+      "clock": 1782950400000,
+      "expected": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:LTCUSDT",
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:LTCUSDT",
+      "matched": true,
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "LTCUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1782950400000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "baseCandidateCount": 0,
+      "addedCandidateCount": 0,
+      "added": [],
+      "baseCandidates": [],
+      "decisionTs": 1782950400000,
+      "sourceFingerprint": "73f9c6de177fa27fc0ffb9d4783d404bc06b0137675bd34319af5fe55f93dc34",
+      "errors": [],
+      "selectedCandidates": [],
+      "entryAtrByCandidate": {}
+    },
+    {
+      "clock": 1782954000000,
+      "expected": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:LTCUSDT",
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:LTCUSDT",
+      "matched": true,
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "LTCUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1782950400000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "baseCandidateCount": 0,
+      "addedCandidateCount": 0,
+      "added": [],
+      "baseCandidates": [],
+      "decisionTs": 1782950400000,
+      "sourceFingerprint": "51aeeeef8c9324a8b29a59a06cc81054bbc8dcc0416e4b9850bcfc5e7d85d7d3",
+      "errors": [],
+      "selectedCandidates": [],
+      "entryAtrByCandidate": {}
+    },
+    {
+      "clock": 1783382400000,
+      "expected": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:ATOMUSDT",
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:ATOMUSDT",
+      "matched": true,
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "ATOMUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1783382400000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "baseCandidateCount": 1,
+      "addedCandidateCount": 0,
+      "added": [],
+      "baseCandidates": [
+        {
+          "strategyId": "V12",
+          "architecture": "MULTILOGIC_V4",
+          "shadow": true,
+          "orderEnabled": false,
+          "route": "REC_Y06_REV_D0_T72",
+          "family": "RECOVERY_Y_REVERSAL",
+          "symbol": "AAVEUSDT",
+          "sourceSide": "LONG",
+          "effectiveSide": "SHORT",
+          "sourceSignalTs": 1783382400000,
+          "eligibleEntryTs": 1783382400000,
+          "entryDelayHours": 0,
+          "rank": 24,
+          "requestedGross": 0.30000000000000004,
+          "entryRuleTokens": [
+            "SIDE_LONG",
+            "REL24_POS"
+          ],
+          "features": {
+            "symbol": "AAVEUSDT",
+            "sret6": -0.016809354771351037,
+            "btc6": 0.007213304574509527,
+            "btc24": 0.00639473833133164,
+            "rel12": 0.0001683482217356147,
+            "rel24": 0.050744911421699346,
+            "ema12Dist": -0.1488759721962419,
+            "break24Atr": -1.799373040752351,
+            "volRatio": 7.327424897107458,
+            "er24": 0.26009197751660695,
+            "rangeLoc24": 0.6532769556025372,
+            "pullback12Atr": 1.799373040752351,
+            "compression": 0.6934189406099521,
+            "bodyAtr": -0.12068965517241312,
+            "clv": 0.6019417475728193,
+            "sourceSide": "LONG",
+            "sourceSignalTs": 1783382400000,
+            "age": 36,
+            "nativeDiagnosticRet6": -0.016809354771351037,
+            "nativeDiagnosticEma12Atr": 0.6003407000451612,
+            "v2EntryFeatures": {
+              "symbol": "AAVEUSDT",
+              "sret6": 0.016809354771351037,
+              "btc6": -0.007213304574509527,
+              "btc24": -0.00639473833133164,
+              "rel12": -0.0001683482217356147,
+              "rel24": -0.050744911421699346,
+              "ema12Dist": 0.1488759721962419,
+              "break24Atr": -3.3902821316614444,
+              "volRatio": 7.327424897107458,
+              "er24": 0.26009197751660695,
+              "rangeLoc24": 0.3467230443974628,
+              "pullback12Atr": 2.556426332288398,
+              "compression": 0.6934189406099521,
+              "bodyAtr": 0.12068965517241312,
+              "clv": 0.39805825242718074,
+              "entryTsMs": 1783382400000,
+              "lastClosedBarTsMs": 1783378800000
+            }
+          },
+          "plannedExitPolicy": "REV_D0_T72",
+          "decision": "CANDIDATE",
+          "reason": "ROUTE_ELIGIBLE"
+        }
+      ],
+      "decisionTs": 1783382400000,
+      "sourceFingerprint": "8c21fb7267eb497f9c7a2c3fa9b834b54002cfb297d7eb7daa518c72979335dd",
+      "errors": [],
+      "selectedCandidates": [],
+      "entryAtrByCandidate": {
+        "AAVEUSDT|REC_Y06_REV_D0_T72|SHORT|1783382400000": 1.8228571428571436
+      }
+    },
+    {
+      "clock": 1783386000000,
+      "expected": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:ATOMUSDT",
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:ATOMUSDT",
+      "matched": true,
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "ATOMUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1783382400000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "baseCandidateCount": 1,
+      "addedCandidateCount": 0,
+      "added": [],
+      "baseCandidates": [
+        {
+          "strategyId": "V12",
+          "architecture": "MULTILOGIC_V4",
+          "shadow": true,
+          "orderEnabled": false,
+          "route": "REC_Y06_REV_D0_T72",
+          "family": "RECOVERY_Y_REVERSAL",
+          "symbol": "AAVEUSDT",
+          "sourceSide": "LONG",
+          "effectiveSide": "SHORT",
+          "sourceSignalTs": 1783382400000,
+          "eligibleEntryTs": 1783382400000,
+          "entryDelayHours": 0,
+          "rank": 24,
+          "requestedGross": 0.30000000000000004,
+          "entryRuleTokens": [
+            "SIDE_LONG",
+            "REL24_POS"
+          ],
+          "features": {
+            "symbol": "AAVEUSDT",
+            "sret6": -0.016809354771351037,
+            "btc6": 0.007213304574509527,
+            "btc24": 0.00639473833133164,
+            "rel12": 0.0001683482217356147,
+            "rel24": 0.050744911421699346,
+            "ema12Dist": -0.1488759721962419,
+            "break24Atr": -1.799373040752351,
+            "volRatio": 7.327424897107458,
+            "er24": 0.26009197751660695,
+            "rangeLoc24": 0.6532769556025372,
+            "pullback12Atr": 1.799373040752351,
+            "compression": 0.6934189406099521,
+            "bodyAtr": -0.12068965517241312,
+            "clv": 0.6019417475728193,
+            "sourceSide": "LONG",
+            "sourceSignalTs": 1783382400000,
+            "age": 36,
+            "nativeDiagnosticRet6": -0.016809354771351037,
+            "nativeDiagnosticEma12Atr": 0.6003407000451612,
+            "v2EntryFeatures": {
+              "symbol": "AAVEUSDT",
+              "sret6": 0.016809354771351037,
+              "btc6": -0.007213304574509527,
+              "btc24": -0.00639473833133164,
+              "rel12": -0.0001683482217356147,
+              "rel24": -0.050744911421699346,
+              "ema12Dist": 0.1488759721962419,
+              "break24Atr": -3.3902821316614444,
+              "volRatio": 7.327424897107458,
+              "er24": 0.26009197751660695,
+              "rangeLoc24": 0.3467230443974628,
+              "pullback12Atr": 2.556426332288398,
+              "compression": 0.6934189406099521,
+              "bodyAtr": 0.12068965517241312,
+              "clv": 0.39805825242718074,
+              "entryTsMs": 1783382400000,
+              "lastClosedBarTsMs": 1783378800000
+            }
+          },
+          "plannedExitPolicy": "REV_D0_T72",
+          "decision": "CANDIDATE",
+          "reason": "ROUTE_ELIGIBLE"
+        }
+      ],
+      "decisionTs": 1783382400000,
+      "sourceFingerprint": "9e94efc8644a59589effa79ad27a377d966a4fa765ae1523032b4ae0daf1630a",
+      "errors": [],
+      "selectedCandidates": [],
+      "entryAtrByCandidate": {
+        "AAVEUSDT|REC_Y06_REV_D0_T72|SHORT|1783382400000": 1.8228571428571436
+      }
+    }
+  ]
+}

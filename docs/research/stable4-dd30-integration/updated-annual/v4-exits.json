@@ -1,0 +1,46 @@
+{
+  "schema": "dd30-v4-supplemental-exits/v1",
+  "sourceCommit": "41a7674285f6db85714d7030beac9c7c458655ff",
+  "sourcePins": {
+    "lib/v12-v4-production-lifecycle.ts": "f7154c9b3d24dd915e9b672d780a1869e3630505adbb3a270200e26cc7679f63",
+    "lib/v12-v4-four-rule-policy.ts": "77f4b5c8fa9a9e5f2f7b6a670d9a16bf44d34fe19bddfae88a2446c57c80b19c",
+    "lib/v12-v4-adopted-r21.ts": "c8c4af97dbb08b125a93507623215a62171c5a6fe9238db7753ed3a9f1f28a26",
+    "lib/v12-x1-all.ts": "968d8cb98fe8327c3f39bad6291caaeda0d1eaef53e66c302d8d7bd1260bde14",
+    "lib/v12-v4-time-stop-approval.ts": "2db4452006bfa2e373e40e4dc7c0ea57b897da7ba9896a7c258eb407711841e5",
+    "lib/v12-v4-runner-engine.ts": "b217deffbb2002f4ed3cf052dd91b06f9e84d1a845e1b400d49ec1f0e83847d0"
+  },
+  "inputs": {
+    "C:\\Users\\dis\\disdex-dd30-v4-updated-union-20261130\\delta.json.gz": "d9d205d51cb355e263df7fd6f0a872f8a2debd212500ac4f613a5cbe19f09bcd",
+    "C:\\Users\\dis\\disdex-stable4-dd30-shared-data-20261129\\gpt03\\public-v4\\ASTER\\AAVEUSDT\\1h.jsonl.gz": "24c69249b3cd0625347144847da762c3c32e5c5934d5159730e4e8bb94006eff",
+    "C:\\Users\\dis\\disdex-stable4-dd30-shared-data-20261129\\gpt03\\public-v4\\ASTER\\AAVEUSDT\\5m.jsonl.gz": "a2b7ddc5ae8c49e4f2bb1f63b15c5ae8e06fd8d1c063ba6cf5ed83215cd1f6f3",
+    "C:\\Users\\dis\\disdex-stable4-dd30-shared-data-20261129\\gpt03\\public-v4\\ASTER\\AVAXUSDT\\1h.jsonl.gz": "0bf7253eaa4f75d099ea3be9d2490d426e3bbdba58ffb21cfc652fd1e59751f7",
+    "C:\\Users\\dis\\disdex-stable4-dd30-shared-data-20261129\\gpt03\\public-v4\\ASTER\\AVAXUSDT\\5m.jsonl.gz": "7d1b584ac2b24123c9837bc00513f77143d87326b98e95b588fbbddccdee30ff",
+    "C:\\Users\\dis\\disdex-stable4-dd30-shared-data-20261129\\gpt03\\public-v4\\ASTER\\BTCUSDT\\1h.jsonl.gz": "44d3e963092fd10d4f65458fb5bbfb1e53f9e5bd810a32e2f3e8cd7a6dcaf95b",
+    "C:\\Users\\dis\\disdex-stable4-dd30-shared-data-20261129\\gpt03\\public-v4\\ASTER\\BTCUSDT\\5m.jsonl.gz": "f07ea0783b6b59c2a074dbc88076d60f3eb207d82451134984f4f907f559d0bd",
+    "C:\\Users\\dis\\disdex-stable4-dd30-shared-data-20261129\\gpt03\\public-v4\\ASTER\\LINKUSDT\\1h.jsonl.gz": "0287add16d4e4ac8d31d4bf29f531d066606550a3b5b831b16191129900fc787",
+    "C:\\Users\\dis\\disdex-stable4-dd30-shared-data-20261129\\gpt03\\public-v4\\ASTER\\LINKUSDT\\5m.jsonl.gz": "23615fdc2845c6b0a35395d885db8d986e0e3cb0d75938a65b23a27d89178075",
+    "C:\\Users\\dis\\disdex-stable4-dd30-shared-data-20261129\\gpt03\\public-v4\\ASTER\\SOLUSDT\\1h.jsonl.gz": "d453d57c00a88afc8fea5ac69ddf37fffc11da978f851fa5dfadca4ae1f4bc4c",
+    "C:\\Users\\dis\\disdex-stable4-dd30-shared-data-20261129\\gpt03\\public-v4\\ASTER\\SOLUSDT\\5m.jsonl.gz": "d364fc1d999124a689bd325c017fbd71b66fd627bdb48a7eb55829390b6df313"
+  },
+  "rejected": {
+    "AAVEUSDT:3600000": 0,
+    "AAVEUSDT:300000": 0,
+    "AVAXUSDT:3600000": 0,
+    "AVAXUSDT:300000": 0,
+    "BTCUSDT:3600000": 0,
+    "BTCUSDT:300000": 0,
+    "LINKUSDT:3600000": 0,
+    "LINKUSDT:300000": 0,
+    "SOLUSDT:3600000": 0,
+    "SOLUSDT:300000": 0
+  },
+  "candidates": 18,
+  "exitCounts": {
+    "TIME": 11,
+    "V4_LONG_PROFIT_GUARD_FILLED": 3,
+    "V4_SHORT_INITIAL_ADVERSE_CANDIDATE": 4
+  },
+  "funding": "DEFERRED_TO_JOINT_PUBLIC_FUNDING",
+  "orderAuthority": false,
+  "venueFillCertified": false
+}
