@@ -560,4 +560,19 @@ class SupplementalEvidence(unittest.TestCase):
             self.assertAlmostEqual(sum(r["netPnl"] for r in x["ledger"]),q["closedNetPnl"])
             self.assertAlmostEqual(sum(f["amount"] for f in x["fundEvents"]),q["fundingCashflow"])
             self.assertTrue(all(y["reason"]!="MODEL_ENTER" or q["firstDDCrossing"] is None or y["ts"]<=q["firstDDCrossing"] for y in x["admission"]))
+    def test_q102_parallel_handoff_acceptance(self):
+        import hashlib,subprocess
+        d=read(P/"handoff/peer-q102-mixed-handoff-acceptance.json")
+        self.assertEqual((d["independentDataRowsVerified"],d["independentSeriesVerified"]),(2385600,40))
+        self.assertEqual((d["oldNativeSignalsPreserved"],d["newCandidates"],d["additionalCandidates"]),(38,459,421))
+        self.assertEqual((d["jointUniqueCandidates"],d["jointStrictMappingsVerified"],d["strictPeerPinsVerified"]),(2886,459,16))
+        self.assertEqual((d["strictUnknownArms"],d["strictFirstUnknownTs"]),(8,1760159400000))
+        self.assertEqual((d["overdueOnlyChanged"],d["overdueUnchanged"]),(34,425))
+        self.assertFalse(d["orderAuthority"]);self.assertFalse(d["fullNativeBt"]);self.assertFalse(d["releaseRecommended"])
+        self.assertEqual(len({x["candidateId"] for x in d["overdueDeltas"]}),34)
+        for x in d["overdueDeltas"]:
+            self.assertTrue(5<=x["delayMinutes"]<=60)
+            self.assertEqual(x["referenceExitTs"]-x["strictUnknownFrom"],(x["delayMinutes"]-5)*60000)
+        for ref,h in d["inputPins"].items():
+            self.assertEqual(hashlib.sha256(subprocess.check_output(["git","show",ref])).hexdigest(),h)
 if __name__=="__main__":unittest.main()
