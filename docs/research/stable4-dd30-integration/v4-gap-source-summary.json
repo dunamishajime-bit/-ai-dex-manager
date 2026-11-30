@@ -1,0 +1,359 @@
+{
+  "schema": "gpt01-v4-single-gap-candidate-reconciliation/v1",
+  "sourceCommit": "61315b8addcf7e228edf9338ceb9ffcce593c198",
+  "priorCandidateSha256": "fab121a77288a5fab3d4f1ec14863328d6339641ab4bae00ae1f76bf45b17c81",
+  "recoverySha256": "db8c51e277b4d3772e69625314a37476c07c307c057f522dc9574212f8e4e78e",
+  "priorUniqueCandidates": 1464,
+  "recoveredClocks": 81,
+  "newObservationCount": 35,
+  "recoveredUnique": 18,
+  "additionalUnique": 17,
+  "previousLateCandidateRecovered": 1,
+  "unionUnique": 1481,
+  "remainingPriorNativeErrorClocks": 34,
+  "candidateEntries": [
+    {
+      "key": "AAVEUSDT|REC_X10_TIME_48H|LONG|1759348800000",
+      "firstObservedTs": 1759348800000,
+      "entryEligibleTs": 1759348800000,
+      "firstObservedAtEligibleClock": true,
+      "observations": 2,
+      "candidate": {
+        "strategyId": "V12",
+        "route": "REC_X10_TIME_48H",
+        "family": "RECOVERY_X",
+        "symbol": "AAVEUSDT",
+        "effectiveSide": "LONG",
+        "eligibleEntryTs": 1759348800000,
+        "requestedGross": 0.30000000000000004,
+        "plannedExitPolicy": "TIME_48H",
+        "decision": "CANDIDATE",
+        "reason": "ROUTE_ELIGIBLE"
+      }
+    },
+    {
+      "key": "AVAXUSDT|REC_X10_TIME_48H|LONG|1759305600000",
+      "firstObservedTs": 1759305600000,
+      "entryEligibleTs": 1759305600000,
+      "firstObservedAtEligibleClock": true,
+      "observations": 2,
+      "candidate": {
+        "strategyId": "V12",
+        "route": "REC_X10_TIME_48H",
+        "family": "RECOVERY_X",
+        "symbol": "AVAXUSDT",
+        "effectiveSide": "LONG",
+        "eligibleEntryTs": 1759305600000,
+        "requestedGross": 0.30000000000000004,
+        "plannedExitPolicy": "TIME_48H",
+        "decision": "CANDIDATE",
+        "reason": "ROUTE_ELIGIBLE"
+      }
+    },
+    {
+      "key": "AVAXUSDT|REC_X10_TIME_48H|LONG|1759312800000",
+      "firstObservedTs": 1759312800000,
+      "entryEligibleTs": 1759312800000,
+      "firstObservedAtEligibleClock": true,
+      "observations": 2,
+      "candidate": {
+        "strategyId": "V12",
+        "route": "REC_X10_TIME_48H",
+        "family": "RECOVERY_X",
+        "symbol": "AVAXUSDT",
+        "effectiveSide": "LONG",
+        "eligibleEntryTs": 1759312800000,
+        "requestedGross": 0.30000000000000004,
+        "plannedExitPolicy": "TIME_48H",
+        "decision": "CANDIDATE",
+        "reason": "ROUTE_ELIGIBLE"
+      }
+    },
+    {
+      "key": "AVAXUSDT|REC_X10_TIME_48H|LONG|1759320000000",
+      "firstObservedTs": 1759320000000,
+      "entryEligibleTs": 1759320000000,
+      "firstObservedAtEligibleClock": true,
+      "observations": 2,
+      "candidate": {
+        "strategyId": "V12",
+        "route": "REC_X10_TIME_48H",
+        "family": "RECOVERY_X",
+        "symbol": "AVAXUSDT",
+        "effectiveSide": "LONG",
+        "eligibleEntryTs": 1759320000000,
+        "requestedGross": 0.30000000000000004,
+        "plannedExitPolicy": "TIME_48H",
+        "decision": "CANDIDATE",
+        "reason": "ROUTE_ELIGIBLE"
+      }
+    },
+    {
+      "key": "AVAXUSDT|REC_Y07_REV_D0_T72|SHORT|1759363200000",
+      "firstObservedTs": 1759363200000,
+      "entryEligibleTs": 1759363200000,
+      "firstObservedAtEligibleClock": true,
+      "observations": 2,
+      "candidate": {
+        "strategyId": "V12",
+        "route": "REC_Y07_REV_D0_T72",
+        "family": "RECOVERY_Y_REVERSAL",
+        "symbol": "AVAXUSDT",
+        "effectiveSide": "SHORT",
+        "eligibleEntryTs": 1759363200000,
+        "requestedGross": 0.6000000000000001,
+        "plannedExitPolicy": "REV_D0_T72",
+        "decision": "CANDIDATE",
+        "reason": "ROUTE_ELIGIBLE"
+      }
+    },
+    {
+      "key": "BTCUSDT|REC_X09_TIME_48H|LONG|1759456800000",
+      "firstObservedTs": 1759456800000,
+      "entryEligibleTs": 1759456800000,
+      "firstObservedAtEligibleClock": true,
+      "observations": 2,
+      "candidate": {
+        "strategyId": "V12",
+        "route": "REC_X09_TIME_48H",
+        "family": "RECOVERY_X",
+        "symbol": "BTCUSDT",
+        "effectiveSide": "LONG",
+        "eligibleEntryTs": 1759456800000,
+        "requestedGross": 0.25,
+        "plannedExitPolicy": "TIME_48H",
+        "decision": "CANDIDATE",
+        "reason": "ROUTE_ELIGIBLE"
+      }
+    },
+    {
+      "key": "BTCUSDT|REC_X09_TIME_48H|LONG|1759471200000",
+      "firstObservedTs": 1759471200000,
+      "entryEligibleTs": 1759471200000,
+      "firstObservedAtEligibleClock": true,
+      "observations": 2,
+      "candidate": {
+        "strategyId": "V12",
+        "route": "REC_X09_TIME_48H",
+        "family": "RECOVERY_X",
+        "symbol": "BTCUSDT",
+        "effectiveSide": "LONG",
+        "eligibleEntryTs": 1759471200000,
+        "requestedGross": 0.25,
+        "plannedExitPolicy": "TIME_48H",
+        "decision": "CANDIDATE",
+        "reason": "ROUTE_ELIGIBLE"
+      }
+    },
+    {
+      "key": "BTCUSDT|REC_X09_TIME_48H|LONG|1759478400000",
+      "firstObservedTs": 1759478400000,
+      "entryEligibleTs": 1759478400000,
+      "firstObservedAtEligibleClock": true,
+      "observations": 2,
+      "candidate": {
+        "strategyId": "V12",
+        "route": "REC_X09_TIME_48H",
+        "family": "RECOVERY_X",
+        "symbol": "BTCUSDT",
+        "effectiveSide": "LONG",
+        "eligibleEntryTs": 1759478400000,
+        "requestedGross": 0.25,
+        "plannedExitPolicy": "TIME_48H",
+        "decision": "CANDIDATE",
+        "reason": "ROUTE_ELIGIBLE"
+      }
+    },
+    {
+      "key": "BTCUSDT|REC_X14_TIME_48H|LONG|1759370400000",
+      "firstObservedTs": 1759370400000,
+      "entryEligibleTs": 1759370400000,
+      "firstObservedAtEligibleClock": true,
+      "observations": 2,
+      "candidate": {
+        "strategyId": "V12",
+        "route": "REC_X14_TIME_48H",
+        "family": "RECOVERY_X",
+        "symbol": "BTCUSDT",
+        "effectiveSide": "LONG",
+        "eligibleEntryTs": 1759370400000,
+        "requestedGross": 0.05,
+        "plannedExitPolicy": "TIME_48H",
+        "decision": "CANDIDATE",
+        "reason": "ROUTE_ELIGIBLE"
+      }
+    },
+    {
+      "key": "BTCUSDT|REC_X14_TIME_48H|LONG|1759377600000",
+      "firstObservedTs": 1759377600000,
+      "entryEligibleTs": 1759377600000,
+      "firstObservedAtEligibleClock": true,
+      "observations": 2,
+      "candidate": {
+        "strategyId": "V12",
+        "route": "REC_X14_TIME_48H",
+        "family": "RECOVERY_X",
+        "symbol": "BTCUSDT",
+        "effectiveSide": "LONG",
+        "eligibleEntryTs": 1759377600000,
+        "requestedGross": 0.05,
+        "plannedExitPolicy": "TIME_48H",
+        "decision": "CANDIDATE",
+        "reason": "ROUTE_ELIGIBLE"
+      }
+    },
+    {
+      "key": "BTCUSDT|REC_Y03_REV_D0_T36|SHORT|1759564800000",
+      "firstObservedTs": 1759564800000,
+      "entryEligibleTs": 1759564800000,
+      "firstObservedAtEligibleClock": true,
+      "observations": 1,
+      "candidate": {
+        "strategyId": "V12",
+        "route": "REC_Y03_REV_D0_T36",
+        "family": "RECOVERY_Y_REVERSAL",
+        "symbol": "BTCUSDT",
+        "effectiveSide": "SHORT",
+        "eligibleEntryTs": 1759564800000,
+        "requestedGross": 0.6000000000000001,
+        "plannedExitPolicy": "REV_D0_T36",
+        "decision": "CANDIDATE",
+        "reason": "ROUTE_ELIGIBLE"
+      }
+    },
+    {
+      "key": "BTCUSDT|REC_Y07_REV_D0_T72|SHORT|1759485600000",
+      "firstObservedTs": 1759485600000,
+      "entryEligibleTs": 1759485600000,
+      "firstObservedAtEligibleClock": true,
+      "observations": 2,
+      "candidate": {
+        "strategyId": "V12",
+        "route": "REC_Y07_REV_D0_T72",
+        "family": "RECOVERY_Y_REVERSAL",
+        "symbol": "BTCUSDT",
+        "effectiveSide": "SHORT",
+        "eligibleEntryTs": 1759485600000,
+        "requestedGross": 0.6000000000000001,
+        "plannedExitPolicy": "REV_D0_T72",
+        "decision": "CANDIDATE",
+        "reason": "ROUTE_ELIGIBLE"
+      }
+    },
+    {
+      "key": "LINKUSDT|REC_X10_TIME_48H|LONG|1759356000000",
+      "firstObservedTs": 1759356000000,
+      "entryEligibleTs": 1759356000000,
+      "firstObservedAtEligibleClock": true,
+      "observations": 2,
+      "candidate": {
+        "strategyId": "V12",
+        "route": "REC_X10_TIME_48H",
+        "family": "RECOVERY_X",
+        "symbol": "LINKUSDT",
+        "effectiveSide": "LONG",
+        "eligibleEntryTs": 1759356000000,
+        "requestedGross": 0.30000000000000004,
+        "plannedExitPolicy": "TIME_48H",
+        "decision": "CANDIDATE",
+        "reason": "ROUTE_ELIGIBLE"
+      }
+    },
+    {
+      "key": "SOLUSDT|REC_X09_TIME_48H|LONG|1759550400000",
+      "firstObservedTs": 1759550400000,
+      "entryEligibleTs": 1759550400000,
+      "firstObservedAtEligibleClock": true,
+      "observations": 2,
+      "candidate": {
+        "strategyId": "V12",
+        "route": "REC_X09_TIME_48H",
+        "family": "RECOVERY_X",
+        "symbol": "SOLUSDT",
+        "effectiveSide": "LONG",
+        "eligibleEntryTs": 1759550400000,
+        "requestedGross": 0.25,
+        "plannedExitPolicy": "TIME_48H",
+        "decision": "CANDIDATE",
+        "reason": "ROUTE_ELIGIBLE"
+      }
+    },
+    {
+      "key": "SOLUSDT|REC_X10_TIME_48H|LONG|1759320000000",
+      "firstObservedTs": 1759320000000,
+      "entryEligibleTs": 1759320000000,
+      "firstObservedAtEligibleClock": true,
+      "observations": 2,
+      "candidate": {
+        "strategyId": "V12",
+        "route": "REC_X10_TIME_48H",
+        "family": "RECOVERY_X",
+        "symbol": "SOLUSDT",
+        "effectiveSide": "LONG",
+        "eligibleEntryTs": 1759320000000,
+        "requestedGross": 0.30000000000000004,
+        "plannedExitPolicy": "TIME_48H",
+        "decision": "CANDIDATE",
+        "reason": "ROUTE_ELIGIBLE"
+      }
+    },
+    {
+      "key": "SOLUSDT|REC_X14_TIME_48H|LONG|1759449600000",
+      "firstObservedTs": 1759449600000,
+      "entryEligibleTs": 1759449600000,
+      "firstObservedAtEligibleClock": true,
+      "observations": 2,
+      "candidate": {
+        "strategyId": "V12",
+        "route": "REC_X14_TIME_48H",
+        "family": "RECOVERY_X",
+        "symbol": "SOLUSDT",
+        "effectiveSide": "LONG",
+        "eligibleEntryTs": 1759449600000,
+        "requestedGross": 0.05,
+        "plannedExitPolicy": "TIME_48H",
+        "decision": "CANDIDATE",
+        "reason": "ROUTE_ELIGIBLE"
+      }
+    },
+    {
+      "key": "SOLUSDT|REC_Y03_REV_D0_T36|SHORT|1759341600000",
+      "firstObservedTs": 1759341600000,
+      "entryEligibleTs": 1759341600000,
+      "firstObservedAtEligibleClock": true,
+      "observations": 2,
+      "candidate": {
+        "strategyId": "V12",
+        "route": "REC_Y03_REV_D0_T36",
+        "family": "RECOVERY_Y_REVERSAL",
+        "symbol": "SOLUSDT",
+        "effectiveSide": "SHORT",
+        "eligibleEntryTs": 1759341600000,
+        "requestedGross": 0.6000000000000001,
+        "plannedExitPolicy": "REV_D0_T36",
+        "decision": "CANDIDATE",
+        "reason": "ROUTE_ELIGIBLE"
+      }
+    },
+    {
+      "key": "SOLUSDT|REC_Y03_REV_D0_T36|SHORT|1759392000000",
+      "firstObservedTs": 1759392000000,
+      "entryEligibleTs": 1759392000000,
+      "firstObservedAtEligibleClock": true,
+      "observations": 2,
+      "candidate": {
+        "strategyId": "V12",
+        "route": "REC_Y03_REV_D0_T36",
+        "family": "RECOVERY_Y_REVERSAL",
+        "symbol": "SOLUSDT",
+        "effectiveSide": "SHORT",
+        "eligibleEntryTs": 1759392000000,
+        "requestedGross": 0.6000000000000001,
+        "plannedExitPolicy": "REV_D0_T36",
+        "decision": "CANDIDATE",
+        "reason": "ROUTE_ELIGIBLE"
+      }
+    }
+  ]
+}
+
