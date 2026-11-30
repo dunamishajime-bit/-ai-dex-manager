@@ -1,0 +1,113 @@
+{
+  "arms": {
+    "PRIOR_VOLUME-10-CURRENT_EQUITY": {
+      "admissionsAfterObservedDd30": 0,
+      "closed": 28,
+      "entryGrossBreaches": 0,
+      "finalEquity": null,
+      "firstUnknownTs": 1760159400000,
+      "lastKnownEquity": 17065.407265538888,
+      "lastKnownTs": 1760159100000,
+      "maxComponentError": 0.0,
+      "mtmRows": 2942,
+      "notEvaluatedCandidates": 2813,
+      "terminalOpen": 7
+    },
+    "PRIOR_VOLUME-10-FIXED_INITIAL": {
+      "admissionsAfterObservedDd30": 0,
+      "closed": 28,
+      "entryGrossBreaches": 0,
+      "finalEquity": null,
+      "firstUnknownTs": 1760159400000,
+      "lastKnownEquity": 16179.49940709375,
+      "lastKnownTs": 1760159100000,
+      "maxComponentError": 0.0,
+      "mtmRows": 2942,
+      "notEvaluatedCandidates": 2813,
+      "terminalOpen": 7
+    },
+    "PRIOR_VOLUME-30-CURRENT_EQUITY": {
+      "admissionsAfterObservedDd30": 0,
+      "closed": 28,
+      "entryGrossBreaches": 0,
+      "finalEquity": null,
+      "firstUnknownTs": 1760159400000,
+      "lastKnownEquity": 16442.39585740098,
+      "lastKnownTs": 1760159100000,
+      "maxComponentError": 0.0,
+      "mtmRows": 2942,
+      "notEvaluatedCandidates": 2813,
+      "terminalOpen": 7
+    },
+    "PRIOR_VOLUME-30-FIXED_INITIAL": {
+      "admissionsAfterObservedDd30": 0,
+      "closed": 28,
+      "entryGrossBreaches": 0,
+      "finalEquity": null,
+      "firstUnknownTs": 1760159400000,
+      "lastKnownEquity": 15778.84909550663,
+      "lastKnownTs": 1760159100000,
+      "maxComponentError": 0.0,
+      "mtmRows": 2942,
+      "notEvaluatedCandidates": 2813,
+      "terminalOpen": 7
+    },
+    "PROXY-10-CURRENT_EQUITY": {
+      "admissionsAfterObservedDd30": 0,
+      "closed": 32,
+      "entryGrossBreaches": 0,
+      "finalEquity": null,
+      "firstUnknownTs": 1760159400000,
+      "lastKnownEquity": 18756.490047875974,
+      "lastKnownTs": 1760159100000,
+      "maxComponentError": 0.0,
+      "mtmRows": 2942,
+      "notEvaluatedCandidates": 2813,
+      "terminalOpen": 7
+    },
+    "PROXY-10-FIXED_INITIAL": {
+      "admissionsAfterObservedDd30": 0,
+      "closed": 32,
+      "entryGrossBreaches": 0,
+      "finalEquity": null,
+      "firstUnknownTs": 1760159400000,
+      "lastKnownEquity": 17201.760420322687,
+      "lastKnownTs": 1760159100000,
+      "maxComponentError": 0.0,
+      "mtmRows": 2942,
+      "notEvaluatedCandidates": 2813,
+      "terminalOpen": 7
+    },
+    "PROXY-30-CURRENT_EQUITY": {
+      "admissionsAfterObservedDd30": 0,
+      "closed": 32,
+      "entryGrossBreaches": 0,
+      "finalEquity": null,
+      "firstUnknownTs": 1760159400000,
+      "lastKnownEquity": 17800.948240761812,
+      "lastKnownTs": 1760159100000,
+      "maxComponentError": 0.0,
+      "mtmRows": 2942,
+      "notEvaluatedCandidates": 2813,
+      "terminalOpen": 7
+    },
+    "PROXY-30-FIXED_INITIAL": {
+      "admissionsAfterObservedDd30": 0,
+      "closed": 31,
+      "entryGrossBreaches": 0,
+      "finalEquity": null,
+      "firstUnknownTs": 1760159400000,
+      "lastKnownEquity": 16684.515482406936,
+      "lastKnownTs": 1760159100000,
+      "maxComponentError": 0.0,
+      "mtmRows": 2942,
+      "notEvaluatedCandidates": 2813,
+      "terminalOpen": 7
+    }
+  },
+  "candidateTapeSha256": "f2ec02b3f53cd7160c363a270694ab84a22f570aaaa4c9f7f5e0fb2aab36276a",
+  "fullNativeSevenRunnerBt": false,
+  "orderAuthority": false,
+  "reportSha256": "08d0996f52b7646f4d1ac0d96de252334a8982bfec0e7c6a75836d4054d7bc73",
+  "schema": "stable4-t14-q102-mixed-strict-prefix-audit/v1"
+}
