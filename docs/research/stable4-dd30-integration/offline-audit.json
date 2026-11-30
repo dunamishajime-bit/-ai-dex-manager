@@ -1,0 +1,81 @@
+{
+  "account": {
+    "reason": "Independent runner equity cannot be summed without a common causal tape and private MTM.",
+    "sharedWalletComputed": false,
+    "terminalEquity": "not-certified"
+  },
+  "classification": "offline-evidence-not-native-seven-runner-bt",
+  "conditions": {
+    "feesBps": [
+      10,
+      30
+    ],
+    "gross": {
+      "crypto": 3.0,
+      "stock": 4.0,
+      "total": 4.25
+    },
+    "initialCapitalJpy": 10000,
+    "periodEndUtcExclusive": "2026-10-01T00:00:00Z",
+    "periodStartUtc": "2025-10-01T00:00:00Z",
+    "sharedRiskDailyLossPct": 7.5,
+    "v4NewEntryDrawdownStopPct": 30.0
+  },
+  "productionApplicability": {
+    "monitorOnly": false,
+    "orderAuthority": false,
+    "reason": "Native certification blockers remain; no order-enable or GLOBAL HOLD transition is authorized.",
+    "releaseRecommended": false
+  },
+  "risk": {
+    "ddOvershootRetained": true,
+    "grossBreachesHidden": false,
+    "postLatchAdmissionsCertified": false,
+    "sharedRiskApplied": "evidence-classification-only"
+  },
+  "runners": {
+    "FET": {
+      "admissionStatus": "candidate-policy-not-promoted",
+      "dataStatus": "route-policy-separation-required"
+    },
+    "HYPE": {
+      "admissionStatus": "candidate-only",
+      "dataStatus": "public-mark-price-only",
+      "quantityStatus": "targetGross-provenance-missing"
+    },
+    "IDLE": {
+      "admissionStatus": "blocked-no-substitution",
+      "dataStatus": "TAO_H1_HISTORY_MISSING"
+    },
+    "PENGU": {
+      "admissionStatus": "candidate-only",
+      "candidateCount": 80,
+      "ddStatus": "DD30_EXCEEDED_REFERENCE_ARMS",
+      "exitStatus": "reference-model-only"
+    },
+    "Q102": {
+      "admissionStatus": "blocked-source-unavailable",
+      "blockedClocks": 7818,
+      "exitStatus": "strict-terminal-equity-unknown",
+      "readyClocks": 942,
+      "returnAvailable": false,
+      "strictDeadlineUnresolved": 34,
+      "terminalEquityAvailable": false
+    },
+    "V4": {
+      "admissionStatus": "candidate-only",
+      "candidateCount": 1481,
+      "capitalLockStatus": "unverified",
+      "ddStatus": "DD30_LATCH_ONLY_MAX_DD_NOT_GUARANTEED",
+      "exitStatus": "unverified-for-recovered-gap-rows",
+      "fundingStatus": "unverified"
+    },
+    "V52": {
+      "admissionStatus": "blocked-l2-unavailable",
+      "dataStatus": "reference-yahoo-not-executable-l2",
+      "executionClass": "reference-only"
+    }
+  },
+  "schema": "stable4-dd30-offline-audit/v1"
+}
+
