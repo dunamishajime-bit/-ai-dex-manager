@@ -1,0 +1,146 @@
+{
+  "schema": "dd30-h48-priority-contract-conflict/v1",
+  "orderAuthority": false,
+  "sourceSha": "82d5c8d2658c92949b12f12c3bd625485712db12",
+  "archiveSourcePins": {
+    "engine": "d39f1bdaeda85f453a1bf6987ffdc97e00af8ee2015282341997215eb13a0c43",
+    "wrapper": "ddafe69b010b68864edf0f644f92d94f115dc32cd96db864664fd9d23bd7d191",
+    "reference": "91decaf83f3ff84e05391ae943a49363ac949b6efc359c4e6c85fdbae1670ff1",
+    "protocol": "251422208c73917a167dbf3202fb4d64ae3c37871bd3851df2fe952861cd5855",
+    "r21": "84d5c1a1b9cc792200b83c267d0425411d1b5c74a1ea8f1d0115f0c078efb92e",
+    "parent": "5f56241f465fd2351c9370302499bb132fa780d9c267fd0d3b8128dbf12ccb1e"
+  },
+  "archiveLedgerPins": {
+    "R21_ONE_10BPS_FILLS.csv": "b2dfd67e34d4f9ed1a084cf4b155be27bb7b83f9909d15de477fb974ff84a2e8",
+    "R21_ONE_10BPS_DECISIONS.csv": "77057637bc33dc348ca8cb5a6a99a227e853288459c1d7c82e012b86cf69f339",
+    "R21_ONE_10BPS_RESIDUAL_PREEMPTIONS.csv": "4e0d382f9e9b670f0f2c3ac53644653e633a14bea50976147f4db30f29627dfa",
+    "R21_ONE_30BPS_FILLS.csv": "8673f057a661211a77a48157120289b7b39d9f28378ce7dc81da263db64197e7",
+    "R21_ONE_30BPS_DECISIONS.csv": "cfbc54838f65267a40c2cb92b3f4bec4797bbcfcbf833aea8d82c02dce4b1c58",
+    "R21_ONE_30BPS_RESIDUAL_PREEMPTIONS.csv": "a1fa998a7ff7c3c121f77f05f9b6c9512c72357aac4e3cc8749ec8b4d411561c"
+  },
+  "currentSourcePins": {
+    "lib/hype-h48-stop8-policy-intent.ts": "5eb29a00e9ef548213c6a5dbacfc2894a799c5635842605b357c459e6cd0e735",
+    "lib/hype-h48-native-stop8-coordinator.ts": "a845d8a7fbb9db4ebc2dcf8007384793814396a2b51250166c59b5c1fc013757",
+    "lib/hype-zec-priority-capacity.ts": "e8794da1a0c913315cd0f5b989a7bb51a0d11866ddf38e16a813aa105e2c6af9",
+    "lib/hype-stable4-time-only-contract.ts": "2c27fa29c54d467d31f6e8625fd6f93c24340b6fc7bd9a907ffe1eaa5cc09c25"
+  },
+  "matchedPriorityExits": 8,
+  "rows": [
+    {
+      "bps": 10,
+      "entryUtc": "2025-10-24T12:00:00Z",
+      "exitUtc": "2025-10-26T04:00:00Z",
+      "holdHours": 40.0,
+      "route": "HYPE_REDESIGN_CAUSAL_H48R4_WSIG",
+      "gross": 1.5,
+      "priceProxy": 43.69531,
+      "netPnlJpy": 3556.8833235635966,
+      "v4Route": "REC_X10_TIME_48H",
+      "v4Symbol": "BTCUSDT",
+      "v4SignalId": "V4_00089",
+      "signedExecutionVerified": false
+    },
+    {
+      "bps": 10,
+      "entryUtc": "2026-02-21T12:00:00Z",
+      "exitUtc": "2026-02-21T16:00:00Z",
+      "holdHours": 4.0,
+      "route": "HYPE_REDESIGN_CAUSAL_H48R4_WSIG",
+      "gross": 1.5,
+      "priceProxy": 29.914,
+      "netPnlJpy": -3686.115153858543,
+      "v4Route": "FAILED_BREAK_REV_SHORT_6H",
+      "v4Symbol": "NEARUSDT",
+      "v4SignalId": "V4CORE_00017",
+      "signedExecutionVerified": false
+    },
+    {
+      "bps": 10,
+      "entryUtc": "2026-08-18T00:00:00Z",
+      "exitUtc": "2026-08-18T04:00:00Z",
+      "holdHours": 4.0,
+      "route": "HYPE_REDESIGN_CAUSAL_H48R4_WSIG",
+      "gross": 1.5,
+      "priceProxy": 59.374,
+      "netPnlJpy": -25382.929067648936,
+      "v4Route": "REC_X03_TIME_12H",
+      "v4Symbol": "ATOMUSDT",
+      "v4SignalId": "V4_01184",
+      "signedExecutionVerified": false
+    },
+    {
+      "bps": 10,
+      "entryUtc": "2026-08-30T12:00:00Z",
+      "exitUtc": "2026-08-30T20:00:00Z",
+      "holdHours": 8.0,
+      "route": "HYPE_REDESIGN_CAUSAL_H48R4_WSIG",
+      "gross": 1.5,
+      "priceProxy": 82.68,
+      "netPnlJpy": -266333.48961404373,
+      "v4Route": "R21_NEW48",
+      "v4Symbol": "AVAXUSDT",
+      "v4SignalId": "R21_00353",
+      "signedExecutionVerified": false
+    },
+    {
+      "bps": 30,
+      "entryUtc": "2025-10-24T12:00:00Z",
+      "exitUtc": "2025-10-26T04:00:00Z",
+      "holdHours": 40.0,
+      "route": "HYPE_REDESIGN_CAUSAL_H48R4_WSIG",
+      "gross": 1.5,
+      "priceProxy": 43.69531,
+      "netPnlJpy": 3125.6813675750113,
+      "v4Route": "REC_X10_TIME_48H",
+      "v4Symbol": "BTCUSDT",
+      "v4SignalId": "V4_00089",
+      "signedExecutionVerified": false
+    },
+    {
+      "bps": 30,
+      "entryUtc": "2026-02-21T12:00:00Z",
+      "exitUtc": "2026-02-21T16:00:00Z",
+      "holdHours": 4.0,
+      "route": "HYPE_REDESIGN_CAUSAL_H48R4_WSIG",
+      "gross": 1.5,
+      "priceProxy": 29.914,
+      "netPnlJpy": -2768.1521282276394,
+      "v4Route": "FAILED_BREAK_REV_SHORT_6H",
+      "v4Symbol": "NEARUSDT",
+      "v4SignalId": "V4CORE_00017",
+      "signedExecutionVerified": false
+    },
+    {
+      "bps": 30,
+      "entryUtc": "2026-08-18T00:00:00Z",
+      "exitUtc": "2026-08-18T04:00:00Z",
+      "holdHours": 4.0,
+      "route": "HYPE_REDESIGN_CAUSAL_H48R4_WSIG",
+      "gross": 1.5,
+      "priceProxy": 59.374,
+      "netPnlJpy": -18279.74063750427,
+      "v4Route": "REC_X03_TIME_12H",
+      "v4Symbol": "ATOMUSDT",
+      "v4SignalId": "V4_01184",
+      "signedExecutionVerified": false
+    },
+    {
+      "bps": 30,
+      "entryUtc": "2026-08-30T12:00:00Z",
+      "exitUtc": "2026-08-30T20:00:00Z",
+      "holdHours": 8.0,
+      "route": "HYPE_REDESIGN_CAUSAL_H48R4_WSIG",
+      "gross": 1.5,
+      "priceProxy": 82.68,
+      "netPnlJpy": -99378.29497639014,
+      "v4Route": "R21_NEW48",
+      "v4Symbol": "AVAXUSDT",
+      "v4SignalId": "R21_00353",
+      "signedExecutionVerified": false
+    }
+  ],
+  "status": "OWNER_CONTRACT_CONFLICT_NO_PRIORITY_EXIT_AUTHORITY",
+  "limits": [
+    "All historical exits are modeled proxies, not venue fills. Original research exits full HYPE at eligible V4 entry, even if no capacity reduction is needed. Current legacy capacity reduction requires a STOP and TP owner state and repairs both orders. H48 resident STOP8 contract has no resident TP; current time exit requires exact H48 position proof and deadline. Do not reuse a legacy state or manufacture TP to authorize priority exits. Preserve STOP8 and existing formal gate. A separately authorized H48 priority contract would require signed ownership, reconciliation, single writer, protected retirement and new formal approval."
+  ]
+}

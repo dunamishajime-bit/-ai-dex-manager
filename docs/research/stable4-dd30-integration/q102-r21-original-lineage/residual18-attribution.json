@@ -1,0 +1,1024 @@
+{
+  "schema": "dd30-q102-residual-route-attribution/v1",
+  "orderAuthority": false,
+  "sourceComparisonSha256": "b6b31d1f304e950df9611f34fd2bfb0bb192df3d3bb76dbdb7fed5e12f5f1f73",
+  "selectorCommit": "d7c2170807c292f9fd0dd0aa6490f50990971b4d",
+  "selectorProgressSha256": "ee158dbcf822ea248796a0de1abd2604e61ade86d40a8967e852252f367d8dd9",
+  "rawCandidatesMatched": 18,
+  "counts": {
+    "S34_OTHER_ROUTE_PRIORITY": 7,
+    "HIGH_VOL_PRIORITY": 9,
+    "SELECTED_ROUTE_REJECT_NO_BACKFILL": 2
+  },
+  "records": [
+    {
+      "original": {
+        "id": "Q102P_00042",
+        "runner": "Q102",
+        "symbol": "APTUSDT",
+        "route": "APT|REV24_T0.05_H24",
+        "side": "SHORT",
+        "entryTs": 1764262800000,
+        "gross": 1.25,
+        "model": {
+          "entryTs": 1764262800000,
+          "entryPrice": 2.333,
+          "exitTs": 1764349200000,
+          "exitPrice": 2.128,
+          "exitReason": "Q102_PROD_TIME"
+        }
+      },
+      "matchedRawCandidate": "S34:APT|REV24_T0.05_H24:1764262800000:-1",
+      "classification": "S34_OTHER_ROUTE_PRIORITY",
+      "nativeClock": {
+        "decisionTs": 1764262800000,
+        "sourceFallbackHours": 22099,
+        "entryOpenFallbackSymbols": [
+          "FETUSDT",
+          "LDOUSDT",
+          "RENDERUSDT"
+        ],
+        "highVolRawGridSymbols": [],
+        "s34CandidateIds": [
+          "S34:APT|REV24_T0.05_H24:1764262800000:-1",
+          "S34:FET|PB168_0.1_P24_0.02_H12:1764262800000:-1"
+        ],
+        "status": "SELECTOR_EVALUATED",
+        "signal": {
+          "strategyId": "QUALITY102_CAUSAL_V1",
+          "referenceTs": 1764262800000,
+          "side": -1,
+          "symbol": "FETUSDT",
+          "family": "PB",
+          "variant": "PB168_0.1_P24_0.02_H12",
+          "layer": "S3",
+          "requestedGross": 2.5,
+          "reason": "QUALITY102_CAUSAL_V4_NATURAL_SIGNAL",
+          "dataCutoffTs": 1764259200000,
+          "hardStop": 0.05,
+          "maxHoldHours": 12,
+          "exitPolicy": "FIXED_HOLD_STOP",
+          "brkEnabled": true
+        },
+        "directParity": null,
+        "referenceEqual": null,
+        "selectedEntryOpenVenue": "BINANCE"
+      },
+      "checkpoint": "2025-11.json.gz",
+      "checkpointSha256": "ebca8506c5acb99343066efae89f2a13f1838258e2fd5a66d76fb03436883757"
+    },
+    {
+      "original": {
+        "id": "Q102P_00044",
+        "runner": "Q102",
+        "symbol": "APTUSDT",
+        "route": "APT|REV24_T0.05_H24",
+        "side": "SHORT",
+        "entryTs": 1764752400000,
+        "gross": 1.25,
+        "model": {
+          "entryTs": 1764752400000,
+          "entryPrice": 2.018,
+          "exitTs": 1764838800000,
+          "exitPrice": 1.989,
+          "exitReason": "Q102_PROD_TIME"
+        }
+      },
+      "matchedRawCandidate": "S34:APT|REV24_T0.05_H24:1764752400000:-1",
+      "classification": "S34_OTHER_ROUTE_PRIORITY",
+      "nativeClock": {
+        "decisionTs": 1764752400000,
+        "sourceFallbackHours": 21827,
+        "entryOpenFallbackSymbols": [
+          "FETUSDT",
+          "LDOUSDT",
+          "RENDERUSDT"
+        ],
+        "highVolRawGridSymbols": [],
+        "s34CandidateIds": [
+          "S34:APT|REV24_T0.05_H24:1764752400000:-1",
+          "S34:FET|REV24_T0.08_H8:1764752400000:-1"
+        ],
+        "status": "SELECTOR_EVALUATED",
+        "signal": {
+          "strategyId": "QUALITY102_CAUSAL_V1",
+          "referenceTs": 1764752400000,
+          "side": -1,
+          "symbol": "FETUSDT",
+          "family": "REV",
+          "variant": "REV24_T0.08_H8",
+          "layer": "S3",
+          "requestedGross": 1.25,
+          "reason": "QUALITY102_CAUSAL_V4_NATURAL_SIGNAL",
+          "dataCutoffTs": 1764748800000,
+          "hardStop": 0.045,
+          "maxHoldHours": 8,
+          "exitPolicy": "FIXED_HOLD_STOP",
+          "brkEnabled": true
+        },
+        "directParity": null,
+        "referenceEqual": null,
+        "selectedEntryOpenVenue": "BINANCE"
+      },
+      "checkpoint": "2025-12.json.gz",
+      "checkpointSha256": "1db756063d32d01818e3e120da5dde7fcfaeb61b156f869007e0af32a812026d"
+    },
+    {
+      "original": {
+        "id": "Q102P_00108",
+        "runner": "Q102",
+        "symbol": "APTUSDT",
+        "route": "APT|REV6_T0.03_H24",
+        "side": "SHORT",
+        "entryTs": 1775610000000,
+        "gross": 1.25,
+        "model": {
+          "entryTs": 1775610000000,
+          "entryPrice": 0.861,
+          "exitTs": 1775696400000,
+          "exitPrice": 0.8221,
+          "exitReason": "Q102_PROD_TIME"
+        }
+      },
+      "matchedRawCandidate": "S34:APT|REV6_T0.03_H24:1775610000000:-1",
+      "classification": "HIGH_VOL_PRIORITY",
+      "nativeClock": {
+        "decisionTs": 1775610000000,
+        "sourceFallbackHours": 11533,
+        "entryOpenFallbackSymbols": [],
+        "highVolRawGridSymbols": [
+          "FILUSDT"
+        ],
+        "s34CandidateIds": [
+          "S34:APT|REV6_T0.03_H24:1775610000000:-1"
+        ],
+        "status": "SELECTOR_EVALUATED",
+        "signal": {
+          "strategyId": "QUALITY102_CAUSAL_V1",
+          "referenceTs": 1775610000000,
+          "side": 1,
+          "symbol": "FILUSDT",
+          "family": "HIGH_VOL",
+          "requestedGross": 0.6,
+          "reason": "QUALITY102_HIGH_VOL_D126_CONFIRMED_LONG",
+          "dataCutoffTs": 1775606400000,
+          "hardStop": 0.15,
+          "maxHoldHours": 72,
+          "brkEnabled": true,
+          "exitPolicy": "HIGH_VOL_TRAIL72"
+        },
+        "directParity": null,
+        "referenceEqual": null,
+        "selectedEntryOpenVenue": "ASTER"
+      },
+      "checkpoint": "2026-04.json.gz",
+      "checkpointSha256": "2a77ac971d1ddd194521744608e031bef0b7fdc4d406dd8cb01d34197546c2ca"
+    },
+    {
+      "original": {
+        "id": "Q102P_00152",
+        "runner": "Q102",
+        "symbol": "APTUSDT",
+        "route": "APT|REV6_T0.03_H24",
+        "side": "SHORT",
+        "entryTs": 1781341200000,
+        "gross": 1.25,
+        "model": {
+          "entryTs": 1781341200000,
+          "entryPrice": 0.6682,
+          "exitTs": 1781427600000,
+          "exitPrice": 0.6647,
+          "exitReason": "Q102_PROD_TIME"
+        }
+      },
+      "matchedRawCandidate": "S34:APT|REV6_T0.03_H24:1781341200000:-1",
+      "classification": "HIGH_VOL_PRIORITY",
+      "nativeClock": {
+        "decisionTs": 1781341200000,
+        "sourceFallbackHours": 5164,
+        "entryOpenFallbackSymbols": [],
+        "highVolRawGridSymbols": [
+          "OPUSDT",
+          "SEIUSDT"
+        ],
+        "s34CandidateIds": [
+          "S34:APT|REV6_T0.03_H24:1781341200000:-1"
+        ],
+        "status": "SELECTOR_EVALUATED",
+        "signal": {
+          "strategyId": "QUALITY102_CAUSAL_V1",
+          "referenceTs": 1781341200000,
+          "side": -1,
+          "symbol": "OPUSDT",
+          "family": "HIGH_VOL",
+          "requestedGross": 0.6,
+          "reason": "QUALITY102_CAUSAL_V1_HIGH_VOL_SIGNAL",
+          "dataCutoffTs": 1781337600000,
+          "hardStop": 0.1,
+          "maxHoldHours": 72,
+          "brkEnabled": true,
+          "exitPolicy": "HIGH_VOL_TRAIL72"
+        },
+        "directParity": null,
+        "referenceEqual": null,
+        "selectedEntryOpenVenue": "ASTER"
+      },
+      "checkpoint": "2026-06.json.gz",
+      "checkpointSha256": "ddfa55209b137237f7cfaffe4ca7174ec2cc2539e7333cbc6a2a9e8da36b6661"
+    },
+    {
+      "original": {
+        "id": "Q102P_00002",
+        "runner": "Q102",
+        "symbol": "AVAXUSDT",
+        "route": "AVAX|PB168_0.1_P24_0.04_H24",
+        "side": "SHORT",
+        "entryTs": 1759323600000,
+        "gross": 2.5,
+        "model": {
+          "entryTs": 1759323600000,
+          "entryPrice": 30.55,
+          "exitTs": 1759410000000,
+          "exitPrice": 30.655,
+          "exitReason": "Q102_PROD_TIME"
+        }
+      },
+      "matchedRawCandidate": "S34:AVAX|PB168_0.1_P24_0.04_H24:1759323600000:-1",
+      "classification": "HIGH_VOL_PRIORITY",
+      "nativeClock": {
+        "decisionTs": 1759323600000,
+        "sourceFallbackHours": 23953,
+        "entryOpenFallbackSymbols": [
+          "FETUSDT",
+          "FILUSDT",
+          "LDOUSDT",
+          "RENDERUSDT"
+        ],
+        "highVolRawGridSymbols": [
+          "ENAUSDT",
+          "SUIUSDT"
+        ],
+        "s34CandidateIds": [
+          "S34:AVAX|PB168_0.1_P24_0.04_H24:1759323600000:-1"
+        ],
+        "status": "SELECTOR_EVALUATED",
+        "signal": {
+          "strategyId": "QUALITY102_CAUSAL_V1",
+          "referenceTs": 1759323600000,
+          "side": -1,
+          "symbol": "SUIUSDT",
+          "family": "HIGH_VOL",
+          "requestedGross": 0.6,
+          "reason": "QUALITY102_CAUSAL_V1_HIGH_VOL_SIGNAL",
+          "dataCutoffTs": 1759320000000,
+          "hardStop": 0.1,
+          "maxHoldHours": 72,
+          "brkEnabled": true,
+          "exitPolicy": "HIGH_VOL_TRAIL72"
+        },
+        "directParity": null,
+        "referenceEqual": null,
+        "selectedEntryOpenVenue": "ASTER"
+      },
+      "checkpoint": "2025-10.json.gz",
+      "checkpointSha256": "4628cdf44b6ea8f4569a187e64a32d017b661f74e8540d4adead9ecbc1fc213e"
+    },
+    {
+      "original": {
+        "id": "Q102P_00003",
+        "runner": "Q102",
+        "symbol": "AVAXUSDT",
+        "route": "AVAX|PB168_0.1_P24_0.04_H24",
+        "side": "SHORT",
+        "entryTs": 1759338000000,
+        "gross": 2.5,
+        "model": {
+          "entryTs": 1759338000000,
+          "entryPrice": 30.56,
+          "exitTs": 1759424400000,
+          "exitPrice": 30.285,
+          "exitReason": "Q102_PROD_TIME"
+        }
+      },
+      "matchedRawCandidate": "S34:AVAX|PB168_0.1_P24_0.04_H24:1759338000000:-1",
+      "classification": "HIGH_VOL_PRIORITY",
+      "nativeClock": {
+        "decisionTs": 1759338000000,
+        "sourceFallbackHours": 23949,
+        "entryOpenFallbackSymbols": [
+          "FETUSDT",
+          "FILUSDT",
+          "LDOUSDT",
+          "RENDERUSDT"
+        ],
+        "highVolRawGridSymbols": [
+          "ARBUSDT",
+          "ONDOUSDT",
+          "SEIUSDT",
+          "SUIUSDT"
+        ],
+        "s34CandidateIds": [
+          "S34:AVAX|PB168_0.1_P24_0.04_H24:1759338000000:-1"
+        ],
+        "status": "SELECTOR_EVALUATED",
+        "signal": {
+          "strategyId": "QUALITY102_CAUSAL_V1",
+          "referenceTs": 1759338000000,
+          "side": 1,
+          "symbol": "ARBUSDT",
+          "family": "HIGH_VOL",
+          "requestedGross": 0.6,
+          "reason": "QUALITY102_HIGH_VOL_D126_CONFIRMED_LONG",
+          "dataCutoffTs": 1759334400000,
+          "hardStop": 0.1,
+          "maxHoldHours": 72,
+          "brkEnabled": true,
+          "exitPolicy": "HIGH_VOL_TRAIL72"
+        },
+        "directParity": null,
+        "referenceEqual": null,
+        "selectedEntryOpenVenue": "ASTER"
+      },
+      "checkpoint": "2025-10.json.gz",
+      "checkpointSha256": "4628cdf44b6ea8f4569a187e64a32d017b661f74e8540d4adead9ecbc1fc213e"
+    },
+    {
+      "original": {
+        "id": "Q102P_00026",
+        "runner": "Q102",
+        "symbol": "AVAXUSDT",
+        "route": "AVAX|PB168_0.1_P24_0.04_H24",
+        "side": "SHORT",
+        "entryTs": 1762362000000,
+        "gross": 2.5,
+        "model": {
+          "entryTs": 1762362000000,
+          "entryPrice": 16.8,
+          "exitTs": 1762448400000,
+          "exitPrice": 15.83,
+          "exitReason": "Q102_PROD_TIME"
+        }
+      },
+      "matchedRawCandidate": "S34:AVAX|PB168_0.1_P24_0.04_H24:1762362000000:-1",
+      "classification": "S34_OTHER_ROUTE_PRIORITY",
+      "nativeClock": {
+        "decisionTs": 1762362000000,
+        "sourceFallbackHours": 23109,
+        "entryOpenFallbackSymbols": [
+          "FETUSDT",
+          "FILUSDT",
+          "LDOUSDT",
+          "RENDERUSDT"
+        ],
+        "highVolRawGridSymbols": [],
+        "s34CandidateIds": [
+          "S34:AVAX|PB168_0.1_P24_0.04_H24:1762362000000:-1",
+          "S34:FET|PB168_0.1_P24_0.02_H12:1762362000000:-1"
+        ],
+        "status": "SELECTOR_EVALUATED",
+        "signal": {
+          "strategyId": "QUALITY102_CAUSAL_V1",
+          "referenceTs": 1762362000000,
+          "side": -1,
+          "symbol": "FETUSDT",
+          "family": "PB",
+          "variant": "PB168_0.1_P24_0.02_H12",
+          "layer": "S3",
+          "requestedGross": 2.5,
+          "reason": "QUALITY102_CAUSAL_V4_NATURAL_SIGNAL",
+          "dataCutoffTs": 1762358400000,
+          "hardStop": 0.05,
+          "maxHoldHours": 12,
+          "exitPolicy": "FIXED_HOLD_STOP",
+          "brkEnabled": true
+        },
+        "directParity": null,
+        "referenceEqual": null,
+        "selectedEntryOpenVenue": "BINANCE"
+      },
+      "checkpoint": "2025-11.json.gz",
+      "checkpointSha256": "ebca8506c5acb99343066efae89f2a13f1838258e2fd5a66d76fb03436883757"
+    },
+    {
+      "original": {
+        "id": "Q102P_00027",
+        "runner": "Q102",
+        "symbol": "AVAXUSDT",
+        "route": "AVAX|PB168_0.1_P24_0.04_H24",
+        "side": "SHORT",
+        "entryTs": 1762376400000,
+        "gross": 2.5,
+        "model": {
+          "entryTs": 1762376400000,
+          "entryPrice": 16.63,
+          "exitTs": 1762462800000,
+          "exitPrice": 16.06,
+          "exitReason": "Q102_PROD_TIME"
+        }
+      },
+      "matchedRawCandidate": "S34:AVAX|PB168_0.1_P24_0.04_H24:1762376400000:-1",
+      "classification": "HIGH_VOL_PRIORITY",
+      "nativeClock": {
+        "decisionTs": 1762376400000,
+        "sourceFallbackHours": 23105,
+        "entryOpenFallbackSymbols": [
+          "FETUSDT",
+          "FILUSDT",
+          "LDOUSDT",
+          "RENDERUSDT"
+        ],
+        "highVolRawGridSymbols": [
+          "ENAUSDT",
+          "ONDOUSDT",
+          "OPUSDT",
+          "SEIUSDT"
+        ],
+        "s34CandidateIds": [
+          "S34:APT|REV24_T0.05_H24:1762376400000:-1",
+          "S34:AVAX|PB168_0.1_P24_0.04_H24:1762376400000:-1"
+        ],
+        "status": "SELECTOR_EVALUATED",
+        "signal": {
+          "strategyId": "QUALITY102_CAUSAL_V1",
+          "referenceTs": 1762376400000,
+          "side": -1,
+          "symbol": "OPUSDT",
+          "family": "HIGH_VOL",
+          "requestedGross": 0.6,
+          "reason": "QUALITY102_CAUSAL_V1_HIGH_VOL_SIGNAL",
+          "dataCutoffTs": 1762372800000,
+          "hardStop": 0.1,
+          "maxHoldHours": 72,
+          "brkEnabled": true,
+          "exitPolicy": "HIGH_VOL_TRAIL72"
+        },
+        "directParity": null,
+        "referenceEqual": null,
+        "selectedEntryOpenVenue": "ASTER"
+      },
+      "checkpoint": "2025-11.json.gz",
+      "checkpointSha256": "ebca8506c5acb99343066efae89f2a13f1838258e2fd5a66d76fb03436883757"
+    },
+    {
+      "original": {
+        "id": "Q102P_00028",
+        "runner": "Q102",
+        "symbol": "AVAXUSDT",
+        "route": "AVAX|PB168_0.1_P24_0.04_H24",
+        "side": "SHORT",
+        "entryTs": 1762390800000,
+        "gross": 2.5,
+        "model": {
+          "entryTs": 1762390800000,
+          "entryPrice": 16.57,
+          "exitTs": 1762477200000,
+          "exitPrice": 16.31,
+          "exitReason": "Q102_PROD_TIME"
+        }
+      },
+      "matchedRawCandidate": "S34:AVAX|PB168_0.1_P24_0.04_H24:1762390800000:-1",
+      "classification": "S34_OTHER_ROUTE_PRIORITY",
+      "nativeClock": {
+        "decisionTs": 1762390800000,
+        "sourceFallbackHours": 23101,
+        "entryOpenFallbackSymbols": [
+          "FETUSDT",
+          "FILUSDT",
+          "LDOUSDT",
+          "RENDERUSDT"
+        ],
+        "highVolRawGridSymbols": [
+          "ARBUSDT",
+          "OPUSDT"
+        ],
+        "s34CandidateIds": [
+          "S34:AVAX|PB168_0.1_P24_0.04_H24:1762390800000:-1",
+          "S34:FET|PB168_0.1_P24_0.02_H12:1762390800000:-1"
+        ],
+        "status": "SELECTOR_EVALUATED",
+        "signal": {
+          "strategyId": "QUALITY102_CAUSAL_V1",
+          "referenceTs": 1762390800000,
+          "side": -1,
+          "symbol": "FETUSDT",
+          "family": "PB",
+          "variant": "PB168_0.1_P24_0.02_H12",
+          "layer": "S3",
+          "requestedGross": 2.5,
+          "reason": "QUALITY102_CAUSAL_V4_NATURAL_SIGNAL",
+          "dataCutoffTs": 1762387200000,
+          "hardStop": 0.05,
+          "maxHoldHours": 12,
+          "exitPolicy": "FIXED_HOLD_STOP",
+          "brkEnabled": true
+        },
+        "directParity": null,
+        "referenceEqual": null,
+        "selectedEntryOpenVenue": "BINANCE"
+      },
+      "checkpoint": "2025-11.json.gz",
+      "checkpointSha256": "ebca8506c5acb99343066efae89f2a13f1838258e2fd5a66d76fb03436883757"
+    },
+    {
+      "original": {
+        "id": "Q102P_00012",
+        "runner": "Q102",
+        "symbol": "AVAXUSDT",
+        "route": "AVAX|REV12_T0.03_H12",
+        "side": "SHORT",
+        "entryTs": 1760187600000,
+        "gross": 1.25,
+        "model": {
+          "entryTs": 1760187600000,
+          "entryPrice": 22.36,
+          "exitTs": 1760230800000,
+          "exitPrice": 20.9,
+          "exitReason": "Q102_PROD_TIME"
+        }
+      },
+      "matchedRawCandidate": "S34:AVAX|REV12_T0.03_H12:1760187600000:-1",
+      "classification": "S34_OTHER_ROUTE_PRIORITY",
+      "nativeClock": {
+        "decisionTs": 1760187600000,
+        "sourceFallbackHours": 23713,
+        "entryOpenFallbackSymbols": [
+          "FETUSDT",
+          "FILUSDT",
+          "LDOUSDT",
+          "RENDERUSDT"
+        ],
+        "highVolRawGridSymbols": [],
+        "s34CandidateIds": [
+          "S34:AVAX|REV12_T0.03_H12:1760187600000:-1",
+          "S34:AVAX|REV12_T0.03_H8:1760187600000:-1",
+          "S34:FET|REV12_T0.08_H24:1760187600000:-1"
+        ],
+        "status": "SELECTOR_EVALUATED",
+        "signal": {
+          "strategyId": "QUALITY102_CAUSAL_V1",
+          "referenceTs": 1760187600000,
+          "side": -1,
+          "symbol": "FETUSDT",
+          "family": "REV",
+          "variant": "REV12_T0.08_H24",
+          "layer": "S3",
+          "requestedGross": 1.25,
+          "reason": "QUALITY102_CAUSAL_V4_NATURAL_SIGNAL",
+          "dataCutoffTs": 1760184000000,
+          "hardStop": 0.06,
+          "maxHoldHours": 24,
+          "exitPolicy": "FIXED_HOLD_STOP",
+          "brkEnabled": true
+        },
+        "directParity": null,
+        "referenceEqual": null,
+        "selectedEntryOpenVenue": "BINANCE"
+      },
+      "checkpoint": "2025-10.json.gz",
+      "checkpointSha256": "4628cdf44b6ea8f4569a187e64a32d017b661f74e8540d4adead9ecbc1fc213e"
+    },
+    {
+      "original": {
+        "id": "Q102P_00015",
+        "runner": "Q102",
+        "symbol": "AVAXUSDT",
+        "route": "AVAX|REV12_T0.03_H12",
+        "side": "SHORT",
+        "entryTs": 1760302800000,
+        "gross": 1.25,
+        "model": {
+          "entryTs": 1760302800000,
+          "entryPrice": 22.93,
+          "exitTs": 1760346000000,
+          "exitPrice": 22.87,
+          "exitReason": "Q102_PROD_TIME"
+        }
+      },
+      "matchedRawCandidate": "S34:AVAX|REV12_T0.03_H12:1760302800000:-1",
+      "classification": "HIGH_VOL_PRIORITY",
+      "nativeClock": {
+        "decisionTs": 1760302800000,
+        "sourceFallbackHours": 23681,
+        "entryOpenFallbackSymbols": [
+          "FETUSDT",
+          "FILUSDT",
+          "LDOUSDT",
+          "RENDERUSDT"
+        ],
+        "highVolRawGridSymbols": [
+          "APTUSDT",
+          "ARBUSDT",
+          "FILUSDT",
+          "OPUSDT",
+          "SEIUSDT",
+          "SUIUSDT"
+        ],
+        "s34CandidateIds": [
+          "S34:AVAX|REV12_T0.03_H12:1760302800000:-1",
+          "S34:AVAX|REV12_T0.03_H8:1760302800000:-1",
+          "S34:AVAX|REV12_T0.08_H24:1760302800000:-1"
+        ],
+        "status": "SELECTOR_EVALUATED",
+        "signal": {
+          "strategyId": "QUALITY102_CAUSAL_V1",
+          "referenceTs": 1760302800000,
+          "side": 1,
+          "symbol": "ARBUSDT",
+          "family": "HIGH_VOL",
+          "requestedGross": 0.6,
+          "reason": "QUALITY102_HIGH_VOL_D126_CONFIRMED_LONG",
+          "dataCutoffTs": 1760299200000,
+          "hardStop": 0.1,
+          "maxHoldHours": 72,
+          "brkEnabled": true,
+          "exitPolicy": "HIGH_VOL_TRAIL72"
+        },
+        "directParity": null,
+        "referenceEqual": null,
+        "selectedEntryOpenVenue": "ASTER"
+      },
+      "checkpoint": "2025-10.json.gz",
+      "checkpointSha256": "4628cdf44b6ea8f4569a187e64a32d017b661f74e8540d4adead9ecbc1fc213e"
+    },
+    {
+      "original": {
+        "id": "Q102P_00020",
+        "runner": "Q102",
+        "symbol": "AVAXUSDT",
+        "route": "AVAX|REV12_T0.03_H12",
+        "side": "SHORT",
+        "entryTs": 1760403600000,
+        "gross": 1.25,
+        "model": {
+          "entryTs": 1760403600000,
+          "entryPrice": 23.86,
+          "exitTs": 1760446800000,
+          "exitPrice": 22.12,
+          "exitReason": "Q102_PROD_TIME"
+        }
+      },
+      "matchedRawCandidate": "S34:AVAX|REV12_T0.03_H12:1760403600000:-1",
+      "classification": "HIGH_VOL_PRIORITY",
+      "nativeClock": {
+        "decisionTs": 1760403600000,
+        "sourceFallbackHours": 23653,
+        "entryOpenFallbackSymbols": [
+          "FETUSDT",
+          "FILUSDT",
+          "LDOUSDT",
+          "RENDERUSDT"
+        ],
+        "highVolRawGridSymbols": [
+          "ARBUSDT",
+          "SUIUSDT"
+        ],
+        "s34CandidateIds": [
+          "S34:AVAX|REV12_T0.03_H12:1760403600000:-1",
+          "S34:AVAX|REV12_T0.03_H8:1760403600000:-1"
+        ],
+        "status": "SELECTOR_EVALUATED",
+        "signal": {
+          "strategyId": "QUALITY102_CAUSAL_V1",
+          "referenceTs": 1760403600000,
+          "side": 1,
+          "symbol": "ARBUSDT",
+          "family": "HIGH_VOL",
+          "requestedGross": 0.6,
+          "reason": "QUALITY102_HIGH_VOL_D126_CONFIRMED_LONG",
+          "dataCutoffTs": 1760400000000,
+          "hardStop": 0.1,
+          "maxHoldHours": 72,
+          "brkEnabled": true,
+          "exitPolicy": "HIGH_VOL_TRAIL72"
+        },
+        "directParity": null,
+        "referenceEqual": null,
+        "selectedEntryOpenVenue": "ASTER"
+      },
+      "checkpoint": "2025-10.json.gz",
+      "checkpointSha256": "4628cdf44b6ea8f4569a187e64a32d017b661f74e8540d4adead9ecbc1fc213e"
+    },
+    {
+      "original": {
+        "id": "Q102P_00035",
+        "runner": "Q102",
+        "symbol": "AVAXUSDT",
+        "route": "AVAX|REV12_T0.03_H12",
+        "side": "SHORT",
+        "entryTs": 1763024400000,
+        "gross": 1.25,
+        "model": {
+          "entryTs": 1763024400000,
+          "entryPrice": 17.41,
+          "exitTs": 1763067600000,
+          "exitPrice": 15.89,
+          "exitReason": "Q102_PROD_TIME"
+        }
+      },
+      "matchedRawCandidate": "S34:AVAX|REV12_T0.03_H12:1763024400000:-1",
+      "classification": "SELECTED_ROUTE_REJECT_NO_BACKFILL",
+      "nativeClock": {
+        "decisionTs": 1763024400000,
+        "sourceFallbackHours": 22787,
+        "entryOpenFallbackSymbols": [
+          "FETUSDT",
+          "LDOUSDT",
+          "RENDERUSDT"
+        ],
+        "highVolRawGridSymbols": [],
+        "s34CandidateIds": [
+          "S34:AVAX|REV12_T0.03_H12:1763024400000:-1",
+          "S34:AVAX|REV12_T0.03_H8:1763024400000:-1",
+          "S34:FET|REV24_T0.05_H8:1763024400000:1",
+          "S34:FET|REV24_T0.08_H8:1763024400000:1"
+        ],
+        "status": "SELECTOR_EVALUATED",
+        "signal": {
+          "strategyId": "QUALITY102_CAUSAL_V1",
+          "referenceTs": 1763024400000,
+          "side": 0,
+          "requestedGross": 0,
+          "reason": "QUALITY102_CAUSAL_V4_REV_LONG_RET14_BELOW_24PCT_NO_BACKFILL",
+          "dataCutoffTs": 1763020800000,
+          "brkEnabled": true
+        },
+        "directParity": null,
+        "referenceEqual": null,
+        "selectedEntryOpenVenue": null
+      },
+      "checkpoint": "2025-11.json.gz",
+      "checkpointSha256": "ebca8506c5acb99343066efae89f2a13f1838258e2fd5a66d76fb03436883757"
+    },
+    {
+      "original": {
+        "id": "Q102P_00062",
+        "runner": "Q102",
+        "symbol": "AVAXUSDT",
+        "route": "AVAX|REV12_T0.03_H12",
+        "side": "SHORT",
+        "entryTs": 1769043600000,
+        "gross": 1.25,
+        "model": {
+          "entryTs": 1769043600000,
+          "entryPrice": 12.47,
+          "exitTs": 1769086800000,
+          "exitPrice": 12.2981,
+          "exitReason": "Q102_PROD_TIME"
+        }
+      },
+      "matchedRawCandidate": "S34:AVAX|REV12_T0.03_H12:1769043600000:-1",
+      "classification": "S34_OTHER_ROUTE_PRIORITY",
+      "nativeClock": {
+        "decisionTs": 1769043600000,
+        "sourceFallbackHours": 18829,
+        "entryOpenFallbackSymbols": [],
+        "highVolRawGridSymbols": [],
+        "s34CandidateIds": [
+          "S34:AVAX|REV12_T0.03_H12:1769043600000:-1",
+          "S34:AVAX|REV12_T0.03_H8:1769043600000:-1",
+          "S34:FET|PB168_0.1_P24_0.02_H12:1769043600000:-1",
+          "S34:FET|REV24_T0.05_H8:1769043600000:-1"
+        ],
+        "status": "SELECTOR_EVALUATED",
+        "signal": {
+          "strategyId": "QUALITY102_CAUSAL_V1",
+          "referenceTs": 1769043600000,
+          "side": -1,
+          "symbol": "FETUSDT",
+          "family": "PB",
+          "variant": "PB168_0.1_P24_0.02_H12",
+          "layer": "S3",
+          "requestedGross": 2.5,
+          "reason": "QUALITY102_CAUSAL_V4_NATURAL_SIGNAL",
+          "dataCutoffTs": 1769040000000,
+          "hardStop": 0.05,
+          "maxHoldHours": 12,
+          "exitPolicy": "FIXED_HOLD_STOP",
+          "brkEnabled": true
+        },
+        "directParity": null,
+        "referenceEqual": null,
+        "selectedEntryOpenVenue": "ASTER"
+      },
+      "checkpoint": "2026-01.json.gz",
+      "checkpointSha256": "200a0e39e1225d49223c5529ef84b293192a7facb47d92abf711fbd413a064c2"
+    },
+    {
+      "original": {
+        "id": "Q102P_00063",
+        "runner": "Q102",
+        "symbol": "AVAXUSDT",
+        "route": "AVAX|REV12_T0.03_H12",
+        "side": "SHORT",
+        "entryTs": 1769058000000,
+        "gross": 1.25,
+        "model": {
+          "entryTs": 1769058000000,
+          "entryPrice": 12.4997,
+          "exitTs": 1769101200000,
+          "exitPrice": 12.2241,
+          "exitReason": "Q102_PROD_TIME"
+        }
+      },
+      "matchedRawCandidate": "S34:AVAX|REV12_T0.03_H12:1769058000000:-1",
+      "classification": "S34_OTHER_ROUTE_PRIORITY",
+      "nativeClock": {
+        "decisionTs": 1769058000000,
+        "sourceFallbackHours": 18813,
+        "entryOpenFallbackSymbols": [],
+        "highVolRawGridSymbols": [],
+        "s34CandidateIds": [
+          "S34:AVAX|REV12_T0.03_H12:1769058000000:-1",
+          "S34:AVAX|REV12_T0.03_H8:1769058000000:-1",
+          "S34:FET|PB168_0.1_P24_0.02_H12:1769058000000:-1"
+        ],
+        "status": "SELECTOR_EVALUATED",
+        "signal": {
+          "strategyId": "QUALITY102_CAUSAL_V1",
+          "referenceTs": 1769058000000,
+          "side": -1,
+          "symbol": "FETUSDT",
+          "family": "PB",
+          "variant": "PB168_0.1_P24_0.02_H12",
+          "layer": "S3",
+          "requestedGross": 2.5,
+          "reason": "QUALITY102_CAUSAL_V4_NATURAL_SIGNAL",
+          "dataCutoffTs": 1769054400000,
+          "hardStop": 0.05,
+          "maxHoldHours": 12,
+          "exitPolicy": "FIXED_HOLD_STOP",
+          "brkEnabled": true
+        },
+        "directParity": null,
+        "referenceEqual": null,
+        "selectedEntryOpenVenue": "ASTER"
+      },
+      "checkpoint": "2026-01.json.gz",
+      "checkpointSha256": "200a0e39e1225d49223c5529ef84b293192a7facb47d92abf711fbd413a064c2"
+    },
+    {
+      "original": {
+        "id": "Q102P_00147",
+        "runner": "Q102",
+        "symbol": "AVAXUSDT",
+        "route": "AVAX|REV12_T0.03_H12",
+        "side": "SHORT",
+        "entryTs": 1780938000000,
+        "gross": 1.25,
+        "model": {
+          "entryTs": 1780938000000,
+          "entryPrice": 6.795,
+          "exitTs": 1780981200000,
+          "exitPrice": 6.733,
+          "exitReason": "Q102_PROD_TIME"
+        }
+      },
+      "matchedRawCandidate": "S34:AVAX|REV12_T0.03_H12:1780938000000:-1",
+      "classification": "HIGH_VOL_PRIORITY",
+      "nativeClock": {
+        "decisionTs": 1780938000000,
+        "sourceFallbackHours": 5612,
+        "entryOpenFallbackSymbols": [],
+        "highVolRawGridSymbols": [
+          "ONDOUSDT"
+        ],
+        "s34CandidateIds": [
+          "S34:AVAX|REV12_T0.03_H12:1780938000000:-1",
+          "S34:AVAX|REV12_T0.03_H8:1780938000000:-1"
+        ],
+        "status": "SELECTOR_EVALUATED",
+        "signal": {
+          "strategyId": "QUALITY102_CAUSAL_V1",
+          "referenceTs": 1780938000000,
+          "side": 1,
+          "symbol": "ONDOUSDT",
+          "family": "HIGH_VOL",
+          "requestedGross": 0.6,
+          "reason": "QUALITY102_HIGH_VOL_D126_CONFIRMED_LONG",
+          "dataCutoffTs": 1780934400000,
+          "hardStop": 0.1,
+          "maxHoldHours": 72,
+          "brkEnabled": true,
+          "exitPolicy": "HIGH_VOL_TRAIL72"
+        },
+        "directParity": null,
+        "referenceEqual": null,
+        "selectedEntryOpenVenue": "ASTER"
+      },
+      "checkpoint": "2026-06.json.gz",
+      "checkpointSha256": "ddfa55209b137237f7cfaffe4ca7174ec2cc2539e7333cbc6a2a9e8da36b6661"
+    },
+    {
+      "original": {
+        "id": "Q102P_00157",
+        "runner": "Q102",
+        "symbol": "FETUSDT",
+        "route": "FET|REV24_T0.05_H8",
+        "side": "SHORT",
+        "entryTs": 1781542800000,
+        "gross": 1.25,
+        "model": {
+          "entryTs": 1781542800000,
+          "entryPrice": 0.2177,
+          "exitTs": 1781571600000,
+          "exitPrice": 0.2131,
+          "exitReason": "Q102_PROD_TIME"
+        }
+      },
+      "matchedRawCandidate": "S34:FET|REV24_T0.05_H8:1781542800000:-1",
+      "classification": "HIGH_VOL_PRIORITY",
+      "nativeClock": {
+        "decisionTs": 1781542800000,
+        "sourceFallbackHours": 4940,
+        "entryOpenFallbackSymbols": [],
+        "highVolRawGridSymbols": [
+          "SUIUSDT"
+        ],
+        "s34CandidateIds": [
+          "S34:APT|REV24_T0.05_H24:1781542800000:-1",
+          "S34:APT|REV6_T0.03_H24:1781542800000:-1",
+          "S34:AVAX|REV12_T0.03_H12:1781542800000:-1",
+          "S34:AVAX|REV12_T0.03_H8:1781542800000:-1",
+          "S34:FET|REV24_T0.05_H8:1781542800000:-1",
+          "S34:FET|REV24_T0.08_H8:1781542800000:-1"
+        ],
+        "status": "SELECTOR_EVALUATED",
+        "signal": {
+          "strategyId": "QUALITY102_CAUSAL_V1",
+          "referenceTs": 1781542800000,
+          "side": 1,
+          "symbol": "SUIUSDT",
+          "family": "HIGH_VOL",
+          "requestedGross": 0.6,
+          "reason": "QUALITY102_HIGH_VOL_D126_CONFIRMED_LONG",
+          "dataCutoffTs": 1781539200000,
+          "hardStop": 0.15,
+          "maxHoldHours": 72,
+          "brkEnabled": true,
+          "exitPolicy": "HIGH_VOL_TRAIL72"
+        },
+        "directParity": null,
+        "referenceEqual": null,
+        "selectedEntryOpenVenue": "ASTER"
+      },
+      "checkpoint": "2026-06.json.gz",
+      "checkpointSha256": "ddfa55209b137237f7cfaffe4ca7174ec2cc2539e7333cbc6a2a9e8da36b6661"
+    },
+    {
+      "original": {
+        "id": "Q102P_00011",
+        "runner": "Q102",
+        "symbol": "NEARUSDT",
+        "route": "NEAR|BRK48_H48_V1.2",
+        "side": "SHORT",
+        "entryTs": 1760130000000,
+        "gross": 0.75,
+        "model": {
+          "entryTs": 1760130000000,
+          "entryPrice": 2.787,
+          "exitTs": 1760302800000,
+          "exitPrice": 2.487,
+          "exitReason": "Q102_PROD_TIME"
+        }
+      },
+      "matchedRawCandidate": "S34:NEAR|BRK48_H48_V1.2:1760130000000:-1",
+      "classification": "SELECTED_ROUTE_REJECT_NO_BACKFILL",
+      "nativeClock": {
+        "decisionTs": 1760130000000,
+        "sourceFallbackHours": 23729,
+        "entryOpenFallbackSymbols": [
+          "FETUSDT",
+          "FILUSDT",
+          "LDOUSDT",
+          "RENDERUSDT"
+        ],
+        "highVolRawGridSymbols": [],
+        "s34CandidateIds": [
+          "S34:APT|REV24_T0.05_H24:1760130000000:1",
+          "S34:APT|REV6_T0.03_H24:1760130000000:1",
+          "S34:FET|BRK24_H48_V1.2:1760130000000:-1",
+          "S34:NEAR|BRK48_H48_V1.2:1760130000000:-1",
+          "S34:RENDER|BRK168_H12_V1.2:1760130000000:-1"
+        ],
+        "status": "SELECTOR_EVALUATED",
+        "signal": {
+          "strategyId": "QUALITY102_CAUSAL_V1",
+          "referenceTs": 1760130000000,
+          "side": 0,
+          "requestedGross": 0,
+          "reason": "Q102_BRK_FET_SHORT_EXHAUSTION",
+          "dataCutoffTs": 1760126400000,
+          "brkEnabled": true
+        },
+        "directParity": null,
+        "referenceEqual": null,
+        "selectedEntryOpenVenue": null
+      },
+      "checkpoint": "2025-10.json.gz",
+      "checkpointSha256": "4628cdf44b6ea8f4569a187e64a32d017b661f74e8540d4adead9ecbc1fc213e"
+    }
+  ],
+  "limits": [
+    "Raw eligibility reproduced at all 18 decision clocks. Selection behavior explained, not an owner decision to alter native priority. Archived portfolio tape and current native selector are distinct contracts. Do not append these rejected lower-priority rows or bypass no-backfill."
+  ]
+}

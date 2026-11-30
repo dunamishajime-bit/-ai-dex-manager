@@ -1,0 +1,4370 @@
+{
+  "BULL-30-CURRENT_EQUITY": {
+    "ledgerSha256": {
+      "decisions.jsonl.gz": "4546208344a001b1f1ad3ea99b68a570cf346d45c3a0e56b62d6755cfb3d0b04",
+      "mtm.jsonl.gz": "e753466825721ebf1593045ed391bf4c53cbef3663b016063ba49a728f182bc9",
+      "sharedrisk.jsonl.gz": "187409c4a1a6cec77391cf3501fa9b9d3236d4c4626adf0799467e3d2185b8c2",
+      "trades.jsonl.gz": "b3c8957a306f312b7cdf425fbd5c95fdc0b7a1790ccea244732981d458bf57b3",
+      "v52daily.jsonl.gz": "8758fa34073b501187f5915f6adca9537044c318f68eeeedd03d0fd5b8dbfb6a"
+    },
+    "tradeCount": 411,
+    "sharedTripCount": 25,
+    "sharedFlattenCount": 11,
+    "sameClockStockAdmissionBeforePostStockTrip": 0,
+    "v52TripCount": 16,
+    "v52FlattenCount": 17,
+    "entryGrossBreaches": 0,
+    "ddCrossingAudit": {
+      "mtmRows": 105121,
+      "maxAccountReconciliationError": 1.8189894035458565e-12,
+      "entryGrossBreaches": 0,
+      "markDrift": {
+        "cryptoGross": 56,
+        "stockGross": 18,
+        "gross": 83
+      },
+      "accountMaxDd": 0.607537324600149,
+      "runners": {
+        "V4": {
+          "admitted": 137,
+          "closed": 137,
+          "wins": 54,
+          "netClosedPnl": -2154.2653956107897,
+          "firstCross": {
+            "atMs": 1764552900000,
+            "ddBefore": 0.29897204391942034,
+            "ddAfter": 0.3005952386645597,
+            "accountEquity": 9951.738800618226,
+            "runnerPnlDelta": -44.35109588907926,
+            "priorHeld": [
+              "DOGEUSDT|REC_Y03_REV_D0_T36|SHORT|1764424800000",
+              "ATOMUSDT|REC_X10_TIME_48H|LONG|1764432000000",
+              "NEARUSDT|REC_Y08_REV_D0_T6|SHORT|1764532800000"
+            ],
+            "currentHeld": [
+              "DOGEUSDT|REC_Y03_REV_D0_T36|SHORT|1764424800000",
+              "ATOMUSDT|REC_X10_TIME_48H|LONG|1764432000000",
+              "NEARUSDT|REC_Y08_REV_D0_T6|SHORT|1764532800000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.30265026564708064,
+          "blockedDd": 1538
+        },
+        "PENGU": {
+          "admitted": 47,
+          "closed": 47,
+          "wins": 30,
+          "netClosedPnl": 12163.038496062763,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.2278069168307102,
+          "blockedDd": 0
+        },
+        "Q102": {
+          "admitted": 40,
+          "closed": 40,
+          "wins": 23,
+          "netClosedPnl": -2389.082725512998,
+          "firstCross": {
+            "atMs": 1766703000000,
+            "ddBefore": 0.2992444565866097,
+            "ddAfter": 0.3004006667474649,
+            "accountEquity": 10689.652481438123,
+            "runnerPnlDelta": -49.9825568936044,
+            "priorHeld": [
+              "Q102:UNIUSDT:1766696700000"
+            ],
+            "currentHeld": [
+              "Q102:UNIUSDT:1766696700000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.3004006667474649,
+          "blockedDd": 422
+        },
+        "FET": {
+          "admitted": 22,
+          "closed": 22,
+          "wins": 10,
+          "netClosedPnl": -1029.4488501661629,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.1828304766577089,
+          "blockedDd": 0
+        },
+        "HYPE": {
+          "admitted": 12,
+          "closed": 12,
+          "wins": 4,
+          "netClosedPnl": -4638.8475813865125,
+          "firstCross": {
+            "atMs": 1779706200000,
+            "ddBefore": 0.2977040414520956,
+            "ddAfter": 0.30019083039404837,
+            "accountEquity": 11028.44740792894,
+            "runnerPnlDelta": -39.18985668105597,
+            "priorHeld": [
+              "HYPE:HYPEUSDT:1779602400000"
+            ],
+            "currentHeld": [
+              "HYPE:HYPEUSDT:1779602400000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.34507150461507285,
+          "blockedDd": 18
+        },
+        "IDLE": {
+          "admitted": 82,
+          "closed": 82,
+          "wins": 32,
+          "netClosedPnl": -4973.287964761405,
+          "firstCross": {
+            "atMs": 1785575700000,
+            "ddBefore": 0.297582274632993,
+            "ddAfter": 0.30007349611190337,
+            "accountEquity": 14419.253675017695,
+            "runnerPnlDelta": -51.3218948925587,
+            "priorHeld": [
+              "IDLE:TIAUSDT:1785535200000",
+              "IDLE:JUPUSDT:1785553200000"
+            ],
+            "currentHeld": [
+              "IDLE:TIAUSDT:1785535200000",
+              "IDLE:JUPUSDT:1785553200000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.32797556122622074,
+          "blockedDd": 50
+        },
+        "V52": {
+          "admitted": 71,
+          "closed": 71,
+          "wins": 39,
+          "netClosedPnl": 7295.403527498149,
+          "firstCross": {
+            "atMs": 1769448300000,
+            "ddBefore": 0.29727013588918083,
+            "ddAfter": 0.3032571260166229,
+            "accountEquity": 7058.643668848969,
+            "runnerPnlDelta": -60.65369526770155,
+            "priorHeld": [
+              "V52:V50_POST_OPEN_BASIS:1769445000000"
+            ],
+            "currentHeld": [
+              "V52:V50_POST_OPEN_BASIS:1769445000000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.3114507999239332,
+          "blockedDd": 651
+        }
+      }
+    }
+  },
+  "BULL-30-FIXED_INITIAL": {
+    "ledgerSha256": {
+      "decisions.jsonl.gz": "e9e3bba10869e11fa35a6cf14cf954728ef90e3fa0dc62d400a912a893fcc293",
+      "mtm.jsonl.gz": "0b8391711ddd75865bdf280af5531559bf25e6f5af4aca6d320a3e8bc787be4e",
+      "sharedrisk.jsonl.gz": "5db00a3ee80e7e11e6c2ada02484fbe1bc2072cb4110e2ea45c31d37c37df6b9",
+      "trades.jsonl.gz": "d506f959194629652a7fcba5226108735dd952e59d43b2c89116ac476825bf60",
+      "v52daily.jsonl.gz": "e908cff4164ebef662593c1758bd8683cc7f5c748d2288ea9b59e14e25e2cc4b"
+    },
+    "tradeCount": 482,
+    "sharedTripCount": 5,
+    "sharedFlattenCount": 2,
+    "sameClockStockAdmissionBeforePostStockTrip": 0,
+    "v52TripCount": 18,
+    "v52FlattenCount": 20,
+    "entryGrossBreaches": 0,
+    "ddCrossingAudit": {
+      "mtmRows": 105121,
+      "maxAccountReconciliationError": 1.8189894035458565e-12,
+      "entryGrossBreaches": 0,
+      "markDrift": {
+        "cryptoGross": 2,
+        "stockGross": 18,
+        "gross": 123
+      },
+      "accountMaxDd": 0.5815079469923636,
+      "runners": {
+        "V4": {
+          "admitted": 148,
+          "closed": 148,
+          "wins": 57,
+          "netClosedPnl": -3262.7442941459403,
+          "firstCross": {
+            "atMs": 1764542700000,
+            "ddBefore": 0.2993855300236665,
+            "ddAfter": 0.30097319998418415,
+            "accountEquity": 12034.149038247684,
+            "runnerPnlDelta": -71.80819888241922,
+            "priorHeld": [
+              "INJUSDT|REC_Y07_REV_D0_T72|SHORT|1764338400000",
+              "NEARUSDT|REC_Y07_REV_D0_T72|SHORT|1764338400000",
+              "DOGEUSDT|REC_Y03_REV_D0_T36|SHORT|1764424800000",
+              "ATOMUSDT|REC_X10_TIME_48H|LONG|1764432000000",
+              "DOGEUSDT|R21_NEW48|SHORT|1764442800000"
+            ],
+            "currentHeld": [
+              "INJUSDT|REC_Y07_REV_D0_T72|SHORT|1764338400000",
+              "NEARUSDT|REC_Y07_REV_D0_T72|SHORT|1764338400000",
+              "DOGEUSDT|REC_Y03_REV_D0_T36|SHORT|1764424800000",
+              "ATOMUSDT|REC_X10_TIME_48H|LONG|1764432000000",
+              "DOGEUSDT|R21_NEW48|SHORT|1764442800000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.3205817321709522,
+          "blockedDd": 1539
+        },
+        "PENGU": {
+          "admitted": 43,
+          "closed": 43,
+          "wins": 30,
+          "netClosedPnl": 12707.44752306716,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.1831887442482516,
+          "blockedDd": 0
+        },
+        "Q102": {
+          "admitted": 19,
+          "closed": 19,
+          "wins": 10,
+          "netClosedPnl": -2449.7386985824173,
+          "firstCross": {
+            "atMs": 1762014300000,
+            "ddBefore": 0.29978625643009826,
+            "ddAfter": 0.3001473728760575,
+            "accountEquity": 8701.914798646849,
+            "runnerPnlDelta": -6.791805386041233,
+            "priorHeld": [
+              "Q102:AVAXUSDT:Q102_AVAX_ONLINE_KNN_STOP5_TP3_Q01365:1762002000000"
+            ],
+            "currentHeld": [
+              "Q102:AVAXUSDT:Q102_AVAX_ONLINE_KNN_STOP5_TP3_Q01365:1762002000000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.3065482268356725,
+          "blockedDd": 492
+        },
+        "FET": {
+          "admitted": 27,
+          "closed": 27,
+          "wins": 16,
+          "netClosedPnl": 1711.4658093391533,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.10758168219236708,
+          "blockedDd": 0
+        },
+        "HYPE": {
+          "admitted": 16,
+          "closed": 16,
+          "wins": 10,
+          "netClosedPnl": 5861.818929755372,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.21348125452482347,
+          "blockedDd": 0
+        },
+        "IDLE": {
+          "admitted": 110,
+          "closed": 110,
+          "wins": 41,
+          "netClosedPnl": -5885.852724015441,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.2871384344552559,
+          "blockedDd": 0
+        },
+        "V52": {
+          "admitted": 119,
+          "closed": 119,
+          "wins": 66,
+          "netClosedPnl": 7484.983042355902,
+          "firstCross": {
+            "atMs": 1771958100000,
+            "ddBefore": 0.29891533384882096,
+            "ddAfter": 0.30838100126480394,
+            "accountEquity": 8314.959150649884,
+            "runnerPnlDelta": -113.80057234036667,
+            "priorHeld": [
+              "V52:V50_POST_OPEN_BASIS:1771957800000"
+            ],
+            "currentHeld": [
+              "V52:V50_POST_OPEN_BASIS:1771957800000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.327554481128725,
+          "blockedDd": 600
+        }
+      }
+    }
+  },
+  "BULL-10-CURRENT_EQUITY": {
+    "ledgerSha256": {
+      "decisions.jsonl.gz": "4620aa4dea14b4b8829e0177265879a761e2e308adec110fad1ed4520847a993",
+      "mtm.jsonl.gz": "96efb2c73f747cc16b76cb24bbb3bcfbd9db1b224d7e7de4f7b0cce2c4e20f29",
+      "sharedrisk.jsonl.gz": "a8d639a4fdd7f272a19da4d3d6a74c6ef9117e28edf618e9d8ef02d3a2e0430e",
+      "trades.jsonl.gz": "5994b5c18e2154c9b87181c5b316b40675e8d1f9cf5c39bfce9feb9dbbf88249",
+      "v52daily.jsonl.gz": "900090099c8abf8ab18168efb06a0cae34dea99ae74459777471b1b0be08c4ef"
+    },
+    "tradeCount": 544,
+    "sharedTripCount": 23,
+    "sharedFlattenCount": 15,
+    "sameClockStockAdmissionBeforePostStockTrip": 0,
+    "v52TripCount": 17,
+    "v52FlattenCount": 17,
+    "entryGrossBreaches": 0,
+    "ddCrossingAudit": {
+      "mtmRows": 105121,
+      "maxAccountReconciliationError": 7.275957614183426e-12,
+      "entryGrossBreaches": 0,
+      "markDrift": {
+        "cryptoGross": 58,
+        "stockGross": 17,
+        "gross": 104
+      },
+      "accountMaxDd": 0.5415552605781864,
+      "runners": {
+        "V4": {
+          "admitted": 165,
+          "closed": 165,
+          "wins": 65,
+          "netClosedPnl": -3615.4275958758762,
+          "firstCross": {
+            "atMs": 1765764900000,
+            "ddBefore": 0.2992723620523755,
+            "ddAfter": 0.3010410689059636,
+            "accountEquity": 19185.277538234805,
+            "runnerPnlDelta": -89.77949542828992,
+            "priorHeld": [
+              "INJUSDT|R21_OLD24|SHORT|1765684800000",
+              "ADAUSDT|REC_X04_TIME_24H|SHORT|1765756800000",
+              "ADAUSDT|REC_X06_TIME_12H|SHORT|1765764000000"
+            ],
+            "currentHeld": [
+              "INJUSDT|R21_OLD24|SHORT|1765684800000",
+              "ADAUSDT|REC_X04_TIME_24H|SHORT|1765756800000",
+              "ADAUSDT|REC_X06_TIME_12H|SHORT|1765764000000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.3135604085734638,
+          "blockedDd": 1455
+        },
+        "PENGU": {
+          "admitted": 44,
+          "closed": 44,
+          "wins": 29,
+          "netClosedPnl": 25937.21975929512,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.2528074180780854,
+          "blockedDd": 0
+        },
+        "Q102": {
+          "admitted": 179,
+          "closed": 179,
+          "wins": 116,
+          "netClosedPnl": 42463.36720294063,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.26103553170510885,
+          "blockedDd": 0
+        },
+        "FET": {
+          "admitted": 23,
+          "closed": 23,
+          "wins": 10,
+          "netClosedPnl": 6234.61282763598,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.177160649746122,
+          "blockedDd": 0
+        },
+        "HYPE": {
+          "admitted": 16,
+          "closed": 15,
+          "wins": 10,
+          "netClosedPnl": 40592.702051173605,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.2644598487841777,
+          "blockedDd": 0
+        },
+        "IDLE": {
+          "admitted": 42,
+          "closed": 42,
+          "wins": 14,
+          "netClosedPnl": -14640.249096319216,
+          "firstCross": {
+            "atMs": 1785610800000,
+            "ddBefore": 0.299098819589658,
+            "ddAfter": 0.3010307757965164,
+            "accountEquity": 54905.58187112105,
+            "runnerPnlDelta": -151.75944235307907,
+            "priorHeld": [
+              "IDLE:TIAUSDT:1785535200000"
+            ],
+            "currentHeld": [
+              "IDLE:TIAUSDT:1785535200000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.3080797959420456,
+          "blockedDd": 49
+        },
+        "V52": {
+          "admitted": 76,
+          "closed": 76,
+          "wins": 43,
+          "netClosedPnl": 11731.675758231468,
+          "firstCross": {
+            "atMs": 1769541000000,
+            "ddBefore": 0.29765154866914445,
+            "ddAfter": 0.3039706086864754,
+            "accountEquity": 13261.953362172422,
+            "runnerPnlDelta": -224.9700970454196,
+            "priorHeld": [
+              "V52:V50_POST_OPEN_BASIS:1769531400000"
+            ],
+            "currentHeld": [
+              "V52:V50_POST_OPEN_BASIS:1769531400000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.3039706086864754,
+          "blockedDd": 657
+        }
+      }
+    }
+  },
+  "BULL-10-FIXED_INITIAL": {
+    "ledgerSha256": {
+      "decisions.jsonl.gz": "45a08a335499615d03d960f012fba08ad7ac634c62a840f10e78c58bc0ceb1fe",
+      "mtm.jsonl.gz": "ee83566c297990c88d8ff6cabbbaf11bbe1834838ff6a95c4974b0e21027bf3d",
+      "sharedrisk.jsonl.gz": "b0b5f9f716667acbb7a1f92ca54fca322b10e6b43df8be0abc12f2c0101c5e46",
+      "trades.jsonl.gz": "96cbf44c5086df71bef983193d8fe5f9ba2e2f2794958793e6ca3de644cd3456",
+      "v52daily.jsonl.gz": "432afc5d57421e2b4fc51ef204bb902df7a5f968fa217056bcc3f64ce7f223bb"
+    },
+    "tradeCount": 728,
+    "sharedTripCount": 4,
+    "sharedFlattenCount": 4,
+    "sameClockStockAdmissionBeforePostStockTrip": 0,
+    "v52TripCount": 16,
+    "v52FlattenCount": 17,
+    "entryGrossBreaches": 0,
+    "ddCrossingAudit": {
+      "mtmRows": 105121,
+      "maxAccountReconciliationError": 3.637978807091713e-12,
+      "entryGrossBreaches": 0,
+      "markDrift": {
+        "cryptoGross": 0,
+        "stockGross": 17,
+        "gross": 114
+      },
+      "accountMaxDd": 0.37904105373559194,
+      "runners": {
+        "V4": {
+          "admitted": 155,
+          "closed": 155,
+          "wins": 61,
+          "netClosedPnl": -3149.0971790169096,
+          "firstCross": {
+            "atMs": 1764547200000,
+            "ddBefore": 0.29930697203855683,
+            "ddAfter": 0.30002130754733847,
+            "accountEquity": 11924.425090126688,
+            "runnerPnlDelta": -12.168999364591855,
+            "priorHeld": [
+              "INJUSDT|REC_Y07_REV_D0_T72|SHORT|1764338400000",
+              "NEARUSDT|REC_Y07_REV_D0_T72|SHORT|1764338400000",
+              "DOGEUSDT|REC_Y03_REV_D0_T36|SHORT|1764424800000",
+              "ATOMUSDT|REC_X10_TIME_48H|LONG|1764432000000",
+              "DOGEUSDT|R21_NEW48|SHORT|1764442800000"
+            ],
+            "currentHeld": [
+              "INJUSDT|REC_Y07_REV_D0_T72|SHORT|1764338400000",
+              "NEARUSDT|REC_Y07_REV_D0_T72|SHORT|1764338400000",
+              "DOGEUSDT|REC_Y03_REV_D0_T36|SHORT|1764424800000",
+              "ATOMUSDT|REC_X10_TIME_48H|LONG|1764432000000",
+              "DOGEUSDT|R21_NEW48|SHORT|1764442800000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.3144369733947937,
+          "blockedDd": 1539
+        },
+        "PENGU": {
+          "admitted": 48,
+          "closed": 48,
+          "wins": 32,
+          "netClosedPnl": 13722.319238882214,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.18222506457031784,
+          "blockedDd": 0
+        },
+        "Q102": {
+          "admitted": 25,
+          "closed": 25,
+          "wins": 11,
+          "netClosedPnl": -3188.574392458358,
+          "firstCross": {
+            "atMs": 1763136600000,
+            "ddBefore": 0.2981986205113869,
+            "ddAfter": 0.30016093530648014,
+            "accountEquity": 11272.394807971483,
+            "runnerPnlDelta": -31.607187248820082,
+            "priorHeld": [
+              "Q102:FETUSDT:1763125500000"
+            ],
+            "currentHeld": [
+              "Q102:FETUSDT:1763125500000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.31683373547334537,
+          "blockedDd": 481
+        },
+        "FET": {
+          "admitted": 31,
+          "closed": 31,
+          "wins": 18,
+          "netClosedPnl": 2482.947517483106,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.0952016315327251,
+          "blockedDd": 0
+        },
+        "HYPE": {
+          "admitted": 14,
+          "closed": 14,
+          "wins": 9,
+          "netClosedPnl": 3652.566234249445,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.1657632674581897,
+          "blockedDd": 0
+        },
+        "IDLE": {
+          "admitted": 103,
+          "closed": 103,
+          "wins": 42,
+          "netClosedPnl": -3693.264002047423,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.18339353843744655,
+          "blockedDd": 0
+        },
+        "V52": {
+          "admitted": 352,
+          "closed": 352,
+          "wins": 214,
+          "netClosedPnl": 31325.645872867357,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.211398339897643,
+          "blockedDd": 0
+        }
+      }
+    }
+  },
+  "BEAR-30-CURRENT_EQUITY": {
+    "ledgerSha256": {
+      "decisions.jsonl.gz": "4226638adf6b1f1c07b3ecab0eabf86cd77b12912e28cff3c14761d4d1c36ef4",
+      "mtm.jsonl.gz": "10ce9d7754ebef28ef7f21becc8d2f94d0eed70c7e7f2cbd38c3ed2f1c2bd5d6",
+      "sharedrisk.jsonl.gz": "cf34385044e6d4ba36ec0efaefe6febe93bb13fbc97166b95100ae0b310b4386",
+      "trades.jsonl.gz": "599b9d2484b4997ecb4cba60427b92ccd637de34fbe3eb4227c1134549aac9fd",
+      "v52daily.jsonl.gz": "868bd598d5a30965c837727c4c61d8873bfd31c6c84b1bc4c49b3f07c0d5e654"
+    },
+    "tradeCount": 448,
+    "sharedTripCount": 24,
+    "sharedFlattenCount": 5,
+    "sameClockStockAdmissionBeforePostStockTrip": 0,
+    "v52TripCount": 49,
+    "v52FlattenCount": 51,
+    "entryGrossBreaches": 0,
+    "ddCrossingAudit": {
+      "mtmRows": 105121,
+      "maxAccountReconciliationError": 9.094947017729282e-13,
+      "entryGrossBreaches": 0,
+      "markDrift": {
+        "cryptoGross": 55,
+        "stockGross": 53,
+        "gross": 102
+      },
+      "accountMaxDd": 0.7638938092694673,
+      "runners": {
+        "V4": {
+          "admitted": 207,
+          "closed": 207,
+          "wins": 111,
+          "netClosedPnl": -402.911843057626,
+          "firstCross": {
+            "atMs": 1764390600000,
+            "ddBefore": 0.2988285516470487,
+            "ddAfter": 0.3044800575678741,
+            "accountEquity": 8193.96552895239,
+            "runnerPnlDelta": -66.58075761276001,
+            "priorHeld": [
+              "INJUSDT|REC_Y07_REV_D0_T72|SHORT|1764338400000",
+              "BNBUSDT|R21_NEW48|SHORT|1764345600000",
+              "BTCUSDT|REC_Y08_REV_D0_T6|SHORT|1764374400000",
+              "INJUSDT|REC_Y07_REV_D0_T72|SHORT|1764381600000"
+            ],
+            "currentHeld": [
+              "INJUSDT|REC_Y07_REV_D0_T72|SHORT|1764338400000",
+              "BNBUSDT|R21_NEW48|SHORT|1764345600000",
+              "BTCUSDT|REC_Y08_REV_D0_T6|SHORT|1764374400000",
+              "INJUSDT|REC_Y07_REV_D0_T72|SHORT|1764381600000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.38073256845192704,
+          "blockedDd": 2358
+        },
+        "PENGU": {
+          "admitted": 7,
+          "closed": 7,
+          "wins": 1,
+          "netClosedPnl": -2829.629472415417,
+          "firstCross": {
+            "atMs": 1763669400000,
+            "ddBefore": 0.29928511198845975,
+            "ddAfter": 0.30065260746730194,
+            "accountEquity": 11006.375762401847,
+            "runnerPnlDelta": -47.669490739728644,
+            "priorHeld": [
+              "PENGU:SHORT_V20|1763618700000"
+            ],
+            "currentHeld": [],
+            "sameClockExits": [
+              "PENGU:SHORT_V20|1763618700000"
+            ],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.30065260746730194,
+          "blockedDd": 116
+        },
+        "Q102": {
+          "admitted": 22,
+          "closed": 22,
+          "wins": 16,
+          "netClosedPnl": -1685.1972589413444,
+          "firstCross": {
+            "atMs": 1761222000000,
+            "ddBefore": 0.29947564549484984,
+            "ddAfter": 0.3023582392398605,
+            "accountEquity": 5781.440515309114,
+            "runnerPnlDelta": -24.644462860420163,
+            "priorHeld": [
+              "Q102:NEARUSDT:1761181500000"
+            ],
+            "currentHeld": [
+              "Q102:NEARUSDT:1761181500000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.3140454740273063,
+          "blockedDd": 1032
+        },
+        "FET": {
+          "admitted": 21,
+          "closed": 21,
+          "wins": 8,
+          "netClosedPnl": -976.1470184239103,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.22966072639965307,
+          "blockedDd": 0
+        },
+        "HYPE": {
+          "admitted": 3,
+          "closed": 3,
+          "wins": 0,
+          "netClosedPnl": -2538.421972418794,
+          "firstCross": {
+            "atMs": 1768703100000,
+            "ddBefore": 0.29615690282260565,
+            "ddAfter": 0.30171115657085235,
+            "accountEquity": 6838.650876300457,
+            "runnerPnlDelta": -54.39525866704798,
+            "priorHeld": [
+              "HYPE:HYPEUSDT:1768694400000"
+            ],
+            "currentHeld": [
+              "HYPE:HYPEUSDT:1768694400000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.32785282740692145,
+          "blockedDd": 24
+        },
+        "IDLE": {
+          "admitted": 49,
+          "closed": 49,
+          "wins": 24,
+          "netClosedPnl": -1362.8399360425078,
+          "firstCross": {
+            "atMs": 1770783300000,
+            "ddBefore": 0.2951068638325265,
+            "ddAfter": 0.3005177996873719,
+            "accountEquity": 5257.922602618139,
+            "runnerPnlDelta": -40.673346540902685,
+            "priorHeld": [
+              "IDLE:TIAUSDT:1770782400000"
+            ],
+            "currentHeld": [
+              "IDLE:TIAUSDT:1770782400000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.3631939366346445,
+          "blockedDd": 238
+        },
+        "V52": {
+          "admitted": 139,
+          "closed": 139,
+          "wins": 68,
+          "netClosedPnl": 3052.7877868858927,
+          "firstCross": {
+            "atMs": 1774629000000,
+            "ddBefore": 0.2994469498253989,
+            "ddAfter": 0.30514539290110243,
+            "accountEquity": 3584.0993926193514,
+            "runnerPnlDelta": -29.392891919903377,
+            "priorHeld": [
+              "V52:V50_POST_OPEN_BASIS:1774625400000"
+            ],
+            "currentHeld": [
+              "V52:V50_POST_OPEN_BASIS:1774625400000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.3119206234186326,
+          "blockedDd": 513
+        }
+      }
+    }
+  },
+  "BEAR-30-FIXED_INITIAL": {
+    "ledgerSha256": {
+      "decisions.jsonl.gz": "ac683b19269b13c827f737a6b1084fab6b80f2919b6d85ba8661af1b71d333e1",
+      "mtm.jsonl.gz": "e9a6a37df6ba123df583adf955ae47cc16a90d4625a7a47d2742e68f18f5e7d2",
+      "sharedrisk.jsonl.gz": "93196acb5855134dabe7989342d2ecbfc4239c2a1eb58c2297f06d1df5336ba2",
+      "trades.jsonl.gz": "0ea6df737174fc072baa97c80b3b0466d760a1f0c44b2e4bf9fef39dadcac67d",
+      "v52daily.jsonl.gz": "961ba1d4de1d7a8fa17679f5f69209e93573ad879823ffacbb5182dc980e4266"
+    },
+    "tradeCount": 469,
+    "sharedTripCount": 18,
+    "sharedFlattenCount": 7,
+    "sameClockStockAdmissionBeforePostStockTrip": 0,
+    "v52TripCount": 35,
+    "v52FlattenCount": 42,
+    "entryGrossBreaches": 0,
+    "ddCrossingAudit": {
+      "mtmRows": 105121,
+      "maxAccountReconciliationError": 1.8189894035458565e-12,
+      "entryGrossBreaches": 0,
+      "markDrift": {
+        "cryptoGross": 51,
+        "stockGross": 18,
+        "gross": 78
+      },
+      "accountMaxDd": 0.6638168982371188,
+      "runners": {
+        "V4": {
+          "admitted": 264,
+          "closed": 264,
+          "wins": 142,
+          "netClosedPnl": 2889.332657578479,
+          "firstCross": {
+            "atMs": 1764561000000,
+            "ddBefore": 0.2999613861513182,
+            "ddAfter": 0.303670668760613,
+            "accountEquity": 12223.418947306813,
+            "runnerPnlDelta": -89.10736356458528,
+            "priorHeld": [
+              "BTCUSDT|REC_X14_TIME_48H|LONG|1764403200000",
+              "ADAUSDT|REC_Y01_REV_D0_T72|SHORT|1764468000000",
+              "ADAUSDT|REC_Y01_REV_D0_T72|SHORT|1764482400000",
+              "BTCUSDT|REC_X09_TIME_48H|LONG|1764511200000",
+              "SOLUSDT|REC_Y07_REV_D0_T72|SHORT|1764547200000",
+              "LINKUSDT|REC_X14_TIME_48H|LONG|1764547200000",
+              "LINKUSDT|REC_X14_TIME_48H|LONG|1764554400000"
+            ],
+            "currentHeld": [
+              "BTCUSDT|REC_X14_TIME_48H|LONG|1764403200000",
+              "ADAUSDT|REC_Y01_REV_D0_T72|SHORT|1764468000000",
+              "ADAUSDT|REC_Y01_REV_D0_T72|SHORT|1764482400000",
+              "BTCUSDT|REC_X09_TIME_48H|LONG|1764511200000",
+              "SOLUSDT|REC_Y07_REV_D0_T72|SHORT|1764547200000",
+              "LINKUSDT|REC_X14_TIME_48H|LONG|1764547200000",
+              "LINKUSDT|REC_X14_TIME_48H|LONG|1764554400000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.31011605280829524,
+          "blockedDd": 2337
+        },
+        "PENGU": {
+          "admitted": 16,
+          "closed": 16,
+          "wins": 5,
+          "netClosedPnl": -4081.1632749534856,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.2805164820161322,
+          "blockedDd": 0
+        },
+        "Q102": {
+          "admitted": 15,
+          "closed": 15,
+          "wins": 8,
+          "netClosedPnl": -3123.5330279640375,
+          "firstCross": {
+            "atMs": 1760507700000,
+            "ddBefore": 0.29463966672047504,
+            "ddAfter": 0.30689593260972503,
+            "accountEquity": 7783.55730645567,
+            "runnerPnlDelta": -137.61902961108854,
+            "priorHeld": [
+              "Q102:APTUSDT:1760490300000"
+            ],
+            "currentHeld": [],
+            "sameClockExits": [
+              "Q102:APTUSDT:1760490300000"
+            ],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.30689593260972503,
+          "blockedDd": 1063
+        },
+        "FET": {
+          "admitted": 6,
+          "closed": 6,
+          "wins": 2,
+          "netClosedPnl": -1308.3724056644576,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.12012750238619396,
+          "blockedDd": 0
+        },
+        "HYPE": {
+          "admitted": 3,
+          "closed": 3,
+          "wins": 1,
+          "netClosedPnl": -1872.4262328709701,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.20441588069513428,
+          "blockedDd": 0
+        },
+        "IDLE": {
+          "admitted": 43,
+          "closed": 43,
+          "wins": 20,
+          "netClosedPnl": -1006.8118868373219,
+          "firstCross": {
+            "atMs": 1771288500000,
+            "ddBefore": 0.2957575160112098,
+            "ddAfter": 0.3000217841406665,
+            "accountEquity": 7811.614748296468,
+            "runnerPnlDelta": -47.588366403461805,
+            "priorHeld": [
+              "IDLE:TIAUSDT:1771257600000",
+              "IDLE:JUPUSDT:1771261200000"
+            ],
+            "currentHeld": [
+              "IDLE:TIAUSDT:1771257600000",
+              "IDLE:JUPUSDT:1771261200000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.32238083123934336,
+          "blockedDd": 232
+        },
+        "V52": {
+          "admitted": 122,
+          "closed": 122,
+          "wins": 60,
+          "netClosedPnl": 5206.674203364126,
+          "firstCross": {
+            "atMs": 1771955100000,
+            "ddBefore": 0.29302021965188874,
+            "ddAfter": 0.3070241507823024,
+            "accountEquity": 6703.700032652353,
+            "runnerPnlDelta": -135.47103218993016,
+            "priorHeld": [
+              "V52:V50_POST_OPEN_BASIS:1771950600000"
+            ],
+            "currentHeld": [],
+            "sameClockExits": [
+              "V52:V50_POST_OPEN_BASIS:1771950600000"
+            ],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.3070241507823024,
+          "blockedDd": 604
+        }
+      }
+    }
+  },
+  "BEAR-10-CURRENT_EQUITY": {
+    "ledgerSha256": {
+      "decisions.jsonl.gz": "e5fba4187f5df91487cb3a1ae7326638079bd87c659a2dc6734e6f1ae1cbfa3c",
+      "mtm.jsonl.gz": "8e15b7bae6e52d2dcfaaa84d4b506c26f08a2b4518467490fcce162ddb0e5ee1",
+      "sharedrisk.jsonl.gz": "a1c78cf49f1938060ed400e55966dbe67efbf5693c737aca4853cdad73da005e",
+      "trades.jsonl.gz": "d29fc38ba13f9c5931b57525f0e7c5192f8e67bb6274e36eeb6a5d08e7fecced",
+      "v52daily.jsonl.gz": "fb13c30c310f52eb5ea839b919cc564dbdbdb8a682bd370e0d169744ae9a9498"
+    },
+    "tradeCount": 530,
+    "sharedTripCount": 21,
+    "sharedFlattenCount": 6,
+    "sameClockStockAdmissionBeforePostStockTrip": 0,
+    "v52TripCount": 77,
+    "v52FlattenCount": 86,
+    "entryGrossBreaches": 0,
+    "ddCrossingAudit": {
+      "mtmRows": 105121,
+      "maxAccountReconciliationError": 1.8189894035458565e-12,
+      "entryGrossBreaches": 0,
+      "markDrift": {
+        "cryptoGross": 59,
+        "stockGross": 114,
+        "gross": 129
+      },
+      "accountMaxDd": 0.6994936942501404,
+      "runners": {
+        "V4": {
+          "admitted": 209,
+          "closed": 209,
+          "wins": 116,
+          "netClosedPnl": 455.5859765460963,
+          "firstCross": {
+            "atMs": 1764396000000,
+            "ddBefore": 0.29833215428556037,
+            "ddAfter": 0.30239252219522805,
+            "accountEquity": 11171.53811278513,
+            "runnerPnlDelta": -66.37648692238372,
+            "priorHeld": [
+              "INJUSDT|REC_Y07_REV_D0_T72|SHORT|1764338400000",
+              "BNBUSDT|R21_NEW48|SHORT|1764345600000",
+              "BTCUSDT|REC_Y08_REV_D0_T6|SHORT|1764374400000",
+              "INJUSDT|REC_Y07_REV_D0_T72|SHORT|1764381600000"
+            ],
+            "currentHeld": [
+              "INJUSDT|REC_Y07_REV_D0_T72|SHORT|1764338400000",
+              "BNBUSDT|R21_NEW48|SHORT|1764345600000",
+              "INJUSDT|REC_Y07_REV_D0_T72|SHORT|1764381600000"
+            ],
+            "sameClockExits": [
+              "BTCUSDT|REC_Y08_REV_D0_T6|SHORT|1764374400000"
+            ],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.3649029202086438,
+          "blockedDd": 2358
+        },
+        "PENGU": {
+          "admitted": 11,
+          "closed": 11,
+          "wins": 3,
+          "netClosedPnl": -3584.6126575361172,
+          "firstCross": {
+            "atMs": 1767194100000,
+            "ddBefore": 0.29979531980294083,
+            "ddAfter": 0.3031498450131873,
+            "accountEquity": 8605.876287586605,
+            "runnerPnlDelta": -41.42731225125044,
+            "priorHeld": [
+              "PENGU:LONG_V2_FINAL|1767168300000"
+            ],
+            "currentHeld": [
+              "PENGU:LONG_V2_FINAL|1767168300000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.34651262640884395,
+          "blockedDd": 102
+        },
+        "Q102": {
+          "admitted": 35,
+          "closed": 35,
+          "wins": 26,
+          "netClosedPnl": -2223.804432223872,
+          "firstCross": {
+            "atMs": 1763178900000,
+            "ddBefore": 0.299952307625344,
+            "ddAfter": 0.3026871812116999,
+            "accountEquity": 13710.14041293221,
+            "runnerPnlDelta": -80.06507011682379,
+            "priorHeld": [
+              "Q102:AVAXUSDT:1763168700000"
+            ],
+            "currentHeld": [
+              "Q102:AVAXUSDT:1763168700000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.3026871812116999,
+          "blockedDd": 978
+        },
+        "FET": {
+          "admitted": 20,
+          "closed": 20,
+          "wins": 7,
+          "netClosedPnl": -1524.1295273159726,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.2128026968936768,
+          "blockedDd": 0
+        },
+        "HYPE": {
+          "admitted": 3,
+          "closed": 3,
+          "wins": 0,
+          "netClosedPnl": -3303.697780420375,
+          "firstCross": {
+            "atMs": 1768703400000,
+            "ddBefore": 0.2967763916519549,
+            "ddAfter": 0.30099652239042884,
+            "accountEquity": 9063.381385241293,
+            "runnerPnlDelta": -54.718832743395524,
+            "priorHeld": [
+              "HYPE:HYPEUSDT:1768694400000"
+            ],
+            "currentHeld": [
+              "HYPE:HYPEUSDT:1768694400000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.3220388076647681,
+          "blockedDd": 24
+        },
+        "IDLE": {
+          "admitted": 43,
+          "closed": 43,
+          "wins": 21,
+          "netClosedPnl": -1706.8955702365995,
+          "firstCross": {
+            "atMs": 1770785100000,
+            "ddBefore": 0.2986923847021824,
+            "ddAfter": 0.30151385636124917,
+            "accountEquity": 8195.587052553956,
+            "runnerPnlDelta": -33.1053333108855,
+            "priorHeld": [
+              "IDLE:TIAUSDT:1770782400000"
+            ],
+            "currentHeld": [
+              "IDLE:TIAUSDT:1770782400000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.35185747510138055,
+          "blockedDd": 238
+        },
+        "V52": {
+          "admitted": 209,
+          "closed": 209,
+          "wins": 101,
+          "netClosedPnl": 7912.759557638956,
+          "firstCross": {
+            "atMs": 1781800500000,
+            "ddBefore": 0.2990882026668087,
+            "ddAfter": 0.3122171993640127,
+            "accountEquity": 6515.653402530211,
+            "runnerPnlDelta": -191.55827115715147,
+            "priorHeld": [
+              "V52:V50_POST_OPEN_BASIS:1781796600000"
+            ],
+            "currentHeld": [
+              "V52:V50_POST_OPEN_BASIS:1781796600000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.31688565109809785,
+          "blockedDd": 284
+        }
+      }
+    }
+  },
+  "BEAR-10-FIXED_INITIAL": {
+    "ledgerSha256": {
+      "decisions.jsonl.gz": "08f89203ad0150d5f61e66f98bc3e2ec4943257480af0d953679581e138b16a4",
+      "mtm.jsonl.gz": "0eecdaafd17567943fac5ca4bf4249395192c3d3a2d627c5956a09b1a639d90f",
+      "sharedrisk.jsonl.gz": "5bd71a5aa404b6fef2bfa33bb66e9add57a07151983c6805d4c27191e83c418d",
+      "trades.jsonl.gz": "441bc92811337dc476c6e265e68645525677f22e3d6083a2f64f13a982277a89",
+      "v52daily.jsonl.gz": "0d461a8747dde46859262d034b5d638d9abd215cf0c246728ec513fa471da251"
+    },
+    "tradeCount": 891,
+    "sharedTripCount": 8,
+    "sharedFlattenCount": 5,
+    "sameClockStockAdmissionBeforePostStockTrip": 0,
+    "v52TripCount": 36,
+    "v52FlattenCount": 44,
+    "entryGrossBreaches": 0,
+    "ddCrossingAudit": {
+      "mtmRows": 105121,
+      "maxAccountReconciliationError": 3.637978807091713e-12,
+      "entryGrossBreaches": 0,
+      "markDrift": {
+        "cryptoGross": 53,
+        "stockGross": 16,
+        "gross": 93
+      },
+      "accountMaxDd": 0.45314323572312676,
+      "runners": {
+        "V4": {
+          "admitted": 300,
+          "closed": 300,
+          "wins": 164,
+          "netClosedPnl": 5971.253972761659,
+          "firstCross": {
+            "atMs": 1764561300000,
+            "ddBefore": 0.29730418929006897,
+            "ddAfter": 0.30138282853670495,
+            "accountEquity": 18510.273472928722,
+            "runnerPnlDelta": -108.06594933033193,
+            "priorHeld": [
+              "BTCUSDT|REC_X14_TIME_48H|LONG|1764403200000",
+              "ADAUSDT|REC_Y01_REV_D0_T72|SHORT|1764468000000",
+              "ADAUSDT|REC_Y01_REV_D0_T72|SHORT|1764482400000",
+              "BNBUSDT|REC_Y01_REV_D0_T72|SHORT|1764482400000",
+              "SOLUSDT|REC_Y07_REV_D0_T72|SHORT|1764547200000",
+              "LINKUSDT|REC_X14_TIME_48H|LONG|1764547200000",
+              "LINKUSDT|REC_X14_TIME_48H|LONG|1764554400000"
+            ],
+            "currentHeld": [
+              "BTCUSDT|REC_X14_TIME_48H|LONG|1764403200000",
+              "ADAUSDT|REC_Y01_REV_D0_T72|SHORT|1764468000000",
+              "ADAUSDT|REC_Y01_REV_D0_T72|SHORT|1764482400000",
+              "BNBUSDT|REC_Y01_REV_D0_T72|SHORT|1764482400000",
+              "SOLUSDT|REC_Y07_REV_D0_T72|SHORT|1764547200000",
+              "LINKUSDT|REC_X14_TIME_48H|LONG|1764547200000",
+              "LINKUSDT|REC_X14_TIME_48H|LONG|1764554400000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.30327035168545613,
+          "blockedDd": 2337
+        },
+        "PENGU": {
+          "admitted": 57,
+          "closed": 57,
+          "wins": 27,
+          "netClosedPnl": -3826.875936223721,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.25105490542147935,
+          "blockedDd": 0
+        },
+        "Q102": {
+          "admitted": 18,
+          "closed": 18,
+          "wins": 10,
+          "netClosedPnl": -3022.673187762547,
+          "firstCross": {
+            "atMs": 1760611800000,
+            "ddBefore": 0.2966848690456002,
+            "ddAfter": 0.30032736021825523,
+            "accountEquity": 8388.143333060343,
+            "runnerPnlDelta": -46.69702355089203,
+            "priorHeld": [
+              "Q102:TRXUSDT:1760605500000"
+            ],
+            "currentHeld": [
+              "Q102:TRXUSDT:1760605500000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.30360232915555574,
+          "blockedDd": 1059
+        },
+        "FET": {
+          "admitted": 21,
+          "closed": 21,
+          "wins": 8,
+          "netClosedPnl": -1543.8951010341343,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.11283267148122356,
+          "blockedDd": 0
+        },
+        "HYPE": {
+          "admitted": 11,
+          "closed": 11,
+          "wins": 1,
+          "netClosedPnl": -9122.478629967849,
+          "firstCross": {
+            "atMs": 1779700200000,
+            "ddBefore": 0.2991718627180373,
+            "ddAfter": 0.30090490506260426,
+            "accountEquity": 25133.43103010705,
+            "runnerPnlDelta": -62.30525797542032,
+            "priorHeld": [
+              "HYPE:HYPEUSDT:1779602400000"
+            ],
+            "currentHeld": [
+              "HYPE:HYPEUSDT:1779602400000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.30644526868880595,
+          "blockedDd": 13
+        },
+        "IDLE": {
+          "admitted": 163,
+          "closed": 163,
+          "wins": 82,
+          "netClosedPnl": 875.0982218221101,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.21692170099861807,
+          "blockedDd": 0
+        },
+        "V52": {
+          "admitted": 321,
+          "closed": 321,
+          "wins": 173,
+          "netClosedPnl": 23047.753890266933,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.24179110520738767,
+          "blockedDd": 0
+        }
+      }
+    }
+  },
+  "BULL_PULLBACK-30-CURRENT_EQUITY": {
+    "ledgerSha256": {
+      "decisions.jsonl.gz": "8f018fb43d904739b32fff02087527e0e4ea132c30b38584d28fa1854d921668",
+      "mtm.jsonl.gz": "59c0cec104c38459e0fbb81070d9c7c271cf7ba908d3c73c764a61e7fdd2a2d3",
+      "sharedrisk.jsonl.gz": "921406f06bc0688004b15904018bcd8f0a7afae9018c330ff2bf390e677f7231",
+      "trades.jsonl.gz": "e8bf73060f3ae7de6af4620e2a6e053d6f8e1d48d086f2a696ed81bdcd3041fd",
+      "v52daily.jsonl.gz": "6de4ef618500233ae249043806390caefb36fc996232354f9196e6eacddef3b4"
+    },
+    "tradeCount": 157,
+    "sharedTripCount": 20,
+    "sharedFlattenCount": 5,
+    "sameClockStockAdmissionBeforePostStockTrip": 0,
+    "v52TripCount": 14,
+    "v52FlattenCount": 14,
+    "entryGrossBreaches": 0,
+    "ddCrossingAudit": {
+      "mtmRows": 105121,
+      "maxAccountReconciliationError": 1.8189894035458565e-12,
+      "entryGrossBreaches": 0,
+      "markDrift": {
+        "cryptoGross": 10,
+        "stockGross": 7,
+        "gross": 11
+      },
+      "accountMaxDd": 0.828814139668197,
+      "runners": {
+        "V4": {
+          "admitted": 49,
+          "closed": 49,
+          "wins": 25,
+          "netClosedPnl": -2053.9396892889795,
+          "firstCross": {
+            "atMs": 1761324000000,
+            "ddBefore": 0.2967626203137044,
+            "ddAfter": 0.30302584543312205,
+            "accountEquity": 13294.760672832095,
+            "runnerPnlDelta": -124.1061386122833,
+            "priorHeld": [
+              "ADAUSDT|REC_Y03_REV_D0_T36|SHORT|1761285600000",
+              "BTCUSDT|REC_Y03_REV_D0_T36|SHORT|1761285600000",
+              "ADAUSDT|R21_NEW48|SHORT|1761289200000"
+            ],
+            "currentHeld": [
+              "BTCUSDT|REC_Y03_REV_D0_T36|SHORT|1761285600000"
+            ],
+            "sameClockExits": [
+              "ADAUSDT|REC_Y03_REV_D0_T36|SHORT|1761285600000",
+              "ADAUSDT|R21_NEW48|SHORT|1761289200000"
+            ],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.30302584543312205,
+          "blockedDd": 2544
+        },
+        "PENGU": {
+          "admitted": 11,
+          "closed": 11,
+          "wins": 4,
+          "netClosedPnl": 520.6360580783748,
+          "firstCross": {
+            "atMs": 1764625500000,
+            "ddBefore": 0.29757045914297453,
+            "ddAfter": 0.3015494422266747,
+            "accountEquity": 7079.08590392082,
+            "runnerPnlDelta": -78.96122992104961,
+            "priorHeld": [
+              "PENGU:LONG_V2_FINAL|1764623100000"
+            ],
+            "currentHeld": [
+              "PENGU:LONG_V2_FINAL|1764623100000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.35221530124550726,
+          "blockedDd": 171
+        },
+        "Q102": {
+          "admitted": 19,
+          "closed": 19,
+          "wins": 11,
+          "netClosedPnl": -3240.5865556196363,
+          "firstCross": {
+            "atMs": 1760656500000,
+            "ddBefore": 0.2986943942631163,
+            "ddAfter": 0.30143106201187664,
+            "accountEquity": 12708.39424442256,
+            "runnerPnlDelta": -49.88005549274567,
+            "priorHeld": [
+              "Q102:SEIUSDT:1760652300000"
+            ],
+            "currentHeld": [
+              "Q102:SEIUSDT:1760652300000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.30143106201187664,
+          "blockedDd": 895
+        },
+        "FET": {
+          "admitted": 17,
+          "closed": 17,
+          "wins": 10,
+          "netClosedPnl": 485.28592659031074,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.17444299625238402,
+          "blockedDd": 0
+        },
+        "HYPE": {
+          "admitted": 6,
+          "closed": 6,
+          "wins": 2,
+          "netClosedPnl": -248.58976471941781,
+          "firstCross": {
+            "atMs": 1768414200000,
+            "ddBefore": 0.294629072961364,
+            "ddAfter": 0.3002234532891894,
+            "accountEquity": 4065.3678467218815,
+            "runnerPnlDelta": -32.50068041573479,
+            "priorHeld": [
+              "HYPE:HYPEUSDT:1768413600000"
+            ],
+            "currentHeld": [
+              "HYPE:HYPEUSDT:1768413600000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.37973303819417326,
+          "blockedDd": 23
+        },
+        "IDLE": {
+          "admitted": 22,
+          "closed": 22,
+          "wins": 10,
+          "netClosedPnl": -204.03595249100147,
+          "firstCross": {
+            "atMs": 1765166700000,
+            "ddBefore": 0.29538283164905244,
+            "ddAfter": 0.3003513568106516,
+            "accountEquity": 5120.41280785892,
+            "runnerPnlDelta": -37.801450100864486,
+            "priorHeld": [
+              "IDLE:TIAUSDT:1765112400000"
+            ],
+            "currentHeld": [
+              "IDLE:TIAUSDT:1765112400000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.3044452920518864,
+          "blockedDd": 291
+        },
+        "V52": {
+          "admitted": 33,
+          "closed": 33,
+          "wins": 15,
+          "netClosedPnl": -835.0111971530519,
+          "firstCross": {
+            "atMs": 1764599400000,
+            "ddBefore": 0.25841978195685134,
+            "ddAfter": 0.3985320086738132,
+            "accountEquity": 7157.926859743327,
+            "runnerPnlDelta": -2942.326825427517,
+            "priorHeld": [
+              "V52:V50_POST_OPEN_BASIS:1764347400000"
+            ],
+            "currentHeld": [],
+            "sameClockExits": [
+              "V52:V50_POST_OPEN_BASIS:1764347400000"
+            ],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.3985320086738132,
+          "blockedDd": 807
+        }
+      }
+    }
+  },
+  "BULL_PULLBACK-30-FIXED_INITIAL": {
+    "ledgerSha256": {
+      "decisions.jsonl.gz": "1e5780ae30371d40166a7609d88f52b70af21380f85e276ae58fa6b240467d66",
+      "mtm.jsonl.gz": "ea4066ca9e7480a7199ae80240107bc15dc7e110670aa28dfafa87baa0e5a690",
+      "sharedrisk.jsonl.gz": "3740fc0e8cd270bc729f6839c56c8f9602b092ae04f7bc362b83424677012410",
+      "trades.jsonl.gz": "be368fa69e7cbb3f71d9b365f1c47c05c5d4ba7d0c7551763c388e90d8d04823",
+      "v52daily.jsonl.gz": "5b1cabf612ec4b0fd6c5e7f404cde6c061f8545de2f68755484de00e47f83cec"
+    },
+    "tradeCount": 134,
+    "sharedTripCount": 12,
+    "sharedFlattenCount": 3,
+    "sameClockStockAdmissionBeforePostStockTrip": 0,
+    "v52TripCount": 17,
+    "v52FlattenCount": 18,
+    "entryGrossBreaches": 0,
+    "ddCrossingAudit": {
+      "mtmRows": 105121,
+      "maxAccountReconciliationError": 9.094947017729282e-13,
+      "entryGrossBreaches": 0,
+      "markDrift": {
+        "cryptoGross": 0,
+        "stockGross": 10,
+        "gross": 0
+      },
+      "accountMaxDd": 0.8216184579300018,
+      "runners": {
+        "V4": {
+          "admitted": 46,
+          "closed": 46,
+          "wins": 19,
+          "netClosedPnl": -1498.1748617696305,
+          "firstCross": {
+            "atMs": 1761315600000,
+            "ddBefore": 0.29961149489916705,
+            "ddAfter": 0.3051006531942968,
+            "accountEquity": 8387.982479824861,
+            "runnerPnlDelta": -66.25846436636084,
+            "priorHeld": [
+              "ADAUSDT|REC_Y03_REV_D0_T36|SHORT|1761285600000",
+              "BTCUSDT|REC_Y03_REV_D0_T36|SHORT|1761285600000",
+              "ADAUSDT|R21_NEW48|SHORT|1761289200000"
+            ],
+            "currentHeld": [
+              "ADAUSDT|REC_Y03_REV_D0_T36|SHORT|1761285600000",
+              "BTCUSDT|REC_Y03_REV_D0_T36|SHORT|1761285600000",
+              "ADAUSDT|R21_NEW48|SHORT|1761289200000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.31834660297211526,
+          "blockedDd": 2544
+        },
+        "PENGU": {
+          "admitted": 2,
+          "closed": 2,
+          "wins": 0,
+          "netClosedPnl": -1457.9,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.1326063241040666,
+          "blockedDd": 0
+        },
+        "Q102": {
+          "admitted": 18,
+          "closed": 18,
+          "wins": 10,
+          "netClosedPnl": -2500.895274144468,
+          "firstCross": {
+            "atMs": 1760220900000,
+            "ddBefore": 0.29793870701043734,
+            "ddAfter": 0.3067733687615366,
+            "accountEquity": 8970.948031614922,
+            "runnerPnlDelta": -114.00472214186766,
+            "priorHeld": [
+              "Q102:FETUSDT:1760216700000"
+            ],
+            "currentHeld": [
+              "Q102:FETUSDT:1760216700000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.32452689297851245,
+          "blockedDd": 914
+        },
+        "FET": {
+          "admitted": 0,
+          "closed": 0,
+          "wins": 0,
+          "netClosedPnl": 0.0,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.0,
+          "blockedDd": 0
+        },
+        "HYPE": {
+          "admitted": 0,
+          "closed": 0,
+          "wins": 0,
+          "netClosedPnl": 0.0,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.0,
+          "blockedDd": 0
+        },
+        "IDLE": {
+          "admitted": 27,
+          "closed": 27,
+          "wins": 14,
+          "netClosedPnl": 1018.8157849696955,
+          "firstCross": {
+            "atMs": 1765116000000,
+            "ddBefore": 0.29687913133768695,
+            "ddAfter": 0.30210628399846207,
+            "accountEquity": 2216.617964181187,
+            "runnerPnlDelta": -16.602242180621943,
+            "priorHeld": [
+              "IDLE:DOTUSDT:1765047600000"
+            ],
+            "currentHeld": [
+              "IDLE:DOTUSDT:1765047600000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.32098591780412256,
+          "blockedDd": 291
+        },
+        "V52": {
+          "admitted": 41,
+          "closed": 41,
+          "wins": 18,
+          "netClosedPnl": -3405.192310563484,
+          "firstCross": {
+            "atMs": 1764599400000,
+            "ddBefore": 0.28790620388202437,
+            "ddAfter": 0.7261431638078492,
+            "accountEquity": 2414.528338492113,
+            "runnerPnlDelta": -4991.185627632003,
+            "priorHeld": [
+              "V52:V50_POST_OPEN_BASIS:1764347400000"
+            ],
+            "currentHeld": [],
+            "sameClockExits": [
+              "V52:V50_POST_OPEN_BASIS:1764347400000"
+            ],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.7261431638078492,
+          "blockedDd": 831
+        }
+      }
+    }
+  },
+  "BULL_PULLBACK-10-CURRENT_EQUITY": {
+    "ledgerSha256": {
+      "decisions.jsonl.gz": "d342864d5c836664d34753bbe650a9074cb5355fae44969be359a0f85c577b91",
+      "mtm.jsonl.gz": "b928695e81b142c8c465adfa8d714be534c100debfedd0f242acdda5be12550b",
+      "sharedrisk.jsonl.gz": "c77f1a0d38182d4c6473925142714c782625eb02cb418cd871599095ac0d9f92",
+      "trades.jsonl.gz": "93bec8c36401614d5d53612702c1f480bf5e76290cb12a89459acb656d93381a",
+      "v52daily.jsonl.gz": "7c29125fbd46919f6c2e3a3e4323bcc2084fd2800a0997f0a8973b6bff008893"
+    },
+    "tradeCount": 172,
+    "sharedTripCount": 20,
+    "sharedFlattenCount": 5,
+    "sameClockStockAdmissionBeforePostStockTrip": 0,
+    "v52TripCount": 13,
+    "v52FlattenCount": 13,
+    "entryGrossBreaches": 0,
+    "ddCrossingAudit": {
+      "mtmRows": 105121,
+      "maxAccountReconciliationError": 1.8189894035458565e-12,
+      "entryGrossBreaches": 0,
+      "markDrift": {
+        "cryptoGross": 9,
+        "stockGross": 7,
+        "gross": 11
+      },
+      "accountMaxDd": 0.7920094391467413,
+      "runners": {
+        "V4": {
+          "admitted": 61,
+          "closed": 61,
+          "wins": 28,
+          "netClosedPnl": -2660.982823119741,
+          "firstCross": {
+            "atMs": 1761724800000,
+            "ddBefore": 0.2999812791658083,
+            "ddAfter": 0.30059327299262883,
+            "accountEquity": 13866.670798721416,
+            "runnerPnlDelta": -12.133593515292887,
+            "priorHeld": [
+              "LTCUSDT|REC_G5_SLOW_TREND|SHORT|1761552000000",
+              "AVAXUSDT|REC_X10_TIME_48H|LONG|1761667200000"
+            ],
+            "currentHeld": [
+              "AVAXUSDT|REC_X10_TIME_48H|LONG|1761667200000"
+            ],
+            "sameClockExits": [
+              "LTCUSDT|REC_G5_SLOW_TREND|SHORT|1761552000000"
+            ],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.304044287776317,
+          "blockedDd": 2519
+        },
+        "PENGU": {
+          "admitted": 12,
+          "closed": 12,
+          "wins": 4,
+          "netClosedPnl": 262.63933953251035,
+          "firstCross": {
+            "atMs": 1764625500000,
+            "ddBefore": 0.29750371144627374,
+            "ddAfter": 0.3014830726290433,
+            "accountEquity": 8434.369840853606,
+            "runnerPnlDelta": -94.07827864808701,
+            "priorHeld": [
+              "PENGU:LONG_V2_FINAL|1764623100000"
+            ],
+            "currentHeld": [
+              "PENGU:LONG_V2_FINAL|1764623100000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.35150492663967015,
+          "blockedDd": 171
+        },
+        "Q102": {
+          "admitted": 20,
+          "closed": 20,
+          "wins": 11,
+          "netClosedPnl": -3292.9275835496846,
+          "firstCross": {
+            "atMs": 1760669700000,
+            "ddBefore": 0.292149816605521,
+            "ddAfter": 0.3007572219591177,
+            "accountEquity": 13065.483272554564,
+            "runnerPnlDelta": -160.01435007721966,
+            "priorHeld": [
+              "Q102:SEIUSDT:1760663100000"
+            ],
+            "currentHeld": [
+              "Q102:SEIUSDT:1760663100000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.3029862422222883,
+          "blockedDd": 893
+        },
+        "FET": {
+          "admitted": 17,
+          "closed": 17,
+          "wins": 10,
+          "netClosedPnl": 784.4818565066497,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.16360333254462378,
+          "blockedDd": 0
+        },
+        "HYPE": {
+          "admitted": 7,
+          "closed": 7,
+          "wins": 2,
+          "netClosedPnl": -257.96415658853357,
+          "firstCross": {
+            "atMs": 1768415100000,
+            "ddBefore": 0.2958843395859021,
+            "ddAfter": 0.308570846898942,
+            "accountEquity": 4825.701792088664,
+            "runnerPnlDelta": -88.54312954740894,
+            "priorHeld": [
+              "HYPE:HYPEUSDT:1768413600000"
+            ],
+            "currentHeld": [
+              "HYPE:HYPEUSDT:1768413600000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.3692935001289239,
+          "blockedDd": 23
+        },
+        "IDLE": {
+          "admitted": 21,
+          "closed": 21,
+          "wins": 9,
+          "netClosedPnl": -641.0997196619701,
+          "firstCross": {
+            "atMs": 1765133700000,
+            "ddBefore": 0.29695594606793096,
+            "ddAfter": 0.3000215742862786,
+            "accountEquity": 6353.868692021657,
+            "runnerPnlDelta": -75.64793424781283,
+            "priorHeld": [
+              "IDLE:TIAUSDT:1765112400000"
+            ],
+            "currentHeld": [
+              "IDLE:TIAUSDT:1765112400000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.32806162053894805,
+          "blockedDd": 291
+        },
+        "V52": {
+          "admitted": 34,
+          "closed": 34,
+          "wins": 16,
+          "netClosedPnl": 1363.2662687570878,
+          "firstCross": {
+            "atMs": 1764599400000,
+            "ddBefore": 0.1968770509613479,
+            "ddAfter": 0.3204445371131166,
+            "accountEquity": 8519.789287525167,
+            "runnerPnlDelta": -3503.1948063720774,
+            "priorHeld": [
+              "V52:V50_POST_OPEN_BASIS:1764347400000"
+            ],
+            "currentHeld": [],
+            "sameClockExits": [
+              "V52:V50_POST_OPEN_BASIS:1764347400000"
+            ],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.3204445371131166,
+          "blockedDd": 807
+        }
+      }
+    }
+  },
+  "BULL_PULLBACK-10-FIXED_INITIAL": {
+    "ledgerSha256": {
+      "decisions.jsonl.gz": "e51184a298537b987d53e511af4ae7ca486f59f4de3d5ffa61e318ea3a1a43ba",
+      "mtm.jsonl.gz": "58a6aa493b52b9eeee5913cd1837a161babe90aa62603be827c7f15610a92e4a",
+      "sharedrisk.jsonl.gz": "f8afeee31040a22d75a0f6959b7fac9f68e9b424a41401ab8cec981e0e1ee95c",
+      "trades.jsonl.gz": "57a827632ff73f680198aca3fc64a1574542c459dbd3c128c2710d8d6bb76f68",
+      "v52daily.jsonl.gz": "f0335a0bc294a317ecaf5bef76d83c1693ff3f58ae4d80ced9336449058ae9f0"
+    },
+    "tradeCount": 142,
+    "sharedTripCount": 12,
+    "sharedFlattenCount": 5,
+    "sameClockStockAdmissionBeforePostStockTrip": 0,
+    "v52TripCount": 18,
+    "v52FlattenCount": 18,
+    "entryGrossBreaches": 0,
+    "ddCrossingAudit": {
+      "mtmRows": 105121,
+      "maxAccountReconciliationError": 9.094947017729282e-13,
+      "entryGrossBreaches": 0,
+      "markDrift": {
+        "cryptoGross": 13,
+        "stockGross": 7,
+        "gross": 14
+      },
+      "accountMaxDd": 0.8049059337122997,
+      "runners": {
+        "V4": {
+          "admitted": 42,
+          "closed": 42,
+          "wins": 19,
+          "netClosedPnl": -1085.5563233689854,
+          "firstCross": {
+            "atMs": 1761315900000,
+            "ddBefore": 0.2999310944187421,
+            "ddAfter": 0.3032585827637182,
+            "accountEquity": 7869.936708707996,
+            "runnerPnlDelta": -37.58513851207522,
+            "priorHeld": [
+              "ADAUSDT|REC_Y03_REV_D0_T36|SHORT|1761285600000",
+              "BTCUSDT|REC_Y03_REV_D0_T36|SHORT|1761285600000",
+              "ADAUSDT|R21_NEW48|SHORT|1761289200000"
+            ],
+            "currentHeld": [
+              "ADAUSDT|REC_Y03_REV_D0_T36|SHORT|1761285600000",
+              "BTCUSDT|REC_Y03_REV_D0_T36|SHORT|1761285600000",
+              "ADAUSDT|R21_NEW48|SHORT|1761289200000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.31322586397644947,
+          "blockedDd": 2544
+        },
+        "PENGU": {
+          "admitted": 4,
+          "closed": 4,
+          "wins": 0,
+          "netClosedPnl": -2057.091259106345,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.2100702375795106,
+          "blockedDd": 0
+        },
+        "Q102": {
+          "admitted": 26,
+          "closed": 26,
+          "wins": 15,
+          "netClosedPnl": -2420.5355769079597,
+          "firstCross": {
+            "atMs": 1760682000000,
+            "ddBefore": 0.29980271478300746,
+            "ddAfter": 0.3068812347417115,
+            "accountEquity": 8541.898619577869,
+            "runnerPnlDelta": -95.95268832755028,
+            "priorHeld": [
+              "Q102:SEIUSDT:1760681100000"
+            ],
+            "currentHeld": [
+              "Q102:SEIUSDT:1760681100000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.34889699399282825,
+          "blockedDd": 891
+        },
+        "FET": {
+          "admitted": 0,
+          "closed": 0,
+          "wins": 0,
+          "netClosedPnl": 0.0,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.0,
+          "blockedDd": 0
+        },
+        "HYPE": {
+          "admitted": 0,
+          "closed": 0,
+          "wins": 0,
+          "netClosedPnl": 0.0,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.0,
+          "blockedDd": 0
+        },
+        "IDLE": {
+          "admitted": 28,
+          "closed": 28,
+          "wins": 15,
+          "netClosedPnl": 1464.3820946321243,
+          "firstCross": {
+            "atMs": 1765222500000,
+            "ddBefore": 0.2955887619879337,
+            "ddAfter": 0.30098493981866514,
+            "accountEquity": 2402.1715916991916,
+            "runnerPnlDelta": -18.544014037948273,
+            "priorHeld": [
+              "IDLE:DOTUSDT:1765213200000"
+            ],
+            "currentHeld": [
+              "IDLE:DOTUSDT:1765213200000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.30652645557586256,
+          "blockedDd": 290
+        },
+        "V52": {
+          "admitted": 42,
+          "closed": 42,
+          "wins": 18,
+          "netClosedPnl": -3386.262404340161,
+          "firstCross": {
+            "atMs": 1764599400000,
+            "ddBefore": 0.23027211630310507,
+            "ddAfter": 0.6998956086613859,
+            "accountEquity": 2695.4162738823206,
+            "runnerPnlDelta": -5487.656925018262,
+            "priorHeld": [
+              "V52:V50_POST_OPEN_BASIS:1764347400000"
+            ],
+            "currentHeld": [],
+            "sameClockExits": [
+              "V52:V50_POST_OPEN_BASIS:1764347400000"
+            ],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.6998956086613859,
+          "blockedDd": 831
+        }
+      }
+    }
+  },
+  "RANGE-30-CURRENT_EQUITY": {
+    "ledgerSha256": {
+      "decisions.jsonl.gz": "3d8424382426a83f7623c49ff71947862d9e5510fbf7a3ad8c495f2aea8db185",
+      "mtm.jsonl.gz": "897d52234b08aad9913b73ac5f850788a2fc2374a6f8a62eae1dab0ffb6cb767",
+      "sharedrisk.jsonl.gz": "52c2a97f64623e08a4b6be143762614afde69729b319a5b41e069034e19c8785",
+      "trades.jsonl.gz": "b9f793aee68a0f5717f8dfc766660d0fa5c0009ef981cc556551054e64456e29",
+      "v52daily.jsonl.gz": "c1271bca5d45d3ec513fe73d4739a918ccb21a179bf720b473d9e6a50a50c500"
+    },
+    "tradeCount": 318,
+    "sharedTripCount": 21,
+    "sharedFlattenCount": 9,
+    "sameClockStockAdmissionBeforePostStockTrip": 0,
+    "v52TripCount": 26,
+    "v52FlattenCount": 28,
+    "entryGrossBreaches": 0,
+    "ddCrossingAudit": {
+      "mtmRows": 105121,
+      "maxAccountReconciliationError": 9.094947017729282e-13,
+      "entryGrossBreaches": 0,
+      "markDrift": {
+        "cryptoGross": 0,
+        "stockGross": 13,
+        "gross": 49
+      },
+      "accountMaxDd": 0.7649558627223919,
+      "runners": {
+        "V4": {
+          "admitted": 172,
+          "closed": 172,
+          "wins": 88,
+          "netClosedPnl": -792.7892503641355,
+          "firstCross": {
+            "atMs": 1764166200000,
+            "ddBefore": 0.29803561417146984,
+            "ddAfter": 0.30092780780243367,
+            "accountEquity": 5804.772651314014,
+            "runnerPnlDelta": -28.48183014518486,
+            "priorHeld": [
+              "ATOMUSDT|REC_X01_TIME_24H|SHORT|1764093600000",
+              "AVAXUSDT|REC_X05_TIME_36H|SHORT|1764108000000",
+              "BNBUSDT|REC_X02_TIME_36H|SHORT|1764115200000"
+            ],
+            "currentHeld": [
+              "ATOMUSDT|REC_X01_TIME_24H|SHORT|1764093600000",
+              "AVAXUSDT|REC_X05_TIME_36H|SHORT|1764108000000",
+              "BNBUSDT|REC_X02_TIME_36H|SHORT|1764115200000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.3243135655410886,
+          "blockedDd": 2201
+        },
+        "PENGU": {
+          "admitted": 20,
+          "closed": 20,
+          "wins": 11,
+          "netClosedPnl": 1003.7532244133881,
+          "firstCross": {
+            "atMs": 1772740800000,
+            "ddBefore": 0.29947903923883257,
+            "ddAfter": 0.30282761210129583,
+            "accountEquity": 3439.300787604251,
+            "runnerPnlDelta": -16.519227501151477,
+            "priorHeld": [
+              "PENGU:SHORT_V20|1772715900000"
+            ],
+            "currentHeld": [
+              "PENGU:SHORT_V20|1772715900000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.3034178792896023,
+          "blockedDd": 94
+        },
+        "Q102": {
+          "admitted": 22,
+          "closed": 22,
+          "wins": 14,
+          "netClosedPnl": -2013.2245895422275,
+          "firstCross": {
+            "atMs": 1761377700000,
+            "ddBefore": 0.29897201247683547,
+            "ddAfter": 0.3015770275039277,
+            "accountEquity": 9204.672939585962,
+            "runnerPnlDelta": -34.31785699547231,
+            "priorHeld": [
+              "Q102:APTUSDT:1761368700000"
+            ],
+            "currentHeld": [
+              "Q102:APTUSDT:1761368700000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.3230855045437543,
+          "blockedDd": 797
+        },
+        "FET": {
+          "admitted": 22,
+          "closed": 22,
+          "wins": 13,
+          "netClosedPnl": 606.5623256880166,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.2141420650869088,
+          "blockedDd": 0
+        },
+        "HYPE": {
+          "admitted": 5,
+          "closed": 5,
+          "wins": 1,
+          "netClosedPnl": -1660.5357935659858,
+          "firstCross": {
+            "atMs": 1771256100000,
+            "ddBefore": 0.29814740483836877,
+            "ddAfter": 0.3037473809383322,
+            "accountEquity": 4161.877883610424,
+            "runnerPnlDelta": -46.2497269506614,
+            "priorHeld": [
+              "HYPE:HYPEUSDT:1771135200000"
+            ],
+            "currentHeld": [
+              "HYPE:HYPEUSDT:1771135200000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.3155995000919197,
+          "blockedDd": 22
+        },
+        "IDLE": {
+          "admitted": 12,
+          "closed": 12,
+          "wins": 4,
+          "netClosedPnl": -1493.3922771188438,
+          "firstCross": {
+            "atMs": 1766088600000,
+            "ddBefore": 0.29980840864657665,
+            "ddAfter": 0.30046352565150547,
+            "accountEquity": 5763.017641520897,
+            "runnerPnlDelta": -5.461849901648748,
+            "priorHeld": [
+              "IDLE:TIAUSDT:1766077200000"
+            ],
+            "currentHeld": [
+              "IDLE:TIAUSDT:1766077200000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.303550943799723,
+          "blockedDd": 339
+        },
+        "V52": {
+          "admitted": 65,
+          "closed": 65,
+          "wins": 33,
+          "netClosedPnl": -1495.5020928557997,
+          "firstCross": {
+            "atMs": 1767977100000,
+            "ddBefore": 0.294749366040189,
+            "ddAfter": 0.30411370359613876,
+            "accountEquity": 4515.31750943175,
+            "runnerPnlDelta": -60.7613018809468,
+            "priorHeld": [
+              "V52:V50_POST_OPEN_BASIS:1767976200000"
+            ],
+            "currentHeld": [],
+            "sameClockExits": [
+              "V52:V50_POST_OPEN_BASIS:1767976200000"
+            ],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.30411370359613876,
+          "blockedDd": 712
+        }
+      }
+    }
+  },
+  "RANGE-30-FIXED_INITIAL": {
+    "ledgerSha256": {
+      "decisions.jsonl.gz": "3fb9b9c4667b335ec83c203b2b19476f14f2999dddb50fba132028652b30ee84",
+      "mtm.jsonl.gz": "b8820553b4a4e0b27f6e8eee126ea5bb0c3a7af4f6295c2f8318c98df673775d",
+      "sharedrisk.jsonl.gz": "202c661a7cfad5c1f8eacb3148cc65ad458161561407d23f496b03b0ceeb0c5e",
+      "trades.jsonl.gz": "4b1a25d127750f69d76a2bb2b093bb8e4447f54d4951389d719b89da5762957c",
+      "v52daily.jsonl.gz": "8d4d4470080f5789b463a1ce9b194202af55bace0300590381709c5ddedc1fd7"
+    },
+    "tradeCount": 480,
+    "sharedTripCount": 20,
+    "sharedFlattenCount": 3,
+    "sameClockStockAdmissionBeforePostStockTrip": 0,
+    "v52TripCount": 53,
+    "v52FlattenCount": 55,
+    "entryGrossBreaches": 0,
+    "ddCrossingAudit": {
+      "mtmRows": 105121,
+      "maxAccountReconciliationError": 9.094947017729282e-13,
+      "entryGrossBreaches": 0,
+      "markDrift": {
+        "cryptoGross": 91,
+        "stockGross": 31,
+        "gross": 80
+      },
+      "accountMaxDd": 0.47889879760311294,
+      "runners": {
+        "V4": {
+          "admitted": 253,
+          "closed": 253,
+          "wins": 131,
+          "netClosedPnl": 330.70310276888586,
+          "firstCross": {
+            "atMs": 1765980000000,
+            "ddBefore": 0.29953852308502826,
+            "ddAfter": 0.30013325523727064,
+            "accountEquity": 7870.504807972395,
+            "runnerPnlDelta": -13.87882088579559,
+            "priorHeld": [
+              "INJUSDT|REC_X10_TIME_48H|LONG|1765965600000",
+              "ATOMUSDT|R21_OLD24|SHORT|1765972800000"
+            ],
+            "currentHeld": [
+              "INJUSDT|REC_X10_TIME_48H|LONG|1765965600000",
+              "ATOMUSDT|R21_OLD24|SHORT|1765972800000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.30208102733300957,
+          "blockedDd": 2051
+        },
+        "PENGU": {
+          "admitted": 5,
+          "closed": 5,
+          "wins": 1,
+          "netClosedPnl": -1751.9094558890795,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.2650086339614258,
+          "blockedDd": 0
+        },
+        "Q102": {
+          "admitted": 25,
+          "closed": 25,
+          "wins": 17,
+          "netClosedPnl": -1936.723688503448,
+          "firstCross": {
+            "atMs": 1761009900000,
+            "ddBefore": 0.2935522607331058,
+            "ddAfter": 0.30430127881215696,
+            "accountEquity": 7749.457216452649,
+            "runnerPnlDelta": -119.9442155670713,
+            "priorHeld": [
+              "Q102:APTUSDT:1761008700000"
+            ],
+            "currentHeld": [
+              "Q102:APTUSDT:1761008700000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.30799203934503616,
+          "blockedDd": 809
+        },
+        "FET": {
+          "admitted": 0,
+          "closed": 0,
+          "wins": 0,
+          "netClosedPnl": 0.0,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.0,
+          "blockedDd": 0
+        },
+        "HYPE": {
+          "admitted": 0,
+          "closed": 0,
+          "wins": 0,
+          "netClosedPnl": 0.0,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.0,
+          "blockedDd": 0
+        },
+        "IDLE": {
+          "admitted": 40,
+          "closed": 40,
+          "wins": 21,
+          "netClosedPnl": -472.8766569209122,
+          "firstCross": {
+            "atMs": 1770729000000,
+            "ddBefore": 0.2997615942070512,
+            "ddAfter": 0.30135344803937136,
+            "accountEquity": 6605.92564975902,
+            "runnerPnlDelta": -15.051484949122028,
+            "priorHeld": [
+              "IDLE:TIAUSDT:1770717600000"
+            ],
+            "currentHeld": [
+              "IDLE:TIAUSDT:1770717600000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.30840578442008715,
+          "blockedDd": 261
+        },
+        "V52": {
+          "admitted": 157,
+          "closed": 157,
+          "wins": 83,
+          "netClosedPnl": 664.1147237234725,
+          "firstCross": {
+            "atMs": 1777478100000,
+            "ddBefore": 0.2984586156492698,
+            "ddAfter": 0.3017380689946466,
+            "accountEquity": 6543.9759873345665,
+            "runnerPnlDelta": -42.312826645315795,
+            "priorHeld": [
+              "V52:V50_POST_OPEN_BASIS:1777476600000"
+            ],
+            "currentHeld": [
+              "V52:V50_POST_OPEN_BASIS:1777476600000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.31049371085207833,
+          "blockedDd": 426
+        }
+      }
+    }
+  },
+  "RANGE-10-CURRENT_EQUITY": {
+    "ledgerSha256": {
+      "decisions.jsonl.gz": "1e6ca1972a8174c8f5e0669b41d37358cd9396c2ddf960145bb3825049cd85d6",
+      "mtm.jsonl.gz": "630fa90e0d67c2135f96b941a9113bb10a8d79de286a131e9ca47e0eda3eabf8",
+      "sharedrisk.jsonl.gz": "d560bc2d606a28e3abc9df4f3b522cf70374d751639c9aa263f27c5e98893124",
+      "trades.jsonl.gz": "f5b6e66c0ba45d914ae903b4c74b77f9458339d818bee924c9e9cbd348a207f1",
+      "v52daily.jsonl.gz": "5e89237981e2e5356f6017c821ba99e7bea21c37a598c95321b89c8225860d5e"
+    },
+    "tradeCount": 549,
+    "sharedTripCount": 20,
+    "sharedFlattenCount": 10,
+    "sameClockStockAdmissionBeforePostStockTrip": 0,
+    "v52TripCount": 90,
+    "v52FlattenCount": 97,
+    "entryGrossBreaches": 0,
+    "ddCrossingAudit": {
+      "mtmRows": 105121,
+      "maxAccountReconciliationError": 1.8189894035458565e-12,
+      "entryGrossBreaches": 0,
+      "markDrift": {
+        "cryptoGross": 18,
+        "stockGross": 107,
+        "gross": 93
+      },
+      "accountMaxDd": 0.48122371022472954,
+      "runners": {
+        "V4": {
+          "admitted": 180,
+          "closed": 180,
+          "wins": 99,
+          "netClosedPnl": 1648.1033265354947,
+          "firstCross": {
+            "atMs": 1764218100000,
+            "ddBefore": 0.2979467251483947,
+            "ddAfter": 0.3003329437907801,
+            "accountEquity": 10428.27507478425,
+            "runnerPnlDelta": -47.7348460194919,
+            "priorHeld": [
+              "AVAXUSDT|REC_X05_TIME_36H|SHORT|1764108000000",
+              "BNBUSDT|REC_X02_TIME_36H|SHORT|1764115200000",
+              "LTCUSDT|REC_Y03_REV_D0_T36|SHORT|1764201600000"
+            ],
+            "currentHeld": [
+              "AVAXUSDT|REC_X05_TIME_36H|SHORT|1764108000000",
+              "BNBUSDT|REC_X02_TIME_36H|SHORT|1764115200000",
+              "LTCUSDT|REC_Y03_REV_D0_T36|SHORT|1764201600000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.3063483419185996,
+          "blockedDd": 2200
+        },
+        "PENGU": {
+          "admitted": 23,
+          "closed": 23,
+          "wins": 12,
+          "netClosedPnl": 863.3414847671672,
+          "firstCross": {
+            "atMs": 1773685200000,
+            "ddBefore": 0.2985217055198973,
+            "ddAfter": 0.3005278657391771,
+            "accountEquity": 13670.393326750229,
+            "runnerPnlDelta": -39.208137008942685,
+            "priorHeld": [
+              "PENGU:LONG_V2_FINAL|1773684300000"
+            ],
+            "currentHeld": [
+              "PENGU:LONG_V2_FINAL|1773684300000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.34931320458036164,
+          "blockedDd": 89
+        },
+        "Q102": {
+          "admitted": 36,
+          "closed": 36,
+          "wins": 24,
+          "netClosedPnl": -2130.43003281177,
+          "firstCross": {
+            "atMs": 1763445300000,
+            "ddBefore": 0.29998782305428473,
+            "ddAfter": 0.3005557373588137,
+            "accountEquity": 13243.804566870618,
+            "runnerPnlDelta": -18.4614845573808,
+            "priorHeld": [
+              "Q102:TRXUSDT:1763377500000"
+            ],
+            "currentHeld": [
+              "Q102:TRXUSDT:1763377500000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.30923200427039144,
+          "blockedDd": 751
+        },
+        "FET": {
+          "admitted": 23,
+          "closed": 23,
+          "wins": 14,
+          "netClosedPnl": 2188.5885670377643,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.20796551172131317,
+          "blockedDd": 0
+        },
+        "HYPE": {
+          "admitted": 5,
+          "closed": 5,
+          "wins": 1,
+          "netClosedPnl": -3432.9380564937564,
+          "firstCross": {
+            "atMs": 1771259400000,
+            "ddBefore": 0.29963385890295724,
+            "ddAfter": 0.3025548698203858,
+            "accountEquity": 10743.35890103452,
+            "runnerPnlDelta": -61.24054654480278,
+            "priorHeld": [
+              "HYPE:HYPEUSDT:1771135200000"
+            ],
+            "currentHeld": [
+              "HYPE:HYPEUSDT:1771135200000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.30420563293000136,
+          "blockedDd": 22
+        },
+        "IDLE": {
+          "admitted": 13,
+          "closed": 13,
+          "wins": 5,
+          "netClosedPnl": -3682.9810895269793,
+          "firstCross": {
+            "atMs": 1766628300000,
+            "ddBefore": 0.29898967101147944,
+            "ddAfter": 0.3042674221377025,
+            "accountEquity": 11078.99307741916,
+            "runnerPnlDelta": -83.71908624452817,
+            "priorHeld": [
+              "IDLE:TIAUSDT:1766588400000"
+            ],
+            "currentHeld": [
+              "IDLE:TIAUSDT:1766588400000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.3146822828601826,
+          "blockedDd": 337
+        },
+        "V52": {
+          "admitted": 269,
+          "closed": 269,
+          "wins": 140,
+          "netClosedPnl": 15296.72832914595,
+          "firstCross": {
+            "atMs": 1790349900000,
+            "ddBefore": 0.2960794577647834,
+            "ddAfter": 0.30199552722872314,
+            "accountEquity": 17497.727941651585,
+            "runnerPnlDelta": -234.5126612515869,
+            "priorHeld": [
+              "V52:V11_EQ:1790346600000"
+            ],
+            "currentHeld": [
+              "V52:V11_EQ:1790346600000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.3035051678261388,
+          "blockedDd": 15
+        }
+      }
+    }
+  },
+  "RANGE-10-FIXED_INITIAL": {
+    "ledgerSha256": {
+      "decisions.jsonl.gz": "9a0a6e7759dae954a52b6070a57cba1b0931d43162d12e576b3f0ccdd50d798e",
+      "mtm.jsonl.gz": "7912001f02a1ec841d8bafc7f6ade383d4a42c400288d3a86c87adb613cfbe54",
+      "sharedrisk.jsonl.gz": "7bf26c72bf9fdbe0630efc2ec0068b6b8bf7d1f068c238aca50f7cbdc4866b26",
+      "trades.jsonl.gz": "8b5eedc81272cecac0950c3781b00d18fa93bcb5afbb60c926785ad5bb8d912e",
+      "v52daily.jsonl.gz": "4aa2de4ee88bc0d5d51b8dbd94f94d1535814baf6f6f71ade07345a19f49e09d"
+    },
+    "tradeCount": 610,
+    "sharedTripCount": 17,
+    "sharedFlattenCount": 6,
+    "sameClockStockAdmissionBeforePostStockTrip": 0,
+    "v52TripCount": 58,
+    "v52FlattenCount": 63,
+    "entryGrossBreaches": 0,
+    "ddCrossingAudit": {
+      "mtmRows": 105121,
+      "maxAccountReconciliationError": 1.8189894035458565e-12,
+      "entryGrossBreaches": 0,
+      "markDrift": {
+        "cryptoGross": 0,
+        "stockGross": 25,
+        "gross": 34
+      },
+      "accountMaxDd": 0.6166476363243356,
+      "runners": {
+        "V4": {
+          "admitted": 197,
+          "closed": 197,
+          "wins": 106,
+          "netClosedPnl": -340.8948921205065,
+          "firstCross": {
+            "atMs": 1764501900000,
+            "ddBefore": 0.2975133794967275,
+            "ddAfter": 0.3009025983713669,
+            "accountEquity": 7428.220305563933,
+            "runnerPnlDelta": -36.011955424161044,
+            "priorHeld": [
+              "BNBUSDT|R21_NEW48|SHORT|1764345600000",
+              "INJUSDT|REC_Y07_REV_D0_T72|SHORT|1764381600000",
+              "BNBUSDT|REC_Y01_REV_D0_T72|SHORT|1764496800000"
+            ],
+            "currentHeld": [
+              "BNBUSDT|R21_NEW48|SHORT|1764345600000",
+              "INJUSDT|REC_Y07_REV_D0_T72|SHORT|1764381600000",
+              "BNBUSDT|REC_Y01_REV_D0_T72|SHORT|1764496800000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.36758925531331454,
+          "blockedDd": 2176
+        },
+        "PENGU": {
+          "admitted": 42,
+          "closed": 42,
+          "wins": 19,
+          "netClosedPnl": -1176.7230218749296,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.29305296942013004,
+          "blockedDd": 0
+        },
+        "Q102": {
+          "admitted": 31,
+          "closed": 31,
+          "wins": 19,
+          "netClosedPnl": -2894.0768271547454,
+          "firstCross": {
+            "atMs": 1761377700000,
+            "ddBefore": 0.29838188360890594,
+            "ddAfter": 0.30093249452726667,
+            "accountEquity": 9722.398337938872,
+            "runnerPnlDelta": -35.45905394091869,
+            "priorHeld": [
+              "Q102:APTUSDT:1761368700000"
+            ],
+            "currentHeld": [
+              "Q102:APTUSDT:1761368700000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.32103453760808753,
+          "blockedDd": 797
+        },
+        "FET": {
+          "admitted": 16,
+          "closed": 16,
+          "wins": 10,
+          "netClosedPnl": 1604.5533041076837,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.0784660862307508,
+          "blockedDd": 0
+        },
+        "HYPE": {
+          "admitted": 15,
+          "closed": 15,
+          "wins": 6,
+          "netClosedPnl": -4100.545736600379,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.2381337533681831,
+          "blockedDd": 0
+        },
+        "IDLE": {
+          "admitted": 11,
+          "closed": 11,
+          "wins": 4,
+          "netClosedPnl": -1629.4468496798117,
+          "firstCross": {
+            "atMs": 1765578900000,
+            "ddBefore": 0.2998889661035309,
+            "ddAfter": 0.3019473977911046,
+            "accountEquity": 5446.872166173716,
+            "runnerPnlDelta": -16.06184724408513,
+            "priorHeld": [
+              "IDLE:TIAUSDT:1765573200000"
+            ],
+            "currentHeld": [
+              "IDLE:TIAUSDT:1765573200000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.32226837623329485,
+          "blockedDd": 346
+        },
+        "V52": {
+          "admitted": 298,
+          "closed": 298,
+          "wins": 172,
+          "netClosedPnl": 22241.675229079876,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.21186193507833062,
+          "blockedDd": 0
+        }
+      }
+    }
+  },
+  "REVERSAL-30-CURRENT_EQUITY": {
+    "ledgerSha256": {
+      "decisions.jsonl.gz": "cc997e1a51cad94401b1b4a47740889a295a5f43642587fadfb2a801a80194b0",
+      "mtm.jsonl.gz": "43cd7457d92218350144f972a27097e8789d1b8cb398eca49b5faa0488506896",
+      "sharedrisk.jsonl.gz": "6deef0ff889b17eb28e9109a91e936e15a14aa7a09f9d538564ddb2494712764",
+      "trades.jsonl.gz": "4967c8519f2aa16eb2eb72e3ef396e2dd15f611d8ab5ba446ee536fb21d14cdc",
+      "v52daily.jsonl.gz": "f25cd7322207712616f5b7f15cf2bfa99adb60f47e258792b0ffa1c2ffdcd606"
+    },
+    "tradeCount": 339,
+    "sharedTripCount": 25,
+    "sharedFlattenCount": 6,
+    "sameClockStockAdmissionBeforePostStockTrip": 0,
+    "v52TripCount": 11,
+    "v52FlattenCount": 10,
+    "entryGrossBreaches": 0,
+    "ddCrossingAudit": {
+      "mtmRows": 105121,
+      "maxAccountReconciliationError": 1.8189894035458565e-12,
+      "entryGrossBreaches": 0,
+      "markDrift": {
+        "cryptoGross": 0,
+        "stockGross": 0,
+        "gross": 5
+      },
+      "accountMaxDd": 0.7835705576962431,
+      "runners": {
+        "V4": {
+          "admitted": 218,
+          "closed": 218,
+          "wins": 109,
+          "netClosedPnl": 1934.5718831451413,
+          "firstCross": {
+            "atMs": 1764390600000,
+            "ddBefore": 0.2998527422528031,
+            "ddAfter": 0.30316714473589,
+            "accountEquity": 12494.02248179567,
+            "runnerPnlDelta": -59.12088175807912,
+            "priorHeld": [
+              "INJUSDT|REC_Y07_REV_D0_T72|SHORT|1764338400000",
+              "BNBUSDT|R21_NEW48|SHORT|1764345600000",
+              "BTCUSDT|REC_Y08_REV_D0_T6|SHORT|1764374400000"
+            ],
+            "currentHeld": [
+              "INJUSDT|REC_Y07_REV_D0_T72|SHORT|1764338400000",
+              "BNBUSDT|R21_NEW48|SHORT|1764345600000",
+              "BTCUSDT|REC_Y08_REV_D0_T6|SHORT|1764374400000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.340885782117646,
+          "blockedDd": 2479
+        },
+        "PENGU": {
+          "admitted": 17,
+          "closed": 17,
+          "wins": 8,
+          "netClosedPnl": 2414.1110082892633,
+          "firstCross": {
+            "atMs": 1769005200000,
+            "ddBefore": 0.2961751781918147,
+            "ddAfter": 0.3054420155652583,
+            "accountEquity": 7658.130806934103,
+            "runnerPnlDelta": -103.83765990725033,
+            "priorHeld": [
+              "PENGU:LONG_V2_FINAL|1769004300000"
+            ],
+            "currentHeld": [
+              "PENGU:LONG_V2_FINAL|1769004300000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.3476975467196264,
+          "blockedDd": 96
+        },
+        "Q102": {
+          "admitted": 16,
+          "closed": 16,
+          "wins": 10,
+          "netClosedPnl": -3417.293722727117,
+          "firstCross": {
+            "atMs": 1760656500000,
+            "ddBefore": 0.29842488986328486,
+            "ddAfter": 0.30111913497201304,
+            "accountEquity": 15812.837367100059,
+            "runnerPnlDelta": -60.94245741587292,
+            "priorHeld": [
+              "Q102:SEIUSDT:1760652300000"
+            ],
+            "currentHeld": [
+              "Q102:SEIUSDT:1760652300000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.30111913497201304,
+          "blockedDd": 1159
+        },
+        "FET": {
+          "admitted": 16,
+          "closed": 16,
+          "wins": 7,
+          "netClosedPnl": -1077.510225681686,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.26277975509803164,
+          "blockedDd": 0
+        },
+        "HYPE": {
+          "admitted": 5,
+          "closed": 5,
+          "wins": 2,
+          "netClosedPnl": -2116.696288900401,
+          "firstCross": {
+            "atMs": 1770792600000,
+            "ddBefore": 0.2966331846274167,
+            "ddAfter": 0.3015002114570525,
+            "accountEquity": 5216.031678755511,
+            "runnerPnlDelta": -36.34441490338759,
+            "priorHeld": [
+              "HYPE:HYPEUSDT:1770789600000"
+            ],
+            "currentHeld": [
+              "HYPE:HYPEUSDT:1770789600000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.3015002114570525,
+          "blockedDd": 23
+        },
+        "IDLE": {
+          "admitted": 51,
+          "closed": 51,
+          "wins": 29,
+          "netClosedPnl": 699.2137522190054,
+          "firstCross": {
+            "atMs": 1770256800000,
+            "ddBefore": 0.2995848447302931,
+            "ddAfter": 0.3001593103359267,
+            "accountEquity": 6043.022381787184,
+            "runnerPnlDelta": -24.96399425112088,
+            "priorHeld": [
+              "IDLE:TIAUSDT:1770238800000"
+            ],
+            "currentHeld": [
+              "IDLE:TIAUSDT:1770238800000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.3244112510519894,
+          "blockedDd": 244
+        },
+        "V52": {
+          "admitted": 16,
+          "closed": 16,
+          "wins": 5,
+          "netClosedPnl": -3894.7408909662086,
+          "firstCross": {
+            "atMs": 1762272900000,
+            "ddBefore": 0.2979282219377003,
+            "ddAfter": 0.3060666883224177,
+            "accountEquity": 9731.241131269619,
+            "runnerPnlDelta": -174.27771011302957,
+            "priorHeld": [
+              "V52:V11_EQ:1762270200000"
+            ],
+            "currentHeld": [
+              "V52:V11_EQ:1762270200000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.32026314884885876,
+          "blockedDd": 869
+        }
+      }
+    }
+  },
+  "REVERSAL-30-FIXED_INITIAL": {
+    "ledgerSha256": {
+      "decisions.jsonl.gz": "90e17f99ec16f9adebf15298b095b8cb9a52c07966a43c41b0ecd6e5ae3e04c1",
+      "mtm.jsonl.gz": "15fa4e665eba60a663b9a3897e96c79360af10356fb70bdb3b33b0dcc44ef019",
+      "sharedrisk.jsonl.gz": "c2e415d02c86f27229641343c86f228191dc39f57a93a027423dd500861e924a",
+      "trades.jsonl.gz": "564db6786f402228164bd08b0143a6a15e48ddeec4ff0f46721d325c4c8ec9c6",
+      "v52daily.jsonl.gz": "e81d6c52c97a547997b59c7668e53781f9824b7b37d51b7cb2652d48506da646"
+    },
+    "tradeCount": 115,
+    "sharedTripCount": 12,
+    "sharedFlattenCount": 1,
+    "sameClockStockAdmissionBeforePostStockTrip": 0,
+    "v52TripCount": 10,
+    "v52FlattenCount": 10,
+    "entryGrossBreaches": 0,
+    "ddCrossingAudit": {
+      "mtmRows": 105121,
+      "maxAccountReconciliationError": 9.094947017729282e-13,
+      "entryGrossBreaches": 0,
+      "markDrift": {
+        "cryptoGross": 0,
+        "stockGross": 0,
+        "gross": 7
+      },
+      "accountMaxDd": 0.5540604302279617,
+      "runners": {
+        "V4": {
+          "admitted": 50,
+          "closed": 50,
+          "wins": 20,
+          "netClosedPnl": -1011.893864473079,
+          "firstCross": {
+            "atMs": 1761329100000,
+            "ddBefore": 0.2976792839301191,
+            "ddAfter": 0.3001181880073098,
+            "accountEquity": 5661.411329578327,
+            "runnerPnlDelta": -22.57726218636344,
+            "priorHeld": [
+              "ATOMUSDT|REC_X09_TIME_48H|LONG|1761235200000"
+            ],
+            "currentHeld": [
+              "ATOMUSDT|REC_X09_TIME_48H|LONG|1761235200000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.313868907230589,
+          "blockedDd": 2779
+        },
+        "PENGU": {
+          "admitted": 1,
+          "closed": 1,
+          "wins": 0,
+          "netClosedPnl": -623.4000000000002,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.1364575801636042,
+          "blockedDd": 0
+        },
+        "Q102": {
+          "admitted": 20,
+          "closed": 20,
+          "wins": 13,
+          "netClosedPnl": -2706.5963124469904,
+          "firstCross": {
+            "atMs": 1760652900000,
+            "ddBefore": 0.29493876030911026,
+            "ddAfter": 0.3009512992179667,
+            "accountEquity": 9392.113891102279,
+            "runnerPnlDelta": -80.62481761923846,
+            "priorHeld": [
+              "Q102:SEIUSDT:1760652300000"
+            ],
+            "currentHeld": [
+              "Q102:SEIUSDT:1760652300000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.3269776681633233,
+          "blockedDd": 1159
+        },
+        "FET": {
+          "admitted": 0,
+          "closed": 0,
+          "wins": 0,
+          "netClosedPnl": 0.0,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.0,
+          "blockedDd": 0
+        },
+        "HYPE": {
+          "admitted": 0,
+          "closed": 0,
+          "wins": 0,
+          "netClosedPnl": 0.0,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.0,
+          "blockedDd": 0
+        },
+        "IDLE": {
+          "admitted": 27,
+          "closed": 27,
+          "wins": 15,
+          "netClosedPnl": 2558.7509877038715,
+          "firstCross": {
+            "atMs": 1764638100000,
+            "ddBefore": 0.2958888177357585,
+            "ddAfter": 0.30462982234361746,
+            "accountEquity": 5764.264428821554,
+            "runnerPnlDelta": -73.78530557246813,
+            "priorHeld": [
+              "IDLE:JUPUSDT:1764597600000"
+            ],
+            "currentHeld": [
+              "IDLE:JUPUSDT:1764597600000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.3101397748016087,
+          "blockedDd": 338
+        },
+        "V52": {
+          "admitted": 17,
+          "closed": 17,
+          "wins": 6,
+          "netClosedPnl": -2411.117543640378,
+          "firstCross": {
+            "atMs": 1761152700000,
+            "ddBefore": 0.295393165038894,
+            "ddAfter": 0.3160183458068777,
+            "accountEquity": 6721.602096072289,
+            "runnerPnlDelta": -202.63240550517048,
+            "priorHeld": [
+              "V52:V50_POST_OPEN_BASIS:1761147000000"
+            ],
+            "currentHeld": [],
+            "sameClockExits": [
+              "V52:V50_POST_OPEN_BASIS:1761147000000"
+            ],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.3160183458068777,
+          "blockedDd": 914
+        }
+      }
+    }
+  },
+  "REVERSAL-10-CURRENT_EQUITY": {
+    "ledgerSha256": {
+      "decisions.jsonl.gz": "82916c29aac9fdb09c36776e8e52cb825af030fdb300650c43b3a1275a5c4efa",
+      "mtm.jsonl.gz": "9f80e31d2c04828b5ecfb8e815b137b4c3897467221234a88d18e2a1b5d82224",
+      "sharedrisk.jsonl.gz": "82ba4be2b7fd22d860a0d1235e33fe9c50d11cb0be440704b7ef5af2b4cadc10",
+      "trades.jsonl.gz": "30dbe7f02f8d57e0fb46a133ef12b94459ff5b9118c31e210af01d1114e7f479",
+      "v52daily.jsonl.gz": "cea64470627694680d6020376d7f950cc8bf2def9bd6ef7ce5a1ccfe0083922b"
+    },
+    "tradeCount": 349,
+    "sharedTripCount": 29,
+    "sharedFlattenCount": 6,
+    "sameClockStockAdmissionBeforePostStockTrip": 0,
+    "v52TripCount": 12,
+    "v52FlattenCount": 13,
+    "entryGrossBreaches": 0,
+    "ddCrossingAudit": {
+      "mtmRows": 105121,
+      "maxAccountReconciliationError": 1.8189894035458565e-12,
+      "entryGrossBreaches": 0,
+      "markDrift": {
+        "cryptoGross": 0,
+        "stockGross": 0,
+        "gross": 11
+      },
+      "accountMaxDd": 0.764053770303179,
+      "runners": {
+        "V4": {
+          "admitted": 223,
+          "closed": 223,
+          "wins": 117,
+          "netClosedPnl": 3812.028387021085,
+          "firstCross": {
+            "atMs": 1764541200000,
+            "ddBefore": 0.29902281388839724,
+            "ddAfter": 0.3014807711530144,
+            "accountEquity": 13464.605450895946,
+            "runnerPnlDelta": -47.379404054294355,
+            "priorHeld": [
+              "INJUSDT|REC_Y07_REV_D0_T72|SHORT|1764338400000",
+              "ADAUSDT|REC_Y01_REV_D0_T72|SHORT|1764468000000",
+              "SOLUSDT|REC_Y07_REV_D0_T72|SHORT|1764532800000"
+            ],
+            "currentHeld": [
+              "INJUSDT|REC_Y07_REV_D0_T72|SHORT|1764338400000",
+              "ADAUSDT|REC_Y01_REV_D0_T72|SHORT|1764468000000",
+              "SOLUSDT|REC_Y07_REV_D0_T72|SHORT|1764532800000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.33078899838907705,
+          "blockedDd": 2460
+        },
+        "PENGU": {
+          "admitted": 17,
+          "closed": 17,
+          "wins": 8,
+          "netClosedPnl": 1964.487499754125,
+          "firstCross": {
+            "atMs": 1769009400000,
+            "ddBefore": 0.29927740816393267,
+            "ddAfter": 0.30135544733158937,
+            "accountEquity": 11198.459191301037,
+            "runnerPnlDelta": -79.05174059464616,
+            "priorHeld": [
+              "PENGU:LONG_V2_FINAL|1769004300000"
+            ],
+            "currentHeld": [
+              "PENGU:LONG_V2_FINAL|1769004300000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.3303777882794098,
+          "blockedDd": 96
+        },
+        "Q102": {
+          "admitted": 17,
+          "closed": 17,
+          "wins": 10,
+          "netClosedPnl": -3670.414916602862,
+          "firstCross": {
+            "atMs": 1760669700000,
+            "ddBefore": 0.29646382138733207,
+            "ddAfter": 0.3050335839455738,
+            "accountEquity": 17062.937538793558,
+            "runnerPnlDelta": -209.37229549596213,
+            "priorHeld": [
+              "Q102:SEIUSDT:1760663100000"
+            ],
+            "currentHeld": [
+              "Q102:SEIUSDT:1760663100000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.3071720427405952,
+          "blockedDd": 1157
+        },
+        "FET": {
+          "admitted": 16,
+          "closed": 16,
+          "wins": 7,
+          "netClosedPnl": -992.5993826085135,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.24487242136065357,
+          "blockedDd": 0
+        },
+        "HYPE": {
+          "admitted": 7,
+          "closed": 7,
+          "wins": 2,
+          "netClosedPnl": -3261.148429207516,
+          "firstCross": {
+            "atMs": 1772196000000,
+            "ddBefore": 0.29994244090778244,
+            "ddAfter": 0.3013237191378968,
+            "accountEquity": 7116.3370042198485,
+            "runnerPnlDelta": -14.068949599888583,
+            "priorHeld": [
+              "HYPE:HYPEUSDT:1772193600000"
+            ],
+            "currentHeld": [
+              "HYPE:HYPEUSDT:1772193600000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.354272897740581,
+          "blockedDd": 20
+        },
+        "IDLE": {
+          "admitted": 50,
+          "closed": 50,
+          "wins": 29,
+          "netClosedPnl": 1316.3593556232004,
+          "firstCross": {
+            "atMs": 1770258300000,
+            "ddBefore": 0.29676807219764656,
+            "ddAfter": 0.30041653994745776,
+            "accountEquity": 9045.774723134105,
+            "runnerPnlDelta": -47.17552548617164,
+            "priorHeld": [
+              "IDLE:TIAUSDT:1770238800000"
+            ],
+            "currentHeld": [
+              "IDLE:TIAUSDT:1770238800000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.31520071090304136,
+          "blockedDd": 244
+        },
+        "V52": {
+          "admitted": 19,
+          "closed": 19,
+          "wins": 5,
+          "netClosedPnl": -3920.4653005191667,
+          "firstCross": {
+            "atMs": 1762366800000,
+            "ddBefore": 0.29582160700987625,
+            "ddAfter": 0.3076839166087604,
+            "accountEquity": 11508.539887209141,
+            "runnerPnlDelta": -196.86805285906576,
+            "priorHeld": [
+              "V52:V11_EQ:1762356600000",
+              "V52:V50_POST_OPEN_BASIS:1762360200000"
+            ],
+            "currentHeld": [
+              "V52:V11_EQ:1762356600000",
+              "V52:V50_POST_OPEN_BASIS:1762360200000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.31882570684935885,
+          "blockedDd": 864
+        }
+      }
+    }
+  },
+  "REVERSAL-10-FIXED_INITIAL": {
+    "ledgerSha256": {
+      "decisions.jsonl.gz": "00792b524d4b087f5c4001e37eb757e6a168c3c150f4b1601bd46acd463a8df6",
+      "mtm.jsonl.gz": "1073f10a7f2d4e53ddce2c18440931d6e492665bdd0c4fdab959a949288f3e30",
+      "sharedrisk.jsonl.gz": "ce1d5abd1e4f0a83ad1580d51cb2b352c00034100150a534c7ae5983ba6fe5c9",
+      "trades.jsonl.gz": "3a54d38c59ab27290ed1a425372f8b0b08589f39770428091b15176812f896c6",
+      "v52daily.jsonl.gz": "f3b5b747b2dc43e0ea602dc1d350a542f07c746480ecbd3117d8239682553e30"
+    },
+    "tradeCount": 119,
+    "sharedTripCount": 13,
+    "sharedFlattenCount": 3,
+    "sameClockStockAdmissionBeforePostStockTrip": 0,
+    "v52TripCount": 11,
+    "v52FlattenCount": 11,
+    "entryGrossBreaches": 0,
+    "ddCrossingAudit": {
+      "mtmRows": 105121,
+      "maxAccountReconciliationError": 9.094947017729282e-13,
+      "entryGrossBreaches": 0,
+      "markDrift": {
+        "cryptoGross": 0,
+        "stockGross": 0,
+        "gross": 7
+      },
+      "accountMaxDd": 0.5582773499370954,
+      "runners": {
+        "V4": {
+          "admitted": 51,
+          "closed": 51,
+          "wins": 21,
+          "netClosedPnl": -951.0590539791306,
+          "firstCross": {
+            "atMs": 1761356400000,
+            "ddBefore": 0.29997452203271435,
+            "ddAfter": 0.301100001858736,
+            "accountEquity": 5733.04966135391,
+            "runnerPnlDelta": -20.844516101288377,
+            "priorHeld": [
+              "AAVEUSDT|R21_OLD24|SHORT|1761354000000"
+            ],
+            "currentHeld": [
+              "AAVEUSDT|R21_OLD24|SHORT|1761354000000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.3273622437372504,
+          "blockedDd": 2778
+        },
+        "PENGU": {
+          "admitted": 2,
+          "closed": 2,
+          "wins": 0,
+          "netClosedPnl": -947.0883247230903,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.13191472095266632,
+          "blockedDd": 0
+        },
+        "Q102": {
+          "admitted": 19,
+          "closed": 19,
+          "wins": 12,
+          "netClosedPnl": -2305.9566833447375,
+          "firstCross": {
+            "atMs": 1760656200000,
+            "ddBefore": 0.2992690174835204,
+            "ddAfter": 0.3020581783899917,
+            "accountEquity": 8973.933110812623,
+            "runnerPnlDelta": -35.95070718510533,
+            "priorHeld": [
+              "Q102:SEIUSDT:1760652300000"
+            ],
+            "currentHeld": [
+              "Q102:SEIUSDT:1760652300000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.3049261769021596,
+          "blockedDd": 1159
+        },
+        "FET": {
+          "admitted": 0,
+          "closed": 0,
+          "wins": 0,
+          "netClosedPnl": 0.0,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.0,
+          "blockedDd": 0
+        },
+        "HYPE": {
+          "admitted": 0,
+          "closed": 0,
+          "wins": 0,
+          "netClosedPnl": 0.0,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.0,
+          "blockedDd": 0
+        },
+        "IDLE": {
+          "admitted": 30,
+          "closed": 30,
+          "wins": 16,
+          "netClosedPnl": 2531.1324682171717,
+          "firstCross": {
+            "atMs": 1765117800000,
+            "ddBefore": 0.29955061685073703,
+            "ddAfter": 0.3003268279761687,
+            "accountEquity": 6184.049078140719,
+            "runnerPnlDelta": -41.654482185412235,
+            "priorHeld": [
+              "IDLE:TIAUSDT:1765112400000"
+            ],
+            "currentHeld": [
+              "IDLE:TIAUSDT:1765112400000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.35286597588523416,
+          "blockedDd": 337
+        },
+        "V52": {
+          "admitted": 17,
+          "closed": 17,
+          "wins": 5,
+          "netClosedPnl": -2471.7388759496075,
+          "firstCross": {
+            "atMs": 1761152700000,
+            "ddBefore": 0.29644393256638846,
+            "ddAfter": 0.3155638640229045,
+            "accountEquity": 6888.342087154143,
+            "runnerPnlDelta": -192.37323038174054,
+            "priorHeld": [
+              "V52:V50_POST_OPEN_BASIS:1761147000000"
+            ],
+            "currentHeld": [],
+            "sameClockExits": [
+              "V52:V50_POST_OPEN_BASIS:1761147000000"
+            ],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.3155638640229045,
+          "blockedDd": 915
+        }
+      }
+    }
+  },
+  "SQUEEZE-30-CURRENT_EQUITY": {
+    "ledgerSha256": {
+      "decisions.jsonl.gz": "40d725ec73baeb0ac79af999b22fe780f491b289889e18125a6e96227a9cce3b",
+      "mtm.jsonl.gz": "3330b5568b54f6a246a752eb3bff8fc97e0cf1d1ab0706110422c86c47a06075",
+      "sharedrisk.jsonl.gz": "f7d56950ccc8ea4cc4bd0bca77d7db891974cc9588ecba724aa12367d129e579",
+      "trades.jsonl.gz": "f4cc963e2003bd0747b10864b308f22152004d5e08b8dd375aa061dc77a18a58",
+      "v52daily.jsonl.gz": "3373d6927df8e5429566dc428b86871fd2984bf8ccc4c90d176f6fc0a5f6f716"
+    },
+    "tradeCount": 443,
+    "sharedTripCount": 35,
+    "sharedFlattenCount": 11,
+    "sameClockStockAdmissionBeforePostStockTrip": 0,
+    "v52TripCount": 23,
+    "v52FlattenCount": 22,
+    "entryGrossBreaches": 0,
+    "ddCrossingAudit": {
+      "mtmRows": 105121,
+      "maxAccountReconciliationError": 1.8189894035458565e-12,
+      "entryGrossBreaches": 0,
+      "markDrift": {
+        "cryptoGross": 196,
+        "stockGross": 0,
+        "gross": 36
+      },
+      "accountMaxDd": 0.5808131006285591,
+      "runners": {
+        "V4": {
+          "admitted": 277,
+          "closed": 277,
+          "wins": 129,
+          "netClosedPnl": -252.86150942843506,
+          "firstCross": {
+            "atMs": 1765867800000,
+            "ddBefore": 0.2999025996476097,
+            "ddAfter": 0.30147022177346927,
+            "accountEquity": 12058.806308831276,
+            "runnerPnlDelta": -27.062055434733168,
+            "priorHeld": [
+              "SOLUSDT|REC_X01_TIME_24H|SHORT|1765807200000",
+              "BNBUSDT|REC_X06_TIME_12H|SHORT|1765807200000",
+              "BNBUSDT|REC_X01_TIME_24H|SHORT|1765828800000",
+              "SOLUSDT|REC_X02_TIME_36H|SHORT|1765843200000",
+              "SOLUSDT|REC_X02_TIME_36H|SHORT|1765850400000"
+            ],
+            "currentHeld": [
+              "SOLUSDT|REC_X01_TIME_24H|SHORT|1765807200000",
+              "BNBUSDT|REC_X06_TIME_12H|SHORT|1765807200000",
+              "BNBUSDT|REC_X01_TIME_24H|SHORT|1765828800000",
+              "SOLUSDT|REC_X02_TIME_36H|SHORT|1765843200000",
+              "SOLUSDT|REC_X02_TIME_36H|SHORT|1765850400000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.3543729111793176,
+          "blockedDd": 2175
+        },
+        "PENGU": {
+          "admitted": 29,
+          "closed": 29,
+          "wins": 13,
+          "netClosedPnl": 4486.906326656936,
+          "firstCross": {
+            "atMs": 1772951100000,
+            "ddBefore": 0.2999756240112603,
+            "ddAfter": 0.3016191908942417,
+            "accountEquity": 8304.709476641312,
+            "runnerPnlDelta": -19.54427339729773,
+            "priorHeld": [
+              "PENGU:SHORT_V20|1772928300000"
+            ],
+            "currentHeld": [
+              "PENGU:SHORT_V20|1772928300000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.31949513047976463,
+          "blockedDd": 134
+        },
+        "Q102": {
+          "admitted": 35,
+          "closed": 35,
+          "wins": 23,
+          "netClosedPnl": -3977.480453264205,
+          "firstCross": {
+            "atMs": 1761487800000,
+            "ddBefore": 0.2987144413548378,
+            "ddAfter": 0.3024391329463283,
+            "accountEquity": 12887.577089501783,
+            "runnerPnlDelta": -68.33247511805757,
+            "priorHeld": [
+              "Q102:ONDOUSDT:1761483900000"
+            ],
+            "currentHeld": [
+              "Q102:ONDOUSDT:1761483900000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.3088439063998628,
+          "blockedDd": 924
+        },
+        "FET": {
+          "admitted": 12,
+          "closed": 12,
+          "wins": 7,
+          "netClosedPnl": -195.08257690486823,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.15211557736991743,
+          "blockedDd": 0
+        },
+        "HYPE": {
+          "admitted": 6,
+          "closed": 6,
+          "wins": 2,
+          "netClosedPnl": 1038.5101539951477,
+          "firstCross": {
+            "atMs": 1774872600000,
+            "ddBefore": 0.2973263283465053,
+            "ddAfter": 0.30699317660784087,
+            "accountEquity": 8162.242972403881,
+            "runnerPnlDelta": -113.85625887514743,
+            "priorHeld": [
+              "HYPE:HYPEUSDT:1774720800000"
+            ],
+            "currentHeld": [
+              "HYPE:HYPEUSDT:1774720800000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.3166648298763638,
+          "blockedDd": 19
+        },
+        "IDLE": {
+          "admitted": 41,
+          "closed": 41,
+          "wins": 24,
+          "netClosedPnl": 1287.1742474112198,
+          "firstCross": {
+            "atMs": 1772712000000,
+            "ddBefore": 0.29884665940570543,
+            "ddAfter": 0.30090049667222607,
+            "accountEquity": 8550.152258711385,
+            "runnerPnlDelta": -25.11891549025063,
+            "priorHeld": [
+              "IDLE:JUPUSDT:1772672400000"
+            ],
+            "currentHeld": [
+              "IDLE:JUPUSDT:1772672400000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.30090049667222607,
+          "blockedDd": 186
+        },
+        "V52": {
+          "admitted": 43,
+          "closed": 43,
+          "wins": 16,
+          "netClosedPnl": -3487.940779847386,
+          "firstCross": {
+            "atMs": 1766766600000,
+            "ddBefore": 0.29994814580192475,
+            "ddAfter": 0.3016874611862824,
+            "accountEquity": 11843.944535883984,
+            "runnerPnlDelta": -29.500193391539597,
+            "priorHeld": [],
+            "currentHeld": [
+              "V52:V50_POST_OPEN_BASIS:1766766600000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [
+              "V52:V50_POST_OPEN_BASIS:1766766600000"
+            ],
+            "classification": "SAME_CLOCK_ORDER_REQUIRES_EVENT_TRACE"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [
+            "V52:V50_POST_OPEN_BASIS:1766766600000"
+          ],
+          "maxDd": 0.34271234952227914,
+          "blockedDd": 724
+        }
+      }
+    }
+  },
+  "SQUEEZE-30-FIXED_INITIAL": {
+    "ledgerSha256": {
+      "decisions.jsonl.gz": "32031bbdffac85e111ab077d149e880f900e58dce7a6fbe2f0645e6393fc7877",
+      "mtm.jsonl.gz": "895d4d5316232c46f66f07e46ad7b279e701377e51286fd643d3c1c7fcb1bc76",
+      "sharedrisk.jsonl.gz": "b093261a48a6082b45a1312ab56e33b3b3f380bfd125211041094079ab47f5a1",
+      "trades.jsonl.gz": "21cbc41567d024a6fd2dbb0e7c929650ec8e92f7e69ff4d53b66dd7e91f38d79",
+      "v52daily.jsonl.gz": "8bd595714e7d40762cfad7f8e33d92e0006b72a380556626e8a3a30c95b2e367"
+    },
+    "tradeCount": 499,
+    "sharedTripCount": 23,
+    "sharedFlattenCount": 8,
+    "sameClockStockAdmissionBeforePostStockTrip": 0,
+    "v52TripCount": 15,
+    "v52FlattenCount": 16,
+    "entryGrossBreaches": 0,
+    "ddCrossingAudit": {
+      "mtmRows": 105121,
+      "maxAccountReconciliationError": 1.8189894035458565e-12,
+      "entryGrossBreaches": 0,
+      "markDrift": {
+        "cryptoGross": 71,
+        "stockGross": 0,
+        "gross": 18
+      },
+      "accountMaxDd": 0.7182695848300316,
+      "runners": {
+        "V4": {
+          "admitted": 336,
+          "closed": 336,
+          "wins": 163,
+          "netClosedPnl": 419.0904588553954,
+          "firstCross": {
+            "atMs": 1765095300000,
+            "ddBefore": 0.2961693427369273,
+            "ddAfter": 0.30215506799713554,
+            "accountEquity": 10736.020000684182,
+            "runnerPnlDelta": -92.08760165063836,
+            "priorHeld": [
+              "BNBUSDT|REC_Y07_REV_D0_T72|SHORT|1765000800000",
+              "ETHUSDT|REC_Y03_REV_D0_T36|SHORT|1765022400000",
+              "ETHUSDT|REC_Y03_REV_D0_T36|SHORT|1765044000000",
+              "LTCUSDT|R21_OLD24|SHORT|1765044000000"
+            ],
+            "currentHeld": [
+              "BNBUSDT|REC_Y07_REV_D0_T72|SHORT|1765000800000",
+              "ETHUSDT|REC_Y03_REV_D0_T36|SHORT|1765022400000",
+              "ETHUSDT|REC_Y03_REV_D0_T36|SHORT|1765044000000",
+              "LTCUSDT|R21_OLD24|SHORT|1765044000000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.33852534217201125,
+          "blockedDd": 2252
+        },
+        "PENGU": {
+          "admitted": 15,
+          "closed": 15,
+          "wins": 7,
+          "netClosedPnl": 1768.8258389619825,
+          "firstCross": {
+            "atMs": 1768371000000,
+            "ddBefore": 0.2991315498838709,
+            "ddAfter": 0.30135323325634245,
+            "accountEquity": 8034.614008056085,
+            "runnerPnlDelta": -25.54991906585815,
+            "priorHeld": [
+              "PENGU:SHORT_V20|1768356300000"
+            ],
+            "currentHeld": [
+              "PENGU:SHORT_V20|1768356300000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.32015321911713823,
+          "blockedDd": 153
+        },
+        "Q102": {
+          "admitted": 53,
+          "closed": 53,
+          "wins": 35,
+          "netClosedPnl": -3534.832879912724,
+          "firstCross": {
+            "atMs": 1762031700000,
+            "ddBefore": 0.29685222375551557,
+            "ddAfter": 0.300319572929322,
+            "accountEquity": 12547.8569266949,
+            "runnerPnlDelta": -106.72592873251824,
+            "priorHeld": [
+              "Q102:FETUSDT:1762031100000"
+            ],
+            "currentHeld": [
+              "Q102:FETUSDT:1762031100000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.300319572929322,
+          "blockedDd": 910
+        },
+        "FET": {
+          "admitted": 3,
+          "closed": 3,
+          "wins": 1,
+          "netClosedPnl": -541.4848747936064,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.07782601084658214,
+          "blockedDd": 0
+        },
+        "HYPE": {
+          "admitted": 0,
+          "closed": 0,
+          "wins": 0,
+          "netClosedPnl": 0.0,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.0,
+          "blockedDd": 0
+        },
+        "IDLE": {
+          "admitted": 53,
+          "closed": 53,
+          "wins": 31,
+          "netClosedPnl": 981.9876464894007,
+          "firstCross": {
+            "atMs": 1771311300000,
+            "ddBefore": 0.29993565242880404,
+            "ddAfter": 0.30444693705210946,
+            "accountEquity": 6442.618842001815,
+            "runnerPnlDelta": -43.32679350769581,
+            "priorHeld": [
+              "IDLE:TIAUSDT:1771250400000"
+            ],
+            "currentHeld": [
+              "IDLE:TIAUSDT:1771250400000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.3198277746987288,
+          "blockedDd": 197
+        },
+        "V52": {
+          "admitted": 39,
+          "closed": 39,
+          "wins": 19,
+          "netClosedPnl": -2292.822012771667,
+          "firstCross": {
+            "atMs": 1764599400000,
+            "ddBefore": 0.17721321723589945,
+            "ddAfter": 0.41504865958114134,
+            "accountEquity": 11929.520624895898,
+            "runnerPnlDelta": -7171.720312210533,
+            "priorHeld": [
+              "V52:V50_POST_OPEN_BASIS:1764351000000"
+            ],
+            "currentHeld": [],
+            "sameClockExits": [
+              "V52:V50_POST_OPEN_BASIS:1764351000000"
+            ],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.41504865958114134,
+          "blockedDd": 803
+        }
+      }
+    }
+  },
+  "SQUEEZE-10-CURRENT_EQUITY": {
+    "ledgerSha256": {
+      "decisions.jsonl.gz": "b5395dc25198c0184791a5daeb41d43cb0bbd155afa944e562b2569324d6e979",
+      "mtm.jsonl.gz": "ba2bae88b783957563d72c96a5ff7161bffb3b83879ddefd6fa3db26b5e846e4",
+      "sharedrisk.jsonl.gz": "5c2d002bc07f98ddd8ec2d30c4cd765a5f713450146a5ad2d5679c7bfd574620",
+      "trades.jsonl.gz": "aee20fe9b703f2df877972307060200da82824e18236e85ab2a665d9272c2dbc",
+      "v52daily.jsonl.gz": "2592788134d096bfa7380577c358138d355b61f05e3e37b1f06df1fe627091ea"
+    },
+    "tradeCount": 442,
+    "sharedTripCount": 34,
+    "sharedFlattenCount": 11,
+    "sameClockStockAdmissionBeforePostStockTrip": 0,
+    "v52TripCount": 21,
+    "v52FlattenCount": 21,
+    "entryGrossBreaches": 0,
+    "ddCrossingAudit": {
+      "mtmRows": 105121,
+      "maxAccountReconciliationError": 1.8189894035458565e-12,
+      "entryGrossBreaches": 0,
+      "markDrift": {
+        "cryptoGross": 180,
+        "stockGross": 0,
+        "gross": 33
+      },
+      "accountMaxDd": 0.5065512105143077,
+      "runners": {
+        "V4": {
+          "admitted": 273,
+          "closed": 273,
+          "wins": 128,
+          "netClosedPnl": 510.6245210418024,
+          "firstCross": {
+            "atMs": 1765872900000,
+            "ddBefore": 0.2978746995781919,
+            "ddAfter": 0.3049766566589571,
+            "accountEquity": 16907.123981320474,
+            "runnerPnlDelta": -172.76206623119856,
+            "priorHeld": [
+              "SOLUSDT|REC_X01_TIME_24H|SHORT|1765807200000",
+              "BNBUSDT|REC_X01_TIME_24H|SHORT|1765828800000"
+            ],
+            "currentHeld": [
+              "SOLUSDT|REC_X01_TIME_24H|SHORT|1765807200000",
+              "BNBUSDT|REC_X01_TIME_24H|SHORT|1765828800000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.31053174668657413,
+          "blockedDd": 2174
+        },
+        "PENGU": {
+          "admitted": 29,
+          "closed": 29,
+          "wins": 15,
+          "netClosedPnl": 8030.664167647606,
+          "firstCross": {
+            "atMs": 1772952300000,
+            "ddBefore": 0.29724168242260707,
+            "ddAfter": 0.3011107579712998,
+            "accountEquity": 13979.535007934477,
+            "runnerPnlDelta": -77.39119996222871,
+            "priorHeld": [
+              "PENGU:SHORT_V20|1772928300000"
+            ],
+            "currentHeld": [
+              "PENGU:SHORT_V20|1772928300000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.3102074345574857,
+          "blockedDd": 134
+        },
+        "Q102": {
+          "admitted": 38,
+          "closed": 38,
+          "wins": 25,
+          "netClosedPnl": -4078.04391038931,
+          "firstCross": {
+            "atMs": 1761705300000,
+            "ddBefore": 0.2986606001856529,
+            "ddAfter": 0.30107180708128767,
+            "accountEquity": 13935.676836337185,
+            "runnerPnlDelta": -144.70291877381533,
+            "priorHeld": [
+              "Q102:FETUSDT:1761699900000"
+            ],
+            "currentHeld": [],
+            "sameClockExits": [
+              "Q102:FETUSDT:1761699900000"
+            ],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.30107180708128767,
+          "blockedDd": 916
+        },
+        "FET": {
+          "admitted": 12,
+          "closed": 12,
+          "wins": 7,
+          "netClosedPnl": 426.3071049315399,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.14701297280043546,
+          "blockedDd": 0
+        },
+        "HYPE": {
+          "admitted": 6,
+          "closed": 6,
+          "wins": 2,
+          "netClosedPnl": 1698.204899154515,
+          "firstCross": {
+            "atMs": 1774872600000,
+            "ddBefore": 0.29519936651527223,
+            "ddAfter": 0.304895475894691,
+            "accountEquity": 12562.218424148734,
+            "runnerPnlDelta": -175.23212648554522,
+            "priorHeld": [
+              "HYPE:HYPEUSDT:1774720800000"
+            ],
+            "currentHeld": [
+              "HYPE:HYPEUSDT:1774720800000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.31351903466136133,
+          "blockedDd": 19
+        },
+        "IDLE": {
+          "admitted": 42,
+          "closed": 42,
+          "wins": 24,
+          "netClosedPnl": -583.9761566169693,
+          "firstCross": {
+            "atMs": 1773076500000,
+            "ddBefore": 0.288261622546794,
+            "ddAfter": 0.35569412754342844,
+            "accountEquity": 14877.750268188876,
+            "runnerPnlDelta": -1579.891771610439,
+            "priorHeld": [
+              "IDLE:TIAUSDT:1773075600000"
+            ],
+            "currentHeld": [],
+            "sameClockExits": [
+              "IDLE:TIAUSDT:1773075600000"
+            ],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.35569412754342844,
+          "blockedDd": 184
+        },
+        "V52": {
+          "admitted": 42,
+          "closed": 42,
+          "wins": 16,
+          "netClosedPnl": -2092.366481956599,
+          "firstCross": {
+            "atMs": 1766767500000,
+            "ddBefore": 0.2950927982781911,
+            "ddAfter": 0.32258729192523605,
+            "accountEquity": 17420.953693639447,
+            "runnerPnlDelta": -707.0730958332874,
+            "priorHeld": [
+              "V52:V50_POST_OPEN_BASIS:1766766600000"
+            ],
+            "currentHeld": [],
+            "sameClockExits": [
+              "V52:V50_POST_OPEN_BASIS:1766766600000"
+            ],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.32258729192523605,
+          "blockedDd": 725
+        }
+      }
+    }
+  },
+  "SQUEEZE-10-FIXED_INITIAL": {
+    "ledgerSha256": {
+      "decisions.jsonl.gz": "fb68070b7b3af729075349517607c6698a9fabb51d66bc004b1f4d25cc491d1a",
+      "mtm.jsonl.gz": "34357493ca7e4ef22523efeb204d1b3bc71f0949c7d73bfd68c8c64f11911bdd",
+      "sharedrisk.jsonl.gz": "4851b39fb2fea7990bd32ce4014e5584efb3a3fefa812d4fd38e48ae2771e421",
+      "trades.jsonl.gz": "798841b0e4784a95f652f0783cfb0ec10356636f019bea46a038d752cd816bae",
+      "v52daily.jsonl.gz": "a579c58ffd98c6d249154e270dab096eb35d4213d16471a2a15ad82f30be9210"
+    },
+    "tradeCount": 501,
+    "sharedTripCount": 23,
+    "sharedFlattenCount": 5,
+    "sameClockStockAdmissionBeforePostStockTrip": 0,
+    "v52TripCount": 15,
+    "v52FlattenCount": 17,
+    "entryGrossBreaches": 0,
+    "ddCrossingAudit": {
+      "mtmRows": 105121,
+      "maxAccountReconciliationError": 1.8189894035458565e-12,
+      "entryGrossBreaches": 0,
+      "markDrift": {
+        "cryptoGross": 7,
+        "stockGross": 0,
+        "gross": 8
+      },
+      "accountMaxDd": 0.7206674795424256,
+      "runners": {
+        "V4": {
+          "admitted": 332,
+          "closed": 332,
+          "wins": 164,
+          "netClosedPnl": 465.69071611201457,
+          "firstCross": {
+            "atMs": 1764776100000,
+            "ddBefore": 0.29262758122783106,
+            "ddAfter": 0.30204001203292274,
+            "accountEquity": 12486.01584273195,
+            "runnerPnlDelta": -167.98566970107186,
+            "priorHeld": [
+              "LINKUSDT|REC_Y01_REV_D0_T72|SHORT|1764648000000",
+              "LINKUSDT|REC_Y03_REV_D0_T36|SHORT|1764720000000",
+              "BTCUSDT|REC_Y07_REV_D0_T72|SHORT|1764741600000",
+              "LINKUSDT|REC_Y07_REV_D0_T72|SHORT|1764741600000"
+            ],
+            "currentHeld": [
+              "LINKUSDT|REC_Y01_REV_D0_T72|SHORT|1764648000000",
+              "LINKUSDT|REC_Y03_REV_D0_T36|SHORT|1764720000000",
+              "BTCUSDT|REC_Y07_REV_D0_T72|SHORT|1764741600000",
+              "LINKUSDT|REC_Y07_REV_D0_T72|SHORT|1764741600000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.3340417744099414,
+          "blockedDd": 2278
+        },
+        "PENGU": {
+          "admitted": 14,
+          "closed": 14,
+          "wins": 7,
+          "netClosedPnl": 2712.4150236412365,
+          "firstCross": {
+            "atMs": 1768367400000,
+            "ddBefore": 0.29545308073895404,
+            "ddAfter": 0.30051840165972066,
+            "accountEquity": 8795.829709409145,
+            "runnerPnlDelta": -105.82048716655936,
+            "priorHeld": [
+              "PENGU:SHORT_V20|1768356300000"
+            ],
+            "currentHeld": [
+              "PENGU:SHORT_V20|1768356300000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.3378303145387105,
+          "blockedDd": 153
+        },
+        "Q102": {
+          "admitted": 56,
+          "closed": 56,
+          "wins": 36,
+          "netClosedPnl": -4418.529201000871,
+          "firstCross": {
+            "atMs": 1762280100000,
+            "ddBefore": 0.299344638853699,
+            "ddAfter": 0.3028513096982347,
+            "accountEquity": 15235.689765946063,
+            "runnerPnlDelta": -76.63638675562197,
+            "priorHeld": [
+              "Q102:APTUSDT:1762275900000"
+            ],
+            "currentHeld": [
+              "Q102:APTUSDT:1762275900000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.33049308217215934,
+          "blockedDd": 903
+        },
+        "FET": {
+          "admitted": 3,
+          "closed": 3,
+          "wins": 1,
+          "netClosedPnl": -729.6499999992704,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.08570983357142059,
+          "blockedDd": 0
+        },
+        "HYPE": {
+          "admitted": 0,
+          "closed": 0,
+          "wins": 0,
+          "netClosedPnl": 0.0,
+          "firstCross": null,
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.0,
+          "blockedDd": 0
+        },
+        "IDLE": {
+          "admitted": 56,
+          "closed": 56,
+          "wins": 31,
+          "netClosedPnl": 216.35167241899137,
+          "firstCross": {
+            "atMs": 1771551000000,
+            "ddBefore": 0.2998219356585571,
+            "ddAfter": 0.30126918027454563,
+            "accountEquity": 6842.125686305163,
+            "runnerPnlDelta": -14.171737215359371,
+            "priorHeld": [
+              "IDLE:JUPUSDT:1771531200000"
+            ],
+            "currentHeld": [
+              "IDLE:JUPUSDT:1771531200000"
+            ],
+            "sameClockExits": [],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.32586657371290406,
+          "blockedDd": 196
+        },
+        "V52": {
+          "admitted": 40,
+          "closed": 40,
+          "wins": 20,
+          "netClosedPnl": -1645.0156050540663,
+          "firstCross": {
+            "atMs": 1764599400000,
+            "ddBefore": 0.1594551101753633,
+            "ddAfter": 0.4141554443141482,
+            "accountEquity": 12987.57575008183,
+            "runnerPnlDelta": -7144.881340587244,
+            "priorHeld": [
+              "V52:V50_POST_OPEN_BASIS:1764351000000"
+            ],
+            "currentHeld": [],
+            "sameClockExits": [
+              "V52:V50_POST_OPEN_BASIS:1764351000000"
+            ],
+            "sameClockAdmissions": [],
+            "classification": "EXISTING_POSITION_OR_EXIT"
+          },
+          "postCrossAdmissions": [],
+          "sameClockAdmissions": [],
+          "maxDd": 0.4141554443141482,
+          "blockedDd": 801
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,971 @@
+{
+  "schema": "qaon7-synthetic-observation/v1",
+  "regime": "RANGE",
+  "orderAuthority": false,
+  "policy": {
+    "route": "Q102_AVAX_ONLINE_KNN_STOP5_TP3_Q01365",
+    "symbol": "AVAXUSDT",
+    "neighbors": 40,
+    "threshold": 0.013,
+    "agreement": 0.65,
+    "gross": 0.75,
+    "holdHours": 24,
+    "stop": 0.05,
+    "target": 0.03,
+    "spacingHours": 24,
+    "featureHistoryHours": 170,
+    "orderAuthority": false
+  },
+  "sourceModuleSha256": "d4aad4a168eca5e225a9829fbc807b5112e1bb33ac43784979ac2d8e18dd6f62",
+  "inputSha256": "8d5b7fe9a95f6b29312724c730aa5d0c522b0945f77f10a7c8643f463a44497f",
+  "inputPins": {
+    "RANGE-202611272401/arrays/ASTER/AVAXUSDT/1h.npy": "d5871eb1f3c017dfc9c536d2312131f046ac1fdae04b63850b6ba0ba6a06c13a",
+    "RANGE-202611272401/arrays/ASTER/BTCUSDT/1h.npy": "766230fe56e895a2e2229e926b4733d9f9437d6efe563d720c2e4f543226908b",
+    "RANGE-202611272401/arrays/ASTER/AVAXUSDT/5m.npy": "dddeeeb330082254899c0c90395940f75bc1175a05c6a95e0fcf9d74f6ef58b2"
+  },
+  "manifestSha256": "b72fc1d54d524f94656b7ea7181f4703d1787b34d056e7445b4c06cb7d21dcd0",
+  "period": [
+    1759276800000,
+    1790812800000
+  ],
+  "dataStart": 1758412800000,
+  "features": 1460,
+  "ready": 1428,
+  "firstReady": 1759971600000,
+  "rawSignals": 62,
+  "selected": 48,
+  "closed": 47,
+  "terminalOpen": 1,
+  "rows": [
+    {
+      "entryTs": 1761246000000,
+      "entryPrice": 115.98039307885638,
+      "side": "LONG",
+      "exitTs": 1761332400000,
+      "exitPrice": 111.03758610309595,
+      "exitReason": "TIME",
+      "status": "MODELED_EXIT_NOT_FILL"
+    },
+    {
+      "entryTs": 1762347600000,
+      "entryPrice": 109.24744150032569,
+      "side": "LONG",
+      "exitTs": 1762407900000,
+      "exitPrice": 103.7850694253094,
+      "exitReason": "STOP5",
+      "status": "MODELED_EXIT_NOT_FILL"
+    },
+    {
+      "entryTs": 1764075600000,
+      "entryPrice": 84.55326547271264,
+      "side": "SHORT",
+      "exitTs": 1764086400000,
+      "exitPrice": 82.01666750853126,
+      "exitReason": "TP3",
+      "status": "MODELED_EXIT_NOT_FILL"
+    },
+    {
+      "entryTs": 1764442800000,
+      "entryPrice": 83.90589306514194,
+      "side": "SHORT",
+      "exitTs": 1764476400000,
+      "exitPrice": 81.38871627318768,
+      "exitReason": "TP3",
+      "status": "MODELED_EXIT_NOT_FILL"
+    },
+    {
+      "entryTs": 1764853200000,
+      "entryPrice": 87.41441719004263,
+      "side": "SHORT",
+      "exitTs": 1764877500000,
+      "exitPrice": 84.79198467434135,
+      "exitReason": "TP3",
+      "status": "MODELED_EXIT_NOT_FILL"
+    },
+    {
+      "entryTs": 1767596400000,
+      "entryPrice": 82.77326473615712,
+      "side": "SHORT",
+      "exitTs": 1767615000000,
+      "exitPrice": 80.2900667940724,
+      "exitReason": "TP3",
+      "status": "MODELED_EXIT_NOT_FILL"
+    },
+    {
+      "entryTs": 1767963600000,
+      "entryPrice": 80.95798262640797,
+      "side": "SHORT",
+      "exitTs": 1767984900000,
+      "exitPrice": 78.52924314761573,
+      "exitReason": "TP3",
+      "status": "MODELED_EXIT_NOT_FILL"
+    },
+    {
+      "entryTs": 1770210000000,
+      "entryPrice": 67.10205300530326,
+      "side": "SHORT",
+      "exitTs": 1770271800000,
+      "exitPrice": 65.08899141514416,
+      "exitReason": "TP3",
+      "status": "MODELED_EXIT_NOT_FILL"
+    },
+    {
+      "entryTs": 1770663600000,
+      "entryPrice": 59.42491373332278,
+      "side": "SHORT",
+      "exitTs": 1770710400000,
+      "exitPrice": 62.396159419988926,
+      "exitReason": "STOP5",
+      "status": "MODELED_EXIT_NOT_FILL"
+    },
+    {
+      "entryTs": 1771678800000,
+      "entryPrice": 80.37946704170398,
+      "side": "LONG",
+      "exitTs": 1771698300000,
+      "exitPrice": 82.79085105295509,
+      "exitReason": "TP3",
+      "status": "MODELED_EXIT_NOT_FILL"
+    },
+    {
+      "entryTs": 1772067600000,
+      "entryPrice": 90.13685919700629,
+      "side": "LONG",
+      "exitTs": 1772154000000,
+      "exitPrice": 90.58176003447407,
+      "exitReason": "TIME",
+      "status": "MODELED_EXIT_NOT_FILL"
+    },
+    {
+      "entryTs": 1772694000000,
+      "entryPrice": 96.69449227153294,
+      "side": "LONG",
+      "exitTs": 1772780400000,
+      "exitPrice": 94.07723042057387,
+      "exitReason": "TIME",
+      "status": "MODELED_EXIT_NOT_FILL"
+    },
+    {
+      "entryTs": 1773450000000,
+      "entryPrice": 89.88092174289756,
+      "side": "LONG",
+      "exitTs": 1773530400000,
+      "exitPrice": 85.38687565575268,
+      "exitReason": "STOP5",
+      "status": "MODELED_EXIT_NOT_FILL"
+    },
+    {
+      "entryTs": 1774335600000,
+      "entryPrice": 81.51439981649189,
+      "side": "SHORT",
+      "exitTs": 1774389900000,
+      "exitPrice": 79.06896782199713,
+      "exitReason": "TP3",
+      "status": "MODELED_EXIT_NOT_FILL"
+    },
+    {
+      "entryTs": 1775588400000,
+      "entryPrice": 81.94508230987067,
+      "side": "SHORT",
+      "exitTs": 1775674800000,
+      "exitPrice": 82.63068678004707,
+      "exitReason": "TIME",
+      "status": "MODELED_EXIT_NOT_FILL"
+    },
+    {
+      "entryTs": 1776862800000,
+      "entryPrice": 96.85553555948898,
+      "side": "SHORT",
+      "exitTs": 1776902400000,
+      "exitPrice": 93.94986949270431,
+      "exitReason": "TP3",
+      "status": "MODELED_EXIT_NOT_FILL"
+    },
+    {
+      "entryTs": 1777575600000,
+      "entryPrice": 99.46055418581618,
+      "side": "LONG",
+      "exitTs": 1777613400000,
+      "exitPrice": 94.48752647652536,
+      "exitReason": "STOP5",
+      "status": "MODELED_EXIT_NOT_FILL"
+    },
+    {
+      "entryTs": 1778029200000,
+      "entryPrice": 101.03046613759923,
+      "side": "LONG",
+      "exitTs": 1778095800000,
+      "exitPrice": 104.06138012172721,
+      "exitReason": "TP3",
+      "status": "MODELED_EXIT_NOT_FILL"
+    },
+    {
+      "entryTs": 1778180400000,
+      "entryPrice": 101.23687425520156,
+      "side": "LONG",
+      "exitTs": 1778190900000,
+      "exitPrice": 104.27398048285761,
+      "exitReason": "TP3",
+      "status": "MODELED_EXIT_NOT_FILL"
+    },
+    {
+      "entryTs": 1778331600000,
+      "entryPrice": 100.8912615703227,
+      "side": "LONG",
+      "exitTs": 1778418000000,
+      "exitPrice": 99.75174112407483,
+      "exitReason": "TIME",
+      "status": "MODELED_EXIT_NOT_FILL"
+    },
+    {
+      "entryTs": 1778893200000,
+      "entryPrice": 100.64493704505554,
+      "side": "LONG",
+      "exitTs": 1778914200000,
+      "exitPrice": 103.66428515640722,
+      "exitReason": "TP3",
+      "status": "MODELED_EXIT_NOT_FILL"
+    },
+    {
+      "entryTs": 1780642800000,
+      "entryPrice": 72.36290298968896,
+      "side": "LONG",
+      "exitTs": 1780709100000,
+      "exitPrice": 74.53379007937963,
+      "exitReason": "TP3",
+      "status": "MODELED_EXIT_NOT_FILL"
+    },
+    {
+      "entryTs": 1780815600000,
+      "entryPrice": 72.76683305243169,
+      "side": "SHORT",
+      "exitTs": 1780828800000,
+      "exitPrice": 70.58382806085874,
+      "exitReason": "TP3",
+      "status": "MODELED_EXIT_NOT_FILL"
+    },
+    {
+      "entryTs": 1780923600000,
+      "entryPrice": 71.01648950168435,
+      "side": "LONG",
+      "exitTs": 1781010000000,
+      "exitPrice": 69.75860828945677,
+      "exitReason": "TIME",
+      "status": "MODELED_EXIT_NOT_FILL"
+    },
+    {
+      "entryTs": 1781398800000,
+      "entryPrice": 77.25877448877141,
+      "side": "SHORT",
+      "exitTs": 1781409600000,
+      "exitPrice": 74.94101125410826,
+      "exitReason": "TP3",
+      "status": "MODELED_EXIT_NOT_FILL"
+    },
+    {
+      "entryTs": 1781485200000,
+      "entryPrice": 75.95984670528574,
+      "side": "SHORT",
+      "exitTs": 1781518500000,
+      "exitPrice": 73.68105130412717,
+      "exitReason": "TP3",
+      "status": "MODELED_EXIT_NOT_FILL"
+    },
+    {
+      "entryTs": 1782068400000,
+      "entryPrice": 92.15630214676455,
+      "side": "LONG",
+      "exitTs": 1782147600000,
+      "exitPrice": 94.92099121116749,
+      "exitReason": "TP3",
+      "status": "MODELED_EXIT_NOT_FILL"
+    },
+    {
+      "entryTs": 1782781200000,
+      "entryPrice": 100.22063484284881,
+      "side": "SHORT",
+      "exitTs": 1782867600000,
+      "exitPrice": 99.39500858142824,
+      "exitReason": "TIME",
+      "status": "MODELED_EXIT_NOT_FILL"
+    },
+    {
+      "entryTs": 1783429200000,
+      "entryPrice": 100.93119356293768,
+      "side": "LONG",
+      "exitTs": 1783501200000,
+      "exitPrice": 103.95912936982582,
+      "exitReason": "TP3",
+      "status": "MODELED_EXIT_NOT_FILL"
+    },
+    {
+      "entryTs": 1783537200000,
+      "entryPrice": 105.57651054175659,
+      "side": "SHORT",
+      "exitTs": 1783589700000,
+      "exitPrice": 102.40921522550389,
+      "exitReason": "TP3",
+      "status": "MODELED_EXIT_NOT_FILL"
+    },
+    {
+      "entryTs": 1783731600000,
+      "entryPrice": 103.58230596149436,
+      "side": "SHORT",
+      "exitTs": 1783761900000,
+      "exitPrice": 100.47483678264952,
+      "exitReason": "TP3",
+      "status": "MODELED_EXIT_NOT_FILL"
+    },
+    {
+      "entryTs": 1784250000000,
+      "entryPrice": 78.61309788079016,
+      "side": "SHORT",
+      "exitTs": 1784306100000,
+      "exitPrice": 82.54375277482967,
+      "exitReason": "STOP5",
+      "status": "MODELED_EXIT_NOT_FILL"
+    },
+    {
+      "entryTs": 1785070800000,
+      "entryPrice": 79.7227934724505,
+      "side": "SHORT",
+      "exitTs": 1785108000000,
+      "exitPrice": 77.331109668277,
+      "exitReason": "TP3",
+      "status": "MODELED_EXIT_NOT_FILL"
+    },
+    {
+      "entryTs": 1785438000000,
+      "entryPrice": 73.81878172963701,
+      "side": "SHORT",
+      "exitTs": 1785524400000,
+      "exitPrice": 72.28370490058971,
+      "exitReason": "TIME",
+      "status": "MODELED_EXIT_NOT_FILL"
+    },
+    {
+      "entryTs": 1785524400000,
+      "entryPrice": 72.28370490058971,
+      "side": "SHORT",
+      "exitTs": 1785575700000,
+      "exitPrice": 75.8978901456192,
+      "exitReason": "STOP5",
+      "status": "MODELED_EXIT_NOT_FILL"
+    },
+    {
+      "entryTs": 1785891600000,
+      "entryPrice": 72.32080411949967,
+      "side": "LONG",
+      "exitTs": 1785942900000,
+      "exitPrice": 74.49042824308466,
+      "exitReason": "TP3",
+      "status": "MODELED_EXIT_NOT_FILL"
+    },
+    {
+      "entryTs": 1785978000000,
+      "entryPrice": 71.72783423654056,
+      "side": "SHORT",
+      "exitTs": 1785995100000,
+      "exitPrice": 69.57599920944435,
+      "exitReason": "TP3",
+      "status": "MODELED_EXIT_NOT_FILL"
+    },
+    {
+      "entryTs": 1787230800000,
+      "entryPrice": 93.96248239114911,
+      "side": "SHORT",
+      "exitTs": 1787263800000,
+      "exitPrice": 91.14360791941463,
+      "exitReason": "TP3",
+      "status": "MODELED_EXIT_NOT_FILL"
+    },
+    {
+      "entryTs": 1787878800000,
+      "entryPrice": 76.72866103405727,
+      "side": "LONG",
+      "exitTs": 1787965200000,
+      "exitPrice": 74.63565064964476,
+      "exitReason": "TIME",
+      "status": "MODELED_EXIT_NOT_FILL"
+    },
+    {
+      "entryTs": 1788094800000,
+      "entryPrice": 75.93085793485054,
+      "side": "SHORT",
+      "exitTs": 1788143700000,
+      "exitPrice": 73.65293219680501,
+      "exitReason": "TP3",
+      "status": "MODELED_EXIT_NOT_FILL"
+    },
+    {
+      "entryTs": 1788267600000,
+      "entryPrice": 75.46149850541595,
+      "side": "SHORT",
+      "exitTs": 1788338400000,
+      "exitPrice": 73.19765355025346,
+      "exitReason": "TP3",
+      "status": "MODELED_EXIT_NOT_FILL"
+    },
+    {
+      "entryTs": 1788829200000,
+      "entryPrice": 70.91536028258754,
+      "side": "SHORT",
+      "exitTs": 1788915600000,
+      "exitPrice": 72.84032712659437,
+      "exitReason": "TIME",
+      "status": "MODELED_EXIT_NOT_FILL"
+    },
+    {
+      "entryTs": 1789066800000,
+      "entryPrice": 74.78653281953078,
+      "side": "SHORT",
+      "exitTs": 1789109400000,
+      "exitPrice": 78.52585946050732,
+      "exitReason": "STOP5",
+      "status": "MODELED_EXIT_NOT_FILL"
+    },
+    {
+      "entryTs": 1789153200000,
+      "entryPrice": 81.5370163619119,
+      "side": "SHORT",
+      "exitTs": 1789239600000,
+      "exitPrice": 82.40958531187046,
+      "exitReason": "TIME",
+      "status": "MODELED_EXIT_NOT_FILL"
+    },
+    {
+      "entryTs": 1789693200000,
+      "entryPrice": 88.87153631321918,
+      "side": "SHORT",
+      "exitTs": 1789779600000,
+      "exitPrice": 88.69154151518819,
+      "exitReason": "TIME",
+      "status": "MODELED_EXIT_NOT_FILL"
+    },
+    {
+      "entryTs": 1789909200000,
+      "entryPrice": 87.2273352432587,
+      "side": "LONG",
+      "exitTs": 1789995600000,
+      "exitPrice": 84.47995889496177,
+      "exitReason": "TIME",
+      "status": "MODELED_EXIT_NOT_FILL"
+    },
+    {
+      "entryTs": 1790406000000,
+      "entryPrice": 82.40703559746922,
+      "side": "SHORT",
+      "exitTs": 1790492400000,
+      "exitPrice": 80.76885961796266,
+      "exitReason": "TIME",
+      "status": "MODELED_EXIT_NOT_FILL"
+    },
+    {
+      "entryTs": 1790773200000,
+      "entryPrice": 86.88616937339667,
+      "side": "SHORT",
+      "exitTs": null,
+      "exitPrice": null,
+      "exitReason": "PERIOD_END_OPEN",
+      "status": "PERIOD_END_OPEN"
+    }
+  ],
+  "signals": [
+    {
+      "entryTs": 1761246000000,
+      "side": "LONG",
+      "pred": 0.013274926107516783,
+      "agree": 0.65,
+      "trainingCount": 99,
+      "status": "MODEL_ENTRY"
+    },
+    {
+      "entryTs": 1761267600000,
+      "side": "LONG",
+      "pred": 0.018108524895112128,
+      "agree": 0.675,
+      "trainingCount": 100,
+      "status": "SPACING_OR_POSITION"
+    },
+    {
+      "entryTs": 1762347600000,
+      "side": "LONG",
+      "pred": 0.01596785358683406,
+      "agree": 0.675,
+      "trainingCount": 150,
+      "status": "MODEL_ENTRY"
+    },
+    {
+      "entryTs": 1764075600000,
+      "side": "SHORT",
+      "pred": -0.018065794187437933,
+      "agree": 0.75,
+      "trainingCount": 230,
+      "status": "MODEL_ENTRY"
+    },
+    {
+      "entryTs": 1764097200000,
+      "side": "SHORT",
+      "pred": -0.016544066749804888,
+      "agree": 0.7,
+      "trainingCount": 231,
+      "status": "SPACING_OR_POSITION"
+    },
+    {
+      "entryTs": 1764118800000,
+      "side": "SHORT",
+      "pred": -0.013053249452002594,
+      "agree": 0.675,
+      "trainingCount": 232,
+      "status": "SPACING_OR_POSITION"
+    },
+    {
+      "entryTs": 1764442800000,
+      "side": "SHORT",
+      "pred": -0.014823222702125988,
+      "agree": 0.725,
+      "trainingCount": 247,
+      "status": "MODEL_ENTRY"
+    },
+    {
+      "entryTs": 1764853200000,
+      "side": "SHORT",
+      "pred": -0.018504095181971,
+      "agree": 0.75,
+      "trainingCount": 266,
+      "status": "MODEL_ENTRY"
+    },
+    {
+      "entryTs": 1767596400000,
+      "side": "SHORT",
+      "pred": -0.01508984934363311,
+      "agree": 0.65,
+      "trainingCount": 393,
+      "status": "MODEL_ENTRY"
+    },
+    {
+      "entryTs": 1767963600000,
+      "side": "SHORT",
+      "pred": -0.014402617645806784,
+      "agree": 0.675,
+      "trainingCount": 410,
+      "status": "MODEL_ENTRY"
+    },
+    {
+      "entryTs": 1770210000000,
+      "side": "SHORT",
+      "pred": -0.01371743727244531,
+      "agree": 0.675,
+      "trainingCount": 514,
+      "status": "MODEL_ENTRY"
+    },
+    {
+      "entryTs": 1770663600000,
+      "side": "SHORT",
+      "pred": -0.014921452263649587,
+      "agree": 0.7,
+      "trainingCount": 535,
+      "status": "MODEL_ENTRY"
+    },
+    {
+      "entryTs": 1770685200000,
+      "side": "SHORT",
+      "pred": -0.015509576496478267,
+      "agree": 0.65,
+      "trainingCount": 536,
+      "status": "SPACING_OR_POSITION"
+    },
+    {
+      "entryTs": 1771678800000,
+      "side": "LONG",
+      "pred": 0.025487463338576988,
+      "agree": 0.725,
+      "trainingCount": 582,
+      "status": "MODEL_ENTRY"
+    },
+    {
+      "entryTs": 1772067600000,
+      "side": "LONG",
+      "pred": 0.02063434851078267,
+      "agree": 0.675,
+      "trainingCount": 600,
+      "status": "MODEL_ENTRY"
+    },
+    {
+      "entryTs": 1772089200000,
+      "side": "LONG",
+      "pred": 0.013942831600811658,
+      "agree": 0.675,
+      "trainingCount": 601,
+      "status": "SPACING_OR_POSITION"
+    },
+    {
+      "entryTs": 1772694000000,
+      "side": "LONG",
+      "pred": 0.02076459824277086,
+      "agree": 0.675,
+      "trainingCount": 629,
+      "status": "MODEL_ENTRY"
+    },
+    {
+      "entryTs": 1772715600000,
+      "side": "LONG",
+      "pred": 0.02388055023223342,
+      "agree": 0.8,
+      "trainingCount": 630,
+      "status": "SPACING_OR_POSITION"
+    },
+    {
+      "entryTs": 1772758800000,
+      "side": "LONG",
+      "pred": 0.016308930855254502,
+      "agree": 0.75,
+      "trainingCount": 632,
+      "status": "SPACING_OR_POSITION"
+    },
+    {
+      "entryTs": 1773450000000,
+      "side": "LONG",
+      "pred": 0.01396531538770717,
+      "agree": 0.675,
+      "trainingCount": 664,
+      "status": "MODEL_ENTRY"
+    },
+    {
+      "entryTs": 1774335600000,
+      "side": "SHORT",
+      "pred": -0.015808829818468463,
+      "agree": 0.7,
+      "trainingCount": 705,
+      "status": "MODEL_ENTRY"
+    },
+    {
+      "entryTs": 1775588400000,
+      "side": "SHORT",
+      "pred": -0.014024728421391422,
+      "agree": 0.675,
+      "trainingCount": 763,
+      "status": "MODEL_ENTRY"
+    },
+    {
+      "entryTs": 1775610000000,
+      "side": "SHORT",
+      "pred": -0.01640470702261594,
+      "agree": 0.65,
+      "trainingCount": 764,
+      "status": "SPACING_OR_POSITION"
+    },
+    {
+      "entryTs": 1776862800000,
+      "side": "SHORT",
+      "pred": -0.015975880325616542,
+      "agree": 0.675,
+      "trainingCount": 822,
+      "status": "MODEL_ENTRY"
+    },
+    {
+      "entryTs": 1777575600000,
+      "side": "LONG",
+      "pred": 0.017937554810035505,
+      "agree": 0.7,
+      "trainingCount": 855,
+      "status": "MODEL_ENTRY"
+    },
+    {
+      "entryTs": 1778029200000,
+      "side": "LONG",
+      "pred": 0.016031002917139804,
+      "agree": 0.675,
+      "trainingCount": 876,
+      "status": "MODEL_ENTRY"
+    },
+    {
+      "entryTs": 1778094000000,
+      "side": "LONG",
+      "pred": 0.01855628487424653,
+      "agree": 0.725,
+      "trainingCount": 879,
+      "status": "SPACING_OR_POSITION"
+    },
+    {
+      "entryTs": 1778180400000,
+      "side": "LONG",
+      "pred": 0.013458191576334507,
+      "agree": 0.675,
+      "trainingCount": 883,
+      "status": "MODEL_ENTRY"
+    },
+    {
+      "entryTs": 1778331600000,
+      "side": "LONG",
+      "pred": 0.020837305479936365,
+      "agree": 0.675,
+      "trainingCount": 890,
+      "status": "MODEL_ENTRY"
+    },
+    {
+      "entryTs": 1778893200000,
+      "side": "LONG",
+      "pred": 0.01660848185184558,
+      "agree": 0.675,
+      "trainingCount": 916,
+      "status": "MODEL_ENTRY"
+    },
+    {
+      "entryTs": 1780642800000,
+      "side": "LONG",
+      "pred": 0.013775466799079714,
+      "agree": 0.75,
+      "trainingCount": 997,
+      "status": "MODEL_ENTRY"
+    },
+    {
+      "entryTs": 1780815600000,
+      "side": "SHORT",
+      "pred": -0.016762370002921488,
+      "agree": 0.75,
+      "trainingCount": 1005,
+      "status": "MODEL_ENTRY"
+    },
+    {
+      "entryTs": 1780923600000,
+      "side": "LONG",
+      "pred": 0.013177055078697281,
+      "agree": 0.725,
+      "trainingCount": 1010,
+      "status": "MODEL_ENTRY"
+    },
+    {
+      "entryTs": 1781398800000,
+      "side": "SHORT",
+      "pred": -0.016788445588860803,
+      "agree": 0.675,
+      "trainingCount": 1032,
+      "status": "MODEL_ENTRY"
+    },
+    {
+      "entryTs": 1781485200000,
+      "side": "SHORT",
+      "pred": -0.015982650926253696,
+      "agree": 0.725,
+      "trainingCount": 1036,
+      "status": "MODEL_ENTRY"
+    },
+    {
+      "entryTs": 1782068400000,
+      "side": "LONG",
+      "pred": 0.01672982675842371,
+      "agree": 0.675,
+      "trainingCount": 1063,
+      "status": "MODEL_ENTRY"
+    },
+    {
+      "entryTs": 1782781200000,
+      "side": "SHORT",
+      "pred": -0.014050859480835568,
+      "agree": 0.65,
+      "trainingCount": 1096,
+      "status": "MODEL_ENTRY"
+    },
+    {
+      "entryTs": 1783429200000,
+      "side": "LONG",
+      "pred": 0.013932410332088769,
+      "agree": 0.7,
+      "trainingCount": 1126,
+      "status": "MODEL_ENTRY"
+    },
+    {
+      "entryTs": 1783537200000,
+      "side": "SHORT",
+      "pred": -0.017078577172772273,
+      "agree": 0.675,
+      "trainingCount": 1131,
+      "status": "MODEL_ENTRY"
+    },
+    {
+      "entryTs": 1783731600000,
+      "side": "SHORT",
+      "pred": -0.017376287529373178,
+      "agree": 0.675,
+      "trainingCount": 1140,
+      "status": "MODEL_ENTRY"
+    },
+    {
+      "entryTs": 1784250000000,
+      "side": "SHORT",
+      "pred": -0.016279137784749587,
+      "agree": 0.675,
+      "trainingCount": 1164,
+      "status": "MODEL_ENTRY"
+    },
+    {
+      "entryTs": 1785070800000,
+      "side": "SHORT",
+      "pred": -0.014617777312182275,
+      "agree": 0.7,
+      "trainingCount": 1202,
+      "status": "MODEL_ENTRY"
+    },
+    {
+      "entryTs": 1785438000000,
+      "side": "SHORT",
+      "pred": -0.01828286996609474,
+      "agree": 0.675,
+      "trainingCount": 1219,
+      "status": "MODEL_ENTRY"
+    },
+    {
+      "entryTs": 1785524400000,
+      "side": "SHORT",
+      "pred": -0.015908582633545967,
+      "agree": 0.675,
+      "trainingCount": 1223,
+      "status": "MODEL_ENTRY"
+    },
+    {
+      "entryTs": 1785891600000,
+      "side": "LONG",
+      "pred": 0.016123112650767546,
+      "agree": 0.65,
+      "trainingCount": 1240,
+      "status": "MODEL_ENTRY"
+    },
+    {
+      "entryTs": 1785978000000,
+      "side": "SHORT",
+      "pred": -0.020054664358652476,
+      "agree": 0.7,
+      "trainingCount": 1244,
+      "status": "MODEL_ENTRY"
+    },
+    {
+      "entryTs": 1787230800000,
+      "side": "SHORT",
+      "pred": -0.013381482866839187,
+      "agree": 0.65,
+      "trainingCount": 1302,
+      "status": "MODEL_ENTRY"
+    },
+    {
+      "entryTs": 1787252400000,
+      "side": "SHORT",
+      "pred": -0.021977374356184888,
+      "agree": 0.75,
+      "trainingCount": 1303,
+      "status": "SPACING_OR_POSITION"
+    },
+    {
+      "entryTs": 1787878800000,
+      "side": "LONG",
+      "pred": 0.015366475102795244,
+      "agree": 0.65,
+      "trainingCount": 1332,
+      "status": "MODEL_ENTRY"
+    },
+    {
+      "entryTs": 1788094800000,
+      "side": "SHORT",
+      "pred": -0.015392572650782527,
+      "agree": 0.7,
+      "trainingCount": 1342,
+      "status": "MODEL_ENTRY"
+    },
+    {
+      "entryTs": 1788267600000,
+      "side": "SHORT",
+      "pred": -0.014016146201156385,
+      "agree": 0.675,
+      "trainingCount": 1350,
+      "status": "MODEL_ENTRY"
+    },
+    {
+      "entryTs": 1788829200000,
+      "side": "SHORT",
+      "pred": -0.017008455352526878,
+      "agree": 0.725,
+      "trainingCount": 1376,
+      "status": "MODEL_ENTRY"
+    },
+    {
+      "entryTs": 1788872400000,
+      "side": "SHORT",
+      "pred": -0.015227758003414287,
+      "agree": 0.675,
+      "trainingCount": 1378,
+      "status": "SPACING_OR_POSITION"
+    },
+    {
+      "entryTs": 1789066800000,
+      "side": "SHORT",
+      "pred": -0.016483213570442082,
+      "agree": 0.725,
+      "trainingCount": 1387,
+      "status": "MODEL_ENTRY"
+    },
+    {
+      "entryTs": 1789088400000,
+      "side": "SHORT",
+      "pred": -0.01459051833334329,
+      "agree": 0.675,
+      "trainingCount": 1388,
+      "status": "SPACING_OR_POSITION"
+    },
+    {
+      "entryTs": 1789131600000,
+      "side": "SHORT",
+      "pred": -0.022189890255710616,
+      "agree": 0.775,
+      "trainingCount": 1390,
+      "status": "SPACING_OR_POSITION"
+    },
+    {
+      "entryTs": 1789153200000,
+      "side": "SHORT",
+      "pred": -0.016677445402378505,
+      "agree": 0.7,
+      "trainingCount": 1391,
+      "status": "MODEL_ENTRY"
+    },
+    {
+      "entryTs": 1789693200000,
+      "side": "SHORT",
+      "pred": -0.0138069388337393,
+      "agree": 0.65,
+      "trainingCount": 1416,
+      "status": "MODEL_ENTRY"
+    },
+    {
+      "entryTs": 1789909200000,
+      "side": "LONG",
+      "pred": 0.013872488889467233,
+      "agree": 0.7,
+      "trainingCount": 1426,
+      "status": "MODEL_ENTRY"
+    },
+    {
+      "entryTs": 1789930800000,
+      "side": "LONG",
+      "pred": 0.014889608647734375,
+      "agree": 0.675,
+      "trainingCount": 1427,
+      "status": "SPACING_OR_POSITION"
+    },
+    {
+      "entryTs": 1790406000000,
+      "side": "SHORT",
+      "pred": -0.01851243331225028,
+      "agree": 0.675,
+      "trainingCount": 1449,
+      "status": "MODEL_ENTRY"
+    },
+    {
+      "entryTs": 1790773200000,
+      "side": "SHORT",
+      "pred": -0.015168246150361131,
+      "agree": 0.65,
+      "trainingCount": 1466,
+      "status": "MODEL_ENTRY"
+    }
+  ]
+}
