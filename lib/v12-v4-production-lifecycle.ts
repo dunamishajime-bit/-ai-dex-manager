@@ -130,6 +130,13 @@ export type EntryPlanInput = {
   minimumOrderNotionalUsd: number; entryAtr?: number; nativeExitEvidence?:"WR60_BASELINE_1978_PARITY";
   quantityNormalizer: Parameters<typeof normalizeDisDexV96OrderQuantity>[0]["executor"];
 };
+/** Reject invalid/reversed observation before classifying ordinary elapsed expiry. */
+export function assertV4EntryObservation(state: State, eligibleTs: number, observedAtMs: number, minimumObservedAtMs=eligibleTs): void {
+  if(!Number.isFinite(eligibleTs)||!Number.isFinite(observedAtMs)||!Number.isFinite(minimumObservedAtMs)||
+    observedAtMs<eligibleTs||observedAtMs<minimumObservedAtMs||
+    observedAtMs<(state.journal.at(-1)?.ts??0))throw Error("ENTRY_LIVE_OBSERVATION_STALE_OR_REVERSED");
+  if(observedAtMs-eligibleTs>15*60_000)throw Error("ENTRY_LIVE_OBSERVATION_EXPIRED");
+}
 /** Normalization reuses the existing floor/min-notional contract. Only normalizeMarketQuantity is called. */
 export async function planProductionEntry(state: State, input: EntryPlanInput): Promise<EntryEvent> {
   const { candidate:c } = input;
@@ -137,8 +144,7 @@ export async function planProductionEntry(state: State, input: EntryPlanInput): 
   if(state.executionReview)throw Error("UNRESOLVED_EXECUTION_REVIEW:"+state.executionReview);
   if (!Number.isFinite(input.ts) || input.ts !== c.eligibleEntryTs || input.ts % HOUR !== 0) throw Error("ENTRY_TIME_MISMATCH");
   const observedAtMs=input.observedAtMs??input.ts;
-  if(!Number.isFinite(observedAtMs)||observedAtMs<input.ts||observedAtMs-input.ts>15*60_000||
-    observedAtMs<(state.journal.at(-1)?.ts??0))throw Error("ENTRY_LIVE_OBSERVATION_STALE_OR_REVERSED");
+  assertV4EntryObservation(state,input.ts,observedAtMs);
   if (state.foreign.some(x=>x.symbol === c.symbol)) throw Error("FOREIGN_SYMBOL_OWNERSHIP");
   if (state.legs[key(c)] || state.journal.some(x=>x.eventId===input.eventId)) throw Error("DUPLICATE_ENTRY");
   if ((state.cooldown[c.symbol+":"+c.route]??0)>input.ts ||
@@ -339,3 +345,4 @@ export function evaluateNativeProductionExit(leg:Leg,bar:H1Bar,at:number,nextOpe
   }
   return {decision,stop,peak};
 }
+
