@@ -25,7 +25,16 @@ export function attachV4NativeCoreCandidates(snapshot:V4LiveDecisionSnapshot,
    symbolBars:bars,btcBars:h1.BTC});
   const core=out.candidates.filter(c=>c.route==="FAILED_BREAK_REV_SHORT_6H"&&
    c.eligibleEntryTs===e.entry_ts_ms);
-  if(core.length!==1)throw Error("V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:"+symbol);
+  const rejected=out.filtered.filter(c=>c.route==="FAILED_BREAK_REV_SHORT_6H"&&
+   c.symbol===symbol&&c.effectiveSide==="SHORT"&&c.eligibleEntryTs===e.entry_ts_ms);
+  // A causal, explicit policy rejection is a normal no-entry outcome. Missing
+  // evidence, duplicates and contradictory outcomes remain integrity failures.
+  if(core.length===0&&rejected.length===1&&rejected[0].reason==="SECOND_PASS_REPAIR_FILTER"){
+   next.filtered.push(rejected[0]);
+   continue;
+  }
+  if(core.length!==1||rejected.length!==0||core[0].symbol!==symbol||core[0].effectiveSide!=="SHORT")
+   throw Error("V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:"+symbol);
   next.candidates.push(...core);
   next.filtered.push(...out.filtered);
   const k=[symbol,core[0].route,core[0].effectiveSide,core[0].eligibleEntryTs].join("|");
