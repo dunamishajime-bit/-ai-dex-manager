@@ -1,0 +1,43 @@
+{
+  "pin": {
+    "sourceCommit": "41a7674285f6db85714d7030beac9c7c458655ff",
+    "sourcePins": {
+      "scripts/ops/root/disdex-current-runtime-wiring": "3f8128436d20fc0fed92698ff9d9f88db9db742ad53dc42589877a8a3b310109",
+      "scripts/disdex-quality102-causal-v1-live-runner.ts": "3fd6839769e2e98ff0321ccd97d7b56067f0db9616e0c2cacd5c692c9d0981fb",
+      "lib/disdex-quality102-causal-v1-market-data.ts": "b7b6af93a39222b8cf635e478cc89113d0001d00b1d25b2cf6737343d4341333",
+      "config/disdexQuality102CausalV4Model.ts": "4f2b3d6ad2b7fc4a6f4278cfffdfc0007a85e65afe8a03a0978187593bc23c50",
+      "lib/disdex-quality102-causal-v4-signal.ts": "5fdc2d6bda0ddaf880be60c6a331bb0c4e6aa418529431582980b4d410e22f2a",
+      "lib/disdex-quality102-causal-v1-signal.ts": "340139275f8ba4637eb3f9d8081118e23c027c8cbfec7b64c8889b9c012d33e5",
+      "lib/disdex-quality102-causal-v4-s34.ts": "d549f1db65c2714854d9c9018258c43d1afc3bcbeeda9979d35aaf06c825b741",
+      "lib/disdex-quality102-causal-pipeline.ts": "60506624475511abfca2941f267c81d32c112c9d8bd6345995abc30cfa26aa81",
+      "lib/disdex-quality102-causal-selector.ts": "6bdd82f6230d54a1c40f58d13b2719db60bda6369135da417c04563efc4fab24",
+      "docs/research/STABLE4_Q102_36MAIN_31EARLY_ASTERV3_H1_SOURCE_READINESS_20261128.json": "abfb9b38fc6df8656cd62c35396c04541b4d00dec676cc2f30b2c842842fc16d",
+      "docs/research/STABLE4_Q102_ASTER_H1_181D_ARCHIVE_SOURCE_INTEGRITY_20261128.json": "71750d1ec9700f4a59e701162f7e2a19a50457c8fd39a8258cd570804f428d85",
+      "docs/research/STABLE4_Q102_S34_ANNUAL_SOURCE_INVENTORY_20261128.json": "04209f9c8e49d8fcb781f6aa2afa7a16952dd9a3f2e876866ee1fa40bf73eeac",
+      "docs/research/STABLE4_Q102_FULL_UNIVERSE_S34_CLOCK_SELECTION_20261128.json": "f4338565bd408b97f48359d83f80fe4503ef76d7f2518fe23b322d372b947e01",
+      "scripts/stable4-q102-full-universe-all-ready-clock-screen.ts": "84f784e98a501123686f33fa2a4a43214cd564eb8625cb6ef0b94546c24f8079",
+      "lib/disdex-quality102-highvol-d126.ts": "3ea7c2d2e24ceac55d7763d5e7a9f42587ee6755fe2d8f7ce47cf55bdc0c33b3",
+      "scripts/research/stable4-q102-offline-cache-generated/v4.ts": "19bc61a0cbcdbec06543c307c7a78c204265e8dfd6c63d7bb63a96cd673a52e3",
+      "scripts/research/stable4-q102-offline-cache-generated/v1.ts": "9d0e3a67ea48c5e285d725d8f481379aec3caddfe7ef028dd2de35ed0a55158d"
+    },
+    "canonicalEvidenceCommit": "c5872860b09b2546f476ef734cd35ed073d9dd89",
+    "canonicalSha256": "8de0007310c5591ba4ebf66eb85d3cd2bef428d7d75cd29070c2323298c6657d",
+    "inputLedgerSha256": "ecc242dca3a523e299b882e1484940f6321431cf2b954995f8260e9d268d4305",
+    "coverageSha256": "cb5358e64d88f31a44718565e16ae85ebb889a6009a63cd1fc290e9f518b6dbe",
+    "direct96Sha256": "2a76f767d2eaf3d1b09d6ee18953ef0815669a4d46d487eda638fae6e0f7ce8d",
+    "scriptSha256": "18a2f68bf15d7c705cd63b2b3d2c28ada75f6a61f60e40c9822efe2a1d9f16e6"
+  },
+  "index": 79,
+  "decisionTs": 1787749200000,
+  "signal": {
+    "strategyId": "QUALITY102_CAUSAL_V1",
+    "referenceTs": 1787749200000,
+    "side": 0,
+    "requestedGross": 0,
+    "reason": "QUALITY102_CAUSAL_V4_NO_SIGNAL",
+    "dataCutoffTs": 1787745600000,
+    "brkEnabled": true
+  },
+  "equal": true,
+  "orderAuthority": false
+}

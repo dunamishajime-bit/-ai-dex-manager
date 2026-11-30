@@ -1,9 +1,115 @@
 {
   "addedFiles": {
-    "gpt01": 414,
-    "gpt02": 98,
-    "gpt03": 119,
-    "gpt04": 105
+    "gpt01": 528,
+    "gpt02": 102,
+    "gpt03": 125,
+    "gpt04": 111
+  },
+  "annualIdleGap": {
+    "addedFundingEvents": 76,
+    "adopted": false,
+    "cases": 8,
+    "comparison": [
+      {
+        "baselineClosed": 1176,
+        "baselineDd": 0.2865461884330045,
+        "baselineEquity": 75413.18107756978,
+        "equityDelta": 0.0,
+        "gapClosed": 1176,
+        "gapDd": 0.2865461884330045,
+        "gapEquity": 75413.18107756978,
+        "key": "PROXY-10-FIXED_INITIAL",
+        "recoveredAdmitted": 0,
+        "recoveredClosedPnl": 0
+      },
+      {
+        "baselineClosed": 205,
+        "baselineDd": 0.4038843984706031,
+        "baselineEquity": 124717.99313834214,
+        "equityDelta": -4320.611760064596,
+        "gapClosed": 213,
+        "gapDd": 0.4038843984706031,
+        "gapEquity": 120397.38137827754,
+        "key": "PROXY-10-CURRENT_EQUITY",
+        "recoveredAdmitted": 9,
+        "recoveredClosedPnl": -662.7454149358932
+      },
+      {
+        "baselineClosed": 268,
+        "baselineDd": 0.29916616932030493,
+        "baselineEquity": 35847.45073859232,
+        "equityDelta": -282.91997471480863,
+        "gapClosed": 277,
+        "gapDd": 0.29916616932030493,
+        "gapEquity": 35564.53076387751,
+        "key": "PROXY-30-FIXED_INITIAL",
+        "recoveredAdmitted": 9,
+        "recoveredClosedPnl": -282.91997471481176
+      },
+      {
+        "baselineClosed": 209,
+        "baselineDd": 0.389885428829439,
+        "baselineEquity": 82028.22481982848,
+        "equityDelta": -2782.4265025510394,
+        "gapClosed": 218,
+        "gapDd": 0.389885428829439,
+        "gapEquity": 79245.79831727744,
+        "key": "PROXY-30-CURRENT_EQUITY",
+        "recoveredAdmitted": 9,
+        "recoveredClosedPnl": -651.298011009027
+      },
+      {
+        "baselineClosed": 195,
+        "baselineDd": 0.30916577837697334,
+        "baselineEquity": 32153.374787503883,
+        "equityDelta": -371.49934657634003,
+        "gapClosed": 205,
+        "gapDd": 0.31488691870685737,
+        "gapEquity": 31781.875440927543,
+        "key": "PRIOR_VOLUME-10-FIXED_INITIAL",
+        "recoveredAdmitted": 10,
+        "recoveredClosedPnl": -371.49934657633554
+      },
+      {
+        "baselineClosed": 181,
+        "baselineDd": 0.4038843984706031,
+        "baselineEquity": 79899.97946576189,
+        "equityDelta": -2365.2059818132548,
+        "gapClosed": 190,
+        "gapDd": 0.4038843984706033,
+        "gapEquity": 77534.77348394864,
+        "key": "PRIOR_VOLUME-10-CURRENT_EQUITY",
+        "recoveredAdmitted": 9,
+        "recoveredClosedPnl": -452.37595251459686
+      },
+      {
+        "baselineClosed": 194,
+        "baselineDd": 0.3178766206581244,
+        "baselineEquity": 28824.400677160735,
+        "equityDelta": -421.8446212443705,
+        "gapClosed": 204,
+        "gapDd": 0.3242776277344376,
+        "gapEquity": 28402.556055916364,
+        "key": "PRIOR_VOLUME-30-FIXED_INITIAL",
+        "recoveredAdmitted": 10,
+        "recoveredClosedPnl": -421.84462124437454
+      },
+      {
+        "baselineClosed": 180,
+        "baselineDd": 0.389885428829439,
+        "baselineEquity": 61811.00639634129,
+        "equityDelta": -2101.2219599605232,
+        "gapClosed": 189,
+        "gapDd": 0.389885428829439,
+        "gapEquity": 59709.78443638077,
+        "key": "PRIOR_VOLUME-30-CURRENT_EQUITY",
+        "recoveredAdmitted": 9,
+        "recoveredClosedPnl": -485.7664297266781
+      }
+    ],
+    "fullNativeSevenRunnerBt": false,
+    "mtmRows": 840968,
+    "recoveredCandidates": 28
   },
   "annualYahooJoint": {
     "afterRunnerDD30": 0,
@@ -104,10 +210,10 @@
   },
   "orderAuthority": false,
   "parents": {
-    "gpt01": "2b36024609605350f3b32c7316482e1944021041",
-    "gpt02": "b8e6e14d5a6ed51d7b595f5b3f381a5bcaad4b58",
-    "gpt03": "ae10cbd3550275fb06299f0e170cbcbeffb2294f",
-    "gpt04": "12678a822972591cbaa4d20364dc9da82de5e7ae"
+    "gpt01": "4411545f223d1d0ae8851dae0bd7da517d309685",
+    "gpt02": "6dd63047663a288e8deea46f4dc4c9ef1662f218",
+    "gpt03": "c9e500d7253dc40d8c06fe87108dfdbe4c56c4e6",
+    "gpt04": "83f547712c84764dfe361c7edbeba7c77912e900"
   },
   "pathCollisions": 0,
   "peerFiles": {
@@ -118,7 +224,7 @@
         "path": ".github/workflows/disdex-stable4-gpt01-offline-core.yml"
       },
       {
-        "gitBlob": "0c4ffe12a263d1e334fc2eb118bfaefe3530c827",
+        "gitBlob": "6c734c725cba6276914fca469ba31ff94e56b73b",
         "mode": "100644",
         "path": "docs/research/stable4-dd30-gpt01/README.md"
       },
@@ -513,6 +619,551 @@
         "path": "docs/research/stable4-dd30-gpt01/q102-all-ready-canonical/T05-ready-clock-canonical-selector.json"
       },
       {
+        "gitBlob": "707e9f066e90ade5600f49e50c2fa8c72a004ecf",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/T05-direct-native-progress.json"
+      },
+      {
+        "gitBlob": "2dec1b3707a75ba3d2bd86b070ec81b46378208c",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0000.json"
+      },
+      {
+        "gitBlob": "6f57bda9ca78d63ff61c15e701a34d33ec8e4a28",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0001.json"
+      },
+      {
+        "gitBlob": "1cb29c4616c7cc8f1e91e4d92e39a9707e1d5738",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0002.json"
+      },
+      {
+        "gitBlob": "2c51c535d69de0bd3f7e9c4bf816f54beb51b794",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0003.json"
+      },
+      {
+        "gitBlob": "5f368f649afdcb4d5902f8580b5c78d14bb35870",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0004.json"
+      },
+      {
+        "gitBlob": "b8824af37241130baf8780d9271d989a634108c7",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0005.json"
+      },
+      {
+        "gitBlob": "f07883ec40f08b67917ac8fa61d1d17c76b554d2",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0006.json"
+      },
+      {
+        "gitBlob": "a3a7219046ba0d0d1f29b0b20e4834d982c99b49",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0007.json"
+      },
+      {
+        "gitBlob": "0ae91bb57a228ebf7cc91431e63f0a10bb7d1ab2",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0008.json"
+      },
+      {
+        "gitBlob": "3d9989551d9f3cd9cbc28700a8f64397477276a6",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0009.json"
+      },
+      {
+        "gitBlob": "6b6f9e241dc9ca1e042d5752eedc381beb3a81a4",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0010.json"
+      },
+      {
+        "gitBlob": "b77f98f1b81ea55224318df7104c1d2fcea00b6c",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0011.json"
+      },
+      {
+        "gitBlob": "a0f470ca206a38b5f402f0a5854d94fe43e8ce22",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0012.json"
+      },
+      {
+        "gitBlob": "0fc04ad8fe0d59788f66757f5664316f422c78df",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0013.json"
+      },
+      {
+        "gitBlob": "6273e9e63a2d70bc2b5ebddeb651656cafff7e85",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0014.json"
+      },
+      {
+        "gitBlob": "cbadb0382e8216df7de9d9dee3ac4b734c7a1d22",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0015.json"
+      },
+      {
+        "gitBlob": "389a0c2c0d6e8a2a7a653798c074de088d3e7ea9",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0016.json"
+      },
+      {
+        "gitBlob": "68c4a9e82d6ed677d69c5b44f46a028095f349b9",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0017.json"
+      },
+      {
+        "gitBlob": "c5340a474944fe67eb47b1ef7e6cfefb1fe802f5",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0018.json"
+      },
+      {
+        "gitBlob": "78c0b94dc40a6c33c7e0afdc698e1a4a27462df8",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0019.json"
+      },
+      {
+        "gitBlob": "f1498f69d0db0a6d15c67d3c42675e519ae3f839",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0020.json"
+      },
+      {
+        "gitBlob": "3ff53678220cb2b156bea9c1569989a3e76234a3",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0021.json"
+      },
+      {
+        "gitBlob": "5e4abad86c87b2cfadb4ca9a69c1ed8900421be5",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0022.json"
+      },
+      {
+        "gitBlob": "eada5aa1e25b53b20889823883cbe2931bacae24",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0023.json"
+      },
+      {
+        "gitBlob": "90f9a81e66c62bc6b2e66d248cdc1d8399237579",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0024.json"
+      },
+      {
+        "gitBlob": "cec6e10ae04a96f528b0f07db876b2c192ed680d",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0025.json"
+      },
+      {
+        "gitBlob": "b5522dbbe33725dc9009b7b0216294b957ce0d75",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0026.json"
+      },
+      {
+        "gitBlob": "74bbd29f3f939d94465ec9eda5bce2d62a5847fa",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0027.json"
+      },
+      {
+        "gitBlob": "45ed01ca8c082b31f22fe7bc565c8e9a5dfa477b",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0028.json"
+      },
+      {
+        "gitBlob": "1486d628f5f095315ef50b406b98e47c489ae90c",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0029.json"
+      },
+      {
+        "gitBlob": "580129730ee1ddb32bc1bf6f7de569eba53bda83",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0030.json"
+      },
+      {
+        "gitBlob": "c0c95389b2b71ea3cd431f01ac729c97e4ba4d2c",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0031.json"
+      },
+      {
+        "gitBlob": "67fb243eb19151398a3dca8b7a25a7dd556fd964",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0032.json"
+      },
+      {
+        "gitBlob": "358d19626300deeeee3b994fa58f30832dd50870",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0033.json"
+      },
+      {
+        "gitBlob": "b44c3c2f9c2e58ede1c58162340c2eb701cedb57",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0034.json"
+      },
+      {
+        "gitBlob": "458f57dcd7fc34f183ce41538aa2a40db54f303d",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0035.json"
+      },
+      {
+        "gitBlob": "46d4e43c3358c0603b0e890f5955dad6a57fb8e7",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0036.json"
+      },
+      {
+        "gitBlob": "4e37b89a6d1088b0b50943fa03af88bbf892578c",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0037.json"
+      },
+      {
+        "gitBlob": "66412164c32f05f6bc787b8d0d0917a9b3cdef99",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0038.json"
+      },
+      {
+        "gitBlob": "92eb939b3814c75df7e420e961f97c65fb4fa65e",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0039.json"
+      },
+      {
+        "gitBlob": "c9cb748a449a5c2f46a5f6c8e0c6da5bdf7c7bda",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0040.json"
+      },
+      {
+        "gitBlob": "ad69ed90faf3b9cdf5b892d03c79c7657a74ed2b",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0041.json"
+      },
+      {
+        "gitBlob": "a3a41a171e2bd21d65f14f61a872c30c16b94a13",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0042.json"
+      },
+      {
+        "gitBlob": "7506f2ba30219d265579dde7255291674eb1025d",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0043.json"
+      },
+      {
+        "gitBlob": "0e80d1205dd3474970c8b3bf562902c960d18e10",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0044.json"
+      },
+      {
+        "gitBlob": "062d450daf80deb3fa9e467248f586782c5fb57f",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0045.json"
+      },
+      {
+        "gitBlob": "bdfbcbdf3977689a109b71e81b81d09dfa27be31",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0046.json"
+      },
+      {
+        "gitBlob": "14576b0af0c4dc53ca70cd3f83aad0fe8c422aba",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0047.json"
+      },
+      {
+        "gitBlob": "aa53603fd026f9b32de040e2f8f7a7cffd45f67a",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0048.json"
+      },
+      {
+        "gitBlob": "d2cd6b8635c0e3a6cbd2488f33055c8562392632",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0049.json"
+      },
+      {
+        "gitBlob": "5eb726db5d47cf17fbf926b8f8a755a22f303021",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0050.json"
+      },
+      {
+        "gitBlob": "e62e25f1fefa66903d107aa45344c1d69825d7c5",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0051.json"
+      },
+      {
+        "gitBlob": "2a0ea575f4e05a0c0ba46c67aaa518de99d6904a",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0052.json"
+      },
+      {
+        "gitBlob": "3388dfb97397a7ea7cdc0f41afa0e5ae8605fc88",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0053.json"
+      },
+      {
+        "gitBlob": "d02f8d540a753e7211b0e2f81fa43aacceda4a97",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0054.json"
+      },
+      {
+        "gitBlob": "367353836a29f2d03adeacfafc8b7bdc2142c71d",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0055.json"
+      },
+      {
+        "gitBlob": "0e3fdea87fec99547726f6c6eef1f1e2f29c03b5",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0056.json"
+      },
+      {
+        "gitBlob": "fd1c604388fc1ecb0754ba46e8cb1aac30c9a1dd",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0057.json"
+      },
+      {
+        "gitBlob": "16d42b05708960084d878808c54c8b1cbd2a9ec8",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0058.json"
+      },
+      {
+        "gitBlob": "fa5cfc324a0452a3e0ee3e05698232b8627455d7",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0059.json"
+      },
+      {
+        "gitBlob": "0a6a13900c5d4392d437d3d351520b9a43ae4f16",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0060.json"
+      },
+      {
+        "gitBlob": "551384e7281578a198469e178f92efaa727d7f34",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0061.json"
+      },
+      {
+        "gitBlob": "2c51105e393f2cf02a930c4559b3b8baf6cd722c",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0062.json"
+      },
+      {
+        "gitBlob": "d85273ea4f18ad15907663829c2e5304492f1210",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0063.json"
+      },
+      {
+        "gitBlob": "0e8827efa57156e765b97930b152801848c356d2",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0064.json"
+      },
+      {
+        "gitBlob": "2ba96c9128460c3828802b20e45ed3684478f4eb",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0065.json"
+      },
+      {
+        "gitBlob": "89c1c9eae9168608057f83c9394a458ae18f9d3a",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0066.json"
+      },
+      {
+        "gitBlob": "11e9597716989e2abb88e0e3b6c1a1fdaf171e6f",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0067.json"
+      },
+      {
+        "gitBlob": "8fc5bb5dcfc7b081e9ae989979ccdfc0f44a2bc5",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0068.json"
+      },
+      {
+        "gitBlob": "252fb6d28b205bf988ec49d7033a43bc1875ec47",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0069.json"
+      },
+      {
+        "gitBlob": "49f732463df4c0e14673621ecccb1ab709d914d4",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0070.json"
+      },
+      {
+        "gitBlob": "4c9de8d75aec382eb3bf5dd44860564d610fe5ff",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0071.json"
+      },
+      {
+        "gitBlob": "0aa1badcc7aad9328ed7ec2359fc36bc73fc56cf",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0072.json"
+      },
+      {
+        "gitBlob": "6ed11075a30413c28a013261666a68050d27e273",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0073.json"
+      },
+      {
+        "gitBlob": "32d2a3f29f556bb67e45a0263929c8eb400fb678",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0074.json"
+      },
+      {
+        "gitBlob": "fdf1f6311d1bf74c9095990e7409648a7d290d12",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0075.json"
+      },
+      {
+        "gitBlob": "084523745a1d83d95933ccddea94b6bebc0666a1",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0076.json"
+      },
+      {
+        "gitBlob": "a4d43720b77402603fdb2e7f524854c6a0cf5861",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0077.json"
+      },
+      {
+        "gitBlob": "1e2f7d13c736ea9fd6965c378be2a7628f4a0e3c",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0078.json"
+      },
+      {
+        "gitBlob": "71a476dc2106e7f672e99550729ee639fd96ac8d",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0079.json"
+      },
+      {
+        "gitBlob": "b364a83591b2d235db5b7b0be74baef7db90f329",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0080.json"
+      },
+      {
+        "gitBlob": "028939f1ed39f42ffa42269caec3d3a921d65c6a",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0081.json"
+      },
+      {
+        "gitBlob": "83b3280a35702a8fff2297ba0451e7f44fe9907e",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0082.json"
+      },
+      {
+        "gitBlob": "ff0955082b3b32f9f36647823930c96b3806eea7",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0083.json"
+      },
+      {
+        "gitBlob": "95eeb7ad612b9ac7ea6f931547cf791a3d307b5a",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0084.json"
+      },
+      {
+        "gitBlob": "17f9c23267c3214657afb457f899c7ebbe805ae6",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0085.json"
+      },
+      {
+        "gitBlob": "2c181517489e239bc068c5f0cad18cad895816bc",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0086.json"
+      },
+      {
+        "gitBlob": "281192c53351874b89462b9a6ef02b3198c46423",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0087.json"
+      },
+      {
+        "gitBlob": "bef8c30a4027e835acaa053b69c7f8256bd32a24",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0088.json"
+      },
+      {
+        "gitBlob": "37b92b6ed5829b7cc63254c36334e5fd10617058",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0089.json"
+      },
+      {
+        "gitBlob": "d295e52100667228f880bd1ed6e9e4650bbc8876",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0090.json"
+      },
+      {
+        "gitBlob": "66bd618de7bf406627c43797f686a3d3bcf577ed",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0091.json"
+      },
+      {
+        "gitBlob": "96fb178efd11d023006e40068d7c0cca7c86647a",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0092.json"
+      },
+      {
+        "gitBlob": "9ef63434cd9ace3a2de9c7de53fd8d95f7f7e6d1",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0093.json"
+      },
+      {
+        "gitBlob": "b8a239be50d2e6f0f39de45cc8070e200954f28f",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0094.json"
+      },
+      {
+        "gitBlob": "09ff4a08763f9eaf3fc245e7799477275843edb0",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0095.json"
+      },
+      {
+        "gitBlob": "9d2839970e9cf2c730a2119649aa15ea7429079e",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0096.json"
+      },
+      {
+        "gitBlob": "ae412a64cd23a467c8e1b97f704e774c7c7704fa",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0097.json"
+      },
+      {
+        "gitBlob": "c90f49c1cbc8002a729fd10ea996d4f691f802c8",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0098.json"
+      },
+      {
+        "gitBlob": "b330a67d43de13e5c64b0f186d0ab5351dde66a9",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0099.json"
+      },
+      {
+        "gitBlob": "57830ce2e5eb74fc9a6059747d43a6856d3348a2",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0100.json"
+      },
+      {
+        "gitBlob": "48a3dbb71b53ccabf20d79d1d028a0bac7155a0d",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0101.json"
+      },
+      {
+        "gitBlob": "02788d791c0757011dfdb51c83fbcd42ad0b22d9",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0102.json"
+      },
+      {
+        "gitBlob": "c7fb2bc2880953b03d5878615fcd852921e5a7cd",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0103.json"
+      },
+      {
+        "gitBlob": "03058c05b48ff70689cf5e6e6677c44d8f344adf",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0104.json"
+      },
+      {
+        "gitBlob": "b92285d5e5d1df4fbaea8db884a428dde61174ad",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0105.json"
+      },
+      {
+        "gitBlob": "014aa220eae32570c9453b018e5795d4b2e332e6",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0106.json"
+      },
+      {
+        "gitBlob": "8e4d4a31c84376698119b162145bbba4b2a9e762",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-direct-native-checkpoint/checkpoints/0107.json"
+      },
+      {
         "gitBlob": "3b646abbb572e83d7882446944780c025c0c3f49",
         "mode": "100644",
         "path": "docs/research/stable4-dd30-gpt01/q102-overdue-sensitivity/T05-10-CURRENT_EQUITY.json.gz"
@@ -778,9 +1429,19 @@
         "path": "docs/research/stable4-dd30-gpt01/q102/T05-annual-clock-candidates.json.gz"
       },
       {
+        "gitBlob": "f8cacb0f8e170a5eb2670592bb069feff0e3a0e9",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102/T05-aster-first-binance-gap-data.json"
+      },
+      {
         "gitBlob": "4517ea5134ee9a5bf75aecf60e2a15e619902a28",
         "mode": "100644",
         "path": "docs/research/stable4-dd30-gpt01/q102/T05-aster-public-history-probe.json"
+      },
+      {
+        "gitBlob": "d31ddf1dace7838707a039a696dc2dfa2def5a3a",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102/T05-binance-separated-data-intake.json"
       },
       {
         "gitBlob": "d74283824c59718de167917598e61c99c529319b",
@@ -2033,9 +2694,19 @@
         "path": "scripts/research/gpt01-q102-annual-synthetic.ts"
       },
       {
+        "gitBlob": "2a557511894eb5351421e311f07921ccb58d280b",
+        "mode": "100644",
+        "path": "scripts/research/gpt01-q102-aster-first-binance-gap-data.py"
+      },
+      {
         "gitBlob": "30666fda23934a41481a125d813ec6ae77466ff7",
         "mode": "100644",
         "path": "scripts/research/gpt01-q102-aster-public-history-probe.py"
+      },
+      {
+        "gitBlob": "3b3283a5a34af5b4dd95c484e609c7120a18683c",
+        "mode": "100644",
+        "path": "scripts/research/gpt01-q102-binance-separated-data-intake.py"
       },
       {
         "gitBlob": "c94bf91263e3afaa26081ac38b4aa733aa111fa9",
@@ -2056,6 +2727,11 @@
         "gitBlob": "5bd9b8c73ac553074ec3bef6453ca4dc51fa6db8",
         "mode": "100644",
         "path": "scripts/research/gpt01-q102-d126-selected-exits.ts"
+      },
+      {
+        "gitBlob": "f2cbeaa08d04db705e75e9d88f496af9e40cf720",
+        "mode": "100644",
+        "path": "scripts/research/gpt01-q102-direct-native-checkpoint.ts"
       },
       {
         "gitBlob": "e84cc0e057d49689190363205dfff3fd86f7e61f",
@@ -2168,7 +2844,7 @@
         "path": "tests/test_gpt01_r21_annual_synthetic_evidence.py"
       },
       {
-        "gitBlob": "60c061ceb1dc9c47602f2dbea80c3fdd47468484",
+        "gitBlob": "3b3ae5b36c0dd4c5cc21fc6c9dd78f6e9dd413d5",
         "mode": "100644",
         "path": "tests/test_gpt01_supplemental_evidence.py"
       },
@@ -2185,7 +2861,7 @@
     ],
     "gpt02": [
       {
-        "gitBlob": "0300f853ccb0f8ac6a86266967d42b6da0d42e2d",
+        "gitBlob": "046ea9404d99c07f0ddaa00016d32fb1d4d218b3",
         "mode": "100644",
         "path": ".github/workflows/disdex-stable4-gpt02-secondary-offline-ci.yml"
       },
@@ -2200,7 +2876,7 @@
         "path": "docs/research/gpt02-secondary-20261129/FET-summary.json"
       },
       {
-        "gitBlob": "b34a1826b0e67e17cdb721222fb5744cc9393706",
+        "gitBlob": "6d4bc6afc3599ddc69c6128a38b4e2c093170f7e",
         "mode": "100644",
         "path": "docs/research/gpt02-secondary-20261129/FINAL-CHECKPOINT.md"
       },
@@ -2223,6 +2899,16 @@
         "gitBlob": "c31ca899a7f6094fbe24a1f7a19403b9a27c6db8",
         "mode": "100644",
         "path": "docs/research/gpt02-secondary-20261129/HYPE-summary.json"
+      },
+      {
+        "gitBlob": "49de111ff091b40acce58fbc7fdc492bb1c6e9cb",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/IDLE-binance-tao-sensitivity.json"
+      },
+      {
+        "gitBlob": "db402245f8b82634dc57a88b84ce6a2e637b2802",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/IDLE-binance-wallet-ab-summary.json"
       },
       {
         "gitBlob": "2b4063f24985c7cd8f1deb33222af158e33bca1a",
@@ -2565,6 +3251,16 @@
         "path": "scripts/research/gpt02-hype-tick-audit.ts"
       },
       {
+        "gitBlob": "2617231d50a842cd2a35a75caae7e44edff5b223",
+        "mode": "100644",
+        "path": "scripts/research/gpt02-idle-binance-tao-sensitivity.ts"
+      },
+      {
+        "gitBlob": "d4098633d327144906821fc2f3be27e3cd889096",
+        "mode": "100644",
+        "path": "scripts/research/gpt02-idle-binance-wallet-ab.py"
+      },
+      {
         "gitBlob": "cd56607dc03a48062c126b5f6fe274cbf5a31953",
         "mode": "100644",
         "path": "scripts/research/gpt02-idle-unresolved-clock-audit.py"
@@ -2685,6 +3381,11 @@
         "gitBlob": "bc0f886d3301aed5f38d1be6a90b7edfe1ffb4c8",
         "mode": "100644",
         "path": "docs/research/gpt03-data-infrastructure/README.md"
+      },
+      {
+        "gitBlob": "e1ee25dba3c8c9b780f6fa41612f415eb2e7fb30",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/annual-seven-yahoo-proxy-audit.json"
       },
       {
         "gitBlob": "cddadfbef56ef2ed8a0bc15f1fa51943234e28b8",
@@ -2987,6 +3688,11 @@
         "path": "docs/research/gpt03-data-infrastructure/v52-yahoo-annual-proxy-audit.json"
       },
       {
+        "gitBlob": "e61d17c65d5138180498b8221954f2f7a01d7ea0",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/yahoo-joint-dd-attribution.json"
+      },
+      {
         "gitBlob": "cf8dc7903ac3da0223075f8774448d09ed1d55c8",
         "mode": "100644",
         "path": "scripts/research/gpt03-p91-peer-model.ts"
@@ -3015,6 +3721,11 @@
         "gitBlob": "85643a6f908779e9c56ca14621e0572f1c719d9a",
         "mode": "100644",
         "path": "scripts/research/stable4_gpt03_aligned_contract.py"
+      },
+      {
+        "gitBlob": "0954d067cfd2370ee0bcd9f8361bce3011413037",
+        "mode": "100644",
+        "path": "scripts/research/stable4_gpt03_annual_seven_yahoo_proxy.py"
       },
       {
         "gitBlob": "27b88912b050be866f8d7b1a2e724b14747fed5a",
@@ -3182,9 +3893,19 @@
         "path": "scripts/research/stable4_gpt03_verify_common_prehistory.py"
       },
       {
+        "gitBlob": "65184d51477b04d3bd35cd25dbe58b252e128641",
+        "mode": "100644",
+        "path": "scripts/research/stable4_gpt03_yahoo_joint_dd_attribution.py"
+      },
+      {
         "gitBlob": "49c63e18be49b64ff1d5fb0cf60fa7f476f1fdff",
         "mode": "100644",
         "path": "tests/test_stable4_gpt03_aligned_contract.py"
+      },
+      {
+        "gitBlob": "f569d27581b6715a234f81cf5393c054e7def57b",
+        "mode": "100644",
+        "path": "tests/test_stable4_gpt03_annual_seven_yahoo_proxy.py"
       },
       {
         "gitBlob": "e410994b68bdb0f1d3fe078f918e8e2c058c5c9a",
@@ -3270,11 +3991,16 @@
         "gitBlob": "4f7471ed09da2846eabd0428bec2556ad444ed54",
         "mode": "100644",
         "path": "tests/test_stable4_gpt03_v52_yahoo_proxy.py"
+      },
+      {
+        "gitBlob": "36429da8eeefd9112bcd0728a50c7f8d6a6e5f50",
+        "mode": "100644",
+        "path": "tests/test_stable4_gpt03_yahoo_joint_dd_attribution.py"
       }
     ],
     "gpt04": [
       {
-        "gitBlob": "d71ed51c56c69b9c09f30cf16b40c9059cab1827",
+        "gitBlob": "f346c9703898ea7cee7b8eba06c0f5147e112916",
         "mode": "100644",
         "path": ".github/workflows/disdex-stable4-annual-integration-research-ci.yml"
       },
@@ -3327,6 +4053,21 @@
         "gitBlob": "de9a7e4c00e1a1c0fa5f2434264785fa9a776b59",
         "mode": "100644",
         "path": "docs/research/STABLE4_T14_ANNUAL_PUBLIC_DIAGNOSTIC_TAPE_20261130.json.gz"
+      },
+      {
+        "gitBlob": "2935026e73035470367c1f4efadac42686e7ed7b",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T14_ANNUAL_YAHOO_IDLE_GAP_20261130.json"
+      },
+      {
+        "gitBlob": "0ea6356cb34e3d4af30d85d6ba2163ee6f662da5",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T14_ANNUAL_YAHOO_IDLE_GAP_AUDIT_20261130.json"
+      },
+      {
+        "gitBlob": "1258e5b794e3be2dfad677d21ab2c96352f0105e",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T14_ANNUAL_YAHOO_IDLE_GAP_TAPE_20261130.json.gz"
       },
       {
         "gitBlob": "d087f898e5f8c0a8a6892e4496b631af1b0ad2ad",
@@ -3599,6 +4340,16 @@
         "path": "scripts/research/stable4_t14_annual_public_diagnostic_audit.py"
       },
       {
+        "gitBlob": "c7544b54c758a263bb3df4220f48934d1a186bb6",
+        "mode": "100644",
+        "path": "scripts/research/stable4_t14_annual_yahoo_idle_gap.py"
+      },
+      {
+        "gitBlob": "b6056df0b6e5bc11186a8617ba39163a3c6d249f",
+        "mode": "100644",
+        "path": "scripts/research/stable4_t14_annual_yahoo_idle_gap_audit.py"
+      },
+      {
         "gitBlob": "ce0250b89254fa42d7120dcfc71dcb88038f9714",
         "mode": "100644",
         "path": "scripts/research/stable4_t14_annual_yahoo_joint.py"
@@ -3739,6 +4490,11 @@
         "path": "tests/test_stable4_t14_annual_public_diagnostic.py"
       },
       {
+        "gitBlob": "4db77171827730c6993d0b2468109ffff97807ee",
+        "mode": "100644",
+        "path": "tests/test_stable4_t14_annual_yahoo_idle_gap.py"
+      },
+      {
         "gitBlob": "3ebbc279300075c68a1343480e057fbf145540fc",
         "mode": "100644",
         "path": "tests/test_stable4_t14_annual_yahoo_joint.py"
@@ -3800,9 +4556,33 @@
       }
     ]
   },
-  "previousUnifiedCommit": "3777a56d6637901b2de3f73738e334ed1a334b26",
-  "priorUnifiedCiSuccess": 46318160980,
+  "previousUnifiedCommit": "a363808c34ad96ef9384432b61dd18e7be4da384",
+  "priorUnifiedCiSuccess": 46318882220,
   "productionChanged": false,
+  "q102MixedHistory": {
+    "allUniverseHistoryReadyClocks": 8760,
+    "annualCounts": {
+      "1h": {
+        "ASTER": 167120,
+        "BINANCE": 8080,
+        "MISSING": 0
+      },
+      "5m": {
+        "ASTER": 2005446,
+        "BINANCE": 96954,
+        "MISSING": 0
+      }
+    },
+    "missingClocks": 0,
+    "modelBtExecuted": false,
+    "nativeAsterBt": false,
+    "policy": "ASTER_VALID_FIRST_BINANCE_ONLY_MISSING_OR_INVALID",
+    "warmupH1Counts": {
+      "ASTER": 84034,
+      "BINANCE": 23966,
+      "MISSING": 0
+    }
+  },
   "schema": "stable4-unified-research-evidence/v2",
   "sizingCertified": false,
   "status": "EVIDENCE_UNIFIED_CERTIFICATION_BLOCKED",

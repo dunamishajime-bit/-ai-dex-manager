@@ -377,4 +377,98 @@ class SupplementalEvidence(unittest.TestCase):
         for ref,h in d["inputPins"].items():
             self.assertEqual(hashlib.sha256(subprocess.check_output(["git","show",ref])).hexdigest(),h,ref)
         self.assertEqual(len(d["blockers"]),6)
+    def test_q102_direct_native_checkpoints(self):
+        import hashlib,subprocess
+        folder=P/"q102-direct-native-checkpoint"
+        d=read(folder/"T05-direct-native-progress.json")
+        self.assertFalse(d["orderAuthority"]);self.assertFalse(d["fullAnnualReplay"])
+        self.assertFalse(d["venueFillCertified"])
+        self.assertEqual((d["readyClocks"],d["blockedClocks"],d["priorDirectNativeClocks"]),(942,7818,96))
+        n=d["additionalDirectNativeClocks"]
+        self.assertGreaterEqual(n,8);self.assertLessEqual(n,846)
+        self.assertEqual(d["totalDirectNativeClocks"],96+n)
+        self.assertEqual(d["remainingReadyClocks"],846-n)
+        self.assertEqual(d["fullReadyNativeParity"],n==846)
+        pinfields=["sourceCommit","sourcePins","canonicalEvidenceCommit","canonicalSha256","inputLedgerSha256","coverageSha256","direct96Sha256","scriptSha256"]
+        def sha(b):return hashlib.sha256(b).hexdigest()
+        raw=subprocess.check_output(["git","show",d["canonicalEvidenceCommit"]+":docs/research/stable4-dd30-gpt01/q102-all-ready-canonical/T05-ready-clock-canonical-selector.json"])
+        self.assertEqual(sha(raw),d["canonicalSha256"])
+        a=json.loads(raw)
+        pending=[x for x in a["rows"] if not x["archivedDirectNative"]]
+        self.assertEqual(len(pending),846)
+        self.assertEqual(len(d["checkpoints"]),n)
+        for i,ref in enumerate(d["checkpoints"]):
+            p=folder/"checkpoints"/f"{i:04d}.json"
+            raw=p.read_bytes().replace(b"\r\n",b"\n")
+            self.assertEqual(sha(raw),ref["sha256"])
+            x=json.loads(raw)
+            self.assertEqual(x["pin"],{k:d[k] for k in pinfields})
+            self.assertEqual((x["index"],ref["index"]),(i,i))
+            self.assertEqual(x["decisionTs"],pending[i]["decisionTs"])
+            self.assertEqual(ref["decisionTs"],x["decisionTs"])
+            self.assertEqual(x["signal"],pending[i]["signal"])
+            self.assertEqual(x["signal"]["side"],0)
+            self.assertTrue(x["equal"]);self.assertFalse(x["orderAuthority"])
+        for f,h in d["sourcePins"].items():
+            self.assertEqual(sha(subprocess.check_output(["git","show",d["sourceCommit"]+":"+f])),h)
+        script=P.parents[2]/"scripts/research/gpt01-q102-direct-native-checkpoint.ts"
+        self.assertEqual(sha(script.read_bytes().replace(b"\r\n",b"\n")),d["scriptSha256"])
+    def test_q102_binance_separate_source_intake(self):
+        import hashlib,subprocess
+        d=read(P/"q102/T05-binance-separated-data-intake.json")
+        self.assertEqual(d["baseCommit"],"41a7674285f6db85714d7030beac9c7c458655ff")
+        self.assertEqual(d["periodUtc"],[1759276800000,1790812800000])
+        self.assertEqual((d["symbolCount"],d["historyHours"],d["binanceReadyClocks"],d["binanceBlockedClocks"]),(20,5400,8760,0))
+        self.assertEqual(d["symbolHourRows"],283200)
+        self.assertEqual(d["febAddedBars"],4752)
+        self.assertFalse(d["orderAuthority"]);self.assertFalse(d["nativeAsterBt"])
+        self.assertFalse(d["signalEvaluationComplete"]);self.assertFalse(d["venueFillCertified"])
+        self.assertFalse(d["sourcePolicy"]["mixedVenueH1"])
+        self.assertEqual(d["sourcePolicy"]["comparisonH1"],"BINANCE_ONLY_CONTIGUOUS")
+        self.assertEqual(d["sourcePolicy"]["asterExecutionPrices"],"ASTER_ONLY_IF_AVAILABLE")
+        raw=subprocess.check_output(["git","show",d["peerCommit"]+":docs/research/gpt03-data-infrastructure/binance-q102-feb-reference.json"])
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),d["peerReferenceSha256"])
+        peer=json.loads(raw)
+        self.assertEqual(d["marketManifestSha256"],peer["marketManifestSha256"])
+        self.assertEqual([x["symbol"] for x in d["rows"]],[x["symbol"] for x in peer["symbols"]])
+        for x,y in zip(d["rows"],peer["symbols"]):
+            self.assertEqual(x["binanceBaseH1Sha256"],y["sourceH1Sha256"])
+            self.assertEqual(x["febAddedBars"],y["additionalWarmupRows"])
+            self.assertEqual(x["binanceH1Rows"],14160)
+            self.assertEqual(x["binanceReadyClocks"],8760)
+            self.assertEqual(x["asterValidM5Bars"]+x["asterMissingOrInvalidM5Bars"],105120)
+            self.assertGreaterEqual(x["asterPositiveFirstAndFollowingOpenClocks"],0)
+            self.assertLessEqual(x["asterPositiveFirstAndFollowingOpenClocks"],8759)
+    def test_q102_aster_first_gap_data(self):
+        import hashlib
+        d=read(P/"q102/T05-aster-first-binance-gap-data.json")
+        self.assertEqual(d["policy"],"ASTER_VALID_FIRST_BINANCE_ONLY_MISSING_OR_INVALID")
+        self.assertEqual(d["periodUtc"],[1759276800000,1790812800000])
+        self.assertEqual((d["symbolCount"],d["seriesCount"],d["allUniverseHistoryReadyClocks"],d["missingClocks"]),(20,40,8760,0))
+        self.assertFalse(d["nativeAsterBt"]);self.assertFalse(d["modelBtExecuted"])
+        self.assertFalse(d["orderAuthority"]);self.assertFalse(d["venueFillCertified"])
+        self.assertEqual(d["outputSchema"][-1],"sourceVenue")
+        self.assertEqual(sum(d["annualCounts"]["1h"].values()),175200)
+        self.assertEqual(sum(d["annualCounts"]["5m"].values()),2102400)
+        self.assertEqual(sum(d["warmupH1Counts"].values()),108000)
+        self.assertEqual(d["annualCounts"]["1h"]["MISSING"],0)
+        self.assertEqual(d["annualCounts"]["5m"]["MISSING"],0)
+        self.assertEqual(d["warmupH1Counts"]["MISSING"],0)
+        raw=(P/"q102/T05-binance-separated-data-intake.json").read_bytes().replace(b"\r\n",b"\n")
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),d["sourceIntakeSha256"])
+        intake=json.loads(raw);by={x["symbol"]:x for x in intake["rows"]}
+        self.assertEqual(d["marketManifestSha256"],intake["marketManifestSha256"])
+        self.assertEqual(len({(x["symbol"],x["interval"]) for x in d["rows"]}),40)
+        for x in d["rows"]:
+            h=x["interval"]=="1h";step=3600000 if h else 300000
+            self.assertEqual(x["expectedBars"],14160 if h else 105120)
+            c=x["counts"];lo,hi=x["periodUtc"]
+            self.assertEqual(sum(v for k,v in c.items() if not k.endswith("zero_volume")),x["expectedBars"])
+            self.assertEqual(sum((b-a)//step for a,b in x["binanceFallbackRangesUtc"]),c.get("annual_BINANCE",0)+c.get("warmup_BINANCE",0))
+            self.assertTrue(all(lo<=a<b<=hi and a%step==b%step==0 for a,b in x["binanceFallbackRangesUtc"]))
+            self.assertEqual(x["invalidBinanceBars"],0)
+            if h:self.assertEqual(x["binanceInputSha256"],by[x["symbol"]]["binancePreparedSha256"])
+            else:
+                self.assertEqual(x["asterInputSha256"],by[x["symbol"]]["asterM5Sha256"])
+                self.assertEqual(c.get("annual_ASTER",0),by[x["symbol"]]["asterValidM5Bars"])
 if __name__=="__main__":unittest.main()

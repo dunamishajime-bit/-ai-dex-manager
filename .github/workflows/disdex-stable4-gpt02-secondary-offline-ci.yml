@@ -124,3 +124,36 @@ jobs:
               assert c['volume']['exitCurrentM5ZeroVolumeRetrospective']==(6 if conservative else 60)
               assert abs(c['postMarkDd']-c['maximumDd'])<1e-9
           PY
+      - name: Verify IDLE alternative TAO source diagnostic remains separate
+        run: |
+          python - <<'PY'
+          import json, pathlib, hashlib
+          p=pathlib.Path('docs/research/gpt02-secondary-20261129')
+          x=json.loads((p/'IDLE-binance-tao-sensitivity.json').read_text(encoding='utf-8'))
+          assert len(x['rows'])==849
+          assert x['missingNativeHours']==x['binanceAvailableMissingHours']==1338
+          assert hashlib.sha256((p/'integration-tapes/IDLE-candidates.jsonl.gz').read_bytes()).hexdigest()==x['candidateSha256']
+          assert x['nativeUnknownStillUnresolved']==60 and x['originalRetainedUnknown']==51
+          for k in ('unknownMissingOnly','unknownBinanceWholeWindow'):
+              assert x[k]['resolved']==60 and x[k]['retained']==28 and x[k]['archivedRetainedRecovered']==28
+              assert x[k]['reasonCounts']=={'RETAINED':28,'TAO_RISK_OFF':23,'RENDER_REMOVED':7,'JUP_GATE':2}
+          assert x['knownMissingOnly']['knownAdmissionMatches']==x['knownMissingOnly']['knownReasonMatches']==789
+          assert x['knownBinanceWholeWindow']['knownAdmissionMatches']==737
+          assert not any(x[k] for k in ('orderAuthority','adopted','fullNativeSevenRunnerBt'))
+          PY
+      - name: Verify separate Binance gap wallet counterfactual
+        run: |
+          python - <<'PY'
+          import json, pathlib, hashlib
+          p=pathlib.Path('docs/research/gpt02-secondary-20261129')
+          x=json.loads((p/'IDLE-binance-wallet-ab-summary.json').read_text(encoding='utf-8'))
+          assert len(x['cases'])==8 and len(x['recoveredCandidates'])==28
+          assert hashlib.sha256((p/'IDLE-binance-tao-sensitivity.json').read_bytes()).hexdigest()==x['fallbackSha256']
+          assert not any(x[k] for k in ('orderAuthority','adopted','fullNativeSevenRunnerBt'))
+          for c in x['cases']:
+              assert c['after']['terminal']<c['before']['terminal']
+              assert len(c['newAdmittedIds'])==14 and not c['removedAdmittedIds']
+              assert c['afterStats']['recoveredAdmitted']==14 and c['afterStats']['recoveredClosedNetPnl']<0
+              assert c['after']['trades']==c['before']['trades']+14
+              assert c['after']['maxDd']>=c['before']['maxDd']-1e-10
+          PY
