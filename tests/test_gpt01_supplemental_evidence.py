@@ -575,4 +575,37 @@ class SupplementalEvidence(unittest.TestCase):
             self.assertEqual(x["referenceExitTs"]-x["strictUnknownFrom"],(x["delayMinutes"]-5)*60000)
         for ref,h in d["inputPins"].items():
             self.assertEqual(hashlib.sha256(subprocess.check_output(["git","show",ref])).hexdigest(),h)
+    def test_q102_mixed_loss_and_fixed_direction_attribution(self):
+        import hashlib,subprocess,math
+        a=read(P/"handoff/q102-mixed-loss-attribution.json")
+        b=read(P/"handoff/q102-mixed-direction-diagnostic.json")
+        self.assertFalse(a["orderAuthority"]);self.assertFalse(b["orderAuthority"])
+        self.assertFalse(a["releaseRecommended"]);self.assertFalse(b["releaseRecommended"])
+        self.assertEqual((a["candidateCount"],b["candidateCount"],b["peerFeatureValuesMatched"]),(459,459,228))
+        self.assertEqual(len({x["decisionTs"] for x in b["records"]}),459)
+        for x in b["records"]:self.assertEqual(x["dataCutoffTs"],x["decisionTs"]-3600000)
+        for ref,h in b["inputPins"].items():
+            self.assertEqual(hashlib.sha256(subprocess.check_output(["git","show",ref])).hexdigest(),h)
+        for ref,h in a["inputPins"].items():
+            self.assertEqual(hashlib.sha256(subprocess.check_output(["git","show",a["sourceCommit"]+":docs/research/stable4-dd30-gpt01/"+ref])).hexdigest(),h)
+        self.assertEqual(len(a["results"]),4);self.assertEqual(len(b["arms"]),4)
+        for x,y in zip(a["results"],b["arms"]):
+            self.assertEqual((x["bps"],x["sizing"]),(y["bps"],y["sizing"]))
+            t=x["total"];self.assertEqual(t["closed"],170)
+            self.assertAlmostEqual(t["pricePnl"]-t["fees"]+t["funding"],t["netPnl"])
+            for g in x["groups"].values():
+                self.assertEqual(sum(z["closed"] for z in g.values()),170)
+                self.assertAlmostEqual(sum(z["netPnl"] for z in g.values()),t["netPnl"])
+            dd=x["drawdownBridge"]
+            self.assertAlmostEqual(dd["cashDelta"]+dd["troughUnrealized"]-dd["peakUnrealized"],dd["troughEquity"]-dd["peakEquity"])
+            self.assertAlmostEqual(dd["exitPricePnlLessExitFees"]-dd["entryFees"]-dd["terminalOpenEntryFee"]+dd["funding"],dd["cashDelta"])
+            self.assertAlmostEqual(100*(1-dd["troughEquity"]/dd["peakEquity"]),dd["maxDdPct"])
+            for v in ("ASTER","BINANCE","MIXED"):
+                g=[y["groups"][v+"/"+s] for s in ("ALIGNED","NOT_ALIGNED","UNKNOWN")]
+                self.assertEqual(sum(z["closed"] for z in g),170)
+                self.assertAlmostEqual(sum(z["netPnl"] for z in g),t["netPnl"])
+        x=a["results"][-1]
+        self.assertEqual(x["total"]["wins"],108)
+        self.assertEqual(x["groups"]["exitReason"]["HARD_STOP"]["closed"],12)
+        self.assertEqual(b["arms"][-1]["groups"]["MIXED/ALIGNED"]["wins"],25)
 if __name__=="__main__":unittest.main()
