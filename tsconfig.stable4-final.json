@@ -20,6 +20,7 @@
     "tests/dd30-q102-native-deadline.test.ts",
     "tests/disdex-runner-cumulative-dd.test.ts",
     "tests/stable4-hype-priority-exit-contract.test.ts"
+    ,"tests/stable4-h48-dd30-plan.test.ts"
   ]
 }
 
