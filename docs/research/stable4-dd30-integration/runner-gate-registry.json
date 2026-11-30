@@ -1,0 +1,50 @@
+{
+  "FET": {
+    "cooldownHours": 24,
+    "maxHoldHours": 24,
+    "reason": "Residual FET policy must remain separate from Q102 FET and any H48/D126 assumption.",
+    "status": "policy-review"
+  },
+  "HYPE": {
+    "candidateCount": 27,
+    "ddPersistenceCertified": false,
+    "exactQuantityProvenance": false,
+    "grossCap": 1.5,
+    "mockTestsPassed": 61,
+    "reason": "H48 coordinator is mock-only; targetGross and signed quantity provenance are missing.",
+    "status": "candidate-only"
+  },
+  "IDLE": {
+    "missingTaoH1Clocks": 1338,
+    "reason": "TAO history is incomplete; no Binance substitution is promoted.",
+    "status": "blocked",
+    "unknownCandidates": 60
+  },
+  "OFFICIAL_MTM": {
+    "fundingOwnerUnresolved": 26,
+    "reason": "Owner-certified private raw export is unavailable.",
+    "recoveredRawRows": 0,
+    "status": "blocked-private-export"
+  },
+  "Q102": {
+    "blockedClocks": 7818,
+    "reason": "Strict deadline exits lack terminal equity; overdue proxy is not adopted.",
+    "status": "blocked",
+    "strictDeadlineUnresolved": 34
+  },
+  "V52": {
+    "executionClass": "reference-only",
+    "expectedL2Files": 87600,
+    "reason": "Yahoo/reference prices are not synchronized historical venue L2.",
+    "status": "blocked",
+    "unavailableL2Files": 87578,
+    "verifiedL2Files": 22
+  },
+  "certification": {
+    "globalHoldTransition": "not-authorized",
+    "orderAuthority": false,
+    "releaseRecommended": false
+  },
+  "schema": "stable4-dd30-runner-gate-registry/v1"
+}
+
