@@ -1,0 +1,118 @@
+{
+  "baseSha": "41a7674285f6db85714d7030beac9c7c458655ff",
+  "certification": {
+    "blockers": [
+      "Q102_STRICT_EXIT",
+      "H48_SIZING",
+      "V52_L2",
+      "OFFICIAL_MTM",
+      "RISK_OUTCOME"
+    ],
+    "monitorOnlyEligible": false,
+    "orderAuthority": false,
+    "productionChanged": false,
+    "releaseRecommended": false,
+    "status": "OFFLINE_RESEARCH_DELIVERABLES_COMPLETE_NATIVE_CERTIFICATION_BLOCKED"
+  },
+  "economics": {
+    "feesBps": [
+      10,
+      30
+    ],
+    "gross": {
+      "crypto": 3.0,
+      "stock": 4.0,
+      "total": 4.25
+    },
+    "initialCapitalJpy": 10000,
+    "periodEndUtcExclusive": "2026-10-01T00:00:00Z",
+    "periodStartUtc": "2025-10-01T00:00:00Z",
+    "sharedRiskDailyLossPct": 7.5,
+    "v4NewEntryDrawdownStopPct": 30.0
+  },
+  "fet": {
+    "classification": "policy-source-separation-required",
+    "cooldownHours": 24,
+    "maxHoldHours": 24
+  },
+  "hype": {
+    "candidateCount": 27,
+    "classification": "candidate-only-no-production-quantity",
+    "grossCap": 1.5,
+    "mockTestsPassed": 61
+  },
+  "idle": {
+    "classification": "missing-history-no-substitution",
+    "missingTaoH1Clocks": 1338,
+    "unknownCandidates": 60
+  },
+  "officialMtm": {
+    "classification": "private-export-blocked",
+    "fundingOwnerUnresolved": 26,
+    "incomeRows": 560,
+    "officialTradeRows": 193,
+    "rebateUnresolved": 132,
+    "recoveredRawRows": 0
+  },
+  "pengu": {
+    "classification": "reference-replacement-no-duplicate-append",
+    "dd30ExceededInAllFourArms": true,
+    "previousCandidateCount": 76,
+    "replacementCandidateCount": 80
+  },
+  "q102": {
+    "asterFirstBinanceSupplementalCandidateCount": 459,
+    "blockedClocks": 7818,
+    "candidateCount": 38,
+    "classification": "partial-native-source-blocked",
+    "readyClocks": 942,
+    "strictDeadlineUnresolved": 34
+  },
+  "schema": "stable4-dd30-integration-manifest/v1",
+  "sourceArtifacts": {
+    "gpt01": {
+      "artifactPath": "docs/research/stable4-dd30-gpt01/README.md",
+      "ci": "46384572641",
+      "classification": "adopted-evidence"
+    },
+    "gpt02": {
+      "artifactPath": "docs/research/gpt02-secondary-20261129/FINAL-CHECKPOINT.md",
+      "ci": "46384956620",
+      "classification": "candidate-evidence"
+    },
+    "gpt03": {
+      "artifactPath": "docs/research/gpt03-data-infrastructure/T11-PRIVATE-EXPORT-HANDOFF.md",
+      "ci": "46381936473",
+      "classification": "blocked-private-evidence"
+    },
+    "gpt04": {
+      "artifactPath": "docs/research/STABLE4_GPT04_FINAL_OFFLINE_CLOSURE_20261130.json",
+      "ci": "46382097620",
+      "classification": "offline-closure"
+    }
+  },
+  "sources": {
+    "gpt01": "2e15f95b0951748f0b1ae48c95c8be1303233014",
+    "gpt02": "da2ba1fa537efb637d28495403086fbe82269cc4",
+    "gpt03": "fd6ff9eeb46339e9a90e853fa65d7ee457e56852",
+    "gpt04": "cc5c7715fb3235ad67f8460a76ff3508a198ec85"
+  },
+  "v4": {
+    "classification": "candidate-ledger-unverified-exits",
+    "entryWindowMs": 900000,
+    "nativeInternalErrors": 34,
+    "recoveredGapClocks": 81,
+    "recoveredLateObservations": 1,
+    "recoveredNewCandidates": 17,
+    "recoveredObservations": 35,
+    "recoveredUnionCandidates": 1481,
+    "recoveredUniqueIds": 18
+  },
+  "v52": {
+    "annualExpectedL2Files": 87600,
+    "classification": "reference-yahoo-not-executable-l2",
+    "unavailableL2Files": 87578,
+    "verifiedL2Files": 22
+  }
+}
+
