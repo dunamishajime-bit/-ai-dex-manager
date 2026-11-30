@@ -1,0 +1,15 @@
+{
+  "tradeCount": 21135,
+  "sharedTripCount": 557,
+  "sharedFlattenCount": 200,
+  "sameClockStockAdmissionBeforePostStockTrip": 0,
+  "v52TripCount": 666,
+  "v52FlattenCount": 711,
+  "entryGrossBreaches": 0,
+  "arms": 36,
+  "orderAuthority": false,
+  "fullNativeSevenRunnerBt": false,
+  "mtmRows": 3784356,
+  "ddCrossings": 126,
+  "postCrossAdmissions": 0
+}
