@@ -1,5 +1,5 @@
 /**
- * Native H48 STOP8 strategy coordinator for a future immutable LIVE runner.
+ * Native H48 STOP8 source candidate. Not an installed runtime entrypoint.
  *
  * This module is NOT an installed VPS service, order permit or approval. The
  * only path to an order is through H48NativeOrderExecutor which independently
@@ -23,9 +23,7 @@ import {assessH48ProtectedRestart} from "./hype-h48-protected-restart";
 import type {H48Stop8Intent} from "./hype-h48-resident-stop8";
 import type {H48Stop8Retirement} from "./hype-h48-stop8-retirement";
 import type {H48OrderExecutionOutcome} from "./hype-h48-native-order-executor";
-import {
-  inspectH48AllRunnerGrossAndRisk,type H48AllRunnerRiskObservation,
-} from "./hype-h48-allrunner-risk-precheck";
+import {evaluateH48SizingDdCandidate,type H48SizingContext,type H48SizingDdReceipt,type H48SizingDdVerifier} from "./hype-h48-entry-sizing-dd-candidate";
 import {evaluateHypeH48TimeOnlyExit,createHypeH48TimeOnlyContract} from "./hype-stable4-time-only-contract";
 
 export type H48NativeCoordinatorDecision=Readonly<{
@@ -55,7 +53,8 @@ export class H48NativeStop8Coordinator {
     stop8:()=>Promise<H48Stop8Intent|null>;
     stopRetirement:()=>Promise<H48Stop8Retirement|null>;
     root:H48NativePositionPolicyAuthority;
-    readAllRunnerRisk:()=>Promise<H48AllRunnerRiskObservation>;
+    readEntryEvidence:(context:H48SizingContext)=>Promise<H48SizingDdReceipt|undefined>;
+    sizingVerifier?:H48SizingDdVerifier;
     order:{submitPrepared():Promise<H48OrderExecutionOutcome>};
     now?:()=>number;
   }){
@@ -67,6 +66,7 @@ export class H48NativeStop8Coordinator {
     entry?:H48EntryBoundary;hypeClosed?:readonly H48ClosedHour[];
     btcClosed?:readonly H48ClosedHour[];
     exitBoundary?:{openTs:number;open:number;observedAt:number};
+    /** Deprecated: quantity must originate exclusively from verified sizing evidence. */
     requestedQuantity?:number;
   }):Promise<H48NativeCoordinatorDecision>{
     const d=this.dep,now=(d.now??Date.now)();
@@ -95,23 +95,25 @@ export class H48NativeStop8Coordinator {
       const checkpoint=checkpointH48ResearchGrid(state,sequence);
       state=await d.store.save(state,checkpoint,d.lease);
       if(state.mode==="FLAT"&&sequence.decision.status==="RESEARCH_CANDIDATE"){
-        const qty=input.requestedQuantity;
-        if(typeof qty!=="number"||!Number.isFinite(qty)||qty<=0)
-          return held("ENTRY_QUANTITY_NOT_CERTIFIED");
-        const risk=inspectH48AllRunnerGrossAndRisk(await d.readAllRunnerRisk());
-        if(risk.status!=="SOURCE_EVIDENCE_READY_NOT_AUTHORIZED")
-          return held("PORTFOLIO_RISK_OR_GROSS_BLOCKED:"+risk.blockers.join(","));
+        if(input.requestedQuantity!==undefined)return held("LEGACY_ENTRY_QUANTITY_FORBIDDEN");
+        const context:H48SizingContext=structuredClone({sourceSha:d.sourceSha,planSha256:d.planSha256,now,entry:input.entry,venue});
+        let evidence:H48SizingDdReceipt|undefined;
+        try{evidence=await d.readEntryEvidence(structuredClone(context));}
+        catch{return held("ENTRY_SIZING_DD_READ_FAILED");}
+        const sizing=await evaluateH48SizingDdCandidate(context,evidence,d.sizingVerifier);
+        if(sizing.status==="BLOCKED")return held(sizing.reason);
+        const qty=sizing.quantity;
         const c=createHypeH48TimeOnlyContract({
           sourceSha:d.sourceSha,
-          positionId:"H48|HYPEUSDT|"+input.entry.openTs,
-          logicalEntryTs:input.entry.openTs,
+          positionId:"H48|HYPEUSDT|"+context.entry.openTs,
+          logicalEntryTs:context.entry.openTs,
         });
         const proof=await d.root.attestPosition({
           contract:c,quantity:qty,lease:d.lease,now,
         });
         const pending=prepareH48Stop8Entry({
           state,contract:c,evidence:proof,planSha256:d.planSha256,
-          quantity:qty,referencePrice:input.entry.open,now,
+          quantity:qty,referencePrice:context.entry.open,now,
         });
         await d.store.save(state,pending,d.lease);
         const outcome=await d.order.submitPrepared();
