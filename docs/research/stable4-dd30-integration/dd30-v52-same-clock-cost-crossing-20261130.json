@@ -1,0 +1,45 @@
+{
+  "schema": "dd30-v52-same-clock-cost-crossing/v1",
+  "sourceSha256": "6bb532e85c2d11f990c9a48bc1677c9078b88d9ccc567973e0a2baef885a6218",
+  "marketManifestSha256": "b72fc1d54d524f94656b7ea7181f4703d1787b34d056e7445b4c06cb7d21dcd0",
+  "crossings": [
+    {
+      "arm": "synthetic/BEAR/BEAR-30-FIXED_INITIAL",
+      "runner": "V52",
+      "atMs": 1774625400000,
+      "decisionId": "V52:V50_POST_OPEN_BASIS:1774625400000",
+      "ddBefore": 0.29992619249584185,
+      "ddAfter": 0.30163252184502576,
+      "notional": 13834.093301716355,
+      "entryPrice": 42.8496371586851,
+      "mid": 42.837739280593205,
+      "qty": 322.85205241025835,
+      "modeledEntryFee": 20.751139952574533,
+      "entrySpreadMtm": 3.8412543612949257,
+      "runnerMtmDelta": -16.909885591279817,
+      "residual": -2.0961010704922955e-13,
+      "classification": "ENTRY_COST_CAUSED_CROSSING",
+      "orderAuthority": false
+    },
+    {
+      "arm": "synthetic/BEAR/BEAR-30-CURRENT_EQUITY",
+      "runner": "V52",
+      "atMs": 1774881000000,
+      "decisionId": "V52:V11_EQ:1774881000000",
+      "ddBefore": 0.2994980936782894,
+      "ddAfter": 0.3010994583029166,
+      "notional": 10382.65090865135,
+      "entryPrice": 40.817908750814,
+      "mid": 40.832340275051706,
+      "qty": 254.36508695326773,
+      "modeledEntryFee": 15.573976362977026,
+      "entrySpreadMtm": 3.6708759175926717,
+      "runnerMtmDelta": -11.903100445384553,
+      "residual": -1.9895196601282805e-13,
+      "classification": "ENTRY_COST_CAUSED_CROSSING",
+      "orderAuthority": false
+    }
+  ],
+  "orderAuthority": false,
+  "limit": "Modeled spread and commission reconcile observed crossing. Pre-entry DD was under 30%; post-entry crossed. Not an already-over-DD admission."
+}
