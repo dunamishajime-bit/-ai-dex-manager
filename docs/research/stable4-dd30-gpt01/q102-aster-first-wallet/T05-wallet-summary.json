@@ -1,0 +1,184 @@
+{
+  "schema": "gpt01-q102-aster-first-reference-wallet/v1",
+  "periodUtc": [
+    1759276800000,
+    1790812800000
+  ],
+  "inputManifestSha256": "96849531732976528f92af3afc513a4f61188c08168b1ac1498be93728a0ae79",
+  "exitSummarySha256": "7b7c0c70d58ffc8cc971dd668c45a23450779b16afacecd3ae4ff0716f3a36f1",
+  "exitTapeSha256": "40b29f99d991cab4278a3d691191824d6e9ddd9e1d1392f5441aba09de8dd1f8",
+  "markInputPins": {
+    "APTUSDT": "9d97d1fa5f34ac252962b5801a425ef5903c76944b316f66d1ba071cead9ffef",
+    "ARBUSDT": "0fcefe72eb3ddeff8035ce8225df2a518f9ad40d5df3cce5fbb9f65ac34f2bea",
+    "AVAXUSDT": "981440008e4c561a502396187887f67de47c6d953604e1eb87798e3d189dad4f",
+    "DOGEUSDT": "11c6c6cad12fccb4ec0a32546f44fbbf6925a75c0e6d339ae8f6d1269bbf6f36",
+    "ENAUSDT": "b7a52514f364c0796b2e2740f0858607e12a70240a399729e2256943631bf763",
+    "FETUSDT": "0bfce087cb59d42d594c4df71cb119395f17f4507c22bf4bc5925a222ac1d8c4",
+    "FILUSDT": "85ba45e089e37c8605d9042baa5660f353bf478f323857eae0f5ad6fbcdb02d3",
+    "NEARUSDT": "f0fa9275b1dbde779a56376765d52ee32807a99e86b66a8879a4f14e1d8d6d15",
+    "ONDOUSDT": "717819094ce233ea9ef1ac36ae8d3e32b3097e8ca79ca5799df548410b044c09",
+    "OPUSDT": "4fa058e6de0eafa0262428436a70c810e28532b486b02e8280a149f3934929d4",
+    "RENDERUSDT": "2bbb1ce3e1f6ff351fd672cac8c99d405aba7ebb97899f8e0e3e0f796fbe4069",
+    "SEIUSDT": "1cb6eb00df54eec8736f39050038b21ff303982cdae54d9bb744dbabf656ffe8",
+    "SUIUSDT": "a3d2c9c62dfd5296c6165908030542726bb8a3aed78799672bd77971f9aed520",
+    "UNIUSDT": "3b81ec4323ae6fae3552ad174c9219b89ec407f434e537f62c408feef5e4d338"
+  },
+  "candidateCount": 459,
+  "results": [
+    {
+      "bps": 10,
+      "sizing": "FIXED_INITIAL",
+      "entered": 7,
+      "closed": 6,
+      "wins": 3,
+      "closedByEntryVenue": {
+        "ASTER": 5,
+        "BINANCE": 1
+      },
+      "terminalMarkedEquity": null,
+      "lastKnownEquity": 12052.860168834242,
+      "lastKnownTs": 1760159100000,
+      "maxObservedDdPct": 16.506102352780395,
+      "maxObservedGross": 2.642045883038639,
+      "ddLatched": false,
+      "firstDDCrossing": null,
+      "unresolved": true,
+      "unresolvedReason": {
+        "decisionTs": 1760072400000,
+        "symbol": "UNIUSDT",
+        "status": "TIME_EXIT_PRICE_UNAVAILABLE",
+        "firstUnknownTs": 1760159400000,
+        "observedThrough": 1760159100000
+      },
+      "terminalOpen": 1760072400000,
+      "admissionCounts": {
+        "MODEL_ENTER": 7,
+        "ONE_SLOT_OCCUPIED": 18,
+        "FIRST_CONFIRMED_M5_ZERO_VOLUME": 1,
+        "UNRESOLVED_POSITION_LATCH": 433
+      },
+      "closedNetPnl": -77.45724009714525,
+      "fundingCashflow": 7.811648240524159
+    },
+    {
+      "bps": 10,
+      "sizing": "CURRENT_EQUITY",
+      "entered": 7,
+      "closed": 6,
+      "wins": 3,
+      "closedByEntryVenue": {
+        "ASTER": 5,
+        "BINANCE": 1
+      },
+      "terminalMarkedEquity": null,
+      "lastKnownEquity": 12026.193097011319,
+      "lastKnownTs": 1760159100000,
+      "maxObservedDdPct": 16.416989734115738,
+      "maxObservedGross": 2.642045883038639,
+      "ddLatched": false,
+      "firstDDCrossing": null,
+      "unresolved": true,
+      "unresolvedReason": {
+        "decisionTs": 1760072400000,
+        "symbol": "UNIUSDT",
+        "status": "TIME_EXIT_PRICE_UNAVAILABLE",
+        "firstUnknownTs": 1760159400000,
+        "observedThrough": 1760159100000
+      },
+      "terminalOpen": 1760072400000,
+      "admissionCounts": {
+        "MODEL_ENTER": 7,
+        "ONE_SLOT_OCCUPIED": 18,
+        "FIRST_CONFIRMED_M5_ZERO_VOLUME": 1,
+        "UNRESOLVED_POSITION_LATCH": 433
+      },
+      "closedNetPnl": -85.83807695204935,
+      "fundingCashflow": 7.8451427871977115
+    },
+    {
+      "bps": 30,
+      "sizing": "FIXED_INITIAL",
+      "entered": 7,
+      "closed": 6,
+      "wins": 3,
+      "closedByEntryVenue": {
+        "ASTER": 5,
+        "BINANCE": 1
+      },
+      "terminalMarkedEquity": null,
+      "lastKnownEquity": 11913.79270592953,
+      "lastKnownTs": 1760159100000,
+      "maxObservedDdPct": 16.6685475783921,
+      "maxObservedGross": 2.648938477295037,
+      "ddLatched": false,
+      "firstDDCrossing": null,
+      "unresolved": true,
+      "unresolvedReason": {
+        "decisionTs": 1760072400000,
+        "symbol": "UNIUSDT",
+        "status": "TIME_EXIT_PRICE_UNAVAILABLE",
+        "firstUnknownTs": 1760159400000,
+        "observedThrough": 1760159100000
+      },
+      "terminalOpen": 1760072400000,
+      "admissionCounts": {
+        "MODEL_ENTER": 7,
+        "ONE_SLOT_OCCUPIED": 18,
+        "FIRST_CONFIRMED_M5_ZERO_VOLUME": 1,
+        "UNRESOLVED_POSITION_LATCH": 433
+      },
+      "closedNetPnl": -209.02470300185163,
+      "fundingCashflow": 7.811648240524159
+    },
+    {
+      "bps": 30,
+      "sizing": "CURRENT_EQUITY",
+      "entered": 7,
+      "closed": 6,
+      "wins": 3,
+      "closedByEntryVenue": {
+        "ASTER": 5,
+        "BINANCE": 1
+      },
+      "terminalMarkedEquity": null,
+      "lastKnownEquity": 11862.405573603392,
+      "lastKnownTs": 1760159100000,
+      "maxObservedDdPct": 16.42557620161752,
+      "maxObservedGross": 2.648938477295037,
+      "ddLatched": false,
+      "firstDDCrossing": null,
+      "unresolved": true,
+      "unresolvedReason": {
+        "decisionTs": 1760072400000,
+        "symbol": "UNIUSDT",
+        "status": "TIME_EXIT_PRICE_UNAVAILABLE",
+        "firstUnknownTs": 1760159400000,
+        "observedThrough": 1760159100000
+      },
+      "terminalOpen": 1760072400000,
+      "admissionCounts": {
+        "MODEL_ENTER": 7,
+        "ONE_SLOT_OCCUPIED": 18,
+        "FIRST_CONFIRMED_M5_ZERO_VOLUME": 1,
+        "UNRESOLVED_POSITION_LATCH": 433
+      },
+      "closedNetPnl": -214.81131534335705,
+      "fundingCashflow": 7.8338356130984526
+    }
+  ],
+  "ledgerPins": {
+    "T05-10-CURRENT_EQUITY.json.gz": "c6aa294d247d4a1d84e132e4de4b2b20f3daf610b76f0aa572726d15e42f2510",
+    "T05-10-FIXED_INITIAL.json.gz": "a278b5a2284805029b025cf9a1378b906e8c1034420133e4540ca9cc200fd18f",
+    "T05-30-CURRENT_EQUITY.json.gz": "991731bebc089a28f2655ecd4a9289a213bdad9fef73f03ab43c3d4b4d941ec2",
+    "T05-30-FIXED_INITIAL.json.gz": "3e5f5ebcf179baa31b974db594fadec585aeb40c03622438e274278caa82e3cf"
+  },
+  "orderAuthority": false,
+  "fullNativeBt": false,
+  "venueFillCertified": false,
+  "limitations": [
+    "Standalone one-slot reference accounting, original native requested gross, entry cap 3x, DD30 new-entry latch and no forced liquidation. No shared wallet or actual venue fills.",
+    "Funding uses matched-source public events already recorded by the independent exit model. Boundary rates excluded; not signed account funding. Mark-to-market is previous completed M5 close.",
+    "If the frozen modeled exit is unresolved, future equity is unknown and subsequent entries are blocked. No fake full-year return; lastKnownEquity is NOT a terminal-year equity when unresolved.",
+    "Binance fallback is hypothetical reference exposure only; no ASTER fill is inferred. No optimization or strategy modification."
+  ]
+}

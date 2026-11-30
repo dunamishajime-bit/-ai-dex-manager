@@ -471,4 +471,51 @@ class SupplementalEvidence(unittest.TestCase):
             else:
                 self.assertEqual(x["asterInputSha256"],by[x["symbol"]]["asterM5Sha256"])
                 self.assertEqual(c.get("annual_ASTER",0),by[x["symbol"]]["asterValidM5Bars"])
+    def test_q102_aster_first_annual_reference(self):
+        import hashlib
+        sha=lambda b:hashlib.sha256(b).hexdigest()
+        folder=P/"q102-aster-first-selector"
+        d=read(folder/"T05-mixed-selector-progress.json")
+        self.assertTrue(d["completeAnnualCandidateModel"]);self.assertFalse(d["fullNativeBt"]);self.assertFalse(d["orderAuthority"])
+        self.assertEqual(d["counts"],{"clocks":8760,"fullMemoizedCalls":1617,"screenOnly":7143,"directNativeParityChecks":24,"positiveCandidates":459,"asterOpenCandidates":404,"binanceOpenCandidates":55,"commonReferenceEqual":942,"commonReferenceDifferent":0,"clocksWithFallbackHistory":7818})
+        self.assertEqual(len(d["checkpoints"]),12)
+        records=[]
+        for m in d["checkpoints"]:
+            p=folder/"monthly"/m["name"];self.assertEqual(sha(p.read_bytes()),m["sha256"])
+            q=read(p);self.assertEqual(q["pin"],d["pin"]);self.assertEqual(len(q["records"]),m["rows"])
+            records.extend(q["records"])
+        self.assertEqual([x["decisionTs"] for x in records],list(range(1759276800000,1790812800000,3600000)))
+        expected={x["decisionTs"]:x["signal"] for x in records if x.get("signal") and x["signal"]["side"]}
+        self.assertEqual(len(expected),459)
+        for x in records:
+            if x.get("signal"):self.assertEqual(x["signal"]["dataCutoffTs"],x["decisionTs"]-3600000)
+            else:self.assertFalse(x["highVolRawGridSymbols"]);self.assertFalse(x["s34CandidateIds"])
+        folder=P/"q102-aster-first-exits";s=read(folder/"T05-independent-exit-summary.json")
+        self.assertEqual(s["selectorSha256"],sha((P/"q102-aster-first-selector/T05-mixed-selector-progress.json").read_bytes().replace(b"\r\n",b"\n")))
+        p=folder/"T05-independent-exits.json.gz";self.assertEqual(sha(p.read_bytes()),s["tapeSha256"])
+        rows=read(p)["rows"]
+        self.assertEqual({x["decisionTs"]:x["signal"] for x in rows},expected)
+        self.assertEqual(s["counts"]["status"],{"FIRST_CONFIRMED_M5_ZERO_VOLUME":132,"MODELED_EXIT_NOT_FILL":292,"STUDY_END_OPEN_POSITION":1,"TIME_EXIT_PRICE_UNAVAILABLE":34})
+        self.assertEqual((s["counts"]["asterEntryModels"],s["counts"]["binanceEntryModels"],s["counts"]["mixedHoldingModels"],s["counts"]["fundingEvents"]),(272,55,0,1008))
+        for r in rows:
+            self.assertTrue(r["modelOnly"])
+            for f in r["fundingEvents"]:
+                self.assertLess(f["markTs"],f["sourceTs"])
+                self.assertAlmostEqual(f["cashflowPerUnit"],-r["signal"]["side"]*f["rate"]*f["markProxy"])
+        folder=P/"q102-aster-first-wallet";w=read(folder/"T05-wallet-summary.json")
+        self.assertEqual(w["exitTapeSha256"],s["tapeSha256"]);self.assertFalse(w["fullNativeBt"])
+        self.assertEqual(len(w["results"]),4)
+        for q in w["results"]:
+            name=f'T05-{q["bps"]}-{q["sizing"]}.json.gz'
+            p=folder/name;self.assertEqual(sha(p.read_bytes()),w["ledgerPins"][name])
+            x=read(p);self.assertEqual(x["summary"],q)
+            self.assertEqual((q["entered"],q["closed"],q["wins"]),(7,6,3))
+            self.assertTrue(q["unresolved"]);self.assertIsNone(q["terminalMarkedEquity"])
+            self.assertEqual(q["unresolvedReason"]["symbol"],"UNIUSDT")
+            self.assertEqual(q["unresolvedReason"]["status"],"TIME_EXIT_PRICE_UNAVAILABLE")
+            self.assertEqual(q["admissionCounts"]["UNRESOLVED_POSITION_LATCH"],433)
+            self.assertEqual(len(x["admission"]),459);self.assertEqual(len(x["marks"]),105121)
+            self.assertIsNone(x["marks"][-1]["equity"])
+            self.assertAlmostEqual(sum(r["netPnl"] for r in x["ledger"]),q["closedNetPnl"])
+            self.assertAlmostEqual(sum(f["amount"] for f in x["fundEvents"]),q["fundingCashflow"])
 if __name__=="__main__":unittest.main()
