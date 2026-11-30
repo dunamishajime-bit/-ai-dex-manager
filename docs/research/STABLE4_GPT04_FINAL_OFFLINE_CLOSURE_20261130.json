@@ -1,0 +1,587 @@
+{
+  "base": "41a7674285f6db85714d7030beac9c7c458655ff",
+  "blockers": [
+    {
+      "id": "Q102_STRICT_EXIT",
+      "required": "Actual executable decision/exit evidence, or separately approved overdue lifecycle. Strict 8 arms lack annual terminal equity.",
+      "status": "UNRESOLVED"
+    },
+    {
+      "id": "H48_SIZING",
+      "required": "Source-bound approved quantity formula and signed matching equity/quote/notional. Cap-only 1.5x does not determine quantity.",
+      "status": "EXTERNAL_PROVENANCE_REQUIRED"
+    },
+    {
+      "id": "V52_L2",
+      "required": "Historical synchronized ASTER/reference L2 with snapshots and gap-free incremental sequence; Yahoo proxy insufficient.",
+      "status": "DATA_UNAVAILABLE"
+    },
+    {
+      "id": "OFFICIAL_MTM",
+      "required": "Exact protected raw capture path or independently authorized export; 193 trades / 560 income original records; lossless IDs and owner mapping. No new signed request performed.",
+      "status": "PRIVATE_ORIGINAL_UNAVAILABLE"
+    },
+    {
+      "id": "RISK_OUTCOME",
+      "required": "Headroom 59 unique clocks, Q102 cumulative DD >30 in all 4, account DD >30 in all 4; artificial-market risk outcomes fail. No forced liquidation or optimized threshold claimed.",
+      "status": "NOT_PASSED"
+    }
+  ],
+  "decision": "Freeze evidence. No repeated parameter sweep on the same annual period. Separate genuinely new data/approved contract from already completed model research.",
+  "evidencePins": {
+    "STABLE4_T13_ANNUAL_ENTRY_HEADROOM_20261130.json": "2cdf3c2e3d406bbb033cfd7a7fd164dd0fffd15a3bad76b4289feb0011371a25",
+    "STABLE4_T13_ANNUAL_ENTRY_HEADROOM_AUDIT_20261130.json": "34a234d1a122c5fe9668db8bcba081d16f5a4f5b1d3f36abbb69d97c0be1c055",
+    "STABLE4_T14_ANNUAL_Q102_MIXED_STRICT_20261130.json": "08d0996f52b7646f4d1ac0d96de252334a8982bfec0e7c6a75836d4054d7bc73",
+    "STABLE4_T14_ANNUAL_Q102_OVERDUE_JOINT_20261130.json": "93e87d0109091c4f0c2c247957780b981008b34cda063fd7bc1decf77a85027d",
+    "STABLE4_T14_ANNUAL_Q102_OVERDUE_JOINT_AUDIT_20261130.json": "fec697acca49a82e3d2d838a862e19b1e42f7cfa2537ff254fe1d385c2b1982f",
+    "STABLE4_T15_COMMON_SIX_MATRIX_20261130.json": "8447040986730dc1f09dcdf7ed29d734a2261557fa41567054fa483a2795ed7a",
+    "STABLE4_T15_SEVEN_BASIS_MATRIX_20261130.json": "85577ea2092f7999be9359a5b3a945ed4fd93e533307437cba3691cbae5ecd28",
+    "gpt01/docs/research/stable4-dd30-gpt01/handoff/v4-p91-historical-loss-attribution.json": "35cdcb91ddc78db9aa6f90bc64b6bf0bd65b24f3bf95a3058e36d7361426d824",
+    "gpt02/docs/research/gpt02-secondary-20261129/HYPE-sizing-lineage-audit.json": "db89702b7753489b0e1e1453ba4350c1402b0ce2dcb0191ecb835f577d211045",
+    "gpt02/docs/research/gpt02-secondary-20261129/integration-tapes/M5-exits-v2-HYPE-m5-exits.jsonl.gz": "80f085cda68703190a4baea42bd558d1aa688b9d493995404a6acc6634760802",
+    "gpt02/docs/research/gpt02-secondary-20261129/integration-tapes/M5-exits-v2-IDLE-m5-exits.jsonl.gz": "8cecdb10af9659653cb15becce34330f6e25824c7876e9dba148585eaea7c826",
+    "gpt03/docs/research/gpt03-data-infrastructure/q102-funding-raw-lineage-audit.json": "7deb72b43cd782711a3f1e9207e882290ae0f842d4f7a1d5562e1f4ab1b6115b",
+    "overdueCandidateTape": "f239f223c2b624e9a697a9bba2cf2d4e9e2eb4e15008b2ca13f3e4ee0cb137eb"
+  },
+  "headroom": {
+    "arms": {
+      "PRIOR_VOLUME-10-CURRENT_EQUITY": {
+        "accountMaxDd": 0.3178367776913551,
+        "entriesAtDriftClocks": 0,
+        "eventQ102MaxDd": 0.3435907879032576,
+        "finalEquity": 625321.2551874355,
+        "firstQ102DD30": {
+          "activeQ102": [
+            "Q102:FILUSDT:HIGH_VOL::1762859100000"
+          ],
+          "equity": 21359.244949044525,
+          "eventDd": 0.30095956891489994,
+          "sampledDd": 0.30095662829333336,
+          "ts": 1762862100000
+        },
+        "grossDriftRows": 59,
+        "grossEpisodes": [
+          {
+            "activeIdsAtPeak": [
+              "V4:BNBUSDT:REC_X04_TIME_24H:1762286400000",
+              "V4:BNBUSDT:REC_G4_MATURE_REL_RANGE:1762300800000",
+              "V4:SOLUSDT:REC_X05_TIME_36H:1762315200000",
+              "Q102:AVAXUSDT:REV:REV12_T0.03_H12:1762333500000",
+              "V4:BTCUSDT:REC_G5_SLOW_TREND:1762336800000"
+            ],
+            "end": 1762362000000,
+            "maxGross": 3.0026715645597855,
+            "peakTs": 1762362000000,
+            "rows": 1,
+            "start": 1762362000000
+          },
+          {
+            "activeIdsAtPeak": [
+              "V4:BNBUSDT:REC_X04_TIME_24H:1762286400000",
+              "V4:BNBUSDT:REC_G4_MATURE_REL_RANGE:1762300800000",
+              "V4:SOLUSDT:REC_X05_TIME_36H:1762315200000",
+              "Q102:AVAXUSDT:REV:REV12_T0.03_H12:1762333500000",
+              "V4:BTCUSDT:REC_G5_SLOW_TREND:1762336800000"
+            ],
+            "end": 1762364700000,
+            "maxGross": 3.0163942045946626,
+            "peakTs": 1762363800000,
+            "rows": 5,
+            "start": 1762363500000
+          },
+          {
+            "activeIdsAtPeak": [
+              "V4:BNBUSDT:REC_X04_TIME_24H:1762286400000",
+              "V4:BNBUSDT:REC_G4_MATURE_REL_RANGE:1762300800000",
+              "V4:SOLUSDT:REC_X05_TIME_36H:1762315200000",
+              "Q102:AVAXUSDT:REV:REV12_T0.03_H12:1762333500000",
+              "V4:BTCUSDT:REC_G5_SLOW_TREND:1762336800000"
+            ],
+            "end": 1762369500000,
+            "maxGross": 3.0451004172592047,
+            "peakTs": 1762368000000,
+            "rows": 10,
+            "start": 1762366800000
+          },
+          {
+            "activeIdsAtPeak": [
+              "IDLE:TIAUSDT:IDLE_TIA_BREAKDOWN_SHORT_VOLCAP100:1780416000000",
+              "V4:AAVEUSDT:REC_X01_TIME_24H:1780430400000",
+              "V4:ADAUSDT:REC_X03_TIME_12H:1780430400000",
+              "V4:BNBUSDT:R21_OLD24:1780441200000",
+              "V4:SOLUSDT:REC_X03_TIME_12H:1780444800000",
+              "V4:ETHUSDT:REC_X06_TIME_12H:1780459200000",
+              "V4:XRPUSDT:REC_X02_TIME_36H:1780459200000"
+            ],
+            "end": 1780473300000,
+            "maxGross": 3.1847908881128197,
+            "peakTs": 1780469100000,
+            "rows": 35,
+            "start": 1780463100000
+          },
+          {
+            "activeIdsAtPeak": [
+              "IDLE:TIAUSDT:IDLE_TIA_BREAKDOWN_SHORT_VOLCAP100:1780416000000",
+              "V4:AAVEUSDT:REC_X01_TIME_24H:1780430400000",
+              "V4:BNBUSDT:R21_OLD24:1780441200000",
+              "V4:SOLUSDT:REC_X03_TIME_12H:1780444800000",
+              "V4:ETHUSDT:REC_X06_TIME_12H:1780459200000",
+              "V4:XRPUSDT:REC_X02_TIME_36H:1780459200000"
+            ],
+            "end": 1780487100000,
+            "maxGross": 3.0468499053191676,
+            "peakTs": 1780485900000,
+            "rows": 8,
+            "start": 1780485000000
+          }
+        ],
+        "maxGross": 3.1847908881128197,
+        "mtmRows": 105121,
+        "q102EntriesAfterObservedDD30": 0,
+        "sampledQ102MaxDd": 0.3435880266165
+      },
+      "PRIOR_VOLUME-30-CURRENT_EQUITY": {
+        "accountMaxDd": 0.35053462835050775,
+        "entriesAtDriftClocks": 0,
+        "eventQ102MaxDd": 0.311442484014372,
+        "finalEquity": 383456.21860407776,
+        "firstQ102DD30": {
+          "activeQ102": [
+            "Q102:FETUSDT:PB:PB168_0.1_P24_0.02_H12:1762664700000"
+          ],
+          "equity": 19070.942444479417,
+          "eventDd": 0.3034292608807788,
+          "sampledDd": 0.3034264147078388,
+          "ts": 1762671000000
+        },
+        "grossDriftRows": 59,
+        "grossEpisodes": [
+          {
+            "activeIdsAtPeak": [
+              "V4:BNBUSDT:REC_X04_TIME_24H:1762286400000",
+              "V4:BNBUSDT:REC_G4_MATURE_REL_RANGE:1762300800000",
+              "V4:SOLUSDT:REC_X05_TIME_36H:1762315200000",
+              "Q102:AVAXUSDT:REV:REV12_T0.03_H12:1762333500000",
+              "V4:BTCUSDT:REC_G5_SLOW_TREND:1762336800000"
+            ],
+            "end": 1762362000000,
+            "maxGross": 3.0069901185342682,
+            "peakTs": 1762362000000,
+            "rows": 1,
+            "start": 1762362000000
+          },
+          {
+            "activeIdsAtPeak": [
+              "V4:BNBUSDT:REC_X04_TIME_24H:1762286400000",
+              "V4:BNBUSDT:REC_G4_MATURE_REL_RANGE:1762300800000",
+              "V4:SOLUSDT:REC_X05_TIME_36H:1762315200000",
+              "Q102:AVAXUSDT:REV:REV12_T0.03_H12:1762333500000",
+              "V4:BTCUSDT:REC_G5_SLOW_TREND:1762336800000"
+            ],
+            "end": 1762364700000,
+            "maxGross": 3.020705858608641,
+            "peakTs": 1762363800000,
+            "rows": 5,
+            "start": 1762363500000
+          },
+          {
+            "activeIdsAtPeak": [
+              "V4:BNBUSDT:REC_X04_TIME_24H:1762286400000",
+              "V4:BNBUSDT:REC_G4_MATURE_REL_RANGE:1762300800000",
+              "V4:SOLUSDT:REC_X05_TIME_36H:1762315200000",
+              "Q102:AVAXUSDT:REV:REV12_T0.03_H12:1762333500000",
+              "V4:BTCUSDT:REC_G5_SLOW_TREND:1762336800000"
+            ],
+            "end": 1762369500000,
+            "maxGross": 3.0495075632714745,
+            "peakTs": 1762368000000,
+            "rows": 10,
+            "start": 1762366800000
+          },
+          {
+            "activeIdsAtPeak": [
+              "IDLE:TIAUSDT:IDLE_TIA_BREAKDOWN_SHORT_VOLCAP100:1780416000000",
+              "V4:AAVEUSDT:REC_X01_TIME_24H:1780430400000",
+              "V4:ADAUSDT:REC_X03_TIME_12H:1780430400000",
+              "V4:BNBUSDT:R21_OLD24:1780441200000",
+              "V4:SOLUSDT:REC_X03_TIME_12H:1780444800000",
+              "V4:ETHUSDT:REC_X06_TIME_12H:1780459200000",
+              "V4:XRPUSDT:REC_X02_TIME_36H:1780459200000"
+            ],
+            "end": 1780473300000,
+            "maxGross": 3.1912418423870146,
+            "peakTs": 1780469100000,
+            "rows": 35,
+            "start": 1780463100000
+          },
+          {
+            "activeIdsAtPeak": [
+              "IDLE:TIAUSDT:IDLE_TIA_BREAKDOWN_SHORT_VOLCAP100:1780416000000",
+              "V4:AAVEUSDT:REC_X01_TIME_24H:1780430400000",
+              "V4:BNBUSDT:R21_OLD24:1780441200000",
+              "V4:SOLUSDT:REC_X03_TIME_12H:1780444800000",
+              "V4:ETHUSDT:REC_X06_TIME_12H:1780459200000",
+              "V4:XRPUSDT:REC_X02_TIME_36H:1780459200000"
+            ],
+            "end": 1780487100000,
+            "maxGross": 3.054365505030203,
+            "peakTs": 1780485900000,
+            "rows": 8,
+            "start": 1780485000000
+          }
+        ],
+        "maxGross": 3.1912418423870146,
+        "mtmRows": 105121,
+        "q102EntriesAfterObservedDD30": 0,
+        "sampledQ102MaxDd": 0.31143967058328803
+      },
+      "PROXY-10-CURRENT_EQUITY": {
+        "accountMaxDd": 0.30993198224076046,
+        "entriesAtDriftClocks": 0,
+        "eventQ102MaxDd": 0.3441912329339203,
+        "finalEquity": 976463.2635404157,
+        "firstQ102DD30": {
+          "activeQ102": [
+            "Q102:FILUSDT:HIGH_VOL::1762859100000"
+          ],
+          "equity": 31105.980069827354,
+          "eventDd": 0.3004146632258191,
+          "sampledDd": 0.3004118360345759,
+          "ts": 1762861200000
+        },
+        "grossDriftRows": 59,
+        "grossEpisodes": [
+          {
+            "activeIdsAtPeak": [
+              "V4:BNBUSDT:REC_X04_TIME_24H:1762286400000",
+              "V4:BNBUSDT:REC_G4_MATURE_REL_RANGE:1762300800000",
+              "V4:SOLUSDT:REC_X05_TIME_36H:1762315200000",
+              "Q102:AVAXUSDT:REV:REV12_T0.03_H12:1762333500000",
+              "V4:BTCUSDT:REC_G5_SLOW_TREND:1762336800000"
+            ],
+            "end": 1762362000000,
+            "maxGross": 3.0026715645597855,
+            "peakTs": 1762362000000,
+            "rows": 1,
+            "start": 1762362000000
+          },
+          {
+            "activeIdsAtPeak": [
+              "V4:BNBUSDT:REC_X04_TIME_24H:1762286400000",
+              "V4:BNBUSDT:REC_G4_MATURE_REL_RANGE:1762300800000",
+              "V4:SOLUSDT:REC_X05_TIME_36H:1762315200000",
+              "Q102:AVAXUSDT:REV:REV12_T0.03_H12:1762333500000",
+              "V4:BTCUSDT:REC_G5_SLOW_TREND:1762336800000"
+            ],
+            "end": 1762364700000,
+            "maxGross": 3.0163942045946626,
+            "peakTs": 1762363800000,
+            "rows": 5,
+            "start": 1762363500000
+          },
+          {
+            "activeIdsAtPeak": [
+              "V4:BNBUSDT:REC_X04_TIME_24H:1762286400000",
+              "V4:BNBUSDT:REC_G4_MATURE_REL_RANGE:1762300800000",
+              "V4:SOLUSDT:REC_X05_TIME_36H:1762315200000",
+              "Q102:AVAXUSDT:REV:REV12_T0.03_H12:1762333500000",
+              "V4:BTCUSDT:REC_G5_SLOW_TREND:1762336800000"
+            ],
+            "end": 1762369500000,
+            "maxGross": 3.045100417259204,
+            "peakTs": 1762368000000,
+            "rows": 10,
+            "start": 1762366800000
+          },
+          {
+            "activeIdsAtPeak": [
+              "IDLE:TIAUSDT:IDLE_TIA_BREAKDOWN_SHORT_VOLCAP100:1780416000000",
+              "V4:AAVEUSDT:REC_X01_TIME_24H:1780430400000",
+              "V4:ADAUSDT:REC_X03_TIME_12H:1780430400000",
+              "V4:BNBUSDT:R21_OLD24:1780441200000",
+              "V4:SOLUSDT:REC_X03_TIME_12H:1780444800000",
+              "V4:ETHUSDT:REC_X06_TIME_12H:1780459200000",
+              "V4:XRPUSDT:REC_X02_TIME_36H:1780459200000"
+            ],
+            "end": 1780473300000,
+            "maxGross": 3.184790888112819,
+            "peakTs": 1780469100000,
+            "rows": 35,
+            "start": 1780463100000
+          },
+          {
+            "activeIdsAtPeak": [
+              "IDLE:TIAUSDT:IDLE_TIA_BREAKDOWN_SHORT_VOLCAP100:1780416000000",
+              "V4:AAVEUSDT:REC_X01_TIME_24H:1780430400000",
+              "V4:BNBUSDT:R21_OLD24:1780441200000",
+              "V4:SOLUSDT:REC_X03_TIME_12H:1780444800000",
+              "V4:ETHUSDT:REC_X06_TIME_12H:1780459200000",
+              "V4:XRPUSDT:REC_X02_TIME_36H:1780459200000"
+            ],
+            "end": 1780487100000,
+            "maxGross": 3.046849905319167,
+            "peakTs": 1780485900000,
+            "rows": 8,
+            "start": 1780485000000
+          }
+        ],
+        "maxGross": 3.184790888112819,
+        "mtmRows": 105121,
+        "q102EntriesAfterObservedDD30": 0,
+        "sampledQ102MaxDd": 0.3441885826542397
+      },
+      "PROXY-30-CURRENT_EQUITY": {
+        "accountMaxDd": 0.32177996962648914,
+        "entriesAtDriftClocks": 0,
+        "eventQ102MaxDd": 0.3118820870486452,
+        "finalEquity": 564326.8698941758,
+        "firstQ102DD30": {
+          "activeQ102": [
+            "Q102:FETUSDT:PB:PB168_0.1_P24_0.02_H12:1762664700000"
+          ],
+          "equity": 25718.27435069156,
+          "eventDd": 0.30387397988157905,
+          "sampledDd": 0.30387149018164306,
+          "ts": 1762671000000
+        },
+        "grossDriftRows": 59,
+        "grossEpisodes": [
+          {
+            "activeIdsAtPeak": [
+              "V4:BNBUSDT:REC_X04_TIME_24H:1762286400000",
+              "V4:BNBUSDT:REC_G4_MATURE_REL_RANGE:1762300800000",
+              "V4:SOLUSDT:REC_X05_TIME_36H:1762315200000",
+              "Q102:AVAXUSDT:REV:REV12_T0.03_H12:1762333500000",
+              "V4:BTCUSDT:REC_G5_SLOW_TREND:1762336800000"
+            ],
+            "end": 1762362000000,
+            "maxGross": 3.0069901185342687,
+            "peakTs": 1762362000000,
+            "rows": 1,
+            "start": 1762362000000
+          },
+          {
+            "activeIdsAtPeak": [
+              "V4:BNBUSDT:REC_X04_TIME_24H:1762286400000",
+              "V4:BNBUSDT:REC_G4_MATURE_REL_RANGE:1762300800000",
+              "V4:SOLUSDT:REC_X05_TIME_36H:1762315200000",
+              "Q102:AVAXUSDT:REV:REV12_T0.03_H12:1762333500000",
+              "V4:BTCUSDT:REC_G5_SLOW_TREND:1762336800000"
+            ],
+            "end": 1762364700000,
+            "maxGross": 3.0207058586086415,
+            "peakTs": 1762363800000,
+            "rows": 5,
+            "start": 1762363500000
+          },
+          {
+            "activeIdsAtPeak": [
+              "V4:BNBUSDT:REC_X04_TIME_24H:1762286400000",
+              "V4:BNBUSDT:REC_G4_MATURE_REL_RANGE:1762300800000",
+              "V4:SOLUSDT:REC_X05_TIME_36H:1762315200000",
+              "Q102:AVAXUSDT:REV:REV12_T0.03_H12:1762333500000",
+              "V4:BTCUSDT:REC_G5_SLOW_TREND:1762336800000"
+            ],
+            "end": 1762369500000,
+            "maxGross": 3.049507563271475,
+            "peakTs": 1762368000000,
+            "rows": 10,
+            "start": 1762366800000
+          },
+          {
+            "activeIdsAtPeak": [
+              "IDLE:TIAUSDT:IDLE_TIA_BREAKDOWN_SHORT_VOLCAP100:1780416000000",
+              "V4:AAVEUSDT:REC_X01_TIME_24H:1780430400000",
+              "V4:ADAUSDT:REC_X03_TIME_12H:1780430400000",
+              "V4:BNBUSDT:R21_OLD24:1780441200000",
+              "V4:SOLUSDT:REC_X03_TIME_12H:1780444800000",
+              "V4:ETHUSDT:REC_X06_TIME_12H:1780459200000",
+              "V4:XRPUSDT:REC_X02_TIME_36H:1780459200000"
+            ],
+            "end": 1780473300000,
+            "maxGross": 3.191241842387015,
+            "peakTs": 1780469100000,
+            "rows": 35,
+            "start": 1780463100000
+          },
+          {
+            "activeIdsAtPeak": [
+              "IDLE:TIAUSDT:IDLE_TIA_BREAKDOWN_SHORT_VOLCAP100:1780416000000",
+              "V4:AAVEUSDT:REC_X01_TIME_24H:1780430400000",
+              "V4:BNBUSDT:R21_OLD24:1780441200000",
+              "V4:SOLUSDT:REC_X03_TIME_12H:1780444800000",
+              "V4:ETHUSDT:REC_X06_TIME_12H:1780459200000",
+              "V4:XRPUSDT:REC_X02_TIME_36H:1780459200000"
+            ],
+            "end": 1780487100000,
+            "maxGross": 3.054365505030202,
+            "peakTs": 1780485900000,
+            "rows": 8,
+            "start": 1780485000000
+          }
+        ],
+        "maxGross": 3.191241842387015,
+        "mtmRows": 105121,
+        "q102EntriesAfterObservedDD30": 0,
+        "sampledQ102MaxDd": 0.3118796259897645
+      }
+    },
+    "mtmRows": 420484,
+    "noNewEntriesAtBreachClocks": true,
+    "totalDriftRows": 236,
+    "uniqueDriftClockCount": 59,
+    "uniqueDriftClocks": [
+      1762362000000,
+      1762363500000,
+      1762363800000,
+      1762364100000,
+      1762364400000,
+      1762364700000,
+      1762366800000,
+      1762367100000,
+      1762367400000,
+      1762367700000,
+      1762368000000,
+      1762368300000,
+      1762368600000,
+      1762368900000,
+      1762369200000,
+      1762369500000,
+      1780463100000,
+      1780463400000,
+      1780463700000,
+      1780464000000,
+      1780464300000,
+      1780464600000,
+      1780464900000,
+      1780465200000,
+      1780465500000,
+      1780465800000,
+      1780466100000,
+      1780466400000,
+      1780466700000,
+      1780467000000,
+      1780467300000,
+      1780467600000,
+      1780467900000,
+      1780468200000,
+      1780468500000,
+      1780468800000,
+      1780469100000,
+      1780469400000,
+      1780469700000,
+      1780470000000,
+      1780470300000,
+      1780470600000,
+      1780470900000,
+      1780471200000,
+      1780471500000,
+      1780471800000,
+      1780472100000,
+      1780472400000,
+      1780472700000,
+      1780473000000,
+      1780473300000,
+      1780485000000,
+      1780485300000,
+      1780485600000,
+      1780485900000,
+      1780486200000,
+      1780486500000,
+      1780486800000,
+      1780487100000
+    ]
+  },
+  "latestSecondaryM5Parity": {
+    "HYPE": {
+      "actualFillCertified": false,
+      "matchedEntryExitPriceTime": 27,
+      "peerHoldingMarks": 15065,
+      "reasonDetails": [
+        {
+          "id": "HYPE:HYPEUSDT:HYPE_REDESIGN_CAUSAL_H48R4_WSIG:1771675200000",
+          "jointLabel": "H48_RESEARCH_STOP_THRESHOLD",
+          "peerLabel": "H48_STOP8_M5_PROXY"
+        },
+        {
+          "id": "HYPE:HYPEUSDT:HYPE_REDESIGN_CAUSAL_H48R4_WSIG:1785153600000",
+          "jointLabel": "H48_RESEARCH_STOP_THRESHOLD",
+          "peerLabel": "H48_STOP8_M5_PROXY"
+        }
+      ],
+      "reasonLabelDifferences": 2
+    },
+    "IDLE": {
+      "actualFillCertified": false,
+      "matchedEntryExitPriceTime": 174,
+      "peerHoldingMarks": 37898,
+      "reasonDetails": [],
+      "reasonLabelDifferences": 0
+    }
+  },
+  "nativeAnnualCertified": false,
+  "nativeSyntheticCertified": false,
+  "officialMtmCertified": false,
+  "orderAuthority": false,
+  "peerCommits": {
+    "gpt01": "60af123f162e3f10382092f65e4b6528eadf28fe",
+    "gpt02": "d71e51947dee5ac09775099d3359579d60549639",
+    "gpt03": "38fcdce54d38cc1ade0713d7cc6886b79b2efb5e",
+    "gpt04": "b308a639d4801f465cf25a0103a5738a742de4d3"
+  },
+  "productionChanged": false,
+  "q102PublicFunding": {
+    "mismatches": 0,
+    "modeledEvents": 1009,
+    "officialAccountCertified": false,
+    "rawRows": 51551
+  },
+  "releaseRecommended": false,
+  "schema": "stable4-gpt04-final-offline-closure/v1",
+  "sensitivityAdopted": false,
+  "status": "OFFLINE_RESEARCH_DELIVERABLES_COMPLETE_NATIVE_CERTIFICATION_BLOCKED",
+  "strictAnnualReturnAvailable": false,
+  "syntheticReceipts": {
+    "STABLE4_T15_COMMON_SIX_MATRIX_20261130.json": {
+      "fullNativeSevenRunnerBt": null,
+      "orderAuthority": false,
+      "schema": "stable4-t15-common-six-matrix/v1",
+      "summaryFields": {
+        "V52": "IDENTICAL_PRICE_CONTROL_ZERO_ENTRIES_ONLY",
+        "afterObservedRunnerDD30": 0,
+        "entryGrossBreaches": 0,
+        "fullSevenRunnerBt": false,
+        "markGrossBreaches": 2244,
+        "mtmRows": 2522904,
+        "orderAuthority": false,
+        "schema": "stable4-t15-common-six-matrix/v1",
+        "seed": 202611272401
+      }
+    },
+    "STABLE4_T15_SEVEN_BASIS_MATRIX_20261130.json": {
+      "fullNativeSevenRunnerBt": false,
+      "orderAuthority": false,
+      "schema": "stable4-t15-seven-basis-matrix/v1",
+      "summaryFields": {
+        "admissionsAfterObservedRunnerDD30": 0,
+        "admissionsAfterV52DailyTrip": 0,
+        "allSevenModeled": true,
+        "cryptoDriftRows": 1567,
+        "entryGrossBreaches": 0,
+        "fullNativeSevenRunnerBt": false,
+        "markGrossBreachRows": 3143,
+        "mtmRows": 2522904,
+        "orderAuthority": false,
+        "schema": "stable4-t15-seven-basis-matrix/v1",
+        "seed": 202611272401,
+        "stockAdmissions": 2877,
+        "stockClosed": 2877,
+        "stockDailyCloses": 703,
+        "stockDailyTrips": 648,
+        "stockDecisions": 24048,
+        "stockDriftRows": 449,
+        "totalDriftRows": 1167
+      }
+    }
+  }
+}
