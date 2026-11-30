@@ -234,3 +234,35 @@ jobs:
           assert x['nativeCoordinatorDirectReferencesInLibScripts']==1 and x['shadowRejectsLive']
           assert not any(x[k] for k in ('exactH48ProductionSizingVerified','signedMtmVerified','orderAuthority','adopted'))
           PY
+      - name: Verify public HYPE mark price raw windows offline
+        run: |
+          python - <<'PY'
+          import json, gzip, pathlib, hashlib, math
+          p=pathlib.Path('docs/research/gpt02-secondary-20261129')
+          x=json.loads((p/'HYPE-mark-price-window-audit.json').read_bytes())
+          raw=(p/'HYPE-mark-price-public-windows.json.gz').read_bytes()
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          assert sha(raw)==x['markRawSha256']
+          c=(p/'integration-tapes/HYPE-candidates.jsonl.gz').read_bytes()
+          assert sha(c)==x['candidateSha256']
+          cs=[json.loads(l) for l in gzip.decompress(c).splitlines()]
+          rec=json.loads(gzip.decompress(raw)); rr=x['rows']
+          assert len(cs)==len(rec)==len(rr)==27
+          assert x['completeMarkWindows']==x['completeTradeWindows']==27
+          assert x['expectedMarkBars']==x['validMarkBars']==15552
+          assert not any(x[k] for k in ('orderAuthority','adopted','actualFillCertified','historicalTickCertified'))
+          hits=[]
+          for c,r,a in zip(cs,rec,rr):
+              t=c['entryTs']; end=c['signal']['logicalExitTs']; M=300000
+              assert t==r['entryTs']==a['entryTs'] and end-t==48*3600000
+              assert r['httpStatus']==200 and sha(r['responseUtf8'].encode())==r['responseSha256']==a['responseSha256']
+              bars=json.loads(r['responseUtf8']); assert len(bars)==576
+              assert [int(b[0]) for b in bars]==list(range(t,end,M))
+              assert all(int(b[6])==int(b[0])+M-1 and 0<float(b[3])<=min(float(b[1]),float(b[4]))<=max(float(b[1]),float(b[4]))<=float(b[2]) for b in bars)
+              stop=math.ceil(c['signal']['entryReferenceOpen']*.92/.001-1e-10)*.001
+              assert stop==a['modeledRoundedStop']
+              first=next((b[0] for b in bars if float(b[3])<=stop+1e-12),None)
+              assert first==a['firstMarkLowAt']==a['firstTradeLowAt'] and a['markCrossed']==(first is not None)
+              if first is not None: hits.append(first)
+          assert hits==[1771809300000,1785218400000]
+          PY
