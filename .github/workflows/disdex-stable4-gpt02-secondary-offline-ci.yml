@@ -184,7 +184,7 @@ jobs:
           assert sum(r['peerEvents'] for r in x['rows'])==sum(r['legacyEvents'] for r in x['rows'])==76
           assert all(r['exactRawTimeRateMatch'] for r in x['rows'])
           assert hashlib.sha256((p/'integration-tapes/funding-v1-IDLE-funding.jsonl.gz').read_bytes()).hexdigest()==x['localFundingTapeSha256']
-          assert hashlib.sha256((p/'IDLE-joint-yahoo-fallback-ab-summary.json').read_bytes()).hexdigest()==x['localComparisonSha256']
+          assert hashlib.sha256((p/'IDLE-joint-yahoo-fallback-ab-summary.json').read_bytes().replace(b'\r\n',b'\n')).hexdigest()==x['localComparisonCanonicalLfSha256']
           assert len(x['cases'])==8 and sum(r['peerWithRestoredFunding']<r['before'] for r in x['cases'])==7
           assert sum(r['peerWithRestoredFunding']==r['before'] for r in x['cases'])==1
           assert not any(x[k] for k in ('orderAuthority','adopted','fullNativeSevenRunnerBt'))
