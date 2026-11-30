@@ -1,0 +1,24 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "module": "esnext",
+    "target": "es2022",
+    "types": ["node"]
+  },
+  "include": [
+    "lib/v12-v4-core-candidate.ts",
+    "lib/disdex-q102-qaon7-observation.ts",
+    "lib/disdex-q102-qaon7-adapter.ts",
+    "lib/disdex-runner-cumulative-dd.ts",
+    "lib/stable4-hype-priority-exit-contract.ts",
+    "tests/v12-v4-core-candidate-live.test.ts",
+    "tests/dd30-q102-qaon7-observation.test.ts",
+    "tests/dd30-q102-qaon7-adapter.test.ts",
+    "tests/disdex-runner-cumulative-dd.test.ts",
+    "tests/stable4-hype-priority-exit-contract.test.ts"
+  ]
+}
+
