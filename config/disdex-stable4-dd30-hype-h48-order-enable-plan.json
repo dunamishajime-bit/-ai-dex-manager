@@ -9,9 +9,9 @@
   "ordersEnabled": true,
   "economics": {
     "cryptoGrossCap": 3.0,
-    "stockGrossCap": 1.5,
-    "totalGrossCap": 3.5,
-    "hypeGrossCap": 1.0,
+    "stockGrossCap": 4.0,
+    "totalGrossCap": 4.25,
+    "hypeGrossCap": 1.5,
     "v4NewEntryDrawdownHoldPct": 30,
     "sharedCryptoDailyLossPct": 7.5
   },
@@ -26,7 +26,7 @@
   "h48": {
     "holdHours": 48,
     "entryGridHours": 6,
-    "residentStopRequired": false,
+    "residentStopRequired": true,
     "residentTakeProfitRequired": false,
     "authorizesOtherPolicies": false
   },
@@ -47,3 +47,4 @@
     "rollbackOnAnyPostconditionFailure": true
   }
 }
+
