@@ -1,0 +1,25 @@
+{
+  "bindingKind": "offline-artifact-hashes-not-owner-approval",
+  "targetSha": "05cb35ad790c4bae244b3698beb07a9d3e9c943b",
+  "goalPlanSha256": "8d16f659d9c58160b476ef1b15f7e8d938ca947f8cfdded2040e7e8ee399b370",
+  "executionPlanSha256": "a9159e73589cc6cb27bfe78889e3b556e6b85647a956b42216c47ec3aa9ea216",
+  "ciRunId": "not-run-integration-branch",
+  "ordersEnabled": false,
+  "globalHold": {"active": true, "digestBefore": "not-mutated", "digestAfter": "not-mutated"},
+  "signedGetsBefore": 0,
+  "signedGetsAfter": 0,
+  "orders": 0,
+  "cancels": 0,
+  "positionChanges": 0,
+  "sharedRiskSingleWriter": true,
+  "postCutoverCycles": 0,
+  "blockers": [
+    "Q102_STRICT_EXIT",
+    "H48_SIZING",
+    "V52_L2",
+    "OFFICIAL_MTM",
+    "RISK_OUTCOME",
+    "V4_NATIVE_INTERNAL_ERRORS"
+  ]
+}
+
