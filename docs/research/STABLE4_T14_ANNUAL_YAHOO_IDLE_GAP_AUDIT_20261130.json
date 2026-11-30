@@ -1,0 +1,602 @@
+{
+  "arms": {
+    "PRIOR_VOLUME-10-CURRENT_EQUITY": {
+      "afterRunnerDD30": 0,
+      "afterV52DailyTrip": 0,
+      "byRunner": {
+        "FET": {
+          "closed": 6,
+          "pnl": 16527.126055200206,
+          "wins": 4
+        },
+        "HYPE": {
+          "closed": 18,
+          "pnl": 20138.832334685158,
+          "wins": 12
+        },
+        "IDLE": {
+          "closed": 76,
+          "pnl": 3022.8588646983494,
+          "wins": 42
+        },
+        "PENGU": {
+          "closed": 45,
+          "pnl": 27382.85143112079,
+          "wins": 28
+        },
+        "Q102": {
+          "closed": 8,
+          "pnl": -5955.746528887463,
+          "wins": 4
+        },
+        "V4": {
+          "closed": 31,
+          "pnl": 2068.217668344189,
+          "wins": 20
+        },
+        "V52": {
+          "closed": 6,
+          "pnl": 803.9733952278388,
+          "wins": 4
+        }
+      },
+      "closed": 190,
+      "entryGrossBreaches": 0,
+      "fees": 8164.983484892047,
+      "funding": -1561.4479850587932,
+      "markGrossBreachRows": 0,
+      "maxComponentError": 1.1368683772161603e-13,
+      "mtmRows": 105121,
+      "stockAdmissions": 6,
+      "stockClosed": 6,
+      "stockCurrentVolumeZero": 4,
+      "stockDailyCloses": 0,
+      "stockDailyTrips": 0,
+      "stockExitVolumeZero": 6,
+      "stockPriorVolumeZero": 0,
+      "terminalOpen": 1,
+      "wins": 114
+    },
+    "PRIOR_VOLUME-10-FIXED_INITIAL": {
+      "afterRunnerDD30": 0,
+      "afterV52DailyTrip": 0,
+      "byRunner": {
+        "FET": {
+          "closed": 9,
+          "pnl": 2367.5963023544373,
+          "wins": 5
+        },
+        "HYPE": {
+          "closed": 15,
+          "pnl": 8441.342281448557,
+          "wins": 11
+        },
+        "IDLE": {
+          "closed": 78,
+          "pnl": 2796.7171278551996,
+          "wins": 43
+        },
+        "PENGU": {
+          "closed": 51,
+          "pnl": 6373.265232153014,
+          "wins": 31
+        },
+        "Q102": {
+          "closed": 12,
+          "pnl": -888.5454229984031,
+          "wins": 6
+        },
+        "V4": {
+          "closed": 34,
+          "pnl": 1579.7158323665572,
+          "wins": 20
+        },
+        "V52": {
+          "closed": 6,
+          "pnl": 650.9374498481519,
+          "wins": 4
+        }
+      },
+      "closed": 205,
+      "entryGrossBreaches": 0,
+      "fees": 1758.6410858259683,
+      "funding": -292.07104531032627,
+      "markGrossBreachRows": 0,
+      "maxComponentError": 1.1368683772161603e-13,
+      "mtmRows": 105121,
+      "stockAdmissions": 6,
+      "stockClosed": 6,
+      "stockCurrentVolumeZero": 4,
+      "stockDailyCloses": 0,
+      "stockDailyTrips": 0,
+      "stockExitVolumeZero": 6,
+      "stockPriorVolumeZero": 0,
+      "terminalOpen": 1,
+      "wins": 120
+    },
+    "PRIOR_VOLUME-30-CURRENT_EQUITY": {
+      "afterRunnerDD30": 0,
+      "afterV52DailyTrip": 0,
+      "byRunner": {
+        "FET": {
+          "closed": 6,
+          "pnl": 12687.186759632194,
+          "wins": 4
+        },
+        "HYPE": {
+          "closed": 18,
+          "pnl": 15120.575560349762,
+          "wins": 11
+        },
+        "IDLE": {
+          "closed": 76,
+          "pnl": -1782.82800602135,
+          "wins": 41
+        },
+        "PENGU": {
+          "closed": 44,
+          "pnl": 25186.034843529567,
+          "wins": 28
+        },
+        "Q102": {
+          "closed": 8,
+          "pnl": -6507.830780907468,
+          "wins": 4
+        },
+        "V4": {
+          "closed": 31,
+          "pnl": 1829.4352253842294,
+          "wins": 19
+        },
+        "V52": {
+          "closed": 6,
+          "pnl": 502.3574070254464,
+          "wins": 4
+        }
+      },
+      "closed": 189,
+      "entryGrossBreaches": 0,
+      "fees": 19816.384297372402,
+      "funding": -1276.0362980980658,
+      "markGrossBreachRows": 0,
+      "maxComponentError": 2.2737367544323206e-13,
+      "mtmRows": 105121,
+      "stockAdmissions": 6,
+      "stockClosed": 6,
+      "stockCurrentVolumeZero": 4,
+      "stockDailyCloses": 0,
+      "stockDailyTrips": 0,
+      "stockExitVolumeZero": 6,
+      "stockPriorVolumeZero": 0,
+      "terminalOpen": 1,
+      "wins": 111
+    },
+    "PRIOR_VOLUME-30-FIXED_INITIAL": {
+      "afterRunnerDD30": 0,
+      "afterV52DailyTrip": 0,
+      "byRunner": {
+        "FET": {
+          "closed": 9,
+          "pnl": 2185.1216507565177,
+          "wins": 5
+        },
+        "HYPE": {
+          "closed": 15,
+          "pnl": 7982.652416128754,
+          "wins": 10
+        },
+        "IDLE": {
+          "closed": 78,
+          "pnl": 1690.1264687690789,
+          "wins": 42
+        },
+        "PENGU": {
+          "closed": 51,
+          "pnl": 5345.1644033426965,
+          "wins": 31
+        },
+        "Q102": {
+          "closed": 12,
+          "pnl": -1173.0895612549264,
+          "wins": 6
+        },
+        "V4": {
+          "closed": 33,
+          "pnl": 1510.7726245553292,
+          "wins": 19
+        },
+        "V52": {
+          "closed": 6,
+          "pnl": 410.9614157188828,
+          "wins": 4
+        }
+      },
+      "closed": 204,
+      "entryGrossBreaches": 0,
+      "fees": 5262.116810130867,
+      "funding": -292.53190057348417,
+      "markGrossBreachRows": 0,
+      "maxComponentError": 1.1368683772161603e-13,
+      "mtmRows": 105121,
+      "stockAdmissions": 6,
+      "stockClosed": 6,
+      "stockCurrentVolumeZero": 4,
+      "stockDailyCloses": 0,
+      "stockDailyTrips": 0,
+      "stockExitVolumeZero": 6,
+      "stockPriorVolumeZero": 0,
+      "terminalOpen": 1,
+      "wins": 117
+    },
+    "PROXY-10-CURRENT_EQUITY": {
+      "afterRunnerDD30": 0,
+      "afterV52DailyTrip": 0,
+      "byRunner": {
+        "FET": {
+          "closed": 6,
+          "pnl": 25663.61658574707,
+          "wins": 4
+        },
+        "HYPE": {
+          "closed": 18,
+          "pnl": 29763.562821681007,
+          "wins": 12
+        },
+        "IDLE": {
+          "closed": 76,
+          "pnl": 4733.661292225978,
+          "wins": 42
+        },
+        "PENGU": {
+          "closed": 45,
+          "pnl": 42701.03736312093,
+          "wins": 28
+        },
+        "Q102": {
+          "closed": 8,
+          "pnl": -9248.18960590969,
+          "wins": 4
+        },
+        "V4": {
+          "closed": 31,
+          "pnl": 2152.2316655944874,
+          "wins": 20
+        },
+        "V52": {
+          "closed": 29,
+          "pnl": 9124.143839595965,
+          "wins": 22
+        }
+      },
+      "closed": 213,
+      "entryGrossBreaches": 0,
+      "fees": 13375.296750309044,
+      "funding": -2384.263483887704,
+      "markGrossBreachRows": 0,
+      "maxComponentError": 2.2737367544323206e-13,
+      "mtmRows": 105121,
+      "stockAdmissions": 29,
+      "stockClosed": 29,
+      "stockCurrentVolumeZero": 24,
+      "stockDailyCloses": 0,
+      "stockDailyTrips": 0,
+      "stockExitVolumeZero": 26,
+      "stockPriorVolumeZero": 23,
+      "terminalOpen": 1,
+      "wins": 132
+    },
+    "PROXY-10-FIXED_INITIAL": {
+      "afterRunnerDD30": 0,
+      "afterV52DailyTrip": 0,
+      "byRunner": {
+        "FET": {
+          "closed": 9,
+          "pnl": 2367.5963023544373,
+          "wins": 5
+        },
+        "HYPE": {
+          "closed": 5,
+          "pnl": 5213.321796651758,
+          "wins": 4
+        },
+        "IDLE": {
+          "closed": 11,
+          "pnl": -1008.5313607026146,
+          "wins": 5
+        },
+        "PENGU": {
+          "closed": 51,
+          "pnl": 6373.265232153014,
+          "wins": 31
+        },
+        "Q102": {
+          "closed": 11,
+          "pnl": -1012.5954229984031,
+          "wins": 5
+        },
+        "V4": {
+          "closed": 1018,
+          "pnl": 41078.91564167195,
+          "wins": 610
+        },
+        "V52": {
+          "closed": 71,
+          "pnl": 11954.686013123439,
+          "wins": 58
+        }
+      },
+      "closed": 1176,
+      "entryGrossBreaches": 0,
+      "fees": 5702.819061699905,
+      "funding": -23.134122382899232,
+      "markGrossBreachRows": 0,
+      "maxComponentError": 1.1368683772161603e-13,
+      "mtmRows": 105121,
+      "stockAdmissions": 71,
+      "stockClosed": 71,
+      "stockCurrentVolumeZero": 55,
+      "stockDailyCloses": 0,
+      "stockDailyTrips": 0,
+      "stockExitVolumeZero": 60,
+      "stockPriorVolumeZero": 65,
+      "terminalOpen": 2,
+      "wins": 718
+    },
+    "PROXY-30-CURRENT_EQUITY": {
+      "afterRunnerDD30": 0,
+      "afterV52DailyTrip": 0,
+      "byRunner": {
+        "FET": {
+          "closed": 6,
+          "pnl": 16838.215924873748,
+          "wins": 4
+        },
+        "HYPE": {
+          "closed": 17,
+          "pnl": 14457.450250990962,
+          "wins": 10
+        },
+        "IDLE": {
+          "closed": 77,
+          "pnl": -3577.1457943908076,
+          "wins": 41
+        },
+        "PENGU": {
+          "closed": 44,
+          "pnl": 34348.965705736504,
+          "wins": 28
+        },
+        "Q102": {
+          "closed": 8,
+          "pnl": -8637.081014691117,
+          "wins": 4
+        },
+        "V4": {
+          "closed": 31,
+          "pnl": 1881.335108458221,
+          "wins": 19
+        },
+        "V52": {
+          "closed": 35,
+          "pnl": 10384.03870085966,
+          "wins": 26
+        }
+      },
+      "closed": 218,
+      "entryGrossBreaches": 0,
+      "fees": 30068.823490408977,
+      "funding": -1774.9000612769357,
+      "markGrossBreachRows": 0,
+      "maxComponentError": 9.094947017729282e-13,
+      "mtmRows": 105121,
+      "stockAdmissions": 35,
+      "stockClosed": 35,
+      "stockCurrentVolumeZero": 27,
+      "stockDailyCloses": 0,
+      "stockDailyTrips": 0,
+      "stockExitVolumeZero": 32,
+      "stockPriorVolumeZero": 29,
+      "terminalOpen": 1,
+      "wins": 132
+    },
+    "PROXY-30-FIXED_INITIAL": {
+      "afterRunnerDD30": 0,
+      "afterV52DailyTrip": 0,
+      "byRunner": {
+        "FET": {
+          "closed": 9,
+          "pnl": 2185.1216507565177,
+          "wins": 5
+        },
+        "HYPE": {
+          "closed": 14,
+          "pnl": 6624.292972735679,
+          "wins": 9
+        },
+        "IDLE": {
+          "closed": 78,
+          "pnl": 1525.1946669874853,
+          "wins": 42
+        },
+        "PENGU": {
+          "closed": 51,
+          "pnl": 5345.1644033426965,
+          "wins": 31
+        },
+        "Q102": {
+          "closed": 12,
+          "pnl": -1173.0895612549264,
+          "wins": 6
+        },
+        "V4": {
+          "closed": 42,
+          "pnl": 1490.7406585839844,
+          "wins": 24
+        },
+        "V52": {
+          "closed": 71,
+          "pnl": 9116.259334826029,
+          "wins": 55
+        }
+      },
+      "closed": 277,
+      "entryGrossBreaches": 0,
+      "fees": 9217.010357248186,
+      "funding": -313.7550786095833,
+      "markGrossBreachRows": 0,
+      "maxComponentError": 1.1368683772161603e-13,
+      "mtmRows": 105121,
+      "stockAdmissions": 71,
+      "stockClosed": 71,
+      "stockCurrentVolumeZero": 55,
+      "stockDailyCloses": 0,
+      "stockDailyTrips": 0,
+      "stockExitVolumeZero": 60,
+      "stockPriorVolumeZero": 65,
+      "terminalOpen": 1,
+      "wins": 172
+    }
+  },
+  "baselineReportSha256": "ad63d24ea1b073e096504877502c8267b0e0a2dd331db03aa1b4c2c31b07861b",
+  "comparison": [
+    {
+      "baselineClosed": 1176,
+      "baselineDd": 0.2865461884330045,
+      "baselineEquity": 75413.18107756978,
+      "equityDelta": 0.0,
+      "gapClosed": 1176,
+      "gapDd": 0.2865461884330045,
+      "gapEquity": 75413.18107756978,
+      "key": "PROXY-10-FIXED_INITIAL",
+      "recoveredAdmitted": 0,
+      "recoveredClosedPnl": 0
+    },
+    {
+      "baselineClosed": 205,
+      "baselineDd": 0.4038843984706031,
+      "baselineEquity": 124717.99313834214,
+      "equityDelta": -4320.611760064596,
+      "gapClosed": 213,
+      "gapDd": 0.4038843984706031,
+      "gapEquity": 120397.38137827754,
+      "key": "PROXY-10-CURRENT_EQUITY",
+      "recoveredAdmitted": 9,
+      "recoveredClosedPnl": -662.7454149358932
+    },
+    {
+      "baselineClosed": 268,
+      "baselineDd": 0.29916616932030493,
+      "baselineEquity": 35847.45073859232,
+      "equityDelta": -282.91997471480863,
+      "gapClosed": 277,
+      "gapDd": 0.29916616932030493,
+      "gapEquity": 35564.53076387751,
+      "key": "PROXY-30-FIXED_INITIAL",
+      "recoveredAdmitted": 9,
+      "recoveredClosedPnl": -282.91997471481176
+    },
+    {
+      "baselineClosed": 209,
+      "baselineDd": 0.389885428829439,
+      "baselineEquity": 82028.22481982848,
+      "equityDelta": -2782.4265025510394,
+      "gapClosed": 218,
+      "gapDd": 0.389885428829439,
+      "gapEquity": 79245.79831727744,
+      "key": "PROXY-30-CURRENT_EQUITY",
+      "recoveredAdmitted": 9,
+      "recoveredClosedPnl": -651.298011009027
+    },
+    {
+      "baselineClosed": 195,
+      "baselineDd": 0.30916577837697334,
+      "baselineEquity": 32153.374787503883,
+      "equityDelta": -371.49934657634003,
+      "gapClosed": 205,
+      "gapDd": 0.31488691870685737,
+      "gapEquity": 31781.875440927543,
+      "key": "PRIOR_VOLUME-10-FIXED_INITIAL",
+      "recoveredAdmitted": 10,
+      "recoveredClosedPnl": -371.49934657633554
+    },
+    {
+      "baselineClosed": 181,
+      "baselineDd": 0.4038843984706031,
+      "baselineEquity": 79899.97946576189,
+      "equityDelta": -2365.2059818132548,
+      "gapClosed": 190,
+      "gapDd": 0.4038843984706033,
+      "gapEquity": 77534.77348394864,
+      "key": "PRIOR_VOLUME-10-CURRENT_EQUITY",
+      "recoveredAdmitted": 9,
+      "recoveredClosedPnl": -452.37595251459686
+    },
+    {
+      "baselineClosed": 194,
+      "baselineDd": 0.3178766206581244,
+      "baselineEquity": 28824.400677160735,
+      "equityDelta": -421.8446212443705,
+      "gapClosed": 204,
+      "gapDd": 0.3242776277344376,
+      "gapEquity": 28402.556055916364,
+      "key": "PRIOR_VOLUME-30-FIXED_INITIAL",
+      "recoveredAdmitted": 10,
+      "recoveredClosedPnl": -421.84462124437454
+    },
+    {
+      "baselineClosed": 180,
+      "baselineDd": 0.389885428829439,
+      "baselineEquity": 61811.00639634129,
+      "equityDelta": -2101.2219599605232,
+      "gapClosed": 189,
+      "gapDd": 0.389885428829439,
+      "gapEquity": 59709.78443638077,
+      "key": "PRIOR_VOLUME-30-CURRENT_EQUITY",
+      "recoveredAdmitted": 9,
+      "recoveredClosedPnl": -485.7664297266781
+    }
+  ],
+  "fullNativeSevenRunnerBt": false,
+  "gapReceipt": {
+    "addedFundingEvents": 76,
+    "adopted": false,
+    "candidateTapeSha256": "6630967ea24dae5dc6e2a3f9387efe9681fd65238b74c716635a5d9a0a481c30",
+    "changedIds": [
+      "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1759856400000",
+      "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1759860000000",
+      "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1760241600000",
+      "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1760428800000",
+      "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1760432400000",
+      "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1760436000000",
+      "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1760439600000",
+      "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1760443200000",
+      "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1760450400000",
+      "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1760454000000",
+      "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1760641200000",
+      "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1760662800000",
+      "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1760670000000",
+      "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1761688800000",
+      "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1761703200000",
+      "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1761822000000",
+      "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1762113600000",
+      "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1762848000000",
+      "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1762851600000",
+      "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1762862400000",
+      "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1763413200000",
+      "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1763427600000",
+      "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1764090000000",
+      "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1765566000000",
+      "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1767722400000",
+      "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1767726000000",
+      "IDLE:DOTUSDT:IDLE_DOT_MOMENTUM_SHORT_BTCREL:1768230000000",
+      "IDLE:JUPUSDT:IDLE_JUP_RELATIVE_SHORT:1768244400000"
+    ],
+    "orderAuthority": false,
+    "peerRef": "6dd63047663a288e8deea46f4dc4c9ef1662f218",
+    "peerSensitivitySha256": "d005ba83545d81f97c32267ab7ad59d140dfec78773cd5ffa0ba3c63253ee5be",
+    "sourceTapeSha256": "e984a0e387f9d8dfbcde062b05c7583cb939dfbb0d848acf2ff6b84174906670"
+  },
+  "orderAuthority": false,
+  "reportSha256": "b35b8982c7dc83e32615faea79c9d45ffde837695236800a0d3db714b89506a7",
+  "schema": "stable4-t14-annual-yahoo-idle-gap-audit/v1"
+}
