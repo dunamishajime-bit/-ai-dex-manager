@@ -148,6 +148,40 @@ function attestedPeers(observedAt:number,updatedAt:number){return families.map(k
  {schema:"fet-brk48-residual-state/v1",strategyId:"FET_BRK48_RESIDUAL",position:null})},
  service:{unit:`peer@${sha}.service`,active:true,retiredV12:false,observedAt,mainPid:123}
  }));}
+test("entry observation expiry during normalization blocks before dispatcher submission",async()=>{
+ const fixture=(await import("./fixtures/v12-v4-native-route-20261009.json")).default;
+ const {adaptProductionCandidates}=await import("../lib/v12-v4-production-features");
+ const candidate=adaptProductionCandidates({...fixture,source:{...fixture.source,side:"SHORT",sourceEngine:"buildV12Signals"}}).candidates[0];
+ let time=candidate.eligibleEntryTs+5*60_000,submitted=0;
+ const dir=mkdtempSync(join(tmpdir(),"v4-expiry-normalization-"));
+ try{
+  const store=new V4ExecutionStore(join(dir,"state.json"),sha);
+  store.initialize({equityUsd:1000,foreign:[],holdProtected:false});
+  const lock=new FileAccountOrderLock(join(dir,"account.lock"),120000,join(dir,"pending.json"));
+  const key=[candidate.symbol,candidate.route,candidate.effectiveSide,candidate.eligibleEntryTs].join("|");
+  const adapter:any={client:{getOrder:async()=>undefined},executor:{
+   executeEntry:async()=>{submitted++;return {status:"REJECTED",executionUnknown:false};},
+   placeStopMarket:async()=>{throw Error("STOP_SHOULD_NOT_BE_PLACED");},
+  }};
+  const client:any={getBalances:async()=>[{asset:"USDT",balance:"1000",availableBalance:"1000"}],
+   getPositions:async()=>[],getOpenOrders:async()=>[],getUserTrades:async()=>[],getIncomeHistory:async()=>[]};
+  const runner=new V4RunnerEngine({store,accountLock:lock,adapter,client,
+   pendingRegistryPath:join(dir,"pending.json"),fetchPeers:async()=>peers(time),fetchExitFeed:async()=>({closed:[]}),
+   fetchDecision:async()=>({schema:"v12-v4-live-decision/v1",policyId:"V2_M150_D05_CORE_NATIVE",
+    decisionTs:candidate.eligibleEntryTs,capturedAtMs:time,sourceFingerprint:"expiry-test",candidateCount:1,
+    filteredCount:0,sourceCount:1,nativeCoreEvents:[],entryAtrByCandidate:{[key]:1},errors:[],candidates:[candidate],filtered:[],
+    orderEnabled:false,realOrderEnabledV4:0,tradingMutation:0}),
+   assertAuthority:async()=>{},assertEntrySafety:async()=>{},assertSourceParity:async()=>{},
+   requiredResidentStop:async({entryPrice}:any)=>candidate.effectiveSide==="LONG"?entryPrice*.92:entryPrice*1.08,
+   quantityNormalizer:{normalizeMarketQuantity:async(_s:string,q:number,p:number)=>{time+=16*60_000;return {quantity:q,notional:q*p};}} as any,
+   referencePrice:async()=>100,minimumVenueOrderNotional:async()=>5,now:()=>time});
+  const result=await runner.tick();
+  assert.equal(result.status,"blocked");
+  assert.equal(result.reason,"V4_ENTRY_ADMISSION_HOLD:ENTRY_LIVE_OBSERVATION_EXPIRED");
+  assert.equal(result.orderEnabled,false);
+  assert.equal(submitted,0);
+ }finally{rmSync(dir,{recursive:true,force:true});}
+});
 test("runner takes real shared lock and signed account mark, then stays non-ordering with no signals",async()=>{
  const dir=mkdtempSync(join(tmpdir(),"v4-engine-"));const now=Date.now();
  try{
@@ -513,3 +547,4 @@ test("additional cumulative ENTRY fill re-arms larger STOP before retiring small
   assert.notEqual(active[0].clientOrderId,oldStop.clientOrderId);
  }finally{rmSync(h.dir,{recursive:true,force:true});}
 });
+
