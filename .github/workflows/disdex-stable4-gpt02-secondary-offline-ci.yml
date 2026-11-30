@@ -157,3 +157,20 @@ jobs:
               assert c['after']['trades']==c['before']['trades']+14
               assert c['after']['maxDd']>=c['before']['maxDd']-1e-10
           PY
+      - name: Verify joint annual IDLE alternative-source counterfactual
+        run: |
+          python - <<'PY'
+          import json, pathlib, hashlib
+          p=pathlib.Path('docs/research/gpt02-secondary-20261129')
+          x=json.loads((p/'IDLE-joint-yahoo-fallback-ab-summary.json').read_text(encoding='utf-8'))
+          assert len(x['cases'])==8 and len(x['changedCandidates'])==28
+          assert len({r['id'] for r in x['changedCandidates']})==28
+          assert hashlib.sha256((p/'IDLE-binance-tao-sensitivity.json').read_bytes()).hexdigest()==x['fallbackSha256']
+          assert not any(x[k] for k in ('orderAuthority','adopted','fullNativeSevenRunnerBt'))
+          assert x['baselineReproduction']['sharedDecodedLedgerExact'] and x['baselineReproduction']['numericAndDecisionCountsMatch']
+          assert sum(c['after']['finalEquity']<c['before']['finalEquity'] for c in x['cases'])==7
+          assert sum(c['after']['finalEquity']==c['before']['finalEquity'] for c in x['cases'])==1
+          for c in x['cases']:
+              assert c['afterStats']['recoveredNetPnl']<=0
+              assert c['after']['mtmRows']==c['before']['mtmRows']==105121
+          PY
