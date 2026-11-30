@@ -266,3 +266,26 @@ jobs:
               if first is not None: hits.append(first)
           assert hits==[1771809300000,1785218400000]
           PY
+      - name: Verify bounded TAO missing-clock endpoint receipts
+        run: |
+          python - <<'PY'
+          import json, gzip, pathlib, hashlib
+          p=pathlib.Path('docs/research/gpt02-secondary-20261129')
+          x=json.loads((p/'IDLE-tao-direct-source-audit.json').read_bytes())
+          src=(p/'IDLE-unresolved-clock-audit.json').read_bytes().replace(b'\r\n',b'\n')
+          raw=(p/'IDLE-tao-direct-source-raw.json.gz').read_bytes()
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          assert sha(src)==x['sourceCanonicalLfSha256'] and sha(raw)==x['rawSha256']
+          ts={q['openTs'] for r in json.loads(src)['rows'] for q in r['missing']}
+          rec=json.loads(gzip.decompress(raw)); H=3600000
+          assert len(ts)==x['expectedMissingClocks']==1338 and len(rec)==x['requests']==18
+          for v in ('v1','v3'):
+              rr=[r for r in rec if r['endpoint']==v]; assert len(rr)==9
+              covered=[]
+              for r in rr:
+                  assert r['httpStatus']==200 and sha(r['responseUtf8'].encode())==r['responseSha256']
+                  assert json.loads(r['responseUtf8'])==[] and not r['recoveredClocks']
+                  c=list(range(r['start'],r['endExclusive'],H)); assert len(c)==r['expected']; covered.extend(c)
+              assert len(covered)==len(set(covered))==1338 and set(covered)==ts
+          assert x['fullyRecoveredCandidates']==0 and not x['recoveredClocks'] and not x['orderAuthority'] and not x['adopted']
+          PY

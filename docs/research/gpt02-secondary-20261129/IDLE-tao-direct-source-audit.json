@@ -1,0 +1,30 @@
+{
+  "schema": "gpt02-idle-tao-direct-source-audit/v1",
+  "sourceCanonicalLfSha256": "db7f1f559e7bb5bdecfc584d9a0c2a479960e3caf5b7ed289c338ff6521ec1ae",
+  "rawSha256": "5e30eee5b94cbbdd721f36a2b53a080ac0e633739d1973f8668f1ac67e442542",
+  "expectedMissingClocks": 1338,
+  "requests": 18,
+  "spans": 9,
+  "endpoints": {
+    "v1": {
+      "httpStatusCounts": {
+        "200": 9
+      },
+      "recovered": 0
+    },
+    "v3": {
+      "httpStatusCounts": {
+        "200": 9
+      },
+      "recovered": 0
+    }
+  },
+  "recoveredClocks": [],
+  "fullyRecoveredCandidates": 0,
+  "orderAuthority": false,
+  "adopted": false,
+  "limits": [
+    "Public trade OHLC only; no MARK_PRICE or Binance substitution. Empty HTTP200 bounded response is evidence of unavailable history through this query, not proof that instrument was never listed.",
+    "No new source adoption, no native annual certification. Errors are not evidence of absent data."
+  ]
+}
