@@ -261,6 +261,19 @@ jobs:
               else:
                   assert c['firstCrossing'] is None and c['ddBlocked']==0
           PY
+      - name: Validate H48 sizing provenance and unresolved authority boundary
+        run: |
+          python - <<'PY'
+          import json, pathlib, hashlib
+          x=json.loads(pathlib.Path('docs/research/gpt02-secondary-20261129/HYPE-sizing-lineage-audit.json').read_bytes())
+          assert len(x['sourcePins'])==7
+          for p,h in x['sourcePins'].items():
+              assert hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest()==h, p
+          assert x['h48Cap']==1.5 and x['capApprovalScope']=='GROSS_CAPS_ONLY'
+          assert x['archivedH48Sizing']=='FIXED_1P5_SENSITIVITY'
+          assert x['nativeCoordinatorDirectReferencesInLibScripts']==1 and x['shadowRejectsLive']
+          assert not any(x[k] for k in ('exactH48ProductionSizingVerified','signedMtmVerified','orderAuthority','adopted'))
+          PY
   gpt03:
     strategy:
       matrix:
@@ -294,7 +307,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - name: Frozen annual evidence and offline fee-aware admission
-        run: python3 -B -m unittest -v tests.test_stable4_t14_frozen_annual_evidence tests.test_stable4_t13_offline_admission tests.test_stable4_t13_annual_admission_audit tests.test_stable4_t13_corrected_annual tests.test_stable4_t13_fee_net_annual tests.test_stable4_t15_shared_partial tests.test_stable4_t16_annual_handoff tests.test_stable4_t16_annual_handoff_v2 tests.test_stable4_t15_aligned_bear tests.test_stable4_t15_aligned_bull tests.test_stable4_t15_common_six tests.test_stable4_t15_seven_basis tests.test_stable4_t15_seven_basis_matrix tests.test_stable4_t14_annual_public_diagnostic tests.test_stable4_t16_final_research_audit tests.test_stable4_t16_post_final_remediation tests.test_stable4_t14_annual_yahoo_joint tests.test_stable4_t14_annual_yahoo_idle_gap tests.test_stable4_t13_annual_dd_clock_parity tests.test_stable4_t14_annual_q102_mixed_strict tests.test_stable4_t14_annual_q102_overdue_joint tests.test_stable4_t13_overdue_gross_fee_attribution tests.test_stable4_t13_annual_entry_headroom
+        run: python3 -B -m unittest -v tests.test_stable4_t14_frozen_annual_evidence tests.test_stable4_t13_offline_admission tests.test_stable4_t13_annual_admission_audit tests.test_stable4_t13_corrected_annual tests.test_stable4_t13_fee_net_annual tests.test_stable4_t15_shared_partial tests.test_stable4_t16_annual_handoff tests.test_stable4_t16_annual_handoff_v2 tests.test_stable4_t15_aligned_bear tests.test_stable4_t15_aligned_bull tests.test_stable4_t15_common_six tests.test_stable4_t15_seven_basis tests.test_stable4_t15_seven_basis_matrix tests.test_stable4_t14_annual_public_diagnostic tests.test_stable4_t16_final_research_audit tests.test_stable4_t16_post_final_remediation tests.test_stable4_t14_annual_yahoo_joint tests.test_stable4_t14_annual_yahoo_idle_gap tests.test_stable4_t13_annual_dd_clock_parity tests.test_stable4_t14_annual_q102_mixed_strict tests.test_stable4_t14_annual_q102_overdue_joint tests.test_stable4_t13_overdue_gross_fee_attribution tests.test_stable4_t13_annual_entry_headroom tests.test_stable4_gpt04_final_offline_closure
       - uses: actions/setup-node@v4
         with:
           node-version: "22"

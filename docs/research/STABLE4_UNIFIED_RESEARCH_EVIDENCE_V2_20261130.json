@@ -1,9 +1,9 @@
 {
   "addedFiles": {
-    "gpt01": 565,
-    "gpt02": 110,
-    "gpt03": 138,
-    "gpt04": 134
+    "gpt01": 567,
+    "gpt02": 112,
+    "gpt03": 141,
+    "gpt04": 137
   },
   "annualDdClockParity": {
     "admissionsAfterEventCrossing": 0,
@@ -1300,6 +1300,77 @@
   },
   "base": "41a7674285f6db85714d7030beac9c7c458655ff",
   "baselineModifiedFiles": 0,
+  "finalOfflineClosure": {
+    "blockers": [
+      {
+        "id": "Q102_STRICT_EXIT",
+        "required": "Actual executable decision/exit evidence, or separately approved overdue lifecycle. Strict 8 arms lack annual terminal equity.",
+        "status": "UNRESOLVED"
+      },
+      {
+        "id": "H48_SIZING",
+        "required": "Source-bound approved quantity formula and signed matching equity/quote/notional. Cap-only 1.5x does not determine quantity.",
+        "status": "EXTERNAL_PROVENANCE_REQUIRED"
+      },
+      {
+        "id": "V52_L2",
+        "required": "Historical synchronized ASTER/reference L2 with snapshots and gap-free incremental sequence; Yahoo proxy insufficient.",
+        "status": "DATA_UNAVAILABLE"
+      },
+      {
+        "id": "OFFICIAL_MTM",
+        "required": "Exact protected raw capture path or independently authorized export; 193 trades / 560 income original records; lossless IDs and owner mapping. No new signed request performed.",
+        "status": "PRIVATE_ORIGINAL_UNAVAILABLE"
+      },
+      {
+        "id": "RISK_OUTCOME",
+        "required": "Headroom 59 unique clocks, Q102 cumulative DD >30 in all 4, account DD >30 in all 4; artificial-market risk outcomes fail. No forced liquidation or optimized threshold claimed.",
+        "status": "NOT_PASSED"
+      }
+    ],
+    "decision": "Freeze evidence. No repeated parameter sweep on the same annual period. Separate genuinely new data/approved contract from already completed model research.",
+    "headroomNoEntryAtDriftClocks": true,
+    "headroomTotalDriftRows": 236,
+    "headroomUniqueDriftClocks": 59,
+    "orderAuthority": false,
+    "q102PublicFunding": {
+      "mismatches": 0,
+      "modeledEvents": 1009,
+      "officialAccountCertified": false,
+      "rawRows": 51551
+    },
+    "receiptSha256": "db7961bbfe3a0dd5bd2f6878904f8840f930ffb49a422d26f9b808e781c95c5a",
+    "releaseRecommended": false,
+    "secondaryM5Parity": {
+      "HYPE": {
+        "actualFillCertified": false,
+        "matchedEntryExitPriceTime": 27,
+        "peerHoldingMarks": 15065,
+        "reasonDetails": [
+          {
+            "id": "HYPE:HYPEUSDT:HYPE_REDESIGN_CAUSAL_H48R4_WSIG:1771675200000",
+            "jointLabel": "H48_RESEARCH_STOP_THRESHOLD",
+            "peerLabel": "H48_STOP8_M5_PROXY"
+          },
+          {
+            "id": "HYPE:HYPEUSDT:HYPE_REDESIGN_CAUSAL_H48R4_WSIG:1785153600000",
+            "jointLabel": "H48_RESEARCH_STOP_THRESHOLD",
+            "peerLabel": "H48_STOP8_M5_PROXY"
+          }
+        ],
+        "reasonLabelDifferences": 2
+      },
+      "IDLE": {
+        "actualFillCertified": false,
+        "matchedEntryExitPriceTime": 174,
+        "peerHoldingMarks": 37898,
+        "reasonDetails": [],
+        "reasonLabelDifferences": 0
+      }
+    },
+    "status": "OFFLINE_RESEARCH_DELIVERABLES_COMPLETE_NATIVE_CERTIFICATION_BLOCKED",
+    "strictAnnualReturnAvailable": false
+  },
   "fullNativeSevenRunnerBt": false,
   "integrationOnlyPaths": [
     "docs/research/STABLE4_UNIFIED_RESEARCH_EVIDENCE_20261130.json",
@@ -1316,32 +1387,32 @@
   "orderAuthority": false,
   "parallelHandoff": {
     "gpt01": {
-      "ci": 46350444107,
-      "sha": "17919534d2ab72cb9afbdfba45ffe7a109b31940",
-      "status": "Q102_ANNUAL_LOSS_DIRECTION_DIAGNOSTICS"
+      "ci": 46351057005,
+      "sha": "60af123f162e3f10382092f65e4b6528eadf28fe",
+      "status": "V4_P91_LOSS_ATTRIBUTION_COMPLETE"
     },
     "gpt02": {
-      "ci": 46350561434,
-      "sha": "42bed2d6b17751958ec2302ea315c5f3c2d002bc",
-      "status": "HYPE_DD_HELD_TRADE_ATTRIBUTION"
+      "ci": 46351086725,
+      "sha": "d71e51947dee5ac09775099d3359579d60549639",
+      "status": "HYPE_SIZING_PROVENANCE_BLOCKED_EXPLICITLY"
     },
     "gpt03": {
-      "ci": 46350109902,
-      "sha": "ab55e191306869e9ceeeeb42de2611b08c54848c",
-      "status": "INDEPENDENT_FULL_ANNUAL_OVERDUE_LEDGER_AUDIT"
+      "ci": 46351136480,
+      "sha": "38fcdce54d38cc1ade0713d7cc6886b79b2efb5e",
+      "status": "Q102_PUBLIC_FUNDING_RAW_LINEAGE_VERIFIED"
     },
     "gpt04": {
-      "localRegressionTests": 47,
-      "receiptSha256": "2cdf3c2e3d406bbb033cfd7a7fd164dd0fffd15a3bad76b4289feb0011371a25",
-      "sha": "b308a639d4801f465cf25a0103a5738a742de4d3",
-      "status": "AGGREGATE_HEADROOM_SENSITIVITY_AUDITED_NOT_ADOPTED"
+      "localRegressionTests": 49,
+      "receiptSha256": "db7961bbfe3a0dd5bd2f6878904f8840f930ffb49a422d26f9b808e781c95c5a",
+      "sha": "cc5c7715fb3235ad67f8460a76ff3508a198ec85",
+      "status": "OFFLINE_RESEARCH_DELIVERABLES_COMPLETE_NATIVE_CERTIFICATION_BLOCKED"
     }
   },
   "parents": {
-    "gpt01": "17919534d2ab72cb9afbdfba45ffe7a109b31940",
-    "gpt02": "42bed2d6b17751958ec2302ea315c5f3c2d002bc",
-    "gpt03": "ab55e191306869e9ceeeeb42de2611b08c54848c",
-    "gpt04": "b308a639d4801f465cf25a0103a5738a742de4d3"
+    "gpt01": "60af123f162e3f10382092f65e4b6528eadf28fe",
+    "gpt02": "d71e51947dee5ac09775099d3359579d60549639",
+    "gpt03": "38fcdce54d38cc1ade0713d7cc6886b79b2efb5e",
+    "gpt04": "cc5c7715fb3235ad67f8460a76ff3508a198ec85"
   },
   "pathCollisions": 0,
   "peerFiles": {
@@ -1352,7 +1423,7 @@
         "path": ".github/workflows/disdex-stable4-gpt01-offline-core.yml"
       },
       {
-        "gitBlob": "6cdc2beca9aa2d250395d67a87dfc61dc410ab17",
+        "gitBlob": "b79c9355e30dbe9b377a3ea1ebdfb17bd5530976",
         "mode": "100644",
         "path": "docs/research/stable4-dd30-gpt01/README.md"
       },
@@ -1455,6 +1526,11 @@
         "gitBlob": "bdfe1bf6549bee9a4a68326a60a2e831d3281152",
         "mode": "100644",
         "path": "docs/research/stable4-dd30-gpt01/handoff/v4-native-timing-gap-audit.json"
+      },
+      {
+        "gitBlob": "f6d91bf460e359cf3748fbb5a95d6ceed2277cb5",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/handoff/v4-p91-historical-loss-attribution.json"
       },
       {
         "gitBlob": "0e37b3d8c75fbfe0d479fa3dac28d15700c791aa",
@@ -4117,6 +4193,11 @@
         "path": "scripts/research/gpt01-v4-native-timing-gap-audit.py"
       },
       {
+        "gitBlob": "a33854622d1b12e834e6853f3b29714a260b22ea",
+        "mode": "100644",
+        "path": "scripts/research/gpt01-v4-p91-historical-loss-attribution.py"
+      },
+      {
         "gitBlob": "780148cf44bac4ee9c58db3cc6c1468102fb143f",
         "mode": "100644",
         "path": "scripts/research/gpt01-v4-r21-m5-parity-model.ts"
@@ -4157,7 +4238,7 @@
         "path": "tests/test_gpt01_r21_annual_synthetic_evidence.py"
       },
       {
-        "gitBlob": "12a63d99c831c0e919bbca61020ad4b9eb3ad21d",
+        "gitBlob": "ece7e07f26e8bb85da7902ece4d6aafbd3896d28",
         "mode": "100644",
         "path": "tests/test_gpt01_supplemental_evidence.py"
       },
@@ -4174,7 +4255,7 @@
     ],
     "gpt02": [
       {
-        "gitBlob": "f84f97fbd5f93244e646a85d64de7790d6c17a1e",
+        "gitBlob": "659f0b2b573251a70f9ad71996d3daad97dc8c0f",
         "mode": "100644",
         "path": ".github/workflows/disdex-stable4-gpt02-secondary-offline-ci.yml"
       },
@@ -4189,7 +4270,7 @@
         "path": "docs/research/gpt02-secondary-20261129/FET-summary.json"
       },
       {
-        "gitBlob": "2ebd9599b11689337a1efcd32179cae5865b89a4",
+        "gitBlob": "8afb366174c60325c5f3285d48cd6df9d0c0834b",
         "mode": "100644",
         "path": "docs/research/gpt02-secondary-20261129/FINAL-CHECKPOINT.md"
       },
@@ -4212,6 +4293,11 @@
         "gitBlob": "b18be4f137d41ca3f080cc2614ea52223b50cd8b",
         "mode": "100644",
         "path": "docs/research/gpt02-secondary-20261129/HYPE-postperiod-filter-audit.json"
+      },
+      {
+        "gitBlob": "d471842565717fa25fc7a53859bbc8d3432384af",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/HYPE-sizing-lineage-audit.json"
       },
       {
         "gitBlob": "c31ca899a7f6094fbe24a1f7a19403b9a27c6db8",
@@ -4582,6 +4668,11 @@
         "gitBlob": "ffc4298a0ac4c988102bf4402200cffe1a180ddb",
         "mode": "100644",
         "path": "scripts/research/gpt02-hype-dd-trade-attribution.py"
+      },
+      {
+        "gitBlob": "d532dcfedd97428c8f09d3d992871fc2afce550a",
+        "mode": "100644",
+        "path": "scripts/research/gpt02-hype-sizing-lineage-audit.py"
       },
       {
         "gitBlob": "67d7c01a183ba670575c5fbdd2517b3fbe91f403",
@@ -4971,6 +5062,11 @@
         "path": "docs/research/gpt03-data-infrastructure/q102-common-SQUEEZE-audit.json"
       },
       {
+        "gitBlob": "ac7be1a0133ec53589782e7c2741c3d70fc36aa9",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/q102-funding-raw-lineage-audit.json"
+      },
+      {
         "gitBlob": "8dd6e0d0efd68984b71bfe3dc67e899b60c7e3fc",
         "mode": "100644",
         "path": "docs/research/gpt03-data-infrastructure/q102-native-selected-loss-audit.json"
@@ -5231,6 +5327,11 @@
         "path": "scripts/research/stable4_gpt03_public_cross_audit.py"
       },
       {
+        "gitBlob": "52b82470a39024584cb92d7641f86292a88d5c28",
+        "mode": "100644",
+        "path": "scripts/research/stable4_gpt03_q102_funding_raw_lineage.py"
+      },
+      {
         "gitBlob": "a0f69070965692b261ad9c02deff1092416c8132",
         "mode": "100644",
         "path": "scripts/research/stable4_gpt03_q102_native_loss_audit.py"
@@ -5386,6 +5487,11 @@
         "path": "tests/test_stable4_gpt03_peer04_overdue_joint_audit.py"
       },
       {
+        "gitBlob": "8e00c1ec29adf744406c76b2dd91470a8c96e315",
+        "mode": "100644",
+        "path": "tests/test_stable4_gpt03_q102_funding_raw_lineage.py"
+      },
+      {
         "gitBlob": "feb6b5c5d4d316fdabe0715e63afc4982dd832a3",
         "mode": "100644",
         "path": "tests/test_stable4_gpt03_q102_native_loss_audit.py"
@@ -5418,9 +5524,14 @@
     ],
     "gpt04": [
       {
-        "gitBlob": "106526a0674cf28f7a8b79fa2211c4595787d030",
+        "gitBlob": "dcc11656d3ce23c94c07eaf702aba8d072b7be52",
         "mode": "100644",
         "path": ".github/workflows/disdex-stable4-annual-integration-research-ci.yml"
+      },
+      {
+        "gitBlob": "e0041185aad6bcbef0e7e66fa21d927731ec80ae",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_GPT04_FINAL_OFFLINE_CLOSURE_20261130.json"
       },
       {
         "gitBlob": "3c2534e18e5e6aefa91b791641a849296a15c022",
@@ -5773,6 +5884,11 @@
         "path": "scripts/research/stable4-t16-hype-entry-consistency.ts"
       },
       {
+        "gitBlob": "57e929e46c6d8dd51c3a6fcf69116eeb14258ee0",
+        "mode": "100644",
+        "path": "scripts/research/stable4_gpt04_final_offline_closure.py"
+      },
+      {
         "gitBlob": "c9b0d024155ddb91774250d726aaad17b1a1e5a8",
         "mode": "100644",
         "path": "scripts/research/stable4_t13_annual_admission_audit.py"
@@ -5973,6 +6089,11 @@
         "path": "tests/gpt04-hype-entry-consistency.test.ts"
       },
       {
+        "gitBlob": "61883e77999d8836315fead5185ac5b21e00bd68",
+        "mode": "100644",
+        "path": "tests/test_stable4_gpt04_final_offline_closure.py"
+      },
+      {
         "gitBlob": "8cccdd07aeb90e6c5e34a3d729c5fa3b7ab5a999",
         "mode": "100644",
         "path": "tests/test_stable4_t13_annual_admission_audit.py"
@@ -6089,8 +6210,8 @@
       }
     ]
   },
-  "previousUnifiedCommit": "9e9577d086313c929651b4d460cd16d763adc3aa",
-  "priorUnifiedCiSuccess": 46350153591,
+  "previousUnifiedCommit": "e770ffbabdc9815de44ce7a9442ba8521891429b",
+  "priorUnifiedCiSuccess": 46351253157,
   "productionChanged": false,
   "q102MixedHistory": {
     "allUniverseHistoryReadyClocks": 8760,

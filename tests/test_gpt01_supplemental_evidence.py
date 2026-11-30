@@ -608,4 +608,29 @@ class SupplementalEvidence(unittest.TestCase):
         self.assertEqual(x["total"]["wins"],108)
         self.assertEqual(x["groups"]["exitReason"]["HARD_STOP"]["closed"],12)
         self.assertEqual(b["arms"][-1]["groups"]["MIXED/ALIGNED"]["wins"],25)
+    def test_v4_p91_historical_loss_attribution(self):
+        import hashlib,subprocess
+        d=read(P/"handoff/v4-p91-historical-loss-attribution.json")
+        self.assertFalse(d["orderAuthority"]);self.assertFalse(d["releaseRecommended"])
+        self.assertEqual(len(d["results"]),8)
+        self.assertEqual(sum(x["total"]["closed"] for x in d["results"]),319)
+        for p,h in d["inputPins"].items():
+            self.assertEqual(hashlib.sha256(subprocess.check_output(["git","show",d["sourceCommit"]+":docs/research/stable4-dd30-gpt01/"+p])).hexdigest(),h)
+        for x in d["results"]:
+            t=x["total"];s=x["summary"];b=x["drawdownBridge"]
+            self.assertEqual(t["closed"],s["closed"]);self.assertEqual(t["wins"],s["wins"])
+            self.assertAlmostEqual(t["pricePnl"]-t["fees"]+t["funding"],t["netPnl"])
+            self.assertAlmostEqual(10000+t["netPnl"],s["terminalMarkedEquity"])
+            self.assertAlmostEqual(b["cashDelta"]+b["troughUnrealized"]-b["peakUnrealized"],b["troughEquity"]-b["peakEquity"])
+            self.assertAlmostEqual(b["exitPricePnlLessExitFees"]-b["entryFees"]+b["funding"],b["cashDelta"])
+            self.assertAlmostEqual(100*(1-b["troughEquity"]/b["peakEquity"]),s["maxObservedDdPct"])
+            for g in x["groups"].values():
+                self.assertEqual(sum(z["closed"] for z in g.values()),t["closed"])
+                self.assertAlmostEqual(sum(z["netPnl"] for z in g.values()),t["netPnl"])
+        v=next(x for x in d["results"] if x["runner"]=="V4" and x["bps"]==30 and x["sizing"]=="CURRENT_EQUITY")
+        p=next(x for x in d["results"] if x["runner"]=="PENGU" and x["bps"]==30 and x["sizing"]=="CURRENT_EQUITY")
+        self.assertGreater(v["drawdownBridge"]["cashDelta"],0)
+        self.assertEqual(v["groups"]["symbol"]["ATOMUSDT"]["closed"],3)
+        self.assertEqual(p["groups"]["reason"]["RECOVERY_V8_HARD_STOP"]["closed"],11)
+        self.assertEqual(p["groups"]["reason"]["LONG_HARD_STOP"]["closed"],3)
 if __name__=="__main__":unittest.main()

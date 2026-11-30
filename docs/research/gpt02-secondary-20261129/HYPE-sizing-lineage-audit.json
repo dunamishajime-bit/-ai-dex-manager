@@ -1,0 +1,34 @@
+{
+  "schema": "gpt02-hype-sizing-lineage-audit/v1",
+  "sourceSha": "41a7674285f6db85714d7030beac9c7c458655ff",
+  "sourcePins": {
+    "lib/hype-h48-native-stop8-coordinator.ts": "3798ec14bdd8892ac9e2fd065166cd694020dfec3b243f99f427797c07ac243a",
+    "lib/hype-h48-allrunner-risk-precheck.ts": "cd240d85cf1f64a74d5958b03552e55db3356e0fb1f7d494569b9658ba09bdc2",
+    "scripts/disdex-hype-h48-native-shadow.ts": "ba4de00ee3096ca25720189bf384f47beed9d9f436a93330d43d8af5f7ee8694",
+    "scripts/disdex-hype-trend-live-runner.ts": "e3b0975c794f9c5c9c9402fa6263a503ea2cf12b2cdd55f83dc7c3f2af4fa9fc",
+    "config/hypeZecLongRuntime.ts": "1732199acd8d5844e7128fe7ceec4543f24535e584007b64b9206c1bb8f550f8",
+    "docs/production/stable4-dd30-h48-stop8-risk-owner-candidate-20261126.json": "f3a30e67a7fff02875538c3f041fc7a5b06189436a73fd4efbfd455310d40558",
+    "docs/implementation/H48_NATIVE_PARITY_20261125.md": "3a434640618df0436d985791cff08d1c9ad23612179b204abac51616d6433ada"
+  },
+  "archiveSha256": "d504e8e0b5a870b9e4c68694475b1c7af5da925beb1a71b1d7c69a5ca03cef4b",
+  "sourceReferences": [
+    "41a7674285f6db85714d7030beac9c7c458655ff:lib/hype-h48-native-stop8-coordinator.ts:50:export class H48NativeStop8Coordinator {"
+  ],
+  "h48Cap": 1.5,
+  "capApprovalScope": "GROSS_CAPS_ONLY",
+  "archivedH48Sizing": "FIXED_1P5_SENSITIVITY",
+  "legacyTrendSizingNotH48": true,
+  "nativeCoordinatorQuantitySuppliedExternally": true,
+  "nativeRiskNotionalSuppliedSeparately": true,
+  "nativeCoordinatorDirectReferencesInLibScripts": 1,
+  "shadowRejectsLive": true,
+  "exactH48ProductionSizingVerified": false,
+  "signedMtmVerified": false,
+  "orderAuthority": false,
+  "adopted": false,
+  "limits": [
+    "Search scope is the frozen repository lib/scripts direct class-name references, not every possible external adapter or deployed release.",
+    "Archived fixed 1.5x is a scenario and approved cap, not proof of exact quantity allocation. Legacy TREND is a different strategy.",
+    "Need a source-bound approved sizing specification and signed reconciled MTM, reference quote, normalized quantity and risk notional before claiming production parity. No policy or order changes."
+  ]
+}

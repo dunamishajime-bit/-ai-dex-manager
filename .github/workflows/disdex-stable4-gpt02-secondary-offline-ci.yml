@@ -221,3 +221,16 @@ jobs:
               else:
                   assert c['firstCrossing'] is None and c['ddBlocked']==0
           PY
+      - name: Validate H48 sizing provenance and unresolved authority boundary
+        run: |
+          python - <<'PY'
+          import json, pathlib, hashlib
+          x=json.loads(pathlib.Path('docs/research/gpt02-secondary-20261129/HYPE-sizing-lineage-audit.json').read_bytes())
+          assert len(x['sourcePins'])==7
+          for p,h in x['sourcePins'].items():
+              assert hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest()==h, p
+          assert x['h48Cap']==1.5 and x['capApprovalScope']=='GROSS_CAPS_ONLY'
+          assert x['archivedH48Sizing']=='FIXED_1P5_SENSITIVITY'
+          assert x['nativeCoordinatorDirectReferencesInLibScripts']==1 and x['shadowRejectsLive']
+          assert not any(x[k] for k in ('exactH48ProductionSizingVerified','signedMtmVerified','orderAuthority','adopted'))
+          PY
