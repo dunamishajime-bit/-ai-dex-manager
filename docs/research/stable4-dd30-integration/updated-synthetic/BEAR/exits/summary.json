@@ -1,0 +1,58 @@
+{
+  "schema": "dd30-v4-supplemental-exits/v1",
+  "sourceCommit": "41a7674285f6db85714d7030beac9c7c458655ff",
+  "sourcePins": {
+    "lib/v12-v4-production-lifecycle.ts": "f7154c9b3d24dd915e9b672d780a1869e3630505adbb3a270200e26cc7679f63",
+    "lib/v12-v4-four-rule-policy.ts": "77f4b5c8fa9a9e5f2f7b6a670d9a16bf44d34fe19bddfae88a2446c57c80b19c",
+    "lib/v12-v4-adopted-r21.ts": "c8c4af97dbb08b125a93507623215a62171c5a6fe9238db7753ed3a9f1f28a26",
+    "lib/v12-x1-all.ts": "968d8cb98fe8327c3f39bad6291caaeda0d1eaef53e66c302d8d7bd1260bde14",
+    "lib/v12-v4-time-stop-approval.ts": "2db4452006bfa2e373e40e4dc7c0ea57b897da7ba9896a7c258eb407711841e5",
+    "lib/v12-v4-runner-engine.ts": "b217deffbb2002f4ed3cf052dd91b06f9e84d1a845e1b400d49ec1f0e83847d0"
+  },
+  "inputs": {
+    "C:\\Users\\dis\\disdex-dd30-updated-synthetic-20261130\\BEAR\\delta.json.gz": "2ef4eee27f9181ca9fc83ee599562b0c6a05b3240b9a277743595a25089a437e",
+    "C:\\Users\\dis\\disdex-stable4-dd30-gpt01-core-runners\\gpt01-synthetic-inputs\\v4-BEAR-202611272401\\aster-public-v3-h1\\AVAXUSDT-synthetic.jsonl.gz": "368f9addeedde11f391b1c7ba487f353336a97f2e4b17175bf47c632d8f6f4d7",
+    "C:\\Users\\dis\\disdex-stable4-dd30-gpt01-core-runners\\gpt01-synthetic-inputs\\v4-BEAR-202611272401\\aster-public-v3-5m-prefix\\AVAXUSDT-synthetic.jsonl.gz": "62a822f93b6858e648cc28cca3653728d4121ddcf9b2f7890236a35cc6f0a5b3",
+    "C:\\Users\\dis\\disdex-stable4-dd30-gpt01-core-runners\\gpt01-synthetic-inputs\\v4-BEAR-202611272401\\aster-public-v3-5m-suffix\\AVAXUSDT-synthetic.jsonl.gz": "1dd3d3d84a876e9800b85ee34492cba7a4503bf2f26f33f71643d695e3bb47f1",
+    "C:\\Users\\dis\\disdex-stable4-dd30-gpt01-core-runners\\gpt01-synthetic-inputs\\v4-BEAR-202611272401\\aster-public-v3-h1\\BNBUSDT-synthetic.jsonl.gz": "6a3470bf70d6734810c877bd79fefb852daef1c19abd84c58d4e57af982a200f",
+    "C:\\Users\\dis\\disdex-stable4-dd30-gpt01-core-runners\\gpt01-synthetic-inputs\\v4-BEAR-202611272401\\aster-public-v3-5m-prefix\\BNBUSDT-synthetic.jsonl.gz": "d20f5a8af0a0b7f6dd2667bc824625e3fbcc3490ab37ac9a15888f6b34f86d29",
+    "C:\\Users\\dis\\disdex-stable4-dd30-gpt01-core-runners\\gpt01-synthetic-inputs\\v4-BEAR-202611272401\\aster-public-v3-5m-suffix\\BNBUSDT-synthetic.jsonl.gz": "9a0d0ac0682711aa241a3135a9439358e613abefd7b5d0697031e84d216e5b06",
+    "C:\\Users\\dis\\disdex-stable4-dd30-gpt01-core-runners\\gpt01-synthetic-inputs\\v4-BEAR-202611272401\\aster-public-v3-h1\\ADAUSDT-synthetic.jsonl.gz": "8d1e575b234b63271759355183a6bfa6caf246b55d3f293eae2d5e5f73e79aea",
+    "C:\\Users\\dis\\disdex-stable4-dd30-gpt01-core-runners\\gpt01-synthetic-inputs\\v4-BEAR-202611272401\\aster-public-v3-5m-prefix\\ADAUSDT-synthetic.jsonl.gz": "65a9bdc48e4c65f515da9f0fe93eff766ac09bd60adf5d8ae38cfb9c4cc903d2",
+    "C:\\Users\\dis\\disdex-stable4-dd30-gpt01-core-runners\\gpt01-synthetic-inputs\\v4-BEAR-202611272401\\aster-public-v3-5m-suffix\\ADAUSDT-synthetic.jsonl.gz": "7b8b06d55f1e9f2a30fffb9a45cd6e7d07b5ef9aaabd2dcc124038207ee6f3dc",
+    "C:\\Users\\dis\\disdex-stable4-dd30-gpt01-core-runners\\gpt01-synthetic-inputs\\v4-BEAR-202611272401\\aster-public-v3-h1\\INJUSDT-synthetic.jsonl.gz": "6c83cec8da08a129f856b5135133b9b426f98648580a2e4c75cf4bb9e425fbb4",
+    "C:\\Users\\dis\\disdex-stable4-dd30-gpt01-core-runners\\gpt01-synthetic-inputs\\v4-BEAR-202611272401\\aster-public-v3-5m-prefix\\INJUSDT-synthetic.jsonl.gz": "74f96fea09394754b05fd74afcc16078812a0d22736d0b4f6de8ffde81c66beb",
+    "C:\\Users\\dis\\disdex-stable4-dd30-gpt01-core-runners\\gpt01-synthetic-inputs\\v4-BEAR-202611272401\\aster-public-v3-5m-suffix\\INJUSDT-synthetic.jsonl.gz": "6b9aafdbd7ffbabd805c153c7bde5381de08759a5a6662f18e6825225ff7e482",
+    "C:\\Users\\dis\\disdex-stable4-dd30-gpt01-core-runners\\gpt01-synthetic-inputs\\v4-BEAR-202611272401\\aster-public-v3-h1\\BTCUSDT-synthetic.jsonl.gz": "fb2565bcb272ff48efd706d57298a98172dcb91990f1a69b1dfb0dde78c38150",
+    "C:\\Users\\dis\\disdex-stable4-dd30-gpt01-core-runners\\gpt01-synthetic-inputs\\v4-BEAR-202611272401\\aster-public-v3-5m-prefix\\BTCUSDT-synthetic.jsonl.gz": "c228e1e2fb052b4b4436210941eaade5ab4505b283da581aa6555c4791579a13",
+    "C:\\Users\\dis\\disdex-stable4-dd30-gpt01-core-runners\\gpt01-synthetic-inputs\\v4-BEAR-202611272401\\aster-public-v3-5m-suffix\\BTCUSDT-synthetic.jsonl.gz": "879ed150c19055f3df8cbbc5c817d58898ec9c82c80794908bc8f118d3a137fd",
+    "C:\\Users\\dis\\disdex-stable4-dd30-gpt01-core-runners\\gpt01-synthetic-inputs\\v4-BEAR-202611272401\\aster-public-v3-h1\\LINKUSDT-synthetic.jsonl.gz": "238e83ccc05634ce40feef61aded5b017f1d492ea3ec5f3d143b302242ba4b9c",
+    "C:\\Users\\dis\\disdex-stable4-dd30-gpt01-core-runners\\gpt01-synthetic-inputs\\v4-BEAR-202611272401\\aster-public-v3-5m-prefix\\LINKUSDT-synthetic.jsonl.gz": "a87f1a545a4893c6e54e568916cc2e1e4b9075ad1ebdf0ce7ce9e2fd0b291575",
+    "C:\\Users\\dis\\disdex-stable4-dd30-gpt01-core-runners\\gpt01-synthetic-inputs\\v4-BEAR-202611272401\\aster-public-v3-5m-suffix\\LINKUSDT-synthetic.jsonl.gz": "df5ee210c4bedb29a13fc2d4df3386981ea6cc2b24aa6f66d07182e943c3ebcb"
+  },
+  "rejected": {
+    "AVAXUSDT:3600000": 0,
+    "AVAXUSDT:300000": 0,
+    "BNBUSDT:3600000": 0,
+    "BNBUSDT:300000": 0,
+    "ADAUSDT:3600000": 0,
+    "ADAUSDT:300000": 0,
+    "INJUSDT:3600000": 0,
+    "INJUSDT:300000": 0,
+    "BTCUSDT:3600000": 0,
+    "BTCUSDT:300000": 0,
+    "LINKUSDT:3600000": 0,
+    "LINKUSDT:300000": 0
+  },
+  "candidates": 11,
+  "exitCounts": {
+    "MODEL_RESIDENT_STOP": 2,
+    "TIME": 6,
+    "V4_SHORT_INITIAL_ADVERSE_CANDIDATE": 1,
+    "R21_TIME24": 1,
+    "R21_HARD_STOP8": 1
+  },
+  "funding": "ABSENT_BY_DESIGN",
+  "orderAuthority": false,
+  "venueFillCertified": false
+}

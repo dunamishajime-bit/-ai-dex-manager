@@ -1,0 +1,700 @@
+{
+  "schema": "dd30-synthetic-v4-repair/v1",
+  "clockCount": 44,
+  "remainingErrors": 0,
+  "priorCount": 4014,
+  "unionCount": 4026,
+  "deltaCount": 12,
+  "newCount": 12,
+  "orderAuthority": false,
+  "rows": [
+    {
+      "clock": 1762977600000,
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:LINKUSDT",
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "LINKUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1762977600000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "selectedCount": 0,
+      "errors": []
+    },
+    {
+      "clock": 1762981200000,
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:LINKUSDT",
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "LINKUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1762977600000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "selectedCount": 0,
+      "errors": []
+    },
+    {
+      "clock": 1767290400000,
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:AVAXUSDT",
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "AVAXUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1767290400000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "selectedCount": 1,
+      "errors": []
+    },
+    {
+      "clock": 1767294000000,
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:AVAXUSDT",
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "AVAXUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1767290400000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "selectedCount": 1,
+      "errors": []
+    },
+    {
+      "clock": 1768320000000,
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:LTCUSDT",
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "LTCUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1768320000000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "selectedCount": 1,
+      "errors": []
+    },
+    {
+      "clock": 1768323600000,
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:LTCUSDT",
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "LTCUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1768320000000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "selectedCount": 1,
+      "errors": []
+    },
+    {
+      "clock": 1768917600000,
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:DOGEUSDT",
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "DOGEUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1768917600000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "selectedCount": 1,
+      "errors": []
+    },
+    {
+      "clock": 1768921200000,
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:DOGEUSDT",
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "DOGEUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1768917600000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "selectedCount": 1,
+      "errors": []
+    },
+    {
+      "clock": 1769306400000,
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:INJUSDT",
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "INJUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1769306400000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "selectedCount": 1,
+      "errors": []
+    },
+    {
+      "clock": 1769310000000,
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:INJUSDT",
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "INJUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1769306400000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "selectedCount": 1,
+      "errors": []
+    },
+    {
+      "clock": 1769522400000,
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:SOLUSDT",
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "SOLUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1769522400000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "selectedCount": 0,
+      "errors": []
+    },
+    {
+      "clock": 1769526000000,
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:SOLUSDT",
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "SOLUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1769522400000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "selectedCount": 0,
+      "errors": []
+    },
+    {
+      "clock": 1772870400000,
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:SOLUSDT",
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "SOLUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1772870400000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "selectedCount": 0,
+      "errors": []
+    },
+    {
+      "clock": 1772874000000,
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:SOLUSDT",
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "SOLUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1772870400000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "selectedCount": 0,
+      "errors": []
+    },
+    {
+      "clock": 1775628000000,
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:AVAXUSDT",
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "AVAXUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1775628000000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "selectedCount": 1,
+      "errors": []
+    },
+    {
+      "clock": 1775631600000,
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:AVAXUSDT",
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "AVAXUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1775628000000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "selectedCount": 1,
+      "errors": []
+    },
+    {
+      "clock": 1779609600000,
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:ETHUSDT",
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "ETHUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1779609600000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "selectedCount": 0,
+      "errors": []
+    },
+    {
+      "clock": 1779613200000,
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:ETHUSDT",
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "ETHUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1779609600000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "selectedCount": 0,
+      "errors": []
+    },
+    {
+      "clock": 1780408800000,
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:NEARUSDT",
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "NEARUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1780408800000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "selectedCount": 1,
+      "errors": []
+    },
+    {
+      "clock": 1780412400000,
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:NEARUSDT",
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "NEARUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1780408800000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "selectedCount": 1,
+      "errors": []
+    },
+    {
+      "clock": 1780747200000,
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:AAVEUSDT",
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "AAVEUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1780747200000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "selectedCount": 0,
+      "errors": []
+    },
+    {
+      "clock": 1780750800000,
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:AAVEUSDT",
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "AAVEUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1780747200000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "selectedCount": 0,
+      "errors": []
+    },
+    {
+      "clock": 1782799200000,
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:DOGEUSDT",
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "DOGEUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1782799200000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        },
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "NEARUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1782799200000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "selectedCount": 1,
+      "errors": []
+    },
+    {
+      "clock": 1782802800000,
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:DOGEUSDT",
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "DOGEUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1782799200000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        },
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "NEARUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1782799200000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "selectedCount": 2,
+      "errors": []
+    },
+    {
+      "clock": 1784440800000,
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:NEARUSDT",
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "NEARUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1784440800000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "selectedCount": 0,
+      "errors": []
+    },
+    {
+      "clock": 1784444400000,
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:NEARUSDT",
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "NEARUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1784440800000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "selectedCount": 0,
+      "errors": []
+    },
+    {
+      "clock": 1784786400000,
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:AVAXUSDT",
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "AVAXUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1784786400000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "selectedCount": 1,
+      "errors": []
+    },
+    {
+      "clock": 1784790000000,
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:AVAXUSDT",
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "AVAXUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1784786400000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "selectedCount": 1,
+      "errors": []
+    },
+    {
+      "clock": 1786089600000,
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:ETHUSDT",
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "ETHUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1786089600000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "selectedCount": 0,
+      "errors": []
+    },
+    {
+      "clock": 1786093200000,
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:ETHUSDT",
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "ETHUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1786089600000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "selectedCount": 0,
+      "errors": []
+    },
+    {
+      "clock": 1786183200000,
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:SOLUSDT",
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "SOLUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1786183200000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "selectedCount": 1,
+      "errors": []
+    },
+    {
+      "clock": 1786186800000,
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:SOLUSDT",
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "SOLUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1786183200000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "selectedCount": 1,
+      "errors": []
+    },
+    {
+      "clock": 1786485600000,
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:ADAUSDT",
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "ADAUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1786485600000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "selectedCount": 1,
+      "errors": []
+    },
+    {
+      "clock": 1786489200000,
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:ADAUSDT",
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "ADAUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1786485600000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "selectedCount": 1,
+      "errors": []
+    },
+    {
+      "clock": 1787378400000,
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:INJUSDT",
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "INJUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1787378400000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "selectedCount": 0,
+      "errors": []
+    },
+    {
+      "clock": 1787382000000,
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:INJUSDT",
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "INJUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1787378400000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "selectedCount": 0,
+      "errors": []
+    },
+    {
+      "clock": 1787781600000,
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:AAVEUSDT",
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "AAVEUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1787781600000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        },
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "ATOMUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1787781600000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "selectedCount": 0,
+      "errors": []
+    },
+    {
+      "clock": 1787785200000,
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:AAVEUSDT",
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "AAVEUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1787781600000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        },
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "ATOMUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1787781600000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "selectedCount": 0,
+      "errors": []
+    },
+    {
+      "clock": 1788861600000,
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:AAVEUSDT",
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "AAVEUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1788861600000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "selectedCount": 0,
+      "errors": []
+    },
+    {
+      "clock": 1788865200000,
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:AAVEUSDT",
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "AAVEUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1788861600000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "selectedCount": 0,
+      "errors": []
+    },
+    {
+      "clock": 1789063200000,
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:BNBUSDT",
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "BNBUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1789063200000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "selectedCount": 1,
+      "errors": []
+    },
+    {
+      "clock": 1789066800000,
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:BNBUSDT",
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "BNBUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1789063200000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "selectedCount": 1,
+      "errors": []
+    },
+    {
+      "clock": 1790128800000,
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:SOLUSDT",
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "SOLUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1790128800000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "selectedCount": 0,
+      "errors": []
+    },
+    {
+      "clock": 1790132400000,
+      "oldError": "Error: V4_NATIVE_CORE_V2_REPAIR_OR_ENTRY_NOT_RECONCILED:SOLUSDT",
+      "rejected": [
+        {
+          "route": "FAILED_BREAK_REV_SHORT_6H",
+          "symbol": "SOLUSDT",
+          "effectiveSide": "SHORT",
+          "eligibleEntryTs": 1790128800000,
+          "reason": "SECOND_PASS_REPAIR_FILTER"
+        }
+      ],
+      "selectedCount": 0,
+      "errors": []
+    }
+  ]
+}

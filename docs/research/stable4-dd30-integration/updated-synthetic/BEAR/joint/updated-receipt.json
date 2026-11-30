@@ -1,0 +1,25 @@
+{
+  "regime": "BEAR",
+  "deltaCount": 11,
+  "priorCount": 8282,
+  "updatedCount": 8293,
+  "counts": {
+    "IDLE": 2849,
+    "HYPE": 33,
+    "FET": 26,
+    "V4": 4187,
+    "PENGU": 127,
+    "Q102": 1071
+  },
+  "modelSha256": "ca7a5945e96a20e7385573b0c37b828dfba42902d3750f501d18326a63bfe478",
+  "updatedTapeSha256": "3ef62045e1c4d2ebe51d432fd54e3562b16a106a232d9f555657ed1c70ea6014",
+  "marketPins": {
+    "BEAR-202611272401/arrays/ASTER/AVAXUSDT/5m.npy": "48ccaf42da1372da36d25cb27c5272a31309e0ea7d7553b66168f9d65f9790c9",
+    "BEAR-202611272401/arrays/ASTER/BNBUSDT/5m.npy": "537b4e41d835d0e52987682aad7098d45331d3150c4a6790b61aad080c5f8114",
+    "BEAR-202611272401/arrays/ASTER/ADAUSDT/5m.npy": "cb7a64215dbd2f2c5fa3b7dcdb76889fdb6fc1abf8985c266d0ea79279a67a1d",
+    "BEAR-202611272401/arrays/ASTER/INJUSDT/5m.npy": "f2f0021431ef7ea61b3aa48fa20774fedeb68f793fd6b011b1f8b31bf5ac8631",
+    "BEAR-202611272401/arrays/ASTER/BTCUSDT/5m.npy": "bc7062c3ec43662da79ab58985ab19dac480c29e1423729f7166d0057f3d4cc2",
+    "BEAR-202611272401/arrays/ASTER/LINKUSDT/5m.npy": "251fe224e16247e3b4ca78e2b61a2df05a602513c975a3380579481cf500e468"
+  },
+  "orderAuthority": false
+}

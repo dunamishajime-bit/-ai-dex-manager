@@ -1,0 +1,26 @@
+{
+  "regime": "RANGE",
+  "deltaCount": 9,
+  "priorCount": 7288,
+  "updatedCount": 7297,
+  "counts": {
+    "IDLE": 2441,
+    "HYPE": 36,
+    "FET": 31,
+    "V4": 3812,
+    "PENGU": 135,
+    "Q102": 842
+  },
+  "modelSha256": "c7eac7372974120146b619a09eabc896725544d558ae99254bf6e94dc529c154",
+  "updatedTapeSha256": "2a50c314cf040ffaeb5296ff6ad985ea707393368bbfa1f3e3081c6fc1c898c9",
+  "marketPins": {
+    "RANGE-202611272401/arrays/ASTER/ADAUSDT/5m.npy": "9fa48838631b9d746caa13727b91593a7a2c74cbd9917d102ff8410b5cadef8c",
+    "RANGE-202611272401/arrays/ASTER/INJUSDT/5m.npy": "8b6e949e4210b57ec09a2ea3899a7fd3fcde057aff8823f985599ae1373939bf",
+    "RANGE-202611272401/arrays/ASTER/AVAXUSDT/5m.npy": "dddeeeb330082254899c0c90395940f75bc1175a05c6a95e0fcf9d74f6ef58b2",
+    "RANGE-202611272401/arrays/ASTER/DOGEUSDT/5m.npy": "d064fb2c67f84db940243d290104199a30f92ec9d1a584bb502fe3fcf4c4a63c",
+    "RANGE-202611272401/arrays/ASTER/LINKUSDT/5m.npy": "7c114fb52460a17622a0de032f1f9c529115d1ec6a92ab9e40b1808a91498ad5",
+    "RANGE-202611272401/arrays/ASTER/NEARUSDT/5m.npy": "08cf4ba2c0f3cf4cab63049249c0fe03d24407b5a16117fbe6d7976c94b5c620",
+    "RANGE-202611272401/arrays/ASTER/LTCUSDT/5m.npy": "d02d22aca66ad55fa46877ceb17b530d2b68966850468d38c82c77bbf87c3bb7"
+  },
+  "orderAuthority": false
+}

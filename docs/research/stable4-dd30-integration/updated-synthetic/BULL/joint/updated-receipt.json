@@ -1,0 +1,23 @@
+{
+  "regime": "BULL",
+  "deltaCount": 4,
+  "priorCount": 4586,
+  "updatedCount": 4590,
+  "counts": {
+    "IDLE": 1503,
+    "HYPE": 46,
+    "FET": 44,
+    "V4": 2406,
+    "PENGU": 101,
+    "Q102": 490
+  },
+  "modelSha256": "4d131939951d54991b63f2041943bffc66ea355b51f40d562f720e6859ee4747",
+  "updatedTapeSha256": "3abc1021a987ce0e16ad1f3e328ad6f2d9d60da5e21904689e9c39e30c74dbe0",
+  "marketPins": {
+    "BULL-202611272401/arrays/ASTER/LTCUSDT/5m.npy": "30a7ab49c4a62317fe8b7ea4cc3b7a3f552a9066d2a49e9103a8ba53f045511d",
+    "BULL-202611272401/arrays/ASTER/AAVEUSDT/5m.npy": "7314fc15487d0256b9d00c999098af47398f32bcc65a1a494697b63574f4223a",
+    "BULL-202611272401/arrays/ASTER/NEARUSDT/5m.npy": "d8acd98e299cd05d8fbe00c31fafe805065d7a8401f33cc9ac9f171359748521",
+    "BULL-202611272401/arrays/ASTER/ETHUSDT/5m.npy": "e80b43ff0bedf2a8c5583f45ae802788b8a34dc2acea852c94979127f222a584"
+  },
+  "orderAuthority": false
+}

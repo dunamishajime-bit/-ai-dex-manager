@@ -1,0 +1,26 @@
+{
+  "regime": "REVERSAL",
+  "deltaCount": 11,
+  "priorCount": 8747,
+  "updatedCount": 8758,
+  "counts": {
+    "IDLE": 3092,
+    "FET": 21,
+    "HYPE": 34,
+    "V4": 4368,
+    "PENGU": 128,
+    "Q102": 1115
+  },
+  "modelSha256": "f1c77e66d324d2f158c79121eae411928ec0cbe4bc12018fd2f8e94ea86e9f31",
+  "updatedTapeSha256": "08b69d217f29174a8b6ca38a149bba1eb54eca293296ad8328acdec2214600d1",
+  "marketPins": {
+    "REVERSAL-202611272401/arrays/ASTER/BNBUSDT/5m.npy": "0c2d6404f73753495a577ff5992b0fcca4a1ffd56cd30dff39b3be1ac9f8a46d",
+    "REVERSAL-202611272401/arrays/ASTER/ETHUSDT/5m.npy": "e59a65e9a9d0e3a5d07a0993faa64b8fdabe7ba9342a2ece0cd4cfdda7a4f384",
+    "REVERSAL-202611272401/arrays/ASTER/BTCUSDT/5m.npy": "3423c5b25f961add2f2f258ea7cf9a2fbc07b86afc3b5e8d13c9bcb4f9d19006",
+    "REVERSAL-202611272401/arrays/ASTER/LINKUSDT/5m.npy": "51ade4585317ab8a441f0f26fb8e5dae6d8b213708c19d2da877624986f6f55d",
+    "REVERSAL-202611272401/arrays/ASTER/ADAUSDT/5m.npy": "2c64fe82d2018a036ae537ee55ac4b5b3674c4d8198284b282d6660500c98681",
+    "REVERSAL-202611272401/arrays/ASTER/AVAXUSDT/5m.npy": "9e999d0f097ffd3401191faa2d9417e9855d8db3240105d5cf868715af57b108",
+    "REVERSAL-202611272401/arrays/ASTER/ATOMUSDT/5m.npy": "1d68cdc082c7087131f05391922b6af000f3ed46a142c4d2cc89bf2fcc4b3916"
+  },
+  "orderAuthority": false
+}

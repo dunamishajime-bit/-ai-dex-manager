@@ -1,0 +1,46 @@
+{
+  "schema": "dd30-v4-supplemental-exits/v1",
+  "sourceCommit": "41a7674285f6db85714d7030beac9c7c458655ff",
+  "sourcePins": {
+    "lib/v12-v4-production-lifecycle.ts": "f7154c9b3d24dd915e9b672d780a1869e3630505adbb3a270200e26cc7679f63",
+    "lib/v12-v4-four-rule-policy.ts": "77f4b5c8fa9a9e5f2f7b6a670d9a16bf44d34fe19bddfae88a2446c57c80b19c",
+    "lib/v12-v4-adopted-r21.ts": "c8c4af97dbb08b125a93507623215a62171c5a6fe9238db7753ed3a9f1f28a26",
+    "lib/v12-x1-all.ts": "968d8cb98fe8327c3f39bad6291caaeda0d1eaef53e66c302d8d7bd1260bde14",
+    "lib/v12-v4-time-stop-approval.ts": "2db4452006bfa2e373e40e4dc7c0ea57b897da7ba9896a7c258eb407711841e5",
+    "lib/v12-v4-runner-engine.ts": "b217deffbb2002f4ed3cf052dd91b06f9e84d1a845e1b400d49ec1f0e83847d0"
+  },
+  "inputs": {
+    "C:\\Users\\dis\\disdex-dd30-updated-synthetic-20261130\\BULL\\delta.json.gz": "8f139a86996c5fe1a826354576490c38c2367da6677c8fba5f84fb83edac2458",
+    "C:\\Users\\dis\\disdex-stable4-dd30-gpt01-core-runners\\gpt01-synthetic-inputs\\v4-BULL-202611272401\\aster-public-v3-h1\\LTCUSDT-synthetic.jsonl.gz": "f03b6f5d71f928fb384a5c72d046929876788da317281b3aca73536d0acfcef4",
+    "C:\\Users\\dis\\disdex-stable4-dd30-gpt01-core-runners\\gpt01-synthetic-inputs\\v4-BULL-202611272401\\aster-public-v3-5m-prefix\\LTCUSDT-synthetic.jsonl.gz": "70ead88d6aff88660d6d7692925b3228ba3f2eb7e64698b961aeeeda0b89e387",
+    "C:\\Users\\dis\\disdex-stable4-dd30-gpt01-core-runners\\gpt01-synthetic-inputs\\v4-BULL-202611272401\\aster-public-v3-5m-suffix\\LTCUSDT-synthetic.jsonl.gz": "6a2db02b4c00d1c4a38fa064145f058c131b5085691760fcb3e7daefb630ec27",
+    "C:\\Users\\dis\\disdex-stable4-dd30-gpt01-core-runners\\gpt01-synthetic-inputs\\v4-BULL-202611272401\\aster-public-v3-h1\\AAVEUSDT-synthetic.jsonl.gz": "96f58c1fa7ef9e960f956ee38515eb3d30488b8e193b04b1496cb36bc18dc485",
+    "C:\\Users\\dis\\disdex-stable4-dd30-gpt01-core-runners\\gpt01-synthetic-inputs\\v4-BULL-202611272401\\aster-public-v3-5m-prefix\\AAVEUSDT-synthetic.jsonl.gz": "4e95b28d787a38e5cd764cb4e0698e9784b9c9427aa17b2d2ff02f56c248e09a",
+    "C:\\Users\\dis\\disdex-stable4-dd30-gpt01-core-runners\\gpt01-synthetic-inputs\\v4-BULL-202611272401\\aster-public-v3-5m-suffix\\AAVEUSDT-synthetic.jsonl.gz": "e1209efea14cc667cba9cd031473b3121572e8c3b0ec90310f7940d256c60685",
+    "C:\\Users\\dis\\disdex-stable4-dd30-gpt01-core-runners\\gpt01-synthetic-inputs\\v4-BULL-202611272401\\aster-public-v3-h1\\NEARUSDT-synthetic.jsonl.gz": "c7d07f9733b19b3af17760ee51ef8e8f76a21d040151240dbc6af013734910a6",
+    "C:\\Users\\dis\\disdex-stable4-dd30-gpt01-core-runners\\gpt01-synthetic-inputs\\v4-BULL-202611272401\\aster-public-v3-5m-prefix\\NEARUSDT-synthetic.jsonl.gz": "6e47c8dc03be840ea2296296af202260c4adac87571f0211087f1bb35cdc20c7",
+    "C:\\Users\\dis\\disdex-stable4-dd30-gpt01-core-runners\\gpt01-synthetic-inputs\\v4-BULL-202611272401\\aster-public-v3-5m-suffix\\NEARUSDT-synthetic.jsonl.gz": "34e8b3311315872fd10ec7e6c31288880dbf274a64b38f8eadc9ff70b014fd5c",
+    "C:\\Users\\dis\\disdex-stable4-dd30-gpt01-core-runners\\gpt01-synthetic-inputs\\v4-BULL-202611272401\\aster-public-v3-h1\\ETHUSDT-synthetic.jsonl.gz": "ce73d0fec325dffdda8466e9dde9d716ea6ee1e8592d80e0d48dfd37dfcfecf9",
+    "C:\\Users\\dis\\disdex-stable4-dd30-gpt01-core-runners\\gpt01-synthetic-inputs\\v4-BULL-202611272401\\aster-public-v3-5m-prefix\\ETHUSDT-synthetic.jsonl.gz": "1860d10d9102753fb5fcc366a36a341d1fbf9fc83f9becc88b4b781a1d81d338",
+    "C:\\Users\\dis\\disdex-stable4-dd30-gpt01-core-runners\\gpt01-synthetic-inputs\\v4-BULL-202611272401\\aster-public-v3-5m-suffix\\ETHUSDT-synthetic.jsonl.gz": "d798c0ba23d16a5d2fb3bb89d0de7d7a246e77df432c6cd86d8fb54a209ab847"
+  },
+  "rejected": {
+    "LTCUSDT:3600000": 0,
+    "LTCUSDT:300000": 0,
+    "AAVEUSDT:3600000": 0,
+    "AAVEUSDT:300000": 0,
+    "NEARUSDT:3600000": 0,
+    "NEARUSDT:300000": 0,
+    "ETHUSDT:3600000": 0,
+    "ETHUSDT:300000": 0
+  },
+  "candidates": 4,
+  "exitCounts": {
+    "TIME": 1,
+    "V4_LONG_PROFIT_GUARD_FILLED": 2,
+    "R21_TIME24": 1
+  },
+  "funding": "ABSENT_BY_DESIGN",
+  "orderAuthority": false,
+  "venueFillCertified": false
+}

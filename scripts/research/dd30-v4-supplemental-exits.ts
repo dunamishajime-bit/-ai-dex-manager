@@ -16,14 +16,14 @@ const sha=(b:Buffer)=>createHash("sha256").update(b).digest("hex"),inputs:Record
 function read(p:string){const b=readFileSync(p);inputs[p]=sha(b);return p.endsWith(".gz")?gunzipSync(b).toString("utf8"):b.toString("utf8");}
 const sourcePins=Object.fromEntries(["lib/v12-v4-production-lifecycle.ts","lib/v12-v4-four-rule-policy.ts","lib/v12-v4-adopted-r21.ts","lib/v12-x1-all.ts","lib/v12-v4-time-stop-approval.ts","lib/v12-v4-runner-engine.ts"].map(p=>{const b=execFileSync("git",["show",PIN+":"+p]);assert.equal(readFileSync(p,"utf8").replace(/\r\n/g,"\n"),b.toString().replace(/\r\n/g,"\n"),p);return [p,sha(b)];}));
 type Entry={key:string;firstObservedTs:number;entryEligibleTs:number;firstObservedAtEligibleClock:boolean;candidate:V12V4ShadowCandidate;entryAtr:number};
-const entries=JSON.parse(read(entry)).candidates as Entry[];assert.equal(entries.length,18);
+const entries=JSON.parse(read(entry)).candidates as Entry[];if(!synthetic)assert.equal(entries.length,18);else assert.ok(entries.length>0);
 type Bar=H1Bar&{volume:number};const h1=new Map<string,Map<number,Bar>>(),m5=new Map<string,Map<number,Bar>>();
 const funds=new Map<string,{ts:number;rate:number}[]>();
 const rejected:Record<string,number>={};
 function loadTape(sym:string,width:number){
  const map=new Map<number,Bar>();let reject=0;
- const path=join(root,sym,width===H?"1h.jsonl.gz":"5m.jsonl.gz");
- for(const l of read(path).trim().split(/\r?\n/)){const a=JSON.parse(l),[t,open,high,low,close,volume,ct]=a.slice(0,7).map(Number);if(t<START||t>=END)continue;
+ const paths=synthetic?(width===H?[join(root,"aster-public-v3-h1",sym+"-synthetic.jsonl.gz")]:[join(root,"aster-public-v3-5m-prefix",sym+"-synthetic.jsonl.gz"),join(root,"aster-public-v3-5m-suffix",sym+"-synthetic.jsonl.gz")]):[join(root,sym,width===H?"1h.jsonl.gz":"5m.jsonl.gz")];
+ for(const path of paths)for(const l of read(path).trim().split(/\r?\n/)){const a=JSON.parse(l),[t,open,high,low,close,volume,ct]=a.slice(0,7).map(Number);if(t<START||t>=END)continue;
  if(t%width||ct!==t+width-1||![open,high,low,close,volume].every(Number.isFinite)||low<=0||low>Math.min(open,close)||high<Math.max(open,close)||volume<0){reject++;continue;}
  assert.ok(!map.has(t));map.set(t,{openTs:t,open,high,low,close,volume});
  }rejected[sym+":"+width]=reject;return map;
@@ -73,6 +73,6 @@ function model(e:Entry):Model{
 }
 const models=entries.map(model),gz=(name:string,o:unknown)=>writeFileSync(join(out,name),gzipSync(Buffer.from(JSON.stringify(o)+"\n"),{level:9}));
 gz("T03-independent-model-exits.json.gz",{models,orderAuthority:false,venueFillCertified:false});
-const receipt={schema:"dd30-v4-supplemental-exits/v1",sourceCommit:PIN,sourcePins,inputs,rejected,candidates:models.length,exitCounts:Object.fromEntries([...new Set(models.map(m=>m.reason))].map(k=>[k,models.filter(m=>m.reason===k).length])),funding:"DEFERRED_TO_JOINT_PUBLIC_FUNDING",orderAuthority:false,venueFillCertified:false};
+const receipt={schema:"dd30-v4-supplemental-exits/v1",sourceCommit:PIN,sourcePins,inputs,rejected,candidates:models.length,exitCounts:Object.fromEntries([...new Set(models.map(m=>m.reason))].map(k=>[k,models.filter(m=>m.reason===k).length])),funding:synthetic?"ABSENT_BY_DESIGN":"DEFERRED_TO_JOINT_PUBLIC_FUNDING",orderAuthority:false,venueFillCertified:false};
 writeFileSync(join(out,"summary.json"),JSON.stringify(receipt,null,2)+"\n");
 console.log(JSON.stringify(receipt));
