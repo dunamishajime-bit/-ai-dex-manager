@@ -202,3 +202,22 @@ jobs:
               assert [c['coverage'][r]['strictCensored'] for r in ('IDLE','FET','HYPE','V52')]==[846,11,25,970]
               assert all(sum(v['overdueReasons'].values())==v['total'] for v in c['coverage'].values())
           PY
+      - name: Validate HYPE trade-level cumulative DD attribution
+        run: |
+          python - <<'PY'
+          import json, pathlib, math
+          x=json.loads(pathlib.Path('docs/research/gpt02-secondary-20261129/HYPE-dd-trade-attribution.json').read_bytes())
+          assert len(x['cases'])==8 and sum(c['closed'] for c in x['cases'])==50
+          assert sum(len(c['ledgerSha256']) for c in x['cases'])==32
+          assert not any(x[k] for k in ('orderAuthority','adopted','fullNativeSevenRunnerBt'))
+          for c in x['cases']:
+              assert math.isclose(c['sampledMaximumDd'],c['reportedMaximumDd'],abs_tol=1e-10)
+              assert len(c['trades'])==c['closed']
+              if c['case'].endswith('30-CURRENT_EQUITY'):
+                  assert c['firstCrossing']['ts']==1786123500000 and c['worstSampled']['ts']==1786124400000
+                  assert c['firstCrossing']['activeTrade']['exitReason']=='H48_TIME48_NEXTOPEN'
+                  assert c['ddBlocked']==8 and c['closed']==12 and c['wins']==6
+                  assert c['reportedMaximumDd']>.30
+              else:
+                  assert c['firstCrossing'] is None and c['ddBlocked']==0
+          PY
