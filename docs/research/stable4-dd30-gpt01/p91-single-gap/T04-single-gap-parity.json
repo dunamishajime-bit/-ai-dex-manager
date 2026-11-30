@@ -1,0 +1,214 @@
+{
+  "schema": "gpt01-p91-single-gap-historical-parity/v1",
+  "sourceCommit": "60af123f162e3f10382092f65e4b6528eadf28fe",
+  "originalPins": {
+    "T04-candidates-and-exits.json.gz": "a5764e42fb44afa3e5e76fadfda90ee89b73132935f89aa03401665981584528",
+    "T04-summary.json": "d0589c16c03f0c6f6f5c20670e13bb404ffd65893a526f5e8aa4cd0d3bb0c2e8",
+    "T04-10-FIXED_INITIAL.json.gz": "46b0a856b772233afe76bc34c8df38f4272b96e3d9b977555d903257652e9642",
+    "T04-10-CURRENT_EQUITY.json.gz": "21b5567e73d2374892ff1ce671941044965adfcba4e59c5d120408fcbb314c9e",
+    "T04-30-FIXED_INITIAL.json.gz": "a02ba6cf8973504514ed244eef894fb756b849aa7df0e6bc537e87c975729f92",
+    "T04-30-CURRENT_EQUITY.json.gz": "533b65647faaaa2ef4f0bd4dea901e00bf71bb8fc5a4868813862f9bfa4e3e74"
+  },
+  "newPins": {
+    "T04-candidates-and-exits.json.gz": "e6b4e2505e8c587139abd5e08f9a8494dcc54c7b9ef20931ad45d721cdaa698b",
+    "T04-summary.json": "88e1e1855fb547794661b339101fbdbbb9655c71d900e3caa0143e7119c52fda",
+    "T04-10-FIXED_INITIAL.json.gz": "2d8b6c8073d01edef0e252d8419c1cb0d8570720b0327e5ce9be6423d1ec683e",
+    "T04-10-CURRENT_EQUITY.json.gz": "661189bb3589a9400cb914ea15f5fedc2d2e5ba6c338bb427251eecc2e1b948a",
+    "T04-30-FIXED_INITIAL.json.gz": "008a0fb105b459094fc8107f317132d19109feb8b92c4d70b06388594430a8e6",
+    "T04-30-CURRENT_EQUITY.json.gz": "352abd69a8e78a29cec5ecf9872c907ad5bfd180abf5171d3d7fc837c5400275",
+    "intake.json": "c92c7701b0ad920e026541bef5e49fb0b35c25784663d371d5d5eb66a7fc07da"
+  },
+  "recoveredClocks": 926,
+  "unchangedReadyClocks": 7834,
+  "unchangedModels": 76,
+  "newModels": 4,
+  "addedCandidateIds": [
+    "LONG_V2_FINAL|1759313100000",
+    "LONG_V2_FINAL|1762556700000",
+    "RECOVERY_V8|1759633500000",
+    "RECOVERY_V8|1759914300000"
+  ],
+  "arms": [
+    {
+      "before": {
+        "bps": 10,
+        "sizing": "FIXED_INITIAL",
+        "entered": 47,
+        "closed": 47,
+        "wins": 29,
+        "terminalMarkedEquity": 16486.945480886287,
+        "maxObservedDdPct": 25.06172547696015,
+        "ddLatched": false,
+        "unknown": false,
+        "terminalOpen": null,
+        "admissionCounts": {
+          "MODEL_ENTER": 47,
+          "PENGU_REALIZED_DD_HOLD": 6,
+          "OCCUPIED": 13,
+          "COOLDOWN": 6,
+          "PENGU_ROUTE_QUARANTINED": 4
+        }
+      },
+      "after": {
+        "bps": 10,
+        "sizing": "FIXED_INITIAL",
+        "entered": 9,
+        "closed": 9,
+        "wins": 4,
+        "terminalMarkedEquity": 8593.521200782521,
+        "maxObservedDdPct": 30.180862438364652,
+        "ddLatched": true,
+        "unknown": false,
+        "terminalOpen": null,
+        "admissionCounts": {
+          "MODEL_ENTER": 9,
+          "OCCUPIED": 2,
+          "COOLDOWN": 3,
+          "PENGU_ROUTE_QUARANTINED": 2,
+          "PENGU_REALIZED_DD_HOLD": 2,
+          "DD30_LATCHED": 62
+        }
+      },
+      "firstDdLatchTs": 1766706000000,
+      "equityDelta": -7893.424280103765
+    },
+    {
+      "before": {
+        "bps": 10,
+        "sizing": "CURRENT_EQUITY",
+        "entered": 47,
+        "closed": 47,
+        "wins": 29,
+        "terminalMarkedEquity": 17473.422619779318,
+        "maxObservedDdPct": 26.113906507072503,
+        "ddLatched": false,
+        "unknown": false,
+        "terminalOpen": null,
+        "admissionCounts": {
+          "MODEL_ENTER": 47,
+          "PENGU_REALIZED_DD_HOLD": 6,
+          "OCCUPIED": 13,
+          "COOLDOWN": 6,
+          "PENGU_ROUTE_QUARANTINED": 4
+        }
+      },
+      "after": {
+        "bps": 10,
+        "sizing": "CURRENT_EQUITY",
+        "entered": 9,
+        "closed": 9,
+        "wins": 4,
+        "terminalMarkedEquity": 8513.801199251922,
+        "maxObservedDdPct": 30.521018539074518,
+        "ddLatched": true,
+        "unknown": false,
+        "terminalOpen": null,
+        "admissionCounts": {
+          "MODEL_ENTER": 9,
+          "OCCUPIED": 2,
+          "COOLDOWN": 3,
+          "PENGU_ROUTE_QUARANTINED": 2,
+          "PENGU_REALIZED_DD_HOLD": 2,
+          "DD30_LATCHED": 62
+        }
+      },
+      "firstDdLatchTs": 1766705700000,
+      "equityDelta": -8959.621420527395
+    },
+    {
+      "before": {
+        "bps": 30,
+        "sizing": "FIXED_INITIAL",
+        "entered": 47,
+        "closed": 47,
+        "wins": 29,
+        "terminalMarkedEquity": 15538.774004740795,
+        "maxObservedDdPct": 26.3461544804648,
+        "ddLatched": false,
+        "unknown": false,
+        "terminalOpen": null,
+        "admissionCounts": {
+          "MODEL_ENTER": 47,
+          "PENGU_REALIZED_DD_HOLD": 6,
+          "OCCUPIED": 13,
+          "COOLDOWN": 6,
+          "PENGU_ROUTE_QUARANTINED": 4
+        }
+      },
+      "after": {
+        "bps": 30,
+        "sizing": "FIXED_INITIAL",
+        "entered": 9,
+        "closed": 9,
+        "wins": 4,
+        "terminalMarkedEquity": 8414.800185099286,
+        "maxObservedDdPct": 31.44829089979674,
+        "ddLatched": true,
+        "unknown": false,
+        "terminalOpen": null,
+        "admissionCounts": {
+          "MODEL_ENTER": 9,
+          "OCCUPIED": 2,
+          "COOLDOWN": 3,
+          "PENGU_ROUTE_QUARANTINED": 2,
+          "PENGU_REALIZED_DD_HOLD": 2,
+          "DD30_LATCHED": 62
+        }
+      },
+      "firstDdLatchTs": 1766593500000,
+      "equityDelta": -7123.973819641509
+    },
+    {
+      "before": {
+        "bps": 30,
+        "sizing": "CURRENT_EQUITY",
+        "entered": 47,
+        "closed": 47,
+        "wins": 29,
+        "terminalMarkedEquity": 15909.010680864976,
+        "maxObservedDdPct": 26.873142919566618,
+        "ddLatched": false,
+        "unknown": false,
+        "terminalOpen": null,
+        "admissionCounts": {
+          "MODEL_ENTER": 47,
+          "PENGU_REALIZED_DD_HOLD": 6,
+          "OCCUPIED": 13,
+          "COOLDOWN": 6,
+          "PENGU_ROUTE_QUARANTINED": 4
+        }
+      },
+      "after": {
+        "bps": 30,
+        "sizing": "CURRENT_EQUITY",
+        "entered": 8,
+        "closed": 8,
+        "wins": 3,
+        "terminalMarkedEquity": 8133.681831989601,
+        "maxObservedDdPct": 30.13715745064761,
+        "ddLatched": true,
+        "unknown": false,
+        "terminalOpen": null,
+        "admissionCounts": {
+          "MODEL_ENTER": 8,
+          "OCCUPIED": 2,
+          "COOLDOWN": 2,
+          "PENGU_ROUTE_QUARANTINED": 1,
+          "PENGU_REALIZED_DD_HOLD": 2,
+          "DD30_LATCHED": 65
+        }
+      },
+      "firstDdLatchTs": 1765816800000,
+      "equityDelta": -7775.328848875375
+    }
+  ],
+  "orderAuthority": false,
+  "venueFillCertified": false,
+  "fullNativeBt": false,
+  "releaseRecommended": false,
+  "limits": [
+    "One invalid ASTER BTC H1 replaced with verified Binance observation; all PENGU execution model bars remain ASTER.",
+    "No new gates or parameter changes. The original native-only partial model is preserved; replace rather than append its 76 P91 rows if a separate annual joint sensitivity is run.",
+    "All four standalone mixed-reference arms cross DD30. No live certification or adoption."
+  ]
+}

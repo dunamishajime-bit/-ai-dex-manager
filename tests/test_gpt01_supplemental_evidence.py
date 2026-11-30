@@ -644,4 +644,24 @@ class SupplementalEvidence(unittest.TestCase):
         p=d["pengu"];self.assertEqual(p["officialTradeRowsAllStrategies"],193);self.assertEqual(p["officialIncomeRowsAllStrategies"],560)
         self.assertEqual(p["unclassifiedTradeRowsAllStrategies"],0);self.assertFalse(p["ownerAttested"]);self.assertFalse(p["actualP91FillParityCertified"])
         self.assertFalse(d["official"]["mtmCertified"])
+    def test_p91_single_gap_historical_parity(self):
+        import hashlib,subprocess
+        folder=P/"p91-single-gap"
+        d=read(folder/"T04-single-gap-parity.json")
+        self.assertEqual((d["recoveredClocks"],d["unchangedReadyClocks"],d["unchangedModels"],d["newModels"]),(926,7834,76,4))
+        self.assertFalse(d["orderAuthority"]);self.assertFalse(d["fullNativeBt"]);self.assertFalse(d["venueFillCertified"])
+        for n,h in d["originalPins"].items():
+            self.assertEqual(hashlib.sha256(subprocess.check_output(["git","show",d["sourceCommit"]+":docs/research/stable4-dd30-gpt01/p91-strict/"+n])).hexdigest(),h)
+        for n,h in d["newPins"].items():
+            raw=(folder/n).read_bytes()
+            if not n.endswith(".gz"):raw=raw.replace(b"\r\n",b"\n")
+            self.assertEqual(hashlib.sha256(raw).hexdigest(),h)
+        s=read(folder/"T04-summary.json")
+        self.assertEqual(s["statusCounts"],{"NO_ENTRY":8680,"MODEL_ENTRY_CANDIDATE":80})
+        self.assertEqual(len(d["arms"]),4)
+        for a in d["arms"]:
+            self.assertTrue(a["after"]["ddLatched"])
+            self.assertGreater(a["after"]["maxObservedDdPct"],30)
+            self.assertLess(a["equityDelta"],0)
+        self.assertEqual(read(folder/"intake.json")["validAsterRowsChanged"],0)
 if __name__=="__main__":unittest.main()
