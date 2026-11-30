@@ -633,4 +633,15 @@ class SupplementalEvidence(unittest.TestCase):
         self.assertEqual(v["groups"]["symbol"]["ATOMUSDT"]["closed"],3)
         self.assertEqual(p["groups"]["reason"]["RECOVERY_V8_HARD_STOP"]["closed"],11)
         self.assertEqual(p["groups"]["reason"]["LONG_HARD_STOP"]["closed"],3)
+    def test_core_remaining_proof_audit(self):
+        import hashlib,subprocess
+        d=read(P/"handoff/core-remaining-proof-audit.json")
+        self.assertFalse(d["orderAuthority"]);self.assertFalse(d["fullNativeBt"]);self.assertFalse(d["releaseRecommended"])
+        for ref,h in d["inputPins"].items():
+            self.assertEqual(hashlib.sha256(subprocess.check_output(["git","show",ref])).hexdigest(),h)
+        v=d["v4"];self.assertTrue(v["patchCheck"]);self.assertEqual(v["peerFixturePassed"],10)
+        self.assertEqual(v["entryWindowMs"],900000);self.assertFalse(v["actualPollingCertified"]);self.assertFalse(v["productionChanged"])
+        p=d["pengu"];self.assertEqual(p["officialTradeRowsAllStrategies"],193);self.assertEqual(p["officialIncomeRowsAllStrategies"],560)
+        self.assertEqual(p["unclassifiedTradeRowsAllStrategies"],0);self.assertFalse(p["ownerAttested"]);self.assertFalse(p["actualP91FillParityCertified"])
+        self.assertFalse(d["official"]["mtmCertified"])
 if __name__=="__main__":unittest.main()

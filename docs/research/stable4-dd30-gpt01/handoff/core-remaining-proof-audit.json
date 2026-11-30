@@ -1,0 +1,59 @@
+{
+  "schema": "gpt01-core-remaining-proof-audit/v1",
+  "coreCommit": "60af123f162e3f10382092f65e4b6528eadf28fe",
+  "peerCommit": "b308a639d4801f465cf25a0103a5738a742de4d3",
+  "inputPins": {
+    "60af123f162e3f10382092f65e4b6528eadf28fe:docs/research/stable4-dd30-gpt01/handoff/v4-native-timing-gap-audit.json": "b335c3f43c4d4581fdd0e11ed63a252cf1750fcd81ec70b7353e0c0a04a7ff4c",
+    "b308a639d4801f465cf25a0103a5738a742de4d3:docs/research/STABLE4_T16_V4_EXPIRY_REPAIR_CANDIDATE_20261130.json": "ffebfe46672ed2e2f0d01f8ee2ef18bf417dbcf01cbe4338d120e19085018727",
+    "b308a639d4801f465cf25a0103a5738a742de4d3:docs/research/STABLE4_T16_V4_EXPIRY_REPAIR_CANDIDATE_20261130.patch": "06cd732c3ce132ef8c2502a44296ecdc073910d4e4b001ad152c3550226f551f",
+    "b308a639d4801f465cf25a0103a5738a742de4d3:docs/research/STABLE4_T16_V4_EXPIRY_REPAIR_FIXTURE_20261130.ts.txt": "ac5c7eb3fdf6817ee9f5bec6488634507042adc14432398d71a29287628aa42e",
+    "41a7674285f6db85714d7030beac9c7c458655ff:lib/v12-v4-production-lifecycle.ts": "f7154c9b3d24dd915e9b672d780a1869e3630505adbb3a270200e26cc7679f63",
+    "41a7674285f6db85714d7030beac9c7c458655ff:lib/v12-v4-runner-engine.ts": "b217deffbb2002f4ed3cf052dd91b06f9e84d1a845e1b400d49ec1f0e83847d0",
+    "60af123f162e3f10382092f65e4b6528eadf28fe:docs/research/stable4-dd30-gpt01/p91-strict/T04-summary.json": "d0589c16c03f0c6f6f5c20670e13bb404ffd65893a526f5e8aa4cd0d3bb0c2e8",
+    "b308a639d4801f465cf25a0103a5738a742de4d3:docs/research/STABLE4_MTM_HISTORICAL_FILL_LINEAGE_REVIEW_20261128.json": "b41ff867e4ed6578e8096cb449c7fba82acfdf4583e0e22af01ebe32c2ead2d0",
+    "b308a639d4801f465cf25a0103a5738a742de4d3:docs/research/STABLE4_MTM_FINAL_TRADE_ORIGIN_CANDIDATE_REVIEW_20261128.json": "ca997bc7855d28937d6267083ea42fa8dda6289d0b572c2828b792309670532a",
+    "b308a639d4801f465cf25a0103a5738a742de4d3:docs/research/STABLE4_MTM_FULL_WINDOW_OWNER_REVIEW_20261128.json": "1e276348156f080baef40a655712d7969a969b9d988fc9ba1cafedf67626ed8c",
+    "b308a639d4801f465cf25a0103a5738a742de4d3:docs/research/STABLE4_MTM_FUNDING_EXACT_ID_AND_OWNER_INTERVAL_REVIEW_20261128.json": "46d70dd2fb48062795c07c242287ff8caf9ae0d95f19c560612d9250c0578e67",
+    "b308a639d4801f465cf25a0103a5738a742de4d3:docs/research/STABLE4_MTM_COMMISSION_REBATE_OFFLINE_VALIDATION_20261128.json": "51dacc990a88204a24ddf51b0a1de9bb196496f0466616207e1362d3f3875874",
+    "b308a639d4801f465cf25a0103a5738a742de4d3:docs/research/STABLE4_T16_POST_FINAL_REMEDIATION_20261130.json": "846ef41fdbbba538485561130a6eba19a6bc2eae8af985ea99aa47e6be00cf23"
+  },
+  "v4": {
+    "patchCheck": true,
+    "patchSha256": "06cd732c3ce132ef8c2502a44296ecdc073910d4e4b001ad152c3550226f551f",
+    "peerFixturePassed": 10,
+    "entryWindowMs": 900000,
+    "actualPollingCertified": false,
+    "modeledLaterTicksMinimum": 985,
+    "productionChanged": false
+  },
+  "pengu": {
+    "priorCandidateCount": 76,
+    "priorBlockedClocks": 926,
+    "historicalOwnerCandidatesAdditional": 3,
+    "groupedCloseCandidates": {
+      "PENGU_MARGIN_GUARD": 2,
+      "PENGU_RECOVERY_V8": 3
+    },
+    "notificationIncomeMatches": 9,
+    "priorFundingOwnerCandidates": 12,
+    "officialTradeRowsAllStrategies": 193,
+    "officialIncomeRowsAllStrategies": 560,
+    "unclassifiedTradeRowsAllStrategies": 0,
+    "ownerAttested": false,
+    "actualP91FillParityCertified": false
+  },
+  "official": {
+    "rawRowsRecoveredInPriorRemediation": 0,
+    "fundingUnresolvedAllStrategies": 26,
+    "rebatesUnresolvedAllStrategies": 132,
+    "mtmCertified": false
+  },
+  "orderAuthority": false,
+  "fullNativeBt": false,
+  "releaseRecommended": false,
+  "limits": [
+    "Hash and applicability check of peer's offline repair patch only. No applying patch or duplicating peer test run. Actual poll/quote/pending/partial/preemption timing remains unproven.",
+    "Historical notification and grouped-close owner candidates are review classifications, not verified P91 owner/fill matches. Counts refer to prior different review stages and must not be summed.",
+    "No new access to previously restricted private evidence. Signed exact owner IDs, marks, initial positions/equity and complete flows are needed for official acceptance."
+  ]
+}
