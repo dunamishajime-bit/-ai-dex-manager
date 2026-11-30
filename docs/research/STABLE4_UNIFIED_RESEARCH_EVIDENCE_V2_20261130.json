@@ -1,9 +1,9 @@
 {
   "addedFiles": {
-    "gpt01": 528,
-    "gpt02": 102,
+    "gpt01": 551,
+    "gpt02": 104,
     "gpt03": 128,
-    "gpt04": 114
+    "gpt04": 120
   },
   "annualDdClockParity": {
     "admissionsAfterEventCrossing": 0,
@@ -119,6 +119,358 @@
     "mtmRows": 840968,
     "recoveredCandidates": 28
   },
+  "annualQ102MixedStrict": {
+    "annualEquityCertified": false,
+    "auditArms": {
+      "PRIOR_VOLUME-10-CURRENT_EQUITY": {
+        "admissionsAfterObservedDd30": 0,
+        "closed": 28,
+        "entryGrossBreaches": 0,
+        "finalEquity": null,
+        "firstUnknownTs": 1760159400000,
+        "lastKnownEquity": 17065.407265538888,
+        "lastKnownTs": 1760159100000,
+        "maxComponentError": 0.0,
+        "mtmRows": 2942,
+        "notEvaluatedCandidates": 2813,
+        "terminalOpen": 7
+      },
+      "PRIOR_VOLUME-10-FIXED_INITIAL": {
+        "admissionsAfterObservedDd30": 0,
+        "closed": 28,
+        "entryGrossBreaches": 0,
+        "finalEquity": null,
+        "firstUnknownTs": 1760159400000,
+        "lastKnownEquity": 16179.49940709375,
+        "lastKnownTs": 1760159100000,
+        "maxComponentError": 0.0,
+        "mtmRows": 2942,
+        "notEvaluatedCandidates": 2813,
+        "terminalOpen": 7
+      },
+      "PRIOR_VOLUME-30-CURRENT_EQUITY": {
+        "admissionsAfterObservedDd30": 0,
+        "closed": 28,
+        "entryGrossBreaches": 0,
+        "finalEquity": null,
+        "firstUnknownTs": 1760159400000,
+        "lastKnownEquity": 16442.39585740098,
+        "lastKnownTs": 1760159100000,
+        "maxComponentError": 0.0,
+        "mtmRows": 2942,
+        "notEvaluatedCandidates": 2813,
+        "terminalOpen": 7
+      },
+      "PRIOR_VOLUME-30-FIXED_INITIAL": {
+        "admissionsAfterObservedDd30": 0,
+        "closed": 28,
+        "entryGrossBreaches": 0,
+        "finalEquity": null,
+        "firstUnknownTs": 1760159400000,
+        "lastKnownEquity": 15778.84909550663,
+        "lastKnownTs": 1760159100000,
+        "maxComponentError": 0.0,
+        "mtmRows": 2942,
+        "notEvaluatedCandidates": 2813,
+        "terminalOpen": 7
+      },
+      "PROXY-10-CURRENT_EQUITY": {
+        "admissionsAfterObservedDd30": 0,
+        "closed": 32,
+        "entryGrossBreaches": 0,
+        "finalEquity": null,
+        "firstUnknownTs": 1760159400000,
+        "lastKnownEquity": 18756.490047875974,
+        "lastKnownTs": 1760159100000,
+        "maxComponentError": 0.0,
+        "mtmRows": 2942,
+        "notEvaluatedCandidates": 2813,
+        "terminalOpen": 7
+      },
+      "PROXY-10-FIXED_INITIAL": {
+        "admissionsAfterObservedDd30": 0,
+        "closed": 32,
+        "entryGrossBreaches": 0,
+        "finalEquity": null,
+        "firstUnknownTs": 1760159400000,
+        "lastKnownEquity": 17201.760420322687,
+        "lastKnownTs": 1760159100000,
+        "maxComponentError": 0.0,
+        "mtmRows": 2942,
+        "notEvaluatedCandidates": 2813,
+        "terminalOpen": 7
+      },
+      "PROXY-30-CURRENT_EQUITY": {
+        "admissionsAfterObservedDd30": 0,
+        "closed": 32,
+        "entryGrossBreaches": 0,
+        "finalEquity": null,
+        "firstUnknownTs": 1760159400000,
+        "lastKnownEquity": 17800.948240761812,
+        "lastKnownTs": 1760159100000,
+        "maxComponentError": 0.0,
+        "mtmRows": 2942,
+        "notEvaluatedCandidates": 2813,
+        "terminalOpen": 7
+      },
+      "PROXY-30-FIXED_INITIAL": {
+        "admissionsAfterObservedDd30": 0,
+        "closed": 31,
+        "entryGrossBreaches": 0,
+        "finalEquity": null,
+        "firstUnknownTs": 1760159400000,
+        "lastKnownEquity": 16684.515482406936,
+        "lastKnownTs": 1760159100000,
+        "maxComponentError": 0.0,
+        "mtmRows": 2942,
+        "notEvaluatedCandidates": 2813,
+        "terminalOpen": 7
+      }
+    },
+    "candidateCount": 2886,
+    "cases": 8,
+    "fullNativeSevenRunnerBt": false,
+    "inputReceipt": {
+      "candidateStatus": {
+        "FIRST_CONFIRMED_M5_ZERO_VOLUME/NONE": 132,
+        "MODELED_EXIT_NOT_FILL/ASTER": 237,
+        "MODELED_EXIT_NOT_FILL/BINANCE": 55,
+        "STUDY_END_OPEN_POSITION/ASTER": 1,
+        "TIME_EXIT_PRICE_UNAVAILABLE/ASTER": 34
+      },
+      "candidateTapeSha256": "f2ec02b3f53cd7160c363a270694ab84a22f570aaaa4c9f7f5e0fb2aab36276a",
+      "cryptoBaseTapeSha256": "6630967ea24dae5dc6e2a3f9387efe9681fd65238b74c716635a5d9a0a481c30",
+      "decisionClocks": 8760,
+      "marketPins": {
+        "public-v4/ASTER/AAVEUSDT/5m.jsonl.gz": "a2b7ddc5ae8c49e4f2bb1f63b15c5ae8e06fd8d1c063ba6cf5ed83215cd1f6f3",
+        "public-v4/ASTER/ADAUSDT/5m.jsonl.gz": "19887d8086a1337cb319fb82334a0e71e88015fc8e1cbc1883f4833dfe93fa3a",
+        "public-v4/ASTER/APTUSDT/5m.jsonl.gz": "4e9c86d5b6bb875ceadba149e8a9d1d22dced98e7eb9fa7244c114320d325a11",
+        "public-v4/ASTER/ARBUSDT/5m.jsonl.gz": "e986fe7cce3027404eb9621e0193421797b8b1da1d1847dd4f9fb1abb4d9e944",
+        "public-v4/ASTER/ATOMUSDT/5m.jsonl.gz": "2986d9b5d961283e850739abbcab1dcc5c455775241722e3449f58a485332df8",
+        "public-v4/ASTER/AVAXUSDT/5m.jsonl.gz": "7d1b584ac2b24123c9837bc00513f77143d87326b98e95b588fbbddccdee30ff",
+        "public-v4/ASTER/BNBUSDT/5m.jsonl.gz": "a4a22ffd18ec2cc7907fecfb8241942236861aa4a3f6b3d8f28d4233c494af5e",
+        "public-v4/ASTER/BTCUSDT/5m.jsonl.gz": "f07ea0783b6b59c2a074dbc88076d60f3eb207d82451134984f4f907f559d0bd",
+        "public-v4/ASTER/DOGEUSDT/5m.jsonl.gz": "c6f5a55ce75233129dcbab46e3400d98edb20d35381082a109c23fa71ddc107c",
+        "public-v4/ASTER/DOTUSDT/5m.jsonl.gz": "53f0c9bfb8b8a97d5b5d6ac9fc814b6b4bc4808ee89124c687cacfd98214331b",
+        "public-v4/ASTER/ENAUSDT/5m.jsonl.gz": "3ce35c5f58be95cd09431af8b41d595258ea54891d73778fba3a81f31ecb2290",
+        "public-v4/ASTER/ETHUSDT/5m.jsonl.gz": "014bf3090338031b045337079befdf3bf02f01e20f87f43d44f7c075d1767922",
+        "public-v4/ASTER/FETUSDT/5m.jsonl.gz": "06c782f0c6bf6285d8a0adb27afee4e66b9460ab45552536b8f7ddca4e577917",
+        "public-v4/ASTER/FILUSDT/5m.jsonl.gz": "95ed4207e026d847e5dee99ed19738c11b6ac4ff4e11a34d418f50695f86090c",
+        "public-v4/ASTER/HYPEUSDT/5m.jsonl.gz": "b9ecb408965542d2e4d814d0b070a215dfe6ee7271f081eff604095dd66438b5",
+        "public-v4/ASTER/INJUSDT/5m.jsonl.gz": "881c18ce5966cada18e7c3719f0634f025b1cf044b69552612a463c56d13d05a",
+        "public-v4/ASTER/JUPUSDT/5m.jsonl.gz": "76099eff6e180bcf5f83c258638c017be9a182d3161bef43a1c3aff858db8fd8",
+        "public-v4/ASTER/LINKUSDT/5m.jsonl.gz": "23615fdc2845c6b0a35395d885db8d986e0e3cb0d75938a65b23a27d89178075",
+        "public-v4/ASTER/LTCUSDT/5m.jsonl.gz": "ae0b5a9126ede05ffe4bf605c2cabef63e3087d83fe0db3ceca7cd488c1b7162",
+        "public-v4/ASTER/NEARUSDT/5m.jsonl.gz": "a9b340676cb20f98b27bfb2fc46ddaf2853441e4ca5a9e3bc1cacbd9a223674f",
+        "public-v4/ASTER/ONDOUSDT/5m.jsonl.gz": "a52201a5b13e027e33f4d8af927d8f8de59b786115d08dd37aa2ab7b951a06d0",
+        "public-v4/ASTER/OPUSDT/5m.jsonl.gz": "e9b7a15cd15e82bc7b98773f6dc7840804b3398227c0e153bf40ec383da9a109",
+        "public-v4/ASTER/PENGUUSDT/5m.jsonl.gz": "076d059d2d7e52caaa638ec5be6532efd99de19e81a2c1738f68f97947b5d0b9",
+        "public-v4/ASTER/RENDERUSDT/5m.jsonl.gz": "37aab4574f83725f23a7caeb761388bc688f67e35d36e339abaafdc98bb21f48",
+        "public-v4/ASTER/SEIUSDT/5m.jsonl.gz": "ed6e600e460940b7189d754e459686231d16b825d62cf02e6280914654ef1e23",
+        "public-v4/ASTER/SOLUSDT/5m.jsonl.gz": "d364fc1d999124a689bd325c017fbd71b66fd627bdb48a7eb55829390b6df313",
+        "public-v4/ASTER/SUIUSDT/5m.jsonl.gz": "814916c72db831a69055415ff5a11d8b05543aa72319e29f0c5a9a06876f8893",
+        "public-v4/ASTER/TIAUSDT/5m.jsonl.gz": "f0126e4776c3a2cbac9738ea80282bb65094514660041381f18b4b757c9ae3a8",
+        "public-v4/ASTER/UNIUSDT/5m.jsonl.gz": "f81a3bda18a13f6b0301ff92a40e9afc6d4939e4f615218b06899ad780f9ea9a",
+        "public-v4/ASTER/XRPUSDT/5m.jsonl.gz": "ca7ada66be5a7661c85ac7089d1fa73746dfb93c9889a478be29361a88388556",
+        "public-v4/BINANCE/FETUSDT/5m.jsonl.gz": "72778fc22fb692d05266264d18c3d81a62415a4347c29f025e3835c3e930584e",
+        "public-v4/BINANCE/FILUSDT/5m.jsonl.gz": "0124c0d7c5448b1f2239f9ec30356127bd3ed8c3636e1ee46c4e68146dac7c19",
+        "public-v4/BINANCE/RENDERUSDT/5m.jsonl.gz": "cf1c55052f20302648ae49edab458f49eb03d99bd8930911053f70adb5f029ad"
+      },
+      "newQ102Candidates": 459,
+      "oldQ102Removed": 38,
+      "peerPins": {
+        "q102-aster-first-exits/T05-independent-exit-summary.json": "7b7c0c70d58ffc8cc971dd668c45a23450779b16afacecd3ae4ff0716f3a36f1",
+        "q102-aster-first-exits/T05-independent-exits.json.gz": "40b29f99d991cab4278a3d691191824d6e9ddd9e1d1392f5441aba09de8dd1f8",
+        "q102-aster-first-selector/T05-mixed-selector-progress.json": "ee158dbcf822ea248796a0de1abd2604e61ade86d40a8967e852252f367d8dd9",
+        "q102-aster-first-selector/monthly/2025-10.json.gz": "4628cdf44b6ea8f4569a187e64a32d017b661f74e8540d4adead9ecbc1fc213e",
+        "q102-aster-first-selector/monthly/2025-11.json.gz": "ebca8506c5acb99343066efae89f2a13f1838258e2fd5a66d76fb03436883757",
+        "q102-aster-first-selector/monthly/2025-12.json.gz": "1db756063d32d01818e3e120da5dde7fcfaeb61b156f869007e0af32a812026d",
+        "q102-aster-first-selector/monthly/2026-01.json.gz": "200a0e39e1225d49223c5529ef84b293192a7facb47d92abf711fbd413a064c2",
+        "q102-aster-first-selector/monthly/2026-02.json.gz": "6eef058a5b4a1b97415e88d0e3cbf86578fc696968f7b907ce1507eaf3162fe7",
+        "q102-aster-first-selector/monthly/2026-03.json.gz": "46bf93e19f774bbc9a30459b326696a00fcc1aa2ede97638ce5db877fa7d116f",
+        "q102-aster-first-selector/monthly/2026-04.json.gz": "2a77ac971d1ddd194521744608e031bef0b7fdc4d406dd8cb01d34197546c2ca",
+        "q102-aster-first-selector/monthly/2026-05.json.gz": "3c97a09ca409caae34000e965a9b7f0b5b4dfa578041a431abd4bf87bc537281",
+        "q102-aster-first-selector/monthly/2026-06.json.gz": "ddfa55209b137237f7cfaffe4ca7174ec2cc2539e7333cbc6a2a9e8da36b6661",
+        "q102-aster-first-selector/monthly/2026-07.json.gz": "7aabd5aff2adf90d467844b2c559c1c8df2fca341cc4c268985b3f7f903c9f2e",
+        "q102-aster-first-selector/monthly/2026-08.json.gz": "9d3e643a8ef0ee3ecdc98215eb7a84e1d8260e55f007a0f86ccf0c2b2f75483f",
+        "q102-aster-first-selector/monthly/2026-09.json.gz": "d70afac0fd91fe68b91a91370d4bfd847c1f808f1255ae34bdd2e5bf0075dddf",
+        "q102/T05-aster-first-binance-gap-data.json": "96849531732976528f92af3afc513a4f61188c08168b1ac1498be93728a0ae79"
+      },
+      "peerRef": "d7c2170807c292f9fd0dd0aa6490f50990971b4d"
+    },
+    "orderAuthority": false,
+    "q102Candidates": 459,
+    "results": [
+      {
+        "bps": 10,
+        "closed": 32,
+        "finalEquity": null,
+        "lastKnownEquity": 17201.760420322687,
+        "lastKnownTs": 1760159100000,
+        "mode": "FIXED_INITIAL",
+        "notEvaluatedCandidates": 2813,
+        "unresolved": {
+          "firstUnknownTs": 1760159400000,
+          "positions": [
+            {
+              "entryTs": 1760072700000,
+              "id": "Q102:UNIUSDT:MR:MR48_Z1.5_H24:1760072700000",
+              "status": "TIME_EXIT_PRICE_UNAVAILABLE",
+              "symbol": "UNIUSDT"
+            }
+          ]
+        },
+        "variant": "PROXY"
+      },
+      {
+        "bps": 10,
+        "closed": 32,
+        "finalEquity": null,
+        "lastKnownEquity": 18756.490047875974,
+        "lastKnownTs": 1760159100000,
+        "mode": "CURRENT_EQUITY",
+        "notEvaluatedCandidates": 2813,
+        "unresolved": {
+          "firstUnknownTs": 1760159400000,
+          "positions": [
+            {
+              "entryTs": 1760072700000,
+              "id": "Q102:UNIUSDT:MR:MR48_Z1.5_H24:1760072700000",
+              "status": "TIME_EXIT_PRICE_UNAVAILABLE",
+              "symbol": "UNIUSDT"
+            }
+          ]
+        },
+        "variant": "PROXY"
+      },
+      {
+        "bps": 30,
+        "closed": 31,
+        "finalEquity": null,
+        "lastKnownEquity": 16684.515482406936,
+        "lastKnownTs": 1760159100000,
+        "mode": "FIXED_INITIAL",
+        "notEvaluatedCandidates": 2813,
+        "unresolved": {
+          "firstUnknownTs": 1760159400000,
+          "positions": [
+            {
+              "entryTs": 1760072700000,
+              "id": "Q102:UNIUSDT:MR:MR48_Z1.5_H24:1760072700000",
+              "status": "TIME_EXIT_PRICE_UNAVAILABLE",
+              "symbol": "UNIUSDT"
+            }
+          ]
+        },
+        "variant": "PROXY"
+      },
+      {
+        "bps": 30,
+        "closed": 32,
+        "finalEquity": null,
+        "lastKnownEquity": 17800.948240761812,
+        "lastKnownTs": 1760159100000,
+        "mode": "CURRENT_EQUITY",
+        "notEvaluatedCandidates": 2813,
+        "unresolved": {
+          "firstUnknownTs": 1760159400000,
+          "positions": [
+            {
+              "entryTs": 1760072700000,
+              "id": "Q102:UNIUSDT:MR:MR48_Z1.5_H24:1760072700000",
+              "status": "TIME_EXIT_PRICE_UNAVAILABLE",
+              "symbol": "UNIUSDT"
+            }
+          ]
+        },
+        "variant": "PROXY"
+      },
+      {
+        "bps": 10,
+        "closed": 28,
+        "finalEquity": null,
+        "lastKnownEquity": 16179.49940709375,
+        "lastKnownTs": 1760159100000,
+        "mode": "FIXED_INITIAL",
+        "notEvaluatedCandidates": 2813,
+        "unresolved": {
+          "firstUnknownTs": 1760159400000,
+          "positions": [
+            {
+              "entryTs": 1760072700000,
+              "id": "Q102:UNIUSDT:MR:MR48_Z1.5_H24:1760072700000",
+              "status": "TIME_EXIT_PRICE_UNAVAILABLE",
+              "symbol": "UNIUSDT"
+            }
+          ]
+        },
+        "variant": "PRIOR_VOLUME"
+      },
+      {
+        "bps": 10,
+        "closed": 28,
+        "finalEquity": null,
+        "lastKnownEquity": 17065.407265538888,
+        "lastKnownTs": 1760159100000,
+        "mode": "CURRENT_EQUITY",
+        "notEvaluatedCandidates": 2813,
+        "unresolved": {
+          "firstUnknownTs": 1760159400000,
+          "positions": [
+            {
+              "entryTs": 1760072700000,
+              "id": "Q102:UNIUSDT:MR:MR48_Z1.5_H24:1760072700000",
+              "status": "TIME_EXIT_PRICE_UNAVAILABLE",
+              "symbol": "UNIUSDT"
+            }
+          ]
+        },
+        "variant": "PRIOR_VOLUME"
+      },
+      {
+        "bps": 30,
+        "closed": 28,
+        "finalEquity": null,
+        "lastKnownEquity": 15778.84909550663,
+        "lastKnownTs": 1760159100000,
+        "mode": "FIXED_INITIAL",
+        "notEvaluatedCandidates": 2813,
+        "unresolved": {
+          "firstUnknownTs": 1760159400000,
+          "positions": [
+            {
+              "entryTs": 1760072700000,
+              "id": "Q102:UNIUSDT:MR:MR48_Z1.5_H24:1760072700000",
+              "status": "TIME_EXIT_PRICE_UNAVAILABLE",
+              "symbol": "UNIUSDT"
+            }
+          ]
+        },
+        "variant": "PRIOR_VOLUME"
+      },
+      {
+        "bps": 30,
+        "closed": 28,
+        "finalEquity": null,
+        "lastKnownEquity": 16442.39585740098,
+        "lastKnownTs": 1760159100000,
+        "mode": "CURRENT_EQUITY",
+        "notEvaluatedCandidates": 2813,
+        "unresolved": {
+          "firstUnknownTs": 1760159400000,
+          "positions": [
+            {
+              "entryTs": 1760072700000,
+              "id": "Q102:UNIUSDT:MR:MR48_Z1.5_H24:1760072700000",
+              "status": "TIME_EXIT_PRICE_UNAVAILABLE",
+              "symbol": "UNIUSDT"
+            }
+          ]
+        },
+        "variant": "PRIOR_VOLUME"
+      }
+    ]
+  },
   "annualYahooJoint": {
     "afterRunnerDD30": 0,
     "afterV52DailyTrip": 0,
@@ -220,14 +572,14 @@
   "parallelHandoff": {
     "coordinationRule": "Refresh peer refs and verify immutable source and data manifests before each joint replay. Do not repeat other workstreams or mutate their branches. Pending mixed Q102 replay remains with GPT01. Do not infer unavailable official MTM or sizing evidence.",
     "gpt01": {
-      "ci": 46318734042,
-      "sha": "4411545f223d1d0ae8851dae0bd7da517d309685",
-      "status": "MIXED_SOURCE_DATA_READY_MODEL_PENDING"
+      "ci": 46346546300,
+      "sha": "d7c2170807c292f9fd0dd0aa6490f50990971b4d",
+      "status": "MIXED_Q102_459_CANDIDATES_SEALED_UNRESOLVED_EXIT"
     },
     "gpt02": {
-      "ci": 46318710389,
-      "sha": "6dd63047663a288e8deea46f4dc4c9ef1662f218",
-      "status": "IDLE_GAP_DIAGNOSTIC_ALREADY_INTEGRATED"
+      "ci": 46346640682,
+      "sha": "2deadfdafe1eacb7550d32e50f5c85b3b1cf80f5",
+      "status": "IDLE_JOINT_FALLBACK_INDEPENDENT_COMPARISON"
     },
     "gpt03": {
       "auditSha256": "6c80d732d99f2ef5c7920b82f386f31a7034208d3ac052182e711b00c9efe702",
@@ -236,17 +588,16 @@
       "status": "Q102_SELECTED_LOSS_ATTRIBUTION_ONLY"
     },
     "gpt04": {
-      "auditSha256": "2a1d384b0c15c7427a1124e2744d27d294d7c1d3eafaf1bcc00d710bd9abfd48",
-      "localRegressionTests": 40,
-      "sha": "b2c5960455a45bcd594d20fbe67efe567f354242",
-      "status": "DD_CLOCK_PARITY_AUDITED"
+      "localRegressionTests": 42,
+      "sha": "82d8a6f23a84565b8a81549d66682e356570c8a7",
+      "status": "STRICT_JOINT_PREFIX_AUDITED_NO_TERMINAL_ANNUAL_EQUITY"
     }
   },
   "parents": {
-    "gpt01": "4411545f223d1d0ae8851dae0bd7da517d309685",
-    "gpt02": "6dd63047663a288e8deea46f4dc4c9ef1662f218",
+    "gpt01": "d7c2170807c292f9fd0dd0aa6490f50990971b4d",
+    "gpt02": "2deadfdafe1eacb7550d32e50f5c85b3b1cf80f5",
     "gpt03": "ae46b6ebe44593018236115d7787b903d8e5d367",
-    "gpt04": "b2c5960455a45bcd594d20fbe67efe567f354242"
+    "gpt04": "82d8a6f23a84565b8a81549d66682e356570c8a7"
   },
   "pathCollisions": 0,
   "peerFiles": {
@@ -257,7 +608,7 @@
         "path": ".github/workflows/disdex-stable4-gpt01-offline-core.yml"
       },
       {
-        "gitBlob": "6c734c725cba6276914fca469ba31ff94e56b73b",
+        "gitBlob": "4d3c6d6380764b67a53d2460e14291c7ff13d463",
         "mode": "100644",
         "path": "docs/research/stable4-dd30-gpt01/README.md"
       },
@@ -650,6 +1001,106 @@
         "gitBlob": "31d79f11a107e2806e4ae77f0203f9f4ad500e22",
         "mode": "100644",
         "path": "docs/research/stable4-dd30-gpt01/q102-all-ready-canonical/T05-ready-clock-canonical-selector.json"
+      },
+      {
+        "gitBlob": "fa3cc3897ca56f9fcca6d98c3322bdc4be35cbad",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-aster-first-exits/T05-independent-exit-summary.json"
+      },
+      {
+        "gitBlob": "38b126436821d06ee1553760d991dc06bdb39159",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-aster-first-exits/T05-independent-exits.json.gz"
+      },
+      {
+        "gitBlob": "ee57744d1fc64102b69a85bd3a4042bb1e47e65c",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-aster-first-selector/T05-mixed-selector-progress.json"
+      },
+      {
+        "gitBlob": "522bcdaa354c1b43caf3c68e8aa228f85795d7a7",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-aster-first-selector/monthly/2025-10.json.gz"
+      },
+      {
+        "gitBlob": "84c87bab8636fca43c753cd097dbc470b24a2bea",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-aster-first-selector/monthly/2025-11.json.gz"
+      },
+      {
+        "gitBlob": "788368f15ef0067dabccc87a20c55af2969a316b",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-aster-first-selector/monthly/2025-12.json.gz"
+      },
+      {
+        "gitBlob": "00448861fad55376243c5902cb39e67f05351329",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-aster-first-selector/monthly/2026-01.json.gz"
+      },
+      {
+        "gitBlob": "8029d9c8f87840e5ad484920b78a52bc57c93437",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-aster-first-selector/monthly/2026-02.json.gz"
+      },
+      {
+        "gitBlob": "ef9665b7288d8283ab560421f920293b9d315829",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-aster-first-selector/monthly/2026-03.json.gz"
+      },
+      {
+        "gitBlob": "385172bc58bf31ae9535b1085c08e5ce1156989a",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-aster-first-selector/monthly/2026-04.json.gz"
+      },
+      {
+        "gitBlob": "2e6037f82f15036adb4bfbc1dea979a736ac0904",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-aster-first-selector/monthly/2026-05.json.gz"
+      },
+      {
+        "gitBlob": "13166a21a0da8b9930ef87ae046e83403587ada5",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-aster-first-selector/monthly/2026-06.json.gz"
+      },
+      {
+        "gitBlob": "b0f3028fac975533ec365b314830897458aa3521",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-aster-first-selector/monthly/2026-07.json.gz"
+      },
+      {
+        "gitBlob": "59838b3645de58cfe05c01afab94b3a2868eb9c5",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-aster-first-selector/monthly/2026-08.json.gz"
+      },
+      {
+        "gitBlob": "4d6a458eb49aeb93569e93c2868cd68ea325482a",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-aster-first-selector/monthly/2026-09.json.gz"
+      },
+      {
+        "gitBlob": "7d4ed5eed3259d1b908922a3eebb4f3582b5f105",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-aster-first-wallet/T05-10-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "4c4cd0b30b3b5951263721acb51f9a823ccabf8c",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-aster-first-wallet/T05-10-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "47cc5ed8f8e98e079eeb075b3e10a577cf4dcdf1",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-aster-first-wallet/T05-30-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "e54f7e72f7415a187ba7d8505d6e417d3f9415fd",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-aster-first-wallet/T05-30-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "e0cf73e491dcab5b393cbb2e83242ee2e9cbb6a0",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-aster-first-wallet/T05-wallet-summary.json"
       },
       {
         "gitBlob": "707e9f066e90ade5600f49e50c2fa8c72a004ecf",
@@ -2732,6 +3183,21 @@
         "path": "scripts/research/gpt01-q102-aster-first-binance-gap-data.py"
       },
       {
+        "gitBlob": "78321fefaba74010af0115df2f85e5e89661ae58",
+        "mode": "100644",
+        "path": "scripts/research/gpt01-q102-aster-first-historical-selector.ts"
+      },
+      {
+        "gitBlob": "f20d07d3cb0fa92b053b297f2d1d2abad2a9f9a5",
+        "mode": "100644",
+        "path": "scripts/research/gpt01-q102-aster-first-independent-exits.ts"
+      },
+      {
+        "gitBlob": "6930bb061ffb406ef3e10b4f90e97945e8b56c57",
+        "mode": "100644",
+        "path": "scripts/research/gpt01-q102-aster-first-reference-wallet.py"
+      },
+      {
         "gitBlob": "30666fda23934a41481a125d813ec6ae77466ff7",
         "mode": "100644",
         "path": "scripts/research/gpt01-q102-aster-public-history-probe.py"
@@ -2877,7 +3343,7 @@
         "path": "tests/test_gpt01_r21_annual_synthetic_evidence.py"
       },
       {
-        "gitBlob": "3b3ae5b36c0dd4c5cc21fc6c9dd78f6e9dd413d5",
+        "gitBlob": "d152b7067b78dd8539df1123f51656628e3baaa0",
         "mode": "100644",
         "path": "tests/test_gpt01_supplemental_evidence.py"
       },
@@ -2894,7 +3360,7 @@
     ],
     "gpt02": [
       {
-        "gitBlob": "046ea9404d99c07f0ddaa00016d32fb1d4d218b3",
+        "gitBlob": "1f06e96a3170b6814c9a1e4474c6b35a3e1c9b46",
         "mode": "100644",
         "path": ".github/workflows/disdex-stable4-gpt02-secondary-offline-ci.yml"
       },
@@ -2909,7 +3375,7 @@
         "path": "docs/research/gpt02-secondary-20261129/FET-summary.json"
       },
       {
-        "gitBlob": "6d4bc6afc3599ddc69c6128a38b4e2c093170f7e",
+        "gitBlob": "20261e266a2c2d795e4b8d5a21f72033478a28b7",
         "mode": "100644",
         "path": "docs/research/gpt02-secondary-20261129/FINAL-CHECKPOINT.md"
       },
@@ -2942,6 +3408,11 @@
         "gitBlob": "db402245f8b82634dc57a88b84ce6a2e637b2802",
         "mode": "100644",
         "path": "docs/research/gpt02-secondary-20261129/IDLE-binance-wallet-ab-summary.json"
+      },
+      {
+        "gitBlob": "9a4edba2b324256079b48c3fc4461ee8a6d62b5c",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/IDLE-joint-yahoo-fallback-ab-summary.json"
       },
       {
         "gitBlob": "2b4063f24985c7cd8f1deb33222af158e33bca1a",
@@ -3302,6 +3773,11 @@
         "gitBlob": "4e17b70cb7943501e9fdb1551e5deceb54afe89e",
         "mode": "100644",
         "path": "scripts/research/gpt02-import-shared-artificial.py"
+      },
+      {
+        "gitBlob": "7c3ddf39bdfee21ef874299575c4314aebec06f1",
+        "mode": "100644",
+        "path": "scripts/research/gpt02-joint-yahoo-idle-fallback-ab.py"
       },
       {
         "gitBlob": "de9481885a7f9159b8ceadae4ba64e5c28d2d970",
@@ -4048,7 +4524,7 @@
     ],
     "gpt04": [
       {
-        "gitBlob": "ab2f409f72c3569a7b0bb0cc420ffd012efbab07",
+        "gitBlob": "e3c528811a64aea0679d45cfa32465f89f5395b5",
         "mode": "100644",
         "path": ".github/workflows/disdex-stable4-annual-integration-research-ci.yml"
       },
@@ -4106,6 +4582,21 @@
         "gitBlob": "de9a7e4c00e1a1c0fa5f2434264785fa9a776b59",
         "mode": "100644",
         "path": "docs/research/STABLE4_T14_ANNUAL_PUBLIC_DIAGNOSTIC_TAPE_20261130.json.gz"
+      },
+      {
+        "gitBlob": "33f12159b6741cfb9772f8c53ce93cda9524c524",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T14_ANNUAL_Q102_MIXED_STRICT_20261130.json"
+      },
+      {
+        "gitBlob": "adb269f5e00c25f94be9ea174776660c9efe71a2",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T14_ANNUAL_Q102_MIXED_STRICT_AUDIT_20261130.json"
+      },
+      {
+        "gitBlob": "6f05c4d46d931b6e2afef54242d14a928fd281f6",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T14_ANNUAL_Q102_MIXED_STRICT_TAPE_20261130.json.gz"
       },
       {
         "gitBlob": "2935026e73035470367c1f4efadac42686e7ed7b",
@@ -4398,6 +4889,16 @@
         "path": "scripts/research/stable4_t14_annual_public_diagnostic_audit.py"
       },
       {
+        "gitBlob": "6bf6e833ef32fc9bc6867c30876e4886ed787def",
+        "mode": "100644",
+        "path": "scripts/research/stable4_t14_annual_q102_mixed_strict.py"
+      },
+      {
+        "gitBlob": "037aa24f36ab72008d5621d76e7ff5ca8d66d94c",
+        "mode": "100644",
+        "path": "scripts/research/stable4_t14_annual_q102_mixed_strict_audit.py"
+      },
+      {
         "gitBlob": "c7544b54c758a263bb3df4220f48934d1a186bb6",
         "mode": "100644",
         "path": "scripts/research/stable4_t14_annual_yahoo_idle_gap.py"
@@ -4553,6 +5054,11 @@
         "path": "tests/test_stable4_t14_annual_public_diagnostic.py"
       },
       {
+        "gitBlob": "3b159c1dd002635a535099f4546fba26d8ec3760",
+        "mode": "100644",
+        "path": "tests/test_stable4_t14_annual_q102_mixed_strict.py"
+      },
+      {
         "gitBlob": "4db77171827730c6993d0b2468109ffff97807ee",
         "mode": "100644",
         "path": "tests/test_stable4_t14_annual_yahoo_idle_gap.py"
@@ -4619,7 +5125,7 @@
       }
     ]
   },
-  "previousUnifiedCommit": "7d6627df34fa80b9fc196cac9659dc3e0867e458",
+  "previousUnifiedCommit": "389f42838fc84c29896153c70a2576cf298fe86f",
   "priorUnifiedCiSuccess": 46346155332,
   "productionChanged": false,
   "q102MixedHistory": {
@@ -4637,9 +5143,10 @@
       }
     },
     "missingClocks": 0,
-    "modelBtExecuted": false,
+    "modelBtExecuted": true,
     "nativeAsterBt": false,
     "policy": "ASTER_VALID_FIRST_BINANCE_ONLY_MISSING_OR_INVALID",
+    "strictAnnualReturnAvailable": false,
     "warmupH1Counts": {
       "ASTER": 84034,
       "BINANCE": 23966,

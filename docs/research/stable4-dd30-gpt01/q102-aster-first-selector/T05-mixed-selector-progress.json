@@ -1,0 +1,111 @@
+{
+  "schema": "gpt01-q102-aster-first-historical-selector-progress/v1",
+  "pin": {
+    "baseCommit": "41a7674285f6db85714d7030beac9c7c458655ff",
+    "inputCommit": "4411545f223d1d0ae8851dae0bd7da517d309685",
+    "inputManifestSha256": "96849531732976528f92af3afc513a4f61188c08168b1ac1498be93728a0ae79",
+    "baselineSha256": "ecc242dca3a523e299b882e1484940f6321431cf2b954995f8260e9d268d4305",
+    "referenceSha256": "8de0007310c5591ba4ebf66eb85d3cd2bef428d7d75cd29070c2323298c6657d",
+    "sourcePins": {
+      "lib/disdex-quality102-causal-v4-signal.ts": "5fdc2d6bda0ddaf880be60c6a331bb0c4e6aa418529431582980b4d410e22f2a",
+      "lib/disdex-quality102-causal-v1-signal.ts": "340139275f8ba4637eb3f9d8081118e23c027c8cbfec7b64c8889b9c012d33e5",
+      "lib/disdex-quality102-causal-v4-s34.ts": "d549f1db65c2714854d9c9018258c43d1afc3bcbeeda9979d35aaf06c825b741",
+      "lib/disdex-quality102-causal-pipeline.ts": "60506624475511abfca2941f267c81d32c112c9d8bd6345995abc30cfa26aa81",
+      "lib/disdex-quality102-causal-selector.ts": "6bdd82f6230d54a1c40f58d13b2719db60bda6369135da417c04563efc4fab24",
+      "lib/disdex-quality102-highvol-d126.ts": "3ea7c2d2e24ceac55d7763d5e7a9f42587ee6755fe2d8f7ce47cf55bdc0c33b3",
+      "config/disdexQuality102CausalV4Model.ts": "4f2b3d6ad2b7fc4a6f4278cfffdfc0007a85e65afe8a03a0978187593bc23c50",
+      "scripts/research/gpt01-q102-rolling-cache/v1.ts": "79362318ea15ef0838a8502b7ad845688defbee0e09c77d2e5165d2dcba158d4",
+      "scripts/research/gpt01-q102-rolling-cache/v4.ts": "19bc61a0cbcdbec06543c307c7a78c204265e8dfd6c63d7bb63a96cd673a52e3"
+    },
+    "scriptSha256": "2d1ac34660603413773bf145cf7e4a7012093cb94527b5af778ab02c954a6e50"
+  },
+  "periodUtc": [
+    1759276800000,
+    1790812800000
+  ],
+  "observedThrough": 1790812800000,
+  "counts": {
+    "clocks": 8760,
+    "fullMemoizedCalls": 1617,
+    "screenOnly": 7143,
+    "directNativeParityChecks": 24,
+    "positiveCandidates": 459,
+    "asterOpenCandidates": 404,
+    "binanceOpenCandidates": 55,
+    "commonReferenceEqual": 942,
+    "commonReferenceDifferent": 0,
+    "clocksWithFallbackHistory": 7818
+  },
+  "checkpoints": [
+    {
+      "name": "2025-10.json.gz",
+      "sha256": "4628cdf44b6ea8f4569a187e64a32d017b661f74e8540d4adead9ecbc1fc213e",
+      "rows": 744
+    },
+    {
+      "name": "2025-11.json.gz",
+      "sha256": "ebca8506c5acb99343066efae89f2a13f1838258e2fd5a66d76fb03436883757",
+      "rows": 720
+    },
+    {
+      "name": "2025-12.json.gz",
+      "sha256": "1db756063d32d01818e3e120da5dde7fcfaeb61b156f869007e0af32a812026d",
+      "rows": 744
+    },
+    {
+      "name": "2026-01.json.gz",
+      "sha256": "200a0e39e1225d49223c5529ef84b293192a7facb47d92abf711fbd413a064c2",
+      "rows": 744
+    },
+    {
+      "name": "2026-02.json.gz",
+      "sha256": "6eef058a5b4a1b97415e88d0e3cbf86578fc696968f7b907ce1507eaf3162fe7",
+      "rows": 672
+    },
+    {
+      "name": "2026-03.json.gz",
+      "sha256": "46bf93e19f774bbc9a30459b326696a00fcc1aa2ede97638ce5db877fa7d116f",
+      "rows": 744
+    },
+    {
+      "name": "2026-04.json.gz",
+      "sha256": "2a77ac971d1ddd194521744608e031bef0b7fdc4d406dd8cb01d34197546c2ca",
+      "rows": 720
+    },
+    {
+      "name": "2026-05.json.gz",
+      "sha256": "3c97a09ca409caae34000e965a9b7f0b5b4dfa578041a431abd4bf87bc537281",
+      "rows": 744
+    },
+    {
+      "name": "2026-06.json.gz",
+      "sha256": "ddfa55209b137237f7cfaffe4ca7174ec2cc2539e7333cbc6a2a9e8da36b6661",
+      "rows": 720
+    },
+    {
+      "name": "2026-07.json.gz",
+      "sha256": "7aabd5aff2adf90d467844b2c559c1c8df2fca341cc4c268985b3f7f903c9f2e",
+      "rows": 744
+    },
+    {
+      "name": "2026-08.json.gz",
+      "sha256": "9d3e643a8ef0ee3ecdc98215eb7a84e1d8260e55f007a0f86ccf0c2b2f75483f",
+      "rows": 744
+    },
+    {
+      "name": "2026-09.json.gz",
+      "sha256": "d70afac0fd91fe68b91a91370d4bfd847c1f808f1255ae34bdd2e5bf0075dddf",
+      "rows": 720
+    }
+  ],
+  "completeAnnualCandidateModel": true,
+  "modelBtExecuted": false,
+  "orderAuthority": false,
+  "venueFillCertified": false,
+  "fullNativeBt": false,
+  "limits": [
+    "Offline mixed-source candidate model only, no orders or position admission. Necessary-condition screen rows separately labeled; direct native parity sampled at month start and next hour.",
+    "Source changes can change price and volume features. No adjustment to original thresholds. No ASTER fill claim for Binance open.",
+    "Do not use candidate counts as PnL, actual orders, or realized BT results."
+  ]
+}
