@@ -1,9 +1,9 @@
 {
   "addedFiles": {
-    "gpt01": 559,
-    "gpt02": 104,
-    "gpt03": 132,
-    "gpt04": 126
+    "gpt01": 561,
+    "gpt02": 106,
+    "gpt03": 135,
+    "gpt04": 129
   },
   "annualDdClockParity": {
     "admissionsAfterEventCrossing": 0,
@@ -12,6 +12,19 @@
     "mtmRows": 1681936,
     "officialMtmCertified": false,
     "thresholdClassificationDifferences": 0
+  },
+  "annualGrossFeeAttribution": {
+    "byCap": {
+      "cryptoGross": 776,
+      "gross": 145,
+      "stockGross": 0
+    },
+    "changedActiveSetRows": 0,
+    "sameActiveSetRows": 921,
+    "sha256": "05c29bfac3d413862472bebaf049150244f1eceab268bc3aa1ce31e64ceb0d7a",
+    "totalDriftRows": 921,
+    "totalEpisodes": 65,
+    "totalMtmRows": 840968
   },
   "annualIdleGap": {
     "addedFundingEvents": 76,
@@ -1226,39 +1239,36 @@
   },
   "orderAuthority": false,
   "parallelHandoff": {
-    "coordinationRule": "Refresh peer refs and verify immutable source and data manifests before each joint replay. Do not repeat other workstreams or mutate their branches. Pending mixed Q102 replay remains with GPT01. Do not infer unavailable official MTM or sizing evidence.",
     "gpt01": {
-      "ci": 46347012772,
-      "sha": "a555e507d5c09441daf35c976a90181775cbf07f",
-      "status": "OVERDUE_Q102_SENSITIVITY_ONLY"
+      "ci": 46349394284,
+      "receiptSha256": "3cccc2ea33daed37ead285f9356ee1f5ba6643903afe6b10554ae86cb41fa263",
+      "sha": "1a996eeee0c724e5c16fafc94765d849cbe96e32",
+      "status": "Q102_STRICT_HANDOFF_VERIFIED"
     },
     "gpt02": {
-      "ci": 46346640682,
-      "pendingUnaccepted": {
-        "ci": 46347174701,
-        "conclusion": "failure",
-        "reason": "Peer standalone CI failed; keep last successful peer commit. Do not alter peer branch.",
-        "sha": "36a441470c1095d6dd5f3dc0de9ee9e523489f99"
-      },
-      "sha": "2deadfdafe1eacb7550d32e50f5c85b3b1cf80f5",
-      "status": "IDLE_JOINT_FALLBACK_INDEPENDENT_COMPARISON"
+      "ci": 46349337413,
+      "receiptSha256": "d41a245e7ac4d92fb0ca60361d3dc8a59a9516067ec0da75a8d36aa6209a1ccd",
+      "sha": "f00f3a892cad9f953b3ddc9291c88e838461e8b4",
+      "status": "IDLE_FUNDING_RECONCILED_CI_RECOVERED"
     },
     "gpt03": {
-      "ci": 46347083369,
-      "sha": "9d9e64aa2436a9ec206fe5f9028000636c29cf78",
-      "status": "MIXED_SOURCE_INDEPENDENT_PROVENANCE_AUDIT"
+      "ci": 46349497099,
+      "receiptSha256": "143b54352ebfd248b237ba69ff6ba6616b0778b7e55858de34e8e7cc21294ad4",
+      "sha": "a953ec97fc9fe5b33adbf56f4d8c16e4c06cbb10",
+      "status": "OVERDUE_SOURCE_PRICES_FUNDING_VERIFIED"
     },
     "gpt04": {
-      "localRegressionTests": 44,
-      "sha": "f0441a6c6ddb3a4a7a8880103d6807c0b3d7e4ff",
-      "status": "ANNUAL_OVERDUE_SENSITIVITY_AUDITED_NOT_ADOPTED"
+      "localRegressionTests": 45,
+      "receiptSha256": "05c29bfac3d413862472bebaf049150244f1eceab268bc3aa1ce31e64ceb0d7a",
+      "sha": "afe677cf8656dcfe338b1769117762f69c3c4458",
+      "status": "ANNUAL_GROSS_FEE_ATTRIBUTION_VERIFIED"
     }
   },
   "parents": {
-    "gpt01": "a555e507d5c09441daf35c976a90181775cbf07f",
-    "gpt02": "2deadfdafe1eacb7550d32e50f5c85b3b1cf80f5",
-    "gpt03": "9d9e64aa2436a9ec206fe5f9028000636c29cf78",
-    "gpt04": "f0441a6c6ddb3a4a7a8880103d6807c0b3d7e4ff"
+    "gpt01": "1a996eeee0c724e5c16fafc94765d849cbe96e32",
+    "gpt02": "f00f3a892cad9f953b3ddc9291c88e838461e8b4",
+    "gpt03": "a953ec97fc9fe5b33adbf56f4d8c16e4c06cbb10",
+    "gpt04": "afe677cf8656dcfe338b1769117762f69c3c4458"
   },
   "pathCollisions": 0,
   "peerFiles": {
@@ -1269,7 +1279,7 @@
         "path": ".github/workflows/disdex-stable4-gpt01-offline-core.yml"
       },
       {
-        "gitBlob": "3a32810ee4d6c6df9cda044e6a65632d2eb42961",
+        "gitBlob": "b0a6ad1a405c634ecaf937ef39968e718dc8dc1d",
         "mode": "100644",
         "path": "docs/research/stable4-dd30-gpt01/README.md"
       },
@@ -1352,6 +1362,11 @@
         "gitBlob": "c808ccf080ce0d833297114e699f2ba235c0128f",
         "mode": "100644",
         "path": "docs/research/stable4-dd30-gpt01/handoff/peer-matrix-acceptance.json"
+      },
+      {
+        "gitBlob": "16a7df9f02e37bbc51783ed9437baf98bac2c875",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/handoff/peer-q102-mixed-handoff-acceptance.json"
       },
       {
         "gitBlob": "bdfe1bf6549bee9a4a68326a60a2e831d3281152",
@@ -3859,6 +3874,11 @@
         "path": "scripts/research/gpt01-peer-matrix-acceptance.py"
       },
       {
+        "gitBlob": "4373294bab973c1b0a9121b16e6a99357ef8af9d",
+        "mode": "100644",
+        "path": "scripts/research/gpt01-peer-q102-mixed-handoff-acceptance.py"
+      },
+      {
         "gitBlob": "725a38821c136d99cb428bfa68a4fac60a894373",
         "mode": "100644",
         "path": "scripts/research/gpt01-q102-all-ready-canonical-selector.ts"
@@ -4044,7 +4064,7 @@
         "path": "tests/test_gpt01_r21_annual_synthetic_evidence.py"
       },
       {
-        "gitBlob": "ca488646b0b8df28e2a2cb9d951e9769f9720d97",
+        "gitBlob": "4a7c45fc2a7ea905a8f0d7beacaf97b816531b79",
         "mode": "100644",
         "path": "tests/test_gpt01_supplemental_evidence.py"
       },
@@ -4061,7 +4081,7 @@
     ],
     "gpt02": [
       {
-        "gitBlob": "1f06e96a3170b6814c9a1e4474c6b35a3e1c9b46",
+        "gitBlob": "8e5a097c6e6f3cfa457189237987814527fbb572",
         "mode": "100644",
         "path": ".github/workflows/disdex-stable4-gpt02-secondary-offline-ci.yml"
       },
@@ -4076,7 +4096,7 @@
         "path": "docs/research/gpt02-secondary-20261129/FET-summary.json"
       },
       {
-        "gitBlob": "20261e266a2c2d795e4b8d5a21f72033478a28b7",
+        "gitBlob": "6c5108f52fc19e1703dc940a22df3fe21c71987a",
         "mode": "100644",
         "path": "docs/research/gpt02-secondary-20261129/FINAL-CHECKPOINT.md"
       },
@@ -4114,6 +4134,11 @@
         "gitBlob": "9a4edba2b324256079b48c3fc4461ee8a6d62b5c",
         "mode": "100644",
         "path": "docs/research/gpt02-secondary-20261129/IDLE-joint-yahoo-fallback-ab-summary.json"
+      },
+      {
+        "gitBlob": "90ebf68d7cae6e468f842b848d5fe98019394731",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/IDLE-peer-funding-reconciliation.json"
       },
       {
         "gitBlob": "2b4063f24985c7cd8f1deb33222af158e33bca1a",
@@ -4486,6 +4511,11 @@
         "path": "scripts/research/gpt02-pack-aligned-handoff.py"
       },
       {
+        "gitBlob": "63d7637870bc06572041fb11cb3c10871fb90c83",
+        "mode": "100644",
+        "path": "scripts/research/gpt02-reconcile-peer-idle-funding.py"
+      },
+      {
         "gitBlob": "f13a6a66217079a712d3cb30dbd184f4f0e775aa",
         "mode": "100644",
         "path": "scripts/research/gpt02-secondary-funding.py"
@@ -4778,6 +4808,11 @@
         "path": "docs/research/gpt03-data-infrastructure/peer01-mixed-source-independent-audit.json"
       },
       {
+        "gitBlob": "fcb29a3fb10d7e863ccd4ec1941f6da6964c4db0",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/peer01-overdue-independent-source-audit.json"
+      },
+      {
         "gitBlob": "8864fe607851b9dd3138775f7e732586c528b6e2",
         "mode": "100644",
         "path": "docs/research/gpt03-data-infrastructure/public-cross-timeframe-audit-final.json"
@@ -5063,6 +5098,11 @@
         "path": "scripts/research/stable4_gpt03_peer01_mixed_source_audit.py"
       },
       {
+        "gitBlob": "e234d0441ed01c7615ed68547eec7e3ef183c463",
+        "mode": "100644",
+        "path": "scripts/research/stable4_gpt03_peer01_overdue_source_audit.py"
+      },
+      {
         "gitBlob": "2e04a0056ad5f6d2c81314efb960e32c86f6bde6",
         "mode": "100644",
         "path": "scripts/research/stable4_gpt03_public_cross_audit.py"
@@ -5213,6 +5253,11 @@
         "path": "tests/test_stable4_gpt03_peer01_mixed_source_audit.py"
       },
       {
+        "gitBlob": "5ba7bd55b60f8fb84d0fe2a572367452ff51e1e9",
+        "mode": "100644",
+        "path": "tests/test_stable4_gpt03_peer01_overdue_source_audit.py"
+      },
+      {
         "gitBlob": "feb6b5c5d4d316fdabe0715e63afc4982dd832a3",
         "mode": "100644",
         "path": "tests/test_stable4_gpt03_q102_native_loss_audit.py"
@@ -5245,7 +5290,7 @@
     ],
     "gpt04": [
       {
-        "gitBlob": "30891b24fb2d0ad13b91688ffb9455a5e7baa593",
+        "gitBlob": "b9773b38600fb3558950c5d9979c10a3f8383368",
         "mode": "100644",
         "path": ".github/workflows/disdex-stable4-annual-integration-research-ci.yml"
       },
@@ -5288,6 +5333,11 @@
         "gitBlob": "788e38beb2e7842a8111947ff7990af803b637e0",
         "mode": "100644",
         "path": "docs/research/STABLE4_T13_FEE_NET_ANNUAL_20261129_LEDGER_AUDIT.json"
+      },
+      {
+        "gitBlob": "2e0a5120d1860a3ba248fb7be34e105c455c4781",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T13_OVERDUE_GROSS_FEE_ATTRIBUTION_20261130.json"
       },
       {
         "gitBlob": "b4412ce398578e8efb36f68ec7cc112789145ba6",
@@ -5615,6 +5665,11 @@
         "path": "scripts/research/stable4_t13_offline_admission.py"
       },
       {
+        "gitBlob": "42e2481735cf6c577177be20703f41cc3234edd3",
+        "mode": "100644",
+        "path": "scripts/research/stable4_t13_overdue_gross_fee_attribution.py"
+      },
+      {
         "gitBlob": "da45bb060eba76e3e96bbf3580ac35f97248a3ae",
         "mode": "100644",
         "path": "scripts/research/stable4_t14_annual_public_diagnostic.py"
@@ -5795,6 +5850,11 @@
         "path": "tests/test_stable4_t13_offline_admission.py"
       },
       {
+        "gitBlob": "4870b7330ecb02bb03d2575af2df2d2b212093cd",
+        "mode": "100644",
+        "path": "tests/test_stable4_t13_overdue_gross_fee_attribution.py"
+      },
+      {
         "gitBlob": "5df83b6867e0471b6aee2d7613e7b93b4ead5fa6",
         "mode": "100644",
         "path": "tests/test_stable4_t14_annual_public_diagnostic.py"
@@ -5876,7 +5936,7 @@
       }
     ]
   },
-  "previousUnifiedCommit": "bc1a8e9c3f4214cb39ba3bfb7d13bace409b2279",
+  "previousUnifiedCommit": "794751bad0c55a3bd366227e85418366dbe5fe1e",
   "priorUnifiedCiSuccess": 46347528168,
   "productionChanged": false,
   "q102MixedHistory": {

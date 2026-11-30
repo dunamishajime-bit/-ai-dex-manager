@@ -1,0 +1,344 @@
+{
+  "schema": "gpt01-peer-q102-handoff-acceptance/v1",
+  "coreCommit": "a555e507d5c09441daf35c976a90181775cbf07f",
+  "dataCommit": "9d9e64aa2436a9ec206fe5f9028000636c29cf78",
+  "jointCommit": "82d8a6f23a84565b8a81549d66682e356570c8a7",
+  "inputPins": {
+    "a555e507d5c09441daf35c976a90181775cbf07f:docs/research/stable4-dd30-gpt01/q102/T05-aster-first-binance-gap-data.json": "96849531732976528f92af3afc513a4f61188c08168b1ac1498be93728a0ae79",
+    "9d9e64aa2436a9ec206fe5f9028000636c29cf78:docs/research/gpt03-data-infrastructure/peer01-mixed-source-independent-audit.json": "e34a2469e70680da3da9e44fe47e2cf357fcdbe29b743239dd2da2021be057e1",
+    "a555e507d5c09441daf35c976a90181775cbf07f:docs/research/stable4-dd30-gpt01/q102/T05-d126-reconciled-screen.json": "ecc242dca3a523e299b882e1484940f6321431cf2b954995f8260e9d268d4305",
+    "a555e507d5c09441daf35c976a90181775cbf07f:docs/research/stable4-dd30-gpt01/q102-aster-first-exits/T05-independent-exits.json.gz": "40b29f99d991cab4278a3d691191824d6e9ddd9e1d1392f5441aba09de8dd1f8",
+    "a555e507d5c09441daf35c976a90181775cbf07f:docs/research/stable4-dd30-gpt01/q102-aster-first-overdue-exits/T05-independent-exits.json.gz": "462a719f90396777c8062eae03c1476c27595cbc7d0d701016b27c4d9861b060",
+    "82d8a6f23a84565b8a81549d66682e356570c8a7:docs/research/STABLE4_T14_ANNUAL_Q102_MIXED_STRICT_20261130.json": "08d0996f52b7646f4d1ac0d96de252334a8982bfec0e7c6a75836d4054d7bc73",
+    "82d8a6f23a84565b8a81549d66682e356570c8a7:docs/research/STABLE4_T14_ANNUAL_Q102_MIXED_STRICT_AUDIT_20261130.json": "8d11f4f79244eb54736af87aba9048d45d106a1049fdb9e384265acc2212245c",
+    "82d8a6f23a84565b8a81549d66682e356570c8a7:docs/research/STABLE4_T14_ANNUAL_Q102_MIXED_STRICT_TAPE_20261130.json.gz": "f2ec02b3f53cd7160c363a270694ab84a22f570aaaa4c9f7f5e0fb2aab36276a"
+  },
+  "independentDataRowsVerified": 2385600,
+  "independentSeriesVerified": 40,
+  "oldNativeSignalsPreserved": 38,
+  "newCandidates": 459,
+  "additionalCandidates": 421,
+  "jointUniqueCandidates": 2886,
+  "jointStrictMappingsVerified": 459,
+  "strictPeerPinsVerified": 16,
+  "strictUnknownArms": 8,
+  "strictFirstUnknownTs": 1760159400000,
+  "overdueOnlyChanged": 34,
+  "overdueUnchanged": 425,
+  "overdueDeltas": [
+    {
+      "candidateId": "Q102:UNIUSDT:MR:MR48_Z1.5_H24:1760072700000",
+      "decisionTs": 1760072400000,
+      "strictUnknownFrom": 1760159400000,
+      "referenceExitTs": 1760159400000,
+      "referenceExitPrice": 5.919,
+      "delayMinutes": 5,
+      "referenceFundingEventCount": 3
+    },
+    {
+      "candidateId": "Q102:UNIUSDT:MR:MR72_Z1.5_H24:1760101500000",
+      "decisionTs": 1760101200000,
+      "strictUnknownFrom": 1760188200000,
+      "referenceExitTs": 1760188200000,
+      "referenceExitPrice": 5.991,
+      "delayMinutes": 5,
+      "referenceFundingEventCount": 3
+    },
+    {
+      "candidateId": "Q102:AVAXUSDT:REV:REV12_T0.03_H12:1761066300000",
+      "decisionTs": 1761066000000,
+      "strictUnknownFrom": 1761109800000,
+      "referenceExitTs": 1761109800000,
+      "referenceExitPrice": 19.57,
+      "delayMinutes": 5,
+      "referenceFundingEventCount": 1
+    },
+    {
+      "candidateId": "Q102:AVAXUSDT:REV:REV12_T0.03_H12:1764219900000",
+      "decisionTs": 1764219600000,
+      "strictUnknownFrom": 1764263400000,
+      "referenceExitTs": 1764263400000,
+      "referenceExitPrice": 15.13,
+      "delayMinutes": 5,
+      "referenceFundingEventCount": 2
+    },
+    {
+      "candidateId": "Q102:APTUSDT:REV:REV24_T0.05_H24:1765645500000",
+      "decisionTs": 1765645200000,
+      "strictUnknownFrom": 1765732200000,
+      "referenceExitTs": 1765732500000,
+      "referenceExitPrice": 1.63,
+      "delayMinutes": 10,
+      "referenceFundingEventCount": 3
+    },
+    {
+      "candidateId": "Q102:FETUSDT:PB:PB168_0.1_P24_0.02_H12:1769043900000",
+      "decisionTs": 1769043600000,
+      "strictUnknownFrom": 1769087400000,
+      "referenceExitTs": 1769088600000,
+      "referenceExitPrice": 0.2409,
+      "delayMinutes": 25,
+      "referenceFundingEventCount": 12
+    },
+    {
+      "candidateId": "Q102:AVAXUSDT:REV:REV12_T0.03_H12:1769562300000",
+      "decisionTs": 1769562000000,
+      "strictUnknownFrom": 1769605800000,
+      "referenceExitTs": 1769606100000,
+      "referenceExitPrice": 12.2,
+      "delayMinutes": 10,
+      "referenceFundingEventCount": 1
+    },
+    {
+      "candidateId": "Q102:APTUSDT:REV:REV6_T0.03_H24:1770167100000",
+      "decisionTs": 1770166800000,
+      "strictUnknownFrom": 1770253800000,
+      "referenceExitTs": 1770255000000,
+      "referenceExitPrice": 1.228,
+      "delayMinutes": 25,
+      "referenceFundingEventCount": 3
+    },
+    {
+      "candidateId": "Q102:APTUSDT:REV:REV6_T0.03_H24:1770483900000",
+      "decisionTs": 1770483600000,
+      "strictUnknownFrom": 1770570600000,
+      "referenceExitTs": 1770570900000,
+      "referenceExitPrice": 1.062,
+      "delayMinutes": 10,
+      "referenceFundingEventCount": 3
+    },
+    {
+      "candidateId": "Q102:AVAXUSDT:REV:REV12_T0.03_H12:1771002300000",
+      "decisionTs": 1771002000000,
+      "strictUnknownFrom": 1771045800000,
+      "referenceExitTs": 1771046100000,
+      "referenceExitPrice": 9.15,
+      "delayMinutes": 10,
+      "referenceFundingEventCount": 1
+    },
+    {
+      "candidateId": "Q102:APTUSDT:REV:REV6_T0.03_H24:1771837500000",
+      "decisionTs": 1771837200000,
+      "strictUnknownFrom": 1771924200000,
+      "referenceExitTs": 1771925700000,
+      "referenceExitPrice": 0.804,
+      "delayMinutes": 30,
+      "referenceFundingEventCount": 3
+    },
+    {
+      "candidateId": "Q102:AVAXUSDT:MR:MR24_Z1.5_H24:1772039100000",
+      "decisionTs": 1772038800000,
+      "strictUnknownFrom": 1772125800000,
+      "referenceExitTs": 1772125800000,
+      "referenceExitPrice": 9.17,
+      "delayMinutes": 5,
+      "referenceFundingEventCount": 3
+    },
+    {
+      "candidateId": "Q102:FETUSDT:PB:PB72_0.1_P12_0.04_H12:1773421500000",
+      "decisionTs": 1773421200000,
+      "strictUnknownFrom": 1773465000000,
+      "referenceExitTs": 1773465000000,
+      "referenceExitPrice": 0.1815,
+      "delayMinutes": 5,
+      "referenceFundingEventCount": 12
+    },
+    {
+      "candidateId": "Q102:NEARUSDT:BRK:BRK48_H48_V1.2:1773925500000",
+      "decisionTs": 1773925200000,
+      "strictUnknownFrom": 1774098600000,
+      "referenceExitTs": 1774101300000,
+      "referenceExitPrice": 1.31,
+      "delayMinutes": 50,
+      "referenceFundingEventCount": 6
+    },
+    {
+      "candidateId": "Q102:FETUSDT:PB:PB168_0.1_P24_0.02_H12:1774818300000",
+      "decisionTs": 1774818000000,
+      "strictUnknownFrom": 1774861800000,
+      "referenceExitTs": 1774862100000,
+      "referenceExitPrice": 0.2484,
+      "delayMinutes": 10,
+      "referenceFundingEventCount": 12
+    },
+    {
+      "candidateId": "Q102:OPUSDT:HIGH_VOL::1774879500000",
+      "decisionTs": 1774879200000,
+      "strictUnknownFrom": 1775139000000,
+      "referenceExitTs": 1775139600000,
+      "referenceExitPrice": 0.1056,
+      "delayMinutes": 15,
+      "referenceFundingEventCount": 9
+    },
+    {
+      "candidateId": "Q102:RENDERUSDT:BRK:BRK168_H12_V1.2:1775451900000",
+      "decisionTs": 1775451600000,
+      "strictUnknownFrom": 1775495400000,
+      "referenceExitTs": 1775495400000,
+      "referenceExitPrice": 1.934,
+      "delayMinutes": 5,
+      "referenceFundingEventCount": 12
+    },
+    {
+      "candidateId": "Q102:AVAXUSDT:MR:MR24_Z1.5_H24:1776445500000",
+      "decisionTs": 1776445200000,
+      "strictUnknownFrom": 1776532200000,
+      "referenceExitTs": 1776533700000,
+      "referenceExitPrice": 9.413,
+      "delayMinutes": 30,
+      "referenceFundingEventCount": 3
+    },
+    {
+      "candidateId": "Q102:UNIUSDT:MR:MR72_Z1.5_H24:1777251900000",
+      "decisionTs": 1777251600000,
+      "strictUnknownFrom": 1777338600000,
+      "referenceExitTs": 1777340100000,
+      "referenceExitPrice": 3.247,
+      "delayMinutes": 30,
+      "referenceFundingEventCount": 3
+    },
+    {
+      "candidateId": "Q102:FETUSDT:PB:PB168_0.1_P24_0.02_H12:1778173500000",
+      "decisionTs": 1778173200000,
+      "strictUnknownFrom": 1778217000000,
+      "referenceExitTs": 1778220300000,
+      "referenceExitPrice": 0.2236,
+      "delayMinutes": 60,
+      "referenceFundingEventCount": 13
+    },
+    {
+      "candidateId": "Q102:AVAXUSDT:MR:MR24_Z1.5_H24:1778778300000",
+      "decisionTs": 1778778000000,
+      "strictUnknownFrom": 1778865000000,
+      "referenceExitTs": 1778865000000,
+      "referenceExitPrice": 9.586,
+      "delayMinutes": 5,
+      "referenceFundingEventCount": 3
+    },
+    {
+      "candidateId": "Q102:FETUSDT:PB:PB168_0.1_P24_0.02_H12:1779152700000",
+      "decisionTs": 1779152400000,
+      "strictUnknownFrom": 1779196200000,
+      "referenceExitTs": 1779197100000,
+      "referenceExitPrice": 0.1923,
+      "delayMinutes": 20,
+      "referenceFundingEventCount": 12
+    },
+    {
+      "candidateId": "Q102:FETUSDT:PB:PB168_0.1_P24_0.02_H12:1779181500000",
+      "decisionTs": 1779181200000,
+      "strictUnknownFrom": 1779225000000,
+      "referenceExitTs": 1779225600000,
+      "referenceExitPrice": 0.1899,
+      "delayMinutes": 15,
+      "referenceFundingEventCount": 12
+    },
+    {
+      "candidateId": "Q102:FETUSDT:REV:REV24_T0.05_H8:1781399100000",
+      "decisionTs": 1781398800000,
+      "strictUnknownFrom": 1781428200000,
+      "referenceExitTs": 1781428200000,
+      "referenceExitPrice": 0.2107,
+      "delayMinutes": 5,
+      "referenceFundingEventCount": 8
+    },
+    {
+      "candidateId": "Q102:FETUSDT:REV:REV24_T0.05_H8:1781528700000",
+      "decisionTs": 1781528400000,
+      "strictUnknownFrom": 1781557800000,
+      "referenceExitTs": 1781557800000,
+      "referenceExitPrice": 0.2203,
+      "delayMinutes": 5,
+      "referenceFundingEventCount": 8
+    },
+    {
+      "candidateId": "Q102:FETUSDT:PB:PB168_0.1_P24_0.02_H12:1782176700000",
+      "decisionTs": 1782176400000,
+      "strictUnknownFrom": 1782220200000,
+      "referenceExitTs": 1782220500000,
+      "referenceExitPrice": 0.1726,
+      "delayMinutes": 10,
+      "referenceFundingEventCount": 12
+    },
+    {
+      "candidateId": "Q102:FETUSDT:REV:REV24_T0.05_H8:1782911100000",
+      "decisionTs": 1782910800000,
+      "strictUnknownFrom": 1782940200000,
+      "referenceExitTs": 1782940200000,
+      "referenceExitPrice": 0.1781,
+      "delayMinutes": 5,
+      "referenceFundingEventCount": 8
+    },
+    {
+      "candidateId": "Q102:APTUSDT:REV:REV24_T0.05_H24:1782925500000",
+      "decisionTs": 1782925200000,
+      "strictUnknownFrom": 1783012200000,
+      "referenceExitTs": 1783014600000,
+      "referenceExitPrice": 0.6089,
+      "delayMinutes": 45,
+      "referenceFundingEventCount": 3
+    },
+    {
+      "candidateId": "Q102:UNIUSDT:MR:MR72_Z1.5_H24:1783515900000",
+      "decisionTs": 1783515600000,
+      "strictUnknownFrom": 1783602600000,
+      "referenceExitTs": 1783602600000,
+      "referenceExitPrice": 3.325,
+      "delayMinutes": 5,
+      "referenceFundingEventCount": 3
+    },
+    {
+      "candidateId": "Q102:FETUSDT:REV:REV24_T0.05_H8:1785402300000",
+      "decisionTs": 1785402000000,
+      "strictUnknownFrom": 1785431400000,
+      "referenceExitTs": 1785431400000,
+      "referenceExitPrice": 0.1412,
+      "delayMinutes": 5,
+      "referenceFundingEventCount": 8
+    },
+    {
+      "candidateId": "Q102:AVAXUSDT:MR:MR24_Z1.5_H24:1787259900000",
+      "decisionTs": 1787259600000,
+      "strictUnknownFrom": 1787346600000,
+      "referenceExitTs": 1787346600000,
+      "referenceExitPrice": 7.646,
+      "delayMinutes": 5,
+      "referenceFundingEventCount": 3
+    },
+    {
+      "candidateId": "Q102:AVAXUSDT:MR:MR24_Z1.5_H24:1787821500000",
+      "decisionTs": 1787821200000,
+      "strictUnknownFrom": 1787908200000,
+      "referenceExitTs": 1787908500000,
+      "referenceExitPrice": 7.387,
+      "delayMinutes": 10,
+      "referenceFundingEventCount": 3
+    },
+    {
+      "candidateId": "Q102:FETUSDT:PB:PB168_0.1_P24_0.02_H12:1788930300000",
+      "decisionTs": 1788930000000,
+      "strictUnknownFrom": 1788973800000,
+      "referenceExitTs": 1788974100000,
+      "referenceExitPrice": 0.1771,
+      "delayMinutes": 10,
+      "referenceFundingEventCount": 2
+    },
+    {
+      "candidateId": "Q102:RENDERUSDT:BRK:BRK168_H12_V1.2:1790024700000",
+      "decisionTs": 1790024400000,
+      "strictUnknownFrom": 1790068200000,
+      "referenceExitTs": 1790068200000,
+      "referenceExitPrice": 1.812,
+      "delayMinutes": 5,
+      "referenceFundingEventCount": 3
+    }
+  ],
+  "orderAuthority": false,
+  "fullNativeBt": false,
+  "releaseRecommended": false,
+  "limitations": [
+    "Audit of immutable modeled candidate evidence and peer receipt, not replay or venue fill certification.",
+    "Overdue outcome is separate reference sensitivity; strict tape remains unchanged. No shared-wallet result for overdue tape asserted here.",
+    "The 421 added candidates replace old partial coverage, not independent validation of venue execution."
+  ]
+}

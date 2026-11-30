@@ -174,3 +174,18 @@ jobs:
               assert c['afterStats']['recoveredNetPnl']<=0
               assert c['after']['mtmRows']==c['before']['mtmRows']==105121
           PY
+      - name: Validate cross-GPT IDLE funded comparison reconciliation
+        run: |
+          python - <<'PY'
+          import json, pathlib, hashlib
+          p=pathlib.Path('docs/research/gpt02-secondary-20261129')
+          x=json.loads((p/'IDLE-peer-funding-reconciliation.json').read_bytes())
+          assert x['changedCandidates']==len(x['rows'])==x['rawTimeRateMatchCandidates']==28
+          assert sum(r['peerEvents'] for r in x['rows'])==sum(r['legacyEvents'] for r in x['rows'])==76
+          assert all(r['exactRawTimeRateMatch'] for r in x['rows'])
+          assert hashlib.sha256((p/'integration-tapes/funding-v1-IDLE-funding.jsonl.gz').read_bytes()).hexdigest()==x['localFundingTapeSha256']
+          assert hashlib.sha256((p/'IDLE-joint-yahoo-fallback-ab-summary.json').read_bytes().replace(b'\r\n',b'\n')).hexdigest()==x['localComparisonCanonicalLfSha256']
+          assert len(x['cases'])==8 and sum(r['peerWithRestoredFunding']<r['before'] for r in x['cases'])==7
+          assert sum(r['peerWithRestoredFunding']==r['before'] for r in x['cases'])==1
+          assert not any(x[k] for k in ('orderAuthority','adopted','fullNativeSevenRunnerBt'))
+          PY
