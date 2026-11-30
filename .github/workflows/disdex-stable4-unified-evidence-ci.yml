@@ -229,6 +229,38 @@ jobs:
           assert sum(r['peerWithRestoredFunding']==r['before'] for r in x['cases'])==1
           assert not any(x[k] for k in ('orderAuthority','adopted','fullNativeSevenRunnerBt'))
           PY
+      - name: Validate secondary peer coverage without treating unknown as rejection
+        run: |
+          python - <<'PY'
+          import json, pathlib
+          x=json.loads(pathlib.Path('docs/research/gpt02-secondary-20261129/Q102-peer-impact-audit.json').read_bytes())
+          assert x['unchangedSecondaryCandidates']==887 and x['changedQ102Only']==34
+          assert len(x['cases'])==8 and not any(x[k] for k in ('orderAuthority','adopted','fullNativeSevenRunnerBt'))
+          for c in x['cases']:
+              assert c['strictFinalEquity'] is None and c['strictOtherOpenPositions']==6
+              assert c['strictUnknownExit']['symbol']=='UNIUSDT' and c['strictNotEvaluatedCryptoCandidates']==2813
+              assert [c['coverage'][r]['strictCensored'] for r in ('IDLE','FET','HYPE','V52')]==[846,11,25,970]
+              assert all(sum(v['overdueReasons'].values())==v['total'] for v in c['coverage'].values())
+          PY
+      - name: Validate HYPE trade-level cumulative DD attribution
+        run: |
+          python - <<'PY'
+          import json, pathlib, math
+          x=json.loads(pathlib.Path('docs/research/gpt02-secondary-20261129/HYPE-dd-trade-attribution.json').read_bytes())
+          assert len(x['cases'])==8 and sum(c['closed'] for c in x['cases'])==50
+          assert sum(len(c['ledgerSha256']) for c in x['cases'])==32
+          assert not any(x[k] for k in ('orderAuthority','adopted','fullNativeSevenRunnerBt'))
+          for c in x['cases']:
+              assert math.isclose(c['sampledMaximumDd'],c['reportedMaximumDd'],abs_tol=1e-10)
+              assert len(c['trades'])==c['closed']
+              if c['case'].endswith('30-CURRENT_EQUITY'):
+                  assert c['firstCrossing']['ts']==1786123500000 and c['worstSampled']['ts']==1786124400000
+                  assert c['firstCrossing']['activeTrade']['exitReason']=='H48_TIME48_NEXTOPEN'
+                  assert c['ddBlocked']==8 and c['closed']==12 and c['wins']==6
+                  assert c['reportedMaximumDd']>.30
+              else:
+                  assert c['firstCrossing'] is None and c['ddBlocked']==0
+          PY
   gpt03:
     strategy:
       matrix:
@@ -262,7 +294,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - name: Frozen annual evidence and offline fee-aware admission
-        run: python3 -B -m unittest -v tests.test_stable4_t14_frozen_annual_evidence tests.test_stable4_t13_offline_admission tests.test_stable4_t13_annual_admission_audit tests.test_stable4_t13_corrected_annual tests.test_stable4_t13_fee_net_annual tests.test_stable4_t15_shared_partial tests.test_stable4_t16_annual_handoff tests.test_stable4_t16_annual_handoff_v2 tests.test_stable4_t15_aligned_bear tests.test_stable4_t15_aligned_bull tests.test_stable4_t15_common_six tests.test_stable4_t15_seven_basis tests.test_stable4_t15_seven_basis_matrix tests.test_stable4_t14_annual_public_diagnostic tests.test_stable4_t16_final_research_audit tests.test_stable4_t16_post_final_remediation tests.test_stable4_t14_annual_yahoo_joint tests.test_stable4_t14_annual_yahoo_idle_gap tests.test_stable4_t13_annual_dd_clock_parity tests.test_stable4_t14_annual_q102_mixed_strict tests.test_stable4_t14_annual_q102_overdue_joint tests.test_stable4_t13_overdue_gross_fee_attribution
+        run: python3 -B -m unittest -v tests.test_stable4_t14_frozen_annual_evidence tests.test_stable4_t13_offline_admission tests.test_stable4_t13_annual_admission_audit tests.test_stable4_t13_corrected_annual tests.test_stable4_t13_fee_net_annual tests.test_stable4_t15_shared_partial tests.test_stable4_t16_annual_handoff tests.test_stable4_t16_annual_handoff_v2 tests.test_stable4_t15_aligned_bear tests.test_stable4_t15_aligned_bull tests.test_stable4_t15_common_six tests.test_stable4_t15_seven_basis tests.test_stable4_t15_seven_basis_matrix tests.test_stable4_t14_annual_public_diagnostic tests.test_stable4_t16_final_research_audit tests.test_stable4_t16_post_final_remediation tests.test_stable4_t14_annual_yahoo_joint tests.test_stable4_t14_annual_yahoo_idle_gap tests.test_stable4_t13_annual_dd_clock_parity tests.test_stable4_t14_annual_q102_mixed_strict tests.test_stable4_t14_annual_q102_overdue_joint tests.test_stable4_t13_overdue_gross_fee_attribution tests.test_stable4_t13_annual_entry_headroom
       - uses: actions/setup-node@v4
         with:
           node-version: "22"

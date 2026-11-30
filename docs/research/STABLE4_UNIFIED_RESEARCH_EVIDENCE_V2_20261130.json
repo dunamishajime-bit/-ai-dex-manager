@@ -1,9 +1,9 @@
 {
   "addedFiles": {
-    "gpt01": 561,
-    "gpt02": 106,
-    "gpt03": 135,
-    "gpt04": 129
+    "gpt01": 565,
+    "gpt02": 110,
+    "gpt03": 138,
+    "gpt04": 134
   },
   "annualDdClockParity": {
     "admissionsAfterEventCrossing": 0,
@@ -12,6 +12,82 @@
     "mtmRows": 1681936,
     "officialMtmCertified": false,
     "thresholdClassificationDifferences": 0
+  },
+  "annualEntryHeadroomSensitivity": {
+    "adopted": false,
+    "auditSha256": "34a234d1a122c5fe9668db8bcba081d16f5a4f5b1d3f36abbb69d97c0be1c055",
+    "comparisons": [
+      {
+        "baseClosed": 843,
+        "baseDd": 0.3154627081442005,
+        "baseDrift": 353,
+        "baseEquity": 1042835.9772577031,
+        "baseWins": 518,
+        "entryClockChecks": 700,
+        "headroomClosed": 837,
+        "headroomDd": 0.30993198224076046,
+        "headroomDrift": 59,
+        "headroomEquity": 976463.2635404157,
+        "headroomWins": 513,
+        "key": "PROXY-10-CURRENT_EQUITY"
+      },
+      {
+        "baseClosed": 367,
+        "baseDd": 0.39232362279248134,
+        "baseDrift": 54,
+        "baseEquity": 59005.47620582491,
+        "baseWins": 221,
+        "entryClockChecks": 694,
+        "headroomClosed": 831,
+        "headroomDd": 0.32177996962648914,
+        "headroomDrift": 59,
+        "headroomEquity": 564326.8698941758,
+        "headroomWins": 485,
+        "key": "PROXY-30-CURRENT_EQUITY"
+      },
+      {
+        "baseClosed": 817,
+        "baseDd": 0.3232436207455144,
+        "baseDrift": 353,
+        "baseEquity": 643571.5227562034,
+        "baseWins": 496,
+        "entryClockChecks": 675,
+        "headroomClosed": 812,
+        "headroomDd": 0.3178367776913551,
+        "headroomDrift": 59,
+        "headroomEquity": 625321.2551874355,
+        "headroomWins": 492,
+        "key": "PRIOR_VOLUME-10-CURRENT_EQUITY"
+      },
+      {
+        "baseClosed": 328,
+        "baseDd": 0.40894908348798253,
+        "baseDrift": 53,
+        "baseEquity": 33754.977100070064,
+        "baseWins": 190,
+        "entryClockChecks": 668,
+        "headroomClosed": 805,
+        "headroomDd": 0.35053462835050775,
+        "headroomDrift": 59,
+        "headroomEquity": 383456.21860407776,
+        "headroomWins": 464,
+        "key": "PRIOR_VOLUME-30-CURRENT_EQUITY"
+      }
+    ],
+    "entryCaps": {
+      "crypto": 2.85,
+      "stock": 3.8,
+      "total": 4.0375
+    },
+    "fraction": 0.05,
+    "fullNativeSevenRunnerBt": false,
+    "limitations": [
+      "Separate 5% relative reserve on aggregate crypto/stock/total entry caps, original per-runner caps unchanged. No forced reduction, no new position sizing rule; FET/V52 requests computed using original residual logic may be rejected rather than resized.",
+      "Strict unresolved tape retained elsewhere. This uses unadopted overdue exit sensitivity, IDLE source gap variant and V52 Yahoo reference models. No native execution certification. Hard limits, DD and exits unchanged."
+    ],
+    "mtmRows": 420484,
+    "orderAuthority": false,
+    "sha256": "2cdf3c2e3d406bbb033cfd7a7fd164dd0fffd15a3bad76b4289feb0011371a25"
   },
   "annualGrossFeeAttribution": {
     "byCap": {
@@ -1240,35 +1316,32 @@
   "orderAuthority": false,
   "parallelHandoff": {
     "gpt01": {
-      "ci": 46349394284,
-      "receiptSha256": "3cccc2ea33daed37ead285f9356ee1f5ba6643903afe6b10554ae86cb41fa263",
-      "sha": "1a996eeee0c724e5c16fafc94765d849cbe96e32",
-      "status": "Q102_STRICT_HANDOFF_VERIFIED"
+      "ci": 46350444107,
+      "sha": "17919534d2ab72cb9afbdfba45ffe7a109b31940",
+      "status": "Q102_ANNUAL_LOSS_DIRECTION_DIAGNOSTICS"
     },
     "gpt02": {
-      "ci": 46349337413,
-      "receiptSha256": "d41a245e7ac4d92fb0ca60361d3dc8a59a9516067ec0da75a8d36aa6209a1ccd",
-      "sha": "f00f3a892cad9f953b3ddc9291c88e838461e8b4",
-      "status": "IDLE_FUNDING_RECONCILED_CI_RECOVERED"
+      "ci": 46350561434,
+      "sha": "42bed2d6b17751958ec2302ea315c5f3c2d002bc",
+      "status": "HYPE_DD_HELD_TRADE_ATTRIBUTION"
     },
     "gpt03": {
-      "ci": 46349497099,
-      "receiptSha256": "143b54352ebfd248b237ba69ff6ba6616b0778b7e55858de34e8e7cc21294ad4",
-      "sha": "a953ec97fc9fe5b33adbf56f4d8c16e4c06cbb10",
-      "status": "OVERDUE_SOURCE_PRICES_FUNDING_VERIFIED"
+      "ci": 46350109902,
+      "sha": "ab55e191306869e9ceeeeb42de2611b08c54848c",
+      "status": "INDEPENDENT_FULL_ANNUAL_OVERDUE_LEDGER_AUDIT"
     },
     "gpt04": {
-      "localRegressionTests": 45,
-      "receiptSha256": "05c29bfac3d413862472bebaf049150244f1eceab268bc3aa1ce31e64ceb0d7a",
-      "sha": "afe677cf8656dcfe338b1769117762f69c3c4458",
-      "status": "ANNUAL_GROSS_FEE_ATTRIBUTION_VERIFIED"
+      "localRegressionTests": 47,
+      "receiptSha256": "2cdf3c2e3d406bbb033cfd7a7fd164dd0fffd15a3bad76b4289feb0011371a25",
+      "sha": "b308a639d4801f465cf25a0103a5738a742de4d3",
+      "status": "AGGREGATE_HEADROOM_SENSITIVITY_AUDITED_NOT_ADOPTED"
     }
   },
   "parents": {
-    "gpt01": "1a996eeee0c724e5c16fafc94765d849cbe96e32",
-    "gpt02": "f00f3a892cad9f953b3ddc9291c88e838461e8b4",
-    "gpt03": "a953ec97fc9fe5b33adbf56f4d8c16e4c06cbb10",
-    "gpt04": "afe677cf8656dcfe338b1769117762f69c3c4458"
+    "gpt01": "17919534d2ab72cb9afbdfba45ffe7a109b31940",
+    "gpt02": "42bed2d6b17751958ec2302ea315c5f3c2d002bc",
+    "gpt03": "ab55e191306869e9ceeeeb42de2611b08c54848c",
+    "gpt04": "b308a639d4801f465cf25a0103a5738a742de4d3"
   },
   "pathCollisions": 0,
   "peerFiles": {
@@ -1279,7 +1352,7 @@
         "path": ".github/workflows/disdex-stable4-gpt01-offline-core.yml"
       },
       {
-        "gitBlob": "b0a6ad1a405c634ecaf937ef39968e718dc8dc1d",
+        "gitBlob": "6cdc2beca9aa2d250395d67a87dfc61dc410ab17",
         "mode": "100644",
         "path": "docs/research/stable4-dd30-gpt01/README.md"
       },
@@ -1367,6 +1440,16 @@
         "gitBlob": "16a7df9f02e37bbc51783ed9437baf98bac2c875",
         "mode": "100644",
         "path": "docs/research/stable4-dd30-gpt01/handoff/peer-q102-mixed-handoff-acceptance.json"
+      },
+      {
+        "gitBlob": "c438d915a6be30570ea8344f000b0466ae91f507",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/handoff/q102-mixed-direction-diagnostic.json"
+      },
+      {
+        "gitBlob": "4bedfd1da3999d4522564bfdf5d56998d997dacc",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/handoff/q102-mixed-loss-attribution.json"
       },
       {
         "gitBlob": "bdfe1bf6549bee9a4a68326a60a2e831d3281152",
@@ -3959,6 +4042,16 @@
         "path": "scripts/research/gpt01-q102-expanded-source-inventory.py"
       },
       {
+        "gitBlob": "a360552e51e28a05c2f26c31eec16ac1560287fb",
+        "mode": "100644",
+        "path": "scripts/research/gpt01-q102-mixed-direction-diagnostic.py"
+      },
+      {
+        "gitBlob": "948dfbb64514055975f42a28dd654846068beb5a",
+        "mode": "100644",
+        "path": "scripts/research/gpt01-q102-mixed-loss-attribution.py"
+      },
+      {
         "gitBlob": "868d2a62c14416158a40188df8cde0c39e3aa1a1",
         "mode": "100644",
         "path": "scripts/research/gpt01-q102-overdue-exit-sensitivity.ts"
@@ -4064,7 +4157,7 @@
         "path": "tests/test_gpt01_r21_annual_synthetic_evidence.py"
       },
       {
-        "gitBlob": "4a7c45fc2a7ea905a8f0d7beacaf97b816531b79",
+        "gitBlob": "12a63d99c831c0e919bbca61020ad4b9eb3ad21d",
         "mode": "100644",
         "path": "tests/test_gpt01_supplemental_evidence.py"
       },
@@ -4081,7 +4174,7 @@
     ],
     "gpt02": [
       {
-        "gitBlob": "8e5a097c6e6f3cfa457189237987814527fbb572",
+        "gitBlob": "f84f97fbd5f93244e646a85d64de7790d6c17a1e",
         "mode": "100644",
         "path": ".github/workflows/disdex-stable4-gpt02-secondary-offline-ci.yml"
       },
@@ -4096,7 +4189,7 @@
         "path": "docs/research/gpt02-secondary-20261129/FET-summary.json"
       },
       {
-        "gitBlob": "6c5108f52fc19e1703dc940a22df3fe21c71987a",
+        "gitBlob": "2ebd9599b11689337a1efcd32179cae5865b89a4",
         "mode": "100644",
         "path": "docs/research/gpt02-secondary-20261129/FINAL-CHECKPOINT.md"
       },
@@ -4109,6 +4202,11 @@
         "gitBlob": "f23a3806830b3a659f94178c70b766a72ac69ccc",
         "mode": "100644",
         "path": "docs/research/gpt02-secondary-20261129/HYPE-DD-CONTRACT-AUDIT.md"
+      },
+      {
+        "gitBlob": "b0f557478b910a3abb427b6a6f2989fb34441e35",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/HYPE-dd-trade-attribution.json"
       },
       {
         "gitBlob": "b18be4f137d41ca3f080cc2614ea52223b50cd8b",
@@ -4154,6 +4252,11 @@
         "gitBlob": "2e1de72462869763e380c2ddb376b1cd25b63ec8",
         "mode": "100644",
         "path": "docs/research/gpt02-secondary-20261129/M5-exits-summary.json"
+      },
+      {
+        "gitBlob": "256958d67c88cbca69635eee8482843ba5cccd88",
+        "mode": "100644",
+        "path": "docs/research/gpt02-secondary-20261129/Q102-peer-impact-audit.json"
       },
       {
         "gitBlob": "c40047dc09f30f2bf75b3762267c5f6eafd4a8a7",
@@ -4476,6 +4579,11 @@
         "path": "scripts/research/gpt02-hype-dd-sizing-binding.ts"
       },
       {
+        "gitBlob": "ffc4298a0ac4c988102bf4402200cffe1a180ddb",
+        "mode": "100644",
+        "path": "scripts/research/gpt02-hype-dd-trade-attribution.py"
+      },
+      {
         "gitBlob": "67d7c01a183ba670575c5fbdd2517b3fbe91f403",
         "mode": "100644",
         "path": "scripts/research/gpt02-hype-tick-audit.ts"
@@ -4509,6 +4617,11 @@
         "gitBlob": "de9481885a7f9159b8ceadae4ba64e5c28d2d970",
         "mode": "100644",
         "path": "scripts/research/gpt02-pack-aligned-handoff.py"
+      },
+      {
+        "gitBlob": "ed7df401c75c09b3382123a83e8bd5965a91afed",
+        "mode": "100644",
+        "path": "scripts/research/gpt02-q102-peer-impact-audit.py"
       },
       {
         "gitBlob": "63d7637870bc06572041fb11cb3c10871fb90c83",
@@ -4813,6 +4926,11 @@
         "path": "docs/research/gpt03-data-infrastructure/peer01-overdue-independent-source-audit.json"
       },
       {
+        "gitBlob": "2baf8b873974aff5dcba532fb3960a4615b3177b",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/peer04-overdue-joint-independent-audit.json"
+      },
+      {
         "gitBlob": "8864fe607851b9dd3138775f7e732586c528b6e2",
         "mode": "100644",
         "path": "docs/research/gpt03-data-infrastructure/public-cross-timeframe-audit-final.json"
@@ -5103,6 +5221,11 @@
         "path": "scripts/research/stable4_gpt03_peer01_overdue_source_audit.py"
       },
       {
+        "gitBlob": "ebc5e8ea0883fe40e18af2ea2080268ae73af689",
+        "mode": "100644",
+        "path": "scripts/research/stable4_gpt03_peer04_overdue_joint_audit.py"
+      },
+      {
         "gitBlob": "2e04a0056ad5f6d2c81314efb960e32c86f6bde6",
         "mode": "100644",
         "path": "scripts/research/stable4_gpt03_public_cross_audit.py"
@@ -5258,6 +5381,11 @@
         "path": "tests/test_stable4_gpt03_peer01_overdue_source_audit.py"
       },
       {
+        "gitBlob": "e3b2b007be2c3141a7e97b1eafd8f88044100c76",
+        "mode": "100644",
+        "path": "tests/test_stable4_gpt03_peer04_overdue_joint_audit.py"
+      },
+      {
         "gitBlob": "feb6b5c5d4d316fdabe0715e63afc4982dd832a3",
         "mode": "100644",
         "path": "tests/test_stable4_gpt03_q102_native_loss_audit.py"
@@ -5290,7 +5418,7 @@
     ],
     "gpt04": [
       {
-        "gitBlob": "b9773b38600fb3558950c5d9979c10a3f8383368",
+        "gitBlob": "106526a0674cf28f7a8b79fa2211c4595787d030",
         "mode": "100644",
         "path": ".github/workflows/disdex-stable4-annual-integration-research-ci.yml"
       },
@@ -5308,6 +5436,16 @@
         "gitBlob": "eb818d8505419658ac9fcb945162499c9ed3f5f9",
         "mode": "100644",
         "path": "docs/research/STABLE4_T13_ANNUAL_DD_CLOCK_PARITY_20261130.json"
+      },
+      {
+        "gitBlob": "c9180f0db13a88019d917f52497d80a01bc8f0f1",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T13_ANNUAL_ENTRY_HEADROOM_20261130.json"
+      },
+      {
+        "gitBlob": "21533736f51475281210b35be38bbf7929659f7e",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T13_ANNUAL_ENTRY_HEADROOM_AUDIT_20261130.json"
       },
       {
         "gitBlob": "c241bf3d88c21900811c6ba66c37dbcb066c14e3",
@@ -5645,6 +5783,16 @@
         "path": "scripts/research/stable4_t13_annual_dd_clock_parity.py"
       },
       {
+        "gitBlob": "d6c83a27fa9221bb7ede1d94135898013e64da0d",
+        "mode": "100644",
+        "path": "scripts/research/stable4_t13_annual_entry_headroom.py"
+      },
+      {
+        "gitBlob": "4c32980d8e3dbcc77abed553c589e567dde870ca",
+        "mode": "100644",
+        "path": "scripts/research/stable4_t13_annual_entry_headroom_audit.py"
+      },
+      {
         "gitBlob": "ecc07dcfe74bca65082fa89dd15bb3c1e2802952",
         "mode": "100644",
         "path": "scripts/research/stable4_t13_corrected_annual.py"
@@ -5835,6 +5983,11 @@
         "path": "tests/test_stable4_t13_annual_dd_clock_parity.py"
       },
       {
+        "gitBlob": "75559db9b4c470f29d25de42819a72ce0369bfd4",
+        "mode": "100644",
+        "path": "tests/test_stable4_t13_annual_entry_headroom.py"
+      },
+      {
         "gitBlob": "c8ab1f1e26a2a6a1040fe2054904e6f2af34153e",
         "mode": "100644",
         "path": "tests/test_stable4_t13_corrected_annual.py"
@@ -5936,8 +6089,8 @@
       }
     ]
   },
-  "previousUnifiedCommit": "794751bad0c55a3bd366227e85418366dbe5fe1e",
-  "priorUnifiedCiSuccess": 46347528168,
+  "previousUnifiedCommit": "9e9577d086313c929651b4d460cd16d763adc3aa",
+  "priorUnifiedCiSuccess": 46350153591,
   "productionChanged": false,
   "q102MixedHistory": {
     "allUniverseHistoryReadyClocks": 8760,

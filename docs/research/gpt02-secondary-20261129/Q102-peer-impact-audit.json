@@ -1,0 +1,958 @@
+{
+  "schema": "gpt02-q102-peer-impact-audit/v1",
+  "peerCommit": "f0441a6c6ddb3a4a7a8880103d6807c0b3d7e4ff",
+  "orderAuthority": false,
+  "adopted": false,
+  "fullNativeSevenRunnerBt": false,
+  "strictReportSha256": "08d0996f52b7646f4d1ac0d96de252334a8982bfec0e7c6a75836d4054d7bc73",
+  "overdueReportSha256": "93e87d0109091c4f0c2c247957780b981008b34cda063fd7bc1decf77a85027d",
+  "strictTapeSha256": "f2ec02b3f53cd7160c363a270694ab84a22f570aaaa4c9f7f5e0fb2aab36276a",
+  "overdueTapeSha256": "f239f223c2b624e9a697a9bba2cf2d4e9e2eb4e15008b2ca13f3e4ee0cb137eb",
+  "unchangedSecondaryCandidates": 887,
+  "changedQ102Only": 34,
+  "cases": [
+    {
+      "variant": "PROXY",
+      "bps": 10,
+      "mode": "FIXED_INITIAL",
+      "strictFirstUnknownTs": 1760159400000,
+      "strictLastKnownTs": 1760159100000,
+      "strictUnknownExit": {
+        "entryTs": 1760072700000,
+        "id": "Q102:UNIUSDT:MR:MR48_Z1.5_H24:1760072700000",
+        "status": "TIME_EXIT_PRICE_UNAVAILABLE",
+        "symbol": "UNIUSDT"
+      },
+      "strictOtherOpenPositions": 6,
+      "strictFinalEquity": null,
+      "strictNotEvaluatedCryptoCandidates": 2813,
+      "overdueFinalEquity": 89458.48962800935,
+      "overdueMaxDd": 0.2849024858344129,
+      "coverage": {
+        "IDLE": {
+          "total": 849,
+          "strictEvaluated": 3,
+          "strictCensored": 846,
+          "strictAdmitted": 0,
+          "overdueAdmitted": 7,
+          "priorFundedJointAdmitted": 11,
+          "overdueAdmissionDeltaVsPriorFundedJoint": -4,
+          "strictReasons": {
+            "IDLE_PEER_OPEN": 2,
+            "R26_HISTORY_UNVERIFIED": 1
+          },
+          "overdueReasons": {
+            "IDLE_PEER_OPEN": 164,
+            "MODEL_ADMITTED": 7,
+            "R26_FILTERED": 652,
+            "R26_HISTORY_UNVERIFIED": 23,
+            "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 3
+          },
+          "priorFundedJointReasons": {
+            "IDLE_PEER_OPEN": 158,
+            "MODEL_ADMITTED": 11,
+            "R26_FILTERED": 652,
+            "R26_HISTORY_UNVERIFIED": 23,
+            "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 5
+          },
+          "overdueRunnerMaxDd": 0.02925468465931924
+        },
+        "FET": {
+          "total": 11,
+          "strictEvaluated": 0,
+          "strictCensored": 11,
+          "strictAdmitted": 0,
+          "overdueAdmitted": 9,
+          "priorFundedJointAdmitted": 9,
+          "overdueAdmissionDeltaVsPriorFundedJoint": 0,
+          "strictReasons": {},
+          "overdueReasons": {
+            "FET_COOLDOWN_24H": 2,
+            "MODEL_ADMITTED": 9
+          },
+          "priorFundedJointReasons": {
+            "FET_COOLDOWN_24H": 2,
+            "MODEL_ADMITTED": 9
+          },
+          "overdueRunnerMaxDd": 0.017200866333954012
+        },
+        "HYPE": {
+          "total": 27,
+          "strictEvaluated": 2,
+          "strictCensored": 25,
+          "strictAdmitted": 0,
+          "overdueAdmitted": 3,
+          "priorFundedJointAdmitted": 5,
+          "overdueAdmissionDeltaVsPriorFundedJoint": -2,
+          "strictReasons": {
+            "HYPE_BASELINE_OPEN": 2
+          },
+          "overdueReasons": {
+            "HYPE_BASELINE_OPEN": 24,
+            "MODEL_ADMITTED": 3
+          },
+          "priorFundedJointReasons": {
+            "GROSS_HYPE_CAP": 1,
+            "HYPE_BASELINE_OPEN": 21,
+            "MODEL_ADMITTED": 5
+          },
+          "overdueRunnerMaxDd": 0.02910051573801442
+        },
+        "V52": {
+          "total": 1002,
+          "strictEvaluated": 32,
+          "strictCensored": 970,
+          "strictAdmitted": 8,
+          "overdueAdmitted": 71,
+          "priorFundedJointAdmitted": 71,
+          "overdueAdmissionDeltaVsPriorFundedJoint": 0,
+          "strictReasons": {
+            "MODEL_ADMITTED": 8,
+            "NATIVE_REJECTED": 22,
+            "SLOT_OCCUPIED": 2
+          },
+          "overdueReasons": {
+            "MODEL_ADMITTED": 71,
+            "NATIVE_REJECTED": 903,
+            "SLOT_OCCUPIED": 28
+          },
+          "priorFundedJointReasons": {
+            "MODEL_ADMITTED": 71,
+            "NATIVE_REJECTED": 903,
+            "SLOT_OCCUPIED": 28
+          },
+          "overdueRunnerMaxDd": 0.05492888772119042
+        }
+      }
+    },
+    {
+      "variant": "PROXY",
+      "bps": 10,
+      "mode": "CURRENT_EQUITY",
+      "strictFirstUnknownTs": 1760159400000,
+      "strictLastKnownTs": 1760159100000,
+      "strictUnknownExit": {
+        "entryTs": 1760072700000,
+        "id": "Q102:UNIUSDT:MR:MR48_Z1.5_H24:1760072700000",
+        "status": "TIME_EXIT_PRICE_UNAVAILABLE",
+        "symbol": "UNIUSDT"
+      },
+      "strictOtherOpenPositions": 6,
+      "strictFinalEquity": null,
+      "strictNotEvaluatedCryptoCandidates": 2813,
+      "overdueFinalEquity": 1042835.9772577031,
+      "overdueMaxDd": 0.3154627081442005,
+      "coverage": {
+        "IDLE": {
+          "total": 849,
+          "strictEvaluated": 3,
+          "strictCensored": 846,
+          "strictAdmitted": 0,
+          "overdueAdmitted": 13,
+          "priorFundedJointAdmitted": 76,
+          "overdueAdmissionDeltaVsPriorFundedJoint": -63,
+          "strictReasons": {
+            "IDLE_PEER_OPEN": 2,
+            "R26_HISTORY_UNVERIFIED": 1
+          },
+          "overdueReasons": {
+            "IDLE_PEER_OPEN": 156,
+            "MODEL_ADMITTED": 13,
+            "R26_FILTERED": 652,
+            "R26_HISTORY_UNVERIFIED": 23,
+            "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 5
+          },
+          "priorFundedJointReasons": {
+            "IDLE_COOLDOWN_12H": 2,
+            "IDLE_PEER_OPEN": 37,
+            "MODEL_ADMITTED": 76,
+            "MODEL_DAILY_7P5_HOLD": 1,
+            "R26_FILTERED": 652,
+            "R26_HISTORY_UNVERIFIED": 23,
+            "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 58
+          },
+          "overdueRunnerMaxDd": 0.18300682430421267
+        },
+        "FET": {
+          "total": 11,
+          "strictEvaluated": 0,
+          "strictCensored": 11,
+          "strictAdmitted": 0,
+          "overdueAdmitted": 6,
+          "priorFundedJointAdmitted": 6,
+          "overdueAdmissionDeltaVsPriorFundedJoint": 0,
+          "strictReasons": {},
+          "overdueReasons": {
+            "GROSS_PENGU_CAP": 4,
+            "MODEL_ADMITTED": 6,
+            "MODEL_DAILY_7P5_HOLD": 1
+          },
+          "priorFundedJointReasons": {
+            "FET_COOLDOWN_24H": 1,
+            "GROSS_PENGU_CAP": 4,
+            "MODEL_ADMITTED": 6
+          },
+          "overdueRunnerMaxDd": 0.069253035054749
+        },
+        "HYPE": {
+          "total": 27,
+          "strictEvaluated": 2,
+          "strictCensored": 25,
+          "strictAdmitted": 0,
+          "overdueAdmitted": 7,
+          "priorFundedJointAdmitted": 18,
+          "overdueAdmissionDeltaVsPriorFundedJoint": -11,
+          "strictReasons": {
+            "HYPE_BASELINE_OPEN": 2
+          },
+          "overdueReasons": {
+            "HYPE_BASELINE_OPEN": 19,
+            "MODEL_ADMITTED": 7,
+            "MODEL_DAILY_7P5_HOLD": 1
+          },
+          "priorFundedJointReasons": {
+            "HYPE_BASELINE_OPEN": 9,
+            "MODEL_ADMITTED": 18
+          },
+          "overdueRunnerMaxDd": 0.20380546147067602
+        },
+        "V52": {
+          "total": 1002,
+          "strictEvaluated": 32,
+          "strictCensored": 970,
+          "strictAdmitted": 8,
+          "overdueAdmitted": 32,
+          "priorFundedJointAdmitted": 29,
+          "overdueAdmissionDeltaVsPriorFundedJoint": 3,
+          "strictReasons": {
+            "MODEL_ADMITTED": 8,
+            "NATIVE_REJECTED": 22,
+            "SLOT_OCCUPIED": 2
+          },
+          "overdueReasons": {
+            "GROSS_HYPE_CAP": 2,
+            "GROSS_V4_CAP": 1,
+            "MODEL_ADMITTED": 32,
+            "NATIVE_REJECTED": 958,
+            "SLOT_OCCUPIED": 9
+          },
+          "priorFundedJointReasons": {
+            "GROSS_HYPE_CAP": 5,
+            "GROSS_PENGU_CAP": 1,
+            "MODEL_ADMITTED": 29,
+            "NATIVE_REJECTED": 958,
+            "SLOT_OCCUPIED": 9
+          },
+          "overdueRunnerMaxDd": 0.05512235718436487
+        }
+      }
+    },
+    {
+      "variant": "PROXY",
+      "bps": 30,
+      "mode": "FIXED_INITIAL",
+      "strictFirstUnknownTs": 1760159400000,
+      "strictLastKnownTs": 1760159100000,
+      "strictUnknownExit": {
+        "entryTs": 1760072700000,
+        "id": "Q102:UNIUSDT:MR:MR48_Z1.5_H24:1760072700000",
+        "status": "TIME_EXIT_PRICE_UNAVAILABLE",
+        "symbol": "UNIUSDT"
+      },
+      "strictOtherOpenPositions": 6,
+      "strictFinalEquity": null,
+      "strictNotEvaluatedCryptoCandidates": 2813,
+      "overdueFinalEquity": 74942.01922229213,
+      "overdueMaxDd": 0.29978547482025086,
+      "coverage": {
+        "IDLE": {
+          "total": 849,
+          "strictEvaluated": 3,
+          "strictCensored": 846,
+          "strictAdmitted": 0,
+          "overdueAdmitted": 7,
+          "priorFundedJointAdmitted": 78,
+          "overdueAdmissionDeltaVsPriorFundedJoint": -71,
+          "strictReasons": {
+            "IDLE_PEER_OPEN": 2,
+            "R26_HISTORY_UNVERIFIED": 1
+          },
+          "overdueReasons": {
+            "IDLE_PEER_OPEN": 164,
+            "MODEL_ADMITTED": 7,
+            "R26_FILTERED": 652,
+            "R26_HISTORY_UNVERIFIED": 23,
+            "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 3
+          },
+          "priorFundedJointReasons": {
+            "IDLE_COOLDOWN_12H": 2,
+            "IDLE_PEER_OPEN": 41,
+            "MODEL_ADMITTED": 78,
+            "R26_FILTERED": 652,
+            "R26_HISTORY_UNVERIFIED": 23,
+            "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 53
+          },
+          "overdueRunnerMaxDd": 0.035284776939616846
+        },
+        "FET": {
+          "total": 11,
+          "strictEvaluated": 0,
+          "strictCensored": 11,
+          "strictAdmitted": 0,
+          "overdueAdmitted": 9,
+          "priorFundedJointAdmitted": 9,
+          "overdueAdmissionDeltaVsPriorFundedJoint": 0,
+          "strictReasons": {},
+          "overdueReasons": {
+            "FET_COOLDOWN_24H": 2,
+            "MODEL_ADMITTED": 9
+          },
+          "priorFundedJointReasons": {
+            "FET_COOLDOWN_24H": 2,
+            "MODEL_ADMITTED": 9
+          },
+          "overdueRunnerMaxDd": 0.020090321359015895
+        },
+        "HYPE": {
+          "total": 27,
+          "strictEvaluated": 2,
+          "strictCensored": 25,
+          "strictAdmitted": 0,
+          "overdueAdmitted": 3,
+          "priorFundedJointAdmitted": 14,
+          "overdueAdmissionDeltaVsPriorFundedJoint": -11,
+          "strictReasons": {
+            "HYPE_BASELINE_OPEN": 2
+          },
+          "overdueReasons": {
+            "HYPE_BASELINE_OPEN": 24,
+            "MODEL_ADMITTED": 3
+          },
+          "priorFundedJointReasons": {
+            "GROSS_HYPE_CAP": 1,
+            "HYPE_BASELINE_OPEN": 12,
+            "MODEL_ADMITTED": 14
+          },
+          "overdueRunnerMaxDd": 0.031502188182457425
+        },
+        "V52": {
+          "total": 1002,
+          "strictEvaluated": 32,
+          "strictCensored": 970,
+          "strictAdmitted": 8,
+          "overdueAdmitted": 71,
+          "priorFundedJointAdmitted": 71,
+          "overdueAdmissionDeltaVsPriorFundedJoint": 0,
+          "strictReasons": {
+            "MODEL_ADMITTED": 8,
+            "NATIVE_REJECTED": 22,
+            "SLOT_OCCUPIED": 2
+          },
+          "overdueReasons": {
+            "MODEL_ADMITTED": 71,
+            "NATIVE_REJECTED": 903,
+            "SLOT_OCCUPIED": 28
+          },
+          "priorFundedJointReasons": {
+            "MODEL_ADMITTED": 71,
+            "NATIVE_REJECTED": 903,
+            "SLOT_OCCUPIED": 28
+          },
+          "overdueRunnerMaxDd": 0.06226464577910629
+        }
+      }
+    },
+    {
+      "variant": "PROXY",
+      "bps": 30,
+      "mode": "CURRENT_EQUITY",
+      "strictFirstUnknownTs": 1760159400000,
+      "strictLastKnownTs": 1760159100000,
+      "strictUnknownExit": {
+        "entryTs": 1760072700000,
+        "id": "Q102:UNIUSDT:MR:MR48_Z1.5_H24:1760072700000",
+        "status": "TIME_EXIT_PRICE_UNAVAILABLE",
+        "symbol": "UNIUSDT"
+      },
+      "strictOtherOpenPositions": 6,
+      "strictFinalEquity": null,
+      "strictNotEvaluatedCryptoCandidates": 2813,
+      "overdueFinalEquity": 59005.47620582491,
+      "overdueMaxDd": 0.39232362279248134,
+      "coverage": {
+        "IDLE": {
+          "total": 849,
+          "strictEvaluated": 3,
+          "strictCensored": 846,
+          "strictAdmitted": 0,
+          "overdueAdmitted": 74,
+          "priorFundedJointAdmitted": 77,
+          "overdueAdmissionDeltaVsPriorFundedJoint": -3,
+          "strictReasons": {
+            "IDLE_PEER_OPEN": 2,
+            "R26_HISTORY_UNVERIFIED": 1
+          },
+          "overdueReasons": {
+            "IDLE_PEER_OPEN": 47,
+            "MODEL_ADMITTED": 74,
+            "R26_FILTERED": 652,
+            "R26_HISTORY_UNVERIFIED": 23,
+            "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 53
+          },
+          "priorFundedJointReasons": {
+            "IDLE_COOLDOWN_12H": 2,
+            "IDLE_PEER_OPEN": 36,
+            "MODEL_ADMITTED": 77,
+            "MODEL_DAILY_7P5_HOLD": 1,
+            "R26_FILTERED": 652,
+            "R26_HISTORY_UNVERIFIED": 23,
+            "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 58
+          },
+          "overdueRunnerMaxDd": 0.27744482126911063
+        },
+        "FET": {
+          "total": 11,
+          "strictEvaluated": 0,
+          "strictCensored": 11,
+          "strictAdmitted": 0,
+          "overdueAdmitted": 9,
+          "priorFundedJointAdmitted": 6,
+          "overdueAdmissionDeltaVsPriorFundedJoint": 3,
+          "strictReasons": {},
+          "overdueReasons": {
+            "FET_COOLDOWN_24H": 2,
+            "MODEL_ADMITTED": 9
+          },
+          "priorFundedJointReasons": {
+            "FET_COOLDOWN_24H": 1,
+            "GROSS_PENGU_CAP": 4,
+            "MODEL_ADMITTED": 6
+          },
+          "overdueRunnerMaxDd": 0.10785268622568622
+        },
+        "HYPE": {
+          "total": 27,
+          "strictEvaluated": 2,
+          "strictCensored": 25,
+          "strictAdmitted": 0,
+          "overdueAdmitted": 12,
+          "priorFundedJointAdmitted": 17,
+          "overdueAdmissionDeltaVsPriorFundedJoint": -5,
+          "strictReasons": {
+            "HYPE_BASELINE_OPEN": 2
+          },
+          "overdueReasons": {
+            "HYPE_BASELINE_OPEN": 7,
+            "MODEL_ADMITTED": 12,
+            "RUNNER_CUMULATIVE_DD30": 8
+          },
+          "priorFundedJointReasons": {
+            "HYPE_BASELINE_OPEN": 10,
+            "MODEL_ADMITTED": 17
+          },
+          "overdueRunnerMaxDd": 0.3122871333461148
+        },
+        "V52": {
+          "total": 1002,
+          "strictEvaluated": 32,
+          "strictCensored": 970,
+          "strictAdmitted": 8,
+          "overdueAdmitted": 45,
+          "priorFundedJointAdmitted": 35,
+          "overdueAdmissionDeltaVsPriorFundedJoint": 10,
+          "strictReasons": {
+            "MODEL_ADMITTED": 8,
+            "NATIVE_REJECTED": 22,
+            "SLOT_OCCUPIED": 2
+          },
+          "overdueReasons": {
+            "GROSS_FET_CAP": 1,
+            "GROSS_HYPE_CAP": 3,
+            "GROSS_PENGU_CAP": 1,
+            "MODEL_ADMITTED": 45,
+            "NATIVE_REJECTED": 936,
+            "SLOT_OCCUPIED": 16
+          },
+          "priorFundedJointReasons": {
+            "GROSS_HYPE_CAP": 5,
+            "GROSS_PENGU_CAP": 10,
+            "MODEL_ADMITTED": 35,
+            "NATIVE_REJECTED": 941,
+            "SLOT_OCCUPIED": 11
+          },
+          "overdueRunnerMaxDd": 0.06251444516773508
+        }
+      }
+    },
+    {
+      "variant": "PRIOR_VOLUME",
+      "bps": 10,
+      "mode": "FIXED_INITIAL",
+      "strictFirstUnknownTs": 1760159400000,
+      "strictLastKnownTs": 1760159100000,
+      "strictUnknownExit": {
+        "entryTs": 1760072700000,
+        "id": "Q102:UNIUSDT:MR:MR48_Z1.5_H24:1760072700000",
+        "status": "TIME_EXIT_PRICE_UNAVAILABLE",
+        "symbol": "UNIUSDT"
+      },
+      "strictOtherOpenPositions": 6,
+      "strictFinalEquity": null,
+      "strictNotEvaluatedCryptoCandidates": 2813,
+      "overdueFinalEquity": 79046.75472719679,
+      "overdueMaxDd": 0.2984032489114111,
+      "coverage": {
+        "IDLE": {
+          "total": 849,
+          "strictEvaluated": 3,
+          "strictCensored": 846,
+          "strictAdmitted": 0,
+          "overdueAdmitted": 7,
+          "priorFundedJointAdmitted": 78,
+          "overdueAdmissionDeltaVsPriorFundedJoint": -71,
+          "strictReasons": {
+            "IDLE_PEER_OPEN": 2,
+            "R26_HISTORY_UNVERIFIED": 1
+          },
+          "overdueReasons": {
+            "IDLE_PEER_OPEN": 164,
+            "MODEL_ADMITTED": 7,
+            "R26_FILTERED": 652,
+            "R26_HISTORY_UNVERIFIED": 23,
+            "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 3
+          },
+          "priorFundedJointReasons": {
+            "IDLE_COOLDOWN_12H": 2,
+            "IDLE_PEER_OPEN": 35,
+            "MODEL_ADMITTED": 78,
+            "R26_FILTERED": 652,
+            "R26_HISTORY_UNVERIFIED": 23,
+            "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 59
+          },
+          "overdueRunnerMaxDd": 0.032052886282330606
+        },
+        "FET": {
+          "total": 11,
+          "strictEvaluated": 0,
+          "strictCensored": 11,
+          "strictAdmitted": 0,
+          "overdueAdmitted": 9,
+          "priorFundedJointAdmitted": 9,
+          "overdueAdmissionDeltaVsPriorFundedJoint": 0,
+          "strictReasons": {},
+          "overdueReasons": {
+            "FET_COOLDOWN_24H": 2,
+            "MODEL_ADMITTED": 9
+          },
+          "priorFundedJointReasons": {
+            "FET_COOLDOWN_24H": 2,
+            "MODEL_ADMITTED": 9
+          },
+          "overdueRunnerMaxDd": 0.01873516126395902
+        },
+        "HYPE": {
+          "total": 27,
+          "strictEvaluated": 2,
+          "strictCensored": 25,
+          "strictAdmitted": 0,
+          "overdueAdmitted": 3,
+          "priorFundedJointAdmitted": 15,
+          "overdueAdmissionDeltaVsPriorFundedJoint": -12,
+          "strictReasons": {
+            "HYPE_BASELINE_OPEN": 2
+          },
+          "overdueReasons": {
+            "HYPE_BASELINE_OPEN": 24,
+            "MODEL_ADMITTED": 3
+          },
+          "priorFundedJointReasons": {
+            "GROSS_HYPE_CAP": 1,
+            "HYPE_BASELINE_OPEN": 11,
+            "MODEL_ADMITTED": 15
+          },
+          "overdueRunnerMaxDd": 0.033276650435901
+        },
+        "V52": {
+          "total": 1002,
+          "strictEvaluated": 32,
+          "strictCensored": 970,
+          "strictAdmitted": 4,
+          "overdueAdmitted": 6,
+          "priorFundedJointAdmitted": 6,
+          "overdueAdmissionDeltaVsPriorFundedJoint": 0,
+          "strictReasons": {
+            "DIAGNOSTIC_PRIOR_M5_ZERO_VOLUME": 6,
+            "MODEL_ADMITTED": 4,
+            "NATIVE_REJECTED": 22
+          },
+          "overdueReasons": {
+            "DIAGNOSTIC_PRIOR_M5_ZERO_VOLUME": 72,
+            "MODEL_ADMITTED": 6,
+            "NATIVE_REJECTED": 924
+          },
+          "priorFundedJointReasons": {
+            "DIAGNOSTIC_PRIOR_M5_ZERO_VOLUME": 72,
+            "MODEL_ADMITTED": 6,
+            "NATIVE_REJECTED": 924
+          },
+          "overdueRunnerMaxDd": 0.0454299723657674
+        }
+      }
+    },
+    {
+      "variant": "PRIOR_VOLUME",
+      "bps": 10,
+      "mode": "CURRENT_EQUITY",
+      "strictFirstUnknownTs": 1760159400000,
+      "strictLastKnownTs": 1760159100000,
+      "strictUnknownExit": {
+        "entryTs": 1760072700000,
+        "id": "Q102:UNIUSDT:MR:MR48_Z1.5_H24:1760072700000",
+        "status": "TIME_EXIT_PRICE_UNAVAILABLE",
+        "symbol": "UNIUSDT"
+      },
+      "strictOtherOpenPositions": 6,
+      "strictFinalEquity": null,
+      "strictNotEvaluatedCryptoCandidates": 2813,
+      "overdueFinalEquity": 643571.5227562034,
+      "overdueMaxDd": 0.3232436207455144,
+      "coverage": {
+        "IDLE": {
+          "total": 849,
+          "strictEvaluated": 3,
+          "strictCensored": 846,
+          "strictAdmitted": 0,
+          "overdueAdmitted": 13,
+          "priorFundedJointAdmitted": 76,
+          "overdueAdmissionDeltaVsPriorFundedJoint": -63,
+          "strictReasons": {
+            "IDLE_PEER_OPEN": 2,
+            "R26_HISTORY_UNVERIFIED": 1
+          },
+          "overdueReasons": {
+            "IDLE_PEER_OPEN": 156,
+            "MODEL_ADMITTED": 13,
+            "R26_FILTERED": 652,
+            "R26_HISTORY_UNVERIFIED": 23,
+            "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 5
+          },
+          "priorFundedJointReasons": {
+            "IDLE_COOLDOWN_12H": 2,
+            "IDLE_PEER_OPEN": 37,
+            "MODEL_ADMITTED": 76,
+            "MODEL_DAILY_7P5_HOLD": 1,
+            "R26_FILTERED": 652,
+            "R26_HISTORY_UNVERIFIED": 23,
+            "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 58
+          },
+          "overdueRunnerMaxDd": 0.18300682430421178
+        },
+        "FET": {
+          "total": 11,
+          "strictEvaluated": 0,
+          "strictCensored": 11,
+          "strictAdmitted": 0,
+          "overdueAdmitted": 6,
+          "priorFundedJointAdmitted": 6,
+          "overdueAdmissionDeltaVsPriorFundedJoint": 0,
+          "strictReasons": {},
+          "overdueReasons": {
+            "GROSS_PENGU_CAP": 4,
+            "MODEL_ADMITTED": 6,
+            "MODEL_DAILY_7P5_HOLD": 1
+          },
+          "priorFundedJointReasons": {
+            "FET_COOLDOWN_24H": 1,
+            "GROSS_PENGU_CAP": 4,
+            "MODEL_ADMITTED": 6
+          },
+          "overdueRunnerMaxDd": 0.06925303505474945
+        },
+        "HYPE": {
+          "total": 27,
+          "strictEvaluated": 2,
+          "strictCensored": 25,
+          "strictAdmitted": 0,
+          "overdueAdmitted": 7,
+          "priorFundedJointAdmitted": 18,
+          "overdueAdmissionDeltaVsPriorFundedJoint": -11,
+          "strictReasons": {
+            "HYPE_BASELINE_OPEN": 2
+          },
+          "overdueReasons": {
+            "HYPE_BASELINE_OPEN": 19,
+            "MODEL_ADMITTED": 7,
+            "MODEL_DAILY_7P5_HOLD": 1
+          },
+          "priorFundedJointReasons": {
+            "HYPE_BASELINE_OPEN": 9,
+            "MODEL_ADMITTED": 18
+          },
+          "overdueRunnerMaxDd": 0.2038054614706768
+        },
+        "V52": {
+          "total": 1002,
+          "strictEvaluated": 32,
+          "strictCensored": 970,
+          "strictAdmitted": 4,
+          "overdueAdmitted": 6,
+          "priorFundedJointAdmitted": 6,
+          "overdueAdmissionDeltaVsPriorFundedJoint": 0,
+          "strictReasons": {
+            "DIAGNOSTIC_PRIOR_M5_ZERO_VOLUME": 6,
+            "MODEL_ADMITTED": 4,
+            "NATIVE_REJECTED": 22
+          },
+          "overdueReasons": {
+            "DIAGNOSTIC_PRIOR_M5_ZERO_VOLUME": 33,
+            "MODEL_ADMITTED": 6,
+            "NATIVE_REJECTED": 963
+          },
+          "priorFundedJointReasons": {
+            "DIAGNOSTIC_PRIOR_M5_ZERO_VOLUME": 48,
+            "MODEL_ADMITTED": 6,
+            "NATIVE_REJECTED": 948
+          },
+          "overdueRunnerMaxDd": 0.04550077672232011
+        }
+      }
+    },
+    {
+      "variant": "PRIOR_VOLUME",
+      "bps": 30,
+      "mode": "FIXED_INITIAL",
+      "strictFirstUnknownTs": 1760159400000,
+      "strictLastKnownTs": 1760159100000,
+      "strictUnknownExit": {
+        "entryTs": 1760072700000,
+        "id": "Q102:UNIUSDT:MR:MR48_Z1.5_H24:1760072700000",
+        "status": "TIME_EXIT_PRICE_UNAVAILABLE",
+        "symbol": "UNIUSDT"
+      },
+      "strictOtherOpenPositions": 6,
+      "strictFinalEquity": null,
+      "strictNotEvaluatedCryptoCandidates": 2813,
+      "overdueFinalEquity": 66800.70010846111,
+      "overdueMaxDd": 0.3115711610174664,
+      "coverage": {
+        "IDLE": {
+          "total": 849,
+          "strictEvaluated": 3,
+          "strictCensored": 846,
+          "strictAdmitted": 0,
+          "overdueAdmitted": 7,
+          "priorFundedJointAdmitted": 78,
+          "overdueAdmissionDeltaVsPriorFundedJoint": -71,
+          "strictReasons": {
+            "IDLE_PEER_OPEN": 2,
+            "R26_HISTORY_UNVERIFIED": 1
+          },
+          "overdueReasons": {
+            "IDLE_PEER_OPEN": 164,
+            "MODEL_ADMITTED": 7,
+            "R26_FILTERED": 652,
+            "R26_HISTORY_UNVERIFIED": 23,
+            "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 3
+          },
+          "priorFundedJointReasons": {
+            "IDLE_COOLDOWN_12H": 2,
+            "IDLE_PEER_OPEN": 35,
+            "MODEL_ADMITTED": 78,
+            "R26_FILTERED": 652,
+            "R26_HISTORY_UNVERIFIED": 23,
+            "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 59
+          },
+          "overdueRunnerMaxDd": 0.03841956602869512
+        },
+        "FET": {
+          "total": 11,
+          "strictEvaluated": 0,
+          "strictCensored": 11,
+          "strictAdmitted": 0,
+          "overdueAdmitted": 9,
+          "priorFundedJointAdmitted": 9,
+          "overdueAdmissionDeltaVsPriorFundedJoint": 0,
+          "strictReasons": {},
+          "overdueReasons": {
+            "FET_COOLDOWN_24H": 2,
+            "MODEL_ADMITTED": 9
+          },
+          "priorFundedJointReasons": {
+            "FET_COOLDOWN_24H": 2,
+            "MODEL_ADMITTED": 9
+          },
+          "overdueRunnerMaxDd": 0.021756555438800285
+        },
+        "HYPE": {
+          "total": 27,
+          "strictEvaluated": 2,
+          "strictCensored": 25,
+          "strictAdmitted": 0,
+          "overdueAdmitted": 3,
+          "priorFundedJointAdmitted": 15,
+          "overdueAdmissionDeltaVsPriorFundedJoint": -12,
+          "strictReasons": {
+            "HYPE_BASELINE_OPEN": 2
+          },
+          "overdueReasons": {
+            "HYPE_BASELINE_OPEN": 24,
+            "MODEL_ADMITTED": 3
+          },
+          "priorFundedJointReasons": {
+            "GROSS_HYPE_CAP": 1,
+            "HYPE_BASELINE_OPEN": 11,
+            "MODEL_ADMITTED": 15
+          },
+          "overdueRunnerMaxDd": 0.03528480559518998
+        },
+        "V52": {
+          "total": 1002,
+          "strictEvaluated": 32,
+          "strictCensored": 970,
+          "strictAdmitted": 4,
+          "overdueAdmitted": 6,
+          "priorFundedJointAdmitted": 6,
+          "overdueAdmissionDeltaVsPriorFundedJoint": 0,
+          "strictReasons": {
+            "DIAGNOSTIC_PRIOR_M5_ZERO_VOLUME": 6,
+            "MODEL_ADMITTED": 4,
+            "NATIVE_REJECTED": 22
+          },
+          "overdueReasons": {
+            "DIAGNOSTIC_PRIOR_M5_ZERO_VOLUME": 72,
+            "MODEL_ADMITTED": 6,
+            "NATIVE_REJECTED": 924
+          },
+          "priorFundedJointReasons": {
+            "DIAGNOSTIC_PRIOR_M5_ZERO_VOLUME": 72,
+            "MODEL_ADMITTED": 6,
+            "NATIVE_REJECTED": 924
+          },
+          "overdueRunnerMaxDd": 0.04518093901924358
+        }
+      }
+    },
+    {
+      "variant": "PRIOR_VOLUME",
+      "bps": 30,
+      "mode": "CURRENT_EQUITY",
+      "strictFirstUnknownTs": 1760159400000,
+      "strictLastKnownTs": 1760159100000,
+      "strictUnknownExit": {
+        "entryTs": 1760072700000,
+        "id": "Q102:UNIUSDT:MR:MR48_Z1.5_H24:1760072700000",
+        "status": "TIME_EXIT_PRICE_UNAVAILABLE",
+        "symbol": "UNIUSDT"
+      },
+      "strictOtherOpenPositions": 6,
+      "strictFinalEquity": null,
+      "strictNotEvaluatedCryptoCandidates": 2813,
+      "overdueFinalEquity": 33754.977100070064,
+      "overdueMaxDd": 0.40894908348798253,
+      "coverage": {
+        "IDLE": {
+          "total": 849,
+          "strictEvaluated": 3,
+          "strictCensored": 846,
+          "strictAdmitted": 0,
+          "overdueAdmitted": 74,
+          "priorFundedJointAdmitted": 76,
+          "overdueAdmissionDeltaVsPriorFundedJoint": -2,
+          "strictReasons": {
+            "IDLE_PEER_OPEN": 2,
+            "R26_HISTORY_UNVERIFIED": 1
+          },
+          "overdueReasons": {
+            "IDLE_PEER_OPEN": 47,
+            "MODEL_ADMITTED": 74,
+            "R26_FILTERED": 652,
+            "R26_HISTORY_UNVERIFIED": 23,
+            "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 53
+          },
+          "priorFundedJointReasons": {
+            "IDLE_COOLDOWN_12H": 2,
+            "IDLE_PEER_OPEN": 37,
+            "MODEL_ADMITTED": 76,
+            "MODEL_DAILY_7P5_HOLD": 1,
+            "R26_FILTERED": 652,
+            "R26_HISTORY_UNVERIFIED": 23,
+            "SYMBOL_OWNERSHIP_OR_PREEMPT_REQUIRED": 58
+          },
+          "overdueRunnerMaxDd": 0.2774448212691075
+        },
+        "FET": {
+          "total": 11,
+          "strictEvaluated": 0,
+          "strictCensored": 11,
+          "strictAdmitted": 0,
+          "overdueAdmitted": 9,
+          "priorFundedJointAdmitted": 6,
+          "overdueAdmissionDeltaVsPriorFundedJoint": 3,
+          "strictReasons": {},
+          "overdueReasons": {
+            "FET_COOLDOWN_24H": 2,
+            "MODEL_ADMITTED": 9
+          },
+          "priorFundedJointReasons": {
+            "FET_COOLDOWN_24H": 1,
+            "GROSS_PENGU_CAP": 4,
+            "MODEL_ADMITTED": 6
+          },
+          "overdueRunnerMaxDd": 0.107852686225686
+        },
+        "HYPE": {
+          "total": 27,
+          "strictEvaluated": 2,
+          "strictCensored": 25,
+          "strictAdmitted": 0,
+          "overdueAdmitted": 12,
+          "priorFundedJointAdmitted": 18,
+          "overdueAdmissionDeltaVsPriorFundedJoint": -6,
+          "strictReasons": {
+            "HYPE_BASELINE_OPEN": 2
+          },
+          "overdueReasons": {
+            "HYPE_BASELINE_OPEN": 7,
+            "MODEL_ADMITTED": 12,
+            "RUNNER_CUMULATIVE_DD30": 8
+          },
+          "priorFundedJointReasons": {
+            "HYPE_BASELINE_OPEN": 9,
+            "MODEL_ADMITTED": 18
+          },
+          "overdueRunnerMaxDd": 0.3122871333461117
+        },
+        "V52": {
+          "total": 1002,
+          "strictEvaluated": 32,
+          "strictCensored": 970,
+          "strictAdmitted": 4,
+          "overdueAdmitted": 6,
+          "priorFundedJointAdmitted": 6,
+          "overdueAdmissionDeltaVsPriorFundedJoint": 0,
+          "strictReasons": {
+            "DIAGNOSTIC_PRIOR_M5_ZERO_VOLUME": 6,
+            "MODEL_ADMITTED": 4,
+            "NATIVE_REJECTED": 22
+          },
+          "overdueReasons": {
+            "DIAGNOSTIC_PRIOR_M5_ZERO_VOLUME": 72,
+            "MODEL_ADMITTED": 6,
+            "NATIVE_REJECTED": 924
+          },
+          "priorFundedJointReasons": {
+            "DIAGNOSTIC_PRIOR_M5_ZERO_VOLUME": 49,
+            "MODEL_ADMITTED": 6,
+            "NATIVE_REJECTED": 947
+          },
+          "overdueRunnerMaxDd": 0.045393778409294705
+        }
+      }
+    }
+  ],
+  "limits": [
+    "Strict result is right-censored at one unresolved Q102 exit; six V4 positions still open at cutoff are not six extra unknown exits. Unevaluated candidates are not rejected trades.",
+    "Overdue arm is a separate unadopted hypothetical price proxy, not proven fills or a cure for strict unknown. Admission differences vs prior funded joint combine revised Q102 candidate union and overdue exits; not isolated Q102 capital effect or causal opportunity PnL.",
+    "V52 counts are scheduled decision clocks; crypto counts are candidates. No duplicate peer replay, no production or authorization changes."
+  ]
+}
