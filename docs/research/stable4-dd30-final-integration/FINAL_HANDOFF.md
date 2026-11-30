@@ -12,5 +12,7 @@ Open gates: Q102 strict deadline exits, H48 sizing and priority ownership, nativ
 
 The native Q102 runtime deadline contract itself is verified: fresh observed quote plus wall-clock deadline, hard-stop precedence, and no M5-volume dependency are covered by `tests/dd30-q102-native-deadline.test.ts` (3/3). The remaining Q102 blocker is the 34 historical annual exit records whose venue-executable price/owner evidence is absent; the unadopted overdue proxy is not promoted.
 
+The H48 DD30 order-enable plan was corrected in the candidate after a source/config audit found stale caps. It now binds Crypto 3.0x, Stock 4.0x, Total 4.25x, HYPE 1.5x, V4 new-entry DD hold 30%, Shared Risk daily loss 7.5%, and requires a resident STOP8 while keeping the time-only policy's resident TP disabled. This is a plan-integrity correction only; it does not establish the missing source-bound targetGross, signed quantity receipt, or four priority-exit ownership proofs.
+
 The annual and six-scenario synthetic reports are pinned evidence summaries, not full-native seven-runner certification. Their large DD overshoots and proxy/native limitations are retained. Formal CI/Owner/Root approval and production cutover must be a later, separately scoped operation after these gates are resolved.
 
