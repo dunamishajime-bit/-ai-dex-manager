@@ -1,0 +1,39 @@
+{
+  "schema": "stable4-dd30-annual-report/v1",
+  "period": {"start": "2025-10-01T00:00:00Z", "endExclusive": "2026-10-01T00:00:00Z"},
+  "initialCapitalJpy": 10000,
+  "costsBps": [10, 30],
+  "compounding": ["simple", "compound"],
+  "gross": {"crypto": 3.0, "stock": 4.0, "total": 4.25, "hype": 1.5},
+  "runners": ["V4", "PENGU", "Q102", "IDLE", "HYPE", "FET", "V52"],
+  "evidence": {
+    "v4CandidateUnion": 1481,
+    "penguCanonicalCandidates": 80,
+    "q102Ready": 942,
+    "q102Blocked": 7818,
+    "idleMissingH1": 1338,
+    "v52VerifiedRows": 22,
+    "v52UnavailableRows": 87578
+  },
+  "comparison": {
+    "archived10bpsFinalEquityJpy": 22247848,
+    "latestProxy10bpsFinalEquityJpy": 395638,
+    "archived30bpsFinalEquityJpy": 6574419,
+    "latestProxy30bpsFinalEquityJpy": 33463,
+    "latestProxyMaxDd10bps": -0.3155,
+    "latestProxyMaxDd30bps": -0.4292
+  },
+  "fullNativeSevenRunnerBt": false,
+  "officialMtmCertified": false,
+  "orderAuthority": false,
+  "releaseRecommended": false,
+  "blockers": [
+    "Q102_STRICT_DEADLINE_EXIT_UNRESOLVED",
+    "IDLE_TAO_H1_DATA_MISSING",
+    "V52_NATIVE_L2_HISTORY_UNAVAILABLE",
+    "OFFICIAL_MTM_OWNER_JOIN_UNCERTIFIED",
+    "DD30_OVERSHOOT_OBSERVED"
+  ],
+  "source": "research/dd30-verified-offline-20261130@2f18e00f540c49173ab9330e1c69a6e7b32fe1f1"
+}
+
