@@ -189,3 +189,16 @@ jobs:
           assert sum(r['peerWithRestoredFunding']==r['before'] for r in x['cases'])==1
           assert not any(x[k] for k in ('orderAuthority','adopted','fullNativeSevenRunnerBt'))
           PY
+      - name: Validate secondary peer coverage without treating unknown as rejection
+        run: |
+          python - <<'PY'
+          import json, pathlib
+          x=json.loads(pathlib.Path('docs/research/gpt02-secondary-20261129/Q102-peer-impact-audit.json').read_bytes())
+          assert x['unchangedSecondaryCandidates']==887 and x['changedQ102Only']==34
+          assert len(x['cases'])==8 and not any(x[k] for k in ('orderAuthority','adopted','fullNativeSevenRunnerBt'))
+          for c in x['cases']:
+              assert c['strictFinalEquity'] is None and c['strictOtherOpenPositions']==6
+              assert c['strictUnknownExit']['symbol']=='UNIUSDT' and c['strictNotEvaluatedCryptoCandidates']==2813
+              assert [c['coverage'][r]['strictCensored'] for r in ('IDLE','FET','HYPE','V52')]==[846,11,25,970]
+              assert all(sum(v['overdueReasons'].values())==v['total'] for v in c['coverage'].values())
+          PY
