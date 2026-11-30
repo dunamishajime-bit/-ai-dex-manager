@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
- HOUR, createProductionState, planProductionEntry, applyProductionEvent, replayProductionJournal,
+ HOUR, createProductionState, assertV4EntryObservation, planProductionEntry, applyProductionEvent, replayProductionJournal,
  productionGross, productionSnapshot, productionExitSpec, PRODUCTION_EXIT_CATALOG, evaluateProductionExit,
  type Leg, type InitialState,
 } from "../lib/v12-v4-production-lifecycle";
@@ -20,6 +20,18 @@ const normalizer:any={normalizeMarketQuantity:async(_s:string,q:number,px:number
 async function reserve(state=createProductionState(initial),c=candidate(),eventId="r1"){
  return planProductionEntry(state,{candidate:c,ts,eventId,referencePrice:30,minimumOrderNotionalUsd:5,quantityNormalizer:normalizer,entryAtr:2});
 }
+test("V4 entry observation keeps the 15-minute boundary and rejects reversed journal time",()=>{
+ const state=createProductionState(initial);
+ assert.doesNotThrow(()=>assertV4EntryObservation(state,ts,ts+15*60_000));
+ assert.throws(()=>assertV4EntryObservation(state,ts,ts+15*60_000+1),/ENTRY_LIVE_OBSERVATION_EXPIRED/);
+ assert.throws(()=>assertV4EntryObservation(state,ts,ts-1),/ENTRY_LIVE_OBSERVATION_STALE_OR_REVERSED/);
+ const journaled=applyProductionEvent(state,{type:"ACCOUNT_MARK",eventId:"mark",ts:ts+HOUR,equityUsd:1000,prices:{}});
+ assert.throws(()=>assertV4EntryObservation(journaled,ts,ts+30_000),/ENTRY_LIVE_OBSERVATION_STALE_OR_REVERSED/);
+});
+test("planProductionEntry uses the observation guard before reserving",async()=>{
+ const c=candidate(),state=createProductionState(initial);
+ await assert.rejects(planProductionEntry(state,{candidate:c,ts,observedAtMs:ts+15*60_000+1,eventId:"expired",referencePrice:30,minimumOrderNotionalUsd:5,quantityNormalizer:normalizer,entryAtr:2}),/ENTRY_LIVE_OBSERVATION_EXPIRED/);
+});
 test("41 executable exit catalog rows preserve two-pass overrides and one native state exit",()=>{
  assert.equal(PRODUCTION_EXIT_CATALOG.length,41);
  assert.deepEqual(productionExitSpec("FAILED_BREAK_REV_SHORT_6H"),{kind:"TIME",hours:9});
@@ -216,3 +228,4 @@ test("claimed source parity never certifies native generation or unlocks order a
  assert.equal(out.orderEnabled,false);assert.equal(out.realOrderEnabledV4,0);
  assert.equal(out.featureAudits[0].policyTemporalCausal,false);
 });
+
