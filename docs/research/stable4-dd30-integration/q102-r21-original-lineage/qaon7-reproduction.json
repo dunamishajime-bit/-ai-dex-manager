@@ -1,0 +1,48 @@
+{
+  "schema": "qaon7-archive-causal-feature-audit/v1",
+  "orderAuthority": false,
+  "venueFillCertified": false,
+  "sourceSha256": "89168236dabded95929c99d8167561c155ddb53e6753d4feed532511b68bf226",
+  "referenceSha256": "ae7ac9d3a5a3ef424acbff008edc6e7f31c1828d9ea413da2d6780c2c0eb1079",
+  "inputPins": {
+    "aster-public-v3-h1-early\\AVAXUSDT-1h-20250301-20250924.jsonl.gz": "179b9f14a4982d26903fde4ebe3828e91c2a31a33b9019ed0958365001be739c",
+    "aster-public-v3-h1-early\\BTCUSDT-1h-20250301-20250924.jsonl.gz": "b14581251ac605a8cace032c39ef4ec10561974201796d94e62083dfa7e83fd3",
+    "aster-public-v3-h1\\AVAXUSDT-1h-20250924-20261001.jsonl.gz": "ce6b9285da57a8ade701c00cceaf580ab051f18f3907beec0c64aec514afcff1",
+    "aster-public-v3-h1\\BTCUSDT-1h-20250924-20261001.jsonl.gz": "e4eb9ad9f82ebe335b12ce50d84b4ee0e35f8f940f4c0119746453ed4e13492c",
+    "FORWARD_HOLDOUT_20261001_20261108\\aster-h1\\AVAXUSDT-1h-20261001-20261108T20.jsonl.gz": "1d7dd1e997c346685b0ed5b03abb6f958a69514bb0e92ddfe679408110e9ad79",
+    "FORWARD_HOLDOUT_20261001_20261108\\aster-h1\\BTCUSDT-1h-20261001-20261108T20.jsonl.gz": "bbae70e00466494544516f3897ca14afe093065f6552c569aa828bfb8cbb8635",
+    "PREPERIOD_TRAIN_20250322_20251001\\aster-m5\\AVAXUSDT-5m-20250322-20251001.jsonl.gz": "08724801b91608c9e57cbfc47ee93d4e8d115c97d010e24e7971a3845e1c085d",
+    "aster-public-v3-5m-prefix\\AVAXUSDT-5m-20250924-20260803.jsonl.gz": "22b572df3c94cd1a668e7c1ebc65e1d10a0896ab60c7d8f5aaba305a1bb0ace9",
+    "aster-public-v3-5m-suffix\\AVAXUSDT-5m-20260803-20261001.jsonl.gz": "fb4fbd8ed8ea09cff1581207ab9c6847f2c4836fc7600c2ad81141434e0ab197",
+    "FORWARD_HOLDOUT_20261001_20261108\\aster-m5\\AVAXUSDT-5m-20261001-20261108T20.jsonl.gz": "b61087e46bcfff06bf1ceb14b5445359f5be5e9016013e802f2468ec030f8721"
+  },
+  "selectedRows": 54,
+  "exactOriginalMatch": true,
+  "originalFeatureRows": 2438,
+  "causalFeatureRows": 2443,
+  "predictionMatches": 2438,
+  "predictionChanges": [],
+  "rawTargetSignalsOriginal": 68,
+  "rawTargetSignalsCausal": 68,
+  "rawTargetSignalChanges": [],
+  "selectedMetrics30bps": {
+    "n": 54,
+    "wr": 0.6111111111111112,
+    "mean": 0.004790520210686541,
+    "sum": 0.2586880913770732,
+    "pf": 1.4310153787282553,
+    "worst": -0.053600885515496466
+  },
+  "selectedMetrics10bps": {
+    "n": 54,
+    "wr": 0.6111111111111112,
+    "mean": 0.00679052021068654,
+    "sum": 0.36668809137707314,
+    "pf": 1.6569317037069837,
+    "worst": -0.051600885515496464
+  },
+  "limitations": [
+    "Original row construction checks future H1 continuity and includes forward labels; prediction trains only on exitTs<=entryTs. Causal feature audit removes future inclusion gate but preserves original training-label availability; this is not a fresh full-native KNN implementation.",
+    "Original spacing uses 24h after selected entry and execrow can reject based on future M5 availability. No injection of historical selected rows into live source. Native causal decision/occupancy/unknown exit lifecycle still needs verification."
+  ]
+}

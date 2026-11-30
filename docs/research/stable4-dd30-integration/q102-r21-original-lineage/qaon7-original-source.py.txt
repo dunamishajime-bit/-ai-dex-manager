@@ -1,0 +1,107 @@
+﻿import gzip,json,math,statistics,datetime as dt,hashlib
+from pathlib import Path
+import numpy as np
+ROOT=Path(r"C:\tmp\disdex-bt-20251001-20261001")
+D=ROOT/"DIRECTION_RESEARCH_20261109"
+OUT=D/"q102_avax_qaon7_local_jitter_v1_20261113.json"
+H=3600000; M5=300000; DAY=24*H
+T=lambda y,m,d:int(dt.datetime(y,m,d,tzinfo=dt.timezone.utc).timestamp()*1000)
+segments={"E1":(T(2025,4,15),T(2025,6,1)),"E2":(T(2025,6,1),T(2025,8,1)),"E3":(T(2025,8,1),T(2025,10,1))}
+TARGET=(T(2025,10,1),T(2026,10,1));FORWARD=(T(2026,10,1),T(2026,11,8)+20*H)
+def load_h1(sym):
+ ps=[ROOT/"aster-public-v3-h1-early"/f"{sym}-1h-20250301-20250924.jsonl.gz",ROOT/"aster-public-v3-h1"/f"{sym}-1h-20250924-20261001.jsonl.gz",ROOT/"FORWARD_HOLDOUT_20261001_20261108"/"aster-h1"/f"{sym}-1h-20261001-20261108T20.jsonl.gz"]
+ d={}
+ for p in ps:
+  if not p.exists():continue
+  with gzip.open(p,"rt",encoding="utf-8") as f:
+   for l in f:
+    if l.strip():
+     z=json.loads(l);d[int(z[0])]=(int(z[0]),float(z[1]),float(z[2]),float(z[3]),float(z[4]),float(z[5]))
+ return [d[t] for t in sorted(d)]
+def ret(a,i,n):return a[i]/a[i-n]-1
+def rows():
+ a=load_h1("AVAXUSDT");b=load_h1("BTCUSDT");bm={x[0]:x for x in b}
+ t=[x[0] for x in a];c=[x[4] for x in a];hi=[x[2] for x in a];lo=[x[3] for x in a];vol=[x[5] for x in a]
+ bc=[bm.get(x,(0,0,0,0,float("nan"),0))[4] for x in t];out=[]
+ for i in range(168,len(a)-26):
+  if t[i]%(6*H)!=0:continue
+  if any(t[j]-t[j-1]!=H for j in range(i-168,i+26)):continue
+  if not all(math.isfinite(bc[j]) and bc[j]>0 for j in range(i-72,i+1)):continue
+  rr=[c[j]/c[j-1]-1 for j in range(i-23,i+1)]
+  tr=[max(hi[j]-lo[j],abs(hi[j]-c[j-1]),abs(lo[j]-c[j-1]))/c[j] for j in range(i-23,i+1)]
+  net=abs(c[i]/c[i-24]-1);path=sum(abs(c[j]/c[j-1]-1) for j in range(i-23,i+1));ll=min(lo[i-23:i+1]);hh=max(hi[i-23:i+1]);v6=sum(vol[i-5:i+1]);v36=sum(vol[i-41:i-5])
+  f=[ret(c,i,6),ret(c,i,12),ret(c,i,24),ret(c,i,72),ret(bc,i,24),ret(c,i,24)-ret(bc,i,24),ret(c,i,72)-ret(bc,i,72),statistics.pstdev(rr),net/path if path else 0,(c[i]-ll)/(hh-ll) if hh>ll else .5,sum(tr)/24,v6/v36*6 if v36>0 else 1]
+  et=t[i]+H;xt=et+24*H;ep=a[i+1][1];xp=a[i+25][1]
+  out.append({"entryTs":et,"exitTs":xt,"raw":xp/ep-1,"f":f})
+ return out
+M={}
+def m5():
+ if M:return M
+ ps=[ROOT/"PREPERIOD_TRAIN_20250322_20251001"/"aster-m5"/"AVAXUSDT-5m-20250322-20251001.jsonl.gz",ROOT/"aster-public-v3-5m-prefix"/"AVAXUSDT-5m-20250924-20260803.jsonl.gz",ROOT/"aster-public-v3-5m-suffix"/"AVAXUSDT-5m-20260803-20261001.jsonl.gz",ROOT/"FORWARD_HOLDOUT_20261001_20261108"/"aster-m5"/"AVAXUSDT-5m-20261001-20261108T20.jsonl.gz"]
+ for p in ps:
+  if not p.exists():continue
+  with gzip.open(p,"rt",encoding="utf-8") as f:
+   for l in f:
+    if l.strip():
+     z=json.loads(l);M[int(z[0])]=(float(z[1]),float(z[2]),float(z[3]),float(z[4]))
+ return M
+def execrow(t,side):
+ d=m5()
+ if t not in d:return None
+ ep=d[t][0];stop=ep*(.95 if side=="LONG" else 1.05);tp=ep*(1.03 if side=="LONG" else .97);deadline=t+24*H;tm=t
+ while tm<=deadline:
+  z=d.get(tm)
+  if z is None:return None
+  op,hi,lo,cl=z
+  if tm>=deadline:
+   raw=op/ep-1 if side=="LONG" else 1-op/ep
+   return {"entryTs":t,"exitTs":tm,"entryPrice":ep,"exitPrice":op,"side":side,"signed":raw,"exitReason":"TIME"}
+  if side=="LONG":
+   if lo<=stop:
+    xp=min(op,stop);return {"entryTs":t,"exitTs":tm+M5,"entryPrice":ep,"exitPrice":xp,"side":side,"signed":xp/ep-1,"exitReason":"STOP5"}
+   if hi>=tp:
+    xp=max(op,tp);return {"entryTs":t,"exitTs":tm+M5,"entryPrice":ep,"exitPrice":xp,"side":side,"signed":xp/ep-1,"exitReason":"TP3"}
+  else:
+   if hi>=stop:
+    xp=max(op,stop);return {"entryTs":t,"exitTs":tm+M5,"entryPrice":ep,"exitPrice":xp,"side":side,"signed":1-xp/ep,"exitReason":"STOP5"}
+   if lo<=tp:
+    xp=min(op,tp);return {"entryTs":t,"exitTs":tm+M5,"entryPrice":ep,"exitPrice":xp,"side":side,"signed":1-xp/ep,"exitReason":"TP3"}
+  tm+=M5
+ return None
+def predictions(rs):
+ X=np.array([x["f"] for x in rs],float);y=np.array([x["raw"] for x in rs],float);ent=np.array([x["entryTs"] for x in rs],np.int64);ext=np.array([x["exitTs"] for x in rs],np.int64)
+ out=[None]*len(rs)
+ for i in range(len(rs)):
+  idx=np.flatnonzero(ext<=ent[i])
+  if len(idx)<40:continue
+  hist=X[idx];sd=np.nanstd(hist,axis=0);sd=np.where(sd<1e-8,1,sd);dist=np.sqrt(np.nanmean(((hist-X[i])/sd)**2,axis=1));ix=np.argpartition(dist,39)[:40];near=idx[ix]
+  vals=y[near];pred=float(np.mean(vals));sign=1 if pred>=0 else -1;agree=float(np.mean(vals*sign>0))
+  out[i]={"pred":pred,"agree":agree}
+ return out
+def select(rs,pp,start,end,th,ag):
+ out=[];free=-1
+ for x,p in zip(rs,pp):
+  if p is None or not(start<=x["entryTs"]<end) or x["entryTs"]<free:continue
+  if abs(p["pred"])<th or p["agree"]<ag:continue
+  side="LONG" if p["pred"]>0 else "SHORT";z=execrow(x["entryTs"],side)
+  if z:out.append(z);free=x["entryTs"]+24*H
+ return out
+def st(xs,cost=.003):
+ rr=[x["signed"]-cost for x in xs]
+ if not rr:return {"n":0}
+ gp=sum(v for v in rr if v>0);gl=-sum(v for v in rr if v<0)
+ return {"n":len(rr),"wr":sum(v>0 for v in rr)/len(rr),"mean":sum(rr)/len(rr),"sum":sum(rr),"pf":gp/gl if gl else 999,"worst":min(rr)}
+rs=rows();pp=predictions(rs);grid=[]
+for th in (.010,.011,.012,.013,.014):
+ for ag in (.60,.625,.65,.675,.70):
+  pre={k:st(select(rs,pp,a,b,th,ag),.003) for k,(a,b) in segments.items()}
+  t=select(rs,pp,*TARGET,th,ag);f=select(rs,pp,*FORWARD,th,ag)
+  grid.append({"threshold":th,"agree":ag,"PRE30":pre,"TARGET30":st(t,.003),"TARGET10":st(t,.001),"FORWARD30":st(f,.003),"FORWARD10":st(f,.001),"targetRows":t})
+obj={"status":"RESEARCH_ONLY_QAON7_LOCAL_JITTER","selectionUsesTarget":False,"base":{"threshold":.012,"agree":.65},"grid":grid}
+OUT.write_text(json.dumps(obj,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+print("OUT",OUT,"SHA256",hashlib.sha256(OUT.read_bytes()).hexdigest())
+for x in grid:
+ okpre=all(x["PRE30"][k].get("n",0)>=5 and x["PRE30"][k].get("mean",-1)>0 and x["PRE30"][k].get("pf",0)>1 for k in segments)
+ okt=x["TARGET30"].get("mean",-1)>0 and x["TARGET30"].get("pf",0)>1
+ okf=x["FORWARD30"].get("n",0)>=2 and x["FORWARD30"].get("mean",-1)>0 and x["FORWARD30"].get("pf",0)>1
+ print(x["threshold"],x["agree"],"PRE",okpre,"T",okt,"F",okf,"T30",x["TARGET30"],"F30",x["FORWARD30"])
