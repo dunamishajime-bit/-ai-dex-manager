@@ -664,4 +664,17 @@ class SupplementalEvidence(unittest.TestCase):
             self.assertGreater(a["after"]["maxObservedDdPct"],30)
             self.assertLess(a["equityDelta"],0)
         self.assertEqual(read(folder/"intake.json")["validAsterRowsChanged"],0)
+    def test_p91_recovered_calendar_path_attribution(self):
+        import hashlib,subprocess
+        d=read(P/"handoff/p91-recovered-calendar-path-attribution.json")
+        self.assertFalse(d["orderAuthority"]);self.assertFalse(d["releaseRecommended"])
+        self.assertEqual(len(d["results"]),4)
+        for n,h in d["inputPins"].items():
+            self.assertEqual(hashlib.sha256(subprocess.check_output(["git","show",d["sourceCommit"]+":docs/research/stable4-dd30-gpt01/p91-single-gap/"+n])).hexdigest(),h)
+        for a in d["results"]:
+            self.assertEqual((a["recoveredAdmitted"],a["recoveredOccupied"]),(3,1))
+            self.assertGreater(a["recoveredClosedNetPnl"],0)
+            self.assertLess(a["preexistingCandidateClosedNetPnl"],0)
+            self.assertAlmostEqual(10000+a["recoveredClosedNetPnl"]+a["preexistingCandidateClosedNetPnl"],a["finalEquity"])
+            self.assertGreater(a["trough"]["dd"],.30)
 if __name__=="__main__":unittest.main()
