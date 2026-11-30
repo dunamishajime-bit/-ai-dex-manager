@@ -1,0 +1,146 @@
+{
+  "BULL-10-FIXED_INITIAL": {
+    "decisions.jsonl.gz": "fc1866de8e8f3871988212a918ce1e733293fd5695684b77c69bc8aefe0f3506",
+    "mtm.jsonl.gz": "38b59f258796ffc034a30d9d3777e5515bf9f7ebb14ba34f90ea78b4bfa06896",
+    "trades.jsonl.gz": "0e09b24b65e463f166b12b21b095ebcc19b0ba8d6969047e164d597c88f42961",
+    "v52daily.jsonl.gz": "d9378adc39ad2835c3f106330d1345e3119448c4d3195e629969cea40533cc2d"
+  },
+  "BULL-10-CURRENT_EQUITY": {
+    "decisions.jsonl.gz": "376f3680ad8ee352011fcaadb389bfec6b375a6e786dfab3e9f45f39a44c0804",
+    "mtm.jsonl.gz": "e051b658caafeef1944b5e39a3e9f46cceeee9118fa2c10e0b4211ef6518608f",
+    "trades.jsonl.gz": "59b18966f594b8088c1fa8bb7ab21b3b6770f81f3f21541f02cc63cf98724db7",
+    "v52daily.jsonl.gz": "488d0e4ed16e2a401a3c140ce7fb8b34cc477a54e8f9a2c6c3a0797d6d68b384"
+  },
+  "BULL-30-FIXED_INITIAL": {
+    "decisions.jsonl.gz": "07e89996b49b3c8970bf89e01af598a61d136218f533a78c309f84551a8d53e1",
+    "mtm.jsonl.gz": "855ed5fa1032d44273780e783cbb865efffb2b0b0315a9b68eb2ee04a143e80f",
+    "trades.jsonl.gz": "22711a3ed9dafc8a63554ee1aa0ce17ca7ee889190298fba4a74a6cb59198e37",
+    "v52daily.jsonl.gz": "effce0b165b4355c22960a124629c70290a240368c511bdc6913609a86a49d3e"
+  },
+  "BULL-30-CURRENT_EQUITY": {
+    "decisions.jsonl.gz": "dd07d144ce9dcde83f4ef7853fa91f7be77ffc5337e05aca05f5d2ad0e0fdb53",
+    "mtm.jsonl.gz": "50c2a365da22e1cc81532821c16f70c52fe84f06035825ba98ddad43df7cb7cc",
+    "trades.jsonl.gz": "18c7e536a3e76915eb1f76da7e990b99be3690875a1b4d2d43d902c939e67397",
+    "v52daily.jsonl.gz": "9a235f2de7bc9ffa571eb80b5b0006c87b852469f64a616e6235dd0ee5426470"
+  },
+  "BEAR-10-FIXED_INITIAL": {
+    "decisions.jsonl.gz": "3b4396747324a004047e152f9e2ca43ff3b081448e1d6af74adc6c547b652da4",
+    "mtm.jsonl.gz": "2b40ebe5cdd686ef7ae7dfe3853ee1b89302b3bee20193753ff9dcafe87ec218",
+    "trades.jsonl.gz": "61cece441f4c0d1b044085e653549afc2d0a48011c0f876b834006eb5699b116",
+    "v52daily.jsonl.gz": "6f2fd557213bda0750ba3785c0d4db1119fc5d70e9dde337b3882c2bc3eecf95"
+  },
+  "BEAR-10-CURRENT_EQUITY": {
+    "decisions.jsonl.gz": "f336a62cc4ca94f983dfc3a691f463f890f57c6dc7cfc82d28a5e3e8678f07ea",
+    "mtm.jsonl.gz": "32e1fd8f27949d74af136a727b14b1b63575c134e99d1c569738d6bb6b10f8a8",
+    "trades.jsonl.gz": "f14c5f14ef053dd46e3f66baab3c889e6bae398468f81be1b38e4cd0942323aa",
+    "v52daily.jsonl.gz": "f132b2dbaf130361ab3da5dfeba12b8270b80aa1f703e6e151effc401f36357e"
+  },
+  "BEAR-30-FIXED_INITIAL": {
+    "decisions.jsonl.gz": "23f4c03faf5886eb8b2f20e608237d161593e5651dad324668748d840b079a62",
+    "mtm.jsonl.gz": "7a28bb2d585a69c7e4f9d6846acfc655017fcf984f486d65d2b0bbbbb6078514",
+    "trades.jsonl.gz": "0c1459ad064a64d02b033bc8f8f4865b62ba209753d590f28980ffc2c092fe5f",
+    "v52daily.jsonl.gz": "d6c682a8b6b043f746d4e8617573c04b9c373dc7d275356fbdc8e20d414f6ca8"
+  },
+  "BEAR-30-CURRENT_EQUITY": {
+    "decisions.jsonl.gz": "04f461833d7d561f9bc711fc7d0f54fa260c8227142d3feb3d194db952ec9288",
+    "mtm.jsonl.gz": "67b0804f41919cf45e39b42a4a4893bb7a482035d42c34ffc99b50e4b2a74552",
+    "trades.jsonl.gz": "a46d7e2f04d895225fc858842d873a0a2e41cd32cfb04282d43dc2fbe6c8c859",
+    "v52daily.jsonl.gz": "a6686944cbf70a3fe5de50343bf62cfe106f011c0fe3b70101b755b57dd75c15"
+  },
+  "BULL_PULLBACK-10-FIXED_INITIAL": {
+    "decisions.jsonl.gz": "128984cd62cf1e42006dd49b76ca1d661ce847e52d75f73dae7756998ecb3095",
+    "mtm.jsonl.gz": "a71102f8ce193d7c59e9da927e4e8777d1d522fae8c104dba6e1afc1d899a420",
+    "trades.jsonl.gz": "1749213136ab4adbae682bb0329b2176fdf551c9ea94c0791ae5ad5b1eaea7a6",
+    "v52daily.jsonl.gz": "9c06f27ea80eb9377424e4ee0ed882b10920be9a42a23e70283be92f7ae1869e"
+  },
+  "BULL_PULLBACK-10-CURRENT_EQUITY": {
+    "decisions.jsonl.gz": "cca60effb5c8c9b7e36b74671d778cda82d01c8d38237240b650b27ae9f225ad",
+    "mtm.jsonl.gz": "e34aa7aacae517bf917ff4a4df74c6d9bbd3e85019592bbcb79ffe09d5d8bf4b",
+    "trades.jsonl.gz": "bfcb6568dcf52eb11b2b00c3c91a47f08d68f554aef1810e711a573f81e7fca0",
+    "v52daily.jsonl.gz": "0ebd4e16006d8b2e98577073bb7d19b7005ca695483da318be058f68621e450f"
+  },
+  "BULL_PULLBACK-30-FIXED_INITIAL": {
+    "decisions.jsonl.gz": "fbb36d888530f873df94839a38c9c3b55fb85e164db7eb2e94ba6eeb61267af5",
+    "mtm.jsonl.gz": "ed26120fd7d4619b8d0d08ccf1af9b3cf4eba6927f12ab0031c1733f5bbf6efb",
+    "trades.jsonl.gz": "de69298f04de5e01591e043594e3791440e57b4ccc2596f11034d69387399107",
+    "v52daily.jsonl.gz": "2d8e3451449931e4f9813124a48fb8c2c5235de81f2119795ce01f9652a8c49f"
+  },
+  "BULL_PULLBACK-30-CURRENT_EQUITY": {
+    "decisions.jsonl.gz": "ca62bd17febc74202bac49a8a747832ae17af28638fa234d1da84315ce95ed4d",
+    "mtm.jsonl.gz": "29d5631bb473efa21f827eaf7e39a894c5f323f81ca4087d9ce6784fd787de67",
+    "trades.jsonl.gz": "ed550090df684ff1e6e53817b6aeccf4efb35afb4d3645bf486882ebb048fada",
+    "v52daily.jsonl.gz": "1aefcb56a14a47c593d4c4e0e1a94e86922cabacc185b2940c5a70375fca7bb7"
+  },
+  "RANGE-10-FIXED_INITIAL": {
+    "decisions.jsonl.gz": "d06e95e5cbb8c265188835a9c27b5e97cb116dca68a1139dfca5efe34a6ccad1",
+    "mtm.jsonl.gz": "2320305c3bcb5667144c726111cb3c4aef3dacb0e3f5972983e5173513c2a5df",
+    "trades.jsonl.gz": "b0f7026023f96b63e18262def5f678b5a15c051973373aaeefed4d537d3331d1",
+    "v52daily.jsonl.gz": "72354c7504750d861c6d9a85c91026ebe6fabd7c18d75a30be16cb947c2860fd"
+  },
+  "RANGE-10-CURRENT_EQUITY": {
+    "decisions.jsonl.gz": "8eeb54344386b9270babf8581b39cca006cd01e1d040e546667c079a8b376cf3",
+    "mtm.jsonl.gz": "5baa7a7ad28f6d580e47e620e22010b7ca81ce7d66e44012c542fe07bdf0758a",
+    "trades.jsonl.gz": "f8b9b50bf7fe734edb9cc2f0020bc28df36e47974d7d31ecd6b272ba1e41b9ba",
+    "v52daily.jsonl.gz": "cfaa1740a54ef465c8e7b78925bf6c17cac97a7b396fbed39b434ed710ebfed4"
+  },
+  "RANGE-30-FIXED_INITIAL": {
+    "decisions.jsonl.gz": "1a2e6359cf4e889f73e77184937eef59ab2ec92dfb681df8ac980b76d1283b74",
+    "mtm.jsonl.gz": "40d1b90a37b920a190f5b7d8338d0b9bedce68417076f92a6cbe8a3cd25aa89e",
+    "trades.jsonl.gz": "734a0d5ffdc5cabd63e30468731a56b9bbb1fafdef9e1ce12a3f80597ba9c667",
+    "v52daily.jsonl.gz": "c72501e15e610e997c6a37bd2179c936c953a1cd086b7966402eab568a2912b3"
+  },
+  "RANGE-30-CURRENT_EQUITY": {
+    "decisions.jsonl.gz": "0cb53615b37429782c14f8cd56985e4b0a976bd3c5317080f37d7e69237161cd",
+    "mtm.jsonl.gz": "8623b6fdbaa19a67b92aea2b55b947c857952bb84a637afe4160914aa68a2449",
+    "trades.jsonl.gz": "0989c4aa54dff83004547b43bcf59ff1da8975f05745b8ba3e103e92e9e81d8c",
+    "v52daily.jsonl.gz": "9b5a762b710bb44a73aff4a2b63c757419da63fc537977bbc1367b0682011cf3"
+  },
+  "REVERSAL-10-FIXED_INITIAL": {
+    "decisions.jsonl.gz": "a2c6e5435f8b6bbd953210c73003f4dfe2cbaf64de5072d8efb5bad24fd21ac8",
+    "mtm.jsonl.gz": "b77c5ab4bf7afe4afc3edb9ba24f438ff0990afb7612ea52fb29909e5e82206c",
+    "trades.jsonl.gz": "16451fb14dbadec609c2e7fbf0c9ba6ffd31c73234b2f63016364710c24eeb60",
+    "v52daily.jsonl.gz": "8c87dc29444ca05c263dc13f780b34cc0c6f0cafa11e14569f222ea10f2a53e0"
+  },
+  "REVERSAL-10-CURRENT_EQUITY": {
+    "decisions.jsonl.gz": "bb5f2cc9538c01a1dcc7c856429540667e3e0e6540f7bd73f693e7608ff03b42",
+    "mtm.jsonl.gz": "ca411d10cc2fab4fc96f5a1d61c7a60e063c2e7f4eac586d3a9297784c8534e4",
+    "trades.jsonl.gz": "8541e11f30303c2ce8fe7ad33553ca70757a0454ef375d8b374f9eff3ac66fc8",
+    "v52daily.jsonl.gz": "cf70db9fa599e405edde2ea41019e469a4478c45df75efbb84d68fb066d34b3a"
+  },
+  "REVERSAL-30-FIXED_INITIAL": {
+    "decisions.jsonl.gz": "f17185d234115954532ad75cf7c2aabc567acf8e793dc369604e31e61c66a8c0",
+    "mtm.jsonl.gz": "a08a6d648d6c5729a4adf74fc784075c3f1fe0868fda68d42b13f3fe4842c92c",
+    "trades.jsonl.gz": "3422e078de9d3d5237716eae43353c33711e7f794fc29dc2f0553f346f976950",
+    "v52daily.jsonl.gz": "65c386cb1ec9745d3505c26c3304a29f1bfcd321dc40f5c84a872ca6427aded3"
+  },
+  "REVERSAL-30-CURRENT_EQUITY": {
+    "decisions.jsonl.gz": "4d1ca86d13cc7a5d4b5987992fcc412480f45445f2fbfe3c24dcdc4ab392b0bc",
+    "mtm.jsonl.gz": "1c2a8d4e925991ff6d02aa31fd5b521580f0c4fc0b2fb07a7b3b0c1637508c41",
+    "trades.jsonl.gz": "617d68189c3acb744b481f1e3975856b180b624eb2b62ab4bee09b5de24d562e",
+    "v52daily.jsonl.gz": "616c6f754fbdc87d549d41ef562b0b5b41269ebfc9baf044dfeb75f957e3f90b"
+  },
+  "SQUEEZE-10-FIXED_INITIAL": {
+    "decisions.jsonl.gz": "56232e3df70806da9d745994cf03ff16977a58e78dce3252e05c1b72b47d0468",
+    "mtm.jsonl.gz": "bdb704db0581b00b9e40b52207fd2a7858e2975e25333605c9316880741d39cc",
+    "trades.jsonl.gz": "8dcf69b3f3572839d1d331122a6ddb30f68404c60e5a496829ba1172f9780721",
+    "v52daily.jsonl.gz": "89d8e3b8f68f5f4d5974502ef1466773e70878ffc7f92a637d750fe8605321af"
+  },
+  "SQUEEZE-10-CURRENT_EQUITY": {
+    "decisions.jsonl.gz": "efb5186cca51f9677e973b804a51dda40613eaf98aa22eea3086620f66b880d9",
+    "mtm.jsonl.gz": "2f7b562d140d4fad164c7f8a124961e94144e6eac8738c8c6ecb07486d612a45",
+    "trades.jsonl.gz": "768a13242b03eef0038e769f85d01ba7456e347f616587c680ec01866e24dc24",
+    "v52daily.jsonl.gz": "59fae8b25f055fd31f45a2a47ad05e9ed5b67160fc6db92213917ff798504512"
+  },
+  "SQUEEZE-30-FIXED_INITIAL": {
+    "decisions.jsonl.gz": "3c61700c63d09e598757b865466288abfaac9a58b3e106344ee93ed5304979bf",
+    "mtm.jsonl.gz": "6ed92ba77b6af6fb6a011b655231757d42a46e431cccb2fc82dfec314b0d42c6",
+    "trades.jsonl.gz": "9d193ee8b6b32caa1e2a232e847ba82a72d59519bffd5e3a09a7d27fbe0a836a",
+    "v52daily.jsonl.gz": "a1cc7e4459aaa1dbbbc7b6c8e58e0798530780cd940b3c083d2d469eda420b83"
+  },
+  "SQUEEZE-30-CURRENT_EQUITY": {
+    "decisions.jsonl.gz": "363040d0920a5323b68c3fc4b13ccb00fcd9019355cd091a54df3f4aabe791c3",
+    "mtm.jsonl.gz": "845d0afdc4f7f7f909029addb13b4cb68ac455019354ca37eba6887696954654",
+    "trades.jsonl.gz": "3554edf02e55a770862a55796dfdf9c8cb2319bcf22cd605bd8c3a363428b891",
+    "v52daily.jsonl.gz": "551683599c2bbf72d975a35c474379c5a6cb841c3e52cc765cd3420812d6fdef"
+  }
+}
