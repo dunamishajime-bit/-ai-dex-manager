@@ -677,4 +677,25 @@ class SupplementalEvidence(unittest.TestCase):
             self.assertLess(a["preexistingCandidateClosedNetPnl"],0)
             self.assertAlmostEqual(10000+a["recoveredClosedNetPnl"]+a["preexistingCandidateClosedNetPnl"],a["finalEquity"])
             self.assertGreater(a["trough"]["dd"],.30)
+    def test_v4_single_btc_gap_recovery(self):
+        import hashlib,subprocess
+        folder=P/"v4-single-btc-gap"
+        d=read(folder/"T03-gap-reconciliation.json")
+        self.assertFalse(d["orderAuthority"]);self.assertFalse(d["fullNativeBt"])
+        self.assertEqual((d["recoveredClocks"],d["newObservationCount"],d["recoveredUnique"],d["additionalUnique"],d["previousLateCandidateRecovered"],d["unionUnique"],d["remainingPriorNativeErrorClocks"]),(81,35,18,17,1,1481,34))
+        raw=(folder/"T03-gap-recovery.json.gz").read_bytes()
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),d["recoverySha256"])
+        x=read(folder/"T03-gap-recovery.json.gz")
+        self.assertEqual((x["recoveredClocks"],x["blockedClocks"],x["validAsterRowsChanged"]),(81,0,0))
+        self.assertEqual(x["replacementTimestampMs"],1757768400000)
+        self.assertEqual(sum(len(r.get("candidates",[])) for r in x["records"]),35)
+        self.assertTrue(all(r["sourceCutoffTs"]==r["t"]-3600000 for r in x["records"]))
+        self.assertEqual(len({r["key"] for r in d["candidateEntries"]}),18)
+        old=subprocess.check_output(["git","show",d["sourceCommit"]+":docs/research/stable4-dd30-gpt01/v4-entry/T03-unique-candidates.json.gz"])
+        self.assertEqual(hashlib.sha256(old).hexdigest(),d["priorCandidateSha256"])
+    def test_q102_full_ready_direct_completion(self):
+        d=read(P/"q102-direct-native-checkpoint/T05-direct-native-progress.json")
+        self.assertTrue(d["fullReadyNativeParity"])
+        self.assertEqual((d["totalDirectNativeClocks"],d["additionalDirectNativeClocks"],d["remainingReadyClocks"]),(942,846,0))
+        self.assertFalse(d["fullAnnualReplay"]);self.assertFalse(d["venueFillCertified"])
 if __name__=="__main__":unittest.main()
