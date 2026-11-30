@@ -518,4 +518,46 @@ class SupplementalEvidence(unittest.TestCase):
             self.assertIsNone(x["marks"][-1]["equity"])
             self.assertAlmostEqual(sum(r["netPnl"] for r in x["ledger"]),q["closedNetPnl"])
             self.assertAlmostEqual(sum(f["amount"] for f in x["fundEvents"]),q["fundingCashflow"])
+    def test_q102_aster_first_overdue_reference(self):
+        import hashlib
+        sha=lambda b:hashlib.sha256(b).hexdigest()
+        a=read(P/"q102-aster-first-exits/T05-independent-exits.json.gz")["rows"]
+        folder=P/"q102-aster-first-overdue-exits"
+        s=read(folder/"T05-independent-exit-summary.json")
+        p=folder/"T05-independent-exits.json.gz"
+        self.assertEqual(sha(p.read_bytes()),s["tapeSha256"])
+        b=read(p)["rows"]
+        self.assertEqual(len(a),459);self.assertEqual(len(b),459)
+        self.assertFalse(s["orderAuthority"]);self.assertFalse(s["venueFillCertified"])
+        delays=[]
+        for x,y in zip(a,b):
+            self.assertEqual(x["decisionTs"],y["decisionTs"])
+            self.assertEqual(x["signal"],y["signal"])
+            if x!=y:
+                self.assertEqual(x["exit"]["status"],"TIME_EXIT_PRICE_UNAVAILABLE")
+                self.assertEqual(y["exit"]["reason"],"TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE")
+                self.assertEqual(x["exit"]["entryPrice"],y["exit"]["entryPrice"])
+                self.assertEqual(x["exit"]["modelEntryTs"],y["exit"]["modelEntryTs"])
+                delay=(y["exit"]["exitTs"]-x["exit"]["observedThrough"])//60000
+                self.assertGreaterEqual(delay,5);self.assertLessEqual(delay,60)
+                delays.append(delay)
+        self.assertEqual(len(delays),34)
+        self.assertEqual(s["counts"]["status"],{"FIRST_CONFIRMED_M5_ZERO_VOLUME":132,"MODELED_EXIT_NOT_FILL":326,"STUDY_END_OPEN_POSITION":1})
+        self.assertEqual(s["counts"]["fundingEvents"],1009)
+        folder=P/"q102-aster-first-overdue-wallet";w=read(folder/"T05-wallet-summary.json")
+        self.assertEqual(w["exitTapeSha256"],s["tapeSha256"]);self.assertFalse(w["orderAuthority"]);self.assertFalse(w["fullNativeBt"])
+        expected={(10,"FIXED_INITIAL"):(26226.403233667825,19.826315433832765,112),(10,"CURRENT_EQUITY"):(39946.558549392896,29.429564053185477,112),(30,"FIXED_INITIAL"):(22312.864301937552,23.1132809412389,108),(30,"CURRENT_EQUITY"):(25905.109127353626,31.58573935405544,108)}
+        for q in w["results"]:
+            name=f'T05-{q["bps"]}-{q["sizing"]}.json.gz'
+            p=folder/name;self.assertEqual(sha(p.read_bytes()),w["ledgerPins"][name])
+            x=read(p);self.assertEqual(x["summary"],q)
+            e,dd,wins=expected[(q["bps"],q["sizing"])]
+            self.assertAlmostEqual(q["terminalMarkedEquity"],e)
+            self.assertAlmostEqual(q["maxObservedDdPct"],dd)
+            self.assertEqual((q["closed"],q["wins"]),(170,wins))
+            self.assertEqual(q["closedByEntryVenue"],{"ASTER":140,"BINANCE":30})
+            self.assertFalse(q["unresolved"]);self.assertEqual(len(x["marks"]),105121)
+            self.assertAlmostEqual(sum(r["netPnl"] for r in x["ledger"]),q["closedNetPnl"])
+            self.assertAlmostEqual(sum(f["amount"] for f in x["fundEvents"]),q["fundingCashflow"])
+            self.assertTrue(all(y["reason"]!="MODEL_ENTER" or q["firstDDCrossing"] is None or y["ts"]<=q["firstDDCrossing"] for y in x["admission"]))
 if __name__=="__main__":unittest.main()

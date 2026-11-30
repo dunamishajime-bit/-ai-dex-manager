@@ -1,0 +1,69 @@
+{
+  "schema": "gpt01-q102-mixed-overdue-exit-summary/v1",
+  "baseCommit": "41a7674285f6db85714d7030beac9c7c458655ff",
+  "inputCommit": "4411545f223d1d0ae8851dae0bd7da517d309685",
+  "inputManifestSha256": "96849531732976528f92af3afc513a4f61188c08168b1ac1498be93728a0ae79",
+  "selectorSha256": "ee158dbcf822ea248796a0de1abd2604e61ade86d40a8967e852252f367d8dd9",
+  "sourcePins": {
+    "lib/disdex-quality102-adopted-exit-policy.ts": "9bca19692ca2b2610005d8d1cd940a2cf6a0838debf4bdb766998819079eccd5",
+    "lib/disdex-exit-overlay-contract.ts": "0404e6832f59fec37a8099f246341d45957d630533ed622809a90f0189627737",
+    "lib/disdex-quality102-causal-pipeline.ts": "60506624475511abfca2941f267c81d32c112c9d8bd6345995abc30cfa26aa81",
+    "lib/disdex-quality102-causal-v4-signal.ts": "5fdc2d6bda0ddaf880be60c6a331bb0c4e6aa418529431582980b4d410e22f2a",
+    "lib/disdex-quality102-causal-v1-signal.ts": "340139275f8ba4637eb3f9d8081118e23c027c8cbfec7b64c8889b9c012d33e5"
+  },
+  "scriptSha256": "9c620ae5c8f489944cb41ce1c2fa3bf8279d880d0837c7dab69e80d7cea4880b",
+  "fundingManifestSha256": "12e901357a9332547192dcc100bdc3528c4b818f8e8b242108b28a4ef2f3de7b",
+  "fundingSupplementSha256": "63ffafc465015070be8d26e3445805ce53675cfc78f0fe2d753ea0c7881abf45",
+  "fundPins": {
+    "ASTER/AVAXUSDT": "179e8df702044a058c07c98d3ce72918f7522d0beeba833daad1f252352c223f",
+    "BINANCE/AVAXUSDT": "caf34e66f82647a75c76ae60f2f1f6c643872f7d53edce99b4ef67915d17ee5f",
+    "ASTER/ENAUSDT": "74ff607cfd9ca2705b1e16794ae6d950f47e34e71bde551adf7bfb97467cf2ce",
+    "BINANCE/ENAUSDT": "b9e2f1ce283054713f6b06670c3516b0c87e35858565f7b22658b0a31f02d9d7",
+    "ASTER/SUIUSDT": "0050d9b55d511ce17ddaa8c2dd1a56a99c8cf66a714bb59fdf3d302963e1f4b9",
+    "BINANCE/SUIUSDT": "cd126d1cee5adb735b161086b9090767d2b703dec5342dc2dd44cb4119f858b5",
+    "ASTER/ARBUSDT": "a4511f53d8fa767726aecc43acc62977e29ce4fb0af19ba13e7e965a88f5d5bb",
+    "BINANCE/ARBUSDT": "9c416ad374c7aa30877ba828dd51c33d16441bcf8f8ba692374347a59ca6d77d",
+    "ASTER/SEIUSDT": "48ce56d406e9b7770ca6596761ecff0cc1b99d84517fa3d057a112b4118a25fa",
+    "BINANCE/SEIUSDT": "c074bfecc3bc28a7b7892d31e6356c946d4c37e0012afa9d6b0a8e9b387e7b6b",
+    "ASTER/FETUSDT": "035bc6af70fe4d10f30521172ef50ed422040ebdde1d09073de0e33597104076",
+    "BINANCE/FETUSDT": "9c133aec448516a988387ccade5ce1104206630638dc6d0543cb87906e6bb81e",
+    "ASTER/NEARUSDT": "852d45fc12967bf6d73830d59022a75e6d8d0be994dcad5ff9828b5e5559d5f0",
+    "BINANCE/NEARUSDT": "e60ea2b83c1179233cee19cf57cc651e746a4a37f90f9162fd3a4afba81eb0db",
+    "ASTER/DOGEUSDT": "bdb4db4d7e778d50eb10d13b1e4b6d37fa18ba21d87df1e75dd5d55806142a62",
+    "BINANCE/DOGEUSDT": "7906eb437f5a0d4cf1a3ef9a247a515a3a0c01bc6104f84d2c18f61e8623c5c5",
+    "ASTER/UNIUSDT": "f12a66dd0f7c4ce784b79cde2e38e2b59b0054ce1cc65577a07bbc9864a4c124",
+    "BINANCE/UNIUSDT": "7dfe72c2abbaee429c5fb606ee8cf71fa9008c40dbbc0010c329050d9e0c8a42",
+    "ASTER/APTUSDT": "814558079bf636950ccf5ebd6461ee1860066303cfce4bea9482db19934e1d00",
+    "BINANCE/APTUSDT": "56405def96869d6328f917aa973f0dd57f0c80ce4af0039af0567e150f9d2f5e",
+    "ASTER/OPUSDT": "8e9c679e0f7ad6f5afb0f30c092414e164207a8a16c87f9d71c3dc309b230167",
+    "BINANCE/OPUSDT": "091a0771abc0797759abcc4282ad4adb72670cb9dbb2f441fd2585e47b23045b",
+    "ASTER/FILUSDT": "66075223be353506651900d789cc5bdc5876a0c8280000ce02137dc8401f1e2e",
+    "BINANCE/FILUSDT": "11923b036cd48b380fa402c8da28ed23015d3becf9ddb5bab976111245d18916",
+    "ASTER/RENDERUSDT": "83d8c8a92cf577696bf3f8af91e243b4304873838e99e1b1707170521320246b",
+    "BINANCE/RENDERUSDT": "d4895357b7a57a815e67ee4f603e51a6e279d8178e9e179f7d70acead083f81e",
+    "ASTER/ONDOUSDT": "694239575207efa56c54182ffe0470f14174e36ee99c857af48659ca2e6fe83e",
+    "BINANCE/ONDOUSDT": "2afd17e250e890e019fcd6a2b850259b6bcd7fe9318ae60ea6d12d9340656d9e"
+  },
+  "tapeSha256": "462a719f90396777c8062eae03c1476c27595cbc7d0d701016b27c4d9861b060",
+  "counts": {
+    "candidates": 459,
+    "status": {
+      "FIRST_CONFIRMED_M5_ZERO_VOLUME": 132,
+      "MODELED_EXIT_NOT_FILL": 326,
+      "STUDY_END_OPEN_POSITION": 1
+    },
+    "entryPriceModels": 327,
+    "asterEntryModels": 272,
+    "binanceEntryModels": 55,
+    "mixedHoldingModels": 0,
+    "fundingEvents": 1009
+  },
+  "orderAuthority": false,
+  "venueFillCertified": false,
+  "fullNativeBt": false,
+  "limits": [
+    "Separate overdue-exit sensitivity: retain the original deadline, observe up to 24 hours after it for the first positive-volume M5 close, preserving stop and floor checks. No actual fills or portfolio admission.",
+    "Funding is observed public rate with previous completed M5 close of matching source venue. Mixed venue hold is hypothetical, not transferable account exposure. Rates at entry and exit boundaries excluded; completeness not claimed.",
+    "Zero-volume ASTER bars retained and zero-volume stop touches unresolved. Reference execution on Binance fallback is not ASTER execution."
+  ]
+}

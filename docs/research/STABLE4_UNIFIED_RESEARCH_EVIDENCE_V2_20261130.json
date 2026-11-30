@@ -1,9 +1,9 @@
 {
   "addedFiles": {
-    "gpt01": 551,
+    "gpt01": 559,
     "gpt02": 104,
-    "gpt03": 128,
-    "gpt04": 120
+    "gpt03": 132,
+    "gpt04": 126
   },
   "annualDdClockParity": {
     "admissionsAfterEventCrossing": 0,
@@ -471,6 +471,662 @@
       }
     ]
   },
+  "annualQ102OverdueSensitivity": {
+    "adopted": false,
+    "annualEquityCertified": false,
+    "annualEquityModeled": true,
+    "auditArms": {
+      "PRIOR_VOLUME-10-CURRENT_EQUITY": {
+        "admissionsAfterObservedDd30": 0,
+        "closed": 817,
+        "entryGrossBreaches": 0,
+        "finalEquity": 643571.5227562034,
+        "firstUnknownTs": null,
+        "lastKnownEquity": 643571.5227562034,
+        "lastKnownTs": 1790812800000,
+        "maxComponentError": 2.9103830456733704e-11,
+        "mtmRows": 105121,
+        "notEvaluatedCandidates": 0,
+        "terminalOpen": 1
+      },
+      "PRIOR_VOLUME-10-FIXED_INITIAL": {
+        "admissionsAfterObservedDd30": 0,
+        "closed": 1259,
+        "entryGrossBreaches": 0,
+        "finalEquity": 79046.75472719679,
+        "firstUnknownTs": null,
+        "lastKnownEquity": 79046.75472719679,
+        "lastKnownTs": 1790812800000,
+        "maxComponentError": 1.4551915228366852e-11,
+        "mtmRows": 105121,
+        "notEvaluatedCandidates": 0,
+        "terminalOpen": 2
+      },
+      "PRIOR_VOLUME-30-CURRENT_EQUITY": {
+        "admissionsAfterObservedDd30": 0,
+        "closed": 328,
+        "entryGrossBreaches": 0,
+        "finalEquity": 33754.977100070064,
+        "firstUnknownTs": null,
+        "lastKnownEquity": 33754.977100070064,
+        "lastKnownTs": 1790812800000,
+        "maxComponentError": 7.275957614183426e-12,
+        "mtmRows": 105121,
+        "notEvaluatedCandidates": 0,
+        "terminalOpen": 1
+      },
+      "PRIOR_VOLUME-30-FIXED_INITIAL": {
+        "admissionsAfterObservedDd30": 0,
+        "closed": 1253,
+        "entryGrossBreaches": 0,
+        "finalEquity": 66800.70010846111,
+        "firstUnknownTs": null,
+        "lastKnownEquity": 66800.70010846111,
+        "lastKnownTs": 1790812800000,
+        "maxComponentError": 1.4551915228366852e-11,
+        "mtmRows": 105121,
+        "notEvaluatedCandidates": 0,
+        "terminalOpen": 2
+      },
+      "PROXY-10-CURRENT_EQUITY": {
+        "admissionsAfterObservedDd30": 0,
+        "closed": 843,
+        "entryGrossBreaches": 0,
+        "finalEquity": 1042835.977257703,
+        "firstUnknownTs": null,
+        "lastKnownEquity": 1042835.977257703,
+        "lastKnownTs": 1790812800000,
+        "maxComponentError": 4.656612873077393e-10,
+        "mtmRows": 105121,
+        "notEvaluatedCandidates": 0,
+        "terminalOpen": 1
+      },
+      "PROXY-10-FIXED_INITIAL": {
+        "admissionsAfterObservedDd30": 0,
+        "closed": 1329,
+        "entryGrossBreaches": 0,
+        "finalEquity": 89458.48962800935,
+        "firstUnknownTs": null,
+        "lastKnownEquity": 89458.48962800935,
+        "lastKnownTs": 1790812800000,
+        "maxComponentError": 7.275957614183426e-12,
+        "mtmRows": 105121,
+        "notEvaluatedCandidates": 0,
+        "terminalOpen": 2
+      },
+      "PROXY-30-CURRENT_EQUITY": {
+        "admissionsAfterObservedDd30": 0,
+        "closed": 367,
+        "entryGrossBreaches": 0,
+        "finalEquity": 59005.47620582491,
+        "firstUnknownTs": null,
+        "lastKnownEquity": 59005.47620582491,
+        "lastKnownTs": 1790812800000,
+        "maxComponentError": 7.275957614183426e-12,
+        "mtmRows": 105121,
+        "notEvaluatedCandidates": 0,
+        "terminalOpen": 1
+      },
+      "PROXY-30-FIXED_INITIAL": {
+        "admissionsAfterObservedDd30": 0,
+        "closed": 1325,
+        "entryGrossBreaches": 0,
+        "finalEquity": 74942.01922229213,
+        "firstUnknownTs": null,
+        "lastKnownEquity": 74942.01922229213,
+        "lastKnownTs": 1790812800000,
+        "maxComponentError": 3.637978807091713e-12,
+        "mtmRows": 105121,
+        "notEvaluatedCandidates": 0,
+        "terminalOpen": 2
+      }
+    },
+    "candidateCount": 2886,
+    "cases": 8,
+    "fullNativeSevenRunnerBt": false,
+    "inputReceipt": {
+      "candidateStatus": {
+        "FIRST_CONFIRMED_M5_ZERO_VOLUME/NONE": 132,
+        "MODELED_EXIT_NOT_FILL/ASTER": 271,
+        "MODELED_EXIT_NOT_FILL/BINANCE": 55,
+        "STUDY_END_OPEN_POSITION/ASTER": 1
+      },
+      "candidateTapeSha256": "f239f223c2b624e9a697a9bba2cf2d4e9e2eb4e15008b2ca13f3e4ee0cb137eb",
+      "cryptoBaseTapeSha256": "6630967ea24dae5dc6e2a3f9387efe9681fd65238b74c716635a5d9a0a481c30",
+      "decisionClocks": 8760,
+      "marketPins": {
+        "public-v4/ASTER/AAVEUSDT/5m.jsonl.gz": "a2b7ddc5ae8c49e4f2bb1f63b15c5ae8e06fd8d1c063ba6cf5ed83215cd1f6f3",
+        "public-v4/ASTER/ADAUSDT/5m.jsonl.gz": "19887d8086a1337cb319fb82334a0e71e88015fc8e1cbc1883f4833dfe93fa3a",
+        "public-v4/ASTER/APTUSDT/5m.jsonl.gz": "4e9c86d5b6bb875ceadba149e8a9d1d22dced98e7eb9fa7244c114320d325a11",
+        "public-v4/ASTER/ARBUSDT/5m.jsonl.gz": "e986fe7cce3027404eb9621e0193421797b8b1da1d1847dd4f9fb1abb4d9e944",
+        "public-v4/ASTER/ATOMUSDT/5m.jsonl.gz": "2986d9b5d961283e850739abbcab1dcc5c455775241722e3449f58a485332df8",
+        "public-v4/ASTER/AVAXUSDT/5m.jsonl.gz": "7d1b584ac2b24123c9837bc00513f77143d87326b98e95b588fbbddccdee30ff",
+        "public-v4/ASTER/BNBUSDT/5m.jsonl.gz": "a4a22ffd18ec2cc7907fecfb8241942236861aa4a3f6b3d8f28d4233c494af5e",
+        "public-v4/ASTER/BTCUSDT/5m.jsonl.gz": "f07ea0783b6b59c2a074dbc88076d60f3eb207d82451134984f4f907f559d0bd",
+        "public-v4/ASTER/DOGEUSDT/5m.jsonl.gz": "c6f5a55ce75233129dcbab46e3400d98edb20d35381082a109c23fa71ddc107c",
+        "public-v4/ASTER/DOTUSDT/5m.jsonl.gz": "53f0c9bfb8b8a97d5b5d6ac9fc814b6b4bc4808ee89124c687cacfd98214331b",
+        "public-v4/ASTER/ENAUSDT/5m.jsonl.gz": "3ce35c5f58be95cd09431af8b41d595258ea54891d73778fba3a81f31ecb2290",
+        "public-v4/ASTER/ETHUSDT/5m.jsonl.gz": "014bf3090338031b045337079befdf3bf02f01e20f87f43d44f7c075d1767922",
+        "public-v4/ASTER/FETUSDT/5m.jsonl.gz": "06c782f0c6bf6285d8a0adb27afee4e66b9460ab45552536b8f7ddca4e577917",
+        "public-v4/ASTER/FILUSDT/5m.jsonl.gz": "95ed4207e026d847e5dee99ed19738c11b6ac4ff4e11a34d418f50695f86090c",
+        "public-v4/ASTER/HYPEUSDT/5m.jsonl.gz": "b9ecb408965542d2e4d814d0b070a215dfe6ee7271f081eff604095dd66438b5",
+        "public-v4/ASTER/INJUSDT/5m.jsonl.gz": "881c18ce5966cada18e7c3719f0634f025b1cf044b69552612a463c56d13d05a",
+        "public-v4/ASTER/JUPUSDT/5m.jsonl.gz": "76099eff6e180bcf5f83c258638c017be9a182d3161bef43a1c3aff858db8fd8",
+        "public-v4/ASTER/LINKUSDT/5m.jsonl.gz": "23615fdc2845c6b0a35395d885db8d986e0e3cb0d75938a65b23a27d89178075",
+        "public-v4/ASTER/LTCUSDT/5m.jsonl.gz": "ae0b5a9126ede05ffe4bf605c2cabef63e3087d83fe0db3ceca7cd488c1b7162",
+        "public-v4/ASTER/NEARUSDT/5m.jsonl.gz": "a9b340676cb20f98b27bfb2fc46ddaf2853441e4ca5a9e3bc1cacbd9a223674f",
+        "public-v4/ASTER/ONDOUSDT/5m.jsonl.gz": "a52201a5b13e027e33f4d8af927d8f8de59b786115d08dd37aa2ab7b951a06d0",
+        "public-v4/ASTER/OPUSDT/5m.jsonl.gz": "e9b7a15cd15e82bc7b98773f6dc7840804b3398227c0e153bf40ec383da9a109",
+        "public-v4/ASTER/PENGUUSDT/5m.jsonl.gz": "076d059d2d7e52caaa638ec5be6532efd99de19e81a2c1738f68f97947b5d0b9",
+        "public-v4/ASTER/RENDERUSDT/5m.jsonl.gz": "37aab4574f83725f23a7caeb761388bc688f67e35d36e339abaafdc98bb21f48",
+        "public-v4/ASTER/SEIUSDT/5m.jsonl.gz": "ed6e600e460940b7189d754e459686231d16b825d62cf02e6280914654ef1e23",
+        "public-v4/ASTER/SOLUSDT/5m.jsonl.gz": "d364fc1d999124a689bd325c017fbd71b66fd627bdb48a7eb55829390b6df313",
+        "public-v4/ASTER/SUIUSDT/5m.jsonl.gz": "814916c72db831a69055415ff5a11d8b05543aa72319e29f0c5a9a06876f8893",
+        "public-v4/ASTER/TIAUSDT/5m.jsonl.gz": "f0126e4776c3a2cbac9738ea80282bb65094514660041381f18b4b757c9ae3a8",
+        "public-v4/ASTER/UNIUSDT/5m.jsonl.gz": "f81a3bda18a13f6b0301ff92a40e9afc6d4939e4f615218b06899ad780f9ea9a",
+        "public-v4/ASTER/XRPUSDT/5m.jsonl.gz": "ca7ada66be5a7661c85ac7089d1fa73746dfb93c9889a478be29361a88388556",
+        "public-v4/BINANCE/FETUSDT/5m.jsonl.gz": "72778fc22fb692d05266264d18c3d81a62415a4347c29f025e3835c3e930584e",
+        "public-v4/BINANCE/FILUSDT/5m.jsonl.gz": "0124c0d7c5448b1f2239f9ec30356127bd3ed8c3636e1ee46c4e68146dac7c19",
+        "public-v4/BINANCE/RENDERUSDT/5m.jsonl.gz": "cf1c55052f20302648ae49edab458f49eb03d99bd8930911053f70adb5f029ad"
+      },
+      "newQ102Candidates": 459,
+      "oldQ102Removed": 38,
+      "overdueComparison": {
+        "adopted": false,
+        "changed": [
+          {
+            "deadline": 1760159100000,
+            "decisionTs": 1760072400000,
+            "delayMs": 300000,
+            "exitPrice": 5.919,
+            "exitTs": 1760159400000,
+            "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+            "symbol": "UNIUSDT"
+          },
+          {
+            "deadline": 1760187900000,
+            "decisionTs": 1760101200000,
+            "delayMs": 300000,
+            "exitPrice": 5.991,
+            "exitTs": 1760188200000,
+            "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+            "symbol": "UNIUSDT"
+          },
+          {
+            "deadline": 1761109500000,
+            "decisionTs": 1761066000000,
+            "delayMs": 300000,
+            "exitPrice": 19.57,
+            "exitTs": 1761109800000,
+            "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+            "symbol": "AVAXUSDT"
+          },
+          {
+            "deadline": 1764263100000,
+            "decisionTs": 1764219600000,
+            "delayMs": 300000,
+            "exitPrice": 15.13,
+            "exitTs": 1764263400000,
+            "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+            "symbol": "AVAXUSDT"
+          },
+          {
+            "deadline": 1765731900000,
+            "decisionTs": 1765645200000,
+            "delayMs": 600000,
+            "exitPrice": 1.63,
+            "exitTs": 1765732500000,
+            "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+            "symbol": "APTUSDT"
+          },
+          {
+            "deadline": 1769087100000,
+            "decisionTs": 1769043600000,
+            "delayMs": 1500000,
+            "exitPrice": 0.2409,
+            "exitTs": 1769088600000,
+            "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+            "symbol": "FETUSDT"
+          },
+          {
+            "deadline": 1769605500000,
+            "decisionTs": 1769562000000,
+            "delayMs": 600000,
+            "exitPrice": 12.2,
+            "exitTs": 1769606100000,
+            "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+            "symbol": "AVAXUSDT"
+          },
+          {
+            "deadline": 1770253500000,
+            "decisionTs": 1770166800000,
+            "delayMs": 1500000,
+            "exitPrice": 1.228,
+            "exitTs": 1770255000000,
+            "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+            "symbol": "APTUSDT"
+          },
+          {
+            "deadline": 1770570300000,
+            "decisionTs": 1770483600000,
+            "delayMs": 600000,
+            "exitPrice": 1.062,
+            "exitTs": 1770570900000,
+            "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+            "symbol": "APTUSDT"
+          },
+          {
+            "deadline": 1771045500000,
+            "decisionTs": 1771002000000,
+            "delayMs": 600000,
+            "exitPrice": 9.15,
+            "exitTs": 1771046100000,
+            "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+            "symbol": "AVAXUSDT"
+          },
+          {
+            "deadline": 1771923900000,
+            "decisionTs": 1771837200000,
+            "delayMs": 1800000,
+            "exitPrice": 0.804,
+            "exitTs": 1771925700000,
+            "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+            "symbol": "APTUSDT"
+          },
+          {
+            "deadline": 1772125500000,
+            "decisionTs": 1772038800000,
+            "delayMs": 300000,
+            "exitPrice": 9.17,
+            "exitTs": 1772125800000,
+            "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+            "symbol": "AVAXUSDT"
+          },
+          {
+            "deadline": 1773464700000,
+            "decisionTs": 1773421200000,
+            "delayMs": 300000,
+            "exitPrice": 0.1815,
+            "exitTs": 1773465000000,
+            "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+            "symbol": "FETUSDT"
+          },
+          {
+            "deadline": 1774098300000,
+            "decisionTs": 1773925200000,
+            "delayMs": 3000000,
+            "exitPrice": 1.31,
+            "exitTs": 1774101300000,
+            "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+            "symbol": "NEARUSDT"
+          },
+          {
+            "deadline": 1774861500000,
+            "decisionTs": 1774818000000,
+            "delayMs": 600000,
+            "exitPrice": 0.2484,
+            "exitTs": 1774862100000,
+            "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+            "symbol": "FETUSDT"
+          },
+          {
+            "deadline": 1775138700000,
+            "decisionTs": 1774879200000,
+            "delayMs": 900000,
+            "exitPrice": 0.1056,
+            "exitTs": 1775139600000,
+            "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+            "symbol": "OPUSDT"
+          },
+          {
+            "deadline": 1775495100000,
+            "decisionTs": 1775451600000,
+            "delayMs": 300000,
+            "exitPrice": 1.934,
+            "exitTs": 1775495400000,
+            "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+            "symbol": "RENDERUSDT"
+          },
+          {
+            "deadline": 1776531900000,
+            "decisionTs": 1776445200000,
+            "delayMs": 1800000,
+            "exitPrice": 9.413,
+            "exitTs": 1776533700000,
+            "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+            "symbol": "AVAXUSDT"
+          },
+          {
+            "deadline": 1777338300000,
+            "decisionTs": 1777251600000,
+            "delayMs": 1800000,
+            "exitPrice": 3.247,
+            "exitTs": 1777340100000,
+            "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+            "symbol": "UNIUSDT"
+          },
+          {
+            "deadline": 1778216700000,
+            "decisionTs": 1778173200000,
+            "delayMs": 3600000,
+            "exitPrice": 0.2236,
+            "exitTs": 1778220300000,
+            "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+            "symbol": "FETUSDT"
+          },
+          {
+            "deadline": 1778864700000,
+            "decisionTs": 1778778000000,
+            "delayMs": 300000,
+            "exitPrice": 9.586,
+            "exitTs": 1778865000000,
+            "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+            "symbol": "AVAXUSDT"
+          },
+          {
+            "deadline": 1779195900000,
+            "decisionTs": 1779152400000,
+            "delayMs": 1200000,
+            "exitPrice": 0.1923,
+            "exitTs": 1779197100000,
+            "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+            "symbol": "FETUSDT"
+          },
+          {
+            "deadline": 1779224700000,
+            "decisionTs": 1779181200000,
+            "delayMs": 900000,
+            "exitPrice": 0.1899,
+            "exitTs": 1779225600000,
+            "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+            "symbol": "FETUSDT"
+          },
+          {
+            "deadline": 1781427900000,
+            "decisionTs": 1781398800000,
+            "delayMs": 300000,
+            "exitPrice": 0.2107,
+            "exitTs": 1781428200000,
+            "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+            "symbol": "FETUSDT"
+          },
+          {
+            "deadline": 1781557500000,
+            "decisionTs": 1781528400000,
+            "delayMs": 300000,
+            "exitPrice": 0.2203,
+            "exitTs": 1781557800000,
+            "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+            "symbol": "FETUSDT"
+          },
+          {
+            "deadline": 1782219900000,
+            "decisionTs": 1782176400000,
+            "delayMs": 600000,
+            "exitPrice": 0.1726,
+            "exitTs": 1782220500000,
+            "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+            "symbol": "FETUSDT"
+          },
+          {
+            "deadline": 1782939900000,
+            "decisionTs": 1782910800000,
+            "delayMs": 300000,
+            "exitPrice": 0.1781,
+            "exitTs": 1782940200000,
+            "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+            "symbol": "FETUSDT"
+          },
+          {
+            "deadline": 1783011900000,
+            "decisionTs": 1782925200000,
+            "delayMs": 2700000,
+            "exitPrice": 0.6089,
+            "exitTs": 1783014600000,
+            "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+            "symbol": "APTUSDT"
+          },
+          {
+            "deadline": 1783602300000,
+            "decisionTs": 1783515600000,
+            "delayMs": 300000,
+            "exitPrice": 3.325,
+            "exitTs": 1783602600000,
+            "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+            "symbol": "UNIUSDT"
+          },
+          {
+            "deadline": 1785431100000,
+            "decisionTs": 1785402000000,
+            "delayMs": 300000,
+            "exitPrice": 0.1412,
+            "exitTs": 1785431400000,
+            "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+            "symbol": "FETUSDT"
+          },
+          {
+            "deadline": 1787346300000,
+            "decisionTs": 1787259600000,
+            "delayMs": 300000,
+            "exitPrice": 7.646,
+            "exitTs": 1787346600000,
+            "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+            "symbol": "AVAXUSDT"
+          },
+          {
+            "deadline": 1787907900000,
+            "decisionTs": 1787821200000,
+            "delayMs": 600000,
+            "exitPrice": 7.387,
+            "exitTs": 1787908500000,
+            "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+            "symbol": "AVAXUSDT"
+          },
+          {
+            "deadline": 1788973500000,
+            "decisionTs": 1788930000000,
+            "delayMs": 600000,
+            "exitPrice": 0.1771,
+            "exitTs": 1788974100000,
+            "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+            "symbol": "FETUSDT"
+          },
+          {
+            "deadline": 1790067900000,
+            "decisionTs": 1790024400000,
+            "delayMs": 300000,
+            "exitPrice": 1.812,
+            "exitTs": 1790068200000,
+            "reason": "TIME_OVERDUE_FIRST_POSITIVE_M5_CLOSE",
+            "symbol": "RENDERUSDT"
+          }
+        ],
+        "extraFundingEvents": 1,
+        "maxDelayMs": 3600000,
+        "orderAuthority": false,
+        "overdueTapeSha256": "462a719f90396777c8062eae03c1476c27595cbc7d0d701016b27c4d9861b060",
+        "strictTapeSha256": "40b29f99d991cab4278a3d691191824d6e9ddd9e1d1392f5441aba09de8dd1f8",
+        "unchanged": 425
+      },
+      "peerPins": {
+        "q102-aster-first-overdue-exits/T05-independent-exit-summary.json": "a3c6edb70cd6ede5aa855cd7ea0f88ed4a30ef11ea0e8b6b096e8a4fcce025c1",
+        "q102-aster-first-overdue-exits/T05-independent-exits.json.gz": "462a719f90396777c8062eae03c1476c27595cbc7d0d701016b27c4d9861b060",
+        "q102-aster-first-selector/T05-mixed-selector-progress.json": "ee158dbcf822ea248796a0de1abd2604e61ade86d40a8967e852252f367d8dd9",
+        "q102-aster-first-selector/monthly/2025-10.json.gz": "4628cdf44b6ea8f4569a187e64a32d017b661f74e8540d4adead9ecbc1fc213e",
+        "q102-aster-first-selector/monthly/2025-11.json.gz": "ebca8506c5acb99343066efae89f2a13f1838258e2fd5a66d76fb03436883757",
+        "q102-aster-first-selector/monthly/2025-12.json.gz": "1db756063d32d01818e3e120da5dde7fcfaeb61b156f869007e0af32a812026d",
+        "q102-aster-first-selector/monthly/2026-01.json.gz": "200a0e39e1225d49223c5529ef84b293192a7facb47d92abf711fbd413a064c2",
+        "q102-aster-first-selector/monthly/2026-02.json.gz": "6eef058a5b4a1b97415e88d0e3cbf86578fc696968f7b907ce1507eaf3162fe7",
+        "q102-aster-first-selector/monthly/2026-03.json.gz": "46bf93e19f774bbc9a30459b326696a00fcc1aa2ede97638ce5db877fa7d116f",
+        "q102-aster-first-selector/monthly/2026-04.json.gz": "2a77ac971d1ddd194521744608e031bef0b7fdc4d406dd8cb01d34197546c2ca",
+        "q102-aster-first-selector/monthly/2026-05.json.gz": "3c97a09ca409caae34000e965a9b7f0b5b4dfa578041a431abd4bf87bc537281",
+        "q102-aster-first-selector/monthly/2026-06.json.gz": "ddfa55209b137237f7cfaffe4ca7174ec2cc2539e7333cbc6a2a9e8da36b6661",
+        "q102-aster-first-selector/monthly/2026-07.json.gz": "7aabd5aff2adf90d467844b2c559c1c8df2fca341cc4c268985b3f7f903c9f2e",
+        "q102-aster-first-selector/monthly/2026-08.json.gz": "9d3e643a8ef0ee3ecdc98215eb7a84e1d8260e55f007a0f86ccf0c2b2f75483f",
+        "q102-aster-first-selector/monthly/2026-09.json.gz": "d70afac0fd91fe68b91a91370d4bfd847c1f808f1255ae34bdd2e5bf0075dddf",
+        "q102/T05-aster-first-binance-gap-data.json": "96849531732976528f92af3afc513a4f61188c08168b1ac1498be93728a0ae79"
+      },
+      "peerRef": "a555e507d5c09441daf35c976a90181775cbf07f"
+    },
+    "markGrossBreachRows": 921,
+    "mtmRows": 840968,
+    "orderAuthority": false,
+    "q102Candidates": 459,
+    "results": [
+      {
+        "bps": 10,
+        "closed": 1329,
+        "finalEquity": 89458.48962800935,
+        "markGrossBreachRows": 18,
+        "maxDd": 0.2849024858344129,
+        "mode": "FIXED_INITIAL",
+        "runnerMaxDd": {
+          "FET": 0.017200866333954012,
+          "HYPE": 0.02910051573801442,
+          "IDLE": 0.02925468465931924,
+          "PENGU": 0.08313166815477346,
+          "Q102": 0.1543380445362923,
+          "V4": 0.2330074412459513,
+          "V52": 0.05492888772119042
+        },
+        "variant": "PROXY",
+        "wins": 816
+      },
+      {
+        "bps": 10,
+        "closed": 843,
+        "finalEquity": 1042835.9772577031,
+        "markGrossBreachRows": 353,
+        "maxDd": 0.3154627081442005,
+        "mode": "CURRENT_EQUITY",
+        "runnerMaxDd": {
+          "FET": 0.069253035054749,
+          "HYPE": 0.20380546147067602,
+          "IDLE": 0.18300682430421267,
+          "PENGU": 0.185598692800665,
+          "Q102": 0.30688886776350555,
+          "V4": 0.2815924816836286,
+          "V52": 0.05512235718436487
+        },
+        "variant": "PROXY",
+        "wins": 518
+      },
+      {
+        "bps": 30,
+        "closed": 1325,
+        "finalEquity": 74942.01922229213,
+        "markGrossBreachRows": 31,
+        "maxDd": 0.29978547482025086,
+        "mode": "FIXED_INITIAL",
+        "runnerMaxDd": {
+          "FET": 0.020090321359015895,
+          "HYPE": 0.031502188182457425,
+          "IDLE": 0.035284776939616846,
+          "PENGU": 0.09523180103604867,
+          "Q102": 0.18644150536255655,
+          "V4": 0.24633208011725305,
+          "V52": 0.06226464577910629
+        },
+        "variant": "PROXY",
+        "wins": 775
+      },
+      {
+        "bps": 30,
+        "closed": 367,
+        "finalEquity": 59005.47620582491,
+        "markGrossBreachRows": 54,
+        "maxDd": 0.39232362279248134,
+        "mode": "CURRENT_EQUITY",
+        "runnerMaxDd": {
+          "FET": 0.10785268622568622,
+          "HYPE": 0.3122871333461148,
+          "IDLE": 0.27744482126911063,
+          "PENGU": 0.30175725054225633,
+          "Q102": 0.2992836722154426,
+          "V4": 0.30028437494065074,
+          "V52": 0.06251444516773508
+        },
+        "variant": "PROXY",
+        "wins": 221
+      },
+      {
+        "bps": 10,
+        "closed": 1259,
+        "finalEquity": 79046.75472719679,
+        "markGrossBreachRows": 41,
+        "maxDd": 0.2984032489114111,
+        "mode": "FIXED_INITIAL",
+        "runnerMaxDd": {
+          "FET": 0.01873516126395902,
+          "HYPE": 0.033276650435901,
+          "IDLE": 0.032052886282330606,
+          "PENGU": 0.09527034871496376,
+          "Q102": 0.1437726485985158,
+          "V4": 0.24444878264051184,
+          "V52": 0.0454299723657674
+        },
+        "variant": "PRIOR_VOLUME",
+        "wins": 759
+      },
+      {
+        "bps": 10,
+        "closed": 817,
+        "finalEquity": 643571.5227562034,
+        "markGrossBreachRows": 353,
+        "maxDd": 0.3232436207455144,
+        "mode": "CURRENT_EQUITY",
+        "runnerMaxDd": {
+          "FET": 0.06925303505474945,
+          "HYPE": 0.2038054614706768,
+          "IDLE": 0.18300682430421178,
+          "PENGU": 0.185598692800666,
+          "Q102": 0.3062395721662531,
+          "V4": 0.28253288223745754,
+          "V52": 0.04550077672232011
+        },
+        "variant": "PRIOR_VOLUME",
+        "wins": 496
+      },
+      {
+        "bps": 30,
+        "closed": 1253,
+        "finalEquity": 66800.70010846111,
+        "markGrossBreachRows": 18,
+        "maxDd": 0.3115711610174664,
+        "mode": "FIXED_INITIAL",
+        "runnerMaxDd": {
+          "FET": 0.021756555438800285,
+          "HYPE": 0.03528480559518998,
+          "IDLE": 0.03841956602869512,
+          "PENGU": 0.10728573294544252,
+          "Q102": 0.17017387987744437,
+          "V4": 0.255372899902199,
+          "V52": 0.04518093901924358
+        },
+        "variant": "PRIOR_VOLUME",
+        "wins": 720
+      },
+      {
+        "bps": 30,
+        "closed": 328,
+        "finalEquity": 33754.977100070064,
+        "markGrossBreachRows": 53,
+        "maxDd": 0.40894908348798253,
+        "mode": "CURRENT_EQUITY",
+        "runnerMaxDd": {
+          "FET": 0.107852686225686,
+          "HYPE": 0.3122871333461117,
+          "IDLE": 0.2774448212691075,
+          "PENGU": 0.30175725054225644,
+          "Q102": 0.2992836722154433,
+          "V4": 0.30109207152993156,
+          "V52": 0.045393778409294705
+        },
+        "variant": "PRIOR_VOLUME",
+        "wins": 190
+      }
+    ]
+  },
   "annualYahooJoint": {
     "afterRunnerDD30": 0,
     "afterV52DailyTrip": 0,
@@ -572,32 +1228,37 @@
   "parallelHandoff": {
     "coordinationRule": "Refresh peer refs and verify immutable source and data manifests before each joint replay. Do not repeat other workstreams or mutate their branches. Pending mixed Q102 replay remains with GPT01. Do not infer unavailable official MTM or sizing evidence.",
     "gpt01": {
-      "ci": 46346546300,
-      "sha": "d7c2170807c292f9fd0dd0aa6490f50990971b4d",
-      "status": "MIXED_Q102_459_CANDIDATES_SEALED_UNRESOLVED_EXIT"
+      "ci": 46347012772,
+      "sha": "a555e507d5c09441daf35c976a90181775cbf07f",
+      "status": "OVERDUE_Q102_SENSITIVITY_ONLY"
     },
     "gpt02": {
       "ci": 46346640682,
+      "pendingUnaccepted": {
+        "ci": 46347174701,
+        "conclusion": "failure",
+        "reason": "Peer standalone CI failed; keep last successful peer commit. Do not alter peer branch.",
+        "sha": "36a441470c1095d6dd5f3dc0de9ee9e523489f99"
+      },
       "sha": "2deadfdafe1eacb7550d32e50f5c85b3b1cf80f5",
       "status": "IDLE_JOINT_FALLBACK_INDEPENDENT_COMPARISON"
     },
     "gpt03": {
-      "auditSha256": "6c80d732d99f2ef5c7920b82f386f31a7034208d3ac052182e711b00c9efe702",
-      "ci": 46346241644,
-      "sha": "ae46b6ebe44593018236115d7787b903d8e5d367",
-      "status": "Q102_SELECTED_LOSS_ATTRIBUTION_ONLY"
+      "ci": 46347083369,
+      "sha": "9d9e64aa2436a9ec206fe5f9028000636c29cf78",
+      "status": "MIXED_SOURCE_INDEPENDENT_PROVENANCE_AUDIT"
     },
     "gpt04": {
-      "localRegressionTests": 42,
-      "sha": "82d8a6f23a84565b8a81549d66682e356570c8a7",
-      "status": "STRICT_JOINT_PREFIX_AUDITED_NO_TERMINAL_ANNUAL_EQUITY"
+      "localRegressionTests": 44,
+      "sha": "f0441a6c6ddb3a4a7a8880103d6807c0b3d7e4ff",
+      "status": "ANNUAL_OVERDUE_SENSITIVITY_AUDITED_NOT_ADOPTED"
     }
   },
   "parents": {
-    "gpt01": "d7c2170807c292f9fd0dd0aa6490f50990971b4d",
+    "gpt01": "a555e507d5c09441daf35c976a90181775cbf07f",
     "gpt02": "2deadfdafe1eacb7550d32e50f5c85b3b1cf80f5",
-    "gpt03": "ae46b6ebe44593018236115d7787b903d8e5d367",
-    "gpt04": "82d8a6f23a84565b8a81549d66682e356570c8a7"
+    "gpt03": "9d9e64aa2436a9ec206fe5f9028000636c29cf78",
+    "gpt04": "f0441a6c6ddb3a4a7a8880103d6807c0b3d7e4ff"
   },
   "pathCollisions": 0,
   "peerFiles": {
@@ -608,7 +1269,7 @@
         "path": ".github/workflows/disdex-stable4-gpt01-offline-core.yml"
       },
       {
-        "gitBlob": "4d3c6d6380764b67a53d2460e14291c7ff13d463",
+        "gitBlob": "3a32810ee4d6c6df9cda044e6a65632d2eb42961",
         "mode": "100644",
         "path": "docs/research/stable4-dd30-gpt01/README.md"
       },
@@ -1011,6 +1672,41 @@
         "gitBlob": "38b126436821d06ee1553760d991dc06bdb39159",
         "mode": "100644",
         "path": "docs/research/stable4-dd30-gpt01/q102-aster-first-exits/T05-independent-exits.json.gz"
+      },
+      {
+        "gitBlob": "aa8fe05ff9b57ce8ea26238041ee023647c9b14d",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-aster-first-overdue-exits/T05-independent-exit-summary.json"
+      },
+      {
+        "gitBlob": "4b471817431165afbfffc6ea0cad635fc1936aa4",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-aster-first-overdue-exits/T05-independent-exits.json.gz"
+      },
+      {
+        "gitBlob": "0542fa9768e2342833b45e83ca02230bca2f9785",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-aster-first-overdue-wallet/T05-10-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "2a9409f7ef23260d32209c6acc66b3dc0e84ab38",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-aster-first-overdue-wallet/T05-10-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "949ffba95177e10c8c426a73dcca3f5e3e36cc9d",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-aster-first-overdue-wallet/T05-30-CURRENT_EQUITY.json.gz"
+      },
+      {
+        "gitBlob": "b93f13927050a8497e1995cfe0d9e4a6281e9d77",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-aster-first-overdue-wallet/T05-30-FIXED_INITIAL.json.gz"
+      },
+      {
+        "gitBlob": "79f4d4cf34fb379273e0df0e4384e8d0035f19de",
+        "mode": "100644",
+        "path": "docs/research/stable4-dd30-gpt01/q102-aster-first-overdue-wallet/T05-wallet-summary.json"
       },
       {
         "gitBlob": "ee57744d1fc64102b69a85bd3a4042bb1e47e65c",
@@ -3193,6 +3889,11 @@
         "path": "scripts/research/gpt01-q102-aster-first-independent-exits.ts"
       },
       {
+        "gitBlob": "3f1a1786cfe999759eaebd93b880f2d2db017ef1",
+        "mode": "100644",
+        "path": "scripts/research/gpt01-q102-aster-first-overdue-sensitivity.ts"
+      },
+      {
         "gitBlob": "6930bb061ffb406ef3e10b4f90e97945e8b56c57",
         "mode": "100644",
         "path": "scripts/research/gpt01-q102-aster-first-reference-wallet.py"
@@ -3343,7 +4044,7 @@
         "path": "tests/test_gpt01_r21_annual_synthetic_evidence.py"
       },
       {
-        "gitBlob": "d152b7067b78dd8539df1123f51656628e3baaa0",
+        "gitBlob": "ca488646b0b8df28e2a2cb9d951e9769f9720d97",
         "mode": "100644",
         "path": "tests/test_gpt01_supplemental_evidence.py"
       },
@@ -3887,6 +4588,11 @@
         "path": ".github/workflows/disdex-stable4-gpt03-data-infrastructure.yml"
       },
       {
+        "gitBlob": "16c1726cd7390ec4552cdda31511c21d4af7795e",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/PARALLEL-CHECKPOINT-20261130.md"
+      },
+      {
         "gitBlob": "bc0f886d3301aed5f38d1be6a90b7edfe1ffb4c8",
         "mode": "100644",
         "path": "docs/research/gpt03-data-infrastructure/README.md"
@@ -4065,6 +4771,11 @@
         "gitBlob": "1adfe5360cd3ff59eddd939d97b44f1c4f794ea6",
         "mode": "100644",
         "path": "docs/research/gpt03-data-infrastructure/peer-model-materialization.json"
+      },
+      {
+        "gitBlob": "aeb7deaf2c947855691088e15866f06125e0a566",
+        "mode": "100644",
+        "path": "docs/research/gpt03-data-infrastructure/peer01-mixed-source-independent-audit.json"
       },
       {
         "gitBlob": "8864fe607851b9dd3138775f7e732586c528b6e2",
@@ -4347,6 +5058,11 @@
         "path": "scripts/research/stable4_gpt03_official_ui_snapshot.py"
       },
       {
+        "gitBlob": "01292dc8876a622096da6a8f9769366a3d492fa0",
+        "mode": "100644",
+        "path": "scripts/research/stable4_gpt03_peer01_mixed_source_audit.py"
+      },
+      {
         "gitBlob": "2e04a0056ad5f6d2c81314efb960e32c86f6bde6",
         "mode": "100644",
         "path": "scripts/research/stable4_gpt03_public_cross_audit.py"
@@ -4492,6 +5208,11 @@
         "path": "tests/test_stable4_gpt03_official_ui_snapshot.py"
       },
       {
+        "gitBlob": "a1bfcfc833b2e829bb4e0aa3ccc7829356c5078a",
+        "mode": "100644",
+        "path": "tests/test_stable4_gpt03_peer01_mixed_source_audit.py"
+      },
+      {
         "gitBlob": "feb6b5c5d4d316fdabe0715e63afc4982dd832a3",
         "mode": "100644",
         "path": "tests/test_stable4_gpt03_q102_native_loss_audit.py"
@@ -4524,7 +5245,7 @@
     ],
     "gpt04": [
       {
-        "gitBlob": "e3c528811a64aea0679d45cfa32465f89f5395b5",
+        "gitBlob": "30891b24fb2d0ad13b91688ffb9455a5e7baa593",
         "mode": "100644",
         "path": ".github/workflows/disdex-stable4-annual-integration-research-ci.yml"
       },
@@ -4597,6 +5318,21 @@
         "gitBlob": "6f05c4d46d931b6e2afef54242d14a928fd281f6",
         "mode": "100644",
         "path": "docs/research/STABLE4_T14_ANNUAL_Q102_MIXED_STRICT_TAPE_20261130.json.gz"
+      },
+      {
+        "gitBlob": "db40a8bcd4e3099527badfe2f73cabd78ee92902",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T14_ANNUAL_Q102_OVERDUE_JOINT_20261130.json"
+      },
+      {
+        "gitBlob": "40b849c8b4c26ec0c1670b167defb4985b4d6155",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T14_ANNUAL_Q102_OVERDUE_JOINT_AUDIT_20261130.json"
+      },
+      {
+        "gitBlob": "8da1e4a80f774f363548e7e930af9e86cca954a3",
+        "mode": "100644",
+        "path": "docs/research/STABLE4_T14_ANNUAL_Q102_OVERDUE_JOINT_TAPE_20261130.json.gz"
       },
       {
         "gitBlob": "2935026e73035470367c1f4efadac42686e7ed7b",
@@ -4899,6 +5635,16 @@
         "path": "scripts/research/stable4_t14_annual_q102_mixed_strict_audit.py"
       },
       {
+        "gitBlob": "537ffa8df5d3f8f05acaf38c17e30b3ce74fff0c",
+        "mode": "100644",
+        "path": "scripts/research/stable4_t14_annual_q102_overdue_joint.py"
+      },
+      {
+        "gitBlob": "ba1171adf9573a27c9ab9556d42f8425617e67aa",
+        "mode": "100644",
+        "path": "scripts/research/stable4_t14_annual_q102_overdue_joint_audit.py"
+      },
+      {
         "gitBlob": "c7544b54c758a263bb3df4220f48934d1a186bb6",
         "mode": "100644",
         "path": "scripts/research/stable4_t14_annual_yahoo_idle_gap.py"
@@ -5059,6 +5805,11 @@
         "path": "tests/test_stable4_t14_annual_q102_mixed_strict.py"
       },
       {
+        "gitBlob": "013060c58917dfdf123290cecd6a27446b433910",
+        "mode": "100644",
+        "path": "tests/test_stable4_t14_annual_q102_overdue_joint.py"
+      },
+      {
         "gitBlob": "4db77171827730c6993d0b2468109ffff97807ee",
         "mode": "100644",
         "path": "tests/test_stable4_t14_annual_yahoo_idle_gap.py"
@@ -5125,8 +5876,8 @@
       }
     ]
   },
-  "previousUnifiedCommit": "389f42838fc84c29896153c70a2576cf298fe86f",
-  "priorUnifiedCiSuccess": 46346155332,
+  "previousUnifiedCommit": "bc1a8e9c3f4214cb39ba3bfb7d13bace409b2279",
+  "priorUnifiedCiSuccess": 46347528168,
   "productionChanged": false,
   "q102MixedHistory": {
     "allUniverseHistoryReadyClocks": 8760,

@@ -1,0 +1,157 @@
+{
+  "schema": "gpt01-q102-aster-first-reference-wallet/v1",
+  "periodUtc": [
+    1759276800000,
+    1790812800000
+  ],
+  "inputManifestSha256": "96849531732976528f92af3afc513a4f61188c08168b1ac1498be93728a0ae79",
+  "exitSummarySha256": "a3c6edb70cd6ede5aa855cd7ea0f88ed4a30ef11ea0e8b6b096e8a4fcce025c1",
+  "exitTapeSha256": "462a719f90396777c8062eae03c1476c27595cbc7d0d701016b27c4d9861b060",
+  "markInputPins": {
+    "APTUSDT": "9d97d1fa5f34ac252962b5801a425ef5903c76944b316f66d1ba071cead9ffef",
+    "ARBUSDT": "0fcefe72eb3ddeff8035ce8225df2a518f9ad40d5df3cce5fbb9f65ac34f2bea",
+    "AVAXUSDT": "981440008e4c561a502396187887f67de47c6d953604e1eb87798e3d189dad4f",
+    "DOGEUSDT": "11c6c6cad12fccb4ec0a32546f44fbbf6925a75c0e6d339ae8f6d1269bbf6f36",
+    "ENAUSDT": "b7a52514f364c0796b2e2740f0858607e12a70240a399729e2256943631bf763",
+    "FETUSDT": "0bfce087cb59d42d594c4df71cb119395f17f4507c22bf4bc5925a222ac1d8c4",
+    "FILUSDT": "85ba45e089e37c8605d9042baa5660f353bf478f323857eae0f5ad6fbcdb02d3",
+    "NEARUSDT": "f0fa9275b1dbde779a56376765d52ee32807a99e86b66a8879a4f14e1d8d6d15",
+    "ONDOUSDT": "717819094ce233ea9ef1ac36ae8d3e32b3097e8ca79ca5799df548410b044c09",
+    "OPUSDT": "4fa058e6de0eafa0262428436a70c810e28532b486b02e8280a149f3934929d4",
+    "RENDERUSDT": "2bbb1ce3e1f6ff351fd672cac8c99d405aba7ebb97899f8e0e3e0f796fbe4069",
+    "SEIUSDT": "1cb6eb00df54eec8736f39050038b21ff303982cdae54d9bb744dbabf656ffe8",
+    "SUIUSDT": "a3d2c9c62dfd5296c6165908030542726bb8a3aed78799672bd77971f9aed520",
+    "UNIUSDT": "3b81ec4323ae6fae3552ad174c9219b89ec407f434e537f62c408feef5e4d338"
+  },
+  "candidateCount": 459,
+  "results": [
+    {
+      "bps": 10,
+      "sizing": "FIXED_INITIAL",
+      "entered": 171,
+      "closed": 170,
+      "wins": 112,
+      "closedByEntryVenue": {
+        "ASTER": 140,
+        "BINANCE": 30
+      },
+      "terminalMarkedEquity": 26226.403233667825,
+      "lastKnownEquity": 26226.403233667825,
+      "lastKnownTs": 1790812800000,
+      "maxObservedDdPct": 19.826315433832765,
+      "maxObservedGross": 2.642045883038639,
+      "ddLatched": false,
+      "firstDDCrossing": null,
+      "unresolved": false,
+      "unresolvedReason": null,
+      "terminalOpen": 1790654400000,
+      "admissionCounts": {
+        "MODEL_ENTER": 171,
+        "ONE_SLOT_OCCUPIED": 211,
+        "FIRST_CONFIRMED_M5_ZERO_VOLUME": 77
+      },
+      "closedNetPnl": 15765.55659576783,
+      "fundingCashflow": -52.3724229362314
+    },
+    {
+      "bps": 10,
+      "sizing": "CURRENT_EQUITY",
+      "entered": 171,
+      "closed": 170,
+      "wins": 112,
+      "closedByEntryVenue": {
+        "ASTER": 140,
+        "BINANCE": 30
+      },
+      "terminalMarkedEquity": 39946.558549392896,
+      "lastKnownEquity": 39946.558549392896,
+      "lastKnownTs": 1790812800000,
+      "maxObservedDdPct": 29.429564053185477,
+      "maxObservedGross": 2.806723671822013,
+      "ddLatched": false,
+      "firstDDCrossing": null,
+      "unresolved": false,
+      "unresolvedReason": null,
+      "terminalOpen": 1790654400000,
+      "admissionCounts": {
+        "MODEL_ENTER": 171,
+        "ONE_SLOT_OCCUPIED": 211,
+        "FIRST_CONFIRMED_M5_ZERO_VOLUME": 77
+      },
+      "closedNetPnl": 28186.735674591415,
+      "fundingCashflow": -126.35582851521994
+    },
+    {
+      "bps": 30,
+      "sizing": "FIXED_INITIAL",
+      "entered": 171,
+      "closed": 170,
+      "wins": 108,
+      "closedByEntryVenue": {
+        "ASTER": 140,
+        "BINANCE": 30
+      },
+      "terminalMarkedEquity": 22312.864301937552,
+      "lastKnownEquity": 22312.864301937552,
+      "lastKnownTs": 1790812800000,
+      "maxObservedDdPct": 23.1132809412389,
+      "maxObservedGross": 2.648938477295037,
+      "ddLatched": false,
+      "firstDDCrossing": null,
+      "unresolved": false,
+      "unresolvedReason": null,
+      "terminalOpen": 1790654400000,
+      "admissionCounts": {
+        "MODEL_ENTER": 171,
+        "ONE_SLOT_OCCUPIED": 211,
+        "FIRST_CONFIRMED_M5_ZERO_VOLUME": 77
+      },
+      "closedNetPnl": 11862.01766403755,
+      "fundingCashflow": -52.3724229362314
+    },
+    {
+      "bps": 30,
+      "sizing": "CURRENT_EQUITY",
+      "entered": 170,
+      "closed": 170,
+      "wins": 108,
+      "closedByEntryVenue": {
+        "ASTER": 140,
+        "BINANCE": 30
+      },
+      "terminalMarkedEquity": 25905.109127353626,
+      "lastKnownEquity": 25905.109127353626,
+      "lastKnownTs": 1790812800000,
+      "maxObservedDdPct": 31.58573935405544,
+      "maxObservedGross": 2.8143784686003346,
+      "ddLatched": true,
+      "firstDDCrossing": 1790239800000,
+      "unresolved": false,
+      "unresolvedReason": null,
+      "terminalOpen": null,
+      "admissionCounts": {
+        "MODEL_ENTER": 170,
+        "ONE_SLOT_OCCUPIED": 211,
+        "FIRST_CONFIRMED_M5_ZERO_VOLUME": 77,
+        "DD30_LATCHED": 1
+      },
+      "closedNetPnl": 15905.109127353542,
+      "fundingCashflow": -85.6555473498695
+    }
+  ],
+  "ledgerPins": {
+    "T05-10-CURRENT_EQUITY.json.gz": "57e2a7acfb5797e90f3bee39f8f512464ff566c7d535a33df5bc2a96ba497dcb",
+    "T05-10-FIXED_INITIAL.json.gz": "808c143c7246bd87258aabec699e35df4d66f869d5bd241d3164ec810c4f6cb6",
+    "T05-30-CURRENT_EQUITY.json.gz": "46cd8787e3849d65c561e0390be8d3559c047332eed828b482548822431f9e25",
+    "T05-30-FIXED_INITIAL.json.gz": "f4ba10d81d84986737be33b9aa1f3129e422bdceb875dd74d8c4a789f7660000"
+  },
+  "orderAuthority": false,
+  "fullNativeBt": false,
+  "venueFillCertified": false,
+  "limitations": [
+    "Standalone one-slot reference accounting, original native requested gross, entry cap 3x, DD30 new-entry latch and no forced liquidation. No shared wallet or actual venue fills.",
+    "Funding uses matched-source public events already recorded by the independent exit model. Boundary rates excluded; not signed account funding. Mark-to-market is previous completed M5 close.",
+    "If the frozen modeled exit is unresolved, future equity is unknown and subsequent entries are blocked. No fake full-year return; lastKnownEquity is NOT a terminal-year equity when unresolved.",
+    "Binance fallback is hypothetical reference exposure only; no ASTER fill is inferred. No optimization or strategy modification."
+  ]
+}
