@@ -332,6 +332,17 @@ function heartbeatModeAllowed(value, runnerKey, monitorOnly = false) {
             && value?.newOrdersAllowed === false
             && String(value?.orderPermission || "").startsWith("DENIED_");
     }
+    // Shadow runners are read-only observation processes.  Keep this
+    // explicit and fail closed: a SHADOW heartbeat is accepted only while
+    // the watchdog is in monitor-only mode and the runner proves that no
+    // order authority is present.
+    if (mode === "SHADOW") {
+        return monitorOnly
+            && value?.monitorOnly === true
+            && value?.liveEnabled === false
+            && value?.newOrdersAllowed === false
+            && String(value?.orderPermission || "").startsWith("DENIED_");
+    }
     // A V4 limited canary is intentionally not a formal full-LIVE run.  It is
     // nevertheless a live-enabled, operator-approved production process and
     // must remain under watchdog supervision.  Keep this exception narrow:
@@ -1098,6 +1109,13 @@ function selfTest() {
     if (!heartbeatModeAllowed(monitorHeartbeat, "V12_X1_ALL", true)) throw new Error("monitor-only heartbeat self-test failed");
     if (heartbeatModeAllowed(monitorHeartbeat, "V12_X1_ALL", false)) throw new Error("monitor-only heartbeat accepted without explicit watchdog mode");
     if (heartbeatModeAllowed({ ...monitorHeartbeat, orderPermission: "ALLOWED" }, "V12_X1_ALL", true)) throw new Error("monitor-only heartbeat accepted order authority");
+    const shadowMonitorHeartbeat = {
+        ...monitorHeartbeat,
+        mode: "SHADOW",
+    };
+    if (!heartbeatModeAllowed(shadowMonitorHeartbeat, "PENGU_V8", true)) throw new Error("shadow monitor heartbeat self-test failed");
+    if (heartbeatModeAllowed(shadowMonitorHeartbeat, "PENGU_V8", false)) throw new Error("shadow monitor heartbeat accepted without explicit watchdog mode");
+    if (heartbeatModeAllowed({ ...shadowMonitorHeartbeat, orderPermission: "ALLOWED" }, "PENGU_V8", true)) throw new Error("shadow monitor heartbeat accepted order authority");
     const disabledMonitorHeartbeat = {
         mode: "DISABLED",
         monitorOnly: true,
