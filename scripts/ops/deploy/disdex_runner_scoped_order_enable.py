@@ -52,7 +52,11 @@ ACK = "I_ACK_REAL_MONEY_LIVE_ACTIVATION"
 BUNDLE_OPERATION = "STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE"
 BUNDLE_SCOPE = "STABLE4_SCOPED_RUNNERS"
 BUNDLE_SOURCE_SHA = "d48e66b174859d206c9e927ddc01f28e51ef4540"
-BUNDLE_PLAN_SHA256 = "954a8051403af0e3d824fe6df08c1c99e0159356d0670089b7ae66fdde4d4c94"
+BUNDLE_PLAN_SHA256 = "4d65e4d5e1efe19329240045d51c3f4f4dabedcbba604830d7c8badabb1cfe80"
+# The bundle plan binds the Root executor revision as well as the trading
+# release.  Updating the executor contract therefore produces a new exact
+# plan/approval instead of silently reusing an older monitor-only request.
+BUNDLE_CONTRACT_REVISION = "600b52825215fbbaf044f790434f8343660af74a"
 BUNDLE_OPERATOR_TARGET = "DD1296_FINAL_ALLIN_10BPS"
 # The monitor cutover deliberately leaves the canonical operator artifact
 # untouched.  The scoped bundle uses four private, root-owned artifacts so a
@@ -745,6 +749,7 @@ def build_bundle_activation_artifacts(approval_record: dict[str, Any], approved_
         result[group] = {
             "schema": "disdex-live-operator-activation/v1",
             "activationClass": "FULL_LIVE",
+            "contractRevision": BUNDLE_CONTRACT_REVISION,
             "target": BUNDLE_ACTIVATION_TARGET[group],
             "approvedSha": BUNDLE_SOURCE_SHA,
             "approvedShaByRunner": approved_sha_by_runner,
@@ -1469,6 +1474,7 @@ def _bundle_execute(*, approval_id: str, run_id: str, token: str,
                 "runner": state["runner"], "scope": state["scope"], "operation": state["operation"],
                 "approvedSha": state["sourceSha"], "planSha256": state["planSha256"],
                 "approvalId": approval_id, "killSwitchSha256": state["killSwitchSha256"],
+                "contractRevision": BUNDLE_CONTRACT_REVISION,
                 "permitSha256": sha256(canonical(permit)), "overlaySha256": sha256(overlay),
                 "moduleSha256": sha256(state["permitModule"]), "environmentSha256": sha256(env),
                 "dropinSha256": sha256(dropin), "pid": pid, "venueRead": state["venue"],
@@ -1483,6 +1489,7 @@ def _bundle_execute(*, approval_id: str, run_id: str, token: str,
             "status": "STABLE4_RUNNER_BUNDLE_LIVE_CONTRACT_INSTALLED_GLOBAL_HOLD_REMAINS_ACTIVE",
             "operation": BUNDLE_OPERATION, "scope": BUNDLE_SCOPE,
             "approvedSha": BUNDLE_SOURCE_SHA, "planSha256": BUNDLE_PLAN_SHA256,
+            "contractRevision": BUNDLE_CONTRACT_REVISION,
             "approvalId": approval_id, "runners": receipts,
             "ordersSent": 0, "cancelsSent": 0, "positionChangesSent": 0,
         }
@@ -1791,4 +1798,5 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
 
