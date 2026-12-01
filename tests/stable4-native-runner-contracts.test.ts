@@ -3,11 +3,14 @@ import test from "node:test";
 import {RUNNER_DD_IDS,initializeRunnerCumulativeDd,type RunnerDdAmounts} from "../lib/disdex-runner-cumulative-dd";
 import {H48_HARD_POLICY,evaluateH48SizingDdCandidate,type H48SizingDdReceipt,type NormalizedOrderQuantity} from "../lib/hype-h48-entry-sizing-dd-candidate";
 import {H48NativeStop8Coordinator} from "../lib/hype-h48-native-stop8-coordinator";
-import {advanceQaon7Runtime,initialQaon7Runtime} from "../lib/disdex-q102-qaon7-runtime-path";
+import {advanceQaon7Runtime,initialQaon7Runtime,recordQaon7RuntimeObservation} from "../lib/disdex-q102-qaon7-runtime-path";
 import {observeStable4RunnerCycle,STABLE4_RUNNERS} from "../lib/stable4-seven-runner-runtime";
 import {IDLE_R26_POLICY,filterIdleR26Candidate} from "../lib/stable4-idle-r26-observation";
 import {R21_GROSS,adoptedR21HoldHours,adoptedR21M5Exit} from "../lib/v12-v4-adopted-r21";
 import {p91} from "../lib/stable4-research-decision-observation";
+import {mkdtemp,readFile,rm} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
 
 const sha="a".repeat(40),plan="b".repeat(64),now=1_800_000_000_000;
 const zero=()=>Object.fromEntries(RUNNER_DD_IDS.map(k=>[k,0])) as RunnerDdAmounts;
@@ -59,5 +62,18 @@ test("all seven runner DD decisions are present and remain non-authorizing",()=>
  assert.deepEqual(Object.keys(report.runners).sort(),[...STABLE4_RUNNERS].sort());
  assert.ok(Object.values(report.runners).every(x=>x.orderAuthority===false));
  assert.equal(report.ordersEnabled,false);
+});
+
+test("formal Q102 observer persists an explicit QAON7 unavailable decision",async()=>{
+ const root=await mkdtemp(join(tmpdir(),"disdex-qaon7-"));
+ try {
+  const path=join(root,"qaon7-runtime.json");
+  const first=await recordQaon7RuntimeObservation({path,now,prediction:null,activePosition:false,unresolvedPendingEntry:false});
+  const second=await recordQaon7RuntimeObservation({path,now:now+3_600_000,prediction:null,activePosition:false,unresolvedPendingEntry:false});
+  assert.equal(first.sequence,1);assert.equal(second.sequence,2);
+  assert.equal(second.decision.reason,"QAON7_MATURED_LABELS_UNAVAILABLE");
+  assert.equal(second.orderAuthority,false);
+  assert.equal(JSON.parse(await readFile(path,"utf8")).state.sequence,2);
+ } finally { await rm(root,{recursive:true,force:true}); }
 });
 

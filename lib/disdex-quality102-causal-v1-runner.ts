@@ -169,6 +169,8 @@ export interface Quality102CausalV1RunnerDependencies {
         sleeveOccupancy: { activePosition: boolean; unresolvedPendingEntry: boolean; basePositionActive?: boolean };
     }) => Quality102CausalV1Signal;
     decisionObserver?: (input: { history: Quality102CausalV1History; decisionTs: number }) => Promise<void>;
+    /** Optional observation-only QAON7 recorder. It has no execution authority. */
+    qaon7Observer?: (input: { history: Quality102CausalV1History; decisionTs: number }) => Promise<void>;
 }
 
 function defaultLogger(): Quality102CausalV1Logger {
@@ -1589,6 +1591,15 @@ export class Quality102CausalV1Runner {
                         });
                     }
                 }
+                if (this.dependencies.qaon7Observer) {
+                    try {
+                        await this.dependencies.qaon7Observer({ history: preloadedHistory, decisionTs: this.now() });
+                    } catch (observerError) {
+                        this.log.warn("Q102 QAON7 observation write failed; trading logic remains unchanged.", {
+                            message: observerError instanceof Error ? observerError.message : String(observerError),
+                        });
+                    }
+                }
             } catch (error) {
                 const message = isAsterDepositRequirementError(error)
                     ? "ASTER_FUTURES_V3_DEPOSIT_REQUIREMENT_5050_FAIL_CLOSED"
@@ -1779,3 +1790,4 @@ export class Quality102CausalV1Runner {
 }
 
 export { markToMarketReducePosition };
+

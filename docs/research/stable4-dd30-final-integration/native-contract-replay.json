@@ -32,7 +32,7 @@
     "bindingValidated": true
   },
   "verification": {
-    "typescriptFocusedTests": 25,
+    "typescriptFocusedTests": 26,
     "pythonIntegrationGates": 10,
     "typecheck": "PASS",
     "safetyBoundary": "NO_ORDER_NO_STOP_HOLD_KILL_SWITCH_MUTATION"

@@ -91,8 +91,26 @@
     {
       "action": "native_observation_contract_integrated",
       "path": "lib/disdex-q102-qaon7-runtime-path.ts",
-      "sha256": "8bd60cdb4cf5b2ca3ac3bef6f96fce873b0363d9c4682e5bd2a5bad307a832b9",
+      "sha256": "96d353b82168fceb2af6b723a2d843a471de6ee255bdf90da6b869cbc3e02f16",
       "source": "latest_research_selective"
+    },
+    {
+      "action": "formal_q102_observation_hook_only",
+      "path": "lib/disdex-quality102-causal-v1-runner.ts",
+      "sha256": "2ba39ad842840006c608ba667b9dd0607d8647797cc429e631bbe5dccbfdf241",
+      "source": "current_candidate"
+    },
+    {
+      "action": "formal_q102_observation_hook_only",
+      "path": "scripts/disdex-quality102-causal-v1-live-runner.ts",
+      "sha256": "aafd17bffaebe69c68ae62f7d2bb79b0443d01dde98dcb1cabb570ecdf0f9f9c",
+      "source": "current_candidate"
+    },
+    {
+      "action": "regression_coverage",
+      "path": "tests/stable4-native-runner-contracts.test.ts",
+      "sha256": "b5fa5bb723cbc92246e251d8983d4231bca1b9862155e1526147b4e89c48a553",
+      "source": "current_candidate"
     },
     {
       "action": "native_observation_contract_integrated",
@@ -103,7 +121,7 @@
     {
       "action": "replay_binding_audit",
       "path": "docs/research/stable4-dd30-final-integration/native-contract-replay.json",
-      "sha256": "d52464530721f7ad580ebbbeae3c4f5902056141b60dcd660da55824f30165d6",
+      "sha256": "9535adc1223b65a9331c720f2cb5ab9108963fb6f7de9e6bad4567e8c74fca66",
       "source": "current_candidate"
     }
   ],
