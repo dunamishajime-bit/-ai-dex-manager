@@ -26,10 +26,16 @@ test("anchored existing DD replay matches receipt without authority or provenanc
 });
 test("receipt cannot reset HYPE peak or maximum following recovery",()=>{
  const x=fixture();const bad={...x.receipt,dd:{...x.receipt.dd,runners:{...x.receipt.dd.runners,HYPE:{index:1,peak:1,currentDd:0,maximumDd:0}}}};
- assert.equal(auditH48DdReceiptContinuity({...x,receipt:bad}).reason,"DD_RECEIPT_DOES_NOT_MATCH_REPLAY");
+ const result=auditH48DdReceiptContinuity({...x,receipt:bad});
+ assert.equal(result.status,"BLOCKED");
+ if(result.status!=="BLOCKED")throw Error("unexpected replay success");
+ assert.equal(result.reason,"DD_RECEIPT_DOES_NOT_MATCH_REPLAY");
 });
 test("historic DD >30% blocks despite recovered equity",()=>{
- const x=fixture(-310);assert.equal(auditH48DdReceiptContinuity(x).reason,"RUNNER_CUMULATIVE_MAX_DD_EXCEEDED");
+ const x=fixture(-310);const result=auditH48DdReceiptContinuity(x);
+ assert.equal(result.status,"BLOCKED");
+ if(result.status!=="BLOCKED")throw Error("unexpected replay success");
+ assert.equal(result.reason,"RUNNER_CUMULATIVE_MAX_DD_EXCEEDED");
 });
 test("altered anchor, missing runner ledger, cross-SHA, replay, future and unreconciled equity fail closed",()=>{
  const x=fixture();
