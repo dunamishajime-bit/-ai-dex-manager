@@ -1,0 +1,2 @@
+# PR 712 offline callsite repair
+Run 46770885671 passed exact source/Owner boundary, shared risk and both typecheck stages, then failed one of 119 monitor-only tests: legacy offline sizing fixture called default LIVE mode with no signed venue. Explicitly select OFFLINE_REPLAY for that fixture and assert default LIVE remains blocked. Add the integrated test suite to H48 dedicated source CI. No production code, approval or risk parameters changed. All CI must rerun; no order authority.
