@@ -177,7 +177,7 @@ jobs:
               orders_enabled = "true"
           elif runner_bundle:
               target, plan = runner_bundle.groups()
-              if target != "d48e66b174859d206c9e927ddc01f28e51ef4540" or plan != "954a8051403af0e3d824fe6df08c1c99e0159356d0670089b7ae66fdde4d4c94":
+              if target != "d48e66b174859d206c9e927ddc01f28e51ef4540" or plan != "4d65e4d5e1efe19329240045d51c3f4f4dabedcbba604830d7c8badabb1cfe80":
                   raise SystemExit("STABLE4_RUNNER_BUNDLE_EXACT_SOURCE_AND_MANIFEST_REQUIRED")
               operation = "STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE"
               scope = "STABLE4_SCOPED_RUNNERS"
@@ -260,4 +260,5 @@ jobs:
           print("APPROVAL_REQUEST_PUBLISHED_VIA_API=TRUE")
           print("TRADING_MUTATION=0")
           PY
+
 
