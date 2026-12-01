@@ -19,6 +19,6 @@
   "safety": {"funding":"preserve","globalHold":"must_remain_active","h48":"separate_exact_scope","residentStop":"preserve"},
   "schema": "STABLE4_DD30_RUNNER_ORDER_PLAN_V1",
   "scope": "STABLE4_SCOPED_RUNNERS",
-  "sourceSha": "d48e66b174859d206c9e927ddc01f28e51ef4540"
+  "sourceSha": "dccdd6bd3e7b3edd02e46fc52d8b60978cfdfd11"
 }
 
