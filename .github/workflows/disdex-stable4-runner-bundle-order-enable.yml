@@ -141,6 +141,23 @@ jobs:
             actual="$(ssh -nT ${opts[@]} "root@$HOST" "chown root:root '$stage/$file' && chmod 0444 '$stage/$file' && sha256sum '$stage/$file'" | awk '{print $1}')"
             [[ "$expected" == "$actual" ]]
           done
+          # The monitor cutover owns the release bytes, but an older release
+          # may retain deploy-owned marker metadata.  Normalize only the exact
+          # six pinned release directories before readiness reads them.  This
+          # is metadata-only: no service restart, order, cancel, or position
+          # mutation occurs, and the installed production helper is untouched.
+          ssh -T ${opts[@]} "root@$HOST" "/usr/bin/python3 -B '$stage/disdex_runner_scoped_order_enable.py' --bundle-normalize" > "$RUNNER_TEMP/stable4-bundle-normalize-readiness.json"
+          python3 - "$RUNNER_TEMP/stable4-bundle-normalize-readiness.json" <<'PY'
+          import json, sys
+          row = json.load(open(sys.argv[1], encoding='utf-8'))
+          assert row.get('status') == 'STABLE4_RUNNER_BUNDLE_COMMON_MODULES_IMMUTABLE_NORMALIZED'
+          assert len(row.get('runners') or []) == 6
+          assert all(all(row.get(k) == 0 for k in ('ordersSent', 'cancelsSent', 'positionChangesSent'))
+                     for row in row['runners'])
+          assert all(row.get(k) == 0 for k in ('ordersSent', 'cancelsSent', 'positionChangesSent'))
+          print('RUNNER_RELEASE_METADATA_NORMALIZATION=PASS')
+          print('TRADING_MUTATIONS=0')
+          PY
           set +e
           # Execute the staged candidate directly for this read-only check.
           # Do not replace the installed production helper until the exact
@@ -279,7 +296,8 @@ jobs:
           rm -rf "$readiness_dir"
           rm -rf "$RUNNER_TEMP/stable4-bundle-ssh"
           rm -f "$RUNNER_TEMP/stable4-bundle-token" "$RUNNER_TEMP/stable4-bundle-public.pem" \
-            "$RUNNER_TEMP/stable4-bundle-normalize.json" "$RUNNER_TEMP/stable4-bundle-preflight.json" \
+            "$RUNNER_TEMP/stable4-bundle-normalize-readiness.json" "$RUNNER_TEMP/stable4-bundle-normalize.json" "$RUNNER_TEMP/stable4-bundle-preflight.json" \
             "$RUNNER_TEMP/stable4-bundle-result.json"
+
 
 
