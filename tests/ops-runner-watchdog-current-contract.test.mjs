@@ -15,6 +15,14 @@ test("current watchdog accepts snapshot-only health-snapshot heartbeats", async 
   assert.match(stdout, /DISDEX_CURRENT_WATCHDOG_HEARTBEAT_CONTRACT_SELFTEST_PASS/);
 });
 
+test("current watchdog keeps running when runner-owned heartbeat metadata is partial", async () => {
+  const { stdout } = await execFileAsync(process.execPath, [fileURLToPath(watchdog), "--self-test"], {
+    encoding: "utf8",
+    windowsHide: true,
+  });
+  assert.match(stdout, /DISDEX_CURRENT_WATCHDOG_PARTIAL_METADATA_FAIL_CLOSED_SELFTEST_PASS/);
+});
+
 test("current watchdog rejects fresh snapshots with stale runner ticks", async () => {
   const { stdout } = await execFileAsync(process.execPath, [fileURLToPath(watchdog), "--self-test"], {
     encoding: "utf8",

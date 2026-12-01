@@ -259,6 +259,13 @@ const RUNNER_OWNED_HEARTBEAT_FIELDS = [
     "updatedAt",
 ];
 
+function runnerOwnedMetadataStatus(value) {
+    const present = RUNNER_OWNED_HEARTBEAT_FIELDS.filter((key) => key in value);
+    if (present.length === 0) return "none";
+    if (present.length !== RUNNER_OWNED_HEARTBEAT_FIELDS.length) return "partial";
+    return "complete";
+}
+
 function validateRunnerOwnedHeartbeat(value, runnerKey) {
     const present = RUNNER_OWNED_HEARTBEAT_FIELDS.filter((key) => key in value);
     if (present.length === 0) return;
@@ -461,7 +468,13 @@ async function readHeartbeat(config, runner, now) {
     try { value = JSON.parse(raw); } catch { throw new Error(`${runner.key} heartbeat JSON is malformed`); }
     if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(`${runner.key} heartbeat is not an object`);
     value = normalizeV4Heartbeat(value, runner);
-    validateRunnerOwnedHeartbeat(value, runner.key);
+    // A runner may publish its core identity/safety fields before its
+    // runner-owned diagnostic fields are complete. Treat that transitional
+    // observation as a fail-closed HOLD, not as a watchdog process error:
+    // the watchdog must stay alive so it can keep monitoring the other
+    // runners. Core identity, SHA, mode and timestamps remain strict below.
+    const ownedMetadataStatus = runnerOwnedMetadataStatus(value);
+    if (ownedMetadataStatus === "complete") validateRunnerOwnedHeartbeat(value, runner.key);
     const required = ["schema", "runnerId", "serviceUnit", "runtimeSha", "expectedSha", "workingDirectory", "mode", "liveEnabled", "safetyState", "heartbeatAt", "lastTickAt"];
     for (const key of required) if (!(key in value)) throw new Error(`${runner.key} heartbeat.${key} is missing`);
     const v4Schema = runner.key === "V12_V4" && value.schema === "disdex-v12-v4-runner-heartbeat/v1";
@@ -478,6 +491,15 @@ async function readHeartbeat(config, runner, now) {
     if (value.runtimeSha !== runner.expectedSha || value.expectedSha !== runner.expectedSha) throw new Error(`${runner.key} heartbeat SHA does not match release`);
     if (value.workingDirectory !== runner.expectedCwd) throw new Error(`${runner.key} heartbeat cwd does not match release`);
     if (!heartbeatModeAllowed(value, runner.key, config.monitorOnly)) throw new Error(`${runner.key} heartbeat mode is not compatible with watchdog mode`);
+    if (ownedMetadataStatus === "partial") {
+        return {
+            present: true,
+            valid: true,
+            value,
+            safeState: false,
+            reason: `${runner.key} heartbeat has partial runner-owned metadata`,
+        };
+    }
     const healthReason = safeReason(value.healthReason || value.reason || "");
     if (value.liveEnabled !== true) return { present: true, valid: true, value, safeState: false, reason: healthReason || `${runner.key} service identity is not current` };
     if (value.safetyState !== "HEALTHY") return { present: true, valid: true, value, safeState: false, reason: healthReason || `safetyState=${value.safetyState}` };
@@ -1011,6 +1033,21 @@ function selfTest() {
         lastTickAt: Date.now(),
     };
     validateRunnerOwnedHeartbeat(snapshotOnlyHeartbeat, "V12_X1_ALL");
+    const partialRunnerOwnedHeartbeat = {
+        ...snapshotOnlyHeartbeat,
+        lastReconciliationAt: null,
+        lastDecision: null,
+        reason: "partial metadata self-test",
+        symbols: [],
+        // caps is intentionally absent to model a runner-owned partial
+        // heartbeat; the watchdog must classify it as HOLD, not exit 1.
+        restartAttempts: 0,
+        updatedAt: Date.now(),
+    };
+    if (runnerOwnedMetadataStatus(partialRunnerOwnedHeartbeat) !== "partial") {
+        throw new Error("partial runner-owned metadata status self-test failed");
+    }
+    console.log("DISDEX_CURRENT_WATCHDOG_PARTIAL_METADATA_FAIL_CLOSED_SELFTEST_PASS");
     const blockedSnapshotHeartbeat = {
         ...snapshotOnlyHeartbeat,
         liveEnabled: false,
