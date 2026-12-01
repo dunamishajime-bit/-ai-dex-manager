@@ -45,9 +45,9 @@
     "sharedCryptoDailyLossPct": 7.5,
     "grossCaps": {
       "crypto": 3,
-      "stock": 1.5,
-      "total": 3.5,
-      "hype": 1
+      "stock": 4,
+      "total": 4.25,
+      "hype": 1.5
     }
   },
   "globalHold": {

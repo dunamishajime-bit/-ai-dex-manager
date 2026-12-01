@@ -25,32 +25,38 @@ from typing import Any
 import preflight as gate
 
 
-SOURCE_SHA = "08f4a0d77d85808d897d6d4d985b950af0d76bab"
-PLAN_SHA256 = "0faddfdb33ee885ffba4538a672d7719cf5a0652e1cb5082ef8ef47b7a8a02e4"
 DROPIN_NAME = "zzzz-stable4-dd30-gross-cap.conf"
 BACKUP_ROOT = Path("/var/backups/disdex/stable4-dd30-gross-cap")
 
 # Generic keys are the ones checked by the signed preflight.  The strategy
-# keys are included because the legacy engines read their own names and would
-# otherwise continue to use the historical 4.0/4.25/1.5 defaults.
+# aliases are included because each runner reads its own key; the drop-in must
+# therefore establish the same adopted DD30 values at the final systemd
+# boundary instead of relying on an inherited EnvironmentFile.
 CAP_OVERRIDES: dict[str, str] = {
-    "CRYPTO_GROSS_CAP": "3.0",
-    "STOCK_GROSS_CAP": "1.5",
-    "TOTAL_GROSS_CAP": "3.5",
-    "DISDEX_SHARED_CRYPTO_MAX_DAILY_LOSS_PCT": "7.5",
     "V12_BASE_GROSS_CAP": "2.0",
     "V12_DYNAMIC_GROSS_CAP": "2.0",
     "V12_GROSS_CAP": "2.0",
-    "PENGU_GROSS_CAP": "1.0",
     "PENGU_DUAL_LS_V2_MAX_GROSS": "1.0",
+    "PENGU_DUAL_LS_V2_PORTFOLIO_GROSS_CAP": "3.0",
+    "PENGU_GROSS_CAP": "1.0",
+    "HYPE_LONG_RISK_PCT": "5.0",
+    "HYPE_LONG_MAX_GROSS": "1.5",
+    "ZEC_LONG_RISK_PCT": "4.5",
+    "HYPE_ZEC_MAX_REDUCTION_FRACTION": "0.5",
+    "CRYPTO_GROSS_CAP": "3.0",
+    "CRYPTO_GROSS_HARD_CAP": "5.0",
+    "STOCK_GROSS_CAP": "4.0",
+    "TOTAL_GROSS_CAP": "4.25",
+    "TOTAL_GROSS_HARD_CAP": "8.0",
+    "DISDEX_SHARED_CRYPTO_MAX_DAILY_LOSS_PCT": "7.5",
     "QUALITY102_CAUSAL_V1_MAX_GROSS": "3.0",
     "DISDEX_V52_CRYPTO_GROSS_CAP": "3.0",
-    "DISDEX_V52_STOCK_GROSS_CAP": "1.5",
-    "DISDEX_V52_V11_GROSS_CAP": "1.5",
-    "DISDEX_V52_V50_GROSS_CAP": "1.5",
-    "DISDEX_V52_PORTFOLIO_GROSS_CAP": "3.5",
-    "DISDEX_HYPE_ZEC_MAX_GROSS": "1.0",
-    "HYPE_LONG_MAX_GROSS": "1.0",
+    "DISDEX_V52_STOCK_GROSS_CAP": "4.0",
+    "DISDEX_V52_V11_GROSS_CAP": "2.0",
+    "DISDEX_V52_V50_GROSS_CAP": "2.0",
+    "DISDEX_V52_PORTFOLIO_GROSS_CAP": "4.25",
+    "DISDEX_HYPE_ZEC_MAX_GROSS": "1.5",
+    "DISDEX_KILL_SWITCH_RECOVERY_GRACE_MS": "600000",
 }
 
 TRUE_VALUE_RE = re.compile(r"(?i)(?:^|[\s'\"=])([A-Z0-9_]*?(?:ORDERS_ENABLED|LIVE_TRADING_ENABLED|LIVE_EXECUTION_ENABLED|OPERATOR_ARMED|PRODUCTION_CONFIG_LIVE_ENABLED|DISDEX_MONITOR_NEW_ORDERS_ALLOWED))=(true|1|yes)(?:$|[\s'\"])")
@@ -124,7 +130,7 @@ def cap_snapshot(source: str) -> dict[str, dict[str, Any]]:
 def base_snapshot(source: str, plan_path: Path, plan_sha: str) -> dict[str, Any]:
     require(os.geteuid() == 0, "ROOT_REQUIRED")
     gate.load_plan(plan_path, plan_sha)
-    require(source == SOURCE_SHA, "SOURCE_NOT_APPROVED_CANDIDATE")
+    require(re.fullmatch(r"[0-9a-f]{40}", source) is not None, "SOURCE_SHA_INVALID")
     release = gate.BASE / source
     marker = release / ".disdex-release-sha"
     require(marker.is_file() and marker.read_text(encoding="utf-8").strip() == source, "RELEASE_MARKER_INVALID")

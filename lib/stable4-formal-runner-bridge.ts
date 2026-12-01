@@ -13,7 +13,8 @@ import {
   type Stable4FormalCycle, type Stable4FormalExit, type Stable4FormalPosition,
   type Stable4FormalState, type Stable4RunnerCycleReport,
 } from "./stable4-seven-runner-runtime";
-import type {RunnerDdState} from "./disdex-runner-cumulative-dd";
+import type {RunnerDdObservation, RunnerDdState} from "./disdex-runner-cumulative-dd";
+import type {Stable4CumulativeDdLedgerLike} from "./stable4-cumulative-dd-ledger";
 
 export type Stable4FormalBridgeTick = Readonly<{
   runner: Stable4Runner; now: number; ddState?: RunnerDdState;
@@ -24,21 +25,32 @@ export type Stable4FormalBridgeTick = Readonly<{
 export class Stable4FormalRunnerBridge {
   private readonly states:Record<Stable4Runner,Stable4FormalState>;
   private lastObservation:Stable4RunnerCycleReport|undefined;
-  constructor(readonly releaseSha:string, private readonly clock:()=>number=Date.now){
+  private readonly clock:()=>number;
+  private readonly ddLedger?:Stable4CumulativeDdLedgerLike;
+  constructor(readonly releaseSha:string, clockOrLedger: (()=>number)|Stable4CumulativeDdLedgerLike=Date.now, ledger?:Stable4CumulativeDdLedgerLike){
     if(!/^[a-f0-9]{40}$/i.test(releaseSha))throw Error("STABLE4_FORMAL_BRIDGE_SHA_INVALID");
+    if(typeof clockOrLedger === "function") { this.clock=clockOrLedger; this.ddLedger=ledger; }
+    else { this.clock=Date.now; this.ddLedger=clockOrLedger; }
     this.states=Object.fromEntries(STABLE4_RUNNERS.map(r=>[r,initialStable4FormalState(r,releaseSha)])) as Record<Stable4Runner,Stable4FormalState>;
   }
   tick(input:Stable4FormalBridgeTick):Stable4FormalCycle{
     if(!Number.isSafeInteger(input.now)||input.now<=0)throw Error("STABLE4_FORMAL_BRIDGE_CLOCK_INVALID");
+    const ddState=input.ddState??this.ddLedger?.state();
     const c=advanceStable4FormalRunnerCycle({
       now:input.now,releaseSha:this.releaseSha,runner:input.runner,state:this.states[input.runner],
-      ddState:input.ddState,candidate:input.candidate,position:input.position,exit:input.exit,
+      ddState,candidate:input.candidate,position:input.position,exit:input.exit,
     });
     this.states[input.runner]=c.state;
     const candidates=Object.fromEntries(STABLE4_RUNNERS.map(r=>[r,r===input.runner?Boolean(input.candidate):false])) as Record<Stable4Runner,boolean>;
-    this.lastObservation=observeStable4RunnerCycle({now:input.now,releaseSha:this.releaseSha,ddState:input.ddState,candidates});
+    this.lastObservation=observeStable4RunnerCycle({now:input.now,releaseSha:this.releaseSha,ddState,candidates});
     return c;
   }
+  /** Advance the bridge-owned ledger once per signed/reconciled mark. */
+  updateDd(observation:RunnerDdObservation):RunnerDdState{
+    if(!this.ddLedger)throw Error("STABLE4_FORMAL_BRIDGE_DD_LEDGER_REQUIRED");
+    return this.ddLedger.update(observation);
+  }
+  ddState():RunnerDdState|undefined{return this.ddLedger?.state();}
   state(runner:Stable4Runner){return this.states[runner];}
   observation(){return this.lastObservation;}
 }

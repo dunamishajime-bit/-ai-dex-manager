@@ -37,7 +37,7 @@ class Stable4Dd30PreflightContractTests(unittest.TestCase):
         self.assertEqual(value["economics"]["sharedCryptoDailyLossPct"], 7.5)
         self.assertEqual(
             value["economics"]["grossCaps"],
-            {"crypto": 3.0, "stock": 1.5, "total": 3.5, "hype": 1.0},
+            {"crypto": 3.0, "stock": 4.0, "total": 4.25, "hype": 1.5},
         )
 
     def test_tampered_plan_hash_fails_closed(self) -> None:
@@ -52,12 +52,10 @@ class Stable4Dd30PreflightContractTests(unittest.TestCase):
 
     def test_expected_runtime_caps_are_not_legacy_caps(self) -> None:
         self.assertEqual(module.EXPECTED_CAPS["CRYPTO_GROSS_CAP"], 3.0)
-        self.assertEqual(module.EXPECTED_CAPS["STOCK_GROSS_CAP"], 1.5)
-        self.assertEqual(module.EXPECTED_CAPS["TOTAL_GROSS_CAP"], 3.5)
-        self.assertNotEqual(module.EXPECTED_CAPS["STOCK_GROSS_CAP"], 4.0)
-        self.assertNotEqual(module.EXPECTED_CAPS["TOTAL_GROSS_CAP"], 4.25)
+        self.assertEqual(module.EXPECTED_CAPS["STOCK_GROSS_CAP"], 4.0)
+        self.assertEqual(module.EXPECTED_CAPS["TOTAL_GROSS_CAP"], 4.25)
 
-    def test_dd30_source_baseline_blocks_current_inconsistent_live_plan(self) -> None:
+    def test_dd30_source_baseline_matches_current_live_plan(self) -> None:
         baseline = json.loads((ROOT / "docs" / "production" /
             "STABLE4_DD30_MONITOR_ONLY_ROOT_PLAN_20261123.json").read_text(encoding="utf-8"))
         expected = baseline["economics"]
@@ -66,13 +64,6 @@ class Stable4Dd30PreflightContractTests(unittest.TestCase):
             (3.0, 4.0, 4.25),
         )
         plan = module.load_plan(PLAN, hashlib.sha256(PLAN.read_bytes()).hexdigest())
-        # Existing owner LIVE plan uses a different research Gross policy.
-        with self.assertRaisesRegex(module.GateError, "STABLE4_DD30_GROSS_LINEAGE_MISMATCH"):
-            module.require_stable4_dd30_gross_source_consistency(plan)
-        # The source-policy check is a pure guard; it does not modify economics.
-        plan["economics"]["grossCaps"] = {
-            "crypto": 3.0, "stock": 4.0, "total": 4.25, "hype": 1.5,
-        }
         module.require_stable4_dd30_gross_source_consistency(plan)
 
     def test_gate_has_no_execute_flag(self) -> None:
