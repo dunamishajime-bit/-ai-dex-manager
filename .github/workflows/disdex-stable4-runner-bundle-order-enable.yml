@@ -90,17 +90,17 @@ jobs:
           set -euo pipefail
           [[ "$APPROVAL_ID" =~ ^[0-9a-f-]{36}$ ]]
           [[ "$SOURCE_SHA" == "d48e66b174859d206c9e927ddc01f28e51ef4540" ]]
-          [[ "$PLAN_SHA256" == "4d65e4d5e1efe19329240045d51c3f4f4dabedcbba604830d7c8badabb1cfe80" ]]
-          grep -Fq 'BUNDLE_CONTRACT_REVISION = "600b52825215fbbaf044f790434f8343660af74a"' scripts/ops/deploy/disdex_runner_scoped_order_enable.py
+          [[ "$PLAN_SHA256" == "608b791c66e8218aae687f871dd9088b77887a5b55f75067c80d78108549ebd3" ]]
+          grep -Fq 'BUNDLE_CONTRACT_REVISION = "fee70eb2869e934a491d887b71418663a85191d0"' scripts/ops/deploy/disdex_runner_scoped_order_enable.py
           python3 - <<'PY'
           import hashlib, json
           from pathlib import Path
           body=json.loads(Path('config/stable4-dd30-runner-bundle-manifest.json').read_text(encoding='utf-8'))
-          expected='4d65e4d5e1efe19329240045d51c3f4f4dabedcbba604830d7c8badabb1cfe80'
+          expected='608b791c66e8218aae687f871dd9088b77887a5b55f75067c80d78108549ebd3'
           actual=hashlib.sha256(json.dumps(body,sort_keys=True,separators=(',',':'),ensure_ascii=True,allow_nan=False).encode('ascii')).hexdigest()
           assert actual == expected, (actual, expected)
           assert body['sourceSha']=='d48e66b174859d206c9e927ddc01f28e51ef4540'
-          assert body['contractRevision']=='600b52825215fbbaf044f790434f8343660af74a'
+          assert body['contractRevision']=='fee70eb2869e934a491d887b71418663a85191d0'
           assert body['economics']=={'cryptoGrossCap':3,'hypeTrendGrossCap':1.5,'penguDdProtectionPct':17,'penguGrossCap':1,'sharedRiskDailyLossPct':7.5,'stockGrossCap':4,'totalGrossCap':4.25,'v4AggregateGrossCap':2,'v4NewOrderDdStopPct':30,'v52V11GrossCap':2,'v52V50GrossCap':2}
           print('STABLE4_DD30_BUNDLE_MANIFEST=PASS')
           PY

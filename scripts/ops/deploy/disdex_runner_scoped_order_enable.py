@@ -52,11 +52,11 @@ ACK = "I_ACK_REAL_MONEY_LIVE_ACTIVATION"
 BUNDLE_OPERATION = "STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE"
 BUNDLE_SCOPE = "STABLE4_SCOPED_RUNNERS"
 BUNDLE_SOURCE_SHA = "d48e66b174859d206c9e927ddc01f28e51ef4540"
-BUNDLE_PLAN_SHA256 = "4d65e4d5e1efe19329240045d51c3f4f4dabedcbba604830d7c8badabb1cfe80"
+BUNDLE_PLAN_SHA256 = "608b791c66e8218aae687f871dd9088b77887a5b55f75067c80d78108549ebd3"
 # The bundle plan binds the Root executor revision as well as the trading
 # release.  Updating the executor contract therefore produces a new exact
 # plan/approval instead of silently reusing an older monitor-only request.
-BUNDLE_CONTRACT_REVISION = "600b52825215fbbaf044f790434f8343660af74a"
+BUNDLE_CONTRACT_REVISION = "fee70eb2869e934a491d887b71418663a85191d0"
 BUNDLE_OPERATOR_TARGET = "DD1296_FINAL_ALLIN_10BPS"
 # The monitor cutover deliberately leaves the canonical operator artifact
 # untouched.  The scoped bundle uses four private, root-owned artifacts so a
