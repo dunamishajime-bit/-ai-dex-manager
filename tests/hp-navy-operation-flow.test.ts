@@ -23,11 +23,15 @@ test("signal and skip motion uses a constant distance-based speed",()=>{
  for(const [,logic] of RUNNERS){
   const e=operationMotion("SIGNAL",logic,null);
   const s=operationMotion("SKIPPED",logic,null);
-  assert.ok(e.path.startsWith("M 112 132"));
+  const y=30+RUNNERS.findIndex(x=>x[1]===logic)*34;
+  assert.equal(e.path,`M 112 132 H 165 V ${y} H 296 H 333 V 132 H 447`);
   assert.ok(e.tagFraction>0&&e.tagFraction<1);
-  assert.ok(Math.abs(s.seconds-e.seconds-1.73)<1e-10);
+  assert.ok(Math.abs(s.seconds-e.seconds-1.5)<1e-10);
  }
- assert.equal(operationMotion("ENTRY_FILL","V4",null).seconds,2.5);
+ assert.equal(operationMotion("ENTRY_FILL","V4",null).seconds,2.91);
+ assert.equal(operationMotion("ENTRY_FILL","V4",null).path,"M 494 132 H 635 V 282");
+ assert.equal(operationMotion("EXIT_FILL","V4",1).path,"M 635 282 V 132 H 746 V 83 H 856");
+ assert.equal(operationMotion("EXIT_FILL","V4",-1).path,"M 635 282 V 132 H 746 V 181 H 856");
  assert.equal(operationMotion("EXIT_FILL","V4",null).path,"");
  assert.equal(operationMotion("SIGNAL","UNATTRIBUTED",null).path,"");
 });

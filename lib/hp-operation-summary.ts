@@ -53,14 +53,14 @@ export function operationMotion(kind:FlowEvent["kind"],logic:FlowEvent["logic"],
  const idx=RUNNERS.findIndex(([,name])=>name===logic);
  const y=idx<0?132:30+idx*34;
  const dy=Math.abs(y-132);
- const afterFilter=`M 112 132 H 127 V ${y} H 242 H 275 V 132 H 373`;
+ const afterFilter=`M 112 132 H 165 V ${y} H 296 H 333 V 132 H 447`;
  const branched=(kind==="SIGNAL"||kind==="SKIPPED")&&idx>=0;
  let path="",distance=0,tagAfter=0;
  if(branched){
-  path=afterFilter+(kind==="SKIPPED"?" V 282 H 350":"");
-  distance=261+2*dy+(kind==="SKIPPED"?173:0);
-  tagAfter=130+dy;
- } else if(kind==="ENTRY_FILL"){path="M 420 132 H 520 V 282";distance=250;}
- else if(kind==="EXIT_FILL"&&pnl!==null){const exitY=pnl>=0?83:181;path=`M 520 282 V 132 H 688 H 746 V ${exitY} H 856`;distance=486+Math.abs(exitY-132);}
+  path=afterFilter+(kind==="SKIPPED"?" V 282":"");
+  distance=335+2*dy+(kind==="SKIPPED"?150:0);
+  tagAfter=184+dy;
+ } else if(kind==="ENTRY_FILL"){path="M 494 132 H 635 V 282";distance=291;}
+ else if(kind==="EXIT_FILL"&&pnl!==null){const exitY=pnl>=0?83:181;path=`M 635 282 V 132 H 746 V ${exitY} H 856`;distance=371+Math.abs(exitY-132);}
  return {path,seconds:distance/100,tagFraction:distance?tagAfter/distance:0};
 }
