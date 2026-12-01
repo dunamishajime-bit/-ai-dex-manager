@@ -16,6 +16,7 @@ from scripts.ops.deploy.disdex_stable4_dd30_monitor_cutover import (
     harden_immutable_tree,
     hold_metadata_valid,
     q102_metadata_valid,
+    monitor_supervisor_stale_paths,
     materialize_v4_staged_overlay,
     parse_unit_health_snapshot,
     target_plan,
@@ -120,6 +121,28 @@ class Stable4Dd30MonitorCutoverTest(unittest.TestCase):
         with patch.object(cutover, "unit_property", return_value=guard + " " + risk + " " + duplicate):
             with self.assertRaisesRegex(cutover.ContractError, "PENGU_EFFECTIVE_SAFETY_DEPENDENCY_MISMATCH"):
                 cutover.validate_pengu_safety_dependencies("pengu.service", guard, risk)
+
+    def test_stale_monitor_supervisor_dropins_are_allowlisted_and_discovered(self):
+        target = "a" * 40
+        with tempfile.TemporaryDirectory(dir=ROOT) as directory:
+            root = pathlib.Path(directory)
+            watchdog_dir = root / "disdex-runner-watchdog.service.d"
+            health_dir = root / "disdex-runner-health-snapshot.service.d"
+            watchdog_dir.mkdir()
+            health_dir.mkdir()
+            stale = watchdog_dir / "~~~~disdex-monitor-supervisor-d48e66b17485.conf"
+            current = watchdog_dir / ("~~~~disdex-monitor-supervisor-" + target[:12] + ".conf")
+            stale.write_text("[Service]\nExecStart=/old\n", encoding="utf-8")
+            current.write_text("[Service]\nExecStart=/current\n", encoding="utf-8")
+            with patch.object(cutover, "MONITOR_SYSTEMD_ROOT", root):
+                self.assertEqual(monitor_supervisor_stale_paths(target), [stale])
+                stale.unlink()
+                self.assertEqual(monitor_supervisor_stale_paths(target), [])
+            bad = health_dir / "~~~~disdex-monitor-supervisor-bad.conf"
+            bad.symlink_to(stale)
+            with patch.object(cutover, "MONITOR_SYSTEMD_ROOT", root):
+                with self.assertRaisesRegex(cutover.ContractError, "MONITOR_SUPERVISOR_STALE_PATH_UNSAFE"):
+                    monitor_supervisor_stale_paths(target)
 
     def test_adopted_dd30_gross_is_bound_per_runner_after_environment_files(self):
         target = "a" * 40
