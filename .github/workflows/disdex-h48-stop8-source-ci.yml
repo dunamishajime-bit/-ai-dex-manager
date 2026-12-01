@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
       - run: npm ci --ignore-scripts
       - name: H48 source-only regression (no credentials, no venue)
-        run: node --import tsx --test tests/hype-h48-*.test.ts tests/stable4-h48-owner-approval-policy.test.ts
+        run: node --import tsx --test tests/hype-h48-*.test.ts tests/stable4-h48-owner-approval-policy.test.ts tests/disdex-runner-cumulative-dd.test.ts
       - name: Certificate preflight unit tests
         run: python3 -B -m unittest discover -s tests -p test_h48_stop8_certificate_preflight.py
       - name: Static TypeScript validation
