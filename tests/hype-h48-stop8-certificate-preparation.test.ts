@@ -89,3 +89,11 @@ test("preexisting permit, partial artifact, and busy lock reject without new rec
   }finally{await rm(dir,{recursive:true,force:true})}
  }
 });
+
+import {validateH48ProtectedShadowPlan} from "../lib/hype-h48-stop8-certificate-plan";
+test("protected shadow requires exact independently pinned canonical plan",()=>{
+ assert.deepEqual(validateH48ProtectedShadowPlan(bytes,sha,digest),{planSha256:digest,orderAuthority:false});
+ assert.throws(()=>validateH48ProtectedShadowPlan(bytes,sha,""),/SHADOW_PLAN_PIN_REQUIRED/);
+ assert.throws(()=>validateH48ProtectedShadowPlan(bytes,sha,"f".repeat(64)),/SHADOW_PLAN_DIGEST_MISMATCH/);
+ assert.throws(()=>validateH48ProtectedShadowPlan(bytes,"b".repeat(40),digest));
+});

@@ -44,3 +44,12 @@ export function assertH48CertificateMatchesPlan(input:{
      c.maxSlippageBps!==plan.maxSlippageBps||c.expiresAt-c.issuedAt!==plan.certificateTtlMs)
     fail("CERTIFICATE_LIMITS_NOT_BOUND_TO_SIGNED_PLAN");
 }
+
+/** Protected SHADOW must consume the same canonical plan, independently pinned.
+ * This is a read-only identity check, never a certificate or order grant. */
+export function validateH48ProtectedShadowPlan(raw:Uint8Array,sourceSha:string,expectedPlanSha256:string){
+ if(!/^[a-f0-9]{64}$/.test(expectedPlanSha256))fail("SHADOW_PLAN_PIN_REQUIRED");
+ const result=validateH48CertificatePlan(raw,sourceSha);
+ if(result.planSha256!==expectedPlanSha256)fail("SHADOW_PLAN_DIGEST_MISMATCH");
+ return Object.freeze({planSha256:result.planSha256,orderAuthority:false as const});
+}
