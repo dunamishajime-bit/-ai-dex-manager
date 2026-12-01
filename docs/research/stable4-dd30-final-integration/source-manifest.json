@@ -103,7 +103,7 @@
     {
       "action": "replay_binding_audit",
       "path": "docs/research/stable4-dd30-final-integration/native-contract-replay.json",
-      "sha256": "pending-after-push",
+      "sha256": "d52464530721f7ad580ebbbeae3c4f5902056141b60dcd660da55824f30165d6",
       "source": "current_candidate"
     }
   ],
