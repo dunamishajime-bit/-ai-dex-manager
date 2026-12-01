@@ -11,6 +11,7 @@ on:
       - 'scripts/**'
       - 'ops/**'
       - 'tests/**'
+      - 'docs/research/stable4-dd30-integration/**'
       - 'docs/production/STABLE4_DD30_INTEGRATED_SOURCE_MANIFEST_20261123.json'
       - 'docs/production/STABLE4_DD30_MONITOR_ONLY_ROOT_PLAN_20261123.json'
       - 'scripts/ops/deploy/disdex_stable4_dd30_monitor_cutover.py'
@@ -92,10 +93,22 @@ jobs:
             tests/hype-h48-stop8-policy-intent.test.ts \
             tests/hype-h48-stop8-retirement.test.ts
 
-      - name: Re-run current annual and synthetic monitor-only integration BT
+      - name: Execute real research-tape annual and six-regime BT (monitor-only)
         env:
           DISDEX_AI_OUTPUT_ROOT: ${{ runner.temp }}/disdex-ai-output
         run: npx tsx scripts/research/stable4-dd30-integrated-bt.ts
+
+      - name: Execute QAON7 real-data parity and behavioral integration tests
+        env:
+          DISDEX_AI_OUTPUT_ROOT: ${{ runner.temp }}/disdex-ai-output
+        run: |
+          npx tsx scripts/research/stable4-dd30-qaon7-parity.ts
+          node --import tsx --test --test-concurrency=1 tests/stable4-dd30-real-integration.test.ts
+
+      - name: Execute preserved deterministic smoke replay separately
+        env:
+          DISDEX_AI_OUTPUT_ROOT: ${{ runner.temp }}/disdex-ai-output
+        run: npx tsx scripts/research/stable4-dd30-smoke-bt.ts
 
       - name: Audit restored feature paths and order gate
         env:
