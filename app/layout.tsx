@@ -10,9 +10,9 @@ import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { TopBar } from "@/components/layout/TopBar";
 import { TradeNotificationToast } from "@/components/features/TradeNotificationToast";
-import ParticleBackground from "@/components/layout/ParticleBackground";
+
 import { BottomNav } from "@/components/layout/BottomNav";
-import { LiveProductionBanner } from "@/components/layout/LiveProductionBanner";
+
 import { LoginPage } from "@/components/features/LoginPage";
 import LearningIndicator from "@/components/features/LearningIndicator";
 import { CurrencyProvider } from "@/context/CurrencyContext";
@@ -76,15 +76,15 @@ function AppLayout({ children }: { children: React.ReactNode }) {
 
   // Keep the existing Owner AuthGuard, but isolate this read-only workspace.
   if (pathname === "/bt-verification" || pathname?.startsWith("/bt-verification/")) {
-    return <AuthGuard><div className="min-h-dvh bg-[#081321] text-slate-100">{children}</div></AuthGuard>;
+    return <AuthGuard><div className="navy-shell min-h-dvh bg-[#061326] text-slate-100">{children}</div></AuthGuard>;
   }
   return (
     <AuthGuard>
-      <div className="flex h-dvh min-h-0 overflow-hidden bg-cyber-black text-white">
+      <div className="navy-shell flex h-dvh min-h-0 overflow-hidden bg-cyber-black text-white">
         <Sidebar />
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           <TopBar />
-          <LiveProductionBanner compact={pathname === "/realtime"} />
+
           <main className={pathname === "/realtime" ? "custom-scrollbar min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto p-2 pb-16 md:pb-2" : "custom-scrollbar min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto p-4 pb-16 md:p-6 md:pb-4"}>{children}</main>
         </div>
         <FlashEffect />
@@ -104,7 +104,7 @@ export default function RootLayout({
   return (
     <html lang="ja">
       <head>
-        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>{SITE_BRAND_NAME}</title>
         <meta name="description" content="個人用の運用状況とトレード履歴を確認するための非公開サイトです。" />
         <meta name="robots" content="noindex, nofollow" />
@@ -113,7 +113,7 @@ export default function RootLayout({
         <link rel="manifest" href="/manifest.webmanifest" />
         <link rel="icon" href="/favicon.ico" />
         <link rel="apple-touch-icon" href="/icon-192.png" />
-        <meta name="theme-color" content="#000000" />
+        <meta name="theme-color" content="#061326" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content={SITE_BRAND_NAME} />
@@ -151,7 +151,7 @@ export default function RootLayout({
           <Web3Provider>
             <CurrencyProvider>
               <SimulationProvider>
-                <ParticleBackground />
+
                 <AppLayout>{children}</AppLayout>
               </SimulationProvider>
             </CurrencyProvider>

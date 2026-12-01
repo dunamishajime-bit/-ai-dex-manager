@@ -15,12 +15,13 @@ const NAV_ITEMS = [
   { icon: Wallet, label: "ウォレット", href: "/wallets" },
   { icon: CalendarDays, label: "損益", href: "/performance" },
   { icon: FileText, label: "履歴", href: "/history" },
+  { icon: BarChart3, label: "LIVE承認", href: "/production-approval" },
   { icon: Settings, label: "設定", href: "/settings" },
 ] as const;
 
 export function BottomNav() {
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-[#7c6d38]/30 bg-[#06090f]/95 backdrop-blur-xl safe-area-bottom md:hidden">
+    <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-[#338dc5]/30 bg-[#081a30]/95 backdrop-blur-xl safe-area-bottom md:hidden">
       <div className="flex items-stretch overflow-x-auto overscroll-x-contain [scrollbar-width:none]">
         {NAV_ITEMS.map((item) => (
           <BottomNavItem key={item.href} {...item} />
@@ -39,10 +40,10 @@ function BottomNavItem({ icon: Icon, label, href }: (typeof NAV_ITEMS)[number]) 
       href={href}
       className={cn(
         "relative flex min-w-[48px] flex-1 flex-col items-center justify-center gap-1 px-1 py-2 text-center transition-all duration-200",
-        isActive ? "text-[#f0df9c]" : "text-white/45 hover:text-white/72 active:text-[#f0df9c]",
+        isActive ? "text-[#8ad9ff]" : "text-white/45 hover:text-white/72 active:text-[#8ad9ff]",
       )}
     >
-      {isActive ? <div className="absolute left-1/2 top-0 h-0.5 w-8 -translate-x-1/2 rounded-full bg-[#d4b45a]" /> : null}
+      {isActive ? <div className="absolute left-1/2 top-0 h-0.5 w-8 -translate-x-1/2 rounded-full bg-[#42c6ff]" /> : null}
       <Icon className="h-5 w-5" />
       <span className="text-[9px] leading-none">{label}</span>
     </Link>
