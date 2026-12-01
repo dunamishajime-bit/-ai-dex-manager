@@ -1,0 +1,78 @@
+name: STABLE4 DD30 formal integration (monitor-only)
+
+on:
+  pull_request:
+    paths:
+      - "lib/stable4-*.ts"
+      - "lib/v12-v4-*.ts"
+      - "lib/idle-*.ts"
+      - "lib/hype-h48-*.ts"
+      - "lib/pengu-*.ts"
+      - "lib/disdex-q102-qaon7-*.ts"
+      - "scripts/disdex-*-live-runner.ts"
+      - "scripts/disdex-hype-h48-native-shadow.ts"
+      - "scripts/disdex-v13d-v11eq-v96-live-runner.ts"
+      - "scripts/research/stable4-dd30-*.ts"
+      - "tests/stable4-*.test.ts"
+      - "tests/dd30-q102-*.test.ts"
+      - "tests/v12-v4-adopted-r21.test.ts"
+      - "tests/pengu-adopted-p91.test.ts"
+      - "tsconfig.stable4-final.json"
+      - "tsconfig.stable4-runner-paths.json"
+      - ".github/workflows/disdex-stable4-formal-integration-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  formal-monitor-only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      DISDEX_AI_OUTPUT_ROOT: ${{ runner.temp }}/disdex-ai-output
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - name: Install reviewed dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Type-check restored formal modules
+        run: |
+          npx tsc -p tsconfig.stable4-final.json --noEmit --pretty false
+          npx tsc -p tsconfig.stable4-runner-paths.json --noEmit --pretty false
+      - name: Run formal seven-runner path contracts
+        run: |
+          node --import tsx --test \
+            tests/stable4-formal-runner-cycle.test.ts \
+            tests/stable4-native-runner-contracts.test.ts \
+            tests/v12-v4-adopted-r21.test.ts \
+            tests/pengu-adopted-p91.test.ts \
+            tests/dd30-q102-qaon7-observation.test.ts \
+            tests/dd30-q102-qaon7-history-runtime.test.ts \
+            tests/dd30-q102-native-deadline.test.ts \
+            tests/disdex-runner-cumulative-dd.test.ts \
+            tests/stable4-hype-priority-exit-contract.test.ts
+      - name: Run restored H48 native safety path
+        run: |
+          node --import tsx --test \
+            tests/hype-h48-native-stop8-coordinator.test.ts \
+            tests/hype-h48-native-lifecycle.test.ts \
+            tests/hype-h48-native-monitor.test.ts \
+            tests/hype-h48-native-order-executor.test.ts \
+            tests/hype-h48-resident-stop8.test.ts \
+            tests/hype-h48-protected-restart.test.ts \
+            tests/hype-h48-production-gates.test.ts \
+            tests/hype-h48-stop8-policy-intent.test.ts \
+            tests/hype-h48-stop8-retirement.test.ts
+      - name: Re-run annual and synthetic monitor-only integration BT
+        run: npx tsx scripts/research/stable4-dd30-integrated-bt.ts
+      - name: Audit feature-loss repair and order gate
+        run: |
+          npx tsx scripts/research/stable4-dd30-feature-loss-audit.ts
+          test "$(find "$DISDEX_AI_OUTPUT_ROOT" -name stable4-dd30-feature-loss-audit.json -print -quit)" != ""
+          grep -R '"ordersSent": 0' "$DISDEX_AI_OUTPUT_ROOT"

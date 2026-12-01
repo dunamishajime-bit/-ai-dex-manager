@@ -206,6 +206,8 @@ export async function readV4ProductionCertificate(sha:string,
  }finally{await f.close();}
 }
 export async function assertV4CertifiedSource(sha:string,decision:V4LiveDecisionSnapshot){
+ if(decision.candidates.some(candidate=>String(candidate.route).startsWith("R21_")))
+  throw Error("R21_EXACT_NEW_ROUTE_SOURCE_CERT_REQUIRED");
  await readV4ProductionCertificate(sha);
  if(decision.policyId!==V12_V4_V2_POLICY||decision.schema!=="v12-v4-live-decision/v1"||
    decision.orderEnabled!==false||decision.realOrderEnabledV4!==0||
@@ -216,6 +218,7 @@ export async function assertV4CertifiedSource(sha:string,decision:V4LiveDecision
 }
 export async function assertV4CertifiedOrder(sha:string,command:V4DurableOrderCommand,
  ownedDocument?:V4ExecutionDocument){
+ if(String(command.legId).includes(":R21_"))throw Error("R21_EXACT_NEW_ROUTE_ORDER_CERT_REQUIRED");
  if(!command.legId||!command.symbol||!(command.quantity>0)||!(command.price>0)||
    !["ENTRY","STOP","TAKE_PROFIT","EXIT"].includes(command.action))
   throw Error("V4_CERTIFIED_ORDER_COMMAND_INVALID");

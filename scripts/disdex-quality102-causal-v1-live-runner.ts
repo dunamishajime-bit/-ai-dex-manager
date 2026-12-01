@@ -30,11 +30,12 @@ import { Quality102CausalV1AsterMarketDataProvider } from "../lib/disdex-quality
 import { Quality102CausalV1Runner } from "../lib/disdex-quality102-causal-v1-runner";
 import { buildQuality102CausalV4Signal } from "../lib/disdex-quality102-causal-v4-signal";
 import { buildQuality102CausalV4DecisionSnapshot } from "../lib/disdex-quality102-causal-v4-observability";
-import { recordQaon7RuntimeObservation } from "../lib/disdex-q102-qaon7-runtime-path";
+import { recordQaon7RuntimeObservation, replayQaon7FromQuality102History } from "../lib/disdex-q102-qaon7-runtime-path";
 import { SignedPaperDirectTradeExecutor } from "../lib/signed-paper-direct-trade-executor";
 import { V12AsterLiveAdapter } from "../lib/v12-aster-live-adapter";
 import { classifyAsterSymbol } from "../lib/disdex-aster-portfolio-classifier";
 import { findManagedV12ProtectiveOrders, findManagedV12V4ProtectiveOrders, findManagedFetBrk48ProtectiveOrders, findManagedIdlePriorityShortProtectiveOrders } from "../lib/disdex-managed-protective-orders";
+import {Stable4FormalRunnerBridge,formalCandidateFromSignal} from "../lib/stable4-formal-runner-bridge";
 
 const SHA_PATTERN = /^[0-9a-f]{40}$/i;
 const DEFAULT_STATE_ROOT = "/var/lib/disdex/quality102-causal-v1";
@@ -559,15 +560,16 @@ export function buildQuality102CausalV1Runner(env: NodeJS.ProcessEnv = process.e
             await writeFile(temporary, JSON.stringify(snapshot, null, 2) + "\n", { encoding: "utf8", mode: 0o600 });
             await rename(temporary, target);
         },
-        qaon7Observer: async ({ decisionTs }) => {
-            // Keep the formal Q102 process connected to QAON7 observation
-            // without inferring an entry from ordinary Q102 history. Until
-            // matured labels arrive from the adopted read-only feed, persist
-            // an explicit unavailable decision and never authorize an order.
+        qaon7Observer: async ({ history, decisionTs }) => {
+            // Feed the adopted QAON7 observer with the same closed ASTER/BTC
+            // H1 history that drives the formal Q102 selector.  This is not a
+            // second signal path: it is the point-in-time QAON7 decision stage
+            // attached to the runner tick, and it remains order-disabled.
+            const observation = replayQaon7FromQuality102History(history, decisionTs);
             await recordQaon7RuntimeObservation({
                 path: config.qaon7RuntimePath,
                 now: decisionTs,
-                prediction: null,
+                prediction: observation.prediction,
                 activePosition: false,
                 unresolvedPendingEntry: false,
             });
@@ -617,6 +619,7 @@ async function main(): Promise<void> {
         return;
     }
     const built = buildQuality102CausalV1Runner();
+    const formalBridge=new Stable4FormalRunnerBridge(built.config.runtimeCommitSha);
     console.log(JSON.stringify({
         event: "quality102-causal-v1-runner-start",
         strategyId: QUALITY102_CAUSAL_V1.strategyId,
@@ -642,7 +645,11 @@ async function main(): Promise<void> {
     process.on("SIGTERM", stop);
     do {
         const result = await built.runner.tick();
-        console.log(JSON.stringify({ timestamp: new Date().toISOString(), ...result }));
+        const formalCycle=formalBridge.tick({runner:"Q102",now:Date.now(),candidate:result.signal&&result.signal.symbol&&result.signal.side!==0?formalCandidateFromSignal({
+            id:[result.signal.symbol,result.signal.referenceTs].join("|"),symbol:result.signal.symbol,
+            side:result.signal.side>0?"LONG":"SHORT",route:"Q102",entryTs:result.signal.referenceTs,gross:result.signal.requestedGross,
+        }):undefined});
+        console.log(JSON.stringify({ timestamp: new Date().toISOString(), formalCycle:formalCycle.reason, ...result }));
         if (!daemon || stopping || result.status === "manual-review") {
             if (result.status === "manual-review") process.exitCode = 2;
             break;

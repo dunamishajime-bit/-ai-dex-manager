@@ -7,6 +7,7 @@ import { createInterruptibleDelay } from "../lib/interruptible-delay";
 import { classifyAsterRateBudgetFailure, nextAsterRateBudgetRetryMs } from "../lib/disdex-aster-rate-budget-policy";
 import { nextAccountLockAwareWaitMs } from "../lib/disdex-account-lock-retry-scheduling";
 import { FET_BRK48_TRAILING_STOP_POLICY } from "../lib/fet-brk48-trailing-stop";
+import {Stable4FormalRunnerBridge,formalCandidateFromSignal} from "../lib/stable4-formal-runner-bridge";
 
 function numberEnv(name: string, fallback: number) {
   const n = Number(process.env[name]);
@@ -16,6 +17,7 @@ function numberEnv(name: string, fallback: number) {
 async function main() {
   const runtimeSha = String(process.env.DISDEX_RUNTIME_COMMIT_SHA || process.env.DISDEX_RELEASE_SHA || "").trim();
   if (!/^[0-9a-f]{40}$/i.test(runtimeSha)) throw new Error("FET_RUNTIME_SHA_REQUIRED");
+  const formalBridge=new Stable4FormalRunnerBridge(runtimeSha.toLowerCase());
   if (!/^(1|true|yes|on)$/i.test(String(process.env.FET_BRK48_LIVE_ENABLED || ""))) {
     throw new Error("FET_BRK48_LIVE_NOT_ENABLED");
   }
@@ -96,6 +98,11 @@ async function main() {
     let result;
     try {
       result = await runner.tick();
+      const formalCycle=formalBridge.tick({runner:"FET",now:Date.now(),candidate:result.signal?formalCandidateFromSignal({
+        id:["FETUSDT",result.signal.entryTs??Date.now()].join("|"),symbol:"FETUSDT",side:result.signal.side>0?"LONG":"SHORT",
+        route:"FET_BRK48",entryTs:result.signal.entryTs??Date.now(),gross:result.gross??result.signal.gross,
+      }):undefined});
+      console.log(JSON.stringify({event:"stable4-formal-cycle",runner:"FET",reason:formalCycle.reason,ordersSent:0}));
     } catch (error) {
       const deferred = classifyAsterRateBudgetFailure(error);
       if (!deferred) throw error;

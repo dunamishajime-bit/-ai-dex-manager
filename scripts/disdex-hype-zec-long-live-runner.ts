@@ -11,6 +11,7 @@ import { resolveHypeZecLongRuntime } from "../config/hypeZecLongRuntime";
 import { V12AsterLiveAdapter } from "../lib/v12-aster-live-adapter";
 import { createInterruptibleDelay } from "../lib/interruptible-delay";
 import { nextAccountLockAwareWaitMs } from "../lib/disdex-account-lock-retry-scheduling";
+import {Stable4FormalRunnerBridge} from "../lib/stable4-formal-runner-bridge";
 
 function numberEnv(name: string, fallback: number) {
   const parsed = Number(process.env[name]);
@@ -30,6 +31,8 @@ function runtimeSha(runtimeSha: string) {
 
 async function main() {
   const runtime = resolveHypeZecLongRuntime();
+  const bridgeSha=runtimeSha(runtime.runtimeSha);
+  const formalBridge=/^[a-f0-9]{40}$/.test(bridgeSha)?new Stable4FormalRunnerBridge(bridgeSha):undefined;
   if (process.argv.includes("--self-test")) {
     if (runtime.mode === "LIVE" && !boolEnv("DISDEX_HYPE_ZEC_OPERATOR_ARMED")) throw new Error("HYPE_ZEC_SELFTEST_MUST_NOT_ARM_LIVE");
     console.log(JSON.stringify({ event: "hype-zec-runner-selftest", status: "PASS", mode: runtime.mode, enabled: runtime.enabled, liveOrders: 0, cancelOrders: 0, positionChanges: 0 }));
@@ -95,7 +98,8 @@ async function main() {
   process.on("SIGTERM", stop);
   do {
     const result = await runner.tick();
-    console.log(JSON.stringify({ timestamp: new Date().toISOString(), event: "hype-zec-runner-tick", mode: runtime.mode, ...result, ordersSent: 0, cancelsSent: 0, positionChangesSent: 0 }));
+    const formalCycle=formalBridge?.tick({runner:"HYPE",now:Date.now()});
+    console.log(JSON.stringify({ timestamp: new Date().toISOString(), event: "hype-zec-runner-tick", mode: runtime.mode, ...(formalCycle?{formalCycle:formalCycle.reason}:{}), ...result, ordersSent: 0, cancelsSent: 0, positionChangesSent: 0 }));
     if (!daemon || stopping) break;
     if (result.status === "manual-review") {
       await delay.wait(manualReviewRetryMs);

@@ -15,6 +15,7 @@ import { resolveIdlePriorityShortRuntime } from "../config/idlePriorityShortRunt
 import { resolveIdleResidualLongRuntime } from "../config/idleResidualLongRuntime";
 import { IdleResidualLongRunner } from "../lib/idle-residual-long-runner";
 import { FileIdleResidualLongStateStore } from "../lib/idle-residual-long-state";
+import {Stable4FormalRunnerBridge} from "../lib/stable4-formal-runner-bridge";
 
 function numberEnv(name: string, fallback: number) {
     const value = Number(process.env[name]);
@@ -28,6 +29,7 @@ async function main() {
         process.env.DISDEX_IDLE_PRIORITY_ENABLED ||= "true";
     }
     const runtime = resolveIdlePriorityShortRuntime();
+    const formalBridge=/^[a-f0-9]{40}$/.test(runtime.runtimeSha)?new Stable4FormalRunnerBridge(runtime.runtimeSha):undefined;
     if (process.argv.includes("--self-test")) {
         idleRunnerSelfTest();
         console.log(JSON.stringify({ event: "idle-priority-short-selftest", status: "PASS", mode: runtime.mode, enabled: runtime.enabled, liveOrders: 0, cancelOrders: 0, positionChanges: 0 }));
@@ -144,6 +146,8 @@ async function main() {
                 if (residualResult.status === "manual-review" || residualResult.status === "completed" || residualResult.status === "locked") result = residualResult;
             }
         }
+        const formalCycle=formalBridge?.tick({runner:"IDLE",now:Date.now()});
+        if(formalCycle)console.log(JSON.stringify({event:"stable4-formal-cycle",runner:"IDLE",reason:formalCycle.reason,ordersSent:0}));
         if (!daemon || stopping) break;
         if (result.status === "manual-review") {
             await delay.wait(manualReviewRetryMs);

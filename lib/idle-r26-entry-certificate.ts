@@ -6,6 +6,17 @@ import {constants} from "node:fs";
 import {createPublicKey, verify} from "node:crypto";
 export const IDLE_R26_ENTRY_CERT_SCHEMA = "disdex-idle-r26-live-entry-certificate/v2" as const;
 export const IDLE_R26_TRUSTED_ISSUER_PUBLIC_KEY = "/etc/disdex/attestation/idle-r26-issuer-ed25519.pem" as const;
+/** Selection and authorization are separate.  A selected R26 release never
+ * falls back to legacy entries when its independent certificate is absent. */
+export function resolveIdleR26EntrySelection(input: { mode: "SHADOW" | "LIVE"; required: boolean; certifiedFlag: boolean }) {
+  const selected = input.required || input.certifiedFlag;
+  return {
+    applyR26: input.mode !== "LIVE" || selected,
+    requireCertificate: input.mode === "LIVE" && selected,
+    held: input.mode === "LIVE" && selected && !input.certifiedFlag,
+    allowIndependentRender: !selected,
+  } as const;
+}
 export type IdleR26EntryCert = {
   schema: typeof IDLE_R26_ENTRY_CERT_SCHEMA; approvedSha: string; ownerAcknowledgement: string;
   policy: "IDLE_R26_REMOVE_RENDER_TAO12H_JUP_REL24_VOL"; candidateRegenerated: 849; eligibleReference: 197;
