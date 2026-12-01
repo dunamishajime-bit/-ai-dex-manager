@@ -1,0 +1,53 @@
+{
+  "schema": "disdex-h48-stop8-certificate-readiness-evidence/v1",
+  "observedDateJst": "2026-12-01",
+  "activeHypeSha": "d48e66b174859d206c9e927ddc01f28e51ef4540",
+  "activeEntrypoint": "scripts/disdex-hype-trend-live-runner.ts",
+  "reviewedNativeEntrypoint": null,
+  "nativeLiveRuntimeReviewed": false,
+  "runtimeSourcePinsVerified": false,
+  "hpStop8OperationRegistered": false,
+  "protectedCertificateIssuerReviewed": false,
+  "existingStop8Certificate": false,
+  "approval": null,
+  "planSha256": null,
+  "plan": {
+    "schema": "disdex-h48-stop8-certificate-plan/v1",
+    "repository": "dunamishajime-bit/-ai-dex-manager",
+    "deploymentTarget": "professional-dismanager.net",
+    "sourceSha": "d48e66b174859d206c9e927ddc01f28e51ef4540",
+    "operation": "HYPE_STABLE4_H48_STOP8_LIVE",
+    "scope": "HYPE_TREND_LONG",
+    "policy": "H48_R4_RESIDENT_STOP8",
+    "certificateOnly": true,
+    "separateOrderPermitRequired": true,
+    "residentStopRequired": true,
+    "residentTakeProfitRequired": false,
+    "stopTriggerPct": 8,
+    "stopOrderType": "STOP_MARKET",
+    "stopReduceOnly": true,
+    "holdHours": 48,
+    "entryGridHours": 6,
+    "gross": {
+      "crypto": 3,
+      "stock": 4,
+      "total": 4.25,
+      "hype": 1.5
+    },
+    "runnerMaximumDdPct": 30,
+    "sharedDailyLossPct": 7.5,
+    "maxEntryNotionalUsd": null,
+    "maxSlippageBps": null,
+    "certificateTtlMs": null
+  },
+  "observedReleaseFiles": {
+    "scripts/disdex-hype-h48-native-shadow.ts": "a4527d5d75362b88c7a505f087ee6e9a63b67b829aad017870438f46278356ed",
+    "lib/hype-h48-stop8-root-authority.ts": "e3ba92dffd09d0b877eacf2800e9b93716e8b01938b64f532391ee0201486337",
+    "lib/hype-h48-native-stop8-coordinator.ts": "a8909934e3d8c159016ff242502d346a131f7a68b395613454e8cce31fd8572a"
+  },
+  "notes": [
+    "Active HYPE service uses TREND wrapper, not reviewed native H48 LIVE entrypoint.",
+    "STOP8 approval count 0; no STOP8 certificate or issuance directory.",
+    "Draft values are null by design; no automatic authority. Exact target SHA may change after peer deployment."
+  ]
+}
