@@ -1274,12 +1274,21 @@ def monitor_supervisor_paths(target: str) -> list[Path]:
     ]
 
 
-def bind_monitor_supervisors(target: str, pins: dict) -> list[Path]:
-    """Bind read-only watchdog/health/audit services before heartbeat polling.
+def bind_monitor_supervisors(target: str, pins: dict, *, start_watchdog: bool = True,
+                             start_audit: bool = True) -> list[Path]:
+    """Bind the read-only supervisor generation and optionally start services.
 
-    The runner cutover must not depend on a stale supervisor generation.  This
-    transaction changes only monitor services; order authority, STOPs, HOLD and
-    Shared Risk remain untouched and are checked by the surrounding cutover.
+    Health snapshots are deliberately started before the watchdog.  During a
+    cutover the watchdog must never be asked to validate the previous
+    generation's heartbeat files; doing so makes a correct monitor-only
+    candidate look unhealthy and causes systemd to fail closed before the
+    candidate has published its first cycle.  ``start_watchdog=False`` is used
+    for the initial bind, while the execute path starts the watchdog and audit
+    only after three fresh candidate cycles have been observed.
+
+    This transaction changes only monitor services; order authority, STOPs,
+    HOLD and Shared Risk remain untouched and are checked by the surrounding
+    cutover.
     """
     helper_path = BASE / target / "scripts/ops/deploy/disdex_monitor_supervisor_repair.py"
     require(helper_path.is_file() and not helper_path.is_symlink(), "MONITOR_REPAIR_HELPER_MISSING")
@@ -1294,13 +1303,33 @@ def bind_monitor_supervisors(target: str, pins: dict) -> list[Path]:
     write_atomic(paths[3], module.build_health_dropin(target).encode("utf-8"), (0, 0, 0o644))
     write_atomic(paths[4], module.build_audit_dropin().encode("utf-8"), (0, 0, 0o644))
     run("/usr/bin/systemctl", "daemon-reload", timeout=30)
-    # These are read-only oneshot/supervisor services. Restarting them reloads
-    # the exact candidate ExecStart and cannot submit venue mutations.
-    for unit in (MONITOR_HEALTH_UNIT, MONITOR_WATCHDOG_UNIT, MONITOR_AUDIT_UNIT):
+    # The health snapshot is read-only and publishes candidate heartbeat files.
+    # Restarting it reloads the exact candidate ExecStart and cannot submit
+    # venue mutations.  The watchdog/audit are intentionally deferred until
+    # the caller has observed fresh candidate cycles.
+    units = [MONITOR_HEALTH_UNIT]
+    if start_watchdog:
+        units.append(MONITOR_WATCHDOG_UNIT)
+    if start_audit:
+        units.append(MONITOR_AUDIT_UNIT)
+    for unit in units:
         run("/usr/bin/systemctl", "restart", unit, timeout=90)
         require(unit_property(unit, "Result") == "success", "MONITOR_SERVICE_FAILED:" + unit)
         require(unit_property(unit, "ExecMainStatus") in ("", "0", "2"), "MONITOR_SERVICE_EXIT_INVALID:" + unit)
     return paths
+
+
+def start_monitor_supervisors() -> None:
+    """Start the already-bound watchdog and audit services.
+
+    This is kept separate from the file bind so the watchdog first sees three
+    fresh candidate heartbeats.  A non-zero watchdog result remains a hard
+    failure; no expected HOLD/monitor decision is treated as success.
+    """
+    for unit in (MONITOR_WATCHDOG_UNIT, MONITOR_AUDIT_UNIT):
+        run("/usr/bin/systemctl", "restart", unit, timeout=90)
+        require(unit_property(unit, "Result") == "success", "MONITOR_SERVICE_FAILED:" + unit)
+        require(unit_property(unit, "ExecMainStatus") in ("", "0", "2"), "MONITOR_SERVICE_EXIT_INVALID:" + unit)
 
 
 def execute(target: str, plan: dict, execution_plan_sha256: str, tar_path: Path, manifest_path: Path, token: str, public_key: Path, approval_id: str, run_id: str) -> None:
@@ -1402,9 +1431,22 @@ def execute(target: str, plan: dict, execution_plan_sha256: str, tar_path: Path,
             require(restart_snapshot[unit]["ActiveState"] == "active", "TARGET_RUNNER_NOT_ACTIVE:" + runner)
             pid = int(unit_property(unit, "MainPID") or "0")
             require(pid > 100 and Path(f"/proc/{pid}/cwd").resolve() == release, "TARGET_RUNNER_CWD_MISMATCH:" + runner)
-        bind_monitor_supervisors(target, json.loads(read_regular(PINS, 131_072).decode("utf-8")))
+        # Bind only the candidate health snapshot first.  The watchdog is
+        # intentionally held until fresh candidate evidence exists; otherwise
+        # it can inspect the previous generation's heartbeat and systemd will
+        # fail the cutover before the new monitor has had one cycle to publish.
+        bind_monitor_supervisors(
+            target,
+            json.loads(read_regular(PINS, 131_072).decode("utf-8")),
+            start_watchdog=False,
+            start_audit=False,
+        )
         monitor_bound = True
         poll_cycles(target, units, paths, restart_before)
+        # Only after three fresh candidate cycles do we make the watchdog and
+        # audit services active.  Any real supervisor error still aborts and
+        # invokes the existing fail-closed rollback path.
+        start_monitor_supervisors()
         for runner, unit in units.items():
             verify_running_gross_env(unit, runner)
         assert_single_shared_risk_writer(read_regular(PINS, 131_072), target=target)
