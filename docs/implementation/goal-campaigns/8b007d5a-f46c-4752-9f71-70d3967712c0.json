@@ -8,11 +8,11 @@
   "target": "professional-dismanager.net",
   "sourceBinding": "GITHUB_RUN_HEAD_SHA",
   "ordersEnabled": false,
-  "executionPlanSha256": "15dc92d58dbced738cf57dd7a91396f73bd3875a3e6bd2cd100a3ee649ce4f5b",
+  "executionPlanSha256": "f23568d4e3f03d50fe1218eccfac39d088a123600e6250352ddc85f33b28b2e8",
   "campaign": "STABLE4_DD30_MONITOR_ONLY_20261123",
   "candidateLineage": {
-    "pullRequest": 598,
-    "integratedSourceSha": "672316e4d6f4a9e3a6977a8094048a5c170e80c2",
+    "pullRequest": 686,
+    "integratedSourceSha": "5d08a54edd6009cf8b54ee4a825d66f360e6147d",
     "dd30Scope": "V4_NEW_ENTRY_HOLD_ONLY",
     "existingStopProtection": true,
     "preserveGlobalHold": true
