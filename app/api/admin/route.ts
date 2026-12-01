@@ -9,6 +9,7 @@ import {
   OWNER_SESSION_COOKIE,
   ownerSessionCookieOptions,
   verifyRequestSession,
+  revokeAllPersistentUserSessions,
 } from "@/lib/server/owner-session";
 import { createOtpChallenge, consumeOtpChallenge } from "@/lib/server/otp-challenge-store";
 import { requireSameOriginMutation } from "@/lib/server/request-security";
@@ -217,6 +218,7 @@ export async function POST(request: NextRequest) {
   if (intent === "remove-user") {
     const userId = String(formData.get("userId") || "");
     if (!userId) return redirectToAdmin(request, { error: "削除対象アカウントが指定されていません" });
+    revokeAllPersistentUserSessions(userId);
     await deleteUser(userId);
     return redirectToAdmin(request, { message: "アカウントを削除しました" });
   }

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { OWNER_SESSION_COOKIE } from "@/lib/server/owner-session";
+import { OWNER_SESSION_COOKIE, loadOwnerSessionKey, revokePersistentUserSession } from "@/lib/server/owner-session";
 import { requireSameOriginMutation } from "@/lib/server/request-security";
 
 export async function POST(request: NextRequest) {
@@ -7,6 +7,14 @@ export async function POST(request: NextRequest) {
     requireSameOriginMutation(request);
   } catch {
     return NextResponse.json({ success: false, error: "origin mismatch" }, { status: 403 });
+  }
+  try {
+    revokePersistentUserSession(request.cookies.get(OWNER_SESSION_COOKIE)?.value || "", {
+      key: loadOwnerSessionKey(),
+      audience: request.headers.get("x-forwarded-host") || request.headers.get("host") || request.nextUrl.host,
+    });
+  } catch {
+    return NextResponse.json({ success: false, error: "session revocation failed" }, { status: 503 });
   }
   const response = NextResponse.json({ success: true });
   response.cookies.delete(OWNER_SESSION_COOKIE);
