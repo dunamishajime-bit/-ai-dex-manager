@@ -3,7 +3,6 @@
  * A protected Root issuer must independently load the immutable release plan,
  * trusted Owner public key, and exact HP-redeemed record before installation.
  */
-import {createHash} from "node:crypto";
 import {attestH48Stop8RootBundle,attestH48Stop8IssuanceReceipt,
   type H48Stop8RootBundle} from "./hype-h48-stop8-root-authority";
 
@@ -11,40 +10,16 @@ const OP="HYPE_STABLE4_H48_STOP8_LIVE";
 const POLICY="H48_R4_RESIDENT_STOP8";
 const SCOPE="HYPE_TREND_LONG";
 const TARGET="professional-dismanager.net";
-const SCHEMA="disdex-h48-stop8-certificate-plan/v1";
-const SHA=/^[a-f0-9]{40}$/;
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
 const fail=(s:string):never=>{throw Error("H48_CERT_PREPARE:"+s)};
-const positive=(n:unknown):n is number=>typeof n==="number"&&Number.isFinite(n)&&n>0;
 const time=(n:unknown):n is number=>typeof n==="number"&&Number.isSafeInteger(n)&&n>0;
-const hash=(b:Uint8Array)=>createHash("sha256").update(b).digest("hex");
 function sorted(v:unknown):unknown {
  return Array.isArray(v)?v.map(sorted):v&&typeof v==="object"?
  Object.fromEntries(Object.entries(v as Record<string,unknown>).sort(([a],[b])=>a.localeCompare(b)).map(([k,x])=>[k,sorted(x)])):v;
 }
 const canonical=(v:unknown)=>JSON.stringify(sorted(v));
-export type H48CertificatePlan={
- schema:typeof SCHEMA; repository:"dunamishajime-bit/-ai-dex-manager";
- deploymentTarget:typeof TARGET; sourceSha:string; operation:typeof OP; scope:typeof SCOPE; policy:typeof POLICY;
- certificateOnly:true; separateOrderPermitRequired:true; residentStopRequired:true; residentTakeProfitRequired:false;
- stopTriggerPct:8; stopOrderType:"STOP_MARKET"; stopReduceOnly:true; holdHours:48; entryGridHours:6;
- gross:{crypto:3;stock:4;total:4.25;hype:1.5}; runnerMaximumDdPct:30; sharedDailyLossPct:7.5;
- maxEntryNotionalUsd:number; maxSlippageBps:number; certificateTtlMs:number;
-};
-export function validateH48CertificatePlan(raw:Uint8Array,sourceSha:string):Readonly<{plan:H48CertificatePlan;planSha256:string}>{
- if(!SHA.test(sourceSha)||raw.length===0||raw.length>16384)fail("PLAN_PIN_INVALID");
- const text=Buffer.from(raw).toString("utf8");
- const p=(()=>{try{return JSON.parse(text) as H48CertificatePlan}catch{return fail("PLAN_JSON_INVALID")}})();
- if(!p!||typeof p!=="object"||!positive(p.maxEntryNotionalUsd)||!positive(p.maxSlippageBps)
-  ||p.maxSlippageBps>30||!time(p.certificateTtlMs)||p.certificateTtlMs>30*86400000)fail("APPROVED_LIMITS_REQUIRED");
- const expected:H48CertificatePlan={schema:SCHEMA,repository:"dunamishajime-bit/-ai-dex-manager",deploymentTarget:TARGET,
- sourceSha,operation:OP,scope:SCOPE,policy:POLICY,certificateOnly:true,separateOrderPermitRequired:true,
- residentStopRequired:true,residentTakeProfitRequired:false,stopTriggerPct:8,stopOrderType:"STOP_MARKET",stopReduceOnly:true,
- holdHours:48,entryGridHours:6,gross:{crypto:3,stock:4,total:4.25,hype:1.5},runnerMaximumDdPct:30,sharedDailyLossPct:7.5,
- maxEntryNotionalUsd:p.maxEntryNotionalUsd,maxSlippageBps:p.maxSlippageBps,certificateTtlMs:p.certificateTtlMs};
- if(text!==canonical(expected)+"\n")fail("PLAN_CONTRACT_OR_CANONICAL_MISMATCH");
- return {plan:expected,planSha256:hash(raw)};
-}
+export {validateH48CertificatePlan,type H48CertificatePlan} from "./hype-h48-stop8-certificate-plan";
+import {validateH48CertificatePlan,assertH48CertificateMatchesPlan} from "./hype-h48-stop8-certificate-plan";
 export type RedeemedH48Approval={id:string;operation:string;scope:string;targetSha:string;planSha256:string;
  requestActor:string;ordersEnabled:boolean;status:string;redeemedByRunId:string;createdAt:number;approvedAt:number;
  redeemedAt:number;requestExpiresAt:number};
@@ -73,6 +48,7 @@ export function prepareH48Stop8Certificate(input:{
  stopTriggerPct:8,stopOrderType:"STOP_MARKET",stopReduceOnly:true,gross:plan.gross,approvalId:a.id,
  ownerSignedToken:input.ownerSignedToken,issuedAt:now,expiresAt:now+plan.certificateTtlMs,
  maxEntryNotionalUsd:plan.maxEntryNotionalUsd,maxSlippageBps:plan.maxSlippageBps};
+ assertH48CertificateMatchesPlan({planBytes:input.planBytes,sourceSha,planSha256,certificate:bundle});
  const certificateBytes=Buffer.from(canonical(bundle)+"\n");
  const attested=attestH48Stop8RootBundle({bundle,rootCertificateBytes:certificateBytes,
  trustedOwnerEd25519PublicPem:input.trustedOwnerPublicPem,sourceSha,planSha256,now});

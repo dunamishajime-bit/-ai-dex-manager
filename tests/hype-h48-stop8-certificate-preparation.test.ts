@@ -47,3 +47,14 @@ test("stale redemption and noncanonical plan fail",()=>{
  assert.throws(()=>prepareH48Stop8Certificate({...input,approval:{...approval,createdAt:now-500000,approvedAt:now-400000,redeemedAt:now-310000}}));
  assert.throws(()=>validateH48CertificatePlan(Buffer.from(JSON.stringify(plan)),sha));
 });
+
+import {assertH48CertificateMatchesPlan} from "../lib/hype-h48-stop8-certificate-plan";
+test("runtime readback rejects certificate limit drift despite unchanged signed plan digest",()=>{
+ const out=prepareH48Stop8Certificate(input);
+ const cert=JSON.parse(out.certificateBytes.toString());
+ const base={planBytes:bytes,sourceSha:sha,planSha256:digest,certificate:cert};
+ assert.doesNotThrow(()=>assertH48CertificateMatchesPlan(base));
+ for(const change of [{maxEntryNotionalUsd:101},{maxSlippageBps:21},{expiresAt:cert.expiresAt+1}])
+   assert.throws(()=>assertH48CertificateMatchesPlan({...base,certificate:{...cert,...change}}),/CERTIFICATE_LIMITS_NOT_BOUND/);
+ assert.throws(()=>assertH48CertificateMatchesPlan({...base,planBytes:Buffer.from(canonical({...plan,maxEntryNotionalUsd:101})+"\n")}),/CERTIFICATE_LIMITS_NOT_BOUND/);
+});
