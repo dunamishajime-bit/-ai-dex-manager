@@ -1,19 +1,18 @@
 import assert from "node:assert/strict";
+import {existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
 import test from "node:test";
-import {Stable4CumulativeDdLedger} from "../lib/stable4-cumulative-dd-ledger";
+import {Stable4CumulativeDdLedger, Stable4PersistentCumulativeDdLedger} from "../lib/stable4-cumulative-dd-ledger";
 import {Stable4FormalRunnerBridge} from "../lib/stable4-formal-runner-bridge";
-import {loadStable4ResearchTape, runStable4RealTapeBacktest} from "../lib/stable4-dd30-real-tape";
 import {replayQaon7ResearchEvidence} from "../lib/disdex-q102-qaon7-evidence-replay";
 
 const SHA = "a".repeat(40);
+const NEXT_SHA = "b".repeat(40);
 const ZERO = {V4: 0, Q102: 0, PENGU: 0, FET: 0, IDLE: 0, HYPE: 0, V52: 0};
-const obs = (atMs: number, equity: number, pnl = ZERO) => ({
-  atMs,
-  exactReleaseSha: SHA,
-  proofId: `proof-${atMs}`,
-  accountEquityUsd: equity,
-  externalNetFlowUsd: 0,
-  netMtmPnlUsd: pnl,
+const obs = (atMs: number, equity: number, pnl = ZERO, sha = SHA, proof = `proof-${atMs}`) => ({
+  atMs, exactReleaseSha: sha, proofId: proof, accountEquityUsd: equity,
+  externalNetFlowUsd: 0, netMtmPnlUsd: pnl,
   provenance: "SIGNED_ACCOUNT_MARK_AND_RUNNER_LEDGER_RECONCILED" as const,
 });
 
@@ -27,7 +26,33 @@ test("shared cumulative DD survives restart/day boundary and blocks only new ent
   assert.equal(restored.state().updatedAt, 1_700_086_400_000);
 });
 
-test("formal bridge consumes the shared ledger and still permits protective exits", () => {
+test("persistent DD ledger is shared, locked, atomically restored, and release-continuous", () => {
+  const root = mkdtempSync(join(tmpdir(), "stable4-dd-ledger-"));
+  try {
+    const file = join(root, "portfolio.json");
+    const first = Stable4PersistentCumulativeDdLedger.open(file, obs(1_700_000_000_000, 10_000));
+    first.update(obs(1_700_086_400_000, 6_900, {...ZERO, V4: -3_100}));
+    const second = Stable4PersistentCumulativeDdLedger.open(file, obs(1_700_000_000_001, 10_000));
+    assert.equal(second.state().runners.V4.maximumDd > 0.30, true);
+    assert.equal(second.admission("V4", 1_700_086_400_001).status, "BLOCKED");
+    assert.equal(second.canProtectExistingPosition("V4"), true);
+    writeFileSync(`${file}.lock`, "busy\n", "utf8");
+    assert.throws(() => second.update(obs(1_700_086_401_000, 6_800, {...ZERO, V4: -3_200})), /STABLE4_DD_LEDGER_BUSY/);
+    rmSync(`${file}.lock`);
+    const rotated = second.rotateRelease(NEXT_SHA, "release-rotation-proof");
+    assert.equal(rotated.releaseSha, NEXT_SHA);
+    assert.equal(rotated.runners.V4.maximumDd > 0.30, true);
+    const continued = second.update(obs(1_700_086_401_000, 6_800, {...ZERO, V4: -3_200}, NEXT_SHA, "new-release-mark"));
+    assert.equal(continued.releaseSha, NEXT_SHA);
+    assert.equal(continued.runners.V4.maximumDd > 0.30, true);
+    assert.equal(existsSync(file), true);
+    assert.equal(JSON.parse(readFileSync(file, "utf8")).state.runners.V4.maximumDd > 0.30, true);
+  } finally {
+    rmSync(root, {recursive: true, force: true});
+  }
+});
+
+test("formal bridge accepts the shared ledger and keeps protective exits non-authorizing", () => {
   const baseTs = 1_699_999_200_000;
   const ledger = new Stable4CumulativeDdLedger(obs(baseTs, 10_000));
   const bridge = new Stable4FormalRunnerBridge(SHA, ledger);
@@ -51,42 +76,19 @@ test("formal bridge consumes the shared ledger and still permits protective exit
   assert.equal(exit.exitPlan?.orderAuthority, false);
 });
 
-test("real tape loader rejects duplicate IDs and preserves the complete period", async () => {
-  const tape = await loadStable4ResearchTape({
-    path: "docs/research/stable4-dd30-integration/updated-annual/STRICT-tape.json.gz",
-    expectedStartMs: Date.parse("2025-10-01T00:00:00.000Z"),
-    expectedEndMs: Date.parse("2026-10-01T00:00:00.000Z"),
-  });
-  assert.equal(tape.source.schema, "stable4-research-candidate-tape/v1");
-  assert.equal(tape.candidates.length > 0, true);
-  assert.equal(tape.candidates.every((c) => c.entryTs >= tape.period.startMs && c.entryTs < tape.period.endExclusiveMs), true);
-  assert.equal(new Set(tape.candidates.map((c) => c.id)).size, tape.candidates.length);
+test("native engine adapter is a contract, not the removed simplified simulator", () => {
+  const source = readFileSync("scripts/research/stable4-dd30-integrated-bt.ts", "utf8");
+  assert.equal(source.includes("runStable4RealTapeBacktest"), false);
+  assert.equal(source.includes("stable4-dd30-real-tape"), false);
+  const manifest = JSON.parse(readFileSync("docs/research/stable4-dd30-integration/native-engine-source-manifest.json", "utf8"));
+  assert.equal(manifest.researchSha, "2f18e00f540c49173ab9330e1c69a6e7b32fe1f1");
+  assert.equal(manifest.orderAuthority, false);
+  assert.equal(Object.keys(manifest.modules).length >= 17, true);
 });
 
-test("real tape execution reports behavioral counters and no mutation", async () => {
-  const result = await runStable4RealTapeBacktest({
-    releaseSha: SHA,
-    tapePath: "docs/research/stable4-dd30-integration/updated-annual/STRICT-tape.json.gz",
-    costBps: 10,
-    compounding: false,
-    maximumDd: .30,
-    initialCapital: 10_000,
-  });
-  assert.equal(result.ordersSent, 0);
-  assert.equal(result.cancelsSent, 0);
-  assert.equal(result.positionChangesSent, 0);
-  assert.equal(result.behavioral.entryCandidates > 0, true);
-  assert.equal(result.behavioral.exitEvents > 0, true);
-  assert.equal(result.behavioral.fundingEvents > 0, true);
-  assert.equal(result.behavioral.stopExitEvents + result.behavioral.timeExitEvents + result.behavioral.takeProfitExitEvents > 0, true);
-  assert.equal(result.behavioral.maxObservedGross <= result.safety.totalGrossCap + 1e-9, true);
-  assert.equal(result.behavioral.ddChecks > 0, true);
-  assert.equal(result.source.schema, "stable4-research-candidate-tape/v1");
-});
-
-test("QAON7 replay uses the close-only real-data parity counts and is non-authorizing", async () => {
+test("QAON7 replay uses ASTER-first/Binance-fallback real-data parity counts", async () => {
   const decision = await replayQaon7ResearchEvidence({
-    parityPath: "docs/research/stable4-dd30-integration/qaon7-native-observation/native-close-only-parity.json",
+    parityPath: "docs/research/stable4-dd30-integration/qaon7-native-observation/native-fallback-parity.json",
     tapePath: "docs/research/stable4-dd30-integration/qaon7-native-observation/annual/candidate-tape.json.gz",
     now: Date.parse("2026-01-01T00:00:00.000Z"),
   });

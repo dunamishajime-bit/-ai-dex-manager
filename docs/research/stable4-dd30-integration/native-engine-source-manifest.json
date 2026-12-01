@@ -1,0 +1,40 @@
+{
+  "schema": "stable4-dd30-native-research-engine-manifest/v1",
+  "researchSha": "2f18e00f540c49173ab9330e1c69a6e7b32fe1f1",
+  "engine": "verified Python research engine; no TypeScript portfolio replay substitute",
+  "orderAuthority": false,
+  "requiredExternalData": {
+    "sharedRoot": "~/disdex-stable4-dd30-shared-data-20261129",
+    "qaon7SyntheticInputRoot": "operator-supplied; must contain the six latest observations.json and input.json.gz pairs",
+    "venueFillCertification": false,
+    "nativeL2Certification": false
+  },
+  "modules": {
+    "dd30_pin_qaon7_synthetic.py": "9fe518d00cb667fe6f2034e221657eed67dacbeed26e009645abf1dc8277bba7",
+    "dd30_crossing_attribution.py": "a1b1aa62f5b18b5d04f7a211d635da0f036b03cd0d46849026388a736c3e998f",
+    "dd30_pin_daily_risk_replay.py": "b3b65cdc7d0e1d7b30e94a16a1f739b098a966f7dcc2067515840be981797939",
+    "dd30_shared_daily_replay.py": "84691eae32add39ce25edc5a4053d7dbc0e3eedb276300fbf9b72fd53a1e4745",
+    "dd30_qaon7_synthetic_joint.py": "dd59a5d64e8f0a05a80b8b9d5961dc3216cad366976a582da0ec6d849837c46e",
+    "stable4_t16_annual_handoff_audit.py": "255d12aaa013ec77c6f8315a2299486b2f8b345bf5205677fd602810aa5a3f34",
+    "stable4_t15_seven_basis_stress.py": "9cdad22e4d586bb10b26a0254978a580f60c93d5045787473873f19b5546bc5d",
+    "stable4_t13_offline_admission.py": "0fb4290359e9dae19cdda670bbaf9c4cb5edb10a4a2ca265d9605b0ee0c0e217",
+    "stable4_t15_common_six_wallet.py": "17b897e9db28331fa0f887d462585bf57e3c16faa40a287f761247fc6f23a607",
+    "stable4_t15_shared_partial_wallet.py": "b3b0680867a6c08e447737225af0f249aa416e21ef42fac794355259123545cc",
+    "stable4_t15_aligned_bull_wallet.py": "04501a9449d03792e95256c583d93cd0e53936e1a9af4530b660aae94fcb09c2",
+    "dd30_qaon7_annual_joint.py": "d73ea69fcf7c5523a2089de05689a32d8ba7b309863dad47858708282e94174c",
+    "dd30_daily_risk_annual.py": "bd74e1661e7c32445aaa7309f5407950a94bb5c2a4e2d0973c7de33896038531",
+    "dd30_updated_annual_reference.py": "432a0507021e50a3c540b7d3b0daffa27d976a4b48ebaea25808a8d74a040bf9",
+    "stable4_t14_annual_q102_overdue_joint.py": "26f360645c3324ebeb52ef015a46d9212df2eb65cf03b0217a8240546d6d8fa7",
+    "stable4_t14_annual_q102_mixed_strict.py": "f526bec1ca868667eb5d498f0dbd500bd9c9a93bb1ef9e77144ae7e33146c35d",
+    "stable4_t14_annual_yahoo_joint.py": "078b305604f349470c25ffe4858c3cbaf023cb3828a6d7824c1f82ca9dfb1d55"
+  },
+  "conditions": {
+    "annual": 4,
+    "synthetic": 24,
+    "period": ["2025-10-01T00:00:00.000Z", "2026-10-01T00:00:00.000Z"],
+    "initialCapital": 10000,
+    "costBps": [10, 30],
+    "compounding": ["CURRENT_EQUITY", "FIXED_INITIAL"],
+    "sixRegimes": ["BULL", "BEAR", "BULL_PULLBACK", "RANGE", "REVERSAL", "SQUEEZE"]
+  }
+}

@@ -8,7 +8,7 @@ const tapePath = process.env.DISDEX_QAON7_TAPE_PATH || "docs/research/stable4-dd
 
 async function main() {
   const result = await replayQaon7ResearchEvidence({parityPath, tapePath, now: Date.parse("2026-01-01T00:00:00.000Z")});
-  const dir = join(outputRoot, "01_BT_Research", "2026-12-01_stable4-dd30-real-tape");
+  const dir = join(outputRoot, "01_BT_Research", "2026-12-01_stable4-dd30-native-engine-contract");
   await mkdir(dir, {recursive: true});
   await writeFile(join(dir, "qaon7-real-data-parity.json"), JSON.stringify(result, null, 2) + "\n", "utf8");
   console.log(JSON.stringify({status: "PASS", schema: result.schema, evidence: result.evidence, orderAuthority: false, output: join(dir, "qaon7-real-data-parity.json")}));

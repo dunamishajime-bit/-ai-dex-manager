@@ -93,16 +93,13 @@ jobs:
             tests/hype-h48-stop8-policy-intent.test.ts \
             tests/hype-h48-stop8-retirement.test.ts
 
-      - name: Execute real research-tape annual and six-regime BT (monitor-only)
-        env:
-          DISDEX_AI_OUTPUT_ROOT: ${{ runner.temp }}/disdex-ai-output
-        run: npx tsx scripts/research/stable4-dd30-integrated-bt.ts
+      - name: Verify the pinned Native research engine contract (monitor-only)
+        run: |
+          python3 scripts/research/stable4_dd30_research_engine.py --contract-only
+          DISDEX_STABLE4_NATIVE_ENGINE_MODE=contract npx tsx scripts/research/stable4-dd30-integrated-bt.ts
 
       - name: Execute QAON7 real-data parity and behavioral integration tests
-        env:
-          DISDEX_AI_OUTPUT_ROOT: ${{ runner.temp }}/disdex-ai-output
         run: |
-          npx tsx scripts/research/stable4-dd30-qaon7-parity.ts
           node --import tsx --test --test-concurrency=1 tests/stable4-dd30-real-integration.test.ts
 
       - name: Execute preserved deterministic smoke replay separately

@@ -1,0 +1,19 @@
+{
+  "schema": "stable4-dd30-native-source-diff-audit/v1",
+  "researchSha": "2f18e00f540c49173ab9330e1c69a6e7b32fe1f1",
+  "orderAuthority": false,
+  "files": {
+    "lib/disdex-q102-qaon7-observation.ts": {
+      "researchSha256": "d4aad4a168eca5e225a9829fbc807b5112e1bb33ac43784979ac2d8e18dd6f62",
+      "currentSha256": "d4aad4a168eca5e225a9829fbc807b5112e1bb33ac43784979ac2d8e18dd6f62",
+      "status": "EXACT"
+    },
+    "scripts/disdex_v13d_v11eq_stock_live_engine.py": {
+      "researchSha256": "b695c6b22edfdd3b0f54a4d5aed52efbf98c0865072500f27185d2a57de4e6",
+      "currentSha256": "98a727a8a17b0ec5bcaaad32c9f98968a1266e66f203e11cc9d8022cda4c4a5b",
+      "status": "EXPECTED_SAFETY_DELTA",
+      "delta": "Current branch routes allowlisted unsigned public HTTPS GETs through bounded public_read_json retries; signed requests and mutations retain single-attempt semantics."
+    }
+  },
+  "replayRule": "Exact numeric research replay is certified only from the detached research source; current-source divergence is not silently substituted."
+}

@@ -83,4 +83,3 @@ export function qaon7DeadlineOpen(p:QaonPosition,open:QaonOpen,now:number):QaonE
  if(!pos(p.entryPrice)||!pos(open.open)||open.ts!==p.entryTs+24*H||open.ts>now)throw Error("QAON7_DEADLINE_OPEN_UNAVAILABLE");
  return {exitTs:open.ts,exitPrice:open.open,reason:"TIME",modelOnly:true};
 }
-

@@ -14,7 +14,7 @@ import {
   type Stable4FormalState, type Stable4RunnerCycleReport,
 } from "./stable4-seven-runner-runtime";
 import type {RunnerDdObservation, RunnerDdState} from "./disdex-runner-cumulative-dd";
-import {Stable4CumulativeDdLedger} from "./stable4-cumulative-dd-ledger";
+import type {Stable4CumulativeDdLedgerLike} from "./stable4-cumulative-dd-ledger";
 
 export type Stable4FormalBridgeTick = Readonly<{
   runner: Stable4Runner; now: number; ddState?: RunnerDdState;
@@ -26,8 +26,8 @@ export class Stable4FormalRunnerBridge {
   private readonly states:Record<Stable4Runner,Stable4FormalState>;
   private lastObservation:Stable4RunnerCycleReport|undefined;
   private readonly clock:()=>number;
-  private readonly ddLedger?:Stable4CumulativeDdLedger;
-  constructor(readonly releaseSha:string, clockOrLedger: (()=>number)|Stable4CumulativeDdLedger=Date.now, ledger?:Stable4CumulativeDdLedger){
+  private readonly ddLedger?:Stable4CumulativeDdLedgerLike;
+  constructor(readonly releaseSha:string, clockOrLedger: (()=>number)|Stable4CumulativeDdLedgerLike=Date.now, ledger?:Stable4CumulativeDdLedgerLike){
     if(!/^[a-f0-9]{40}$/i.test(releaseSha))throw Error("STABLE4_FORMAL_BRIDGE_SHA_INVALID");
     if(typeof clockOrLedger === "function") { this.clock=clockOrLedger; this.ddLedger=ledger; }
     else { this.clock=Date.now; this.ddLedger=clockOrLedger; }
