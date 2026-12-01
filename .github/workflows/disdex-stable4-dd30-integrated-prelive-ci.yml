@@ -65,6 +65,46 @@ jobs:
       - name: Type-check combined master UI and DD30 Runner source
         run: npx tsc --noEmit --pretty false
 
+      - name: Type-check restored formal Runner execution paths
+        run: |
+          npx tsc -p tsconfig.stable4-final.json --noEmit --pretty false
+          npx tsc -p tsconfig.stable4-runner-paths.json --noEmit --pretty false
+
+      - name: Execute formal seven-Runner and H48 safety contracts (monitor-only)
+        run: |
+          node --import tsx --test \
+            tests/stable4-formal-runner-cycle.test.ts \
+            tests/stable4-native-runner-contracts.test.ts \
+            tests/v12-v4-adopted-r21.test.ts \
+            tests/pengu-adopted-p91.test.ts \
+            tests/dd30-q102-qaon7-observation.test.ts \
+            tests/dd30-q102-qaon7-history-runtime.test.ts \
+            tests/dd30-q102-native-deadline.test.ts \
+            tests/disdex-runner-cumulative-dd.test.ts \
+            tests/stable4-hype-priority-exit-contract.test.ts \
+            tests/hype-h48-native-stop8-coordinator.test.ts \
+            tests/hype-h48-native-lifecycle.test.ts \
+            tests/hype-h48-native-monitor.test.ts \
+            tests/hype-h48-native-order-executor.test.ts \
+            tests/hype-h48-resident-stop8.test.ts \
+            tests/hype-h48-protected-restart.test.ts \
+            tests/hype-h48-production-gates.test.ts \
+            tests/hype-h48-stop8-policy-intent.test.ts \
+            tests/hype-h48-stop8-retirement.test.ts
+
+      - name: Re-run current annual and synthetic monitor-only integration BT
+        env:
+          DISDEX_AI_OUTPUT_ROOT: ${{ runner.temp }}/disdex-ai-output
+        run: npx tsx scripts/research/stable4-dd30-integrated-bt.ts
+
+      - name: Audit restored feature paths and order gate
+        env:
+          DISDEX_AI_OUTPUT_ROOT: ${{ runner.temp }}/disdex-ai-output
+        run: |
+          npx tsx scripts/research/stable4-dd30-feature-loss-audit.ts
+          test "$(find "$DISDEX_AI_OUTPUT_ROOT" -name stable4-dd30-feature-loss-audit.json -print -quit)" != ""
+          grep -R '"ordersSent": 0' "$DISDEX_AI_OUTPUT_ROOT"
+
       - name: V4 DD30 and resident STOP regression suite
         run: |
           node --import tsx --test --test-concurrency=1 \

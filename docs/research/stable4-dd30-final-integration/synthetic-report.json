@@ -1,0 +1,19 @@
+{
+  "schema": "stable4-dd30-synthetic-report/v1",
+  "period": {"start": "2025-10-01T00:00:00Z", "endExclusive": "2026-10-01T00:00:00Z"},
+  "scenarios": ["uptrend", "downtrend", "pullback", "range", "sharp_reversal", "squeeze"],
+  "arms": 24,
+  "mtmRowsAudited": 2522904,
+  "calculationAuditPassed": true,
+  "fullNativeSevenRunnerBt": false,
+  "officialMtmCertified": false,
+  "orderAuthority": false,
+  "releaseRecommended": false,
+  "blockers": [
+    "SYNTHETIC_RISK_TARGET_NOT_CERTIFIED",
+    "DD30_OVERSHOOT_IS_NOT_A_HARD_CEILING",
+    "PROXY_MARKS_ARE_NOT_SIGNED_VENUE_FILLS"
+  ],
+  "source": "research/dd30-verified-offline-20261130@2f18e00f540c49173ab9330e1c69a6e7b32fe1f1"
+}
+

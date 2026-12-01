@@ -1,3 +1,4 @@
+import {readP91Observation} from "../lib/stable4-observation-snapshot";
 import { AsterResidentStopGateway } from "../lib/venue-resident-stop";
 import "dotenv/config";
 import { mkdir, rename, writeFile } from "node:fs/promises";
@@ -18,6 +19,7 @@ import { AsterRecoveryV8ProtectiveOrderGateway } from "../lib/pengu-recovery-v8-
 import { PENGU_RECOVERY_V8_PROMOTION } from "../config/penguRecoveryV8";
 import { nextPenguDaemonWaitMs } from "../lib/pengu-live-scheduling";
 import { V12AsterLiveAdapter } from "../lib/v12-aster-live-adapter";
+import {Stable4FormalRunnerBridge,formalCandidateFromSignal} from "../lib/stable4-formal-runner-bridge";
 
 function numberEnv(name: string, fallback: number) {
     const parsed = Number(process.env[name]);
@@ -63,6 +65,8 @@ async function writePenguMonitorTick(
 
 async function main() {
     const runtime = resolvePenguDualLsV2Runtime();
+    const bridgeSha=String(process.env.DISDEX_RELEASE_SHA||process.env.DISDEX_RUNTIME_COMMIT_SHA||"").trim().toLowerCase();
+    const formalBridge=/^[a-f0-9]{40}$/.test(bridgeSha)?new Stable4FormalRunnerBridge(bridgeSha):undefined;
     const expectedQ102RuntimeSha = process.env.DISDEX_Q102_RUNTIME_SHA || process.env.DISDEX_RUNTIME_COMMIT_SHA;
     if (runtime.mode === "LIVE" && runtime.enabled) {
         const strict = assertV12StrictLiveConfiguration();
@@ -124,6 +128,9 @@ async function main() {
     });
     const accountLock = new FileAccountOrderLock(process.env.DISDEX_ACCOUNT_LOCK_PATH || ".runtime-state/shared/account-order.lock", numberEnv("DISDEX_ACCOUNT_LOCK_LEASE_MS", 120_000));
     const runner = new PenguDualLsV2PortfolioRunner({
+        adoptedP91Selected: process.env.DISDEX_STABLE4_PENGU_ENTRY_POLICY === "P91",
+        researchP91Input:process.env.DISDEX_STABLE4_RESEARCH_OBSERVATION_PATH&&process.env.DISDEX_RELEASE_SHA?
+            (at)=>readP91Observation(process.env.DISDEX_STABLE4_RESEARCH_OBSERVATION_PATH!,process.env.DISDEX_RELEASE_SHA!,at):undefined,
         marketData,
         executor,
         stateStore: new FilePenguDualLsV2RunnerStateStore(resolve(stateRoot, `runner-${runtime.mode.toLowerCase()}.json`), runtime.mode),
@@ -189,8 +196,14 @@ async function main() {
     process.on("SIGTERM", stop);
     do {
         const result = await runner.tick();
+        const formalSignal=result.signal;
+        const p91Selected=String(process.env.DISDEX_STABLE4_PENGU_ENTRY_POLICY||"").trim()==="P91";
+        const formalCycle=formalBridge?.tick({runner:"PENGU",now:Date.now(),candidate:formalSignal&&formalSignal.side!==0?formalCandidateFromSignal({
+            id:["PENGUUSDT",formalSignal.referenceTs].join("|"),symbol:"PENGUUSDT",side:formalSignal.side>0?"LONG":"SHORT",
+            route:p91Selected?"P91":"PENGU",entryTs:formalSignal.entryTs??formalSignal.referenceTs,gross:formalSignal.targetGross,
+        }):undefined});
         await writePenguMonitorTick(monitorTickPath, result);
-        console.log(JSON.stringify({ timestamp: new Date().toISOString(), mode: runtime.mode, strategyId: runtime.strategyId, ...result }));
+        console.log(JSON.stringify({ timestamp: new Date().toISOString(), mode: runtime.mode, strategyId: runtime.strategyId, ...(formalCycle?{formalCycle:formalCycle.reason}:{}), ...result }));
         if (!daemon || stopping) break;
         const waitMs = nextPenguDaemonWaitMs(result.status, Date.now(), boundaryDelayMs, lockRetryMs, result.message, monitorPollMs);
         await boundaryWait.wait(waitMs);

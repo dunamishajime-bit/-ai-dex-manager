@@ -11,6 +11,7 @@ import {computeNativeV4Sources} from "./v12-v4-native-source";
 import {stepNativeFailedBreakCore,type CoreMachineState,type NativeCoreEvent} from "./v12-v4-native-core";
 import {adaptProductionCandidates,computeProductionH1Features,type FeatureBar} from "./v12-v4-production-features";
 import {V12_V4_V2_POLICY} from "./v12-v4-v2-shadow";
+import type {R21Observation} from "./stable4-research-decision-observation";
 
 export type V4VenueH1Bar=FeatureBar & {volume:number};
 const H=3600000;
@@ -19,6 +20,8 @@ export type V4LiveDecisionSnapshot={
  schema:"v12-v4-live-decision/v1";policyId:typeof V12_V4_V2_POLICY;decisionTs:number;capturedAtMs:number;
  sourceFingerprint:string;candidateCount:number;filteredCount:number;
  sourceCount:number;nativeCoreEvents:NativeCoreEvent[];entryAtrByCandidate:Record<string,number>;errors:string[];orderEnabled:false;realOrderEnabledV4:0;tradingMutation:0;
+ adoptedR21?:{policy:"R21_ONE";sourceStatus:"UNAVAILABLE"|"AVAILABLE";legacyCertificateAccepted:false};
+ researchR21?:R21Observation;
  btcRegime?:string;nativeSources?:ReturnType<typeof computeNativeV4Sources>;
  observedCandidates?:NonNullable<ReturnType<typeof buildV12DecisionObservation>>["candidates"];
  candidates:ReturnType<typeof adaptProductionCandidates>["candidates"];

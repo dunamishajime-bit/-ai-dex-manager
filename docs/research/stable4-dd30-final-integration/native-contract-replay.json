@@ -1,0 +1,41 @@
+{
+  "schema": "stable4-native-contract-replay/v1",
+  "source": "research/dd30-verified-offline-20261130@2f18e00f540c49173ab9330e1c69a6e7b32fe1f1",
+  "mode": "OFFLINE_OBSERVATION_ONLY",
+  "orderAuthority": false,
+  "ordersEnabled": false,
+  "runners": ["V4", "PENGU", "Q102", "IDLE", "HYPE", "FET", "V52"],
+  "integratedContracts": {
+    "R21": {"routes": ["R21_OLD24", "R21_NEW48"], "gross": 0.3, "slot": 1, "stopPct": 8, "cooldownHours": 12},
+    "R26": {"candidateRegenerated": 849, "eligibleReference": 197, "historyUnknownFailsClosed": true},
+    "P91": {"symbol": "PENGUUSDT", "gross": 0.75, "asterM5Confirmation": true, "orderAuthority": false},
+    "QAON7": {"symbol": "AVAXUSDT", "neighbors": 40, "threshold": 0.013, "agreement": 0.65, "gross": 0.75, "stopPct": 5, "targetPct": 3, "oneSlot": true},
+    "H48": {"grossCap": 1.5, "holdHours": 48, "residentStopPct": 8, "residentTpEnabled": false, "quantityObservation": true},
+    "runnerCumulativeDd": {"maximumDd": 0.3, "stickyAcrossRestartAndDay": true, "allSevenBound": true}
+  },
+  "annualBt": {
+    "sourceReport": "annual-report.json",
+    "period": ["2025-10-01T00:00:00Z", "2026-10-01T00:00:00Z"],
+    "costsBps": [10, 30],
+    "compounding": ["simple", "compound"],
+    "reusedPinnedEvidence": true,
+    "fullNativeSevenRunnerBt": false,
+    "bindingValidated": true
+  },
+  "syntheticBt": {
+    "sourceReport": "synthetic-report.json",
+    "scenarioCount": 6,
+    "armCount": 24,
+    "mtmRowsAudited": 2522904,
+    "reusedPinnedEvidence": true,
+    "fullNativeSevenRunnerBt": false,
+    "bindingValidated": true
+  },
+  "verification": {
+    "typescriptFocusedTests": 26,
+    "pythonIntegrationGates": 10,
+    "typecheck": "PASS",
+    "safetyBoundary": "NO_ORDER_NO_STOP_HOLD_KILL_SWITCH_MUTATION"
+  }
+}
+

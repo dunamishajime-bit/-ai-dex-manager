@@ -11,6 +11,7 @@ import {
     DISDEX_V13D_V11EQ_V96_STRATEGY_ID,
 } from "../config/disdexStockRouterV13DV11EqRuntime";
 import { markCombinedV96MigrationActivated } from "../lib/disdex-v96-combined-state-migration";
+import { Stable4FormalRunnerBridge } from "../lib/stable4-formal-runner-bridge";
 
 const LIVE_ACKNOWLEDGEMENT = "I_ACCEPT_REAL_MONEY_V96_V11EQ_ASTER_ONLY" as const;
 const V96_KILL_SWITCH_STRATEGY_ID = "DISDEX_V35_STRONG_RESERVED_PENGU_V96" as const;
@@ -128,11 +129,31 @@ async function runSupervisor(runnerMode: RunnerMode, daemon: boolean) {
         migrationId = activation.migrationId;
     }
     await Promise.all([mkdir(paths.cryptoStateRoot, { recursive: true }), mkdir(paths.stockStateRoot, { recursive: true })]);
+    // The stock V52 path is executed by the Python child below.  Keep its
+    // formal seven-runner boundary on the same supervisor lifecycle instead of
+    // treating it as an observation-only side feed.  The bridge records the
+    // V52 decision/position boundary without granting order authority.
+    const bridgeSha = String(process.env.DISDEX_V96_RUNTIME_COMMIT_SHA || process.env.DISDEX_RELEASE_SHA || "").trim().toLowerCase();
+    const v52Bridge = /^[a-f0-9]{40}$/.test(bridgeSha) ? new Stable4FormalRunnerBridge(bridgeSha) : undefined;
+    let lastFormalTs = 0;
+    const recordV52FormalCycle = () => {
+        if (!v52Bridge) return;
+        const now = Math.max(Date.now(), lastFormalTs + 1);
+        lastFormalTs = now;
+        const cycle = v52Bridge.tick({runner: "V52", now});
+        if (cycle.ordersSent !== 0 || cycle.orderAuthority !== false) {
+            throw new Error("V52_FORMAL_BOUNDARY_ORDER_AUTHORITY_VIOLATION");
+        }
+        console.log(JSON.stringify({event: "stable4-v52-formal-cycle", runner: "V52", atMs: now, decisionStage: cycle.decisionStage, reason: cycle.reason, ordersSent: cycle.ordersSent, orderAuthority: cycle.orderAuthority}));
+    };
+    recordV52FormalCycle();
     const children = spawnManagedChildren(runnerMode, daemon);
+    const formalTimer = daemon && v52Bridge ? setInterval(recordV52FormalCycle, 30_000) : undefined;
     let intentionalStop = false;
     const stop = async () => {
         if (intentionalStop) return;
         intentionalStop = true;
+        if (formalTimer) clearInterval(formalTimer);
         await stopChildren(children);
     };
     process.once("SIGINT", () => { void stop(); });

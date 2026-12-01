@@ -1,4 +1,6 @@
-﻿import "dotenv/config";
+import {attachAdoptedR21CandidateBatch} from "../lib/v12-v4-adopted-r21";
+import {readR21Observation} from "../lib/stable4-observation-snapshot";
+import "dotenv/config";
 import {readFile,lstat,mkdir,rename,writeFile} from "node:fs/promises";
 import {v4ExecutionPhase,v4MonitorIdentity,v4ReadOnlyRuntimeSha} from "../lib/v12-v4-execution-phase";
 import {dirname} from "node:path";
@@ -23,6 +25,7 @@ import {classifyAsterRateBudgetFailure,nextAsterRateBudgetRetryMs} from "../lib/
 import {writeRunnerTickHeartbeat} from "../lib/disdex-runner-tick-heartbeat";
 import type {V4ExecutionDocument} from "../lib/v12-v4-execution-store";
 import type {V4PreparedDecision,V4TickResult} from "../lib/v12-v4-runner-engine";
+import {Stable4FormalRunnerBridge,formalCandidateFromSignal} from "../lib/stable4-formal-runner-bridge";
 const H2=7200000;
 const V4_HEALTH_SCHEMA="disdex-v12-v4-runner-heartbeat/v1";
 const V4_REALTIME_DECISION_SCHEMA="v12-v4-live-decision/v1";
@@ -331,10 +334,16 @@ export async function buildV4ProductionRuntime(options:V4ProductionRuntimeOption
   throw Error("V4_STARTUP_EXCHANGE_INFO_UNAVAILABLE:"+failure.reason);
  }
  const symbols=new Map(info.symbols.map(row=>[row.symbol,row]));
- let cache:{boundary:number;value:ReturnType<typeof buildV4LiveDecisionBatch>}|undefined;
+ let cache:{boundary:number;value:ReturnType<typeof buildV4LiveDecisionBatch>;bars:Awaited<ReturnType<typeof loadV4ClosedCandles>>}|undefined;
  const fetchDecision=async()=>{
-  const now=Date.now(),boundary=now-now%H2;
-  if(cache&&cache.boundary===boundary)return cache.value;
+  const now=Date.now(),r21Selected=process.env.DISDEX_STABLE4_V4_ENTRY_POLICY==="R21_ONE";
+  const step=r21Selected?3600000:H2,boundary=now-now%step;
+  const attachSelected=async(value:ReturnType<typeof buildV4LiveDecisionBatch>,bars:Awaited<ReturnType<typeof loadV4ClosedCandles>>)=>{
+   if(!r21Selected)return value;
+   const source=process.env.DISDEX_STABLE4_RESEARCH_OBSERVATION_PATH,at=Date.now();
+   return attachAdoptedR21CandidateBatch(value,source?await readR21Observation(source,releaseSha,at):undefined,bars,at);
+  };
+  if(cache&&cache.boundary===boundary)return attachSelected(cache.value,cache.bars);
   const bars=await loadV4ClosedCandles(client,now);
   let value=buildV4LiveDecisionBatch(bars,now);
   if(value.nativeCoreEvents.length){
@@ -348,11 +357,13 @@ export async function buildV4ProductionRuntime(options:V4ProductionRuntimeOption
    }
    value=attachV4NativeCoreCandidates(value,bars,refs);
   }
-  cache={boundary,value};
-  return value;
+  cache={boundary,value,bars};
+  return attachSelected(value,bars);
  };
  const engine=new V4RunnerEngine({
   store,accountLock:lock,adapter,client,pendingRegistryPath,
+  researchR21Input:process.env.DISDEX_STABLE4_RESEARCH_OBSERVATION_PATH?
+   (at)=>readR21Observation(process.env.DISDEX_STABLE4_RESEARCH_OBSERVATION_PATH!,releaseSha,at):undefined,
   fetchDecision,fetchPeers:()=>loadPeers(releaseSha,peerLineageMode),peerLineageMode,
   fetchExitFeed:async (symbol,fromTs,untilTs)=>{
    const now=Date.now();
@@ -466,6 +477,7 @@ async function main(){
  }
  if(!runtime||shutdown.signal.aborted)return;
  const {engine,store,releaseSha,operationMode}=runtime;
+ const formalBridge=new Stable4FormalRunnerBridge(releaseSha);
  if(initialize){console.log(JSON.stringify({status:"SIGNED_FLAT_STATE_INITIALIZED",releaseSha,operationMode,orderEnabled:false}));return;}
  let lastCompletedTickAt:number|null=null;
  do{
@@ -545,8 +557,13 @@ async function main(){
   try{await writeV4DecisionTelemetry(releaseSha,operationMode,prepared,result,lastCompletedTickAt);}catch(error){
    console.error(JSON.stringify({level:"error",status:"V4_TELEMETRY_WRITE_FAILED",error:error instanceof Error?error.message:String(error)}));
   }
+  const formalSource=prepared?.kind==="READY"?prepared.decision.candidates.find(candidate=>candidate.orderEnabled===false):undefined;
+  const formalCycle=formalBridge.tick({runner:"V4",now:Date.now(),candidate:formalSource?formalCandidateFromSignal({
+    id:[formalSource.symbol,formalSource.route,formalSource.eligibleEntryTs].join("|"),symbol:formalSource.symbol,
+    side:formalSource.effectiveSide,route:formalSource.route,entryTs:formalSource.eligibleEntryTs,gross:formalSource.requestedGross,
+  }):undefined});
   await writeV4Health(releaseSha,operationMode,result,lastCompletedTickAt);
-  console.log(JSON.stringify({releaseSha,operationMode,timestamp:new Date().toISOString(),...result,
+  console.log(JSON.stringify({releaseSha,operationMode,timestamp:new Date().toISOString(),formalCycle:formalCycle.reason,...result,
    ...(deferredWaitMs?{retryAfterMs:deferredWaitMs}:{}),hadLockContention}));
   if(!daemon||shutdown.signal.aborted)break;
   // Persistent lock contention retries quickly, while a resolved collision gets

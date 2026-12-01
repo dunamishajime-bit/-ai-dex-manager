@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.stable4-final.json",
+  "include": [
+    "lib/stable4-formal-runner-bridge.ts",
+    "scripts/v12-v4-production-runner.ts",
+    "scripts/disdex-quality102-causal-v1-live-runner.ts",
+    "scripts/disdex-pengu-dual-ls-v2-live-runner.ts",
+    "scripts/disdex-fet-brk48-live-runner.ts",
+    "scripts/disdex-idle-priority-short-live-runner.ts",
+    "scripts/disdex-hype-h48-native-shadow.ts",
+    "scripts/disdex-hype-zec-long-live-runner.ts",
+    "scripts/disdex-v13d-v11eq-v96-live-runner.ts"
+  ]
+}
