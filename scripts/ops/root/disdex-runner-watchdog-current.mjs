@@ -332,6 +332,20 @@ function heartbeatModeAllowed(value, runnerKey, monitorOnly = false) {
             && value?.newOrdersAllowed === false
             && String(value?.orderPermission || "").startsWith("DENIED_");
     }
+    // V52's legacy monitor heartbeat has a deliberately partial metadata
+    // shape.  Accept that shape only for the V52 monitor identity and only
+    // when it proves that new orders are denied; readHeartbeat will retain
+    // safeState=false so this remains a HOLD, never an activation.
+    if (mode === "MONITOR_ONLY"
+        && monitorOnly
+        && runnerKey === "V52"
+        && value?.runnerId === "V52_MONITOR"
+        && value?.newOrdersAllowed === false
+        && value?.monitorOnly == null
+        && value?.liveEnabled == null
+        && value?.orderPermission == null) {
+        return true;
+    }
     // Shadow runners are read-only observation processes.  Keep this
     // explicit and fail closed: a SHADOW heartbeat is accepted only while
     // the watchdog is in monitor-only mode and the runner proves that no
@@ -1116,6 +1130,17 @@ function selfTest() {
     if (!heartbeatModeAllowed(shadowMonitorHeartbeat, "PENGU_V8", true)) throw new Error("shadow monitor heartbeat self-test failed");
     if (heartbeatModeAllowed(shadowMonitorHeartbeat, "PENGU_V8", false)) throw new Error("shadow monitor heartbeat accepted without explicit watchdog mode");
     if (heartbeatModeAllowed({ ...shadowMonitorHeartbeat, orderPermission: "ALLOWED" }, "PENGU_V8", true)) throw new Error("shadow monitor heartbeat accepted order authority");
+    const partialV52MonitorHeartbeat = {
+        mode: "MONITOR_ONLY",
+        runnerId: "V52_MONITOR",
+        monitorOnly: null,
+        liveEnabled: null,
+        newOrdersAllowed: false,
+        orderPermission: null,
+    };
+    if (!heartbeatModeAllowed(partialV52MonitorHeartbeat, "V52", true)) throw new Error("partial V52 monitor heartbeat self-test failed");
+    if (heartbeatModeAllowed({ ...partialV52MonitorHeartbeat, runnerId: "PENGU_V8" }, "PENGU_V8", true)) throw new Error("partial V52 heartbeat accepted for another runner");
+    if (heartbeatModeAllowed({ ...partialV52MonitorHeartbeat, newOrdersAllowed: true }, "V52", true)) throw new Error("partial V52 heartbeat accepted order authority");
     const disabledMonitorHeartbeat = {
         mode: "DISABLED",
         monitorOnly: true,
