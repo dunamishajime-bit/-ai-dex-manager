@@ -7,6 +7,8 @@ import {
 } from "@/lib/server/deploy-approval-store";
 import {
   DEPLOY_APPROVAL_OPERATION_POLICY,
+  H48_STOP8_APPROVAL_OPERATION,
+  isExactH48Stop8ApprovalIdentity,
   issueDeploymentApprovalToken,
   loadDeploymentApprovalPrivateKey,
   type DeploymentApprovalOperation,
@@ -204,6 +206,10 @@ export async function POST(request: NextRequest) {
         if (!policy) throw new Error("APPROVAL_OPERATION_UNSUPPORTED");
         if (current.scope !== policy.scope || current.ordersEnabled !== policy.ordersEnabled) {
           throw new Error("APPROVAL_OPERATION_POLICY_MISMATCH");
+        }
+        if (operation === H48_STOP8_APPROVAL_OPERATION &&
+            !isExactH48Stop8ApprovalIdentity({targetSha:current.targetSha,planSha256:current.planSha256,actor:current.requestActor})) {
+          throw new Error("H48_STOP8_REVIEWED_EXACT_PLAN_REQUIRED");
         }
         // The charter is not an executable release. Sign only CI-attested
         // exact candidates through claim_goal_release.

@@ -254,6 +254,14 @@ async function readH48Stop8RootEvidence(sourceSha:string,planSha256:string,now:n
   });
   return certificate;
 }
+/** Certificate-only readback: same signature and immutable receipt checks,
+ * deliberately does not require or inspect an order permit. */
+export async function checkH48Stop8CertificateIssuanceEvidence(sourceSha:string,planSha256:string,now=Date.now()){
+  const certificate=await readH48Stop8RootEvidence(sourceSha,planSha256,now);
+  return {status:"CERTIFICATE_AND_RECEIPT_READBACK_VALID_NOT_ORDER_GRANT" as const,
+    sourceSha,planSha256,certificateSha256:certificate.certificateSha256,
+    expiresAt:certificate.bundle.expiresAt,orderAuthority:false as const};
+}
 export async function checkH48Stop8RootAuthorizationEvidence(sourceSha:string,planSha256:string,now=Date.now()){
   const certificate=await readH48Stop8RootEvidence(sourceSha,planSha256,now);
   const raw=await rootImmutable(H48_STOP8_ROOT_DIR+"/"+sourceSha+".order-enable.json");

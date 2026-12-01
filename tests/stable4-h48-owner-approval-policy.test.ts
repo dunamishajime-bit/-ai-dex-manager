@@ -5,6 +5,9 @@ import {
   DEPLOY_APPROVAL_OPERATION_POLICY,
   STABLE4_H48_TIME_ONLY_APPROVAL,
   isExactStable4H48OwnerApprovalRequest,
+  H48_STOP8_APPROVAL_OPERATION,
+  isExactH48Stop8ApprovalIdentity,
+  isExactH48Stop8ApprovalRequest,
 } from "../lib/deploy-approval-token";
 
 const p = STABLE4_H48_TIME_ONLY_APPROVAL;
@@ -62,3 +65,21 @@ test("HP risk disclosure describes time-only exit and does not override holds", 
   assert.ok(ui.includes("SHAまたはPlanが一致しません"));
 });
 
+
+test("STOP8 operation is distinct and refuses every unregistered plan", () => {
+  assert.notEqual(H48_STOP8_APPROVAL_OPERATION, "HYPE_STABLE4_H48_TIME_ONLY_LIVE");
+  assert.equal(DEPLOY_APPROVAL_OPERATION_POLICY[H48_STOP8_APPROVAL_OPERATION].scope, "HYPE_TREND_LONG");
+  for (const input of [valid, {...valid,h48Policy:"H48_R4_RESIDENT_STOP8"}, {
+    targetSha:"a".repeat(40),planSha256:"b".repeat(64),actor:"dunamishajime-bit",h48Policy:"H48_R4_RESIDENT_STOP8"
+  }]) {
+    assert.equal(isExactH48Stop8ApprovalRequest(input), false);
+    assert.equal(isExactH48Stop8ApprovalIdentity(input), false);
+  }
+});
+test("STOP8 exact pins are independently checked before publish, sign, and redeem", () => {
+  const system = readFileSync("app/api/system/deploy-approval/route.ts","utf8");
+  const admin = readFileSync("app/api/admin/deploy-approval/route.ts","utf8");
+  assert.ok(system.indexOf("!isExactH48Stop8ApprovalRequest({") < system.indexOf("const record = await createPendingDeploymentApproval({",system.indexOf('body?.action === "publish"')));
+  assert.ok(system.includes("!isExactH48Stop8ApprovalIdentity({targetSha,planSha256,actor:record.requestActor})"));
+  assert.ok(admin.includes("!isExactH48Stop8ApprovalIdentity({targetSha:current.targetSha,planSha256:current.planSha256,actor:current.requestActor})"));
+});
