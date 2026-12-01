@@ -319,6 +319,14 @@ function heartbeatFreshness(value, runner, now) {
     return { heartbeatFresh, runnerTickFresh, fresh: heartbeatFresh && runnerTickFresh };
 }
 
+function isV52PartialMonitorObservation(value, runnerKey, monitorOnly = false) {
+    return monitorOnly
+        && runnerKey === "V52"
+        && value?.runnerId === "V52_MONITOR"
+        && value?.mode === "MONITOR_ONLY"
+        && value?.newOrdersAllowed === false;
+}
+
 function heartbeatModeAllowed(value, runnerKey, monitorOnly = false) {
     const mode = String(value?.mode || "").toUpperCase();
     if (mode === "LIVE") return true;
@@ -500,11 +508,7 @@ async function readHeartbeat(config, runner, now) {
     // runners. Core identity, SHA, mode and timestamps remain strict below.
     const ownedMetadataStatus = runnerOwnedMetadataStatus(value);
     if (ownedMetadataStatus === "complete") validateRunnerOwnedHeartbeat(value, runner.key);
-    const v52PartialMonitorObservation = config.monitorOnly
-        && runner.key === "V52"
-        && value.runnerId === "V52_MONITOR"
-        && value.mode === "MONITOR_ONLY"
-        && value.newOrdersAllowed === false;
+    const v52PartialMonitorObservation = isV52PartialMonitorObservation(value, runner.key, config.monitorOnly);
     const required = ["schema", "runnerId", "serviceUnit", "runtimeSha", "expectedSha", "workingDirectory", "mode", "liveEnabled", "safetyState", "heartbeatAt", "lastTickAt"];
     for (const key of required) {
         const omittedV52MonitorField = v52PartialMonitorObservation
@@ -512,7 +516,10 @@ async function readHeartbeat(config, runner, now) {
         if (!(key in value) && !omittedV52MonitorField) throw new Error(`${runner.key} heartbeat.${key} is missing`);
     }
     const v4Schema = runner.key === "V12_V4" && value.schema === "disdex-v12-v4-runner-heartbeat/v1";
-    if ((value.schema !== "disdex-runner-heartbeat/v1" && !v4Schema) || value.runnerId !== runner.key) throw new Error(`${runner.key} heartbeat identity is invalid`);
+    if ((value.schema !== "disdex-runner-heartbeat/v1" && !v4Schema)
+        || (value.runnerId !== runner.key && !v52PartialMonitorObservation)) {
+        throw new Error(`${runner.key} heartbeat identity is invalid`);
+    }
     const monitorDisabledObservation = config.monitorOnly
         && value.mode === "DISABLED"
         && value.monitorOnly === true
@@ -1154,6 +1161,9 @@ function selfTest() {
         newOrdersAllowed: false,
     };
     if (!heartbeatModeAllowed(partialV52MissingMonitorHeartbeat, "V52", true)) throw new Error("missing-field V52 monitor heartbeat self-test failed");
+    if (!isV52PartialMonitorObservation(partialV52MissingMonitorHeartbeat, "V52", true)) throw new Error("partial V52 identity self-test failed");
+    if (isV52PartialMonitorObservation({ ...partialV52MissingMonitorHeartbeat, runnerId: "V52" }, "V52", true)) throw new Error("full V52 identity misclassified as partial");
+    if (isV52PartialMonitorObservation(partialV52MissingMonitorHeartbeat, "PENGU_V8", true)) throw new Error("partial V52 identity accepted for another runner");
 
     if (heartbeatModeAllowed({ ...partialV52MonitorHeartbeat, runnerId: "PENGU_V8" }, "PENGU_V8", true)) throw new Error("partial V52 heartbeat accepted for another runner");
     if (heartbeatModeAllowed({ ...partialV52MonitorHeartbeat, newOrdersAllowed: true }, "V52", true)) throw new Error("partial V52 heartbeat accepted order authority");
