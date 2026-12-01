@@ -15,10 +15,6 @@ import os
 from pathlib import Path
 from typing import Any
 
-import dd30_qaon7_annual_joint as annual_engine
-import dd30_qaon7_synthetic_joint as synthetic_engine
-
-
 RESEARCH_SHA = "2f18e00f540c49173ab9330e1c69a6e7b32fe1f1"
 MANIFEST_PATH = Path("docs/research/stable4-dd30-integration/native-engine-source-manifest.json")
 REQUIRED_REGIMES = ("BULL", "BEAR", "BULL_PULLBACK", "RANGE", "REVERSAL", "SQUEEZE")
@@ -70,6 +66,11 @@ def contract_only() -> dict[str, Any]:
 
 
 def run(annual_output: Path, synthetic_output: Path, parity: Path, synthetic_input_root: Path) -> dict[str, Any]:
+    # Keep contract-only CI independent from the optional numerical research
+    # stack. The pinned engines are imported only for an explicit data replay.
+    import dd30_qaon7_annual_joint as annual_engine
+    import dd30_qaon7_synthetic_joint as synthetic_engine
+
     manifest = load_manifest()
     validate_data_roots(synthetic_input_root)
     if not parity.is_file():
