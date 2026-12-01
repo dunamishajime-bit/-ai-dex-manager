@@ -500,8 +500,17 @@ async function readHeartbeat(config, runner, now) {
     // runners. Core identity, SHA, mode and timestamps remain strict below.
     const ownedMetadataStatus = runnerOwnedMetadataStatus(value);
     if (ownedMetadataStatus === "complete") validateRunnerOwnedHeartbeat(value, runner.key);
+    const v52PartialMonitorObservation = config.monitorOnly
+        && runner.key === "V52"
+        && value.runnerId === "V52_MONITOR"
+        && value.mode === "MONITOR_ONLY"
+        && value.newOrdersAllowed === false;
     const required = ["schema", "runnerId", "serviceUnit", "runtimeSha", "expectedSha", "workingDirectory", "mode", "liveEnabled", "safetyState", "heartbeatAt", "lastTickAt"];
-    for (const key of required) if (!(key in value)) throw new Error(`${runner.key} heartbeat.${key} is missing`);
+    for (const key of required) {
+        const omittedV52MonitorField = v52PartialMonitorObservation
+            && ["monitorOnly", "liveEnabled", "orderPermission"].includes(key);
+        if (!(key in value) && !omittedV52MonitorField) throw new Error(`${runner.key} heartbeat.${key} is missing`);
+    }
     const v4Schema = runner.key === "V12_V4" && value.schema === "disdex-v12-v4-runner-heartbeat/v1";
     if ((value.schema !== "disdex-runner-heartbeat/v1" && !v4Schema) || value.runnerId !== runner.key) throw new Error(`${runner.key} heartbeat identity is invalid`);
     const monitorDisabledObservation = config.monitorOnly
@@ -1139,6 +1148,13 @@ function selfTest() {
         orderPermission: null,
     };
     if (!heartbeatModeAllowed(partialV52MonitorHeartbeat, "V52", true)) throw new Error("partial V52 monitor heartbeat self-test failed");
+    const partialV52MissingMonitorHeartbeat = {
+        mode: "MONITOR_ONLY",
+        runnerId: "V52_MONITOR",
+        newOrdersAllowed: false,
+    };
+    if (!heartbeatModeAllowed(partialV52MissingMonitorHeartbeat, "V52", true)) throw new Error("missing-field V52 monitor heartbeat self-test failed");
+
     if (heartbeatModeAllowed({ ...partialV52MonitorHeartbeat, runnerId: "PENGU_V8" }, "PENGU_V8", true)) throw new Error("partial V52 heartbeat accepted for another runner");
     if (heartbeatModeAllowed({ ...partialV52MonitorHeartbeat, newOrdersAllowed: true }, "V52", true)) throw new Error("partial V52 heartbeat accepted order authority");
     const disabledMonitorHeartbeat = {
