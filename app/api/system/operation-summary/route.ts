@@ -1,3 +1,4 @@
+import {loadRunnerDecisionCoverage} from "@/lib/server/hp-runner-decision-coverage";
 import { readFile, lstat } from "node:fs/promises";
 import { loadOperationOwners } from "@/lib/server/hp-operation-owners";
 import { NextRequest, NextResponse } from "next/server";
@@ -18,6 +19,7 @@ async function observe(): Promise<OperationSummary> {
     loadLivePerformanceAnalytics({ historyPath }).catch(()=>null),
   ]);
   const checkedAt = new Date().toISOString();
+  const coveragePromise=loadRunnerDecisionCoverage(rt);
   const ownerData=await loadOperationOwners(rt).catch(()=>({owners:[],events:[],slots:RUNNERS.map(([,name])=>({name,used:null,max:null})),v4FillKeys:new Map<string,string[]>()}));
   let sourceValid=false;
   const signedTimes=new Map<string,string>();
@@ -60,7 +62,7 @@ async function observe(): Promise<OperationSummary> {
     const status:RunnerHealth=!u?"UNKNOWN":u.processActive===false&&u.safetyState==="STOPPED"?"STOPPED":u.matchesCurrent && u.processActive===true && typeof u.updatedAt==="number" && Date.now()-u.updatedAt<=5*60_000 && u.updatedAt<=Date.now()+60_000 ? u.monitorOnly?"MONITOR":u.liveEnabled===true?"LIVE":"UNKNOWN":"UNKNOWN";
     return {name,status};
   });
-  return {ok:true,checkedAt,historyAt:historyUsable?historyAt:null,historyFresh,owners:ownerData.owners,sharedHold:rt?.sharedHoldActive??null,runners,
+  return {ok:true,checkedAt,historyAt:historyUsable?historyAt:null,historyFresh,decisionCoverage:await coveragePromise,owners:ownerData.owners,sharedHold:rt?.sharedHoldActive??null,runners,
     grossLimit:rt?.capsEffectiveVerified===true?{total:rt.caps.totalGross,crypto:rt.caps.cryptoGross,stock:rt.caps.stockGross}:null,
     todayPnl:historyFresh?today.reduce((s,t)=>s+t.netPnlUsd,0):null,
     todayProfit:historyFresh?exitPnl.filter(x=>x>0).reduce((s,x)=>s+x,0):null,

@@ -1,3 +1,4 @@
+import type { DecisionCoverage } from "./hp-runner-decision-coverage";
 export const RUNNERS = [
   ["v12", "V4"], ["v52", "V52"], ["pengu", "PENGU"], ["quality102", "Q102"],
   ["idle", "IDLE"], ["hype", "HYPE"], ["fet", "FET"],
@@ -9,6 +10,7 @@ export type OwnerPosition = {logic:RunnerLabel;symbol:string;side:"LONG"|"SHORT"
 export type OperationSummary = {
   ok: true; checkedAt: string; historyAt: string | null;
   historyFresh: boolean;
+  decisionCoverage: DecisionCoverage[];
   owners: OwnerPosition[];
   sharedHold: boolean | null;
   runners: { name: RunnerLabel; status: RunnerHealth }[];

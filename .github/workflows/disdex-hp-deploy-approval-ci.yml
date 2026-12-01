@@ -34,6 +34,9 @@ on:
       - "hooks/useOperationSummary.ts"
       - "components/features/NavyOperationFlow.tsx"
       - "tests/hp-navy-operation-flow.test.ts"
+      - "tests/hp-runner-decision-coverage.test.ts"
+      - "lib/hp-runner-decision-coverage.ts"
+      - "lib/server/hp-runner-decision-coverage.ts"
       - "app/realtime/**"
       - "app/decision-status/**"
       - "app/performance/**"
@@ -87,7 +90,7 @@ jobs:
         run: node scripts/ops/disdex-hp-ui-regression-guard.mjs
 
       - name: Navy operation flow contracts
-        run: node --import tsx --test tests/hp-navy-operation-flow.test.ts
+        run: node --import tsx --test tests/hp-navy-operation-flow.test.ts tests/hp-runner-decision-coverage.test.ts
 
       - name: TypeScript validation
         run: npx tsc --noEmit
