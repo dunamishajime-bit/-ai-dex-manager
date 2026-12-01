@@ -266,9 +266,10 @@ jobs:
           import json, os
           from pathlib import Path
           result=json.loads((Path(os.environ['RUNNER_TEMP'])/'stable4-bundle-result.json').read_text())
-          assert result['status']=='STABLE4_RUNNER_BUNDLE_ORDER_ENABLE_INSTALLED_GLOBAL_HOLD_REMAINS_ACTIVE'
+          assert result['status']=='STABLE4_RUNNER_BUNDLE_LIVE_CONTRACT_INSTALLED_GLOBAL_HOLD_REMAINS_ACTIVE'
           assert len(result.get('runners') or []) == 6
           assert all(row.get('bundleOperation')=='STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE' for row in result['runners'])
+          assert all(row.get('activationPath') for row in result['runners'])
           assert all(all(row.get(k)==0 for k in ('ordersSent','cancelsSent','positionChangesSent')) for row in result['runners'])
           assert all(result.get(k)==0 for k in ('ordersSent','cancelsSent','positionChangesSent'))
           print('STABLE4_RUNNER_BUNDLE_ORDER_ENABLE=TRUE')
@@ -298,6 +299,5 @@ jobs:
           rm -f "$RUNNER_TEMP/stable4-bundle-token" "$RUNNER_TEMP/stable4-bundle-public.pem" \
             "$RUNNER_TEMP/stable4-bundle-normalize-readiness.json" "$RUNNER_TEMP/stable4-bundle-normalize.json" "$RUNNER_TEMP/stable4-bundle-preflight.json" \
             "$RUNNER_TEMP/stable4-bundle-result.json"
-
 
 

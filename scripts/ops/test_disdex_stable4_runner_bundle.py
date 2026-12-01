@@ -106,6 +106,57 @@ class Stable4RunnerBundleTests(unittest.TestCase):
         self.assertNotIn("approvalId", result)
         self.assertNotIn("token", result)
 
+    def test_live_dropins_replace_monitor_entrypoints_and_add_root_gate(self):
+        for runner in gate.BUNDLE_ACTIVATION_GROUP:
+            raw = gate.build_live_dropin(
+                unit=f"disdex-{runner.lower()}@{gate.BUNDLE_SOURCE_SHA}.service",
+                runner=runner,
+                source_sha=gate.BUNDLE_SOURCE_SHA,
+                overlay_source=gate.Path("/var/lib/disdex/runner-order-enable") / runner / "kill-switch.ts",
+                base_target=gate.Path("/home/deploy/disdex-trading/releases") / gate.BUNDLE_SOURCE_SHA / "lib/disdex-shared-kill-switch.ts",
+                env_file=gate.Path("/etc/disdex/runner-order-enable") / runner / "permit.env",
+            ).decode()
+            self.assertIn("ExecStart=\n", raw)
+            self.assertIn("disdex-live-operator-activation-gate.mjs", raw)
+            self.assertIn("Environment=DISDEX_OPERATOR_ACTIVATION_PATH=", raw)
+            self.assertNotIn("--monitor-only", raw)
+            self.assertNotIn("MODE=SHADOW", raw)
+
+    def test_live_dropins_keep_pinned_runtime_and_safety_contracts(self):
+        for runner in gate.BUNDLE_ACTIVATION_GROUP:
+            raw = gate.build_live_dropin(
+                unit=f"disdex-{runner.lower()}@{gate.BUNDLE_SOURCE_SHA}.service",
+                runner=runner,
+                source_sha=gate.BUNDLE_SOURCE_SHA,
+                overlay_source=gate.Path("/var/lib/disdex/runner-order-enable") / runner / "kill-switch.ts",
+                base_target=gate.Path("/home/deploy/disdex-trading/releases") / gate.BUNDLE_SOURCE_SHA / "lib/disdex-shared-kill-switch.ts",
+                env_file=gate.Path("/etc/disdex/runner-order-enable") / runner / "permit.env",
+            ).decode()
+            self.assertIn("Environment=STRICT_PORTFOLIO_PLANNER_ACTIVE=true", raw)
+            normalized = raw.replace("\\", "/")
+            self.assertIn("Environment=DISDEX_SHARED_KILL_SWITCH_FILE=/var/lib/disdex/shared/kill-switch.json", normalized)
+            self.assertIn("Environment=DISDEX_PENDING_EXPOSURE_REGISTRY_PATH=/var/lib/disdex/shared/pending-exposure.json", normalized)
+        v52 = gate.build_live_dropin(
+            unit=f"disdex-v52-aster-only@{gate.BUNDLE_SOURCE_SHA}.service",
+            runner="V52",
+            source_sha=gate.BUNDLE_SOURCE_SHA,
+            overlay_source=gate.Path("/tmp/overlay"),
+            base_target=gate.Path("/tmp/base"),
+            env_file=gate.Path("/tmp/permit.env"),
+        ).decode()
+        self.assertIn(f"{gate.BUNDLE_SOURCE_SHA}/.venv2/bin/python", v52.replace("\\", "/"))
+        self.assertIn("Environment=DISDEX_V52_ASTER_ONLY_LIVE_EXECUTION_ENABLED=true", v52)
+
+    def test_activation_artifacts_are_split_and_exclude_hype(self):
+        artifacts = gate.build_bundle_activation_artifacts(bundle_approval(), NOW - 10_000)
+        self.assertEqual(set(artifacts), {"global", "v4", "q102", "v52"})
+        self.assertNotIn("HYPE_TREND_LONG", artifacts["global"]["approvedRunners"])
+        self.assertIn("PENGU_V8", artifacts["global"]["approvedRunners"])
+        self.assertEqual(artifacts["v4"]["target"], "V12_V4_V2_M150_D05_CORE_NATIVE")
+        for value in artifacts.values():
+            self.assertTrue(value["ordersEnabled"])
+            self.assertEqual(value["approvedSha"], gate.BUNDLE_SOURCE_SHA)
+
 if __name__ == "__main__":
     unittest.main()
 
