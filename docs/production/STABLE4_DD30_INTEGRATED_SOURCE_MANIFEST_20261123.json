@@ -46,8 +46,7 @@
     "scripts/disdex_v52_aster_only_legacy_engine.py": "df0adba284c1aa3af26e6f8e06e4349c3155326831902abd4e6a469b1937fe9c",
     "scripts/disdex_v96_v52_margin_guard_runtime.py": "3396aa15a0ee9041dc1029d612124e8891fdaa09565e1703e4e2c176a40a5b43",
     "scripts/ops/deploy/disdex_owner_approval.py": "cdb7c79ee8585f2b8b72976cf507e90fed1afbf37952f43824a174883ae5f58b",
-    "scripts/ops/root/disdex-v4-resident-stop-crosscheck.py": "8ce9bd4a482b45121909ad2d5e267d13440dfe94777eec6376ba58cb3f941c63",
-    "scripts/disdex-quality102-causal-v1-live-runner.ts": "0fe2cfc5f52e08e84cc76166b1bd346d021d31e17a1833b4dc618fa0dd980c42"
+    "scripts/ops/root/disdex-v4-resident-stop-crosscheck.py": "8ce9bd4a482b45121909ad2d5e267d13440dfe94777eec6376ba58cb3f941c63"
   },
   "stopExitSafetySourceRestored": true,
   "unresolvedRealSystemState": [
