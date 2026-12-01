@@ -1274,6 +1274,32 @@ def monitor_supervisor_paths(target: str) -> list[Path]:
     ]
 
 
+def monitor_supervisor_stale_paths(target: str) -> list[Path]:
+    """Return stale supervisor drop-ins that must not override this candidate.
+
+    Systemd applies drop-ins in lexical order. Older monitor-supervisor files
+    use the same supervisor drop-in namespace and can therefore override the
+    candidate's EnvironmentFile/ExecStart. Only the two allow-listed supervisor
+    directories are inspected; every stale regular file is captured by the
+    caller's rollback snapshot before removal.
+    """
+    target_name = f"~~~~disdex-monitor-supervisor-{target[:12]}.conf"
+    paths: list[Path] = []
+    for directory in (
+        MONITOR_SYSTEMD_ROOT / "disdex-runner-watchdog.service.d",
+        MONITOR_SYSTEMD_ROOT / "disdex-runner-health-snapshot.service.d",
+    ):
+        if not directory.is_dir() or directory.is_symlink():
+            continue
+        for path in sorted(directory.glob("~~~~disdex-monitor-supervisor-*.conf")):
+            if path.name == target_name:
+                continue
+            if path.is_symlink() or not path.is_file():
+                raise ContractError("MONITOR_SUPERVISOR_STALE_PATH_UNSAFE:" + str(path))
+            paths.append(path)
+    return paths
+
+
 def bind_monitor_supervisors(target: str, pins: dict, *, start_watchdog: bool = True,
                              start_audit: bool = True) -> list[Path]:
     """Bind the read-only supervisor generation and optionally start services.
@@ -1297,6 +1323,11 @@ def bind_monitor_supervisors(target: str, pins: dict, *, start_watchdog: bool = 
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     paths = monitor_supervisor_paths(target)
+    for stale in monitor_supervisor_stale_paths(target):
+        # The caller snapshots these files before this bind. Removing only
+        # the allow-listed stale namespace prevents lexical overrides while
+        # preserving the existing rollback path.
+        stale.unlink()
     write_atomic(paths[0], module.build_watchdog_env(target, pins).encode("utf-8"), (0, 0, 0o600))
     write_atomic(paths[1], module.build_health_env(target, pins).encode("utf-8"), (0, 0, 0o600))
     write_atomic(paths[2], module.build_watchdog_dropin(target).encode("utf-8"), (0, 0, 0o644))
@@ -1343,7 +1374,12 @@ def execute(target: str, plan: dict, execution_plan_sha256: str, tar_path: Path,
     risk_unit = str((json.loads(pins_raw.decode("utf-8"))["runners"].get("SHARED_CRYPTO_RISK") or {}).get("serviceUnit") or "")
     q102_path = Path("/var/lib/disdex/quality102-causal-v1/state.json")
     monitor_paths = monitor_supervisor_paths(target)
-    file_snapshot = snapshot_paths([PINS, CURRENT_PLAN, q102_path, q102_path.parent, PENDING_PROOF, *dropins.values(), instance, pengu_instance, *monitor_paths])
+    stale_monitor_paths = monitor_supervisor_stale_paths(target)
+    file_snapshot = snapshot_paths([
+        PINS, CURRENT_PLAN, q102_path, q102_path.parent, PENDING_PROOF,
+        *dropins.values(), instance, pengu_instance, *monitor_paths,
+        *stale_monitor_paths,
+    ])
     state_root_created = False
     monitor_bound = False
     release = BASE / target
