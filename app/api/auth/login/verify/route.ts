@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyTOTPToken } from "@/lib/security-service";
 import { consumeOtpChallenge, getActiveOtpChallenge } from "@/lib/server/otp-challenge-store";
 import { findUserById, upsertUser } from "@/lib/server/user-db";
-import { issueOwnerSession, loadOwnerSessionKey, OWNER_SESSION_COOKIE, ownerSessionCookieOptions } from "@/lib/server/owner-session";
+import { issueOwnerSessionPersistentUser, loadOwnerSessionKey, OWNER_SESSION_COOKIE, ownerSessionCookieOptions, USER_SESSION_TTL_MS } from "@/lib/server/owner-session";
 import { loginFactorFor, otpHashForUser, USER_LOGIN_OTP_COOKIE } from "@/lib/server/user-login-otp";
 import { requireSameOriginMutation } from "@/lib/server/request-security";
 
@@ -53,12 +53,10 @@ export async function POST(req: NextRequest) {
     if (!consumed.ok || !valid) {
       return NextResponse.json({ success: false, error: "認証コードが無効です。再確認してください。" }, { status: 401, headers: noStore() });
     }
-    const token = issueOwnerSession({
+    const token = issueOwnerSessionPersistentUser({
       key: loadOwnerSessionKey(),
       subject: user.id,
-      purpose: "USER",
       audience: req.headers.get("x-forwarded-host") || req.headers.get("host") || req.nextUrl.host,
-      ttlMs: 10 * 60 * 1000,
     });
     user.lastLogin = Date.now();
     await upsertUser(user);
@@ -66,7 +64,7 @@ export async function POST(req: NextRequest) {
     void passwordHash; void resetToken; void resetTokenExpires; void totpSecret;
     const response = NextResponse.json({ success: true, user: safe }, { headers: noStore() });
     response.cookies.delete(USER_LOGIN_OTP_COOKIE);
-    response.cookies.set(OWNER_SESSION_COOKIE, token, ownerSessionCookieOptions(10 * 60));
+    response.cookies.set(OWNER_SESSION_COOKIE, token, ownerSessionCookieOptions(USER_SESSION_TTL_MS / 1000));
     return response;
   } catch {
     return NextResponse.json({ success: false, error: "認証処理を完了できませんでした。" }, { status: 503, headers: noStore() });

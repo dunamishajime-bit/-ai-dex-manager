@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyAuthenticationResponse } from "@simplewebauthn/server";
 import { consumeOtpChallenge, getActiveOtpChallenge } from "@/lib/server/otp-challenge-store";
 import { findUserById, upsertUser } from "@/lib/server/user-db";
-import { issueOwnerSession, loadOwnerSessionKey, OWNER_SESSION_COOKIE, ownerSessionCookieOptions } from "@/lib/server/owner-session";
+import { issueOwnerSessionPersistentUser, loadOwnerSessionKey, OWNER_SESSION_COOKIE, ownerSessionCookieOptions, USER_SESSION_TTL_MS } from "@/lib/server/owner-session";
 import { USER_LOGIN_OTP_COOKIE } from "@/lib/server/user-login-otp";
 import { requireSameOriginMutation } from "@/lib/server/request-security";
 import { getWebAuthnRequestContext } from "@/lib/server/webauthn-origin";
@@ -60,19 +60,17 @@ export async function POST(request: NextRequest) {
     credential.counter = verification.authenticationInfo.newCounter;
     user.lastLogin = Date.now();
     await upsertUser(user);
-    const token = issueOwnerSession({
+    const token = issueOwnerSessionPersistentUser({
       key: loadOwnerSessionKey(),
       subject: user.id,
-      purpose: "USER",
       audience: request.headers.get("x-forwarded-host") || request.headers.get("host") || request.nextUrl.host,
-      ttlMs: 10 * 60 * 1000,
     });
     const { passwordHash, resetToken, resetTokenExpires, totpSecret, webAuthnCredentials, ...safe } = user;
     void passwordHash; void resetToken; void resetTokenExpires; void totpSecret; void webAuthnCredentials;
     const response = NextResponse.json({ success: true, user: safe }, { headers: noStore() });
     response.cookies.delete(USER_LOGIN_OTP_COOKIE);
     response.cookies.delete(CHALLENGE_COOKIE);
-    response.cookies.set(OWNER_SESSION_COOKIE, token, ownerSessionCookieOptions(10 * 60));
+    response.cookies.set(OWNER_SESSION_COOKIE, token, ownerSessionCookieOptions(USER_SESSION_TTL_MS / 1000));
     return response;
   } catch {
     return NextResponse.json({ success: false, error: "指紋・端末認証を完了できませんでした。" }, { status: 503, headers: noStore() });

@@ -75,8 +75,6 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 const AUTH_KEY = "disdex_auth_user";
-const ACTIVITY_KEY = "jdex_last_activity";
-const INACTIVITY_LIMIT_MS = 10 * 60 * 1000;
 
 function toAuthUser(user: any): AuthUser {
   return {
@@ -255,8 +253,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await syncUsers();
   }, [syncUsers]);
 
-  const triggerLogout = useCallback(() => {
-    void fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
+  const triggerLogout = useCallback(async () => {
+    try {
+      const response = await fetch("/api/auth/logout", {
+        method: "POST", credentials: "same-origin", cache: "no-store", keepalive: true,
+      });
+      if (!response.ok) throw new Error("logout failed");
+    } catch {
+      window.alert("ログアウトに失敗しました。通信状態を確認して再度お試しください。");
+      return;
+    }
     setUser(null);
     resetSecondFactorFlow();
     setCurrentUser(null);
@@ -270,7 +276,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [resetSecondFactorFlow, router]);
 
   // A signed owner session can expire while the client still has local user state.
-  // Require the existing login flow again; never bypass or renew authentication.
+  // An invalid or revoked server session still requires the existing login flow.
   useEffect(() => {
     const onSessionExpired = () => triggerLogout();
     window.addEventListener("disdex-owner-session-expired", onSessionExpired);
@@ -353,57 +359,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  // Keep a verified USER session alive without an inactivity logout timer.
+  // The server renews only an existing, unrevoked signed session.
   useEffect(() => {
-    if (typeof window === "undefined" || !user) return;
-
-    let timeoutId: number | null = null;
-
-    const scheduleLogout = () => {
-      if (timeoutId !== null) {
-        window.clearTimeout(timeoutId);
-      }
-      timeoutId = window.setTimeout(() => {
-        triggerLogout();
-      }, INACTIVITY_LIMIT_MS);
-    };
-
-    const markActivity = () => {
-      localStorage.setItem(ACTIVITY_KEY, String(Date.now()));
-      scheduleLogout();
-    };
-
-    const handleStorage = (event: StorageEvent) => {
-      if (event.key === ACTIVITY_KEY) {
-        scheduleLogout();
+    if (!user) return;
+    const renew = () => {
+      if (document.visibilityState === "visible") {
+        void fetch("/api/auth/session/renew", {
+          method: "POST", credentials: "same-origin", cache: "no-store",
+        }).catch(() => undefined);
       }
     };
-
-    const events: Array<keyof WindowEventMap> = [
-      "mousemove",
-      "mousedown",
-      "keydown",
-      "scroll",
-      "touchstart",
-      "click",
-    ];
-
-    events.forEach((eventName) => {
-      window.addEventListener(eventName, markActivity, { passive: true });
-    });
-    window.addEventListener("storage", handleStorage);
-
-    markActivity();
-
+    renew();
+    const interval = window.setInterval(renew, 60 * 60 * 1000);
+    document.addEventListener("visibilitychange", renew);
+    window.addEventListener("focus", renew);
     return () => {
-      events.forEach((eventName) => {
-        window.removeEventListener(eventName, markActivity);
-      });
-      window.removeEventListener("storage", handleStorage);
-      if (timeoutId !== null) {
-        window.clearTimeout(timeoutId);
-      }
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", renew);
+      window.removeEventListener("focus", renew);
     };
-  }, [triggerLogout, user]);
+  }, [user?.id]);
 
   const send2FACode = useCallback(async (email: string, code: string, type: "login" | "register") => {
     const response = await fetch("/api/auth/2fa", {
@@ -640,7 +616,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [finalizeLogin, issueEmailCodeForPendingUser, pushProfileToServer]);
 
   const logout = useCallback(() => {
-    triggerLogout();
+    void triggerLogout();
   }, [triggerLogout]);
 
   const updateAvatar = useCallback((avatarUrl: string) => {

@@ -39,12 +39,16 @@ test("wallet page reads Aster equity from the signed live portfolio, not its on-
   assert.doesNotMatch(page, /lastAsterAccountBalanceUsd|lastAsterAvailableBalanceUsd/);
 });
 
-test("owner session lifetime and session HMAC implementation remain unchanged", () => {
+test("USER session persists after 2FA; ADMIN and HMAC boundaries remain unchanged", () => {
   const login = source("app/api/auth/login/route.ts");
   const verify = source("app/api/auth/login/verify/route.ts");
   const owner = source("lib/server/owner-session.ts");
   assert.doesNotMatch(login, /issueOwnerSession/);
-  assert.match(verify, /ttlMs:\s*10 \* 60 \* 1000/);
+  assert.match(verify, /issueOwnerSessionPersistentUser/);
+  assert.match(verify, /ownerSessionCookieOptions\(USER_SESSION_TTL_MS \/ 1000\)/);
+  assert.match(source("app/api/admin/route.ts"), /ttlMs:\s*10 \* 60 \* 1000/);
+  assert.doesNotMatch(source("context/AuthContext.tsx"), /INACTIVITY_LIMIT_MS|scheduleLogout|jdex_last_activity/);
+  assert.match(source("context/AuthContext.tsx"), /\/api\/auth\/session\/renew/);
   assert.match(verify, /consumeOtpChallenge/);
   assert.match(owner, /crypto\.createHmac\("sha256"/);
   assert.match(owner, /timingSafeEqual/);
