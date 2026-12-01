@@ -97,13 +97,13 @@
     {
       "action": "formal_q102_observation_hook_only",
       "path": "lib/disdex-quality102-causal-v1-runner.ts",
-      "sha256": "2ba39ad842840006c608ba667b9dd0607d8647797cc429e631bbe5dccbfdf241",
+      "sha256": "8fd8e6fb9016559b163ec996b8ee7c3699ae1f7d94cab42c0d964bf4f8b3805e",
       "source": "current_candidate"
     },
     {
       "action": "formal_q102_observation_hook_only",
       "path": "scripts/disdex-quality102-causal-v1-live-runner.ts",
-      "sha256": "aafd17bffaebe69c68ae62f7d2bb79b0443d01dde98dcb1cabb570ecdf0f9f9c",
+      "sha256": "0fe2cfc5f52e08e84cc76166b1bd346d021d31e17a1833b4dc618fa0dd980c42",
       "source": "current_candidate"
     },
     {
@@ -136,4 +136,3 @@
     "prior_codex_integration": "02cf27dd9e9b1b241cb85dbc0e990ee42be1d2c8"
   }
 }
-
