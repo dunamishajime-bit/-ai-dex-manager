@@ -14,13 +14,27 @@
     "lib/disdex-q102-qaon7-adapter.ts",
     "lib/disdex-runner-cumulative-dd.ts",
     "lib/stable4-hype-priority-exit-contract.ts",
+    "lib/stable4-research-decision-observation.ts",
+    "lib/stable4-r21-market-observation.ts",
+    "lib/stable4-r21-public-observation-feed.ts",
+    "lib/stable4-p91-public-observation-feed.ts",
+    "lib/stable4-public-market-reconstruction.ts",
+    "lib/v12-v4-adopted-r21.ts",
+    "lib/pengu-adopted-p91.ts",
+    "lib/stable4-idle-r26-observation.ts",
+    "lib/idle-r26-entry-certificate.ts",
+    "lib/hype-h48-entry-sizing-dd-candidate.ts",
+    "lib/hype-h48-native-stop8-coordinator.ts",
+    "lib/disdex-q102-qaon7-runtime-path.ts",
+    "lib/stable4-seven-runner-runtime.ts",
     "tests/v12-v4-core-candidate-live.test.ts",
     "tests/dd30-q102-qaon7-observation.test.ts",
     "tests/dd30-q102-qaon7-adapter.test.ts",
     "tests/dd30-q102-native-deadline.test.ts",
     "tests/disdex-runner-cumulative-dd.test.ts",
     "tests/stable4-hype-priority-exit-contract.test.ts"
-    ,"tests/stable4-h48-dd30-plan.test.ts"
+    ,"tests/stable4-h48-dd30-plan.test.ts",
+    "tests/stable4-native-runner-contracts.test.ts"
   ]
 }
 

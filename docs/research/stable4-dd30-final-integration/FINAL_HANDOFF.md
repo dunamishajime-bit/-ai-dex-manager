@@ -16,3 +16,5 @@ The H48 DD30 order-enable plan was corrected in the candidate after a source/con
 
 The annual and six-scenario synthetic reports are pinned evidence summaries, not full-native seven-runner certification. Their large DD overshoots and proxy/native limitations are retained. Formal CI/Owner/Root approval and production cutover must be a later, separately scoped operation after these gates are resolved.
 
+The external-proof-free implementation pass is now integrated in the candidate. R21_ONE (OLD24/NEW48, gross 0.30, STOP8 and 12-hour cooldown), IDLE R26's 849/197 history gate, the P91 Binance-H1 plus ASTER-closed-M5 shadow bridge, the QAON7 durable observation path, H48 Native STOP8 observation coordinator with quantity normalization, and the seven-runner sticky cumulative-DD report are present under `lib/`. All paths return `orderAuthority=false` and `ordersEnabled=false`; no executor or permit was connected. `native-contract-replay.json` records the contract binding against the pinned annual and six-scenario synthetic evidence without upgrading proxy marks or synthetic MTM into venue certification.
+

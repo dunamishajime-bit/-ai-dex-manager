@@ -57,6 +57,54 @@
       "path": "scripts/research/stable4_dd30_official_mtm_gate.py",
       "sha256": "22dde9fafd6f91826304464939581680cc28bf8742dda441ca4cb54342382b1c",
       "source": "gpt03_data"
+    },
+    {
+      "action": "native_observation_contract_integrated",
+      "path": "lib/v12-v4-adopted-r21.ts",
+      "sha256": "4db84a8ea0876a36b11fe774ac7139bac0e0e209cb90619d32d8bd9c8ccf5184",
+      "source": "latest_research_selective"
+    },
+    {
+      "action": "native_observation_contract_integrated",
+      "path": "lib/stable4-idle-r26-observation.ts",
+      "sha256": "63f2613b1888709d5f98b5e0207de5f35354dde2788e4011bfca66ad26df6887",
+      "source": "latest_research_selective"
+    },
+    {
+      "action": "native_observation_contract_integrated",
+      "path": "lib/pengu-adopted-p91.ts",
+      "sha256": "2af6171f5fc87b506bc74bab881dfc587b4bc70745bea3d841bc6d9b108bc6ce",
+      "source": "latest_research_selective"
+    },
+    {
+      "action": "native_observation_contract_integrated",
+      "path": "lib/hype-h48-entry-sizing-dd-candidate.ts",
+      "sha256": "88ca1a74841bf4171a4ba7d18a48371d6bdb0e8b9f07d91d8693e5f7132b5f90",
+      "source": "latest_research_selective"
+    },
+    {
+      "action": "native_observation_contract_integrated",
+      "path": "lib/hype-h48-native-stop8-coordinator.ts",
+      "sha256": "f881c4ef5fe316b0896aea9b2bba2375dfca1c8cf3f2de7a08165cd48c108682",
+      "source": "latest_research_selective"
+    },
+    {
+      "action": "native_observation_contract_integrated",
+      "path": "lib/disdex-q102-qaon7-runtime-path.ts",
+      "sha256": "8bd60cdb4cf5b2ca3ac3bef6f96fce873b0363d9c4682e5bd2a5bad307a832b9",
+      "source": "latest_research_selective"
+    },
+    {
+      "action": "native_observation_contract_integrated",
+      "path": "lib/stable4-seven-runner-runtime.ts",
+      "sha256": "0da2b70b194db355ff273606de451e5b72876b213e7b3d9fc0236b6a99302b83",
+      "source": "latest_research_selective"
+    },
+    {
+      "action": "replay_binding_audit",
+      "path": "docs/research/stable4-dd30-final-integration/native-contract-replay.json",
+      "sha256": "pending-after-push",
+      "source": "current_candidate"
     }
   ],
   "sourceShas": {
