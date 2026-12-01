@@ -508,7 +508,7 @@ async function readHeartbeat(config, runner, now) {
     const required = ["schema", "runnerId", "serviceUnit", "runtimeSha", "expectedSha", "workingDirectory", "mode", "liveEnabled", "safetyState", "heartbeatAt", "lastTickAt"];
     for (const key of required) {
         const omittedV52MonitorField = v52PartialMonitorObservation
-            && ["monitorOnly", "liveEnabled", "orderPermission"].includes(key);
+            && ["monitorOnly", "liveEnabled", "safetyState", "orderPermission"].includes(key);
         if (!(key in value) && !omittedV52MonitorField) throw new Error(`${runner.key} heartbeat.${key} is missing`);
     }
     const v4Schema = runner.key === "V12_V4" && value.schema === "disdex-v12-v4-runner-heartbeat/v1";
