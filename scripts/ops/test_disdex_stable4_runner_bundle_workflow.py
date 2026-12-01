@@ -30,5 +30,15 @@ class Stable4RunnerBundleWorkflowTests(unittest.TestCase):
         self.assertIn("/usr/bin/python3 -B '$stage/disdex_runner_scoped_order_enable.py' --bundle-readiness-preflight", WORKFLOW)
         self.assertLess(WORKFLOW.index("directly for this read-only check"), redeem)
 
+    def test_bundle_normalizes_release_metadata_before_readiness(self):
+        """Existing release metadata must be normalized before readiness reads it."""
+        normalize = WORKFLOW.index("--bundle-normalize")
+        readiness = WORKFLOW.index("--bundle-readiness-preflight")
+        redeem = WORKFLOW.index("Redeem one exact bundle Owner approval through official HP bridge")
+        self.assertLess(normalize, readiness)
+        self.assertLess(normalize, redeem)
+        self.assertIn("metadata-only", WORKFLOW)
+
 if __name__ == "__main__":
     unittest.main()
+
