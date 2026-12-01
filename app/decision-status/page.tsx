@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, Route, ShieldCheck } from "lucide-react";
 
 import { DecisionStatusPanel } from "@/components/features/DecisionStatusPanel";
+import { V12RouteInventoryPanel } from "@/components/features/V12RouteInventoryPanel";
 import { V12V4RuntimePanel } from "@/components/features/V12V4RuntimePanel";
 
 export default function DecisionStatusPage() {
@@ -17,6 +18,7 @@ export default function DecisionStatusPage() {
       </header>
 
       <V12V4RuntimePanel />
+      <V12RouteInventoryPanel />
       <DecisionStatusPanel logic="overview" />
 
       <section className="grid gap-3 md:grid-cols-2">

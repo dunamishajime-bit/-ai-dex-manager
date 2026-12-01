@@ -40,19 +40,19 @@ export function Sidebar() {
   const { logout } = useAuth();
 
   return (
-    <aside className="custom-scrollbar hidden min-h-0 w-[188px] shrink-0 overflow-y-auto bg-[#04070c] px-3 py-4 md:flex md:flex-col [&>*]:shrink-0">
-      <div className="rounded-[20px] border border-[#8f8551] bg-[linear-gradient(180deg,rgba(35,35,24,0.92),rgba(16,18,18,0.96))] px-4 py-3 shadow-[0_0_24px_rgba(0,0,0,0.28)]">
+    <aside className="custom-scrollbar hidden min-h-0 w-[188px] shrink-0 overflow-y-auto bg-[#07182e] px-3 py-4 md:flex md:flex-col [&>*]:shrink-0">
+      <div className="rounded-[20px] border border-[#2868a0] bg-[linear-gradient(180deg,rgba(21,58,95,0.92),rgba(8,28,52,0.96))] px-4 py-3 shadow-[0_0_24px_rgba(0,0,0,0.28)]">
         <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-full border border-[#6d653f] bg-[#11150f] text-sm font-bold text-[#efe8c6]">D</div>
+          <div className="flex h-9 w-9 items-center justify-center rounded-full border border-[#368bc9] bg-[#0c2c4d] text-sm font-bold text-[#c5f2ff]">D</div>
           <div className="min-w-0">
             <div className="truncate text-[11px] font-bold text-white">{SITE_BRAND_NAME}</div>
-            <div className="mt-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#dad1a7]">Personal</div>
-            <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#dad1a7]">V12 V4 / PENGU / Q102 / FET / V52 + HYPE</div>
+            <div className="mt-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#9ac7ed]">Personal</div>
+            <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#9ac7ed]">Operations Console</div>
           </div>
         </div>
       </div>
 
-      <div className="mt-4 rounded-[20px] border border-[#1c232c] bg-[linear-gradient(180deg,rgba(8,12,18,0.98),rgba(6,10,16,0.98))] px-2 py-3">
+      <div className="mt-4 rounded-[20px] border border-[#1e4167] bg-[linear-gradient(180deg,rgba(10,29,52,0.98),rgba(6,21,42,0.98))] px-2 py-3">
         <div className="px-3 pb-2 text-[11px] font-bold text-white/76">メニュー</div>
         <nav className="space-y-1">
           {NAV_ITEMS.map((item) => {
@@ -65,11 +65,11 @@ export function Sidebar() {
                   className={cn(
                     "flex items-center gap-3 rounded-[14px] border px-3 py-3 text-[13px] font-semibold transition-colors",
                     active
-                      ? "border-[#7c6d38] bg-[linear-gradient(90deg,rgba(92,73,28,0.52),rgba(63,49,21,0.28))] text-white"
+                      ? "border-[#42b6f3] bg-[linear-gradient(90deg,rgba(32,130,208,0.68),rgba(15,63,117,0.65))] text-white"
                       : "border-transparent text-white/78 hover:border-white/8 hover:bg-white/[0.03] hover:text-white",
                   )}
                 >
-                  <item.icon className={cn("h-4 w-4", active ? "text-[#f0df9c]" : "text-white/55")} />
+                  <item.icon className={cn("h-4 w-4", active ? "text-[#c0f0ff]" : "text-white/55")} />
                   <span>{item.label}</span>
                 </Link>
                 {children && active ? (
@@ -82,7 +82,7 @@ export function Sidebar() {
                           href={child.href}
                           className={cn(
                             "flex items-center gap-2 rounded-xl px-2 py-2 text-[11px] font-semibold transition-colors",
-                            childActive ? "bg-[#6d551d]/35 text-[#f2dfa0]" : "text-white/52 hover:bg-white/[0.04] hover:text-white/80",
+                            childActive ? "bg-[#1e6ca9]/35 text-[#c0f0ff]" : "text-white/52 hover:bg-white/[0.04] hover:text-white/80",
                           )}
                         >
                           <child.icon className="h-3.5 w-3.5" />

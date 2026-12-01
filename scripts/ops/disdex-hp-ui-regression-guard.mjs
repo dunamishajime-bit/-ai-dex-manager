@@ -18,18 +18,24 @@ const requireText = (p, needles) => {
   return value;
 };
 const home = requireText("app/page.tsx", [
-  "useLivePortfolio", "useProductionRuntime",
-  "V12V4RuntimePanel", "V12RouteInventoryPanel",
+  "useLivePortfolio", "useOperationSummary", "NavyOperationFlow",
 ]);
-if (home.includes("V96 + PENGU_DUAL_LS_V2_FINAL + V52")) {
+if (["V96 + PENGU_DUAL_LS_V2_FINAL + V52","V12V4RuntimePanel","V12RouteInventoryPanel"].some(token=>home.includes(token))) {
   throw new Error("HP_UI_REGRESSION_LEGACY_STATIC_HOME_REINTRODUCED");
 }
+requireText("app/decision-status/page.tsx", ["V12V4RuntimePanel","V12RouteInventoryPanel","DecisionStatusPanel"]);
+requireText("app/positions/page.tsx", ["useLivePortfolio","useOperationSummary","drawdown","ResponsiveContainer"]);
+requireText("app/api/system/operation-summary/route.ts", ["requestHasSignedOwnerSession","private, no-store","loadOperationOwners"]);
+requireText("components/features/NavyOperationFlow.tsx", ["matchPositionOwner","animateMotion",'calcMode="paced"']);
 requireText("components/layout/Sidebar.tsx", [
   'href: "/realtime"', 'href: "/decision-status"',
   'href: "/performance"', 'href: "/production-approval"',
 ]);
 const requiredPaths = [
   "app/realtime/page.tsx",
+  "app/bt-verification/page.tsx",
+  "app/wallets/page.tsx",
+  "app/api/system/operation-summary/route.ts",
   "app/decision-status/page.tsx",
   "app/performance/page.tsx",
   "app/history/page.tsx",
