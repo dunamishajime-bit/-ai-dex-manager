@@ -20,6 +20,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from datetime import datetime, timezone
 from typing import Any, Callable
 
 
@@ -52,6 +53,30 @@ BUNDLE_OPERATION = "STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE"
 BUNDLE_SCOPE = "STABLE4_SCOPED_RUNNERS"
 BUNDLE_SOURCE_SHA = "d48e66b174859d206c9e927ddc01f28e51ef4540"
 BUNDLE_PLAN_SHA256 = "954a8051403af0e3d824fe6df08c1c99e0159356d0670089b7ae66fdde4d4c94"
+BUNDLE_OPERATOR_TARGET = "DD1296_FINAL_ALLIN_10BPS"
+# The monitor cutover deliberately leaves the canonical operator artifact
+# untouched.  The scoped bundle uses four private, root-owned artifacts so a
+# six-runner activation never grants HYPE (which has its own H48 contract).
+BUNDLE_ACTIVATION_PATHS = {
+    "global": Path("/var/lib/disdex/shared/operator-activation/stable4-bundle-global.json"),
+    "v4": Path("/var/lib/disdex/shared/operator-activation/stable4-bundle-v4.json"),
+    "q102": Path("/var/lib/disdex/shared/operator-activation/stable4-bundle-q102.json"),
+    "v52": Path("/var/lib/disdex/shared/operator-activation/stable4-bundle-v52.json"),
+}
+BUNDLE_ACTIVATION_GROUP = {
+    "V12_V4": "v4",
+    "PENGU_V8": "global",
+    "QUALITY102_CAUSAL_V1": "q102",
+    "V52": "v52",
+    "FET_BRK48_RESIDUAL": "global",
+    "IDLE_PRIORITY_SHORT": "global",
+}
+BUNDLE_ACTIVATION_TARGET = {
+    "v4": "V12_V4_V2_M150_D05_CORE_NATIVE",
+    "global": BUNDLE_OPERATOR_TARGET,
+    "q102": BUNDLE_OPERATOR_TARGET,
+    "v52": BUNDLE_OPERATOR_TARGET,
+}
 
 # These are the immutable Runner pins audited immediately before this
 # implementation.  A new release must update this map and its Owner-approved
@@ -495,6 +520,257 @@ def build_dropin(*, unit: str, overlay_source: Path, base_target: Path, env_file
     ).encode("utf-8")
 
 
+def _activation_path_for_runner(runner: str) -> Path:
+    group = BUNDLE_ACTIVATION_GROUP.get(runner)
+    require(group in BUNDLE_ACTIVATION_PATHS, "BUNDLE_ACTIVATION_GROUP_INVALID:" + runner)
+    return BUNDLE_ACTIVATION_PATHS[group]
+
+
+def _live_runner_command(runner: str, release: Path) -> str:
+    """Return the production entry point, never a monitor/shadow command."""
+    node = release / "node_modules/.bin/tsx"
+    if runner == "V12_V4":
+        return f"{node} {release}/scripts/v12-v4-production-runner.ts --daemon"
+    if runner == "PENGU_V8":
+        return f"{node} {release}/scripts/disdex-pengu-dual-ls-v2-live-runner.ts --daemon"
+    if runner == "QUALITY102_CAUSAL_V1":
+        return f"{node} {release}/scripts/disdex-quality102-causal-v1-live-runner.ts --daemon"
+    if runner == "V52":
+        # Use the immutable release virtualenv used by the canonical live
+        # wiring.  The system interpreter is intentionally not used: it can
+        # lack the pinned venue/signature dependencies and would make the
+        # source SHA claim meaningless at runtime.
+        return f"{release}/.venv2/bin/python {release}/scripts/disdex_v52_aster_only_live_engine.py --mode live --daemon"
+    if runner == "FET_BRK48_RESIDUAL":
+        return f"{node} {release}/scripts/disdex-fet-brk48-live-runner.ts --daemon"
+    if runner == "IDLE_PRIORITY_SHORT":
+        return f"{node} {release}/scripts/disdex-idle-priority-short-live-runner.ts --daemon"
+    raise ValueError("RUNNER_LIVE_COMMAND_UNSUPPORTED:" + runner)
+
+
+def _live_runner_environment(runner: str, source_sha: str, activation_path: Path) -> dict[str, str]:
+    """Only the canonical live flags are allowed in the activation overlay."""
+    common = {
+        "DISDEX_RELEASE_SHA": source_sha,
+        "DISDEX_RUNTIME_SHA": source_sha,
+        "DISDEX_RUNTIME_COMMIT_SHA": source_sha,
+        "DISDEX_OPERATOR_ACTIVATION_PATH": str(activation_path),
+        "DISDEX_ASTER_GLOBAL_RATE_BUDGET_PATH": "/var/lib/disdex/shared/aster-rate-budget.json",
+        "DISDEX_SHARED_KILL_SWITCH_FILE": str(HOLD_PATH),
+        "DISDEX_V13D_V11EQ_V96_KILL_SWITCH_FILE": str(HOLD_PATH),
+        "DISDEX_V52_ASTER_ONLY_KILL_SWITCH_FILE": str(HOLD_PATH),
+        "DISDEX_V96_KILL_SWITCH_FILE": str(HOLD_PATH),
+        "PENGU_DUAL_LS_V2_KILL_SWITCH_FILE": str(HOLD_PATH),
+        "QUALITY102_CAUSAL_V1_KILL_SWITCH_FILE": str(HOLD_PATH),
+        "DISDEX_SHARED_CRYPTO_MAX_DAILY_LOSS_PCT": "7.5",
+        "DISDEX_SHARED_CRYPTO_DAILY_LOSS_PCT": "7.5",
+        "DISDEX_PORTFOLIO_DD_GOVERNOR_PATH": "/var/lib/disdex/shared/portfolio-dd-governor.json",
+        "DISDEX_PENDING_EXPOSURE_REGISTRY_PATH": "/var/lib/disdex/shared/pending-exposure.json",
+        "DISDEX_KILL_SWITCH_RECOVERY_GRACE_MS": "600000",
+        "CRYPTO_GROSS_CAP": "3.0",
+        "STOCK_GROSS_CAP": "4.0",
+        "TOTAL_GROSS_CAP": "4.25",
+    }
+    if runner == "V12_V4":
+        return {
+            **common,
+            "STRICT_PORTFOLIO_PLANNER_ACTIVE": "true",
+            "V12_BASE_GROSS_CAP": "2.0",
+            "V12_DYNAMIC_GROSS_CAP": "2.0",
+            "V12_GROSS_CAP": "2.0",
+            "V12_LIVE_COMMIT_SHA": source_sha,
+            "V12_LIVE_ACK": source_sha,
+            "V12_V4_OPERATION_MODE": "CERTIFIED",
+            "V12_V4_ORDERS_ENABLED": "true",
+            "V12_V4_LIVE_ACK": source_sha,
+            "V12_V4_HEALTH_STATE_PATH": "/var/lib/disdex/v12-v4/heartbeat.json",
+            "DISDEX_ACCOUNT_LOCK_PATH": "/var/lib/disdex/shared/account-order.lock",
+        }
+    if runner == "PENGU_V8":
+        return {
+            **common,
+            "STRICT_PORTFOLIO_PLANNER_ACTIVE": "true",
+            "V12_BASE_GROSS_CAP": "2.0",
+            "V12_DYNAMIC_GROSS_CAP": "2.0",
+            "V12_GROSS_CAP": "2.0",
+            "PENGU_GROSS_CAP": "1.0",
+            "PENGU_DUAL_LS_V2_MODE": "LIVE",
+            "PENGU_DUAL_LS_V2_ENABLED": "true",
+            "PENGU_DUAL_LS_V2_LIVE_TRADING_ENABLED": "true",
+            "PENGU_DUAL_LS_V2_LIVE_EXECUTION_ENABLED": "true",
+            "PENGU_DUAL_LS_V2_MAX_GROSS": "1.0",
+            "PENGU_DUAL_LS_V2_PORTFOLIO_GROSS_CAP": "3.0",
+            "PENGU_DUAL_LS_V2_MAX_DAILY_LOSS_PCT": "7.5",
+            "PENGU_DUAL_LS_V2_STATE_DIR": "/var/lib/disdex/pengu-dual-ls-v2",
+            "PENGU_DUAL_LS_V2_STATE_PATH": "/var/lib/disdex/pengu-dual-ls-v2/runner-live.json",
+            "PENGU_DUAL_LS_V2_KILL_SWITCH_FILE": str(HOLD_PATH),
+            "DISDEX_ACCOUNT_LOCK_PATH": "/var/lib/disdex/shared/account-order.lock",
+        }
+    if runner == "QUALITY102_CAUSAL_V1":
+        return {
+            **common,
+            "STRICT_PORTFOLIO_PLANNER_ACTIVE": "true",
+            "V12_BASE_GROSS_CAP": "2.0",
+            "V12_DYNAMIC_GROSS_CAP": "2.0",
+            "V12_GROSS_CAP": "2.0",
+            "QUALITY102_CAUSAL_V1_MODE": "LIVE",
+            "QUALITY102_CAUSAL_V1_ENABLED": "true",
+            "QUALITY102_CAUSAL_V1_LIVE_TRADING_ENABLED": "true",
+            "QUALITY102_CAUSAL_V1_LIVE_EXECUTION_ENABLED": "true",
+            "QUALITY102_CAUSAL_V1_OPERATOR_ARMED": "true",
+            "QUALITY102_CAUSAL_V1_SELECTOR_MODE": "CAUSAL_V4",
+            "QUALITY102_CAUSAL_V1_MAX_GROSS": "3.0",
+            "QUALITY102_CAUSAL_V1_MAX_DAILY_LOSS_PCT": "7.5",
+            "QUALITY102_CAUSAL_V1_LIVE_ACK": source_sha,
+            "QUALITY102_Q102_ADOPTED_EXIT_POLICIES_ACK": source_sha,
+            "QUALITY102_Q102_PROFIT_FLOOR_ENABLED": "true",
+            "QUALITY102_Q102_ADOPTED_EXIT_POLICIES_ENABLED": "true",
+            "QUALITY102_CAUSAL_V1_SYMBOLS": "SUIUSDT,SEIUSDT,APTUSDT,ARBUSDT,OPUSDT,ENAUSDT,ONDOUSDT,FILUSDT,TRXUSDT",
+            "QUALITY102_CAUSAL_V1_KILL_SWITCH_FILE": str(HOLD_PATH),
+            "DISDEX_Q102_RUNTIME_SHA": source_sha,
+            "DISDEX_ACCOUNT_LOCK_PATH": "/var/lib/disdex/shared/account-order.lock",
+        }
+    if runner == "V52":
+        return {
+            **common,
+            "STRICT_PORTFOLIO_PLANNER_ACTIVE": "true",
+            "V12_BASE_GROSS_CAP": "2.0",
+            "V12_DYNAMIC_GROSS_CAP": "2.0",
+            "V12_GROSS_CAP": "2.0",
+            "DISDEX_V52_MONITOR_ONLY": "false",
+            "DISDEX_V13D_V11EQ_V96_STATE_DIR": "/var/lib/disdex/v52-aster-only",
+            "DISDEX_V11EQ_ASTER_ONLY_STATE_DIR": "/var/lib/disdex/v52-aster-only",
+            "DISDEX_V52_ASTER_ONLY_LIVE_EXECUTION_ENABLED": "true",
+            "DISDEX_MONITOR_NEW_ORDERS_ALLOWED": "true",
+            "DISDEX_V52_ASTER_ONLY_LIVE_ACKNOWLEDGEMENT": "I_ACCEPT_REAL_MONEY_V96_V52_ASTER_ONLY",
+            "DISDEX_V52_ASTER_ONLY_STATE_DIR": "/var/lib/disdex/v52-aster-only",
+            "DISDEX_V52_ASTER_ONLY_STATE_PATH": "/var/lib/disdex/v52-aster-only/runner-live.json",
+            "DISDEX_V52_ASTER_ONLY_KILL_SWITCH_FILE": str(HOLD_PATH),
+            "DISDEX_V52_CRYPTO_GROSS_CAP": "3.0",
+            "DISDEX_V52_STOCK_GROSS_CAP": "4.0",
+            "DISDEX_V52_V11_GROSS_CAP": "2.0",
+            "DISDEX_V52_V50_GROSS_CAP": "2.0",
+            "DISDEX_V52_PORTFOLIO_GROSS_CAP": "4.25",
+            "DISDEX_V96_STATE_DIR": "/var/lib/disdex/v52-aster-only",
+            "DISDEX_V96_KILL_SWITCH_FILE": str(HOLD_PATH),
+            "DISDEX_V13D_V11EQ_V96_KILL_SWITCH_FILE": str(HOLD_PATH),
+            "DISDEX_V52_SERVICE_UNIT": f"disdex-v52-aster-only@{source_sha}.service",
+        }
+    if runner == "FET_BRK48_RESIDUAL":
+        return {
+            **common,
+            "STRICT_PORTFOLIO_PLANNER_ACTIVE": "true",
+            "FET_BRK48_LIVE_ENABLED": "true",
+            "FET_BRK48_TRAILING_STOP_ENABLED": "true",
+            "FET_BRK48_TRAILING_STOP_POLICY": "FET_TRAIL_8P_GIVEBACK_4P",
+            "FET_BRK48_STATE_PATH": "/var/lib/disdex/fet-brk48-residual/state.json",
+            "DISDEX_TRADE_FILL_NOTIFICATION_ENABLED": "true",
+            "DISDEX_TRADE_FILL_NOTIFICATION_MODE": "live",
+            "DISDEX_TRADE_FILL_NOTIFICATION_SPOOL_PATH": "/var/lib/disdex/shared/trade-fill-notifications/inbox.jsonl",
+            "DISDEX_SHARED_CRYPTO_DAILY_RISK_FILE": "/var/lib/disdex/shared/crypto-daily-risk.json",
+            "DISDEX_TRADE_FILL_STRATEGY_ID": "FET_BRK48_RESIDUAL",
+        }
+    if runner == "IDLE_PRIORITY_SHORT":
+        return {
+            **common,
+            "STRICT_PORTFOLIO_PLANNER_ACTIVE": "true",
+            "DISDEX_IDLE_PRIORITY_MODE": "LIVE",
+            "DISDEX_IDLE_PRIORITY_ENABLED": "true",
+            "DISDEX_IDLE_PRIORITY_OPERATOR_ARMED": "true",
+            "DISDEX_IDLE_PRIORITY_RUNTIME_SHA": source_sha,
+            "DISDEX_IDLE_PRIORITY_PARITY_CERT_PATH": "/var/lib/disdex/shared/idle-priority-parity-cert.json",
+            "DISDEX_IDLE_PRIORITY_STATE_PATH": "/var/lib/disdex/idle-priority/state.json",
+            "DISDEX_IDLE_PRIORITY_DECISION_PATH": "/var/lib/disdex/idle-priority/decision.json",
+            "DISDEX_IDLE_PRIORITY_DECISION_DETAILS_PATH": "/var/lib/disdex/idle-priority/decision-details.json",
+            "DISDEX_IDLE_RESIDUAL_LONG_ENABLED": "true",
+            "DISDEX_IDLE_RESIDUAL_LONG_OPERATOR_ARMED": "true",
+            "DISDEX_IDLE_RESIDUAL_LONG_STATE_PATH": "/var/lib/disdex/idle-priority/residual-long-state.json",
+            "DISDEX_IDLE_RESIDUAL_LONG_PARITY_CERT_PATH": "/var/lib/disdex/shared/idle-residual-long-parity-cert.json",
+            "DISDEX_IDLE_RESIDUAL_LONG_MAX_SLIPPAGE_BPS": "20",
+            "DISDEX_IDLE_PRIORITY_MAX_SLIPPAGE_BPS": "20",
+            "DISDEX_TRADE_FILL_NOTIFICATION_ENABLED": "true",
+            "DISDEX_TRADE_FILL_NOTIFICATION_MODE": "live",
+            "DISDEX_TRADE_FILL_NOTIFICATION_SPOOL_PATH": "/var/lib/disdex/shared/trade-fill-notifications/inbox.jsonl",
+            "DISDEX_ACCOUNT_LOCK_PATH": "/var/lib/disdex/shared/account-order.lock",
+        }
+    raise ValueError("RUNNER_LIVE_ENVIRONMENT_UNSUPPORTED:" + runner)
+
+
+def build_live_dropin(*, unit: str, runner: str, source_sha: str,
+                      overlay_source: Path, base_target: Path, env_file: Path) -> bytes:
+    """Build the scoped LIVE contract and activation gate atomically.
+
+    The base monitor unit remains untouched.  The later drop-in resets only
+    ExecStart and supplies the production entry point plus a root-run
+    activation gate.  GLOBAL HOLD, STOP and shared-risk modules are still
+    enforced by the permit overlay and the runner itself.
+    """
+    require(unit.endswith(".service"), "UNIT_INVALID")
+    release = RELEASE_ROOT / source_sha
+    activation_path = _activation_path_for_runner(runner)
+    gate = release / "scripts/ops/root/disdex-live-operator-activation-gate.mjs"
+    environment = _live_runner_environment(runner, source_sha, activation_path)
+    lines = [
+        "[Service]",
+        "# Scoped STABLE4 LIVE contract; GLOBAL HOLD remains active.",
+        f"WorkingDirectory={release}",
+        f"BindReadOnlyPaths={overlay_source}:{base_target}",
+        f"EnvironmentFile={env_file}",
+        f"EnvironmentFile=-/etc/disdex/current-runtime/{source_sha}.env",
+        f"ExecStartPre=+/usr/bin/test -f {release}/.disdex-release-sha",
+        f"ExecStartPre=+/usr/bin/grep -Fxq {source_sha} {release}/.disdex-release-sha",
+        f"ExecStartPre=+/usr/bin/node {gate} --release-root {release} --sha {source_sha} --runner {runner} --activation-path {activation_path}",
+    ]
+    lines.extend(f"Environment={key}={value}" for key, value in environment.items())
+    lines.extend([
+        "ExecStart=",
+        f"ExecStart={_live_runner_command(runner, release)}",
+    ])
+    return ("\n".join(lines) + "\n").encode("utf-8")
+
+
+def build_bundle_activation_artifacts(approval_record: dict[str, Any], approved_at_ms: int) -> dict[str, dict[str, Any]]:
+    """Create four exact-target artifacts for the six-runner bundle."""
+    require(type(approved_at_ms) is int and approved_at_ms > 0, "ACTIVATION_APPROVED_AT_INVALID")
+    approved_at = datetime.fromtimestamp(approved_at_ms / 1000, timezone.utc).isoformat().replace("+00:00", "Z")
+    approved_sha_by_runner = {entry["runner"]: entry["sourceSha"] for entry in BUNDLE_ENTRIES}
+    groups = {
+        "global": ["PENGU_V8", "FET_BRK48_RESIDUAL", "IDLE_PRIORITY_SHORT"],
+        "v4": ["V12_V4"],
+        "q102": ["QUALITY102_CAUSAL_V1"],
+        "v52": ["V52"],
+    }
+    result: dict[str, dict[str, Any]] = {}
+    for group, runners in groups.items():
+        result[group] = {
+            "schema": "disdex-live-operator-activation/v1",
+            "activationClass": "FULL_LIVE",
+            "target": BUNDLE_ACTIVATION_TARGET[group],
+            "approvedSha": BUNDLE_SOURCE_SHA,
+            "approvedShaByRunner": approved_sha_by_runner,
+            "approvedRunners": runners,
+            "ordersEnabled": True,
+            "operatorAcknowledgement": ACK,
+            "approvedAt": approved_at,
+            "approvalId": approval_record.get("id"),
+        }
+        if group in {"global", "v52"}:
+            result[group]["fetCorePreemptionReady"] = True
+    return result
+
+
+def _validate_operator_activation_after_install(source_sha: str, runner: str) -> None:
+    release = RELEASE_ROOT / source_sha
+    gate = release / "scripts/ops/root/disdex-live-operator-activation-gate.mjs"
+    activation_path = _activation_path_for_runner(runner)
+    result = subprocess.run(
+        ["/usr/bin/node", str(gate), "--release-root", str(release), "--sha", source_sha,
+         "--runner", runner, "--activation-path", str(activation_path)],
+        capture_output=True, text=True, timeout=30,
+    )
+    require(result.returncode == 0, "OPERATOR_ACTIVATION_GATE_REJECTED:" + runner)
+
+
 def read_json(path: Path) -> tuple[dict[str, Any], bytes]:
     st = path.lstat()
     require(stat.S_ISREG(st.st_mode) and not path.is_symlink() and st.st_size <= 2_000_000,
@@ -828,6 +1104,41 @@ def _validate_common_wiring(unit: str, runner: str) -> None:
             "RUNNER_KILL_SWITCH_BYPASS_DETECTED")
 
 
+def _validate_live_candidate_files(source_sha: str, runner: str) -> None:
+    """Validate production entry points before any approval is redeemed."""
+    release = RELEASE_ROOT / source_sha
+    _validate_candidate_source(source_sha)
+    required = {
+        "V12_V4": "scripts/v12-v4-production-runner.ts",
+        "PENGU_V8": "scripts/disdex-pengu-dual-ls-v2-live-runner.ts",
+        "QUALITY102_CAUSAL_V1": "scripts/disdex-quality102-causal-v1-live-runner.ts",
+        "V52": "scripts/disdex_v52_aster_only_live_engine.py",
+        "FET_BRK48_RESIDUAL": "scripts/disdex-fet-brk48-live-runner.ts",
+        "IDLE_PRIORITY_SHORT": "scripts/disdex-idle-priority-short-live-runner.ts",
+    }
+    path = release / required[runner]
+    require(path.is_file() and not path.is_symlink(), "LIVE_ENTRYPOINT_MISSING:" + runner)
+    gate = release / "scripts/ops/root/disdex-live-operator-activation-gate.mjs"
+    require(gate.is_file() and not gate.is_symlink(), "LIVE_ACTIVATION_GATE_MISSING:" + runner)
+
+
+def _validate_live_wiring(unit: str, runner: str) -> None:
+    """Verify the restarted service uses the live entry point and gate."""
+    _validate_common_wiring(unit, runner)
+    command = _service_property(unit, "ExecStart").lower()
+    forbidden = ("monitor-only", "monitor_only", "shadow-runner", "mode=shadow", "live_execution_enabled=false")
+    require(not any(value in command for value in forbidden), "RUNNER_LIVE_COMMAND_REMAINS_MONITOR_ONLY:" + runner)
+    expected = {
+        "V12_V4": "v12-v4-production-runner.ts",
+        "PENGU_V8": "disdex-pengu-dual-ls-v2-live-runner.ts",
+        "QUALITY102_CAUSAL_V1": "disdex-quality102-causal-v1-live-runner.ts",
+        "V52": "disdex_v52_aster_only_live_engine.py",
+        "FET_BRK48_RESIDUAL": "disdex-fet-brk48-live-runner.ts",
+        "IDLE_PRIORITY_SHORT": "disdex-idle-priority-short-live-runner.ts",
+    }[runner]
+    require(expected in command, "RUNNER_LIVE_ENTRYPOINT_NOT_ACTIVE:" + runner)
+
+
 def _permit_locations(runner: str, source_sha: str) -> dict[str, Path]:
     unit = _runner_spec(runner)["unit_template"].format(sha=source_sha)
     overlay = overlay_dir(runner, source_sha)
@@ -933,7 +1244,10 @@ def _bundle_preflight_runner(*, approval: dict[str, Any], token_payload: dict[st
     root_immutable(permit_module_path)
     hold, hold_raw, hold_digest = _read_hold_for_source(BUNDLE_SOURCE_SHA)
     pid = _validate_service_before(unit, locations["release"])
-    _validate_common_wiring(unit, runner)
+    # Before the transaction the unit is intentionally monitor-only.  The
+    # execute path installs the root activation gate and live ExecStart before
+    # restarting it, so readiness validates the immutable entry points here.
+    _validate_live_candidate_files(source_sha, runner)
     _validate_shared_safety()
     venue = _safe_flat_get(locations["release"])
     for key in ("overlay_source", "permit_module", "env", "dropin", "permit", "receipt"):
@@ -1021,7 +1335,7 @@ def _bundle_readiness_preflight() -> dict[str, Any]:
             release = RELEASE_ROOT / entry["sourceSha"]
             _validate_candidate_source(entry["sourceSha"])
             pid = _validate_service_before(unit, release)
-            _validate_common_wiring(unit, runner)
+            _validate_live_candidate_files(entry["sourceSha"], runner)
             locations = _permit_locations(runner, entry["sourceSha"])
             require(not locations["permit"].exists() and not locations["permit"].is_symlink(),
                     "ORDER_ENABLE_ALREADY_INSTALLED")
@@ -1074,6 +1388,7 @@ def _bundle_execute(*, approval_id: str, run_id: str, token: str,
     installed: list[Path] = []
     restarted: list[tuple[str, int]] = []
     states: list[dict[str, Any]] = first_rows
+    activation_paths: list[Path] = []
     try:
         fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
         _, states = _bundle_preflight(
@@ -1081,6 +1396,19 @@ def _bundle_execute(*, approval_id: str, run_id: str, token: str,
             permit_module_path=permit_module_path,
         )
         baseline_hold = states[0]["holdRaw"]
+        artifacts = build_bundle_activation_artifacts(approval, int(approval["approvedAt"]))
+        activation_dir = next(iter(BUNDLE_ACTIVATION_PATHS.values())).parent
+        if activation_dir.exists():
+            trusted_dir(activation_dir)
+        else:
+            activation_dir.mkdir(parents=True, exist_ok=False)
+            os.chown(activation_dir, 0, 0)
+            os.chmod(activation_dir, 0o755)
+        for group, path in BUNDLE_ACTIVATION_PATHS.items():
+            require(not path.exists() and not path.is_symlink(), "BUNDLE_ACTIVATION_ALREADY_INSTALLED:" + group)
+            install_exact(path, canonical(artifacts[group]))
+            activation_paths.append(path)
+            installed.append(path)
         receipts: list[dict[str, Any]] = []
         for state in states:
             locations = state["locations"]
@@ -1101,9 +1429,10 @@ def _bundle_execute(*, approval_id: str, run_id: str, token: str,
                 plan_sha256=state["planSha256"], approval_id=approval_id,
                 permit=locations["permit"],
             )
-            dropin = build_dropin(
-                unit=state["unit"], overlay_source=locations["overlay_source"],
-                base_target=locations["common"], env_file=locations["env"],
+            dropin = build_live_dropin(
+                unit=state["unit"], runner=state["runner"], source_sha=state["sourceSha"],
+                overlay_source=locations["overlay_source"], base_target=locations["common"],
+                env_file=locations["env"],
             )
             for directory in (locations["overlay_dir"], locations["dropin_dir"], locations["receipt"].parent):
                 if directory.exists():
@@ -1123,6 +1452,8 @@ def _bundle_execute(*, approval_id: str, run_id: str, token: str,
             restarted.append((state["unit"], pid))
             require(_namespace_hash(pid, locations["overlay_source"]) == sha256(overlay),
                     "RUNNER_OVERLAY_NOT_ACTIVE")
+            _validate_live_wiring(state["unit"], state["runner"])
+            _validate_operator_activation_after_install(state["sourceSha"], state["runner"])
             hold_after, hold_raw_after, hold_digest_after = _read_hold_for_source(BUNDLE_SOURCE_SHA)
             validate_runner_permit(
                 json.loads(locations["permit"].read_bytes()), runner=state["runner"],
@@ -1141,13 +1472,15 @@ def _bundle_execute(*, approval_id: str, run_id: str, token: str,
                 "permitSha256": sha256(canonical(permit)), "overlaySha256": sha256(overlay),
                 "moduleSha256": sha256(state["permitModule"]), "environmentSha256": sha256(env),
                 "dropinSha256": sha256(dropin), "pid": pid, "venueRead": state["venue"],
-                "status": "RUNNER_SCOPED_ORDER_ENABLE_INSTALLED_GLOBAL_HOLD_REMAINS_ACTIVE",
+                "activationPath": str(_activation_path_for_runner(state["runner"])),
+                "activationSha256": sha256(canonical(artifacts[BUNDLE_ACTIVATION_GROUP[state["runner"]]])),
+                "status": "RUNNER_SCOPED_LIVE_CONTRACT_INSTALLED_GLOBAL_HOLD_REMAINS_ACTIVE",
                 "ordersSent": 0, "cancelsSent": 0, "positionChangesSent": 0, "issuedAt": now_ms,
             }
             install_exact(locations["receipt"], canonical(receipt)); installed.append(locations["receipt"])
             receipts.append(receipt)
         return {
-            "status": "STABLE4_RUNNER_BUNDLE_ORDER_ENABLE_INSTALLED_GLOBAL_HOLD_REMAINS_ACTIVE",
+            "status": "STABLE4_RUNNER_BUNDLE_LIVE_CONTRACT_INSTALLED_GLOBAL_HOLD_REMAINS_ACTIVE",
             "operation": BUNDLE_OPERATION, "scope": BUNDLE_SCOPE,
             "approvedSha": BUNDLE_SOURCE_SHA, "planSha256": BUNDLE_PLAN_SHA256,
             "approvalId": approval_id, "runners": receipts,
@@ -1159,6 +1492,9 @@ def _bundle_execute(*, approval_id: str, run_id: str, token: str,
                 dropin = state["locations"]["dropin"]
                 if dropin.exists():
                     _remove_exact(dropin)
+            for path in activation_paths:
+                if path.exists():
+                    _remove_exact(path)
             if states:
                 systemctl("daemon-reload")
             for unit, previous_pid in reversed(restarted):

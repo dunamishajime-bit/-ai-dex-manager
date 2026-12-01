@@ -39,6 +39,9 @@ class Stable4RunnerBundleWorkflowTests(unittest.TestCase):
         self.assertLess(normalize, redeem)
         self.assertIn("metadata-only", WORKFLOW)
 
+    def test_bundle_execute_asserts_live_contract_not_monitor_only(self):
+        self.assertIn("STABLE4_RUNNER_BUNDLE_LIVE_CONTRACT_INSTALLED_GLOBAL_HOLD_REMAINS_ACTIVE", WORKFLOW)
+        self.assertIn("activationPath", WORKFLOW)
+
 if __name__ == "__main__":
     unittest.main()
-
