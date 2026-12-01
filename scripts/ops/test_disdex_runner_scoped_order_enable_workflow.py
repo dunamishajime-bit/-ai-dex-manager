@@ -37,7 +37,7 @@ class RunnerScopedWorkflowContractTests(unittest.TestCase):
             "ASTER_SIGNED_GET",
             "GLOBAL_HOLD_CHANGED_DURING_ENABLE",
             "RUNNER_SCOPED_ORDER_ENABLE_INSTALLED_GLOBAL_HOLD_REMAINS_ACTIVE",
-            "systemctl(\"restart\", second[\"unit\"])",
+            "_restart_service_and_wait(second[\"unit\"], previous_pid)",
         ):
             self.assertIn(required, self.helper)
         for forbidden in ("executeMarket", "cancelOrder", "createOrder", "kill-switch clear"):

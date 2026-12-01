@@ -176,5 +176,30 @@ class RunnerScopedOrderEnableTests(unittest.TestCase):
             self.assertEqual(stat.S_IMODE(os.stat(path).st_mode) & 0o222, 0)
 
 
+
+class RunnerRestartRecoveryTests(unittest.TestCase):
+    def test_transient_restart_failure_is_accepted_only_after_stable_new_pid(self):
+        completed = mock.Mock(returncode=2, stdout="", stderr="transient operator readiness")
+        with mock.patch.object(gate.subprocess, "run", return_value=completed) as run, \
+             mock.patch.object(gate, "_wait_service_stable", return_value=4321) as wait:
+            self.assertEqual(
+                gate._restart_service_and_wait("candidate.service", previous_pid=1234, timeout=30),
+                4321,
+            )
+        run.assert_called_once_with(
+            ["systemctl", "restart", "candidate.service"],
+            capture_output=True,
+            text=True,
+            timeout=40,
+        )
+        wait.assert_called_once_with("candidate.service", 1234, timeout=30)
+
+    def test_restart_failure_still_fails_closed_when_service_never_stabilizes(self):
+        completed = mock.Mock(returncode=2, stdout="", stderr="persistent failure")
+        with mock.patch.object(gate.subprocess, "run", return_value=completed), \
+             mock.patch.object(gate, "_wait_service_stable", side_effect=RuntimeError("RUNNER_RESTART_NOT_STABLE")):
+            with self.assertRaisesRegex(RuntimeError, "SYSTEMD_FAILED:restart:candidate.service"):
+                gate._restart_service_and_wait("candidate.service", previous_pid=1234, timeout=30)
+
 if __name__ == "__main__":
     unittest.main()

@@ -830,6 +830,31 @@ def systemctl(*args: str) -> str:
     return result.stdout
 
 
+def _restart_service_and_wait(unit: str, previous_pid: int, timeout: int = 90) -> int:
+    """Restart a Runner and require a stable new process before continuing.
+
+    A Runner can briefly return a non-zero status while its operator-readiness
+    gate is being reloaded; systemd may then recover it through the unit's
+    own Restart= policy.  Do not treat that transient status as success by
+    itself: only accept it after the same new-PID/active/running stability
+    check used by the normal path.  If the service never stabilizes, preserve
+    the fail-closed error.
+    """
+    result = subprocess.run(
+        ["systemctl", "restart", unit],
+        capture_output=True,
+        text=True,
+        timeout=40,
+    )
+    if result.returncode == 0:
+        return _wait_service_stable(unit, previous_pid, timeout=timeout)
+    detail = (result.stderr or result.stdout).strip()[-160:]
+    try:
+        return _wait_service_stable(unit, previous_pid, timeout=timeout)
+    except Exception as error:
+        raise RuntimeError("SYSTEMD_FAILED:restart:" + unit + ":" + detail) from error
+
+
 def _service_property(unit: str, name: str) -> str:
     return systemctl("show", unit, "--property=" + name, "--value").strip()
 
@@ -1452,8 +1477,7 @@ def _bundle_execute(*, approval_id: str, run_id: str, token: str,
             install_exact(locations["dropin"], dropin); installed.append(locations["dropin"])
             install_exact(locations["permit"], canonical(permit)); installed.append(locations["permit"])
             systemctl("daemon-reload")
-            systemctl("restart", state["unit"])
-            pid = _wait_service_stable(state["unit"], int(state["pid"]))
+            pid = _restart_service_and_wait(state["unit"], int(state["pid"]))
             restarted.append((state["unit"], pid))
             require(_namespace_hash(pid, locations["overlay_source"]) == sha256(overlay),
                     "RUNNER_OVERLAY_NOT_ACTIVE")
@@ -1506,8 +1530,7 @@ def _bundle_execute(*, approval_id: str, run_id: str, token: str,
                 systemctl("daemon-reload")
             for unit, previous_pid in reversed(restarted):
                 try:
-                    systemctl("restart", unit)
-                    _wait_service_stable(unit, previous_pid, timeout=75)
+                    _restart_service_and_wait(unit, previous_pid, timeout=75)
                 except Exception:
                     pass
         except Exception:
@@ -1603,8 +1626,7 @@ def _execute(*, approval_id: str, run_id: str, token: str, runner: str,
         install_exact(locations["dropin"], dropin); installed.append(locations["dropin"])
         install_exact(locations["permit"], canonical(permit)); installed.append(locations["permit"])
         systemctl("daemon-reload")
-        systemctl("restart", second["unit"])
-        pid = _wait_service_stable(second["unit"], previous_pid)
+        pid = _restart_service_and_wait(second["unit"], previous_pid)
         require(_namespace_hash(pid, locations["overlay_source"]) == sha256(overlay),
                 "RUNNER_OVERLAY_NOT_ACTIVE")
         hold_after, hold_raw_after, hold_digest_after = _read_hold_for_source(source_sha)
@@ -1638,8 +1660,7 @@ def _execute(*, approval_id: str, run_id: str, token: str, runner: str,
             if locations["dropin"].exists():
                 _remove_exact(locations["dropin"])
                 systemctl("daemon-reload")
-                systemctl("restart", first["unit"])
-                _wait_service_stable(first["unit"], previous_pid, timeout=75)
+                _restart_service_and_wait(first["unit"], previous_pid, timeout=75)
         except Exception:
             pass
         for path in reversed(installed):
@@ -1676,8 +1697,7 @@ def _rollback(*, runner: str, source_sha: str) -> dict[str, Any]:
         old_pid = int(_service_property(value.get("unit") or _runner_spec(runner)["unit_template"].format(sha=source_sha), "MainPID") or "0")
         _remove_exact(locations["dropin"])
         systemctl("daemon-reload")
-        systemctl("restart", _runner_spec(runner)["unit_template"].format(sha=source_sha))
-        _wait_service_stable(_runner_spec(runner)["unit_template"].format(sha=source_sha), old_pid)
+        _restart_service_and_wait(_runner_spec(runner)["unit_template"].format(sha=source_sha), old_pid)
         for key in ("permit", "env", "overlay_source", "permit_module", "receipt"):
             _remove_exact(locations[key])
         for directory in (locations["overlay_dir"], locations["dropin_dir"]):
