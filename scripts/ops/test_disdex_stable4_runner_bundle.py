@@ -58,7 +58,9 @@ class Stable4RunnerBundleTests(unittest.TestCase):
                             for entry in gate.BUNDLE_ENTRIES))
         self.assertEqual(gate.BUNDLE_SOURCE_SHA, "d48e66b174859d206c9e927ddc01f28e51ef4540")
         self.assertEqual(gate.BUNDLE_PLAN_SHA256,
-                         "954a8051403af0e3d824fe6df08c1c99e0159356d0670089b7ae66fdde4d4c94")
+                         "4d65e4d5e1efe19329240045d51c3f4f4dabedcbba604830d7c8badabb1cfe80")
+        self.assertEqual(gate.BUNDLE_CONTRACT_REVISION,
+                         "600b52825215fbbaf044f790434f8343660af74a")
         self.assertTrue(all(entry["sourceSha"] == gate.BUNDLE_SOURCE_SHA for entry in gate.BUNDLE_ENTRIES))
         self.assertTrue(all(entry["planSha256"] ==
                         "05e18507454140dee2bb12dee20b4a96843e892ad093818bc4e5aceee4137a93"
@@ -159,4 +161,5 @@ class Stable4RunnerBundleTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
 
