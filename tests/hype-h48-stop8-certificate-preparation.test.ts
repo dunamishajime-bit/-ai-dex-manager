@@ -58,3 +58,34 @@ test("runtime readback rejects certificate limit drift despite unchanged signed 
    assert.throws(()=>assertH48CertificateMatchesPlan({...base,certificate:{...cert,...change}}),/CERTIFICATE_LIMITS_NOT_BOUND/);
  assert.throws(()=>assertH48CertificateMatchesPlan({...base,planBytes:Buffer.from(canonical({...plan,maxEntryNotionalUsd:101})+"\n")}),/CERTIFICATE_LIMITS_NOT_BOUND/);
 });
+
+import {mkdtemp,readFile,writeFile,rm,lstat,mkdir} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {installH48CertificateOnly} from "../lib/hype-h48-stop8-certificate-installation";
+test("certificate-only publication uses immutable files and refuses overwrite",async()=>{
+ const dir=await mkdtemp(join(tmpdir(),"h48-install-test-"));
+ const p={plan:join(dir,"plan.json"),certificate:join(dir,"cert.json"),receipt:join(dir,"receipt.json"),permit:join(dir,"permit.json"),lock:join(dir,"lock")};
+ try{
+  const result=await installH48CertificateOnly(input,p);
+  assert.equal(result.orderAuthority,false);assert.equal(result.orderPermitIssued,false);
+  assert.deepEqual(await readFile(p.plan),bytes);
+  assert.equal(JSON.parse(await readFile(p.receipt,"utf8")).ordersEnabled,false);
+  await assert.rejects(lstat(p.permit),{code:"ENOENT"});
+  const prior=await readFile(p.certificate);
+  await assert.rejects(installH48CertificateOnly(input,p),/EXISTING_ARTIFACT/);
+  assert.deepEqual(await readFile(p.certificate),prior);
+ }finally{await rm(dir,{recursive:true,force:true})}
+});
+test("preexisting permit, partial artifact, and busy lock reject without new receipt",async()=>{
+ for(const kind of ["permit","certificate","lock"] as const){
+  const dir=await mkdtemp(join(tmpdir(),"h48-block-test-"));
+  const p={plan:join(dir,"plan.json"),certificate:join(dir,"cert.json"),receipt:join(dir,"receipt.json"),permit:join(dir,"permit.json"),lock:join(dir,"lock")};
+  try{
+   if(kind==="lock")await mkdir(p.lock);else await writeFile(p[kind],"fixture");
+   await assert.rejects(installH48CertificateOnly(input,p));
+   await assert.rejects(lstat(p.receipt),{code:"ENOENT"});
+   await assert.rejects(lstat(p.plan),{code:"ENOENT"});
+  }finally{await rm(dir,{recursive:true,force:true})}
+ }
+});

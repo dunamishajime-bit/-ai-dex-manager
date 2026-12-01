@@ -1,0 +1,5 @@
+# H48 STOP8 protected issuer source candidate
+
+The publication kernel validates the signed approval and exact canonical plan before writing, uses an exclusive lock, no-replace publication, immutable readback, and places the receipt last. Existing artifacts and permits reject; a partial publication is not silently removed or retried. Tests use temporary directories and synthetic keys only.
+
+The Root CLI source is deliberately blocked on an empty reviewed runtime/issuer list and an explicit protected workflow/active runtime attestation guard. It cannot issue a production certificate even if the list is populated. Its input and release directories are fixed and require root-owned non-writable files with trusted ancestors; the workflow must still independently authenticate the HP response and confirm active Native H48 runtime and source pin. No new workflow is dispatched or registered. The intended root publication needs Linux integration testing and protected review before connection. No service, HOLD, order, permit, or production mutation.
