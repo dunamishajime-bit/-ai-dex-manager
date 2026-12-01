@@ -14,6 +14,8 @@ export const STABLE4_RUNNER_BUNDLE_OPERATION =
 export const STABLE4_RUNNER_BUNDLE_SCOPE = "STABLE4_SCOPED_RUNNERS" as const;
 export const STABLE4_RUNNER_BUNDLE_SOURCE_SHA =
   "d48e66b174859d206c9e927ddc01f28e51ef4540" as const;
+export const STABLE4_RUNNER_BUNDLE_CONTRACT_REVISION =
+  "600b52825215fbbaf044f790434f8343660af74a" as const;
 
 export type Stable4RunnerBundleEntry = {
   runner: "FET_BRK48_RESIDUAL" | "IDLE_PRIORITY_SHORT" | "PENGU_V8" |
@@ -80,6 +82,7 @@ type Stable4RunnerBundleManifestBody = {
   schema: "STABLE4_RUNNER_BUNDLE_MANIFEST_V1";
   sourceSha: typeof STABLE4_RUNNER_BUNDLE_SOURCE_SHA;
   operation: typeof STABLE4_RUNNER_BUNDLE_OPERATION;
+  contractRevision: typeof STABLE4_RUNNER_BUNDLE_CONTRACT_REVISION;
   scope: typeof STABLE4_RUNNER_BUNDLE_SCOPE;
   ordersEnabled: true;
   economics: {
@@ -112,6 +115,7 @@ const BODY: Stable4RunnerBundleManifestBody = Object.freeze({
   schema: "STABLE4_RUNNER_BUNDLE_MANIFEST_V1",
   sourceSha: STABLE4_RUNNER_BUNDLE_SOURCE_SHA,
   operation: STABLE4_RUNNER_BUNDLE_OPERATION,
+  contractRevision: STABLE4_RUNNER_BUNDLE_CONTRACT_REVISION,
   scope: STABLE4_RUNNER_BUNDLE_SCOPE,
   ordersEnabled: true,
   economics: {
