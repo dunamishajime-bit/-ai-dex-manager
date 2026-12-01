@@ -56,12 +56,12 @@ class Stable4RunnerBundleTests(unittest.TestCase):
         self.assertNotIn("HYPE_TREND_LONG", [entry["runner"] for entry in gate.BUNDLE_ENTRIES])
         self.assertTrue(all(entry["operation"] == entry["runner"] + "_SCOPED_ORDER_ENABLE"
                             for entry in gate.BUNDLE_ENTRIES))
-        self.assertEqual(gate.BUNDLE_SOURCE_SHA, "4786f600ae7bf86ffca948f1412956a9113cb20d")
+        self.assertEqual(gate.BUNDLE_SOURCE_SHA, "d48e66b174859d206c9e927ddc01f28e51ef4540")
         self.assertEqual(gate.BUNDLE_PLAN_SHA256,
-                         "678428fdd874ce0bfe1f10f31dfec3f6fde0a027931082a195404c9c462dfbf1")
+                         "954a8051403af0e3d824fe6df08c1c99e0159356d0670089b7ae66fdde4d4c94")
         self.assertTrue(all(entry["sourceSha"] == gate.BUNDLE_SOURCE_SHA for entry in gate.BUNDLE_ENTRIES))
         self.assertTrue(all(entry["planSha256"] ==
-                            "568cf8f66490de5639ce2c5a8b14db385be922f1dde8d9079d3ca30022057712"
+                        "05e18507454140dee2bb12dee20b4a96843e892ad093818bc4e5aceee4137a93"
                             for entry in gate.BUNDLE_ENTRIES))
 
     def test_bundle_approval_is_single_exact_identity(self):

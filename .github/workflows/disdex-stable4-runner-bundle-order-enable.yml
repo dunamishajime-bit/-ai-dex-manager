@@ -89,16 +89,16 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$APPROVAL_ID" =~ ^[0-9a-f-]{36}$ ]]
-          [[ "$SOURCE_SHA" == "4786f600ae7bf86ffca948f1412956a9113cb20d" ]]
-          [[ "$PLAN_SHA256" == "678428fdd874ce0bfe1f10f31dfec3f6fde0a027931082a195404c9c462dfbf1" ]]
+          [[ "$SOURCE_SHA" == "d48e66b174859d206c9e927ddc01f28e51ef4540" ]]
+          [[ "$PLAN_SHA256" == "954a8051403af0e3d824fe6df08c1c99e0159356d0670089b7ae66fdde4d4c94" ]]
           python3 - <<'PY'
           import hashlib, json
           from pathlib import Path
           body=json.loads(Path('config/stable4-dd30-runner-bundle-manifest.json').read_text(encoding='utf-8'))
-          expected='678428fdd874ce0bfe1f10f31dfec3f6fde0a027931082a195404c9c462dfbf1'
+          expected='954a8051403af0e3d824fe6df08c1c99e0159356d0670089b7ae66fdde4d4c94'
           actual=hashlib.sha256(json.dumps(body,sort_keys=True,separators=(',',':'),ensure_ascii=True,allow_nan=False).encode('ascii')).hexdigest()
           assert actual == expected, (actual, expected)
-          assert body['sourceSha']=='4786f600ae7bf86ffca948f1412956a9113cb20d'
+          assert body['sourceSha']=='d48e66b174859d206c9e927ddc01f28e51ef4540'
           assert body['economics']=={'cryptoGrossCap':3,'hypeTrendGrossCap':1.5,'penguDdProtectionPct':17,'penguGrossCap':1,'sharedRiskDailyLossPct':7.5,'stockGrossCap':4,'totalGrossCap':4.25,'v4AggregateGrossCap':2,'v4NewOrderDdStopPct':30,'v52V11GrossCap':2,'v52V50GrossCap':2}
           print('STABLE4_DD30_BUNDLE_MANIFEST=PASS')
           PY
