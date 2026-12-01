@@ -399,7 +399,7 @@ def build_common_kill_switch_overlay(base: bytes, *, runner: str, permit_module_
     anchor = "export async function assertSharedKillSwitchAllowsNewEntry"
     start = text.find(anchor)
     require(start >= 0, "KILL_SWITCH_FUNCTION_NOT_FOUND")
-    brace = text.find("{", start)
+    brace = _function_body_opening(text, start)
     require(brace >= 0, "KILL_SWITCH_FUNCTION_OPEN_NOT_FOUND")
     end = _matching_brace(text, brace)
     old_function = text[start:end + 1]
@@ -437,6 +437,58 @@ def build_common_kill_switch_overlay(base: bytes, *, runner: str, permit_module_
     return (text[:start] + replacement + text[end + 1:]).encode("utf-8")
 
 
+def _function_body_opening(text: str, start: int) -> int:
+    """Find a function body brace while skipping parameter type braces."""
+    paren_depth = 0
+    quote: str | None = None
+    escaped = False
+    line_comment = False
+    block_comment = False
+    i = start
+    while i < len(text):
+        ch = text[i]
+        nxt = text[i + 1] if i + 1 < len(text) else ""
+        if line_comment:
+            if ch == "\n":
+                line_comment = False
+            i += 1
+            continue
+        if block_comment:
+            if ch == "*" and nxt == "/":
+                block_comment = False
+                i += 2
+                continue
+            i += 1
+            continue
+        if quote:
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif ch == quote:
+                quote = None
+            i += 1
+            continue
+        if ch == "/" and nxt == "/":
+            line_comment = True
+            i += 2
+            continue
+        if ch == "/" and nxt == "*":
+            block_comment = True
+            i += 2
+            continue
+        if ch in ('"', "'"):
+            quote = ch
+            i += 1
+            continue
+        if ch == "(":
+            paren_depth += 1
+        elif ch == ")":
+            paren_depth -= 1
+        elif ch == "{" and paren_depth == 0:
+            return i
+        i += 1
+    return -1
 def _matching_brace(text: str, opening: int) -> int:
     depth = 0
     quote: str | None = None
