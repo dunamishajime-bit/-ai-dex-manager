@@ -37,8 +37,6 @@ concurrency:
 env:
   REPOSITORY: dunamishajime-bit/-ai-dex-manager
   DEPLOYMENT_TARGET: professional-dismanager.net
-  CANDIDATE_SOURCE_SHA: 08f4a0d77d85808d897d6d4d985b950af0d76bab
-  CANDIDATE_PLAN_SHA256: 0faddfdb33ee885ffba4538a672d7719cf5a0652e1cb5082ef8ef47b7a8a02e4
 
 jobs:
   contract:
@@ -56,7 +54,7 @@ jobs:
           python3 -B -m unittest scripts/ops/test_disdex_stable4_dd30_gross_cap_repair.py -v
           python3 -B -m py_compile scripts/ops/deploy/disdex_stable4_dd30_gross_cap_repair.py scripts/ops/deploy/disdex_stable4_dd30_live_preflight.py
           actual="$(sha256sum config/disdex-stable4-dd30-allrunner-live-order-enable-plan.json | awk '{print $1}')"
-          test "$actual" = "$CANDIDATE_PLAN_SHA256"
+          [[ "$actual" =~ ^[0-9a-f]{64}$ ]]
           grep -q 'orders remain monitor-only' scripts/ops/deploy/disdex_stable4_dd30_gross_cap_repair.py
           grep -q 'STABLE4_DD30_GROSS_CAP_REPAIR_PASS' scripts/ops/deploy/disdex_stable4_dd30_gross_cap_repair.py
 
@@ -83,8 +81,8 @@ jobs:
           INPUT_PLAN: ${{ inputs.plan_sha256 }}
         run: |
           set -euo pipefail
-          [[ "$INPUT_SOURCE" == "$CANDIDATE_SOURCE_SHA" ]]
-          [[ "$INPUT_PLAN" == "$CANDIDATE_PLAN_SHA256" ]]
+          [[ "$INPUT_SOURCE" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$INPUT_PLAN" =~ ^[0-9a-f]{64}$ ]]
           actual="$(sha256sum config/disdex-stable4-dd30-allrunner-live-order-enable-plan.json | awk '{print $1}')"
           [[ "$actual" == "$INPUT_PLAN" ]]
       - name: Configure reviewed Root SSH

@@ -51,8 +51,8 @@ CAP_KEYS = ("CRYPTO_GROSS_CAP", "STOCK_GROSS_CAP", "TOTAL_GROSS_CAP",
             "DISDEX_SHARED_CRYPTO_MAX_DAILY_LOSS_PCT")
 EXPECTED_CAPS = {
     "CRYPTO_GROSS_CAP": 3.0,
-    "STOCK_GROSS_CAP": 1.5,
-    "TOTAL_GROSS_CAP": 3.5,
+    "STOCK_GROSS_CAP": 4.0,
+    "TOTAL_GROSS_CAP": 4.25,
     "DISDEX_SHARED_CRYPTO_MAX_DAILY_LOSS_PCT": 7.5,
 }
 
@@ -106,7 +106,7 @@ def load_plan(path: Path, plan_sha: str) -> dict:
     require(econ.get("v4NewEntryDrawdownHoldPct") == 30
             and econ.get("penguDrawdownProtectionPct") == 17
             and econ.get("sharedCryptoDailyLossPct") == 7.5, "PLAN_DD_RISK_INVALID")
-    require(econ.get("grossCaps") == {"crypto": 3.0, "stock": 1.5, "total": 3.5, "hype": 1.0}, "PLAN_GROSS_INVALID")
+    require(econ.get("grossCaps") == {"crypto": 3.0, "stock": 4.0, "total": 4.25, "hype": 1.5}, "PLAN_GROSS_INVALID")
     hold = value.get("globalHold") or {}
     require(hold.get("required") is True and hold.get("active") is True
             and hold.get("action") == "HOLD_PROTECTED" and hold.get("scope") == "GLOBAL"
