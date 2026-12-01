@@ -31,7 +31,7 @@ test("bundle identity is fixed and hashes its canonical manifest", () => {
   assert.equal(manifest.operation, STABLE4_RUNNER_BUNDLE_OPERATION);
   assert.equal(manifest.scope, STABLE4_RUNNER_BUNDLE_SCOPE);
   assert.equal(manifest.ordersEnabled, true);
-  assert.equal(manifest.sourceSha, "74e436a21d2a2a8a0581c199e9bec18632c79663");
+  assert.equal(manifest.sourceSha, "c43ec8588fcd38a8882beed945e8d6d72cae2ed4");
   assert.equal(manifest.contractRevision, "fee70eb2869e934a491d887b71418663a85191d0");
   assert.deepEqual(manifest.economics, {
     cryptoGrossCap: 3,
@@ -56,6 +56,6 @@ test("bundle identity is fixed and hashes its canonical manifest", () => {
   assert.match(STABLE4_RUNNER_BUNDLE_PLAN_SHA256, /^[0-9a-f]{64}$/);
   assert.equal(manifest.manifestSha256, STABLE4_RUNNER_BUNDLE_PLAN_SHA256);
   assert.equal(STABLE4_RUNNER_BUNDLE_PLAN_SHA256,
-    "954b8120f050152128debcfdccbb08ca31bed259ccdb78f67616125824879425");
+    "e70169e9420e3491adbe3158127313c693ae62e15d50b4c03b4da928a76d16ae");
 });
 
