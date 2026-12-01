@@ -3,6 +3,7 @@ import test from "node:test";
 import {RUNNER_DD_IDS,initializeRunnerCumulativeDd,type RunnerDdAmounts} from "../lib/disdex-runner-cumulative-dd";
 import {H48_HARD_POLICY,evaluateH48SizingDdCandidate,type H48SizingDdReceipt,type NormalizedOrderQuantity} from "../lib/hype-h48-entry-sizing-dd-candidate";
 import {H48NativeStop8Coordinator} from "../lib/hype-h48-native-stop8-coordinator";
+import type {H48AllRunnerRiskObservation} from "../lib/hype-h48-allrunner-risk-precheck";
 import {advanceQaon7Runtime,initialQaon7Runtime,recordQaon7RuntimeObservation} from "../lib/disdex-q102-qaon7-runtime-path";
 import {observeStable4RunnerCycle,STABLE4_RUNNERS} from "../lib/stable4-seven-runner-runtime";
 import {IDLE_R26_POLICY,filterIdleR26Candidate} from "../lib/stable4-idle-r26-observation";
@@ -16,7 +17,7 @@ const sha="a".repeat(40),plan="b".repeat(64),now=1_800_000_000_000;
 const zero=()=>Object.fromEntries(RUNNER_DD_IDS.map(k=>[k,0])) as RunnerDdAmounts;
 const dd=initializeRunnerCumulativeDd({atMs:now-1_000,accountEquityUsd:1000,netMtmPnlUsd:zero(),externalNetFlowUsd:0,exactReleaseSha:sha,proofId:"signed-base",provenance:"SIGNED_ACCOUNT_MARK_AND_RUNNER_LEDGER_RECONCILED"});
 const quantity:NormalizedOrderQuantity={symbol:"HYPEUSDT",quantity:15,quantityText:"15",stepSize:1,minQuantity:1,maxQuantity:100,minNotional:5,notional:1500};
-const receipt=(overrides:Partial<H48SizingDdReceipt>={}):H48SizingDdReceipt=>({schema:"H48_SIZING_DD_CANDIDATE_V1",scope:"HYPE_TREND_LONG",accountScope:"ASTER_FUTURES",sourceSha:sha,planSha256:plan,entryTs:now,issuedAt:now-1_000,expiresAt:now+10_000,proofId:"signed-base",policyDigest:"c".repeat(64),dd,evidenceStatus:"OFFLINE_RECONCILED",targetGross:1.5,equityUsd:1000,walletBalanceUsd:1000,referencePrice:100,accountObservedAt:now-1_000,normalized:quantity,riskSnapshotDigest:"d".repeat(64),...overrides});
+const receipt=(overrides:Partial<H48SizingDdReceipt>={}):H48SizingDdReceipt=>({schema:"H48_SIZING_DD_CANDIDATE_V1",scope:"HYPE_TREND_LONG",accountScope:"ASTER_FUTURES",sourceSha:sha,planSha256:plan,entryTs:now,issuedAt:now-1_000,expiresAt:now+10_000,proofId:"signed-base",policyDigest:"c".repeat(64),dd,evidenceStatus:"OFFLINE_RECONCILED",targetGross:1.5,equityUsd:1000,walletBalanceUsd:1000,referencePrice:100,accountObservedAt:now-1_000,normalized:quantity,risk:{} as H48AllRunnerRiskObservation,riskSnapshotDigest:"d".repeat(64),...overrides});
 
 test("R26 is represented as a fail-closed admission filter, not an order grant",()=>{
  assert.equal(IDLE_R26_POLICY.candidateRegenerated,849);

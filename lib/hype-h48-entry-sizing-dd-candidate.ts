@@ -25,7 +25,7 @@ export type H48SizingDdReceipt=Readonly<{
  proofId:string;policyDigest:string;dd:RunnerDdState;
  // Explicit allocation from independently approved policy. Never infer from cap.
  targetGross:number;equityUsd:number;walletBalanceUsd:number;referencePrice:number;
- accountObservedAt:number;normalized:NormalizedOrderQuantity;risk?:H48AllRunnerRiskObservation;
+ accountObservedAt:number;normalized:NormalizedOrderQuantity;risk:H48AllRunnerRiskObservation;
  /** legacy offline replay evidence retained for compatibility only */
  evidenceStatus?:"OFFLINE_RECONCILED"|"SIGNED_ROOT_EVIDENCE";riskSnapshotDigest?:string;
 }>;
