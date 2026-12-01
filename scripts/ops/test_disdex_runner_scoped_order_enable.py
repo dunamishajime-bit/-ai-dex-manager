@@ -109,6 +109,23 @@ class RunnerScopedOrderEnableTests(unittest.TestCase):
         self.assertIn('operation: "PENGU_V8_SCOPED_ORDER_ENABLE"', patched)
         self.assertIn("SHARED_KILL_SWITCH_ACTIVE", patched)
 
+    def test_common_kill_switch_overlay_replaces_function_with_object_parameter(self):
+        base = (b'import { readFile } from "node:fs/promises";\n'
+                b'export async function assertSharedKillSwitchAllowsNewEntry(\n'
+                b'    env: NodeJS.ProcessEnv = process.env,\n'
+                b'    options: { consumer?: SharedKillSwitchConsumer } = {},\n'
+                b') {\n'
+                b'    const state = await readSharedKillSwitch(env);\n'
+                b'    if (state.active) throw new Error("SHARED_KILL_SWITCH_ACTIVE");\n'
+                b'    return state;\n'
+                b'}\n')
+        patched = gate.build_common_kill_switch_overlay(
+            base, runner="FET_BRK48_RESIDUAL", permit_module_path="/overlay/runner-order-permit.ts"
+        ).decode()
+        self.assertEqual(patched.count("export async function assertSharedKillSwitchAllowsNewEntry"), 1)
+        self.assertNotIn("} = {},\n)", patched)
+        self.assertIn('runner: "FET_BRK48_RESIDUAL"', patched)
+
     def test_release_marker_is_normalized_without_content_change(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             path = os.path.join(temp_dir, ".disdex-release-sha")
