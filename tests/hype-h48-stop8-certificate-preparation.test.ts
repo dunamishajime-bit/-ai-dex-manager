@@ -1,0 +1,49 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {createHash,generateKeyPairSync,sign} from "node:crypto";
+import {prepareH48Stop8Certificate,validateH48CertificatePlan,type H48CertificatePlan,type RedeemedH48Approval} from "../lib/hype-h48-stop8-certificate-preparation";
+const sha="a".repeat(40), now=1760000000000, id="11111111-1111-4111-8111-111111111111",runId="12345";
+const canonical=(v:unknown):string=>JSON.stringify(Array.isArray(v)?v.map(x=>JSON.parse(canonical(x))):v&&typeof v==="object"?Object.fromEntries(Object.entries(v as Record<string,unknown>).sort(([a],[b])=>a.localeCompare(b)).map(([k,x])=>[k,JSON.parse(canonical(x))])):v);
+const plan:H48CertificatePlan={schema:"disdex-h48-stop8-certificate-plan/v1",repository:"dunamishajime-bit/-ai-dex-manager",
+ deploymentTarget:"professional-dismanager.net",sourceSha:sha,operation:"HYPE_STABLE4_H48_STOP8_LIVE",scope:"HYPE_TREND_LONG",
+ policy:"H48_R4_RESIDENT_STOP8",certificateOnly:true,separateOrderPermitRequired:true,residentStopRequired:true,residentTakeProfitRequired:false,
+ stopTriggerPct:8,stopOrderType:"STOP_MARKET",stopReduceOnly:true,holdHours:48,entryGridHours:6,
+ gross:{crypto:3,stock:4,total:4.25,hype:1.5},runnerMaximumDdPct:30,sharedDailyLossPct:7.5,
+ maxEntryNotionalUsd:100,maxSlippageBps:20,certificateTtlMs:86400000}; // TEST VALUES ONLY
+const bytes=Buffer.from(canonical(plan)+"\n"),digest=createHash("sha256").update(bytes).digest("hex");
+const keys=generateKeyPairSync("ed25519"); // ephemeral unit-test key, never a production credential
+const payload={schema:"disdex-owner-deployment-approval/v2",repository:plan.repository,deploymentTarget:plan.deploymentTarget,
+ operatorTarget:"DD1296_FINAL_ALLIN_10BPS",route:"GITHUB_ACTIONS",sourceSha:sha,scope:plan.scope,operator:"dunamishajime-bit",
+ nonce:"1".repeat(32),issuedAt:now/1000-10,expiresAt:now/1000+200,planSha256:digest,ordersEnabled:true};
+const token=(p:Omit<typeof payload,"scope">&{scope:string})=>Buffer.from(canonical({payload:p,signature:sign(null,Buffer.from(canonical(p)),keys.privateKey).toString("base64")})).toString("base64");
+const approval:RedeemedH48Approval={id,operation:plan.operation,scope:plan.scope,targetSha:sha,planSha256:digest,requestActor:"dunamishajime-bit",
+ ordersEnabled:true,status:"REDEEMED",redeemedByRunId:runId,createdAt:now-90000,approvedAt:now-30000,redeemedAt:now-10000,requestExpiresAt:now+60000};
+const input={sourceSha:sha,planBytes:bytes,approval,runId,ownerSignedToken:token(payload),
+ trustedOwnerPublicPem:Buffer.from(keys.publicKey.export({format:"pem",type:"spki"})),now};
+test("exact approved plan produces only certificate and no-order receipt in memory",()=>{
+ const out=prepareH48Stop8Certificate(input);const b=JSON.parse(out.certificateBytes.toString()),r=JSON.parse(out.receiptBytes.toString());
+ assert.equal(b.maxEntryNotionalUsd,100);assert.equal(b.residentStopRequired,true);assert.equal(b.planSha256,digest);
+ assert.equal(r.ordersEnabled,false);assert.equal(r.orderPermitIssued,false);assert.equal(out.productionChanged,false);assert.equal(out.orderAuthority,false);
+ assert.equal(r.certificateSha256,createHash("sha256").update(out.certificateBytes).digest("hex"));
+});
+test("old TIME_ONLY approval, mismatched source/run and unredeemed records fail",()=>{
+ for(const delta of [{operation:"HYPE_STABLE4_H48_TIME_ONLY_LIVE"},{targetSha:"b".repeat(40)},{redeemedByRunId:"99"},{status:"APPROVED"}])
+ assert.throws(()=>prepareH48Stop8Certificate({...input,approval:{...approval,...delta}}),/EXACT_REDEEMED_OWNER_APPROVAL_REQUIRED/);
+});
+test("missing limit, excessive slippage and old stop contract fail",()=>{
+ for(const changed of [{maxEntryNotionalUsd:null},{maxSlippageBps:31},{residentStopRequired:false},{gross:{...plan.gross,hype:2}}])
+ assert.throws(()=>validateH48CertificatePlan(Buffer.from(canonical({...plan,...changed})+"\n"),sha),/H48_CERT_PREPARE/);
+});
+test("changed signed plan limits cannot reuse approval",()=>{
+ assert.throws(()=>prepareH48Stop8Certificate({...input,planBytes:Buffer.from(canonical({...plan,maxEntryNotionalUsd:101})+"\n")}),/EXACT_REDEEMED_OWNER_APPROVAL_REQUIRED/);
+});
+test("expired, reversed, wrong-scope tokens and wrong public key fail",()=>{
+ for(const p of [{...payload,issuedAt:now/1000-200,expiresAt:now/1000-1},{...payload,expiresAt:payload.issuedAt-1},{...payload,scope:"V12_V4"}])
+ assert.throws(()=>prepareH48Stop8Certificate({...input,ownerSignedToken:token(p)}));
+ const wrong=generateKeyPairSync("ed25519").publicKey.export({format:"pem",type:"spki"});
+ assert.throws(()=>prepareH48Stop8Certificate({...input,trustedOwnerPublicPem:Buffer.from(wrong)}),/SIGNATURE_INVALID/);
+});
+test("stale redemption and noncanonical plan fail",()=>{
+ assert.throws(()=>prepareH48Stop8Certificate({...input,approval:{...approval,createdAt:now-500000,approvedAt:now-400000,redeemedAt:now-310000}}));
+ assert.throws(()=>validateH48CertificatePlan(Buffer.from(JSON.stringify(plan)),sha));
+});
