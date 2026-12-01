@@ -91,17 +91,17 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$APPROVAL_ID" =~ ^[0-9a-f-]{36}$ ]]
-          [[ "$SOURCE_SHA" == "dccdd6bd3e7b3edd02e46fc52d8b60978cfdfd11" ]]
-          [[ "$PLAN_SHA256" == "5b3e56ebffeeb8e48e80ff1b15e6b3d063b39aa506eba835157bd78fd8b1348b" ]]
+          [[ "$SOURCE_SHA" == "74e436a21d2a2a8a0581c199e9bec18632c79663" ]]
+          [[ "$PLAN_SHA256" == "954b8120f050152128debcfdccbb08ca31bed259ccdb78f67616125824879425" ]]
           grep -Fq 'BUNDLE_CONTRACT_REVISION = "fee70eb2869e934a491d887b71418663a85191d0"' scripts/ops/deploy/disdex_runner_scoped_order_enable.py
           python3 - <<'PY'
           import hashlib, json
           from pathlib import Path
           body=json.loads(Path('config/stable4-dd30-runner-bundle-manifest.json').read_text(encoding='utf-8'))
-          expected='5b3e56ebffeeb8e48e80ff1b15e6b3d063b39aa506eba835157bd78fd8b1348b'
+          expected='954b8120f050152128debcfdccbb08ca31bed259ccdb78f67616125824879425'
           actual=hashlib.sha256(json.dumps(body,sort_keys=True,separators=(',',':'),ensure_ascii=True,allow_nan=False).encode('ascii')).hexdigest()
           assert actual == expected, (actual, expected)
-          assert body['sourceSha']=='dccdd6bd3e7b3edd02e46fc52d8b60978cfdfd11'
+          assert body['sourceSha']=='74e436a21d2a2a8a0581c199e9bec18632c79663'
           assert body['contractRevision']=='fee70eb2869e934a491d887b71418663a85191d0'
           assert body['economics']=={'cryptoGrossCap':3,'hypeTrendGrossCap':1.5,'penguDdProtectionPct':17,'penguGrossCap':1,'sharedRiskDailyLossPct':7.5,'stockGrossCap':4,'totalGrossCap':4.25,'v4AggregateGrossCap':2,'v4NewOrderDdStopPct':30,'v52V11GrossCap':2,'v52V50GrossCap':2}
           print('STABLE4_DD30_BUNDLE_MANIFEST=PASS')

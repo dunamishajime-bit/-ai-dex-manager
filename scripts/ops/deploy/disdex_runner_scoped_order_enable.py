@@ -51,8 +51,8 @@ ACK = "I_ACK_REAL_MONEY_LIVE_ACTIVATION"
 # intentionally excluded because it has the independent H48 certificate path.
 BUNDLE_OPERATION = "STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE"
 BUNDLE_SCOPE = "STABLE4_SCOPED_RUNNERS"
-BUNDLE_SOURCE_SHA = "dccdd6bd3e7b3edd02e46fc52d8b60978cfdfd11"
-BUNDLE_PLAN_SHA256 = "5b3e56ebffeeb8e48e80ff1b15e6b3d063b39aa506eba835157bd78fd8b1348b"
+BUNDLE_SOURCE_SHA = "74e436a21d2a2a8a0581c199e9bec18632c79663"
+BUNDLE_PLAN_SHA256 = "954b8120f050152128debcfdccbb08ca31bed259ccdb78f67616125824879425"
 # The bundle plan binds the Root executor revision as well as the trading
 # release.  Updating the executor contract therefore produces a new exact
 # plan/approval instead of silently reusing an older monitor-only request.
