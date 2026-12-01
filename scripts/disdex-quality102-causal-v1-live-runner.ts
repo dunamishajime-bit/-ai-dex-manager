@@ -29,8 +29,8 @@ import {
 import { Quality102CausalV1AsterMarketDataProvider } from "../lib/disdex-quality102-causal-v1-market-data";
 import { Quality102CausalV1Runner } from "../lib/disdex-quality102-causal-v1-runner";
 import { buildQuality102CausalV4Signal } from "../lib/disdex-quality102-causal-v4-signal";
-import { recordQaon7RuntimeObservation } from "../lib/disdex-q102-qaon7-runtime-path";
 import { buildQuality102CausalV4DecisionSnapshot } from "../lib/disdex-quality102-causal-v4-observability";
+import { recordQaon7RuntimeObservation } from "../lib/disdex-q102-qaon7-runtime-path";
 import { SignedPaperDirectTradeExecutor } from "../lib/signed-paper-direct-trade-executor";
 import { V12AsterLiveAdapter } from "../lib/v12-aster-live-adapter";
 import { classifyAsterSymbol } from "../lib/disdex-aster-portfolio-classifier";
@@ -51,6 +51,11 @@ const HOUR_MS = 3_600_000;
  * keeping all exposure mutations blocked.  Other preflight failures must
  * continue to fail closed and prevent daemon startup.
  */
+/** Count actual non-flat positions, not the venue's zero-quantity symbol rows. */
+export function countQ102OpenPositions(positions: readonly Pick<DirectPosition, "quantity">[]): number {
+    return positions.filter((position) => Number.isFinite(position.quantity) && Math.abs(position.quantity) > 1e-12).length;
+}
+
 export function classifyQ102PreflightRateBudgetDeferral(error: unknown): Record<string, unknown> | undefined {
     const classified = classifyAsterRateBudgetFailure(error);
     if (!classified) return undefined;
@@ -481,7 +486,7 @@ export async function runQuality102CausalV1ReadOnlyPreflight(
         statePath: config.statePath,
         stateExists: await stateFileExists(config.statePath),
         accountAsset: account.asset,
-        positionCount: positions.length,
+        positionCount: countQ102OpenPositions(positions),
         openOrderCount: openOrders.length,
         managedProtectiveOrderCount: managedProtectiveOrders.length,
         quality102Position: beforeState.position?.symbol,
@@ -555,10 +560,10 @@ export function buildQuality102CausalV1Runner(env: NodeJS.ProcessEnv = process.e
             await rename(temporary, target);
         },
         qaon7Observer: async ({ decisionTs }) => {
-            // The formal QAON7 venue-label feed is intentionally not inferred
-            // from Q102's ordinary signal history. Until matured labels are
-            // supplied by the adopted read-only feed, persist an explicit
-            // unavailable observation rather than fabricating a prediction.
+            // Keep the formal Q102 process connected to QAON7 observation
+            // without inferring an entry from ordinary Q102 history. Until
+            // matured labels arrive from the adopted read-only feed, persist
+            // an explicit unavailable decision and never authorize an order.
             await recordQaon7RuntimeObservation({
                 path: config.qaon7RuntimePath,
                 now: decisionTs,
@@ -665,4 +670,3 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         process.exitCode = 1;
     });
 }
-
