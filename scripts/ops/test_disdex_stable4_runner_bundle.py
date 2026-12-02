@@ -1,7 +1,9 @@
 """Non-production contracts for the six-Runner Owner approval bundle."""
 import hashlib
 import json
+import stat
 import unittest
+from unittest import mock
 
 from scripts.ops.deploy import disdex_runner_scoped_order_enable as gate
 from scripts.ops.deploy import disdex_deployment_contract as contract
@@ -174,6 +176,24 @@ class Stable4RunnerBundleTests(unittest.TestCase):
             "ReadWritePaths=/var/lib/disdex/pengu-dual-ls-v2 /var/lib/disdex/shared",
             raw,
         )
+
+    def test_v4_lineage_reader_accepts_current_bounded_orders_ledger(self):
+        path = gate.Path("/var/lib/disdex/v12-v4/orders.json")
+        fake_stat = mock.Mock(st_mode=stat.S_IFREG | 0o600, st_size=2_839_784)
+        with mock.patch.object(gate.Path, "lstat", return_value=fake_stat), \
+             mock.patch.object(gate.Path, "is_symlink", return_value=False), \
+             mock.patch.object(gate.Path, "read_text", return_value=json.dumps({"releaseSha": gate.BUNDLE_SOURCE_SHA})):
+            value, raw = gate._read_runtime_state(path, ("releaseSha",))
+        self.assertEqual(value, gate.BUNDLE_SOURCE_SHA)
+        self.assertIn("releaseSha", raw)
+
+    def test_non_v4_lineage_reader_keeps_generic_two_megabyte_guard(self):
+        path = gate.Path("/var/lib/disdex/fet-brk48-residual/state.json")
+        fake_stat = mock.Mock(st_mode=stat.S_IFREG | 0o600, st_size=2_000_001)
+        with mock.patch.object(gate.Path, "lstat", return_value=fake_stat), \
+             mock.patch.object(gate.Path, "is_symlink", return_value=False):
+            with self.assertRaisesRegex(ValueError, "STATE_LINEAGE_FILE_TOO_LARGE"):
+                gate._read_runtime_state(path, ("runtimeSha",))
 
     def test_activation_artifacts_are_split_and_exclude_hype(self):
         artifacts = gate.build_bundle_activation_artifacts(bundle_approval(), NOW - 10_000)
