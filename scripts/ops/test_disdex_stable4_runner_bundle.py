@@ -138,6 +138,18 @@ class Stable4RunnerBundleTests(unittest.TestCase):
             normalized = raw.replace("\\", "/")
             self.assertIn("Environment=DISDEX_SHARED_KILL_SWITCH_FILE=/var/lib/disdex/shared/kill-switch.json", normalized)
             self.assertIn("Environment=DISDEX_PENDING_EXPOSURE_REGISTRY_PATH=/var/lib/disdex/shared/pending-exposure.json", normalized)
+            # EnvironmentFile entries from the legacy unit can contain an old
+            # runtime SHA. The actual LIVE process must receive the immutable
+            # candidate identity at ExecStart, independent of systemd's
+            # EnvironmentFile precedence.
+            self.assertIn(
+                f"ExecStart=/usr/bin/env DISDEX_RELEASE_SHA={gate.BUNDLE_SOURCE_SHA}",
+                normalized,
+            )
+            self.assertIn(
+                f"DISDEX_RUNTIME_COMMIT_SHA={gate.BUNDLE_SOURCE_SHA}",
+                normalized,
+            )
         v52 = gate.build_live_dropin(
             unit=f"disdex-v52-aster-only@{gate.BUNDLE_SOURCE_SHA}.service",
             runner="V52",
