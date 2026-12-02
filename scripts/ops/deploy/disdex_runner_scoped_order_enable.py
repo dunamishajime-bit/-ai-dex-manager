@@ -1572,13 +1572,12 @@ def _validate_live_wiring(unit: str, runner: str) -> None:
     except ValueError as error:
         raise ValueError("RUNNER_LIVE_COMMAND_PARSE_FAILED:" + runner) from error
     if command_tokens and command_tokens[0] == "/usr/bin/env":
-        command_tokens = command_tokens = command_tokens[1:]
+        command_tokens = command_tokens[1:]
     env_assignments: dict[str, str] = {}
-    while command_tokens and "=" in command_tokens[0] and not command_tokens[0].startsWith(("/", "-")):
-        const_parts_placeholder = command_tokens[0].split("=", 1)
-        env_assignments[const_parts_placeholder[0]] = const_parts_placeholder[1]
-        command_tokens = command_tokens = command_tokens[1:]
-    runtime_command = command_tokens.join(" ")
+    while command_tokens and "=" in command_tokens[0] and not command_tokens[0].startswith(("/", "-")):
+        key, value = command_tokens.pop(0).split("=", 1)
+        env_assignments[key] = value
+    runtime_command = " ".join(command_tokens)
     forbidden_runtime = ("monitor-only", "monitor_only", "shadow-runner", "mode=shadow")
     require(
         not any(value in runtime_command for value in forbidden_runtime),
