@@ -1,0 +1,9 @@
+# GPT02 T08: Adverse cases / continuity
+
+Existing 45 tests plus four dedicated fixture tests, local Node v24.13.1 / tsx, 49 PASS, 0 FAIL. Reproduction is in T06. The first additional run had one incorrect fixture assumption (zero cumulative MTM did not imply restored contribution index); fixture was corrected to recover index under existing prior-equity denominator. No production formula change.
+
+Tested: 30% exact vs just over for each of seven runners, independent admissions, deposit/withdrawal vs net MTM, missing runner and reconciliation mismatch, immediate proof/time replay, stale DD, temporary persisted restart/day rollover/SHA rotation with unchanged peak and maximum, old-SHA observation rejection, quantity floor and over/undersize, notional/reference and risk mismatch, expired/stale account/receipt, missing signed venue, unverified issuer and HOLD. All outputs remain non-authorizing.
+
+Remaining evidence/integration gaps: the raw library checks only the immediately previous proof ID and monotonic time; the offline continuity audit additionally rejects repeated proof IDs within the provided post-checkpoint tape. Neither proves historical coverage nor independently authenticates every ID, or detects all omitted intervals. A full immutable event identity/coverage manifest, signed checkpoint and signed release rotation provenance are mandatory. The existing persistent ledger can initialize a missing file, so actual production caller must require historical checkpoint and forbid fresh initialization on a missing ledger. Do not modify another GPT's files; GPT05 should review these boundaries, with GPT03 verifying real caller and GPT04 verifier/issuer. No approval, VPS operation, actual DD reset or live orders.
+
+T08 fixture regression PASS; formal end-to-end evidence BLOCKED. No production policy modified.
