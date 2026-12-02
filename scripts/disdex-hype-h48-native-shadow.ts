@@ -12,7 +12,8 @@ import {validateH48ProtectedShadowPlan} from "../lib/hype-h48-stop8-certificate-
 import {dirname,resolve} from "node:path";
 import {FileH48Stop8Store} from "../lib/hype-h48-stop8-journal-store";
 import {FileH48Stop8RetirementStore} from "../lib/hype-h48-stop8-retirement-store";
-import {AsterV3Client,type AsterKline} from "../lib/aster-v3-client";
+import {AsterV3Client} from "../lib/aster-v3-client";
+import {observeH48ShadowMarket} from "../lib/hype-h48-shadow-market";
 import {AsterDirectTradeExecutor} from "../lib/direct-trade-executor";
 import {FileAccountOrderLock} from "../lib/disdex-account-order-lock";
 import {FileH48ExecutionJournalStore} from "../lib/hype-h48-journal-store";
@@ -21,7 +22,6 @@ import {readAuthenticatedH48Inventory} from "../lib/hype-h48-authenticated-readb
 import {createInterruptibleDelay} from "../lib/interruptible-delay";
 import {Stable4FormalRunnerBridge} from "../lib/stable4-formal-runner-bridge";
 
-const H=3_600_000, GRID=6*H;
 const fail=(why:string):never=>{throw Error("H48_NATIVE_SHADOW_"+why)};
 const intEnv=(name:string,defaultValue:number)=>{
   const n=Number(process.env[name]);return Number.isFinite(n)&&n>0?n:defaultValue;
@@ -30,21 +30,6 @@ function requireSha(input:unknown):string{
   const s=String(input??"").trim().toLowerCase();
   if(!/^[a-f0-9]{40}$/.test(s))fail("IMMUTABLE_SHA_NOT_PINNED");
   return s;
-}
-function parseH1(symbol:string,rows:readonly AsterKline[],now:number){
-  const result=rows.map(row=>{
-    const openTs=Number(row[0]),open=Number(row[1]),close=Number(row[4]);
-    if(!Number.isSafeInteger(openTs)||openTs<=0||openTs%H!==0
-       ||!Number.isFinite(open)||open<=0
-       ||!Number.isFinite(close)||close<=0
-       ||openTs>now||now-openTs>250*H)
-      fail("H1_BAR_INVALID:"+symbol);
-    return {openTs,open,close};
-  }).sort((a,b)=>a.openTs-b.openTs);
-  for(let i=1;i<result.length;i++)
-    if(result[i].openTs!==result[i-1].openTs+H)
-      fail("H1_DATA_GAP_OR_DUPLICATE:"+symbol);
-  return result;
 }
 async function main(){
   const sha=requireSha(process.env.DISDEX_H48_RUNTIME_SHA);
@@ -112,7 +97,6 @@ async function main(){
       continue;
     }
     try{
-      const now=Date.now();
       // getPositions, getOpenOrders, getAccountSnapshot are authenticated
       // GET, never a synthetic flat snapshot. Reject failed account state.
       const inventory=await readAuthenticatedH48Inventory({executor,lease:lock});
@@ -131,33 +115,21 @@ async function main(){
         client.getKlines("HYPEUSDT","1h",120),
         client.getKlines("BTCUSDT","1h",120),
       ]);
-      const hype=parseH1("HYPEUSDT",h,now),btc=parseH1("BTCUSDT",b,now);
-      const gridTs=Math.floor(now/GRID)*GRID;
-      const current=hype.find(row=>row.openTs===gridTs);
-      const entry=(now-gridTs<120_000&&current)
-        ?{openTs:gridTs,open:current.open,observedAt:now}:undefined;
-      const closed=(rows:ReturnType<typeof parseH1>)=>
-        rows.filter(row=>row.openTs+H<=gridTs)
-          .slice(-25).map(row=>({openTs:row.openTs,close:row.close}));
+      const now=Date.now();
       const monitor=new H48NativeReadOnlyMonitor({
         runtimeSha:sha,store,executor,lease:lock,protectedStop8:protection,
       });
       const record=await store.load();
       const dueTs=record.mode==="OPEN"?record.position?.contract.logicalExitTs:undefined;
-      const dueH1=dueTs?hype.find(row=>row.openTs===dueTs):undefined;
-      const exitBoundary=dueH1&&now-dueTs!>=0&&now-dueTs!<120_000
-        ?{openTs:dueTs!,open:dueH1.open,observedAt:now}:undefined;
-      const outcome=await monitor.tick({
-        entry,
-        ...(entry?{hypeClosed:closed(hype),btcClosed:closed(btc)}:{}),
-        exitBoundary,
-      });
+      const market=observeH48ShadowMarket({hype:h,btc:b,now,lastEvaluatedEntryTs:record.research.lastEvaluatedEntryTs,dueTs});
+      const exitBoundary=market.exitBoundary;
+      const outcome=await monitor.tick(market);
       const formalCycle=formalBridge.tick({runner:"HYPE",now,position:record.mode==="OPEN"&&record.position?{
         symbol:"HYPEUSDT",side:"LONG",entryTs:record.position.contract.logicalEntryTs,entryPrice:record.position.entryPrice,
         route:"H48",stop8Verified:true,
       }:undefined,exit:exitBoundary?{requested:true,reason:"H48_TIME_BOUNDARY",stop8Verified:true}:undefined});
       console.log(JSON.stringify({event:"h48-native-shadow-tick",
-        sourceSha:sha,mode,asOf:now,formalCycle:formalCycle.reason,...outcome,
+        sourceSha:sha,mode,asOf:now,formalCycle:outcome.status==="RESEARCH_RECORDED"&&outcome.candidate?"H48_FORMAL_SIZING_DD_REQUIRED":formalCycle.reason,...outcome,
         ordersSent:0,cancelsSent:0,positionChangesSent:0}));
     }catch(error){
       if(initialize)throw error;
