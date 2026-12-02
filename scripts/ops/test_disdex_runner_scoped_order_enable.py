@@ -218,5 +218,45 @@ class RunnerRestartRecoveryTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "SYSTEMD_FAILED:restart:candidate.service"):
                 gate._restart_service_and_wait("candidate.service", previous_pid=1234, timeout=30)
 
+
+class PersistentLineagePreparationTests(unittest.TestCase):
+    def test_fet_lineage_migration_is_planned_before_restart_without_trade_mutation(self):
+        target = "b" * 40
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            state_path = root / "fet-state.json"
+            state_path.write_text(json.dumps({
+                "schema": "fet-brk48-residual-state/v1",
+                "strategyId": "FET_BRK48_RESIDUAL",
+                "runtimeCommitSha": "a" * 40,
+                "position": None,
+                "pending": None,
+                "manualReview": None,
+            }), encoding="utf-8")
+            state = {
+                "runner": "FET_BRK48_RESIDUAL",
+                "sourceSha": target,
+                "unit": "disdex-fet-brk48@" + target + ".service",
+                "pid": 1234,
+                "locations": {"release": root / "release"},
+            }
+            with mock.patch.object(gate, "FET_EXECUTION_STATE", state_path), \
+                 mock.patch.object(gate, "systemctl") as systemctl, \
+                 mock.patch.object(gate, "_service_property", return_value="0"), \
+                 mock.patch.object(gate, "_safe_flat_get", return_value={"positions": 0, "orders": 0}), \
+                 mock.patch.object(gate, "_migrate_flat_fet_state", return_value={
+                     "script": "root-flat-fet-lineage-migration",
+                     "status": "FET_FLAT_STATE_LINEAGE_MIGRATE_PASS",
+                     "fromSha": "a" * 40,
+                     "toSha": target,
+                 }) as migrate:
+                previous_pid, rows = gate._prepare_runner_state_lineage(state)
+
+            self.assertEqual(previous_pid, 1234)
+            self.assertEqual(rows[0]["status"], "FET_FLAT_STATE_LINEAGE_MIGRATE_PASS")
+            self.assertEqual(migrate.call_args.args[2], "a" * 40)
+            self.assertEqual(migrate.call_args.args[3], target)
+            systemctl.assert_called_once_with("stop", state["unit"])
+
 if __name__ == "__main__":
     unittest.main()
