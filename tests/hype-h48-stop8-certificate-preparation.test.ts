@@ -97,3 +97,29 @@ test("protected shadow requires exact independently pinned canonical plan",()=>{
  assert.throws(()=>validateH48ProtectedShadowPlan(bytes,sha,"f".repeat(64)),/SHADOW_PLAN_DIGEST_MISMATCH/);
  assert.throws(()=>validateH48ProtectedShadowPlan(bytes,"b".repeat(40),digest));
 });
+
+
+test("concurrent publication admits exactly one and never creates permit",async()=>{
+ const dir=await mkdtemp(join(tmpdir(),"h48-gpt04-race-"));
+ const p={plan:join(dir,"plan.json"),certificate:join(dir,"cert.json"),receipt:join(dir,"receipt.json"),permit:join(dir,"permit.json"),lock:join(dir,"lock")};
+ try{
+   const results=await Promise.allSettled([installH48CertificateOnly(input,p),installH48CertificateOnly(input,p)]);
+   assert.equal(results.filter(x=>x.status==="fulfilled").length,1);
+   assert.equal(results.filter(x=>x.status==="rejected").length,1);
+   const cert=await readFile(p.certificate);
+   const receipt=JSON.parse(await readFile(p.receipt,"utf8"));
+   assert.equal(receipt.certificateSha256,createHash("sha256").update(cert).digest("hex"));
+   assert.equal(receipt.ordersEnabled,false);assert.equal(receipt.orderPermitIssued,false);
+   assert.deepEqual(await readFile(p.plan),bytes);
+   await assert.rejects(lstat(p.permit),{code:"ENOENT"});
+   await assert.rejects(lstat(p.lock),{code:"ENOENT"});
+ }finally{await rm(dir,{recursive:true,force:true})}
+});
+test("colliding path aliases fail before creating any file",async()=>{
+ const dir=await mkdtemp(join(tmpdir(),"h48-gpt04-collision-"));
+ const p={plan:join(dir,"plan.json"),certificate:join(dir,"plan.json"),receipt:join(dir,"receipt.json"),permit:join(dir,"permit.json"),lock:join(dir,"lock")};
+ try{
+   await assert.rejects(installH48CertificateOnly(input,p),/PATH_COLLISION/);
+   for(const path of Object.values(p))await assert.rejects(lstat(path),{code:"ENOENT"});
+ }finally{await rm(dir,{recursive:true,force:true})}
+});
