@@ -118,15 +118,17 @@ class Stable4RunnerBundleTests(unittest.TestCase):
             f"/home/deploy/disdex-trading/releases/{gate.BUNDLE_SOURCE_SHA}/scripts/"
             "disdex_v52_aster_only_live_engine.py --mode live --daemon"
         )
-        with mock.patch.object(gate, "_validate_common_wiring"), \\
-             mock.patch.object(gate, "_service_property", return_value=live_command):
+        with mock.patch.object(gate, "_validate_common_wiring"), mock.patch.object(
+            gate, "_service_property", return_value=live_command
+        ):
             gate._validate_live_wiring(unit, "V52")
 
         monitor_command = live_command.replace("DISDEX_V52_MONITOR_ONLY=false", "DISDEX_V52_MONITOR_ONLY=true").replace(
             "--mode live --daemon", "--mode live --monitor-only-daemon"
         )
-        with mock.patch.object(gate, "_validate_common_wiring"), \\
-             mock.patch.object(gate, "_service_property", return_value=monitor_command):
+        with mock.patch.object(gate, "_validate_common_wiring"), mock.patch.object(
+            gate, "_service_property", return_value=monitor_command
+        ):
             with self.assertRaisesRegex(ValueError, "RUNNER_LIVE_COMMAND_REMAINS_MONITOR_ONLY:V52"):
                 gate._validate_live_wiring(unit, "V52")
 
