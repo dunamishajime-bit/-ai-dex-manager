@@ -177,7 +177,7 @@ jobs:
               orders_enabled = "true"
           elif runner_bundle:
               target, plan = runner_bundle.groups()
-              if target != "c43ec8588fcd38a8882beed945e8d6d72cae2ed4" or plan != "24032a747965d64734a5c541313a10e77bcad532c3e8c47a0d1a2295da1dc36e":
+              if target != "8de75d21b838e495af70744f6381717ba5048292" or plan != "832413de89d07945d73a8f0c95d2bdff273b2f452f2b26ab26d278671da5d71f":
                   raise SystemExit("STABLE4_RUNNER_BUNDLE_EXACT_SOURCE_AND_MANIFEST_REQUIRED")
               operation = "STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE"
               scope = "STABLE4_SCOPED_RUNNERS"
