@@ -1567,8 +1567,31 @@ def _validate_live_wiring(unit: str, runner: str) -> None:
     """Verify the restarted service uses the live entry point and gate."""
     _validate_common_wiring(unit, runner)
     command = _service_property(unit, "ExecStart").lower()
-    forbidden = ("monitor-only", "monitor_only", "shadow-runner", "mode=shadow", "live_execution_enabled=false")
-    require(not any(value in command for value in forbidden), "RUNNER_LIVE_COMMAND_REMAINS_MONITOR_ONLY:" + runner)
+    try:
+        command_tokens = shlex.split(command)
+    except ValueError as error:
+        raise ValueError("RUNNER_LIVE_COMMAND_PARSE_FAILED:" + runner) from error
+    if command_tokens and command_tokens[0] == "/usr/bin/env":
+        command_tokens = command_tokens[1:]
+    env_assignments: dict[str, str] = {}
+    while command_tokens and "=" in command_tokens[0] and not command_tokens[0].startswith(("/", "-")):
+        key, value = command_tokens.pop(0).split("=", 1)
+        env_assignments[key] = value
+    runtime_command = " ".join(command_tokens)
+    forbidden_runtime = ("monitor-only", "monitor_only", "shadow-runner", "mode=shadow")
+    require(
+        not any(value in runtime_command for value in forbidden_runtime),
+        "RUNNER_LIVE_COMMAND_REMAINS_MONITOR_ONLY:" + runner,
+    )
+    require(
+        "live_execution_enabled=false" not in command,
+        "RUNNER_LIVE_COMMAND_REMAINS_MONITOR_ONLY:" + runner,
+    )
+    if runner == "V52":
+        require(
+            env_assignments.get("disdex_v52_monitor_only") != "true",
+            "RUNNER_LIVE_COMMAND_REMAINS_MONITOR_ONLY:" + runner,
+        )
     expected = {
         "V12_V4": "v12-v4-production-runner.ts",
         "PENGU_V8": "disdex-pengu-dual-ls-v2-live-runner.ts",
