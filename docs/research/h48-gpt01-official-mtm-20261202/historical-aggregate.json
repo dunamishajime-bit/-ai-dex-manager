@@ -1,0 +1,31 @@
+{
+  "captureDate": "2026-11-28",
+  "fundingExactUniqueIdsReported": 145,
+  "fundingOwnerCandidatesReported": 119,
+  "fundingUnresolvedReported": 26,
+  "incomeRowsReported": 560,
+  "incomeTypesReported": {
+    "APOLLOX_DEX_REBATE_RECOMMENDED": 132,
+    "COMMISSION": 190,
+    "FUNDING_FEE": 145,
+    "REALIZED_PNL": 93
+  },
+  "mixedCommissionVerified": false,
+  "mtmCertified": false,
+  "officialRawRowsReprocessed": 0,
+  "ownerAttestationVerified": false,
+  "rebateUnresolvedReported": 132,
+  "requestedWindows": 11,
+  "schema": "h48-gpt01-historical-aggregate/v1",
+  "sourceClass": "REPORTED_AGGREGATES_ONLY",
+  "symbolQueries": 57,
+  "tradeClassificationReported": {
+    "manualCloseCandidate": 1,
+    "manualRoundTripCandidates": 4,
+    "mixedCandidate": 1,
+    "runnerMatchesAndCandidates": 187,
+    "unclassified": 0
+  },
+  "tradeRowsReported": 193,
+  "useForHistoricalDD": false
+}
