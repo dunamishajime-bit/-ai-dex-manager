@@ -15,6 +15,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shlex
 import stat
 import subprocess
 import sys
@@ -46,17 +47,30 @@ OVERLAY_ROOT = Path("/var/lib/disdex/runner-order-enable")
 EXECUTION_LOCK = Path("/var/lib/disdex/unified-deploy/deployment-execution.lock")
 RECEIPT_ROOT = Path("/var/lib/disdex/unified-deploy/receipts")
 ACK = "I_ACK_REAL_MONEY_LIVE_ACTIVATION"
+V4_EXECUTION_STATE = Path("/var/lib/disdex/v12-v4/orders.json")
+FET_EXECUTION_STATE = Path("/var/lib/disdex/fet-brk48-residual/state.json")
+IDLE_EXECUTION_STATE = Path("/var/lib/disdex/idle-priority/state.json")
+IDLE_RESIDUAL_STATE = Path("/var/lib/disdex/idle-priority/residual-long-state.json")
+PENDING_EXPOSURE = Path("/var/lib/disdex/shared/pending-exposure.json")
+ACCOUNT_ORDER_LOCK = Path("/var/lib/disdex/shared/account-order.lock")
+RUNTIME_ENV_DIR = Path("/etc/disdex/current-runtime")
+BASE_ENV_FILES = (
+    Path("/etc/disdex/disdex-v13d-v11eq-v96.env"),
+    Path("/etc/disdex/disdex-v12-pengu-v2-v52.env"),
+    Path("/etc/disdex/disdex-quality102-causal-v1.env"),
+    Path("/etc/disdex/disdex-v12-v4.env"),
+)
 
 # One Owner approval may cover exactly these six Runner permits.  HYPE is
 # intentionally excluded because it has the independent H48 certificate path.
 BUNDLE_OPERATION = "STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE"
 BUNDLE_SCOPE = "STABLE4_SCOPED_RUNNERS"
 BUNDLE_SOURCE_SHA = "c43ec8588fcd38a8882beed945e8d6d72cae2ed4"
-BUNDLE_PLAN_SHA256 = "e70169e9420e3491adbe3158127313c693ae62e15d50b4c03b4da928a76d16ae"
+BUNDLE_PLAN_SHA256 = "24032a747965d64734a5c541313a10e77bcad532c3e8c47a0d1a2295da1dc36e"
 # The bundle plan binds the Root executor revision as well as the trading
 # release.  Updating the executor contract therefore produces a new exact
 # plan/approval instead of silently reusing an older monitor-only request.
-BUNDLE_CONTRACT_REVISION = "fee70eb2869e934a491d887b71418663a85191d0"
+BUNDLE_CONTRACT_REVISION = "e17b447f2c7ebae78ad4928a97b92d73970441d457f591fc9b0c0d461e9e15ae"
 BUNDLE_OPERATOR_TARGET = "DD1296_FINAL_ALLIN_10BPS"
 # The monitor cutover deliberately leaves the canonical operator artifact
 # untouched.  The scoped bundle uses four private, root-owned artifacts so a
@@ -907,6 +921,217 @@ def _restart_service_and_wait(unit: str, previous_pid: int, timeout: int = 90) -
         raise RuntimeError("SYSTEMD_FAILED:restart:" + unit + ":" + detail) from error
 
 
+def _read_runtime_state(path: Path, fields: tuple[str, ...]) -> tuple[str | None, dict[str, Any] | None]:
+    """Read only the lineage fields needed before a live restart.
+
+    This intentionally refuses symlinks and malformed state.  It never writes
+    state and never treats a missing optional state file as an error.
+    """
+    try:
+        st = path.lstat()
+    except FileNotFoundError:
+        return None, None
+    require(stat.S_ISREG(st.st_mode) and not path.is_symlink(), "STATE_LINEAGE_FILE_UNSAFE:" + str(path))
+    require(st.st_size <= 2_000_000, "STATE_LINEAGE_FILE_TOO_LARGE:" + str(path))
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except Exception as error:
+        raise RuntimeError("STATE_LINEAGE_JSON_INVALID:" + str(path)) from error
+    require(isinstance(raw, dict), "STATE_LINEAGE_JSON_OBJECT_REQUIRED:" + str(path))
+    value: str | None = None
+    for field in fields:
+        candidate = str(raw.get(field) or "").strip().lower()
+        if candidate:
+            value = candidate
+            break
+    if value is not None:
+        require(SHA_RE.fullmatch(value) is not None, "STATE_LINEAGE_SHA_INVALID:" + str(path))
+    return value, raw
+
+
+def _migration_env_files(release: Path) -> list[Path]:
+    files = [path for path in BASE_ENV_FILES if path.is_file()]
+    # The current-runtime environment is a file named after the release SHA.
+    # It is optional because the base unit environment may be sufficient.
+    current = RUNTIME_ENV_DIR / (release.name + ".env")
+    if current.is_file() and current not in files:
+        files.append(current)
+    return files
+
+
+def _run_release_tsx(release: Path, script: str, args: list[str], extra_env: dict[str, str] | None = None) -> dict[str, Any]:
+    """Run an existing release-owned state migration without exposing env secrets."""
+    tsx = release / "node_modules/.bin/tsx"
+    target = release / script
+    require(tsx.is_file(), "STATE_LINEAGE_TSX_MISSING:" + str(tsx))
+    require(target.is_file() and not target.is_symlink(), "STATE_LINEAGE_SCRIPT_MISSING:" + str(target))
+    assignments = [f"export {key}={shlex.quote(value)}" for key, value in (extra_env or {}).items()]
+    sources = [f". {shlex.quote(str(path))}" for path in _migration_env_files(release)]
+    command = "set -ae; " + "; ".join(sources + assignments) + ("; " if (sources or assignments) else "")
+    command += "exec " + " ".join(shlex.quote(value) for value in [str(tsx), str(target), *args])
+    result = subprocess.run(["/bin/bash", "-c", command], cwd=str(release), capture_output=True, text=True, timeout=150)
+    if result.returncode != 0:
+        detail = (result.stderr or result.stdout).strip().splitlines()[-1:] or ["unknown"]
+        raise RuntimeError("STATE_LINEAGE_MIGRATION_FAILED:" + script + ":" + detail[0][:240])
+    rows = [line for line in result.stdout.splitlines() if line.startswith("{")]
+    if not rows:
+        raise RuntimeError("STATE_LINEAGE_MIGRATION_OUTPUT_MISSING:" + script)
+    try:
+        value = json.loads(rows[-1])
+    except json.JSONDecodeError as error:
+        raise RuntimeError("STATE_LINEAGE_MIGRATION_OUTPUT_INVALID:" + script) from error
+    require(isinstance(value, dict), "STATE_LINEAGE_MIGRATION_OUTPUT_OBJECT_REQUIRED:" + script)
+    require(all(value.get(key, 0) == 0 for key in ("ordersSent", "cancelsSent", "positionChangesSent")),
+            "STATE_LINEAGE_MIGRATION_MUTATION_REPORTED:" + script)
+    return {"script": script, "status": value.get("status"), **{
+        key: value[key] for key in ("fromSha", "toSha", "backupPath", "statePath") if key in value
+    }}
+
+
+def _migrate_flat_fet_state(path: Path, raw: dict[str, Any], from_sha: str, to_sha: str,
+                            venue: dict[str, Any]) -> dict[str, Any]:
+    """Advance a flat FET lineage using the already-completed signed flat GET."""
+    require(raw.get("schema") == "fet-brk48-residual-state/v1" and raw.get("strategyId") == "FET_BRK48_RESIDUAL",
+            "FET_STATE_LINEAGE_IDENTITY_INVALID")
+    require(raw.get("pending") is None and raw.get("manualReview") is None and raw.get("position") is None,
+            "FET_STATE_LINEAGE_EXPOSURE_PRESENT")
+    require(int(venue.get("positions") or 0) == 0 and int(venue.get("orders") or 0) == 0,
+            "FET_STATE_LINEAGE_VENUE_NOT_FLAT")
+    latest = path.lstat()
+    require(stat.S_ISREG(latest.st_mode) and not path.is_symlink(), "FET_STATE_LINEAGE_FILE_CHANGED")
+    if os.name != "nt":
+        require(latest.st_ino == path.stat().st_ino, "FET_STATE_LINEAGE_FILE_CHANGED")
+    before = path.read_bytes()
+    backup = Path(str(path) + ".before-" + to_sha)
+    require(not backup.exists() and not backup.is_symlink(), "FET_STATE_LINEAGE_BACKUP_EXISTS")
+    metadata = latest
+    backup.write_bytes(before)
+    os.chmod(backup, stat.S_IMODE(metadata.st_mode))
+    if os.name != "nt":
+        os.chown(backup, metadata.st_uid, metadata.st_gid)
+    require(backup.read_bytes() == before, "FET_STATE_LINEAGE_BACKUP_MISMATCH")
+    after = dict(raw)
+    after["runtimeCommitSha"] = to_sha
+    fd, temp_name = tempfile.mkstemp(prefix=path.name + ".", suffix=".lineage.tmp", dir=str(path.parent))
+    try:
+        rendered = (json.dumps(after, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+        os.write(fd, rendered)
+        os.fsync(fd)
+        os.fchmod(fd, stat.S_IMODE(metadata.st_mode))
+        if os.name != "nt":
+            os.fchown(fd, metadata.st_uid, metadata.st_gid)
+    finally:
+        os.close(fd)
+    try:
+        os.replace(temp_name, path)
+    except Exception:
+        try:
+            os.unlink(temp_name)
+        except FileNotFoundError:
+            pass
+        raise
+    readback = json.loads(path.read_text(encoding="utf-8"))
+    require(readback.get("runtimeCommitSha") == to_sha and readback.get("position") is None,
+            "FET_STATE_LINEAGE_READBACK_FAILED")
+    return {
+        "script": "root-flat-fet-lineage-migration",
+        "status": "FET_FLAT_STATE_LINEAGE_MIGRATE_PASS",
+        "fromSha": from_sha,
+        "toSha": to_sha,
+        "backupPath": str(backup),
+        "statePath": str(path),
+        "ordersSent": 0,
+        "cancelsSent": 0,
+        "positionChangesSent": 0,
+    }
+
+
+def _deploy_owner_ids() -> tuple[str, str]:
+    uid = subprocess.run(["id", "-u", "deploy"], capture_output=True, text=True, check=True, timeout=10).stdout.strip()
+    gid = subprocess.run(["id", "-g", "deploy"], capture_output=True, text=True, check=True, timeout=10).stdout.strip()
+    require(uid.isdigit() and gid.isdigit(), "STATE_LINEAGE_DEPLOY_OWNER_INVALID")
+    return uid, gid
+
+
+def _prepare_runner_state_lineage(state: dict[str, Any]) -> tuple[int | None, list[dict[str, Any]]]:
+    """Migrate strict persistent state before the live entrypoint is started.
+
+    The migration scripts are existing signed-GET/state-lineage contracts.  No
+    order, cancel, position, STOP, or GLOBAL HOLD mutation is performed here.
+    The service is stopped only for the short metadata migration critical
+    section; callers must restart it through the normal stable-PID gate.
+    """
+    runner = str(state["runner"])
+    target = str(state["sourceSha"])
+    release = Path(state["locations"]["release"])
+    migrations: list[tuple[str, list[str], dict[str, str]]] = []
+    direct_migrations: list[tuple[Path, dict[str, Any], str, str, dict[str, Any]]] = []
+    if runner == "FET_BRK48_RESIDUAL":
+        old, raw = _read_runtime_state(FET_EXECUTION_STATE, ("runtimeCommitSha", "runtimeSha"))
+        if old and old != target:
+            require(raw is not None, "FET_STATE_LINEAGE_RAW_MISSING")
+            direct_migrations.append((FET_EXECUTION_STATE, raw, old, target, state.get("venue") or {}))
+    elif runner == "IDLE_PRIORITY_SHORT":
+        old, raw = _read_runtime_state(IDLE_EXECUTION_STATE, ("runtimeSha", "runtimeCommitSha"))
+        if old and old != target:
+            migrations.append(("scripts/disdex-idle-priority-short-state-migrate.ts", [
+                "--state-path", str(IDLE_EXECUTION_STATE), "--to-sha", target,
+            ], {}))
+        old_residual, _ = _read_runtime_state(IDLE_RESIDUAL_STATE, ("runtimeSha", "runtimeCommitSha"))
+        if old_residual and old_residual != target:
+            migrations.append(("scripts/disdex-idle-residual-long-state-migrate.ts", [
+                "--state-path", str(IDLE_RESIDUAL_STATE), "--to-sha", target,
+            ], {}))
+    elif runner == "V12_V4":
+        old, raw = _read_runtime_state(V4_EXECUTION_STATE, ("releaseSha",))
+        if old and old != target:
+            require(raw is not None, "V4_STATE_LINEAGE_RAW_MISSING")
+            owner_uid, owner_gid = _deploy_owner_ids()
+            common = {
+                "V12_V4_EXECUTION_STORE_PATH": str(V4_EXECUTION_STATE),
+                "DISDEX_PENDING_EXPOSURE_REGISTRY_PATH": str(PENDING_EXPOSURE),
+                "DISDEX_ACCOUNT_LOCK_PATH": str(ACCOUNT_ORDER_LOCK),
+                "V12_V4_STATE_OWNER_UID": owner_uid,
+                "V12_V4_STATE_OWNER_GID": owner_gid,
+            }
+            state_doc = raw.get("state") if isinstance(raw.get("state"), dict) else {}
+            flat = (
+                isinstance(raw.get("legs"), dict) and not raw["legs"] and
+                isinstance(raw.get("intents"), dict) and not raw["intents"] and
+                isinstance(raw.get("protections"), dict) and not raw["protections"] and
+                state_doc.get("pending") is None
+            )
+            if flat:
+                migrations.append(("scripts/v12-v4-flat-lineage-migration.ts", [
+                    "--apply", "--old-sha", old, "--new-sha", target,
+                    "--ack", "I_ACK_V12_V4_FLAT_LINEAGE_MIGRATION_AFTER_SIGNED_RECONCILIATION",
+                ], common))
+            else:
+                migrations.append(("scripts/v12-v4-active-lineage-rebind.ts", [
+                    "--apply", "--old-sha", old, "--new-sha", target,
+                    "--ack", "I_ACK_V12_V4_ACTIVE_LINEAGE_REBIND_AFTER_SIGNED_RECONCILIATION",
+                ], common))
+    if not migrations and not direct_migrations:
+        return None, []
+    previous_pid = int(state.get("pid") or 0)
+    systemctl("stop", state["unit"])
+    require(_service_property(state["unit"], "MainPID") in {"", "0"}, "STATE_LINEAGE_SERVICE_NOT_STOPPED:" + state["unit"])
+    try:
+        # Reconfirm the venue after the service is quiesced.  The earlier
+        # preflight snapshot is not reused as proof for a state rewrite.
+        state["venue"] = _safe_flat_get(release)
+        results = [_migrate_flat_fet_state(path, raw, old, new, state.get("venue") or {})
+                   for path, raw, old, new, _venue in direct_migrations]
+        results.extend(_run_release_tsx(release, script, args, env) for script, args, env in migrations)
+    except Exception:
+        try:
+            _restart_service_and_wait(state["unit"], previous_pid, timeout=75)
+        except Exception:
+            pass
+        raise
+    return previous_pid, results
+
+
 def _service_property(unit: str, name: str) -> str:
     return systemctl("show", unit, "--property=" + name, "--value").strip()
 
@@ -1469,6 +1694,7 @@ def _bundle_execute(*, approval_id: str, run_id: str, token: str,
     lock_fd = os.open(EXECUTION_LOCK, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
     installed: list[Path] = []
     restarted: list[tuple[str, int]] = []
+    stopped_for_lineage: list[tuple[str, int]] = []
     states: list[dict[str, Any]] = first_rows
     activation_paths: list[Path] = []
     try:
@@ -1494,6 +1720,9 @@ def _bundle_execute(*, approval_id: str, run_id: str, token: str,
         receipts: list[dict[str, Any]] = []
         for state in states:
             locations = state["locations"]
+            previous_pid, lineage_migrations = _prepare_runner_state_lineage(state)
+            if previous_pid is not None:
+                stopped_for_lineage.append((state["unit"], previous_pid))
             now_ms = _now_ms()
             permit = build_runner_permit(
                 approval_record=approval, runner=state["runner"], source_sha=state["sourceSha"],
@@ -1531,6 +1760,7 @@ def _bundle_execute(*, approval_id: str, run_id: str, token: str,
             systemctl("daemon-reload")
             pid = _restart_service_and_wait(state["unit"], int(state["pid"]))
             restarted.append((state["unit"], pid))
+            stopped_for_lineage = [row for row in stopped_for_lineage if row[0] != state["unit"]]
             require(_namespace_hash(pid, locations["overlay_source"]) == sha256(overlay),
                     "RUNNER_OVERLAY_NOT_ACTIVE")
             _validate_live_wiring(state["unit"], state["runner"])
@@ -1556,6 +1786,7 @@ def _bundle_execute(*, approval_id: str, run_id: str, token: str,
                 "dropinSha256": sha256(dropin), "pid": pid, "venueRead": state["venue"],
                 "activationPath": str(_activation_path_for_runner(state["runner"])),
                 "activationSha256": sha256(canonical(artifacts[BUNDLE_ACTIVATION_GROUP[state["runner"]]])),
+                "lineageMigrations": lineage_migrations,
                 "status": "RUNNER_SCOPED_LIVE_CONTRACT_INSTALLED_GLOBAL_HOLD_REMAINS_ACTIVE",
                 "ordersSent": 0, "cancelsSent": 0, "positionChangesSent": 0, "issuedAt": now_ms,
             }
@@ -1581,6 +1812,14 @@ def _bundle_execute(*, approval_id: str, run_id: str, token: str,
             if states:
                 systemctl("daemon-reload")
             for unit, previous_pid in reversed(restarted):
+                try:
+                    _restart_service_and_wait(unit, previous_pid, timeout=75)
+                except Exception:
+                    pass
+            restarted_units = {unit for unit, _ in restarted}
+            for unit, previous_pid in reversed(stopped_for_lineage):
+                if unit in restarted_units:
+                    continue
                 try:
                     _restart_service_and_wait(unit, previous_pid, timeout=75)
                 except Exception:
