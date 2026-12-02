@@ -53,6 +53,9 @@ IDLE_EXECUTION_STATE = Path("/var/lib/disdex/idle-priority/state.json")
 IDLE_RESIDUAL_STATE = Path("/var/lib/disdex/idle-priority/residual-long-state.json")
 PENDING_EXPOSURE = Path("/var/lib/disdex/shared/pending-exposure.json")
 ACCOUNT_ORDER_LOCK = Path("/var/lib/disdex/shared/account-order.lock")
+# V4's durable orders ledger is larger than the generic control-file bound.
+# Keep the exception narrow and bounded to this exact state path.
+V4_STATE_LINEAGE_MAX_BYTES = 3_000_000
 RUNTIME_ENV_DIR = Path("/etc/disdex/current-runtime")
 BASE_ENV_FILES = (
     Path("/etc/disdex/disdex-v13d-v11eq-v96.env"),
@@ -955,7 +958,8 @@ def _read_runtime_state(path: Path, fields: tuple[str, ...]) -> tuple[str | None
     except FileNotFoundError:
         return None, None
     require(stat.S_ISREG(st.st_mode) and not path.is_symlink(), "STATE_LINEAGE_FILE_UNSAFE:" + str(path))
-    require(st.st_size <= 2_000_000, "STATE_LINEAGE_FILE_TOO_LARGE:" + str(path))
+    max_bytes = V4_STATE_LINEAGE_MAX_BYTES if path == V4_EXECUTION_STATE else 2_000_000
+    require(st.st_size <= max_bytes, "STATE_LINEAGE_FILE_TOO_LARGE:" + str(path))
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
     except Exception as error:
