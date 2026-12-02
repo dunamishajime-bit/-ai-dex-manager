@@ -92,17 +92,17 @@ jobs:
           set -euo pipefail
           [[ "$APPROVAL_ID" =~ ^[0-9a-f-]{36}$ ]]
           [[ "$SOURCE_SHA" == "8de75d21b838e495af70744f6381717ba5048292" ]]
-          [[ "$PLAN_SHA256" == "832413de89d07945d73a8f0c95d2bdff273b2f452f2b26ab26d278671da5d71f" ]]
-          grep -Fq 'BUNDLE_CONTRACT_REVISION = "e17b447f2c7ebae78ad4928a97b92d73970441d457f591fc9b0c0d461e9e15ae"' scripts/ops/deploy/disdex_runner_scoped_order_enable.py
+          [[ "$PLAN_SHA256" == "f7ae5e18b571220d011178faa59333a91e994e975a11d3f51a7604fd9773cf75" ]]
+          grep -Fq 'BUNDLE_CONTRACT_REVISION = "b7c1b427877370a2564117ba5d6c39b75c6870f9816275b61c7298a12a565741"' scripts/ops/deploy/disdex_runner_scoped_order_enable.py
           python3 - <<'PY'
           import hashlib, json
           from pathlib import Path
           body=json.loads(Path('config/stable4-dd30-runner-bundle-manifest.json').read_text(encoding='utf-8'))
-          expected='832413de89d07945d73a8f0c95d2bdff273b2f452f2b26ab26d278671da5d71f'
+          expected='f7ae5e18b571220d011178faa59333a91e994e975a11d3f51a7604fd9773cf75'
           actual=hashlib.sha256(json.dumps(body,sort_keys=True,separators=(',',':'),ensure_ascii=True,allow_nan=False).encode('ascii')).hexdigest()
           assert actual == expected, (actual, expected)
           assert body['sourceSha']=='8de75d21b838e495af70744f6381717ba5048292'
-          assert body['contractRevision']=='e17b447f2c7ebae78ad4928a97b92d73970441d457f591fc9b0c0d461e9e15ae'
+          assert body['contractRevision']=='b7c1b427877370a2564117ba5d6c39b75c6870f9816275b61c7298a12a565741'
           assert body['economics']=={'cryptoGrossCap':3,'hypeTrendGrossCap':1.5,'penguDdProtectionPct':17,'penguGrossCap':1,'sharedRiskDailyLossPct':7.5,'stockGrossCap':4,'totalGrossCap':4.25,'v4AggregateGrossCap':2,'v4NewOrderDdStopPct':30,'v52V11GrossCap':2,'v52V50GrossCap':2}
           print('STABLE4_DD30_BUNDLE_MANIFEST=PASS')
           PY

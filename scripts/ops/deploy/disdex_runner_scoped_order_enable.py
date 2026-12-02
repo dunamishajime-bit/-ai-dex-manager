@@ -69,11 +69,11 @@ BASE_ENV_FILES = (
 BUNDLE_OPERATION = "STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE"
 BUNDLE_SCOPE = "STABLE4_SCOPED_RUNNERS"
 BUNDLE_SOURCE_SHA = "8de75d21b838e495af70744f6381717ba5048292"
-BUNDLE_PLAN_SHA256 = "832413de89d07945d73a8f0c95d2bdff273b2f452f2b26ab26d278671da5d71f"
+BUNDLE_PLAN_SHA256 = "f7ae5e18b571220d011178faa59333a91e994e975a11d3f51a7604fd9773cf75"
 # The bundle plan binds the Root executor revision as well as the trading
 # release.  Updating the executor contract therefore produces a new exact
 # plan/approval instead of silently reusing an older monitor-only request.
-BUNDLE_CONTRACT_REVISION = "e17b447f2c7ebae78ad4928a97b92d73970441d457f591fc9b0c0d461e9e15ae"
+BUNDLE_CONTRACT_REVISION = "b7c1b427877370a2564117ba5d6c39b75c6870f9816275b61c7298a12a565741"
 BUNDLE_OPERATOR_TARGET = "DD1296_FINAL_ALLIN_10BPS"
 # The monitor cutover deliberately leaves the canonical operator artifact
 # untouched.  The scoped bundle uses four private, root-owned artifacts so a
@@ -1566,7 +1566,16 @@ def _validate_live_candidate_files(source_sha: str, runner: str) -> None:
 def _validate_live_wiring(unit: str, runner: str) -> None:
     """Verify the restarted service uses the live entry point and gate."""
     _validate_common_wiring(unit, runner)
-    command = _service_property(unit, "ExecStart").lower()
+    exec_start = _service_property(unit, "ExecStart")
+    # systemctl show returns a structured record, not a bare command line.
+    # Reject malformed or multiple records before interpreting any arguments.
+    record = re.fullmatch(
+        r"\{ path=[^;{}]+ ; argv\[\]=([^{}]+?) ; ignore_errors=(?:yes|no)(?: ; [^{}]*)? \}",
+        exec_start,
+    )
+    if record is None:
+        raise ValueError("RUNNER_LIVE_COMMAND_PARSE_FAILED:" + runner)
+    command = record.group(1).lower()
     try:
         command_tokens = shlex.split(command)
     except ValueError as error:

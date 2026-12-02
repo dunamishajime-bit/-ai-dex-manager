@@ -60,9 +60,9 @@ class Stable4RunnerBundleTests(unittest.TestCase):
                             for entry in gate.BUNDLE_ENTRIES))
         self.assertEqual(gate.BUNDLE_SOURCE_SHA, "8de75d21b838e495af70744f6381717ba5048292")
         self.assertEqual(gate.BUNDLE_PLAN_SHA256,
-                         "832413de89d07945d73a8f0c95d2bdff273b2f452f2b26ab26d278671da5d71f")
+                         "f7ae5e18b571220d011178faa59333a91e994e975a11d3f51a7604fd9773cf75")
         self.assertEqual(gate.BUNDLE_CONTRACT_REVISION,
-                         "e17b447f2c7ebae78ad4928a97b92d73970441d457f591fc9b0c0d461e9e15ae")
+                         "b7c1b427877370a2564117ba5d6c39b75c6870f9816275b61c7298a12a565741")
         self.assertTrue(all(entry["sourceSha"] == gate.BUNDLE_SOURCE_SHA for entry in gate.BUNDLE_ENTRIES))
         self.assertTrue(all(entry["planSha256"] ==
                         "05e18507454140dee2bb12dee20b4a96843e892ad093818bc4e5aceee4137a93"
@@ -118,19 +118,38 @@ class Stable4RunnerBundleTests(unittest.TestCase):
             f"/home/deploy/disdex-trading/releases/{gate.BUNDLE_SOURCE_SHA}/scripts/"
             "disdex_v52_aster_only_live_engine.py --mode live --daemon"
         )
+        def systemd_exec_start(argv):
+            return (
+                "{ path=/usr/bin/env ; argv[]=" + argv
+                + " ; ignore_errors=no ; start_time=[Wed 2026-12-02 21:40:00 JST]"
+                " ; stop_time=[n/a] ; pid=2712007 ; code=(null) ; status=0/0 }"
+            )
+
         with mock.patch.object(gate, "_validate_common_wiring"), mock.patch.object(
-            gate, "_service_property", return_value=live_command
+            gate, "_service_property", return_value=systemd_exec_start(live_command)
         ):
             gate._validate_live_wiring(unit, "V52")
 
-        monitor_command = live_command.replace("DISDEX_V52_MONITOR_ONLY=false", "DISDEX_V52_MONITOR_ONLY=true").replace(
-            "--mode live --daemon", "--mode live --monitor-only-daemon"
-        )
-        with mock.patch.object(gate, "_validate_common_wiring"), mock.patch.object(
-            gate, "_service_property", return_value=monitor_command
+        for command in (
+            live_command.replace("DISDEX_V52_MONITOR_ONLY=false", "DISDEX_V52_MONITOR_ONLY=true"),
+            live_command + " --monitor-only-daemon",
+            live_command.replace(
+                "DISDEX_V52_MONITOR_ONLY=false",
+                "DISDEX_V52_MONITOR_ONLY=false DISDEX_V52_ASTER_ONLY_LIVE_EXECUTION_ENABLED=false",
+            ),
         ):
-            with self.assertRaisesRegex(ValueError, "RUNNER_LIVE_COMMAND_REMAINS_MONITOR_ONLY:V52"):
-                gate._validate_live_wiring(unit, "V52")
+            with self.subTest(command=command), mock.patch.object(
+                gate, "_validate_common_wiring"
+            ), mock.patch.object(gate, "_service_property", return_value=systemd_exec_start(command)):
+                with self.assertRaisesRegex(ValueError, "RUNNER_LIVE_COMMAND_REMAINS_MONITOR_ONLY:V52"):
+                    gate._validate_live_wiring(unit, "V52")
+
+        for malformed in (live_command, systemd_exec_start(live_command) * 2):
+            with self.subTest(value=malformed), mock.patch.object(
+                gate, "_validate_common_wiring"
+            ), mock.patch.object(gate, "_service_property", return_value=malformed):
+                with self.assertRaisesRegex(ValueError, "RUNNER_LIVE_COMMAND_PARSE_FAILED:V52"):
+                    gate._validate_live_wiring(unit, "V52")
 
     def test_live_dropins_replace_monitor_entrypoints_and_add_root_gate(self):
         for runner in gate.BUNDLE_ACTIVATION_GROUP:
