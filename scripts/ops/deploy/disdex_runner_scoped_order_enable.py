@@ -780,6 +780,16 @@ def build_live_dropin(*, unit: str, runner: str, source_sha: str,
     activation_path = _activation_path_for_runner(runner)
     gate = release / "scripts/ops/root/disdex-live-operator-activation-gate.mjs"
     environment = _live_runner_environment(runner, source_sha, activation_path)
+    # Legacy EnvironmentFile entries from the base unit can still contain a
+    # previous runtime SHA.  Environment= lines alone are not a sufficient
+    # identity boundary because systemd resolves EnvironmentFile values at
+    # process creation.  Prefix the actual LIVE entrypoint with the complete
+    # immutable environment so the daemon cannot inherit a stale release
+    # identity while the monitor unit remains unchanged.
+    env_prefix = " ".join(
+        f"{key}={shlex.quote(value)}" for key, value in environment.items()
+    )
+    live_command = f"/usr/bin/env {env_prefix} {_live_runner_command(runner, release)}"
     lines = [
         "[Service]",
         "# Scoped STABLE4 LIVE contract; GLOBAL HOLD remains active.",
@@ -794,7 +804,7 @@ def build_live_dropin(*, unit: str, runner: str, source_sha: str,
     lines.extend(f"Environment={key}={value}" for key, value in environment.items())
     lines.extend([
         "ExecStart=",
-        f"ExecStart={_live_runner_command(runner, release)}",
+        f"ExecStart={live_command}",
     ])
     return ("\n".join(lines) + "\n").encode("utf-8")
 
