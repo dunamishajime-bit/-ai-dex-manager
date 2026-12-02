@@ -190,3 +190,33 @@ test("file-backed approvals serialize concurrent writers and reject corrupt data
     await fs.rm(dir, { recursive: true, force: true });
   }
 });
+
+test("LIVE request expiry is 24h without extending monitor-only requests", async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "disdex-live-request-ttl-"));
+  process.env.DISDEX_DEPLOY_APPROVAL_STORE_PATH = path.join(dir, "approvals.json");
+  delete process.env.KV_REST_API_URL;
+  delete process.env.KV_REST_API_TOKEN;
+  delete process.env.UPSTASH_REDIS_REST_URL;
+  delete process.env.UPSTASH_REDIS_REST_TOKEN;
+  const store = await import("../lib/server/deploy-approval-store");
+  try {
+    const live = await store.createPendingDeploymentApproval({
+      targetSha: "a".repeat(40), planSha256: "b".repeat(64),
+      requestActor: "synthetic-test", operation: "V12_V4_LIVE",
+      scope: "V12_V4", ordersEnabled: true,
+    });
+    assert.equal(live.requestExpiresAt - live.createdAt, 24 * 60 * 60 * 1000);
+    const beforeExpiry = await store.getDeploymentApprovalInbox(live.requestExpiresAt - 1);
+    assert.ok(beforeExpiry.pending.some(row => row.id === live.id));
+    const afterExpiry = await store.getDeploymentApprovalInbox(live.requestExpiresAt + 1);
+    assert.ok(!afterExpiry.pending.some(row => row.id === live.id));
+    const monitor = await store.createPendingDeploymentApproval({
+      targetSha: "c".repeat(40), planSha256: "d".repeat(64),
+      requestActor: "synthetic-test", operation: "ALL_RUNNERS_MONITOR_REFRESH",
+      scope: "FULL_PROJECT", ordersEnabled: false,
+    });
+    assert.equal(monitor.requestExpiresAt - monitor.createdAt, 30 * 60 * 1000);
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true });
+  }
+});
