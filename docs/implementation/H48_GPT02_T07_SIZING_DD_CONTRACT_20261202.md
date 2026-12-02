@@ -1,0 +1,13 @@
+# GPT02 T07: H48 quantity / DD contract handoff (GPT03 / GPT04 / GPT05)
+
+Source-only contract review pinned to 94a38fe44013527bccc03f3c055c526b8e4c9cce. No deployment or authority.
+
+Reuse lib/hype-h48-entry-sizing-dd-candidate.ts, lib/hype-h48-dd-continuity-audit.ts, lib/disdex-runner-cumulative-dd.ts, lib/stable4-cumulative-dd-ledger.ts. Do not change adopted signal or exit logic.
+
+For GPT03 Native integration: H48SizingContext binds exact sourceSha, planSha256, now, causal entry openTs/open/observedAt, authenticated venue snapshot. H48SizingDdReceipt binds schema H48_SIZING_DD_CANDIDATE_V1, HYPE_TREND_LONG / ASTER_FUTURES, source and plan, entry clock, issuedAt/expiresAt, proofId, policyDigest, dd, explicitly approved targetGross, reconciled equityUsd, walletBalanceUsd, referencePrice, accountObservedAt, normalized exchange quantity/filter fields, and same seven-runner risk snapshot. Native LIVE mode requires signed venue snapshot and independent verifier (not a mock or provenance label). Existing candidate returns orderAuthority=false even on success. No use of OFFLINE_REPLAY as LIVE evidence. Preserve independent Root/Shared Risk/STOP8 checks and existing protected exit.
+
+Candidate formula (not an approved allocation): rawQty = targetGross * reconciledAccountEquityUsd / entryReferencePrice. Apply frozen ASTER floor/step/max/min filters; notional must equal quantity*price, risk requested notional and same account equity. Enforce HYPE cap against equity and wallet independently. Existing aggregate caps crypto 3, stock 4, total 4.25, HYPE 1.5; daily 7.5%. Check all seven Runner rows, HYPE sticky maximum DD <=30% (existing numerical tolerance), and independent portfolio risk guards. Receipt / account / entry reference freshness 30s, DD 120s in existing code; these are not certificate TTL.
+
+For GPT04 formal Plan: 1.5x historical research and approved upper cap do not establish formalTargetGross. Require source-bound Owner-approved allocation, maximum order notional, slippage and certificate validity, exact immutable Plan/SHA, authentic persisted DD, verified account/quote/filter provenance, independent signed verifier. No values guessed or defaults substituted. Require separate formal authority for any priority exit; no resident TP. Existing 48h/STOP8/6h contract unchanged.
+
+GPT01 pinned manifest 36e64a5f26745b27f64691d2cd6a5031923310d8 is expressly inadmissible for formal DD. T07 source/fixture contract PASS (49 total tests with T08), formal authenticated connection BLOCKED. Historical DD tape and approvals are required; don't issue receipt or activate runtime based on fixture tests.
