@@ -766,6 +766,16 @@ def _live_runner_environment(runner: str, source_sha: str, activation_path: Path
     raise ValueError("RUNNER_LIVE_ENVIRONMENT_UNSUPPORTED:" + runner)
 
 
+_LIVE_RUNNER_STATE_DIR = {
+    "V12_V4": "/var/lib/disdex/v12-v4",
+    "PENGU_V8": "/var/lib/disdex/pengu-dual-ls-v2",
+    "QUALITY102_CAUSAL_V1": "/var/lib/disdex/quality102-causal-v1",
+    "V52": "/var/lib/disdex/v52-aster-only",
+    "FET_BRK48_RESIDUAL": "/var/lib/disdex/fet-brk48-residual",
+    "IDLE_PRIORITY_SHORT": "/var/lib/disdex/idle-priority",
+}
+
+
 def build_live_dropin(*, unit: str, runner: str, source_sha: str,
                       overlay_source: Path, base_target: Path, env_file: Path) -> bytes:
     """Build the scoped LIVE contract and activation gate atomically.
@@ -790,6 +800,8 @@ def build_live_dropin(*, unit: str, runner: str, source_sha: str,
         f"{key}={shlex.quote(value)}" for key, value in environment.items()
     )
     live_command = f"/usr/bin/env {env_prefix} {_live_runner_command(runner, release)}"
+    state_dir = _LIVE_RUNNER_STATE_DIR.get(runner)
+    require(state_dir is not None, "RUNNER_LIVE_STATE_DIR_UNSUPPORTED:" + runner)
     lines = [
         "[Service]",
         "# Scoped STABLE4 LIVE contract; GLOBAL HOLD remains active.",
@@ -800,6 +812,7 @@ def build_live_dropin(*, unit: str, runner: str, source_sha: str,
         f"ExecStartPre=+/usr/bin/test -f {release}/.disdex-release-sha",
         f"ExecStartPre=+/usr/bin/grep -Fxq {source_sha} {release}/.disdex-release-sha",
         f"ExecStartPre=+/usr/bin/node {gate} --release-root {release} --sha {source_sha} --runner {runner} --activation-path {activation_path}",
+        f"ReadWritePaths={state_dir} /var/lib/disdex/shared",
     ]
     lines.extend(f"Environment={key}={value}" for key, value in environment.items())
     lines.extend([
