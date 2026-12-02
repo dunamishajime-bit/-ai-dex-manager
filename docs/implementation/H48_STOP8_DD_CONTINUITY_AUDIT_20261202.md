@@ -1,0 +1,4 @@
+# H48 sizing/DD evidence audit
+Linux source CI for 3fc92d679869397d3a17d466466668291d39e2c6: run 46682408827 SUCCESS including tsc.
+Existing H48 sizing receipt verifier is a seam, not an independently authenticated live feed. The portfolio DD bridge has optional ledger input. Current audit adds offline comparison of the exact existing checkpoint hash, subsequent MTM rows, all seven Runner attributions, chronological and release continuity, and exact receipt state; no initialization, migration, permission, or mutation.
+Historical checkpoint authenticity, official MTM completeness, actual writer provenance, target allocation, active runtime pin, and independent Owner authorization remain unresolved. A successful replay is not production evidence. Never substitute a new zero-DD baseline or assume 1.5x cap is an approved allocation.

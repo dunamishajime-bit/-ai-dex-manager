@@ -8,7 +8,7 @@
  */
 import "dotenv/config";
 import {lstat,readFile} from "node:fs/promises";
-import {createHash} from "node:crypto";
+import {validateH48ProtectedShadowPlan} from "../lib/hype-h48-stop8-certificate-plan";
 import {dirname,resolve} from "node:path";
 import {FileH48Stop8Store} from "../lib/hype-h48-stop8-journal-store";
 import {FileH48Stop8RetirementStore} from "../lib/hype-h48-stop8-retirement-store";
@@ -64,8 +64,11 @@ async function main(){
   if(initialize&&!protectedMode)fail("INITIALIZATION_REQUIRES_PROTECTED_SHADOW");
   if(protectedMode&&statePath!==resolve("/var/lib/disdex/stable4-shadow/"+sha+"/h48/journal.json"))
     fail("DEDICATED_SHA_SHADOW_JOURNAL_REQUIRED");
-  const planPath="docs/production/stable4-dd30-h48-stop8-risk-owner-candidate-20261126.json";
-  const planSha=protectedMode?createHash("sha256").update(await readFile(planPath)).digest("hex"):undefined;
+  // Do not fall back to a missing research file or hash an arbitrary plan.
+  // Deployment must explicitly pin the exact canonical plan for this SHA.
+  const planPath=resolve("/var/lib/disdex/stable4-shadow/"+sha+"/h48/plan.json");
+  const planPin=String(process.env.DISDEX_H48_PLAN_SHA256??"");
+  const planSha=protectedMode?validateH48ProtectedShadowPlan(await readFile(planPath),sha,planPin).planSha256:undefined;
   const stopPath=resolve(dirname(statePath),"stop8.json"),retirePath=resolve(dirname(statePath),"stop8-retirement.json");
   const optional=async <T>(load:()=>Promise<T>):Promise<T|null>=>{
     try{return await load()}catch(e){if((e as NodeJS.ErrnoException)?.code==="ENOENT")return null;throw e}

@@ -25,7 +25,7 @@
   "sourceIntegrationOnlyNoVpsWrite": true,
   "sourceSha256": {
     ".github/workflows/disdex-owner-goal-candidate-ci.yml": "078c89f635a5a75fd10a234d571fe0c6de47498a85db9bd1ee64f4392efdff2d",
-    "app/api/system/deploy-approval/route.ts": "0ee036a323098a557249201789e7c9b45208978b4a54b0f835a03d6e2ee99191",
+    "app/api/system/deploy-approval/route.ts": "ded3457c29fabcbc6b8a24ec12be641f3ccd3a2f053f24413d37116ea7cbb426",
     "config/hypeTrendLongPolicy.ts": "9c848a911dabcb8b5827eeb1072a3943034aa76671beaefca2e3854c3923cdad",
     "config/integratedProductionRiskPolicy.ts": "c06e19c5d73ec18f26dc9dd16b8ee5dcc4541cc612f89f7bcfb44d156a1113ca",
     "config/q102FamilySideGross.json": "954159f85bd6dbd9dbb9bdf4a26715b67c2c0617c5ed0d128412afaf09a1256f",
@@ -59,5 +59,16 @@
     "Master official c731 pinned Root workflow is not authorizing this new DD30 release",
     "Production UI/runtime economic parity, L2 stock fills and 3-cycle signed monitoring not yet independently certified"
   ],
-  "v4DdEntryHold": 0.3
+  "v4DdEntryHold": 0.3,
+  "sourceOnlyReviewLineage": {
+    "previousManifestSourceSha": "ee65e7a9e774f459288cbaa5e3276046e40bb1cb",
+    "candidateSourceSha": "73109e57731942102567c3a57b68a7d3f3b89796",
+    "changedFile": "app/api/system/deploy-approval/route.ts",
+    "previousNormalizedSha256": "0ee036a323098a557249201789e7c9b45208978b4a54b0f835a03d6e2ee99191",
+    "candidateNormalizedSha256": "ded3457c29fabcbc6b8a24ec12be641f3ccd3a2f053f24413d37116ea7cbb426",
+    "unchangedPinCount": 22,
+    "scope": "OFFLINE_SOURCE_INTEGRITY_ONLY",
+    "ownerApprovalVerified": false,
+    "liveOrderAuthority": false
+  }
 }

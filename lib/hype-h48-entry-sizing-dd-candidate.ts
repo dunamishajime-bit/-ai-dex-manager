@@ -60,6 +60,7 @@ export async function evaluateH48SizingDdCandidate(
   // The native path requires an external verifier and a signed venue/risk
   // snapshot.  The older offline replay has no venue object; it remains
   // non-authorizing and is accepted only for deterministic candidate replay.
+  if(mode==="LIVE"&&!c.venue)return block("LIVE_SIGNED_VENUE_SNAPSHOT_REQUIRED");
   if(c.venue){
    if(!verifier)return block("VERIFIED_SIZING_DD_RECEIPT_REQUIRED");
    try{await verifier.assertVerified(structuredClone(e),structuredClone(c));}catch{return block("SIZING_DD_AUTHENTICITY_OR_CONTINUITY_UNVERIFIED");}
@@ -93,7 +94,6 @@ export async function evaluateH48SizingDdCandidate(
    return block("QUANTITY_NOTIONAL_OR_STEP_MISMATCH");
   if(n.notional/e.equityUsd>1.5+1e-12||n.notional/e.walletBalanceUsd>1.5+1e-12)
    return block("HYPE_EQUITY_OR_WALLET_CAP");
-  const r=e.risk;
   if(c.venue){
    const r=e.risk;
    if(!r||r.now!==now||!isDeepStrictEqual(r.venue,c.venue)||!equal(r.accountEquityUsd,e.equityUsd)

@@ -126,7 +126,7 @@ export default async function ProductionApprovalPage(props: { searchParams?: Sea
                     <div className="flex flex-wrap gap-2 text-xs">
                       <span className="rounded-full border border-white/15 px-2 py-1">Operation: {recordOperation || "UNKNOWN"}</span>
                       <span className="rounded-full border border-white/15 px-2 py-1">Scope: {record.scope}</span>
-                      <span className="rounded-full border border-white/15 px-2 py-1">Orders: {(record.ordersEnabled ?? true) ? "ENABLED" : "DISABLED"}</span>
+                      <span className="rounded-full border border-white/15 px-2 py-1">Orders: {recordOperation === "HYPE_STABLE4_H48_STOP8_LIVE" ? "CERTIFICATE ONLY" : (record.ordersEnabled ?? true) ? "ENABLED" : "DISABLED"}</span>
                       <span className="rounded-full border border-white/15 px-2 py-1">Status: {record.status}</span>
                     </div>
                     <div className="mt-4 text-xs text-white/50">Target SHA</div>
@@ -162,9 +162,19 @@ export default async function ProductionApprovalPage(props: { searchParams?: Sea
               <div className="flex flex-wrap gap-2 text-xs">
                 <span className="rounded-full border border-white/15 px-2 py-1">Operation: {operation || "UNKNOWN"}</span>
                 <span className="rounded-full border border-white/15 px-2 py-1">Scope: {deployApproval.scope}</span>
-                <span className="rounded-full border border-white/15 px-2 py-1">Orders: {(deployApproval.ordersEnabled ?? true) ? "ENABLED" : "DISABLED"}</span>
+                <span className="rounded-full border border-white/15 px-2 py-1">Orders: {operation === "HYPE_STABLE4_H48_STOP8_LIVE" ? "CERTIFICATE ONLY" : (deployApproval.ordersEnabled ?? true) ? "ENABLED" : "DISABLED"}</span>
                 <span className="rounded-full border border-white/15 px-2 py-1">Status: {deployApproval.status}</span>
               </div>
+              {operation === "HYPE_STABLE4_H48_STOP8_LIVE" ? (
+                <div className="mt-4 rounded-xl border border-amber-300/35 bg-amber-300/[0.07] p-3 text-xs leading-6 text-amber-100">
+                  <div className="font-bold">HYPE H48 STOP8：証明書発行専用承認</div>
+                  <div>対象：HYPEUSDT LONG、6時間間隔の入口、48時間の時間決済、常駐STOP_MARKET 8%（reduce-only）、常駐TPなし。</div>
+                  <div>対象Gross：Crypto 3.0x / Stock 4.0x / Total 4.25x / HYPE 1.5x。</div>
+                  <div>Runner累積DD上限30%、共通日次損失上限7.5%。</div>
+                  <div>証明書のみの承認です。注文許可・LIVE切替・GLOBAL HOLD変更は含まれません。</div>
+                  <div>発注上限・スリッページ上限・有効期限を含む承認済みの正確なPlanとSHAを確認してください。</div>
+                </div>
+              ) : null}
               {operation === "HYPE_STABLE4_H48_TIME_ONLY_LIVE" ? (
                 <div className="mt-4 rounded-xl border border-amber-300/35 bg-amber-300/[0.07] p-3 text-xs leading-6 text-amber-100">
                   <div className="font-bold">STABLE4 H48_TIME_ONLY：時間決済ポリシーの正式承認</div>

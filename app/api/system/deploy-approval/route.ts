@@ -10,6 +10,9 @@ import {
 import {
   DEPLOY_APPROVAL_OPERATION_POLICY,
   isExactStable4H48OwnerApprovalRequest,
+  H48_STOP8_APPROVAL_OPERATION,
+  isExactH48Stop8ApprovalIdentity,
+  isExactH48Stop8ApprovalRequest,
   type DeploymentApprovalOperation,
   issueDeploymentApprovalToken,
   loadDeploymentApprovalPrivateKey,
@@ -418,6 +421,10 @@ export async function POST(request: NextRequest) {
         })) {
       return NextResponse.json({ ok: false, error: "STABLE4 H48 exact policy, SHA or plan mismatch" }, { status: 409 });
     }
+    if (operation === H48_STOP8_APPROVAL_OPERATION &&
+        !isExactH48Stop8ApprovalRequest({targetSha, planSha256, actor, h48Policy: body.h48_policy})) {
+      return NextResponse.json({ok:false,error:"H48_STOP8_REVIEWED_EXACT_PLAN_REQUIRED"}, {status:409});
+    }
     if (operation === STABLE4_RUNNER_BUNDLE_OPERATION &&
         (targetSha !== STABLE4_RUNNER_BUNDLE_SOURCE_SHA || planSha256 !== STABLE4_RUNNER_BUNDLE_PLAN_SHA256)) {
       return NextResponse.json({ ok: false, error: "STABLE4 runner bundle exact source or manifest mismatch" }, { status: 409 });
@@ -486,6 +493,10 @@ export async function POST(request: NextRequest) {
           throw new Error("APPROVAL_IDENTITY_MISMATCH");
         }
 
+        if (requestedOperation === H48_STOP8_APPROVAL_OPERATION &&
+            !isExactH48Stop8ApprovalIdentity({targetSha,planSha256,actor:record.requestActor})) {
+          throw new Error("H48_STOP8_REVIEWED_EXACT_PLAN_REQUIRED");
+        }
         const issueTransportToken = () => issueDeploymentApprovalToken({
           targetSha: record.targetSha,
           planSha256: record.planSha256,

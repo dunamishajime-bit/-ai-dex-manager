@@ -272,3 +272,14 @@ test("legacy caller-provided quantity cannot reach Root even with fixture eviden
  assert.equal(x.getRootCalls(),0);
  assert.equal(x.getHandoffs(),0);
 });
+
+import {evaluateH48SizingDdCandidate} from "../lib/hype-h48-entry-sizing-dd-candidate";
+test("LIVE sizing without signed venue snapshot cannot fall through to offline replay",async()=>{
+ const now=E+1000;
+ const amounts=Object.fromEntries(RUNNER_DD_IDS.map(k=>[k,0])) as RunnerDdAmounts;
+ const dd=initializeRunnerCumulativeDd({atMs:now,exactReleaseSha:SOURCE_SHA,proofId:"FIXTURE_NOT_SIGNED",accountEquityUsd:1000,externalNetFlowUsd:0,netMtmPnlUsd:amounts,provenance:"SIGNED_ACCOUNT_MARK_AND_RUNNER_LEDGER_RECONCILED"});
+ const e:H48SizingDdReceipt={schema:"H48_SIZING_DD_CANDIDATE_V1",scope:"HYPE_TREND_LONG",accountScope:"ASTER_FUTURES",sourceSha:SOURCE_SHA,planSha256:PLAN,entryTs:E,issuedAt:now-100,expiresAt:now+10000,accountObservedAt:now,proofId:dd.proofId,policyDigest:"d".repeat(64),dd,targetGross:.22,equityUsd:1000,walletBalanceUsd:1000,referencePrice:110,normalized:{symbol:"HYPEUSDT",quantity:2,quantityText:"2",notional:220,minQuantity:.01,maxQuantity:20000,stepSize:.01,minNotional:5},risk:risk(now,{source:"ASTER_SIGNED_READ_ONLY",observedAt:now,positions:[],openOrders:[]}),riskSnapshotDigest:"e".repeat(64)};
+ const context={sourceSha:SOURCE_SHA,planSha256:PLAN,now,entry:bars().entry};
+ assert.equal((await evaluateH48SizingDdCandidate(context,e,undefined,"OFFLINE_REPLAY")).status,"CANDIDATE_ENTRY_READY_NOT_AUTHORIZED");
+ assert.deepEqual(await evaluateH48SizingDdCandidate(context,e),{status:"BLOCKED",reason:"LIVE_SIGNED_VENUE_SNAPSHOT_REQUIRED",orderAuthority:false});
+});
