@@ -42,6 +42,25 @@ test("pending reservation, deferred partial fills and restart exactly preserve a
  assert.throws(()=>applyProductionEvent(state,{...state.journal[1],ts:ts+1}),/EVENT_ID_CONFLICT/);
  assert.equal(productionSnapshot(state).orderEnabled,false);
 });
+test("signed closed execution-review events replay and clear only the matching review",async()=>{
+ let state=createProductionState(initial),r=await reserve(state);
+ state=applyProductionEvent(state,r);
+ const id=r.leg.id;
+ // The venue fill is larger than the reservation because the observed price moved;
+ // this intentionally creates the fail-closed execution review that root replay must reconcile.
+ state=applyProductionEvent(state,{type:"ENTRY_FILL",id,eventId:"over-reserved-fill",ts:ts+1,qty:r.leg.requestedQty,price:31,feeUsd:0});
+ assert.equal(state.executionReview,"ENTRY_FILL_OVER_RESERVED_NOTIONAL:"+id);
+ state=applyProductionEvent(state,{type:"ENTRY_TERMINAL",id,eventId:"over-reserved-terminal",ts:ts+2});
+ state=applyProductionEvent(state,{type:"EXIT_REQUEST",id,eventId:"review-exit-request",ts:ts+3,qty:r.leg.requestedQty});
+ state=applyProductionEvent(state,{type:"EXIT_FILL",id,eventId:"review-exit-fill",ts:ts+4,qty:r.leg.requestedQty,price:31,feeUsd:0,cooldownUntil:ts+HOUR});
+ const resolved={type:"EXECUTION_REVIEW_RESOLVED" as const,eventId:"review-resolved",ts:ts+5,id,
+  expectedReview:"ENTRY_FILL_OVER_RESERVED_NOTIONAL:"+id,evidenceSha256:"a".repeat(64)};
+ const cleared=applyProductionEvent(state,resolved);
+ assert.equal(cleared.executionReview,undefined);
+ assert.equal(cleared.legs[id].status,"CLOSED");
+ assert.deepEqual(replayProductionJournal(initial,cleared.journal),cleared);
+ assert.throws(()=>applyProductionEvent(state,{...resolved,eventId:"review-resolved-bad",expectedReview:"ENTRY_FILL_OVER_RESERVED_NOTIONAL:other"}),/V4_EXECUTION_REVIEW_RESOLUTION_INVALID/);
+});
 test("same-symbol partial closes reduce only the selected virtual leg",async()=>{
  let state=createProductionState(initial);
  const r=await reserve(state);state=applyProductionEvent(state,r);
