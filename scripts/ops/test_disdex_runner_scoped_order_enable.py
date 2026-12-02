@@ -220,6 +220,83 @@ class RunnerRestartRecoveryTests(unittest.TestCase):
 
 
 class PersistentLineagePreparationTests(unittest.TestCase):
+    def test_idle_aster_502_review_is_recovered_only_for_flat_state(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "idle-state.json"
+            source = "a" * 40
+            target = "b" * 40
+            path.write_text(json.dumps({
+                "schema": "disdex-idle-priority-state/v2",
+                "runtimeSha": source,
+                "positions": [],
+                "pending": None,
+                "manualReview": "IDLE_RUNNER_FAIL_CLOSED:Aster HTTP 502",
+            }), encoding="utf-8")
+
+            result = gate._recover_idle_flat_review(path, source, target)
+
+            updated = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual(result["status"], "IDLE_FLAT_REVIEW_RECOVERY_PASS")
+            self.assertIsNone(updated["manualReview"])
+            self.assertEqual(updated["runtimeSha"], source)
+            self.assertEqual(updated["positions"], [])
+            self.assertIsNone(updated["pending"])
+            self.assertEqual(updated["lastDecision"]["reason"], "IDLE_BENIGN_ASTER_HTTP_502_RECOVERY")
+            self.assertTrue(Path(result["backupPath"]).is_file())
+
+    def test_idle_unknown_review_remains_fail_closed(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "idle-state.json"
+            source = "a" * 40
+            target = "b" * 40
+            path.write_text(json.dumps({
+                "schema": "disdex-idle-priority-state/v2",
+                "runtimeSha": source,
+                "positions": [],
+                "pending": None,
+                "manualReview": "IDLE_RUNNER_FAIL_CLOSED:unexpected-review",
+            }), encoding="utf-8")
+
+            with self.assertRaisesRegex(ValueError, "IDLE_STATE_REVIEW_NOT_BENIGN"):
+                gate._recover_idle_flat_review(path, source, target)
+
+    def test_idle_lineage_preparation_recovers_review_before_sha_migration(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            state_path = root / "idle-state.json"
+            source = "a" * 40
+            target = "b" * 40
+            state_path.write_text(json.dumps({
+                "schema": "disdex-idle-priority-state/v2",
+                "runtimeSha": source,
+                "positions": [],
+                "pending": None,
+                "manualReview": "IDLE_RUNNER_FAIL_CLOSED:Aster HTTP 502",
+            }), encoding="utf-8")
+            state = {
+                "runner": "IDLE_PRIORITY_SHORT",
+                "sourceSha": target,
+                "unit": "disdex-idle-priority-short@" + target + ".service",
+                "pid": 1234,
+                "locations": {"release": root / "release"},
+            }
+            with mock.patch.object(gate, "IDLE_EXECUTION_STATE", state_path), \
+                 mock.patch.object(gate, "IDLE_RESIDUAL_STATE", root / "residual-state.json"), \
+                 mock.patch.object(gate, "systemctl") as systemctl, \
+                 mock.patch.object(gate, "_service_property", return_value="0"), \
+                 mock.patch.object(gate, "_safe_flat_get", return_value={"positions": 0, "orders": 0}), \
+                 mock.patch.object(gate, "_run_release_tsx", return_value={
+                     "script": "scripts/disdex-idle-priority-short-state-migrate.ts",
+                     "status": "IDLE_STATE_SHA_MIGRATE_PASS",
+                 }) as migrate:
+                previous_pid, rows = gate._prepare_runner_state_lineage(state)
+
+            self.assertEqual(previous_pid, 1234)
+            self.assertEqual(rows[0]["status"], "IDLE_FLAT_REVIEW_RECOVERY_PASS")
+            self.assertEqual(rows[1]["status"], "IDLE_STATE_SHA_MIGRATE_PASS")
+            migrate.assert_called_once()
+            systemctl.assert_called_once_with("stop", state["unit"])
+
     def test_fet_lineage_migration_is_planned_before_restart_without_trade_mutation(self):
         target = "b" * 40
         with tempfile.TemporaryDirectory() as temp_dir:

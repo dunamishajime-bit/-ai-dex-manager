@@ -998,6 +998,103 @@ def _run_release_tsx(release: Path, script: str, args: list[str], extra_env: dic
     }}
 
 
+def _recover_idle_flat_review(path: Path, from_sha: str, to_sha: str) -> dict[str, Any]:
+    """Clear one known transient IDLE review before the signed lineage migration.
+
+    The current release-owned benign-recovery script predates the exact
+    ``Aster HTTP 502`` review.  Root executes this narrowly-scoped equivalent
+    while the unit is stopped, after a fresh signed flat GET.  It never clears
+    a position, pending intent, or any other review and preserves an exact
+    backup plus an audit entry before the existing SHA migration runs.
+    """
+    require(SHA_RE.fullmatch(from_sha) is not None, "IDLE_STATE_REVIEW_FROM_SHA_INVALID")
+    require(SHA_RE.fullmatch(to_sha) is not None, "IDLE_STATE_REVIEW_TO_SHA_INVALID")
+    metadata = path.lstat()
+    require(stat.S_ISREG(metadata.st_mode) and not path.is_symlink(), "IDLE_STATE_REVIEW_FILE_UNSAFE")
+    before_bytes = path.read_bytes()
+    try:
+        before = json.loads(before_bytes.decode("utf-8"))
+    except Exception as error:
+        raise RuntimeError("IDLE_STATE_REVIEW_JSON_INVALID") from error
+    require(isinstance(before, dict), "IDLE_STATE_REVIEW_STATE_INVALID")
+    require(before.get("schema") == "disdex-idle-priority-state/v2", "IDLE_STATE_REVIEW_SCHEMA_INVALID")
+    state_sha = str(before.get("runtimeSha") or before.get("runtimeCommitSha") or "").strip().lower()
+    require(state_sha == from_sha, "IDLE_STATE_REVIEW_SHA_MISMATCH")
+    require(before.get("positions") == [] and before.get("pending") is None,
+            "IDLE_STATE_REVIEW_EXPOSURE_PRESENT")
+    require(before.get("manualReview") == "IDLE_RUNNER_FAIL_CLOSED:Aster HTTP 502",
+            "IDLE_STATE_REVIEW_NOT_BENIGN")
+
+    backup = Path(str(path) + ".before-benign-aster-http-502-recovery-" + from_sha)
+    require(not backup.exists() and not backup.is_symlink(), "IDLE_STATE_REVIEW_BACKUP_EXISTS")
+    backup.write_bytes(before_bytes)
+    os.chmod(backup, stat.S_IMODE(metadata.st_mode))
+    if os.name != "nt":
+        os.chown(backup, metadata.st_uid, metadata.st_gid)
+    require(backup.read_bytes() == before_bytes, "IDLE_STATE_REVIEW_BACKUP_MISMATCH")
+
+    now = time.time_ns() // 1_000_000
+    after = dict(before)
+    after["updatedAt"] = now
+    after["manualReview"] = None
+    after["lastDecision"] = {
+        "decisionTs": now,
+        "accepted": False,
+        "reason": "IDLE_BENIGN_ASTER_HTTP_502_RECOVERY",
+    }
+    failures = before.get("failures") if isinstance(before.get("failures"), list) else []
+    after["failures"] = [*failures, {
+        "message": "IDLE_BENIGN_ASTER_HTTP_502_RECOVERY",
+        "occurredAt": now,
+    }][-100:]
+
+    fd, temp_name = tempfile.mkstemp(prefix=path.name + ".", suffix=".benign-review.tmp", dir=str(path.parent))
+    try:
+        rendered = (json.dumps(after, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(rendered)
+            handle.flush()
+            os.fsync(handle.fileno())
+            os.fchmod(handle.fileno(), stat.S_IMODE(metadata.st_mode))
+            if os.name != "nt":
+                os.fchown(handle.fileno(), metadata.st_uid, metadata.st_gid)
+    except Exception:
+        try:
+            os.unlink(temp_name)
+        except FileNotFoundError:
+            pass
+        raise
+    try:
+        os.replace(temp_name, path)
+    except Exception:
+        try:
+            os.unlink(temp_name)
+        except FileNotFoundError:
+            pass
+        raise
+
+    try:
+        readback = json.loads(path.read_text(encoding="utf-8"))
+    except Exception as error:
+        raise RuntimeError("IDLE_STATE_REVIEW_READBACK_INVALID") from error
+    require(isinstance(readback, dict), "IDLE_STATE_REVIEW_READBACK_INVALID")
+    require(readback.get("manualReview") is None and readback.get("positions") == [] and readback.get("pending") is None,
+            "IDLE_STATE_REVIEW_READBACK_FAILED")
+    require((readback.get("lastDecision") or {}).get("reason") == "IDLE_BENIGN_ASTER_HTTP_502_RECOVERY",
+            "IDLE_STATE_REVIEW_READBACK_FAILED")
+    return {
+        "script": "root-idle-aster-502-benign-recovery",
+        "status": "IDLE_FLAT_REVIEW_RECOVERY_PASS",
+        "fromSha": from_sha,
+        "toSha": to_sha,
+        "backupPath": str(backup),
+        "statePath": str(path),
+        "ordersSent": 0,
+        "cancelsSent": 0,
+        "positionChangesSent": 0,
+    }
+
+
 def _migrate_flat_fet_state(path: Path, raw: dict[str, Any], from_sha: str, to_sha: str,
                             venue: dict[str, Any]) -> dict[str, Any]:
     """Advance a flat FET lineage using the already-completed signed flat GET."""
@@ -1076,6 +1173,7 @@ def _prepare_runner_state_lineage(state: dict[str, Any]) -> tuple[int | None, li
     release = Path(state["locations"]["release"])
     migrations: list[tuple[str, list[str], dict[str, str]]] = []
     direct_migrations: list[tuple[Path, dict[str, Any], str, str, dict[str, Any]]] = []
+    idle_review_recovery: tuple[Path, str, str] | None = None
     if runner == "FET_BRK48_RESIDUAL":
         old, raw = _read_runtime_state(FET_EXECUTION_STATE, ("runtimeCommitSha", "runtimeSha"))
         if old and old != target:
@@ -1084,6 +1182,8 @@ def _prepare_runner_state_lineage(state: dict[str, Any]) -> tuple[int | None, li
     elif runner == "IDLE_PRIORITY_SHORT":
         old, raw = _read_runtime_state(IDLE_EXECUTION_STATE, ("runtimeSha", "runtimeCommitSha"))
         if old and old != target:
+            if (raw or {}).get("manualReview") == "IDLE_RUNNER_FAIL_CLOSED:Aster HTTP 502":
+                idle_review_recovery = (IDLE_EXECUTION_STATE, old, target)
             migrations.append(("scripts/disdex-idle-priority-short-state-migrate.ts", [
                 "--state-path", str(IDLE_EXECUTION_STATE), "--to-sha", target,
             ], {}))
@@ -1130,8 +1230,15 @@ def _prepare_runner_state_lineage(state: dict[str, Any]) -> tuple[int | None, li
         # Reconfirm the venue after the service is quiesced.  The earlier
         # preflight snapshot is not reused as proof for a state rewrite.
         state["venue"] = _safe_flat_get(release)
-        results = [_migrate_flat_fet_state(path, raw, old, new, state.get("venue") or {})
-                   for path, raw, old, new, _venue in direct_migrations]
+        results: list[dict[str, Any]] = []
+        if idle_review_recovery:
+            path, from_sha, to_sha = idle_review_recovery
+            current_sha, current_raw = _read_runtime_state(path, ("runtimeSha", "runtimeCommitSha"))
+            require(current_sha == from_sha and current_raw is not None,
+                    "IDLE_STATE_REVIEW_CHANGED_BEFORE_RECOVERY")
+            results.append(_recover_idle_flat_review(path, from_sha, to_sha))
+        results.extend(_migrate_flat_fet_state(path, raw, old, new, state.get("venue") or {})
+                       for path, raw, old, new, _venue in direct_migrations)
         results.extend(_run_release_tsx(release, script, args, env) for script, args, env in migrations)
     except Exception:
         try:
