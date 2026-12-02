@@ -1,0 +1,197 @@
+{
+  "baseSha": "94a38fe44013527bccc03f3c055c526b8e4c9cce",
+  "blockers": [
+    "Original raw capture not reacquired; no authenticated order/fill or Income rows reprocessed",
+    "Owner attestations and mixed commission allocation absent",
+    "26 funding owners and 132 rebates unresolved in prior review",
+    "Starting balance/positions, external flows, valuation timestamps, historical marks and complete ledger unavailable",
+    "Latest VPS runtime not independently read in this run; existing PR comments only",
+    "PC inventory bounded; no exhaustive absence claim"
+  ],
+  "continuousMtmRowsAvailable": 0,
+  "dataPeriod": {
+    "endUtcExclusive": null,
+    "fullHistoryProven": false,
+    "requestedWindowsReported": 11,
+    "startUtc": null
+  },
+  "formalDdAdmissible": false,
+  "historicalCaptureDate": "2026-11-28",
+  "legacyUiSnapshot": {
+    "lastUtc": "2026-08-22T10:00:08.400Z",
+    "ownerCertified": false,
+    "rawTradeSchemaRows": 0,
+    "rows": 13,
+    "sha256": "964baa833a6ef8626db7163f4c4b877175935047a653ef2cf848460d2dfc6880",
+    "startUtc": "2026-08-20T13:20:10.200Z",
+    "useForHistoricalDD": false
+  },
+  "markEvaluationTimesUtc": null,
+  "masterAtStart": "db4ca8471a8b0c30428b8c660c1c5d2c37b3d166",
+  "mtmCertified": false,
+  "officialRawIncomeRowsAvailable": 0,
+  "officialRawTradeRowsAvailable": 0,
+  "offlineCode": [
+    {
+      "commit": "fd6ff9eeb46339e9a90e853fa65d7ee457e56852",
+      "path": "scripts/research/stable4_gpt03_mtm.py",
+      "sha256": "7b4a58202b5fed140e0a3e2b79e24e59336518774f05a903a903ddb410daff49"
+    },
+    {
+      "commit": "fd6ff9eeb46339e9a90e853fa65d7ee457e56852",
+      "path": "scripts/research/stable4_gpt03_mtm_linked_review.py",
+      "sha256": "0935394d5310f56b2df546ae286192473d8e4a56490cf1e4372156be4cbb39b0"
+    },
+    {
+      "commit": "fd6ff9eeb46339e9a90e853fa65d7ee457e56852",
+      "path": "scripts/research/stable4_gpt03_mtm_raw_intake.py",
+      "sha256": "4cb77fb1ef88ab6f80586535511f2f6a468fe3bdb28ca351f741a884db79d7a0"
+    },
+    {
+      "commit": "fd6ff9eeb46339e9a90e853fa65d7ee457e56852",
+      "path": "scripts/research/stable4_gpt03_mtm_timeline.py",
+      "sha256": "b09f82fa005d17f9fbd0c1884172375e4fc7c44378ad3a2b1e68f86ad17043e4"
+    },
+    {
+      "commit": "fd6ff9eeb46339e9a90e853fa65d7ee457e56852",
+      "path": "tests/test_stable4_gpt03_mtm.py",
+      "sha256": "f8f0740848661a5e688b2cffc0a1fa98cc0621e3be59f924ec32a2ac811772aa"
+    },
+    {
+      "commit": "fd6ff9eeb46339e9a90e853fa65d7ee457e56852",
+      "path": "tests/test_stable4_gpt03_mtm_linked_review.py",
+      "sha256": "63a6fe1161d18784102cb7bb64c3676f0c7d1118b516a4ed9e73458c4159d694"
+    },
+    {
+      "commit": "fd6ff9eeb46339e9a90e853fa65d7ee457e56852",
+      "path": "tests/test_stable4_gpt03_mtm_raw_intake.py",
+      "sha256": "78d5a6fb6b867fa00abd906d8b39964c23ac80b4050f4f143541242c45523443"
+    },
+    {
+      "commit": "fd6ff9eeb46339e9a90e853fa65d7ee457e56852",
+      "path": "tests/test_stable4_gpt03_mtm_timeline.py",
+      "sha256": "283e579c32e69ebf9a84e90b41133e8b95f6f60551f55dbd9b65e6e5d547af03"
+    }
+  ],
+  "offlineFixtureTestResult": [
+    "Ran 9 tests in 0.829s",
+    "OK"
+  ],
+  "orderAuthority": false,
+  "originalPrivateEvidenceExpectedSha256": "8c25bd7daae376d4c75e570d70f5cc3a7a5154262c109c27800789bcd1593c10",
+  "outputs": [
+    {
+      "path": "historical-aggregate.json",
+      "sha256": "77441c61fe41173dbd10842383000d3f6ab6c36215b827492883fcf50ea04299"
+    }
+  ],
+  "ownerStatus": "CANDIDATE_AGGREGATE_ONLY",
+  "resetAllowed": false,
+  "runnerCumulativeMtm": {
+    "FET": null,
+    "HYPE": null,
+    "IDLE": null,
+    "PENGU": null,
+    "Q102": null,
+    "V4": null,
+    "V52": null
+  },
+  "schema": "h48-gpt01-official-mtm-evidence-manifest/v1",
+  "sourceEvidence": [
+    {
+      "commit": "fd6ff9eeb46339e9a90e853fa65d7ee457e56852",
+      "path": "docs/research/gpt03-data-infrastructure/official-receipt-audit.json",
+      "sha256": "cc76fcdac87cef889df79692aa310c9dff7d7e9d80d9efe4f29f37308f62efea"
+    },
+    {
+      "commit": "fd6ff9eeb46339e9a90e853fa65d7ee457e56852",
+      "path": "docs/research/gpt03-data-infrastructure/official-ui-snapshot-lineage.json",
+      "sha256": "33aa51de44e75e0c60996a46cf54a89c50238d6c9dc297af4cf310e30621334a"
+    },
+    {
+      "commit": "fd6ff9eeb46339e9a90e853fa65d7ee457e56852",
+      "evidenceClass": "HISTORICAL_AGGREGATE_RECEIPT_ONLY",
+      "path": "docs/research/STABLE4_MTM_ATTRIBUTION_COVERAGE_20261128.json",
+      "sha256": "9109ba2caa33349d0d8c905f63b7a4c33a328b654f4708c8197ebc87b72b6fcc"
+    },
+    {
+      "commit": "fd6ff9eeb46339e9a90e853fa65d7ee457e56852",
+      "evidenceClass": "HISTORICAL_AGGREGATE_RECEIPT_ONLY",
+      "path": "docs/research/STABLE4_MTM_COMMISSION_REBATE_OFFLINE_VALIDATION_20261128.json",
+      "sha256": "51dacc990a88204a24ddf51b0a1de9bb196496f0466616207e1362d3f3875874"
+    },
+    {
+      "commit": "fd6ff9eeb46339e9a90e853fa65d7ee457e56852",
+      "evidenceClass": "HISTORICAL_AGGREGATE_RECEIPT_ONLY",
+      "path": "docs/research/STABLE4_MTM_EXACT_ORDER_READBACK_REVIEW_20261128.json",
+      "sha256": "4796fa9761fcca157fe0d83590f693455e1a198f70d70eaa0872dac59a383f2d"
+    },
+    {
+      "commit": "fd6ff9eeb46339e9a90e853fa65d7ee457e56852",
+      "evidenceClass": "HISTORICAL_AGGREGATE_RECEIPT_ONLY",
+      "path": "docs/research/STABLE4_MTM_EXPANDED_FUNDING_OWNER_REVIEW_20261128.json",
+      "sha256": "25caf009043e5a32953054e2558e58773a191cfc9928d7c91c4a93e1e3e2a9a7"
+    },
+    {
+      "commit": "fd6ff9eeb46339e9a90e853fa65d7ee457e56852",
+      "evidenceClass": "HISTORICAL_AGGREGATE_RECEIPT_ONLY",
+      "path": "docs/research/STABLE4_MTM_EXTERNAL_CLOSE_OWNER_CANDIDATE_REVIEW_20261128.json",
+      "sha256": "92cd2c0dcc64a7f1e7e6097d0fd18a1e1073306c2ef2262b3837c650cea2c6d2"
+    },
+    {
+      "commit": "fd6ff9eeb46339e9a90e853fa65d7ee457e56852",
+      "evidenceClass": "HISTORICAL_AGGREGATE_RECEIPT_ONLY",
+      "path": "docs/research/STABLE4_MTM_FINAL_TRADE_ORIGIN_CANDIDATE_REVIEW_20261128.json",
+      "sha256": "ca997bc7855d28937d6267083ea42fa8dda6289d0b572c2828b792309670532a"
+    },
+    {
+      "commit": "fd6ff9eeb46339e9a90e853fa65d7ee457e56852",
+      "evidenceClass": "HISTORICAL_AGGREGATE_RECEIPT_ONLY",
+      "path": "docs/research/STABLE4_MTM_FULL_WINDOW_OWNER_REVIEW_20261128.json",
+      "sha256": "1e276348156f080baef40a655712d7969a969b9d988fc9ba1cafedf67626ed8c"
+    },
+    {
+      "commit": "fd6ff9eeb46339e9a90e853fa65d7ee457e56852",
+      "evidenceClass": "HISTORICAL_AGGREGATE_RECEIPT_ONLY",
+      "path": "docs/research/STABLE4_MTM_FUNDING_EXACT_ID_AND_OWNER_INTERVAL_REVIEW_20261128.json",
+      "sha256": "46d70dd2fb48062795c07c242287ff8caf9ae0d95f19c560612d9250c0578e67"
+    },
+    {
+      "commit": "fd6ff9eeb46339e9a90e853fa65d7ee457e56852",
+      "evidenceClass": "HISTORICAL_AGGREGATE_RECEIPT_ONLY",
+      "path": "docs/research/STABLE4_MTM_FUNDING_LOSSLESS_ID_REVIEW_20261128.json",
+      "sha256": "08da6857d5c92c0fc5870c1345925fb38b0ac3aea9a6a8b17fdc6d752575283e"
+    },
+    {
+      "commit": "fd6ff9eeb46339e9a90e853fa65d7ee457e56852",
+      "evidenceClass": "HISTORICAL_AGGREGATE_RECEIPT_ONLY",
+      "path": "docs/research/STABLE4_MTM_HISTORICAL_FILL_LINEAGE_REVIEW_20261128.json",
+      "sha256": "b41ff867e4ed6578e8096cb449c7fba82acfdf4583e0e22af01ebe32c2ead2d0"
+    },
+    {
+      "commit": "fd6ff9eeb46339e9a90e853fa65d7ee457e56852",
+      "evidenceClass": "HISTORICAL_AGGREGATE_RECEIPT_ONLY",
+      "path": "docs/research/STABLE4_MTM_INCOME_AND_OWNER_JOIN_COVERAGE_20261128.json",
+      "sha256": "59fa892761d5eac4907e1a5235acc2d178ad1083407f9a788477f05580650585"
+    },
+    {
+      "commit": "fd6ff9eeb46339e9a90e853fa65d7ee457e56852",
+      "evidenceClass": "HISTORICAL_AGGREGATE_RECEIPT_ONLY",
+      "path": "docs/research/STABLE4_MTM_ORDER_ORIGIN_REVIEW_20261128.json",
+      "sha256": "43a1233d081fd6c2ffb34e75926b8fddcc075e8e12b06ec38c3934261a706442"
+    },
+    {
+      "commit": "fd6ff9eeb46339e9a90e853fa65d7ee457e56852",
+      "evidenceClass": "HISTORICAL_AGGREGATE_RECEIPT_ONLY",
+      "path": "docs/research/STABLE4_MTM_SIGNED_GET_COVERAGE_20261128.json",
+      "sha256": "7dec7d3c85c8314aa8c6a3db39e4b4056c511a4e5540db32d3ed256ed2dc8981"
+    },
+    {
+      "commit": "fd6ff9eeb46339e9a90e853fa65d7ee457e56852",
+      "evidenceClass": "HISTORICAL_AGGREGATE_RECEIPT_ONLY",
+      "path": "docs/research/STABLE4_MTM_V4_NAMESPACE_CONFLICT_REVIEW_20261128.json",
+      "sha256": "9154f94e5ced3919e37bafe5e6d124ec492217447c8fef1f671061b4578ddadf"
+    }
+  ],
+  "status": "BLOCKED_OFFICIAL_PRIVATE_SOURCE"
+}
