@@ -4,7 +4,7 @@ import {
   getDeploymentApprovalInbox,
   type DeploymentApprovalSummary,
 } from "@/lib/server/deploy-approval-store";
-import { DEPLOY_APPROVAL_OPERATION_POLICY, STABLE4_H48_TIME_ONLY_APPROVAL, type DeploymentApprovalOperation } from "@/lib/deploy-approval-token";
+import { DEPLOY_APPROVAL_OPERATION_POLICY, H48_STOP8_APPROVAL_OPERATION, isExactH48Stop8ApprovalIdentity, STABLE4_H48_TIME_ONLY_APPROVAL, type DeploymentApprovalOperation } from "@/lib/deploy-approval-token";
 import { ALL_RUNNERS_LIVE_TASK } from "@/lib/deploy-all-runners-task";
 import { loadOwnerSessionKey, OWNER_SESSION_COOKIE, verifyOwnerSession } from "@/lib/server/owner-session";
 
@@ -25,6 +25,11 @@ function formatDateTime(value?: string | number) {
 
 function approvalOperation(record: DeploymentApprovalSummary) {
   return record.operation ?? (record.scope === "V12_V4" ? "V12_V4_LIVE" : null);
+}
+
+function blockedStop8(record: DeploymentApprovalSummary) {
+  return approvalOperation(record) === H48_STOP8_APPROVAL_OPERATION &&
+    !isExactH48Stop8ApprovalIdentity({targetSha:record.targetSha,planSha256:record.planSha256,actor:record.requestActor});
 }
 
 export default async function ProductionApprovalPage(props: { searchParams?: SearchParams }) {
@@ -53,6 +58,7 @@ export default async function ProductionApprovalPage(props: { searchParams?: Sea
   const inbox = await getDeploymentApprovalInbox();
   const deployApproval = inbox.pending[0] ?? null;
   const operation = deployApproval ? approvalOperation(deployApproval) : null;
+  const stop8Blocked = deployApproval ? blockedStop8(deployApproval) : false;
   const operationPolicy =
     operation && operation in DEPLOY_APPROVAL_OPERATION_POLICY
       ? DEPLOY_APPROVAL_OPERATION_POLICY[operation as DeploymentApprovalOperation]
@@ -127,7 +133,7 @@ export default async function ProductionApprovalPage(props: { searchParams?: Sea
                       <span className="rounded-full border border-white/15 px-2 py-1">Operation: {recordOperation || "UNKNOWN"}</span>
                       <span className="rounded-full border border-white/15 px-2 py-1">Scope: {record.scope}</span>
                       <span className="rounded-full border border-white/15 px-2 py-1">Orders: {recordOperation === "HYPE_STABLE4_H48_STOP8_LIVE" ? "CERTIFICATE ONLY" : (record.ordersEnabled ?? true) ? "ENABLED" : "DISABLED"}</span>
-                      <span className="rounded-full border border-white/15 px-2 py-1">Status: {record.status}</span>
+                      <span className="rounded-full border border-white/15 px-2 py-1">Status: {blockedStop8(record) ? "BLOCKED_UNREVIEWED" : record.status}</span>
                     </div>
                     <div className="mt-4 text-xs text-white/50">Target SHA</div>
                     <div className="mt-1 break-all font-mono text-xs text-white">{record.targetSha}</div>
@@ -163,7 +169,7 @@ export default async function ProductionApprovalPage(props: { searchParams?: Sea
                 <span className="rounded-full border border-white/15 px-2 py-1">Operation: {operation || "UNKNOWN"}</span>
                 <span className="rounded-full border border-white/15 px-2 py-1">Scope: {deployApproval.scope}</span>
                 <span className="rounded-full border border-white/15 px-2 py-1">Orders: {operation === "HYPE_STABLE4_H48_STOP8_LIVE" ? "CERTIFICATE ONLY" : (deployApproval.ordersEnabled ?? true) ? "ENABLED" : "DISABLED"}</span>
-                <span className="rounded-full border border-white/15 px-2 py-1">Status: {deployApproval.status}</span>
+                <span className="rounded-full border border-white/15 px-2 py-1">Status: {stop8Blocked ? "BLOCKED_UNREVIEWED" : deployApproval.status}</span>
               </div>
               {operation === "HYPE_STABLE4_H48_STOP8_LIVE" ? (
                 <div className="mt-4 rounded-xl border border-amber-300/35 bg-amber-300/[0.07] p-3 text-xs leading-6 text-amber-100">
@@ -218,7 +224,10 @@ export default async function ProductionApprovalPage(props: { searchParams?: Sea
               ) : null}
             </div>
 
-            {deployApproval.status === "PENDING" ? (
+            {stop8Blocked ? (
+              <div className="rounded-xl border border-rose-400/25 p-4 text-rose-100">H48_STOP8_REVIEWED_EXACT_PLAN_REQUIRED</div>
+            ) : null}
+            {!stop8Blocked && deployApproval.status === "PENDING" ? (
               <form method="post" action="/api/production-approval">
                 <input type="hidden" name="intent" value="request-otp" />
                 <input type="hidden" name="requestId" value={deployApproval.id} />
@@ -228,7 +237,7 @@ export default async function ProductionApprovalPage(props: { searchParams?: Sea
               </form>
             ) : null}
 
-            {deployApproval.status === "OTP_SENT" ? (
+            {!stop8Blocked && deployApproval.status === "OTP_SENT" ? (
               <form method="post" action="/api/production-approval" className="space-y-3">
                 <input type="hidden" name="intent" value="verify-otp" />
                 <input type="hidden" name="requestId" value={deployApproval.id} />
@@ -252,25 +261,25 @@ export default async function ProductionApprovalPage(props: { searchParams?: Sea
               </form>
             ) : null}
 
-            {deployApproval.status === "APPROVED" ? (
+            {!stop8Blocked && deployApproval.status === "APPROVED" ? (
               <div className="rounded-2xl border border-emerald-300/25 bg-emerald-400/10 px-4 py-4 text-sm text-emerald-100">
                 本人認証済みです。表示中のoperation / scope / exact SHA / plan-context hash / 注文権限だけに有効な署名済み承認証明を発行済みです。
               </div>
             ) : null}
 
-            {deployApproval.status === "DISPATCHED" ? (
+            {!stop8Blocked && deployApproval.status === "DISPATCHED" ? (
               <div className="rounded-2xl border border-sky-300/25 bg-sky-400/10 px-4 py-4 text-sm text-sky-100">
                 正式GitHub Actionへ引き渡し済みです。
               </div>
             ) : null}
 
-            {deployApproval.status === "COMPLETED" ? (
+            {!stop8Blocked && deployApproval.status === "COMPLETED" ? (
               <div className="rounded-2xl border border-emerald-300/25 bg-emerald-400/10 px-4 py-4 text-sm text-emerald-100">
                 承認対象の復旧工程が完了として記録されました。
               </div>
             ) : null}
 
-            {deployApproval.status === "REDEEMED" ? (
+            {!stop8Blocked && deployApproval.status === "REDEEMED" ? (
               <div className="rounded-2xl border border-emerald-300/25 bg-emerald-400/10 px-4 py-4 text-sm text-emerald-100">
                 GitHub Actionが承認証明を取得済みです。作業全体を承認した場合、対象工程の再試行は承認期間内で管理します。
               </div>

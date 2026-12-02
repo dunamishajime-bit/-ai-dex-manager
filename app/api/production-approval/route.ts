@@ -8,6 +8,8 @@ import {
 } from "@/lib/server/deploy-approval-store";
 import {
   DEPLOY_APPROVAL_OPERATION_POLICY,
+  H48_STOP8_APPROVAL_OPERATION,
+  isExactH48Stop8ApprovalIdentity,
   issueDeploymentApprovalToken,
   loadDeploymentApprovalPrivateKey,
   type DeploymentApprovalOperation,
@@ -104,6 +106,10 @@ export async function POST(request: NextRequest) {
     return redirectToApproval(request, { error: "承認リクエストの有効期限が切れています" });
   }
 
+  if (record.operation === H48_STOP8_APPROVAL_OPERATION &&
+      !isExactH48Stop8ApprovalIdentity({targetSha:record.targetSha,planSha256:record.planSha256,actor:record.requestActor})) {
+    return redirectToApproval(request, { error: "H48_STOP8_REVIEWED_EXACT_PLAN_REQUIRED" });
+  }
   if (intent === "request-otp") {
     if (!APPROVAL_RECEIVER || !OTP_PEPPER) {
       return redirectToApproval(request, { error: "承認OTPのserver-side設定が未完了です" });
@@ -204,6 +210,11 @@ export async function POST(request: NextRequest) {
         const policy = DEPLOY_APPROVAL_OPERATION_POLICY[operation];
         if (current.scope !== policy.scope || (current.ordersEnabled ?? true) !== policy.ordersEnabled) {
           throw new Error("APPROVAL_OPERATION_POLICY_MISMATCH");
+        }
+
+        if (operation === H48_STOP8_APPROVAL_OPERATION &&
+            !isExactH48Stop8ApprovalIdentity({targetSha:current.targetSha,planSha256:current.planSha256,actor:current.requestActor})) {
+          throw new Error("H48_STOP8_REVIEWED_EXACT_PLAN_REQUIRED");
         }
 
         const issued = issueDeploymentApprovalToken({

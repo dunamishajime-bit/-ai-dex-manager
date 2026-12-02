@@ -110,6 +110,10 @@ export async function POST(request: NextRequest) {
     return redirectToAdmin(request, { message: "目的単位の承認を取り消しました" });
   }
 
+  if (record.operation === H48_STOP8_APPROVAL_OPERATION &&
+      !isExactH48Stop8ApprovalIdentity({targetSha:record.targetSha,planSha256:record.planSha256,actor:record.requestActor})) {
+    return redirectToAdmin(request, { error: "H48_STOP8_REVIEWED_EXACT_PLAN_REQUIRED" });
+  }
   if (intent === "request-otp") {
     if (!ADMIN_2FA_RECEIVER || !OTP_PEPPER) {
       return redirectToAdmin(request, { error: "承認OTPのserver-side設定が未完了です" });
