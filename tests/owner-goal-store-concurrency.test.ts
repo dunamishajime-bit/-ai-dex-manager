@@ -25,6 +25,7 @@ test("one Owner OTP survives concurrent publish, source SHA revisions, and unrel
     assert.equal(new Set(requests.map(row => row.id)).size, 1);
     assert.ok(requests.every(row => row.status === "PENDING"));
     const first = requests[0];
+    assert.equal(first.requestExpiresAt - first.createdAt, 24 * 60 * 60 * 1000);
     const saved = JSON.parse(await fs.readFile(process.env.DISDEX_DEPLOY_APPROVAL_STORE_PATH!, "utf8"));
     assert.equal(saved.filter((row: { id: string }) => row.id === first.id).length, 1);
     const ownerApproved = await store.saveDeploymentApproval({
