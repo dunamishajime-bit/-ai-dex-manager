@@ -1,0 +1,11 @@
+# GPT02 T06: Seven-runner cumulative DD evidence boundary
+
+Base: 94a38fe44013527bccc03f3c055c526b8e4c9cce. Source-only/offline. No authority.
+
+GPT01 dependency: 36e64a5f26745b27f64691d2cd6a5031923310d8, docs/research/h48-gpt01-official-mtm-20261202/manifest.json. Direct GitHub file review: formalDdAdmissible=false, mtmCertified=false, continuousMtmRowsAvailable=0, officialRawTradeRowsAvailable=0, officialRawIncomeRowsAvailable=0, markEvaluationTimesUtc=null, all seven runnerCumulativeMtm values null; resetAllowed=false. The aggregate 193 trades / 560 income records is not raw venue history. Unresolved funding owners (26), rebates (132), mixed commission and owner attestations remain. No actual account DD calculation or replacement baseline is possible from these inputs.
+
+Existing library lib/disdex-runner-cumulative-dd.ts reconciles change of account equity minus external flows against change in cumulative net MTM of all seven Runners. Per-Runner index advances using prior total account equity denominator; maximum is sticky. Net MTM requires realized plus unrealized PnL, signed fees/rebates and funding, with no double counting, and independent external flows. Manual/unassigned ownership cannot silently be attributed. This is contribution DD, not standalone capital DD. The library does not construct or authenticate the input tape.
+
+Offline reproduction (fixtures only): node --import tsx --test tests/disdex-runner-cumulative-dd.test.ts tests/hype-h48-dd-continuity-audit.test.ts tests/hype-h48-native-stop8-coordinator.test.ts tests/hype-h48-gpt02-sizing-dd-offline.test.ts. 49/49 PASS, including temporary-file reload, day rollover, explicit rotation preserving all seven rows and flow reconciliation. New fixture test is supplied in T08. No actual ledger path or signing keys used.
+
+T06 BLOCKED for real historical data; fixture arithmetic and continuity PASS. Require historical checkpoint bytes with independently authenticated SHA256, complete ordered observations, exact release transition evidence, mark coverage and owner-verified event IDs; no initialization from today's account balance. Existing VPS realized-PnL governor cannot substitute for this evidence. Current VPS runtime not independently rechecked by GPT02; prior PR audit is not a fresh direct measurement.
