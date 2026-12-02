@@ -58,9 +58,9 @@ class Stable4RunnerBundleTests(unittest.TestCase):
         self.assertNotIn("HYPE_TREND_LONG", [entry["runner"] for entry in gate.BUNDLE_ENTRIES])
         self.assertTrue(all(entry["operation"] == entry["runner"] + "_SCOPED_ORDER_ENABLE"
                             for entry in gate.BUNDLE_ENTRIES))
-        self.assertEqual(gate.BUNDLE_SOURCE_SHA, "c43ec8588fcd38a8882beed945e8d6d72cae2ed4")
+        self.assertEqual(gate.BUNDLE_SOURCE_SHA, "8de75d21b838e495af70744f6381717ba5048292")
         self.assertEqual(gate.BUNDLE_PLAN_SHA256,
-                         "24032a747965d64734a5c541313a10e77bcad532c3e8c47a0d1a2295da1dc36e")
+                         "832413de89d07945d73a8f0c95d2bdff273b2f452f2b26ab26d278671da5d71f")
         self.assertEqual(gate.BUNDLE_CONTRACT_REVISION,
                          "e17b447f2c7ebae78ad4928a97b92d73970441d457f591fc9b0c0d461e9e15ae")
         self.assertTrue(all(entry["sourceSha"] == gate.BUNDLE_SOURCE_SHA for entry in gate.BUNDLE_ENTRIES))

@@ -18,7 +18,7 @@
   "runners": [
     {
       "runner": "FET_BRK48_RESIDUAL",
-      "sourceSha": "c43ec8588fcd38a8882beed945e8d6d72cae2ed4",
+      "sourceSha": "8de75d21b838e495af70744f6381717ba5048292",
       "planSha256": "05e18507454140dee2bb12dee20b4a96843e892ad093818bc4e5aceee4137a93",
       "scope": "FET_BRK48_RESIDUAL",
       "operation": "FET_BRK48_RESIDUAL_SCOPED_ORDER_ENABLE",
@@ -26,7 +26,7 @@
     },
     {
       "runner": "IDLE_PRIORITY_SHORT",
-      "sourceSha": "c43ec8588fcd38a8882beed945e8d6d72cae2ed4",
+      "sourceSha": "8de75d21b838e495af70744f6381717ba5048292",
       "planSha256": "05e18507454140dee2bb12dee20b4a96843e892ad093818bc4e5aceee4137a93",
       "scope": "IDLE_PRIORITY_SHORT",
       "operation": "IDLE_PRIORITY_SHORT_SCOPED_ORDER_ENABLE",
@@ -34,7 +34,7 @@
     },
     {
       "runner": "PENGU_V8",
-      "sourceSha": "c43ec8588fcd38a8882beed945e8d6d72cae2ed4",
+      "sourceSha": "8de75d21b838e495af70744f6381717ba5048292",
       "planSha256": "05e18507454140dee2bb12dee20b4a96843e892ad093818bc4e5aceee4137a93",
       "scope": "PENGU_V8",
       "operation": "PENGU_V8_SCOPED_ORDER_ENABLE",
@@ -42,7 +42,7 @@
     },
     {
       "runner": "QUALITY102_CAUSAL_V1",
-      "sourceSha": "c43ec8588fcd38a8882beed945e8d6d72cae2ed4",
+      "sourceSha": "8de75d21b838e495af70744f6381717ba5048292",
       "planSha256": "05e18507454140dee2bb12dee20b4a96843e892ad093818bc4e5aceee4137a93",
       "scope": "QUALITY102_CAUSAL_V1",
       "operation": "QUALITY102_CAUSAL_V1_SCOPED_ORDER_ENABLE",
@@ -50,7 +50,7 @@
     },
     {
       "runner": "V12_V4",
-      "sourceSha": "c43ec8588fcd38a8882beed945e8d6d72cae2ed4",
+      "sourceSha": "8de75d21b838e495af70744f6381717ba5048292",
       "planSha256": "05e18507454140dee2bb12dee20b4a96843e892ad093818bc4e5aceee4137a93",
       "scope": "V12_V4",
       "operation": "V12_V4_SCOPED_ORDER_ENABLE",
@@ -58,7 +58,7 @@
     },
     {
       "runner": "V52",
-      "sourceSha": "c43ec8588fcd38a8882beed945e8d6d72cae2ed4",
+      "sourceSha": "8de75d21b838e495af70744f6381717ba5048292",
       "planSha256": "05e18507454140dee2bb12dee20b4a96843e892ad093818bc4e5aceee4137a93",
       "scope": "V52",
       "operation": "V52_SCOPED_ORDER_ENABLE",
@@ -73,5 +73,5 @@
   },
   "schema": "STABLE4_RUNNER_BUNDLE_MANIFEST_V1",
   "scope": "STABLE4_SCOPED_RUNNERS",
-  "sourceSha": "c43ec8588fcd38a8882beed945e8d6d72cae2ed4"
+  "sourceSha": "8de75d21b838e495af70744f6381717ba5048292"
 }

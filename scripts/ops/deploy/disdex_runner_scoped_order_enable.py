@@ -68,8 +68,8 @@ BASE_ENV_FILES = (
 # intentionally excluded because it has the independent H48 certificate path.
 BUNDLE_OPERATION = "STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE"
 BUNDLE_SCOPE = "STABLE4_SCOPED_RUNNERS"
-BUNDLE_SOURCE_SHA = "c43ec8588fcd38a8882beed945e8d6d72cae2ed4"
-BUNDLE_PLAN_SHA256 = "24032a747965d64734a5c541313a10e77bcad532c3e8c47a0d1a2295da1dc36e"
+BUNDLE_SOURCE_SHA = "8de75d21b838e495af70744f6381717ba5048292"
+BUNDLE_PLAN_SHA256 = "832413de89d07945d73a8f0c95d2bdff273b2f452f2b26ab26d278671da5d71f"
 # The bundle plan binds the Root executor revision as well as the trading
 # release.  Updating the executor contract therefore produces a new exact
 # plan/approval instead of silently reusing an older monitor-only request.
