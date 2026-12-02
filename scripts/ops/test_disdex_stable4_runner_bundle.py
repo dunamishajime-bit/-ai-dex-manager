@@ -161,6 +161,20 @@ class Stable4RunnerBundleTests(unittest.TestCase):
         self.assertIn(f"{gate.BUNDLE_SOURCE_SHA}/.venv2/bin/python", v52.replace("\\", "/"))
         self.assertIn("Environment=DISDEX_V52_ASTER_ONLY_LIVE_EXECUTION_ENABLED=true", v52)
 
+    def test_live_dropin_allows_runner_persistent_state_under_strict_protection(self):
+        raw = gate.build_live_dropin(
+            unit=f"disdex-pengu-dual-ls-v2@{gate.BUNDLE_SOURCE_SHA}.service",
+            runner="PENGU_V8",
+            source_sha=gate.BUNDLE_SOURCE_SHA,
+            overlay_source=gate.Path("/tmp/overlay"),
+            base_target=gate.Path("/tmp/base"),
+            env_file=gate.Path("/tmp/permit.env"),
+        ).decode().replace("\\", "/")
+        self.assertIn(
+            "ReadWritePaths=/var/lib/disdex/pengu-dual-ls-v2 /var/lib/disdex/shared",
+            raw,
+        )
+
     def test_activation_artifacts_are_split_and_exclude_hype(self):
         artifacts = gate.build_bundle_activation_artifacts(bundle_approval(), NOW - 10_000)
         self.assertEqual(set(artifacts), {"global", "v4", "q102", "v52"})
