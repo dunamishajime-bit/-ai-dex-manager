@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          fetch-depth: 1
+          fetch-depth: 0 # immutable GPT02 audit requires historical GPT03 Git object
           persist-credentials: false
 
       - uses: actions/setup-node@v4
@@ -140,7 +140,14 @@ jobs:
               actual=hashlib.sha256(subprocess.check_output(['git','show','HEAD:'+path])).hexdigest()
               assert actual==expected, path
           print('Verified source blob pins:',len(m['gitBlobSha256']))
+          r=json.load(open('docs/research/h48-gpt01-official-mtm-20261202/aster-signed-joined-review.json'))
+          assert r['rawIntake']['rows']=={'income':560,'userTrades':193}
+          assert r['rawIntake']['verifiedResponseFiles']==68 and r['linkedReviewOwnerCounts']=={'UNRESOLVED_OWNER':193}
+          assert r['formalDdAdmissible'] is False and r['ownerCertified'] is False and r['orderAuthority'] is False
+          assert r['commissionTradeChecks']['exact']==190 and r['realizedPnlTradeChecks']['exact']==93
+          print('Reacquired aggregate evidence verified; formal DD and ownership remain blocked')
           PY
+          node --import tsx --test scripts/research/gpt02-h48-shadow-sizing-boundary-20261204.ts
           node --import tsx --test tests/hype-h48-*.test.ts tests/hype-h48-gpt04-hp-route-offline.test.mjs tests/production-approval-cancel-reissue.test.mjs tests/deploy-approval-store-concurrency.test.ts tests/owner-goal-store-concurrency.test.ts tests/stable4-runner-bundle.test.ts tests/v12-v4-production-lifecycle.test.ts
   offline-only:
     runs-on: ubuntu-24.04
