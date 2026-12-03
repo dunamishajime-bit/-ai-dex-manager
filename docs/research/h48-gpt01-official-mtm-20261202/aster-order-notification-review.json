@@ -1,0 +1,52 @@
+{
+  "classification": "REACQUIRED_ORDER_AND_EXACT_NOTIFICATION_CANDIDATES_NOT_OWNER_ATTESTATION",
+  "formalDdAdmissible": false,
+  "limitations": [
+    "Official order readback and exact notification links establish candidate lineage, not independent owner attestation",
+    "No attribution from prefix, symbol or price alone; 71 fills without exact notification candidate",
+    "Historical funding/rebate/mixed commission and opening state, external flows and marks remain unresolved"
+  ],
+  "notificationReview": {
+    "attestedOwnerRows": 0,
+    "candidateTradeRows": 122,
+    "conflictingCandidateOrders": 0,
+    "conflictingTradeRows": 0,
+    "formalDdAdmissible": false,
+    "invalidRows": 0,
+    "matchingNotificationRows": 106,
+    "privateEvidenceSha256": "3ebc13e89d9fe58784acbe8a4481d518663cc33d81d14418cfbe7fcc9c55e697",
+    "scannedRows": 108,
+    "spoolExists": true,
+    "uniqueCandidateOrders": 105
+  },
+  "notificationReviewSha256": "4bc344503b3b3a9cb2b2ddff7e1ec94f82238ba26f55cf09bdfc2ed0d2cabba2",
+  "orderAuthority": false,
+  "orderReview": {
+    "conflictingOrders": 0,
+    "distinctReturnedOrders": 306,
+    "duplicateOrders": 0,
+    "economics": {
+      "quantity_exact": 165,
+      "side_exact": 165
+    },
+    "expectedOrders": 165,
+    "formalDdAdmissible": false,
+    "linkedTradeRows": 193,
+    "manifestSha256": "765304b04902e17eddf098f98f03dc5dc2b2ebea6cd4515067b61f9c90441732",
+    "matchedOrders": 165,
+    "outOfWindowOrders": 0,
+    "ownerCertified": false,
+    "ownerReviewCounts": {
+      "UNRESOLVED_OWNER": 193
+    },
+    "returnedOrderRows": 306,
+    "unmatchedOrders": 0,
+    "verifiedPages": 11
+  },
+  "orderReviewSha256": "9e07145ee33f6722d4e8f04d49826d0f50e4de6ccbed1b6e7139c96f8637677f",
+  "originalArchiveRecovered": false,
+  "ownerCertified": false,
+  "privateRawRowsCommitted": false,
+  "schema": "h48-gpt01-aster-order-notification-review/v1",
+  "tradeRowsWithoutExactNotificationCandidate": 71
+}
