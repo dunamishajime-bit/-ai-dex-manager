@@ -129,7 +129,8 @@ for(const status of ["PENDING","OTP_SENT","APPROVED","REDEEMED","EXPIRED"]){
     const h=harness(fixture(status));const page=load("app/production-approval/page.tsx",h.modules);
     const html=renderToStaticMarkup(await page.default({}));
     assert.match(html,/BLOCKED_UNREVIEWED/);assert.match(html,/CERTIFICATE ONLY/);
-    assert.doesNotMatch(html,/name="intent"|本人認証済みです|GitHub Actionが承認証明を取得済み/);
+    assert.deepEqual([...html.matchAll(/name="intent" value="([^"]+)"/g)].map(m=>m[1]),["PENDING","OTP_SENT"].includes(status)?["cancel"]:[]);
+    assert.doesNotMatch(html,/本人認証済みです|GitHub Actionが承認証明を取得済み/);
   });
 }
 test("HP history does not display unreviewed APPROVED as valid",async()=>{
