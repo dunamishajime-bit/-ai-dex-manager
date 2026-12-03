@@ -4,9 +4,7 @@
  * No workflow dispatch, service restart, GLOBAL HOLD or permit changes.
  * Protected workflow must independently stage official HP redemption response.
  */
-import {constants} from "node:fs";
-import {open,lstat} from "node:fs/promises";
-import {dirname} from "node:path";
+import {directory,immutable} from "../../../lib/hype-h48-stop8-protected-input";
 import {createHash} from "node:crypto";
 import {isExactH48Stop8ApprovalIdentity} from "../../../lib/deploy-approval-token";
 import {validateH48CertificatePlan,prepareH48Stop8Certificate,type RedeemedH48Approval} from "../../../lib/hype-h48-stop8-certificate-preparation";
@@ -17,21 +15,6 @@ const REVIEWS:readonly Review[]=Object.freeze([]); // never populated from calle
 const fail=(why:string):never=>{throw Error("H48_ROOT_CERT_ISSUER:"+why)};
 const stage="/var/lib/disdex/unified-deploy/h48-stop8-protected-input";
 const releaseRoot="/var/lib/disdex/unified-deploy/h48-stop8-reviewed-release";
-async function directory(path:string):Promise<void>{
- const s=await lstat(path);
- if(!s.isDirectory()||s.isSymbolicLink()||s.uid!==0||s.gid!==0||(s.mode&0o022)!==0)fail("UNTRUSTED_DIRECTORY");
- if(path!=="/")await directory(dirname(path));
-}
-async function immutable(path:string,limit:number){
- await directory(dirname(path));
- const f=await open(path,constants.O_RDONLY|constants.O_NOFOLLOW);
- try{
-  const a=await f.stat();if(!a.isFile()||a.uid!==0||a.gid!==0||(a.mode&0o222)!==0||a.nlink!==1||a.size<1||a.size>limit)fail("UNTRUSTED_INPUT_FILE");
-  const b=await f.readFile(),c=await f.stat();
-  if(a.size!==c.size||a.mtimeMs!==c.mtimeMs||b.length!==a.size)fail("INPUT_CHANGED");
-  return b;
- }finally{await f.close()}
-}
 async function main(){
  if(process.platform!=="linux"||process.getuid?.()!==0)fail("ROOT_LINUX_REQUIRED");
  const [mode,sourceSha,runId]=process.argv.slice(2);
