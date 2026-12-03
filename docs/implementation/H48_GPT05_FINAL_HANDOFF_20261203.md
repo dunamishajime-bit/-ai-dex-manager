@@ -1,0 +1,26 @@
+﻿# H48 GPT05 final handoff - 2026-12-03
+
+Status: SOURCE-ONLY VERIFIED; production release readiness BLOCKED. No activation, production writes, issuance or order permit.
+
+## Verified lineage
+- Baseline PR #712 draft: 94a38fe44013527bccc03f3c055c526b8e4c9cce (7 successful baseline runs).
+- Master: 0843ae51ceb541d4cf13c086e9d6c58ad8a831f7.
+- GPT01: 8dfbe1d99ad5dd055367d3840d1654955d72a05c; GPT02: 4cd6e8d9019dd9a95db473fd83faafc6c3a83d06; GPT03: 409148aa383d908531320fa8240a2780f7dc40ea; GPT04: 611d50063940dd365de58a05995b1047f4065264. All integrated as ancestors.
+- Verified source-only integration SHA 6d4962df49b388c0cee3fc2dfa3c34a8791b945d, GitHub Actions run 47119987540 SUCCESS; both jobs 144301112240 and 144301112801 SUCCESS, all steps success. 57 git-blob SHA256 pins, formal seven-runner/Native/shared-risk/Owner regression, Python and all 3 TypeScript typechecks passed. Linux root-owned temporary fixtures 8/8 PASS, 0 skipped. Root issuer negative preflight passed (denial), not a real issuance. HP local 28/28, TS local 194 passed/8 platform skips, Python 12/12. All are offline fixtures or research evidence, not LIVE authority.
+- Latest peer refs and master rechecked before this handoff; unchanged.
+
+## Actual approval store fixture
+New test uses the real file-backed store with a temporary directory and all Redis credentials disabled, creates only synthetic PENDING rows, checks duplicate reuse and no OTP/token. Fourteen existing LIVE operations retain 24h request validity; monitor-refresh and certificate-only STOP8 currently default to 30 minutes. The STOP8 request is still rejected by the unreviewed exact-identity guard. OTP and transport token are 5 minutes; certificate TTL is a separate unapproved field. No duration policy change was made. Local new test and full tsc pass. Dedicated STOP8 request TTL must be explicitly reviewed rather than silently treated as 24h or certificate TTL.
+
+## Tasks and independent blockers
+- T01/T02/T03 BLOCKED: raw 193 fills/560 income rows, exact ownership/fees/funding, mark and external-flow history unavailable. T04 partial: evidence manifest integrated, formalDdAdmissible=false, all seven MTM null. Do not reset DD or promote aggregates. GPT01 needs approved raw-export handoff.
+- T05 PASS audit only; T06 BLOCKED real account; T07/T08 PASS offline only. GPT02: cap 1.5x is not formal target, formal target/max notional/slippage/certificate TTL remain null. Signed MTM/DD continuity not established.
+- T09 PASS selected golden replay; T10 BLOCKED actual Native/HP/sizing connection; T11 PASS offline protection tests; T12 PASS audit only. GPT03: actual Native runtime not established; not a trade authorization.
+- T13/T14/T15/T16 PASS limited source/isolated audit and handoff; real HP reviewed identity, actual Root chain and immutable runtime binding BLOCKED. GPT04: reviewed pins empty; preserve refusal. Master cancellation/reissue remains present and cannot authorize orders.
+- T17/T18 PASS snapshot/source integration; T19 PASS at above exact tested SHA for offline integration, not operational readiness; T20 handoff documented, production eligibility BLOCKED.
+
+## Read-only preflight and operational boundary
+GPT05 SSH read-only attempt to configured public host denied (publickey, exit 255). Do not use credentials from an unrelated account or infer runtime identity. Peer read-only observation reported HYPE 8de75d21b838e495af70744f6381717ba5048292 (legacy TREND), common current 7688ed7c93a1918d8b44837339b7da5584a868f5. Not independently verified by GPT05. On current incomplete evidence, actual Python diagnostic audit returns BLOCKED with 11 blockers, orderAuthority=false, certificateIssued=false, ordersSent=0. Active source SHA intentionally null. It is a negative diagnostic, not a signed VPS receipt. Existing operational state untouched.
+
+## Codex handoff boundaries
+Use this branch as a source-review candidate only. Before any separate production approval, obtain independently authenticated complete official source data and continuous MTM; reconcile existing ledger without initialization; obtain explicitly approved sizing and certificate limits; independently verify exact runtime/source/plan and protected HP/Root chain. Re-run offline CI against the exact future reviewed SHA and verify distinct approval scope. Any missing condition remains BLOCKED. This handoff does not authorize deployment, approval publication, issuance, order execution, or HOLD changes.
