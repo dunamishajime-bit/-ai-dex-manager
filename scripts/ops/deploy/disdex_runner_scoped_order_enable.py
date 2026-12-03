@@ -922,7 +922,7 @@ def systemctl(*args: str) -> str:
     return result.stdout
 
 
-def _restart_service_and_wait(unit: str, previous_pid: int, timeout: int = 90) -> int:
+def _restart_service_and_wait(unit: str, previous_pid: int, timeout: int | None = None) -> int:
     """Restart a Runner and require a stable new process before continuing.
 
     A Runner can briefly return a non-zero status while its operator-readiness
@@ -932,6 +932,8 @@ def _restart_service_and_wait(unit: str, previous_pid: int, timeout: int = 90) -
     check used by the normal path.  If the service never stabilizes, preserve
     the fail-closed error.
     """
+    if timeout is None:
+        timeout = RUNNER_STABILITY_TIMEOUT_SECONDS
     result = subprocess.run(
         ["systemctl", "restart", unit],
         capture_output=True,
