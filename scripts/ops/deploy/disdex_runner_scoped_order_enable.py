@@ -1309,7 +1309,14 @@ def _read_hold() -> tuple[dict[str, Any], bytes, str]:
     return value, raw, sha256(raw)
 
 
-def _wait_service_stable(unit: str, previous_pid: int, timeout: int = 90) -> int:
+# A daemon may need several bounded restart attempts to recover from a transient
+# venue/nonce collision. Keep the gate fail-closed, but allow enough time for
+# systemd's RestartSec loop to produce one stable PID before aborting the
+# all-runner transaction.
+RUNNER_STABILITY_TIMEOUT_SECONDS = 180
+
+
+def _wait_service_stable(unit: str, previous_pid: int, timeout: int = RUNNER_STABILITY_TIMEOUT_SECONDS) -> int:
     deadline = time.monotonic() + timeout
     last_pid = 0
     stable_since: float | None = None
