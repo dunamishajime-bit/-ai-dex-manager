@@ -1,0 +1,50 @@
+{
+  "captureManifestSha256": "604a4dc055bcbf6681b3003655bdb92be8266660a134db402a78425e5e4db9f8",
+  "classification": "REACQUIRED_OFFICIAL_GET_NOT_ORIGINAL_20261128_ARCHIVE",
+  "duplicateTypeTranIdGroups": 0,
+  "endExclusiveUtc": "2026-11-28T07:34:34.918Z",
+  "formalDdAdmissible": false,
+  "fullAccountTradeHistoryProven": false,
+  "historicalAggregateMatches": true,
+  "hypeReturnedIncomeRows": 0,
+  "hypeReturnedTradeRows": 0,
+  "incomeRows": 560,
+  "incomeTypes": {
+    "APOLLOX_DEX_REBATE_RECOMMENDED": 132,
+    "COMMISSION": 190,
+    "FUNDING_FEE": 145,
+    "REALIZED_PNL": 93
+  },
+  "independentValidationSha256": "fde7bcc37ac8910cf542fa36b4b300f990133f6fda93f0d50d3e09e17f02893d",
+  "limitations": [
+    "HYPE userTrades returned zero within queried windows; not proof of complete lifetime history",
+    "Reacquired Income matches historical aggregate counts, not proven byte-identical to restricted historical archive",
+    "Non-HYPE userTrades not reacquired; ownership, mixed commission, funding and rebate allocations remain open",
+    "Historical starting positions, flows and exact valuation observations remain unproven"
+  ],
+  "missingRequiredIdsInRecapturedIncome": 0,
+  "mutationCalls": 0,
+  "observedReleaseLabel": "7688ed7c93a1918d8b44837339b7da5584a868f5",
+  "orderAuthority": false,
+  "originalArchiveRecovered": false,
+  "outOfWindowRows": 0,
+  "ownershipVerified": false,
+  "privateRawRowsCommitted": false,
+  "schema": "h48-gpt01-aster-signed-recapture-summary/v1",
+  "startUtc": "2026-09-13T00:00:00.000Z",
+  "verifiedResponsePages": 22,
+  "weeklyIncomeRows": [
+    78,
+    140,
+    54,
+    74,
+    36,
+    54,
+    31,
+    17,
+    55,
+    21,
+    0
+  ],
+  "windowCount": 11
+}
