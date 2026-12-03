@@ -73,7 +73,7 @@ BASE_ENV_FILES = (
 BUNDLE_OPERATION = "STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE"
 BUNDLE_SCOPE = "STABLE4_SCOPED_RUNNERS"
 BUNDLE_SOURCE_SHA = "8de75d21b838e495af70744f6381717ba5048292"
-BUNDLE_PLAN_SHA256 = "d12e8840aa95aeda5aedeed83f3abd57cd258ac2762f2b2010014b5515479cdf"
+BUNDLE_PLAN_SHA256 = "49c8b6cd5a170c8f9ba30c573e8e5c60b6022ea2f538fbab5de0b4a1fb938a3e"
 # The bundle plan binds the Root executor revision as well as the trading
 # release.  Updating the executor contract therefore produces a new exact
 # plan/approval instead of silently reusing an older monitor-only request.
