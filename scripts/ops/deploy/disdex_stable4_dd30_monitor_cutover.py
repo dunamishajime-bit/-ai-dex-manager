@@ -1378,11 +1378,13 @@ def monitor_service_diagnostic(unit: str) -> str:
         }
     except Exception as exc:  # pragma: no cover - root-only fallback
         return "SYSTEMD_DIAGNOSTIC_FAILED:" + safe_text(exc)
-    details = [
-        f"{key}={safe_text(value, 80)}"
-        for key, value in values.items()
-        if value
-    ]
+    # Put the watchdog's sanitized audit result first.  The outer cutover
+    # error is intentionally bounded to keep logs safe; appending systemd's
+    # verbose properties first used to truncate the only actionable invariant
+    # (for example, a runner or safety-daemon error) before it reached the
+    # operator.  This is diagnostic-only and never changes the fail-closed
+    # decision.
+    audit_details = []
     if unit == MONITOR_WATCHDOG_UNIT:
         audit_path = MONITOR_HEALTH_ROOT / "private" / "watchdog-current-audit.json"
         if audit_path.is_file() and not audit_path.is_symlink():
@@ -1390,15 +1392,20 @@ def monitor_service_diagnostic(unit: str) -> str:
                 audit = read_json(audit_path)
                 errors = audit.get("errors")
                 if isinstance(errors, list):
-                    details.append("auditErrors=" + safe_text("|".join(map(str, errors)), 500))
+                    audit_details.append("auditErrors=" + safe_text("|".join(map(str, errors)), 500))
                 restart_calls = audit.get("restartCalls")
                 if isinstance(restart_calls, list):
-                    details.append("auditRestartCalls=" + safe_text(",".join(map(str, restart_calls)), 240))
+                    audit_details.append("auditRestartCalls=" + safe_text(",".join(map(str, restart_calls)), 240))
                 if "exitCode" in audit:
-                    details.append("auditExitCode=" + safe_text(audit.get("exitCode"), 40))
+                    audit_details.append("auditExitCode=" + safe_text(audit.get("exitCode"), 40))
             except Exception as exc:  # pragma: no cover - root-only fallback
-                details.append("auditReadFailed=" + safe_text(exc, 160))
-    return safe_text(";".join(details), 1200)
+                audit_details.append("auditReadFailed=" + safe_text(exc, 160))
+    systemd_details = [
+        f"{key}={safe_text(value, 80)}"
+        for key, value in values.items()
+        if value
+    ]
+    return safe_text(";".join([*audit_details, *systemd_details]), 1200)
 
 
 def start_monitor_supervisors() -> None:
