@@ -62,7 +62,7 @@
     "docs/implementation/H48_GPT04_T14_HP_APPROVAL_CONTRACT_20261202.md": "c17366741649d5b5327029fe22954baf2a04bc803b2f190ecb89fe8d278446de",
     "docs/implementation/H48_GPT04_T15_ROOT_ISSUER_AUDIT_20261202.md": "1b2563ef365795542f13b1c5f9f9be52be72e16f0cfb641074ed3e7ed2da778a",
     "docs/implementation/H48_GPT04_T16_HP_HANDOFF_20261202.md": "b2283c45ca957c9a2d85b225110cb605ec80d23e40453bfa06ea41055268e918",
-    "docs/implementation/H48_GPT05_FINAL_HANDOFF_20261203.md": "55036357895fe1e3e9d8e73b479cef235acbf9c716a041c7d6d36f24f0e7ab5b",
+    "docs/implementation/H48_GPT05_FINAL_HANDOFF_20261203.md": "574719cef6b2f60d146236803aeb1f5945320a0d4d7ff9180f976e6dd53c7c96",
     "docs/implementation/H48_STOP8_CERTIFICATE_PREFLIGHT_20261201.json": "591539d9266a4e941c6757dcefbf2056357a7e0a6fd763c20b128e6df4d8bc1a",
     "docs/implementation/H48_STOP8_CERTIFICATE_PREPARATION_20261201.md": "a3d1ede30a5ab71f1d49f7347cf28fd9aabba617359bb85cd52e4a1f872e0fc9",
     "docs/implementation/H48_STOP8_DD_CONTINUITY_AUDIT_20261202.md": "e7670da1d80f0d4d68f9dd445706e1aaa16e61f7000c433df3df17d47cf2c0c1",
@@ -74,6 +74,7 @@
     "docs/implementation/H48_STOP8_ROOT_CERTIFICATE_INSTALL_CANDIDATE_20261201.md": "e11642df8d75be14e631c539ad40793fd30d21608fcfa08dec0ff43183101e11",
     "docs/implementation/H48_STOP8_SHADOW_AND_SIZING_CI_20261202.md": "d79dee335c720d2fce8fbddaa55a57194c71ccaf44378d3e58373e43dfcecada",
     "docs/production/STABLE4_DD30_INTEGRATED_SOURCE_MANIFEST_20261123.json": "c64345256fe2f767d9b5ad6e8a2187c875099b28fc781a7c944b7a9fdcda99f2",
+    "docs/research/h48-gpt01-official-mtm-20261202/aster-historical-lineage-review.json": "5f34c4f3f65f3aa212d613d8f9fe7fea3cc2d6ef7a438b5bc6aca0b78b40d0a9",
     "docs/research/h48-gpt01-official-mtm-20261202/aster-order-notification-review.json": "80f03ba031605255a5ac8589027af97c3786b044d1d242c3ffb4da906643fa12",
     "docs/research/h48-gpt01-official-mtm-20261202/aster-signed-joined-review.json": "cd0bf1c47afd2408258c9b98c127dee15d8ed9b39b2ff3b032075efdd985bf5f",
     "docs/research/h48-gpt01-official-mtm-20261202/aster-signed-recapture-summary.json": "95df754c01c6c786c738263d907f5275ea207981dd68b8b71f378ae7ac21756b",
@@ -103,6 +104,7 @@
     "scripts/ops/test_disdex_stable4_dd30_live_preflight.py": "acc119dad658dbd38c93d12e654285ea04ffe280de1ce2390480fdbfaabd170e",
     "scripts/ops/test_disdex_stable4_runner_bundle.py": "6a2880d5309f447453d527fff5be1a45458ae7d7bdb38cd2bbd09520120025c1",
     "scripts/ops/test_disdex_stable4_runner_bundle_workflow.py": "90da54e583d963c6594d3feb15458fe37446de87c26dfa9b50c54f4aa35e75b3",
+    "scripts/research/gpt02-h48-order-notification-audit-20261204.py": "357907a84dc2e6305220b7982ad2e92656703aeff14739b50f40049c7c705d4d",
     "scripts/research/gpt02-h48-recapture-dd-boundary-20261204.py": "6f2ac32968cafad5199bb9732002829f5b837407ae28bd36f4cf64d47151bdbe",
     "scripts/research/gpt02-h48-shadow-sizing-boundary-20261204.ts": "b98364afcc69cbff1d2ad2ac49714e406b7806c5df0ac53dbdb1f05c2b95b577",
     "scripts/research/gpt02-h48-verify-original-gross-20261202.py": "811afbd1cb4f1946c5275890de13b19643d0b6316b72c3276d9fcd55e208be20",
@@ -126,6 +128,17 @@
     "tests/stable4-runner-bundle.test.ts": "f6cb69b5fe67d6491e220e619b57738d8fc13bc1d50911514925a817e1f1146f",
     "tests/test_h48_stop8_certificate_preflight.py": "a14d89506b441ed49f4f0e525bb963a8d6193cfc529263f96d53e10e99d9b0cc"
   },
+  "gpt05IndependentNotificationAudit": {
+    "candidateFills": 122,
+    "candidateOrders": 105,
+    "formalDdAdmissible": false,
+    "notificationHashes": 106,
+    "ownerAttested": 0,
+    "pass": true,
+    "privateRowsExported": false,
+    "sourceSha": "89cf95d786374b3bb27fc333bd6d68df41046473",
+    "unmatchedFills": 71
+  },
   "gpt05PrivateAudit": {
     "distinctReturnedOrders": 306,
     "exactCommission": 190,
@@ -145,7 +158,15 @@
     "trades": 193
   },
   "hashDefinition": "SHA256 of exact Git blob bytes; excludes this self-referential manifest",
-  "integratedSourceShaBeforeEvidenceCommit": "f2bc6d50ce202c8816801028b1cec64820b99f8f",
+  "historicalLineageEvidence": {
+    "candidateFills": 134,
+    "candidateOrders": 115,
+    "formalDdAdmissible": false,
+    "gpt05IndependentHistoricalReplay": false,
+    "ownerAttested": 0,
+    "unresolvedFills": 59
+  },
+  "integratedSourceShaBeforeEvidenceCommit": "40acb72f121ed4e65551dfc8b519071d7d4c5368",
   "intermediateIntegrationCi": {
     "headSha": "75b9435ca27e577c6833dec2d9635c4931e47828",
     "runId": 47229644501,
@@ -193,8 +214,8 @@
     "officialOrdersMatched": 165
   },
   "peerShas": {
-    "GPT01": "e20253d22e546a39b829bab931c4abc829d4cb1f",
-    "GPT02": "2926db05805a5486eace0dda12dd960e68e465bd",
+    "GPT01": "9596b55853305f4e59673fd3ec61c81330de0fa7",
+    "GPT02": "89cf95d786374b3bb27fc333bd6d68df41046473",
     "GPT03": "66a2aee8e39c804f9ee24306553bfa55de017191",
     "GPT04": "86cc1ccadc89c6c3f60725d4df61858539a53165"
   },
