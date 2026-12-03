@@ -1,4 +1,4 @@
-﻿# H48 GPT05 final handoff - 2026-12-03
+# H48 GPT05 final handoff - 2026-12-03
 
 Status: SOURCE-ONLY VERIFIED; production release readiness BLOCKED. No activation, production writes, issuance or order permit.
 
@@ -24,3 +24,8 @@ GPT05 SSH read-only attempt to configured public host denied (publickey, exit 25
 
 ## Codex handoff boundaries
 Use this branch as a source-review candidate only. Before any separate production approval, obtain independently authenticated complete official source data and continuous MTM; reconcile existing ledger without initialization; obtain explicitly approved sizing and certificate limits; independently verify exact runtime/source/plan and protected HP/Root chain. Re-run offline CI against the exact future reviewed SHA and verify distinct approval scope. Any missing condition remains BLOCKED. This handoff does not authorize deployment, approval publication, issuance, order execution, or HOLD changes.
+
+## 2026-12-04 follow-up
+- Run 47121748554 at c8d0132b failed the actual store retry test. Fixed deterministic equal-createdAt ordering in file-backed store; new insertions precede peers and existing updates preserve tie order. Frozen-time reproduction failed before fix, 34/34 related tests passed after fix. TTL and approval policy unchanged.
+- Master 05b35594bd0bfd323039f1a09650f55c1b3809a5 integrated with all six changed files preserved; source gate and full tsc PASS; notification regression PASS. GPT03 47965fd7aedf88b10ddc13930b70c4eada25db8c integrated read-only display decoder, 26/26 combined targeted tests PASS. No actual HP log transport or production Native connection.
+- Latest candidate is subject to exact-SHA CI; prior successful run 47119987540 is historical only. Formal readiness remains BLOCKED.
