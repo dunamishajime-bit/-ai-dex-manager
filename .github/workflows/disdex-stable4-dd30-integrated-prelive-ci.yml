@@ -74,6 +74,8 @@ jobs:
       - name: Execute formal seven-Runner and H48 safety contracts (monitor-only)
         run: |
           node --import tsx --test \
+            tests/hype-fill-notification-wiring.test.mjs \
+            tests/hype-systemd-contract.test.mjs \
             tests/stable4-formal-runner-cycle.test.ts \
             tests/stable4-native-runner-contracts.test.ts \
             tests/v12-v4-adopted-r21.test.ts \
