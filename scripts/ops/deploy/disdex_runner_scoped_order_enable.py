@@ -15,13 +15,11 @@ import json
 import os
 from pathlib import Path
 import re
-import shlex
 import stat
 import subprocess
 import sys
 import tempfile
 import time
-from datetime import datetime, timezone
 from typing import Any, Callable
 
 
@@ -47,61 +45,14 @@ OVERLAY_ROOT = Path("/var/lib/disdex/runner-order-enable")
 EXECUTION_LOCK = Path("/var/lib/disdex/unified-deploy/deployment-execution.lock")
 RECEIPT_ROOT = Path("/var/lib/disdex/unified-deploy/receipts")
 ACK = "I_ACK_REAL_MONEY_LIVE_ACTIVATION"
-V4_EXECUTION_STATE = Path("/var/lib/disdex/v12-v4/orders.json")
-FET_EXECUTION_STATE = Path("/var/lib/disdex/fet-brk48-residual/state.json")
-IDLE_EXECUTION_STATE = Path("/var/lib/disdex/idle-priority/state.json")
-IDLE_RESIDUAL_STATE = Path("/var/lib/disdex/idle-priority/residual-long-state.json")
-PENDING_EXPOSURE = Path("/var/lib/disdex/shared/pending-exposure.json")
-ACCOUNT_ORDER_LOCK = Path("/var/lib/disdex/shared/account-order.lock")
-# V4's durable orders ledger is larger than the generic control-file bound.
-# Keep the exception narrow and bounded to this exact state path.
-V4_STATE_LINEAGE_MAX_BYTES = 3_000_000
-# Matches lib/idle-residual-long-state.ts.  A stale flat residual state may be
-# refreshed only after a fresh signed flat GET and while the Runner is stopped.
-IDLE_RESIDUAL_STATE_MAX_AGE_MS = 3 * 60 * 60 * 1000
-IDLE_RESIDUAL_STATE_CLOCK_SKEW_MS = 60_000
-RUNTIME_ENV_DIR = Path("/etc/disdex/current-runtime")
-BASE_ENV_FILES = (
-    Path("/etc/disdex/disdex-v13d-v11eq-v96.env"),
-    Path("/etc/disdex/disdex-v12-pengu-v2-v52.env"),
-    Path("/etc/disdex/disdex-quality102-causal-v1.env"),
-    Path("/etc/disdex/disdex-v12-v4.env"),
-)
 
 # One Owner approval may cover exactly these six Runner permits.  HYPE is
 # intentionally excluded because it has the independent H48 certificate path.
 BUNDLE_OPERATION = "STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE"
 BUNDLE_SCOPE = "STABLE4_SCOPED_RUNNERS"
-BUNDLE_SOURCE_SHA = "8de75d21b838e495af70744f6381717ba5048292"
-BUNDLE_PLAN_SHA256 = "49c8b6cd5a170c8f9ba30c573e8e5c60b6022ea2f538fbab5de0b4a1fb938a3e"
-# The bundle plan binds the Root executor revision as well as the trading
-# release.  Updating the executor contract therefore produces a new exact
-# plan/approval instead of silently reusing an older monitor-only request.
-BUNDLE_CONTRACT_REVISION = "d1d7fd0744114e9790ef19019e371bd24c68a60759289b3d61531ecc39ee9a07"
-BUNDLE_OPERATOR_TARGET = "DD1296_FINAL_ALLIN_10BPS"
-# The monitor cutover deliberately leaves the canonical operator artifact
-# untouched.  The scoped bundle uses four private, root-owned artifacts so a
-# six-runner activation never grants HYPE (which has its own H48 contract).
-BUNDLE_ACTIVATION_PATHS = {
-    "global": Path("/var/lib/disdex/shared/operator-activation/stable4-bundle-global.json"),
-    "v4": Path("/var/lib/disdex/shared/operator-activation/stable4-bundle-v4.json"),
-    "q102": Path("/var/lib/disdex/shared/operator-activation/stable4-bundle-q102.json"),
-    "v52": Path("/var/lib/disdex/shared/operator-activation/stable4-bundle-v52.json"),
-}
-BUNDLE_ACTIVATION_GROUP = {
-    "V12_V4": "v4",
-    "PENGU_V8": "global",
-    "QUALITY102_CAUSAL_V1": "q102",
-    "V52": "v52",
-    "FET_BRK48_RESIDUAL": "global",
-    "IDLE_PRIORITY_SHORT": "global",
-}
-BUNDLE_ACTIVATION_TARGET = {
-    "v4": "V12_V4_V2_M150_D05_CORE_NATIVE",
-    "global": BUNDLE_OPERATOR_TARGET,
-    "q102": BUNDLE_OPERATOR_TARGET,
-    "v52": BUNDLE_OPERATOR_TARGET,
-}
+BUNDLE_SOURCE_SHA = "e4d100c5ad3aa09f61a702bc9d22fd21f2f96754"
+# SHA-256 of the canonical bytes in config/stable4-dd30-runner-bundle-manifest.json.
+BUNDLE_PLAN_SHA256 = "cc1dd12d13b06d1303510031c52d89238e29dba61cd3b69b458d5b07f61ef461"
 
 # These are the immutable Runner pins audited immediately before this
 # implementation.  A new release must update this map and its Owner-approved
@@ -115,12 +66,12 @@ PINNED_SOURCE_BY_RUNNER = {
     "IDLE_PRIORITY_SHORT": BUNDLE_SOURCE_SHA,
 }
 PINNED_PLAN_BY_RUNNER = {
-    "V12_V4": "05e18507454140dee2bb12dee20b4a96843e892ad093818bc4e5aceee4137a93",
-    "PENGU_V8": "05e18507454140dee2bb12dee20b4a96843e892ad093818bc4e5aceee4137a93",
-    "QUALITY102_CAUSAL_V1": "05e18507454140dee2bb12dee20b4a96843e892ad093818bc4e5aceee4137a93",
-    "V52": "05e18507454140dee2bb12dee20b4a96843e892ad093818bc4e5aceee4137a93",
-    "FET_BRK48_RESIDUAL": "05e18507454140dee2bb12dee20b4a96843e892ad093818bc4e5aceee4137a93",
-    "IDLE_PRIORITY_SHORT": "05e18507454140dee2bb12dee20b4a96843e892ad093818bc4e5aceee4137a93",
+    "V12_V4": "40331339c89e86617a94b054cf22c32d3dc930369d75ff4d7bc441ae2d8528e5",
+    "PENGU_V8": "40331339c89e86617a94b054cf22c32d3dc930369d75ff4d7bc441ae2d8528e5",
+    "QUALITY102_CAUSAL_V1": "40331339c89e86617a94b054cf22c32d3dc930369d75ff4d7bc441ae2d8528e5",
+    "V52": "40331339c89e86617a94b054cf22c32d3dc930369d75ff4d7bc441ae2d8528e5",
+    "FET_BRK48_RESIDUAL": "40331339c89e86617a94b054cf22c32d3dc930369d75ff4d7bc441ae2d8528e5",
+    "IDLE_PRIORITY_SHORT": "40331339c89e86617a94b054cf22c32d3dc930369d75ff4d7bc441ae2d8528e5",
 }
 
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
@@ -459,7 +410,14 @@ def build_common_kill_switch_overlay(base: bytes, *, runner: str, permit_module_
 
 
 def _function_body_opening(text: str, start: int) -> int:
-    """Find a function body brace while skipping parameter type braces."""
+    """Find a function body's opening brace, skipping parameter type braces.
+
+    TypeScript functions may contain object types/defaults in their parameter
+    list (for example ``options: { consumer?: ... } = {}``).  A plain
+    ``text.find('{')`` therefore selects a parameter brace and leaves the old
+    function tail behind when building the overlay.  Track parentheses and
+    return the first brace outside the parameter list instead.
+    """
     paren_depth = 0
     quote: str | None = None
     escaped = False
@@ -498,7 +456,7 @@ def _function_body_opening(text: str, start: int) -> int:
             block_comment = True
             i += 2
             continue
-        if ch in ('"', "'"):
+        if ch in ('"', "'", "`"):
             quote = ch
             i += 1
             continue
@@ -510,6 +468,8 @@ def _function_body_opening(text: str, start: int) -> int:
             return i
         i += 1
     return -1
+
+
 def _matching_brace(text: str, opening: int) -> int:
     depth = 0
     quote: str | None = None
@@ -587,289 +547,145 @@ def build_env(*, runner: str, source_sha: str, plan_sha256: str, approval_id: st
     ).encode("ascii")
 
 
-def build_dropin(*, unit: str, overlay_source: Path, base_target: Path, env_file: Path) -> bytes:
+def _live_runtime_contract(*, runner: str, source_sha: str, unit: str) -> tuple[list[str], str]:
+    """Return the SHA-pinned LIVE environment and entrypoint for one Runner.
+
+    The monitor cutover installs a later systemd drop-in whose ``ExecStart``
+    deliberately launches a shadow/monitor daemon and exports explicit
+    ``*_LIVE_* = false`` values.  Installing only the permit therefore cannot
+    make an order path live: systemd keeps the monitor command as the effective
+    command.  The order permit transaction must replace that command with the
+    certified live entrypoint and override only the Runner-specific flags.
+
+    HYPE is intentionally absent.  It has its own H48 certificate/permit path
+    and must never be armed by this six-Runner bundle.
+    """
+    require(runner in RUNNER_SPECS, "RUNNER_LIVE_CONTRACT_NOT_SUPPORTED")
+    require(SHA_RE.fullmatch(source_sha) is not None, "SOURCE_SHA_INVALID")
+    release = f"/home/deploy/disdex-trading/releases/{source_sha}"
+    shared = [
+        f"Environment=DISDEX_RELEASE_SHA={source_sha}",
+        f"Environment=DISDEX_RUNTIME_COMMIT_SHA={source_sha}",
+        f"Environment=DISDEX_RUNTIME_SHA={source_sha}",
+        f"Environment=DISDEX_RELEASE_ROOT={release}",
+        "Environment=DISDEX_ACCOUNT_LOCK_PATH=/var/lib/disdex/shared/account-order.lock",
+        "Environment=DISDEX_PENDING_EXPOSURE_REGISTRY_PATH=/var/lib/disdex/shared/pending-exposure.json",
+        "Environment=DISDEX_SHARED_CRYPTO_DAILY_RISK_FILE=/var/lib/disdex/shared/crypto-daily-risk.json",
+        "Environment=STRICT_PORTFOLIO_PLANNER_ACTIVE=true",
+        "Environment=CRYPTO_GROSS_CAP=3.0",
+        "Environment=STOCK_GROSS_CAP=4.0",
+        "Environment=TOTAL_GROSS_CAP=4.25",
+        "Environment=DISDEX_SHARED_CRYPTO_MAX_DAILY_LOSS_PCT=7.5",
+    ]
+    if runner == "V12_V4":
+        env = shared + [
+            "Environment=V12_V4_OPERATION_MODE=CERTIFIED",
+            "Environment=V12_V4_ORDERS_ENABLED=true",
+            f"Environment=V12_V4_LIVE_ACK={source_sha}",
+            f"Environment=V12_V4_SERVICE_UNIT={unit}",
+            "Environment=V12_V4_HEALTH_STATE_PATH=/var/lib/disdex/v12-v4/heartbeat.json",
+            "Environment=V12_BASE_GROSS_CAP=2.0",
+            "Environment=V12_DYNAMIC_GROSS_CAP=2.0",
+            "Environment=V12_GROSS_CAP=2.0",
+            "Environment=PENGU_GROSS_CAP=1.0",
+        ]
+        command = f"{release}/node_modules/.bin/tsx scripts/v12-v4-production-runner.ts --daemon"
+    elif runner == "PENGU_V8":
+        env = shared + [
+            "Environment=PENGU_DUAL_LS_V2_MODE=LIVE",
+            "Environment=PENGU_DUAL_LS_V2_ENABLED=true",
+            "Environment=PENGU_DUAL_LS_V2_LIVE_TRADING_ENABLED=true",
+            "Environment=PENGU_DUAL_LS_V2_LIVE_EXECUTION_ENABLED=true",
+            "Environment=PENGU_DUAL_LS_V2_MAX_GROSS=1.0",
+            "Environment=PENGU_DUAL_LS_V2_PORTFOLIO_GROSS_CAP=3.0",
+            "Environment=PENGU_DUAL_LS_V2_MAX_DAILY_LOSS_PCT=7.5",
+            "Environment=PENGU_DUAL_LS_V2_STATE_DIR=/var/lib/disdex/pengu-dual-ls-v2",
+            "Environment=PENGU_DUAL_LS_V2_KILL_SWITCH_FILE=/var/lib/disdex/shared/kill-switch.json",
+        ]
+        command = f"{release}/node_modules/.bin/tsx scripts/disdex-pengu-dual-ls-v2-live-runner.ts --daemon"
+    elif runner == "QUALITY102_CAUSAL_V1":
+        env = shared + [
+            "Environment=QUALITY102_CAUSAL_V1_MODE=LIVE",
+            "Environment=QUALITY102_CAUSAL_V1_ENABLED=true",
+            "Environment=QUALITY102_CAUSAL_V1_LIVE_TRADING_ENABLED=true",
+            "Environment=QUALITY102_CAUSAL_V1_LIVE_EXECUTION_ENABLED=true",
+            "Environment=QUALITY102_CAUSAL_V1_OPERATOR_ARMED=true",
+            "Environment=QUALITY102_CAUSAL_V1_MAX_GROSS=3.0",
+            "Environment=QUALITY102_CAUSAL_V1_MAX_DAILY_LOSS_PCT=7.5",
+            f"Environment=QUALITY102_CAUSAL_V1_LIVE_ACK={source_sha}",
+            "Environment=QUALITY102_CAUSAL_V1_STATE_DIR=/var/lib/disdex/quality102-causal-v1",
+            "Environment=QUALITY102_CAUSAL_V1_KILL_SWITCH_FILE=/var/lib/disdex/shared/kill-switch.json",
+            "Environment=QUALITY102_LIVE_SELECTOR_PARITY=false",
+            # This legacy selector flag must stay false; the certified live
+            # gate is the three explicit runtime flags above.
+            "Environment=QUALITY102_LIVE_ENABLED=false",
+            "Environment=QUALITY102_LIVE_BLOCKED_FAIL_CLOSED=true",
+        ]
+        command = f"{release}/node_modules/.bin/tsx scripts/disdex-quality102-causal-v1-live-runner.ts --daemon"
+    elif runner == "V52":
+        env = shared + [
+            "Environment=DISDEX_V52_MONITOR_ONLY=false",
+            "Environment=DISDEX_V52_ASTER_ONLY_LIVE_EXECUTION_ENABLED=true",
+            "Environment=DISDEX_V52_ASTER_ONLY_LIVE_ACKNOWLEDGEMENT=I_ACCEPT_REAL_MONEY_V96_V52_ASTER_ONLY",
+            "Environment=DISDEX_V52_REAL_TICK_ENABLED=true",
+            "Environment=DISDEX_V52_ASTER_ONLY_STATE_DIR=/var/lib/disdex/v52-aster-only",
+            "Environment=DISDEX_V52_ASTER_ONLY_KILL_SWITCH_FILE=/var/lib/disdex/shared/kill-switch.json",
+            "Environment=DISDEX_V52_CRYPTO_GROSS_CAP=3.0",
+            "Environment=DISDEX_V52_STOCK_GROSS_CAP=4.0",
+            "Environment=DISDEX_V52_V11_GROSS_CAP=2.0",
+            "Environment=DISDEX_V52_V50_GROSS_CAP=2.0",
+            "Environment=DISDEX_V52_PORTFOLIO_GROSS_CAP=4.25",
+            f"Environment=DISDEX_V52_SERVICE_UNIT={unit}",
+        ]
+        command = f"{release}/.venv2/bin/python scripts/disdex_v52_aster_only_live_engine.py --mode live --daemon"
+    elif runner == "FET_BRK48_RESIDUAL":
+        env = shared + [
+            "Environment=FET_BRK48_LIVE_ENABLED=true",
+            "Environment=FET_BRK48_STATE_PATH=/var/lib/disdex/fet-brk48-residual/state.json",
+            "Environment=DISDEX_SHARED_CRYPTO_DAILY_RISK_FILE=/var/lib/disdex/shared/crypto-daily-risk.json",
+            "Environment=DISDEX_TRADE_FILL_NOTIFICATION_ENABLED=true",
+            "Environment=DISDEX_TRADE_FILL_NOTIFICATION_MODE=live",
+            "Environment=DISDEX_TRADE_FILL_NOTIFICATION_SPOOL_PATH=/var/lib/disdex/shared/trade-fill-notifications/inbox.jsonl",
+            "Environment=DISDEX_TRADE_FILL_STRATEGY_ID=FET_BRK48_RESIDUAL",
+        ]
+        command = f"{release}/node_modules/.bin/tsx scripts/disdex-fet-brk48-live-runner.ts --daemon"
+    elif runner == "IDLE_PRIORITY_SHORT":
+        env = shared + [
+            f"Environment=DISDEX_RUNTIME_SHA={source_sha}",
+            f"Environment=DISDEX_RELEASE_ROOT={release}",
+            "Environment=DISDEX_IDLE_PRIORITY_MODE=LIVE",
+            "Environment=DISDEX_IDLE_PRIORITY_ENABLED=true",
+            "Environment=DISDEX_IDLE_PRIORITY_OPERATOR_ARMED=true",
+            "Environment=DISDEX_IDLE_PRIORITY_STATE_PATH=/var/lib/disdex/idle-priority/state.json",
+            "Environment=DISDEX_IDLE_PRIORITY_DECISION_PATH=/var/lib/disdex/idle-priority/decision.json",
+            "Environment=DISDEX_IDLE_PRIORITY_DECISION_DETAILS_PATH=/var/lib/disdex/idle-priority/decision-details.json",
+            "Environment=DISDEX_OPERATOR_ACTIVATION_PATH=/var/lib/disdex/shared/operator-activation/current.json",
+            "Environment=DISDEX_TRADE_FILL_NOTIFICATION_ENABLED=true",
+            "Environment=DISDEX_TRADE_FILL_NOTIFICATION_MODE=live",
+            "Environment=DISDEX_TRADE_FILL_NOTIFICATION_SPOOL_PATH=/var/lib/disdex/shared/trade-fill-notifications/inbox.jsonl",
+            "Environment=DISDEX_TRADE_FILL_STRATEGY_ID=IDLE_PRIORITY_SHORT",
+        ]
+        command = f"{release}/node_modules/.bin/tsx scripts/disdex-idle-priority-short-live-runner.ts --daemon"
+    else:  # pragma: no cover - guarded by the explicit runner set above
+        raise ValueError("RUNNER_LIVE_CONTRACT_NOT_SUPPORTED")
+    return env, command
+
+
+def build_dropin(*, unit: str, runner: str, source_sha: str,
+                 overlay_source: Path, base_target: Path, env_file: Path) -> bytes:
     require(unit.endswith(".service"), "UNIT_INVALID")
+    env_lines, command = _live_runtime_contract(runner=runner, source_sha=source_sha, unit=unit)
     return (
         "[Service]\n"
         "# Runner-scoped permit overlay; canonical GLOBAL HOLD remains active.\n"
         f"BindReadOnlyPaths={overlay_source}:{base_target}\n"
         f"EnvironmentFile={env_file}\n"
+        + "WorkingDirectory=/home/deploy/disdex-trading/releases/" + source_sha + "\n"
+        + "\n".join(env_lines) + "\n"
+        + "# Reset the monitor-only ExecStart only after the exact permit is installed.\n"
+        + "ExecStart=\n"
+        + f"ExecStart={command}\n"
     ).encode("utf-8")
-
-
-def _activation_path_for_runner(runner: str) -> Path:
-    group = BUNDLE_ACTIVATION_GROUP.get(runner)
-    require(group in BUNDLE_ACTIVATION_PATHS, "BUNDLE_ACTIVATION_GROUP_INVALID:" + runner)
-    return BUNDLE_ACTIVATION_PATHS[group]
-
-
-def _live_runner_command(runner: str, release: Path) -> str:
-    """Return the production entry point, never a monitor/shadow command."""
-    node = release / "node_modules/.bin/tsx"
-    if runner == "V12_V4":
-        return f"{node} {release}/scripts/v12-v4-production-runner.ts --daemon"
-    if runner == "PENGU_V8":
-        return f"{node} {release}/scripts/disdex-pengu-dual-ls-v2-live-runner.ts --daemon"
-    if runner == "QUALITY102_CAUSAL_V1":
-        return f"{node} {release}/scripts/disdex-quality102-causal-v1-live-runner.ts --daemon"
-    if runner == "V52":
-        # Use the immutable release virtualenv used by the canonical live
-        # wiring.  The system interpreter is intentionally not used: it can
-        # lack the pinned venue/signature dependencies and would make the
-        # source SHA claim meaningless at runtime.
-        return f"{release}/.venv2/bin/python {release}/scripts/disdex_v52_aster_only_live_engine.py --mode live --daemon"
-    if runner == "FET_BRK48_RESIDUAL":
-        return f"{node} {release}/scripts/disdex-fet-brk48-live-runner.ts --daemon"
-    if runner == "IDLE_PRIORITY_SHORT":
-        return f"{node} {release}/scripts/disdex-idle-priority-short-live-runner.ts --daemon"
-    raise ValueError("RUNNER_LIVE_COMMAND_UNSUPPORTED:" + runner)
-
-
-def _live_runner_environment(runner: str, source_sha: str, activation_path: Path) -> dict[str, str]:
-    """Only the canonical live flags are allowed in the activation overlay."""
-    common = {
-        "DISDEX_RELEASE_SHA": source_sha,
-        "DISDEX_RUNTIME_SHA": source_sha,
-        "DISDEX_RUNTIME_COMMIT_SHA": source_sha,
-        "DISDEX_OPERATOR_ACTIVATION_PATH": str(activation_path),
-        "DISDEX_ASTER_GLOBAL_RATE_BUDGET_PATH": "/var/lib/disdex/shared/aster-rate-budget.json",
-        "DISDEX_SHARED_KILL_SWITCH_FILE": str(HOLD_PATH),
-        "DISDEX_V13D_V11EQ_V96_KILL_SWITCH_FILE": str(HOLD_PATH),
-        "DISDEX_V52_ASTER_ONLY_KILL_SWITCH_FILE": str(HOLD_PATH),
-        "DISDEX_V96_KILL_SWITCH_FILE": str(HOLD_PATH),
-        "PENGU_DUAL_LS_V2_KILL_SWITCH_FILE": str(HOLD_PATH),
-        "QUALITY102_CAUSAL_V1_KILL_SWITCH_FILE": str(HOLD_PATH),
-        "DISDEX_SHARED_CRYPTO_MAX_DAILY_LOSS_PCT": "7.5",
-        "DISDEX_SHARED_CRYPTO_DAILY_LOSS_PCT": "7.5",
-        "DISDEX_PORTFOLIO_DD_GOVERNOR_PATH": "/var/lib/disdex/shared/portfolio-dd-governor.json",
-        "DISDEX_PENDING_EXPOSURE_REGISTRY_PATH": "/var/lib/disdex/shared/pending-exposure.json",
-        "DISDEX_KILL_SWITCH_RECOVERY_GRACE_MS": "600000",
-        "CRYPTO_GROSS_CAP": "3.0",
-        "STOCK_GROSS_CAP": "4.0",
-        "TOTAL_GROSS_CAP": "4.25",
-    }
-    if runner == "V12_V4":
-        return {
-            **common,
-            "STRICT_PORTFOLIO_PLANNER_ACTIVE": "true",
-            "V12_BASE_GROSS_CAP": "2.0",
-            "V12_DYNAMIC_GROSS_CAP": "2.0",
-            "V12_GROSS_CAP": "2.0",
-            "V12_LIVE_COMMIT_SHA": source_sha,
-            "V12_LIVE_ACK": source_sha,
-            "V12_V4_OPERATION_MODE": "CERTIFIED",
-            "V12_V4_ORDERS_ENABLED": "true",
-            "V12_V4_LIVE_ACK": source_sha,
-            "V12_V4_HEALTH_STATE_PATH": "/var/lib/disdex/v12-v4/heartbeat.json",
-            "DISDEX_ACCOUNT_LOCK_PATH": "/var/lib/disdex/shared/account-order.lock",
-        }
-    if runner == "PENGU_V8":
-        return {
-            **common,
-            "STRICT_PORTFOLIO_PLANNER_ACTIVE": "true",
-            "V12_BASE_GROSS_CAP": "2.0",
-            "V12_DYNAMIC_GROSS_CAP": "2.0",
-            "V12_GROSS_CAP": "2.0",
-            "PENGU_GROSS_CAP": "1.0",
-            "PENGU_DUAL_LS_V2_MODE": "LIVE",
-            "PENGU_DUAL_LS_V2_ENABLED": "true",
-            "PENGU_DUAL_LS_V2_LIVE_TRADING_ENABLED": "true",
-            "PENGU_DUAL_LS_V2_LIVE_EXECUTION_ENABLED": "true",
-            "PENGU_DUAL_LS_V2_MAX_GROSS": "1.0",
-            "PENGU_DUAL_LS_V2_PORTFOLIO_GROSS_CAP": "3.0",
-            "PENGU_DUAL_LS_V2_MAX_DAILY_LOSS_PCT": "7.5",
-            "PENGU_DUAL_LS_V2_STATE_DIR": "/var/lib/disdex/pengu-dual-ls-v2",
-            "PENGU_DUAL_LS_V2_STATE_PATH": "/var/lib/disdex/pengu-dual-ls-v2/runner-live.json",
-            "PENGU_DUAL_LS_V2_KILL_SWITCH_FILE": str(HOLD_PATH),
-            "DISDEX_ACCOUNT_LOCK_PATH": "/var/lib/disdex/shared/account-order.lock",
-        }
-    if runner == "QUALITY102_CAUSAL_V1":
-        return {
-            **common,
-            "STRICT_PORTFOLIO_PLANNER_ACTIVE": "true",
-            "V12_BASE_GROSS_CAP": "2.0",
-            "V12_DYNAMIC_GROSS_CAP": "2.0",
-            "V12_GROSS_CAP": "2.0",
-            "QUALITY102_CAUSAL_V1_MODE": "LIVE",
-            "QUALITY102_CAUSAL_V1_ENABLED": "true",
-            "QUALITY102_CAUSAL_V1_LIVE_TRADING_ENABLED": "true",
-            "QUALITY102_CAUSAL_V1_LIVE_EXECUTION_ENABLED": "true",
-            "QUALITY102_CAUSAL_V1_OPERATOR_ARMED": "true",
-            "QUALITY102_CAUSAL_V1_SELECTOR_MODE": "CAUSAL_V4",
-            "QUALITY102_CAUSAL_V1_MAX_GROSS": "3.0",
-            "QUALITY102_CAUSAL_V1_MAX_DAILY_LOSS_PCT": "7.5",
-            "QUALITY102_CAUSAL_V1_LIVE_ACK": source_sha,
-            "QUALITY102_Q102_ADOPTED_EXIT_POLICIES_ACK": source_sha,
-            "QUALITY102_Q102_PROFIT_FLOOR_ENABLED": "true",
-            "QUALITY102_Q102_ADOPTED_EXIT_POLICIES_ENABLED": "true",
-            "QUALITY102_CAUSAL_V1_SYMBOLS": "SUIUSDT,SEIUSDT,APTUSDT,ARBUSDT,OPUSDT,ENAUSDT,ONDOUSDT,FILUSDT,TRXUSDT",
-            "QUALITY102_CAUSAL_V1_KILL_SWITCH_FILE": str(HOLD_PATH),
-            "DISDEX_Q102_RUNTIME_SHA": source_sha,
-            "DISDEX_ACCOUNT_LOCK_PATH": "/var/lib/disdex/shared/account-order.lock",
-        }
-    if runner == "V52":
-        return {
-            **common,
-            "STRICT_PORTFOLIO_PLANNER_ACTIVE": "true",
-            "V12_BASE_GROSS_CAP": "2.0",
-            "V12_DYNAMIC_GROSS_CAP": "2.0",
-            "V12_GROSS_CAP": "2.0",
-            "DISDEX_V52_MONITOR_ONLY": "false",
-            "DISDEX_V13D_V11EQ_V96_STATE_DIR": "/var/lib/disdex/v52-aster-only",
-            "DISDEX_V11EQ_ASTER_ONLY_STATE_DIR": "/var/lib/disdex/v52-aster-only",
-            "DISDEX_V52_ASTER_ONLY_LIVE_EXECUTION_ENABLED": "true",
-            "DISDEX_MONITOR_NEW_ORDERS_ALLOWED": "true",
-            "DISDEX_V52_ASTER_ONLY_LIVE_ACKNOWLEDGEMENT": "I_ACCEPT_REAL_MONEY_V96_V52_ASTER_ONLY",
-            "DISDEX_V52_ASTER_ONLY_STATE_DIR": "/var/lib/disdex/v52-aster-only",
-            "DISDEX_V52_ASTER_ONLY_STATE_PATH": "/var/lib/disdex/v52-aster-only/runner-live.json",
-            "DISDEX_V52_ASTER_ONLY_KILL_SWITCH_FILE": str(HOLD_PATH),
-            "DISDEX_V52_CRYPTO_GROSS_CAP": "3.0",
-            "DISDEX_V52_STOCK_GROSS_CAP": "4.0",
-            "DISDEX_V52_V11_GROSS_CAP": "2.0",
-            "DISDEX_V52_V50_GROSS_CAP": "2.0",
-            "DISDEX_V52_PORTFOLIO_GROSS_CAP": "4.25",
-            "DISDEX_V96_STATE_DIR": "/var/lib/disdex/v52-aster-only",
-            "DISDEX_V96_KILL_SWITCH_FILE": str(HOLD_PATH),
-            "DISDEX_V13D_V11EQ_V96_KILL_SWITCH_FILE": str(HOLD_PATH),
-            "DISDEX_V52_SERVICE_UNIT": f"disdex-v52-aster-only@{source_sha}.service",
-        }
-    if runner == "FET_BRK48_RESIDUAL":
-        return {
-            **common,
-            "STRICT_PORTFOLIO_PLANNER_ACTIVE": "true",
-            "FET_BRK48_LIVE_ENABLED": "true",
-            "FET_BRK48_TRAILING_STOP_ENABLED": "true",
-            "FET_BRK48_TRAILING_STOP_POLICY": "FET_TRAIL_8P_GIVEBACK_4P",
-            "FET_BRK48_STATE_PATH": "/var/lib/disdex/fet-brk48-residual/state.json",
-            "DISDEX_TRADE_FILL_NOTIFICATION_ENABLED": "true",
-            "DISDEX_TRADE_FILL_NOTIFICATION_MODE": "live",
-            "DISDEX_TRADE_FILL_NOTIFICATION_SPOOL_PATH": "/var/lib/disdex/shared/trade-fill-notifications/inbox.jsonl",
-            "DISDEX_SHARED_CRYPTO_DAILY_RISK_FILE": "/var/lib/disdex/shared/crypto-daily-risk.json",
-            "DISDEX_TRADE_FILL_STRATEGY_ID": "FET_BRK48_RESIDUAL",
-        }
-    if runner == "IDLE_PRIORITY_SHORT":
-        return {
-            **common,
-            "STRICT_PORTFOLIO_PLANNER_ACTIVE": "true",
-            "DISDEX_IDLE_PRIORITY_MODE": "LIVE",
-            "DISDEX_IDLE_PRIORITY_ENABLED": "true",
-            "DISDEX_IDLE_PRIORITY_OPERATOR_ARMED": "true",
-            "DISDEX_IDLE_PRIORITY_RUNTIME_SHA": source_sha,
-            "DISDEX_IDLE_PRIORITY_PARITY_CERT_PATH": "/var/lib/disdex/shared/idle-priority-parity-cert.json",
-            "DISDEX_IDLE_PRIORITY_STATE_PATH": "/var/lib/disdex/idle-priority/state.json",
-            "DISDEX_IDLE_PRIORITY_DECISION_PATH": "/var/lib/disdex/idle-priority/decision.json",
-            "DISDEX_IDLE_PRIORITY_DECISION_DETAILS_PATH": "/var/lib/disdex/idle-priority/decision-details.json",
-            "DISDEX_IDLE_RESIDUAL_LONG_ENABLED": "true",
-            "DISDEX_IDLE_RESIDUAL_LONG_OPERATOR_ARMED": "true",
-            "DISDEX_IDLE_RESIDUAL_LONG_STATE_PATH": "/var/lib/disdex/idle-priority/residual-long-state.json",
-            "DISDEX_IDLE_RESIDUAL_LONG_PARITY_CERT_PATH": "/var/lib/disdex/shared/idle-residual-long-parity-cert.json",
-            "DISDEX_IDLE_RESIDUAL_LONG_MAX_SLIPPAGE_BPS": "20",
-            "DISDEX_IDLE_PRIORITY_MAX_SLIPPAGE_BPS": "20",
-            "DISDEX_TRADE_FILL_NOTIFICATION_ENABLED": "true",
-            "DISDEX_TRADE_FILL_NOTIFICATION_MODE": "live",
-            "DISDEX_TRADE_FILL_NOTIFICATION_SPOOL_PATH": "/var/lib/disdex/shared/trade-fill-notifications/inbox.jsonl",
-            "DISDEX_ACCOUNT_LOCK_PATH": "/var/lib/disdex/shared/account-order.lock",
-        }
-    raise ValueError("RUNNER_LIVE_ENVIRONMENT_UNSUPPORTED:" + runner)
-
-
-_LIVE_RUNNER_STATE_DIR = {
-    "V12_V4": "/var/lib/disdex/v12-v4",
-    "PENGU_V8": "/var/lib/disdex/pengu-dual-ls-v2",
-    "QUALITY102_CAUSAL_V1": "/var/lib/disdex/quality102-causal-v1",
-    "V52": "/var/lib/disdex/v52-aster-only",
-    "FET_BRK48_RESIDUAL": "/var/lib/disdex/fet-brk48-residual",
-    "IDLE_PRIORITY_SHORT": "/var/lib/disdex/idle-priority",
-}
-
-
-def build_live_dropin(*, unit: str, runner: str, source_sha: str,
-                      overlay_source: Path, base_target: Path, env_file: Path) -> bytes:
-    """Build the scoped LIVE contract and activation gate atomically.
-
-    The base monitor unit remains untouched.  The later drop-in resets only
-    ExecStart and supplies the production entry point plus a root-run
-    activation gate.  GLOBAL HOLD, STOP and shared-risk modules are still
-    enforced by the permit overlay and the runner itself.
-    """
-    require(unit.endswith(".service"), "UNIT_INVALID")
-    release = RELEASE_ROOT / source_sha
-    activation_path = _activation_path_for_runner(runner)
-    gate = release / "scripts/ops/root/disdex-live-operator-activation-gate.mjs"
-    environment = _live_runner_environment(runner, source_sha, activation_path)
-    # Legacy EnvironmentFile entries from the base unit can still contain a
-    # previous runtime SHA.  Environment= lines alone are not a sufficient
-    # identity boundary because systemd resolves EnvironmentFile values at
-    # process creation.  Prefix the actual LIVE entrypoint with the complete
-    # immutable environment so the daemon cannot inherit a stale release
-    # identity while the monitor unit remains unchanged.
-    env_prefix = " ".join(
-        f"{key}={shlex.quote(value)}" for key, value in environment.items()
-    )
-    live_command = f"/usr/bin/env {env_prefix} {_live_runner_command(runner, release)}"
-    state_dir = _LIVE_RUNNER_STATE_DIR.get(runner)
-    require(state_dir is not None, "RUNNER_LIVE_STATE_DIR_UNSUPPORTED:" + runner)
-    lines = [
-        "[Service]",
-        "# Scoped STABLE4 LIVE contract; GLOBAL HOLD remains active.",
-        f"WorkingDirectory={release}",
-        f"BindReadOnlyPaths={overlay_source}:{base_target}",
-        f"EnvironmentFile={env_file}",
-        f"EnvironmentFile=-/etc/disdex/current-runtime/{source_sha}.env",
-        f"ExecStartPre=+/usr/bin/test -f {release}/.disdex-release-sha",
-        f"ExecStartPre=+/usr/bin/grep -Fxq {source_sha} {release}/.disdex-release-sha",
-        f"ExecStartPre=+/usr/bin/node {gate} --release-root {release} --sha {source_sha} --runner {runner} --activation-path {activation_path}",
-        f"ReadWritePaths={state_dir} /var/lib/disdex/shared",
-    ]
-    lines.extend(f"Environment={key}={value}" for key, value in environment.items())
-    lines.extend([
-        "ExecStart=",
-        f"ExecStart={live_command}",
-    ])
-    return ("\n".join(lines) + "\n").encode("utf-8")
-
-
-def build_bundle_activation_artifacts(approval_record: dict[str, Any], approved_at_ms: int) -> dict[str, dict[str, Any]]:
-    """Create four exact-target artifacts for the six-runner bundle."""
-    require(type(approved_at_ms) is int and approved_at_ms > 0, "ACTIVATION_APPROVED_AT_INVALID")
-    approved_at = datetime.fromtimestamp(approved_at_ms / 1000, timezone.utc).isoformat().replace("+00:00", "Z")
-    approved_sha_by_runner = {entry["runner"]: entry["sourceSha"] for entry in BUNDLE_ENTRIES}
-    groups = {
-        "global": ["PENGU_V8", "FET_BRK48_RESIDUAL", "IDLE_PRIORITY_SHORT"],
-        "v4": ["V12_V4"],
-        "q102": ["QUALITY102_CAUSAL_V1"],
-        "v52": ["V52"],
-    }
-    result: dict[str, dict[str, Any]] = {}
-    for group, runners in groups.items():
-        result[group] = {
-            "schema": "disdex-live-operator-activation/v1",
-            "activationClass": "FULL_LIVE",
-            "contractRevision": BUNDLE_CONTRACT_REVISION,
-            "target": BUNDLE_ACTIVATION_TARGET[group],
-            "approvedSha": BUNDLE_SOURCE_SHA,
-            "approvedShaByRunner": approved_sha_by_runner,
-            "approvedRunners": runners,
-            "ordersEnabled": True,
-            "operatorAcknowledgement": ACK,
-            "approvedAt": approved_at,
-            "approvalId": approval_record.get("id"),
-        }
-        if group in {"global", "v52"}:
-            result[group]["fetCorePreemptionReady"] = True
-    return result
-
-
-def _validate_operator_activation_after_install(source_sha: str, runner: str) -> None:
-    release = RELEASE_ROOT / source_sha
-    gate = release / "scripts/ops/root/disdex-live-operator-activation-gate.mjs"
-    activation_path = _activation_path_for_runner(runner)
-    result = subprocess.run(
-        ["/usr/bin/node", str(gate), "--release-root", str(release), "--sha", source_sha,
-         "--runner", runner, "--activation-path", str(activation_path)],
-        capture_output=True, text=True, timeout=30,
-    )
-    require(result.returncode == 0, "OPERATOR_ACTIVATION_GATE_REJECTED:" + runner)
 
 
 def read_json(path: Path) -> tuple[dict[str, Any], bytes]:
@@ -926,477 +742,6 @@ def systemctl(*args: str) -> str:
     return result.stdout
 
 
-def _restart_service_and_wait(unit: str, previous_pid: int, timeout: int | None = None) -> int:
-    """Restart a Runner and require a stable new process before continuing.
-
-    A Runner can briefly return a non-zero status while its operator-readiness
-    gate is being reloaded; systemd may then recover it through the unit's
-    own Restart= policy.  Do not treat that transient status as success by
-    itself: only accept it after the same new-PID/active/running stability
-    check used by the normal path.  If the service never stabilizes, preserve
-    the fail-closed error.
-    """
-    if timeout is None:
-        timeout = RUNNER_STABILITY_TIMEOUT_SECONDS
-    result = subprocess.run(
-        ["systemctl", "restart", unit],
-        capture_output=True,
-        text=True,
-        timeout=40,
-    )
-    if result.returncode == 0:
-        return _wait_service_stable(unit, previous_pid, timeout=timeout)
-    detail = (result.stderr or result.stdout).strip()[-160:]
-    try:
-        return _wait_service_stable(unit, previous_pid, timeout=timeout)
-    except Exception as error:
-        raise RuntimeError("SYSTEMD_FAILED:restart:" + unit + ":" + detail) from error
-
-
-def _read_runtime_state(path: Path, fields: tuple[str, ...]) -> tuple[str | None, dict[str, Any] | None]:
-    """Read only the lineage fields needed before a live restart.
-
-    This intentionally refuses symlinks and malformed state.  It never writes
-    state and never treats a missing optional state file as an error.
-    """
-    try:
-        st = path.lstat()
-    except FileNotFoundError:
-        return None, None
-    require(stat.S_ISREG(st.st_mode) and not path.is_symlink(), "STATE_LINEAGE_FILE_UNSAFE:" + str(path))
-    max_bytes = V4_STATE_LINEAGE_MAX_BYTES if path == V4_EXECUTION_STATE else 2_000_000
-    require(st.st_size <= max_bytes, "STATE_LINEAGE_FILE_TOO_LARGE:" + str(path))
-    try:
-        raw = json.loads(path.read_text(encoding="utf-8"))
-    except Exception as error:
-        raise RuntimeError("STATE_LINEAGE_JSON_INVALID:" + str(path)) from error
-    require(isinstance(raw, dict), "STATE_LINEAGE_JSON_OBJECT_REQUIRED:" + str(path))
-    value: str | None = None
-    for field in fields:
-        candidate = str(raw.get(field) or "").strip().lower()
-        if candidate:
-            value = candidate
-            break
-    if value is not None:
-        require(SHA_RE.fullmatch(value) is not None, "STATE_LINEAGE_SHA_INVALID:" + str(path))
-    return value, raw
-
-
-def _migration_env_files(release: Path) -> list[Path]:
-    files = [path for path in BASE_ENV_FILES if path.is_file()]
-    # The current-runtime environment is a file named after the release SHA.
-    # It is optional because the base unit environment may be sufficient.
-    current = RUNTIME_ENV_DIR / (release.name + ".env")
-    if current.is_file() and current not in files:
-        files.append(current)
-    return files
-
-
-def _run_release_tsx(release: Path, script: str, args: list[str], extra_env: dict[str, str] | None = None) -> dict[str, Any]:
-    """Run an existing release-owned state migration without exposing env secrets."""
-    tsx = release / "node_modules/.bin/tsx"
-    target = release / script
-    require(tsx.is_file(), "STATE_LINEAGE_TSX_MISSING:" + str(tsx))
-    require(target.is_file() and not target.is_symlink(), "STATE_LINEAGE_SCRIPT_MISSING:" + str(target))
-    assignments = [f"export {key}={shlex.quote(value)}" for key, value in (extra_env or {}).items()]
-    sources = [f". {shlex.quote(str(path))}" for path in _migration_env_files(release)]
-    command = "set -ae; " + "; ".join(sources + assignments) + ("; " if (sources or assignments) else "")
-    command += "exec " + " ".join(shlex.quote(value) for value in [str(tsx), str(target), *args])
-    result = subprocess.run(["/bin/bash", "-c", command], cwd=str(release), capture_output=True, text=True, timeout=150)
-    if result.returncode != 0:
-        detail = (result.stderr or result.stdout).strip().splitlines()[-1:] or ["unknown"]
-        raise RuntimeError("STATE_LINEAGE_MIGRATION_FAILED:" + script + ":" + detail[0][:240])
-    rows = [line for line in result.stdout.splitlines() if line.startswith("{")]
-    if not rows:
-        raise RuntimeError("STATE_LINEAGE_MIGRATION_OUTPUT_MISSING:" + script)
-    try:
-        value = json.loads(rows[-1])
-    except json.JSONDecodeError as error:
-        raise RuntimeError("STATE_LINEAGE_MIGRATION_OUTPUT_INVALID:" + script) from error
-    require(isinstance(value, dict), "STATE_LINEAGE_MIGRATION_OUTPUT_OBJECT_REQUIRED:" + script)
-    require(all(value.get(key, 0) == 0 for key in ("ordersSent", "cancelsSent", "positionChangesSent")),
-            "STATE_LINEAGE_MIGRATION_MUTATION_REPORTED:" + script)
-    return {"script": script, "status": value.get("status"), **{
-        key: value[key] for key in ("fromSha", "toSha", "backupPath", "statePath") if key in value
-    }}
-
-
-def _recover_idle_flat_review(path: Path, from_sha: str, to_sha: str) -> dict[str, Any]:
-    """Clear one known transient IDLE review before the signed lineage migration.
-
-    The current release-owned benign-recovery script predates the exact
-    ``Aster HTTP 502`` review.  Root executes this narrowly-scoped equivalent
-    while the unit is stopped, after a fresh signed flat GET.  It never clears
-    a position, pending intent, or any other review and preserves an exact
-    backup plus an audit entry before the existing SHA migration runs.
-    """
-    require(SHA_RE.fullmatch(from_sha) is not None, "IDLE_STATE_REVIEW_FROM_SHA_INVALID")
-    require(SHA_RE.fullmatch(to_sha) is not None, "IDLE_STATE_REVIEW_TO_SHA_INVALID")
-    metadata = path.lstat()
-    require(stat.S_ISREG(metadata.st_mode) and not path.is_symlink(), "IDLE_STATE_REVIEW_FILE_UNSAFE")
-    before_bytes = path.read_bytes()
-    try:
-        before = json.loads(before_bytes.decode("utf-8"))
-    except Exception as error:
-        raise RuntimeError("IDLE_STATE_REVIEW_JSON_INVALID") from error
-    require(isinstance(before, dict), "IDLE_STATE_REVIEW_STATE_INVALID")
-    require(before.get("schema") == "disdex-idle-priority-state/v2", "IDLE_STATE_REVIEW_SCHEMA_INVALID")
-    state_sha = str(before.get("runtimeSha") or before.get("runtimeCommitSha") or "").strip().lower()
-    require(state_sha == from_sha, "IDLE_STATE_REVIEW_SHA_MISMATCH")
-    require(before.get("positions") == [] and before.get("pending") is None,
-            "IDLE_STATE_REVIEW_EXPOSURE_PRESENT")
-    require(before.get("manualReview") == "IDLE_RUNNER_FAIL_CLOSED:Aster HTTP 502",
-            "IDLE_STATE_REVIEW_NOT_BENIGN")
-
-    backup = Path(str(path) + ".before-benign-aster-http-502-recovery-" + from_sha)
-    require(not backup.exists() and not backup.is_symlink(), "IDLE_STATE_REVIEW_BACKUP_EXISTS")
-    backup.write_bytes(before_bytes)
-    os.chmod(backup, stat.S_IMODE(metadata.st_mode))
-    if os.name != "nt":
-        os.chown(backup, metadata.st_uid, metadata.st_gid)
-    require(backup.read_bytes() == before_bytes, "IDLE_STATE_REVIEW_BACKUP_MISMATCH")
-
-    now = time.time_ns() // 1_000_000
-    after = dict(before)
-    after["updatedAt"] = now
-    after["manualReview"] = None
-    after["lastDecision"] = {
-        "decisionTs": now,
-        "accepted": False,
-        "reason": "IDLE_BENIGN_ASTER_HTTP_502_RECOVERY",
-    }
-    failures = before.get("failures") if isinstance(before.get("failures"), list) else []
-    after["failures"] = [*failures, {
-        "message": "IDLE_BENIGN_ASTER_HTTP_502_RECOVERY",
-        "occurredAt": now,
-    }][-100:]
-
-    fd, temp_name = tempfile.mkstemp(prefix=path.name + ".", suffix=".benign-review.tmp", dir=str(path.parent))
-    try:
-        rendered = (json.dumps(after, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
-        with os.fdopen(fd, "wb") as handle:
-            handle.write(rendered)
-            handle.flush()
-            os.fsync(handle.fileno())
-            os.fchmod(handle.fileno(), stat.S_IMODE(metadata.st_mode))
-            if os.name != "nt":
-                os.fchown(handle.fileno(), metadata.st_uid, metadata.st_gid)
-    except Exception:
-        try:
-            os.unlink(temp_name)
-        except FileNotFoundError:
-            pass
-        raise
-    try:
-        os.replace(temp_name, path)
-    except Exception:
-        try:
-            os.unlink(temp_name)
-        except FileNotFoundError:
-            pass
-        raise
-
-    try:
-        readback = json.loads(path.read_text(encoding="utf-8"))
-    except Exception as error:
-        raise RuntimeError("IDLE_STATE_REVIEW_READBACK_INVALID") from error
-    require(isinstance(readback, dict), "IDLE_STATE_REVIEW_READBACK_INVALID")
-    require(readback.get("manualReview") is None and readback.get("positions") == [] and readback.get("pending") is None,
-            "IDLE_STATE_REVIEW_READBACK_FAILED")
-    require((readback.get("lastDecision") or {}).get("reason") == "IDLE_BENIGN_ASTER_HTTP_502_RECOVERY",
-            "IDLE_STATE_REVIEW_READBACK_FAILED")
-    return {
-        "script": "root-idle-aster-502-benign-recovery",
-        "status": "IDLE_FLAT_REVIEW_RECOVERY_PASS",
-        "fromSha": from_sha,
-        "toSha": to_sha,
-        "backupPath": str(backup),
-        "statePath": str(path),
-        "ordersSent": 0,
-        "cancelsSent": 0,
-        "positionChangesSent": 0,
-    }
-
-
-def _migrate_flat_fet_state(path: Path, raw: dict[str, Any], from_sha: str, to_sha: str,
-                            venue: dict[str, Any]) -> dict[str, Any]:
-    """Advance a flat FET lineage using the already-completed signed flat GET."""
-    require(raw.get("schema") == "fet-brk48-residual-state/v1" and raw.get("strategyId") == "FET_BRK48_RESIDUAL",
-            "FET_STATE_LINEAGE_IDENTITY_INVALID")
-    require(raw.get("pending") is None and raw.get("manualReview") is None and raw.get("position") is None,
-            "FET_STATE_LINEAGE_EXPOSURE_PRESENT")
-    require(int(venue.get("positions") or 0) == 0 and int(venue.get("orders") or 0) == 0,
-            "FET_STATE_LINEAGE_VENUE_NOT_FLAT")
-    latest = path.lstat()
-    require(stat.S_ISREG(latest.st_mode) and not path.is_symlink(), "FET_STATE_LINEAGE_FILE_CHANGED")
-    if os.name != "nt":
-        require(latest.st_ino == path.stat().st_ino, "FET_STATE_LINEAGE_FILE_CHANGED")
-    before = path.read_bytes()
-    backup = Path(str(path) + ".before-" + to_sha)
-    require(not backup.exists() and not backup.is_symlink(), "FET_STATE_LINEAGE_BACKUP_EXISTS")
-    metadata = latest
-    backup.write_bytes(before)
-    os.chmod(backup, stat.S_IMODE(metadata.st_mode))
-    if os.name != "nt":
-        os.chown(backup, metadata.st_uid, metadata.st_gid)
-    require(backup.read_bytes() == before, "FET_STATE_LINEAGE_BACKUP_MISMATCH")
-    after = dict(raw)
-    after["runtimeCommitSha"] = to_sha
-    fd, temp_name = tempfile.mkstemp(prefix=path.name + ".", suffix=".lineage.tmp", dir=str(path.parent))
-    try:
-        rendered = (json.dumps(after, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
-        os.write(fd, rendered)
-        os.fsync(fd)
-        os.fchmod(fd, stat.S_IMODE(metadata.st_mode))
-        if os.name != "nt":
-            os.fchown(fd, metadata.st_uid, metadata.st_gid)
-    finally:
-        os.close(fd)
-    try:
-        os.replace(temp_name, path)
-    except Exception:
-        try:
-            os.unlink(temp_name)
-        except FileNotFoundError:
-            pass
-        raise
-    readback = json.loads(path.read_text(encoding="utf-8"))
-    require(readback.get("runtimeCommitSha") == to_sha and readback.get("position") is None,
-            "FET_STATE_LINEAGE_READBACK_FAILED")
-    return {
-        "script": "root-flat-fet-lineage-migration",
-        "status": "FET_FLAT_STATE_LINEAGE_MIGRATE_PASS",
-        "fromSha": from_sha,
-        "toSha": to_sha,
-        "backupPath": str(backup),
-        "statePath": str(path),
-        "ordersSent": 0,
-        "cancelsSent": 0,
-        "positionChangesSent": 0,
-    }
-
-
-def _deploy_owner_ids() -> tuple[str, str]:
-    uid = subprocess.run(["id", "-u", "deploy"], capture_output=True, text=True, check=True, timeout=10).stdout.strip()
-    gid = subprocess.run(["id", "-g", "deploy"], capture_output=True, text=True, check=True, timeout=10).stdout.strip()
-    require(uid.isdigit() and gid.isdigit(), "STATE_LINEAGE_DEPLOY_OWNER_INVALID")
-    return uid, gid
-
-
-def _idle_residual_state_is_stale(raw: dict[str, Any], target_sha: str, now_ms: int | None = None) -> bool:
-    """Return whether an exact-SHA flat residual state crossed its freshness window."""
-    if raw.get("schema") != "disdex-idle-residual-long-state/v1":
-        return False
-    state_sha = str(raw.get("runtimeSha") or raw.get("runtimeCommitSha") or "").strip().lower()
-    if state_sha != target_sha.lower():
-        return False
-    now = _now_ms() if now_ms is None else now_ms
-    updated = raw.get("updatedAt")
-    require(type(updated) is int and updated > 0, "IDLE_RESIDUAL_UPDATED_AT_INVALID")
-    require(updated <= now + IDLE_RESIDUAL_STATE_CLOCK_SKEW_MS, "IDLE_RESIDUAL_STATE_TIMESTAMP_FUTURE")
-    return now - updated > IDLE_RESIDUAL_STATE_MAX_AGE_MS
-
-
-def _refresh_idle_residual_flat_state(path: Path, target_sha: str, run_id: str) -> dict[str, Any]:
-    """Refresh only a stale, flat, exact-SHA residual state after signed flat GET."""
-    require(RUN_ID_RE.fullmatch(run_id) is not None, "IDLE_RESIDUAL_FLAT_REFRESH_RUN_ID_INVALID")
-    metadata = path.lstat()
-    require(stat.S_ISREG(metadata.st_mode) and not path.is_symlink(),
-            "IDLE_RESIDUAL_FLAT_REFRESH_FILE_UNSAFE")
-    before_bytes = path.read_bytes()
-    try:
-        before = json.loads(before_bytes.decode("utf-8"))
-    except Exception as error:
-        raise RuntimeError("IDLE_RESIDUAL_FLAT_REFRESH_JSON_INVALID") from error
-    require(isinstance(before, dict), "IDLE_RESIDUAL_FLAT_REFRESH_STATE_INVALID")
-    require(before.get("schema") == "disdex-idle-residual-long-state/v1",
-            "IDLE_RESIDUAL_FLAT_REFRESH_SCHEMA_INVALID")
-    state_sha = str(before.get("runtimeSha") or before.get("runtimeCommitSha") or "").strip().lower()
-    require(state_sha == target_sha.lower(), "IDLE_RESIDUAL_FLAT_REFRESH_SHA_MISMATCH")
-    now = _now_ms()
-    updated = before.get("updatedAt")
-    require(type(updated) is int and updated > 0, "IDLE_RESIDUAL_UPDATED_AT_INVALID")
-    require(updated <= now + IDLE_RESIDUAL_STATE_CLOCK_SKEW_MS, "IDLE_RESIDUAL_STATE_TIMESTAMP_FUTURE")
-    if now - updated <= IDLE_RESIDUAL_STATE_MAX_AGE_MS:
-        return {
-            "status": "IDLE_RESIDUAL_STATE_FRESH",
-            "statePath": str(path),
-            "fromUpdatedAt": updated,
-            "toUpdatedAt": updated,
-            "ordersSent": 0,
-            "cancelsSent": 0,
-            "positionChangesSent": 0,
-        }
-    require(before.get("position") is None and before.get("pending") is None
-            and before.get("manualReview") is None,
-            "IDLE_RESIDUAL_FLAT_REFRESH_EXPOSURE_PRESENT")
-    backup = path.with_name(path.name + f".before-flat-stale-recovery-{run_id}")
-    require(not backup.exists() and not backup.is_symlink(),
-            "IDLE_RESIDUAL_FLAT_REFRESH_BACKUP_EXISTS")
-    mode = stat.S_IMODE(metadata.st_mode)
-    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
-    backup_fd = os.open(backup, flags, mode)
-    try:
-        if os.name != "nt":
-            os.fchown(backup_fd, metadata.st_uid, metadata.st_gid)
-        os.fchmod(backup_fd, mode)
-        view = memoryview(before_bytes)
-        while view:
-            view = view[os.write(backup_fd, view):]
-        os.fsync(backup_fd)
-    finally:
-        os.close(backup_fd)
-    require(backup.read_bytes() == before_bytes, "IDLE_RESIDUAL_FLAT_REFRESH_BACKUP_MISMATCH")
-    after = dict(before)
-    after["updatedAt"] = now
-    after_bytes = (json.dumps(after, indent=2, ensure_ascii=False, allow_nan=False) + "\n").encode("utf-8")
-    temp = path.with_name(path.name + f".{run_id}.flat-stale-recovery.tmp")
-    require(not temp.exists() and not temp.is_symlink(), "IDLE_RESIDUAL_FLAT_REFRESH_TEMP_EXISTS")
-    temp_fd = os.open(temp, flags, mode)
-    try:
-        if os.name != "nt":
-            os.fchown(temp_fd, metadata.st_uid, metadata.st_gid)
-        os.fchmod(temp_fd, mode)
-        view = memoryview(after_bytes)
-        while view:
-            view = view[os.write(temp_fd, view):]
-        os.fsync(temp_fd)
-    finally:
-        os.close(temp_fd)
-    try:
-        require(path.read_bytes() == before_bytes, "IDLE_RESIDUAL_FLAT_REFRESH_CAS_FAILED")
-        os.replace(temp, path)
-        temp = None
-        if os.name != "nt":
-            os.chown(path, metadata.st_uid, metadata.st_gid)
-        os.chmod(path, mode)
-        directory_fd = os.open(path.parent, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
-        try:
-            os.fsync(directory_fd)
-        finally:
-            os.close(directory_fd)
-    finally:
-        if temp is not None and temp.exists():
-            temp.unlink()
-    after_metadata = path.lstat()
-    require(stat.S_ISREG(after_metadata.st_mode) and not path.is_symlink(),
-            "IDLE_RESIDUAL_FLAT_REFRESH_READBACK_UNSAFE")
-    require(after_metadata.st_uid == metadata.st_uid and after_metadata.st_gid == metadata.st_gid
-            and stat.S_IMODE(after_metadata.st_mode) == mode,
-            "IDLE_RESIDUAL_FLAT_REFRESH_METADATA_CHANGED")
-    readback = json.loads(path.read_text(encoding="utf-8"))
-    require(isinstance(readback, dict)
-            and readback.get("schema") == "disdex-idle-residual-long-state/v1"
-            and str(readback.get("runtimeSha") or "").lower() == target_sha.lower()
-            and readback.get("position") is None
-            and readback.get("pending") is None
-            and readback.get("manualReview") is None
-            and readback.get("updatedAt") == now,
-            "IDLE_RESIDUAL_FLAT_REFRESH_READBACK_INVALID")
-    return {
-        "status": "IDLE_RESIDUAL_FLAT_STALE_REFRESH_PASS",
-        "statePath": str(path),
-        "backupPath": str(backup),
-        "fromUpdatedAt": updated,
-        "toUpdatedAt": now,
-        "ordersSent": 0,
-        "cancelsSent": 0,
-        "positionChangesSent": 0,
-    }
-
-
-def _prepare_runner_state_lineage(
-    state: dict[str, Any], run_id: str | None = None
-) -> tuple[int | None, list[dict[str, Any]]]:
-    """Migrate strict state and refresh only a stale, flat IDLE residual state."""
-    runner = str(state["runner"])
-    target = str(state["sourceSha"])
-    release = Path(state["locations"]["release"])
-    migrations: list[tuple[str, list[str], dict[str, str]]] = []
-    direct_migrations: list[tuple[Path, dict[str, Any], str, str, dict[str, Any]]] = []
-    idle_review_recovery: tuple[Path, str, str] | None = None
-    idle_residual_stale_refresh = False
-    if runner == "FET_BRK48_RESIDUAL":
-        old, raw = _read_runtime_state(FET_EXECUTION_STATE, ("runtimeCommitSha", "runtimeSha"))
-        if old and old != target:
-            require(raw is not None, "FET_STATE_LINEAGE_RAW_MISSING")
-            direct_migrations.append((FET_EXECUTION_STATE, raw, old, target, state.get("venue") or {}))
-    elif runner == "IDLE_PRIORITY_SHORT":
-        old, raw = _read_runtime_state(IDLE_EXECUTION_STATE, ("runtimeSha", "runtimeCommitSha"))
-        if old and old != target:
-            if (raw or {}).get("manualReview") == "IDLE_RUNNER_FAIL_CLOSED:Aster HTTP 502":
-                idle_review_recovery = (IDLE_EXECUTION_STATE, old, target)
-            migrations.append(("scripts/disdex-idle-priority-short-state-migrate.ts", [
-                "--state-path", str(IDLE_EXECUTION_STATE), "--to-sha", target,
-            ], {}))
-        old_residual, residual_raw = _read_runtime_state(
-            IDLE_RESIDUAL_STATE, ("runtimeSha", "runtimeCommitSha")
-        )
-        if old_residual and old_residual != target:
-            migrations.append(("scripts/disdex-idle-residual-long-state-migrate.ts", [
-                "--state-path", str(IDLE_RESIDUAL_STATE), "--to-sha", target,
-            ], {}))
-        elif old_residual == target and residual_raw is not None:
-            idle_residual_stale_refresh = _idle_residual_state_is_stale(residual_raw, target)
-            if idle_residual_stale_refresh:
-                require(run_id is not None, "IDLE_RESIDUAL_FLAT_REFRESH_RUN_ID_REQUIRED")
-    elif runner == "V12_V4":
-        old, raw = _read_runtime_state(V4_EXECUTION_STATE, ("releaseSha",))
-        if old and old != target:
-            require(raw is not None, "V4_STATE_LINEAGE_RAW_MISSING")
-            owner_uid, owner_gid = _deploy_owner_ids()
-            common = {
-                "V12_V4_EXECUTION_STORE_PATH": str(V4_EXECUTION_STATE),
-                "DISDEX_PENDING_EXPOSURE_REGISTRY_PATH": str(PENDING_EXPOSURE),
-                "DISDEX_ACCOUNT_LOCK_PATH": str(ACCOUNT_ORDER_LOCK),
-                "V12_V4_STATE_OWNER_UID": owner_uid,
-                "V12_V4_STATE_OWNER_GID": owner_gid,
-            }
-            state_doc = raw.get("state") if isinstance(raw.get("state"), dict) else {}
-            flat = (
-                isinstance(raw.get("legs"), dict) and not raw["legs"] and
-                isinstance(raw.get("intents"), dict) and not raw["intents"] and
-                isinstance(raw.get("protections"), dict) and not raw["protections"] and
-                state_doc.get("pending") is None
-            )
-            if flat:
-                migrations.append(("scripts/v12-v4-flat-lineage-migration.ts", [
-                    "--apply", "--old-sha", old, "--new-sha", target,
-                    "--ack", "I_ACK_V12_V4_FLAT_LINEAGE_MIGRATION_AFTER_SIGNED_RECONCILIATION",
-                ], common))
-            else:
-                migrations.append(("scripts/v12-v4-active-lineage-rebind.ts", [
-                    "--apply", "--old-sha", old, "--new-sha", target,
-                    "--ack", "I_ACK_V12_V4_ACTIVE_LINEAGE_REBIND_AFTER_SIGNED_RECONCILIATION",
-                ], common))
-    if not migrations and not direct_migrations and not idle_residual_stale_refresh:
-        return None, []
-    previous_pid = int(state.get("pid") or 0)
-    systemctl("stop", state["unit"])
-    require(_service_property(state["unit"], "MainPID") in {"", "0"}, "STATE_LINEAGE_SERVICE_NOT_STOPPED:" + state["unit"])
-    try:
-        state["venue"] = _safe_flat_get(release)
-        results: list[dict[str, Any]] = []
-        if idle_review_recovery:
-            path, from_sha, to_sha = idle_review_recovery
-            current_sha, current_raw = _read_runtime_state(path, ("runtimeSha", "runtimeCommitSha"))
-            require(current_sha == from_sha and current_raw is not None,
-                    "IDLE_STATE_REVIEW_CHANGED_BEFORE_RECOVERY")
-            results.append(_recover_idle_flat_review(path, from_sha, to_sha))
-        if idle_residual_stale_refresh:
-            require(run_id is not None, "IDLE_RESIDUAL_FLAT_REFRESH_RUN_ID_REQUIRED")
-            results.append(_refresh_idle_residual_flat_state(IDLE_RESIDUAL_STATE, target, run_id))
-        results.extend(_migrate_flat_fet_state(path, raw, old, new, state.get("venue") or {})
-                       for path, raw, old, new, _venue in direct_migrations)
-        results.extend(_run_release_tsx(release, script, args, env) for script, args, env in migrations)
-    except Exception:
-        try:
-            _restart_service_and_wait(state["unit"], previous_pid, timeout=75)
-        except Exception:
-            pass
-        raise
-    return previous_pid, results
-
 def _service_property(unit: str, name: str) -> str:
     return systemctl("show", unit, "--property=" + name, "--value").strip()
 
@@ -1440,14 +785,7 @@ def _read_hold() -> tuple[dict[str, Any], bytes, str]:
     return value, raw, sha256(raw)
 
 
-# A daemon may need several bounded restart attempts to recover from a transient
-# venue/nonce collision. Keep the gate fail-closed, but allow enough time for
-# systemd's RestartSec loop to produce one stable PID before aborting the
-# all-runner transaction.
-RUNNER_STABILITY_TIMEOUT_SECONDS = 180
-
-
-def _wait_service_stable(unit: str, previous_pid: int, timeout: int = RUNNER_STABILITY_TIMEOUT_SECONDS) -> int:
+def _wait_service_stable(unit: str, previous_pid: int, timeout: int = 90) -> int:
     deadline = time.monotonic() + timeout
     last_pid = 0
     stable_since: float | None = None
@@ -1468,6 +806,18 @@ def _wait_service_stable(unit: str, previous_pid: int, timeout: int = RUNNER_STA
             stable_since = None
         time.sleep(2)
     raise RuntimeError("RUNNER_RESTART_NOT_STABLE")
+
+
+def _restart_service_and_wait(unit: str, previous_pid: int, timeout: int = 90) -> int:
+    """Restart one scoped Runner and require a fresh, stable PID.
+
+    Keeping the restart and freshness check in one helper makes the execute
+    transaction auditable: every order-enable path uses the same fail-closed
+    service transition and no caller can accidentally restart without waiting
+    for a new heartbeat-capable process.
+    """
+    systemctl("restart", unit)
+    return _wait_service_stable(unit, previous_pid, timeout=timeout)
 
 
 def _read_approval_store(path: Path, approval_id: str, *, runner: str,
@@ -1683,73 +1033,6 @@ def _validate_common_wiring(unit: str, runner: str) -> None:
             "RUNNER_KILL_SWITCH_BYPASS_DETECTED")
 
 
-def _validate_live_candidate_files(source_sha: str, runner: str) -> None:
-    """Validate production entry points before any approval is redeemed."""
-    release = RELEASE_ROOT / source_sha
-    _validate_candidate_source(source_sha)
-    required = {
-        "V12_V4": "scripts/v12-v4-production-runner.ts",
-        "PENGU_V8": "scripts/disdex-pengu-dual-ls-v2-live-runner.ts",
-        "QUALITY102_CAUSAL_V1": "scripts/disdex-quality102-causal-v1-live-runner.ts",
-        "V52": "scripts/disdex_v52_aster_only_live_engine.py",
-        "FET_BRK48_RESIDUAL": "scripts/disdex-fet-brk48-live-runner.ts",
-        "IDLE_PRIORITY_SHORT": "scripts/disdex-idle-priority-short-live-runner.ts",
-    }
-    path = release / required[runner]
-    require(path.is_file() and not path.is_symlink(), "LIVE_ENTRYPOINT_MISSING:" + runner)
-    gate = release / "scripts/ops/root/disdex-live-operator-activation-gate.mjs"
-    require(gate.is_file() and not gate.is_symlink(), "LIVE_ACTIVATION_GATE_MISSING:" + runner)
-
-
-def _validate_live_wiring(unit: str, runner: str) -> None:
-    """Verify the restarted service uses the live entry point and gate."""
-    _validate_common_wiring(unit, runner)
-    exec_start = _service_property(unit, "ExecStart")
-    # systemctl show returns a structured record, not a bare command line.
-    # Reject malformed or multiple records before interpreting any arguments.
-    record = re.fullmatch(
-        r"\{ path=[^;{}]+ ; argv\[\]=([^{}]+?) ; ignore_errors=(?:yes|no)(?: ; [^{}]*)? \}",
-        exec_start,
-    )
-    if record is None:
-        raise ValueError("RUNNER_LIVE_COMMAND_PARSE_FAILED:" + runner)
-    command = record.group(1).lower()
-    try:
-        command_tokens = shlex.split(command)
-    except ValueError as error:
-        raise ValueError("RUNNER_LIVE_COMMAND_PARSE_FAILED:" + runner) from error
-    if command_tokens and command_tokens[0] == "/usr/bin/env":
-        command_tokens = command_tokens[1:]
-    env_assignments: dict[str, str] = {}
-    while command_tokens and "=" in command_tokens[0] and not command_tokens[0].startswith(("/", "-")):
-        key, value = command_tokens.pop(0).split("=", 1)
-        env_assignments[key] = value
-    runtime_command = " ".join(command_tokens)
-    forbidden_runtime = ("monitor-only", "monitor_only", "shadow-runner", "mode=shadow")
-    require(
-        not any(value in runtime_command for value in forbidden_runtime),
-        "RUNNER_LIVE_COMMAND_REMAINS_MONITOR_ONLY:" + runner,
-    )
-    require(
-        "live_execution_enabled=false" not in command,
-        "RUNNER_LIVE_COMMAND_REMAINS_MONITOR_ONLY:" + runner,
-    )
-    if runner == "V52":
-        require(
-            env_assignments.get("disdex_v52_monitor_only") != "true",
-            "RUNNER_LIVE_COMMAND_REMAINS_MONITOR_ONLY:" + runner,
-        )
-    expected = {
-        "V12_V4": "v12-v4-production-runner.ts",
-        "PENGU_V8": "disdex-pengu-dual-ls-v2-live-runner.ts",
-        "QUALITY102_CAUSAL_V1": "disdex-quality102-causal-v1-live-runner.ts",
-        "V52": "disdex_v52_aster_only_live_engine.py",
-        "FET_BRK48_RESIDUAL": "disdex-fet-brk48-live-runner.ts",
-        "IDLE_PRIORITY_SHORT": "disdex-idle-priority-short-live-runner.ts",
-    }[runner]
-    require(expected in command, "RUNNER_LIVE_ENTRYPOINT_NOT_ACTIVE:" + runner)
-
-
 def _permit_locations(runner: str, source_sha: str) -> dict[str, Path]:
     unit = _runner_spec(runner)["unit_template"].format(sha=source_sha)
     overlay = overlay_dir(runner, source_sha)
@@ -1855,10 +1138,7 @@ def _bundle_preflight_runner(*, approval: dict[str, Any], token_payload: dict[st
     root_immutable(permit_module_path)
     hold, hold_raw, hold_digest = _read_hold_for_source(BUNDLE_SOURCE_SHA)
     pid = _validate_service_before(unit, locations["release"])
-    # Before the transaction the unit is intentionally monitor-only.  The
-    # execute path installs the root activation gate and live ExecStart before
-    # restarting it, so readiness validates the immutable entry points here.
-    _validate_live_candidate_files(source_sha, runner)
+    _validate_common_wiring(unit, runner)
     _validate_shared_safety()
     venue = _safe_flat_get(locations["release"])
     for key in ("overlay_source", "permit_module", "env", "dropin", "permit", "receipt"):
@@ -1946,7 +1226,7 @@ def _bundle_readiness_preflight() -> dict[str, Any]:
             release = RELEASE_ROOT / entry["sourceSha"]
             _validate_candidate_source(entry["sourceSha"])
             pid = _validate_service_before(unit, release)
-            _validate_live_candidate_files(entry["sourceSha"], runner)
+            _validate_common_wiring(unit, runner)
             locations = _permit_locations(runner, entry["sourceSha"])
             require(not locations["permit"].exists() and not locations["permit"].is_symlink(),
                     "ORDER_ENABLE_ALREADY_INSTALLED")
@@ -1998,9 +1278,7 @@ def _bundle_execute(*, approval_id: str, run_id: str, token: str,
     lock_fd = os.open(EXECUTION_LOCK, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
     installed: list[Path] = []
     restarted: list[tuple[str, int]] = []
-    stopped_for_lineage: list[tuple[str, int]] = []
     states: list[dict[str, Any]] = first_rows
-    activation_paths: list[Path] = []
     try:
         fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
         _, states = _bundle_preflight(
@@ -2008,25 +1286,9 @@ def _bundle_execute(*, approval_id: str, run_id: str, token: str,
             permit_module_path=permit_module_path,
         )
         baseline_hold = states[0]["holdRaw"]
-        artifacts = build_bundle_activation_artifacts(approval, int(approval["approvedAt"]))
-        activation_dir = next(iter(BUNDLE_ACTIVATION_PATHS.values())).parent
-        if activation_dir.exists():
-            trusted_dir(activation_dir)
-        else:
-            activation_dir.mkdir(parents=True, exist_ok=False)
-            os.chown(activation_dir, 0, 0)
-            os.chmod(activation_dir, 0o755)
-        for group, path in BUNDLE_ACTIVATION_PATHS.items():
-            require(not path.exists() and not path.is_symlink(), "BUNDLE_ACTIVATION_ALREADY_INSTALLED:" + group)
-            install_exact(path, canonical(artifacts[group]))
-            activation_paths.append(path)
-            installed.append(path)
         receipts: list[dict[str, Any]] = []
         for state in states:
             locations = state["locations"]
-            previous_pid, lineage_migrations = _prepare_runner_state_lineage(state, run_id=run_id)
-            if previous_pid is not None:
-                stopped_for_lineage.append((state["unit"], previous_pid))
             now_ms = _now_ms()
             permit = build_runner_permit(
                 approval_record=approval, runner=state["runner"], source_sha=state["sourceSha"],
@@ -2044,10 +1306,10 @@ def _bundle_execute(*, approval_id: str, run_id: str, token: str,
                 plan_sha256=state["planSha256"], approval_id=approval_id,
                 permit=locations["permit"],
             )
-            dropin = build_live_dropin(
+            dropin = build_dropin(
                 unit=state["unit"], runner=state["runner"], source_sha=state["sourceSha"],
-                overlay_source=locations["overlay_source"], base_target=locations["common"],
-                env_file=locations["env"],
+                overlay_source=locations["overlay_source"],
+                base_target=locations["common"], env_file=locations["env"],
             )
             for directory in (locations["overlay_dir"], locations["dropin_dir"], locations["receipt"].parent):
                 if directory.exists():
@@ -2064,11 +1326,8 @@ def _bundle_execute(*, approval_id: str, run_id: str, token: str,
             systemctl("daemon-reload")
             pid = _restart_service_and_wait(state["unit"], int(state["pid"]))
             restarted.append((state["unit"], pid))
-            stopped_for_lineage = [row for row in stopped_for_lineage if row[0] != state["unit"]]
             require(_namespace_hash(pid, locations["overlay_source"]) == sha256(overlay),
                     "RUNNER_OVERLAY_NOT_ACTIVE")
-            _validate_live_wiring(state["unit"], state["runner"])
-            _validate_operator_activation_after_install(state["sourceSha"], state["runner"])
             hold_after, hold_raw_after, hold_digest_after = _read_hold_for_source(BUNDLE_SOURCE_SHA)
             validate_runner_permit(
                 json.loads(locations["permit"].read_bytes()), runner=state["runner"],
@@ -2084,23 +1343,18 @@ def _bundle_execute(*, approval_id: str, run_id: str, token: str,
                 "runner": state["runner"], "scope": state["scope"], "operation": state["operation"],
                 "approvedSha": state["sourceSha"], "planSha256": state["planSha256"],
                 "approvalId": approval_id, "killSwitchSha256": state["killSwitchSha256"],
-                "contractRevision": BUNDLE_CONTRACT_REVISION,
                 "permitSha256": sha256(canonical(permit)), "overlaySha256": sha256(overlay),
                 "moduleSha256": sha256(state["permitModule"]), "environmentSha256": sha256(env),
                 "dropinSha256": sha256(dropin), "pid": pid, "venueRead": state["venue"],
-                "activationPath": str(_activation_path_for_runner(state["runner"])),
-                "activationSha256": sha256(canonical(artifacts[BUNDLE_ACTIVATION_GROUP[state["runner"]]])),
-                "lineageMigrations": lineage_migrations,
-                "status": "RUNNER_SCOPED_LIVE_CONTRACT_INSTALLED_GLOBAL_HOLD_REMAINS_ACTIVE",
+                "status": "RUNNER_SCOPED_ORDER_ENABLE_INSTALLED_GLOBAL_HOLD_REMAINS_ACTIVE",
                 "ordersSent": 0, "cancelsSent": 0, "positionChangesSent": 0, "issuedAt": now_ms,
             }
             install_exact(locations["receipt"], canonical(receipt)); installed.append(locations["receipt"])
             receipts.append(receipt)
         return {
-            "status": "STABLE4_RUNNER_BUNDLE_LIVE_CONTRACT_INSTALLED_GLOBAL_HOLD_REMAINS_ACTIVE",
+            "status": "STABLE4_RUNNER_BUNDLE_ORDER_ENABLE_INSTALLED_GLOBAL_HOLD_REMAINS_ACTIVE",
             "operation": BUNDLE_OPERATION, "scope": BUNDLE_SCOPE,
             "approvedSha": BUNDLE_SOURCE_SHA, "planSha256": BUNDLE_PLAN_SHA256,
-            "contractRevision": BUNDLE_CONTRACT_REVISION,
             "approvalId": approval_id, "runners": receipts,
             "ordersSent": 0, "cancelsSent": 0, "positionChangesSent": 0,
         }
@@ -2110,20 +1364,9 @@ def _bundle_execute(*, approval_id: str, run_id: str, token: str,
                 dropin = state["locations"]["dropin"]
                 if dropin.exists():
                     _remove_exact(dropin)
-            for path in activation_paths:
-                if path.exists():
-                    _remove_exact(path)
             if states:
                 systemctl("daemon-reload")
             for unit, previous_pid in reversed(restarted):
-                try:
-                    _restart_service_and_wait(unit, previous_pid, timeout=75)
-                except Exception:
-                    pass
-            restarted_units = {unit for unit, _ in restarted}
-            for unit, previous_pid in reversed(stopped_for_lineage):
-                if unit in restarted_units:
-                    continue
                 try:
                     _restart_service_and_wait(unit, previous_pid, timeout=75)
                 except Exception:
@@ -2204,7 +1447,8 @@ def _execute(*, approval_id: str, run_id: str, token: str, runner: str,
             approval_id=approval_id, permit=locations["permit"],
         )
         dropin = build_dropin(
-            unit=second["unit"], overlay_source=locations["overlay_source"],
+            unit=second["unit"], runner=runner, source_sha=source_sha,
+            overlay_source=locations["overlay_source"],
             base_target=locations["common"], env_file=locations["env"],
         )
         for directory in (locations["overlay_dir"], locations["dropin_dir"],
@@ -2413,5 +1657,4 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-
 
