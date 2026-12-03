@@ -13,7 +13,7 @@
     "v52V50GrossCap": 2
   },
   "operation": "STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE",
-  "contractRevision": "e17b447f2c7ebae78ad4928a97b92d73970441d457f591fc9b0c0d461e9e15ae",
+  "contractRevision": "d1d7fd0744114e9790ef19019e371bd24c68a60759289b3d61531ecc39ee9a07",
   "ordersEnabled": true,
   "runners": [
     {

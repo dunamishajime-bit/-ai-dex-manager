@@ -2,7 +2,9 @@
 import hashlib
 import json
 import stat
+import tempfile
 import unittest
+from pathlib import Path
 from unittest import mock
 
 from scripts.ops.deploy import disdex_runner_scoped_order_enable as gate
@@ -44,6 +46,15 @@ def hold():
 
 
 class Stable4RunnerBundleTests(unittest.TestCase):
+    def test_manifest_file_hash_matches_root_bundle_plan(self):
+        manifest_path = Path(__file__).resolve().parents[2] / "config" / "stable4-dd30-runner-bundle-manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        actual = hashlib.sha256(json.dumps(
+            manifest, sort_keys=True, separators=(",", ":"), ensure_ascii=True, allow_nan=False,
+        ).encode("ascii")).hexdigest()
+        self.assertEqual(actual, gate.BUNDLE_PLAN_SHA256)
+        self.assertEqual(manifest["contractRevision"], gate.BUNDLE_CONTRACT_REVISION)
+
     def test_bundle_scope_is_allowed_by_owner_signature_contract(self):
         self.assertIn(gate.BUNDLE_SCOPE, contract.SCOPES)
         contract.validate_order_permission(gate.BUNDLE_SCOPE, True)
@@ -60,13 +71,77 @@ class Stable4RunnerBundleTests(unittest.TestCase):
                             for entry in gate.BUNDLE_ENTRIES))
         self.assertEqual(gate.BUNDLE_SOURCE_SHA, "8de75d21b838e495af70744f6381717ba5048292")
         self.assertEqual(gate.BUNDLE_PLAN_SHA256,
-                         "832413de89d07945d73a8f0c95d2bdff273b2f452f2b26ab26d278671da5d71f")
+                         "49c8b6cd5a170c8f9ba30c573e8e5c60b6022ea2f538fbab5de0b4a1fb938a3e")
         self.assertEqual(gate.BUNDLE_CONTRACT_REVISION,
-                         "e17b447f2c7ebae78ad4928a97b92d73970441d457f591fc9b0c0d461e9e15ae")
+                         "d1d7fd0744114e9790ef19019e371bd24c68a60759289b3d61531ecc39ee9a07")
         self.assertTrue(all(entry["sourceSha"] == gate.BUNDLE_SOURCE_SHA for entry in gate.BUNDLE_ENTRIES))
         self.assertTrue(all(entry["planSha256"] ==
                         "05e18507454140dee2bb12dee20b4a96843e892ad093818bc4e5aceee4137a93"
                             for entry in gate.BUNDLE_ENTRIES))
+
+    def test_stale_flat_idle_residual_refresh_is_atomic_and_read_only(self):
+        state = {
+            "schema": "disdex-idle-residual-long-state/v1",
+            "runtimeSha": gate.BUNDLE_SOURCE_SHA,
+            "updatedAt": NOW - gate.IDLE_RESIDUAL_STATE_MAX_AGE_MS - 1,
+            "position": None,
+            "pending": None,
+            "manualReview": None,
+            "lastDecision": None,
+            "failures": [],
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "residual-long-state.json"
+            before_bytes = (json.dumps(state, indent=2) + "\n").encode()
+            path.write_bytes(before_bytes)
+            with mock.patch.object(gate, "_now_ms", return_value=NOW):
+                result = gate._refresh_idle_residual_flat_state(path, gate.BUNDLE_SOURCE_SHA, RUN_ID)
+            self.assertEqual(result["status"], "IDLE_RESIDUAL_FLAT_STALE_REFRESH_PASS")
+            after = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual({**state, "updatedAt": NOW}, after)
+            self.assertEqual(Path(result["backupPath"]).read_bytes(), before_bytes)
+            self.assertEqual(stat.S_IMODE(path.stat().st_mode), stat.S_IMODE(Path(result["backupPath"]).stat().st_mode))
+            self.assertEqual((result["ordersSent"], result["cancelsSent"], result["positionChangesSent"]), (0, 0, 0))
+
+    def test_stale_nonflat_idle_residual_refuses_refresh_without_state_mutation(self):
+        state = {
+            "schema": "disdex-idle-residual-long-state/v1",
+            "runtimeSha": gate.BUNDLE_SOURCE_SHA,
+            "updatedAt": NOW - gate.IDLE_RESIDUAL_STATE_MAX_AGE_MS - 1,
+            "position": {"symbol": "DOGEUSDT"},
+            "pending": None,
+            "manualReview": None,
+            "failures": [],
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "residual-long-state.json"
+            before_bytes = (json.dumps(state, indent=2) + "\n").encode()
+            path.write_bytes(before_bytes)
+            with mock.patch.object(gate, "_now_ms", return_value=NOW):
+                with self.assertRaisesRegex(ValueError, "IDLE_RESIDUAL_FLAT_REFRESH_EXPOSURE_PRESENT"):
+                    gate._refresh_idle_residual_flat_state(path, gate.BUNDLE_SOURCE_SHA, RUN_ID)
+            self.assertEqual(path.read_bytes(), before_bytes)
+            self.assertEqual(list(Path(directory).glob("*before-flat-stale-recovery*")), [])
+
+    def test_fresh_idle_residual_is_a_noop(self):
+        state = {
+            "schema": "disdex-idle-residual-long-state/v1",
+            "runtimeSha": gate.BUNDLE_SOURCE_SHA,
+            "updatedAt": NOW - 1_000,
+            "position": None,
+            "pending": None,
+            "manualReview": None,
+            "failures": [],
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "residual-long-state.json"
+            before_bytes = (json.dumps(state, indent=2) + "\n").encode()
+            path.write_bytes(before_bytes)
+            with mock.patch.object(gate, "_now_ms", return_value=NOW):
+                result = gate._refresh_idle_residual_flat_state(path, gate.BUNDLE_SOURCE_SHA, RUN_ID)
+            self.assertEqual(result["status"], "IDLE_RESIDUAL_STATE_FRESH")
+            self.assertEqual(path.read_bytes(), before_bytes)
+            self.assertEqual(list(Path(directory).glob("*before-flat-stale-recovery*")), [])
 
     def test_bundle_approval_is_single_exact_identity(self):
         row = gate.validate_bundle_approval_record(
@@ -118,19 +193,38 @@ class Stable4RunnerBundleTests(unittest.TestCase):
             f"/home/deploy/disdex-trading/releases/{gate.BUNDLE_SOURCE_SHA}/scripts/"
             "disdex_v52_aster_only_live_engine.py --mode live --daemon"
         )
+        def systemd_exec_start(argv):
+            return (
+                "{ path=/usr/bin/env ; argv[]=" + argv
+                + " ; ignore_errors=no ; start_time=[Wed 2026-12-02 21:40:00 JST]"
+                " ; stop_time=[n/a] ; pid=2712007 ; code=(null) ; status=0/0 }"
+            )
+
         with mock.patch.object(gate, "_validate_common_wiring"), mock.patch.object(
-            gate, "_service_property", return_value=live_command
+            gate, "_service_property", return_value=systemd_exec_start(live_command)
         ):
             gate._validate_live_wiring(unit, "V52")
 
-        monitor_command = live_command.replace("DISDEX_V52_MONITOR_ONLY=false", "DISDEX_V52_MONITOR_ONLY=true").replace(
-            "--mode live --daemon", "--mode live --monitor-only-daemon"
-        )
-        with mock.patch.object(gate, "_validate_common_wiring"), mock.patch.object(
-            gate, "_service_property", return_value=monitor_command
+        for command in (
+            live_command.replace("DISDEX_V52_MONITOR_ONLY=false", "DISDEX_V52_MONITOR_ONLY=true"),
+            live_command + " --monitor-only-daemon",
+            live_command.replace(
+                "DISDEX_V52_MONITOR_ONLY=false",
+                "DISDEX_V52_MONITOR_ONLY=false DISDEX_V52_ASTER_ONLY_LIVE_EXECUTION_ENABLED=false",
+            ),
         ):
-            with self.assertRaisesRegex(ValueError, "RUNNER_LIVE_COMMAND_REMAINS_MONITOR_ONLY:V52"):
-                gate._validate_live_wiring(unit, "V52")
+            with self.subTest(command=command), mock.patch.object(
+                gate, "_validate_common_wiring"
+            ), mock.patch.object(gate, "_service_property", return_value=systemd_exec_start(command)):
+                with self.assertRaisesRegex(ValueError, "RUNNER_LIVE_COMMAND_REMAINS_MONITOR_ONLY:V52"):
+                    gate._validate_live_wiring(unit, "V52")
+
+        for malformed in (live_command, systemd_exec_start(live_command) * 2):
+            with self.subTest(value=malformed), mock.patch.object(
+                gate, "_validate_common_wiring"
+            ), mock.patch.object(gate, "_service_property", return_value=malformed):
+                with self.assertRaisesRegex(ValueError, "RUNNER_LIVE_COMMAND_PARSE_FAILED:V52"):
+                    gate._validate_live_wiring(unit, "V52")
 
     def test_live_dropins_replace_monitor_entrypoints_and_add_root_gate(self):
         for runner in gate.BUNDLE_ACTIVATION_GROUP:

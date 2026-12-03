@@ -56,6 +56,10 @@ ACCOUNT_ORDER_LOCK = Path("/var/lib/disdex/shared/account-order.lock")
 # V4's durable orders ledger is larger than the generic control-file bound.
 # Keep the exception narrow and bounded to this exact state path.
 V4_STATE_LINEAGE_MAX_BYTES = 3_000_000
+# Matches lib/idle-residual-long-state.ts.  A stale flat residual state may be
+# refreshed only after a fresh signed flat GET and while the Runner is stopped.
+IDLE_RESIDUAL_STATE_MAX_AGE_MS = 3 * 60 * 60 * 1000
+IDLE_RESIDUAL_STATE_CLOCK_SKEW_MS = 60_000
 RUNTIME_ENV_DIR = Path("/etc/disdex/current-runtime")
 BASE_ENV_FILES = (
     Path("/etc/disdex/disdex-v13d-v11eq-v96.env"),
@@ -69,11 +73,11 @@ BASE_ENV_FILES = (
 BUNDLE_OPERATION = "STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE"
 BUNDLE_SCOPE = "STABLE4_SCOPED_RUNNERS"
 BUNDLE_SOURCE_SHA = "8de75d21b838e495af70744f6381717ba5048292"
-BUNDLE_PLAN_SHA256 = "832413de89d07945d73a8f0c95d2bdff273b2f452f2b26ab26d278671da5d71f"
+BUNDLE_PLAN_SHA256 = "49c8b6cd5a170c8f9ba30c573e8e5c60b6022ea2f538fbab5de0b4a1fb938a3e"
 # The bundle plan binds the Root executor revision as well as the trading
 # release.  Updating the executor contract therefore produces a new exact
 # plan/approval instead of silently reusing an older monitor-only request.
-BUNDLE_CONTRACT_REVISION = "e17b447f2c7ebae78ad4928a97b92d73970441d457f591fc9b0c0d461e9e15ae"
+BUNDLE_CONTRACT_REVISION = "d1d7fd0744114e9790ef19019e371bd24c68a60759289b3d61531ecc39ee9a07"
 BUNDLE_OPERATOR_TARGET = "DD1296_FINAL_ALLIN_10BPS"
 # The monitor cutover deliberately leaves the canonical operator artifact
 # untouched.  The scoped bundle uses four private, root-owned artifacts so a
@@ -922,7 +926,7 @@ def systemctl(*args: str) -> str:
     return result.stdout
 
 
-def _restart_service_and_wait(unit: str, previous_pid: int, timeout: int = 90) -> int:
+def _restart_service_and_wait(unit: str, previous_pid: int, timeout: int | None = None) -> int:
     """Restart a Runner and require a stable new process before continuing.
 
     A Runner can briefly return a non-zero status while its operator-readiness
@@ -932,6 +936,8 @@ def _restart_service_and_wait(unit: str, previous_pid: int, timeout: int = 90) -
     check used by the normal path.  If the service never stabilizes, preserve
     the fail-closed error.
     """
+    if timeout is None:
+        timeout = RUNNER_STABILITY_TIMEOUT_SECONDS
     result = subprocess.run(
         ["systemctl", "restart", unit],
         capture_output=True,
@@ -1177,20 +1183,139 @@ def _deploy_owner_ids() -> tuple[str, str]:
     return uid, gid
 
 
-def _prepare_runner_state_lineage(state: dict[str, Any]) -> tuple[int | None, list[dict[str, Any]]]:
-    """Migrate strict persistent state before the live entrypoint is started.
+def _idle_residual_state_is_stale(raw: dict[str, Any], target_sha: str, now_ms: int | None = None) -> bool:
+    """Return whether an exact-SHA flat residual state crossed its freshness window."""
+    if raw.get("schema") != "disdex-idle-residual-long-state/v1":
+        return False
+    state_sha = str(raw.get("runtimeSha") or raw.get("runtimeCommitSha") or "").strip().lower()
+    if state_sha != target_sha.lower():
+        return False
+    now = _now_ms() if now_ms is None else now_ms
+    updated = raw.get("updatedAt")
+    require(type(updated) is int and updated > 0, "IDLE_RESIDUAL_UPDATED_AT_INVALID")
+    require(updated <= now + IDLE_RESIDUAL_STATE_CLOCK_SKEW_MS, "IDLE_RESIDUAL_STATE_TIMESTAMP_FUTURE")
+    return now - updated > IDLE_RESIDUAL_STATE_MAX_AGE_MS
 
-    The migration scripts are existing signed-GET/state-lineage contracts.  No
-    order, cancel, position, STOP, or GLOBAL HOLD mutation is performed here.
-    The service is stopped only for the short metadata migration critical
-    section; callers must restart it through the normal stable-PID gate.
-    """
+
+def _refresh_idle_residual_flat_state(path: Path, target_sha: str, run_id: str) -> dict[str, Any]:
+    """Refresh only a stale, flat, exact-SHA residual state after signed flat GET."""
+    require(RUN_ID_RE.fullmatch(run_id) is not None, "IDLE_RESIDUAL_FLAT_REFRESH_RUN_ID_INVALID")
+    metadata = path.lstat()
+    require(stat.S_ISREG(metadata.st_mode) and not path.is_symlink(),
+            "IDLE_RESIDUAL_FLAT_REFRESH_FILE_UNSAFE")
+    before_bytes = path.read_bytes()
+    try:
+        before = json.loads(before_bytes.decode("utf-8"))
+    except Exception as error:
+        raise RuntimeError("IDLE_RESIDUAL_FLAT_REFRESH_JSON_INVALID") from error
+    require(isinstance(before, dict), "IDLE_RESIDUAL_FLAT_REFRESH_STATE_INVALID")
+    require(before.get("schema") == "disdex-idle-residual-long-state/v1",
+            "IDLE_RESIDUAL_FLAT_REFRESH_SCHEMA_INVALID")
+    state_sha = str(before.get("runtimeSha") or before.get("runtimeCommitSha") or "").strip().lower()
+    require(state_sha == target_sha.lower(), "IDLE_RESIDUAL_FLAT_REFRESH_SHA_MISMATCH")
+    now = _now_ms()
+    updated = before.get("updatedAt")
+    require(type(updated) is int and updated > 0, "IDLE_RESIDUAL_UPDATED_AT_INVALID")
+    require(updated <= now + IDLE_RESIDUAL_STATE_CLOCK_SKEW_MS, "IDLE_RESIDUAL_STATE_TIMESTAMP_FUTURE")
+    if now - updated <= IDLE_RESIDUAL_STATE_MAX_AGE_MS:
+        return {
+            "status": "IDLE_RESIDUAL_STATE_FRESH",
+            "statePath": str(path),
+            "fromUpdatedAt": updated,
+            "toUpdatedAt": updated,
+            "ordersSent": 0,
+            "cancelsSent": 0,
+            "positionChangesSent": 0,
+        }
+    require(before.get("position") is None and before.get("pending") is None
+            and before.get("manualReview") is None,
+            "IDLE_RESIDUAL_FLAT_REFRESH_EXPOSURE_PRESENT")
+    backup = path.with_name(path.name + f".before-flat-stale-recovery-{run_id}")
+    require(not backup.exists() and not backup.is_symlink(),
+            "IDLE_RESIDUAL_FLAT_REFRESH_BACKUP_EXISTS")
+    mode = stat.S_IMODE(metadata.st_mode)
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
+    backup_fd = os.open(backup, flags, mode)
+    try:
+        if os.name != "nt":
+            os.fchown(backup_fd, metadata.st_uid, metadata.st_gid)
+        os.fchmod(backup_fd, mode)
+        view = memoryview(before_bytes)
+        while view:
+            view = view[os.write(backup_fd, view):]
+        os.fsync(backup_fd)
+    finally:
+        os.close(backup_fd)
+    require(backup.read_bytes() == before_bytes, "IDLE_RESIDUAL_FLAT_REFRESH_BACKUP_MISMATCH")
+    after = dict(before)
+    after["updatedAt"] = now
+    after_bytes = (json.dumps(after, indent=2, ensure_ascii=False, allow_nan=False) + "\n").encode("utf-8")
+    temp = path.with_name(path.name + f".{run_id}.flat-stale-recovery.tmp")
+    require(not temp.exists() and not temp.is_symlink(), "IDLE_RESIDUAL_FLAT_REFRESH_TEMP_EXISTS")
+    temp_fd = os.open(temp, flags, mode)
+    try:
+        if os.name != "nt":
+            os.fchown(temp_fd, metadata.st_uid, metadata.st_gid)
+        os.fchmod(temp_fd, mode)
+        view = memoryview(after_bytes)
+        while view:
+            view = view[os.write(temp_fd, view):]
+        os.fsync(temp_fd)
+    finally:
+        os.close(temp_fd)
+    try:
+        require(path.read_bytes() == before_bytes, "IDLE_RESIDUAL_FLAT_REFRESH_CAS_FAILED")
+        os.replace(temp, path)
+        temp = None
+        if os.name != "nt":
+            os.chown(path, metadata.st_uid, metadata.st_gid)
+        os.chmod(path, mode)
+        directory_fd = os.open(path.parent, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
+        try:
+            os.fsync(directory_fd)
+        finally:
+            os.close(directory_fd)
+    finally:
+        if temp is not None and temp.exists():
+            temp.unlink()
+    after_metadata = path.lstat()
+    require(stat.S_ISREG(after_metadata.st_mode) and not path.is_symlink(),
+            "IDLE_RESIDUAL_FLAT_REFRESH_READBACK_UNSAFE")
+    require(after_metadata.st_uid == metadata.st_uid and after_metadata.st_gid == metadata.st_gid
+            and stat.S_IMODE(after_metadata.st_mode) == mode,
+            "IDLE_RESIDUAL_FLAT_REFRESH_METADATA_CHANGED")
+    readback = json.loads(path.read_text(encoding="utf-8"))
+    require(isinstance(readback, dict)
+            and readback.get("schema") == "disdex-idle-residual-long-state/v1"
+            and str(readback.get("runtimeSha") or "").lower() == target_sha.lower()
+            and readback.get("position") is None
+            and readback.get("pending") is None
+            and readback.get("manualReview") is None
+            and readback.get("updatedAt") == now,
+            "IDLE_RESIDUAL_FLAT_REFRESH_READBACK_INVALID")
+    return {
+        "status": "IDLE_RESIDUAL_FLAT_STALE_REFRESH_PASS",
+        "statePath": str(path),
+        "backupPath": str(backup),
+        "fromUpdatedAt": updated,
+        "toUpdatedAt": now,
+        "ordersSent": 0,
+        "cancelsSent": 0,
+        "positionChangesSent": 0,
+    }
+
+
+def _prepare_runner_state_lineage(
+    state: dict[str, Any], run_id: str | None = None
+) -> tuple[int | None, list[dict[str, Any]]]:
+    """Migrate strict state and refresh only a stale, flat IDLE residual state."""
     runner = str(state["runner"])
     target = str(state["sourceSha"])
     release = Path(state["locations"]["release"])
     migrations: list[tuple[str, list[str], dict[str, str]]] = []
     direct_migrations: list[tuple[Path, dict[str, Any], str, str, dict[str, Any]]] = []
     idle_review_recovery: tuple[Path, str, str] | None = None
+    idle_residual_stale_refresh = False
     if runner == "FET_BRK48_RESIDUAL":
         old, raw = _read_runtime_state(FET_EXECUTION_STATE, ("runtimeCommitSha", "runtimeSha"))
         if old and old != target:
@@ -1204,11 +1329,17 @@ def _prepare_runner_state_lineage(state: dict[str, Any]) -> tuple[int | None, li
             migrations.append(("scripts/disdex-idle-priority-short-state-migrate.ts", [
                 "--state-path", str(IDLE_EXECUTION_STATE), "--to-sha", target,
             ], {}))
-        old_residual, _ = _read_runtime_state(IDLE_RESIDUAL_STATE, ("runtimeSha", "runtimeCommitSha"))
+        old_residual, residual_raw = _read_runtime_state(
+            IDLE_RESIDUAL_STATE, ("runtimeSha", "runtimeCommitSha")
+        )
         if old_residual and old_residual != target:
             migrations.append(("scripts/disdex-idle-residual-long-state-migrate.ts", [
                 "--state-path", str(IDLE_RESIDUAL_STATE), "--to-sha", target,
             ], {}))
+        elif old_residual == target and residual_raw is not None:
+            idle_residual_stale_refresh = _idle_residual_state_is_stale(residual_raw, target)
+            if idle_residual_stale_refresh:
+                require(run_id is not None, "IDLE_RESIDUAL_FLAT_REFRESH_RUN_ID_REQUIRED")
     elif runner == "V12_V4":
         old, raw = _read_runtime_state(V4_EXECUTION_STATE, ("releaseSha",))
         if old and old != target:
@@ -1238,14 +1369,12 @@ def _prepare_runner_state_lineage(state: dict[str, Any]) -> tuple[int | None, li
                     "--apply", "--old-sha", old, "--new-sha", target,
                     "--ack", "I_ACK_V12_V4_ACTIVE_LINEAGE_REBIND_AFTER_SIGNED_RECONCILIATION",
                 ], common))
-    if not migrations and not direct_migrations:
+    if not migrations and not direct_migrations and not idle_residual_stale_refresh:
         return None, []
     previous_pid = int(state.get("pid") or 0)
     systemctl("stop", state["unit"])
     require(_service_property(state["unit"], "MainPID") in {"", "0"}, "STATE_LINEAGE_SERVICE_NOT_STOPPED:" + state["unit"])
     try:
-        # Reconfirm the venue after the service is quiesced.  The earlier
-        # preflight snapshot is not reused as proof for a state rewrite.
         state["venue"] = _safe_flat_get(release)
         results: list[dict[str, Any]] = []
         if idle_review_recovery:
@@ -1254,6 +1383,9 @@ def _prepare_runner_state_lineage(state: dict[str, Any]) -> tuple[int | None, li
             require(current_sha == from_sha and current_raw is not None,
                     "IDLE_STATE_REVIEW_CHANGED_BEFORE_RECOVERY")
             results.append(_recover_idle_flat_review(path, from_sha, to_sha))
+        if idle_residual_stale_refresh:
+            require(run_id is not None, "IDLE_RESIDUAL_FLAT_REFRESH_RUN_ID_REQUIRED")
+            results.append(_refresh_idle_residual_flat_state(IDLE_RESIDUAL_STATE, target, run_id))
         results.extend(_migrate_flat_fet_state(path, raw, old, new, state.get("venue") or {})
                        for path, raw, old, new, _venue in direct_migrations)
         results.extend(_run_release_tsx(release, script, args, env) for script, args, env in migrations)
@@ -1264,7 +1396,6 @@ def _prepare_runner_state_lineage(state: dict[str, Any]) -> tuple[int | None, li
             pass
         raise
     return previous_pid, results
-
 
 def _service_property(unit: str, name: str) -> str:
     return systemctl("show", unit, "--property=" + name, "--value").strip()
@@ -1309,7 +1440,14 @@ def _read_hold() -> tuple[dict[str, Any], bytes, str]:
     return value, raw, sha256(raw)
 
 
-def _wait_service_stable(unit: str, previous_pid: int, timeout: int = 90) -> int:
+# A daemon may need several bounded restart attempts to recover from a transient
+# venue/nonce collision. Keep the gate fail-closed, but allow enough time for
+# systemd's RestartSec loop to produce one stable PID before aborting the
+# all-runner transaction.
+RUNNER_STABILITY_TIMEOUT_SECONDS = 180
+
+
+def _wait_service_stable(unit: str, previous_pid: int, timeout: int = RUNNER_STABILITY_TIMEOUT_SECONDS) -> int:
     deadline = time.monotonic() + timeout
     last_pid = 0
     stable_since: float | None = None
@@ -1566,7 +1704,16 @@ def _validate_live_candidate_files(source_sha: str, runner: str) -> None:
 def _validate_live_wiring(unit: str, runner: str) -> None:
     """Verify the restarted service uses the live entry point and gate."""
     _validate_common_wiring(unit, runner)
-    command = _service_property(unit, "ExecStart").lower()
+    exec_start = _service_property(unit, "ExecStart")
+    # systemctl show returns a structured record, not a bare command line.
+    # Reject malformed or multiple records before interpreting any arguments.
+    record = re.fullmatch(
+        r"\{ path=[^;{}]+ ; argv\[\]=([^{}]+?) ; ignore_errors=(?:yes|no)(?: ; [^{}]*)? \}",
+        exec_start,
+    )
+    if record is None:
+        raise ValueError("RUNNER_LIVE_COMMAND_PARSE_FAILED:" + runner)
+    command = record.group(1).lower()
     try:
         command_tokens = shlex.split(command)
     except ValueError as error:
@@ -1877,7 +2024,7 @@ def _bundle_execute(*, approval_id: str, run_id: str, token: str,
         receipts: list[dict[str, Any]] = []
         for state in states:
             locations = state["locations"]
-            previous_pid, lineage_migrations = _prepare_runner_state_lineage(state)
+            previous_pid, lineage_migrations = _prepare_runner_state_lineage(state, run_id=run_id)
             if previous_pid is not None:
                 stopped_for_lineage.append((state["unit"], previous_pid))
             now_ms = _now_ms()
