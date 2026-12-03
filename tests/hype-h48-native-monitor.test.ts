@@ -7,6 +7,7 @@ import type {H48Stop8Retirement} from "../lib/hype-h48-stop8-retirement";
 import { newH48ExecutionJournal,type H48ExecutionJournal } from "../lib/hype-h48-execution-journal";
 import { createHypeH48TimeOnlyContract } from "../lib/hype-stable4-time-only-contract";
 import { H48NativeReadOnlyMonitor } from "../lib/hype-h48-native-monitor";
+import {projectH48ShadowObservation} from "../lib/hype-h48-shadow-projection";
 
 const SHA="4786f600ae7bf86ffca948f1412956a9113cb20d",H=3600000;
 const E=Date.UTC(2026,10,24,0);
@@ -71,6 +72,7 @@ test("H48 monitor records research candidate at exact 6h open without executing 
     status:"RESEARCH_RECORDED",reason:"RESEARCH_CANDIDATE",
     candidate:true,ordersSent:0,
   });
+  assert.equal(projectH48ShadowObservation(a.getState(),result).reason,"H48_FORMAL_SIZING_DD_REQUIRED");
   assert.equal(a.getState().mode,"FLAT");
   assert.equal(a.getState().research.lastEvaluatedEntryTs,E);
   assert.equal(a.getState().research.nextBaseEligibleTs,E+48*H);
@@ -116,6 +118,8 @@ test("H48 monitor observes exactly due 48h exit and refuses trading",async()=>{
     openTs:E+48*H,open:114,observedAt:now-500,
   }});
   assert.equal(result.status,"EXIT_DUE_NOT_AUTHORIZED");
+  assert.equal(projectH48ShadowObservation(state,result).status,"HOLD");
+  assert.equal(projectH48ShadowObservation(state,result).stop8Verified,false);
   assert.equal(a.getWrites(),0);
   assert.equal(a.getOrders(),0);
   assert.equal(a.getState().mode,"OPEN");
@@ -159,8 +163,19 @@ test("H48 protected shadow monitor can observe 48h DUE with ONE owned STOP8 with
   assert.equal(result.status,"EXIT_DUE_NOT_AUTHORIZED");
   assert.equal(a.getWrites(),0);
   assert.equal(a.getOrders(),0);
+  assert.equal(projectH48ShadowObservation(j,result).stop8Verified,true);
+  assert.equal(projectH48ShadowObservation(j,result).exit?.requested,true);
   const missing=fixture({now,journal:j,positions:[position],openOrders,
     stop8:{planSha256:plan,stop:null,retirement:null}});
-  assert.equal((await missing.monitor.tick({})).status,"HOLD");
+  const missingResult=await missing.monitor.tick({});
+  assert.equal(missingResult.status,"HOLD");
+  assert.equal(projectH48ShadowObservation(j,missingResult).stop8Verified,false);
+  assert.equal(projectH48ShadowObservation(j,missingResult).position,undefined);
+  assert.equal(projectH48ShadowObservation(j,missingResult).exit,undefined);
+  const duplicate=fixture({now,journal:j,positions:[position],openOrders:[...openOrders,...openOrders],stop8:{planSha256:plan,stop,retirement:null}});
+  const duplicateResult=await duplicate.monitor.tick({});
+  assert.equal(duplicateResult.status,"HOLD");
+  assert.equal(projectH48ShadowObservation(j,duplicateResult).stop8Verified,false);
+  assert.equal(duplicate.getOrders(),0);
   assert.equal(missing.getOrders(),0);
 });
