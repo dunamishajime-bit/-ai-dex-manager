@@ -46,7 +46,7 @@ def hold():
 
 
 class Stable4RunnerBundleTests(unittest.TestCase):
-    def test_bundle_scope_is_allowed_by_owner_signature_contract(self):
+    def test_manifest_file_hash_matches_root_bundle_plan(self):\r\n        manifest_path = Path(__file__).resolve().parents[2] / "config" / "stable4-dd30-runner-bundle-manifest.json"\r\n        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))\r\n        actual = hashlib.sha256(json.dumps(\r\n            manifest, sort_keys=True, separators=(",", ":"), ensure_ascii=True, allow_nan=False,\r\n        ).encode("ascii")).hexdigest()\r\n        self.assertEqual(actual, gate.BUNDLE_PLAN_SHA256)\r\n        self.assertEqual(manifest["contractRevision"], gate.BUNDLE_CONTRACT_REVISION)\r\n\r\n    def test_bundle_scope_is_allowed_by_owner_signature_contract(self):
         self.assertIn(gate.BUNDLE_SCOPE, contract.SCOPES)
         contract.validate_order_permission(gate.BUNDLE_SCOPE, True)
 
@@ -62,7 +62,7 @@ class Stable4RunnerBundleTests(unittest.TestCase):
                             for entry in gate.BUNDLE_ENTRIES))
         self.assertEqual(gate.BUNDLE_SOURCE_SHA, "8de75d21b838e495af70744f6381717ba5048292")
         self.assertEqual(gate.BUNDLE_PLAN_SHA256,
-                         "d12e8840aa95aeda5aedeed83f3abd57cd258ac2762f2b2010014b5515479cdf")
+                         "49c8b6cd5a170c8f9ba30c573e8e5c60b6022ea2f538fbab5de0b4a1fb938a3e")
         self.assertEqual(gate.BUNDLE_CONTRACT_REVISION,
                          "d1d7fd0744114e9790ef19019e371bd24c68a60759289b3d61531ecc39ee9a07")
         self.assertTrue(all(entry["sourceSha"] == gate.BUNDLE_SOURCE_SHA for entry in gate.BUNDLE_ENTRIES))
