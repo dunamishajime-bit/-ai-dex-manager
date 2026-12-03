@@ -1355,6 +1355,52 @@ def bind_monitor_supervisors(target: str, pins: dict, *, start_watchdog: bool = 
     return paths
 
 
+def monitor_service_diagnostic(unit: str) -> str:
+    """Return bounded, non-secret evidence when a monitor supervisor fails.
+
+    The execute path remains fail-closed.  This helper only captures the
+    systemd result and the watchdog's already-sanitized audit fields so the
+    next repair is based on the actual failed invariant instead of a generic
+    restart error.  It never reads environment files or invokes a venue API.
+    """
+    fields = (
+        "Result", "ExecMainCode", "ExecMainStatus", "ActiveState",
+        "SubState", "NRestarts",
+    )
+    try:
+        values = {
+            key: run(
+                "/usr/bin/systemctl", "show", unit,
+                "--property=" + key, "--value", "--no-pager",
+                check=False, timeout=20,
+            )
+            for key in fields
+        }
+    except Exception as exc:  # pragma: no cover - root-only fallback
+        return "SYSTEMD_DIAGNOSTIC_FAILED:" + safe_text(exc)
+    details = [
+        f"{key}={safe_text(value, 80)}"
+        for key, value in values.items()
+        if value
+    ]
+    if unit == MONITOR_WATCHDOG_UNIT:
+        audit_path = MONITOR_HEALTH_ROOT / "private" / "watchdog-current-audit.json"
+        if audit_path.is_file() and not audit_path.is_symlink():
+            try:
+                audit = read_json(audit_path)
+                errors = audit.get("errors")
+                if isinstance(errors, list):
+                    details.append("auditErrors=" + safe_text("|".join(map(str, errors)), 500))
+                restart_calls = audit.get("restartCalls")
+                if isinstance(restart_calls, list):
+                    details.append("auditRestartCalls=" + safe_text(",".join(map(str, restart_calls)), 240))
+                if "exitCode" in audit:
+                    details.append("auditExitCode=" + safe_text(audit.get("exitCode"), 40))
+            except Exception as exc:  # pragma: no cover - root-only fallback
+                details.append("auditReadFailed=" + safe_text(exc, 160))
+    return safe_text(";".join(details), 1200)
+
+
 def start_monitor_supervisors() -> None:
     """Start the already-bound watchdog and audit services.
 
@@ -1363,9 +1409,23 @@ def start_monitor_supervisors() -> None:
     failure; no expected HOLD/monitor decision is treated as success.
     """
     for unit in (MONITOR_WATCHDOG_UNIT, MONITOR_AUDIT_UNIT):
-        run("/usr/bin/systemctl", "restart", unit, timeout=90)
-        require(unit_property(unit, "Result") == "success", "MONITOR_SERVICE_FAILED:" + unit)
-        require(unit_property(unit, "ExecMainStatus") in ("", "0", "2"), "MONITOR_SERVICE_EXIT_INVALID:" + unit)
+        try:
+            run("/usr/bin/systemctl", "restart", unit, timeout=90)
+        except Exception as exc:
+            detail = monitor_service_diagnostic(unit)
+            raise ContractError(
+                "MONITOR_SERVICE_RESTART_FAILED:" + unit + ":" + safe_text(exc) + ":" + detail
+            ) from exc
+        result = unit_property(unit, "Result")
+        status = unit_property(unit, "ExecMainStatus")
+        if result != "success":
+            raise ContractError(
+                "MONITOR_SERVICE_FAILED:" + unit + ":" + monitor_service_diagnostic(unit)
+            )
+        if status not in ("", "0", "2"):
+            raise ContractError(
+                "MONITOR_SERVICE_EXIT_INVALID:" + unit + ":" + monitor_service_diagnostic(unit)
+            )
 
 
 def execute(target: str, plan: dict, execution_plan_sha256: str, tar_path: Path, manifest_path: Path, token: str, public_key: Path, approval_id: str, run_id: str) -> None:
