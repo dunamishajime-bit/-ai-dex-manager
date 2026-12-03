@@ -15,6 +15,7 @@ import {FileH48Stop8RetirementStore} from "../lib/hype-h48-stop8-retirement-stor
 import {AsterV3Client} from "../lib/aster-v3-client";
 import {observeH48ShadowMarket} from "../lib/hype-h48-shadow-market";
 import {projectH48ShadowObservation} from "../lib/hype-h48-shadow-projection";
+import {makeH48ShadowHoldTick,makeH48ShadowWireTick} from "../lib/hype-h48-shadow-display";
 import {AsterDirectTradeExecutor} from "../lib/direct-trade-executor";
 import {FileAccountOrderLock} from "../lib/disdex-account-order-lock";
 import {FileH48ExecutionJournalStore} from "../lib/hype-h48-journal-store";
@@ -91,8 +92,7 @@ async function main(){
     const lock=await orderLock.acquire("H48_NATIVE_SHADOW:"+sha,"ASTER_FUTURES");
     if(!lock){
       if(initialize)fail("SHADOW_INITIALIZATION_ACCOUNT_LOCK_BUSY");
-      console.log(JSON.stringify({event:"h48-shadow",status:"HOLD",
-        reason:"ASTER_SINGLE_WRITER_LOCK_BUSY",ordersSent:0,cancelsSent:0}));
+      console.log(JSON.stringify(makeH48ShadowHoldTick(sha,Date.now(),"ASTER_SINGLE_WRITER_LOCK_BUSY")));
       if(!daemon||stopping)break;
       await delay.wait(30_000);
       continue;
@@ -128,15 +128,10 @@ async function main(){
       const formalCycle=projection.status==="HOLD"?projection.reason:formalBridge.tick({
         runner:"HYPE",now,position:projection.position,exit:projection.exit,
       }).reason;
-      console.log(JSON.stringify({event:"h48-native-shadow-tick",
-        sourceSha:sha,mode,asOf:now,formalCycle,...outcome,
-        formalObservationStatus:projection.status,stop8Verified:projection.stop8Verified,
-        orderAuthority:false,ordersSent:0,cancelsSent:0,positionChangesSent:0}));
+      console.log(JSON.stringify(makeH48ShadowWireTick({sourceSha:sha,asOf:now,formalCycle,outcome,projection})));
     }catch(error){
       if(initialize)throw error;
-      console.error(JSON.stringify({event:"h48-native-shadow-tick",
-        status:"HOLD",reason:error instanceof Error?error.message:String(error),
-        ordersSent:0,cancelsSent:0,positionChangesSent:0}));
+      console.error(JSON.stringify(makeH48ShadowHoldTick(sha,Date.now(),"H48_NATIVE_SHADOW_READ_FAILED")));
     }finally{
       await lock.release();
     }
