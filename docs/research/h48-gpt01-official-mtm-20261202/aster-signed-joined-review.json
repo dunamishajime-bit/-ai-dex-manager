@@ -1,0 +1,74 @@
+{
+  "aggregateReviewSha256": "496a072528c5b1a01ee87b8bbcaa1b881c99578c0671f06e1122a3edf527ee0b",
+  "classification": "REACQUIRED_OFFICIAL_GET_NOT_ORIGINAL_ARCHIVE",
+  "commissionTradeChecks": {
+    "exact": 190,
+    "no_income_row_zero_trade_value": 3
+  },
+  "conflictingOrderKeys": 0,
+  "distinctOrders": 165,
+  "formalDdAdmissible": false,
+  "fullAccountTradeHistoryProven": false,
+  "incomeTradeIdJoins": {
+    "COMMISSION_matched_income_rows": 190,
+    "REALIZED_PNL_matched_income_rows": 93
+  },
+  "linkedReviewOwnerCounts": {
+    "UNRESOLVED_OWNER": 193
+  },
+  "multiFillOrders": 21,
+  "orderAuthority": false,
+  "originalArchiveRecovered": false,
+  "ownerCertified": false,
+  "ownerEvidenceRequired": true,
+  "pinnedCodeSha256": {
+    "stable4_gpt03_mtm.py": "7b4a58202b5fed140e0a3e2b79e24e59336518774f05a903a903ddb410daff49",
+    "stable4_gpt03_mtm_linked_review.py": "0935394d5310f56b2df546ae286192473d8e4a56490cf1e4372156be4cbb39b0",
+    "stable4_gpt03_mtm_raw_intake.py": "4cb77fb1ef88ab6f80586535511f2f6a468fe3bdb28ca351f741a884db79d7a0",
+    "stable4_gpt03_mtm_timeline.py": "b09f82fa005d17f9fbd0c1884172375e4fc7c44378ad3a2b1e68f86ad17043e4"
+  },
+  "privateRawRowsCommitted": false,
+  "rawIntake": {
+    "duplicateIdentityRows": {},
+    "incomeTypes": {
+      "APOLLOX_DEX_REBATE_RECOMMENDED": 132,
+      "COMMISSION": 190,
+      "FUNDING_FEE": 145,
+      "REALIZED_PNL": 93
+    },
+    "limits": [
+      "Byte hashes bind supplied exports; manifest source claim is not independent authentication of signed wire origin. Counts match previously requested 11 windows, not complete account history.",
+      "Owner attestation, order lifecycle, funding and rebates, exact opening equity and marks still require reconciliation. No account identifiers or transaction IDs in output."
+    ],
+    "mtmCertified": false,
+    "orderAuthority": false,
+    "ownerCertified": false,
+    "queries": {
+      "income": 11,
+      "userTrades": 57
+    },
+    "rows": {
+      "income": 560,
+      "userTrades": 193
+    },
+    "schema": "gpt03-private-aster-raw-intake-review/v1",
+    "status": "RAW_BYTES_AND_PRIOR_CAPTURE_COUNTS_REVIEWED",
+    "unsafeJsIntegerRangeRows": {
+      "income": 145
+    },
+    "verifiedResponseFiles": 68,
+    "windows": 11
+  },
+  "rawManifestSha256": "477e1c4d0606bd1fd03f4c10f178952bc824d820306dced0b84f0aecb4defb32",
+  "realizedPnlTradeChecks": {
+    "exact": 93,
+    "no_income_row_zero_trade_value": 100
+  },
+  "rowsWithClientOrderId": 0,
+  "schema": "h48-gpt01-aster-signed-joined-review/v1",
+  "sourceManifestHashes": {
+    "aster-signed-recapture-20261204-v2": "604a4dc055bcbf6681b3003655bdb92be8266660a134db402a78425e5e4db9f8",
+    "aster-trade-recapture-20261204": "db39c1baa9c9c4ab98760a332affd9f6cc3ba9d59b38b3290f06a2802daa0887"
+  },
+  "timelineStatus": "BLOCKED_NO_ATTESTED_OPENING_STATE_MARKS_FLOWS_OR_OWNER_LEDGER"
+}
