@@ -38,7 +38,7 @@ jobs:
       - name: Latest master scoped six-Runner offline contract tests
         run: |
           python3 -B -m unittest scripts/ops/test_disdex_runner_scoped_order_enable.py scripts/ops/test_disdex_stable4_runner_bundle.py scripts/ops/test_disdex_stable4_runner_bundle_workflow.py -v
-          node --import tsx --test tests/stable4-runner-bundle.test.ts
+          node --import tsx --test tests/stable4-runner-bundle.test.ts tests/stable4-runner-bundle-approval.test.mjs tests/deploy-approval-operation-separation.test.mjs
 
       - name: Shared Risk single-writer anti-duplication regression (no trading)
         run: |
