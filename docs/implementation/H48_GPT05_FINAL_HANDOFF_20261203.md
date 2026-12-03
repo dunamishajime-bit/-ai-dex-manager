@@ -41,3 +41,9 @@ Use this branch as a source-review candidate only. Before any separate productio
 - GPT01 e20253d22e546a39b829bab931c4abc829d4cb1f: 165/165 official orders matched, 122/193 exact notification-linked candidates, 71 without candidate, zero independently attested ownership rows. No formal DD promotion. GPT04 86cc1ccadc89c6c3f60725d4df61858539a53165 latest offline handoff.
 - Master 40919bba13a6cf7280029fb6c59b526179f8139a PR #741 changes preserved exactly (11 files), source gate23/23 and six-Runner bundle2/2 PASS. Only existing offline contract tests copied into GPT05 CI; no workflow_dispatch or production environment invocation.
 - Prior second-round candidate 4f7424b30ce9ab71f87c3e5628ebca3ef3bde9e5 Run47229351769 observed in_progress; new candidate requires its own exact-SHA CI. Formal eligibility still BLOCKED.
+
+## Latest GPT02/03 source integration
+- Second-round CI 47229351769 at 4f7424b30ce9ab71f87c3e5628ebca3ef3bde9e5 SUCCESS verified. Intermediate 75b9435ca27e577c6833dec2d9635c4931e47828 CI 47229644501 observed in progress.
+- GPT02 2926db05805a5486eace0dda12dd960e68e465bd private raw reconciliation script integrated and syntax checked; GPT05 has not independently rerun against private raw. Never send private raw to CI.
+- GPT03 66a2aee8e39c804f9ee24306553bfa55de017191 HP server read-only observation adapter integrated. 35/35 combined HP and ordered SHADOW tests PASS. Default transport remains unconfigured/HOLD; no authenticated production connection or fresh authority inferred.
+- Exact-SHA Linux CI required for this candidate. No formal DD, sizing, certification or order authority.
