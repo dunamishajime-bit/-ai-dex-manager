@@ -1,3 +1,4 @@
+import { attachH48NativeShadowObservation, type H48NativeShadowOverview, type H48NativeShadowSource } from "./hype-h48-shadow-observability";
 import {
   loadHypeZecRuntimeObservability,
   type HypeZecGate,
@@ -17,14 +18,15 @@ export type HypeOverview = {
   serviceActive: boolean;
   sharedKillActive: boolean | null;
   sleeves: { HYPE_LONG: HypeSleeve };
+  nativeShadow: H48NativeShadowOverview;
 };
 
-export async function loadHypeRuntimeObservability(now = Date.now()): Promise<HypeOverview> {
+export async function loadHypeRuntimeObservability(now = Date.now(), nativeSource?: H48NativeShadowSource): Promise<HypeOverview> {
   const snapshot = await loadHypeZecRuntimeObservability(now);
-  return {
-    ok: true,
-    readOnly: true,
-    tradingMutation: 0,
+  return attachH48NativeShadowObservation({
+    ok: true as const,
+    readOnly: true as const,
+    tradingMutation: 0 as const,
     capturedAt: snapshot.capturedAt,
     releaseSha: snapshot.releaseSha,
     sourceDeployed: snapshot.sourceDeployed,
@@ -32,5 +34,5 @@ export async function loadHypeRuntimeObservability(now = Date.now()): Promise<Hy
     serviceActive: snapshot.serviceActive,
     sharedKillActive: snapshot.sharedKillActive,
     sleeves: { HYPE_LONG: snapshot.sleeves.HYPE_LONG as HypeSleeve },
-  };
+  }, nativeSource);
 }
