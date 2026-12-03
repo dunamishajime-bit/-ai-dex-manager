@@ -1,0 +1,36 @@
+{
+  "classification": "PINNED_HISTORICAL_TABLE_EXACT_TRIPLE_MATCH_CANDIDATES_ONLY",
+  "formalDdAdmissible": false,
+  "limitations": [
+    "Historical table and notifications are exact candidate lineage, not independent Owner attestation",
+    "Three client ID mismatches rejected; no owner inference from prefixes",
+    "59 fills remain without a unique candidate; funding, rebates, mixed fee allocation and opening state/MTM unresolved"
+  ],
+  "orderAuthority": false,
+  "originalArchiveRecovered": false,
+  "ownerCertified": false,
+  "privateRawRowsCommitted": false,
+  "review": {
+    "additionalCandidateOrders": 10,
+    "additionalCandidateTrades": 12,
+    "attestedOwnerRows": 0,
+    "candidateOrders": 115,
+    "candidateTradeRows": 134,
+    "conflictingOrders": 0,
+    "conflictingTradeRows": 0,
+    "formalDdAdmissible": false,
+    "historicalExactTripleMatches": 10,
+    "historicalRejections": {
+      "client_id_mismatch": 3,
+      "no_matching_order": 13
+    },
+    "historicalTableSha256": "d99e79f9921fa3e4e801eced37850120b4b79417e9030d9c8f7967c0d2f90fc0",
+    "previousCandidateTrades": 122,
+    "privateEvidenceSha256": "c756f510c52febf484d6dcc048c0908a3b7754810b994021db41d944dd1cb7a9",
+    "tableEntries": 26,
+    "unresolvedTradeRows": 59
+  },
+  "reviewSha256": "62a1bf68e2ed6b1a649e5a6ee1bc1e7e97c75582a1cb176f965258dada62d6c4",
+  "schema": "h48-gpt01-historical-lineage-recapture/v1",
+  "sourceCommit": "fd6ff9eeb46339e9a90e853fa65d7ee457e56852"
+}
