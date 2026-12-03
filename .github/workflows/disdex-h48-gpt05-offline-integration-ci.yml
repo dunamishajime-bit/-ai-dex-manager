@@ -1,0 +1,182 @@
+name: H48 GPT05 source-only integration CI
+on:
+  push:
+    branches: [research/h48-gpt05-final-integration-20261202]
+permissions:
+  contents: read
+jobs:
+  integrated-offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install reviewed project dependencies (no lifecycle scripts)
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Exact source & Owner approval boundary gate
+        run: |
+          set -euo pipefail
+          python3 scripts/ops/deploy/stable4_dd30_integrated_source_gate.py
+          python3 -m unittest -v tests/test_stable4_dd30_integrated_source_gate.py
+          python3 -m unittest -v tests/test_v4_dynamic_resident_stop_and_margin_script.py
+          python3 -m py_compile scripts/disdex_v12_v52_margin_guard_runtime.py \
+            scripts/disdex_v96_v52_margin_guard_runtime.py \
+            scripts/ops/root/disdex-v4-resident-stop-crosscheck.py \
+            scripts/ops/deploy/disdex_stable4_dd30_monitor_cutover.py
+          python3 -m unittest -v tests/test_stable4_dd30_monitor_cutover.py
+          echo 'LIVE_ORDER_PERMIT=FALSE'
+
+      - name: Shared Risk single-writer anti-duplication regression (no trading)
+        run: |
+          python3 -m unittest -v tests/test_stable4_dd30_shared_writer_singleton.py
+          python3 -m unittest -v tests/test_disdex_verify_singlewriter_candidate.py
+          node --import tsx --test \
+            tests/shared-risk-writer-pin.test.ts \
+            tests/shared-risk-writer-persist-guard.test.ts \
+            tests/shared-risk-transient-refresh-retry.test.ts
+          echo 'SHARED_RISK_SINGLE_WRITER_GUARD=PASS'
+          echo 'LIVE_ORDER_PERMIT=FALSE'
+
+      - name: Type-check combined master UI and DD30 Runner source
+        run: npx tsc --noEmit --pretty false
+
+      - name: Type-check restored formal Runner execution paths
+        run: |
+          npx tsc -p tsconfig.stable4-final.json --noEmit --pretty false
+          npx tsc -p tsconfig.stable4-runner-paths.json --noEmit --pretty false
+
+      - name: Execute formal seven-Runner and H48 safety contracts (monitor-only)
+        run: |
+          node --import tsx --test \
+            tests/stable4-formal-runner-cycle.test.ts \
+            tests/stable4-native-runner-contracts.test.ts \
+            tests/v12-v4-adopted-r21.test.ts \
+            tests/pengu-adopted-p91.test.ts \
+            tests/dd30-q102-qaon7-observation.test.ts \
+            tests/dd30-q102-qaon7-history-runtime.test.ts \
+            tests/dd30-q102-native-deadline.test.ts \
+            tests/disdex-runner-cumulative-dd.test.ts \
+            tests/stable4-hype-priority-exit-contract.test.ts \
+            tests/hype-h48-native-stop8-coordinator.test.ts \
+            tests/hype-h48-native-lifecycle.test.ts \
+            tests/hype-h48-native-monitor.test.ts \
+            tests/hype-h48-native-order-executor.test.ts \
+            tests/hype-h48-resident-stop8.test.ts \
+            tests/hype-h48-protected-restart.test.ts \
+            tests/hype-h48-production-gates.test.ts \
+            tests/hype-h48-stop8-policy-intent.test.ts \
+            tests/hype-h48-stop8-retirement.test.ts
+
+      - name: Verify the pinned Native research engine contract (monitor-only)
+        run: |
+          python3 scripts/research/stable4_dd30_research_engine.py --contract-only
+          DISDEX_STABLE4_NATIVE_ENGINE_MODE=contract npx tsx scripts/research/stable4-dd30-integrated-bt.ts
+
+      - name: Execute QAON7 real-data parity and behavioral integration tests
+        run: |
+          node --import tsx --test --test-concurrency=1 tests/stable4-dd30-real-integration.test.ts
+
+      - name: Execute preserved deterministic smoke replay separately
+        env:
+          DISDEX_AI_OUTPUT_ROOT: ${{ runner.temp }}/disdex-ai-output
+        run: npx tsx scripts/research/stable4-dd30-smoke-bt.ts
+
+      - name: Audit restored feature paths and order gate
+        env:
+          DISDEX_AI_OUTPUT_ROOT: ${{ runner.temp }}/disdex-ai-output
+        run: |
+          npx tsx scripts/research/stable4-dd30-feature-loss-audit.ts
+          test "$(find "$DISDEX_AI_OUTPUT_ROOT" -name stable4-dd30-feature-loss-audit.json -print -quit)" != ""
+          grep -R '"ordersSent": 0' "$DISDEX_AI_OUTPUT_ROOT"
+
+      - name: V4 DD30 and resident STOP regression suite
+        run: |
+          node --import tsx --test --test-concurrency=1 \
+            tests/v12-v4-completed-exit-stop.test.ts \
+            tests/v12-v4-recoverable-safety.test.ts \
+            tests/v12-v4-monitor-only.test.ts \
+            tests/v12-v4-shared-reservations.test.ts \
+            tests/v12-v4-stop-retirement.test.ts \
+            tests/v12-v4-stop-fill-cycle.test.ts \
+            tests/v12-v4-resident-stop-owners.test.ts \
+            tests/v12-v4-venue-exit.test.ts \
+            tests/v12-v4-runner-engine.test.ts \
+            tests/v12-v4-recoverable-exit-feed-gap.test.ts \
+            tests/v12-v4-entry-safety.test.ts \
+            tests/v12-v4-execution-foundation.test.ts \
+            tests/v12-v4-monitor-coherence.test.ts \
+            tests/q102-risk-block-freshness.test.ts
+
+      - name: Protected exits V52/PENGU/Q102, no order submission
+        run: |
+          python3 scripts/disdex-v52-existing-exit-latch-selftest.py
+          npx tsx scripts/pengu-existing-exit-foreign-order-gate-selftest.ts
+          npx tsx scripts/q102-existing-exit-history-failclosed-selftest.ts
+
+      - name: Master Owner-goal approval remains independently strict
+        run: |
+          node --import tsx --test tests/owner-goal-approval.test.ts
+          node --test tests/deploy-approval-direct-writer.test.mjs
+          echo 'DD30_FORMAL_APPROVAL=NOT_GRANTED'
+          echo 'VPS_DEPLOYMENT=NOT_PERFORMED'
+      - name: Verify GPT05 source-only manifest and all H48 regression fixtures
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, subprocess
+          m=json.load(open('docs/implementation/H48_GPT05_INTEGRATION_MANIFEST_20261203.json'))
+          assert m['orderAuthority'] is False and m['formalDdAdmissible'] is False
+          for path,expected in m['gitBlobSha256'].items():
+              actual=hashlib.sha256(subprocess.check_output(['git','show','HEAD:'+path])).hexdigest()
+              assert actual==expected, path
+          print('Verified source blob pins:',len(m['gitBlobSha256']))
+          PY
+          node --import tsx --test tests/hype-h48-*.test.ts tests/hype-h48-gpt04-hp-route-offline.test.mjs tests/production-approval-cancel-reissue.test.mjs tests/deploy-approval-store-concurrency.test.ts tests/owner-goal-store-concurrency.test.ts tests/stable4-runner-bundle.test.ts tests/v12-v4-production-lifecycle.test.ts
+  offline-only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: HP route mocks and temporary certificate fixtures only
+        run: |
+          node --import tsx --test tests/hype-h48-gpt04-hp-route-offline.test.mjs tests/production-approval-cancel-reissue.test.mjs tests/hype-h48-stop8-certificate-preparation.test.ts tests/stable4-h48-owner-approval-policy.test.ts
+          python3 -B -m unittest discover -s tests -p test_h48_stop8_certificate_preflight.py
+      - name: Linux issuer negative guard only (no production paths or issue mode)
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(id -u)" != 0
+          sha=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+          issuer=scripts/ops/root/disdex-h48-stop8-certificate-issuer.ts
+          set +e
+          out=$(env -i PATH="$PATH" node --import tsx "$issuer" --preflight-readonly "$sha" 123 2>&1)
+          rc=$?
+          set -e
+          test "$rc" = 2
+          grep -Fq 'ROOT_LINUX_REQUIRED' <<< "$out"
+          set +e
+          out=$(sudo -n env -i PATH="$PATH" "$(command -v node)" --import tsx "$issuer" --preflight-readonly "$sha" 123 2>&1)
+          rc=$?
+          set -e
+          test "$rc" = 2
+          grep -Fq 'NATIVE_RUNTIME_AND_ISSUER_NOT_REVIEWED' <<< "$out"
+      - name: Linux protected-input ownership and filesystem rejection fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo -n env -i PATH="$PATH" "$(command -v node)" --import tsx --test tests/hype-h48-gpt04-root-input-linux.test.ts
+      - run: npx tsc --noEmit --incremental false
