@@ -5,8 +5,9 @@
     "Owner attestations and mixed commission allocation absent",
     "26 funding owners and 132 rebates unresolved in prior review",
     "Starting balance/positions, external flows, valuation timestamps, historical marks and complete ledger unavailable",
-    "Latest VPS runtime not independently read in this run; existing PR comments only",
-    "PC inventory bounded; no exhaustive absence claim"
+    "PC inventory bounded; no exhaustive absence claim",
+    "Original raw GET response bytes, exact query boundaries and symbol query list remain absent; reported query bounds are not verified MTM coverage",
+    "PC/VPS search bounded; no exhaustive absence claim"
   ],
   "continuousMtmRowsAvailable": 0,
   "dataPeriod": {
@@ -17,6 +18,13 @@
   },
   "formalDdAdmissible": false,
   "historicalCaptureDate": "2026-11-28",
+  "lastVpsReadOnlyObservation": {
+    "commonCurrentReleaseSha": "7688ed7c93a1918d8b44837339b7da5584a868f5",
+    "hypeServiceReleaseSha": "8de75d21b838e495af70744f6381717ba5048292",
+    "observedDateJst": "2026-12-03",
+    "provesOrderAuthority": false,
+    "serviceState": "active/running"
+  },
   "legacyUiSnapshot": {
     "lastUtc": "2026-08-22T10:00:08.400Z",
     "ownerCertified": false,
@@ -86,6 +94,33 @@
     }
   ],
   "ownerStatus": "CANDIDATE_AGGREGATE_ONLY",
+  "reportedIncomeQueryCoverage": {
+    "cappedWindowsReported": 0,
+    "endInclusivityVerified": false,
+    "fromUtcReported": "2026-09-13T00:00:00.000Z",
+    "fullAccountHistoryProven": false,
+    "rawRowsReprocessed": 0,
+    "sourceCommit": "fd6ff9eeb46339e9a90e853fa65d7ee457e56852",
+    "sourcePath": "docs/research/STABLE4_MTM_INCOME_AND_OWNER_JOIN_COVERAGE_20261128.json",
+    "sourceSha256": "59fa892761d5eac4907e1a5235acc2d178ad1083407f9a788477f05580650585",
+    "toUtcReported": "2026-11-28T07:34:34.918Z",
+    "totalRowsReported": 560,
+    "useForHistoricalDD": false,
+    "weeklyCountsReported": [
+      78,
+      140,
+      54,
+      74,
+      36,
+      54,
+      31,
+      17,
+      55,
+      21,
+      0
+    ],
+    "windowsSucceededReported": 11
+  },
   "resetAllowed": false,
   "runnerCumulativeMtm": {
     "FET": null,
