@@ -35,6 +35,11 @@ jobs:
           python3 -m unittest -v tests/test_stable4_dd30_monitor_cutover.py
           echo 'LIVE_ORDER_PERMIT=FALSE'
 
+      - name: Latest master scoped six-Runner offline contract tests
+        run: |
+          python3 -B -m unittest scripts/ops/test_disdex_runner_scoped_order_enable.py scripts/ops/test_disdex_stable4_runner_bundle.py scripts/ops/test_disdex_stable4_runner_bundle_workflow.py -v
+          node --import tsx --test tests/stable4-runner-bundle.test.ts
+
       - name: Shared Risk single-writer anti-duplication regression (no trading)
         run: |
           python3 -m unittest -v tests/test_stable4_dd30_shared_writer_singleton.py
@@ -146,6 +151,10 @@ jobs:
           assert r['formalDdAdmissible'] is False and r['ownerCertified'] is False and r['orderAuthority'] is False
           assert r['commissionTradeChecks']['exact']==190 and r['realizedPnlTradeChecks']['exact']==93
           print('Reacquired aggregate evidence verified; formal DD and ownership remain blocked')
+          o=json.load(open('docs/research/h48-gpt01-official-mtm-20261202/aster-order-notification-review.json'))
+          assert o['orderReview']['matchedOrders']==165 and o['orderReview']['linkedTradeRows']==193
+          assert o['notificationReview']['candidateTradeRows']==122 and o['tradeRowsWithoutExactNotificationCandidate']==71
+          assert o['notificationReview']['attestedOwnerRows']==0 and o['formalDdAdmissible'] is False and o['ownerCertified'] is False and o['orderAuthority'] is False
           PY
           node --import tsx --test scripts/research/gpt02-h48-shadow-sizing-boundary-20261204.ts
           node --import tsx --test tests/hype-h48-*.test.ts tests/hype-h48-gpt04-hp-route-offline.test.mjs tests/production-approval-cancel-reissue.test.mjs tests/deploy-approval-store-concurrency.test.ts tests/owner-goal-store-concurrency.test.ts tests/stable4-runner-bundle.test.ts tests/v12-v4-production-lifecycle.test.ts

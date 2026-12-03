@@ -36,3 +36,8 @@ Use this branch as a source-review candidate only. Before any separate productio
 - GPT01 aggregate reports official re-acquisition 193 trades, 560 income, 68 response hashes, exact 190 commission/93 realized PnL; 193 owner unresolved, original archive not recovered, full account trade history not proven. No private rows in Git; GPT05 verified aggregate JSON only, not independent raw-file or wire-origin attestation. Formal DD remains inadmissible.
 - Targeted regression 63/63 PASS, source gate 23/23 PASS; Windows cutover unittest 23/24 PASS with one OS symlink privilege error WinError 1314, unchanged test retained for Linux CI. Historical pinned GPT02 boundary audit explicitly added to CI; checkout history needed for exact historical Git blob. Current Native decoder tested separately.
 - No production or approval changes, formal sizing/DD/Native/HP/Root readiness still BLOCKED.
+
+## Further updates during second integration
+- GPT01 e20253d22e546a39b829bab931c4abc829d4cb1f: 165/165 official orders matched, 122/193 exact notification-linked candidates, 71 without candidate, zero independently attested ownership rows. No formal DD promotion. GPT04 86cc1ccadc89c6c3f60725d4df61858539a53165 latest offline handoff.
+- Master 40919bba13a6cf7280029fb6c59b526179f8139a PR #741 changes preserved exactly (11 files), source gate23/23 and six-Runner bundle2/2 PASS. Only existing offline contract tests copied into GPT05 CI; no workflow_dispatch or production environment invocation.
+- Prior second-round candidate 4f7424b30ce9ab71f87c3e5628ebca3ef3bde9e5 Run47229351769 observed in_progress; new candidate requires its own exact-SHA CI. Formal eligibility still BLOCKED.
