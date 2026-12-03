@@ -24,77 +24,77 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     env:
-      SSH_HOST: \${{ secrets.DISDEX_VPS_SSH_HOST }}
-      ROOT_KEY: \${{ secrets.DISDEX_VPS_ROOT_PRIVATE_KEY }}
-      SSH_KNOWN_HOSTS: \${{ secrets.DISDEX_VPS_KNOWN_HOSTS }}
-      SSH_PORT: \${{ vars.DISDEX_VPS_SSH_PORT }}
-      TARGET_SHA: \${{ inputs.target_sha }}
+      SSH_HOST: ${{ secrets.DISDEX_VPS_SSH_HOST }}
+      ROOT_KEY: ${{ secrets.DISDEX_VPS_ROOT_PRIVATE_KEY }}
+      SSH_KNOWN_HOSTS: ${{ secrets.DISDEX_VPS_KNOWN_HOSTS }}
+      SSH_PORT: ${{ vars.DISDEX_VPS_SSH_PORT }}
+      TARGET_SHA: ${{ inputs.target_sha }}
     steps:
       - name: Configure pinned root SSH
         shell: bash
         run: |
           set -Eeuo pipefail
-          [[ "\$SSH_HOST" == "professional-dismanager.net" && -n "\$ROOT_KEY" && -n "\$SSH_KNOWN_HOSTS" ]]
-          [[ "\$TARGET_SHA" =~ ^[0-9a-f]{40}\$ ]]
+          [[ "$SSH_HOST" == "professional-dismanager.net" && -n "$ROOT_KEY" && -n "$SSH_KNOWN_HOSTS" ]]
+          [[ "$TARGET_SHA" =~ ^[0-9a-f]{40}$ ]]
           umask 077
-          install -d -m 0700 "\$RUNNER_TEMP/target-journal-ssh"
-          printf '%s\n' "\$ROOT_KEY" > "\$RUNNER_TEMP/target-journal-ssh/key"
-          printf '%s\n' "\$SSH_KNOWN_HOSTS" > "\$RUNNER_TEMP/target-journal-ssh/known_hosts"
-          chmod 0600 "\$RUNNER_TEMP/target-journal-ssh/"*
+          install -d -m 0700 "$RUNNER_TEMP/target-journal-ssh"
+          printf '%s\n' "$ROOT_KEY" > "$RUNNER_TEMP/target-journal-ssh/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$RUNNER_TEMP/target-journal-ssh/known_hosts"
+          chmod 0600 "$RUNNER_TEMP/target-journal-ssh/"*
 
       - name: Read target service state and journal
         shell: bash
         run: |
           set -Eeuo pipefail
-          PORT="\${SSH_PORT:-22}"
-          ssh -T -i "\$RUNNER_TEMP/target-journal-ssh/key" \
+          PORT="${SSH_PORT:-22}"
+          ssh -T -i "$RUNNER_TEMP/target-journal-ssh/key" \
             -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
-            -o UserKnownHostsFile="\$RUNNER_TEMP/target-journal-ssh/known_hosts" \
-            -o ConnectTimeout=15 -p "\$PORT" "root@\$SSH_HOST" \
-            "TARGET_SHA='\$TARGET_SHA' bash -s" <<'REMOTE'
+            -o UserKnownHostsFile="$RUNNER_TEMP/target-journal-ssh/known_hosts" \
+            -o ConnectTimeout=15 -p "$PORT" "root@$SSH_HOST" \
+            "TARGET_SHA='$TARGET_SHA' bash -s" <<'REMOTE'
           set -Eeuo pipefail
-          [[ "\$TARGET_SHA" =~ ^[0-9a-f]{40}\$ ]]
-          echo "TARGET_SHA=\$TARGET_SHA"
-          echo "TRADING_CURRENT=\$(readlink -f /home/deploy/disdex-trading/current 2>/dev/null || true)"
-          echo "TRADING_CURRENT_SHA=\$(tr -d '[:space:]' < /home/deploy/disdex-trading/current/.disdex-release-sha 2>/dev/null || true)"
+          [[ "$TARGET_SHA" =~ ^[0-9a-f]{40}$ ]]
+          echo "TARGET_SHA=$TARGET_SHA"
+          echo "TRADING_CURRENT=$(readlink -f /home/deploy/disdex-trading/current 2>/dev/null || true)"
+          echo "TRADING_CURRENT_SHA=$(tr -d '[:space:]' < /home/deploy/disdex-trading/current/.disdex-release-sha 2>/dev/null || true)"
           units=(
-            "disdex-fet-brk48@\${TARGET_SHA}.service"
-            "disdex-idle-priority-short@\${TARGET_SHA}.service"
-            "disdex-pengu-dual-ls-v2@\${TARGET_SHA}.service"
-            "disdex-quality102-causal-v1@\${TARGET_SHA}.service"
-            "disdex-v12-v4@\${TARGET_SHA}.service"
-            "disdex-v52-aster-only@\${TARGET_SHA}.service"
+            "disdex-fet-brk48@${TARGET_SHA}.service"
+            "disdex-idle-priority-short@${TARGET_SHA}.service"
+            "disdex-pengu-dual-ls-v2@${TARGET_SHA}.service"
+            "disdex-quality102-causal-v1@${TARGET_SHA}.service"
+            "disdex-v12-v4@${TARGET_SHA}.service"
+            "disdex-v52-aster-only@${TARGET_SHA}.service"
             "disdex-runner-watchdog.service"
             "disdex-seven-runner-readonly-audit.service"
           )
-          for u in "\${units[@]}"; do
-            echo "=== UNIT \$u ==="
-            systemctl show "\$u" --no-pager \
+          for u in "${units[@]}"; do
+            echo "=== UNIT $u ==="
+            systemctl show "$u" --no-pager \
               -p LoadState -p ActiveState -p SubState -p Result -p MainPID -p NRestarts \
               -p ExecMainCode -p ExecMainStatus -p ExecMainStartTimestamp -p ExecMainExitTimestamp \
               -p WorkingDirectory -p FragmentPath -p DropInPaths -p Restart -p RestartUSec \
               -p TimeoutStartUSec -p StartLimitIntervalUSec -p StartLimitBurst || true
             echo "--- STATUS ---"
-            systemctl status "\$u" --no-pager -l || true
+            systemctl status "$u" --no-pager -l || true
             echo "--- CAT ---"
-            systemctl cat "\$u" --no-pager || true
+            systemctl cat "$u" --no-pager || true
             echo "--- JOURNAL (last 220, since 2h) ---"
-            journalctl -u "\$u" --since "2 hours ago" -n 220 --no-pager -o short-iso || true
+            journalctl -u "$u" --since "2 hours ago" -n 220 --no-pager -o short-iso || true
           done
           echo "=== TARGET PROCESS COMMAND LINES ==="
-          for u in "\${units[@]}"; do
-            pid="\$(systemctl show "\$u" -p MainPID --value 2>/dev/null || true)"
-            if [[ "\$pid" =~ ^[1-9][0-9]*\$ ]]; then
-              echo "PID=\$pid UNIT=\$u"
-              tr '\0' ' ' < "/proc/\$pid/cmdline" 2>/dev/null || true
+          for u in "${units[@]}"; do
+            pid="$(systemctl show "$u" -p MainPID --value 2>/dev/null || true)"
+            if [[ "$pid" =~ ^[1-9][0-9]*$ ]]; then
+              echo "PID=$pid UNIT=$u"
+              tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null || true
               echo
-              readlink -f "/proc/\$pid/cwd" 2>/dev/null || true
+              readlink -f "/proc/$pid/cwd" 2>/dev/null || true
             fi
           done
           echo "=== HEARTBEAT META ==="
           for f in /var/lib/disdex/runner-health/heartbeats/*.json; do
-            [[ -f "\$f" ]] || continue
-            python3 - "\$f" <<'PY'
+            [[ -f "$f" ]] || continue
+            python3 - "$f" <<'PY'
           import json,sys
           p=sys.argv[1]
           try:
@@ -112,4 +112,4 @@ jobs:
       - name: Destroy SSH material
         if: always()
         shell: bash
-        run: rm -rf "\$RUNNER_TEMP/target-journal-ssh"
+        run: rm -rf "$RUNNER_TEMP/target-journal-ssh"
