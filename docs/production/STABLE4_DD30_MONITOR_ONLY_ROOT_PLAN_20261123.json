@@ -10,8 +10,8 @@
   "ownerGoalId": "8b007d5a-f46c-4752-9f71-70d3967712c0",
   "ownerGoalFingerprint": "6d71ee73617c574a7018878d803df5c1cca5ef4b5ac70498aca408ee11037be8",
   "candidate": {
-    "integratedSourceSha": "c56934c54154f595b1559c35d5d4f96f4d32b839",
-    "pullRequest": 737,
+    "integratedSourceSha": "3093aeba4f17f6bb821c9f26199292d0b23d4a78",
+    "pullRequest": 739,
     "releaseMustBeImmutable": true,
     "releaseMustCarryShaMarker": true,
     "releaseMustNotBeCurrentBeforeCutover": true
