@@ -251,8 +251,8 @@ export async function mutateDeploymentApprovalAtomic<T>(
     const result = update(current);
     if (result.next) {
       const next = { ...result.next, updatedAt: Date.now(), storeRevision: crypto.randomUUID() };
-      const updated = records.filter((record) => record.id !== id);
-      updated.push(next);
+      // Preserve insertion order on same-millisecond updates.
+      const updated = current ? records.map((record) => record.id === id ? next : record) : [next, ...records];
       updated.sort((a, b) => b.createdAt - a.createdAt);
       saveFileRecords(updated);
     }
@@ -385,8 +385,9 @@ export async function saveDeploymentApproval(record: DeploymentApprovalRecord) {
     }
     if (!current && next.storeRevision) throw new Error("APPROVAL_STORE_STALE_WRITE_FAIL_CLOSED");
     const persisted = { ...next, storeRevision: crypto.randomUUID() };
-    const records = existing.filter((item) => item.id !== next.id);
-    records.push(persisted);
+    // Stable createdAt sorting needs newest insertion first for timestamp ties.
+    // Updating an existing approval must not reorder it relative to its peers.
+    const records = current ? existing.map((item) => item.id === next.id ? persisted : item) : [persisted, ...existing];
     records.sort((a, b) => b.createdAt - a.createdAt);
     saveFileRecords(records);
     return persisted;
