@@ -46,7 +46,16 @@ def hold():
 
 
 class Stable4RunnerBundleTests(unittest.TestCase):
-    def test_manifest_file_hash_matches_root_bundle_plan(self):\r\n        manifest_path = Path(__file__).resolve().parents[2] / "config" / "stable4-dd30-runner-bundle-manifest.json"\r\n        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))\r\n        actual = hashlib.sha256(json.dumps(\r\n            manifest, sort_keys=True, separators=(",", ":"), ensure_ascii=True, allow_nan=False,\r\n        ).encode("ascii")).hexdigest()\r\n        self.assertEqual(actual, gate.BUNDLE_PLAN_SHA256)\r\n        self.assertEqual(manifest["contractRevision"], gate.BUNDLE_CONTRACT_REVISION)\r\n\r\n    def test_bundle_scope_is_allowed_by_owner_signature_contract(self):
+    def test_manifest_file_hash_matches_root_bundle_plan(self):
+        manifest_path = Path(__file__).resolve().parents[2] / "config" / "stable4-dd30-runner-bundle-manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        actual = hashlib.sha256(json.dumps(
+            manifest, sort_keys=True, separators=(",", ":"), ensure_ascii=True, allow_nan=False,
+        ).encode("ascii")).hexdigest()
+        self.assertEqual(actual, gate.BUNDLE_PLAN_SHA256)
+        self.assertEqual(manifest["contractRevision"], gate.BUNDLE_CONTRACT_REVISION)
+
+    def test_bundle_scope_is_allowed_by_owner_signature_contract(self):
         self.assertIn(gate.BUNDLE_SCOPE, contract.SCOPES)
         contract.validate_order_permission(gate.BUNDLE_SCOPE, True)
 
