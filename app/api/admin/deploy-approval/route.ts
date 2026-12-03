@@ -137,7 +137,9 @@ export async function POST(request: NextRequest) {
             "\n注文許可上限: " + String(record.goal.ordersEnabled) +
             "\n目的Fingerprint: " + record.goal.fingerprint +
             "\n対象コードのSHA変更は別途CI照合・署名後に実行"
-          : "SHA: " + record.targetSha + "\nPlan SHA-256: " + record.planSha256),
+          : (record.operation === H48_STOP8_APPROVAL_OPERATION
+              ? "H48 STOP8 証明書発行専用（注文許可なし）\n" : "")
+            + "SHA: " + record.targetSha + "\nPlan SHA-256: " + record.planSha256),
     );
     if (!sent.success || sent.simulated) {
       return redirectToAdmin(request, { error: "実メールによる承認コード送信を確認できませんでした" });

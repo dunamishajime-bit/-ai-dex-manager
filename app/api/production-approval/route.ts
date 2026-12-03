@@ -136,7 +136,8 @@ export async function POST(request: NextRequest) {
         + "\n有効期限: 5分"
         + "\n\n対象: " + policy.label
         + "\nScope: " + policy.scope
-        + "\n注文権限: " + (policy.ordersEnabled ? "有効" : "無効")
+        + "\n注文権限: " + (operation === H48_STOP8_APPROVAL_OPERATION
+          ? "証明書発行専用（注文許可なし）" : policy.ordersEnabled ? "有効" : "無効")
         + "\nSHA: " + record.targetSha
         + "\nPlan/Context SHA-256: " + record.planSha256,
     );

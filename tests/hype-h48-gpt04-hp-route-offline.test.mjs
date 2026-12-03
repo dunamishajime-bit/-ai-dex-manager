@@ -137,3 +137,138 @@ test("HP history does not display unreviewed APPROVED as valid",async()=>{
   const html=renderToStaticMarkup(await page.default({searchParams:Promise.resolve({view:"history"})}));
   assert.match(html,/BLOCKED_UNREVIEWED/);assert.doesNotMatch(html,/Status: APPROVED/);
 });
+
+
+// Positive orchestration fixtures only. These replace dependencies in an
+// isolated VM, never the checked-in reviewed pins. Tokens are deliberately
+// NOT signed and cannot be verified or redeemed by any real service.
+function positiveHarness(){
+  const h=harness(null);
+  let record=null, challenge=null, mail=null, minted=0, keyReads=0, subject="fixture", mailFails=false;
+  const exact=x=>x.targetSha===sha&&x.planSha256===plan&&x.actor==="dunamishajime-bit";
+  const policyMock={...policy,isExactH48Stop8ApprovalIdentity:exact,
+    isExactH48Stop8ApprovalRequest:x=>exact(x)&&x.h48Policy==="H48_R4_RESIDENT_STOP8",
+    loadDeploymentApprovalPrivateKey:()=>{keyReads++;return "NOT-A-KEY-OFFLINE-FIXTURE";},
+    issueDeploymentApprovalToken:x=>{
+      assert.equal(x.privateKey,"NOT-A-KEY-OFFLINE-FIXTURE");
+      assert.equal(x.targetSha,sha);assert.equal(x.planSha256,plan);
+      assert.equal(x.ttlSeconds,300);
+      assert.equal(x.scope,policy.DEPLOY_APPROVAL_OPERATION_POLICY[op].scope);
+      assert.equal(x.ordersEnabled,policy.DEPLOY_APPROVAL_OPERATION_POLICY[op].ordersEnabled);
+      return {token:"UNSIGNED_OFFLINE_FIXTURE_"+(++minted),payload:{expiresAt:Math.floor(Date.now()/1000)+300}};
+    }};
+  h.modules["@/lib/deploy-approval-token"]=policyMock;
+  h.modules["@/lib/server/deploy-approval-store"]={
+    createPendingDeploymentApproval:async x=>{
+      assert.equal(x.operation,op);assert.ok(exact({...x,actor:x.requestActor}));
+      record=fixture("PENDING",{...x,requestExpiresAt:Date.now()+86400000});return record;
+    },
+    getDeploymentApproval:async()=>record,
+    getDeploymentApprovalInbox:async()=>({pending:record?[record]:[],history:[]}),
+    sanitizeDeploymentApproval:x=>{const {approvalToken,...safe}=x;return safe;},
+    mutateDeploymentApprovalAtomic:async(_id,fn)=>{const r=fn(record);if(r.next)record=r.next;return r.result;},
+  };
+  h.modules["@/lib/server/owner-session"].verifyRequestSession=()=>({subject});
+  h.modules["@/lib/mail-service"].sendEmail=async(to,_title,body)=>{
+    assert.equal(to,"offline@example.invalid");mail=body;return {success:!mailFails,simulated:false};
+  };
+  h.modules["@/lib/server/otp-challenge-store"]={
+    createOtpChallenge:async x=>{
+      assert.equal(x.expiresAt-x.now,300000);assert.equal(x.maxAttempts,5);
+      challenge={...x,id:"fixture",used:false,remaining:5};return challenge;
+    },
+    consumeOtpChallenge:async x=>{
+      if(!challenge||challenge.used||challenge.expiresAt<Date.now()||x.id!==challenge.id||x.subject!==challenge.subject||x.purpose!==challenge.purpose)
+        return {ok:false,reason:"EXPIRED"};
+      if(x.codeHash!==challenge.codeHash){
+        challenge.remaining--;if(!challenge.remaining)challenge.used=true;
+        return {ok:false,reason:"INVALID_CODE",remainingAttempts:challenge.remaining};
+      }
+      challenge.used=true;return {ok:true};
+    }
+  };
+  return {modules:h.modules,state:()=>record,mail:()=>mail,challenge:()=>challenge,minted:()=>minted,keyReads:()=>keyReads,
+    alter:x=>{record={...record,...x}},setSubject:x=>{subject=x},failMail:()=>{mailFails=true}};
+}
+const publishBody={action:"publish",operation:op,target_sha:sha,plan_sha256:plan,actor:"dunamishajime-bit",h48_policy:"H48_R4_RESIDENT_STOP8"};
+const redeemBody={action:"redeem",operation:op,approval_id:id,target_sha:sha,plan_sha256:plan,run_id:"123"};
+function otpForm(intent,code="123456"){
+ const f=new URLSearchParams({intent,requestId:id,approvalCode:code});
+ return new next.NextRequest("http://localhost:3000/api/production-approval",{
+  method:"POST",headers:{"content-type":"application/x-www-form-urlencoded",cookie:"disdex_production_otp_challenge=fixture; disdex_admin_deploy_otp_challenge=fixture"},body:f});
+}
+async function setupPositive(route="app/api/production-approval/route.ts"){
+ const h=positiveHarness(),system=load("app/api/system/deploy-approval/route.ts",h.modules),hp=load(route,h.modules);
+ const res=await system.POST(json(publishBody));assert.equal(res.status,201);
+ assert.equal(h.state().status,"PENDING");
+ return {h,system,hp};
+}
+function codeFromMail(h){return h.mail().match(/承認コード: (\d{6})/)[1];}
+for(const route of ["app/api/production-approval/route.ts","app/api/admin/deploy-approval/route.ts"]){
+ test("fixture-only STOP8 complete approval/redeem "+route,async()=>{
+   const {h,system,hp}=await setupPositive(route);
+   assert.equal((await system.POST(json(redeemBody))).status,409);
+   await hp.POST(otpForm("request-otp"));
+   assert.equal(h.state().status,"OTP_SENT");assert.equal(h.minted(),0);
+   assert.match(h.mail(),/証明書発行専用（注文許可なし）/);
+   assert.ok(h.mail().includes(sha)&&h.mail().includes(plan));
+   const code=codeFromMail(h);
+   await hp.POST(otpForm("verify-otp",code==="000000"?"000001":"000000"));
+   assert.equal(h.state().status,"OTP_SENT");assert.equal(h.minted(),0);
+   await hp.POST(otpForm("verify-otp",code));
+   assert.equal(h.state().status,"APPROVED");assert.equal(h.minted(),1);
+   assert.equal(h.state().approvalToken,"UNSIGNED_OFFLINE_FIXTURE_1");
+   await hp.POST(otpForm("verify-otp",code));assert.equal(h.minted(),1);
+   for(const altered of [{target_sha:"c".repeat(40)},{plan_sha256:"d".repeat(64)},{operation:"HYPE_STABLE4_H48_TIME_ONLY_LIVE"}]){
+     assert.equal((await system.POST(json({...redeemBody,...altered}))).status,409);
+   }
+   const res=await system.POST(json(redeemBody));assert.equal(res.status,200);
+   assert.equal((await res.json()).token,"UNSIGNED_OFFLINE_FIXTURE_2");
+   assert.equal(h.state().status,"REDEEMED");assert.equal(h.state().redeemedByRunId,"123");
+   assert.equal((await system.POST(json({...redeemBody,run_id:"124"}))).status,409);
+   const replay=await system.POST(json(redeemBody));assert.equal(replay.status,200);
+   assert.equal((await replay.json()).replay,true);assert.equal(h.minted(),2);
+   assert.equal(h.keyReads(),2);
+ });
+}
+test("fixture-only STOP8 publish rejects wrong Owner, SHA, Plan or policy",async()=>{
+ const h=positiveHarness(),system=load("app/api/system/deploy-approval/route.ts",h.modules);
+ for(const altered of [{actor:"other"},{target_sha:"c".repeat(40)},{plan_sha256:"d".repeat(64)},{h48_policy:"H48_TIME_ONLY"}]){
+   assert.equal((await system.POST(json({...publishBody,...altered}))).status,409);
+ }
+ assert.equal(h.state(),null);assert.equal(h.keyReads(),0);
+});
+test("fixture-only OTP expires independently of pending request",async()=>{
+ const {h,hp}=await setupPositive();await hp.POST(otpForm("request-otp"));
+ h.challenge().expiresAt=Date.now()-1;await hp.POST(otpForm("verify-otp",codeFromMail(h)));
+ assert.ok(h.state().requestExpiresAt>Date.now());assert.equal(h.state().status,"OTP_SENT");assert.equal(h.minted(),0);
+});
+test("fixture-only expired request cannot be approved with fresh OTP",async()=>{
+ const {h,hp}=await setupPositive();await hp.POST(otpForm("request-otp"));
+ h.alter({requestExpiresAt:Date.now()-1});await hp.POST(otpForm("verify-otp",codeFromMail(h)));
+ assert.equal(h.state().status,"EXPIRED");assert.equal(h.minted(),0);
+});
+test("fixture-only wrong session cannot consume production OTP",async()=>{
+ const {h,hp}=await setupPositive();await hp.POST(otpForm("request-otp"));
+ h.setSubject("other-session");await hp.POST(otpForm("verify-otp",codeFromMail(h)));
+ assert.equal(h.state().status,"OTP_SENT");assert.equal(h.minted(),0);
+});
+test("fixture-only failed email never creates OTP or approval",async()=>{
+ const {h,hp}=await setupPositive();h.failMail();await hp.POST(otpForm("request-otp"));
+ assert.equal(h.challenge(),null);assert.equal(h.state().status,"PENDING");assert.equal(h.minted(),0);
+});
+test("fixture-only altered Plan cannot use earlier OTP",async()=>{
+ const {h,hp}=await setupPositive();await hp.POST(otpForm("request-otp"));
+ h.alter({planSha256:"d".repeat(64)});const res=await hp.POST(otpForm("verify-otp",codeFromMail(h)));
+ assert.equal(new URL(res.headers.get("location")).searchParams.get("error"),blocked);
+ assert.equal(h.challenge().used,false);assert.equal(h.minted(),0);
+});
+test("fixture-only positive page state changes never display orders enabled",async()=>{
+ const {h,hp}=await setupPositive(),page=load("app/production-approval/page.tsx",h.modules);
+ let html=renderToStaticMarkup(await page.default({}));
+ assert.match(html,/Status: PENDING/);assert.doesNotMatch(html,/本人認証済みです/);
+ await hp.POST(otpForm("request-otp"));html=renderToStaticMarkup(await page.default({}));
+ assert.match(html,/Status: OTP_SENT/);assert.doesNotMatch(html,/本人認証済みです/);
+ await hp.POST(otpForm("verify-otp",codeFromMail(h)));html=renderToStaticMarkup(await page.default({}));
+ assert.match(html,/Status: APPROVED/);assert.match(html,/CERTIFICATE ONLY/);assert.doesNotMatch(html,/Orders: ENABLED/);
+});
