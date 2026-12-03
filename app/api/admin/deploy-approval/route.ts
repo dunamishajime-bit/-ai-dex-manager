@@ -110,6 +110,10 @@ export async function POST(request: NextRequest) {
     return redirectToAdmin(request, { message: "目的単位の承認を取り消しました" });
   }
 
+  if (record.operation === H48_STOP8_APPROVAL_OPERATION &&
+      !isExactH48Stop8ApprovalIdentity({targetSha:record.targetSha,planSha256:record.planSha256,actor:record.requestActor})) {
+    return redirectToAdmin(request, { error: "H48_STOP8_REVIEWED_EXACT_PLAN_REQUIRED" });
+  }
   if (intent === "request-otp") {
     if (!ADMIN_2FA_RECEIVER || !OTP_PEPPER) {
       return redirectToAdmin(request, { error: "承認OTPのserver-side設定が未完了です" });
@@ -133,7 +137,9 @@ export async function POST(request: NextRequest) {
             "\n注文許可上限: " + String(record.goal.ordersEnabled) +
             "\n目的Fingerprint: " + record.goal.fingerprint +
             "\n対象コードのSHA変更は別途CI照合・署名後に実行"
-          : "SHA: " + record.targetSha + "\nPlan SHA-256: " + record.planSha256),
+          : (record.operation === H48_STOP8_APPROVAL_OPERATION
+              ? "H48 STOP8 証明書発行専用（注文許可なし）\n" : "")
+            + "SHA: " + record.targetSha + "\nPlan SHA-256: " + record.planSha256),
     );
     if (!sent.success || sent.simulated) {
       return redirectToAdmin(request, { error: "実メールによる承認コード送信を確認できませんでした" });

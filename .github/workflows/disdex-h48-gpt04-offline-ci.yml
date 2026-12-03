@@ -1,0 +1,47 @@
+name: H48 GPT04 isolated offline verification
+on:
+  push:
+    branches: [research/h48-gpt04-certificate-hp-20261202]
+permissions:
+  contents: read
+jobs:
+  offline-only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: HP route mocks and temporary certificate fixtures only
+        run: |
+          node --import tsx --test tests/hype-h48-gpt04-hp-route-offline.test.mjs tests/hype-h48-stop8-certificate-preparation.test.ts tests/stable4-h48-owner-approval-policy.test.ts
+          python3 -B -m unittest discover -s tests -p test_h48_stop8_certificate_preflight.py
+      - name: Linux issuer negative guard only (no production paths or issue mode)
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(id -u)" != 0
+          sha=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+          issuer=scripts/ops/root/disdex-h48-stop8-certificate-issuer.ts
+          set +e
+          out=$(env -i PATH="$PATH" node --import tsx "$issuer" --preflight-readonly "$sha" 123 2>&1)
+          rc=$?
+          set -e
+          test "$rc" = 2
+          grep -Fq 'ROOT_LINUX_REQUIRED' <<< "$out"
+          set +e
+          out=$(sudo -n env -i PATH="$PATH" "$(command -v node)" --import tsx "$issuer" --preflight-readonly "$sha" 123 2>&1)
+          rc=$?
+          set -e
+          test "$rc" = 2
+          grep -Fq 'NATIVE_RUNTIME_AND_ISSUER_NOT_REVIEWED' <<< "$out"
+      - name: Linux protected-input ownership and filesystem rejection fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo -n env -i PATH="$PATH" "$(command -v node)" --import tsx --test tests/hype-h48-gpt04-root-input-linux.test.ts
+      - run: npx tsc --noEmit --incremental false
