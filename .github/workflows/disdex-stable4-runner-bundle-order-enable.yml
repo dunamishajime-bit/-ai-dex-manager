@@ -92,13 +92,13 @@ jobs:
           set -euo pipefail
           [[ "$APPROVAL_ID" =~ ^[0-9a-f-]{36}$ ]]
           [[ "$SOURCE_SHA" == "8de75d21b838e495af70744f6381717ba5048292" ]]
-          [[ "$PLAN_SHA256" == "d12e8840aa95aeda5aedeed83f3abd57cd258ac2762f2b2010014b5515479cdf" ]]
+          [[ "$PLAN_SHA256" == "49c8b6cd5a170c8f9ba30c573e8e5c60b6022ea2f538fbab5de0b4a1fb938a3e" ]]
           grep -Fq 'BUNDLE_CONTRACT_REVISION = "d1d7fd0744114e9790ef19019e371bd24c68a60759289b3d61531ecc39ee9a07"' scripts/ops/deploy/disdex_runner_scoped_order_enable.py
           python3 - <<'PY'
           import hashlib, json
           from pathlib import Path
           body=json.loads(Path('config/stable4-dd30-runner-bundle-manifest.json').read_text(encoding='utf-8'))
-          expected='d12e8840aa95aeda5aedeed83f3abd57cd258ac2762f2b2010014b5515479cdf'
+          expected='49c8b6cd5a170c8f9ba30c573e8e5c60b6022ea2f538fbab5de0b4a1fb938a3e'
           actual=hashlib.sha256(json.dumps(body,sort_keys=True,separators=(',',':'),ensure_ascii=True,allow_nan=False).encode('ascii')).hexdigest()
           assert actual == expected, (actual, expected)
           assert body['sourceSha']=='8de75d21b838e495af70744f6381717ba5048292'
