@@ -2,7 +2,9 @@
 import hashlib
 import json
 import stat
+import tempfile
 import unittest
+from pathlib import Path
 from unittest import mock
 
 from scripts.ops.deploy import disdex_runner_scoped_order_enable as gate
@@ -60,13 +62,77 @@ class Stable4RunnerBundleTests(unittest.TestCase):
                             for entry in gate.BUNDLE_ENTRIES))
         self.assertEqual(gate.BUNDLE_SOURCE_SHA, "8de75d21b838e495af70744f6381717ba5048292")
         self.assertEqual(gate.BUNDLE_PLAN_SHA256,
-                         "f7ae5e18b571220d011178faa59333a91e994e975a11d3f51a7604fd9773cf75")
+                         "d12e8840aa95aeda5aedeed83f3abd57cd258ac2762f2b2010014b5515479cdf")
         self.assertEqual(gate.BUNDLE_CONTRACT_REVISION,
-                         "b7c1b427877370a2564117ba5d6c39b75c6870f9816275b61c7298a12a565741")
+                         "d1d7fd0744114e9790ef19019e371bd24c68a60759289b3d61531ecc39ee9a07")
         self.assertTrue(all(entry["sourceSha"] == gate.BUNDLE_SOURCE_SHA for entry in gate.BUNDLE_ENTRIES))
         self.assertTrue(all(entry["planSha256"] ==
                         "05e18507454140dee2bb12dee20b4a96843e892ad093818bc4e5aceee4137a93"
                             for entry in gate.BUNDLE_ENTRIES))
+
+    def test_stale_flat_idle_residual_refresh_is_atomic_and_read_only(self):
+        state = {
+            "schema": "disdex-idle-residual-long-state/v1",
+            "runtimeSha": gate.BUNDLE_SOURCE_SHA,
+            "updatedAt": NOW - gate.IDLE_RESIDUAL_STATE_MAX_AGE_MS - 1,
+            "position": None,
+            "pending": None,
+            "manualReview": None,
+            "lastDecision": None,
+            "failures": [],
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "residual-long-state.json"
+            before_bytes = (json.dumps(state, indent=2) + "\n").encode()
+            path.write_bytes(before_bytes)
+            with mock.patch.object(gate, "_now_ms", return_value=NOW):
+                result = gate._refresh_idle_residual_flat_state(path, gate.BUNDLE_SOURCE_SHA, RUN_ID)
+            self.assertEqual(result["status"], "IDLE_RESIDUAL_FLAT_STALE_REFRESH_PASS")
+            after = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual({**state, "updatedAt": NOW}, after)
+            self.assertEqual(Path(result["backupPath"]).read_bytes(), before_bytes)
+            self.assertEqual(stat.S_IMODE(path.stat().st_mode), stat.S_IMODE(Path(result["backupPath"]).stat().st_mode))
+            self.assertEqual((result["ordersSent"], result["cancelsSent"], result["positionChangesSent"]), (0, 0, 0))
+
+    def test_stale_nonflat_idle_residual_refuses_refresh_without_state_mutation(self):
+        state = {
+            "schema": "disdex-idle-residual-long-state/v1",
+            "runtimeSha": gate.BUNDLE_SOURCE_SHA,
+            "updatedAt": NOW - gate.IDLE_RESIDUAL_STATE_MAX_AGE_MS - 1,
+            "position": {"symbol": "DOGEUSDT"},
+            "pending": None,
+            "manualReview": None,
+            "failures": [],
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "residual-long-state.json"
+            before_bytes = (json.dumps(state, indent=2) + "\n").encode()
+            path.write_bytes(before_bytes)
+            with mock.patch.object(gate, "_now_ms", return_value=NOW):
+                with self.assertRaisesRegex(ValueError, "IDLE_RESIDUAL_FLAT_REFRESH_EXPOSURE_PRESENT"):
+                    gate._refresh_idle_residual_flat_state(path, gate.BUNDLE_SOURCE_SHA, RUN_ID)
+            self.assertEqual(path.read_bytes(), before_bytes)
+            self.assertEqual(list(Path(directory).glob("*before-flat-stale-recovery*")), [])
+
+    def test_fresh_idle_residual_is_a_noop(self):
+        state = {
+            "schema": "disdex-idle-residual-long-state/v1",
+            "runtimeSha": gate.BUNDLE_SOURCE_SHA,
+            "updatedAt": NOW - 1_000,
+            "position": None,
+            "pending": None,
+            "manualReview": None,
+            "failures": [],
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "residual-long-state.json"
+            before_bytes = (json.dumps(state, indent=2) + "\n").encode()
+            path.write_bytes(before_bytes)
+            with mock.patch.object(gate, "_now_ms", return_value=NOW):
+                result = gate._refresh_idle_residual_flat_state(path, gate.BUNDLE_SOURCE_SHA, RUN_ID)
+            self.assertEqual(result["status"], "IDLE_RESIDUAL_STATE_FRESH")
+            self.assertEqual(path.read_bytes(), before_bytes)
+            self.assertEqual(list(Path(directory).glob("*before-flat-stale-recovery*")), [])
 
     def test_bundle_approval_is_single_exact_identity(self):
         row = gate.validate_bundle_approval_record(
