@@ -808,6 +808,18 @@ def _wait_service_stable(unit: str, previous_pid: int, timeout: int = 90) -> int
     raise RuntimeError("RUNNER_RESTART_NOT_STABLE")
 
 
+def _restart_service_and_wait(unit: str, previous_pid: int, timeout: int = 90) -> int:
+    """Restart one scoped Runner and require a fresh, stable PID.
+
+    Keeping the restart and freshness check in one helper makes the execute
+    transaction auditable: every order-enable path uses the same fail-closed
+    service transition and no caller can accidentally restart without waiting
+    for a new heartbeat-capable process.
+    """
+    systemctl("restart", unit)
+    return _wait_service_stable(unit, previous_pid, timeout=timeout)
+
+
 def _read_approval_store(path: Path, approval_id: str, *, runner: str,
                          source_sha: str, plan_sha256: str, scope: str,
                          operation: str, run_id: str, now_ms: int) -> dict[str, Any]:
@@ -1312,8 +1324,7 @@ def _bundle_execute(*, approval_id: str, run_id: str, token: str,
             install_exact(locations["dropin"], dropin); installed.append(locations["dropin"])
             install_exact(locations["permit"], canonical(permit)); installed.append(locations["permit"])
             systemctl("daemon-reload")
-            systemctl("restart", state["unit"])
-            pid = _wait_service_stable(state["unit"], int(state["pid"]))
+            pid = _restart_service_and_wait(state["unit"], int(state["pid"]))
             restarted.append((state["unit"], pid))
             require(_namespace_hash(pid, locations["overlay_source"]) == sha256(overlay),
                     "RUNNER_OVERLAY_NOT_ACTIVE")
@@ -1357,8 +1368,7 @@ def _bundle_execute(*, approval_id: str, run_id: str, token: str,
                 systemctl("daemon-reload")
             for unit, previous_pid in reversed(restarted):
                 try:
-                    systemctl("restart", unit)
-                    _wait_service_stable(unit, previous_pid, timeout=75)
+                    _restart_service_and_wait(unit, previous_pid, timeout=75)
                 except Exception:
                     pass
         except Exception:
@@ -1455,8 +1465,7 @@ def _execute(*, approval_id: str, run_id: str, token: str, runner: str,
         install_exact(locations["dropin"], dropin); installed.append(locations["dropin"])
         install_exact(locations["permit"], canonical(permit)); installed.append(locations["permit"])
         systemctl("daemon-reload")
-        systemctl("restart", second["unit"])
-        pid = _wait_service_stable(second["unit"], previous_pid)
+        pid = _restart_service_and_wait(second["unit"], previous_pid)
         require(_namespace_hash(pid, locations["overlay_source"]) == sha256(overlay),
                 "RUNNER_OVERLAY_NOT_ACTIVE")
         hold_after, hold_raw_after, hold_digest_after = _read_hold_for_source(source_sha)
@@ -1490,8 +1499,7 @@ def _execute(*, approval_id: str, run_id: str, token: str, runner: str,
             if locations["dropin"].exists():
                 _remove_exact(locations["dropin"])
                 systemctl("daemon-reload")
-                systemctl("restart", first["unit"])
-                _wait_service_stable(first["unit"], previous_pid, timeout=75)
+                _restart_service_and_wait(first["unit"], previous_pid, timeout=75)
         except Exception:
             pass
         for path in reversed(installed):
@@ -1528,8 +1536,7 @@ def _rollback(*, runner: str, source_sha: str) -> dict[str, Any]:
         old_pid = int(_service_property(value.get("unit") or _runner_spec(runner)["unit_template"].format(sha=source_sha), "MainPID") or "0")
         _remove_exact(locations["dropin"])
         systemctl("daemon-reload")
-        systemctl("restart", _runner_spec(runner)["unit_template"].format(sha=source_sha))
-        _wait_service_stable(_runner_spec(runner)["unit_template"].format(sha=source_sha), old_pid)
+        _restart_service_and_wait(_runner_spec(runner)["unit_template"].format(sha=source_sha), old_pid)
         for key in ("permit", "env", "overlay_source", "permit_module", "receipt"):
             _remove_exact(locations[key])
         for directory in (locations["overlay_dir"], locations["dropin_dir"]):
@@ -1650,3 +1657,4 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
