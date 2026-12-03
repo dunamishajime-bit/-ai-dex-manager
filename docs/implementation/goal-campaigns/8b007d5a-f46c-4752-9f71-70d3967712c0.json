@@ -8,11 +8,11 @@
   "target": "professional-dismanager.net",
   "sourceBinding": "GITHUB_RUN_HEAD_SHA",
   "ordersEnabled": false,
-  "executionPlanSha256": "f23568d4e3f03d50fe1218eccfac39d088a123600e6250352ddc85f33b28b2e8",
+  "executionPlanSha256": "7d2a93056f6e7eb9177a6e8b689cfbe00cede4a8b1336472170ef534b4caf5d3",
   "campaign": "STABLE4_DD30_MONITOR_ONLY_20261123",
   "candidateLineage": {
-    "pullRequest": 686,
-    "integratedSourceSha": "5d08a54edd6009cf8b54ee4a825d66f360e6147d",
+    "pullRequest": 735,
+    "integratedSourceSha": "e2b42abeadde336ee5f6a03b10e0b99fa98a6cd3",
     "dd30Scope": "V4_NEW_ENTRY_HOLD_ONLY",
     "existingStopProtection": true,
     "preserveGlobalHold": true
@@ -39,8 +39,8 @@
   },
   "economics": {
     "v4NewEntryDrawdownHold": 0.3,
-    "cryptoGrossCap": 3.0,
-    "stockGrossCap": 4.0,
+    "cryptoGrossCap": 3,
+    "stockGrossCap": 4,
     "totalGrossCap": 4.25,
     "sharedCryptoDailyLoss": 0.075,
     "penguDrawdownProtection": 0.17,
