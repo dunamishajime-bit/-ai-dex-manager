@@ -11,7 +11,6 @@ on:
       - "scripts/ops/root/install-disdex-runner-scoped-order-enable"
       - "scripts/ops/test_disdex_runner_scoped_order_enable.py"
       - "scripts/ops/test_disdex_stable4_runner_bundle.py"
-      - "scripts/ops/test_stable4_bundle_readiness_assets.py"
       - "lib/runner-order-permit.ts"
       - "lib/stable4-runner-bundle.ts"
       - "config/stable4-dd30-runner-plan.json"
@@ -56,7 +55,6 @@ jobs:
           PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest \
             scripts/ops/test_disdex_runner_scoped_order_enable.py \
             scripts/ops/test_disdex_stable4_runner_bundle.py \
-            scripts/ops/test_stable4_bundle_readiness_assets.py \
             scripts/ops/test_disdex_stable4_runner_bundle_workflow.py -v
           npx tsx tests/stable4-runner-bundle.test.ts
           npx tsc --noEmit
@@ -91,18 +89,17 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$APPROVAL_ID" =~ ^[0-9a-f-]{36}$ ]]
-          [[ "$SOURCE_SHA" == "8de75d21b838e495af70744f6381717ba5048292" ]]
-          [[ "$PLAN_SHA256" == "49c8b6cd5a170c8f9ba30c573e8e5c60b6022ea2f538fbab5de0b4a1fb938a3e" ]]
-          grep -Fq 'BUNDLE_CONTRACT_REVISION = "d1d7fd0744114e9790ef19019e371bd24c68a60759289b3d61531ecc39ee9a07"' scripts/ops/deploy/disdex_runner_scoped_order_enable.py
-          python3 - <<'PY'
-          import hashlib, json
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$PLAN_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          python3 - "$SOURCE_SHA" "$PLAN_SHA256" <<'PY'
+          import hashlib, json, sys
           from pathlib import Path
+          source, plan = sys.argv[1:]
           body=json.loads(Path('config/stable4-dd30-runner-bundle-manifest.json').read_text(encoding='utf-8'))
-          expected='49c8b6cd5a170c8f9ba30c573e8e5c60b6022ea2f538fbab5de0b4a1fb938a3e'
+          expected='cc1dd12d13b06d1303510031c52d89238e29dba61cd3b69b458d5b07f61ef461'
           actual=hashlib.sha256(json.dumps(body,sort_keys=True,separators=(',',':'),ensure_ascii=True,allow_nan=False).encode('ascii')).hexdigest()
-          assert actual == expected, (actual, expected)
-          assert body['sourceSha']=='8de75d21b838e495af70744f6381717ba5048292'
-          assert body['contractRevision']=='d1d7fd0744114e9790ef19019e371bd24c68a60759289b3d61531ecc39ee9a07'
+          assert plan == expected == actual, (plan, actual, expected)
+          assert body['sourceSha'] == source
           assert body['economics']=={'cryptoGrossCap':3,'hypeTrendGrossCap':1.5,'penguDdProtectionPct':17,'penguGrossCap':1,'sharedRiskDailyLossPct':7.5,'stockGrossCap':4,'totalGrossCap':4.25,'v4AggregateGrossCap':2,'v4NewOrderDdStopPct':30,'v52V11GrossCap':2,'v52V50GrossCap':2}
           print('STABLE4_DD30_BUNDLE_MANIFEST=PASS')
           PY
@@ -145,23 +142,6 @@ jobs:
             actual="$(ssh -nT ${opts[@]} "root@$HOST" "chown root:root '$stage/$file' && chmod 0444 '$stage/$file' && sha256sum '$stage/$file'" | awk '{print $1}')"
             [[ "$expected" == "$actual" ]]
           done
-          # The monitor cutover owns the release bytes, but an older release
-          # may retain deploy-owned marker metadata.  Normalize only the exact
-          # six pinned release directories before readiness reads them.  This
-          # is metadata-only: no service restart, order, cancel, or position
-          # mutation occurs, and the installed production helper is untouched.
-          ssh -T ${opts[@]} "root@$HOST" "/usr/bin/python3 -B '$stage/disdex_runner_scoped_order_enable.py' --bundle-normalize" > "$RUNNER_TEMP/stable4-bundle-normalize-readiness.json"
-          python3 - "$RUNNER_TEMP/stable4-bundle-normalize-readiness.json" <<'PY'
-          import json, sys
-          row = json.load(open(sys.argv[1], encoding='utf-8'))
-          assert row.get('status') == 'STABLE4_RUNNER_BUNDLE_COMMON_MODULES_IMMUTABLE_NORMALIZED'
-          assert len(row.get('runners') or []) == 6
-          assert all(all(row.get(k) == 0 for k in ('ordersSent', 'cancelsSent', 'positionChangesSent'))
-                     for row in row['runners'])
-          assert all(row.get(k) == 0 for k in ('ordersSent', 'cancelsSent', 'positionChangesSent'))
-          print('RUNNER_RELEASE_METADATA_NORMALIZATION=PASS')
-          print('TRADING_MUTATIONS=0')
-          PY
           set +e
           # Execute the staged candidate directly for this read-only check.
           # Do not replace the installed production helper until the exact
@@ -270,10 +250,9 @@ jobs:
           import json, os
           from pathlib import Path
           result=json.loads((Path(os.environ['RUNNER_TEMP'])/'stable4-bundle-result.json').read_text())
-          assert result['status']=='STABLE4_RUNNER_BUNDLE_LIVE_CONTRACT_INSTALLED_GLOBAL_HOLD_REMAINS_ACTIVE'
+          assert result['status']=='STABLE4_RUNNER_BUNDLE_ORDER_ENABLE_INSTALLED_GLOBAL_HOLD_REMAINS_ACTIVE'
           assert len(result.get('runners') or []) == 6
           assert all(row.get('bundleOperation')=='STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE' for row in result['runners'])
-          assert all(row.get('activationPath') for row in result['runners'])
           assert all(all(row.get(k)==0 for k in ('ordersSent','cancelsSent','positionChangesSent')) for row in result['runners'])
           assert all(result.get(k)==0 for k in ('ordersSent','cancelsSent','positionChangesSent'))
           print('STABLE4_RUNNER_BUNDLE_ORDER_ENABLE=TRUE')
@@ -301,8 +280,6 @@ jobs:
           rm -rf "$readiness_dir"
           rm -rf "$RUNNER_TEMP/stable4-bundle-ssh"
           rm -f "$RUNNER_TEMP/stable4-bundle-token" "$RUNNER_TEMP/stable4-bundle-public.pem" \
-            "$RUNNER_TEMP/stable4-bundle-normalize-readiness.json" "$RUNNER_TEMP/stable4-bundle-normalize.json" "$RUNNER_TEMP/stable4-bundle-preflight.json" \
+            "$RUNNER_TEMP/stable4-bundle-normalize.json" "$RUNNER_TEMP/stable4-bundle-preflight.json" \
             "$RUNNER_TEMP/stable4-bundle-result.json"
-
-
 

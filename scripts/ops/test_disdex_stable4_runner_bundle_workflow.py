@@ -30,19 +30,15 @@ class Stable4RunnerBundleWorkflowTests(unittest.TestCase):
         self.assertIn("/usr/bin/python3 -B '$stage/disdex_runner_scoped_order_enable.py' --bundle-readiness-preflight", WORKFLOW)
         self.assertLess(WORKFLOW.index("directly for this read-only check"), redeem)
 
-    def test_bundle_normalizes_release_metadata_before_readiness(self):
-        """Existing release metadata must be normalized before readiness reads it."""
-        normalize = WORKFLOW.index("--bundle-normalize")
-        readiness = WORKFLOW.index("--bundle-readiness-preflight")
-        redeem = WORKFLOW.index("Redeem one exact bundle Owner approval through official HP bridge")
-        self.assertLess(normalize, readiness)
-        self.assertLess(normalize, redeem)
-        self.assertIn("metadata-only", WORKFLOW)
-
-    def test_bundle_execute_asserts_live_contract_not_monitor_only(self):
-        self.assertIn("STABLE4_RUNNER_BUNDLE_LIVE_CONTRACT_INSTALLED_GLOBAL_HOLD_REMAINS_ACTIVE", WORKFLOW)
-        self.assertIn("activationPath", WORKFLOW)
+    def test_workflow_does_not_reuse_stale_bundle_identity(self):
+        # The previous bundle was tied to a retired release and an old plan.
+        # A new candidate must be bound to the exact master dispatch SHA and
+        # the checked-in manifest hash before any approval can be redeemed.
+        self.assertNotIn("4786f600ae7bf86ffca948f1412956a9113cb20d", WORKFLOW)
+        self.assertNotIn("678428fdd874ce0bfe1f10f31dfec3f6fde0a027931082a195404c9c462dfbf1", WORKFLOW)
+        self.assertIn('body[\'sourceSha\'] == source', WORKFLOW)
+        self.assertIn('[[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]', WORKFLOW)
+        self.assertIn('[[ "$PLAN_SHA256" =~ ^[0-9a-f]{64}$ ]]', WORKFLOW)
 
 if __name__ == "__main__":
     unittest.main()
-

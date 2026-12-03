@@ -13,9 +13,7 @@ export const STABLE4_RUNNER_BUNDLE_OPERATION =
   "STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE" as const;
 export const STABLE4_RUNNER_BUNDLE_SCOPE = "STABLE4_SCOPED_RUNNERS" as const;
 export const STABLE4_RUNNER_BUNDLE_SOURCE_SHA =
-  "8de75d21b838e495af70744f6381717ba5048292" as const;
-export const STABLE4_RUNNER_BUNDLE_CONTRACT_REVISION =
-  "d1d7fd0744114e9790ef19019e371bd24c68a60759289b3d61531ecc39ee9a07" as const;
+  "e4d100c5ad3aa09f61a702bc9d22fd21f2f96754" as const;
 
 export type Stable4RunnerBundleEntry = {
   runner: "FET_BRK48_RESIDUAL" | "IDLE_PRIORITY_SHORT" | "PENGU_V8" |
@@ -31,7 +29,7 @@ export const STABLE4_RUNNER_BUNDLE_ENTRIES: readonly Stable4RunnerBundleEntry[] 
   {
     runner: "FET_BRK48_RESIDUAL",
     sourceSha: STABLE4_RUNNER_BUNDLE_SOURCE_SHA,
-    planSha256: "05e18507454140dee2bb12dee20b4a96843e892ad093818bc4e5aceee4137a93",
+    planSha256: "40331339c89e86617a94b054cf22c32d3dc930369d75ff4d7bc441ae2d8528e5",
     scope: "FET_BRK48_RESIDUAL",
     operation: "FET_BRK48_RESIDUAL_SCOPED_ORDER_ENABLE",
     unitTemplate: "disdex-fet-brk48@{sha}.service",
@@ -39,7 +37,7 @@ export const STABLE4_RUNNER_BUNDLE_ENTRIES: readonly Stable4RunnerBundleEntry[] 
   {
     runner: "IDLE_PRIORITY_SHORT",
     sourceSha: STABLE4_RUNNER_BUNDLE_SOURCE_SHA,
-    planSha256: "05e18507454140dee2bb12dee20b4a96843e892ad093818bc4e5aceee4137a93",
+    planSha256: "40331339c89e86617a94b054cf22c32d3dc930369d75ff4d7bc441ae2d8528e5",
     scope: "IDLE_PRIORITY_SHORT",
     operation: "IDLE_PRIORITY_SHORT_SCOPED_ORDER_ENABLE",
     unitTemplate: "disdex-idle-priority-short@{sha}.service",
@@ -47,7 +45,7 @@ export const STABLE4_RUNNER_BUNDLE_ENTRIES: readonly Stable4RunnerBundleEntry[] 
   {
     runner: "PENGU_V8",
     sourceSha: STABLE4_RUNNER_BUNDLE_SOURCE_SHA,
-    planSha256: "05e18507454140dee2bb12dee20b4a96843e892ad093818bc4e5aceee4137a93",
+    planSha256: "40331339c89e86617a94b054cf22c32d3dc930369d75ff4d7bc441ae2d8528e5",
     scope: "PENGU_V8",
     operation: "PENGU_V8_SCOPED_ORDER_ENABLE",
     unitTemplate: "disdex-pengu-dual-ls-v2@{sha}.service",
@@ -55,7 +53,7 @@ export const STABLE4_RUNNER_BUNDLE_ENTRIES: readonly Stable4RunnerBundleEntry[] 
   {
     runner: "QUALITY102_CAUSAL_V1",
     sourceSha: STABLE4_RUNNER_BUNDLE_SOURCE_SHA,
-    planSha256: "05e18507454140dee2bb12dee20b4a96843e892ad093818bc4e5aceee4137a93",
+    planSha256: "40331339c89e86617a94b054cf22c32d3dc930369d75ff4d7bc441ae2d8528e5",
     scope: "QUALITY102_CAUSAL_V1",
     operation: "QUALITY102_CAUSAL_V1_SCOPED_ORDER_ENABLE",
     unitTemplate: "disdex-quality102-causal-v1@{sha}.service",
@@ -63,7 +61,7 @@ export const STABLE4_RUNNER_BUNDLE_ENTRIES: readonly Stable4RunnerBundleEntry[] 
   {
     runner: "V12_V4",
     sourceSha: STABLE4_RUNNER_BUNDLE_SOURCE_SHA,
-    planSha256: "05e18507454140dee2bb12dee20b4a96843e892ad093818bc4e5aceee4137a93",
+    planSha256: "40331339c89e86617a94b054cf22c32d3dc930369d75ff4d7bc441ae2d8528e5",
     scope: "V12_V4",
     operation: "V12_V4_SCOPED_ORDER_ENABLE",
     unitTemplate: "disdex-v12-v4@{sha}.service",
@@ -71,7 +69,7 @@ export const STABLE4_RUNNER_BUNDLE_ENTRIES: readonly Stable4RunnerBundleEntry[] 
   {
     runner: "V52",
     sourceSha: STABLE4_RUNNER_BUNDLE_SOURCE_SHA,
-    planSha256: "05e18507454140dee2bb12dee20b4a96843e892ad093818bc4e5aceee4137a93",
+    planSha256: "40331339c89e86617a94b054cf22c32d3dc930369d75ff4d7bc441ae2d8528e5",
     scope: "V52",
     operation: "V52_SCOPED_ORDER_ENABLE",
     unitTemplate: "disdex-v52-aster-only@{sha}.service",
@@ -82,7 +80,6 @@ type Stable4RunnerBundleManifestBody = {
   schema: "STABLE4_RUNNER_BUNDLE_MANIFEST_V1";
   sourceSha: typeof STABLE4_RUNNER_BUNDLE_SOURCE_SHA;
   operation: typeof STABLE4_RUNNER_BUNDLE_OPERATION;
-  contractRevision: typeof STABLE4_RUNNER_BUNDLE_CONTRACT_REVISION;
   scope: typeof STABLE4_RUNNER_BUNDLE_SCOPE;
   ordersEnabled: true;
   economics: {
@@ -115,7 +112,6 @@ const BODY: Stable4RunnerBundleManifestBody = Object.freeze({
   schema: "STABLE4_RUNNER_BUNDLE_MANIFEST_V1",
   sourceSha: STABLE4_RUNNER_BUNDLE_SOURCE_SHA,
   operation: STABLE4_RUNNER_BUNDLE_OPERATION,
-  contractRevision: STABLE4_RUNNER_BUNDLE_CONTRACT_REVISION,
   scope: STABLE4_RUNNER_BUNDLE_SCOPE,
   ordersEnabled: true,
   economics: {
@@ -149,4 +145,3 @@ export function stable4RunnerBundleManifest(): Stable4RunnerBundleManifest {
 
 export const STABLE4_RUNNER_BUNDLE_PLAN_SHA256 =
   stable4RunnerBundleManifest().manifestSha256;
-

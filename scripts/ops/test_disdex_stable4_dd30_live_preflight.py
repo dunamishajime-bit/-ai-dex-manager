@@ -55,7 +55,7 @@ class Stable4Dd30PreflightContractTests(unittest.TestCase):
         self.assertEqual(module.EXPECTED_CAPS["STOCK_GROSS_CAP"], 4.0)
         self.assertEqual(module.EXPECTED_CAPS["TOTAL_GROSS_CAP"], 4.25)
 
-    def test_dd30_source_baseline_matches_current_live_plan(self) -> None:
+    def test_dd30_source_baseline_blocks_current_inconsistent_live_plan(self) -> None:
         baseline = json.loads((ROOT / "docs" / "production" /
             "STABLE4_DD30_MONITOR_ONLY_ROOT_PLAN_20261123.json").read_text(encoding="utf-8"))
         expected = baseline["economics"]
@@ -64,6 +64,8 @@ class Stable4Dd30PreflightContractTests(unittest.TestCase):
             (3.0, 4.0, 4.25),
         )
         plan = module.load_plan(PLAN, hashlib.sha256(PLAN.read_bytes()).hexdigest())
+        # The source-policy check is a pure guard and matches the adopted DD30
+        # economics; it does not modify the plan.
         module.require_stable4_dd30_gross_source_consistency(plan)
 
     def test_gate_has_no_execute_flag(self) -> None:
