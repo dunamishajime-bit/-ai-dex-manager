@@ -37,6 +37,11 @@ ExecStartPre=+/usr/bin/install -d -o deploy -g deploy -m 0700 /var/lib/disdex/hy
 ExecStartPre=+/bin/sh -c 'if [ -e /var/lib/disdex/hype-zec-long/runner.json ]; then chown deploy:deploy /var/lib/disdex/hype-zec-long/runner.json && chmod 600 /var/lib/disdex/hype-zec-long/runner.json; fi'
 ExecStartPre=/usr/bin/test -f /home/deploy/disdex-trading/releases/%i/.disdex-release-sha
 ExecStartPre=/usr/bin/grep -Fxq %i /home/deploy/disdex-trading/releases/%i/.disdex-release-sha
+ExecStartPre=/usr/bin/test -r /etc/disdex/current-runtime/%i.hype-operator.env
+ExecStartPre=/usr/bin/grep -Fxq DISDEX_TRADE_FILL_NOTIFICATION_ENABLED=true /etc/disdex/current-runtime/%i.hype-operator.env
+ExecStartPre=/usr/bin/grep -Fxq DISDEX_TRADE_FILL_NOTIFICATION_MODE=live /etc/disdex/current-runtime/%i.hype-operator.env
+ExecStartPre=/usr/bin/grep -Fxq DISDEX_TRADE_FILL_NOTIFICATION_SPOOL_PATH=/var/lib/disdex/shared/trade-fill-notifications/inbox.jsonl /etc/disdex/current-runtime/%i.hype-operator.env
+ExecStartPre=/usr/bin/grep -Fxq DISDEX_TRADE_FILL_STRATEGY_ID=HYPE_LONG /etc/disdex/current-runtime/%i.hype-operator.env
 ExecStartPre=/home/deploy/disdex-trading/releases/%i/node_modules/.bin/tsx scripts/disdex-current-live-target-readiness.ts --require-implementation-ready
 ExecStartPre=+/usr/bin/node /home/deploy/disdex-trading/releases/%i/scripts/ops/root/disdex-live-operator-activation-gate.mjs --release-root /home/deploy/disdex-trading/releases/%i --sha %i --runner HYPE_TREND_LONG --activation-path /var/lib/disdex/shared/operator-activation/current.json
 ExecStart=/home/deploy/disdex-trading/releases/%i/node_modules/.bin/tsx scripts/disdex-hype-trend-live-runner.ts --daemon
@@ -55,3 +60,4 @@ UMask=0077
 
 [Install]
 WantedBy=multi-user.target
+
