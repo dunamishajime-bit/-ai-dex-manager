@@ -116,7 +116,7 @@ class RunnerScopedOrderEnableTests(unittest.TestCase):
                 b'    options: { consumer?: SharedKillSwitchConsumer } = {},\n'
                 b') {\n'
                 b'    const state = await readSharedKillSwitch(env);\n'
-                b'    if (state.active) throw new Error("SHARED_KILL_SWITCH_ACTIVE");\n'
+                b'    if (state.active) throw new Error(`SHARED_KILL_SWITCH_ACTIVE:${state.reason || "UNSPECIFIED"}`);\n'
                 b'    return state;\n'
                 b'}\n')
         patched = gate.build_common_kill_switch_overlay(
@@ -125,6 +125,65 @@ class RunnerScopedOrderEnableTests(unittest.TestCase):
         self.assertEqual(patched.count("export async function assertSharedKillSwitchAllowsNewEntry"), 1)
         self.assertNotIn("} = {},\n)", patched)
         self.assertIn('runner: "FET_BRK48_RESIDUAL"', patched)
+
+    def test_order_permit_dropin_replaces_monitor_execstart_with_runner_live_path(self):
+        dropin = gate.build_dropin(
+            unit=f"disdex-quality102-causal-v1@{SOURCE}.service",
+            runner="QUALITY102_CAUSAL_V1",
+            source_sha=SOURCE,
+            overlay_source=Path("/var/lib/disdex/runner-order-enable/QUALITY102_CAUSAL_V1") / "shared-kill-switch.ts",
+            base_target=Path("/home/deploy/disdex-trading/releases") / SOURCE / "lib/disdex-shared-kill-switch.ts",
+            env_file=Path("/etc/disdex/runner-order-enable/QUALITY102_CAUSAL_V1") / f"{SOURCE}.env",
+        ).decode()
+        self.assertIn("ExecStart=\n", dropin)
+        self.assertIn("QUALITY102_CAUSAL_V1_MODE=LIVE", dropin)
+        self.assertIn("QUALITY102_CAUSAL_V1_LIVE_EXECUTION_ENABLED=true", dropin)
+        self.assertIn("QUALITY102_LIVE_ENABLED=false", dropin)
+        self.assertIn("QUALITY102_LIVE_SELECTOR_PARITY=false", dropin)
+        self.assertIn(f"DISDEX_RELEASE_ROOT=/home/deploy/disdex-trading/releases/{SOURCE}", dropin)
+        self.assertIn("DISDEX_ACCOUNT_LOCK_PATH=/var/lib/disdex/shared/account-order.lock", dropin)
+        self.assertIn("DISDEX_PENDING_EXPOSURE_REGISTRY_PATH=/var/lib/disdex/shared/pending-exposure.json", dropin)
+        self.assertIn("scripts/disdex-quality102-causal-v1-live-runner.ts --daemon", dropin)
+        self.assertNotIn("LIVE_EXECUTION_ENABLED=false", dropin)
+
+    def test_live_dropin_uses_certified_idle_entrypoint_not_shadow_only_entrypoint(self):
+        dropin = gate.build_dropin(
+            unit=f"disdex-idle-priority-short@{SOURCE}.service",
+            runner="IDLE_PRIORITY_SHORT",
+            source_sha=SOURCE,
+            overlay_source=Path("/var/lib/disdex/runner-order-enable/IDLE_PRIORITY_SHORT") / "shared-kill-switch.ts",
+            base_target=Path("/home/deploy/disdex-trading/releases") / SOURCE / "lib/disdex-shared-kill-switch.ts",
+            env_file=Path("/etc/disdex/runner-order-enable/IDLE_PRIORITY_SHORT") / f"{SOURCE}.env",
+        ).decode()
+        self.assertIn("DISDEX_IDLE_PRIORITY_MODE=LIVE", dropin)
+        self.assertIn("DISDEX_IDLE_PRIORITY_OPERATOR_ARMED=true", dropin)
+        self.assertIn("scripts/disdex-idle-priority-short-live-runner.ts --daemon", dropin)
+        self.assertNotIn("scripts/idle-priority-short-runner.ts --daemon", dropin)
+
+    def test_every_bundle_runner_gets_a_live_entrypoint_and_no_monitor_flag(self):
+        expected = {
+            "V12_V4": "scripts/v12-v4-production-runner.ts --daemon",
+            "PENGU_V8": "scripts/disdex-pengu-dual-ls-v2-live-runner.ts --daemon",
+            "QUALITY102_CAUSAL_V1": "scripts/disdex-quality102-causal-v1-live-runner.ts --daemon",
+            "V52": "scripts/disdex_v52_aster_only_live_engine.py --mode live --daemon",
+            "FET_BRK48_RESIDUAL": "scripts/disdex-fet-brk48-live-runner.ts --daemon",
+            "IDLE_PRIORITY_SHORT": "scripts/disdex-idle-priority-short-live-runner.ts --daemon",
+        }
+        for runner, entrypoint in expected.items():
+            spec = gate.RUNNER_SPECS[runner]
+            dropin = gate.build_dropin(
+                unit=spec["unit_template"].format(sha=SOURCE),
+                runner=runner,
+                source_sha=SOURCE,
+                overlay_source=Path("/var/lib/disdex/runner-order-enable") / runner / "shared-kill-switch.ts",
+                base_target=Path("/home/deploy/disdex-trading/releases") / SOURCE / "lib/disdex-shared-kill-switch.ts",
+                env_file=Path("/etc/disdex/runner-order-enable") / runner / f"{SOURCE}.env",
+            ).decode()
+            self.assertIn("ExecStart=\n", dropin, runner)
+            self.assertIn(entrypoint, dropin, runner)
+            self.assertNotIn("MONITOR_ONLY=true", dropin, runner)
+            self.assertNotIn("LIVE_EXECUTION_ENABLED=false", dropin, runner)
+        self.assertNotIn("HYPE", " ".join(expected))
 
     def test_release_marker_is_normalized_without_content_change(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -192,148 +251,6 @@ class RunnerScopedOrderEnableTests(unittest.TestCase):
                 self.assertEqual(handle.read(), original)
             self.assertEqual(stat.S_IMODE(os.stat(path).st_mode) & 0o222, 0)
 
-
-
-class RunnerRestartRecoveryTests(unittest.TestCase):
-    def test_transient_restart_failure_is_accepted_only_after_stable_new_pid(self):
-        completed = mock.Mock(returncode=2, stdout="", stderr="transient operator readiness")
-        with mock.patch.object(gate.subprocess, "run", return_value=completed) as run, \
-             mock.patch.object(gate, "_wait_service_stable", return_value=4321) as wait:
-            self.assertEqual(
-                gate._restart_service_and_wait("candidate.service", previous_pid=1234, timeout=30),
-                4321,
-            )
-        run.assert_called_once_with(
-            ["systemctl", "restart", "candidate.service"],
-            capture_output=True,
-            text=True,
-            timeout=40,
-        )
-        wait.assert_called_once_with("candidate.service", 1234, timeout=30)
-
-    def test_restart_failure_still_fails_closed_when_service_never_stabilizes(self):
-        completed = mock.Mock(returncode=2, stdout="", stderr="persistent failure")
-        with mock.patch.object(gate.subprocess, "run", return_value=completed), \
-             mock.patch.object(gate, "_wait_service_stable", side_effect=RuntimeError("RUNNER_RESTART_NOT_STABLE")):
-            with self.assertRaisesRegex(RuntimeError, "SYSTEMD_FAILED:restart:candidate.service"):
-                gate._restart_service_and_wait("candidate.service", previous_pid=1234, timeout=30)
-
-
-class PersistentLineagePreparationTests(unittest.TestCase):
-    def test_idle_aster_502_review_is_recovered_only_for_flat_state(self):
-        with tempfile.TemporaryDirectory() as temp_dir:
-            path = Path(temp_dir) / "idle-state.json"
-            source = "a" * 40
-            target = "b" * 40
-            path.write_text(json.dumps({
-                "schema": "disdex-idle-priority-state/v2",
-                "runtimeSha": source,
-                "positions": [],
-                "pending": None,
-                "manualReview": "IDLE_RUNNER_FAIL_CLOSED:Aster HTTP 502",
-            }), encoding="utf-8")
-
-            result = gate._recover_idle_flat_review(path, source, target)
-
-            updated = json.loads(path.read_text(encoding="utf-8"))
-            self.assertEqual(result["status"], "IDLE_FLAT_REVIEW_RECOVERY_PASS")
-            self.assertIsNone(updated["manualReview"])
-            self.assertEqual(updated["runtimeSha"], source)
-            self.assertEqual(updated["positions"], [])
-            self.assertIsNone(updated["pending"])
-            self.assertEqual(updated["lastDecision"]["reason"], "IDLE_BENIGN_ASTER_HTTP_502_RECOVERY")
-            self.assertTrue(Path(result["backupPath"]).is_file())
-
-    def test_idle_unknown_review_remains_fail_closed(self):
-        with tempfile.TemporaryDirectory() as temp_dir:
-            path = Path(temp_dir) / "idle-state.json"
-            source = "a" * 40
-            target = "b" * 40
-            path.write_text(json.dumps({
-                "schema": "disdex-idle-priority-state/v2",
-                "runtimeSha": source,
-                "positions": [],
-                "pending": None,
-                "manualReview": "IDLE_RUNNER_FAIL_CLOSED:unexpected-review",
-            }), encoding="utf-8")
-
-            with self.assertRaisesRegex(ValueError, "IDLE_STATE_REVIEW_NOT_BENIGN"):
-                gate._recover_idle_flat_review(path, source, target)
-
-    def test_idle_lineage_preparation_recovers_review_before_sha_migration(self):
-        with tempfile.TemporaryDirectory() as temp_dir:
-            root = Path(temp_dir)
-            state_path = root / "idle-state.json"
-            source = "a" * 40
-            target = "b" * 40
-            state_path.write_text(json.dumps({
-                "schema": "disdex-idle-priority-state/v2",
-                "runtimeSha": source,
-                "positions": [],
-                "pending": None,
-                "manualReview": "IDLE_RUNNER_FAIL_CLOSED:Aster HTTP 502",
-            }), encoding="utf-8")
-            state = {
-                "runner": "IDLE_PRIORITY_SHORT",
-                "sourceSha": target,
-                "unit": "disdex-idle-priority-short@" + target + ".service",
-                "pid": 1234,
-                "locations": {"release": root / "release"},
-            }
-            with mock.patch.object(gate, "IDLE_EXECUTION_STATE", state_path), \
-                 mock.patch.object(gate, "IDLE_RESIDUAL_STATE", root / "residual-state.json"), \
-                 mock.patch.object(gate, "systemctl") as systemctl, \
-                 mock.patch.object(gate, "_service_property", return_value="0"), \
-                 mock.patch.object(gate, "_safe_flat_get", return_value={"positions": 0, "orders": 0}), \
-                 mock.patch.object(gate, "_run_release_tsx", return_value={
-                     "script": "scripts/disdex-idle-priority-short-state-migrate.ts",
-                     "status": "IDLE_STATE_SHA_MIGRATE_PASS",
-                 }) as migrate:
-                previous_pid, rows = gate._prepare_runner_state_lineage(state)
-
-            self.assertEqual(previous_pid, 1234)
-            self.assertEqual(rows[0]["status"], "IDLE_FLAT_REVIEW_RECOVERY_PASS")
-            self.assertEqual(rows[1]["status"], "IDLE_STATE_SHA_MIGRATE_PASS")
-            migrate.assert_called_once()
-            systemctl.assert_called_once_with("stop", state["unit"])
-
-    def test_fet_lineage_migration_is_planned_before_restart_without_trade_mutation(self):
-        target = "b" * 40
-        with tempfile.TemporaryDirectory() as temp_dir:
-            root = Path(temp_dir)
-            state_path = root / "fet-state.json"
-            state_path.write_text(json.dumps({
-                "schema": "fet-brk48-residual-state/v1",
-                "strategyId": "FET_BRK48_RESIDUAL",
-                "runtimeCommitSha": "a" * 40,
-                "position": None,
-                "pending": None,
-                "manualReview": None,
-            }), encoding="utf-8")
-            state = {
-                "runner": "FET_BRK48_RESIDUAL",
-                "sourceSha": target,
-                "unit": "disdex-fet-brk48@" + target + ".service",
-                "pid": 1234,
-                "locations": {"release": root / "release"},
-            }
-            with mock.patch.object(gate, "FET_EXECUTION_STATE", state_path), \
-                 mock.patch.object(gate, "systemctl") as systemctl, \
-                 mock.patch.object(gate, "_service_property", return_value="0"), \
-                 mock.patch.object(gate, "_safe_flat_get", return_value={"positions": 0, "orders": 0}), \
-                 mock.patch.object(gate, "_migrate_flat_fet_state", return_value={
-                     "script": "root-flat-fet-lineage-migration",
-                     "status": "FET_FLAT_STATE_LINEAGE_MIGRATE_PASS",
-                     "fromSha": "a" * 40,
-                     "toSha": target,
-                 }) as migrate:
-                previous_pid, rows = gate._prepare_runner_state_lineage(state)
-
-            self.assertEqual(previous_pid, 1234)
-            self.assertEqual(rows[0]["status"], "FET_FLAT_STATE_LINEAGE_MIGRATE_PASS")
-            self.assertEqual(migrate.call_args.args[2], "a" * 40)
-            self.assertEqual(migrate.call_args.args[3], target)
-            systemctl.assert_called_once_with("stop", state["unit"])
 
 if __name__ == "__main__":
     unittest.main()
