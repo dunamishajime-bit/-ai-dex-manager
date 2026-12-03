@@ -95,6 +95,25 @@ export type DeploymentApprovalSummary = Omit<
 const KV_URL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const KV_TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
 const USE_REDIS = Boolean(KV_URL && KV_TOKEN);
+// Only the pending LIVE request window changes; OTP and signed execution
+// token TTLs remain independently enforced by their existing routes.
+const LIVE_APPROVAL_REQUEST_TTL_MS = 24 * 60 * 60 * 1000;
+const OTHER_APPROVAL_REQUEST_TTL_MS = 30 * 60 * 1000;
+const LIVE_REQUEST_OPERATIONS = new Set<DeploymentApprovalOperation>([
+  "V12_V4_LIVE", "PENGU_V8_LIVE",
+  "V12_V4_SCOPED_ORDER_ENABLE", "PENGU_V8_SCOPED_ORDER_ENABLE",
+  "QUALITY102_CAUSAL_V1_SCOPED_ORDER_ENABLE", "V52_SCOPED_ORDER_ENABLE",
+  "FET_BRK48_RESIDUAL_SCOPED_ORDER_ENABLE", "IDLE_PRIORITY_SHORT_SCOPED_ORDER_ENABLE",
+  "HYPE_STABLE4_H48_TIME_ONLY_LIVE", "HYPE_TREND_LONG_SHA_RESTORE",
+  "ALL_RUNNERS_LIVE_RESTORE", "ALL_RUNNERS_ORDER_ENABLE",
+  "STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE", "STABLE4_DD30_ALLRUNNERS_LIVE_ORDER_ENABLE",
+]);
+
+function approvalRequestTtlMs(operation: DeploymentApprovalOperation) {
+  return LIVE_REQUEST_OPERATIONS.has(operation)
+    ? LIVE_APPROVAL_REQUEST_TTL_MS : OTHER_APPROVAL_REQUEST_TTL_MS;
+}
+
 const KEY_PREFIX = "disdex:deploy-approval:";
 const LATEST_KEY = "disdex:deploy-approval:latest";
 const HISTORY_KEY = "disdex:deploy-approval:history";
@@ -366,8 +385,12 @@ export async function saveDeploymentApproval(record: DeploymentApprovalRecord) {
     }
     if (!current && next.storeRevision) throw new Error("APPROVAL_STORE_STALE_WRITE_FAIL_CLOSED");
     const persisted = { ...next, storeRevision: crypto.randomUUID() };
-    const records = existing.filter((item) => item.id !== next.id);
-    records.push(persisted);
+    // Stable sort preserves insertion order on equal creation timestamps.
+    // A new request must precede existing requests created in the same ms;
+    // updating an existing record must not change its creation order.
+    const records = current
+      ? existing.map((item) => item.id === next.id ? persisted : item)
+      : [persisted, ...existing];
     records.sort((a, b) => b.createdAt - a.createdAt);
     saveFileRecords(records);
     return persisted;
@@ -471,7 +494,7 @@ export async function createPendingDeploymentApproval(input: {
     requestActor: input.requestActor,
     requestCommentId: input.requestCommentId,
     createdAt: now,
-    requestExpiresAt: now + 30 * 60 * 1000,
+    requestExpiresAt: now + approvalRequestTtlMs(input.operation ?? "V12_V4_LIVE"),
     updatedAt: now,
     status: "PENDING",
   };
@@ -526,7 +549,7 @@ export async function createPendingOwnerGoal(input: {
       planSha256: input.goal.fingerprint,
       requestActor: input.actor,
       createdAt: now,
-      requestExpiresAt: now + 30 * 60 * 1000,
+      requestExpiresAt: now + approvalRequestTtlMs(input.goal.operation),
       updatedAt: now,
       status: "PENDING",
       goalClaimCount: 0,

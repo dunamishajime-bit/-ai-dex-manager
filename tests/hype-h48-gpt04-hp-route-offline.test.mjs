@@ -161,7 +161,7 @@ function positiveHarness(){
   h.modules["@/lib/server/deploy-approval-store"]={
     createPendingDeploymentApproval:async x=>{
       assert.equal(x.operation,op);assert.ok(exact({...x,actor:x.requestActor}));
-      record=fixture("PENDING",{...x,requestExpiresAt:Date.now()+86400000});return record;
+      record=fixture("PENDING",{...x,requestExpiresAt:Date.now()+1800000});return record;
     },
     getDeploymentApproval:async()=>record,
     getDeploymentApprovalInbox:async()=>({pending:record?[record]:[],history:[]}),
