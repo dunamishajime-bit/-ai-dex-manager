@@ -104,6 +104,38 @@ export async function POST(request: NextRequest) {
     return redirectToApproval(request, { error: "承認リクエストの有効期限が切れています" });
   }
 
+  if (intent === "cancel") {
+    if (!["PENDING", "OTP_SENT"].includes(record.status)) {
+      return redirectToApproval(request, { error: "このリクエストは取消対象ではありません" });
+    }
+    try {
+      await mutateDeploymentApprovalAtomic(record.id, (current) => {
+        if (!current || !["PENDING", "OTP_SENT"].includes(current.status)) {
+          throw new Error("APPROVAL_NOT_CANCELABLE");
+        }
+        return {
+          next: {
+            ...current,
+            status: "FAILED",
+            lastError: "OWNER_CANCELLED",
+            otpHash: undefined,
+            otpSentAt: undefined,
+            otpExpiresAt: undefined,
+            otpAttemptsRemaining: undefined,
+          },
+          result: null,
+        };
+      });
+    } catch {
+      return redirectToApproval(request, { error: "現在の承認申請は取消できません" });
+    }
+    const response = redirectToApproval(request, {
+      message: "現在の承認申請を取り消しました。新しい申請は正式経路から発行できます",
+    });
+    response.cookies.delete(APPROVAL_OTP_COOKIE);
+    return response;
+  }
+
   if (intent === "request-otp") {
     if (!APPROVAL_RECEIVER || !OTP_PEPPER) {
       return redirectToApproval(request, { error: "承認OTPのserver-side設定が未完了です" });

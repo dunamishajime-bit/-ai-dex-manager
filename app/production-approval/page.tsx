@@ -242,6 +242,19 @@ export default async function ProductionApprovalPage(props: { searchParams?: Sea
               </form>
             ) : null}
 
+            {deployApproval.status === "PENDING" || deployApproval.status === "OTP_SENT" ? (
+              <form method="post" action="/api/production-approval" className="space-y-2">
+                <input type="hidden" name="intent" value="cancel" />
+                <input type="hidden" name="requestId" value={deployApproval.id} />
+                <div className="text-xs leading-6 text-white/60">
+                  認証challengeを失った場合は、現在の申請を履歴へ記録して取り消せます。その後、新しい申請を正式GitHub Actions経路から発行してください。
+                </div>
+                <button className="w-full rounded-2xl border border-rose-300/30 bg-rose-400/10 px-4 py-3 text-sm font-bold text-rose-100">
+                  現在の承認申請を取消
+                </button>
+              </form>
+            ) : null}
+
             {deployApproval.status === "APPROVED" ? (
               <div className="rounded-2xl border border-emerald-300/25 bg-emerald-400/10 px-4 py-4 text-sm text-emerald-100">
                 本人認証済みです。表示中のoperation / scope / exact SHA / plan-context hash / 注文権限だけに有効な署名済み承認証明を発行済みです。
