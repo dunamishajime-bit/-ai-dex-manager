@@ -48,6 +48,18 @@ def hold():
 
 
 class Stable4RunnerBundleTests(unittest.TestCase):
+    def _root_owned_lstat(self, root):
+        real_lstat = os.lstat
+
+        def fake_lstat(path, *args, **kwargs):
+            st = real_lstat(path, *args, **kwargs)
+            try:
+                inside = Path(path).is_relative_to(root)
+            except (TypeError, ValueError):
+                inside = False
+            return st._replace(st_uid=0, st_gid=0) if inside else st
+
+        return mock.patch.object(os, "lstat", side_effect=fake_lstat)
     def test_bundle_scope_is_allowed_by_owner_signature_contract(self):
         self.assertIn(gate.BUNDLE_SCOPE, contract.SCOPES)
         contract.validate_order_permission(gate.BUNDLE_SCOPE, True)
@@ -235,7 +247,7 @@ class Stable4RunnerBundleTests(unittest.TestCase):
             os.symlink("../tsx/dist/cli.mjs", runtime / "node_modules" / ".bin" / "tsx")
             os.symlink(runtime / "node_modules", bridge / "node_modules")
             os.symlink(bridge / "node_modules", candidate / "node_modules")
-            with mock.patch.object(gate, "RELEASE_ROOT", root):
+            with mock.patch.object(gate, "RELEASE_ROOT", root), self._root_owned_lstat(root):
                 resolved = gate._validate_tsx_runtime_for_release(
                     release=candidate,
                     tsx=candidate / "node_modules" / ".bin" / "tsx",
@@ -260,7 +272,7 @@ class Stable4RunnerBundleTests(unittest.TestCase):
             (outside / "node_modules" / ".bin").mkdir()
             os.symlink("../tsx/dist/cli.mjs", outside / "node_modules" / ".bin" / "tsx")
             os.symlink(outside / "node_modules", candidate / "node_modules")
-            with mock.patch.object(gate, "RELEASE_ROOT", root):
+            with mock.patch.object(gate, "RELEASE_ROOT", root), self._root_owned_lstat(root):
                 with self.assertRaisesRegex(ValueError, "FET_STATE_MIGRATOR_RUNTIME"):
                     gate._validate_tsx_runtime_for_release(
                         release=candidate,
@@ -282,7 +294,7 @@ class Stable4RunnerBundleTests(unittest.TestCase):
             os.chmod(cli, 0o664)
             (candidate / "node_modules" / ".bin").mkdir()
             os.symlink("../tsx/dist/cli.mjs", candidate / "node_modules" / ".bin" / "tsx")
-            with mock.patch.object(gate, "RELEASE_ROOT", root):
+            with mock.patch.object(gate, "RELEASE_ROOT", root), self._root_owned_lstat(root):
                 with self.assertRaisesRegex(ValueError, "FET_STATE_MIGRATOR_RUNTIME_WRITABLE"):
                     gate._validate_tsx_runtime_for_release(
                         release=candidate,
