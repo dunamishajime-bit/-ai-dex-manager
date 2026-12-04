@@ -1,0 +1,43 @@
+{
+  "formalDdAdmissible": false,
+  "limitations": [
+    "193 trade structures partitioned, not 193 owners established",
+    "Historical 187 runner/4 manual roundtrip/1 mixed/1 manual close not reproduced; two additional unknown roundtrip fills not assumed runner or manual",
+    "141 funding candidate and four unassigned roundtrip interval rows; no formal allocation",
+    "Opening balances/positions and external flows, mixed commission and 132 rebates remain unresolved"
+  ],
+  "orderAuthority": false,
+  "ownerCertified": false,
+  "privateRawRowsCommitted": false,
+  "review": {
+    "closedCandidateIntervals": 77,
+    "formalDdAdmissible": false,
+    "fundingCounts": {
+      "candidate": 141,
+      "unassigned_roundtrip_interval": 4
+    },
+    "fundingRows": 145,
+    "intervalRejections": {
+      "incompatible": 1,
+      "interrupted": 1
+    },
+    "limitations": [
+      "Reverse entry linked to known stop by exact quantity and PnL, conditional on initial state",
+      "Unassigned round trips are not established manual trades",
+      "Mixed residual close is not proof of manual origin; fee allocation unresolved"
+    ],
+    "manualOriginVerified": false,
+    "mixedAndResidualCloseTrades": 2,
+    "mixedFeeAllocationVerified": false,
+    "ownerCertified": false,
+    "privateEvidenceSha256": "fc29b40b79fb62dc2cde6d7d3e08816f060739203525e43a834b73335837f1b9",
+    "reverseEntryOrders": 2,
+    "reverseEntryTrades": 2,
+    "runnerCandidates": 185,
+    "unassignedRoundTripOrders": 6,
+    "unassignedRoundTripTrades": 6,
+    "unclassifiedTrades": 0
+  },
+  "reviewSha256": "9fa554080aa73501d9d4a0e8bf3525512744f0ddc61ac663cfab898e913ea71e",
+  "schema": "h48-gpt01-reverse-entry-manual-review/v1"
+}
