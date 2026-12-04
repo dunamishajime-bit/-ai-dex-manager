@@ -1,0 +1,73 @@
+{
+  "chronologyReview": {
+    "acceptedOrders": 0,
+    "checkedRecords": 32,
+    "combinedCandidates": 168,
+    "formalDdAdmissible": false,
+    "newCandidateTrades": 0,
+    "ownerCertified": false,
+    "privateEvidenceSha256": "7b6a924b163595700f844c23c5c3accc4a4ec8cb844e8a6c9bda075294a0334e",
+    "rejectionReasons": {
+      "chronology": 32
+    },
+    "remainingTrades": 25
+  },
+  "chronologyReviewSha256": "4e71c4b84a252363c47352df7c1fdd7ac272d7d81e2da416617ca8d8e151a775",
+  "expandedReview": {
+    "acceptedOrders": 2,
+    "checkedRecords": 32,
+    "closedCandidateIntervals": 66,
+    "combinedCandidates": 173,
+    "formalDdAdmissible": false,
+    "fundingCounts": {
+      "candidate": 86,
+      "unmatched": 59
+    },
+    "fundingRows": 145,
+    "intervalRejections": {
+      "incompatible": 1,
+      "interrupted": 10
+    },
+    "limitations": [
+      "Official order creation/update timestamp inversion retained; actual userTrades timestamps used for chronology",
+      "Deterministic entry ID and both official protection orders plus position quantity establish candidate only",
+      "Opening state and independent owner attestation remain unverified"
+    ],
+    "newCandidateTrades": 5,
+    "orderTimestampInversionRecords": 32,
+    "ownerCertified": false,
+    "privateEvidenceSha256": "36d2cc93526ccc4e6b1f9d791535b23d458fba59c10b3d95ebf64977663e01fd",
+    "rejectionReasons": {},
+    "remainingTrades": 20
+  },
+  "expandedReviewSha256": "450129447f03f9fcb6c653eff2d7f9a472a2016c324d3ad4faacf4e44c075ba8",
+  "formalDdAdmissible": false,
+  "initialReview": {
+    "acceptedOrders": 0,
+    "combinedCandidates": 168,
+    "distinctMatchingOrders": 2,
+    "formalDdAdmissible": false,
+    "matchingRecords": 32,
+    "newCandidateTrades": 0,
+    "ownerCertified": false,
+    "privateEvidenceSha256": "8b179cf5865e76cdc16a15e4e323f792556da30645ea74bb4bcf926502446c81",
+    "rejectionReasons": {
+      "record_role": 32
+    },
+    "remainingTrades": 25,
+    "scannedFiles": {
+      "files": 113,
+      "signal_records": 38
+    },
+    "targetOrders": 2
+  },
+  "initialReviewSha256": "ffed1917db22fa5493b053c19aedd10ce67aacabe8e53f43ca944d194fa269b9",
+  "limitations": [
+    "Candidate lineage only, official order timestamp inversion retained, chronology from actual userTrades",
+    "Opening state and external flows remain unverified; 20 fills,59 funding rows,132 rebates and mixed fees unresolved"
+  ],
+  "orderAuthority": false,
+  "ownerCertified": false,
+  "privateRawRowsCommitted": false,
+  "schema": "h48-gpt01-idle-deterministic-review/v1"
+}
