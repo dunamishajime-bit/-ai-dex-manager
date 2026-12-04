@@ -146,6 +146,22 @@ class RunnerScopedOrderEnableTests(unittest.TestCase):
         self.assertIn("scripts/disdex-quality102-causal-v1-live-runner.ts --daemon", dropin)
         self.assertNotIn("LIVE_EXECUTION_ENABLED=false", dropin)
 
+    def test_live_dropin_exports_candidate_runtime_lineage_over_stale_environment_file(self):
+        dropin = gate.build_dropin(
+            unit=f"disdex-fet-brk48@{SOURCE}.service",
+            runner="FET_BRK48_RESIDUAL",
+            source_sha=SOURCE,
+            overlay_source=Path("/var/lib/disdex/runner-order-enable/FET_BRK48_RESIDUAL") / "shared-kill-switch.ts",
+            base_target=Path("/home/deploy/disdex-trading/releases") / SOURCE / "lib/disdex-shared-kill-switch.ts",
+            env_file=Path("/etc/disdex/runner-order-enable/FET_BRK48_RESIDUAL") / f"{SOURCE}.env",
+        ).decode()
+        self.assertIn("ExecStart=/bin/sh -ec", dropin)
+        self.assertIn(f"DISDEX_RELEASE_SHA={SOURCE}", dropin)
+        self.assertIn(f"DISDEX_RUNTIME_COMMIT_SHA={SOURCE}", dropin)
+        self.assertIn(f"DISDEX_RUNTIME_SHA={SOURCE}", dropin)
+        self.assertIn(f"DISDEX_RELEASE_ROOT=/home/deploy/disdex-trading/releases/{SOURCE}", dropin)
+        self.assertIn("exec /home/deploy/disdex-trading/releases/", dropin)
+
     def test_live_dropin_uses_certified_idle_entrypoint_not_shadow_only_entrypoint(self):
         dropin = gate.build_dropin(
             unit=f"disdex-idle-priority-short@{SOURCE}.service",
