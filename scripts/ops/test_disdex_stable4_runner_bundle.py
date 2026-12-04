@@ -57,7 +57,11 @@ class Stable4RunnerBundleTests(unittest.TestCase):
                 inside = Path(path).is_relative_to(root)
             except (TypeError, ValueError):
                 inside = False
-            return st._replace(st_uid=0, st_gid=0) if inside else st
+            if not inside:
+                return st
+            values = list(st)
+            values[4], values[5] = 0, 0
+            return os.stat_result(values)
 
         return mock.patch.object(os, "lstat", side_effect=fake_lstat)
     def test_bundle_scope_is_allowed_by_owner_signature_contract(self):
