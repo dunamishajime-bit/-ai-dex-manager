@@ -48,22 +48,39 @@ def hold():
 
 
 class Stable4RunnerBundleTests(unittest.TestCase):
-    def _root_owned_lstat(self, root):
-        real_lstat = os.lstat
+    def _runtime_test_overrides(self):
+        def relaxed_dir(path, mode=None):
+            st = path.lstat()
+            gate.require(stat.S_ISDIR(st.st_mode) and not path.is_symlink(),
+                         "TEST_DIR_INVALID")
+            gate.require((st.st_mode & 0o022) == 0, "TEST_DIR_WRITABLE")
+            if mode is not None:
+                gate.require(stat.S_IMODE(st.st_mode) == mode, "TEST_DIR_MODE_INVALID")
 
-        def fake_lstat(path, *args, **kwargs):
-            st = real_lstat(path, *args, **kwargs)
-            try:
-                inside = Path(path).is_relative_to(root)
-            except (TypeError, ValueError):
-                inside = False
-            if not inside:
-                return st
-            values = list(st)
-            values[4], values[5] = 0, 0
-            return os.stat_result(values)
+        def relaxed_file(path, mode=None):
+            st = path.lstat()
+            gate.require(stat.S_ISREG(st.st_mode) and not path.is_symlink(),
+                         "TEST_FILE_INVALID")
+            gate.require((st.st_mode & 0o222) == 0, "TEST_FILE_WRITABLE")
+            if mode is not None:
+                gate.require(stat.S_IMODE(st.st_mode) == mode, "TEST_FILE_MODE_INVALID")
+            return st
 
-        return mock.patch.object(os, "lstat", side_effect=fake_lstat)
+        def relaxed_component(path, label):
+            st = path.lstat()
+            if stat.S_ISLNK(st.st_mode):
+                return
+            gate.require(stat.S_ISDIR(st.st_mode) or stat.S_ISREG(st.st_mode),
+                         "FET_STATE_MIGRATOR_RUNTIME_TYPE_INVALID:" + label)
+            gate.require((st.st_mode & 0o022) == 0,
+                         "FET_STATE_MIGRATOR_RUNTIME_WRITABLE:" + label)
+
+        return mock.patch.multiple(
+            gate,
+            trusted_dir=relaxed_dir,
+            root_immutable=relaxed_file,
+            _trusted_runtime_component=relaxed_component,
+        )
     def test_bundle_scope_is_allowed_by_owner_signature_contract(self):
         self.assertIn(gate.BUNDLE_SCOPE, contract.SCOPES)
         contract.validate_order_permission(gate.BUNDLE_SCOPE, True)
@@ -251,7 +268,7 @@ class Stable4RunnerBundleTests(unittest.TestCase):
             os.symlink("../tsx/dist/cli.mjs", runtime / "node_modules" / ".bin" / "tsx")
             os.symlink(runtime / "node_modules", bridge / "node_modules")
             os.symlink(bridge / "node_modules", candidate / "node_modules")
-            with mock.patch.object(gate, "RELEASE_ROOT", root), self._root_owned_lstat(root):
+            with mock.patch.object(gate, "RELEASE_ROOT", root), self._runtime_test_overrides():
                 resolved = gate._validate_tsx_runtime_for_release(
                     release=candidate,
                     tsx=candidate / "node_modules" / ".bin" / "tsx",
