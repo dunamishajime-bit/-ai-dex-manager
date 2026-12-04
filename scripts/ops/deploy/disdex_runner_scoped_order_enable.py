@@ -821,6 +821,92 @@ def _restart_service_and_wait(unit: str, previous_pid: int, timeout: int = 90) -
     return _wait_service_stable(unit, previous_pid, timeout=timeout)
 
 
+
+FET_STATE_PATH = Path("/var/lib/disdex/fet-brk48-residual/state.json")
+
+
+def _validate_flat_fet_state_for_lineage(value: dict[str, Any], *, from_sha: str,
+                                         to_sha: str, require_change: bool = True) -> None:
+    """Allow only an explicitly flat FET state to cross a release boundary.
+
+    The scoped order-enable transaction starts the certified LIVE FET entrypoint.
+    That entrypoint intentionally rejects a state document owned by a different
+    runtime SHA.  We therefore use the repository's flat-state migrator, but only
+    after proving that there is no pending/manual-review/position state to carry
+    across.  A non-flat state remains fail-closed and must use the signed active
+    migration path with an independent STOP/venue proof.
+    """
+    require(SHA_RE.fullmatch(from_sha) is not None, "FET_STATE_SOURCE_SHA_INVALID")
+    require(SHA_RE.fullmatch(to_sha) is not None, "FET_STATE_TARGET_SHA_INVALID")
+    if require_change:
+        require(from_sha != to_sha, "FET_STATE_SHA_UNCHANGED")
+    require(value.get("schema") == "fet-brk48-residual-state/v1",
+            "FET_STATE_SCHEMA_INVALID")
+    require(value.get("strategyId") == "FET_BRK48_RESIDUAL",
+            "FET_STATE_STRATEGY_INVALID")
+    require(str(value.get("runtimeCommitSha", "")).lower() == from_sha,
+            "FET_STATE_SOURCE_SHA_MISMATCH")
+    require(value.get("pending") in (None, False), "FET_STATE_PENDING_PRESENT")
+    require(value.get("manualReview") in (None, False), "FET_STATE_MANUAL_REVIEW_PRESENT")
+    require(value.get("position") in (None, False), "FET_STATE_POSITION_PRESENT")
+    active_positions = value.get("activePositions")
+    require(active_positions in (None, []) or active_positions == {},
+            "FET_STATE_ACTIVE_POSITIONS_PRESENT")
+
+
+def _migrate_flat_fet_state_if_needed(*, source_sha: str,
+                                      venue: dict[str, Any]) -> dict[str, Any]:
+    """Migrate a flat FET lineage through the candidate release's signed tool.
+
+    This is deliberately executed only after the bundle's signed read-only venue
+    proof and Owner token have passed.  It never creates/cancels orders and does
+    not touch a non-flat state.  The migrator writes its own byte-identical
+    backup and atomic readback; no direct JSON edit is performed here.
+    """
+    require(not venue.get("positions") and not venue.get("orders"),
+            "FET_STATE_MIGRATION_REQUIRES_FLAT_VENUE")
+    if not FET_STATE_PATH.exists():
+        return {"status": "FET_STATE_LINEAGE_ABSENT", "ordersSent": 0,
+                "cancelsSent": 0, "positionChangesSent": 0}
+    state, _ = read_json(FET_STATE_PATH)
+    from_sha = str(state.get("runtimeCommitSha", "")).strip().lower()
+    if from_sha == source_sha:
+        return {"status": "FET_STATE_LINEAGE_ALREADY_CURRENT", "sourceSha": source_sha,
+                "ordersSent": 0, "cancelsSent": 0, "positionChangesSent": 0}
+    _validate_flat_fet_state_for_lineage(state, from_sha=from_sha, to_sha=source_sha)
+    release = RELEASE_ROOT / source_sha
+    tsx = release / "node_modules" / ".bin" / "tsx"
+    migrator = release / "scripts" / "disdex-flat-state-sha-migrate.ts"
+    require(tsx.is_file() and not tsx.is_symlink(), "FET_STATE_MIGRATOR_RUNTIME_MISSING")
+    require(migrator.is_file() and not migrator.is_symlink(), "FET_STATE_MIGRATOR_SOURCE_MISSING")
+    result = subprocess.run(
+        [str(tsx), str(migrator), "--strategy", "FET", "--state-path", str(FET_STATE_PATH),
+         "--from-sha", from_sha, "--to-sha", source_sha],
+        cwd=str(release), capture_output=True, text=True, timeout=45,
+    )
+    require(result.returncode == 0,
+            "FET_STATE_LINEAGE_MIGRATION_FAILED:" + (result.stderr or result.stdout)[-240:])
+    try:
+        migration = json.loads((result.stdout or "").strip().splitlines()[-1])
+    except (ValueError, IndexError) as error:
+        raise RuntimeError("FET_STATE_LINEAGE_MIGRATION_OUTPUT_INVALID") from error
+    require(migration.get("status") == "FLAT_STATE_SHA_MIGRATE_PASS",
+            "FET_STATE_LINEAGE_MIGRATION_NOT_CONFIRMED")
+    require(migration.get("fromSha") == from_sha and migration.get("toSha") == source_sha,
+            "FET_STATE_LINEAGE_MIGRATION_IDENTITY_INVALID")
+    after, _ = read_json(FET_STATE_PATH)
+    _validate_flat_fet_state_for_lineage(
+        after, from_sha=source_sha, to_sha=source_sha, require_change=False,
+    )
+    require(str(after.get("runtimeCommitSha", "")).lower() == source_sha,
+            "FET_STATE_LINEAGE_READBACK_SHA_INVALID")
+    return {
+        "status": "FET_STATE_LINEAGE_MIGRATED_FLAT",
+        "fromSha": from_sha, "toSha": source_sha,
+        "backupPath": migration.get("backupPath"),
+        "ordersSent": 0, "cancelsSent": 0, "positionChangesSent": 0,
+    }
+
 def _read_approval_store(path: Path, approval_id: str, *, runner: str,
                          source_sha: str, plan_sha256: str, scope: str,
                          operation: str, run_id: str, now_ms: int) -> dict[str, Any]:
@@ -1547,9 +1633,14 @@ def _bundle_execute(*, approval_id: str, run_id: str, token: str,
         )
         baseline_hold = states[0]["holdRaw"]
         receipts: list[dict[str, Any]] = []
+        lineage_migrations: list[dict[str, Any]] = []
         for state in states:
             locations = state["locations"]
             now_ms = _now_ms()
+            if state["runner"] == "FET_BRK48_RESIDUAL":
+                lineage_migrations.append(_migrate_flat_fet_state_if_needed(
+                    source_sha=state["sourceSha"], venue=state["venue"],
+                ))
             permit = build_runner_permit(
                 approval_record=approval, runner=state["runner"], source_sha=state["sourceSha"],
                 plan_sha256=state["planSha256"], scope=state["scope"], operation=state["operation"],
@@ -1616,6 +1707,7 @@ def _bundle_execute(*, approval_id: str, run_id: str, token: str,
             "operation": BUNDLE_OPERATION, "scope": BUNDLE_SCOPE,
             "approvedSha": BUNDLE_SOURCE_SHA, "planSha256": BUNDLE_PLAN_SHA256,
             "approvalId": approval_id, "runners": receipts,
+            "lineageMigrations": lineage_migrations,
             "ordersSent": 0, "cancelsSent": 0, "positionChangesSent": 0,
         }
     except Exception:
