@@ -282,7 +282,7 @@ class Stable4RunnerBundleTests(unittest.TestCase):
             (candidate / "node_modules" / "tsx" / "dist").mkdir(parents=True)
             cli = candidate / "node_modules" / "tsx" / "dist" / "cli.mjs"
             cli.write_text("#!/usr/bin/env node\n", encoding="utf-8")
-            os.chmod(cli, 0o644)
+            os.chmod(cli, 0o664)
             (candidate / "node_modules" / ".bin").mkdir()
             os.symlink("../tsx/dist/cli.mjs", candidate / "node_modules" / ".bin" / "tsx")
             with mock.patch.object(gate, "RELEASE_ROOT", root):
