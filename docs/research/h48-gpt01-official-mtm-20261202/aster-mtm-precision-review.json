@@ -1,0 +1,78 @@
+{
+  "formalDdAdmissible": false,
+  "limitations": [
+    "Exact rational arithmetic resolves LINK finite decimal division residue only",
+    "PENGU discrepancy persists under all within-symbol same-millisecond group permutations; venue rounding mechanism not established",
+    "All 1540 mark discrepancies occur with open positions; all 4158 flat observations match conditionally; mark source precision not independently proven",
+    "No numerical tolerance, historical opening proof or formal DD certification"
+  ],
+  "markReview": {
+    "compared": 8677,
+    "counts": {
+      "exact": 7137,
+      "le_0.01": 58,
+      "le_1e-8": 1482,
+      "previous_nonexact_now_exact": 0
+    },
+    "formalDdAdmissible": false,
+    "limitations": [
+      "No official history completion or tolerance assumed; exact arithmetic with conditional opening state"
+    ],
+    "positionCounts": [
+      {
+        "bucket": "exact",
+        "count": 4158,
+        "state": "flat"
+      },
+      {
+        "bucket": "exact",
+        "count": 2979,
+        "state": "open"
+      },
+      {
+        "bucket": "le_0.01",
+        "count": 58,
+        "state": "open"
+      },
+      {
+        "bucket": "le_1e-8",
+        "count": 1482,
+        "state": "open"
+      }
+    ],
+    "privateEvidenceSha256": "6376238eb7d2173ffa7f116604de8a8676fd0769800e3f28e2159767995aaa18"
+  },
+  "orderAuthority": false,
+  "orderingReview": {
+    "assumedFlatOpening": true,
+    "formalDdAdmissible": false,
+    "limitations": [
+      "All within-symbol same-ms permutations evaluated; exact rational arithmetic",
+      "Minimum mismatch count is diagnostic only and not a choice of official execution sequence"
+    ],
+    "penguMinimumDifferences": 1,
+    "sameMsGroups": 21,
+    "summary": {
+      "fills": 193,
+      "group_permutations_evaluated": 214,
+      "minimum_differences": 1,
+      "symbols": 20
+    }
+  },
+  "ownerCertified": false,
+  "rationalPnlCounts": {
+    "difference": 1,
+    "exact": 192,
+    "fills": 193,
+    "old_difference_persists": 1,
+    "old_difference_resolved_exact_rational": 1
+  },
+  "remainingPnlDifferenceAbsoluteUSDT": "0.00000001",
+  "remainingPnlDifferenceSymbol": "PENGUUSDT",
+  "schema": "h48-gpt01-mtm-precision-review/v1",
+  "sourceEvidenceSha256": {
+    "aggregate-ordering-review.json": "183f649908d2f03cb56ed91d1d6285f03d648560d4c96715e21396da16020a42",
+    "aggregate-rational-mark-review.json": "e05fe38eb6f85cc6d860ab68871058244536630d128919a6152d95221577018e",
+    "private-rational-pnl-review.json": "396bae1ea8697b5ce768df28184724b48234ccb11843a47845a5cb1fc692b541"
+  }
+}
