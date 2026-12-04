@@ -71,6 +71,26 @@ class RunnerScopedOrderEnableTests(unittest.TestCase):
             )
 
         self.assertEqual(sleeps, [1.0, 1.0, 1.0])
+    def test_rate_budget_wait_accepts_nullable_cooldown_until(self):
+        path = Path("fixture-aster-rate-budget.json")
+        state = json.dumps({
+            "schema": "disdex-aster-rate-budget/v1",
+            "nextAllowedAt": 2_000,
+            "cooldownUntil": None,
+        })
+        now_values = iter((2_000, 2_100, 2_200))
+
+        with mock.patch.object(Path, "exists", return_value=False), mock.patch.object(
+            Path, "read_text", return_value=state
+        ):
+            gate.wait_for_aster_rate_budget_quiet(
+                path=path,
+                quiet_horizon_ms=100,
+                max_attempts=3,
+                quiet_consecutive=3,
+                now_ms=lambda: next(now_values),
+                sleep_fn=lambda _seconds: None,
+            )
 
     def test_runner_specs_exclude_hype_and_full_project(self):
         self.assertEqual(set(gate.RUNNER_SPECS), {

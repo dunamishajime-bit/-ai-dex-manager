@@ -823,7 +823,11 @@ def wait_for_aster_rate_budget_quiet(
                 raise RuntimeError("ASTER_GLOBAL_RATE_BUDGET_INVALID")
             try:
                 next_allowed_at = float(state["nextAllowedAt"])
-                cooldown_until = float(state.get("cooldownUntil", 0))
+                raw_cooldown_until = state.get("cooldownUntil", 0)
+                # The shared writer emits null when no venue cooldown is active.
+                # Treat that documented idle value as zero; non-null values must
+                # still be finite, non-negative numbers and remain fail-closed.
+                cooldown_until = 0.0 if raw_cooldown_until is None else float(raw_cooldown_until)
             except (KeyError, TypeError, ValueError) as error:
                 raise RuntimeError("ASTER_GLOBAL_RATE_BUDGET_INVALID") from error
             if (
