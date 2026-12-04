@@ -925,7 +925,12 @@ def _validate_tsx_runtime_for_release(*, release: Path, tsx: Path) -> Path:
 
     # Validate the source path and the fully resolved path, including every
     # release-hop introduced by a symlink.
-    for component in (*prefixes, *(root / part for part in resolved_parts)):
+    resolved_prefixes: list[Path] = []
+    current = root
+    for part in resolved_parts:
+        current = current / part
+        resolved_prefixes.append(current)
+    for component in (*prefixes, *resolved_prefixes):
         _trusted_runtime_component(component, label=str(component))
 
     release_shas: set[str] = set()
