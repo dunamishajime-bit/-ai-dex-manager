@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { RefreshCw, ShieldCheck } from "lucide-react";
 import type { HypeOverview, HypeSleeve } from "@/lib/server/hype-runtime-observability";
+import { H48NativeShadowPanel } from "./H48NativeShadowPanel";
 type Strategy="HYPE_LONG";
 const badge=(s:HypeSleeve["status"])=>s==="LIVE"?"border-emerald-400/40 bg-emerald-500/10 text-emerald-200":
   s==="SHADOW"?"border-sky-400/40 bg-sky-500/10 text-sky-200":
@@ -66,6 +67,7 @@ export function HypeDecisionPanel({strategy}:{strategy:Strategy}){
       {row?.position?<p className="mt-3 text-sm text-white/85">建玉 {row.position.quantity} / Entry {row.position.entryPrice} / STOP {row.position.stopPrice} / TP {row.position.takeProfitPrice}</p>:
         <p className="mt-3 text-xs text-white/60">このRunnerの対象建玉stateなし。Asterの実口座照合とは別です。</p>}
     </section>
+    <H48NativeShadowPanel observation={data?.nativeShadow} available={!!data&&!error}/>
     <section className="panel-gold min-w-0 overflow-hidden rounded-[26px] p-4 md:p-5">
       <div className="flex items-center gap-2 text-sm font-bold text-white">
         <ShieldCheck size={17}/>エントリーまでのGate（各条件を独立評価）
