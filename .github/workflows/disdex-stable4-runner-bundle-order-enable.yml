@@ -103,6 +103,7 @@ jobs:
           assert body['economics']=={'cryptoGrossCap':3,'hypeTrendGrossCap':1.5,'penguDdProtectionPct':17,'penguGrossCap':1,'sharedRiskDailyLossPct':7.5,'stockGrossCap':4,'totalGrossCap':4.25,'v4AggregateGrossCap':2,'v4NewOrderDdStopPct':30,'v52V11GrossCap':2,'v52V50GrossCap':2}
           print('STABLE4_DD30_BUNDLE_MANIFEST=PASS')
           PY
+          npm ci --ignore-scripts --no-audit --no-fund
           PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest \
             scripts/ops/test_disdex_runner_scoped_order_enable.py \
             scripts/ops/test_disdex_stable4_runner_bundle.py -v
