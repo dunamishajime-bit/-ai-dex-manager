@@ -1059,13 +1059,21 @@ def _validate_service_before(unit: str, release: Path) -> int:
     return pid
 
 
+def _baseline_runner_wiring_is_pinned(pre: str) -> bool:
+    """Accept the monitor-only baseline before the scoped overlay is installed."""
+    require(".disdex-release-sha" in pre and "/usr/bin/grep" in pre,
+            "RUNNER_RELEASE_PIN_MISSING")
+    return True
+
+
 def _validate_common_wiring(unit: str, runner: str) -> None:
     # The candidate overlay is the only allowed order-enable exception.  The
     # pre-existing broad activation files may remain for legacy diagnostics,
     # but the common kill-switch gate must not be bypassed or disabled.
     pre = systemctl("show", unit, "--property=ExecStartPre", "--value")
-    require("disdex-live-operator-activation-gate" in pre or "activation" in pre.lower(),
-            "RUNNER_ACTIVATION_GATE_MISSING:" + runner)
+    has_activation_gate = "disdex-live-operator-activation-gate" in pre or "activation" in pre.lower()
+    if not has_activation_gate:
+        _baseline_runner_wiring_is_pinned(pre)
     require("--no-kill-switch" not in pre and "KILL_SWITCH_CLEAR" not in pre,
             "RUNNER_KILL_SWITCH_BYPASS_DETECTED")
 
