@@ -1,0 +1,83 @@
+{
+  "expandedFundingReview": {
+    "acceptedV4Orders": 27,
+    "candidateTradeRows": 164,
+    "checkedIntentRecords": 52,
+    "closedCandidateIntervals": 64,
+    "formalDdAdmissible": false,
+    "fundingCounts": {
+      "candidate": 80,
+      "unmatched": 65
+    },
+    "fundingRows": 145,
+    "intervalRejections": {
+      "interrupted": 11
+    },
+    "limitations": [
+      "Candidate intervals only; opening flatness and independent owner attestation not proven"
+    ],
+    "ownerCertified": false,
+    "positionSideMapping": "V4 internal LONG/SHORT mapped to official BOTH by expected side and reduceOnly per durable-orders reconcile",
+    "privateEvidenceSha256": "7706d1249ea9ec63d74b9639a757c1f3b9a1de8c87af85ea893aa806fa799879",
+    "rejectedV4Orders": 0
+  },
+  "expandedFundingReviewSha256": "a665f18fdf4674e89637363dda0024ab0de741574467ec022199aea949157961",
+  "formalDdAdmissible": false,
+  "intentReview": {
+    "attestedOwnerRows": 0,
+    "combinedCandidateTrades": 164,
+    "commandShapes": [
+      [
+        [
+          "action",
+          "legId",
+          "positionSide",
+          "price",
+          "quantity",
+          "sequence",
+          "signalTs",
+          "symbol"
+        ],
+        48
+      ],
+      [
+        [
+          "action",
+          "legId",
+          "noAmbiguousRetry",
+          "positionSide",
+          "price",
+          "quantity",
+          "sequence",
+          "signalTs",
+          "symbol"
+        ],
+        4
+      ]
+    ],
+    "exactIntentRecords": 52,
+    "formalDdAdmissible": false,
+    "newCandidateOrders": 27,
+    "newCandidateTrades": 30,
+    "privateEvidenceSha256": "2b62f745764e358eee532d159034768dea0ad207d023703436ddb2d07766c151",
+    "rejections": {},
+    "remainingTrades": 29,
+    "stageCounts": {
+      "TERMINAL": 52
+    },
+    "stats": {
+      "client_key_matches": 52,
+      "files": 12
+    }
+  },
+  "intentReviewSha256": "86e1417419f07beb1cd440f38f91f7aa39fac55289e28ce133efb2338cb41432",
+  "limitations": [
+    "Initial direct positionSide comparison rejected all 27 orders; v2 follows existing durable order reconcile side/reduceOnly mapping, without changing source data",
+    "Exact archived intents are candidate lineage, not independent owner attestation",
+    "29 fills and 65 funding rows remain without candidate; rebates132 and mixed commission unresolved; opening state and continuous MTM unverified"
+  ],
+  "orderAuthority": false,
+  "ownerCertified": false,
+  "privateRawRowsCommitted": false,
+  "schema": "h48-gpt01-v4-intent-review/v1"
+}
