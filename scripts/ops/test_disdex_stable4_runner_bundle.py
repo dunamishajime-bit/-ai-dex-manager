@@ -293,7 +293,7 @@ class Stable4RunnerBundleTests(unittest.TestCase):
             (outside / "node_modules" / ".bin").mkdir()
             os.symlink("../tsx/dist/cli.mjs", outside / "node_modules" / ".bin" / "tsx")
             os.symlink(outside / "node_modules", candidate / "node_modules")
-            with mock.patch.object(gate, "RELEASE_ROOT", root), self._root_owned_lstat(root):
+            with mock.patch.object(gate, "RELEASE_ROOT", root), self._runtime_test_overrides():
                 with self.assertRaisesRegex(ValueError, "FET_STATE_MIGRATOR_RUNTIME"):
                     gate._validate_tsx_runtime_for_release(
                         release=candidate,
@@ -315,7 +315,7 @@ class Stable4RunnerBundleTests(unittest.TestCase):
             os.chmod(cli, 0o664)
             (candidate / "node_modules" / ".bin").mkdir()
             os.symlink("../tsx/dist/cli.mjs", candidate / "node_modules" / ".bin" / "tsx")
-            with mock.patch.object(gate, "RELEASE_ROOT", root), self._root_owned_lstat(root):
+            with mock.patch.object(gate, "RELEASE_ROOT", root), self._runtime_test_overrides():
                 with self.assertRaisesRegex(ValueError, "FET_STATE_MIGRATOR_RUNTIME_WRITABLE"):
                     gate._validate_tsx_runtime_for_release(
                         release=candidate,
