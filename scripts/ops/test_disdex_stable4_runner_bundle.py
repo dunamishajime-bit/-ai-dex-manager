@@ -122,5 +122,14 @@ class Stable4RunnerBundleTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             gate._candidate_metadata_requires_normalization(marker, source)
 
+
+    def test_baseline_runner_wiring_accepts_release_pin_before_overlay_gate(self):
+        baseline = "ExecStartPre=/usr/bin/test -f /home/deploy/releases/e4/.disdex-release-sha\nExecStartPre=/usr/bin/grep -Fxq e4 /home/deploy/releases/e4/.disdex-release-sha"
+        self.assertTrue(gate._baseline_runner_wiring_is_pinned(baseline))
+
+    def test_baseline_runner_wiring_rejects_unpinned_unit(self):
+        with self.assertRaises(ValueError):
+            gate._baseline_runner_wiring_is_pinned("ExecStartPre=/usr/bin/test -f /tmp/anything")
+
 if __name__ == "__main__":
     unittest.main()
