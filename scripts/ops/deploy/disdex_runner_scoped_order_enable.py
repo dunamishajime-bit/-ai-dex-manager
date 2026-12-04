@@ -916,6 +916,43 @@ def _validate_candidate_source(source_sha: str) -> bytes:
     return raw
 
 
+def _candidate_metadata_requires_normalization(marker_st: os.stat_result,
+                                               source_st: os.stat_result) -> bool:
+    """Allow only root-owned, read-only files to await group normalization.
+
+    Existing releases were created by the deploy account and can retain the
+    deploy group even though the bytes are already root-owned and read-only.
+    The formal bundle transaction normalizes that metadata after exact Owner
+    approval is redeemed.  A non-root owner or writable file remains a hard
+    fail-closed error here.
+    """
+    for label, st in (("marker", marker_st), ("source", source_st)):
+        require(stat.S_ISREG(st.st_mode), f"{label.upper()}_NOT_REGULAR")
+        require(st.st_uid == 0, f"{label.upper()}_NOT_ROOT_OWNED")
+        require((st.st_mode & 0o222) == 0, f"{label.upper()}_WRITABLE")
+    return marker_st.st_gid != 0 or source_st.st_gid != 0
+
+
+def _validate_candidate_source_for_readiness(source_sha: str) -> bool:
+    """Validate candidate bytes while reporting metadata-only normalization.
+
+    This is intentionally read-only.  It proves the candidate marker and
+    common module are exact, root-owned, non-writable regular files, while
+    allowing a non-root group to be repaired by the later, signed Root step.
+    """
+    release = RELEASE_ROOT / source_sha
+    marker = release / ".disdex-release-sha"
+    source = release / COMMON_MODULE
+    marker_st = marker.lstat()
+    source_st = source.lstat()
+    needs_normalization = _candidate_metadata_requires_normalization(marker_st, source_st)
+    require(not marker.is_symlink() and not source.is_symlink(), "CANDIDATE_SYMLINK_FORBIDDEN")
+    require(marker.read_text(encoding="utf-8").strip() == source_sha,
+            "RELEASE_MARKER_INVALID")
+    require(source_st.st_size <= 2_000_000, "COMMON_MODULE_TOO_LARGE")
+    return needs_normalization
+
+
 def normalize_common_module_permissions(path: str | Path) -> None:
     """Normalize ownership/mode without changing the candidate module bytes."""
     target = Path(path)
@@ -1224,13 +1261,13 @@ def _bundle_readiness_preflight() -> dict[str, Any]:
             if common_error:
                 raise RuntimeError(common_error)
             release = RELEASE_ROOT / entry["sourceSha"]
-            _validate_candidate_source(entry["sourceSha"])
+            metadata_normalization_required = _validate_candidate_source_for_readiness(entry["sourceSha"])
             pid = _validate_service_before(unit, release)
             _validate_common_wiring(unit, runner)
             locations = _permit_locations(runner, entry["sourceSha"])
             require(not locations["permit"].exists() and not locations["permit"].is_symlink(),
                     "ORDER_ENABLE_ALREADY_INSTALLED")
-            row.update(status="READY", pid=pid)
+            row.update(status="READY", pid=pid,\n                       metadataNormalizationRequired=metadata_normalization_required)
         except Exception as error:
             row.update(status="BLOCKED", reason=str(error)[:240])
         rows.append(row)
