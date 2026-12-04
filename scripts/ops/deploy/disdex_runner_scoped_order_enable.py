@@ -15,6 +15,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shlex
 import stat
 import subprocess
 import sys
@@ -548,6 +549,32 @@ def build_env(*, runner: str, source_sha: str, plan_sha256: str, approval_id: st
     ).encode("ascii")
 
 
+def _shell_export_live_command(*, source_sha: str, release: str, command: str, include_q102_runtime: bool = False) -> str:
+    """Override stale inherited EnvironmentFile lineage for the live command.
+
+    Some legacy unit templates still load an older release SHA from an
+    EnvironmentFile.  systemd then passes that value to the Runner before the
+    permit drop-in is evaluated, so the Runner can reject the candidate as a
+    runtime SHA mismatch.  Keep the credentials and other inherited settings,
+    but explicitly export the immutable candidate lineage in the shell that
+    starts the certified live entrypoint.  Values are validated/derived here;
+    no operator-provided shell fragments are accepted.
+    """
+    require(SHA_RE.fullmatch(source_sha) is not None, "SOURCE_SHA_INVALID")
+    require(release == str(RELEASE_ROOT / source_sha), "RELEASE_ROOT_INVALID")
+    require(command and "\r" not in command and "\n" not in command, "LIVE_COMMAND_INVALID")
+    exports = [
+        f"DISDEX_RELEASE_SHA={source_sha}",
+        f"DISDEX_RUNTIME_COMMIT_SHA={source_sha}",
+        f"DISDEX_RUNTIME_SHA={source_sha}",
+        f"DISDEX_RELEASE_ROOT={release}",
+    ]
+    if include_q102_runtime:
+        exports.append(f"DISDEX_Q102_RUNTIME_SHA={source_sha}")
+    script = f"export {' '.join(exports)}; exec {command}"
+    return f"/bin/sh -ec {shlex.quote(script)}"
+
+
 def _live_runtime_contract(*, runner: str, source_sha: str, unit: str) -> tuple[list[str], str]:
     """Return the SHA-pinned LIVE environment and entrypoint for one Runner.
 
@@ -669,6 +696,14 @@ def _live_runtime_contract(*, runner: str, source_sha: str, unit: str) -> tuple[
         command = f"{release}/node_modules/.bin/tsx scripts/disdex-idle-priority-short-live-runner.ts --daemon"
     else:  # pragma: no cover - guarded by the explicit runner set above
         raise ValueError("RUNNER_LIVE_CONTRACT_NOT_SUPPORTED")
+    # Force the candidate lineage at process launch so stale base-unit
+    # EnvironmentFile values cannot make a valid permit fail closed.
+    command = _shell_export_live_command(
+        source_sha=source_sha,
+        release=release,
+        command=command,
+        include_q102_runtime=runner == "QUALITY102_CAUSAL_V1",
+    )
     return env, command
 
 
