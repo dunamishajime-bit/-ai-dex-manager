@@ -868,7 +868,9 @@ def _trusted_runtime_component(path: Path, *, label: str) -> None:
         return
     require(stat.S_ISDIR(st.st_mode) or stat.S_ISREG(st.st_mode),
             "FET_STATE_MIGRATOR_RUNTIME_TYPE_INVALID:" + label)
-    require((st.st_mode & 0o222) == 0,
+    # Root may update a release-owned runtime during the signed transaction;
+    # no deploy/non-root actor may write any component in the chain.
+    require((st.st_mode & 0o022) == 0,
             "FET_STATE_MIGRATOR_RUNTIME_WRITABLE:" + label)
 
 
