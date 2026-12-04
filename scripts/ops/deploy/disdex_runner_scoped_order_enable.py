@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -787,6 +788,63 @@ def _service_property(unit: str, name: str) -> str:
     return systemctl("show", unit, "--property=" + name, "--value").strip()
 
 
+def wait_for_aster_rate_budget_quiet(
+    *,
+    path: Path = Path("/var/lib/disdex/shared/aster-rate-budget.json"),
+    quiet_horizon_ms: int = 500,
+    max_attempts: int = 40,
+    quiet_consecutive: int = 3,
+    now_ms: Callable[[], float] | None = None,
+    sleep_fn: Callable[[float], None] | None = None,
+) -> None:
+    """Wait for the shared Aster budget to be stable before signed GETs.
+
+    The readiness preflight and the Root transaction both perform the same
+    four-request signed account diagnostic.  Without a quiet window, the
+    second diagnostic can race the first (or a Runner's request) and fail
+    closed as a transient global-budget saturation.  This helper only reads
+    the shared coordination file and never changes venue or order state.
+    """
+    if quiet_horizon_ms < 0 or max_attempts <= 0 or quiet_consecutive <= 0:
+        raise ValueError("ASTER_GLOBAL_RATE_BUDGET_CONFIG_INVALID")
+    clock = now_ms or (lambda: time.time() * 1000)
+    sleeper = sleep_fn or time.sleep
+    lock_paths = (Path(str(path) + ".lock"), Path(str(path) + ".lock.recovery"))
+    consecutive = 0
+    for attempt in range(max_attempts):
+        if any(lock_path.exists() for lock_path in lock_paths):
+            consecutive = 0
+        else:
+            try:
+                state = json.loads(path.read_text(encoding="utf-8"))
+            except (FileNotFoundError, OSError, json.JSONDecodeError) as error:
+                raise RuntimeError("ASTER_GLOBAL_RATE_BUDGET_INVALID") from error
+            if not isinstance(state, dict) or state.get("schema") != "disdex-aster-rate-budget/v1":
+                raise RuntimeError("ASTER_GLOBAL_RATE_BUDGET_INVALID")
+            try:
+                next_allowed_at = float(state["nextAllowedAt"])
+                cooldown_until = float(state.get("cooldownUntil", 0))
+            except (KeyError, TypeError, ValueError) as error:
+                raise RuntimeError("ASTER_GLOBAL_RATE_BUDGET_INVALID") from error
+            if (
+                not math.isfinite(next_allowed_at)
+                or next_allowed_at < 0
+                or not math.isfinite(cooldown_until)
+                or cooldown_until < 0
+            ):
+                raise RuntimeError("ASTER_GLOBAL_RATE_BUDGET_INVALID")
+            blocked_until = max(next_allowed_at, cooldown_until)
+            if max(0.0, blocked_until - float(clock())) <= quiet_horizon_ms:
+                consecutive += 1
+                if consecutive >= quiet_consecutive:
+                    return
+            else:
+                consecutive = 0
+        if attempt + 1 < max_attempts:
+            sleeper(1.0)
+    raise RuntimeError("ASTER_GLOBAL_RATE_BUDGET_NOT_QUIET")
+
+
 def _safe_flat_get(release: Path) -> dict[str, Any]:
     """Run the existing signed read-only account diagnostic.
 
@@ -800,6 +858,7 @@ def _safe_flat_get(release: Path) -> dict[str, Any]:
         f"exec /usr/bin/node {release}/node_modules/tsx/dist/cli.mjs "
         "scripts/disdex-aster-readonly-account-diagnostic.ts"
     )
+    wait_for_aster_rate_budget_quiet()
     result = subprocess.run(["/bin/bash", "-c", command], cwd=str(release), capture_output=True, text=True, timeout=55)
     require(result.returncode == 0, "ASTER_SIGNED_GET_FAILED")
     rows = [line for line in result.stdout.splitlines() if line.startswith("{")]
