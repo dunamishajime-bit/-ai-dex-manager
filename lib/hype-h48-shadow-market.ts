@@ -3,8 +3,12 @@ import type {AsterKline} from "./aster-v3-client";
 import {H48_RESEARCH_HOUR_MS as H,H48_RESEARCH_GRID_MS as GRID,H48_RESEARCH_OBSERVATION_WINDOW_MS as WINDOW} from "./hype-h48-research-entry";
 const fail=(reason:string):never=>{throw Error("H48_NATIVE_SHADOW_"+reason)};
 export function parseH48ShadowH1(symbol:string,rows:readonly AsterKline[],now:number){
+  if(!Number.isSafeInteger(now)||now<=0)fail("H1_CLOCK_INVALID");
+  const decimal=(v:unknown):v is string=>typeof v==="string"&&/^[0-9]+(?:\.[0-9]+)?$/.test(v);
   const result=rows.map(row=>{
-    const openTs=Number(row[0]),open=Number(row[1]),close=Number(row[4]),closeTs=Number(row[6]);
+    if(!Array.isArray(row)||typeof row[0]!=="number"||typeof row[6]!=="number"||
+       !decimal(row[1])||!decimal(row[4]))fail("H1_BAR_INVALID:"+symbol);
+    const openTs=row[0],open=Number(row[1]),close=Number(row[4]),closeTs=row[6];
     if(!Number.isSafeInteger(openTs)||openTs<=0||openTs%H!==0||closeTs!==openTs+H-1
       ||!Number.isFinite(open)||open<=0||!Number.isFinite(close)||close<=0
       ||openTs>now||now-openTs>250*H)fail("H1_BAR_INVALID:"+symbol);

@@ -28,3 +28,27 @@ test("ASTER H1 adapter reproduces 29 historical candidates without current H1 cl
     assert.throws(()=>observeH48ShadowMarket({hype:hype.filter((_,i)=>i!==12),btc,now,lastEvaluatedEntryTs:null}),/H1_DATA_GAP/);
   }
 });
+
+test("H48 shadow rejects malformed clock and non-numeric wire prices without changing research thresholds",()=>{
+  const r=golden.rows[0],e=r.entryTs;
+  const hype=bars(e,r.hypeCloses,r.entryOpen,1),btc=bars(e,r.btcCloses,r.btcCloses[24],1);
+  const input={hype,btc,now:e+1000,lastEvaluatedEntryTs:null};
+  for(const now of [NaN,Infinity,0,e+0.5])
+    assert.throws(()=>observeH48ShadowMarket({...input,now}),/H1_CLOCK_INVALID/);
+  for(const [index,value] of [[0,String(hype[0][0])],[6,String(hype[0][6])],[1,true],[4,true],[1,"0x10"],[4," 1 "],[4,null]] as const){
+    const malformed=hype.map(x=>[...x]) as unknown as AsterKline[];
+    (malformed[0] as unknown[])[index]=value;
+    assert.throws(()=>observeH48ShadowMarket({...input,hype:malformed}),/H1_BAR_INVALID/);
+  }
+});
+test("H48 shadow uses only the exact due-hour open within its existing observation window",()=>{
+  const r=golden.rows[0],e=r.entryTs;
+  const hype=bars(e,r.hypeCloses,r.entryOpen,99999),btc=bars(e,r.btcCloses,r.btcCloses[24],1);
+  for(const offset of [0,119999]){
+    const x=observeH48ShadowMarket({hype,btc,now:e+offset,lastEvaluatedEntryTs:e,dueTs:e});
+    assert.equal(x.entry,undefined);
+    assert.deepEqual(x.exitBoundary,{openTs:e,open:r.entryOpen,observedAt:e+offset});
+  }
+  assert.equal(observeH48ShadowMarket({hype,btc,now:e+120000,lastEvaluatedEntryTs:e,dueTs:e}).exitBoundary,undefined);
+  assert.equal(observeH48ShadowMarket({hype:hype.slice(0,-1),btc:btc.slice(0,-1),now:e+1000,lastEvaluatedEntryTs:null,dueTs:e}).exitBoundary,undefined);
+});
