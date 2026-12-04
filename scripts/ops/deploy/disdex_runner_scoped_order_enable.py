@@ -877,8 +877,31 @@ def _migrate_flat_fet_state_if_needed(*, source_sha: str,
     release = RELEASE_ROOT / source_sha
     tsx = release / "node_modules" / ".bin" / "tsx"
     migrator = release / "scripts" / "disdex-flat-state-sha-migrate.ts"
-    require(tsx.is_file() and not tsx.is_symlink(), "FET_STATE_MIGRATOR_RUNTIME_MISSING")
-    require(migrator.is_file() and not migrator.is_symlink(), "FET_STATE_MIGRATOR_SOURCE_MISSING")
+    trusted_release_root(RELEASE_ROOT)
+    trusted_dir(release)
+    try:
+        resolved_tsx = tsx.resolve(strict=True)
+        resolved_tsx_stat = resolved_tsx.stat()
+    except (FileNotFoundError, OSError) as error:
+        raise ValueError("FET_STATE_MIGRATOR_RUNTIME_MISSING") from error
+    require(
+        tsx.is_file()
+        and resolved_tsx.is_relative_to(RELEASE_ROOT.resolve())
+        and resolved_tsx.name == "cli.mjs"
+        and resolved_tsx.parent.name == "dist"
+        and resolved_tsx.parent.parent.name == "tsx"
+        and resolved_tsx_stat.st_uid == 0
+        and (resolved_tsx_stat.st_mode & 0o222) == 0,
+        "FET_STATE_MIGRATOR_RUNTIME_MISSING",
+    )
+    migrator_stat = migrator.lstat()
+    require(
+        migrator.is_file()
+        and not migrator.is_symlink()
+        and migrator_stat.st_uid == 0
+        and (migrator_stat.st_mode & 0o222) == 0,
+        "FET_STATE_MIGRATOR_SOURCE_MISSING",
+    )
     result = subprocess.run(
         [str(tsx), str(migrator), "--strategy", "FET", "--state-path", str(FET_STATE_PATH),
          "--from-sha", from_sha, "--to-sha", source_sha],
