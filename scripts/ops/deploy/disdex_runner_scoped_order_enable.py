@@ -1267,7 +1267,8 @@ def _bundle_readiness_preflight() -> dict[str, Any]:
             locations = _permit_locations(runner, entry["sourceSha"])
             require(not locations["permit"].exists() and not locations["permit"].is_symlink(),
                     "ORDER_ENABLE_ALREADY_INSTALLED")
-            row.update(status="READY", pid=pid,\n                       metadataNormalizationRequired=metadata_normalization_required)
+            row.update(status="READY", pid=pid,
+                       metadataNormalizationRequired=metadata_normalization_required)
         except Exception as error:
             row.update(status="BLOCKED", reason=str(error)[:240])
         rows.append(row)
