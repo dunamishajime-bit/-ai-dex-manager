@@ -112,6 +112,50 @@ class Stable4RunnerBundleTests(unittest.TestCase):
         self.assertNotIn("approvalId", result)
         self.assertNotIn("token", result)
 
+    def test_flat_fet_lineage_migration_rejects_any_live_state(self):
+        flat = {
+            "schema": "fet-brk48-residual-state/v1",
+            "strategyId": "FET_BRK48_RESIDUAL",
+            "runtimeCommitSha": "8de75d21b838e495af70744f6381717ba5048292",
+            "pending": None,
+            "manualReview": None,
+            "position": None,
+            "activePositions": [],
+        }
+        gate._validate_flat_fet_state_for_lineage(
+            flat,
+            from_sha="8de75d21b838e495af70744f6381717ba5048292",
+            to_sha=gate.BUNDLE_SOURCE_SHA,
+        )
+        for field, value in (("pending", {"id": "p"}), ("manualReview", "REVIEW"),
+                             ("position", {"symbol": "FETUSDT"}),
+                             ("activePositions", [{"symbol": "FETUSDT"}])):
+            bad = dict(flat)
+            bad[field] = value
+            with self.assertRaises(ValueError):
+                gate._validate_flat_fet_state_for_lineage(
+                    bad,
+                    from_sha="8de75d21b838e495af70744f6381717ba5048292",
+                    to_sha=gate.BUNDLE_SOURCE_SHA,
+                )
+
+    def test_flat_fet_lineage_readback_accepts_same_target_sha(self):
+        state = {
+            "schema": "fet-brk48-residual-state/v1",
+            "strategyId": "FET_BRK48_RESIDUAL",
+            "runtimeCommitSha": gate.BUNDLE_SOURCE_SHA,
+            "pending": None,
+            "manualReview": None,
+            "position": None,
+            "activePositions": [],
+        }
+        gate._validate_flat_fet_state_for_lineage(
+            state,
+            from_sha=gate.BUNDLE_SOURCE_SHA,
+            to_sha=gate.BUNDLE_SOURCE_SHA,
+            require_change=False,
+        )
+
 
     def test_readiness_metadata_allows_root_files_with_deploy_group_for_normalization(self):
         regular_readonly = stat.S_IFREG | 0o444
