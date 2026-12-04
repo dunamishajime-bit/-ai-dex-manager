@@ -854,6 +854,111 @@ def _validate_flat_fet_state_for_lineage(value: dict[str, Any], *, from_sha: str
             "FET_STATE_ACTIVE_POSITIONS_PRESENT")
 
 
+
+def _trusted_runtime_component(path: Path, *, label: str) -> None:
+    """Check one runtime-path component without following untrusted escapes."""
+    try:
+        st = path.lstat()
+    except (FileNotFoundError, OSError) as error:
+        raise ValueError("FET_STATE_MIGRATOR_RUNTIME_MISSING") from error
+    require(st.st_uid == 0, "FET_STATE_MIGRATOR_RUNTIME_OWNER_INVALID:" + label)
+    if stat.S_ISLNK(st.st_mode):
+        # Symlink permission bits are not meaningful; its resolved prefix is
+        # checked separately and must stay under the immutable release root.
+        return
+    require(stat.S_ISDIR(st.st_mode) or stat.S_ISREG(st.st_mode),
+            "FET_STATE_MIGRATOR_RUNTIME_TYPE_INVALID:" + label)
+    # Root may update a release-owned runtime during the signed transaction;
+    # no deploy/non-root actor may write any component in the chain.
+    require((st.st_mode & 0o022) == 0,
+            "FET_STATE_MIGRATOR_RUNTIME_WRITABLE:" + label)
+
+
+def _validate_tsx_runtime_for_release(*, release: Path, tsx: Path) -> Path:
+    """Resolve the candidate tsx runtime through trusted release symlinks.
+
+    Deployments share immutable node_modules trees between releases.  The old
+    check incorrectly required the final target to remain under the candidate
+    SHA directory, so a valid chain (candidate -> previous release -> shared
+    release) was rejected.  Every lexical and resolved prefix is still proven
+    root-owned, non-writable, marker-bound, and inside RELEASE_ROOT.
+    """
+    trusted_release_root(RELEASE_ROOT)
+    root = RELEASE_ROOT.resolve(strict=True)
+    try:
+        release_resolved = release.resolve(strict=True)
+    except (FileNotFoundError, OSError) as error:
+        raise ValueError("FET_STATE_MIGRATOR_RUNTIME_MISSING") from error
+    require(release_resolved == release and release_resolved.is_relative_to(root),
+            "FET_STATE_MIGRATOR_RUNTIME_RELEASE_INVALID")
+    trusted_dir(release)
+    try:
+        lexical_relative = tsx.relative_to(root)
+    except ValueError as error:
+        raise ValueError("FET_STATE_MIGRATOR_RUNTIME_MISSING") from error
+
+    prefixes: list[Path] = []
+    current = root
+    for part in lexical_relative.parts:
+        current = current / part
+        prefixes.append(current)
+        try:
+            resolved_prefix = current.resolve(strict=True)
+        except (FileNotFoundError, OSError) as error:
+            raise ValueError("FET_STATE_MIGRATOR_RUNTIME_MISSING") from error
+        require(resolved_prefix.is_relative_to(root),
+                "FET_STATE_MIGRATOR_RUNTIME_ESCAPE")
+        prefixes.append(resolved_prefix)
+
+    try:
+        resolved = tsx.resolve(strict=True)
+    except (FileNotFoundError, OSError) as error:
+        raise ValueError("FET_STATE_MIGRATOR_RUNTIME_MISSING") from error
+    require(resolved.is_relative_to(root),
+            "FET_STATE_MIGRATOR_RUNTIME_ESCAPE")
+    resolved_parts = resolved.relative_to(root).parts
+    require(
+        len(resolved_parts) >= 5
+        and resolved_parts[-4:] == ("node_modules", "tsx", "dist", "cli.mjs"),
+        "FET_STATE_MIGRATOR_RUNTIME_SHAPE_INVALID",
+    )
+
+    # Validate the source path and the fully resolved path, including every
+    # release-hop introduced by a symlink.
+    resolved_prefixes: list[Path] = []
+    current = root
+    for part in resolved_parts:
+        current = current / part
+        resolved_prefixes.append(current)
+    for component in (*prefixes, *resolved_prefixes):
+        _trusted_runtime_component(component, label=str(component))
+
+    release_shas: set[str] = set()
+    for component in prefixes:
+        try:
+            relative = component.resolve(strict=True).relative_to(root)
+        except (FileNotFoundError, OSError, ValueError):
+            continue
+        if relative.parts and SHA_RE.fullmatch(relative.parts[0]):
+            release_shas.add(relative.parts[0])
+    for component in (release, resolved):
+        try:
+            relative = component.resolve(strict=True).relative_to(root)
+        except (FileNotFoundError, OSError, ValueError):
+            continue
+        if relative.parts and SHA_RE.fullmatch(relative.parts[0]):
+            release_shas.add(relative.parts[0])
+    for sha in sorted(release_shas):
+        release_dir = root / sha
+        trusted_dir(release_dir)
+        marker = release_dir / ".disdex-release-sha"
+        root_immutable(marker)
+        require(marker.read_text(encoding="utf-8").strip() == sha,
+                "FET_STATE_MIGRATOR_RELEASE_MARKER_INVALID")
+
+    return resolved
+
+
 def _migrate_flat_fet_state_if_needed(*, source_sha: str,
                                       venue: dict[str, Any]) -> dict[str, Any]:
     """Migrate a flat FET lineage through the candidate release's signed tool.
@@ -877,33 +982,9 @@ def _migrate_flat_fet_state_if_needed(*, source_sha: str,
     release = RELEASE_ROOT / source_sha
     tsx = release / "node_modules" / ".bin" / "tsx"
     migrator = release / "scripts" / "disdex-flat-state-sha-migrate.ts"
-    trusted_release_root(RELEASE_ROOT)
-    trusted_dir(release)
-    try:
-        resolved_tsx = tsx.resolve(strict=True)
-        resolved_tsx_stat = resolved_tsx.stat()
-    except (FileNotFoundError, OSError) as error:
-        raise ValueError("FET_STATE_MIGRATOR_RUNTIME_MISSING") from error
-    require(
-        tsx.is_file()
-        and resolved_tsx.is_relative_to(RELEASE_ROOT.resolve())
-        and resolved_tsx.name == "cli.mjs"
-        and resolved_tsx.parent.name == "dist"
-        and resolved_tsx.parent.parent.name == "tsx"
-        and resolved_tsx_stat.st_uid == 0
-        and (resolved_tsx_stat.st_mode & 0o222) == 0,
-        "FET_STATE_MIGRATOR_RUNTIME_MISSING",
-    )
-    migrator_stat = migrator.lstat()
-    require(
-        migrator.is_file()
-        and not migrator.is_symlink()
-        and migrator_stat.st_uid == 0
-        and (migrator_stat.st_mode & 0o222) == 0,
-        "FET_STATE_MIGRATOR_SOURCE_MISSING",
-    )
+    resolved_tsx = _validate_tsx_runtime_for_release(release=release, tsx=tsx)
     result = subprocess.run(
-        [str(tsx), str(migrator), "--strategy", "FET", "--state-path", str(FET_STATE_PATH),
+        [str(resolved_tsx), str(migrator), "--strategy", "FET", "--state-path", str(FET_STATE_PATH),
          "--from-sha", from_sha, "--to-sha", source_sha],
         cwd=str(release), capture_output=True, text=True, timeout=45,
     )
