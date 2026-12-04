@@ -2,7 +2,7 @@
 import hashlib
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import stat
 import tempfile
 import unittest
@@ -161,6 +161,20 @@ class RunnerScopedOrderEnableTests(unittest.TestCase):
         self.assertIn(f"DISDEX_RUNTIME_SHA={SOURCE}", dropin)
         self.assertIn(f"DISDEX_RELEASE_ROOT=/home/deploy/disdex-trading/releases/{SOURCE}", dropin)
         self.assertIn("exec /home/deploy/disdex-trading/releases/", dropin)
+
+    def test_live_dropin_exports_shared_daily_loss_contract_over_stale_environment_file(self):
+        with mock.patch.object(gate, "RELEASE_ROOT", PurePosixPath("/home/deploy/disdex-trading/releases")):
+            dropin = gate.build_dropin(
+                unit=f"disdex-pengu-dual-ls-v2@{SOURCE}.service",
+                runner="PENGU_V8",
+                source_sha=SOURCE,
+                overlay_source=Path("/var/lib/disdex/runner-order-enable/PENGU_V8") / "shared-kill-switch.ts",
+                base_target=Path("/home/deploy/disdex-trading/releases") / SOURCE / "lib/disdex-shared-kill-switch.ts",
+                env_file=Path("/etc/disdex/runner-order-enable/PENGU_V8") / f"{SOURCE}.env",
+            ).decode()
+        live_exec = dropin.split("ExecStart=/bin/sh -ec ", 1)[1]
+        self.assertIn("PENGU_DUAL_LS_V2_MAX_DAILY_LOSS_PCT=7.5", live_exec)
+        self.assertIn("DISDEX_SHARED_CRYPTO_MAX_DAILY_LOSS_PCT=7.5", live_exec)
 
     def test_live_dropin_uses_certified_idle_entrypoint_not_shadow_only_entrypoint(self):
         dropin = gate.build_dropin(

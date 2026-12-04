@@ -568,6 +568,11 @@ def _shell_export_live_command(*, source_sha: str, release: str, command: str, i
         f"DISDEX_RUNTIME_COMMIT_SHA={source_sha}",
         f"DISDEX_RUNTIME_SHA={source_sha}",
         f"DISDEX_RELEASE_ROOT={release}",
+        # Legacy EnvironmentFiles can carry the former 5% contract.  Export
+        # the adopted 7.5% shared-loss contract in the process launch shell
+        # so the LIVE entrypoint cannot inherit a stale value.
+        "DISDEX_SHARED_CRYPTO_MAX_DAILY_LOSS_PCT=7.5",
+        "PENGU_DUAL_LS_V2_MAX_DAILY_LOSS_PCT=7.5",
     ]
     if include_q102_runtime:
         exports.append(f"DISDEX_Q102_RUNTIME_SHA={source_sha}")
