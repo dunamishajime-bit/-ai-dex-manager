@@ -1,0 +1,114 @@
+{
+  "directStateReview": {
+    "conflictingOrders": 0,
+    "exactMatches": 0,
+    "formalDdAdmissible": false,
+    "near": {},
+    "newCandidateOrders": 0,
+    "newCandidateTrades": 0,
+    "ownerCertified": false,
+    "privateEvidenceSha256": "6e226ee8332dbb388f6584f2b8c5e864c17f26c81b4d7422681d3581eb834f91",
+    "recordShapes": [
+      [
+        "fet-brk48-residual",
+        [
+          "lastCompletedIdempotencyKey"
+        ],
+        [
+          "cooldownUntilTs",
+          "failures",
+          "lastCompletedIdempotencyKey",
+          "lastEvaluationCandidate",
+          "lastEvaluationDecisionTs",
+          "lastEvaluationReason",
+          "lastEvaluationReturn72h",
+          "lastEvaluationReturn72hObservedTs",
+          "lastExitTs",
+          "lastReconciledAt",
+          "lastReferenceTs",
+          "runtimeCommitSha",
+          "schema",
+          "strategyId",
+          "updatedAt"
+        ],
+        72
+      ],
+      [
+        "pengu-dual-ls-v2",
+        [
+          "fullHardStopClientOrderId"
+        ],
+        [
+          "entryPrice",
+          "entryTs",
+          "fullHardStopClientOrderId",
+          "highWaterMark",
+          "logicalEntryPrice",
+          "originalGross",
+          "originalQuantity",
+          "partialDefenseTriggered",
+          "protectionLifecycle",
+          "quantity",
+          "recoveryExecutionPrice",
+          "remainingGross",
+          "side",
+          "version"
+        ],
+        2
+      ]
+    ],
+    "remainingTrades": 29,
+    "scannedFiles": {
+      "fet-brk48-residual": 127,
+      "hype-zec-long": 143,
+      "idle-priority": 194,
+      "pengu-dual-ls-v2": 7,
+      "quality102-causal-v1": 282,
+      "v12-x1-all": 60
+    },
+    "totalCandidates": 164
+  },
+  "directStateReviewSha256": "5a710dd538a6e07636c3ae3372ab1ec7573e8805801e1e292f2e527336575772",
+  "expandedStopReview": {
+    "acceptedOrders": 2,
+    "closedCandidateIntervals": 64,
+    "combinedCandidates": 168,
+    "fetExactExitTimestampRecords": 72,
+    "formalDdAdmissible": false,
+    "fundingCounts": {
+      "candidate": 80,
+      "unmatched": 65
+    },
+    "fundingRows": 145,
+    "intervalRejections": {
+      "incompatible": 1,
+      "interrupted": 10
+    },
+    "limitations": [
+      "Triggered official MARKET with origType STOP_MARKET only; FET exit timestamp exact, no time tolerance",
+      "Candidate lineage only, no independent owner attestation",
+      "PENGU Recovery distinct from ordinary PENGU; opening state and funding ownership unproven"
+    ],
+    "newCandidateTrades": 4,
+    "ownerCertified": false,
+    "privateEvidenceSha256": "3ceb1c39d6cc6c9b0f36e85b1087aef433b32328d41a7e0f1b09827650fa0551",
+    "recordCounts": {
+      "FET_COMPLETED_KEY": 72,
+      "PENGU_FULL_HARD_STOP": 1
+    },
+    "rejectedRecordCounts": {},
+    "remainingTrades": 25
+  },
+  "expandedStopReviewSha256": "7acac048c4a6ac9bbb92f8a5c3b53b2ead56d48a9e624a5372b12dfd7e23f93c",
+  "formalDdAdmissible": false,
+  "limitations": [
+    "Bounded direct state-file scan only",
+    "Original order type STOP_MARKET is retained after activation as MARKET; initial strict comparison rejected matches; v2 uses both original and executed types plus exact identity and timestamp/quantity checks",
+    "Candidate attribution only; independent owner attestation and opening state unverified",
+    "25 fills,65 funding rows,132 rebates and mixed fees remain unresolved"
+  ],
+  "orderAuthority": false,
+  "ownerCertified": false,
+  "privateRawRowsCommitted": false,
+  "schema": "h48-gpt01-remaining-runner-review/v1"
+}
