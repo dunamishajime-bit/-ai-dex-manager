@@ -2,7 +2,7 @@
 import hashlib
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import stat
 import tempfile
 import unittest
@@ -48,6 +48,30 @@ def hold():
 
 
 class RunnerScopedOrderEnableTests(unittest.TestCase):
+    def test_rate_budget_wait_requires_three_quiet_samples_before_signed_get(self):
+        path = Path("fixture-aster-rate-budget.json")
+        state = json.dumps({
+            "schema": "disdex-aster-rate-budget/v1",
+            "nextAllowedAt": 2_000,
+            "cooldownUntil": 0,
+        })
+        now_values = iter((1_000, 2_000, 2_100, 2_200, 2_300))
+        sleeps = []
+
+        with mock.patch.object(Path, "exists", return_value=False), mock.patch.object(
+            Path, "read_text", return_value=state
+        ):
+            gate.wait_for_aster_rate_budget_quiet(
+                path=path,
+                quiet_horizon_ms=100,
+                max_attempts=5,
+                quiet_consecutive=3,
+                now_ms=lambda: next(now_values),
+                sleep_fn=sleeps.append,
+            )
+
+        self.assertEqual(sleeps, [1.0, 1.0, 1.0])
+
     def test_runner_specs_exclude_hype_and_full_project(self):
         self.assertEqual(set(gate.RUNNER_SPECS), {
             "V12_V4", "PENGU_V8", "QUALITY102_CAUSAL_V1", "V52",
@@ -145,6 +169,36 @@ class RunnerScopedOrderEnableTests(unittest.TestCase):
         self.assertIn("DISDEX_PENDING_EXPOSURE_REGISTRY_PATH=/var/lib/disdex/shared/pending-exposure.json", dropin)
         self.assertIn("scripts/disdex-quality102-causal-v1-live-runner.ts --daemon", dropin)
         self.assertNotIn("LIVE_EXECUTION_ENABLED=false", dropin)
+
+    def test_live_dropin_exports_candidate_runtime_lineage_over_stale_environment_file(self):
+        dropin = gate.build_dropin(
+            unit=f"disdex-fet-brk48@{SOURCE}.service",
+            runner="FET_BRK48_RESIDUAL",
+            source_sha=SOURCE,
+            overlay_source=Path("/var/lib/disdex/runner-order-enable/FET_BRK48_RESIDUAL") / "shared-kill-switch.ts",
+            base_target=Path("/home/deploy/disdex-trading/releases") / SOURCE / "lib/disdex-shared-kill-switch.ts",
+            env_file=Path("/etc/disdex/runner-order-enable/FET_BRK48_RESIDUAL") / f"{SOURCE}.env",
+        ).decode()
+        self.assertIn("ExecStart=/bin/sh -ec", dropin)
+        self.assertIn(f"DISDEX_RELEASE_SHA={SOURCE}", dropin)
+        self.assertIn(f"DISDEX_RUNTIME_COMMIT_SHA={SOURCE}", dropin)
+        self.assertIn(f"DISDEX_RUNTIME_SHA={SOURCE}", dropin)
+        self.assertIn(f"DISDEX_RELEASE_ROOT=/home/deploy/disdex-trading/releases/{SOURCE}", dropin)
+        self.assertIn("exec /home/deploy/disdex-trading/releases/", dropin)
+
+    def test_live_dropin_exports_shared_daily_loss_contract_over_stale_environment_file(self):
+        with mock.patch.object(gate, "RELEASE_ROOT", PurePosixPath("/home/deploy/disdex-trading/releases")):
+            dropin = gate.build_dropin(
+                unit=f"disdex-pengu-dual-ls-v2@{SOURCE}.service",
+                runner="PENGU_V8",
+                source_sha=SOURCE,
+                overlay_source=Path("/var/lib/disdex/runner-order-enable/PENGU_V8") / "shared-kill-switch.ts",
+                base_target=Path("/home/deploy/disdex-trading/releases") / SOURCE / "lib/disdex-shared-kill-switch.ts",
+                env_file=Path("/etc/disdex/runner-order-enable/PENGU_V8") / f"{SOURCE}.env",
+            ).decode()
+        live_exec = dropin.split("ExecStart=/bin/sh -ec ", 1)[1]
+        self.assertIn("PENGU_DUAL_LS_V2_MAX_DAILY_LOSS_PCT=7.5", live_exec)
+        self.assertIn("DISDEX_SHARED_CRYPTO_MAX_DAILY_LOSS_PCT=7.5", live_exec)
 
     def test_live_dropin_uses_certified_idle_entrypoint_not_shadow_only_entrypoint(self):
         dropin = gate.build_dropin(

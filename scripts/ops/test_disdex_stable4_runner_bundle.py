@@ -48,6 +48,39 @@ def hold():
 
 
 class Stable4RunnerBundleTests(unittest.TestCase):
+    def _runtime_test_overrides(self):
+        def relaxed_dir(path, mode=None):
+            st = path.lstat()
+            gate.require(stat.S_ISDIR(st.st_mode) and not path.is_symlink(),
+                         "TEST_DIR_INVALID")
+            gate.require((st.st_mode & 0o022) == 0, "TEST_DIR_WRITABLE")
+            if mode is not None:
+                gate.require(stat.S_IMODE(st.st_mode) == mode, "TEST_DIR_MODE_INVALID")
+
+        def relaxed_file(path, mode=None):
+            st = path.lstat()
+            gate.require(stat.S_ISREG(st.st_mode) and not path.is_symlink(),
+                         "TEST_FILE_INVALID")
+            gate.require((st.st_mode & 0o222) == 0, "TEST_FILE_WRITABLE")
+            if mode is not None:
+                gate.require(stat.S_IMODE(st.st_mode) == mode, "TEST_FILE_MODE_INVALID")
+            return st
+
+        def relaxed_component(path, label):
+            st = path.lstat()
+            if stat.S_ISLNK(st.st_mode):
+                return
+            gate.require(stat.S_ISDIR(st.st_mode) or stat.S_ISREG(st.st_mode),
+                         "FET_STATE_MIGRATOR_RUNTIME_TYPE_INVALID:" + label)
+            gate.require((st.st_mode & 0o022) == 0,
+                         "FET_STATE_MIGRATOR_RUNTIME_WRITABLE:" + label)
+
+        return mock.patch.multiple(
+            gate,
+            trusted_dir=relaxed_dir,
+            root_immutable=relaxed_file,
+            _trusted_runtime_component=relaxed_component,
+        )
     def test_bundle_scope_is_allowed_by_owner_signature_contract(self):
         self.assertIn(gate.BUNDLE_SCOPE, contract.SCOPES)
         contract.validate_order_permission(gate.BUNDLE_SCOPE, True)
@@ -209,6 +242,85 @@ class Stable4RunnerBundleTests(unittest.TestCase):
             self.assertEqual(destination.read_bytes(), b"immutable legacy permit bytes\n")
             self.assertEqual(result["original"], str(source))
             self.assertEqual(result["archive"], str(destination))
+
+
+
+    @unittest.skipIf(os.name == "nt", "Symlink-chain trust is exercised on Linux CI")
+    def test_fet_tsx_runtime_accepts_immutable_shared_release_chain(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir) / "releases"
+            candidate_sha = gate.BUNDLE_SOURCE_SHA
+            bridge_sha = "b" * 40
+            runtime_sha = "d" * 40
+            candidate = root / candidate_sha
+            bridge = root / bridge_sha
+            runtime = root / runtime_sha
+            for release in (candidate, bridge, runtime):
+                release.mkdir(parents=True)
+                marker = release / ".disdex-release-sha"
+                marker.write_text(release.name + "\n", encoding="utf-8")
+                os.chmod(marker, 0o444)
+            (runtime / "node_modules" / "tsx" / "dist").mkdir(parents=True)
+            cli = runtime / "node_modules" / "tsx" / "dist" / "cli.mjs"
+            cli.write_text("#!/usr/bin/env node\n", encoding="utf-8")
+            os.chmod(cli, 0o444)
+            (runtime / "node_modules" / ".bin").mkdir()
+            os.symlink("../tsx/dist/cli.mjs", runtime / "node_modules" / ".bin" / "tsx")
+            os.symlink(runtime / "node_modules", bridge / "node_modules")
+            os.symlink(bridge / "node_modules", candidate / "node_modules")
+            with mock.patch.object(gate, "RELEASE_ROOT", root), self._runtime_test_overrides():
+                resolved = gate._validate_tsx_runtime_for_release(
+                    release=candidate,
+                    tsx=candidate / "node_modules" / ".bin" / "tsx",
+                )
+            self.assertEqual(resolved, cli.resolve())
+
+    @unittest.skipIf(os.name == "nt", "Symlink-chain trust is exercised on Linux CI")
+    def test_fet_tsx_runtime_rejects_release_escape(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            base = Path(temp_dir)
+            root = base / "releases"
+            candidate = root / gate.BUNDLE_SOURCE_SHA
+            candidate.mkdir(parents=True)
+            marker = candidate / ".disdex-release-sha"
+            marker.write_text(gate.BUNDLE_SOURCE_SHA + "\n", encoding="utf-8")
+            os.chmod(marker, 0o444)
+            outside = base / "outside"
+            (outside / "node_modules" / "tsx" / "dist").mkdir(parents=True)
+            cli = outside / "node_modules" / "tsx" / "dist" / "cli.mjs"
+            cli.write_text("#!/usr/bin/env node\n", encoding="utf-8")
+            os.chmod(cli, 0o444)
+            (outside / "node_modules" / ".bin").mkdir()
+            os.symlink("../tsx/dist/cli.mjs", outside / "node_modules" / ".bin" / "tsx")
+            os.symlink(outside / "node_modules", candidate / "node_modules")
+            with mock.patch.object(gate, "RELEASE_ROOT", root), self._runtime_test_overrides():
+                with self.assertRaisesRegex(ValueError, "FET_STATE_MIGRATOR_RUNTIME"):
+                    gate._validate_tsx_runtime_for_release(
+                        release=candidate,
+                        tsx=candidate / "node_modules" / ".bin" / "tsx",
+                    )
+
+    @unittest.skipIf(os.name == "nt", "Symlink-chain trust is exercised on Linux CI")
+    def test_fet_tsx_runtime_rejects_writable_target(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir) / "releases"
+            candidate = root / gate.BUNDLE_SOURCE_SHA
+            candidate.mkdir(parents=True)
+            marker = candidate / ".disdex-release-sha"
+            marker.write_text(gate.BUNDLE_SOURCE_SHA + "\n", encoding="utf-8")
+            os.chmod(marker, 0o444)
+            (candidate / "node_modules" / "tsx" / "dist").mkdir(parents=True)
+            cli = candidate / "node_modules" / "tsx" / "dist" / "cli.mjs"
+            cli.write_text("#!/usr/bin/env node\n", encoding="utf-8")
+            os.chmod(cli, 0o664)
+            (candidate / "node_modules" / ".bin").mkdir()
+            os.symlink("../tsx/dist/cli.mjs", candidate / "node_modules" / ".bin" / "tsx")
+            with mock.patch.object(gate, "RELEASE_ROOT", root), self._runtime_test_overrides():
+                with self.assertRaisesRegex(ValueError, "FET_STATE_MIGRATOR_RUNTIME_WRITABLE"):
+                    gate._validate_tsx_runtime_for_release(
+                        release=candidate,
+                        tsx=candidate / "node_modules" / ".bin" / "tsx",
+                    )
 
 if __name__ == "__main__":
     unittest.main()

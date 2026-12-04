@@ -12,9 +12,11 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import re
+import shlex
 import stat
 import subprocess
 import sys
@@ -548,6 +550,37 @@ def build_env(*, runner: str, source_sha: str, plan_sha256: str, approval_id: st
     ).encode("ascii")
 
 
+def _shell_export_live_command(*, source_sha: str, release: str, command: str, include_q102_runtime: bool = False) -> str:
+    """Override stale inherited EnvironmentFile lineage for the live command.
+
+    Some legacy unit templates still load an older release SHA from an
+    EnvironmentFile.  systemd then passes that value to the Runner before the
+    permit drop-in is evaluated, so the Runner can reject the candidate as a
+    runtime SHA mismatch.  Keep the credentials and other inherited settings,
+    but explicitly export the immutable candidate lineage in the shell that
+    starts the certified live entrypoint.  Values are validated/derived here;
+    no operator-provided shell fragments are accepted.
+    """
+    require(SHA_RE.fullmatch(source_sha) is not None, "SOURCE_SHA_INVALID")
+    require(release == str(RELEASE_ROOT / source_sha), "RELEASE_ROOT_INVALID")
+    require(command and "\r" not in command and "\n" not in command, "LIVE_COMMAND_INVALID")
+    exports = [
+        f"DISDEX_RELEASE_SHA={source_sha}",
+        f"DISDEX_RUNTIME_COMMIT_SHA={source_sha}",
+        f"DISDEX_RUNTIME_SHA={source_sha}",
+        f"DISDEX_RELEASE_ROOT={release}",
+        # Legacy EnvironmentFiles can carry the former 5% contract.  Export
+        # the adopted 7.5% shared-loss contract in the process launch shell
+        # so the LIVE entrypoint cannot inherit a stale value.
+        "DISDEX_SHARED_CRYPTO_MAX_DAILY_LOSS_PCT=7.5",
+        "PENGU_DUAL_LS_V2_MAX_DAILY_LOSS_PCT=7.5",
+    ]
+    if include_q102_runtime:
+        exports.append(f"DISDEX_Q102_RUNTIME_SHA={source_sha}")
+    script = f"export {' '.join(exports)}; exec {command}"
+    return f"/bin/sh -ec {shlex.quote(script)}"
+
+
 def _live_runtime_contract(*, runner: str, source_sha: str, unit: str) -> tuple[list[str], str]:
     """Return the SHA-pinned LIVE environment and entrypoint for one Runner.
 
@@ -669,6 +702,14 @@ def _live_runtime_contract(*, runner: str, source_sha: str, unit: str) -> tuple[
         command = f"{release}/node_modules/.bin/tsx scripts/disdex-idle-priority-short-live-runner.ts --daemon"
     else:  # pragma: no cover - guarded by the explicit runner set above
         raise ValueError("RUNNER_LIVE_CONTRACT_NOT_SUPPORTED")
+    # Force the candidate lineage at process launch so stale base-unit
+    # EnvironmentFile values cannot make a valid permit fail closed.
+    command = _shell_export_live_command(
+        source_sha=source_sha,
+        release=release,
+        command=command,
+        include_q102_runtime=runner == "QUALITY102_CAUSAL_V1",
+    )
     return env, command
 
 
@@ -747,6 +788,63 @@ def _service_property(unit: str, name: str) -> str:
     return systemctl("show", unit, "--property=" + name, "--value").strip()
 
 
+def wait_for_aster_rate_budget_quiet(
+    *,
+    path: Path = Path("/var/lib/disdex/shared/aster-rate-budget.json"),
+    quiet_horizon_ms: int = 500,
+    max_attempts: int = 40,
+    quiet_consecutive: int = 3,
+    now_ms: Callable[[], float] | None = None,
+    sleep_fn: Callable[[float], None] | None = None,
+) -> None:
+    """Wait for the shared Aster budget to be stable before signed GETs.
+
+    The readiness preflight and the Root transaction both perform the same
+    four-request signed account diagnostic.  Without a quiet window, the
+    second diagnostic can race the first (or a Runner's request) and fail
+    closed as a transient global-budget saturation.  This helper only reads
+    the shared coordination file and never changes venue or order state.
+    """
+    if quiet_horizon_ms < 0 or max_attempts <= 0 or quiet_consecutive <= 0:
+        raise ValueError("ASTER_GLOBAL_RATE_BUDGET_CONFIG_INVALID")
+    clock = now_ms or (lambda: time.time() * 1000)
+    sleeper = sleep_fn or time.sleep
+    lock_paths = (Path(str(path) + ".lock"), Path(str(path) + ".lock.recovery"))
+    consecutive = 0
+    for attempt in range(max_attempts):
+        if any(lock_path.exists() for lock_path in lock_paths):
+            consecutive = 0
+        else:
+            try:
+                state = json.loads(path.read_text(encoding="utf-8"))
+            except (FileNotFoundError, OSError, json.JSONDecodeError) as error:
+                raise RuntimeError("ASTER_GLOBAL_RATE_BUDGET_INVALID") from error
+            if not isinstance(state, dict) or state.get("schema") != "disdex-aster-rate-budget/v1":
+                raise RuntimeError("ASTER_GLOBAL_RATE_BUDGET_INVALID")
+            try:
+                next_allowed_at = float(state["nextAllowedAt"])
+                cooldown_until = float(state.get("cooldownUntil", 0))
+            except (KeyError, TypeError, ValueError) as error:
+                raise RuntimeError("ASTER_GLOBAL_RATE_BUDGET_INVALID") from error
+            if (
+                not math.isfinite(next_allowed_at)
+                or next_allowed_at < 0
+                or not math.isfinite(cooldown_until)
+                or cooldown_until < 0
+            ):
+                raise RuntimeError("ASTER_GLOBAL_RATE_BUDGET_INVALID")
+            blocked_until = max(next_allowed_at, cooldown_until)
+            if max(0.0, blocked_until - float(clock())) <= quiet_horizon_ms:
+                consecutive += 1
+                if consecutive >= quiet_consecutive:
+                    return
+            else:
+                consecutive = 0
+        if attempt + 1 < max_attempts:
+            sleeper(1.0)
+    raise RuntimeError("ASTER_GLOBAL_RATE_BUDGET_NOT_QUIET")
+
+
 def _safe_flat_get(release: Path) -> dict[str, Any]:
     """Run the existing signed read-only account diagnostic.
 
@@ -760,6 +858,7 @@ def _safe_flat_get(release: Path) -> dict[str, Any]:
         f"exec /usr/bin/node {release}/node_modules/tsx/dist/cli.mjs "
         "scripts/disdex-aster-readonly-account-diagnostic.ts"
     )
+    wait_for_aster_rate_budget_quiet()
     result = subprocess.run(["/bin/bash", "-c", command], cwd=str(release), capture_output=True, text=True, timeout=55)
     require(result.returncode == 0, "ASTER_SIGNED_GET_FAILED")
     rows = [line for line in result.stdout.splitlines() if line.startswith("{")]
@@ -854,6 +953,111 @@ def _validate_flat_fet_state_for_lineage(value: dict[str, Any], *, from_sha: str
             "FET_STATE_ACTIVE_POSITIONS_PRESENT")
 
 
+
+def _trusted_runtime_component(path: Path, *, label: str) -> None:
+    """Check one runtime-path component without following untrusted escapes."""
+    try:
+        st = path.lstat()
+    except (FileNotFoundError, OSError) as error:
+        raise ValueError("FET_STATE_MIGRATOR_RUNTIME_MISSING") from error
+    require(st.st_uid == 0, "FET_STATE_MIGRATOR_RUNTIME_OWNER_INVALID:" + label)
+    if stat.S_ISLNK(st.st_mode):
+        # Symlink permission bits are not meaningful; its resolved prefix is
+        # checked separately and must stay under the immutable release root.
+        return
+    require(stat.S_ISDIR(st.st_mode) or stat.S_ISREG(st.st_mode),
+            "FET_STATE_MIGRATOR_RUNTIME_TYPE_INVALID:" + label)
+    # Root may update a release-owned runtime during the signed transaction;
+    # no deploy/non-root actor may write any component in the chain.
+    require((st.st_mode & 0o022) == 0,
+            "FET_STATE_MIGRATOR_RUNTIME_WRITABLE:" + label)
+
+
+def _validate_tsx_runtime_for_release(*, release: Path, tsx: Path) -> Path:
+    """Resolve the candidate tsx runtime through trusted release symlinks.
+
+    Deployments share immutable node_modules trees between releases.  The old
+    check incorrectly required the final target to remain under the candidate
+    SHA directory, so a valid chain (candidate -> previous release -> shared
+    release) was rejected.  Every lexical and resolved prefix is still proven
+    root-owned, non-writable, marker-bound, and inside RELEASE_ROOT.
+    """
+    trusted_release_root(RELEASE_ROOT)
+    root = RELEASE_ROOT.resolve(strict=True)
+    try:
+        release_resolved = release.resolve(strict=True)
+    except (FileNotFoundError, OSError) as error:
+        raise ValueError("FET_STATE_MIGRATOR_RUNTIME_MISSING") from error
+    require(release_resolved == release and release_resolved.is_relative_to(root),
+            "FET_STATE_MIGRATOR_RUNTIME_RELEASE_INVALID")
+    trusted_dir(release)
+    try:
+        lexical_relative = tsx.relative_to(root)
+    except ValueError as error:
+        raise ValueError("FET_STATE_MIGRATOR_RUNTIME_MISSING") from error
+
+    prefixes: list[Path] = []
+    current = root
+    for part in lexical_relative.parts:
+        current = current / part
+        prefixes.append(current)
+        try:
+            resolved_prefix = current.resolve(strict=True)
+        except (FileNotFoundError, OSError) as error:
+            raise ValueError("FET_STATE_MIGRATOR_RUNTIME_MISSING") from error
+        require(resolved_prefix.is_relative_to(root),
+                "FET_STATE_MIGRATOR_RUNTIME_ESCAPE")
+        prefixes.append(resolved_prefix)
+
+    try:
+        resolved = tsx.resolve(strict=True)
+    except (FileNotFoundError, OSError) as error:
+        raise ValueError("FET_STATE_MIGRATOR_RUNTIME_MISSING") from error
+    require(resolved.is_relative_to(root),
+            "FET_STATE_MIGRATOR_RUNTIME_ESCAPE")
+    resolved_parts = resolved.relative_to(root).parts
+    require(
+        len(resolved_parts) >= 5
+        and resolved_parts[-4:] == ("node_modules", "tsx", "dist", "cli.mjs"),
+        "FET_STATE_MIGRATOR_RUNTIME_SHAPE_INVALID",
+    )
+
+    # Validate the source path and the fully resolved path, including every
+    # release-hop introduced by a symlink.
+    resolved_prefixes: list[Path] = []
+    current = root
+    for part in resolved_parts:
+        current = current / part
+        resolved_prefixes.append(current)
+    for component in (*prefixes, *resolved_prefixes):
+        _trusted_runtime_component(component, label=str(component))
+
+    release_shas: set[str] = set()
+    for component in prefixes:
+        try:
+            relative = component.resolve(strict=True).relative_to(root)
+        except (FileNotFoundError, OSError, ValueError):
+            continue
+        if relative.parts and SHA_RE.fullmatch(relative.parts[0]):
+            release_shas.add(relative.parts[0])
+    for component in (release, resolved):
+        try:
+            relative = component.resolve(strict=True).relative_to(root)
+        except (FileNotFoundError, OSError, ValueError):
+            continue
+        if relative.parts and SHA_RE.fullmatch(relative.parts[0]):
+            release_shas.add(relative.parts[0])
+    for sha in sorted(release_shas):
+        release_dir = root / sha
+        trusted_dir(release_dir)
+        marker = release_dir / ".disdex-release-sha"
+        root_immutable(marker)
+        require(marker.read_text(encoding="utf-8").strip() == sha,
+                "FET_STATE_MIGRATOR_RELEASE_MARKER_INVALID")
+
+    return resolved
+
+
 def _migrate_flat_fet_state_if_needed(*, source_sha: str,
                                       venue: dict[str, Any]) -> dict[str, Any]:
     """Migrate a flat FET lineage through the candidate release's signed tool.
@@ -877,33 +1081,9 @@ def _migrate_flat_fet_state_if_needed(*, source_sha: str,
     release = RELEASE_ROOT / source_sha
     tsx = release / "node_modules" / ".bin" / "tsx"
     migrator = release / "scripts" / "disdex-flat-state-sha-migrate.ts"
-    trusted_release_root(RELEASE_ROOT)
-    trusted_dir(release)
-    try:
-        resolved_tsx = tsx.resolve(strict=True)
-        resolved_tsx_stat = resolved_tsx.stat()
-    except (FileNotFoundError, OSError) as error:
-        raise ValueError("FET_STATE_MIGRATOR_RUNTIME_MISSING") from error
-    require(
-        tsx.is_file()
-        and resolved_tsx.is_relative_to(RELEASE_ROOT.resolve())
-        and resolved_tsx.name == "cli.mjs"
-        and resolved_tsx.parent.name == "dist"
-        and resolved_tsx.parent.parent.name == "tsx"
-        and resolved_tsx_stat.st_uid == 0
-        and (resolved_tsx_stat.st_mode & 0o222) == 0,
-        "FET_STATE_MIGRATOR_RUNTIME_MISSING",
-    )
-    migrator_stat = migrator.lstat()
-    require(
-        migrator.is_file()
-        and not migrator.is_symlink()
-        and migrator_stat.st_uid == 0
-        and (migrator_stat.st_mode & 0o222) == 0,
-        "FET_STATE_MIGRATOR_SOURCE_MISSING",
-    )
+    resolved_tsx = _validate_tsx_runtime_for_release(release=release, tsx=tsx)
     result = subprocess.run(
-        [str(tsx), str(migrator), "--strategy", "FET", "--state-path", str(FET_STATE_PATH),
+        [str(resolved_tsx), str(migrator), "--strategy", "FET", "--state-path", str(FET_STATE_PATH),
          "--from-sha", from_sha, "--to-sha", source_sha],
         cwd=str(release), capture_output=True, text=True, timeout=45,
     )
