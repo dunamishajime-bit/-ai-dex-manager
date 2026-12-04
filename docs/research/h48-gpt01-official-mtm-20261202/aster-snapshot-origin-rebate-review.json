@@ -1,0 +1,94 @@
+{
+  "formalDdAdmissible": false,
+  "limitations": [
+    "Bounded JSON/JSONL scan of four roots only; excludes protected credentials, compressed archives and other formats",
+    "ClientOrderId pattern is order origin, not position owner attestation",
+    "No exact trade identifier or symbol on 132 rebate rows; no allocation by timing or amount",
+    "Beginning state, historical marks, external flows and owner attestations remain missing"
+  ],
+  "orderAuthority": false,
+  "originRebateReview": {
+    "attestedOwnerRows": 0,
+    "formalDdAdmissible": false,
+    "fundingExactTradeJoin": 0,
+    "fundingRows": 145,
+    "fundingTradeIdPresent": 0,
+    "limitations": [
+      "Client ID origin patterns from historical review do not prove position ownership",
+      "No rebate amount or timing heuristic; exact trade IDs only"
+    ],
+    "newOwnerCandidates": 0,
+    "orderOriginCounts": {
+      "IDLE": 2,
+      "LEGACY_V12": 1,
+      "MARGIN_GUARD": 2,
+      "PENGU_RECOVERY": 1,
+      "UNKNOWN": 14,
+      "V4": 29,
+      "WEB_OR_OPERATOR": 1
+    },
+    "privateEvidenceSha256": "a994be21e4606601441b977d638698a17b9746e1c24055013f83cbd0c021afe8",
+    "rebateExactTradeJoin": 0,
+    "rebateNonemptySymbol": 0,
+    "rebateRows": 132,
+    "rebateTradeIdPresent": 0,
+    "tradeOriginCounts": {
+      "IDLE": 5,
+      "LEGACY_V12": 1,
+      "MARGIN_GUARD": 3,
+      "PENGU_RECOVERY": 3,
+      "UNKNOWN": 14,
+      "V4": 32,
+      "WEB_OR_OPERATOR": 1
+    },
+    "unresolvedOrderRows": 50,
+    "unresolvedTradeRows": 59
+  },
+  "originRebateReviewSha256": "c29bffbbf0df80e7c56f930849b138e712d6b61df98ceebad912110097daea6a",
+  "ownerCertified": false,
+  "privateRawRowsCommitted": false,
+  "schema": "h48-gpt01-snapshot-origin-rebate-review/v1",
+  "snapshotReview": {
+    "attestedOwnerRows": 0,
+    "combinedCandidateTrades": 134,
+    "conflictingOrders": 0,
+    "formalDdAdmissible": false,
+    "matchingRecords": 0,
+    "near": {},
+    "newCandidateOrders": 0,
+    "newCandidateTrades": 0,
+    "privateEvidenceSha256": "286f86397a6b5d253bf0fec4cc91bba34a19c43274cbcc65edba07014126dd55",
+    "remainingTrades": 59,
+    "scannedRoots": [
+      {
+        "errors": 0,
+        "files": 198,
+        "limited": false,
+        "root": "/var/lib/disdex/ops-backups",
+        "skipped": 0
+      },
+      {
+        "errors": 0,
+        "files": 554,
+        "limited": false,
+        "root": "/var/lib/disdex/deploy-backups",
+        "skipped": 0
+      },
+      {
+        "errors": 0,
+        "files": 70,
+        "limited": false,
+        "root": "/home/deploy/disdex-trading/snapshots",
+        "skipped": 0
+      },
+      {
+        "errors": 0,
+        "files": 0,
+        "limited": false,
+        "root": "/var/lib/disdex/retention-archives",
+        "skipped": 0
+      }
+    ]
+  },
+  "snapshotReviewSha256": "2269a7878a9a98b0345d06732be981a662e25ef02fe8a9642dfc2c56cf89ad26"
+}
