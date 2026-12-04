@@ -1,0 +1,69 @@
+{
+  "adjacentReview": {
+    "candidateOrders": 6,
+    "candidateTrades": 7,
+    "checks": {
+      "adjacent_known_entries": 6,
+      "equal_quantity": 6,
+      "pnl_exact": 6,
+      "unknown_reduce_orders": 10
+    },
+    "formalDdAdmissible": false,
+    "nonExactPnlOrders": 0,
+    "ownerCertified": false,
+    "privateEvidenceSha256": "87e74e0ca5789670277c6dcf25905d74e18efc9f9fb3158b204934cf5054eda1",
+    "scannedUnknownRows": 17
+  },
+  "adjacentReviewSha256": "8ee51d9739b680496d1519a9c2143aa41af3d73ed3b94a40dbbbb17371e6df82",
+  "expandedReview": {
+    "closedCandidateIntervals": 75,
+    "combinedCandidates": 183,
+    "formalDdAdmissible": false,
+    "fundingCounts": {
+      "candidate": 139,
+      "unmatched": 6
+    },
+    "fundingRows": 145,
+    "intervalRejections": {
+      "incompatible": 1,
+      "interrupted": 1
+    },
+    "limitations": [
+      "Adjacent known entry and exact quantity/PnL closure candidate, no independent opening flatness or owner attestation",
+      "Mixed reversal not assigned as a single owner and fees not allocated"
+    ],
+    "mixedFeeAllocationVerified": false,
+    "mixedReversalCandidateRows": 1,
+    "ownerCertified": false,
+    "privateEvidenceSha256": "11c51857d2b5c0bf1b4da1ec38231da07f35db5425601077ca0ef98c47ee84c4",
+    "remainingTrades": 10
+  },
+  "expandedReviewSha256": "af0cfa90a9937506ddd97b55f09841d94e0ba8141f2edfc5f253bcfe8b884d8e",
+  "formalDdAdmissible": false,
+  "groupedReview": {
+    "checks": {},
+    "combinedCandidates": 183,
+    "formalDdAdmissible": false,
+    "groupedCandidateOrders": 0,
+    "groupedCandidateTrades": 0,
+    "ownerCertified": false,
+    "privateEvidenceSha256": "cce96d0ed954b46f7efff8eff0236238b13bf5cdcf761209dc2813a7e29b8411",
+    "remainingOrigins": {
+      "LEGACY_V12": 1,
+      "UNKNOWN": 8,
+      "WEB_OR_OPERATOR": 1
+    },
+    "remainingTrades": 10
+  },
+  "groupedReviewSha256": "da756f67b4e14c2ba6976af243d8666fe3bea171004b5729793d24a123d5f265",
+  "limitations": [
+    "Adjacent entry and exit quantity and PnL match, conditional on starting flatness, not independent owner attestation",
+    "Funding candidates are conditional, not formal allocations",
+    "Mixed reversal remains unresolved as a whole fill; fee allocation not verified",
+    "No new margin guard journal evidence retrieved; only official trade sequence and prior candidate owners"
+  ],
+  "orderAuthority": false,
+  "ownerCertified": false,
+  "privateRawRowsCommitted": false,
+  "schema": "h48-gpt01-adjacent-close-mixed-review/v1"
+}
