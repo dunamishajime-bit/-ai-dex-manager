@@ -1,0 +1,84 @@
+{
+  "formalDdAdmissible": false,
+  "limitations": [
+    "90 signed response files include 11 empty HYPE trade pages and 11 Income pages; requested window coverage not full history",
+    "10512 internal V4 journal equity observations are not independently attested official account equity; no initial wallet or position record recovered",
+    "470 economic events reconstruct relative wallet changes, not absolute equity; external flows not independently proven complete",
+    "185 owner candidates, eight unresolved owners, four unassigned funding rows, 132 rebates and mixed commission remain; no owner attestation or production authority"
+  ],
+  "orderAuthority": false,
+  "ownerCertified": false,
+  "privateRawRowsCommitted": false,
+  "review": {
+    "accountMarkTimes": 10512,
+    "commissionExactRows": 190,
+    "coverage": {
+      "completeExternalFlowWindow": false,
+      "completeFillWindow": false,
+      "completeIncomeWindow": false,
+      "completeMarkWindow": false,
+      "feeAndPnlIncomeDedupVerified": true,
+      "initialPositionsVerified": false,
+      "initialWalletVerified": false,
+      "oneWayModeVerified": false
+    },
+    "deduplicatedEconomicEvents": 470,
+    "firstMarkUtc": "2026-10-11T20:59:26.231000+00:00",
+    "formalDdAdmissible": false,
+    "gapsOver24h": 8,
+    "incomeRows": 560,
+    "lastMarkUtc": "2026-11-19T15:14:50.716000+00:00",
+    "markSymbols": 8,
+    "markTimeConflicts": 0,
+    "openingPositionVerified": false,
+    "openingWalletVerified": false,
+    "orderAuthority": false,
+    "ownerCertified": false,
+    "ownerReviewSha256": "fc29b40b79fb62dc2cde6d7d3e08816f060739203525e43a834b73335837f1b9",
+    "pinnedTimelineGate": {
+      "missing": [
+        "initialWalletVerified",
+        "initialPositionsVerified",
+        "completeFillWindow",
+        "completeIncomeWindow",
+        "completeExternalFlowWindow",
+        "completeMarkWindow",
+        "oneWayModeVerified"
+      ],
+      "mtmCertified": false,
+      "orderAuthority": false,
+      "status": "BLOCKED_INCOMPLETE_COVERAGE"
+    },
+    "priceTimeSymbolConflicts": 0,
+    "priceTimeSymbolPairs": 5167,
+    "privateHashes": {
+      "private-direct-marks.json": "bd9f4f83d8bd30a07f9cb3c10054d956ef0a6a53e41e445073c1a7bdcd37ac86",
+      "private-equity-records.json": "3b769b5533ef2c4e92b1473d2cc18d6cb5bc7a7eeb7969f75112a01413830270",
+      "private-inventory.json": "62b30640d43a41d7aa462e799974d9724b4f7354413c131c76ebd9da1dc73f93",
+      "private-relative-account-events.json": "e2f61d3d78f417bfe1f0dfc82aa30f9852f41aa49389402f2d0c20d9b5ae3deb"
+    },
+    "rawResponsePages": {
+      "income": 22,
+      "order": 11,
+      "trade": 57
+    },
+    "realizedPnlExactRows": 93,
+    "relativeCashDeltaMatchesOfficialIncome": true,
+    "schema": "gpt01-historical-mtm-coverage/v1",
+    "sourceManifestSha256": {
+      "aster-orders-recapture-20261204": "765304b04902e17eddf098f98f03dc5dc2b2ebea6cd4515067b61f9c90441732",
+      "aster-signed-recapture-20261204-v2": "604a4dc055bcbf6681b3003655bdb92be8266660a134db402a78425e5e4db9f8",
+      "aster-trade-recapture-20261204": "db39c1baa9c9c4ab98760a332affd9f6cc3ba9d59b38b3290f06a2802daa0887"
+    },
+    "tradeRows": 193,
+    "uniqueEventTimes": 411
+  },
+  "reviewSha256": "8e40b6bcc119a3f67651dba33b6555b7f29d4994d0759009580b848456718d52",
+  "schema": "h48-gpt01-mtm-dd-evidence-manifest/v1",
+  "taskStatus": {
+    "T01": "OFFICIAL_ROWS_AND_STRUCTURES_RECAPTURED_OWNER_ATTESTATION_BLOCKED",
+    "T02": "ACCOUNT_CASH_EVENTS_RECONCILED_RUNNER_ALLOCATION_BLOCKED",
+    "T03": "PARTIAL_ACCOUNT_MARKS_RECONSTRUCTED_FULL_MTM_BLOCKED",
+    "T04": "REVIEW_EVIDENCE_MANIFEST_COMPLETE_FORMAL_DD_DATASET_BLOCKED"
+  }
+}
