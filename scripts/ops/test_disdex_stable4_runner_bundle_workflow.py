@@ -30,6 +30,15 @@ class Stable4RunnerBundleWorkflowTests(unittest.TestCase):
         self.assertIn("/usr/bin/python3 -B '$stage/disdex_runner_scoped_order_enable.py' --bundle-readiness-preflight", WORKFLOW)
         self.assertLess(WORKFLOW.index("directly for this read-only check"), redeem)
 
+    def test_stale_permits_are_retired_only_through_root_before_bundle_preflight(self):
+        retirement = WORKFLOW.index("--bundle-retire-legacy")
+        preflight = WORKFLOW.index("--bundle-preflight-readonly")
+        execute = WORKFLOW.index("--bundle-execute")
+        self.assertLess(retirement, preflight)
+        self.assertLess(preflight, execute)
+        self.assertIn("LEGACY_ORDER_ENABLE_RETIREMENT=PASS", WORKFLOW)
+        self.assertIn("TRADING_MUTATIONS=0", WORKFLOW)
+
     def test_workflow_does_not_reuse_stale_bundle_identity(self):
         # The previous bundle was tied to a retired release and an old plan.
         # A new candidate must be bound to the exact master dispatch SHA and
