@@ -175,7 +175,7 @@ jobs:
           umask 077
           printf '%s\n' "$PUBLIC_KEY" > "$RUNNER_TEMP/stable4-bundle-public.pem"
           PYTHONPATH=scripts/ops/deploy python3 -B - <<'PY'
-          import json, os, urllib.request
+          import json, os, sys, urllib.error, urllib.request
           from pathlib import Path
           from disdex_owner_approval import verify
           aid=os.environ['APPROVAL_ID']; run_id=os.environ['GITHUB_RUN_ID']
@@ -186,8 +186,17 @@ jobs:
           req=urllib.request.Request('https://professional-dismanager.net/api/system/deploy-approval',
               data=body,method='POST',headers={'Authorization':'Bearer '+os.environ['BRIDGE'],
               'Content-Type':'application/json'})
-          with urllib.request.urlopen(req,timeout=15) as response:
-              result=json.load(response)
+          try:
+              with urllib.request.urlopen(req,timeout=15) as response:
+                  result=json.load(response)
+          except urllib.error.HTTPError as error:
+              # Keep the formal gate fail-closed while exposing only the
+              # bridge's bounded machine-readable reason.  Never print the
+              # Bearer secret, OTP, or signed token.
+              detail=error.read(2048).decode('utf-8','replace')
+              print(f'HP_REDEEM_HTTP_STATUS={error.code}', file=sys.stderr)
+              print('HP_REDEEM_HTTP_BODY='+detail, file=sys.stderr)
+              raise
           approval=result.get('approval') or {}
           assert result.get('ok') is True
           for key, want in [('id',aid),('operation','STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE'),
@@ -244,6 +253,22 @@ jobs:
           done
           ssh -nT ${opts[@]} "root@$HOST" "chmod 0555 '$stage/disdex-runner-scoped-order-enable' '$stage/install-disdex-runner-scoped-order-enable' && '$stage/install-disdex-runner-scoped-order-enable' '$stage'"
           ssh -T ${opts[@]} "root@$HOST" "/usr/local/sbin/disdex-runner-scoped-order-enable --bundle-normalize" > "$RUNNER_TEMP/stable4-bundle-normalize.json"
+          # Retire only validated, flat legacy permits for the same six
+          # runners.  The Root helper archives them reversibly and fails closed
+          # on any active/ambiguous artifact; it never touches venue state.
+          ssh -T ${opts[@]} "root@$HOST" "/usr/local/sbin/disdex-runner-scoped-order-enable --approval-id '$APPROVAL_ID' --run-id '$GITHUB_RUN_ID' --bundle-retire-legacy --read-approval-stdin" < "$RUNNER_TEMP/stable4-bundle-token" > "$RUNNER_TEMP/stable4-bundle-legacy-retirement.json"
+          cat "$RUNNER_TEMP/stable4-bundle-legacy-retirement.json"
+          python3 - "$RUNNER_TEMP/stable4-bundle-legacy-retirement.json" <<'PY'
+          import json, sys
+          row=json.load(open(sys.argv[1], encoding='utf-8'))
+          assert row.get('status') in {
+              'STABLE4_LEGACY_ORDER_ENABLE_PERMITS_NONE',
+              'STABLE4_LEGACY_ORDER_ENABLE_PERMITS_RETIRED',
+          }
+          assert all(row.get(k)==0 for k in ('ordersSent','cancelsSent','positionChangesSent'))
+          print('LEGACY_ORDER_ENABLE_RETIREMENT=PASS')
+          print('TRADING_MUTATIONS=0')
+          PY
           ssh -T ${opts[@]} "root@$HOST" "/usr/local/sbin/disdex-runner-scoped-order-enable --approval-id '$APPROVAL_ID' --run-id '$GITHUB_RUN_ID' --bundle-preflight-readonly --read-approval-stdin" < "$RUNNER_TEMP/stable4-bundle-token" > "$RUNNER_TEMP/stable4-bundle-preflight.json"
           ssh -T ${opts[@]} "root@$HOST" "/usr/local/sbin/disdex-runner-scoped-order-enable --approval-id '$APPROVAL_ID' --run-id '$GITHUB_RUN_ID' --bundle-execute --read-approval-stdin" < "$RUNNER_TEMP/stable4-bundle-token" > "$RUNNER_TEMP/stable4-bundle-result.json"
           python3 - <<'PY'

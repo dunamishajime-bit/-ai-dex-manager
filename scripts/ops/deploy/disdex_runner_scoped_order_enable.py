@@ -44,6 +44,7 @@ RUNNER_PERMIT_MODULE_NAME = "runner-order-permit.ts"
 OVERLAY_ROOT = Path("/var/lib/disdex/runner-order-enable")
 EXECUTION_LOCK = Path("/var/lib/disdex/unified-deploy/deployment-execution.lock")
 RECEIPT_ROOT = Path("/var/lib/disdex/unified-deploy/receipts")
+LEGACY_ARCHIVE_ROOT = Path("/var/lib/disdex/unified-deploy/retired-order-enable")
 ACK = "I_ACK_REAL_MONEY_LIVE_ACTIVATION"
 
 # One Owner approval may cover exactly these six Runner permits.  HYPE is
@@ -862,6 +863,206 @@ def _read_hold_for_source(source_sha: str) -> tuple[dict[str, Any], bytes, str]:
     return value, raw, sha256(raw)
 
 
+def _legacy_tree_fingerprint(path: Path) -> str:
+    """Hash a retired file or directory without exposing its contents."""
+    if path.is_dir():
+        trusted_dir(path)
+        rows: list[dict[str, str]] = []
+        for child in sorted(path.rglob("*")):
+            require(not child.is_symlink(), "LEGACY_ARCHIVE_SYMLINK_FORBIDDEN:" + str(child))
+            if child.is_dir():
+                trusted_dir(child)
+                continue
+            root_immutable(child)
+            rows.append({"path": str(child.relative_to(path)), "sha256": sha256(child.read_bytes())})
+        return sha256(canonical(rows))
+    root_immutable(path)
+    return sha256(path.read_bytes())
+
+
+def _archive_legacy_path(source: Path, destination: Path) -> dict[str, Any]:
+    """Atomically rename one verified stale artifact to a reversible sibling."""
+    require(source.is_absolute() and destination.is_absolute(), "LEGACY_ARCHIVE_PATH_INVALID")
+    require(destination.parent == source.parent, "LEGACY_ARCHIVE_CROSS_DEVICE_FORBIDDEN")
+    require(source.exists() and not source.is_symlink(), "LEGACY_ARCHIVE_SOURCE_MISSING")
+    require(not destination.exists() and not destination.is_symlink(), "LEGACY_ARCHIVE_DESTINATION_EXISTS")
+    before = _legacy_tree_fingerprint(source)
+    kind = "directory" if source.is_dir() else "file"
+    os.rename(source, destination)
+    try:
+        after = _legacy_tree_fingerprint(destination)
+        require(before == after, "LEGACY_ARCHIVE_BYTES_MISMATCH")
+    except Exception:
+        if destination.exists() and not source.exists():
+            os.rename(destination, source)
+        raise
+    return {"original": str(source), "archive": str(destination), "kind": kind, "sha256": before}
+
+
+def _ensure_legacy_archive_manifest_root() -> None:
+    if LEGACY_ARCHIVE_ROOT.exists():
+        trusted_dir(LEGACY_ARCHIVE_ROOT)
+        return
+    LEGACY_ARCHIVE_ROOT.mkdir(parents=True, exist_ok=False)
+    if os.name != "nt":
+        os.chown(LEGACY_ARCHIVE_ROOT, 0, 0)
+    os.chmod(LEGACY_ARCHIVE_ROOT, 0o755)
+    trusted_dir(LEGACY_ARCHIVE_ROOT)
+
+
+def _legacy_permit_sha(path: Path) -> str:
+    suffix = ".order-enable.json"
+    require(path.name.endswith(suffix), "LEGACY_PERMIT_FILENAME_INVALID")
+    value = path.name[:-len(suffix)]
+    require(SHA_RE.fullmatch(value) is not None, "LEGACY_PERMIT_SHA_INVALID")
+    return value
+
+
+def _validate_legacy_permit_artifacts(*, runner: str, permit: Path,
+                                      hold_digest: str) -> tuple[str, list[Path], dict[str, Any]]:
+    """Validate a stale permit set before it is archived."""
+    old_sha = _legacy_permit_sha(permit)
+    require(old_sha != BUNDLE_SOURCE_SHA, "LEGACY_PERMIT_IS_CURRENT_SOURCE")
+    value, _ = read_json(permit)
+    spec = _runner_spec(runner)
+    for key, expected in (
+        ("schema", PERMIT_SCHEMA), ("approvedSha", old_sha), ("runner", runner),
+        ("scope", spec["scope"]), ("operation", spec["operation"]),
+        ("policy", PERMIT_POLICY), ("deploymentTarget", DEPLOYMENT_TARGET),
+        ("ordersEnabled", True), ("killSwitchPath", str(HOLD_PATH)),
+        ("killSwitchSha256", hold_digest), ("operator", PERMIT_OPERATOR),
+    ):
+        require(value.get(key) == expected, "LEGACY_PERMIT_FIELD_INVALID:" + key)
+    require(all(value.get(key) == 0 for key in ("ordersSent", "cancelsSent", "positionChangesSent")),
+            "LEGACY_PERMIT_HAS_MUTATIONS")
+    require(UUID_RE.fullmatch(str(value.get("approvalId"))), "LEGACY_PERMIT_APPROVAL_INVALID")
+    require(SHA256_RE.fullmatch(str(value.get("planSha256"))), "LEGACY_PERMIT_PLAN_INVALID")
+    require(type(value.get("issuedAt")) is int and type(value.get("expiresAt")) is int,
+            "LEGACY_PERMIT_TIME_INVALID")
+
+    locations = _permit_locations(runner, old_sha)
+    required = [locations["env"], locations["overlay_dir"], locations["receipt"]]
+    for path in required:
+        require(path.exists() and not path.is_symlink(), "LEGACY_ARTIFACT_INCOMPLETE:" + str(path))
+    root_immutable(locations["env"])
+    env = _parse_simple_env(locations["env"])
+    require(env.get("DISDEX_RUNNER_ORDER_SOURCE_SHA") == old_sha, "LEGACY_ENV_SOURCE_INVALID")
+    require(env.get("DISDEX_RUNNER_ORDER_PLAN_SHA256") == value.get("planSha256"), "LEGACY_ENV_PLAN_INVALID")
+    require(env.get("DISDEX_RUNNER_ORDER_APPROVAL_ID") == value.get("approvalId"), "LEGACY_ENV_APPROVAL_INVALID")
+    require(env.get("DISDEX_RUNNER_ORDER_PERMIT_PATH") == str(permit), "LEGACY_ENV_PERMIT_INVALID")
+    trusted_dir(locations["overlay_dir"])
+    root_immutable(locations["overlay_source"])
+    root_immutable(locations["permit_module"])
+    root_immutable(locations["receipt"])
+    receipt, _ = read_json(locations["receipt"])
+    for key, expected in (("runner", runner), ("approvedSha", old_sha), ("killSwitchSha256", hold_digest)):
+        require(receipt.get(key) == expected, "LEGACY_RECEIPT_FIELD_INVALID:" + key)
+    require(all(receipt.get(key) == 0 for key in ("ordersSent", "cancelsSent", "positionChangesSent")),
+            "LEGACY_RECEIPT_HAS_MUTATIONS")
+    if locations["dropin"].exists():
+        root_immutable(locations["dropin"])
+    return old_sha, [locations[key] for key in ("permit", "env", "overlay_dir", "receipt", "dropin")
+                     if locations[key].exists()], value
+
+
+def _validate_legacy_unit_is_inactive(*, runner: str, old_sha: str, new_unit: str) -> None:
+    old_unit = _runner_spec(runner)["unit_template"].format(sha=old_sha)
+    state = _service_property(old_unit, "ActiveState")
+    require(state not in {"active", "activating", "reloading", "deactivating"}, "LEGACY_UNIT_ACTIVE")
+    pid = _service_property(old_unit, "MainPID")
+    require(not pid or pid == "0", "LEGACY_UNIT_PID_ACTIVE")
+    identity = "\n".join(_service_property(new_unit, property_name)
+                         for property_name in ("WorkingDirectory", "ExecStart", "EnvironmentFiles", "DropInPaths"))
+    require(old_sha not in identity, "CURRENT_UNIT_REFERENCES_LEGACY_SHA")
+
+
+def _bundle_authorize(*, approval_id: str, run_id: str, token: str) -> tuple[dict[str, Any], dict[str, Any]]:
+    now_ms = _now_ms()
+    public_key = Path("/var/lib/disdex/unified-deploy/owner-approval-public.pem")
+    if not public_key.exists():
+        public_key = Path("/var/lib/disdex/owner-approval-public.pem")
+    root_immutable(public_key)
+    from disdex_owner_approval import verify
+    payload = verify(token, public_key, REPO, BUNDLE_SOURCE_SHA, BUNDLE_SCOPE, OWNER, BUNDLE_PLAN_SHA256,
+                     now=now_ms // 1000, nonce_dir=None, route="GITHUB_ACTIONS",
+                     deployment_target=DEPLOYMENT_TARGET, operator_target="DD1296_FINAL_ALLIN_10BPS",
+                     orders_enabled=True)
+    approval_store = Path("/home/deploy/disdex-ui/shared/data/deploy-approvals.json")
+    approval = _read_bundle_approval_store(approval_store, approval_id, run_id=run_id, now_ms=now_ms)
+    return approval, payload
+
+
+def _bundle_retire_legacy(*, approval_id: str, run_id: str, token: str) -> dict[str, Any]:
+    """Retire stale same-runner permits without deleting or touching venues."""
+    import fcntl
+
+    require(os.geteuid() == 0, "ROOT_REQUIRED")
+    approval, _ = _bundle_authorize(approval_id=approval_id, run_id=run_id, token=token)
+    _validate_shared_safety()
+    diagnostic_release = RELEASE_ROOT / BUNDLE_SOURCE_SHA
+    venue = _safe_flat_get(diagnostic_release)
+    hold, hold_raw, hold_digest = _read_hold_for_source(BUNDLE_SOURCE_SHA)
+    plans: list[dict[str, Any]] = []
+    for entry in BUNDLE_ENTRIES:
+        runner = entry["runner"]
+        candidates = _legacy_permit_candidates(runner, BUNDLE_SOURCE_SHA)
+        require(len(candidates) <= 1, "MULTIPLE_LEGACY_PERMITS:" + runner)
+        if not candidates:
+            continue
+        old_sha, paths, permit = _validate_legacy_permit_artifacts(runner=runner, permit=candidates[0], hold_digest=hold_digest)
+        _validate_legacy_unit_is_inactive(runner=runner, old_sha=old_sha,
+                                          new_unit=entry["unitTemplate"].format(sha=BUNDLE_SOURCE_SHA))
+        plans.append({"runner": runner, "oldSha": old_sha, "paths": paths, "permit": permit})
+
+    if not plans:
+        return {"status": "STABLE4_LEGACY_ORDER_ENABLE_PERMITS_NONE", "approvalId": approval["id"],
+                "runners": [], "venueRead": venue, "holdSha256": hold_digest,
+                "ordersSent": 0, "cancelsSent": 0, "positionChangesSent": 0}
+
+    lock_fd = os.open(EXECUTION_LOCK, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+    moved: list[tuple[Path, Path]] = []
+    records: list[dict[str, Any]] = []
+    try:
+        fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        _ensure_legacy_archive_manifest_root()
+        for plan in plans:
+            for source in plan["paths"]:
+                destination = _legacy_archive_destination(source, run_id)
+                record = _archive_legacy_path(source, destination)
+                moved.append((source, destination))
+                records.append({"runner": plan["runner"], "oldSha": plan["oldSha"], **record})
+        systemctl("daemon-reload")
+        _, hold_raw_after, hold_digest_after = _read_hold_for_source(BUNDLE_SOURCE_SHA)
+        require(hold_raw_after == hold_raw and hold_digest_after == hold_digest,
+                "GLOBAL_HOLD_CHANGED_DURING_LEGACY_RETIREMENT")
+        manifest = {"schema": "disdex-runner-scoped-order-enable/legacy-retirement/v1",
+                    "operation": BUNDLE_OPERATION, "scope": BUNDLE_SCOPE,
+                    "sourceSha": BUNDLE_SOURCE_SHA, "planSha256": BUNDLE_PLAN_SHA256,
+                    "approvalId": approval["id"], "runId": run_id,
+                    "status": "STABLE4_LEGACY_ORDER_ENABLE_PERMITS_RETIRED", "holdSha256": hold_digest,
+                    "artifacts": records, "ordersSent": 0, "cancelsSent": 0, "positionChangesSent": 0}
+        manifest_path = LEGACY_ARCHIVE_ROOT / ("bundle-" + run_id + ".json")
+        install_exact(manifest_path, canonical(manifest))
+        return {"status": "STABLE4_LEGACY_ORDER_ENABLE_PERMITS_RETIRED", "approvalId": approval["id"],
+                "runners": [p["runner"] for p in plans], "archiveManifest": str(manifest_path),
+                "venueRead": venue, "holdSha256": hold_digest, "ordersSent": 0,
+                "cancelsSent": 0, "positionChangesSent": 0}
+    except Exception:
+        for source, destination in reversed(moved):
+            try:
+                if destination.exists() and not source.exists():
+                    os.rename(destination, source)
+            except Exception:
+                pass
+        try:
+            systemctl("daemon-reload")
+        except Exception:
+            pass
+        raise
+    finally:
+        os.close(lock_fd)
+
+
 def _parse_simple_env(path: Path) -> dict[str, str]:
     require(path.is_file() and not path.is_symlink(), "ENV_FILE_INVALID:" + str(path))
     values: dict[str, str] = {}
@@ -914,6 +1115,43 @@ def _validate_candidate_source(source_sha: str) -> bytes:
     raw = source.read_bytes()
     require(len(raw) <= 2_000_000, "COMMON_MODULE_TOO_LARGE")
     return raw
+
+
+def _candidate_metadata_requires_normalization(marker_st: os.stat_result,
+                                               source_st: os.stat_result) -> bool:
+    """Allow only root-owned, read-only files to await group normalization.
+
+    Existing releases were created by the deploy account and can retain the
+    deploy group even though the bytes are already root-owned and read-only.
+    The formal bundle transaction normalizes that metadata after exact Owner
+    approval is redeemed.  A non-root owner or writable file remains a hard
+    fail-closed error here.
+    """
+    for label, st in (("marker", marker_st), ("source", source_st)):
+        require(stat.S_ISREG(st.st_mode), f"{label.upper()}_NOT_REGULAR")
+        require(st.st_uid == 0, f"{label.upper()}_NOT_ROOT_OWNED")
+        require((st.st_mode & 0o222) == 0, f"{label.upper()}_WRITABLE")
+    return marker_st.st_gid != 0 or source_st.st_gid != 0
+
+
+def _validate_candidate_source_for_readiness(source_sha: str) -> bool:
+    """Validate candidate bytes while reporting metadata-only normalization.
+
+    This is intentionally read-only.  It proves the candidate marker and
+    common module are exact, root-owned, non-writable regular files, while
+    allowing a non-root group to be repaired by the later, signed Root step.
+    """
+    release = RELEASE_ROOT / source_sha
+    marker = release / ".disdex-release-sha"
+    source = release / COMMON_MODULE
+    marker_st = marker.lstat()
+    source_st = source.lstat()
+    needs_normalization = _candidate_metadata_requires_normalization(marker_st, source_st)
+    require(not marker.is_symlink() and not source.is_symlink(), "CANDIDATE_SYMLINK_FORBIDDEN")
+    require(marker.read_text(encoding="utf-8").strip() == source_sha,
+            "RELEASE_MARKER_INVALID")
+    require(source_st.st_size <= 2_000_000, "COMMON_MODULE_TOO_LARGE")
+    return needs_normalization
 
 
 def normalize_common_module_permissions(path: str | Path) -> None:
@@ -1022,13 +1260,21 @@ def _validate_service_before(unit: str, release: Path) -> int:
     return pid
 
 
+def _baseline_runner_wiring_is_pinned(pre: str) -> bool:
+    """Accept the monitor-only baseline before the scoped overlay is installed."""
+    require(".disdex-release-sha" in pre and "/usr/bin/grep" in pre,
+            "RUNNER_RELEASE_PIN_MISSING")
+    return True
+
+
 def _validate_common_wiring(unit: str, runner: str) -> None:
     # The candidate overlay is the only allowed order-enable exception.  The
     # pre-existing broad activation files may remain for legacy diagnostics,
     # but the common kill-switch gate must not be bypassed or disabled.
     pre = systemctl("show", unit, "--property=ExecStartPre", "--value")
-    require("disdex-live-operator-activation-gate" in pre or "activation" in pre.lower(),
-            "RUNNER_ACTIVATION_GATE_MISSING:" + runner)
+    has_activation_gate = "disdex-live-operator-activation-gate" in pre or "activation" in pre.lower()
+    if not has_activation_gate:
+        _baseline_runner_wiring_is_pinned(pre)
     require("--no-kill-switch" not in pre and "KILL_SWITCH_CLEAR" not in pre,
             "RUNNER_KILL_SWITCH_BYPASS_DETECTED")
 
@@ -1050,6 +1296,32 @@ def _permit_locations(runner: str, source_sha: str) -> dict[str, Path]:
         "dropin": Path("/etc/systemd/system") / (unit + ".d") / "zzzzzzzzzz-runner-scoped-order-enable.conf",
         "receipt": RECEIPT_ROOT / ("runner-order-enable-" + runner + "-" + source_sha + ".json"),
     }
+
+
+def _legacy_permit_candidates(runner: str, source_sha: str) -> list[Path]:
+    """Return only well-formed permit files for a different source SHA."""
+    _runner_spec(runner)
+    require(SHA_RE.fullmatch(source_sha) is not None, "SOURCE_SHA_INVALID")
+    runner_dir = PERMIT_ROOT / runner
+    if not runner_dir.exists():
+        return []
+    require(runner_dir.is_dir() and not runner_dir.is_symlink(), "PERMIT_DIR_INVALID")
+    suffix = ".order-enable.json"
+    candidates: list[Path] = []
+    for path in sorted(runner_dir.glob("*" + suffix)):
+        require(path.is_file() and not path.is_symlink(), "PERMIT_FILE_INVALID:" + str(path))
+        candidate_sha = path.name[:-len(suffix)]
+        require(SHA_RE.fullmatch(candidate_sha) is not None, "LEGACY_PERMIT_SHA_INVALID")
+        if candidate_sha != source_sha:
+            candidates.append(path)
+    return candidates
+
+
+def _legacy_archive_destination(path: Path, run_id: str) -> Path:
+    """Use a same-filesystem sibling name so retirement is reversible."""
+    require(RUN_ID_RE.fullmatch(run_id) is not None, "RUN_ID_INVALID")
+    require(path.is_absolute(), "LEGACY_ARCHIVE_PATH_INVALID")
+    return path.with_name(path.name + ".retired-" + run_id)
 
 
 def _preflight(*, approval_id: str, run_id: str, token: str, runner: str,
@@ -1224,13 +1496,14 @@ def _bundle_readiness_preflight() -> dict[str, Any]:
             if common_error:
                 raise RuntimeError(common_error)
             release = RELEASE_ROOT / entry["sourceSha"]
-            _validate_candidate_source(entry["sourceSha"])
+            metadata_normalization_required = _validate_candidate_source_for_readiness(entry["sourceSha"])
             pid = _validate_service_before(unit, release)
             _validate_common_wiring(unit, runner)
             locations = _permit_locations(runner, entry["sourceSha"])
             require(not locations["permit"].exists() and not locations["permit"].is_symlink(),
                     "ORDER_ENABLE_ALREADY_INSTALLED")
-            row.update(status="READY", pid=pid)
+            row.update(status="READY", pid=pid,
+                       metadataNormalizationRequired=metadata_normalization_required)
         except Exception as error:
             row.update(status="BLOCKED", reason=str(error)[:240])
         rows.append(row)
@@ -1238,20 +1511,7 @@ def _bundle_readiness_preflight() -> dict[str, Any]:
 def _bundle_preflight(*, approval_id: str, run_id: str, token: str,
                       permit_module_path: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     require(os.geteuid() == 0, "ROOT_REQUIRED")
-    now_ms = _now_ms()
-    public_key = Path("/var/lib/disdex/unified-deploy/owner-approval-public.pem")
-    if not public_key.exists():
-        public_key = Path("/var/lib/disdex/owner-approval-public.pem")
-    root_immutable(public_key)
-    from disdex_owner_approval import verify
-    payload = verify(
-        token, public_key, REPO, BUNDLE_SOURCE_SHA, BUNDLE_SCOPE, OWNER, BUNDLE_PLAN_SHA256,
-        now=now_ms // 1000, nonce_dir=None, route="GITHUB_ACTIONS",
-        deployment_target=DEPLOYMENT_TARGET, operator_target="DD1296_FINAL_ALLIN_10BPS",
-        orders_enabled=True,
-    )
-    approval_store = Path("/home/deploy/disdex-ui/shared/data/deploy-approvals.json")
-    approval = _read_bundle_approval_store(approval_store, approval_id, run_id=run_id, now_ms=now_ms)
+    approval, payload = _bundle_authorize(approval_id=approval_id, run_id=run_id, token=token)
     rows: list[dict[str, Any]] = []
     for entry in BUNDLE_ENTRIES:
         rows.append(_bundle_preflight_runner(
@@ -1571,6 +1831,7 @@ def main() -> int:
     mode.add_argument("--bundle-preflight-readonly", action="store_true")
     mode.add_argument("--bundle-execute", action="store_true")
     mode.add_argument("--bundle-normalize", action="store_true")
+    mode.add_argument("--bundle-retire-legacy", action="store_true")
     mode.add_argument("--bundle-readiness-preflight", action="store_true")
     args = parser.parse_args()
     try:
@@ -1582,6 +1843,12 @@ def main() -> int:
             result = {"status": "STABLE4_RUNNER_BUNDLE_COMMON_MODULES_IMMUTABLE_NORMALIZED",
                       "runners": normalized, "ordersSent": 0, "cancelsSent": 0,
                       "positionChangesSent": 0}
+        elif args.bundle_retire_legacy:
+            require(args.approval_id and args.run_id, "BUNDLE_APPROVAL_INPUT_REQUIRED")
+            require(args.read_approval_stdin, "BUNDLE_APPROVAL_INPUT_REQUIRED")
+            token = sys.stdin.read(16_385).strip()
+            require(token and len(token) <= 16_384, "APPROVAL_TOKEN_INVALID")
+            result = _bundle_retire_legacy(approval_id=args.approval_id, run_id=args.run_id, token=token)
         elif args.bundle_readiness_preflight:
             result = _bundle_readiness_preflight()
             print(json.dumps(result, sort_keys=True))

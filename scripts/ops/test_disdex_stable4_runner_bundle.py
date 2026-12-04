@@ -1,7 +1,13 @@
 """Non-production contracts for the six-Runner Owner approval bundle."""
 import hashlib
 import json
+import os
+import stat
+import tempfile
 import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
 
 from scripts.ops.deploy import disdex_runner_scoped_order_enable as gate
 from scripts.ops.deploy import disdex_deployment_contract as contract
@@ -105,6 +111,60 @@ class Stable4RunnerBundleTests(unittest.TestCase):
         self.assertEqual((result["ordersSent"], result["cancelsSent"], result["positionChangesSent"]), (0, 0, 0))
         self.assertNotIn("approvalId", result)
         self.assertNotIn("token", result)
+
+
+    def test_readiness_metadata_allows_root_files_with_deploy_group_for_normalization(self):
+        regular_readonly = stat.S_IFREG | 0o444
+        marker = SimpleNamespace(st_mode=regular_readonly, st_uid=0, st_gid=1000)
+        source = SimpleNamespace(st_mode=regular_readonly, st_uid=0, st_gid=1000)
+        self.assertTrue(gate._candidate_metadata_requires_normalization(marker, source))
+
+    def test_readiness_metadata_rejects_non_root_owner(self):
+        regular_readonly = stat.S_IFREG | 0o444
+        marker = SimpleNamespace(st_mode=regular_readonly, st_uid=1000, st_gid=1000)
+        source = SimpleNamespace(st_mode=regular_readonly, st_uid=0, st_gid=0)
+        with self.assertRaises(ValueError):
+            gate._candidate_metadata_requires_normalization(marker, source)
+
+
+    def test_baseline_runner_wiring_accepts_release_pin_before_overlay_gate(self):
+        baseline = "ExecStartPre=/usr/bin/test -f /home/deploy/releases/e4/.disdex-release-sha\nExecStartPre=/usr/bin/grep -Fxq e4 /home/deploy/releases/e4/.disdex-release-sha"
+        self.assertTrue(gate._baseline_runner_wiring_is_pinned(baseline))
+
+    def test_baseline_runner_wiring_rejects_unpinned_unit(self):
+        with self.assertRaises(ValueError):
+            gate._baseline_runner_wiring_is_pinned("ExecStartPre=/usr/bin/test -f /tmp/anything")
+
+    @unittest.skipIf(os.name == "nt", "Root-owned permit layout is exercised on Linux CI")
+    def test_legacy_permit_candidates_are_limited_to_previous_sha(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            permit_root = Path(temp_dir) / "runner-order-enable"
+            runner_dir = permit_root / "PENGU_V8"
+            runner_dir.mkdir(parents=True)
+            old_sha = "8de75d21b838e495af70744f6381717ba5048292"
+            (runner_dir / f"{old_sha}.order-enable.json").write_text("{}", encoding="utf-8")
+            with mock.patch.object(gate, "PERMIT_ROOT", permit_root):
+                candidates = gate._legacy_permit_candidates("PENGU_V8", gate.BUNDLE_SOURCE_SHA)
+            self.assertEqual(candidates, [runner_dir / f"{old_sha}.order-enable.json"])
+
+    def test_legacy_archive_destination_is_reversible_and_run_bound(self):
+        source = Path.cwd() / "etc" / "disdex" / "runner-order-enable" / "PENGU_V8" / "8de75d21.order-enable.json"
+        destination = gate._legacy_archive_destination(source, RUN_ID)
+        self.assertEqual(destination.parent, source.parent)
+        self.assertTrue(str(destination).endswith(f".retired-{RUN_ID}"))
+
+    @unittest.skipIf(os.name == "nt", "Root-owned archive move is exercised on Linux CI")
+    def test_legacy_archive_move_preserves_bytes_and_is_reversible(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            source = Path(temp_dir) / "old.order-enable.json"
+            source.write_bytes(b"immutable legacy permit bytes\n")
+            destination = gate._legacy_archive_destination(source, RUN_ID)
+            with mock.patch.object(gate, "root_immutable"):
+                result = gate._archive_legacy_path(source, destination)
+            self.assertFalse(source.exists())
+            self.assertEqual(destination.read_bytes(), b"immutable legacy permit bytes\n")
+            self.assertEqual(result["original"], str(source))
+            self.assertEqual(result["archive"], str(destination))
 
 if __name__ == "__main__":
     unittest.main()
