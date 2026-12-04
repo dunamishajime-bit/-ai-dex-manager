@@ -1,3 +1,4 @@
+import {loadReviewedH48NativeDisplaySource} from "./hype-h48-shadow-reviewed-source";
 import { attachH48NativeShadowObservation, type H48NativeShadowOverview, type H48NativeShadowSource } from "./hype-h48-shadow-observability";
 import {
   loadHypeZecRuntimeObservability,
@@ -34,5 +35,5 @@ export async function loadHypeRuntimeObservability(now = Date.now(), nativeSourc
     serviceActive: snapshot.serviceActive,
     sharedKillActive: snapshot.sharedKillActive,
     sleeves: { HYPE_LONG: snapshot.sleeves.HYPE_LONG as HypeSleeve },
-  }, nativeSource);
+  }, nativeSource ?? loadReviewedH48NativeDisplaySource());
 }
