@@ -1,0 +1,99 @@
+{
+  "expandedReview": {
+    "closedCandidateIntervals": 69,
+    "combinedCandidates": 176,
+    "formalDdAdmissible": false,
+    "fundingCounts": {
+      "candidate": 113,
+      "unmatched": 32
+    },
+    "fundingRows": 145,
+    "intervalRejections": {
+      "incompatible": 1,
+      "interrupted": 7
+    },
+    "limitations": [
+      "External-close journal is exact candidate evidence, not independent owner attestation",
+      "Initial flatness and complete account history remain unproven"
+    ],
+    "newCandidateTrades": 3,
+    "newFullOrders": 3,
+    "ownerCertified": false,
+    "privateEvidenceSha256": "69609dafb1d412bb5e52cf839e295a8dcfaaeb37290134b78a98120c24ffd9b4",
+    "remainingOrigins": {
+      "LEGACY_V12": 1,
+      "MARGIN_GUARD": 3,
+      "UNKNOWN": 10,
+      "V4": 2,
+      "WEB_OR_OPERATOR": 1
+    },
+    "remainingTrades": 17
+  },
+  "expandedReviewSha256": "795c092ebc48ed90193934af3993f81f74f9b041a5235eb491087b5cb95de617",
+  "externalReview": {
+    "combinedCandidates": 176,
+    "eventShapes": [
+      [
+        [
+          "EXIT_FILL",
+          "manual-settlement-venue",
+          [
+            "actualFillTs",
+            "cooldownUntil",
+            "eventId",
+            "feeUsd",
+            "id",
+            "price",
+            "qty",
+            "ts",
+            "type"
+          ],
+          1,
+          1
+        ],
+        3
+      ],
+      [
+        [
+          "EXIT_FILL",
+          "venue-exit",
+          [
+            "actualFillTs",
+            "cooldownUntil",
+            "eventId",
+            "feeUsd",
+            "id",
+            "price",
+            "qty",
+            "ts",
+            "type"
+          ],
+          1,
+          1
+        ],
+        3
+      ]
+    ],
+    "formalDdAdmissible": false,
+    "matchingRecords": 6,
+    "newCandidateTrades": 3,
+    "ownerCertified": false,
+    "privateEvidenceSha256": "7d245834061110938bbdbd651a688941e469c0e4aa412d41f110e51933be4ed4",
+    "rejectionReasons": {},
+    "remainingTrades": 17,
+    "scanned": {
+      "events": 51184,
+      "files": 12
+    }
+  },
+  "externalReviewSha256": "7148263b9a75a9e2e0921f5bd6ecc9f4db0a64f2571ab2408ac486522840912f",
+  "formalDdAdmissible": false,
+  "limitations": [
+    "Bounded V4 journal scan; external exit exact trade ID and linked leg/entry evidence are candidate lineage only",
+    "17 fills,32 funding rows,132 rebates and mixed commission unresolved; opening state and continuous MTM unverified"
+  ],
+  "orderAuthority": false,
+  "ownerCertified": false,
+  "privateRawRowsCommitted": false,
+  "schema": "h48-gpt01-external-exit-review/v1"
+}
