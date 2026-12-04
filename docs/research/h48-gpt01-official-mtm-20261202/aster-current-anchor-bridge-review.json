@@ -1,0 +1,81 @@
+{
+  "conditionalReview": {
+    "bridgeEndExclusive": 1796372506793,
+    "bridgeIncomeRows": 0,
+    "bridgeManifestSha256": "cff04cd5ca7cc0b895d0245c8c134c4947be8a9290b7c5ab7adca6199f1586c6",
+    "bridgeOrderRows": 0,
+    "bridgePages": 2,
+    "bridgeStart": 1795851274918,
+    "completeExternalFlowWindow": false,
+    "conditionalMarkComparison": {
+      "compared": 8677,
+      "difference": 1540,
+      "exact": 7137
+    },
+    "conditionalOpeningPositionSymbols": 0,
+    "conditionalOpeningWalletPositive": true,
+    "currentAnchorManifestSha256": "81c2fa94e1f6e71b83dbe6e7f6b1e816d0383404fd7daec78bec6603b6aee875",
+    "currentAnchorPages": 5,
+    "formalDdAdmissible": false,
+    "historicalOneWayModeVerified": false,
+    "historicalOpeningStateVerified": false,
+    "limitations": [
+      "Current signed anchor and empty bounded bridge do not prove historical completeness",
+      "Backward candidate assumes no unobserved transfers or trades, excludes non-USDT asset valuation",
+      "Mark comparison conditional only, not certified MTM or DD",
+      "All exact discrepancies retained, no tolerance or forced fit"
+    ],
+    "observedCurrentNonzeroAssets": 2,
+    "orderAuthority": false,
+    "ownerCertified": false,
+    "privateEvidenceSha256": "540a37096aa40f6c7818fb7b67c697a070eae4762f9013239878e68cc04f0cb0",
+    "realizedPnlCompared": 193,
+    "realizedPnlDifferences": 2,
+    "realizedPnlExact": 191,
+    "sameSymbolSameMsFillGroups": 21
+  },
+  "conditionalReviewSha256": "01372ea0b0e4cda6ce289b4bf9139c8f2b0c3a0d390eb38bafa9076b301c2c61",
+  "currentObservation": {
+    "allPositionQuantitiesStable": true,
+    "allWalletBalancesStable": true,
+    "counts": {
+      "balanceRows_after": 35,
+      "balanceRows_before": 35,
+      "nonzeroAssets_after": 2,
+      "nonzeroAssets_before": 2,
+      "nonzeroPositions_after": 0,
+      "nonzeroPositions_before": 0,
+      "positionRows_after": 651,
+      "positionRows_before": 651
+    },
+    "elapsedMs": 3314,
+    "formalDdAdmissible": false,
+    "historicalOneWayModeVerified": false,
+    "historicalOpeningStateVerified": false,
+    "manifestSha256": "81c2fa94e1f6e71b83dbe6e7f6b1e816d0383404fd7daec78bec6603b6aee875",
+    "observationEndUtc": "2026-12-04T08:21:50.107000+00:00",
+    "observationStartUtc": "2026-12-04T08:21:46.793000+00:00",
+    "oneWayModeAtObservation": true,
+    "orderAuthority": false,
+    "usdtWalletStable": true,
+    "verifiedPages": 5
+  },
+  "currentObservationSha256": "cb3cb8dced2dbf832de8b45aa02f87f35187d78cb99381e9a0ee439a4610f05d",
+  "differenceBucketsAreDiagnosticsOnly": true,
+  "differenceMagnitudeCounts": {
+    "exact": 7137,
+    "nonzero_le_0.01": 58,
+    "nonzero_le_1e-8": 1482
+  },
+  "formalDdAdmissible": false,
+  "limitations": [
+    "Signed current observation is not historical opening proof; no account history or external-flow completeness inferred from empty bounded bridge",
+    "Non-USDT balance valuation excluded from conditional USDT replay, 2 nonzero assets observed",
+    "191/193 exact realized PnL, 7137/8677 exact journal equity; 21 same-symbol same-ms groups and all nonzero differences retained",
+    "Conditional opening position zero derived from observed fills and current flatness, not certified historical fact"
+  ],
+  "orderAuthority": false,
+  "ownerCertified": false,
+  "privateRawRowsCommitted": false,
+  "schema": "h48-gpt01-current-anchor-bridge-review/v1"
+}
