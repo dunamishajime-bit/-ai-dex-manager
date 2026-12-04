@@ -1,7 +1,9 @@
 """Non-production contracts for the six-Runner Owner approval bundle."""
 import hashlib
 import json
+import stat
 import unittest
+from types import SimpleNamespace
 
 from scripts.ops.deploy import disdex_runner_scoped_order_enable as gate
 from scripts.ops.deploy import disdex_deployment_contract as contract
@@ -105,6 +107,20 @@ class Stable4RunnerBundleTests(unittest.TestCase):
         self.assertEqual((result["ordersSent"], result["cancelsSent"], result["positionChangesSent"]), (0, 0, 0))
         self.assertNotIn("approvalId", result)
         self.assertNotIn("token", result)
+
+
+    def test_readiness_metadata_allows_root_files_with_deploy_group_for_normalization(self):
+        regular_readonly = stat.S_IFREG | 0o444
+        marker = SimpleNamespace(st_mode=regular_readonly, st_uid=0, st_gid=1000)
+        source = SimpleNamespace(st_mode=regular_readonly, st_uid=0, st_gid=1000)
+        self.assertTrue(gate._candidate_metadata_requires_normalization(marker, source))
+
+    def test_readiness_metadata_rejects_non_root_owner(self):
+        regular_readonly = stat.S_IFREG | 0o444
+        marker = SimpleNamespace(st_mode=regular_readonly, st_uid=1000, st_gid=1000)
+        source = SimpleNamespace(st_mode=regular_readonly, st_uid=0, st_gid=0)
+        with self.assertRaises(ValueError):
+            gate._candidate_metadata_requires_normalization(marker, source)
 
 if __name__ == "__main__":
     unittest.main()
