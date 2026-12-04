@@ -1,0 +1,48 @@
+{
+  "archiveReview": {
+    "attestedOwnerRows": 0,
+    "combinedCandidateTrades": 134,
+    "conflictingOrders": 0,
+    "errors": 0,
+    "formalDdAdmissible": false,
+    "matchingRecords": 0,
+    "nearMatchShapes": [],
+    "newCandidateOrders": 0,
+    "newCandidateTrades": 0,
+    "privateEvidenceSha256": "5d8bfe339aee7eb7020c2065225991a2bf36fba3acfdf019ffc5ac3a0046ad60",
+    "remainingTrades": 59,
+    "scannedArchiveFiles": 83
+  },
+  "archiveReviewSha256": "b165ba1e732dd4720a4f9a08f4b437550ffe3498c43fea3754291263fd8aea50",
+  "formalDdAdmissible": false,
+  "fundingReview": {
+    "ambiguousFundingRows": 0,
+    "boundaryFundingRows": 0,
+    "closedCandidateIntervals": 52,
+    "formalDdAdmissible": false,
+    "fundingCandidateRows": 61,
+    "fundingRows": 145,
+    "limitations": [
+      "Candidate closed intervals only; opening flatness and full history unverified",
+      "Only known owner, BOTH side, exact quantity closure and no intervening unproven fills; no boundary attribution",
+      "Not formal Funding ownership or DD input"
+    ],
+    "ownerCertified": false,
+    "privateEvidenceSha256": "c89d8c477e360b9c1cd82914b94ba5878d5f18663b41d5e701838a3b11874512",
+    "rebateRowsUnassigned": 132,
+    "rejectedIntervals": {
+      "interrupted_by_unproven_fill": 8
+    },
+    "unmatchedFundingRows": 84
+  },
+  "fundingReviewSha256": "b313299b2c7b00baa380a8258629a5dbc447b946c3b0e3f7ea57cf4cc112d32a",
+  "limitations": [
+    "Bounded seven-directory recovery archive scan, not exhaustive historical archives",
+    "61 funding candidates are newly reproduced on conservative 134-fill subset, not equivalent to past broader candidate counts",
+    "Opening flatness, all owner attestations, rebates and mixed commission, external flows and exact MTM remain unverified"
+  ],
+  "orderAuthority": false,
+  "ownerCertified": false,
+  "privateRawRowsCommitted": false,
+  "schema": "h48-gpt01-archive-funding-review/v1"
+}
