@@ -227,7 +227,6 @@ class Stable4RunnerBundleTests(unittest.TestCase):
                 marker = release / ".disdex-release-sha"
                 marker.write_text(release.name + "\n", encoding="utf-8")
                 os.chmod(marker, 0o444)
-                os.chmod(release, 0o555)
             (runtime / "node_modules" / "tsx" / "dist").mkdir(parents=True)
             cli = runtime / "node_modules" / "tsx" / "dist" / "cli.mjs"
             cli.write_text("#!/usr/bin/env node\n", encoding="utf-8")
@@ -253,7 +252,6 @@ class Stable4RunnerBundleTests(unittest.TestCase):
             marker = candidate / ".disdex-release-sha"
             marker.write_text(gate.BUNDLE_SOURCE_SHA + "\n", encoding="utf-8")
             os.chmod(marker, 0o444)
-            os.chmod(candidate, 0o555)
             outside = base / "outside"
             (outside / "node_modules" / "tsx" / "dist").mkdir(parents=True)
             cli = outside / "node_modules" / "tsx" / "dist" / "cli.mjs"
@@ -278,7 +276,6 @@ class Stable4RunnerBundleTests(unittest.TestCase):
             marker = candidate / ".disdex-release-sha"
             marker.write_text(gate.BUNDLE_SOURCE_SHA + "\n", encoding="utf-8")
             os.chmod(marker, 0o444)
-            os.chmod(candidate, 0o555)
             (candidate / "node_modules" / "tsx" / "dist").mkdir(parents=True)
             cli = candidate / "node_modules" / "tsx" / "dist" / "cli.mjs"
             cli.write_text("#!/usr/bin/env node\n", encoding="utf-8")
