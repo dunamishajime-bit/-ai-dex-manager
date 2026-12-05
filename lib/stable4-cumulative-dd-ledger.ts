@@ -38,6 +38,14 @@ function cloneState(state: RunnerDdState): RunnerDdState {
 
 function validateSnapshotState(state: RunnerDdState): void {
   if (!state || state.schema !== "disdex-runner-cumulative-dd/v1") throw new Error("STABLE4_DD_LEDGER_SNAPSHOT_INVALID");
+  // Restored snapshots must satisfy the same complete attribution contract as
+  // new observations. Unknown MTM must never be silently treated as zero.
+  if (!state.netMtmPnlUsd || Object.keys(state.netMtmPnlUsd).length !== RUNNER_DD_IDS.length ||
+      !state.runners || Object.keys(state.runners).length !== RUNNER_DD_IDS.length ||
+      RUNNER_DD_IDS.some(k => !Object.hasOwn(state.netMtmPnlUsd,k) ||
+        !Number.isFinite(state.netMtmPnlUsd[k]) || !Object.hasOwn(state.runners,k))) {
+    throw new Error("STABLE4_DD_LEDGER_SNAPSHOT_MISSING_RUNNER_NET_MTM");
+  }
   for (const runner of RUNNER_DD_IDS) {
     const admission = evaluateRunnerDdEntry(state, runner, state.updatedAt, state.releaseSha, 1, Number.MAX_SAFE_INTEGER);
     if (admission.reason === "RUNNER_DD_SOURCE_UNAVAILABLE" || admission.reason === "RUNNER_DD_STALE_OR_INVALID" || admission.reason === "RUNNER_DD_STATE_INVALID") {
