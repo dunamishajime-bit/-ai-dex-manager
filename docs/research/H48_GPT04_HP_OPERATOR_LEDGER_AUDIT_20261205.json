@@ -1,0 +1,129 @@
+{
+  "approvalIssueScan": [
+    {
+      "comments": 219,
+      "commentsResponseSha256": "f1d2db70da987f54bd68397c76cbb3e36e7920f0e3c3373004993dfdd77a1103",
+      "createdAt": "2026-08-18T15:24:52Z",
+      "exactBothIdSymbolMatches": 0,
+      "exactClientSymbolMatches": 0,
+      "exactOrderSymbolMatches": 0,
+      "exactTradeSymbolMatches": 0,
+      "issue": 132,
+      "issueResponseSha256": "0589d2f644fe45cc738e7424a6cd5dec4db48b8e7d69e04af8173da83f4019ae",
+      "matchingRecords": 0,
+      "pages": 3,
+      "responseCommentCountMatches": true
+    },
+    {
+      "comments": 260,
+      "commentsResponseSha256": "8c0cb5ce222d84baaa79fc8db16a278c07ee706e1d170884873103279ae3a196",
+      "createdAt": "2026-10-31T05:25:39Z",
+      "exactBothIdSymbolMatches": 0,
+      "exactClientSymbolMatches": 0,
+      "exactOrderSymbolMatches": 0,
+      "exactTradeSymbolMatches": 0,
+      "issue": 317,
+      "issueResponseSha256": "30e6497a5b6d2d691cfc0d239b8640caff52f97abe28dc5efd37c49971de658c",
+      "matchingRecords": 0,
+      "pages": 3,
+      "responseCommentCountMatches": true
+    }
+  ],
+  "crossTeamEvidence": {
+    "formalOwnerAttested": 0,
+    "gpt03SourceSha": "33e86dc7dfdd170805d91f0c273ce70115bae975",
+    "runnerCandidatesUnchanged": 185,
+    "tslaEntryOwnerVerified": false,
+    "tslaExitOperatorReceiptReportedVerified": true
+  },
+  "formalDdAdmissible": false,
+  "hpArchive": {
+    "files": [
+      {
+        "actorFieldsOnExactMatches": {},
+        "bothIdSymbolMatches": 0,
+        "entries": 3,
+        "manualTriggerRecords": 2,
+        "name": "auto-trade-history.json",
+        "orderSymbolMatches": 0,
+        "sha256": "6461e4c2bb478ea8b35f2ca0aff3c57e0f30515a0253cd2db26aee944899d743",
+        "tradeSymbolMatches": 0
+      },
+      {
+        "actorFieldsOnExactMatches": {},
+        "bothIdSymbolMatches": 0,
+        "entries": 13,
+        "manualTriggerRecords": 0,
+        "name": "trade-history-git.json",
+        "orderSymbolMatches": 0,
+        "sha256": "54f06e8635fab471bb489e0f7cf54e5d3b62eaad96b1c640958886896f3c02c4",
+        "tradeSymbolMatches": 0
+      },
+      {
+        "actorFieldsOnExactMatches": {},
+        "bothIdSymbolMatches": 0,
+        "entries": 13,
+        "manualTriggerRecords": 0,
+        "name": "trade-history-git.json",
+        "orderSymbolMatches": 0,
+        "sha256": "964baa833a6ef8626db7163f4c4b877175935047a653ef2cf848460d2dfc6880",
+        "tradeSymbolMatches": 0
+      },
+      {
+        "actorFieldsOnExactMatches": {},
+        "bothIdSymbolMatches": 0,
+        "entries": 7,
+        "manualTriggerRecords": 0,
+        "name": "trade-history-git.json",
+        "orderSymbolMatches": 0,
+        "sha256": "ca3c68881c872cfbb559385f3dc3f520748e5c23db40d30b91afccafe2c784ce",
+        "tradeSymbolMatches": 0
+      },
+      {
+        "actorFieldsOnExactMatches": {},
+        "bothIdSymbolMatches": 0,
+        "entries": 7,
+        "manualTriggerRecords": 0,
+        "name": "trade-ledger.json",
+        "orderSymbolMatches": 0,
+        "sha256": "56c0568b0e1b3754ff95c7d2c64113b9e519845e33f5f836654c875b61dc9c16",
+        "tradeSymbolMatches": 0
+      }
+    ],
+    "oversizeSkipped": 0,
+    "readOrParseFailures": 0,
+    "uniqueHpDataFiles": 5,
+    "worktreeRoots": 203
+  },
+  "limitations": [
+    "Named HP local data paths in registered worktrees only; not an exhaustive disk or Redis scan.",
+    "Manual run is a strategy trigger, not a manually placed venue order or an owner attestation.",
+    "Historical source snapshots are not proof of actual HP deployment at the target times.",
+    "Issue bodies and all returned comments scanned for exact symbol and bounded order/trade/client IDs; absence does not rule out other evidence.",
+    "GPT03 TSLA exit receipt is separate evidence; no promotion of entry or position owner.",
+    "FET statement retrieved without an exact order ID; ETH earlier statement was not independently re-retrieved in this pass.",
+    "No fee allocation, owner reassignment, production change or order authority."
+  ],
+  "orderAuthority": false,
+  "ownerCertified": false,
+  "schema": "h48-gpt04-hp-operator-ledger-audit/v1",
+  "sourceAudit": {
+    "actorPassedToRunInManualRoute": false,
+    "historyRetentionMaxEntries": 120,
+    "manualRunMeansStrategyEvaluation": true,
+    "runtimeDeploymentForTargetDatesAttested": false,
+    "sourceBlobPinsVerified": 11,
+    "sourceRefs": [
+      "e9f69394dacbf9abac63829529462714e8316c56",
+      "f19205dc85919bafbc252a9430f184aed1c0669e"
+    ]
+  },
+  "statementRecheck": {
+    "ethPriorStatementIndependentlyReRetrieved": false,
+    "exactOrderIdAttestation": false,
+    "fetOwnerStatementRetrieved": true,
+    "tslaForcedEntryInstructionRetrieved": true,
+    "tslaInstructionIsExecutionEvidence": false
+  },
+  "unassignedRows": 8
+}
