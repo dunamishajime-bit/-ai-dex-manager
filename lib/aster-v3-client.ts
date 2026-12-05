@@ -1,3 +1,5 @@
+import {prepareStable4SignedOrder} from "./stable4-live-preorder-dd";
+import {parseVenueJson} from "./aster-venue-json";
 import { nextAsterSignerNonce } from "./aster-shared-nonce";
 import { privateKeyToAccount } from "viem/accounts";
 import { deferAsterGlobalRateBudget, waitForAsterGlobalRateSlot } from "./disdex-aster-global-rate-budget";
@@ -111,7 +113,7 @@ export interface AsterPositionRiskRow {
 
 export interface AsterOrderResponse {
     symbol: string;
-    orderId?: number;
+    orderId?: number | string;
     clientOrderId?: string;
     status?: string;
     side?: AsterOrderSide;
@@ -243,7 +245,7 @@ function encodeParams(params: Record<string, unknown>) {
     }
     return encoded.toString();
 }
-function parseJsonSafe(text: string): unknown { if (!text) return null; try { return JSON.parse(text) as unknown; } catch { return text; } }
+const parseJsonSafe = parseVenueJson;
 function parseErrorCode(payload: unknown): number | undefined {
     if (!payload || typeof payload !== "object") return undefined;
     const value = Number((payload as { code?: unknown }).code);
@@ -338,6 +340,7 @@ export class AsterV3Client {
     private async request<T>(input: { method: AsterHttpMethod; path: string; params?: Record<string, unknown>; signed?: boolean; orderMutation?: boolean; ratePriority?:AsterRatePriority }): Promise<T> {
         const method = input.method;
         const params = input.params || {};
+        if(input.signed)await prepareStable4SignedOrder(method,input.path,params);
         let retries = 0;
         let nonceRetries = 0;
         while (true) {
@@ -428,7 +431,7 @@ export class AsterV3Client {
     getIncomeHistory(input: { symbol?: string; incomeType?: "REALIZED_PNL" | "FUNDING_FEE" | "COMMISSION"; startTime?: number; endTime?: number; limit?: number } = {}) {
         return this.request<AsterIncomeRow[]>({ method: "GET", path: "/fapi/v3/income", params: { ...input, limit: Math.min(1000, Math.max(1, input.limit ?? 1000)) }, signed: true, ratePriority:"RECONCILIATION" });
     }
-    getUserTrades(symbol: string, input: { startTime?: number; endTime?: number; fromId?: number; limit?: number } = {}) {
+    getUserTrades(symbol: string, input: { startTime?: number; endTime?: number; fromId?: number | string; limit?: number } = {}) {
         const normalizedSymbol = String(symbol || "").trim().toUpperCase();
         if (!normalizedSymbol) throw new Error("ASTER_USER_TRADES_SYMBOL_REQUIRED");
         return this.request<AsterUserTradeRow[]>({

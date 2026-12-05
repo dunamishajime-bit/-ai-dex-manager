@@ -10,6 +10,16 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 MANIFEST = ROOT / "docs/production/STABLE4_DD30_INTEGRATED_SOURCE_MANIFEST_20261123.json"
 REQUIRED_TOKENS = {
+    "lib/aster-venue-json.ts": ["parseVenueJson","Number.MAX_SAFE_INTEGER"],
+    "lib/stable4-live-preorder-dd.ts": ["prepareStable4SignedOrder","assertCurrentStable4PreOrderDd","Stable4PreOrderRejection"],
+    "lib/stable4-live-accounting.ts": ["reconcileStable4LiveMark","ACCOUNT_RECONCILIATION_FAILED"],
+    "lib/stable4-live-dd-writer.ts": ["Stable4LiveDdWriter","committedLedger","UNRECONCILED"],
+    "lib/idle-r26-operational-certificate.ts": ["disdex-idle-r26-operational-entry-certificate/v3","NOT_CERTIFIED"],
+    "lib/idle-r26-entry-certificate.ts": ["OPERATIONAL_V3"],
+    "lib/idle-priority-short-runner.ts": ["OPERATIONAL_V3"],
+    "config/idlePriorityShortRuntime.ts": ["OPERATIONAL_V3"],
+    "lib/stable4-cumulative-dd-ledger.ts": ["Stable4CumulativeDdLedger","rotateRelease"],
+    "lib/disdex-runner-cumulative-dd.ts": ["evaluateRunnerDdEntry","maximumDd"],
     "config/v12V4AdoptionRiskPolicy.ts": ["V12_V4_MAXIMUM_DRAWDOWN = 0.30"],
     "config/integratedProductionRiskPolicy.ts": ["cryptoGrossCap: 3.0", "totalGrossCap: 4.25"],
     "config/v52V50Runtime.json": ['"stockAggregateGross": 4.0', '"slotGross": 2.0'],

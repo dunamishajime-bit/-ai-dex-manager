@@ -1,0 +1,40 @@
+name: STABLE4 live DD and operational contract (NO LIVE)
+on:
+  pull_request:
+    paths:
+      - "lib/stable4-live-*.ts"
+      - "lib/aster-v3-client.ts"
+      - "lib/aster-venue-json.ts"
+      - "lib/direct-trade-executor.ts"
+      - "lib/idle-r26-*.ts"
+      - "lib/idle-priority-short-runner.ts"
+      - "config/idlePriorityShortRuntime.ts"
+      - "scripts/disdex-stable4-live-dd-writer.ts"
+      - "tests/*live-dd*.test.ts"
+      - "tests/stable4-live-*.test.ts"
+      - "tests/aster-venue-json.test.ts"
+      - "tests/idle-r26-operational-certificate.test.ts"
+      - ".github/workflows/disdex-stable4-live-dd-ci.yml"
+permissions:
+  contents: read
+concurrency:
+  group: disdex-live-dd-ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  source-and-safety:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Run isolated order path, persistence, accounting and certificate tests
+        run: |
+          set -euo pipefail
+          npx tsx --test tests/stable4-live-preorder-dd.test.ts tests/stable4-live-preorder-io.test.ts tests/stable4-live-accounting.test.ts tests/stable4-live-dd-writer.test.ts tests/aster-client-live-dd.test.ts tests/direct-executor-live-dd.test.ts tests/aster-venue-json.test.ts tests/idle-r26-operational-certificate.test.ts
+          npx tsx tests/aster-v3-client-nonce.test.ts
+          npx tsx tests/aster-418-fail-closed.test.ts
+          npx tsc --noEmit
+          python3 -m unittest discover -s tests -p test_stable4_dd30_integrated_source_gate.py
