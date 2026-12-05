@@ -1,0 +1,120 @@
+"""Conditional MTM partition bridge; never produces a formal RunnerDdObservation."""
+import argparse,json,hashlib,runpy
+from collections import defaultdict,Counter
+from fractions import Fraction as F
+from pathlib import Path
+H=runpy.run_path(str(Path(__file__).with_name("gpt02-h48-rational-mark-replay-20261205.py")))
+req,git,read,rational,apply=(H[k] for k in ("req","git","read","rational","apply"))
+MARK_PIN="049e7e8f6f6e92c7423c648fd367d137112309e3"
+OWNER_PIN="084855ea5aa9a9b6d692ff1ed7c13bbe63aac7c8"
+CASH_SHA="6bccda6df40690ea6b7905d4ccafb860dd3f95e911fbd19f868b3a7445974cbf"
+RES="UNASSIGNED_POSITION_MTM"
+def audit(root,private_root):
+    root=root.resolve();private_root=private_root.resolve()
+    req(all(not p.is_relative_to(Path(__file__).resolve().parents[2]) for p in (root,private_root)),"private roots")
+    j=git("aster-five-minute-mark-review.json",MARK_PIN)
+    req(all(j[k] is False for k in ("formalDdAdmissible","ownerCertified","orderAuthority")),"mark authority")
+    a=root/"mtm-5m-review-20261205";r=j["reconstruction"]
+    req(read(a,"aggregate-5m-mtm.json",j["reconstructionAggregateSha256"])==r,"mark aggregate")
+    grid=read(a,"private-grid-plan.json",j["plan"]["planSha256"])["grid"]
+    ref=read(a,"private-conditional-5m-mtm.json",r["privateEvidenceSha256"])
+    req(ref["formalDdAdmissible"] is ref["officialAccountObservation"] is False,"reference authority")
+    m=read(a/"public-mark-5m","manifest.json",r["publicManifestSha256"])
+    prices={}
+    req(m["expectedQueries"]==len(m["pages"])==71 and not m["failures"] and m["formalDdAdmissible"] is False,"public manifest")
+    for pg in m["pages"]:
+        q=pg["params"];req(pg["status"]==200 and q["interval"]=="5m","mark query")
+        folder=a/"public-mark-5m";req((folder/pg["file"]).stat().st_size==pg["bytes"],"mark bytes")
+        rows=read(folder,pg["file"],pg["sha256"]);req(len(rows)==pg["rows"],"bar rows")
+        for x in rows:
+            k=(x[6]+1,q["symbol"]);req(k not in prices and x[6]+1==x[0]+300000 and q["startTime"]<=x[0]<=q["endTime"],"closed mark")
+            prices[k]=rational(x[4])
+    req(len(prices)==12389,"bar count")
+    owner=git("aster-reverse-entry-manual-review.json",OWNER_PIN)
+    p=read(root,"aster-orders-recapture-20261204/reverse-entry-manual-review/private-review.json",owner["review"]["privateEvidenceSha256"])
+    req(owner["formalDdAdmissible"] is owner["ownerCertified"] is p["formalDdAdmissible"] is False,"owner authority")
+    owners={(x["symbol"],str(x["orderId"])):x["candidateOwner"] for x in p["owners"]}
+    raw=read(root,"aster-joined-recapture-20261204/linked-raw-manifest.json","477e1c4d0606bd1fd03f4c10f178952bc824d820306dced0b84f0aecb4defb32")
+    fills={};income={}
+    for pg in raw["responses"]:
+        for t in read(root,pg["path"],pg["sha256"]):
+            k=(t["symbol"],str(t["id"])) if pg["kind"]=="userTrades" else (t["incomeType"],str(t["tranId"]))
+            d=fills if pg["kind"]=="userTrades" else income
+            req(k not in d,"duplicate source");d[k]=t
+    req(len(fills)==193 and len(income)==560,"source count")
+    cash=read(private_root,"candidate-income-partition.json",CASH_SHA)
+    req(cash["formalOwnerVerified"] is cash["formalDdAdmissible"] is cash["orderAuthority"] is False and cash["sourcePin"]==OWNER_PIN,"cash authority")
+    cash_events=[];seen=set();time_differences=0
+    for x in cash["rows"]:
+        k=(x["incomeType"],str(x["transactionId"]));req(k in income and k not in seen,"cash identity")
+        seen.add(k);t=income[k];amount=rational(x["amount"]);req(amount==rational(t["income"]) and x["asset"]==t["asset"]=="USDT" and x["time"]==t["time"] and x["formalOwnerVerified"] is False,"cash source")
+        effective=t["time"]
+        if k[0] in ("COMMISSION","REALIZED_PNL"):
+            f=fills[t["symbol"],str(t["tradeId"])];effective=f["time"];time_differences+=int(effective!=t["time"])
+        req(x["classification"] in ("CANDIDATE","UNASSIGNED"),"cash classification")
+        cash_events.append((effective,x["classification"]+":"+x["candidateOrResidual"],amount))
+    req(seen==set(income),"cash coverage")
+    cash_events.sort();fs=sorted(fills.values(),key=lambda t:(t["time"],t["symbol"],int(t["id"])))
+    intervals=defaultdict(list);interval_ids=set()
+    for x in p["intervals"]:
+        s=x["symbol"];label=x["owner"];keys=[(s,str(i)) for i in x["tradeIds"]]
+        req(len(set(keys))==len(keys) and all(k in fills and k not in interval_ids for k in keys),"interval identity")
+        interval_ids.update(keys)
+        ts=sorted((fills[k] for k in keys),key=lambda t:(t["time"],int(t["id"])))
+        req(min(t["time"] for t in ts)==x["start"] and max(t["time"] for t in ts)==x["end"] and all(owners.get((s,str(t["orderId"])))==label for t in ts),"interval evidence")
+        q=c=F(0)
+        for t in ts:q,c,_=apply(q,c,rational(t["qty"])*(1 if t["side"]=="BUY" else -1),rational(t["price"]))
+        req(q==c==0,"closed candidate interval")
+        intervals[s].append((x["start"],x["end"],label,ts))
+    req(len(interval_ids)==180 and sum(map(len,intervals.values()))==77,"interval coverage")
+    for ss in intervals.values():
+        ss.sort(key=lambda x:x[0]);req(all(x[1]<=y[0] for x,y in zip(ss,ss[1:])),"interval overlap")
+    anchor=read(root,"anchor-bridge-review-20261204/private-conditional-backward-review.json","540a37096aa40f6c7818fb7b67c697a070eae4762f9013239878e68cc04f0cb0")
+    opening=rational(anchor["conditionalOpeningUSDT"])
+    req(len(grid)==len(ref["points"])==21979,"grid count")
+    fi=ci=0;positions=defaultdict(lambda:(F(0),F(0)));cash_state=defaultdict(F);counts=Counter();output=[];last=None;residual_delta_count=0
+    for g,point in zip(grid,ref["points"]):
+        time=g["time"];req(time==point["time"] and (last is None or time-last==300000),"grid time")
+        while fi<len(fs) and fs[fi]["time"]<time:
+            t=fs[fi];s=t["symbol"];req(t["positionSide"]=="BOTH" and t["side"] in ("BUY","SELL"),"fill direction")
+            q,c,_=apply(*positions[s],rational(t["qty"])*(1 if t["side"]=="BUY" else -1),rational(t["price"]));positions[s]=q,c;fi+=1
+        while ci<len(cash_events) and cash_events[ci][0]<time:
+            _,k,v=cash_events[ci];cash_state[k]+=v;ci+=1
+        pos={s:(q,c) for s,(q,c) in positions.items() if q}
+        req(set(pos)==set(g["symbols"]) and len(pos)==point["positionCount"],"position grid")
+        mtm=defaultdict(F);unassigned_positions=0
+        for s,(q,c) in pos.items():
+            value=q*prices[time,s]-c
+            matches=[x for x in intervals[s] if x[0]<time<=x[1]]
+            label=None
+            if len(matches)==1:
+                _,_,candidate,ts=matches[0];iq=ic=F(0)
+                for t in ts:
+                    if t["time"]>=time:break
+                    iq,ic,_=apply(iq,ic,rational(t["qty"])*(1 if t["side"]=="BUY" else -1),rational(t["price"]))
+                if (iq,ic)==(q,c):label=candidate
+            if label is None:
+                mtm["UNASSIGNED:"+RES]+=value;counts["unassigned_position_pairs"]+=1;unassigned_positions+=1
+            else:
+                mtm["CANDIDATE:"+label]+=value;counts["candidate_position_pairs"]+=1
+        cash_total=sum(cash_state.values(),F(0));u=sum(mtm.values(),F(0));eq=opening+cash_total+u
+        req(opening+cash_total==rational(point["walletUSDT"]) and u==rational(point["unrealizedUSDT"]) and eq==rational(point["conditionalEquityUSDT"]),"account reconciliation")
+        keys=set(cash_state)|set(mtm);net={k:cash_state.get(k,F(0))+mtm.get(k,F(0)) for k in keys}
+        req(sum(net.values(),F(0))==eq-opening,"partition reconciliation")
+        unresolved=sum((v for k,v in net.items() if k.startswith("UNASSIGNED:")),F(0))
+        if output and unresolved!=rational(output[-1]["unassignedNetMtmUSDT"]):residual_delta_count+=1
+        if unassigned_positions:counts["unassigned_open_points"]+=1
+        if unresolved:counts["nonzero_unassigned_net_points"]+=1
+        output.append({"time":time,"candidateAndResidualNetMtmUSDT":{k:str(v) for k,v in sorted(net.items())},"unassignedNetMtmUSDT":str(unresolved),"accountConditionalEquityUSDT":str(eq),"formalDdAdmissible":False})
+        last=time
+    req(counts["candidate_position_pairs"]+counts["unassigned_position_pairs"]==12149,"position pair conservation")
+    summary={"gridPoints":len(output),"accountReconciledPoints":len(output),"positionMarkPairs":12149,"candidateIntervalFills":180,"cashRows":len(cash_events),"directIncomeEffectiveTimeDifferences":time_differences,"candidatePositionPairs":counts["candidate_position_pairs"],"unassignedPositionPairs":counts["unassigned_position_pairs"],"unassignedOpenPoints":counts["unassigned_open_points"],"nonzeroUnassignedNetPoints":counts["nonzero_unassigned_net_points"],"unassignedNetChangeIntervals":residual_delta_count,"historicalLabelMappingCertified":False,"formalOwnerVerified":False,"officialAccountObservation":False,"formalDdAdmissible":False,"ddCalculated":False,"orderAuthority":False}
+    return summary,{"schema":"gpt02-conditional-mtm-partition/v1","markPin":MARK_PIN,"cashSha256":CASH_SHA,"formalDdAdmissible":False,"orderAuthority":False,"points":output}
+if __name__=="__main__":
+    ap=argparse.ArgumentParser();ap.add_argument("--root",type=Path,required=True);ap.add_argument("--private-root",type=Path,required=True);ap.add_argument("--write",action="store_true");args=ap.parse_args()
+    summary,output=audit(args.root,args.private_root)
+    if args.write:
+        payload=(json.dumps(output,sort_keys=True,separators=(",",":"))+"\n").encode();dest=args.private_root.resolve()/"conditional-mtm-partition.json"
+        with dest.open("xb") as f:f.write(payload)
+        summary["privateEvidenceSha256"]=hashlib.sha256(payload).hexdigest()
+    print(json.dumps(summary,sort_keys=True))
