@@ -1,4 +1,5 @@
 name: STABLE4 six-Runner bundle order enable
+# V52 monitor heartbeat schema is covered by the bundle contract suite.
 
 on:
   pull_request:
