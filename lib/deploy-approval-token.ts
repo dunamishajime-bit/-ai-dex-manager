@@ -31,6 +31,25 @@ export function isExactStable4H48OwnerApprovalRequest(input: {
     input.actor === "dunamishajime-bit";
 }
 
+/** STOP8 is independent of the old TIME_ONLY operation. No candidate is
+ * registered until its native runtime, exact immutable plan and Owner limits
+ * have been reviewed. Do not derive these pins from master or request data. */
+export const H48_STOP8_APPROVAL_OPERATION = "HYPE_STABLE4_H48_STOP8_LIVE" as const;
+const H48_STOP8_REVIEWED_PINS: ReadonlyArray<Readonly<{targetSha:string;planSha256:string}>> = Object.freeze([]);
+export function isExactH48Stop8ApprovalIdentity(input: {
+  targetSha: unknown; planSha256: unknown; actor: unknown;
+}): boolean {
+  return input.actor === "dunamishajime-bit" &&
+    typeof input.targetSha === "string" && /^[a-f0-9]{40}$/.test(input.targetSha) &&
+    typeof input.planSha256 === "string" && /^[a-f0-9]{64}$/.test(input.planSha256) &&
+    H48_STOP8_REVIEWED_PINS.some(pin => pin.targetSha === input.targetSha && pin.planSha256 === input.planSha256);
+}
+export function isExactH48Stop8ApprovalRequest(input: {
+  targetSha: unknown; planSha256: unknown; actor: unknown; h48Policy: unknown;
+}): boolean {
+  return input.h48Policy === "H48_R4_RESIDENT_STOP8" && isExactH48Stop8ApprovalIdentity(input);
+}
+
 export const DEPLOY_APPROVAL_SCOPES = [
   "V12_V4", "IDLE_PRIORITY_SHORT", "FULL_PROJECT", "V52",
   "HYPE_TREND_LONG", "QUALITY102_CAUSAL_V1", "PENGU_V8",
@@ -53,6 +72,7 @@ export const DEPLOY_APPROVAL_OPERATIONS = [
   "IDLE_FLAT_STALE_REPAIR",
   "HYPE_TREND_LONG_SHA_RESTORE",
   "HYPE_STABLE4_H48_TIME_ONLY_LIVE",
+  H48_STOP8_APPROVAL_OPERATION,
   "V4_HYPE_PEER_PIN_CONTINUITY",
   "ALL_RUNNERS_LIVE_RESTORE",
   "ALL_RUNNERS_ORDER_ENABLE_PREP",
@@ -137,6 +157,12 @@ export const DEPLOY_APPROVAL_OPERATION_POLICY: Record<
     scope: "HYPE_TREND_LONG",
     ordersEnabled: true,
     label: "STABLE4 HYPE H48時間決済（常駐STOP・TPなし／Crypto3.0x・Stock4.0x・Total4.25x・HYPE1.5x）",
+  },
+  HYPE_STABLE4_H48_STOP8_LIVE: {
+    scope: "HYPE_TREND_LONG",
+    // Existing v2 signed token contract; certificate/receipt do not grant orders.
+    ordersEnabled: true,
+    label: "HYPE H48 常駐STOP8 証明書専用（注文許可は別途必要）",
   },
   V4_HYPE_PEER_PIN_CONTINUITY: {
     scope: "V12_V4",
