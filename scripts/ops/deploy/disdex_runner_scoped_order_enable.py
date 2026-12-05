@@ -1852,6 +1852,18 @@ def _bundle_preflight_runner(*, approval: dict[str, Any], token_payload: dict[st
     root_immutable(permit_module_path)
     hold, hold_raw, hold_digest = _read_hold_for_source(BUNDLE_SOURCE_SHA)
     pid = _validate_service_before(unit, locations["release"])
+    runtime = _service_runtime_snapshot(unit)
+    heartbeat_path = _heartbeat_path_for_runner(runner)
+    heartbeat, _ = read_json(heartbeat_path)
+    heartbeat_result = validate_runner_heartbeat(
+        heartbeat, runner=runner, source_sha=source_sha, unit=unit,
+        now_ms=now_ms, require_monitor_only=True,
+    )
+    stability = validate_service_runtime_stability(
+        unit=unit, runner=runner, source_sha=source_sha,
+        expected_pid=pid, expected_nrestarts=runtime["nRestarts"],
+        heartbeat_path=heartbeat_path, require_monitor_only=True,
+    )
     _validate_common_wiring(unit, runner)
     _validate_shared_safety()
     venue = _safe_flat_get(locations["release"])
