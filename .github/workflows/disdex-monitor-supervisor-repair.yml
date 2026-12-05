@@ -128,6 +128,7 @@ jobs:
           echo "target_sha=$TARGET_SHA" >> "$GITHUB_OUTPUT"
 
       - name: Claim exact candidate under the approved Owner goal
+        id: claim
         env:
           TARGET_SHA: ${{ steps.bind.outputs.target_sha }}
           GOAL_ID: ${{ inputs.goal_id }}
@@ -219,6 +220,48 @@ jobs:
           port="${PORT:-22}"; remote="/tmp/disdex-monitor-supervisor-$RUN_ID"
           ssh -T -i "$RUNNER_TEMP/monitor-supervisor-ssh/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/monitor-supervisor-ssh/known_hosts" -p "$port" "root@$HOST" \
             "python3 '$remote/disdex_monitor_supervisor_repair.py' --target-sha '$TARGET_SHA' --verify"
+
+      - name: Finish monitor repair goal claim
+        if: always() && steps.claim.outcome == 'success'
+        env:
+          GOAL_ID: ${{ inputs.goal_id }}
+          RUN_ID: ${{ github.run_id }}
+          BRIDGE: ${{ secrets.DISDEX_HP_APPROVAL_BRIDGE_SECRET }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ -n "$BRIDGE" ]]
+          JOB_STATUS="${{ job.status }}"
+          if [[ "$JOB_STATUS" == "success" ]]; then
+            OUTCOME=success
+          else
+            OUTCOME=failure
+          fi
+          export OUTCOME
+          python3 - <<'PY'
+          import json, os, urllib.request
+          body = {
+              "action": "finish_goal_release",
+              "goal_id": os.environ["GOAL_ID"],
+              "run_id": os.environ["RUN_ID"],
+              "outcome": os.environ["OUTCOME"],
+              "final": False,
+          }
+          req = urllib.request.Request(
+              "https://professional-dismanager.net/api/system/deploy-approval",
+              data=json.dumps(body).encode(),
+              method="POST",
+              headers={
+                  "Authorization": "Bearer " + os.environ["BRIDGE"],
+                  "Content-Type": "application/json",
+              },
+          )
+          with urllib.request.urlopen(req, timeout=45) as response:
+              result = json.load(response)
+          if result.get("ok") is not True:
+              raise RuntimeError("GOAL_FINISH_FAILED")
+          print("OWNER_GOAL_CLAIM_FINISHED=" + os.environ["OUTCOME"].upper())
+          PY
 
       - name: Cleanup Root staging
         if: always()
