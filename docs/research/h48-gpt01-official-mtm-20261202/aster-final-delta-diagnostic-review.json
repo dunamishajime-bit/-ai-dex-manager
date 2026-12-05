@@ -1,0 +1,218 @@
+{
+  "deltaReviewSha256": "3048e477e5f619e81c51256aa7fb2c269909e306a124fe797c15da1ca45fb488",
+  "diagnosticMarkReproducibleRows": 8677,
+  "diagnosticPnlReproducibleRows": 193,
+  "formalDdAdmissible": false,
+  "fullPnlHypothesisReview": {
+    "compared": 193,
+    "formalDdAdmissible": false,
+    "hypotheses": {
+      "basis_nearest_even_13_pnl8_toward_zero": {
+        "different": 1,
+        "exact": 192,
+        "previous_difference_resolved": 1,
+        "previous_exact_broken": 1,
+        "target_exact": 1
+      },
+      "basis_nearest_even_14_pnl8_toward_zero": {
+        "exact": 193,
+        "previous_difference_resolved": 1,
+        "previous_exact_broken": 0,
+        "target_exact": 1
+      },
+      "basis_nearest_even_15_pnl8_toward_zero": {
+        "exact": 193,
+        "previous_difference_resolved": 1,
+        "previous_exact_broken": 0,
+        "target_exact": 1
+      },
+      "basis_nearest_even_16_pnl8_toward_zero": {
+        "different": 1,
+        "exact": 192,
+        "previous_difference_resolved": 1,
+        "previous_exact_broken": 1,
+        "target_exact": 1
+      },
+      "exact_rational": {
+        "different": 1,
+        "exact": 192,
+        "previous_difference_resolved": 0,
+        "previous_exact_broken": 0,
+        "target_exact": 0
+      },
+      "pnl8_toward_zero": {
+        "different": 1,
+        "exact": 192,
+        "previous_difference_resolved": 0,
+        "previous_exact_broken": 0,
+        "target_exact": 0
+      }
+    },
+    "limitations": [
+      "Diagnostic entry-basis rounding at valuation only; no historical venue rule proven",
+      "No production calculator change, tolerance or selection of best fit for certification"
+    ]
+  },
+  "fullPnlReviewSha256": "ef7f89de436d8ae1148d54ceac47c7753c46731f1717a9d403308268d5b081cb",
+  "limitations": [
+    "XRP counterfactual timing explains one observation but raw historical balance acquisition time is missing",
+    "PENGU two candidate precision rules both reproduce all fills; venue rule is not uniquely identified",
+    "No production accounting rule, timestamps, tolerance or original values changed",
+    "Opening account state, complete history, external flow coverage, ownership, rebate and mixed commission allocation remain unverified"
+  ],
+  "orderAuthority": false,
+  "ownerCertified": false,
+  "remainingDeltaReview": {
+    "formalDdAdmissible": false,
+    "limitations": [
+      "Single-event timing counterfactual is diagnostic only; no original response acquisition times recovered",
+      "Quantization hypotheses not adopted as venue rules; historical realized PnL and mark observations remain unchanged"
+    ],
+    "penguPrecisionReview": {
+      "entryBasisQuantizationDiagnostics": [
+        {
+          "afterPnl8dpNearestEvenExact": false,
+          "afterPnl8dpTowardZeroExact": false,
+          "digits": 8,
+          "exact": false,
+          "mode": "nearest_even"
+        },
+        {
+          "afterPnl8dpNearestEvenExact": false,
+          "afterPnl8dpTowardZeroExact": false,
+          "digits": 8,
+          "exact": false,
+          "mode": "toward_zero"
+        },
+        {
+          "afterPnl8dpNearestEvenExact": false,
+          "afterPnl8dpTowardZeroExact": false,
+          "digits": 9,
+          "exact": false,
+          "mode": "nearest_even"
+        },
+        {
+          "afterPnl8dpNearestEvenExact": false,
+          "afterPnl8dpTowardZeroExact": false,
+          "digits": 9,
+          "exact": false,
+          "mode": "toward_zero"
+        },
+        {
+          "afterPnl8dpNearestEvenExact": false,
+          "afterPnl8dpTowardZeroExact": false,
+          "digits": 10,
+          "exact": false,
+          "mode": "nearest_even"
+        },
+        {
+          "afterPnl8dpNearestEvenExact": false,
+          "afterPnl8dpTowardZeroExact": false,
+          "digits": 10,
+          "exact": false,
+          "mode": "toward_zero"
+        },
+        {
+          "afterPnl8dpNearestEvenExact": false,
+          "afterPnl8dpTowardZeroExact": false,
+          "digits": 11,
+          "exact": false,
+          "mode": "nearest_even"
+        },
+        {
+          "afterPnl8dpNearestEvenExact": false,
+          "afterPnl8dpTowardZeroExact": false,
+          "digits": 11,
+          "exact": false,
+          "mode": "toward_zero"
+        },
+        {
+          "afterPnl8dpNearestEvenExact": false,
+          "afterPnl8dpTowardZeroExact": false,
+          "digits": 12,
+          "exact": false,
+          "mode": "nearest_even"
+        },
+        {
+          "afterPnl8dpNearestEvenExact": false,
+          "afterPnl8dpTowardZeroExact": false,
+          "digits": 12,
+          "exact": false,
+          "mode": "toward_zero"
+        },
+        {
+          "afterPnl8dpNearestEvenExact": false,
+          "afterPnl8dpTowardZeroExact": true,
+          "digits": 13,
+          "exact": false,
+          "mode": "nearest_even"
+        },
+        {
+          "afterPnl8dpNearestEvenExact": false,
+          "afterPnl8dpTowardZeroExact": false,
+          "digits": 13,
+          "exact": false,
+          "mode": "toward_zero"
+        },
+        {
+          "afterPnl8dpNearestEvenExact": false,
+          "afterPnl8dpTowardZeroExact": true,
+          "digits": 14,
+          "exact": false,
+          "mode": "nearest_even"
+        },
+        {
+          "afterPnl8dpNearestEvenExact": false,
+          "afterPnl8dpTowardZeroExact": false,
+          "digits": 14,
+          "exact": false,
+          "mode": "toward_zero"
+        },
+        {
+          "afterPnl8dpNearestEvenExact": false,
+          "afterPnl8dpTowardZeroExact": true,
+          "digits": 15,
+          "exact": false,
+          "mode": "nearest_even"
+        },
+        {
+          "afterPnl8dpNearestEvenExact": false,
+          "afterPnl8dpTowardZeroExact": false,
+          "digits": 15,
+          "exact": false,
+          "mode": "toward_zero"
+        },
+        {
+          "afterPnl8dpNearestEvenExact": false,
+          "afterPnl8dpTowardZeroExact": true,
+          "digits": 16,
+          "exact": false,
+          "mode": "nearest_even"
+        },
+        {
+          "afterPnl8dpNearestEvenExact": false,
+          "afterPnl8dpTowardZeroExact": false,
+          "digits": 16,
+          "exact": false,
+          "mode": "toward_zero"
+        }
+      ],
+      "rawPnl8dpNearestEvenExact": false,
+      "rawPnl8dpTowardZeroExact": false,
+      "rawPnlExact": false,
+      "symbol": "PENGUUSDT"
+    },
+    "xrpTimingReview": {
+      "baseExact": false,
+      "nearRebateBeforeMark": true,
+      "rawBalanceReadTimestampAvailable": false,
+      "rawRebatePostingTimestampAvailable": false,
+      "rebateMagnitudeMatchesDifference": true,
+      "rebateTimingCounterfactualExact": true,
+      "remainingDifferenceDenominator": "1",
+      "remainingDifferenceNumerator": "0",
+      "timeDistanceMs": 6581
+    }
+  },
+  "schema": "h48-gpt01-final-delta-diagnostic-review/v1"
+}
