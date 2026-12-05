@@ -67,7 +67,7 @@ except Exception as error:
 finally:
  if lock_fd is not None: os.close(lock_fd)
 `;
-export function asterNonceStateDirectory(env:NodeJS.ProcessEnv=process.env):string|undefined {
+export function asterNonceStateDirectory(env:Record<string,string|undefined>=process.env):string|undefined {
  const explicit=String(env.DISDEX_ASTER_NONCE_STATE_DIR||"").trim();
  if(explicit){if(!isAbsolute(explicit))throw Error("ASTER_NONCE_DIRECTORY_NOT_ABSOLUTE");return resolve(explicit);}
  const shared=String(env.DISDEX_ACCOUNT_LOCK_PATH||env.DISDEX_ASTER_GLOBAL_RATE_BUDGET_PATH||"").trim();
@@ -106,7 +106,7 @@ export async function nextAsterSignerNonce(input:{
  let stdout:string;
  try {
   ({stdout}=await run("/usr/bin/python3",["-I","-c",PYTHON,dir,scope,String(now),previous.toString(),String(timeout)],
-    {timeout:timeout+2000,maxBuffer:4096,env:{PATH:"/usr/bin:/bin",PYTHONDONTWRITEBYTECODE:"1"}}));
+    {timeout:timeout+2000,maxBuffer:4096,encoding:"utf8",env:{PATH:"/usr/bin:/bin",PYTHONDONTWRITEBYTECODE:"1",NODE_ENV:"production"}}));
  }catch(e){
   const stderr=e&&typeof e==="object"&&"stderr" in e?String(e.stderr).trim():"";
   throw Error(/^ASTER_NONCE_[A-Z_]+$/.test(stderr)?stderr:"ASTER_NONCE_STORAGE_FAILED");

@@ -18,6 +18,7 @@ REQUIRED_TOKENS = {
     "lib/v12-v4-shared-reservations.ts": [
         "V12_V4_MAXIMUM_DRAWDOWN", "V4_SHARED_RESERVATION_HOLD"],
     "lib/aster-v3-client.ts": ["AsterUserTradeRow", "AsterIncomeRow", "getUserTrades"],
+    "lib/aster-shared-nonce.ts": ["nextAsterSignerNonce", "fcntl.flock", "os.fsync"],
     "lib/direct-trade-executor.ts": ["requireVenueMargin5xCross", "prepareVenueMargin5xCross"],
     "lib/disdex-v96-live-risk-controls.ts": ["formalStable4Hold", "oldV96Flatten"],
     "lib/disdex-v96-operator-override-audit.ts": ["V96_OPERATOR_OVERRIDE_EXPIRY_REQUIRED"],
