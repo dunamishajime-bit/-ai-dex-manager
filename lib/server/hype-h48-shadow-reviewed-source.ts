@@ -1,4 +1,4 @@
-import {makeH48NativeJournalSource,type H48NativeJournalPin} from "./hype-h48-shadow-journal-source";
+import {makeH48NativeJournalSource,isH48NativeJournalPin,type H48NativeJournalPin} from "./hype-h48-shadow-journal-source";
 import type {H48NativeShadowSource} from "./hype-h48-shadow-observability";
 
 /**
@@ -17,10 +17,7 @@ export function selectH48ReviewedDisplaySource(
   if(!Array.isArray(pins)||pins.length!==1)return undefined;
   const pin=pins[0];
   try{
-    if(!pin||!(/^[a-f0-9]{40}$/).test(pin.expectedSha)||
-      pin.serviceUnit!=="disdex-h48-native-shadow@"+pin.expectedSha+".service"||
-      pin.releaseRoot!=="/home/deploy/disdex-trading/releases/"+pin.expectedSha||
-      !Number.isSafeInteger(pin.maxAgeMs)||pin.maxAgeMs<=0)return undefined;
+    if(!isH48NativeJournalPin(pin))return undefined;
     return factory(Object.freeze({...pin}));
   }catch{return undefined;}
 }
