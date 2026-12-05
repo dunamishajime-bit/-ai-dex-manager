@@ -1,0 +1,64 @@
+{
+  "audit": {
+    "additionalOfficialFillRows": 0,
+    "archiveComparison": {
+      "commission": 13,
+      "commissionAsset": 13,
+      "identity": 13,
+      "maker": 13,
+      "quantity": 13,
+      "realizedPnlAbsent": 7,
+      "realizedPnlComparable": 6,
+      "realizedPnlExact": 6,
+      "side": 13,
+      "time": 13
+    },
+    "archiveSources": [
+      {
+        "blob": "e7fc15a770949f09cbafe14fd96120ef7c7afd81",
+        "commit": "5ba0a7717ee0ea0ddde8914a9489c3b16d80f15e",
+        "sha256": "a279530e56830f613613a2b9746ea5b8067a34046af875dedc6c9159360cdacd"
+      },
+      {
+        "blob": "a46fb4295ee4c1ec5ac017fe2e76319c08888026",
+        "commit": "ef6b3f8f80cb0f70bf7015efac66627c14998cbf",
+        "sha256": "964baa833a6ef8626db7163f4c4b877175935047a653ef2cf848460d2dfc6880"
+      },
+      {
+        "blob": "a46fb4295ee4c1ec5ac017fe2e76319c08888026",
+        "commit": "7f66c3c36b4e556b8d98a6c0739330d5a7ef3f63",
+        "sha256": "964baa833a6ef8626db7163f4c4b877175935047a653ef2cf848460d2dfc6880"
+      }
+    ],
+    "bscRecoveryRowsExcluded": 7,
+    "duplicateAsterArchiveRowsExcluded": 13,
+    "formalDdAdmissible": false,
+    "historicalModeVerified": false,
+    "historicalOpeningStateVerified": false,
+    "limitations": [
+      "Archive BSC history is not ASTER futures evidence; 13 archived ASTER rows already exist in official fills.",
+      "Position-only local normalized diagnostic is not stored raw signed API evidence and does not contain wallet balance.",
+      "Conditional zero-opening replay agrees at this timestamp only; not proof of inception, mode continuity, cost basis or owner allocation."
+    ],
+    "officialManifestSha256": "d21443d559727caad7047b67d8fb5d314c9254dcf27d65b6b81cb7f3d959cd7b",
+    "officialPrewindowFillRows": 336,
+    "orderAuthority": false,
+    "ownerCertified": false,
+    "positionArchiveSha256": "46804abf72947800e439ee1a826b48d5e293a0ddfc328d7536b7920d5e80d597",
+    "positionComparison": {
+      "capturedEventsBetweenClocks": 0,
+      "costBasisVerified": false,
+      "exactSymbolQuantityMatches": 2,
+      "nearestCapturedEventDistanceMs": 1855418,
+      "observedAtUtc": "2026-10-24T00:30:55.418000+00:00",
+      "observedNonzeroPositions": 2,
+      "openOrderIdentityVerified": false,
+      "venueClockDifferenceMs": 2235,
+      "walletBalanceVerified": false
+    },
+    "relativeEventsSha256": "e2f61d3d78f417bfe1f0dfc82aa30f9852f41aa49389402f2d0c20d9b5ae3deb",
+    "resetAllowed": false,
+    "schema": "h48-gpt01-archived-prewindow-fills-position/v1"
+  },
+  "fixtureTestsPassed": 18
+}
