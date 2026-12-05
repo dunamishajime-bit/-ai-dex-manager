@@ -135,6 +135,13 @@ async function assertOperatorActivation(runtime: IdlePriorityShortRuntime) {
     if (readiness.schema !== "disdex-current-implementation-readiness/v1" || readiness.implementationStatus !== "READY" || !readiness.target || (readiness.blockers || []).some((value) => value !== "OPERATOR_LIVE_ACTIVATION_REQUIRED")) {
         throw new Error("OPERATOR_GATE_IMPLEMENTATION_NOT_READY");
     }
+    if(runtime.r26CertificatePolicy==="OPERATIONAL_V3"){
+        if(!runtime.r26Required || !runtime.r26LiveCertified)throw Error("IDLE_R26_OPERATIONAL_SELECTION_REQUIRED");
+        await assertRootOwnedIdleR26EntryCertificate(runtime.r26EntryCertPath,runtime.runtimeSha,{
+            contract:"OPERATIONAL_V3",releaseRoot:runtime.releaseRoot,
+            planSha256:process.env.DISDEX_RUNNER_ORDER_PLAN_SHA256,goalId:process.env.DISDEX_RUNNER_ORDER_APPROVAL_ID,
+        });
+    }else{
     try {
         const certStats = await lstat(runtime.parityCertificatePath);
         if (!certStats.isFile() || certStats.isSymbolicLink()) throw new Error("IDLE_PARITY_CERT_NOT_REGULAR_FILE");
@@ -143,6 +150,7 @@ async function assertOperatorActivation(runtime: IdlePriorityShortRuntime) {
         assertIdleParityCertificate(JSON.parse(await readFile(runtime.parityCertificatePath, "utf8")), runtime.runtimeSha);
     } catch (error) {
         throw new Error(`IDLE_PARITY_CERT_REQUIRED:${error instanceof Error ? error.message : String(error)}`);
+    }
     }
     const stats = await lstat(runtime.operatorActivationPath);
     if (!stats.isFile() || stats.isSymbolicLink()) throw new Error("OPERATOR_LIVE_ACTIVATION_REQUIRED:ARTIFACT_NOT_REGULAR_FILE");
@@ -904,7 +912,10 @@ export class IdlePriorityShortRunner {
                 ordersSent:0,cancelsSent:0,positionChangesSent:0};
             if(r26Selection.requireCertificate){
                 try {await assertRootOwnedIdleR26EntryCertificate(
-                  this.dependencies.runtime.r26EntryCertPath,this.dependencies.runtime.runtimeSha);
+                  this.dependencies.runtime.r26EntryCertPath,this.dependencies.runtime.runtimeSha,{
+                    contract:this.dependencies.runtime.r26CertificatePolicy,releaseRoot:this.dependencies.runtime.releaseRoot,
+                    planSha256:process.env.DISDEX_RUNNER_ORDER_PLAN_SHA256,goalId:process.env.DISDEX_RUNNER_ORDER_APPROVAL_ID,
+                  });
                 }catch(error){
                   return {status:"held",message:"IDLE_R26_ENTRY_CERT_REQUIRED:"+
                     (error instanceof Error?error.message:String(error)),

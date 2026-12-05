@@ -1,3 +1,4 @@
+import {assertRootOwnedIdleR26OperationalCertificate} from "./idle-r26-operational-certificate";
 /** R26 certificate verifier. It only verifies an already-issued Root-owned
  * certificate; it cannot issue a certificate or enable an order.
  */
@@ -50,7 +51,11 @@ async function readRootOwned(path: string): Promise<string> {
   const handle = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW);
   try { const stat = await handle.stat(); if (!stat.isFile() || stat.uid !== 0 || stat.gid !== 0 || (stat.mode & 0o022) !== 0 || stat.size <= 0 || stat.size > 65_536) throw Error("IDLE_R26_CERT_NOT_ROOT_OWNED"); return await handle.readFile({encoding: "utf8"}); } finally { await handle.close(); }
 }
-export async function assertRootOwnedIdleR26EntryCertificate(path: string, sha: string): Promise<void> {
+export async function assertRootOwnedIdleR26EntryCertificate(path: string, sha: string, options: {contract?: "OPERATIONAL_V3";releaseRoot?:string;planSha256?:string;goalId?:string} = {}): Promise<void> {
+  if(options.contract==="OPERATIONAL_V3"){
+    await assertRootOwnedIdleR26OperationalCertificate(path,{runtimeSha:sha,planSha256:options.planSha256||"",goalId:options.goalId||""},options.releaseRoot||"");
+    return;
+  }
   if (process.platform !== "linux") throw Error("IDLE_R26_CERT_LINUX_ROOT_ONLY");
   const cert = assertIdleR26EntryCertificate(JSON.parse(await readRootOwned(path)), sha);
   verifyIdleR26IssuerSignature(cert, await readRootOwned(IDLE_R26_TRUSTED_ISSUER_PUBLIC_KEY));

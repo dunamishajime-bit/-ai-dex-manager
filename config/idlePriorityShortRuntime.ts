@@ -5,6 +5,9 @@ export type IdlePriorityMode="SHADOW"|"LIVE";
 export type IdlePriorityShortRuntime = ReturnType<typeof resolveIdlePriorityShortRuntime>;
 function bool(v:string|undefined,d=false){if(v==null)return d;return /^(1|true|yes|on)$/i.test(v);}
 export function resolveIdlePriorityShortRuntime(){
+ const selectedContract=String(process.env.DISDEX_IDLE_R26_CERTIFICATE_POLICY||"RESEARCH_V2");
+ if(!["RESEARCH_V2","OPERATIONAL_V3"].includes(selectedContract))throw Error("IDLE_R26_CERTIFICATE_POLICY_INVALID");
+ const operational=selectedContract==="OPERATIONAL_V3";
  const mode=(String(process.env.DISDEX_IDLE_PRIORITY_MODE||"SHADOW").toUpperCase()==="LIVE"?"LIVE":"SHADOW") as IdlePriorityMode;
  const enabled=bool(process.env.DISDEX_IDLE_PRIORITY_ENABLED,false);
  const runtimeSha=String(process.env.DISDEX_RUNTIME_SHA||process.env.GIT_COMMIT||"").trim().toLowerCase();
@@ -15,6 +18,7 @@ export function resolveIdlePriorityShortRuntime(){
   : (process.env.V12_DECISION_SNAPSHOT_PATH||"/var/lib/disdex/v12-x1-all/decision-snapshot.json"));
  return {
   mode,enabled,runtimeSha,
+  ...(operational?{r26CertificatePolicy:"OPERATIONAL_V3" as const}:{}),
   releaseRoot:resolve(process.env.DISDEX_RELEASE_ROOT||process.cwd()),
   parityCertificatePath:resolve(process.env.DISDEX_IDLE_PRIORITY_PARITY_CERT_PATH||"/var/lib/disdex/shared/idle-priority-parity-cert.json"),
   statePath:resolve(process.env.DISDEX_IDLE_PRIORITY_STATE_PATH||"/var/lib/disdex/idle-priority/state.json"),
@@ -23,7 +27,7 @@ export function resolveIdlePriorityShortRuntime(){
   // fall back to legacy entries if its independent certificate is absent.
   r26Required:process.env.DISDEX_STABLE4_IDLE_ENTRY_POLICY==="R26",
   r26LiveCertified:bool(process.env.DISDEX_IDLE_R26_LIVE_CERTIFIED,false),
-  r26EntryCertPath:resolve(process.env.DISDEX_IDLE_R26_ENTRY_CERT_PATH||"/var/lib/disdex/shared/operator-activation/idle-r26-entry-certificate.json"),
+  r26EntryCertPath:resolve(process.env.DISDEX_IDLE_R26_ENTRY_CERT_PATH||(operational?"/etc/disdex/runner-order-enable/IDLE_PRIORITY_SHORT/"+runtimeSha+".r26-operational.json":"/var/lib/disdex/shared/operator-activation/idle-r26-entry-certificate.json")),
   renderIndependentLiveAuthorized:bool(process.env.DISDEX_RENDER_INDEPENDENT_LIVE_CERTIFIED,false),
   renderIndependentCertPath:resolve(process.env.DISDEX_RENDER_INDEPENDENT_CERT_PATH||"/var/lib/disdex/shared/operator-activation/render-independent-cert.json"),
   renderLegacyAdverseLiveAuthorized:bool(process.env.DISDEX_RENDER_LEGACY_ADVERSE_LIVE_CERTIFIED,false),
@@ -40,7 +44,7 @@ export function resolveIdlePriorityShortRuntime(){
   killSwitchPath:resolve(process.env.DISDEX_SHARED_KILL_SWITCH_FILE||"/var/lib/disdex/shared/kill-switch.json"),
   lockPath:resolve(process.env.DISDEX_ACCOUNT_LOCK_PATH||"/var/lib/disdex/shared/account-order.lock"),
   pendingExposurePath:resolve(process.env.DISDEX_PENDING_EXPOSURE_REGISTRY_PATH||"/var/lib/disdex/shared/pending-exposure.json"),
-  operatorActivationPath:resolve(process.env.DISDEX_OPERATOR_ACTIVATION_PATH||"/var/lib/disdex/shared/operator-activation/current.json"),
+  operatorActivationPath:resolve(process.env.DISDEX_OPERATOR_ACTIVATION_PATH||(operational?"/etc/disdex/runner-order-enable/IDLE_PRIORITY_SHORT/"+runtimeSha+".operator-activation.json":"/var/lib/disdex/shared/operator-activation/current.json")),
   baselineAdmissionMaxAgeMs:Number(process.env.DISDEX_IDLE_PRIORITY_BASELINE_MAX_AGE_MS||90_000),
   marginMaxAgeMs:Number(process.env.DISDEX_IDLE_PRIORITY_MARGIN_MAX_AGE_MS||90_000),
   maximumSlippageBps:Number(process.env.DISDEX_IDLE_PRIORITY_MAX_SLIPPAGE_BPS||20),
