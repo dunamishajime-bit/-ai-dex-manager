@@ -1,0 +1,63 @@
+{
+  "combinedCapturedFillRows": 529,
+  "combinedCapturedOrderRows": 641,
+  "combinedExecutedOrders": 477,
+  "combinedIncomeRows": 1142,
+  "formalDdAdmissible": false,
+  "limitations": [
+    "Starting flat before earliest returned record is conditional, not independently certified",
+    "Prior forward and current-anchor backward boundary quantities both zero, but historical retention and mode not independently attested",
+    "22 rational realized PnL differences retained, all at most 1e-8 USDT; no rounding rule adopted",
+    "No continuous mark or formal runner ownership proof"
+  ],
+  "orderAuthority": false,
+  "ownerCertified": false,
+  "review": {
+    "boundaryExclusive": 1789257600000,
+    "conditionalBoundaryNonzeroPositions": 0,
+    "conditionalForwardPnl": {
+      "difference": 22,
+      "exact": 314,
+      "nonzero_gt_1e-8": 0,
+      "positionSideBOTH": 336
+    },
+    "executedOrders": 312,
+    "fillOrders": 312,
+    "formalDdAdmissible": false,
+    "historicalOpeningStateVerified": false,
+    "incomeChecks": {
+      "COMMISSION_exact_rows": 336,
+      "COMMISSION_mismatch_fills": 0,
+      "REALIZED_PNL_exact_rows": 98,
+      "REALIZED_PNL_mismatch_fills": 0
+    },
+    "limitations": [
+      "Returned history only; no zero position attestation before earliest record",
+      "Forward replay conditional on prior flatness; historical mode not independently proven",
+      "No formal historical owner or continuous MTM proof"
+    ],
+    "missingExecutedOrders": 0,
+    "orderAuthority": false,
+    "orderChecks": {
+      "avg_exact": 299,
+      "direction_exact": 312,
+      "quantity_exact": 312,
+      "quote_exact": 312
+    },
+    "orderRows": 335,
+    "orphanFillOrders": 0,
+    "orphanIncomeRows": 0,
+    "ownerCertified": false,
+    "priorWindowStart": 1780675771000,
+    "privateEvidenceSha256": "6802bd288a0ee75e1a57e6ca2c99554e224cdd2c39987a52c14984831d8ef6d6",
+    "sameSymbolSameMsGroups": 19,
+    "sourceManifestSha256": {
+      "orders": "3684c66084380191440d905134ee6975b3ead9d49816a329a3c9f7f45ef31a17",
+      "trades": "d21443d559727caad7047b67d8fb5d314c9254dcf27d65b6b81cb7f3d959cd7b"
+    },
+    "symbolCount": 10,
+    "tradeRows": 336
+  },
+  "reviewSha256": "3ba4c0ca2da8838749cad4bc995498ebb7cdd0c4069cec742be2178567778f9f",
+  "schema": "h48-gpt01-prewindow-boundary-review/v1"
+}
