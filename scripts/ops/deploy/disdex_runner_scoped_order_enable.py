@@ -931,10 +931,15 @@ def validate_service_runtime_stability(
         require(snapshot["workingDirectory"] == str(RELEASE_ROOT / source_sha), "RUNNER_WORKDIR_CHANGED")
         if heartbeat_path is not None:
             value, _ = read_json(heartbeat_path)
-            heartbeats.append(validate_runner_heartbeat(
+            checked = validate_runner_heartbeat(
                 value, runner=runner, source_sha=source_sha, unit=unit,
                 now_ms=_now_ms(), require_monitor_only=require_monitor_only,
-            ))
+            )
+            if checked["mainPid"] is not None:
+                require(checked["mainPid"] == snapshot["pid"], "RUNNER_HEARTBEAT_PID_MISMATCH")
+            if checked["nRestarts"] is not None:
+                require(checked["nRestarts"] == snapshot["nRestarts"], "RUNNER_HEARTBEAT_RESTART_COUNT_MISMATCH")
+            heartbeats.append(checked)
     latest = heartbeats[-1] if heartbeats else {}
     return {
         "samples": sample_count,
