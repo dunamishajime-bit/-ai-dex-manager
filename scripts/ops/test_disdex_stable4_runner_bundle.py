@@ -103,6 +103,20 @@ class Stable4RunnerBundleTests(unittest.TestCase):
                             "40331339c89e86617a94b054cf22c32d3dc930369d75ff4d7bc441ae2d8528e5"
                             for entry in gate.BUNDLE_ENTRIES))
 
+    def test_idle_monitor_publishes_sha_bound_tick_from_real_cycle(self):
+        source = Path("scripts/disdex-idle-priority-short-live-runner.ts").read_text(encoding="utf-8")
+        self.assertIn('from "../lib/disdex-runner-tick-heartbeat"', source)
+        self.assertIn('runnerId: "IDLE_PRIORITY_SHORT"', source)
+        self.assertIn("serviceUnit:", source)
+        self.assertIn("runtime.runtimeSha", source)
+        self.assertIn("await publishMonitorTick(runtime, result, tickStartedAt);", source)
+        self.assertIn("newOrdersAllowed: false", source)
+
+    def test_idle_monitor_service_can_write_audited_health_tick_path(self):
+        source = Path("scripts/ops/deploy/disdex_stable4_dd30_monitor_cutover.py").read_text(encoding="utf-8")
+        self.assertIn("DISDEX_RUNNER_TICK_HEARTBEAT_ROOT=/var/lib/disdex/runner-health", source)
+        self.assertIn("/var/lib/disdex/runner-health"]", source)
+
     def test_bundle_approval_is_single_exact_identity(self):
         row = gate.validate_bundle_approval_record(
             bundle_approval(), approval_id=APPROVAL_ID, run_id=RUN_ID, now_ms=NOW,
