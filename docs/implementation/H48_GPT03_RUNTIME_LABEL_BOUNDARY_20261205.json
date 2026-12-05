@@ -1,0 +1,123 @@
+{
+  "currentDdIds": [
+    "V4",
+    "Q102",
+    "PENGU",
+    "FET",
+    "IDLE",
+    "HYPE",
+    "V52"
+  ],
+  "currentFamiliesWithCandidateEvidence": [
+    "V4",
+    "PENGU",
+    "FET",
+    "IDLE",
+    "V52"
+  ],
+  "ddCalculated": false,
+  "formalDdAdmissible": false,
+  "formalMappingVerified": false,
+  "historicalCandidateFills": 185,
+  "historicalCandidateOrders": 157,
+  "historicalLabels": [
+    {
+      "candidateFills": 6,
+      "candidateOrders": 4,
+      "diagnosticFamily": "FET",
+      "formalMappingVerified": false,
+      "historicalLabel": "FET_BRK48_RESIDUAL",
+      "status": "CANDIDATE_SCOPE_ONLY"
+    },
+    {
+      "candidateFills": 16,
+      "candidateOrders": 12,
+      "diagnosticFamily": "IDLE",
+      "formalMappingVerified": false,
+      "historicalLabel": "IDLE_PRIORITY_SHORT",
+      "status": "CANDIDATE_SCOPE_ONLY"
+    },
+    {
+      "candidateFills": 13,
+      "candidateOrders": 11,
+      "diagnosticFamily": "PENGU",
+      "formalMappingVerified": false,
+      "historicalLabel": "PENGU_DUAL_LS_V2_FINAL",
+      "status": "CANDIDATE_FAMILY_ONLY"
+    },
+    {
+      "candidateFills": 3,
+      "candidateOrders": 1,
+      "diagnosticFamily": "PENGU",
+      "formalMappingVerified": false,
+      "historicalLabel": "PENGU_RECOVERY_V8",
+      "status": "CANDIDATE_SUBROUTE_ONLY"
+    },
+    {
+      "candidateFills": 38,
+      "candidateOrders": 34,
+      "diagnosticFamily": "V4",
+      "formalMappingVerified": false,
+      "historicalLabel": "V12_V4",
+      "status": "CANDIDATE_SCOPE_ONLY"
+    },
+    {
+      "candidateFills": 103,
+      "candidateOrders": 89,
+      "diagnosticFamily": "LEGACY_V12",
+      "formalMappingVerified": false,
+      "historicalLabel": "V12_X1.00_ALL",
+      "status": "SEPARATE_LEGACY_OWNER"
+    },
+    {
+      "candidateFills": 6,
+      "candidateOrders": 6,
+      "diagnosticFamily": "V52",
+      "formalMappingVerified": false,
+      "historicalLabel": "V52",
+      "status": "CANDIDATE_SCOPE_ONLY"
+    }
+  ],
+  "historicalModeSourceSearch": [
+    {
+      "literalMutationHits": 0,
+      "matchingLines": 6,
+      "ref": "23ddd4b01fcff38cd10d4d4614221f93dc6b44e5",
+      "searchSha256": "137f6bd6d05ea1f901d0baef14875358f79fb8645c8e90d7bc9f3aafa83162b7",
+      "signedGetModeMethodPresent": true
+    },
+    {
+      "literalMutationHits": 0,
+      "matchingLines": 6,
+      "ref": "f19205dc85919bafbc252a9430f184aed1c0669e",
+      "searchSha256": "5e071bf3ecbaf9b3454ac0642b384d64211b8c41a8bab213a6e46087285617ff",
+      "signedGetModeMethodPresent": true
+    }
+  ],
+  "historicalModeVerified": false,
+  "legacyV12ToV4ContinuityVerified": false,
+  "limitations": [
+    "Presentation aliases do not certify owner, financial continuity or risk carryover.",
+    "Legacy V12 must not be silently merged into V4; independently reviewed migration evidence required.",
+    "Q102/HYPE lack candidate labels in this fixed partition; this does not establish zero historical PnL or inactivity.",
+    "Literal source search at two SHAs cannot prove that position mode never changed through other clients or deployments.",
+    "No monetary allocation, DD calculation or production state changes."
+  ],
+  "masterRef": "f19205dc85919bafbc252a9430f184aed1c0669e",
+  "noCandidateLabelObserved": [
+    "Q102",
+    "HYPE"
+  ],
+  "orderAuthority": false,
+  "ownerCertified": false,
+  "schema": "h48-gpt03-runtime-label-boundary/v1",
+  "sourceSha256": {
+    "config/stable4-dd30-runner-bundle-manifest.json": "a4c7f3bd48b6611b71ebfaed8d0c6b8512a909b436a1b92c3b19ceba99b5b4b1",
+    "lib/disdex-runner-cumulative-dd.ts": "ed4f0edb4b0641c12698903695cf9c1e634712ddcb5cf1ccdcc33e1faf83d40a",
+    "lib/hp-operation-summary.ts": "9bec6a8c784bc3b65adc651abe728251ea76091f640f1a7f1a0f4d941f383b8c",
+    "lib/server/live-performance-analytics.ts": "f077b16229da9380aea1b498886e05b27191b40fd80f51b06ed445c8737cda4b",
+    "lib/v12-v4-peer-state-owners.ts": "da73ce64fdd03101613db89c4da46514db2d665bf15306ad0221f877be511074",
+    "scripts/disdex-pengu-dual-ls-v2-live-runner.ts": "114b708a0d72923170d17926b56df663ff39ac7f41e384e504188d3546363696"
+  },
+  "unassignedFills": 8
+}
