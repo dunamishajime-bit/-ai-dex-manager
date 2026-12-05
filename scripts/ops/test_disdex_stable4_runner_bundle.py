@@ -484,5 +484,19 @@ class Stable4RunnerBundleTests(unittest.TestCase):
         self.assertIn("PENGU_GROSS_CAP=1.0", command)
         self.assertIn("PENGU_DUAL_LS_V2_PORTFOLIO_GROSS_CAP=3.0", command)
 
+    def test_q102_live_contract_pins_disjoint_high_vol_universe(self):
+        env, command = gate._live_runtime_contract(
+            runner="QUALITY102_CAUSAL_V1",
+            source_sha=gate.BUNDLE_SOURCE_SHA,
+            unit="disdex-quality102-causal-v1@%s.service" % gate.BUNDLE_SOURCE_SHA,
+        )
+        self.assertIn(
+            "Environment=QUALITY102_CAUSAL_V1_SYMBOLS=SUIUSDT,SEIUSDT,APTUSDT,ARBUSDT,OPUSDT,ENAUSDT,ONDOUSDT,FILUSDT,TRXUSDT",
+            env,
+        )
+        self.assertIn("Environment=QUALITY102_CAUSAL_V1_SELECTOR_MODE=CAUSAL_V4", env)
+        self.assertIn("disdex-quality102-causal-v1-live-runner.ts", command)
+
+
 if __name__ == "__main__":
     unittest.main()
