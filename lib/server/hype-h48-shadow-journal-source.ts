@@ -73,7 +73,11 @@ export function makeH48NativeJournalSource(
       const row:unknown=JSON.parse(line);
       if(!row||typeof row!=="object"||Array.isArray(row))return deny();
       const value=row as Record<string,unknown>;
+      // Keep the complete invocation tail; do not filter away a foreign-process
+      // record and then revive a prior success. Trusted journal metadata is
+      // a display provenance check, not independent venue or Root attestation.
       if(value._SYSTEMD_UNIT!==pin.serviceUnit||value._SYSTEMD_INVOCATION_ID!==before.id||
+         value._PID!==before.pid||value._TRANSPORT!=="stdout"||
          typeof value.__CURSOR!=="string"||!value.__CURSOR||cursors.has(value.__CURSOR)||
          typeof value.MESSAGE!=="string")return deny();
       cursors.add(value.__CURSOR);

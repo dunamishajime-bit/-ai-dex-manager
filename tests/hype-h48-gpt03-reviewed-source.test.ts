@@ -38,7 +38,7 @@ test("fixture reviewed pin joins journal reader to HP observation, not an author
   const source=selectH48ReviewedDisplaySource([pin],p=>makeH48NativeJournalSource(p,{
     readReleaseMarker:async()=>sha,
     run:async(program)=>program==="systemctl"?unit:JSON.stringify({
-      _SYSTEMD_UNIT:pin.serviceUnit,_SYSTEMD_INVOCATION_ID:invocation,__CURSOR:"fixture",MESSAGE:JSON.stringify(tick)}),
+      _SYSTEMD_UNIT:pin.serviceUnit,_SYSTEMD_INVOCATION_ID:invocation,_PID:"1234",_TRANSPORT:"stdout",__CURSOR:"fixture",MESSAGE:JSON.stringify(tick)}),
   }));
   assert.ok(source);
   const d=await attachH48NativeShadowObservation({releaseSha:"b".repeat(40),serviceActive:false},source,()=>now);

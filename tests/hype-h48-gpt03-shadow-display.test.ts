@@ -31,6 +31,7 @@ for(const [name,row] of [
   ["missing timestamp",{...tick,asOf:undefined}],["unknown status",{...tick,status:"OPEN"}],
   ["HOLD even with old proof",{...tick,formalObservationStatus:"HOLD"}],
   ["monitor HOLD",{...tick,status:"HOLD"}],["unverified exit",{...tick,stop8Verified:false}],
+  ["flat research with contradictory STOP8 proof",{...tick,status:"RESEARCH_RECORDED",candidate:false,stop8Verified:true}],
   ["unallocated candidate",{...tick,status:"RESEARCH_RECORDED",candidate:true}],
   ["authority conflict",{...tick,orderAuthority:true}],["missing zero counter",{...tick,cancelsSent:undefined}],
   ["nonzero counter",{...tick,ordersSent:1}],["string proof",{...tick,stop8Verified:"true"}],
