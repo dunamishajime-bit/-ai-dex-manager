@@ -554,5 +554,24 @@ class Stable4RunnerBundleTests(unittest.TestCase):
             self.assertEqual(verify.call_args.args[6], gate.BUNDLE_PLAN_SHA256)
 
 
+    @unittest.skipIf(os.name == "nt", "POSIX launch shell")
+    def test_all_live_contract_settings_override_stale_environment_files(self):
+        import shlex
+        import subprocess
+        for entry in gate.BUNDLE_ENTRIES:
+            with self.subTest(runner=entry["runner"]):
+                env_lines, command = gate._live_runtime_contract(
+                    runner=entry["runner"], source_sha=gate.BUNDLE_SOURCE_SHA,
+                    unit=entry["unitTemplate"].format(sha=gate.BUNDLE_SOURCE_SHA))
+                expected = dict(line[len("Environment="):].split("=", 1) for line in env_lines)
+                inherited = dict(os.environ)
+                inherited.update({key: "STALE" for key in expected})
+                script = shlex.split(command)[2].split("; exec ", 1)[0]
+                result = subprocess.run(["/bin/sh", "-ec", script + "; /usr/bin/env"],
+                                        env=inherited, capture_output=True, text=True, check=True)
+                actual = dict(line.split("=", 1) for line in result.stdout.splitlines() if "=" in line)
+                self.assertEqual({key: actual.get(key) for key in expected}, expected)
+
+
 if __name__ == "__main__":
     unittest.main()
