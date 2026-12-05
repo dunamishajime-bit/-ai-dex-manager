@@ -75,6 +75,12 @@ HEARTBEAT_PATH_BY_RUNNER: dict[str, Path] = {
 MONITOR_ONLY_ORDER_PERMISSIONS = frozenset({
     "DENIED_BLOCKED", "DENIED_GLOBAL_HOLD", "DENIED_HOLD", "DENIED_MONITOR_ONLY",
 })
+HEARTBEAT_SCHEMA_BY_RUNNER: dict[str, frozenset[str]] = {
+    "V52": frozenset({"disdex-runner-heartbeat/v1", "disdex-v52-monitor-heartbeat/v1"}),
+}
+HEARTBEAT_RUNNER_IDS_BY_RUNNER: dict[str, frozenset[str]] = {
+    "V52": frozenset({"V52", "V52_MONITOR"}),
+}
 
 # These are the immutable Runner pins audited immediately before this
 # implementation.  A new release must update this map and its Owner-approved
@@ -845,8 +851,11 @@ def validate_runner_heartbeat(
 ) -> dict[str, Any]:
     """Validate a fresh heartbeat bound to the exact Runner and release SHA."""
     require(isinstance(value, dict), "RUNNER_HEARTBEAT_NOT_OBJECT")
-    require(value.get("schema") == "disdex-runner-heartbeat/v1", "RUNNER_HEARTBEAT_SCHEMA_INVALID")
-    require(value.get("runnerId") == runner, "RUNNER_HEARTBEAT_RUNNER_MISMATCH")
+    schema = value.get("schema")
+    allowed_schemas = HEARTBEAT_SCHEMA_BY_RUNNER.get(runner, frozenset({"disdex-runner-heartbeat/v1"}))
+    require(schema in allowed_schemas, "RUNNER_HEARTBEAT_SCHEMA_INVALID")
+    allowed_runner_ids = HEARTBEAT_RUNNER_IDS_BY_RUNNER.get(runner, frozenset({runner}))
+    require(value.get("runnerId") in allowed_runner_ids, "RUNNER_HEARTBEAT_RUNNER_MISMATCH")
     require(value.get("serviceUnit") == unit, "RUNNER_HEARTBEAT_UNIT_MISMATCH")
     require(value.get("runtimeSha") == source_sha and value.get("expectedSha") == source_sha,
             "RUNNER_HEARTBEAT_SHA_MISMATCH")
@@ -865,7 +874,17 @@ def validate_runner_heartbeat(
     if require_monitor_only:
         require(value.get("mode") == "MONITOR_ONLY", "RUNNER_NOT_MONITOR_ONLY")
         require(value.get("newOrdersAllowed") is False, "RUNNER_NEW_ORDERS_NOT_DISABLED")
-        require(value.get("orderPermission") in MONITOR_ONLY_ORDER_PERMISSIONS, "RUNNER_ORDER_PERMISSION_NOT_DENIED")
+        permission = value.get("orderPermission")
+        if permission is None:
+            require(
+                runner == "V52"
+                and schema == "disdex-v52-monitor-heartbeat/v1"
+                and value.get("permissionEvaluation") == "MONITOR_ONLY_NO_ORDER_PATH"
+                and value.get("status") == "observing",
+                "RUNNER_ORDER_PERMISSION_NOT_DENIED",
+            )
+        else:
+            require(permission in MONITOR_ONLY_ORDER_PERMISSIONS, "RUNNER_ORDER_PERMISSION_NOT_DENIED")
     for key in ("mainPid", "nRestarts"):
         if key in value and value[key] is not None:
             require(type(value[key]) is int and value[key] >= 0, "RUNNER_HEARTBEAT_RUNTIME_FIELD_INVALID:" + key)
