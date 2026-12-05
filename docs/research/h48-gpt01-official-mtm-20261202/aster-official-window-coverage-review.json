@@ -1,0 +1,109 @@
+{
+  "aggregateSha256": {
+    "aggregate-income-page-review.json": "7beff1cd1ed507eb03aaa4efb55817879cdaed986182427e2f7903e445fb14f0",
+    "aggregate-lifetime-cash-review.json": "65b498720fe09536eaed2579183b325c9900e95006ac47d2fb8cf282f8b7ff9c",
+    "aggregate-window-coverage.json": "c411f4fc558af964d4abf7329e4c6fd1fe72d9032b6b51956d1726f90b61538a"
+  },
+  "formalDdAdmissible": false,
+  "incomePageReview": {
+    "formalDdAdmissible": false,
+    "incomePageManifestSha256": "14e8a1aea6325202f730e9b4e81f77b5992fc17c54ca17da7708ce49b8625023",
+    "limitations": [
+      "Server-reported complete result for requested filters, not independent proof of venue retention",
+      "No external-flow or initial wallet attestation; prewindow rows not inserted into existing historical replay"
+    ],
+    "preWindowAssets": {
+      "USDF": 6,
+      "USDT": 576
+    },
+    "preWindowEarliestUtc": "2026-06-05T16:09:31+00:00",
+    "preWindowHasMore": false,
+    "preWindowIncomeTypes": {
+      "APOLLOX_DEX_REBATE_RECOMMENDED": 76,
+      "COMMISSION": 336,
+      "DEPOSIT": 6,
+      "FUNDING_FEE": 61,
+      "REALIZED_PNL": 98,
+      "USDF_BASE_REWARD": 1,
+      "WITHDRAW": 4
+    },
+    "preWindowLatestUtc": "2026-09-12T20:15:16+00:00",
+    "preWindowRows": 582,
+    "preWindowServerTotal": 582,
+    "windowExactRows": 560,
+    "windowExtraRows": 0,
+    "windowHasMore": false,
+    "windowMissingRows": 0,
+    "windowRows": 560,
+    "windowServerTotal": 560
+  },
+  "lifetimeCashReview": {
+    "comparedWalletAssets": 35,
+    "duplicateIncomeIdentity": 0,
+    "firstReturnedIncomePositive": true,
+    "firstReturnedIncomeType": "DEPOSIT",
+    "formalDdAdmissible": false,
+    "fullIncomeSumMatchesObservedWalletAssets": 35,
+    "historicalOpeningStateVerified": false,
+    "limitations": [
+      "Cumulative returned Income compared to independently captured current wallet; equality is a consistency check, not proof of pre-history zero or off-ledger absence",
+      "Prior fills and starting position mode not yet reconstructed; asset-specific accounting retained"
+    ],
+    "noInitialZeroAssumptionCertified": true,
+    "priorDeposits": 6,
+    "priorIncomeRows": 582,
+    "priorUSDTNetMatchesBackwardOpening": true,
+    "priorWithdrawals": 4,
+    "privateEvidenceSha256": "8acd487330bbb7182424102b016a8c8a279d080c151d9f734b7ab88c2843d567",
+    "targetIncomeRows": 560,
+    "targetPeriodExternalFlowRows": 0,
+    "totalIncomeRows": 1142,
+    "unmatchedWalletAssets": []
+  },
+  "limitations": [
+    "Server total and pagination completeness verified for returned data, no independent retention completeness assertion",
+    "First returned record is a positive deposit; no verified zero wallet before earliest available record",
+    "No prior fill reconstruction or historical position mode proof",
+    "No historical owner attestation, complete mark series, or Runner rebate/mixed fee allocation"
+  ],
+  "officialApiDocumentation": "https://asterdex.github.io/aster-api-website/futures-v3/account&trades/",
+  "orderAuthority": false,
+  "orderCoverage": {
+    "allOrderSymbols": 21,
+    "capturedFillOrders": 165,
+    "capturedFills": 193,
+    "checks": {
+      "all_fills_in_window": 165,
+      "order_filled": 165,
+      "quantity_side_position_exact": 165
+    },
+    "contiguousOrderWindows": true,
+    "executedSymbols": 20,
+    "formalDdAdmissible": false,
+    "limitations": [
+      "Completeness relative to returned allOrders only; orders created before the window may be missing even if executed during it",
+      "API retention and pagination semantics require independent verification",
+      "No external flow or historical opening state attestation"
+    ],
+    "missingExecutedOrders": 0,
+    "orderManifestSha256": "765304b04902e17eddf098f98f03dc5dc2b2ebea6cd4515067b61f9c90441732",
+    "orderRows": 306,
+    "orderStatusCounts": {
+      "CANCELED": 53,
+      "EXPIRED": 88,
+      "FILLED": 165
+    },
+    "orderWindows": 11,
+    "orphanFillOrders": 0,
+    "positiveExecutedOrders": 165,
+    "quoteDiagnostics": {
+      "avg_different": 8,
+      "avg_exact": 157,
+      "quote_exact": 165
+    },
+    "windowEndExclusive": 1795851274918,
+    "windowStart": 1789257600000
+  },
+  "ownerCertified": false,
+  "schema": "h48-gpt01-official-window-coverage-review/v1"
+}
