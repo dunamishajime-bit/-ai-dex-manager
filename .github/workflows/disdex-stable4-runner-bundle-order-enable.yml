@@ -31,6 +31,11 @@ on:
         description: Exact six-Runner manifest SHA256 approved by HP
         type: string
         required: true
+      goal_ci_run_id:
+        description: Successful Owner Goal Candidate CI run for this master SHA (purpose approval)
+        type: string
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -164,6 +169,7 @@ jobs:
       - name: Redeem one exact bundle Owner approval through official HP bridge
         shell: bash
         env:
+          GOAL_CI_RUN_ID: ${{ inputs.goal_ci_run_id }}
           BRIDGE: ${{ secrets.DISDEX_HP_APPROVAL_BRIDGE_SECRET }}
           PUBLIC_KEY: ${{ secrets.DISDEX_HP_APPROVER_PUBLIC_KEY_PEM }}
           APPROVAL_ID: ${{ inputs.approval_id }}
@@ -175,7 +181,7 @@ jobs:
           umask 077
           printf '%s\n' "$PUBLIC_KEY" > "$RUNNER_TEMP/stable4-bundle-public.pem"
           PYTHONPATH=scripts/ops/deploy python3 -B - <<'PY'
-          import json, os, sys, urllib.error, urllib.request
+          import hashlib, json, os, sys, urllib.error, urllib.request
           from pathlib import Path
           from disdex_owner_approval import verify
           aid=os.environ['APPROVAL_ID']; run_id=os.environ['GITHUB_RUN_ID']
@@ -183,6 +189,16 @@ jobs:
               'operation':'STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE',
               'scope':'STABLE4_SCOPED_RUNNERS','target_sha':os.environ['SOURCE_SHA'],
               'plan_sha256':os.environ['PLAN_SHA256'],'run_id':run_id}).encode()
+          goal_ci = os.environ.get('GOAL_CI_RUN_ID', '')
+          signed_sha = os.environ['SOURCE_SHA']
+          if goal_ci:
+              plan_path = Path('docs/implementation/goal-campaigns') / (aid + '.json')
+              plan_hash = hashlib.sha256(plan_path.read_bytes()).hexdigest()
+              signed_sha = os.environ['GITHUB_SHA']
+              body = json.dumps({'action':'claim_goal_release','goal_id':aid,
+                  'target_sha':signed_sha, 'plan_sha256':plan_hash,
+                  'execution_plan_sha256':os.environ['PLAN_SHA256'],
+                  'orders_enabled':True, 'ci_run_id':goal_ci,'run_id':run_id}).encode()
           req=urllib.request.Request('https://professional-dismanager.net/api/system/deploy-approval',
               data=body,method='POST',headers={'Authorization':'Bearer '+os.environ['BRIDGE'],
               'Content-Type':'application/json'})
@@ -199,14 +215,21 @@ jobs:
               raise
           approval=result.get('approval') or {}
           assert result.get('ok') is True
-          for key, want in [('id',aid),('operation','STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE'),
-                            ('scope','STABLE4_SCOPED_RUNNERS'),('targetSha',os.environ['SOURCE_SHA']),
-                            ('planSha256',os.environ['PLAN_SHA256'])]:
-              assert approval.get(key)==want, key
-          assert approval.get('ordersEnabled') is True
+          if goal_ci:
+              assert result.get('goalId') == aid
+              assert result.get('candidateSha') == signed_sha
+              assert result.get('signedPlanSha256') == os.environ['PLAN_SHA256']
+              assert result.get('runId') == run_id and result.get('ordersEnabled') is True
+              Path(os.environ['RUNNER_TEMP'],'stable4-goal-claimed').write_text(aid)
+          else:
+              for key, want in [('id',aid),('operation','STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE'),
+                                ('scope','STABLE4_SCOPED_RUNNERS'),('targetSha',os.environ['SOURCE_SHA']),
+                                ('planSha256',os.environ['PLAN_SHA256'])]:
+                  assert approval.get(key)==want, key
+              assert approval.get('ordersEnabled') is True
           token=result['token']
           verify(token, Path(os.environ['RUNNER_TEMP'])/'stable4-bundle-public.pem',
-              'dunamishajime-bit/-ai-dex-manager', os.environ['SOURCE_SHA'],
+              'dunamishajime-bit/-ai-dex-manager', signed_sha,
               'STABLE4_SCOPED_RUNNERS', 'dunamishajime-bit', os.environ['PLAN_SHA256'],
               route='GITHUB_ACTIONS', deployment_target='professional-dismanager.net',
               operator_target='DD1296_FINAL_ALLIN_10BPS', orders_enabled=True)
@@ -288,6 +311,31 @@ jobs:
           print('BUNDLE_RUNNERS=6')
           print('GLOBAL_HOLD_REMAINS_ACTIVE=TRUE')
           print('TRADING_MUTATIONS=0')
+          PY
+
+      - name: Finish purpose release claim
+        if: always() && inputs.goal_ci_run_id != ''
+        shell: bash
+        env:
+          BRIDGE: ${{ secrets.DISDEX_HP_APPROVAL_BRIDGE_SECRET }}
+          APPROVAL_ID: ${{ inputs.approval_id }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          set -euo pipefail
+          if [[ ! -f "$RUNNER_TEMP/stable4-goal-claimed" ]]; then exit 0; fi
+          python3 - <<'PY'
+          import json, os, urllib.request
+          success = os.environ['JOB_STATUS'] == 'success'
+          body = json.dumps({'action':'finish_goal_release',
+              'goal_id':os.environ['APPROVAL_ID'],'run_id':os.environ['GITHUB_RUN_ID'],
+              'outcome':'success' if success else 'failure','final':success}).encode()
+          req = urllib.request.Request('https://professional-dismanager.net/api/system/deploy-approval',
+              data=body,method='POST',headers={'Authorization':'Bearer '+os.environ['BRIDGE'],
+              'Content-Type':'application/json'})
+          with urllib.request.urlopen(req,timeout=30) as response:
+              result=json.load(response)
+          assert result.get('ok') is True
+          print('OWNER_GOAL_RELEASE_FINISHED=TRUE')
           PY
 
       - name: Erase ephemeral approval and SSH files
