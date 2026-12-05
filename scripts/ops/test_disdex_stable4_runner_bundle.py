@@ -498,5 +498,61 @@ class Stable4RunnerBundleTests(unittest.TestCase):
         self.assertIn("disdex-quality102-causal-v1-live-runner.ts", command)
 
 
+    def test_goal_claim_accepts_approved_envelope_and_rejects_other_run(self):
+        row = bundle_approval()
+        goal = {
+            "schema": "disdex-owner-purpose-campaign/v1", "kind": "RESTORE_RUNNER_LIVE",
+            "operation": gate.BUNDLE_OPERATION, "scope": gate.BUNDLE_SCOPE,
+            "subject": gate.BUNDLE_SCOPE, "ordersEnabled": True,
+            "target": gate.DEPLOYMENT_TARGET, "safeguardProfile": "FAIL_CLOSED_SIGNED_ROOT_V1",
+        }
+        goal["fingerprint"] = gate.sha256(gate.canonical(goal))
+        row.update(goal=goal, status="DISPATCHED", goalActiveClaim={
+            "candidateSha": "a" * 40, "planSha256": "b" * 64,
+            "runId": RUN_ID, "ciRunId": "12345", "ordersEnabled": True, "claimedAt": NOW-1000,
+        })
+        self.assertEqual(gate.validate_bundle_approval_record(
+            row, approval_id=APPROVAL_ID, run_id=RUN_ID, now_ms=NOW), row)
+        for key, value in [("runId", "999"), ("ordersEnabled", False), ("candidateSha", "invalid")]:
+            with self.subTest(key=key):
+                broken = dict(row, goalActiveClaim=dict(row["goalActiveClaim"], **{key:value}))
+                with self.assertRaises(ValueError):
+                    gate.validate_bundle_approval_record(broken, approval_id=APPROVAL_ID,
+                                                        run_id=RUN_ID, now_ms=NOW)
+        row["goal"] = dict(goal, subject="HYPE_TREND_LONG")
+        with self.assertRaisesRegex(ValueError, "BUNDLE_GOAL_IDENTITY_MISMATCH"):
+            gate.validate_bundle_approval_record(row, approval_id=APPROVAL_ID, run_id=RUN_ID, now_ms=NOW)
+
+    @unittest.skipIf(os.name == "nt", "POSIX launch shell")
+    def test_q102_launch_shell_overrides_inherited_symbols(self):
+        import shlex
+        import subprocess
+        _, command = gate._live_runtime_contract(
+            runner="QUALITY102_CAUSAL_V1", source_sha=gate.BUNDLE_SOURCE_SHA,
+            unit="disdex-quality102-causal-v1@%s.service" % gate.BUNDLE_SOURCE_SHA)
+        script = shlex.split(command)[2].split("; exec ", 1)[0]
+        result = subprocess.run(
+            ["/bin/sh", "-ec", script + '; printf "%s\\n" "$QUALITY102_CAUSAL_V1_SYMBOLS" "$QUALITY102_CAUSAL_V1_SELECTOR_MODE"'],
+            env=dict(os.environ, QUALITY102_CAUSAL_V1_SYMBOLS="TAOUSDT",
+                     QUALITY102_CAUSAL_V1_SELECTOR_MODE="LEGACY"),
+            capture_output=True, text=True, check=True)
+        self.assertEqual(result.stdout.splitlines(), [
+            "SUIUSDT,SEIUSDT,APTUSDT,ARBUSDT,OPUSDT,ENAUSDT,ONDOUSDT,FILUSDT,TRXUSDT", "CAUSAL_V4"])
+
+
+    def test_goal_token_verifies_control_plane_sha_and_runtime_manifest(self):
+        goal_row = {"id": APPROVAL_ID, "goal": {"scope": gate.BUNDLE_SCOPE},
+                    "goalActiveClaim": {"candidateSha": "a" * 40}}
+        with mock.patch.object(gate, "root_immutable"), \
+             mock.patch.object(gate, "_read_bundle_approval_store", return_value=goal_row), \
+             mock.patch("scripts.ops.deploy.disdex_owner_approval.verify", return_value={"nonce": "test"}) as verify:
+            import sys
+            from scripts.ops.deploy import disdex_owner_approval
+            with mock.patch.dict(sys.modules, {"disdex_owner_approval": disdex_owner_approval}):
+                gate._bundle_authorize(approval_id=APPROVAL_ID, run_id=RUN_ID, token="signed")
+            self.assertEqual(verify.call_args.args[3], "a" * 40)
+            self.assertEqual(verify.call_args.args[6], gate.BUNDLE_PLAN_SHA256)
+
+
 if __name__ == "__main__":
     unittest.main()
