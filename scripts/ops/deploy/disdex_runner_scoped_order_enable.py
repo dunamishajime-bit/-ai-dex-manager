@@ -505,7 +505,10 @@ def _install_v96_permit_overlay(state: dict[str, Any], installed: list[Path]) ->
         return None
     locations = state["locations"]
     base = locations["release"] / V96_RISK_MODULE
-    root_immutable(base)
+    st = base.lstat()
+    require(stat.S_ISREG(st.st_mode) and not base.is_symlink()
+            and st.st_uid == 0 and (st.st_mode & 0o222) == 0
+            and st.st_size <= 2_000_000, "V96_SOURCE_NOT_IMMUTABLE")
     content = build_v96_kill_switch_overlay(
         base.read_bytes(), runner=state["runner"],
         permit_module_path=str(locations["permit_module"]),
