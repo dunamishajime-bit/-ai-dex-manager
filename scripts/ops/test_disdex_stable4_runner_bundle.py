@@ -601,7 +601,7 @@ class Stable4RunnerBundleTests(unittest.TestCase):
                 locations = {"release": release, "permit_module": Path("/permit.ts"),
                              "v96_overlay": Path("/overlay/v96.ts")}
                 installed = []
-                with mock.patch.object(gate, "build_v96_kill_switch_overlay", return_value=b"overlay") as build, \\
+                with mock.patch.object(gate, "build_v96_kill_switch_overlay", return_value=b"overlay") as build, \
                      mock.patch.object(gate, "install_exact") as install:
                     if accepted:
                         self.assertEqual(gate._install_v96_permit_overlay(
