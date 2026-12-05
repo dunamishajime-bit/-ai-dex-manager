@@ -1,0 +1,65 @@
+{
+  "actualExitSeparateMarketOrder": true,
+  "archiveNameSearch": {
+    "candidateFilesHashed": 5,
+    "completeFilesystemSearch": false,
+    "directoryCapsReached": 2,
+    "exactPrivateHashMatches": 0,
+    "scope": "bounded named project/archive directories on owner PC; filename-filtered SHA256 search"
+  },
+  "differentDateOperatorStatementExcludedRows": 2,
+  "formalDdAdmissible": false,
+  "formalOwnerAttested": 0,
+  "gitSearch": [
+    {
+      "matchingFiles": 0,
+      "sourceSha": "324159d9fd86e1b3eec3dcea5ed8707ea996ed38"
+    },
+    {
+      "matchingFiles": 0,
+      "sourceSha": "76ed1eed41765220393cc7b568b2e316aa5628bd"
+    },
+    {
+      "matchingFiles": 0,
+      "sourceSha": "df7feca61b45351177dba9a577928589cc6b40c1"
+    }
+  ],
+  "historicalReportStopExactMatches": 1,
+  "historicalSource": {
+    "currentRunnerCandidateCountUnchanged": 185,
+    "previousRunnerCandidateCount": 187,
+    "priorClassificationCandidateOnly": true,
+    "priorClassificationSha": "76ed1eed41765220393cc7b568b2e316aa5628bd",
+    "priorPrivateEvidenceRecovered": false,
+    "report": "DD1296_LIVE_20261005_report.md",
+    "reportReleaseSha": "e9f69394dacbf9abac63829529462714e8316c56"
+  },
+  "limitations": [
+    "Protected position corroborated by historical report and exact stop identity; exit origin not proven by expired stop",
+    "Historical user statements are compatible with FET loss and ETH close, not exact order-ID attestations; mixed fill remains split",
+    "No exact evidence for October 6 TSLA pair; October 9 statement is different event",
+    "No candidate owner reassignment or fee allocation performed; no raw private evidence committed"
+  ],
+  "operatorStatementProvenance": {
+    "ethForcedCloseStatementUtc": "2026-10-10T22:28Z",
+    "exactOrderIdAttestations": 0,
+    "fetLossCloseStatementUtc": "2026-10-06T02:38Z",
+    "rawTranscriptsCommitted": false,
+    "source": "retrieved prior owner conversation statements, not signed receipts",
+    "tslaDifferentCloseStatementUtc": "2026-10-09T05:46Z"
+  },
+  "orderAuthority": false,
+  "ownerCertified": false,
+  "partitionRows": 8,
+  "pastOperatorStatementCompatibleMixedRows": 2,
+  "pastOperatorStatementCompatibleRoundTripRows": 2,
+  "protectedRoundTripCandidateRows": 2,
+  "reportedStopExecuted": false,
+  "reportedStopExpired": true,
+  "schema": "h48-gpt04-operator-origin-audit/v1",
+  "symbolCounts": {
+    "ETHUSDT": 2,
+    "FETUSDT": 4,
+    "TSLAUSDT": 2
+  }
+}
