@@ -1,0 +1,52 @@
+{
+  "formalDdAdmissible": false,
+  "incomeAggregateSha256": "d11bf10bee83a8890f12fec8017d17cd3284c6d4a13d000cb45830674cc980c5",
+  "incomeBoundary": {
+    "chronologicalSortVerified": true,
+    "earliestHistoricalZeroStateVerified": false,
+    "earliestReturnedUtc": "2026-06-05T16:09:31Z",
+    "extraRows": 0,
+    "firstBoundaryTotal": 1,
+    "firstRecordPositive": true,
+    "firstRecordType": "DEPOSIT",
+    "fixedEndTime": 1795851274917,
+    "formalDdAdmissible": false,
+    "fullServerTotal": 1142,
+    "limitations": [
+      "API documentation defines earliest returned record and server total, not a separate account inception attestation",
+      "No inference that unknown earlier activity is impossible; boundary of available Income verified",
+      "No historical owner or mode continuity certification"
+    ],
+    "manifestSha256": "90455257cd4fb566a6aba4d87055460b0f7e54da7eddf5e04649d1047ed77d90",
+    "missingRows": 0,
+    "pageRowCounts": [
+      1000,
+      142
+    ],
+    "preEarliestTotal": 0,
+    "previousExactRows": 1142,
+    "uniqueRows": 1142,
+    "verifiedSignedPages": 4
+  },
+  "limitations": [
+    "Available-history boundary and fixed-end pagination verified; independent earliest wallet/positions observation unavailable",
+    "No inferred zero-state certification, historical mode continuity, owner mapping or DD"
+  ],
+  "orderAuthority": false,
+  "ownerCertified": false,
+  "precedingOrderReview": {
+    "contiguousWindows": true,
+    "daysChecked": 56,
+    "endExclusiveUtc": "2026-06-05T16:09:31+00:00",
+    "formalDdAdmissible": false,
+    "limitations": [
+      "Bounded preceding 56-day allOrders search only; no proof of earlier account inception",
+      "Official docs exclude older canceled/expired zero-fill orders; empty responses are not proof of all historical order activity"
+    ],
+    "manifestSha256": "441c044a3c5da6ac34e936a68f1604759c7fed152db0413d92229c772f4daae6",
+    "returnedOrderRows": 0,
+    "startUtc": "2026-04-10T16:09:31+00:00",
+    "verifiedSignedPages": 8
+  },
+  "schema": "h48-gpt01-earliest-boundary-review/v1"
+}
