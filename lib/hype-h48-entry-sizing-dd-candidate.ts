@@ -69,7 +69,12 @@ export async function evaluateH48SizingDdCandidate(
    ||!e.dd.netMtmPnlUsd||Object.keys(e.dd.netMtmPnlUsd).length!==RUNNER_DD_IDS.length
    ||RUNNER_DD_IDS.some(k=>!Number.isFinite(e.dd.netMtmPnlUsd[k])))return block("DD_ACCOUNT_OR_LEDGER_BINDING_INVALID");
   const dd=evaluateRunnerDdEntry(e.dd,"HYPE",now,c.sourceSha);
-  if(dd.status!=="ENTRY_ALLOWED_BY_THIS_DD_ONLY")return block(dd.reason);
+  if(dd.status!=="ENTRY_ALLOWED_BY_THIS_DD_ONLY"){
+   // The shared DD gate now validates the entire seven-runner ledger before
+   // any runner's threshold. Preserve the H48 ledger-invalid diagnostic at
+   // this boundary without attributing the invalid row to HYPE or relaxing it.
+   return block(dd.reason==="RUNNER_DD_STATE_INVALID"?"RUNNER_LEDGER_STATE_INVALID:PORTFOLIO":dd.reason);
+  }
   // Other runners' losses must not be mislabeled as HYPE DD. Validate all
   // attribution rows, without substituting their maximum for HYPE's.
   for(const k of RUNNER_DD_IDS){
