@@ -398,6 +398,28 @@ class Stable4RunnerBundleTests(unittest.TestCase):
                 unit=unit, now_ms=NOW, require_monitor_only=True,
             )
 
+    def test_runner_heartbeat_validation_rejects_stale_last_tick(self):
+        unit = "disdex-idle-priority-short@e4d100c5ad3aa09f61a702bc9d22fd21f2f96754.service"
+        value = {
+            "schema": "disdex-runner-heartbeat/v1",
+            "runnerId": "IDLE_PRIORITY_SHORT",
+            "serviceUnit": unit,
+            "runtimeSha": gate.BUNDLE_SOURCE_SHA,
+            "expectedSha": gate.BUNDLE_SOURCE_SHA,
+            "workingDirectory": f"/home/deploy/disdex-trading/releases/{gate.BUNDLE_SOURCE_SHA}",
+            "mode": "MONITOR_ONLY",
+            "newOrdersAllowed": False,
+            "orderPermission": "DENIED_BLOCKED",
+            "heartbeatAt": NOW - 1_000,
+            "lastTickAt": NOW - gate.HEARTBEAT_MAX_AGE_MS - 1,
+        }
+        with self.assertRaisesRegex(ValueError, "RUNNER_TICK_STALE"):
+            gate.validate_runner_heartbeat(
+                value, runner="IDLE_PRIORITY_SHORT", source_sha=gate.BUNDLE_SOURCE_SHA,
+                unit=unit, now_ms=NOW, require_monitor_only=True,
+            )
+
+
     def test_service_stability_accepts_three_unchanged_samples(self):
         snapshot = {
             "activeState": "active",
