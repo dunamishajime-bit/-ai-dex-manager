@@ -575,7 +575,7 @@ def build_env(*, runner: str, source_sha: str, plan_sha256: str, approval_id: st
     ).encode("ascii")
 
 
-def _shell_export_live_command(*, source_sha: str, release: str, command: str, include_q102_runtime: bool = False) -> str:
+def _shell_export_live_command(*, source_sha: str, release: str, command: str, include_q102_runtime: bool = False, extra_exports: tuple[str, ...] = ()) -> str:
     """Override stale inherited EnvironmentFile lineage for the live command.
 
     Some legacy unit templates still load an older release SHA from an
@@ -602,6 +602,10 @@ def _shell_export_live_command(*, source_sha: str, release: str, command: str, i
     ]
     if include_q102_runtime:
         exports.append(f"DISDEX_Q102_RUNTIME_SHA={source_sha}")
+    # EnvironmentFile entries are evaluated independently of Environment=.
+    # Export runner-specific adopted caps in the launch shell too, so a stale
+    # legacy cap cannot make a signed LIVE transition fail closed or drift.
+    exports.extend(extra_exports)
     script = f"export {' '.join(exports)}; exec {command}"
     return f"/bin/sh -ec {shlex.quote(script)}"
 
@@ -734,6 +738,11 @@ def _live_runtime_contract(*, runner: str, source_sha: str, unit: str) -> tuple[
         release=release,
         command=command,
         include_q102_runtime=runner == "QUALITY102_CAUSAL_V1",
+        extra_exports=(
+            "PENGU_DUAL_LS_V2_MAX_GROSS=1.0",
+            "PENGU_GROSS_CAP=1.0",
+            "PENGU_DUAL_LS_V2_PORTFOLIO_GROSS_CAP=3.0",
+        ) if runner == "PENGU_V8" else (),
     )
     return env, command
 
