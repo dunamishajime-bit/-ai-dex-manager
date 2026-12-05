@@ -7,7 +7,8 @@ import {makeH48ShadowWireTick} from "../lib/hype-h48-shadow-display";
 
 const sha="d767e3b3ad1624742ddbd15221dc29f53977a114",now=Date.UTC(2026,11,4,0);
 const pin:H48NativeJournalPin={expectedSha:sha,serviceUnit:"disdex-h48-native-shadow@"+sha+".service",
-  releaseRoot:"/home/deploy/disdex-trading/releases/"+sha,maxAgeMs:2000};
+  releaseRoot:"/home/deploy/disdex-trading/releases/"+sha,maxAgeMs:2000,
+  expectedExecPath:"/usr/bin/node",expectedExecArgv:"node scripts/disdex-hype-h48-native-shadow.ts --protected-stop8-shadow --daemon"};
 test("unpopulated reviewed registry leaves default HP display HOLD without executing commands",async()=>{
   assert.equal(loadReviewedH48NativeDisplaySource(),undefined);
   const data=await attachH48NativeShadowObservation({serviceActive:true},loadReviewedH48NativeDisplaySource(),()=>now);
@@ -19,7 +20,8 @@ test("invalid or ambiguous pins never reach journal factory",()=>{
   let calls=0;
   const factory=()=>{calls++;throw Error("unexpected factory");};
   for(const pins of [[],[pin,pin],[{...pin,serviceUnit:"disdex-hype-long@"+sha+".service"}],
-    [{...pin,expectedSha:"bad"}],[{...pin,releaseRoot:"/tmp"}],[{...pin,maxAgeMs:0}]]){
+    [{...pin,expectedSha:"bad"}],[{...pin,releaseRoot:"/tmp"}],[{...pin,maxAgeMs:0}],
+    [{...pin,expectedExecPath:"/bin/sh"}],[{...pin,expectedExecArgv:"node --self-test"}]]){
     assert.equal(selectH48ReviewedDisplaySource(pins,factory),undefined);
   }
   assert.equal(calls,0);

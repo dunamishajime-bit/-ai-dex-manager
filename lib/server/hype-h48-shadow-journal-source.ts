@@ -6,6 +6,7 @@ import type {H48NativeShadowSource} from "./hype-h48-shadow-observability";
 const execute=promisify(execFile);
 export type H48NativeJournalPin=Readonly<{
   expectedSha:string;serviceUnit:string;releaseRoot:string;maxAgeMs:number;
+  expectedExecPath:string;expectedExecArgv:string;
 }>;
 export type H48NativeJournalReader=Readonly<{
   run:(program:"systemctl"|"journalctl",args:readonly string[])=>Promise<string>;
@@ -20,6 +21,41 @@ const localReader:H48NativeJournalReader={
   },
   readReleaseMarker:async(path)=>readFile(path,"utf8"),
 };
+const nativeArgs="scripts/disdex-hype-h48-native-shadow.ts --protected-stop8-shadow --daemon";
+/** Proposed direct-Node service contract. No default executable/argv or
+ * automatic discovery. A wrapper or a differently formatted systemd record
+ * remains HOLD until the actual service is independently reviewed. */
+export function isH48NativeJournalPin(pin:unknown):pin is H48NativeJournalPin{
+  if(!pin||typeof pin!=="object"||Array.isArray(pin))return false;
+  const p=pin as Partial<H48NativeJournalPin>;
+  if(typeof p.expectedSha!=="string"||!(/^[a-f0-9]{40}$/.test(p.expectedSha))||
+     p.serviceUnit!=="disdex-h48-native-shadow@"+p.expectedSha+".service"||
+     p.releaseRoot!=="/home/deploy/disdex-trading/releases/"+p.expectedSha||
+     typeof p.maxAgeMs!=="number"||!Number.isSafeInteger(p.maxAgeMs)||p.maxAgeMs<=0||
+     typeof p.expectedExecPath!=="string"||
+     !(/^\/(?:[A-Za-z0-9_-][A-Za-z0-9_.-]*\/)*node$/.test(p.expectedExecPath)))return false;
+  return [p.expectedExecPath,"node"].some(exe=>
+    p.expectedExecArgv===exe+" "+nativeArgs||
+    p.expectedExecArgv===exe+" --import tsx "+nativeArgs);
+}
+function inspectExecStart(raw:string,pin:H48NativeJournalPin,pid:string):boolean{
+  if(!raw.startsWith("{ ")||!raw.endsWith(" }"))return false;
+  const body=raw.slice(2,-2);
+  if(/[{}\r\n]/.test(body)||!body.endsWith(" ;"))return false;
+  const parts=body.slice(0,-2).split(" ; ");
+  const fields=new Map<string,string>();
+  for(const part of parts){
+    const at=part.indexOf("=");
+    if(at<=0||fields.has(part.slice(0,at)))return false;
+    const key=part.slice(0,at);
+    if(!["path","argv[]","ignore_errors","start_time","stop_time","pid","code","status"].includes(key))return false;
+    fields.set(key,part.slice(at+1));
+  }
+  return fields.get("path")===pin.expectedExecPath&&
+    fields.get("argv[]")===pin.expectedExecArgv&&
+    (!fields.has("pid")||fields.get("pid")===pid)&&
+    (!fields.has("ignore_errors")||fields.get("ignore_errors")==="no");
+}
 function inspectUnit(raw:string,pin:H48NativeJournalPin){
   const values=new Map<string,string>();
   for(const line of raw.trim().split(/\r?\n/)){
@@ -35,9 +71,7 @@ function inspectUnit(raw:string,pin:H48NativeJournalPin){
      values.get("ActiveState")!=="active"||values.get("SubState")!=="running"||
      values.get("WorkingDirectory")!==pin.releaseRoot||
      !id||!(/^[a-f0-9]{32}$/).test(id)||!pid||!(/^[1-9][0-9]*$/).test(pid)||
-     !/(?:^|\s)scripts\/disdex-hype-h48-native-shadow\.ts(?:\s|;|$)/.test(start)||
-     !/(?:^|\s)--protected-stop8-shadow(?:\s|;|$)/.test(start)||
-     /--initialize-shadow-if-flat/.test(start))return deny();
+     !inspectExecStart(start,pin,pid))return deny();
   return {id,pid};
 }
 /** Concrete local journal reader, opt-in only after independent review of a
@@ -49,10 +83,7 @@ export function makeH48NativeJournalSource(
   reviewedPin:H48NativeJournalPin,reader:H48NativeJournalReader=localReader,
 ):H48NativeShadowSource{
   const pin={...reviewedPin};
-  if(!/^[a-f0-9]{40}$/.test(pin.expectedSha)||
-     pin.serviceUnit!=="disdex-h48-native-shadow@"+pin.expectedSha+".service"||
-     pin.releaseRoot!=="/home/deploy/disdex-trading/releases/"+pin.expectedSha||
-     !Number.isSafeInteger(pin.maxAgeMs)||pin.maxAgeMs<=0)return deny();
+  if(!isH48NativeJournalPin(pin))return deny();
   const show=async()=>inspectUnit(await reader.run("systemctl",["show",pin.serviceUnit,
     "--no-pager","--property=Id,LoadState,ActiveState,SubState,WorkingDirectory,InvocationID,MainPID,ExecStart"]),pin);
   return {expectedSha:pin.expectedSha,maxAgeMs:pin.maxAgeMs,readCompleteOrderedLog:async()=>{
