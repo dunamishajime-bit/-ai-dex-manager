@@ -20,3 +20,12 @@ export async function immutable(path:string,limit:number){
   return b;
  }finally{await f.close()}
 }
+
+/** Runtime certificate, plan, receipt, owner key and permit readback must
+ * enforce the same protected filesystem checks as the issuer. All these
+ * artifacts have a bounded 16 KiB canonical representation. Read-only;
+ * does not grant authority and does not accept alternate production paths.
+ */
+export function readH48Stop8RootArtifact(path:string){
+ return immutable(path,16384);
+}

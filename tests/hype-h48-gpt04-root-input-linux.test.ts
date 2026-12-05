@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {mkdtemp,mkdir,writeFile,chmod,chown,link,symlink,rm} from "node:fs/promises";
 import {join} from "node:path";
 import {execFileSync} from "node:child_process";
-import {directory,immutable} from "../lib/hype-h48-stop8-protected-input";
+import {directory,immutable,readH48Stop8RootArtifact} from "../lib/hype-h48-stop8-protected-input";
 
 const rootLinux=process.platform==="linux"&&process.getuid?.()===0&&process.getgid?.()===0;
 const fixture=async(fn:(dir:string)=>Promise<void>)=>{
@@ -59,4 +59,20 @@ test("Linux rejects directory and FIFO without blocking", {skip:!rootLinux,timeo
  await assert.rejects(immutable(d,128),/UNTRUSTED_INPUT_FILE/);
  const fifo=join(d,"fifo");execFileSync("mkfifo",[fifo]);await chmod(fifo,0o444);
  await assert.rejects(immutable(fifo,128),/UNTRUSTED_INPUT_FILE/);
+}));
+
+test("Runtime readback accepts bounded root-owned artifact and rejects oversized or hardlinked data",options,()=>fixture(async d=>{
+ const p=await immutableFile(d);
+ assert.equal((await readH48Stop8RootArtifact(p)).toString(),"offline fixture");
+ const large=join(d,"large");await writeFile(large,Buffer.alloc(16385),{mode:0o444});
+ await assert.rejects(readH48Stop8RootArtifact(large),/UNTRUSTED_INPUT_FILE/);
+ await link(p,join(d,"duplicate"));
+ await assert.rejects(readH48Stop8RootArtifact(p),/UNTRUSTED_INPUT_FILE/);
+}));
+test("Runtime readback rejects mutable and symlink ancestor paths",options,()=>fixture(async d=>{
+ const a=join(d,"ancestor");await mkdir(a,{mode:0o700});const p=await immutableFile(a);
+ const alias=join(d,"alias");await symlink(a,alias);
+ await assert.rejects(readH48Stop8RootArtifact(join(alias,"fixture")),/UNTRUSTED_DIRECTORY/);
+ await chmod(a,0o770);
+ await assert.rejects(readH48Stop8RootArtifact(p),/UNTRUSTED_DIRECTORY/);
 }));
