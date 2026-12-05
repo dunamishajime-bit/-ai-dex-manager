@@ -83,7 +83,7 @@ jobs:
           TARGET_SHA: ${{ inputs.target_sha }}
           GOAL_ID: ${{ inputs.goal_id }}
           GOAL_PLAN_SHA256: ${{ inputs.goal_plan_sha256 }}
-          GOAL_EXECUTION_PLAN_SHA256: ${{ steps.bind.outputs.goal_execution_plan_sha256 }}
+          EXECUTION_PLAN_SHA256: ${{ inputs.execution_plan_sha256 }}
           CI_RUN_ID: ${{ inputs.ci_run_id }}
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -132,7 +132,7 @@ jobs:
           TARGET_SHA: ${{ steps.bind.outputs.target_sha }}
           GOAL_ID: ${{ inputs.goal_id }}
           GOAL_PLAN_SHA256: ${{ inputs.goal_plan_sha256 }}
-          EXECUTION_PLAN_SHA256: ${{ inputs.execution_plan_sha256 }}
+          GOAL_EXECUTION_PLAN_SHA256: ${{ steps.bind.outputs.goal_execution_plan_sha256 }}
           CI_RUN_ID: ${{ inputs.ci_run_id }}
           RUN_ID: ${{ github.run_id }}
           BRIDGE: ${{ secrets.DISDEX_HP_APPROVAL_BRIDGE_SECRET }}
