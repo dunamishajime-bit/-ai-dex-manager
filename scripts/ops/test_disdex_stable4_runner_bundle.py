@@ -103,6 +103,20 @@ class Stable4RunnerBundleTests(unittest.TestCase):
                             "40331339c89e86617a94b054cf22c32d3dc930369d75ff4d7bc441ae2d8528e5"
                             for entry in gate.BUNDLE_ENTRIES))
 
+    def test_idle_monitor_publishes_sha_bound_tick_from_real_cycle(self):
+        source = Path("scripts/disdex-idle-priority-short-live-runner.ts").read_text(encoding="utf-8")
+        self.assertIn('from "../lib/disdex-runner-tick-heartbeat"', source)
+        self.assertIn('runnerId: "IDLE_PRIORITY_SHORT"', source)
+        self.assertIn("serviceUnit:", source)
+        self.assertIn("runtime.runtimeSha", source)
+        self.assertIn("await publishMonitorTick(runtime, result, tickStartedAt);", source)
+        self.assertIn("newOrdersAllowed: false", source)
+
+    def test_idle_monitor_service_can_write_audited_health_tick_path(self):
+        source = Path("scripts/ops/deploy/disdex_stable4_dd30_monitor_cutover.py").read_text(encoding="utf-8")
+        self.assertIn("DISDEX_RUNNER_TICK_HEARTBEAT_ROOT=/var/lib/disdex/runner-health", source)
+        self.assertIn("/var/lib/disdex/runner-health", source)
+
     def test_bundle_approval_is_single_exact_identity(self):
         row = gate.validate_bundle_approval_record(
             bundle_approval(), approval_id=APPROVAL_ID, run_id=RUN_ID, now_ms=NOW,
@@ -321,6 +335,145 @@ class Stable4RunnerBundleTests(unittest.TestCase):
                         release=candidate,
                         tsx=candidate / "node_modules" / ".bin" / "tsx",
                     )
+
+
+    def test_runner_heartbeat_validation_accepts_fresh_sha_bound_record(self):
+        unit = "disdex-pengu-dual-ls-v2@e4d100c5ad3aa09f61a702bc9d22fd21f2f96754.service"
+        value = {
+            "schema": "disdex-runner-heartbeat/v1",
+            "runnerId": "PENGU_V8",
+            "serviceUnit": unit,
+            "runtimeSha": gate.BUNDLE_SOURCE_SHA,
+            "expectedSha": gate.BUNDLE_SOURCE_SHA,
+            "workingDirectory": f"/home/deploy/disdex-trading/releases/{gate.BUNDLE_SOURCE_SHA}",
+            "mode": "MONITOR_ONLY",
+            "newOrdersAllowed": False,
+            "orderPermission": "DENIED_BLOCKED",
+            "heartbeatAt": NOW - 1_000,
+            "lastTickAt": NOW - 2_000,
+            "mainPid": 1234,
+            "nRestarts": 0,
+        }
+        result = gate.validate_runner_heartbeat(
+            value, runner="PENGU_V8", source_sha=gate.BUNDLE_SOURCE_SHA,
+            unit=unit, now_ms=NOW, require_monitor_only=True,
+        )
+        self.assertEqual(result["runner"], "PENGU_V8")
+        self.assertEqual(result["heartbeatAt"], NOW - 1_000)
+
+    def test_v52_monitor_heartbeat_contract_accepts_native_readonly_schema(self):
+        unit = "disdex-v52-aster-only@e4d100c5ad3aa09f61a702bc9d22fd21f2f96754.service"
+        value = {
+            "schema": "disdex-v52-monitor-heartbeat/v1",
+            "runnerId": "V52_MONITOR",
+            "serviceUnit": unit,
+            "runtimeSha": gate.BUNDLE_SOURCE_SHA,
+            "expectedSha": gate.BUNDLE_SOURCE_SHA,
+            "workingDirectory": f"/home/deploy/disdex-trading/releases/{gate.BUNDLE_SOURCE_SHA}",
+            "mode": "MONITOR_ONLY",
+            "newOrdersAllowed": False,
+            "orderPermission": None,
+            "permissionEvaluation": "MONITOR_ONLY_NO_ORDER_PATH",
+            "status": "observing",
+            "heartbeatAt": NOW - 1_000,
+            "lastTickAt": NOW - 2_000,
+            "mainPid": 1234,
+            "nRestarts": None,
+            "ordersSent": 0,
+            "cancelsSent": 0,
+            "positionChangesSent": 0,
+        }
+        result = gate.validate_runner_heartbeat(
+            value, runner="V52", source_sha=gate.BUNDLE_SOURCE_SHA,
+            unit=unit, now_ms=NOW, require_monitor_only=True,
+        )
+        self.assertEqual(result["runner"], "V52")
+        self.assertEqual(result["orderPermission"], None)
+
+
+    def test_runner_heartbeat_validation_rejects_stale_record(self):
+        unit = "disdex-pengu-dual-ls-v2@e4d100c5ad3aa09f61a702bc9d22fd21f2f96754.service"
+        value = {
+            "schema": "disdex-runner-heartbeat/v1",
+            "runnerId": "PENGU_V8",
+            "serviceUnit": unit,
+            "runtimeSha": gate.BUNDLE_SOURCE_SHA,
+            "expectedSha": gate.BUNDLE_SOURCE_SHA,
+            "workingDirectory": f"/home/deploy/disdex-trading/releases/{gate.BUNDLE_SOURCE_SHA}",
+            "mode": "MONITOR_ONLY",
+            "newOrdersAllowed": False,
+            "orderPermission": "DENIED_BLOCKED",
+            "heartbeatAt": NOW - gate.HEARTBEAT_MAX_AGE_MS - 1,
+            "lastTickAt": NOW - gate.HEARTBEAT_MAX_AGE_MS - 2,
+        }
+        with self.assertRaisesRegex(ValueError, "RUNNER_HEARTBEAT_STALE"):
+            gate.validate_runner_heartbeat(
+                value, runner="PENGU_V8", source_sha=gate.BUNDLE_SOURCE_SHA,
+                unit=unit, now_ms=NOW, require_monitor_only=True,
+            )
+
+    def test_runner_heartbeat_validation_rejects_stale_last_tick(self):
+        unit = "disdex-idle-priority-short@e4d100c5ad3aa09f61a702bc9d22fd21f2f96754.service"
+        value = {
+            "schema": "disdex-runner-heartbeat/v1",
+            "runnerId": "IDLE_PRIORITY_SHORT",
+            "serviceUnit": unit,
+            "runtimeSha": gate.BUNDLE_SOURCE_SHA,
+            "expectedSha": gate.BUNDLE_SOURCE_SHA,
+            "workingDirectory": f"/home/deploy/disdex-trading/releases/{gate.BUNDLE_SOURCE_SHA}",
+            "mode": "MONITOR_ONLY",
+            "newOrdersAllowed": False,
+            "orderPermission": "DENIED_BLOCKED",
+            "heartbeatAt": NOW - 1_000,
+            "lastTickAt": NOW - gate.HEARTBEAT_MAX_AGE_MS - 1,
+        }
+        with self.assertRaisesRegex(ValueError, "RUNNER_TICK_STALE"):
+            gate.validate_runner_heartbeat(
+                value, runner="IDLE_PRIORITY_SHORT", source_sha=gate.BUNDLE_SOURCE_SHA,
+                unit=unit, now_ms=NOW, require_monitor_only=True,
+            )
+
+
+    def test_service_stability_accepts_three_unchanged_samples(self):
+        snapshot = {
+            "activeState": "active",
+            "subState": "running",
+            "pid": 1234,
+            "nRestarts": 2,
+            "workingDirectory": f"/home/deploy/disdex-trading/releases/{gate.BUNDLE_SOURCE_SHA}",
+        }
+        with mock.patch.object(gate, "_service_runtime_snapshot", return_value=snapshot), \
+             mock.patch.object(gate, "validate_runner_heartbeat"), \
+             mock.patch.object(gate, "_now_ms", return_value=NOW):
+            result = gate.validate_service_runtime_stability(
+                unit="disdex-pengu-dual-ls-v2@e4d100c5ad3aa09f61a702bc9d22fd21f2f96754.service",
+                runner="PENGU_V8", source_sha=gate.BUNDLE_SOURCE_SHA,
+                expected_pid=1234, expected_nrestarts=2,
+                sample_count=3, interval_seconds=0, sleep_fn=lambda _seconds: None,
+            )
+        self.assertEqual(result["samples"], 3)
+        self.assertEqual(result["nRestarts"], 2)
+
+    def test_service_stability_rejects_restart_count_change(self):
+        first = {
+            "activeState": "active", "subState": "running", "pid": 1234,
+            "nRestarts": 2,
+            "workingDirectory": f"/home/deploy/disdex-trading/releases/{gate.BUNDLE_SOURCE_SHA}",
+        }
+        changed = dict(first)
+        changed["nRestarts"] = 3
+        snapshots = iter((first, first, changed))
+        with mock.patch.object(gate, "_service_runtime_snapshot", side_effect=lambda _unit: next(snapshots)), \
+             mock.patch.object(gate, "validate_runner_heartbeat"), \
+             mock.patch.object(gate, "_now_ms", return_value=NOW):
+            with self.assertRaisesRegex(ValueError, "RUNNER_RESTART_COUNT_CHANGED"):
+                gate.validate_service_runtime_stability(
+                    unit="disdex-pengu-dual-ls-v2@e4d100c5ad3aa09f61a702bc9d22fd21f2f96754.service",
+                    runner="PENGU_V8", source_sha=gate.BUNDLE_SOURCE_SHA,
+                    expected_pid=1234, expected_nrestarts=2,
+                    sample_count=3, interval_seconds=0, sleep_fn=lambda _seconds: None,
+                )
+
 
 if __name__ == "__main__":
     unittest.main()
