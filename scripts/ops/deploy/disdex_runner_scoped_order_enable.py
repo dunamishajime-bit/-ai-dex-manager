@@ -775,11 +775,11 @@ def _live_runtime_contract(*, runner: str, source_sha: str, unit: str) -> tuple[
         release=release,
         command=command,
         include_q102_runtime=runner == "QUALITY102_CAUSAL_V1",
-        extra_exports=(
+        extra_exports=tuple(line[len("Environment="):] for line in env) + ((
             "PENGU_DUAL_LS_V2_MAX_GROSS=1.0",
             "PENGU_GROSS_CAP=1.0",
             "PENGU_DUAL_LS_V2_PORTFOLIO_GROSS_CAP=3.0",
-        ) if runner == "PENGU_V8" else (),
+        ) if runner == "PENGU_V8" else ()),
     )
     return env, command
 
