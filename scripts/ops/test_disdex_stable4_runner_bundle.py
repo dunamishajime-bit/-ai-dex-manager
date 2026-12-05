@@ -540,5 +540,19 @@ class Stable4RunnerBundleTests(unittest.TestCase):
             "SUIUSDT,SEIUSDT,APTUSDT,ARBUSDT,OPUSDT,ENAUSDT,ONDOUSDT,FILUSDT,TRXUSDT", "CAUSAL_V4"])
 
 
+    def test_goal_token_verifies_control_plane_sha_and_runtime_manifest(self):
+        goal_row = {"id": APPROVAL_ID, "goal": {"scope": gate.BUNDLE_SCOPE},
+                    "goalActiveClaim": {"candidateSha": "a" * 40}}
+        with mock.patch.object(gate, "root_immutable"), \
+             mock.patch.object(gate, "_read_bundle_approval_store", return_value=goal_row), \
+             mock.patch("scripts.ops.deploy.disdex_owner_approval.verify", return_value={"nonce": "test"}) as verify:
+            import sys
+            from scripts.ops.deploy import disdex_owner_approval
+            with mock.patch.dict(sys.modules, {"disdex_owner_approval": disdex_owner_approval}):
+                gate._bundle_authorize(approval_id=APPROVAL_ID, run_id=RUN_ID, token="signed")
+            self.assertEqual(verify.call_args.args[3], "a" * 40)
+            self.assertEqual(verify.call_args.args[6], gate.BUNDLE_PLAN_SHA256)
+
+
 if __name__ == "__main__":
     unittest.main()
