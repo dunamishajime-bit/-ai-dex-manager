@@ -586,6 +586,35 @@ class Stable4RunnerBundleTests(unittest.TestCase):
             self.assertIn(binding, command)
 
 
+    def test_v96_source_accepts_root_owned_readonly_deploy_group_only(self):
+        for uid, mode, accepted in ((0, stat.S_IFREG | 0o444, True),
+                                    (1000, stat.S_IFREG | 0o444, False),
+                                    (0, stat.S_IFREG | 0o644, False)):
+            with self.subTest(uid=uid, mode=mode):
+                source = mock.Mock()
+                source.lstat.return_value = SimpleNamespace(st_mode=mode, st_uid=uid,
+                                                              st_gid=1000, st_size=100)
+                source.is_symlink.return_value = False
+                source.read_bytes.return_value = b"immutable v96 source"
+                release = mock.MagicMock()
+                release.__truediv__.return_value = source
+                locations = {"release": release, "permit_module": Path("/permit.ts"),
+                             "v96_overlay": Path("/overlay/v96.ts")}
+                installed = []
+                with mock.patch.object(gate, "build_v96_kill_switch_overlay", return_value=b"overlay") as build, \\
+                     mock.patch.object(gate, "install_exact") as install:
+                    if accepted:
+                        self.assertEqual(gate._install_v96_permit_overlay(
+                            {"runner": "PENGU_V8", "locations": locations}, installed), b"overlay")
+                        install.assert_called_once_with(locations["v96_overlay"], b"overlay")
+                        self.assertEqual(installed, [locations["v96_overlay"]])
+                    else:
+                        with self.assertRaisesRegex(ValueError, "V96_SOURCE_NOT_IMMUTABLE"):
+                            gate._install_v96_permit_overlay(
+                                {"runner": "PENGU_V8", "locations": locations}, installed)
+                        build.assert_not_called()
+                        install.assert_not_called()
+
     def test_v96_overlay_is_only_mounted_for_legacy_private_readers(self):
         for entry in gate.BUNDLE_ENTRIES:
             with self.subTest(runner=entry["runner"]):
