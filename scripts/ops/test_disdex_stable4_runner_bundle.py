@@ -573,6 +573,18 @@ class Stable4RunnerBundleTests(unittest.TestCase):
                 self.assertEqual({key: actual.get(key) for key in expected}, expected)
 
 
+    def test_v4_live_contract_keeps_monitor_budget_proxy_binding(self):
+        env, command = gate._live_runtime_contract(
+            runner="V12_V4", source_sha=gate.BUNDLE_SOURCE_SHA,
+            unit=f"disdex-v12-v4@{gate.BUNDLE_SOURCE_SHA}.service")
+        required = (
+            "DISDEX_ASTER_GLOBAL_RATE_BUDGET_PATH=/var/lib/disdex/shared/aster-rate-budget.json",
+            f"DISDEX_ASTER_RATE_BUDGET_PROXY_SOCKET=/run/disdex-v4-budget-{gate.BUNDLE_SOURCE_SHA}/budget.sock",
+        )
+        for binding in required:
+            self.assertIn("Environment=" + binding, env)
+            self.assertIn(binding, command)
+
     def test_pengu_dropin_grants_only_exact_live_state_directory(self):
         for entry in gate.BUNDLE_ENTRIES:
             with self.subTest(runner=entry["runner"]):
