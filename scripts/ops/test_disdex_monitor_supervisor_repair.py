@@ -49,6 +49,8 @@ def pins():
 
 class MonitorSupervisorRepairTests(unittest.TestCase):
     def test_target_pins_and_safety_pins_are_separate(self):
+        source = MODULE_PATH.read_text(encoding="utf-8")
+        self.assertIn('runner_pins = pins["runners"]', source)
         rendered = MODULE.build_watchdog_env(TARGET, {"runners": pins()})
         self.assertIn(f"DISDEX_WATCHDOG_EXPECTED_SHA={TARGET}", rendered)
         self.assertIn(f"DISDEX_WATCHDOG_Q102_EXPECTED_SHA={TARGET}", rendered)
