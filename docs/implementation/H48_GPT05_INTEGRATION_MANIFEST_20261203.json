@@ -89,7 +89,7 @@
     ".github/workflows/disdex-h48-gpt04-offline-ci.yml": "44019a674ad7ff0ecd2e3d3163af9e0c27580bf7fd90405ad58a971c8f80f348",
     ".github/workflows/disdex-h48-gpt05-offline-integration-ci.yml": "58a0f5bc24e756b79d341c9661b1e9e98491f9a0c1434213c8dcf59e00e2ddc2",
     ".github/workflows/disdex-h48-stop8-source-ci.yml": "569dadc20a81e13876e6240a73ceb6de5dcbd375d25c02497594b22c17dec55d",
-    ".github/workflows/disdex-stable4-runner-bundle-order-enable.yml": "fcaf3da695dd3b2c1cf37849071e0b776df777cc6d73ae37bbaee62443ba0e85",
+    ".github/workflows/disdex-stable4-runner-bundle-order-enable.yml": "61844a72513e0067bb606df6dea8a7b475725972107af0b1686c6e8a696a8618",
     ".github/workflows/disdex-v4-hp-approval-request.yml": "dcec0d43b0e38c09ddfb70183d89a12c99b3ff3cca596bb440cc78f256590ea3",
     "app/api/admin/deploy-approval/route.ts": "62a70230ef64e86271c49852d5ecfef2913f1d084f856e2ebf06d60c9a61f7c3",
     "app/api/production-approval/route.ts": "8c273f0f05fa61f9db068df4b9f2982e65ef57b747a58a4530c056420863b63e",
@@ -97,8 +97,8 @@
     "app/production-approval/page.tsx": "4cf65358000706fccd6a0990c0b5a3b52946af7536a4ec338254b0d418a66724",
     "components/features/H48NativeShadowPanel.tsx": "4fe774e92a80e538479c90a7a31135389d93525b6579adef53a4b5e9e3332dbb",
     "components/features/HypeDecisionPanel.tsx": "e1cd926655f6faf8e556a5a051ae4133ef85e01b0316701e9a6d51d04a3fb750",
-    "config/stable4-dd30-runner-bundle-manifest.json": "6a5e03a4e6caeb643a0ad1fc14d54dca15892dcb9cd479651d01d20c8f8240a7",
-    "config/stable4-dd30-runner-plan.json": "6facf317c30a1235c547e4d5b153115eaf74b27605007bf6c967ef93fed6e39d",
+    "config/stable4-dd30-runner-bundle-manifest.json": "82a629290585e45d247d310e9020f92d6769b6495fba1e82c95c3cc001e0075c",
+    "config/stable4-dd30-runner-plan.json": "8e3b39f87ba55e83355a0082a041a8f939b029ea8806f8168d82dbfabff4a04c",
     "docs/implementation/H48_GPT02_T05_SIZING_ORIGINAL_20261202.md": "3e68b8407ae3f335d11362b6ced9df3b395706834ea2e1a94a541404a794d5df",
     "docs/implementation/H48_GPT02_T06_DD_EVIDENCE_20261202.md": "a9142834c08586b91299c270602ab361a7014582415c98ed163db409f56175fa",
     "docs/implementation/H48_GPT02_T07_SIZING_DD_CONTRACT_20261202.md": "d48fb173cb82beef3ebd36d8b87a815f90c81c886e01cec73f7bc91ca21be5cf",
@@ -111,7 +111,7 @@
     "docs/implementation/H48_GPT04_T14_HP_APPROVAL_CONTRACT_20261202.md": "c17366741649d5b5327029fe22954baf2a04bc803b2f190ecb89fe8d278446de",
     "docs/implementation/H48_GPT04_T15_ROOT_ISSUER_AUDIT_20261202.md": "1b2563ef365795542f13b1c5f9f9be52be72e16f0cfb641074ed3e7ed2da778a",
     "docs/implementation/H48_GPT04_T16_HP_HANDOFF_20261202.md": "b2283c45ca957c9a2d85b225110cb605ec80d23e40453bfa06ea41055268e918",
-    "docs/implementation/H48_GPT05_FINAL_HANDOFF_20261203.md": "2a1c5e0133caa98f12dfcacebcb8a1b7ac0bdf8dda04e4cf15a718b19a4cd2a2",
+    "docs/implementation/H48_GPT05_FINAL_HANDOFF_20261203.md": "fbc632cdeb2b8ab43a5a3cd2ceecebf1797f294e897164bab48433e2c151949d",
     "docs/implementation/H48_STOP8_CERTIFICATE_PREFLIGHT_20261201.json": "591539d9266a4e941c6757dcefbf2056357a7e0a6fd763c20b128e6df4d8bc1a",
     "docs/implementation/H48_STOP8_CERTIFICATE_PREPARATION_20261201.md": "a3d1ede30a5ab71f1d49f7347cf28fd9aabba617359bb85cd52e4a1f872e0fc9",
     "docs/implementation/H48_STOP8_DD_CONTINUITY_AUDIT_20261202.md": "e7670da1d80f0d4d68f9dd445706e1aaa16e61f7000c433df3df17d47cf2c0c1",
@@ -135,6 +135,7 @@
     "docs/research/h48-gpt01-official-mtm-20261202/aster-mtm-precision-review.json": "dd82f263f64b22c6f5dfa62c08dd16f40dd6d7a9b94da28e04a297bf2cb2a3ad",
     "docs/research/h48-gpt01-official-mtm-20261202/aster-official-window-coverage-review.json": "0df2d299a0acc86a2c24e1283b81c0b7318e113fdf0149ca9bd9a1d79e61c046",
     "docs/research/h48-gpt01-official-mtm-20261202/aster-order-notification-review.json": "80f03ba031605255a5ac8589027af97c3786b044d1d242c3ffb4da906643fa12",
+    "docs/research/h48-gpt01-official-mtm-20261202/aster-prewindow-boundary-review.json": "00e4638014b0c8a794248b760d7726127e3c2f5702e7ed13d60e27bb440ea5a1",
     "docs/research/h48-gpt01-official-mtm-20261202/aster-remaining-runner-review.json": "22d1712830e5976b6d647c3265d6c325ec97823d0ee3e3bc6cfcd5abc97950bc",
     "docs/research/h48-gpt01-official-mtm-20261202/aster-reverse-entry-manual-review.json": "b8c3f94ee523a87dbfe0cb08a6b5ee003205e92b5a9136048a627f955a70733d",
     "docs/research/h48-gpt01-official-mtm-20261202/aster-signed-joined-review.json": "cd0bf1c47afd2408258c9b98c127dee15d8ed9b39b2ff3b032075efdd985bf5f",
@@ -164,16 +165,17 @@
     "lib/server/hype-h48-shadow-observability.ts": "68cc3341a9308a716b55d1754c47390f6d5f1d99f802559beb6912bf2dd4cf43",
     "lib/server/hype-h48-shadow-reviewed-source.ts": "e843f64cd44390ad6de692badb158e150dadb1a7317ea11fb52f3a6e71841ee3",
     "lib/server/hype-runtime-observability.ts": "3f1d1a224958e302f515d333d32db43fbb22278d33d363eea9b639a42602251f",
-    "lib/stable4-runner-bundle.ts": "b0f12ba47a9ec24c78885ad37ee870599ee63d79a3ca61066356599021584b06",
+    "lib/stable4-runner-bundle.ts": "40cc16eb67625bb0dcfdc4d403eb8a679264277c4a9f127d2ae7034085358e35",
     "scripts/disdex-hype-h48-native-shadow.ts": "8d93779a219a7afad86f7bc906ddbe216fc12459c61c44c13c87e4a81c692a40",
     "scripts/disdex-idle-priority-short-live-runner.ts": "6eb4a8a0f16dd45aab2cadefb040a128d6d9a2f492677e3fa74e09b3e16fd7f3",
-    "scripts/ops/deploy/disdex_runner_scoped_order_enable.py": "cd70144a5e0e6bf8689e84331ae405b7f728a2e4f1cb363cd6a7aeb07b056d17",
+    "scripts/ops/deploy/disdex_runner_scoped_order_enable.py": "87b60391f5bf809e8e948343d0b3668775b0fdeb08ead8f33a12208672d36d5b",
     "scripts/ops/deploy/disdex_stable4_dd30_live_preflight.py": "f3980790254ea0f2415c56391c9a5dcde114dbe401fa0187a5547a01863a6120",
     "scripts/ops/deploy/disdex_stable4_dd30_monitor_cutover.py": "250456481ba74a6dbd6f0f7de059002eca83d89018a703ba9a0cb0861f607b22",
     "scripts/ops/root/disdex-h48-stop8-certificate-issuer.ts": "49482d59c2019c133035fc75bfcc037249a0fe916a99c2d9ed00e9309a30a77d",
+    "scripts/ops/root/disdex-runner-watchdog-current.mjs": "7f4b360a415019cc30a9af5a538f19c7af6151abd36c388e0a2216b936e08c53",
     "scripts/ops/test_disdex_runner_scoped_order_enable.py": "78ab1effd9fe24a96751be439625ed50c1de0c185fe9e59f2eb680c5ecaee029",
     "scripts/ops/test_disdex_stable4_dd30_live_preflight.py": "acc119dad658dbd38c93d12e654285ea04ffe280de1ce2390480fdbfaabd170e",
-    "scripts/ops/test_disdex_stable4_runner_bundle.py": "3aaff7423dc036941eb62c2e7ccde69cb39394a40c37afae89b57b2f0dc4ce19",
+    "scripts/ops/test_disdex_stable4_runner_bundle.py": "aa4b5fed3e8c537acb7d3587524473567de3db2a942716e7aff9bd334ab07abc",
     "scripts/ops/test_disdex_stable4_runner_bundle_workflow.py": "aa4506231759d1b2f8ef6c7dc2049e9470e9274ab2cc14612980b138ec2e50f6",
     "scripts/research/gpt02-h48-adjacent-mixed-funding-audit-20261204.py": "aa7b8fa39bbb33d352804a5e0eb746fb22ff5f437d3058946ac4e8ec75116347",
     "scripts/research/gpt02-h48-current-anchor-bridge-audit-20261205.py": "25f5f808c632521187d8c4e253ad09b9bbe67cbf9b65b4775acbaaaa2052824b",
@@ -182,6 +184,7 @@
     "scripts/research/gpt02-h48-final-structure-partition-20261204.py": "fe3d0fe048c7c4ff5d1e19c8b418c3d5fa8c2d55ff9511c760e81f348f26551c",
     "scripts/research/gpt02-h48-funding-interval-audit-20261204.py": "96d404f9d46dd0ae5be3d0141da862398b035509b34b7058175b8af8f4a87343",
     "scripts/research/gpt02-h48-historical-income-coverage-20261204.py": "00afbae020e84fc2e50e51c33f62094b6b7a8697619e4cfb03dda1a29fe001b2",
+    "scripts/research/gpt02-h48-official-window-coverage-20261205.py": "d55e81f4dde8c4e519cac95b879b03ed37f566e747f3bbc988032e428ed368ea",
     "scripts/research/gpt02-h48-order-notification-audit-20261204.py": "357907a84dc2e6305220b7982ad2e92656703aeff14739b50f40049c7c705d4d",
     "scripts/research/gpt02-h48-origin-rebate-audit-20261204.py": "e0f282c7f9777fdbb67deef82f5e36b337dea642666d1b83b6f781e6dad25e42",
     "scripts/research/gpt02-h48-rational-mark-replay-20261205.py": "b6d04a8fe1f450dd0b49a80112990a6349ca36a44ac0b7062ab21211c7c62e38",
@@ -212,7 +215,7 @@
     "tests/hype-h48-stop8-certificate-preparation.test.ts": "31f3661d76d72f5d169334e07da708538a50aba0295d1620748fffff0cb9b402",
     "tests/stable4-h48-owner-approval-policy.test.ts": "850b430aa6e08270a4452b2b68444a1de43380305aaac57cca6dd653f4db97a2",
     "tests/stable4-native-runner-contracts.test.ts": "1fb0372405be5ddc00911ea38b576e9e9afffd41ffde173bdbb92552eef877cb",
-    "tests/stable4-runner-bundle.test.ts": "f6cb69b5fe67d6491e220e619b57738d8fc13bc1d50911514925a817e1f1146f",
+    "tests/stable4-runner-bundle.test.ts": "83fba224e30563fe0218f48a2ee2d0016ef6d190fd3cf92a38d60d78aa11eb4f",
     "tests/test_h48_stop8_certificate_preflight.py": "a14d89506b441ed49f4f0e525bb963a8d6193cfc529263f96d53e10e99d9b0cc"
   },
   "gpt03FinalOfflineAcceptance": {
@@ -406,7 +409,7 @@
     "unrelatedDuplicateClientIdGroups": 3,
     "unresolvedFills": 20
   },
-  "integratedSourceShaBeforeEvidenceCommit": "3ad3c98c73d958e33b8e1991e68f7ecba5f60193",
+  "integratedSourceShaBeforeEvidenceCommit": "0b8ebfb81fa69565ace36fc8cf77bdce14d6407a",
   "intermediateIntegrationCi": {
     "headSha": "5e457a16dbc02c7c303af643a80592695c1ac181",
     "runId": 47406959406,
@@ -451,7 +454,7 @@
     "masterFilesPreserved": 2,
     "pass": 2
   },
-  "masterSha": "7ca68387bbb9860b57241bd2ec80273aa9c3ded9",
+  "masterSha": "ca4155e0a32b1ed4cd131da083ed58c9b2f95a32",
   "masterWindowsRegression": {
     "errors": 6,
     "errorsByCause": {
@@ -516,6 +519,7 @@
     "orderWindows": 11,
     "orders": 306,
     "orphanFillOrders": 0,
+    "peerAuditRerunPass": true,
     "preWindowIncome": 582,
     "priorCashMatchesConditionalOpening": true,
     "priorDeposits": 6,
@@ -537,10 +541,35 @@
     "officialOrdersMatched": 165
   },
   "peerShas": {
-    "GPT01": "78e93d6c0a77f4bdba689288460ecde05085dcfc",
-    "GPT02": "6ae5695eb4fdc61ae5e952e2838350f1186e30a7",
+    "GPT01": "430b7b48bdf0b526df7da7c43b30585ba0b0d6b0",
+    "GPT02": "171a8dc737a24f130fee3c2e0c7e96457f842c9d",
     "GPT03": "1e7d6eabaa324a51cf21ada6c646b2accb17ab35",
     "GPT04": "86cc1ccadc89c6c3f60725d4df61858539a53165"
+  },
+  "prewindowBoundaryAudit": {
+    "combinedExecutedOrders": 477,
+    "combinedFills": 529,
+    "combinedIncome": 1142,
+    "combinedOrders": 641,
+    "formalDdAdmissible": false,
+    "gpt05IndependentReplay": true,
+    "historicalOpeningStateVerified": false,
+    "priorAvgPriceDifferences": 13,
+    "priorAvgPriceExact": 299,
+    "priorBoundaryNonzeroPositions": 0,
+    "priorCommissionExact": 336,
+    "priorEarliestFlatnessVerified": false,
+    "priorExecutedOrders": 312,
+    "priorFills": 336,
+    "priorOrders": 335,
+    "priorPnlDifferences": 22,
+    "priorPnlDifferencesAbove1eMinus8": 0,
+    "priorPnlRationalExact": 314,
+    "priorRealizedPnlIncomeExact": 98,
+    "priorReplaySymbols": 10,
+    "retentionCompletenessVerified": false,
+    "targetBackwardNetZeroSymbols": 20,
+    "verifiedPriorResponsePages": 33
   },
   "productionChanged": false,
   "productionHypeShaReportedByPeers": "8de75d21b838e495af70744f6381717ba5048292",
@@ -606,7 +635,7 @@
   },
   "verifiedPreviousIntegrationCi": {
     "conclusion": "success",
-    "headSha": "9e94e4bf1d7b9316e263526793dd5264fbb55cf6",
-    "runId": 47463215898
+    "headSha": "4a3c1923c9fec54ba88015530adcb566aa30b5e9",
+    "runId": 47469110559
   }
 }
