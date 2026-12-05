@@ -523,6 +523,22 @@ class Stable4RunnerBundleTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "BUNDLE_GOAL_IDENTITY_MISMATCH"):
             gate.validate_bundle_approval_record(row, approval_id=APPROVAL_ID, run_id=RUN_ID, now_ms=NOW)
 
+    @unittest.skipIf(os.name == "nt", "POSIX launch shell")
+    def test_q102_launch_shell_overrides_inherited_symbols(self):
+        import shlex
+        import subprocess
+        _, command = gate._live_runtime_contract(
+            runner="QUALITY102_CAUSAL_V1", source_sha=gate.BUNDLE_SOURCE_SHA,
+            unit="disdex-quality102-causal-v1@%s.service" % gate.BUNDLE_SOURCE_SHA)
+        script = shlex.split(command)[2].split("; exec ", 1)[0]
+        result = subprocess.run(
+            ["/bin/sh", "-ec", script + '; printf "%s\\n" "$QUALITY102_CAUSAL_V1_SYMBOLS" "$QUALITY102_CAUSAL_V1_SELECTOR_MODE"'],
+            env=dict(os.environ, QUALITY102_CAUSAL_V1_SYMBOLS="TAOUSDT",
+                     QUALITY102_CAUSAL_V1_SELECTOR_MODE="LEGACY"),
+            capture_output=True, text=True, check=True)
+        self.assertEqual(result.stdout.splitlines(), [
+            "SUIUSDT,SEIUSDT,APTUSDT,ARBUSDT,OPUSDT,ENAUSDT,ONDOUSDT,FILUSDT,TRXUSDT", "CAUSAL_V4"])
+
 
 if __name__ == "__main__":
     unittest.main()
