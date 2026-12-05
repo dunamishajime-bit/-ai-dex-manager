@@ -1,0 +1,49 @@
+{
+  "formalDdAdmissible": false,
+  "limitations": [
+    "Conditional USDT account reconstruction only; not historical signed account equity",
+    "Opening state and retention completeness not independently attested",
+    "No intrabar DD or runner attribution, no original historical values replaced"
+  ],
+  "orderAuthority": false,
+  "ownerCertified": false,
+  "plan": {
+    "flatPoints": 12745,
+    "formalDdAdmissible": false,
+    "gridPoints": 21979,
+    "openPoints": 9234,
+    "planSha256": "e084172a458d09d562d2174517c7b9b9eff7753c5733e3b7ffddaab291311f26",
+    "plannedBars": 12389,
+    "plannedQueries": 71,
+    "requiredMarkPairs": 12149,
+    "requiredSymbols": 20
+  },
+  "planAggregateSha256": "656e002f6ed75fa12463208e4259e102a98a972ea23b155207507cbbedaa2721",
+  "reconstruction": {
+    "capturedMarkBars": 12389,
+    "commonHourlyEquityDifferences": 0,
+    "commonHourlyEquityExact": 1832,
+    "commonHourlyPoints": 1832,
+    "commonHourlyWalletExact": 1832,
+    "duplicateMarkBars": 0,
+    "flatPoints": 12745,
+    "formalDdAdmissible": false,
+    "gridPoints": 21979,
+    "limitations": [
+      "Conditional account-only USDT replay, not historical signed equity",
+      "Closed five-minute prices do not establish intrabar extremes or ownership",
+      "All cross-resolution differences retained; no forced fit"
+    ],
+    "missingRequiredMarkPairs": 0,
+    "officialAccountObservation": false,
+    "openPoints": 9234,
+    "positiveEquityPoints": 21979,
+    "privateEvidenceSha256": "3f55fcd151b48791514952ca88dd9cb89642f4d9c6784af28fea31aa23a80f9f",
+    "privateHourDifferenceSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "publicManifestSha256": "c2fa27cdaaedbfbce8a1855eaa5c64ebed03b0409bd0e6a58698b8f745d90215",
+    "requiredMarkPairs": 12149,
+    "verifiedPages": 71
+  },
+  "reconstructionAggregateSha256": "8a9c7d571143076d468eda090d775ba6f4a2a37eec2baacc5d0e68657f802ad4",
+  "schema": "h48-gpt01-five-minute-mark-review/v1"
+}
