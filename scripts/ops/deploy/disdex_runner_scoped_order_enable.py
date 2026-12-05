@@ -673,6 +673,11 @@ def _live_runtime_contract(*, runner: str, source_sha: str, unit: str) -> tuple[
     ]
     if runner == "V12_V4":
         env = shared + [
+            # Preserve the monitor's verified shared budget + candidate broker.
+            # EnvironmentFile has no default path; the proxy rejects an empty
+            # path before V4 can start. Pin both in the effective launch shell.
+            "Environment=DISDEX_ASTER_GLOBAL_RATE_BUDGET_PATH=/var/lib/disdex/shared/aster-rate-budget.json",
+            f"Environment=DISDEX_ASTER_RATE_BUDGET_PROXY_SOCKET=/run/disdex-v4-budget-{source_sha}/budget.sock",
             "Environment=V12_V4_OPERATION_MODE=CERTIFIED",
             "Environment=V12_V4_ORDERS_ENABLED=true",
             f"Environment=V12_V4_LIVE_ACK={source_sha}",
