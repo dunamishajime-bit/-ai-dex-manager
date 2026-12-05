@@ -95,9 +95,9 @@ class Stable4RunnerBundleTests(unittest.TestCase):
         self.assertNotIn("HYPE_TREND_LONG", [entry["runner"] for entry in gate.BUNDLE_ENTRIES])
         self.assertTrue(all(entry["operation"] == entry["runner"] + "_SCOPED_ORDER_ENABLE"
                             for entry in gate.BUNDLE_ENTRIES))
-        self.assertEqual(gate.BUNDLE_SOURCE_SHA, "e4d100c5ad3aa09f61a702bc9d22fd21f2f96754")
+        self.assertEqual(gate.BUNDLE_SOURCE_SHA, "0fa659ac6ee7456b3ef45b080a99588f031bfdb0")
         self.assertEqual(gate.BUNDLE_PLAN_SHA256,
-                         "cc1dd12d13b06d1303510031c52d89238e29dba61cd3b69b458d5b07f61ef461")
+                         "bb8eb31edd747b1ea29b36503f0db649a8a60942188ae4d19a6c6b1502a7d1bb")
         self.assertTrue(all(entry["sourceSha"] == gate.BUNDLE_SOURCE_SHA for entry in gate.BUNDLE_ENTRIES))
         self.assertTrue(all(entry["planSha256"] ==
                             "40331339c89e86617a94b054cf22c32d3dc930369d75ff4d7bc441ae2d8528e5"
@@ -338,7 +338,7 @@ class Stable4RunnerBundleTests(unittest.TestCase):
 
 
     def test_runner_heartbeat_validation_accepts_fresh_sha_bound_record(self):
-        unit = "disdex-pengu-dual-ls-v2@e4d100c5ad3aa09f61a702bc9d22fd21f2f96754.service"
+        unit = "disdex-pengu-dual-ls-v2@0fa659ac6ee7456b3ef45b080a99588f031bfdb0.service"
         value = {
             "schema": "disdex-runner-heartbeat/v1",
             "runnerId": "PENGU_V8",
@@ -362,7 +362,7 @@ class Stable4RunnerBundleTests(unittest.TestCase):
         self.assertEqual(result["heartbeatAt"], NOW - 1_000)
 
     def test_v52_monitor_heartbeat_contract_accepts_native_readonly_schema(self):
-        unit = "disdex-v52-aster-only@e4d100c5ad3aa09f61a702bc9d22fd21f2f96754.service"
+        unit = "disdex-v52-aster-only@0fa659ac6ee7456b3ef45b080a99588f031bfdb0.service"
         value = {
             "schema": "disdex-v52-monitor-heartbeat/v1",
             "runnerId": "V52_MONITOR",
@@ -392,7 +392,7 @@ class Stable4RunnerBundleTests(unittest.TestCase):
 
 
     def test_runner_heartbeat_validation_rejects_stale_record(self):
-        unit = "disdex-pengu-dual-ls-v2@e4d100c5ad3aa09f61a702bc9d22fd21f2f96754.service"
+        unit = "disdex-pengu-dual-ls-v2@0fa659ac6ee7456b3ef45b080a99588f031bfdb0.service"
         value = {
             "schema": "disdex-runner-heartbeat/v1",
             "runnerId": "PENGU_V8",
@@ -413,7 +413,7 @@ class Stable4RunnerBundleTests(unittest.TestCase):
             )
 
     def test_runner_heartbeat_validation_rejects_stale_last_tick(self):
-        unit = "disdex-idle-priority-short@e4d100c5ad3aa09f61a702bc9d22fd21f2f96754.service"
+        unit = "disdex-idle-priority-short@0fa659ac6ee7456b3ef45b080a99588f031bfdb0.service"
         value = {
             "schema": "disdex-runner-heartbeat/v1",
             "runnerId": "IDLE_PRIORITY_SHORT",
@@ -446,7 +446,7 @@ class Stable4RunnerBundleTests(unittest.TestCase):
              mock.patch.object(gate, "validate_runner_heartbeat"), \
              mock.patch.object(gate, "_now_ms", return_value=NOW):
             result = gate.validate_service_runtime_stability(
-                unit="disdex-pengu-dual-ls-v2@e4d100c5ad3aa09f61a702bc9d22fd21f2f96754.service",
+                unit="disdex-pengu-dual-ls-v2@0fa659ac6ee7456b3ef45b080a99588f031bfdb0.service",
                 runner="PENGU_V8", source_sha=gate.BUNDLE_SOURCE_SHA,
                 expected_pid=1234, expected_nrestarts=2,
                 sample_count=3, interval_seconds=0, sleep_fn=lambda _seconds: None,
@@ -468,7 +468,7 @@ class Stable4RunnerBundleTests(unittest.TestCase):
              mock.patch.object(gate, "_now_ms", return_value=NOW):
             with self.assertRaisesRegex(ValueError, "RUNNER_RESTART_COUNT_CHANGED"):
                 gate.validate_service_runtime_stability(
-                    unit="disdex-pengu-dual-ls-v2@e4d100c5ad3aa09f61a702bc9d22fd21f2f96754.service",
+                    unit="disdex-pengu-dual-ls-v2@0fa659ac6ee7456b3ef45b080a99588f031bfdb0.service",
                     runner="PENGU_V8", source_sha=gate.BUNDLE_SOURCE_SHA,
                     expected_pid=1234, expected_nrestarts=2,
                     sample_count=3, interval_seconds=0, sleep_fn=lambda _seconds: None,
