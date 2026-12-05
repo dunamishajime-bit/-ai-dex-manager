@@ -47,6 +47,20 @@
     "sshExit": 255,
     "status": "BLOCKED"
   },
+  "earliestBoundaryAudit": {
+    "earliestHistoricalZeroStateVerified": false,
+    "firstDepositPositive": true,
+    "formalDdAdmissible": false,
+    "fullUniqueIncomeExact": 1142,
+    "gpt05IndependentReplay": true,
+    "orderAuthority": false,
+    "preEarliestIncomeRows": 0,
+    "preEarliestOrderDays": 56,
+    "preEarliestOrders": 0,
+    "previousComparisonFilesVerified": 2,
+    "retentionCompletenessVerified": false,
+    "signedResponseFilesVerified": 12
+  },
   "eventClockAudit": {
     "directIncomeRows": 283,
     "earlierRows": 279,
@@ -137,12 +151,13 @@
     "docs/implementation/H48_GPT03_OPERATOR_ORIGIN_REVIEW_20261205.json": "d31c9010e2afd7b31851a9996f7819dad8a47d6cc5ff5f09cd7d3ea0d2e6c30d",
     "docs/implementation/H48_GPT03_PUBLIC_MARKET_OBSERVATION_20261204.md": "2196739025b51016e95ceb757bcd22584101d376f2d8eef45cbd812d76d67274",
     "docs/implementation/H48_GPT03_RUNTIME_LABEL_BOUNDARY_20261205.json": "aa6fa53bf063479a9c2f1769fca4c09d3e67c156c2a6b4472f1501bbc05ab5ce",
+    "docs/implementation/H48_GPT03_V12_V4_MASTER_FIXTURE_20261205.json": "0288d94a7c02dd86fceb606d7b6671681d437ee7e22196f7ace94927560efe9b",
     "docs/implementation/H48_GPT03_V12_V4_MIGRATION_BOUNDARY_20261205.json": "2f9118b6ca99a4e2bd5819ace7420a9f824ddd982bc6aafec764333a065f1545",
     "docs/implementation/H48_GPT04_T13_CERTIFICATE_CONTRACT_20261202.md": "7a24df8aeb1eca560b253e3a8a6ff35f77d6866af23f31581dc9cc4c20fce938",
     "docs/implementation/H48_GPT04_T14_HP_APPROVAL_CONTRACT_20261202.md": "c17366741649d5b5327029fe22954baf2a04bc803b2f190ecb89fe8d278446de",
     "docs/implementation/H48_GPT04_T15_ROOT_ISSUER_AUDIT_20261202.md": "1b2563ef365795542f13b1c5f9f9be52be72e16f0cfb641074ed3e7ed2da778a",
     "docs/implementation/H48_GPT04_T16_HP_HANDOFF_20261202.md": "b2283c45ca957c9a2d85b225110cb605ec80d23e40453bfa06ea41055268e918",
-    "docs/implementation/H48_GPT05_FINAL_HANDOFF_20261203.md": "3fad8651ee854284ae10f97e467123cc216e6f50c2269092fcb655ef70dc56f4",
+    "docs/implementation/H48_GPT05_FINAL_HANDOFF_20261203.md": "b98c25aaf8747a5ff126b9e494db55673611a925c5b277b1598ef57fed5c73d0",
     "docs/implementation/H48_STOP8_CERTIFICATE_PREFLIGHT_20261201.json": "591539d9266a4e941c6757dcefbf2056357a7e0a6fd763c20b128e6df4d8bc1a",
     "docs/implementation/H48_STOP8_CERTIFICATE_PREPARATION_20261201.md": "a3d1ede30a5ab71f1d49f7347cf28fd9aabba617359bb85cd52e4a1f872e0fc9",
     "docs/implementation/H48_STOP8_DD_CONTINUITY_AUDIT_20261202.md": "e7670da1d80f0d4d68f9dd445706e1aaa16e61f7000c433df3df17d47cf2c0c1",
@@ -160,6 +175,7 @@
     "docs/research/h48-gpt01-official-mtm-20261202/aster-adjacent-close-mixed-review.json": "a603dae50b2c5ca9e68b4486e7f124dc76655d683c15fe65c806ebbff1e70630",
     "docs/research/h48-gpt01-official-mtm-20261202/aster-archive-funding-review.json": "99b8327d82b53aad1e99b518db607abfa3cf8d80f067fd43dd7dbfa82437dcd1",
     "docs/research/h48-gpt01-official-mtm-20261202/aster-current-anchor-bridge-review.json": "9f266b9da1910c69bcfefdef5d4c41a4396ea76ca084ca2aaebe8803dda2a373",
+    "docs/research/h48-gpt01-official-mtm-20261202/aster-earliest-boundary-review.json": "5017873c87f13878f910eaec556b601260b681e91da1091f87ac61240b80a3da",
     "docs/research/h48-gpt01-official-mtm-20261202/aster-event-clock-review.json": "b2013599debfefb07df69f6b06029d0d68dbf4c5da29c51ce37b9c1f443d9ec5",
     "docs/research/h48-gpt01-official-mtm-20261202/aster-external-exit-review.json": "9f6588262767ec682483177230597edf27e9267d4738f6aa86ab54c96d12f8e1",
     "docs/research/h48-gpt01-official-mtm-20261202/aster-final-delta-diagnostic-review.json": "ea74640d82033f97804510f0b82820ebbbe63624efb67ecde5bc2af0d9659c06",
@@ -234,6 +250,7 @@
     "scripts/research/gpt02-h48-prewindow-boundary-20261205.py": "b2c27ebe881e75a92db94728b3b99629145a6ce6aa9c1e052a93c6a346d24212",
     "scripts/research/gpt02-h48-rational-mark-replay-20261205.py": "b6d04a8fe1f450dd0b49a80112990a6349ca36a44ac0b7062ab21211c7c62e38",
     "scripts/research/gpt02-h48-recapture-dd-boundary-20261204.py": "6f2ac32968cafad5199bb9732002829f5b837407ae28bd36f4cf64d47151bdbe",
+    "scripts/research/gpt02-h48-residual-position-diagnostic-20261205.py": "504f34e5a5df607a806ade466b5cbaacba06aa53424bdf64c23a82e6dfdaa860",
     "scripts/research/gpt02-h48-shadow-sizing-boundary-20261204.ts": "b98364afcc69cbff1d2ad2ac49714e406b7806c5df0ac53dbdb1f05c2b95b577",
     "scripts/research/gpt02-h48-stop-idle-lineage-audit-20261204.py": "b21db402cc9c4fbb02e6e0436ef981018020363f94117caf5e2e33470e0cc1a2",
     "scripts/research/gpt02-h48-supplemental-structure-20261205.py": "625770618fe1ac6b505a1904afa899e1b9184ffcd81c1ee2eb3a7d57ccfab20d",
@@ -500,7 +517,7 @@
     "unrelatedDuplicateClientIdGroups": 3,
     "unresolvedFills": 20
   },
-  "integratedSourceShaBeforeEvidenceCommit": "7381a02375986dcf41dcddaae278a23615f3c1b6",
+  "integratedSourceShaBeforeEvidenceCommit": "e1546aa6b8603464c082b46d9a20d91045940368",
   "intermediateIntegrationCi": {
     "headSha": "ac6463938a78cd331d0d291ffa27a2f7aab11f37",
     "runId": 47480477204,
@@ -570,6 +587,16 @@
     "actualMigrationExecuted": false,
     "masterFilesPreserved": 2,
     "pass": 2
+  },
+  "masterMigrationFixtureReceipt": {
+    "formalDdAdmissible": false,
+    "gpt05IndependentFixtureReplay": false,
+    "legacyV12ToV4ContinuityVerified": false,
+    "matchesCurrentMasterAndIntegration": true,
+    "orderAuthority": false,
+    "peerMasterFixturePassed": true,
+    "sourceBlobPinsVerified": 8,
+    "syntheticOnly": true
   },
   "masterSha": "a0edf1da7ea9ea55e72d88973e35e758d49f23b2",
   "masterWindowsRegression": {
@@ -726,9 +753,9 @@
     "statementCompatibleOnlyRows": 4
   },
   "peerShas": {
-    "GPT01": "7a749b5e010e31a44027768ec547abe82f194f18",
-    "GPT02": "bf05146b887822330033615edbf798efe4fc3b29",
-    "GPT03": "174d353e5e2eca128d6cc40e7c191ed513d7c22d",
+    "GPT01": "ec8f60e7525182d09fe236cbab2bd410b033a4ec",
+    "GPT02": "5a39b5fe6f5e5a61176908b5a545c80513fda32f",
+    "GPT03": "e822b70a31d6e595a6c680f2d2669ea0cad7616f",
     "GPT04": "1c837e38ab855c91814dc0376770517a70c9b0ac"
   },
   "pr712MergeDiagnostic": {
@@ -823,6 +850,24 @@
     "residualOrders": 8,
     "reviewDossierPrepared": true
   },
+  "residualPositionAudit": {
+    "cashPartitionUnchanged": true,
+    "ddCalculated": false,
+    "formalDdAdmissible": false,
+    "formalOwnerVerified": false,
+    "gridPointsReconciled": 109895,
+    "mixedPostReversalEpisodes": 1,
+    "mixedPostReversalMinutePoints": 0,
+    "openResidualPoints": 2123,
+    "orderAuthority": false,
+    "peerScriptRerunPass": true,
+    "previouslyUnexplainedPairsNowExplained": 2106,
+    "priorOverlayPairs": 255,
+    "rebatesPreserved": 132,
+    "residualPositionPairsExplained": 2361,
+    "unknownFundingPreserved": 4,
+    "unknownRoundTripEpisodes": 3
+  },
   "reverseEntryStructuralAudit": {
     "bothMixedPnlComponentsRecomputed": true,
     "candidateFills": 185,
@@ -910,7 +955,7 @@
   },
   "verifiedPreviousIntegrationCi": {
     "conclusion": "success",
-    "headSha": "3ddb87a00b083c8f0462e5ecceea5640b9a1aad1",
-    "runId": 47496842891
+    "headSha": "81cc7f6ffe3464b0498219b956380bfd7548b66e",
+    "runId": 47497752888
   }
 }
