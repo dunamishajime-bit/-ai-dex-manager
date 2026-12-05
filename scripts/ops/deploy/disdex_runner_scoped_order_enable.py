@@ -464,6 +464,60 @@ def build_common_kill_switch_overlay(base: bytes, *, runner: str, permit_module_
     return (text[:start] + replacement + text[end + 1:]).encode("utf-8")
 
 
+
+V96_RISK_MODULE = "lib/disdex-v96-live-risk-controls.ts"
+V96_PERMIT_RUNNERS = frozenset({"PENGU_V8", "QUALITY102_CAUSAL_V1"})
+
+
+def build_v96_kill_switch_overlay(base: bytes, *, runner: str, permit_module_path: str) -> bytes:
+    """Connect legacy private risk readers to the same exact scoped permit.
+
+    Only the canonical protective HOLD may be skipped for this process.
+    FLATTEN, malformed HOLD, wrong runner/SHA/plan, expired or missing permits
+    retain the unmodified legacy behavior.
+    """
+    require(runner in V96_PERMIT_RUNNERS, "V96_PERMIT_RUNNER_NOT_SUPPORTED")
+    require(permit_module_path and not any(c in permit_module_path for c in ('\r', '\n', '"')),
+            "PERMIT_MODULE_PATH_INVALID")
+    spec = _runner_spec(runner)
+    text = base.decode("utf-8")
+    anchor = '        if (parsed?.active === false) return undefined;'
+    require(text.count(anchor) == 1, "V96_KILL_READER_ANCHOR_MISMATCH")
+    injected = (
+        anchor + "\n"
+        '        if (parsed?.active === true && parsed.action === "HOLD_PROTECTED"\n'
+        '            && parsed.scope === "GLOBAL"\n'
+        '            && await hasValidRunnerOrderPermit({\n'
+        '                runtimeSha: process.env.DISDEX_RUNNER_ORDER_SOURCE_SHA || "",\n'
+        f'                runner: "{runner}", scope: "{spec["scope"]}", operation: "{spec["operation"]}",\n'
+        '                planSha256: process.env.DISDEX_RUNNER_ORDER_PLAN_SHA256 || "",\n'
+        '                approvalId: process.env.DISDEX_RUNNER_ORDER_APPROVAL_ID || "",\n'
+        '                permitPath: process.env.DISDEX_RUNNER_ORDER_PERMIT_PATH || "",\n'
+        '                killSwitchPath: path, now: Date.now(),\n'
+        '            })) return undefined;'
+    )
+    return (f'import {{ hasValidRunnerOrderPermit }} from "{permit_module_path}";\n'
+            + text.replace(anchor, injected)).encode("utf-8")
+
+
+def _install_v96_permit_overlay(state: dict[str, Any], installed: list[Path]) -> bytes | None:
+    if state["runner"] not in V96_PERMIT_RUNNERS:
+        return None
+    locations = state["locations"]
+    base = locations["release"] / V96_RISK_MODULE
+    st = base.lstat()
+    require(stat.S_ISREG(st.st_mode) and not base.is_symlink()
+            and st.st_uid == 0 and (st.st_mode & 0o222) == 0
+            and st.st_size <= 2_000_000, "V96_SOURCE_NOT_IMMUTABLE")
+    content = build_v96_kill_switch_overlay(
+        base.read_bytes(), runner=state["runner"],
+        permit_module_path=str(locations["permit_module"]),
+    )
+    install_exact(locations["v96_overlay"], content)
+    installed.append(locations["v96_overlay"])
+    return content
+
+
 def _function_body_opening(text: str, start: int) -> int:
     """Find a function body's opening brace, skipping parameter type braces.
 
@@ -673,6 +727,11 @@ def _live_runtime_contract(*, runner: str, source_sha: str, unit: str) -> tuple[
     ]
     if runner == "V12_V4":
         env = shared + [
+            # Preserve the monitor's verified shared budget + candidate broker.
+            # EnvironmentFile has no default path; the proxy rejects an empty
+            # path before V4 can start. Pin both in the effective launch shell.
+            "Environment=DISDEX_ASTER_GLOBAL_RATE_BUDGET_PATH=/var/lib/disdex/shared/aster-rate-budget.json",
+            f"Environment=DISDEX_ASTER_RATE_BUDGET_PROXY_SOCKET=/run/disdex-v4-budget-{source_sha}/budget.sock",
             "Environment=V12_V4_OPERATION_MODE=CERTIFIED",
             "Environment=V12_V4_ORDERS_ENABLED=true",
             f"Environment=V12_V4_LIVE_ACK={source_sha}",
@@ -790,12 +849,17 @@ def build_dropin(*, unit: str, runner: str, source_sha: str,
     env_lines, command = _live_runtime_contract(runner=runner, source_sha=source_sha, unit=unit)
     state_wiring = ("ReadWritePaths=/var/lib/disdex/pengu-dual-ls-v2\n"
                     if runner == "PENGU_V8" else "")
+    v96_wiring = (
+        f"BindReadOnlyPaths={overlay_source.parent / Path(V96_RISK_MODULE).name}:"
+        f"{RELEASE_ROOT / source_sha / V96_RISK_MODULE}\n"
+        if runner in V96_PERMIT_RUNNERS else ""
+    )
     return (
         "[Service]\n"
         "# Runner-scoped permit overlay; canonical GLOBAL HOLD remains active.\n"
         f"BindReadOnlyPaths={overlay_source}:{base_target}\n"
         f"EnvironmentFile={env_file}\n"
-        + state_wiring
+        + v96_wiring + state_wiring
         + "WorkingDirectory=/home/deploy/disdex-trading/releases/" + source_sha + "\n"
         + "\n".join(env_lines) + "\n"
         + "# Reset the monitor-only ExecStart only after the exact permit is installed.\n"
@@ -1851,6 +1915,7 @@ def _permit_locations(runner: str, source_sha: str) -> dict[str, Path]:
         "common": RELEASE_ROOT / source_sha / COMMON_MODULE,
         "overlay_dir": overlay,
         "overlay_source": overlay / Path(COMMON_MODULE).name,
+        "v96_overlay": overlay / Path(V96_RISK_MODULE).name,
         "permit_module": overlay / RUNNER_PERMIT_MODULE_NAME,
         "permit": permit,
         "env": PERMIT_ROOT / runner / (source_sha + ".env"),
@@ -1935,7 +2000,7 @@ def _preflight(*, approval_id: str, run_id: str, token: str, runner: str,
     _validate_common_wiring(unit, runner)
     _validate_shared_safety()
     venue = _safe_flat_get(locations["release"])
-    for key in ("overlay_source", "permit_module", "env", "dropin", "permit", "receipt"):
+    for key in ("overlay_source", "v96_overlay", "permit_module", "env", "dropin", "permit", "receipt"):
         path = locations[key]
         require(not path.exists() and not path.is_symlink(), "ORDER_ENABLE_ALREADY_INSTALLED:" + str(path))
     # There must not be a second permit for the same runner.  Permits for other
@@ -1999,7 +2064,7 @@ def _bundle_preflight_runner(*, approval: dict[str, Any], token_payload: dict[st
     _validate_common_wiring(unit, runner)
     _validate_shared_safety()
     venue = _safe_flat_get(locations["release"])
-    for key in ("overlay_source", "permit_module", "env", "dropin", "permit", "receipt"):
+    for key in ("overlay_source", "v96_overlay", "permit_module", "env", "dropin", "permit", "receipt"):
         path = locations[key]
         require(not path.exists() and not path.is_symlink(), "ORDER_ENABLE_ALREADY_INSTALLED:" + str(path))
     runner_dir = PERMIT_ROOT / runner
@@ -2251,6 +2316,7 @@ def _bundle_execute(*, approval_id: str, run_id: str, token: str,
                     os.chmod(directory, 0o755)
             install_exact(locations["overlay_source"], overlay); installed.append(locations["overlay_source"])
             install_exact(locations["permit_module"], state["permitModule"]); installed.append(locations["permit_module"])
+            v96_overlay = _install_v96_permit_overlay(state, installed)
             install_exact(locations["env"], env); installed.append(locations["env"])
             install_exact(locations["dropin"], dropin); installed.append(locations["dropin"])
             install_exact(locations["permit"], canonical(permit)); installed.append(locations["permit"])
@@ -2260,6 +2326,9 @@ def _bundle_execute(*, approval_id: str, run_id: str, token: str,
             post_runtime = _service_runtime_snapshot(state["unit"])
             require(post_runtime["pid"] == pid and post_runtime["activeState"] == "active"
                     and post_runtime["subState"] == "running", "RUNNER_POST_RESTART_NOT_ACTIVE")
+            if v96_overlay is not None:
+                require(_namespace_hash(pid, locations["release"] / V96_RISK_MODULE) == sha256(v96_overlay),
+                        "RUNNER_V96_OVERLAY_NOT_ACTIVE")
             state["postActivationPid"] = pid
             state["postActivationNRestarts"] = post_runtime["nRestarts"]
             require(_namespace_hash(pid, locations["overlay_source"]) == sha256(overlay),
@@ -2404,6 +2473,7 @@ def _execute(*, approval_id: str, run_id: str, token: str, runner: str,
                 os.chmod(directory, 0o755)
         install_exact(locations["overlay_source"], overlay); installed.append(locations["overlay_source"])
         install_exact(locations["permit_module"], module); installed.append(locations["permit_module"])
+        v96_overlay = _install_v96_permit_overlay(second, installed)
         install_exact(locations["env"], env); installed.append(locations["env"])
         install_exact(locations["dropin"], dropin); installed.append(locations["dropin"])
         install_exact(locations["permit"], canonical(permit)); installed.append(locations["permit"])
@@ -2411,6 +2481,9 @@ def _execute(*, approval_id: str, run_id: str, token: str, runner: str,
         pid = _restart_service_and_wait(second["unit"], previous_pid)
         require(_namespace_hash(pid, locations["overlay_source"]) == sha256(overlay),
                 "RUNNER_OVERLAY_NOT_ACTIVE")
+        if v96_overlay is not None:
+            require(_namespace_hash(pid, locations["release"] / V96_RISK_MODULE) == sha256(v96_overlay),
+                    "RUNNER_V96_OVERLAY_NOT_ACTIVE")
         hold_after, hold_raw_after, hold_digest_after = _read_hold_for_source(source_sha)
         validate_runner_permit(
             json.loads(locations["permit"].read_bytes()), runner=runner,
@@ -2480,7 +2553,7 @@ def _rollback(*, runner: str, source_sha: str) -> dict[str, Any]:
         _remove_exact(locations["dropin"])
         systemctl("daemon-reload")
         _restart_service_and_wait(_runner_spec(runner)["unit_template"].format(sha=source_sha), old_pid)
-        for key in ("permit", "env", "overlay_source", "permit_module", "receipt"):
+        for key in ("permit", "env", "overlay_source", "v96_overlay", "permit_module", "receipt"):
             _remove_exact(locations[key])
         for directory in (locations["overlay_dir"], locations["dropin_dir"]):
             try:

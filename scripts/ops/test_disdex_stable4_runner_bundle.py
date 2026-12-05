@@ -573,6 +573,108 @@ class Stable4RunnerBundleTests(unittest.TestCase):
                 self.assertEqual({key: actual.get(key) for key in expected}, expected)
 
 
+    def test_v4_live_contract_keeps_monitor_budget_proxy_binding(self):
+        env, command = gate._live_runtime_contract(
+            runner="V12_V4", source_sha=gate.BUNDLE_SOURCE_SHA,
+            unit=f"disdex-v12-v4@{gate.BUNDLE_SOURCE_SHA}.service")
+        required = (
+            "DISDEX_ASTER_GLOBAL_RATE_BUDGET_PATH=/var/lib/disdex/shared/aster-rate-budget.json",
+            f"DISDEX_ASTER_RATE_BUDGET_PROXY_SOCKET=/run/disdex-v4-budget-{gate.BUNDLE_SOURCE_SHA}/budget.sock",
+        )
+        for binding in required:
+            self.assertIn("Environment=" + binding, env)
+            self.assertIn(binding, command)
+
+
+    def test_v96_source_accepts_root_owned_readonly_deploy_group_only(self):
+        for uid, mode, accepted in ((0, stat.S_IFREG | 0o444, True),
+                                    (1000, stat.S_IFREG | 0o444, False),
+                                    (0, stat.S_IFREG | 0o644, False)):
+            with self.subTest(uid=uid, mode=mode):
+                source = mock.Mock()
+                source.lstat.return_value = SimpleNamespace(st_mode=mode, st_uid=uid,
+                                                              st_gid=1000, st_size=100)
+                source.is_symlink.return_value = False
+                source.read_bytes.return_value = b"immutable v96 source"
+                release = mock.MagicMock()
+                release.__truediv__.return_value = source
+                locations = {"release": release, "permit_module": Path("/permit.ts"),
+                             "v96_overlay": Path("/overlay/v96.ts")}
+                installed = []
+                with mock.patch.object(gate, "build_v96_kill_switch_overlay", return_value=b"overlay") as build, \
+                     mock.patch.object(gate, "install_exact") as install:
+                    if accepted:
+                        self.assertEqual(gate._install_v96_permit_overlay(
+                            {"runner": "PENGU_V8", "locations": locations}, installed), b"overlay")
+                        install.assert_called_once_with(locations["v96_overlay"], b"overlay")
+                        self.assertEqual(installed, [locations["v96_overlay"]])
+                    else:
+                        with self.assertRaisesRegex(ValueError, "V96_SOURCE_NOT_IMMUTABLE"):
+                            gate._install_v96_permit_overlay(
+                                {"runner": "PENGU_V8", "locations": locations}, installed)
+                        build.assert_not_called()
+                        install.assert_not_called()
+
+    def test_v96_overlay_is_only_mounted_for_legacy_private_readers(self):
+        for entry in gate.BUNDLE_ENTRIES:
+            with self.subTest(runner=entry["runner"]):
+                text = gate.build_dropin(
+                    unit=entry["unitTemplate"].format(sha=gate.BUNDLE_SOURCE_SHA),
+                    runner=entry["runner"], source_sha=gate.BUNDLE_SOURCE_SHA,
+                    overlay_source=Path("/overlay/common.ts"), base_target=Path("/base"),
+                    env_file=Path("/permit.env")).decode()
+                self.assertEqual("disdex-v96-live-risk-controls.ts:" in text,
+                                 entry["runner"] in gate.V96_PERMIT_RUNNERS)
+
+    def test_v96_overlay_executes_permit_check_and_preserves_legacy_blocks(self):
+        import subprocess
+        root = Path(__file__).resolve().parents[2]
+        source = (root / gate.V96_RISK_MODULE).read_bytes()
+        with tempfile.TemporaryDirectory(dir=root / ".tmp" if (root / ".tmp").exists() else root) as temp:
+            temp = Path(temp)
+            stub = temp / "permit.ts"
+            stub.write_text('export async function hasValidRunnerOrderPermit(x: any) {'
+                            'return process.env.TEST_VALID_PERMIT === "true" && '
+                            'x.runner === process.env.TEST_EXPECTED_RUNNER && '
+                            'x.scope === process.env.TEST_EXPECTED_RUNNER && '
+                            'x.approvalId === "approved" && x.planSha256 === "plan"; }')
+            for runner in gate.V96_PERMIT_RUNNERS:
+                overlay = temp / "overlay.ts"
+                overlay.write_bytes(gate.build_v96_kill_switch_overlay(
+                    source, runner=runner, permit_module_path=stub.as_posix()))
+                hold_path = temp / "hold.json"
+                case = temp / "case.ts"
+                case.write_text(
+                    'import {readDisDexV96KillSwitch as read} from "./overlay";'
+                    'import {writeFileSync} from "node:fs";'
+                    'import assert from "node:assert/strict";'
+                    'async function main(){'
+                    'const p=process.argv[2];'
+                    'const h={active:true,action:"HOLD_PROTECTED",scope:"GLOBAL",'
+                    'strategyId:"STABLE4_H48_CUTOVER",operator:"disdex-stable4-formal-owner-hold",'
+                    'reason:"STABLE4_RESEARCH_ROLLOUT:"+"a".repeat(40),recoverable:false,activatedAt:"now"};'
+                    'writeFileSync(p,JSON.stringify(h));'
+                    'process.env.TEST_VALID_PERMIT="true";'
+                    'assert.equal(await read(p),undefined);'
+                    'process.env.TEST_EXPECTED_RUNNER="OTHER";'
+                    'assert.equal((await read(p,{acceptStable4GlobalHold:true}))?.active,true);'
+                    'await assert.rejects(()=>read(p),/active but invalid/);'
+                    'process.env.TEST_VALID_PERMIT="false";'
+                    'assert.equal((await read(p,{acceptStable4GlobalHold:true}))?.active,true);'
+                    'process.env.TEST_VALID_PERMIT="true";'
+                    'writeFileSync(p,JSON.stringify({...h,action:"FLATTEN_MANAGED"}));'
+                    'await assert.rejects(()=>read(p),/active but invalid/);'
+                    'writeFileSync(p,JSON.stringify({active:false}));'
+                    'assert.equal(await read(p),undefined);'
+                    '} main().catch(e=>{console.error(e);process.exit(1)});')
+                inherited = dict(os.environ, TEST_EXPECTED_RUNNER=runner,
+                                 DISDEX_RUNNER_ORDER_APPROVAL_ID="approved",
+                                 DISDEX_RUNNER_ORDER_PLAN_SHA256="plan")
+                subprocess.run(["node", str(root/"node_modules/tsx/dist/cli.mjs"),
+                                str(case), str(hold_path)], cwd=root, env=inherited,
+                               capture_output=True, text=True, check=True)
+
+
     def test_pengu_dropin_grants_only_exact_live_state_directory(self):
         for entry in gate.BUNDLE_ENTRIES:
             with self.subTest(runner=entry["runner"]):
