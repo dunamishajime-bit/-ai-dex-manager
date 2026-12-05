@@ -1,0 +1,70 @@
+{
+  "formalDdAdmissible": false,
+  "limitations": [
+    "Conditional USDT account reconstruction only, not historical signed equity",
+    "No intraminute extremes or independent opening-state/retention proof",
+    "Runner-level ownership and cost partition delegated, no attribution changed; original historical observations unchanged"
+  ],
+  "orderAuthority": false,
+  "ownerCertified": false,
+  "peerHandoff": {
+    "GPT02": {
+      "scope": "Candidate cash partition and fee/rebate audit, 411 candidate /149 unassigned; do not duplicate",
+      "sha": "54e504f0bf5489b2faef77fc083aaca629c4f833"
+    },
+    "GPT03": {
+      "scope": "TSLA exit operator origin evidence; entry/position owner remains unknown",
+      "sha": "33e86dc7dfdd170805d91f0c273ce70115bae975",
+      "sourceBlobSha": "02d42481b90f20b308b429898a03a7708263b341"
+    },
+    "GPT04": {
+      "scope": "FET protected-position evidence and historical operator records; not certified ownership",
+      "sha": "bf47dc6f1df24d311615de5554306f097ef41680",
+      "sourceBlobSha": "a12d844b81da98bffcfe8aa709d6397201ebc717"
+    },
+    "GPT05": {
+      "scope": "Residual eight fills review and integration",
+      "sha": "f44a685f7f0b4584860c4b78bff42379eefbce1d"
+    }
+  },
+  "plan": {
+    "flatPoints": 63698,
+    "formalDdAdmissible": false,
+    "gridPoints": 109895,
+    "openPoints": 46197,
+    "planSha256": "c830be04ec21b9858437b206a98daee8804bca96a9b793ac2953ad7cdbe7e0c1",
+    "plannedBars": 61027,
+    "plannedQueries": 113,
+    "requiredMarkPairs": 60806,
+    "requiredSymbols": 20
+  },
+  "planAggregateSha256": "80e5a6d0f0436e5c5135c295cfc35b9ae3c6be45523416e7e0cd076f3b9ce2fd",
+  "reconstruction": {
+    "capturedMarkBars": 61027,
+    "commonFiveMinuteEquityExact": 21979,
+    "commonFiveMinutePoints": 21979,
+    "commonHourlyEquityExact": 1832,
+    "commonHourlyPoints": 1832,
+    "crossResolutionDifferences": 0,
+    "duplicateMarkBars": 0,
+    "flatPoints": 63698,
+    "formalDdAdmissible": false,
+    "gridPoints": 109895,
+    "limitations": [
+      "Conditional account-only USDT replay, not historical signed equity",
+      "Closed minute prices do not establish intraminute extremes or historical ownership",
+      "Cross-resolution differences retained; no forced fit"
+    ],
+    "missingRequiredMarkPairs": 0,
+    "officialAccountObservation": false,
+    "openPoints": 46197,
+    "positiveEquityPoints": 109895,
+    "privateCrossResolutionDifferenceSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "privateEvidenceSha256": "f29f065a001b66eef45a14317cc7ed30adfde3478c349b4f3681acc21cc579a7",
+    "publicManifestSha256": "741006bc1f5d28ac7d260ca26541d18bbc77ccea0a2d72259b05e1613082b0fe",
+    "requiredMarkPairs": 60806,
+    "verifiedPages": 113
+  },
+  "reconstructionAggregateSha256": "b4543a7b8b6f04f9566cce3222e93814a6501a6e46cc7d3430eb33a1612d0431",
+  "schema": "h48-gpt01-one-minute-mark-review/v1"
+}
