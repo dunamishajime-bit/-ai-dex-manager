@@ -13,7 +13,7 @@ export const STABLE4_RUNNER_BUNDLE_OPERATION =
   "STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE" as const;
 export const STABLE4_RUNNER_BUNDLE_SCOPE = "STABLE4_SCOPED_RUNNERS" as const;
 export const STABLE4_RUNNER_BUNDLE_SOURCE_SHA =
-  "e4d100c5ad3aa09f61a702bc9d22fd21f2f96754" as const;
+  "0fa659ac6ee7456b3ef45b080a99588f031bfdb0" as const;
 
 export type Stable4RunnerBundleEntry = {
   runner: "FET_BRK48_RESIDUAL" | "IDLE_PRIORITY_SHORT" | "PENGU_V8" |

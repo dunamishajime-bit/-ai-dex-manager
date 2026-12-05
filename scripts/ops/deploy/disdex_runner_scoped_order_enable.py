@@ -53,9 +53,9 @@ ACK = "I_ACK_REAL_MONEY_LIVE_ACTIVATION"
 # intentionally excluded because it has the independent H48 certificate path.
 BUNDLE_OPERATION = "STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE"
 BUNDLE_SCOPE = "STABLE4_SCOPED_RUNNERS"
-BUNDLE_SOURCE_SHA = "e4d100c5ad3aa09f61a702bc9d22fd21f2f96754"
+BUNDLE_SOURCE_SHA = "0fa659ac6ee7456b3ef45b080a99588f031bfdb0"
 # SHA-256 of the canonical bytes in config/stable4-dd30-runner-bundle-manifest.json.
-BUNDLE_PLAN_SHA256 = "cc1dd12d13b06d1303510031c52d89238e29dba61cd3b69b458d5b07f61ef461"
+BUNDLE_PLAN_SHA256 = "bb8eb31edd747b1ea29b36503f0db649a8a60942188ae4d19a6c6b1502a7d1bb"
 
 # Pre-auth runtime safety contracts.  These checks are deliberately read-only and
 # run before the one-time Owner approval is redeemed.  They also run inside the
