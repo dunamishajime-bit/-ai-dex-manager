@@ -115,7 +115,7 @@ class Stable4RunnerBundleTests(unittest.TestCase):
     def test_idle_monitor_service_can_write_audited_health_tick_path(self):
         source = Path("scripts/ops/deploy/disdex_stable4_dd30_monitor_cutover.py").read_text(encoding="utf-8")
         self.assertIn("DISDEX_RUNNER_TICK_HEARTBEAT_ROOT=/var/lib/disdex/runner-health", source)
-        self.assertIn("/var/lib/disdex/runner-health"]", source)
+        self.assertIn("/var/lib/disdex/runner-health", source)
 
     def test_bundle_approval_is_single_exact_identity(self):
         row = gate.validate_bundle_approval_record(
