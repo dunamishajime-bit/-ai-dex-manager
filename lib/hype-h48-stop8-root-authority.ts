@@ -7,7 +7,7 @@
  * This is a new contract, not a parser for the older H48_TIME_ONLY cert.
  */
 import {createHash,createPublicKey,verify} from "node:crypto";
-import {lstat,readFile} from "node:fs/promises";
+import {readH48Stop8RootArtifact} from "./hype-h48-stop8-protected-input";
 import {assertH48CertificateMatchesPlan} from "./hype-h48-stop8-certificate-plan";
 import type {AccountLockHandle} from "./disdex-account-order-lock";
 import type {H48RootGrantVerifier,H48ScopedOwnerOrderGrant} from "./hype-h48-native-order-executor";
@@ -223,33 +223,21 @@ export function attestH48Stop8ScopedOrderPermit(input:{
     fail("SCOPED_ROOT_ORDER_PERMIT_INVALID");
   return {issuedAt:Number(p.issuedAt),expiresAt:Number(p.expiresAt)};
 }
-async function rootImmutable(path:string) {
-  const first=await lstat(path);
-  if(!first.isFile()||first.isSymbolicLink()
-      ||first.uid!==0||first.gid!==0||(first.mode&0o222)!==0)
-    fail("ROOT_FILE_OWNER_MODE");
-  const bytes=await readFile(path);
-  const last=await lstat(path);
-  if(last.ino!==first.ino||last.dev!==first.dev
-    ||last.size!==first.size||last.mtimeMs!==first.mtimeMs)
-    fail("ROOT_FILE_CHANGED_DURING_READ");
-  return bytes;
-}
 /** Read-only evidence check; never returns a scoped order grant.
  * Same immutable files and canonical signature checks as the actual authority.
  */
 async function readH48Stop8RootEvidence(sourceSha:string,planSha256:string,now:number){
   if(process.platform!=="linux"||!SHA.test(sourceSha)||!HEX64.test(planSha256)||!uint(now))fail("PREFLIGHT_IDENTITY");
-  const root=await rootImmutable(H48_STOP8_ROOT_DIR+"/"+sourceSha+".json");
-  const ownerKey=await rootImmutable(H48_OWNER_PUBKEY);
+  const root=await readH48Stop8RootArtifact(H48_STOP8_ROOT_DIR+"/"+sourceSha+".json");
+  const ownerKey=await readH48Stop8RootArtifact(H48_OWNER_PUBKEY);
   const certificate=attestH48Stop8RootBundle({
     bundle:parseJsonUnique(root.toString("utf8")),
     rootCertificateBytes:root,trustedOwnerEd25519PublicPem:ownerKey,
     sourceSha,planSha256,now,
   });
-  const planRaw=await rootImmutable(H48_STOP8_ROOT_DIR+"/"+sourceSha+".plan.json");
+  const planRaw=await readH48Stop8RootArtifact(H48_STOP8_ROOT_DIR+"/"+sourceSha+".plan.json");
   assertH48CertificateMatchesPlan({planBytes:planRaw,sourceSha,planSha256,certificate:certificate.bundle});
-  const receiptRaw=await rootImmutable(H48_STOP8_RECEIPT_DIR+"/"+sourceSha+".json");
+  const receiptRaw=await readH48Stop8RootArtifact(H48_STOP8_RECEIPT_DIR+"/"+sourceSha+".json");
   attestH48Stop8IssuanceReceipt({
     receipt:parseJsonUnique(receiptRaw.toString("utf8")),rawBytes:receiptRaw,
     certificateSha256:certificate.certificateSha256,
@@ -268,7 +256,7 @@ export async function checkH48Stop8CertificateIssuanceEvidence(sourceSha:string,
 }
 export async function checkH48Stop8RootAuthorizationEvidence(sourceSha:string,planSha256:string,now=Date.now()){
   const certificate=await readH48Stop8RootEvidence(sourceSha,planSha256,now);
-  const raw=await rootImmutable(H48_STOP8_ROOT_DIR+"/"+sourceSha+".order-enable.json");
+  const raw=await readH48Stop8RootArtifact(H48_STOP8_ROOT_DIR+"/"+sourceSha+".order-enable.json");
   const permit=attestH48Stop8ScopedOrderPermit({
     permit:parseJsonUnique(raw.toString("utf8")),rawBytes:raw,
     certificateSha256:certificate.certificateSha256,approvedSha:sourceSha,planSha256,
@@ -311,7 +299,7 @@ export class FileH48Stop8RootAuthority
     const record=await this.attest(input.lease,input.now);
     if(input.pending.certificateSha256!==record.certificateSha256)
       fail("ORDER_CERTIFICATE_BINDING");
-    const permitRaw=await rootImmutable(H48_STOP8_ROOT_DIR+"/"+this.sourceSha+".order-enable.json");
+    const permitRaw=await readH48Stop8RootArtifact(H48_STOP8_ROOT_DIR+"/"+this.sourceSha+".order-enable.json");
     const permit=attestH48Stop8ScopedOrderPermit({
       permit:parseJsonUnique(permitRaw.toString("utf8")),rawBytes:permitRaw,
       certificateSha256:record.certificateSha256,
