@@ -585,6 +585,67 @@ class Stable4RunnerBundleTests(unittest.TestCase):
             self.assertIn("Environment=" + binding, env)
             self.assertIn(binding, command)
 
+
+    def test_v96_overlay_is_only_mounted_for_legacy_private_readers(self):
+        for entry in gate.BUNDLE_ENTRIES:
+            with self.subTest(runner=entry["runner"]):
+                text = gate.build_dropin(
+                    unit=entry["unitTemplate"].format(sha=gate.BUNDLE_SOURCE_SHA),
+                    runner=entry["runner"], source_sha=gate.BUNDLE_SOURCE_SHA,
+                    overlay_source=Path("/overlay/common.ts"), base_target=Path("/base"),
+                    env_file=Path("/permit.env")).decode()
+                self.assertEqual("disdex-v96-live-risk-controls.ts:" in text,
+                                 entry["runner"] in gate.V96_PERMIT_RUNNERS)
+
+    def test_v96_overlay_executes_permit_check_and_preserves_legacy_blocks(self):
+        import subprocess
+        root = Path(__file__).resolve().parents[2]
+        source = (root / gate.V96_RISK_MODULE).read_bytes()
+        with tempfile.TemporaryDirectory(dir=root / ".tmp" if (root / ".tmp").exists() else root) as temp:
+            temp = Path(temp)
+            stub = temp / "permit.ts"
+            stub.write_text('export async function hasValidRunnerOrderPermit(x: any) {'
+                            'return process.env.TEST_VALID_PERMIT === "true" && '
+                            'x.runner === process.env.TEST_EXPECTED_RUNNER && '
+                            'x.scope === process.env.TEST_EXPECTED_RUNNER && '
+                            'x.approvalId === "approved" && x.planSha256 === "plan"; }')
+            for runner in gate.V96_PERMIT_RUNNERS:
+                overlay = temp / "overlay.ts"
+                overlay.write_bytes(gate.build_v96_kill_switch_overlay(
+                    source, runner=runner, permit_module_path=stub.as_posix()))
+                hold_path = temp / "hold.json"
+                case = temp / "case.ts"
+                case.write_text(
+                    'import {readDisDexV96KillSwitch as read} from "./overlay";'
+                    'import {writeFileSync} from "node:fs";'
+                    'import assert from "node:assert/strict";'
+                    'async function main(){'
+                    'const p=process.argv[2];'
+                    'const h={active:true,action:"HOLD_PROTECTED",scope:"GLOBAL",'
+                    'strategyId:"STABLE4_H48_CUTOVER",operator:"disdex-stable4-formal-owner-hold",'
+                    'reason:"STABLE4_RESEARCH_ROLLOUT:"+"a".repeat(40),recoverable:false,activatedAt:"now"};'
+                    'writeFileSync(p,JSON.stringify(h));'
+                    'process.env.TEST_VALID_PERMIT="true";'
+                    'assert.equal(await read(p),undefined);'
+                    'process.env.TEST_EXPECTED_RUNNER="OTHER";'
+                    'assert.equal((await read(p,{acceptStable4GlobalHold:true}))?.active,true);'
+                    'await assert.rejects(()=>read(p),/active but invalid/);'
+                    'process.env.TEST_VALID_PERMIT="false";'
+                    'assert.equal((await read(p,{acceptStable4GlobalHold:true}))?.active,true);'
+                    'process.env.TEST_VALID_PERMIT="true";'
+                    'writeFileSync(p,JSON.stringify({...h,action:"FLATTEN_MANAGED"}));'
+                    'await assert.rejects(()=>read(p),/active but invalid/);'
+                    'writeFileSync(p,JSON.stringify({active:false}));'
+                    'assert.equal(await read(p),undefined);'
+                    '} main().catch(e=>{console.error(e);process.exit(1)});')
+                inherited = dict(os.environ, TEST_EXPECTED_RUNNER=runner,
+                                 DISDEX_RUNNER_ORDER_APPROVAL_ID="approved",
+                                 DISDEX_RUNNER_ORDER_PLAN_SHA256="plan")
+                subprocess.run(["node", str(root/"node_modules/tsx/dist/cli.mjs"),
+                                str(case), str(hold_path)], cwd=root, env=inherited,
+                               capture_output=True, text=True, check=True)
+
+
     def test_pengu_dropin_grants_only_exact_live_state_directory(self):
         for entry in gate.BUNDLE_ENTRIES:
             with self.subTest(runner=entry["runner"]):
