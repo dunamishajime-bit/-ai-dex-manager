@@ -119,12 +119,13 @@
     "docs/implementation/H48_GPT03_FINAL_OFFLINE_ACCEPTANCE_20261204.md": "40020384deab11ce71739151d9f559276ff6b2152addbe4999ca4f8b009af867",
     "docs/implementation/H48_GPT03_NATIVE_RUNTIME_HANDOFF_20261202.md": "371baaefc6f4b63b0a852f09b081a990c35d361b221c17b25f72096eaf62bc61",
     "docs/implementation/H48_GPT03_NATIVE_RUNTIME_READONLY_AUDIT_20261204.md": "7fd6478e476ca58cc0d4788b0970b2d8224e6bb189db4afe543dc2f663a16e77",
+    "docs/implementation/H48_GPT03_OPERATOR_ORIGIN_REVIEW_20261205.json": "d31c9010e2afd7b31851a9996f7819dad8a47d6cc5ff5f09cd7d3ea0d2e6c30d",
     "docs/implementation/H48_GPT03_PUBLIC_MARKET_OBSERVATION_20261204.md": "2196739025b51016e95ceb757bcd22584101d376f2d8eef45cbd812d76d67274",
     "docs/implementation/H48_GPT04_T13_CERTIFICATE_CONTRACT_20261202.md": "7a24df8aeb1eca560b253e3a8a6ff35f77d6866af23f31581dc9cc4c20fce938",
     "docs/implementation/H48_GPT04_T14_HP_APPROVAL_CONTRACT_20261202.md": "c17366741649d5b5327029fe22954baf2a04bc803b2f190ecb89fe8d278446de",
     "docs/implementation/H48_GPT04_T15_ROOT_ISSUER_AUDIT_20261202.md": "1b2563ef365795542f13b1c5f9f9be52be72e16f0cfb641074ed3e7ed2da778a",
     "docs/implementation/H48_GPT04_T16_HP_HANDOFF_20261202.md": "b2283c45ca957c9a2d85b225110cb605ec80d23e40453bfa06ea41055268e918",
-    "docs/implementation/H48_GPT05_FINAL_HANDOFF_20261203.md": "897f89204a84f7f43361b7fa250f47d705c0f515d400c31fa2faca81b8a6e1e5",
+    "docs/implementation/H48_GPT05_FINAL_HANDOFF_20261203.md": "dd8e697733c5985985c99d53c2c770b5d342150ab5d8a1c4055e85d41cf8bd7d",
     "docs/implementation/H48_STOP8_CERTIFICATE_PREFLIGHT_20261201.json": "591539d9266a4e941c6757dcefbf2056357a7e0a6fd763c20b128e6df4d8bc1a",
     "docs/implementation/H48_STOP8_CERTIFICATE_PREPARATION_20261201.md": "a3d1ede30a5ab71f1d49f7347cf28fd9aabba617359bb85cd52e4a1f872e0fc9",
     "docs/implementation/H48_STOP8_DD_CONTINUITY_AUDIT_20261202.md": "e7670da1d80f0d4d68f9dd445706e1aaa16e61f7000c433df3df17d47cf2c0c1",
@@ -136,6 +137,7 @@
     "docs/implementation/H48_STOP8_ROOT_CERTIFICATE_INSTALL_CANDIDATE_20261201.md": "e11642df8d75be14e631c539ad40793fd30d21608fcfa08dec0ff43183101e11",
     "docs/implementation/H48_STOP8_SHADOW_AND_SIZING_CI_20261202.md": "d79dee335c720d2fce8fbddaa55a57194c71ccaf44378d3e58373e43dfcecada",
     "docs/production/STABLE4_DD30_INTEGRATED_SOURCE_MANIFEST_20261123.json": "c64345256fe2f767d9b5ad6e8a2187c875099b28fc781a7c944b7a9fdcda99f2",
+    "docs/research/H48_GPT04_OPERATOR_ORIGIN_AUDIT_20261205.json": "b498de4492d05f1fb1233ca1e37ad06369493a7ca4cc8f0bf599dde146e78672",
     "docs/research/h48-gpt01-official-mtm-20261202/aster-adjacent-close-mixed-review.json": "a603dae50b2c5ca9e68b4486e7f124dc76655d683c15fe65c806ebbff1e70630",
     "docs/research/h48-gpt01-official-mtm-20261202/aster-archive-funding-review.json": "99b8327d82b53aad1e99b518db607abfa3cf8d80f067fd43dd7dbfa82437dcd1",
     "docs/research/h48-gpt01-official-mtm-20261202/aster-current-anchor-bridge-review.json": "9f266b9da1910c69bcfefdef5d4c41a4396ea76ca084ca2aaebe8803dda2a373",
@@ -210,7 +212,10 @@
     "scripts/research/gpt02-h48-stop-idle-lineage-audit-20261204.py": "b21db402cc9c4fbb02e6e0436ef981018020363f94117caf5e2e33470e0cc1a2",
     "scripts/research/gpt02-h48-v4-intent-funding-audit-20261204.py": "f68eeccdf6a4f8b7590c6013332b2cfd8575ebd2bfea5722030aff59ccaabe42",
     "scripts/research/gpt02-h48-verify-original-gross-20261202.py": "811afbd1cb4f1946c5275890de13b19643d0b6316b72c3276d9fcd55e208be20",
+    "scripts/research/gpt03-h48-operator-close-origin-20261205.py": "cb63cd8cf05e5fe7e8269060906f689f5d08b887f819c239bff4752cbf8270ca",
+    "scripts/research/gpt04-h48-operator-origin-audit-20261205.py": "d90765ee3051e88acc9e28382cc0e1ed1e0ce707f62b243097cccc380ee291db",
     "scripts/research/gpt05-h48-external-exit-income-coverage-20261204.py": "73d742380a4d240d6f4a810a7f2de31bc53991d81c1436533415312fd834f830",
+    "scripts/research/gpt05-h48-peer-origin-boundary-20261205.py": "ca396e3dd0b6e3ca60478d4672733be01e47cfff7e32b053775b5d26c10a0ff8",
     "scripts/research/h48_stop8_certificate_preflight.py": "3cb97bae6622c70166b9815ff31049228dba2a8e196e8561c55cf5c336050a90",
     "tests/fixtures/hype-h48-r4-wsig-h1-golden-20261114.json": "ca5d3031d9304cc25898d92dc3e96205b99c4a72aa3c3a34bb63fdc45b596422",
     "tests/hype-h48-dd-continuity-audit.test.ts": "338034cd08fc64fb19939157151aa90c218d89b183253aab9cbdfa247bdf6628",
@@ -443,7 +448,7 @@
     "unrelatedDuplicateClientIdGroups": 3,
     "unresolvedFills": 20
   },
-  "integratedSourceShaBeforeEvidenceCommit": "ee946d0d200bd8eb85b9f3e4bc2cef47173c9a2d",
+  "integratedSourceShaBeforeEvidenceCommit": "8616a30e6dc51affd57c6ba30fbb1b360ffb5365",
   "intermediateIntegrationCi": {
     "headSha": "ac6463938a78cd331d0d291ffa27a2f7aab11f37",
     "runId": 47480477204,
@@ -574,11 +579,39 @@
     "notificationCandidates": 122,
     "officialOrdersMatched": 165
   },
+  "peerOriginJoinedAudit": {
+    "executionOriginDirectPeerReceiptRows": 1,
+    "executionOriginNotDirectlyVerifiedRows": 7,
+    "feeAllocationOwner": "GPT02",
+    "formalDdAdmissible": false,
+    "formalOwnerAttested": 0,
+    "gpt03PushCiObserved": false,
+    "gpt04Ci": {
+      "conclusion": "success",
+      "runId": 47489714036
+    },
+    "gpt05JoinExecuted": true,
+    "mixedRowsRemainUnallocated": 2,
+    "noNewCorroborationRows": 1,
+    "orderAuthority": false,
+    "ownerUnresolvedRows": 8,
+    "peerReceiptRawIndependentlyRetrieved": false,
+    "privateEvidenceSha256": "c04f6d7884823e7ef5cb978e040e968e5c04040fe571bcaa06bec79d8371454c",
+    "protectedPositionCorroborationRows": 2,
+    "residualFills": 8,
+    "runnerCandidateFillsUnchanged": 185,
+    "schema": "h48-gpt05-peer-origin-boundary/v1",
+    "sourcePins": {
+      "GPT03": "33e86dc7dfdd170805d91f0c273ce70115bae975",
+      "GPT04": "bf47dc6f1df24d311615de5554306f097ef41680"
+    },
+    "statementCompatibleOnlyRows": 4
+  },
   "peerShas": {
     "GPT01": "049e7e8f6f6e92c7423c648fd367d137112309e3",
     "GPT02": "54e504f0bf5489b2faef77fc083aaca629c4f833",
-    "GPT03": "1e7d6eabaa324a51cf21ada6c646b2accb17ab35",
-    "GPT04": "86cc1ccadc89c6c3f60725d4df61858539a53165"
+    "GPT03": "33e86dc7dfdd170805d91f0c273ce70115bae975",
+    "GPT04": "bf47dc6f1df24d311615de5554306f097ef41680"
   },
   "prewindowBoundaryAudit": {
     "combinedExecutedOrders": 477,
@@ -694,7 +727,7 @@
   },
   "verifiedPreviousIntegrationCi": {
     "conclusion": "success",
-    "headSha": "235c95d797aa54d9ba298c2dadd18b3dd7f9d8e3",
-    "runId": 47480682636
+    "headSha": "f44a685f7f0b4584860c4b78bff42379eefbce1d",
+    "runId": 47489823518
   }
 }
