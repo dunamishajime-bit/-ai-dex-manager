@@ -104,6 +104,16 @@ jobs:
           [[ "$(sha256sum "$RUNNER_TEMP/monitor-supervisor-plan.json" | awk '{print $1}')" == "$EXECUTION_PLAN_SHA256" ]]
           git show "$TARGET_SHA:docs/implementation/goal-campaigns/$GOAL_ID.json" > "$RUNNER_TEMP/monitor-supervisor-goal.json"
           [[ "$(sha256sum "$RUNNER_TEMP/monitor-supervisor-goal.json" | awk '{print $1}')" == "$GOAL_PLAN_SHA256" ]]
+          goal_execution_plan_sha256="$(python3 - "$RUNNER_TEMP/monitor-supervisor-goal.json" <<'PY'
+          import json, sys
+          with open(sys.argv[1], encoding="utf-8") as handle:
+              value = str(json.load(handle).get("executionPlanSha256", "")).lower()
+          if len(value) != 64 or any(ch not in "0123456789abcdef" for ch in value):
+              raise SystemExit("GOAL_EXECUTION_PLAN_SHA256_INVALID")
+          print(value)
+          PY
+          )"
+          echo "goal_execution_plan_sha256=$goal_execution_plan_sha256" >> "$GITHUB_OUTPUT"
           python3 -B - <<'PY'
           import json, os
           p=json.load(open(os.path.join(os.environ['RUNNER_TEMP'],'monitor-supervisor-plan.json')))
@@ -122,7 +132,7 @@ jobs:
           TARGET_SHA: ${{ steps.bind.outputs.target_sha }}
           GOAL_ID: ${{ inputs.goal_id }}
           GOAL_PLAN_SHA256: ${{ inputs.goal_plan_sha256 }}
-          EXECUTION_PLAN_SHA256: ${{ inputs.execution_plan_sha256 }}
+          GOAL_EXECUTION_PLAN_SHA256: ${{ steps.bind.outputs.goal_execution_plan_sha256 }}
           CI_RUN_ID: ${{ inputs.ci_run_id }}
           RUN_ID: ${{ github.run_id }}
           BRIDGE: ${{ secrets.DISDEX_HP_APPROVAL_BRIDGE_SECRET }}
@@ -143,7 +153,7 @@ jobs:
           status=call({'action':'get_goal_status','goal_id':os.environ['GOAL_ID']})
           approval=status['approval']; goal=approval['goal']
           assert goal['operation']=='ALL_RUNNERS_LIVE_RESTORE' and goal['scope']=='FULL_PROJECT' and goal['ordersEnabled'] is False
-          result=call({'action':'claim_goal_release','goal_id':os.environ['GOAL_ID'],'ci_run_id':os.environ['CI_RUN_ID'],'target_sha':os.environ['TARGET_SHA'],'plan_sha256':os.environ['GOAL_PLAN_SHA256'],'execution_plan_sha256':os.environ['EXECUTION_PLAN_SHA256'],'run_id':os.environ['RUN_ID'],'orders_enabled':False})
+          result=call({'action':'claim_goal_release','goal_id':os.environ['GOAL_ID'],'ci_run_id':os.environ['CI_RUN_ID'],'target_sha':os.environ['TARGET_SHA'],'plan_sha256':os.environ['GOAL_PLAN_SHA256'],'execution_plan_sha256':os.environ['GOAL_EXECUTION_PLAN_SHA256'],'run_id':os.environ['RUN_ID'],'orders_enabled':False})
           assert result['candidateSha']==os.environ['TARGET_SHA'] and result['ordersEnabled'] is False
           out=pathlib.Path(os.environ['RUNNER_TEMP'])
           (out/'monitor-supervisor-token').write_text(str(result['token']),encoding='ascii')
@@ -188,13 +198,14 @@ jobs:
           PORT: ${{ vars.DISDEX_VPS_SSH_PORT }}
           RUN_ID: ${{ github.run_id }}
           TARGET_SHA: ${{ steps.bind.outputs.target_sha }}
-          EXECUTION_PLAN_SHA256: ${{ inputs.execution_plan_sha256 }}
+          SIGNED_PLAN_SHA256: ${{ steps.bind.outputs.goal_execution_plan_sha256 }}
+          REPAIR_PLAN_SHA256: ${{ inputs.execution_plan_sha256 }}
         shell: bash
         run: |
           set -euo pipefail
           port="${PORT:-22}"; remote="/tmp/disdex-monitor-supervisor-$RUN_ID"
           cat "$RUNNER_TEMP/monitor-supervisor-token" | ssh -T -i "$RUNNER_TEMP/monitor-supervisor-ssh/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/monitor-supervisor-ssh/known_hosts" -p "$port" "root@$HOST" \
-            "python3 '$remote/disdex_monitor_supervisor_repair.py' --target-sha '$TARGET_SHA' --plan '$remote/monitor-supervisor-plan.json' --execution-plan-sha256 '$EXECUTION_PLAN_SHA256' --public-key '$remote/monitor-supervisor-public.pem'"
+            "python3 '$remote/disdex_monitor_supervisor_repair.py' --target-sha '$TARGET_SHA' --plan '$remote/monitor-supervisor-plan.json' --execution-plan-sha256 '$SIGNED_PLAN_SHA256' --repair-plan-sha256 '$REPAIR_PLAN_SHA256' --public-key '$remote/monitor-supervisor-public.pem'"
 
       - name: Verify Root monitor supervisor repair
         env:

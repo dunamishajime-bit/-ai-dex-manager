@@ -71,11 +71,19 @@ class MonitorSupervisorRepairTests(unittest.TestCase):
         self.assertIn(f"DISDEX_HEALTH_SNAPSHOT_MONITOR_ROOT=/var/lib/disdex/stable4-dd30-monitor/{TARGET}", rendered)
         self.assertIn("/var/lib/disdex/runner-health/ticks/quality102-causal-v1.json", rendered)
         self.assertIn(f"/var/lib/disdex/stable4-dd30-monitor/{TARGET}/fet/shadow.json", rendered)
+        self.assertIn("/var/lib/disdex/runner-health/ticks/idle-priority-short.json", rendered)
+        self.assertNotIn(f"/var/lib/disdex/stable4-dd30-monitor/{TARGET}/idle/state.json", rendered)
 
     def test_monitor_only_plan_is_required(self):
         MODULE.validate_monitor_only_plan({"sourceSha": TARGET, "ordersEnabled": False})
         with self.assertRaises(MODULE.RepairError):
             MODULE.validate_monitor_only_plan({"sourceSha": TARGET, "ordersEnabled": True})
+
+    def test_signed_goal_and_repair_plan_hashes_are_separate(self):
+        source = MODULE_PATH.read_text(encoding="utf-8")
+        self.assertIn('parser.add_argument("--repair-plan-sha256")', source)
+        self.assertIn("repair_plan_sha256 = args.repair_plan_sha256 or args.execution_plan_sha256", source)
+        self.assertIn("args.execution_plan_sha256,", source)
 
     def test_audit_alert_is_successful_service_execution(self):
         dropin = MODULE.build_audit_dropin()
