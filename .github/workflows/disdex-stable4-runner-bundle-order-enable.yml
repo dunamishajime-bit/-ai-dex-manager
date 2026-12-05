@@ -279,7 +279,8 @@ jobs:
           assert all(row.get('bundleOperation')=='STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE' for row in result['runners'])
           assert all(all(row.get(k)==0 for k in ('ordersSent','cancelsSent','positionChangesSent')) for row in result['runners'])
           assert all(result.get(k)==0 for k in ('ordersSent','cancelsSent','positionChangesSent'))
-          assert result.get('postActivationCycles') == 3
+          postActivationCycles = result.get('postActivationCycles')
+          assert postActivationCycles == 3
           assert result.get('postActivationStatus') == 'POST_ACTIVATION_STABILITY_PASS'
           print('POST_ACTIVATION_STABILITY=PASS')
           print('STABLE4_RUNNER_BUNDLE_ORDER_ENABLE=TRUE')
