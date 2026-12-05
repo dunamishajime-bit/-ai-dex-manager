@@ -475,5 +475,14 @@ class Stable4RunnerBundleTests(unittest.TestCase):
                 )
 
 
+    def test_pengu_live_launch_exports_adopted_gross_over_stale_envfile(self):
+        _env, command = gate._live_runtime_contract(
+            runner="PENGU_V8", source_sha=gate.BUNDLE_SOURCE_SHA,
+            unit="disdex-pengu-dual-ls-v2@0fa659ac6ee7456b3ef45b080a99588f031bfdb0.service",
+        )
+        self.assertIn("PENGU_DUAL_LS_V2_MAX_GROSS=1.0", command)
+        self.assertIn("PENGU_GROSS_CAP=1.0", command)
+        self.assertIn("PENGU_DUAL_LS_V2_PORTFOLIO_GROSS_CAP=3.0", command)
+
 if __name__ == "__main__":
     unittest.main()
