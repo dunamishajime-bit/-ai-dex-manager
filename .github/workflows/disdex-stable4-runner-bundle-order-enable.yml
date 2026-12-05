@@ -97,7 +97,7 @@ jobs:
           from pathlib import Path
           source, plan = sys.argv[1:]
           body=json.loads(Path('config/stable4-dd30-runner-bundle-manifest.json').read_text(encoding='utf-8'))
-          expected='cc1dd12d13b06d1303510031c52d89238e29dba61cd3b69b458d5b07f61ef461'
+          expected='bb8eb31edd747b1ea29b36503f0db649a8a60942188ae4d19a6c6b1502a7d1bb'
           actual=hashlib.sha256(json.dumps(body,sort_keys=True,separators=(',',':'),ensure_ascii=True,allow_nan=False).encode('ascii')).hexdigest()
           assert plan == expected == actual, (plan, actual, expected)
           assert body['sourceSha'] == source
