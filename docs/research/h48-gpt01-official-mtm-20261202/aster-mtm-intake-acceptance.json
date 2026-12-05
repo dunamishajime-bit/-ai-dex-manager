@@ -1,0 +1,85 @@
+{
+  "audit": {
+    "audit": {
+      "formalDdAdmissible": false,
+      "orderAuthority": false,
+      "ownerCertified": false,
+      "pageSummary": {
+        "anchor-bridge-review-20261204/recapture-manifest.json": {
+          "pages": 2,
+          "rows": 0
+        },
+        "aster-joined-recapture-20261204/linked-raw-manifest.json": {
+          "pages": 68,
+          "rows": 753
+        },
+        "aster-orders-recapture-20261204/recapture-manifest.json": {
+          "pages": 11,
+          "rows": 306
+        },
+        "current-account-anchor-review-20261204/recapture-manifest.json": {
+          "pages": 5,
+          "rows": 1373
+        },
+        "earliest-boundary-review-20261205/income-boundary-manifest.json": {
+          "pages": 4,
+          "rows": 1143
+        },
+        "earliest-boundary-review-20261205/pre-earliest-orders/manifest.json": {
+          "pages": 8,
+          "rows": 0
+        },
+        "mtm-1m-review-20261205/public-mark-1m/manifest.json": {
+          "pages": 113,
+          "rows": 61027
+        },
+        "mtm-intraminute-envelope-20261205/extra-public-mark-1m/manifest.json": {
+          "pages": 76,
+          "rows": 76
+        },
+        "official-window-coverage-review-20261205/income-page-manifest.json": {
+          "pages": 2,
+          "rows": 1142
+        },
+        "prewindow-orders-review-20261205/recapture-manifest.json": {
+          "pages": 15,
+          "rows": 335
+        },
+        "prewindow-trades-review-20261205/recapture-manifest.json": {
+          "pages": 18,
+          "rows": 336
+        }
+      },
+      "resetAllowed": false,
+      "runnerCumulativeMtm": {
+        "FET": null,
+        "HYPE": null,
+        "IDLE": null,
+        "PENGU": null,
+        "Q102": null,
+        "V4": null,
+        "V52": null
+      },
+      "status": "EVIDENCE_INTEGRITY_PASS_FORMAL_DD_BLOCKED",
+      "verifiedDerivedFiles": 4,
+      "verifiedHistoricalDocuments": 10,
+      "verifiedRawManifests": 11,
+      "verifiedRawResponsePages": 322
+    },
+    "fixtureTestsPassed": 10
+  },
+  "blockers": [
+    "Earliest historical zero state and continuous mode not independently attested",
+    "Recapture is not the original November 28 private archive",
+    "Observed historical price/equity path incomplete; 1m replay and bounds conditional",
+    "Formal owner mapping, legacy V12 continuity, mixed fees and rebate allocation unresolved",
+    "Formal Runner DD input not issued"
+  ],
+  "formalDdAdmissible": false,
+  "orderAuthority": false,
+  "ownerCertified": false,
+  "resetAllowed": false,
+  "schema": "h48-gpt01-mtm-intake-acceptance/v1",
+  "scriptSha256": "fefa9b04a6d5d7020485e8a6a3a7299f5d9d04d7942b9ca1e1ebfde8cf62ffe8",
+  "sourceCommit": "ec8f60e7525182d09fe236cbab2bd410b033a4ec"
+}
