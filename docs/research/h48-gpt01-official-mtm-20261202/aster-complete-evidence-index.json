@@ -1,0 +1,75 @@
+{
+  "audit": {
+    "audit": {
+      "acceptedManifests": 18,
+      "additionalDerivedFiles": 4,
+      "excludedEmptyCaptureManifests": 1,
+      "extraManifestReview": {
+        "aster-hype-public-recapture-20261204/mark-5m/manifest.json": {
+          "httpStatusAndByteCountRecorded": false,
+          "pages": 22,
+          "rows": 21979
+        },
+        "aster-hype-public-recapture-20261204/mark_1h-manifest.json": {
+          "httpStatusAndByteCountRecorded": false,
+          "pages": 4,
+          "rows": 1832
+        },
+        "aster-hype-public-recapture-20261204/trade_1h-manifest.json": {
+          "httpStatusAndByteCountRecorded": false,
+          "pages": 4,
+          "rows": 1832
+        },
+        "aster-signed-recapture-20261204-v2/recapture-manifest.json": {
+          "httpStatusAndByteCountRecorded": true,
+          "pages": 22,
+          "rows": 560
+        },
+        "aster-trade-recapture-20261204/recapture-manifest.json": {
+          "httpStatusAndByteCountRecorded": true,
+          "pages": 57,
+          "rows": 193
+        },
+        "mtm-5m-review-20261205/public-mark-5m/manifest.json": {
+          "httpStatusAndByteCountRecorded": true,
+          "pages": 71,
+          "rows": 12389
+        },
+        "mtm-gap-review-20261205/public-mark-1h/manifest.json": {
+          "httpStatusAndByteCountRecorded": true,
+          "pages": 26,
+          "rows": 12005
+        }
+      },
+      "formalDdAdmissible": false,
+      "hypeClosedBarsBeforeCutoff": {
+        "aster-hype-public-recapture-20261204/mark-5m/manifest.json": 21978,
+        "aster-hype-public-recapture-20261204/mark_1h-manifest.json": 1831,
+        "aster-hype-public-recapture-20261204/trade_1h-manifest.json": 1831
+      },
+      "legacyPublicResponsesWithoutStoredStatusOrByteCount": 30,
+      "orderAuthority": false,
+      "ownerCertified": false,
+      "rawManifestInventory": 19,
+      "resetAllowed": false,
+      "responseReferences": 528,
+      "reusedReferences": 68,
+      "status": "SAVED_EVIDENCE_INDEX_PASS_FORMAL_DD_BLOCKED",
+      "uniqueSavedResponseFiles": 460
+    },
+    "fixtureTestsPassed": 7
+  },
+  "formalDdAdmissible": false,
+  "limitations": [
+    "All currently inventoried response manifests, not a claim of complete venue history",
+    "68 linked references are aliases, not new acquisitions; 30 legacy public responses lack stored HTTP status and byte count",
+    "Earlier failed empty capture is explicitly excluded; no missing original archive promoted",
+    "No historical starting state or formal DD/owner certificate issued"
+  ],
+  "orderAuthority": false,
+  "ownerCertified": false,
+  "resetAllowed": false,
+  "schema": "h48-gpt01-complete-saved-evidence-index/v1",
+  "scriptSha256": "77ff0f222bb0df5b18667ff111a1f6bfd1e5da892f0f48dbe66aa4fabf738c7f",
+  "sourceCommit": "9ef561f8544c84f3339c3f15d02b22956140b6b8"
+}
