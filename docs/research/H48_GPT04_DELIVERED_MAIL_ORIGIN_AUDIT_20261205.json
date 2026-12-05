@@ -1,0 +1,52 @@
+{
+  "emailsMatched": 3,
+  "entryQtyEqualsClosingComponent": true,
+  "formalDdAdmissible": false,
+  "limitations": [
+    "Delivered email fields independently corroborate existing venue-linked candidate entries, not a signed owner attestation.",
+    "The immediate pre-reversal V12 SHORT entry matches the closing component quantity; the mixed order and residual close operator are not independently identified.",
+    "FET monitor emails report service transitions earlier than the target fills and do not identify order origin.",
+    "No matching FET/TSLA trade notification within bounded searches; absence is not proof of manual execution.",
+    "Three emails corroborate existing candidates only; counts 185 candidates/8 unresolved unchanged."
+  ],
+  "mailSearchScope": {
+    "completeMailboxSearch": false,
+    "ethTradeNotificationMessagesRead": 3,
+    "fetReadOnlyMonitorMessagesRead": 2,
+    "fetTslaTradeNotificationMatches": 0,
+    "minimalExtractPrivateOnly": true,
+    "newUnassignedOrderNotificationFound": false,
+    "rawMessagesCommitted": false,
+    "rawMimeVerified": false,
+    "source": "Owner mailbox delivered notifications, bounded subject/symbol/date queries"
+  },
+  "matches": [
+    {
+      "alreadyCandidate": true,
+      "candidateMatchesNotificationLogic": true,
+      "fillCount": 1,
+      "reduceOnly": false,
+      "timeToDisplayedSecondExact": true
+    },
+    {
+      "alreadyCandidate": true,
+      "candidateMatchesNotificationLogic": true,
+      "fillCount": 1,
+      "reduceOnly": true,
+      "timeToDisplayedSecondExact": true
+    },
+    {
+      "alreadyCandidate": true,
+      "candidateMatchesNotificationLogic": true,
+      "fillCount": 1,
+      "reduceOnly": false,
+      "timeToDisplayedSecondExact": true
+    }
+  ],
+  "mixedPreviousEntryMatchesEmail": true,
+  "newUnassignedOwnerCount": 0,
+  "orderAuthority": false,
+  "ownerCertified": false,
+  "privateExtractSha256": "33db49d3e1798a710d15e2db82e9e94b7c8d78d833d9e326bdcaf41e650ca950",
+  "schema": "h48-gpt04-delivered-mail-origin-audit/v1"
+}
