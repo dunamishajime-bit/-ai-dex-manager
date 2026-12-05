@@ -260,6 +260,33 @@ def validate_bundle_approval_record(
     require(RUN_ID_RE.fullmatch(run_id) is not None, "RUN_ID_INVALID")
     require(isinstance(row, dict), "APPROVAL_RECORD_INVALID")
     require(row.get("id") == approval_id, "APPROVAL_ID_MISMATCH")
+    if row.get("goal") is not None:
+        expected_goal = {
+            "schema": "disdex-owner-purpose-campaign/v1",
+            "kind": "RESTORE_RUNNER_LIVE",
+            "operation": BUNDLE_OPERATION, "scope": BUNDLE_SCOPE,
+            "subject": BUNDLE_SCOPE, "ordersEnabled": True,
+            "target": DEPLOYMENT_TARGET,
+            "safeguardProfile": "FAIL_CLOSED_SIGNED_ROOT_V1",
+        }
+        expected_goal["fingerprint"] = sha256(canonical(expected_goal))
+        require(row["goal"] == expected_goal, "BUNDLE_GOAL_IDENTITY_MISMATCH")
+        require(row.get("operation") == BUNDLE_OPERATION and row.get("scope") == BUNDLE_SCOPE
+                and row.get("ordersEnabled") is True and row.get("requestActor") == OWNER,
+                "BUNDLE_GOAL_ENVELOPE_MISMATCH")
+        require(row.get("status") == "DISPATCHED", "BUNDLE_GOAL_NOT_CLAIMED")
+        claim = row.get("goalActiveClaim")
+        require(isinstance(claim, dict) and claim.get("runId") == run_id,
+                "BUNDLE_GOAL_RUN_MISMATCH")
+        require(SHA_RE.fullmatch(str(claim.get("candidateSha", ""))) is not None
+                and SHA256_RE.fullmatch(str(claim.get("planSha256", ""))) is not None
+                and RUN_ID_RE.fullmatch(str(claim.get("ciRunId", ""))) is not None
+                and claim.get("ordersEnabled") is True, "BUNDLE_GOAL_CLAIM_INVALID")
+        created, approved, claimed = (row.get("createdAt"), row.get("approvedAt"), claim.get("claimedAt"))
+        require(all(type(x) is int and x > 0 for x in (created, approved, claimed, now_ms))
+                and created <= approved <= claimed <= now_ms + 30_000,
+                "APPROVAL_TIMELINE_INVALID")
+        return row
     for key, expected in (
         ("operation", BUNDLE_OPERATION),
         ("scope", BUNDLE_SCOPE),
@@ -1457,12 +1484,14 @@ def _bundle_authorize(*, approval_id: str, run_id: str, token: str) -> tuple[dic
         public_key = Path("/var/lib/disdex/owner-approval-public.pem")
     root_immutable(public_key)
     from disdex_owner_approval import verify
-    payload = verify(token, public_key, REPO, BUNDLE_SOURCE_SHA, BUNDLE_SCOPE, OWNER, BUNDLE_PLAN_SHA256,
+    approval_store = Path("/home/deploy/disdex-ui/shared/data/deploy-approvals.json")
+    approval = _read_bundle_approval_store(approval_store, approval_id, run_id=run_id, now_ms=now_ms)
+    signed_sha = (approval["goalActiveClaim"]["candidateSha"]
+                  if approval.get("goal") is not None else BUNDLE_SOURCE_SHA)
+    payload = verify(token, public_key, REPO, signed_sha, BUNDLE_SCOPE, OWNER, BUNDLE_PLAN_SHA256,
                      now=now_ms // 1000, nonce_dir=None, route="GITHUB_ACTIONS",
                      deployment_target=DEPLOYMENT_TARGET, operator_target="DD1296_FINAL_ALLIN_10BPS",
                      orders_enabled=True)
-    approval_store = Path("/home/deploy/disdex-ui/shared/data/deploy-approvals.json")
-    approval = _read_bundle_approval_store(approval_store, approval_id, run_id=run_id, now_ms=now_ms)
     return approval, payload
 
 
