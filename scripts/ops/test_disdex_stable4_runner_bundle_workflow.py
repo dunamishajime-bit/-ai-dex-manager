@@ -49,5 +49,12 @@ class Stable4RunnerBundleWorkflowTests(unittest.TestCase):
         self.assertIn('[[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]', WORKFLOW)
         self.assertIn('[[ "$PLAN_SHA256" =~ ^[0-9a-f]{64}$ ]]', WORKFLOW)
 
+
+    def test_workflow_requires_post_activation_three_cycle_stability_audit(self):
+        self.assertIn("postActivationCycles", WORKFLOW)
+        self.assertIn("POST_ACTIVATION_STABILITY=PASS", WORKFLOW)
+        self.assertIn("postActivationCycles == 3", WORKFLOW)
+
+
 if __name__ == "__main__":
     unittest.main()

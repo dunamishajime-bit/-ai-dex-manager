@@ -57,6 +57,31 @@ BUNDLE_SOURCE_SHA = "e4d100c5ad3aa09f61a702bc9d22fd21f2f96754"
 # SHA-256 of the canonical bytes in config/stable4-dd30-runner-bundle-manifest.json.
 BUNDLE_PLAN_SHA256 = "cc1dd12d13b06d1303510031c52d89238e29dba61cd3b69b458d5b07f61ef461"
 
+# Pre-auth runtime safety contracts.  These checks are deliberately read-only and
+# run before the one-time Owner approval is redeemed.  They also run inside the
+# rollback-protected transaction after the scoped permits are installed.
+HEARTBEAT_MAX_AGE_MS = 15 * 60_000
+HEARTBEAT_FUTURE_SKEW_MS = 60_000
+SERVICE_STABILITY_SAMPLE_COUNT = 3
+SERVICE_STABILITY_INTERVAL_SECONDS = 2.0
+HEARTBEAT_PATH_BY_RUNNER: dict[str, Path] = {
+    "V12_V4": Path("/var/lib/disdex/runner-health/heartbeats/v12-v4.json"),
+    "PENGU_V8": Path("/var/lib/disdex/runner-health/heartbeats/pengu-v8.json"),
+    "QUALITY102_CAUSAL_V1": Path("/var/lib/disdex/runner-health/heartbeats/quality102-causal-v1.json"),
+    "V52": Path("/var/lib/disdex/runner-health/heartbeats/v52.json"),
+    "FET_BRK48_RESIDUAL": Path("/var/lib/disdex/runner-health/heartbeats/fet-brk48-residual.json"),
+    "IDLE_PRIORITY_SHORT": Path("/var/lib/disdex/runner-health/heartbeats/idle-priority-short.json"),
+}
+MONITOR_ONLY_ORDER_PERMISSIONS = frozenset({
+    "DENIED_BLOCKED", "DENIED_GLOBAL_HOLD", "DENIED_HOLD", "DENIED_MONITOR_ONLY",
+})
+HEARTBEAT_SCHEMA_BY_RUNNER: dict[str, frozenset[str]] = {
+    "V52": frozenset({"disdex-runner-heartbeat/v1", "disdex-v52-monitor-heartbeat/v1"}),
+}
+HEARTBEAT_RUNNER_IDS_BY_RUNNER: dict[str, frozenset[str]] = {
+    "V52": frozenset({"V52", "V52_MONITOR"}),
+}
+
 # These are the immutable Runner pins audited immediately before this
 # implementation.  A new release must update this map and its Owner-approved
 # plan hash; arbitrary SHA/plan combinations are rejected by preflight.
@@ -788,6 +813,143 @@ def _service_property(unit: str, name: str) -> str:
     return systemctl("show", unit, "--property=" + name, "--value").strip()
 
 
+def _service_runtime_snapshot(unit: str) -> dict[str, Any]:
+    """Read one bounded systemd identity snapshot without mutating the unit."""
+    try:
+        pid = int(_service_property(unit, "MainPID") or "0")
+        n_restarts = int(_service_property(unit, "NRestarts") or "0")
+    except (TypeError, ValueError) as error:
+        raise ValueError("RUNNER_RUNTIME_SNAPSHOT_INVALID") from error
+    return {
+        "activeState": _service_property(unit, "ActiveState"),
+        "subState": _service_property(unit, "SubState"),
+        "pid": pid,
+        "nRestarts": n_restarts,
+        "workingDirectory": _service_property(unit, "WorkingDirectory"),
+    }
+
+
+def _heartbeat_path_for_runner(runner: str) -> Path:
+    path = HEARTBEAT_PATH_BY_RUNNER.get(runner)
+    require(path is not None, "RUNNER_HEARTBEAT_PATH_UNCONFIGURED:" + runner)
+    return path
+
+
+def _finite_timestamp(value: object, reason: str) -> int:
+    require(type(value) in (int, float) and math.isfinite(float(value)) and float(value) > 0, reason)
+    return int(value)
+
+
+def validate_runner_heartbeat(
+    value: object,
+    *,
+    runner: str,
+    source_sha: str,
+    unit: str,
+    now_ms: int | None = None,
+    require_monitor_only: bool = False,
+) -> dict[str, Any]:
+    """Validate a fresh heartbeat bound to the exact Runner and release SHA."""
+    require(isinstance(value, dict), "RUNNER_HEARTBEAT_NOT_OBJECT")
+    schema = value.get("schema")
+    allowed_schemas = HEARTBEAT_SCHEMA_BY_RUNNER.get(runner, frozenset({"disdex-runner-heartbeat/v1"}))
+    require(schema in allowed_schemas, "RUNNER_HEARTBEAT_SCHEMA_INVALID")
+    allowed_runner_ids = HEARTBEAT_RUNNER_IDS_BY_RUNNER.get(runner, frozenset({runner}))
+    require(value.get("runnerId") in allowed_runner_ids, "RUNNER_HEARTBEAT_RUNNER_MISMATCH")
+    require(value.get("serviceUnit") == unit, "RUNNER_HEARTBEAT_UNIT_MISMATCH")
+    require(value.get("runtimeSha") == source_sha and value.get("expectedSha") == source_sha,
+            "RUNNER_HEARTBEAT_SHA_MISMATCH")
+    require(value.get("workingDirectory") == str(RELEASE_ROOT / source_sha),
+            "RUNNER_HEARTBEAT_WORKDIR_MISMATCH")
+    current = _now_ms() if now_ms is None else now_ms
+    require(type(current) is int and current > 0, "RUNNER_HEARTBEAT_CLOCK_INVALID")
+    heartbeat_at = _finite_timestamp(value.get("heartbeatAt"), "RUNNER_HEARTBEAT_TIMESTAMP_INVALID")
+    age = current - heartbeat_at
+    require(-HEARTBEAT_FUTURE_SKEW_MS <= age <= HEARTBEAT_MAX_AGE_MS, "RUNNER_HEARTBEAT_STALE")
+    last_tick_raw = value.get("lastTickAt")
+    last_tick = None if last_tick_raw is None else _finite_timestamp(last_tick_raw, "RUNNER_TICK_TIMESTAMP_INVALID")
+    if last_tick is not None:
+        tick_age = current - last_tick
+        require(-HEARTBEAT_FUTURE_SKEW_MS <= tick_age <= HEARTBEAT_MAX_AGE_MS, "RUNNER_TICK_STALE")
+    if require_monitor_only:
+        require(value.get("mode") == "MONITOR_ONLY", "RUNNER_NOT_MONITOR_ONLY")
+        require(value.get("newOrdersAllowed") is False, "RUNNER_NEW_ORDERS_NOT_DISABLED")
+        permission = value.get("orderPermission")
+        if permission is None:
+            require(
+                runner == "V52"
+                and schema == "disdex-v52-monitor-heartbeat/v1"
+                and value.get("permissionEvaluation") == "MONITOR_ONLY_NO_ORDER_PATH"
+                and value.get("status") == "observing",
+                "RUNNER_ORDER_PERMISSION_NOT_DENIED",
+            )
+        else:
+            require(permission in MONITOR_ONLY_ORDER_PERMISSIONS, "RUNNER_ORDER_PERMISSION_NOT_DENIED")
+    for key in ("mainPid", "nRestarts"):
+        if key in value and value[key] is not None:
+            require(type(value[key]) is int and value[key] >= 0, "RUNNER_HEARTBEAT_RUNTIME_FIELD_INVALID:" + key)
+    for key in ("ordersSent", "cancelsSent", "positionChangesSent"):
+        if key in value:
+            require(value[key] == 0, "RUNNER_HEARTBEAT_MUTATION_COUNTER:" + key)
+    return {
+        "runner": runner,
+        "heartbeatAt": heartbeat_at,
+        "lastTickAt": last_tick,
+        "mainPid": value.get("mainPid"),
+        "nRestarts": value.get("nRestarts"),
+        "mode": value.get("mode"),
+        "newOrdersAllowed": value.get("newOrdersAllowed"),
+        "orderPermission": value.get("orderPermission"),
+    }
+
+
+def validate_service_runtime_stability(
+    *,
+    unit: str,
+    runner: str,
+    source_sha: str,
+    expected_pid: int,
+    expected_nrestarts: int,
+    sample_count: int = SERVICE_STABILITY_SAMPLE_COUNT,
+    interval_seconds: float = SERVICE_STABILITY_INTERVAL_SECONDS,
+    sleep_fn: Callable[[float], None] = time.sleep,
+    heartbeat_path: Path | None = None,
+    require_monitor_only: bool = False,
+) -> dict[str, Any]:
+    """Require one PID/restart identity and fresh heartbeat across samples."""
+    require(sample_count >= 2 and interval_seconds >= 0, "RUNNER_STABILITY_CONFIG_INVALID")
+    require(expected_pid > 100 and expected_nrestarts >= 0, "RUNNER_STABILITY_EXPECTATION_INVALID")
+    heartbeats: list[dict[str, Any]] = []
+    for index in range(sample_count):
+        if index:
+            sleep_fn(interval_seconds)
+        snapshot = _service_runtime_snapshot(unit)
+        require(snapshot["activeState"] == "active" and snapshot["subState"] == "running",
+                "RUNNER_UNIT_NOT_STABLE")
+        require(snapshot["pid"] == expected_pid, "RUNNER_PID_CHANGED")
+        require(snapshot["nRestarts"] == expected_nrestarts, "RUNNER_RESTART_COUNT_CHANGED")
+        require(snapshot["workingDirectory"] == str(RELEASE_ROOT / source_sha), "RUNNER_WORKDIR_CHANGED")
+        if heartbeat_path is not None:
+            value, _ = read_json(heartbeat_path)
+            checked = validate_runner_heartbeat(
+                value, runner=runner, source_sha=source_sha, unit=unit,
+                now_ms=_now_ms(), require_monitor_only=require_monitor_only,
+            )
+            if checked["mainPid"] is not None:
+                require(checked["mainPid"] == snapshot["pid"], "RUNNER_HEARTBEAT_PID_MISMATCH")
+            if checked["nRestarts"] is not None:
+                require(checked["nRestarts"] == snapshot["nRestarts"], "RUNNER_HEARTBEAT_RESTART_COUNT_MISMATCH")
+            heartbeats.append(checked)
+    latest = heartbeats[-1] if heartbeats else {}
+    return {
+        "samples": sample_count,
+        "pid": expected_pid,
+        "nRestarts": expected_nrestarts,
+        "heartbeatAt": latest.get("heartbeatAt"),
+        "lastTickAt": latest.get("lastTickAt"),
+    }
+
+
 def wait_for_aster_rate_budget_quiet(
     *,
     path: Path = Path("/var/lib/disdex/shared/aster-rate-budget.json"),
@@ -823,7 +985,11 @@ def wait_for_aster_rate_budget_quiet(
                 raise RuntimeError("ASTER_GLOBAL_RATE_BUDGET_INVALID")
             try:
                 next_allowed_at = float(state["nextAllowedAt"])
-                cooldown_until = float(state.get("cooldownUntil", 0))
+                raw_cooldown_until = state.get("cooldownUntil", 0)
+                # The shared writer emits null when no venue cooldown is active.
+                # Treat that documented idle value as zero; non-null values must
+                # still be finite, non-negative numbers and remain fail-closed.
+                cooldown_until = 0.0 if raw_cooldown_until is None else float(raw_cooldown_until)
             except (KeyError, TypeError, ValueError) as error:
                 raise RuntimeError("ASTER_GLOBAL_RATE_BUDGET_INVALID") from error
             if (
@@ -1540,13 +1706,12 @@ def _normalize_candidate_source(source_sha: str, runner: str) -> dict[str, Any]:
 
 
 def _validate_service_before(unit: str, release: Path) -> int:
-    require(_service_property(unit, "ActiveState") == "active"
-            and _service_property(unit, "SubState") == "running", "RUNNER_UNIT_NOT_ACTIVE")
-    pid = int(_service_property(unit, "MainPID") or "0")
-    require(pid > 100, "RUNNER_PID_INVALID")
-    require(os.path.realpath(release) == _service_property(unit, "WorkingDirectory"),
-            "RUNNER_WORKDIR_INVALID")
-    return pid
+    snapshot = _service_runtime_snapshot(unit)
+    require(snapshot["activeState"] == "active" and snapshot["subState"] == "running",
+            "RUNNER_UNIT_NOT_ACTIVE")
+    require(snapshot["pid"] > 100, "RUNNER_PID_INVALID")
+    require(os.path.realpath(release) == snapshot["workingDirectory"], "RUNNER_WORKDIR_INVALID")
+    return snapshot["pid"]
 
 
 def _baseline_runner_wiring_is_pinned(pre: str) -> bool:
@@ -1647,6 +1812,18 @@ def _preflight(*, approval_id: str, run_id: str, token: str, runner: str,
     )
     hold, hold_raw, hold_digest = _read_hold_for_source(source_sha)
     pid = _validate_service_before(unit, locations["release"])
+    runtime = _service_runtime_snapshot(unit)
+    heartbeat_path = _heartbeat_path_for_runner(runner)
+    heartbeat, _ = read_json(heartbeat_path)
+    heartbeat_result = validate_runner_heartbeat(
+        heartbeat, runner=runner, source_sha=source_sha, unit=unit,
+        now_ms=now_ms, require_monitor_only=True,
+    )
+    stability = validate_service_runtime_stability(
+        unit=unit, runner=runner, source_sha=source_sha,
+        expected_pid=pid, expected_nrestarts=runtime["nRestarts"],
+        heartbeat_path=heartbeat_path, require_monitor_only=True,
+    )
     _validate_common_wiring(unit, runner)
     _validate_shared_safety()
     venue = _safe_flat_get(locations["release"])
@@ -1699,6 +1876,18 @@ def _bundle_preflight_runner(*, approval: dict[str, Any], token_payload: dict[st
     root_immutable(permit_module_path)
     hold, hold_raw, hold_digest = _read_hold_for_source(BUNDLE_SOURCE_SHA)
     pid = _validate_service_before(unit, locations["release"])
+    runtime = _service_runtime_snapshot(unit)
+    heartbeat_path = _heartbeat_path_for_runner(runner)
+    heartbeat, _ = read_json(heartbeat_path)
+    heartbeat_result = validate_runner_heartbeat(
+        heartbeat, runner=runner, source_sha=source_sha, unit=unit,
+        now_ms=now_ms, require_monitor_only=True,
+    )
+    stability = validate_service_runtime_stability(
+        unit=unit, runner=runner, source_sha=source_sha,
+        expected_pid=pid, expected_nrestarts=runtime["nRestarts"],
+        heartbeat_path=heartbeat_path, require_monitor_only=True,
+    )
     _validate_common_wiring(unit, runner)
     _validate_shared_safety()
     venue = _safe_flat_get(locations["release"])
@@ -1725,6 +1914,10 @@ def _bundle_preflight_runner(*, approval: dict[str, Any], token_payload: dict[st
         "holdRaw": hold_raw,
         "killSwitchSha256": hold_digest,
         "pid": pid,
+        "nRestarts": runtime["nRestarts"],
+        "heartbeatAt": heartbeat_result["heartbeatAt"],
+        "stabilitySamples": stability["samples"],
+        "heartbeatPath": heartbeat_path,
         "venue": venue,
         "tokenNonceSha256": sha256(str(token_payload["nonce"]).encode("ascii")),
         "nowMs": now_ms,
@@ -1787,11 +1980,25 @@ def _bundle_readiness_preflight() -> dict[str, Any]:
             release = RELEASE_ROOT / entry["sourceSha"]
             metadata_normalization_required = _validate_candidate_source_for_readiness(entry["sourceSha"])
             pid = _validate_service_before(unit, release)
+            runtime = _service_runtime_snapshot(unit)
+            heartbeat_path = _heartbeat_path_for_runner(runner)
+            heartbeat, _ = read_json(heartbeat_path)
+            heartbeat_result = validate_runner_heartbeat(
+                heartbeat, runner=runner, source_sha=entry["sourceSha"], unit=unit,
+                now_ms=_now_ms(), require_monitor_only=True,
+            )
+            stability = validate_service_runtime_stability(
+                unit=unit, runner=runner, source_sha=entry["sourceSha"],
+                expected_pid=pid, expected_nrestarts=runtime["nRestarts"],
+                heartbeat_path=heartbeat_path, require_monitor_only=True,
+            )
             _validate_common_wiring(unit, runner)
             locations = _permit_locations(runner, entry["sourceSha"])
             require(not locations["permit"].exists() and not locations["permit"].is_symlink(),
                     "ORDER_ENABLE_ALREADY_INSTALLED")
-            row.update(status="READY", pid=pid,
+            row.update(status="READY", pid=pid, nRestarts=runtime["nRestarts"],
+                       heartbeatAt=heartbeat_result["heartbeatAt"],
+                       stabilitySamples=stability["samples"],
                        metadataNormalizationRequired=metadata_normalization_required)
         except Exception as error:
             row.update(status="BLOCKED", reason=str(error)[:240])
@@ -1814,6 +2021,64 @@ def _bundle_preflight(*, approval_id: str, run_id: str, token: str,
     hold_raw = rows[0]["holdRaw"]
     require(all(row["holdRaw"] == hold_raw for row in rows), "GLOBAL_HOLD_INCONSISTENT")
     return approval, rows
+
+
+def _bundle_post_activation_audit(
+    *,
+    states: list[dict[str, Any]],
+    baseline_hold: bytes,
+    sample_count: int = SERVICE_STABILITY_SAMPLE_COUNT,
+    interval_seconds: float = SERVICE_STABILITY_INTERVAL_SECONDS,
+    sleep_fn: Callable[[float], None] = time.sleep,
+) -> dict[str, Any]:
+    """Audit the live permit transaction before it can report success.
+
+    This remains inside _bundle_execute's existing exception/rollback scope.
+    A changed PID, restart count, heartbeat identity, signed account state, or
+    GLOBAL HOLD byte stream therefore removes the newly installed artifacts.
+    """
+    require(len(states) == 6, "BUNDLE_RUNNER_COUNT_INVALID")
+    baselines = {
+        state["runner"]: {
+            "pid": int(state.get("postActivationPid", state["pid"])),
+            "nRestarts": int(state.get("postActivationNRestarts", state.get("nRestarts", 0))),
+        }
+        for state in states
+    }
+    latest: dict[str, dict[str, Any]] = {}
+    for cycle in range(sample_count):
+        if cycle:
+            sleep_fn(interval_seconds)
+        _, hold_raw, _ = _read_hold_for_source(BUNDLE_SOURCE_SHA)
+        require(hold_raw == baseline_hold, "GLOBAL_HOLD_CHANGED_DURING_POST_ACTIVATION_AUDIT")
+        _validate_shared_safety()
+        _safe_flat_get(RELEASE_ROOT / BUNDLE_SOURCE_SHA)
+        for state in states:
+            runner = state["runner"]
+            snap = _service_runtime_snapshot(state["unit"])
+            base = baselines[runner]
+            require(snap["activeState"] == "active" and snap["subState"] == "running",
+                    "RUNNER_POST_ACTIVATION_NOT_ACTIVE")
+            require(snap["pid"] == base["pid"], "RUNNER_POST_ACTIVATION_PID_CHANGED")
+            require(snap["nRestarts"] == base["nRestarts"], "RUNNER_POST_ACTIVATION_RESTART_COUNT_CHANGED")
+            require(snap["workingDirectory"] == str(RELEASE_ROOT / BUNDLE_SOURCE_SHA),
+                    "RUNNER_POST_ACTIVATION_WORKDIR_CHANGED")
+            heartbeat_path = _heartbeat_path_for_runner(runner)
+            heartbeat, _ = read_json(heartbeat_path)
+            checked = validate_runner_heartbeat(
+                heartbeat, runner=runner, source_sha=BUNDLE_SOURCE_SHA,
+                unit=state["unit"], now_ms=_now_ms(), require_monitor_only=False,
+            )
+            latest[runner] = {
+                "runner": runner, "pid": snap["pid"], "nRestarts": snap["nRestarts"],
+                "heartbeatAt": checked["heartbeatAt"], "lastTickAt": checked["lastTickAt"],
+            }
+    return {
+        "status": "POST_ACTIVATION_STABILITY_PASS",
+        "postActivationCycles": sample_count,
+        "runners": [latest[state["runner"]] for state in states],
+        "ordersSent": 0, "cancelsSent": 0, "positionChangesSent": 0,
+    }
 
 
 def _bundle_execute(*, approval_id: str, run_id: str, token: str,
@@ -1880,6 +2145,11 @@ def _bundle_execute(*, approval_id: str, run_id: str, token: str,
             systemctl("daemon-reload")
             pid = _restart_service_and_wait(state["unit"], int(state["pid"]))
             restarted.append((state["unit"], pid))
+            post_runtime = _service_runtime_snapshot(state["unit"])
+            require(post_runtime["pid"] == pid and post_runtime["activeState"] == "active"
+                    and post_runtime["subState"] == "running", "RUNNER_POST_RESTART_NOT_ACTIVE")
+            state["postActivationPid"] = pid
+            state["postActivationNRestarts"] = post_runtime["nRestarts"]
             require(_namespace_hash(pid, locations["overlay_source"]) == sha256(overlay),
                     "RUNNER_OVERLAY_NOT_ACTIVE")
             hold_after, hold_raw_after, hold_digest_after = _read_hold_for_source(BUNDLE_SOURCE_SHA)
@@ -1905,12 +2175,18 @@ def _bundle_execute(*, approval_id: str, run_id: str, token: str,
             }
             install_exact(locations["receipt"], canonical(receipt)); installed.append(locations["receipt"])
             receipts.append(receipt)
+        post_audit = _bundle_post_activation_audit(
+            states=states, baseline_hold=baseline_hold,
+        )
         return {
             "status": "STABLE4_RUNNER_BUNDLE_ORDER_ENABLE_INSTALLED_GLOBAL_HOLD_REMAINS_ACTIVE",
             "operation": BUNDLE_OPERATION, "scope": BUNDLE_SCOPE,
             "approvedSha": BUNDLE_SOURCE_SHA, "planSha256": BUNDLE_PLAN_SHA256,
             "approvalId": approval_id, "runners": receipts,
             "lineageMigrations": lineage_migrations,
+            "postActivationStatus": post_audit["status"],
+            "postActivationCycles": post_audit["postActivationCycles"],
+            "postActivationAudit": post_audit["runners"],
             "ordersSent": 0, "cancelsSent": 0, "positionChangesSent": 0,
         }
     except Exception:

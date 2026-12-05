@@ -1,4 +1,5 @@
 name: STABLE4 six-Runner bundle order enable
+# V52 monitor heartbeat schema is covered by the bundle contract suite.
 
 on:
   pull_request:
@@ -279,6 +280,10 @@ jobs:
           assert all(row.get('bundleOperation')=='STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE' for row in result['runners'])
           assert all(all(row.get(k)==0 for k in ('ordersSent','cancelsSent','positionChangesSent')) for row in result['runners'])
           assert all(result.get(k)==0 for k in ('ordersSent','cancelsSent','positionChangesSent'))
+          postActivationCycles = result.get('postActivationCycles')
+          assert postActivationCycles == 3
+          assert result.get('postActivationStatus') == 'POST_ACTIVATION_STABILITY_PASS'
+          print('POST_ACTIVATION_STABILITY=PASS')
           print('STABLE4_RUNNER_BUNDLE_ORDER_ENABLE=TRUE')
           print('BUNDLE_RUNNERS=6')
           print('GLOBAL_HOLD_REMAINS_ACTIVE=TRUE')

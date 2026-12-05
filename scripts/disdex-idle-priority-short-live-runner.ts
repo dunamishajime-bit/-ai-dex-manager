@@ -16,10 +16,35 @@ import { resolveIdleResidualLongRuntime } from "../config/idleResidualLongRuntim
 import { IdleResidualLongRunner } from "../lib/idle-residual-long-runner";
 import { FileIdleResidualLongStateStore } from "../lib/idle-residual-long-state";
 import {Stable4FormalRunnerBridge} from "../lib/stable4-formal-runner-bridge";
+import { writeRunnerTickHeartbeat } from "../lib/disdex-runner-tick-heartbeat";
 
 function numberEnv(name: string, fallback: number) {
     const value = Number(process.env[name]);
     return Number.isFinite(value) ? value : fallback;
+}
+
+async function publishMonitorTick(
+    runtime: ReturnType<typeof resolveIdlePriorityShortRuntime>,
+    result: { status: string; message?: string },
+    tickStartedAt: number,
+) {
+    await writeRunnerTickHeartbeat({
+        root: process.env.DISDEX_RUNNER_TICK_HEARTBEAT_ROOT,
+        runnerId: "IDLE_PRIORITY_SHORT",
+        runtimeSha: runtime.runtimeSha,
+        expectedSha: runtime.runtimeSha,
+        serviceUnit: `disdex-idle-priority-short@${runtime.runtimeSha}.service`,
+        workingDirectory: runtime.releaseRoot,
+        mainPid: process.pid,
+        tickStartedAt,
+        tickCompletedAt: Date.now(),
+        status: String(result.status),
+        reason: String(result.message ?? result.status),
+        newOrdersAllowed: false,
+        ordersSent: 0,
+        cancelsSent: 0,
+        positionChangesSent: 0,
+    });
 }
 
 async function main() {
@@ -122,6 +147,7 @@ async function main() {
         shouldStop: () => stopping,
     });
     do {
+        const tickStartedAt = Date.now();
         marketCache = undefined;
         const residualState = residualRuntime.enabled ? await residualStateStore.load() : undefined;
         let result;
@@ -148,6 +174,7 @@ async function main() {
         }
         const formalCycle=formalBridge?.tick({runner:"IDLE",now:Date.now()});
         if(formalCycle)console.log(JSON.stringify({event:"stable4-formal-cycle",runner:"IDLE",reason:formalCycle.reason,ordersSent:0}));
+        await publishMonitorTick(runtime, result, tickStartedAt);
         if (!daemon || stopping) break;
         if (result.status === "manual-review") {
             await delay.wait(manualReviewRetryMs);
