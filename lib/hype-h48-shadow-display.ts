@@ -41,7 +41,7 @@ export function decodeH48ShadowDisplay(
     return hold("OBSERVATION_CONTRACT_INVALID",asOf);
   const research=row.status==="RESEARCH_RECORDED";
   const exit=row.status==="EXIT_NOT_DUE"||row.status==="EXIT_DUE_NOT_AUTHORIZED";
-  if((!research&&!exit)||(research&&row.candidate!==false)||
+  if((!research&&!exit)||(research&&(row.candidate!==false||row.stop8Verified!==false))||
      (exit&&row.stop8Verified!==true))
     return hold("OBSERVATION_STATE_CONFLICT",asOf);
   return {status:"OBSERVE",reason:"NATIVE_READ_ONLY_OBSERVATION",asOf,

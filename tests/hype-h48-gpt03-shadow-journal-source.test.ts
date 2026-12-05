@@ -16,7 +16,7 @@ const tick=makeH48ShadowWireTick({sourceSha:sha,asOf:now-1000,formalCycle:"DD_ST
   outcome:{status:"EXIT_NOT_DUE",reason:"H48_POSITION_MONITORED",ordersSent:0,stop8Verified:true},
   projection:{status:"OBSERVE",reason:"H48_SIGNED_STOP8_READBACK",stop8Verified:true,position:undefined,exit:undefined}});
 const journal=(message:unknown,overrides:Record<string,unknown>={})=>JSON.stringify({
-  _SYSTEMD_UNIT:pin.serviceUnit,_SYSTEMD_INVOCATION_ID:invocation,__CURSOR:"cursor1",
+  _SYSTEMD_UNIT:pin.serviceUnit,_SYSTEMD_INVOCATION_ID:invocation,_PID:"1234",_TRANSPORT:"stdout",__CURSOR:"cursor1",
   MESSAGE:JSON.stringify(message),...overrides});
 function fixture(options:{before?:string;after?:string;raw?:string;marker?:string;lastMarker?:string;fail?:boolean}={}){
   const calls:Array<{program:string;args:readonly string[]}>=[];
@@ -59,6 +59,12 @@ for(const [name,options] of [
   ["PID changed",{after:show({MainPID:"9999"})}],
   ["foreign service log",{raw:journal(tick,{_SYSTEMD_UNIT:"other.service"})}],
   ["old invocation log",{raw:journal(tick,{_SYSTEMD_INVOCATION_ID:"2".repeat(32)})}],
+  ["foreign PID in same invocation",{raw:journal(tick,{_PID:"5678"})}],
+  ["missing PID",{raw:journal(tick,{_PID:undefined})}],
+  ["numeric rather than trusted string PID",{raw:journal(tick,{_PID:1234})}],
+  ["non-stdout transport",{raw:journal(tick,{_TRANSPORT:"journal"})}],
+  ["missing transport",{raw:journal(tick,{_TRANSPORT:undefined})}],
+  ["foreign-process tail cannot revive old proof",{raw:journal(tick)+"\n"+journal(tick,{__CURSOR:"cursor2",_PID:"5678"})}],
   ["duplicate cursor",{raw:journal(tick)+"\n"+journal(tick)}],
   ["malformed journal",{raw:"{truncated"}],
   ["transport failure",{fail:true}],
