@@ -22,6 +22,17 @@ export type RunnerDdState = Readonly<{
 const valid=(x:number)=>typeof x==="number"&&Number.isFinite(x);
 const eligible=(x:number)=>valid(x)&&x>0;
 const err=(code:string):never=>{throw Error("RUNNER_CUMULATIVE_DD_"+code);};
+function completeRunnerState(state:RunnerDdState):boolean{
+  const mtm=state.netMtmPnlUsd,rows=state.runners;
+  return Boolean(mtm&&rows&&Object.keys(mtm).length===RUNNER_DD_IDS.length&&Object.keys(rows).length===RUNNER_DD_IDS.length
+    &&RUNNER_DD_IDS.every(k=>{
+      if(!Object.hasOwn(mtm,k)||!valid(mtm[k])||!Object.hasOwn(rows,k))return false;
+      const r=rows[k];
+      return Boolean(r&&eligible(r.index)&&eligible(r.peak)&&r.peak>=r.index&&valid(r.currentDd)&&valid(r.maximumDd)
+        &&r.currentDd>=0&&r.maximumDd>=0&&r.maximumDd<=1&&r.maximumDd>=r.currentDd-1e-12
+        &&Math.abs(r.currentDd-Math.max(0,1-r.index/r.peak))<=1e-9);
+    }));
+}
 function validate(obs:RunnerDdObservation){
   if(!obs||!Number.isSafeInteger(obs.atMs)||obs.atMs<=0||!eligible(obs.accountEquityUsd)
     ||!valid(obs.externalNetFlowUsd)||!/^([a-f0-9]{40})$/.test(obs.exactReleaseSha)
@@ -37,7 +48,7 @@ export function initializeRunnerCumulativeDd(obs:RunnerDdObservation):RunnerDdSt
 }
 export function advanceRunnerCumulativeDd(prior:RunnerDdState,obs:RunnerDdObservation):RunnerDdState{
   validate(obs);
-  if(!prior||prior.schema!==RUNNER_DD_SCHEMA||!eligible(prior.accountEquityUsd)||!Number.isSafeInteger(prior.updatedAt)||prior.updatedAt<=0||typeof prior.proofId!=="string"||!prior.proofId||prior.proofId.length>160||RUNNER_DD_IDS.some(k=>!prior.runners?.[k]||!valid(prior.netMtmPnlUsd?.[k])||!eligible(prior.runners[k].index)||!eligible(prior.runners[k].peak)||prior.runners[k].peak<prior.runners[k].index||!valid(prior.runners[k].currentDd)||!valid(prior.runners[k].maximumDd)||prior.runners[k].currentDd<0||prior.runners[k].maximumDd>1||prior.runners[k].maximumDd<prior.runners[k].currentDd-1e-12||Math.abs(prior.runners[k].currentDd-Math.max(0,1-prior.runners[k].index/prior.runners[k].peak))>1e-9))err("STATE_INVALID");
+  if(!prior||prior.schema!==RUNNER_DD_SCHEMA||!eligible(prior.accountEquityUsd)||!Number.isSafeInteger(prior.updatedAt)||prior.updatedAt<=0||typeof prior.proofId!=="string"||!prior.proofId||prior.proofId.length>160||!completeRunnerState(prior))err("STATE_INVALID");
   if(obs.exactReleaseSha!==prior.releaseSha||obs.atMs<=prior.updatedAt||obs.proofId===prior.proofId)err("PROOF_OR_TIME_REPLAY");
   const pnlDelta=RUNNER_DD_IDS.reduce((sum,k)=>sum+obs.netMtmPnlUsd[k]-prior.netMtmPnlUsd[k],0),accountDelta=obs.accountEquityUsd-prior.accountEquityUsd-obs.externalNetFlowUsd;
   if(!valid(accountDelta)||!valid(pnlDelta)||Math.abs(accountDelta-pnlDelta)>Math.max(0.00001,1e-8*Math.max(Math.abs(prior.accountEquityUsd),Math.abs(obs.accountEquityUsd))))err("ACCOUNT_TO_RUNNER_MTM_RECONCILIATION_FAILED");
@@ -51,8 +62,8 @@ export function evaluateRunnerDdEntry(state:RunnerDdState|undefined,runner:Runne
   const block=(reason:string):RunnerDdAdmission=>({status:"BLOCKED",reason,orderAuthority:false,runnerMaxDd:state?.runners?.[runner]?.maximumDd});
   if(!RUNNER_DD_IDS.includes(runner)||!state||state.schema!==RUNNER_DD_SCHEMA||state.releaseSha!==releaseSha||!/^[a-f0-9]{40}$/.test(releaseSha))return block("RUNNER_DD_SOURCE_UNAVAILABLE");
   if(!Number.isSafeInteger(atMs)||!Number.isSafeInteger(state.updatedAt)||state.updatedAt<=0||!eligible(state.accountEquityUsd)||typeof state.proofId!=="string"||!state.proofId||state.proofId.length>160||atMs<state.updatedAt||atMs-state.updatedAt>maxAgeMs||!eligible(maxAgeMs)||!eligible(maximumDd)||maximumDd>1)return block("RUNNER_DD_STALE_OR_INVALID");
-  const r=state.runners?.[runner];
-  if(!r||!valid(r.maximumDd)||!valid(r.currentDd)||!eligible(r.peak)||!eligible(r.index)||r.peak<r.index||r.currentDd<0||r.maximumDd<r.currentDd-1e-12||r.maximumDd>1||Math.abs(r.currentDd-Math.max(0,1-r.index/r.peak))>1e-9)return block("RUNNER_DD_STATE_INVALID");
+  if(!completeRunnerState(state))return block("RUNNER_DD_STATE_INVALID");
+  const r=state.runners[runner];
   if(r.maximumDd>maximumDd+1e-12)return block("RUNNER_CUMULATIVE_MAX_DD_EXCEEDED");
   return {status:"ENTRY_ALLOWED_BY_THIS_DD_ONLY",reason:"RUNNER_CUMULATIVE_DD_WITHIN_LIMIT",runnerMaxDd:r.maximumDd,orderAuthority:false};
 }
