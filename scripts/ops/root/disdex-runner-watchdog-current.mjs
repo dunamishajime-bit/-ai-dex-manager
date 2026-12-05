@@ -327,9 +327,23 @@ function isV52PartialMonitorObservation(value, runnerKey, monitorOnly = false) {
         && value?.newOrdersAllowed === false;
 }
 
+function heartbeatSchemaAllowed(value, runnerKey, v52PartialMonitorObservation = false) {
+    if (v52PartialMonitorObservation) {
+        return runnerKey === "V52" && value?.schema === "disdex-v52-monitor-heartbeat/v1";
+    }
+    const v4Schema = runnerKey === "V12_V4" && value?.schema === "disdex-v12-v4-runner-heartbeat/v1";
+    return value?.schema === "disdex-runner-heartbeat/v1" || v4Schema;
+}
+
 function heartbeatModeAllowed(value, runnerKey, monitorOnly = false) {
     const mode = String(value?.mode || "").toUpperCase();
     if (mode === "LIVE") return true;
+    // V52's legacy monitor heartbeat has a deliberately partial metadata
+    // shape. Accept that shape before the generic monitor-only contract;
+    // otherwise the absent monitorOnly/liveEnabled/orderPermission fields
+    // would be rejected before reaching this narrow exception. It remains
+    // read-only and is never considered an activation.
+    if (isV52PartialMonitorObservation(value, runnerKey, monitorOnly)) return true;
     // Monitor-only snapshots are a read-only observation contract.  Accept
     // them only when the watchdog itself is explicitly pinned to monitor mode
     // and the snapshot proves that order authority is denied.
@@ -339,20 +353,6 @@ function heartbeatModeAllowed(value, runnerKey, monitorOnly = false) {
             && value?.liveEnabled === false
             && value?.newOrdersAllowed === false
             && String(value?.orderPermission || "").startsWith("DENIED_");
-    }
-    // V52's legacy monitor heartbeat has a deliberately partial metadata
-    // shape.  Accept that shape only for the V52 monitor identity and only
-    // when it proves that new orders are denied; readHeartbeat will retain
-    // safeState=false so this remains a HOLD, never an activation.
-    if (mode === "MONITOR_ONLY"
-        && monitorOnly
-        && runnerKey === "V52"
-        && value?.runnerId === "V52_MONITOR"
-        && value?.newOrdersAllowed === false
-        && value?.monitorOnly == null
-        && value?.liveEnabled == null
-        && value?.orderPermission == null) {
-        return true;
     }
     // Shadow runners are read-only observation processes.  Keep this
     // explicit and fail closed: a SHADOW heartbeat is accepted only while
@@ -515,8 +515,7 @@ async function readHeartbeat(config, runner, now) {
             && ["monitorOnly", "liveEnabled", "safetyState", "orderPermission"].includes(key);
         if (!(key in value) && !omittedV52MonitorField) throw new Error(`${runner.key} heartbeat.${key} is missing`);
     }
-    const v4Schema = runner.key === "V12_V4" && value.schema === "disdex-v12-v4-runner-heartbeat/v1";
-    if ((value.schema !== "disdex-runner-heartbeat/v1" && !v4Schema)
+    if (!heartbeatSchemaAllowed(value, runner.key, v52PartialMonitorObservation)
         || (value.runnerId !== runner.key && !v52PartialMonitorObservation)) {
         throw new Error(`${runner.key} heartbeat identity is invalid`);
     }
@@ -1155,12 +1154,16 @@ function selfTest() {
         orderPermission: null,
     };
     if (!heartbeatModeAllowed(partialV52MonitorHeartbeat, "V52", true)) throw new Error("partial V52 monitor heartbeat self-test failed");
+    if (!heartbeatSchemaAllowed({ ...partialV52MonitorHeartbeat, schema: "disdex-v52-monitor-heartbeat/v1" }, "V52", true)) throw new Error("partial V52 monitor heartbeat schema self-test failed");
+    if (heartbeatSchemaAllowed({ ...partialV52MonitorHeartbeat, schema: "disdex-runner-heartbeat/v1" }, "V52", true)) throw new Error("partial V52 monitor heartbeat accepted generic schema");
     const partialV52MissingMonitorHeartbeat = {
         mode: "MONITOR_ONLY",
         runnerId: "V52_MONITOR",
         newOrdersAllowed: false,
     };
     if (!heartbeatModeAllowed(partialV52MissingMonitorHeartbeat, "V52", true)) throw new Error("missing-field V52 monitor heartbeat self-test failed");
+    if (!heartbeatSchemaAllowed({ ...partialV52MissingMonitorHeartbeat, schema: "disdex-v52-monitor-heartbeat/v1" }, "V52", true)) throw new Error("missing-field V52 monitor heartbeat schema self-test failed");
+    if (heartbeatSchemaAllowed({ ...partialV52MissingMonitorHeartbeat, schema: "disdex-v52-monitor-heartbeat/v1" }, "PENGU_V8", true)) throw new Error("V52 monitor schema accepted for another runner");
     if (!isV52PartialMonitorObservation(partialV52MissingMonitorHeartbeat, "V52", true)) throw new Error("partial V52 identity self-test failed");
     if (isV52PartialMonitorObservation({ ...partialV52MissingMonitorHeartbeat, runnerId: "V52" }, "V52", true)) throw new Error("full V52 identity misclassified as partial");
     if (isV52PartialMonitorObservation(partialV52MissingMonitorHeartbeat, "PENGU_V8", true)) throw new Error("partial V52 identity accepted for another runner");
