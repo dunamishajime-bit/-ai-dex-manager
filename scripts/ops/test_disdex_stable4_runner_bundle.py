@@ -573,5 +573,20 @@ class Stable4RunnerBundleTests(unittest.TestCase):
                 self.assertEqual({key: actual.get(key) for key in expected}, expected)
 
 
+    def test_pengu_dropin_grants_only_exact_live_state_directory(self):
+        for entry in gate.BUNDLE_ENTRIES:
+            with self.subTest(runner=entry["runner"]):
+                text = gate.build_dropin(
+                    unit=entry["unitTemplate"].format(sha=gate.BUNDLE_SOURCE_SHA),
+                    runner=entry["runner"], source_sha=gate.BUNDLE_SOURCE_SHA,
+                    overlay_source=Path("/overlay"), base_target=Path("/base"),
+                    env_file=Path("/permit.env")).decode()
+                paths = [line for line in text.splitlines() if line.startswith("ReadWritePaths=")]
+                self.assertEqual(paths, ["ReadWritePaths=/var/lib/disdex/pengu-dual-ls-v2"]
+                                 if entry["runner"] == "PENGU_V8" else [])
+                self.assertNotIn("ProtectSystem=false", text)
+                self.assertNotIn("ReadWritePaths=/var/lib/disdex\\n", text)
+
+
 if __name__ == "__main__":
     unittest.main()

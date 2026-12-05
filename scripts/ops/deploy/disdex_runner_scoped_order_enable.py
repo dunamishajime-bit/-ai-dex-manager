@@ -788,11 +788,14 @@ def build_dropin(*, unit: str, runner: str, source_sha: str,
                  overlay_source: Path, base_target: Path, env_file: Path) -> bytes:
     require(unit.endswith(".service"), "UNIT_INVALID")
     env_lines, command = _live_runtime_contract(runner=runner, source_sha=source_sha, unit=unit)
+    state_wiring = ("ReadWritePaths=/var/lib/disdex/pengu-dual-ls-v2\n"
+                    if runner == "PENGU_V8" else "")
     return (
         "[Service]\n"
         "# Runner-scoped permit overlay; canonical GLOBAL HOLD remains active.\n"
         f"BindReadOnlyPaths={overlay_source}:{base_target}\n"
         f"EnvironmentFile={env_file}\n"
+        + state_wiring
         + "WorkingDirectory=/home/deploy/disdex-trading/releases/" + source_sha + "\n"
         + "\n".join(env_lines) + "\n"
         + "# Reset the monitor-only ExecStart only after the exact permit is installed.\n"
