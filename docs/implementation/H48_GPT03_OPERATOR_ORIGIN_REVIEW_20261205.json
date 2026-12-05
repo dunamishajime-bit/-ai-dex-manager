@@ -1,0 +1,54 @@
+{
+  "additionalLineageAudit": {
+    "explicitPositionModeRecords": 0,
+    "historicalModeVerified": false,
+    "parsedJson": 53,
+    "scope": [
+      "deployment-audit",
+      "operator-actions",
+      "runtime-wiring-archive",
+      "live-runtime-promotions"
+    ],
+    "sourceShaRecords": 22
+  },
+  "archiveReportsVerifiedFlatAndNoOpenOrders": true,
+  "archiveSearch": {
+    "exactOrderTripleTargets": 1,
+    "exactTradeIdTargets": 0,
+    "excluded": 3,
+    "explicitPositionModeRecords": 0,
+    "filesScanned": 555,
+    "manifestDigest": "1fd28e6472d7f44be5c4103851518bdf5fab63a363b9efd6e061e69e6142c41f",
+    "scopes": [
+      "deployment-audit",
+      "ops-audit",
+      "operator-actions",
+      "runtime-wiring-archive",
+      "live-runtime-promotions"
+    ],
+    "targetUnassignedFills": 8
+  },
+  "beforeAfterPositionIdentityAndQuantityExact": true,
+  "entryOriginVerified": false,
+  "executionOriginEvidence": "ARCHIVED_OPERATOR_CLOSE",
+  "formalDdAdmissible": false,
+  "limitations": [
+    "Archived operator execution evidence, not independent formal owner attestation",
+    "Only exit execution origin supported; opening owner and DD allocation remain unknown",
+    "No historical position-mode continuity inferred from one BOTH observation"
+  ],
+  "matchedSymbol": "TSLAUSDT",
+  "matchedUnassignedRoundTripExits": 1,
+  "officialFillTimeUtc": "2026-10-06T05:15:41.950000+00:00",
+  "orderAuthority": false,
+  "orderFieldsExact": 15,
+  "ownerCertified": false,
+  "positionOwnerCertified": false,
+  "privateRawCommitted": false,
+  "receiptExecutionIdentityQuantityPriceExact": true,
+  "receiptSha256": "4388688f93277b28872e17c65b3d912204bffdf44448c255eb849597ff7a723c",
+  "recordedUserInstructionPresent": true,
+  "schema": "h48-gpt03-operator-close-origin-review/v1",
+  "sourceFills": 193,
+  "sourceOrders": 306
+}
