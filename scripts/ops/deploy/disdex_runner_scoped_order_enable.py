@@ -602,6 +602,10 @@ def _shell_export_live_command(*, source_sha: str, release: str, command: str, i
     ]
     if include_q102_runtime:
         exports.append(f"DISDEX_Q102_RUNTIME_SHA={source_sha}")
+        exports.extend([
+            "QUALITY102_CAUSAL_V1_SELECTOR_MODE=CAUSAL_V4",
+            "QUALITY102_CAUSAL_V1_SYMBOLS=SUIUSDT,SEIUSDT,APTUSDT,ARBUSDT,OPUSDT,ENAUSDT,ONDOUSDT,FILUSDT,TRXUSDT",
+        ])
     # EnvironmentFile entries are evaluated independently of Environment=.
     # Export runner-specific adopted caps in the launch shell too, so a stale
     # legacy cap cannot make a signed LIVE transition fail closed or drift.
