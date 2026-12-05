@@ -1,0 +1,73 @@
+{
+  "archiveScan": {
+    "explicitModeFiles": 2,
+    "manifestDigest": "517bc2b88da2293ad6076a6380f0f21a7caaa1b57de9558b548536f44356d268",
+    "parsedJson": 91,
+    "scopes": [
+      "ops-evidence",
+      "runner-health/archive",
+      "v12-v4/readonly-audits",
+      "v12-v4/audits",
+      "v12-v4/evidence-archive",
+      "hype-zec-long/audits",
+      "unified-deploy/receipts",
+      "unified-deploy/activations"
+    ],
+    "sourceShaOrReleasePathFiles": 77,
+    "unreadable": 1
+  },
+  "byteAndInternalDigestChecks": 2,
+  "formalDdAdmissible": false,
+  "historicalGitSource": {
+    "clientSha256": "4c245ed0e9bbcdeac4796f19596928d36647fb6f1b0008fdb102a2d2f16b0baf",
+    "onDiskReleaseVerified": false,
+    "producerSha256": "b2870763e470740d42cc94c76dd6d60f7eaf283ab5ea3e44e17001b6862f817f",
+    "release": "23ddd4b01fcff38cd10d4d4614221f93dc6b44e5"
+  },
+  "historicalModeVerified": false,
+  "historicalOpeningStateVerified": false,
+  "limitations": [
+    "Archive reports two point-in-time audits, not historical continuity.",
+    "Producer maps mode?.dualSidePosition===true; missing or nonboolean value can become false.",
+    "Producer converts invalid numeric values to zero and filters position quantities below 1e-12.",
+    "Reported observedAt is generated after multiple calls and historical trade scans, not exact API acquisition time.",
+    "Raw signed API responses and historical on-disk release are unavailable in inspected paths.",
+    "Use original reports for independent diagnostic wallet/position reconciliation; not a formal DD input."
+  ],
+  "observationGapMilliseconds": 617775,
+  "officialAccountObservation": false,
+  "orderAuthority": false,
+  "ownerCertified": false,
+  "privateRawCommitted": false,
+  "rawVenuePositionModeResponseRecovered": false,
+  "records": [
+    {
+      "deployedRelease": "23ddd4b01fcff38cd10d4d4614221f93dc6b44e5",
+      "evidenceSha256": "31d2a99b369f4e0159c248dae02bde9f5c7f52d14014b8baf944458fd9f80295",
+      "name": "history-23ddd4b01fcff38cd10d4d4614221f93dc6b44e5.json",
+      "observedAt": "2026-10-25T03:16:45.149Z",
+      "reportedDualSidePosition": false,
+      "reportedNonzeroPositions": 0,
+      "reportedOpenOrders": 0,
+      "reportedWalletPositive": true,
+      "sha256": "3d52163b451ac73f697915a9631fd3d99a110e5f3ac602c46401d59cca9ce0e4",
+      "summaryQueriedSymbols": 60,
+      "summaryTradeCount": 2
+    },
+    {
+      "deployedRelease": "23ddd4b01fcff38cd10d4d4614221f93dc6b44e5",
+      "evidenceSha256": "322154bd62f513ab33766901ba3523095a1a51fd257617b24f90501a51d90134",
+      "name": "history-23ddd4b01fcff38cd10d4d4614221f93dc6b44e5-postcutover.json",
+      "observedAt": "2026-10-25T03:27:02.924Z",
+      "reportedDualSidePosition": false,
+      "reportedNonzeroPositions": 0,
+      "reportedOpenOrders": 0,
+      "reportedWalletPositive": true,
+      "sha256": "faeaf13ede4d841b12ce5de5cb944b2a000f9f8601654474c1adfb72d9e3a807",
+      "summaryQueriedSymbols": 60,
+      "summaryTradeCount": 2
+    }
+  ],
+  "reportedWalletEqualAcrossObservations": true,
+  "schema": "h48-gpt03-historical-mode-anchor-review/v1"
+}
