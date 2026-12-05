@@ -347,6 +347,36 @@ class Stable4RunnerBundleTests(unittest.TestCase):
         self.assertEqual(result["runner"], "PENGU_V8")
         self.assertEqual(result["heartbeatAt"], NOW - 1_000)
 
+    def test_v52_monitor_heartbeat_contract_accepts_native_readonly_schema(self):
+        unit = "disdex-v52-aster-only@e4d100c5ad3aa09f61a702bc9d22fd21f2f96754.service"
+        value = {
+            "schema": "disdex-v52-monitor-heartbeat/v1",
+            "runnerId": "V52_MONITOR",
+            "serviceUnit": unit,
+            "runtimeSha": gate.BUNDLE_SOURCE_SHA,
+            "expectedSha": gate.BUNDLE_SOURCE_SHA,
+            "workingDirectory": f"/home/deploy/disdex-trading/releases/{gate.BUNDLE_SOURCE_SHA}",
+            "mode": "MONITOR_ONLY",
+            "newOrdersAllowed": False,
+            "orderPermission": None,
+            "permissionEvaluation": "MONITOR_ONLY_NO_ORDER_PATH",
+            "status": "observing",
+            "heartbeatAt": NOW - 1_000,
+            "lastTickAt": NOW - 2_000,
+            "mainPid": 1234,
+            "nRestarts": None,
+            "ordersSent": 0,
+            "cancelsSent": 0,
+            "positionChangesSent": 0,
+        }
+        result = gate.validate_runner_heartbeat(
+            value, runner="V52", source_sha=gate.BUNDLE_SOURCE_SHA,
+            unit=unit, now_ms=NOW, require_monitor_only=True,
+        )
+        self.assertEqual(result["runner"], "V52")
+        self.assertEqual(result["orderPermission"], None)
+
+
     def test_runner_heartbeat_validation_rejects_stale_record(self):
         unit = "disdex-pengu-dual-ls-v2@e4d100c5ad3aa09f61a702bc9d22fd21f2f96754.service"
         value = {
