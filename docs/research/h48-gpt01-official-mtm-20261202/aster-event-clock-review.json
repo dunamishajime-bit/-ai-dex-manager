@@ -1,0 +1,97 @@
+{
+  "clockReview": {
+    "cashTotalExact": true,
+    "clockComparison": {
+      "1h": {
+        "different": 0,
+        "exact": 1832,
+        "points": 1832
+      },
+      "1m": {
+        "different": 0,
+        "exact": 109895,
+        "points": 109895
+      },
+      "5m": {
+        "different": 0,
+        "exact": 21979,
+        "points": 21979
+      },
+      "historicalDirectMark": {
+        "different": 0,
+        "exact": 8677,
+        "points": 8677
+      }
+    },
+    "clockCounts": {
+      "differentTime": 279,
+      "incomeAfterFill": 0,
+      "incomeBeforeFill": 279,
+      "over1m": 0,
+      "over1s": 0,
+      "rows": 560,
+      "within1s": 279
+    },
+    "economicEvents": 470,
+    "formalDdAdmissible": false,
+    "limitations": [
+      "Income posting timestamp and trade timestamp represent different economic clocks; neither is silently substituted",
+      "Boundary comparison strictly before each observation; clock sensitivity is diagnostic, not evidence of official valuation time",
+      "No historical timestamps changed, no runner allocation or DD computed"
+    ],
+    "maximumAbsoluteTimestampDifferenceMs": 950,
+    "officialAccountObservation": false,
+    "privateEvidenceSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "sourceIncomeRows": 560
+  },
+  "clockReviewSha256": "758ca421fe0e51436278ad26fd9dc3bb2d37a947af44d5cf5c9b1168fe3c0188",
+  "formalDdAdmissible": false,
+  "limitations": [
+    "Observed second-floor relationship is not independently documented venue semantics",
+    "No difference at selected valuation boundaries does not establish actual posting sequence",
+    "No formal historical opening-state, owner, mode continuity or DD certification"
+  ],
+  "orderAuthority": false,
+  "ownerCertified": false,
+  "reproducibleAudit": {
+    "audit": {
+      "directIncomeRows": 283,
+      "earlierRows": 279,
+      "floorSecondRows": 283,
+      "formalDdAdmissible": false,
+      "grids": {
+        "1h": {
+          "different": 0,
+          "exact": 1832,
+          "points": 1832
+        },
+        "1m": {
+          "different": 0,
+          "exact": 109895,
+          "points": 109895
+        },
+        "5m": {
+          "different": 0,
+          "exact": 21979,
+          "points": 21979
+        }
+      },
+      "maximumDifferenceMs": 950,
+      "officialAccountObservation": false
+    },
+    "syntheticTestsPassed": 3
+  },
+  "schema": "h48-gpt01-event-clock-review/v1",
+  "scriptSha256": "c32a9fe0282208671a70b622a0fc3adc8e2307f4b8a88bc65a86b298ef964fea",
+  "secondResolutionReview": {
+    "directIncomeRows": 283,
+    "formalDdAdmissible": false,
+    "incomeIsFloorSecondRows": 283,
+    "limitations": [
+      "Timing pattern observed in captured API responses, not proof of exchange posting semantics"
+    ],
+    "sameMsRows": 4,
+    "sameSecondRows": 283
+  },
+  "secondResolutionReviewSha256": "737e61ff8640eb5038ebc60e68d30323cac7e57d64a6facf14cf1a7f6eb90864"
+}
