@@ -588,5 +588,47 @@ class Stable4RunnerBundleTests(unittest.TestCase):
                 self.assertNotIn("ReadWritePaths=/var/lib/disdex\\n", text)
 
 
+    def test_v4_execution_migration_preserves_history_and_requires_signed_proof(self):
+        source = gate.BUNDLE_SOURCE_SHA
+        before = {"schema": 2, "releaseSha": "a"*40, "revision": 17,
+                  "state": {"journal": [{"type": "HISTORICAL"}]}, "intents": {"cid": {"stage": "TERMINAL"}},
+                  "protections": {"leg": {"phase": "CLOSED"}}}
+        after = dict(before, releaseSha=source, legacyReleaseShas=["a"*40])
+        state_path = mock.Mock()
+        state_path.exists.return_value = True
+        state_path.lstat.return_value = SimpleNamespace(st_mode=stat.S_IFREG | 0o600,
+                                                        st_uid=1000, st_size=1000)
+        state_path.is_symlink.return_value = False
+        proof = {"status": "V4_ACTIVE_LINEAGE_REBIND_APPLY_PASS", "oldSha": "a"*40,
+                 "newSha": source, "backupPath": "/backup", "ordersSent": 0,
+                 "cancelsSent": 0, "positionChangesSent": 0}
+        with tempfile.TemporaryDirectory() as temp:
+            release = Path(temp)/source
+            (release/"scripts").mkdir(parents=True)
+            (release/"scripts/v12-v4-active-lineage-rebind.ts").write_text("// fixture")
+            with mock.patch.object(gate, "Path", return_value=state_path), \
+                 mock.patch.object(gate, "RELEASE_ROOT", Path(temp)), \
+                 mock.patch.object(gate, "_validate_tsx_runtime_for_release", return_value=Path("/tsx")), \
+                 mock.patch.object(gate, "wait_for_aster_rate_budget_quiet"), \
+                 mock.patch.object(gate.subprocess, "run", return_value=SimpleNamespace(
+                     returncode=0, stdout=json.dumps(proof), stderr="")) as run:
+                state_path.read_bytes.side_effect = [json.dumps(before).encode(), json.dumps(after).encode()]
+                result = gate._migrate_v4_execution_lineage_if_needed(
+                    source_sha=source, venue={"positions":0,"orders":0})
+                self.assertEqual(result["status"], "V4_EXECUTION_LINEAGE_MIGRATED")
+                self.assertIn("--old-sha", run.call_args.args[0][2])
+                self.assertIn("I_ACK_V12_V4_ACTIVE_LINEAGE_REBIND_AFTER_SIGNED_RECONCILIATION",
+                              run.call_args.args[0][2])
+                with self.assertRaisesRegex(ValueError, "V4_LINEAGE_REQUIRES_FLAT_VENUE"):
+                    gate._migrate_v4_execution_lineage_if_needed(
+                        source_sha=source, venue={"positions":1,"orders":0})
+                run.return_value.returncode = 2
+                run.return_value.stderr = "V4_ACTIVE_REBIND_PENDING_EXPOSURE"
+                state_path.read_bytes.side_effect = [json.dumps(before).encode()]
+                with self.assertRaisesRegex(ValueError, "V4_EXECUTION_LINEAGE_MIGRATION_FAILED"):
+                    gate._migrate_v4_execution_lineage_if_needed(
+                        source_sha=source, venue={"positions":0,"orders":0})
+
+
 if __name__ == "__main__":
     unittest.main()

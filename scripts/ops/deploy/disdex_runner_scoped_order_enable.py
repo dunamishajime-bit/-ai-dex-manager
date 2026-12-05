@@ -1325,6 +1325,63 @@ def _migrate_flat_fet_state_if_needed(*, source_sha: str,
         "ordersSent": 0, "cancelsSent": 0, "positionChangesSent": 0,
     }
 
+
+def _migrate_v4_execution_lineage_if_needed(*, source_sha: str,
+                                            venue: dict[str, Any]) -> dict[str, Any]:
+    """Reuse the release's lossless, signed-reconciliation migration."""
+    require(not venue.get("positions") and not venue.get("orders"),
+            "V4_LINEAGE_REQUIRES_FLAT_VENUE")
+    path = Path("/var/lib/disdex/v12-v4/orders.json")
+    if not path.exists():
+        return {"status": "V4_EXECUTION_LINEAGE_ABSENT"}
+    st = path.lstat()
+    require(stat.S_ISREG(st.st_mode) and not path.is_symlink()
+            and st.st_size <= 64_000_000 and st.st_uid in (0, 1000)
+            and (st.st_mode & 0o022) == 0, "V4_EXECUTION_STATE_UNTRUSTED")
+    before = json.loads(path.read_bytes())
+    old_sha = str(before.get("releaseSha", ""))
+    require(before.get("schema") == 2 and SHA_RE.fullmatch(old_sha) is not None,
+            "V4_EXECUTION_LINEAGE_INVALID")
+    if old_sha == source_sha:
+        return {"status": "V4_EXECUTION_LINEAGE_ALREADY_CURRENT"}
+    release = RELEASE_ROOT / source_sha
+    migrator = release / "scripts/v12-v4-active-lineage-rebind.ts"
+    require(migrator.is_file() and not migrator.is_symlink(), "V4_LINEAGE_TOOL_MISSING")
+    tsx = _validate_tsx_runtime_for_release(release=release,
+                                           tsx=release / "node_modules/.bin/tsx")
+    command = (
+        'set -ae; for f in /etc/disdex/disdex-v13d-v11eq-v96.env '
+        '/etc/disdex/disdex-v12-pengu-v2-v52.env /etc/disdex/disdex-v12-v4.env; do . "$f"; done; set +a; '
+        'export DISDEX_PENDING_EXPOSURE_REGISTRY_PATH=/var/lib/disdex/shared/pending-exposure.json '
+        'DISDEX_ACCOUNT_LOCK_PATH=/var/lib/disdex/shared/account-order.lock; '
+        'export V12_V4_STATE_OWNER_UID="$(id -u deploy)" V12_V4_STATE_OWNER_GID="$(id -g deploy)"; '
+        + "exec " + " ".join(shlex.quote(x) for x in [
+            str(tsx), str(migrator), "--apply", "--old-sha", old_sha,
+            "--new-sha", source_sha, "--ack",
+            "I_ACK_V12_V4_ACTIVE_LINEAGE_REBIND_AFTER_SIGNED_RECONCILIATION"])
+    )
+    wait_for_aster_rate_budget_quiet()
+    result = subprocess.run(["/bin/bash", "-c", command], cwd=str(release),
+                            capture_output=True, text=True, timeout=90)
+    require(result.returncode == 0,
+            "V4_EXECUTION_LINEAGE_MIGRATION_FAILED:" + (result.stderr or result.stdout)[-240:])
+    rows = [line for line in result.stdout.splitlines() if line.startswith("{")]
+    require(bool(rows), "V4_LINEAGE_RESULT_MISSING")
+    proof = json.loads(rows[-1])
+    require(proof.get("status") == "V4_ACTIVE_LINEAGE_REBIND_APPLY_PASS"
+            and proof.get("oldSha") == old_sha and proof.get("newSha") == source_sha
+            and all(proof.get(k) == 0 for k in ("ordersSent", "cancelsSent", "positionChangesSent")),
+            "V4_LINEAGE_RESULT_INVALID")
+    after = json.loads(path.read_bytes())
+    require(after.get("releaseSha") == source_sha and old_sha in after.get("legacyReleaseShas", []),
+            "V4_LINEAGE_READBACK_INVALID")
+    require(all(after.get(k) == before.get(k)
+                for k in ("schema", "revision", "state", "intents", "protections")),
+            "V4_LINEAGE_HISTORY_CHANGED")
+    return {"status": "V4_EXECUTION_LINEAGE_MIGRATED", "fromSha": old_sha,
+            "toSha": source_sha, "backupPath": proof.get("backupPath"),
+            "ordersSent": 0, "cancelsSent": 0, "positionChangesSent": 0}
+
 def _read_approval_store(path: Path, approval_id: str, *, runner: str,
                          source_sha: str, plan_sha256: str, scope: str,
                          operation: str, run_id: str, now_ms: int) -> dict[str, Any]:
@@ -2158,6 +2215,10 @@ def _bundle_execute(*, approval_id: str, run_id: str, token: str,
             now_ms = _now_ms()
             if state["runner"] == "FET_BRK48_RESIDUAL":
                 lineage_migrations.append(_migrate_flat_fet_state_if_needed(
+                    source_sha=state["sourceSha"], venue=state["venue"],
+                ))
+            if state["runner"] == "V12_V4":
+                lineage_migrations.append(_migrate_v4_execution_lineage_if_needed(
                     source_sha=state["sourceSha"], venue=state["venue"],
                 ))
             permit = build_runner_permit(
