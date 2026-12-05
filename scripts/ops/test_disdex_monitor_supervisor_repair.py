@@ -71,6 +71,8 @@ class MonitorSupervisorRepairTests(unittest.TestCase):
         self.assertIn(f"DISDEX_HEALTH_SNAPSHOT_MONITOR_ROOT=/var/lib/disdex/stable4-dd30-monitor/{TARGET}", rendered)
         self.assertIn("/var/lib/disdex/runner-health/ticks/quality102-causal-v1.json", rendered)
         self.assertIn(f"/var/lib/disdex/stable4-dd30-monitor/{TARGET}/fet/shadow.json", rendered)
+        self.assertIn("/var/lib/disdex/runner-health/ticks/idle-priority-short.json", rendered)
+        self.assertNotIn(f"/var/lib/disdex/stable4-dd30-monitor/{TARGET}/idle/state.json", rendered)
 
     def test_monitor_only_plan_is_required(self):
         MODULE.validate_monitor_only_plan({"sourceSha": TARGET, "ordersEnabled": False})

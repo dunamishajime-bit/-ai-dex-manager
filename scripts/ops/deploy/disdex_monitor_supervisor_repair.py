@@ -296,7 +296,10 @@ def build_health_env(target_sha: str, pins: dict[str, Any]) -> str:
         "V52": "/var/lib/disdex/runner-health/ticks/v52-monitor.json",
         "FET": f"/var/lib/disdex/stable4-dd30-monitor/{target_sha}/fet/shadow.json",
         "HYPE": f"/var/lib/disdex/stable4-dd30-monitor/{target_sha}/hype/runner.json",
-        "IDLE": f"/var/lib/disdex/stable4-dd30-monitor/{target_sha}/idle/state.json",
+        # The IDLE runner publishes its authoritative completed-tick evidence
+        # under runner-health/ticks. Its shadow state.json is diagnostic state
+        # and can remain stale while the runner is still ticking.
+        "IDLE": "/var/lib/disdex/runner-health/ticks/idle-priority-short.json",
     }
     for suffix, path in monitor_paths.items():
         rows.append(_line(f"DISDEX_HEALTH_SNAPSHOT_{suffix}_MONITOR_TICK_PATH", path))
