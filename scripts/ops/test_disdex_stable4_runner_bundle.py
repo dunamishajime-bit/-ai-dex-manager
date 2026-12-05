@@ -498,5 +498,31 @@ class Stable4RunnerBundleTests(unittest.TestCase):
         self.assertIn("disdex-quality102-causal-v1-live-runner.ts", command)
 
 
+    def test_goal_claim_accepts_approved_envelope_and_rejects_other_run(self):
+        row = bundle_approval()
+        goal = {
+            "schema": "disdex-owner-purpose-campaign/v1", "kind": "RESTORE_RUNNER_LIVE",
+            "operation": gate.BUNDLE_OPERATION, "scope": gate.BUNDLE_SCOPE,
+            "subject": gate.BUNDLE_SCOPE, "ordersEnabled": True,
+            "target": gate.DEPLOYMENT_TARGET, "safeguardProfile": "FAIL_CLOSED_SIGNED_ROOT_V1",
+        }
+        goal["fingerprint"] = gate.sha256(gate.canonical(goal))
+        row.update(goal=goal, status="DISPATCHED", goalActiveClaim={
+            "candidateSha": "a" * 40, "planSha256": "b" * 64,
+            "runId": RUN_ID, "ciRunId": "12345", "ordersEnabled": True, "claimedAt": NOW-1000,
+        })
+        self.assertEqual(gate.validate_bundle_approval_record(
+            row, approval_id=APPROVAL_ID, run_id=RUN_ID, now_ms=NOW), row)
+        for key, value in [("runId", "999"), ("ordersEnabled", False), ("candidateSha", "invalid")]:
+            with self.subTest(key=key):
+                broken = dict(row, goalActiveClaim=dict(row["goalActiveClaim"], **{key:value}))
+                with self.assertRaises(ValueError):
+                    gate.validate_bundle_approval_record(broken, approval_id=APPROVAL_ID,
+                                                        run_id=RUN_ID, now_ms=NOW)
+        row["goal"] = dict(goal, subject="HYPE_TREND_LONG")
+        with self.assertRaisesRegex(ValueError, "BUNDLE_GOAL_IDENTITY_MISMATCH"):
+            gate.validate_bundle_approval_record(row, approval_id=APPROVAL_ID, run_id=RUN_ID, now_ms=NOW)
+
+
 if __name__ == "__main__":
     unittest.main()
