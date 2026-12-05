@@ -496,7 +496,8 @@ def apply(args: argparse.Namespace) -> dict[str, Any]:
         if execution_plan.get("targetSha") not in (target, "GITHUB_RUN_HEAD_SHA") or execution_plan.get("ordersEnabled") is not False:
             raise RepairError("EXECUTION_PLAN_NOT_MONITOR_ONLY")
     verify_owner_token(args, target)
-    runner_units = [pins[key]["serviceUnit"] for key in RUNNER_KEYS]
+    runner_pins = pins["runners"]
+    runner_units = [runner_pins[key]["serviceUnit"] for key in RUNNER_KEYS]
     restart_before = service_effects(runner_units)
     paths = [
         RUNTIME_ROOT / f"{target}.watchdog.env",
