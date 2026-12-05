@@ -23,7 +23,12 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
 
       - name: Verify pinned MTM intake document representations (no private inputs)
-        run: python3 -B scripts/research/gpt05-h48-mtm-intake-pinned-docs-20261205.py --fixture-only
+        run: |
+          python3 -B scripts/research/gpt05-h48-mtm-intake-pinned-docs-20261205.py --fixture-only
+          python3 -B scripts/research/gpt05-h48-complete-evidence-pinned-index-20261205.py --fixture-only
+
+      - name: Reject incomplete MTM intake at seven-Runner DD restore boundary
+        run: node --import tsx --test scripts/research/gpt02-h48-mtm-intake-dd-boundary-20261205.test.ts tests/disdex-runner-cumulative-dd.test.ts
 
       - name: Exact source & Owner approval boundary gate
         run: |
