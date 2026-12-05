@@ -28,7 +28,7 @@ jobs:
           python3 -B scripts/research/gpt05-h48-complete-evidence-pinned-index-20261205.py --fixture-only
 
       - name: Reject incomplete MTM intake at seven-Runner DD restore boundary
-        run: node --import tsx --test scripts/research/gpt02-h48-mtm-intake-dd-boundary-20261205.test.ts tests/disdex-runner-cumulative-dd.test.ts
+        run: node --import tsx --test scripts/research/gpt02-h48-mtm-intake-dd-boundary-20261205.test.ts tests/disdex-runner-cumulative-dd.test.ts scripts/research/gpt02-h48-dd-direct-admission-20261205.test.ts
 
       - name: Exact source & Owner approval boundary gate
         run: |
