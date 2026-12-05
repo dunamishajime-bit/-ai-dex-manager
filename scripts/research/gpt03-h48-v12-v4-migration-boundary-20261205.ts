@@ -1,0 +1,36 @@
+/** Read-only synthetic diagnosis. Does not migrate durable state or call a venue. */
+import assert from "node:assert/strict";
+import {execFileSync} from "node:child_process";
+import {createProductionState} from "../../lib/v12-v4-production-lifecycle";
+import {appendV4ExecutionEvent,type V4ExecutionDocument} from "../../lib/v12-v4-execution-store";
+import {migrateFlatV4State} from "../../lib/v12-v4-flat-lineage-migration";
+import {rebindV4ActiveLineage} from "../../lib/v12-v4-active-lineage-rebind";
+const fixtureRef="686974672a87d06c240e647cf9ce9a546cb4e641";
+const masterRef="9c899ea5dfab3b7d23eecdb724c913ee70ec7931";
+const files=["lib/v12-v4-flat-lineage-migration.ts","lib/v12-v4-active-lineage-rebind.ts","lib/v12-v4-production-lifecycle.ts","lib/v12-v4-execution-store.ts","lib/v12-v4-peer-state-owners.ts","lib/v12-v4-peer-service-attestation.ts","lib/disdex-runner-cumulative-dd.ts","lib/stable4-cumulative-dd-ledger.ts"];
+const git=(...args:string[])=>execFileSync("git",args,{encoding:"utf8"}).trim();
+const pins=files.map(path=>{
+ const fixtureBlob=git("rev-parse",fixtureRef+":"+path),masterBlob=git("rev-parse",masterRef+":"+path);
+ assert.equal(git("rev-parse","HEAD:"+path),fixtureBlob,"fixture source changed");
+ return {path,fixtureBlob,masterBlob,match:fixtureBlob===masterBlob};
+});
+assert.deepEqual(pins.filter(x=>!x.match).map(x=>x.path),["lib/v12-v4-production-lifecycle.ts"]);
+const old="a".repeat(40),next="b".repeat(40);
+let original:V4ExecutionDocument={schema:2,releaseSha:old,revision:0,state:createProductionState({equityUsd:100,foreign:[],holdProtected:false}),intents:{},protections:{}};
+original=appendV4ExecutionEvent(original,{type:"ACCOUNT_MARK",eventId:"synthetic-audit-mark",ts:1000,equityUsd:80,prices:{},foreign:[]});
+assert.ok(Math.abs(original.state.maxDrawdown-.2)<1e-12);
+const before=JSON.stringify(original),rebound=rebindV4ActiveLineage(original,old,next);
+assert.equal(rebound.releaseSha,next);
+assert.deepEqual(rebound.state,original.state);
+assert.ok(rebound.legacyReleaseShas?.includes(old));
+const flat=migrateFlatV4State({observed:original,expectedOldSha:old,newSha:next,evidence:{observedAt:2000,accountEquityUsd:80,availableBalanceUsd:80,prices:{},positions:[],openOrders:[],pendingEntries:[]}});
+assert.equal(flat.state.maxDrawdown,0);
+assert.equal(flat.state.equityPeakUsd,80);
+assert.equal(flat.state.journal.length,1);
+assert.equal(flat.state.journal[0]?.type,"ACCOUNT_MARK");
+assert.equal(JSON.stringify(original),before);
+const dd=git("show",masterRef+":lib/disdex-runner-cumulative-dd.ts"),ledger=git("show",masterRef+":lib/stable4-cumulative-dd-ledger.ts"),peer=git("show",masterRef+":lib/v12-v4-peer-state-owners.ts");
+assert.ok(dd.includes("obs.exactReleaseSha!==prior.releaseSha"));
+assert.ok(ledger.includes("const rotated:RunnerDdState={...current,releaseSha:nextReleaseSha,proofId:rotationProofId}"));
+assert.ok(peer.includes("V4_RETIRED_V12_NOT_SIGNED_FLAT")&&peer.includes("r.dd1296UnaccountedExits?.length"));
+console.log(JSON.stringify({schema:"h48-gpt03-v12-v4-migration-boundary/v1",fixtureRef,masterRef,sourcePins:pins,syntheticOnly:true,masterExecuted:false,masterLifecycleDifference:"EXECUTION_REVIEW_RESOLVED event addition; fixture executed only against pinned GPT03 source",fixture:{oldEquity:original.state.equityUsd,oldPeak:original.state.equityPeakUsd,oldMaximumDd:original.state.maxDrawdown,activeRebindPreservesEntireState:true,flatMigrationPeak:flat.state.equityPeakUsd,flatMigrationMaximumDd:flat.state.maxDrawdown,flatMigrationNewJournalRows:flat.state.journal.length,originalUnmodified:true},formalDdSourceContract:{releaseMismatchRejected:true,rotationPreservesExistingDdState:true,legacyV12RetirementRequiresFlat:true,oldV12FinancialCarryoverVerified:false},archiveCandidates:2,archiveContentVerified:false,archiveReadBlocked:true,legacyV12ToV4ContinuityVerified:false,ownerCertified:false,formalDdAdmissible:false,ddCalculated:false,orderAuthority:false,limitations:["Synthetic V4-to-V4 execution state behavior is not an observed production reset.","Seven-runner DD state and execution lifecycle state are distinct.","Existing DD ledger SHA rotation cannot assign legacy V12 PnL to V4.","VPS archive contents could not be retrieved; do not bypass the blocked read.","Historical owner mapping, baseline, fees and complete signed observations remain necessary."]},null,2));
