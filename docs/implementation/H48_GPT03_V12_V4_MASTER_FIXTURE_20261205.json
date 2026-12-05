@@ -1,0 +1,45 @@
+{
+  "schema": "h48-gpt03-v12-v4-master-fixture/v1",
+  "master": "e5abdac7e5af4645c494a3c7a0853b44c2473eb6",
+  "priorAudit": "174d353e5e2eca128d6cc40e7c191ed513d7c22d",
+  "masterExecuted": true,
+  "syntheticOnly": true,
+  "verifiedPrimaryBlobs": 8,
+  "sourcePins": {
+    "lib/v12-v4-flat-lineage-migration.ts": "3e8ce94694f5e4fbe000111e8f770b192c2122d6",
+    "lib/v12-v4-active-lineage-rebind.ts": "6a24142b4408d0aaddd3660db8ff4b9528efd79f",
+    "lib/v12-v4-production-lifecycle.ts": "670a1e8baf7478e8fe495f5e84ab3a980dbc7676",
+    "lib/v12-v4-execution-store.ts": "bb46737ff5bd66a643b83aff4d20e21b335d574e",
+    "lib/v12-v4-peer-state-owners.ts": "aa13bb94f56a2092996352db054e2951e25eeaed",
+    "lib/v12-v4-peer-service-attestation.ts": "fba6f75775dc6b1b37459ec3258cbbf266a39b08",
+    "lib/disdex-runner-cumulative-dd.ts": "3a9fc313b489c9d7a9d0d90260f753dd5ea8de24",
+    "lib/stable4-cumulative-dd-ledger.ts": "f9a5e01b26bccf82656213dfbdfab88b2fe8a59e"
+  },
+  "fixture": {
+    "oldEquity": 80,
+    "oldPeak": 100,
+    "oldMaximumDd": 0.19999999999999996,
+    "activeRebindPreservesState": true,
+    "flatMigrationPeak": 80,
+    "flatMigrationMaximumDd": 0,
+    "flatMigrationNewJournalRows": 1,
+    "originalUnmodified": true
+  },
+  "fixturePassed": true,
+  "method": "Execute the imports and synthetic assertions of scripts/research/gpt03-h48-v12-v4-migration-boundary-20261205.ts against isolated fixed master library sources, with eight primary blobs extracted byte-for-byte, required tracked docs/config dependencies from the same commit, and the existing local tsx runtime. No production state or venue reads.",
+  "setupCorrections": [
+    "Git archive checkout line endings initially did not match raw blob hashes; use git cat-file blob bytes for all eight pins and verify with git hash-object --no-filters.",
+    "Initial isolated library extraction omitted tracked route-catalog JSON and config dependencies; restored those from the same fixed master before successful run."
+  ],
+  "limits": [
+    "Eight primary blobs verified byte-for-byte; remaining library dependency files extracted from the same fixed archive.",
+    "Synthetic V4-to-V4 execution lineage behavior is not a production reset, historical owner assignment, or formal seven-runner DD calculation.",
+    "No legacy V12 financial carryover decision or authenticated protected shadow observation established.",
+    "Source-only record; no new full regression suite or production deployment."
+  ],
+  "legacyV12ToV4ContinuityVerified": false,
+  "formalDdAdmissible": false,
+  "ddCalculated": false,
+  "ownerCertified": false,
+  "orderAuthority": false
+}
