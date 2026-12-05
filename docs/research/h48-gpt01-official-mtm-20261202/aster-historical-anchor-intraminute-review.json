@@ -1,0 +1,101 @@
+{
+  "aggregateSha256": {
+    "anchor": "382fa42842939e4e6244a5be2a7bd3279445dba278efff9a107b290d303c6b86",
+    "envelope": "eb08b422f07ee74ef60a77b896bed8eca6319055cc8287a91e11e746304ab0a1",
+    "plan": "52920389d40556726036c98ce76453b691b726b19b5f818c861724bf3a16bc61"
+  },
+  "envelopePlan": {
+    "completedMinuteIntervals": 109894,
+    "existingPairs": 60812,
+    "formalDdAdmissible": false,
+    "intervalsWithAnyPosition": 46244,
+    "intervalsWithEconomicEvents": 386,
+    "missingPairs": 76,
+    "partialFinalMinuteExcluded": true,
+    "planSha256": "8a0d797dfc57e501dcd2c614a34c19ff34429790613db25efdd0cb845e56b796",
+    "plannedExtraQueries": 76,
+    "requiredOhlcPairs": 60888
+  },
+  "envelopeReview": {
+    "additionalBars": 76,
+    "completedIntervals": 109894,
+    "counts": {
+      "closeWithinOhlcEnvelope": 109894,
+      "eventIntervals": 386,
+      "nonzeroWidth": 45898,
+      "openIntervals": 46244,
+      "positiveLowerBound": 109894,
+      "priorBoundaryOutsideRawEnvelope": 5881
+    },
+    "formalDdAdmissible": false,
+    "limitations": [
+      "Conditional state replay and full-minute high/low for each observed state, not chronological extrema or simultaneous prices",
+      "Include previous close as boundary diagnostic; not proof of within-minute path",
+      "Multiple symbols may reach extremes at different times; envelope is conservative under assumptions and not realized drawdown",
+      "Same-ms event ordering and opening state conditional; not official DD"
+    ],
+    "missingRequiredPairs": 0,
+    "observedPath": false,
+    "originalBars": 61027,
+    "partialFinalMinuteExcluded": true,
+    "privateEvidenceSha256": "927230e1b67b6fd58030587538d8e389a5c67768d0b286e49814eb4c364298c9",
+    "requiredOhlcPairs": 60888,
+    "sourceManifestSha256": {
+      "extra-public-mark-1m": "5f56d95bfb35336ff7e982498e10898b86c06efe36b37bd069e47cb4d68a1fca",
+      "public-mark-1m": "741006bc1f5d28ac7d260ca26541d18bbc77ccea0a2d72259b05e1613082b0fe"
+    },
+    "verifiedPages": 189
+  },
+  "formalDdAdmissible": false,
+  "limitations": [
+    "Historical normalized audit observations corroborate wallet and flatness at two October 25 times only; raw signed values and exact acquisition times absent",
+    "Full-minute OHLC envelope is conditional, not a realized path or actual DD; prior close included separately in bounds",
+    "No chronological intraminute extrema, full historical start/retention, official mode continuity or ownership attestation",
+    "No fee attribution or historical timestamps changed"
+  ],
+  "orderAuthority": false,
+  "ownerCertified": false,
+  "peerAnchorReview": {
+    "formalDdAdmissible": false,
+    "historicalModeVerified": false,
+    "historicalOpeningStateVerified": false,
+    "limitations": [
+      "Archived normalized report, not raw signed API response; report timestamp is not exact acquisition timestamp",
+      "Two independent historical report anchors cannot prove full history or earliest flatness",
+      "Both event-clock conventions remain diagnostic, no timestamp changes"
+    ],
+    "officialAccountObservation": false,
+    "peerSourceCommit": "74272632a2ed8a80dedcb771affcc48ff4f1d8b7",
+    "privateEvidenceSha256": "184406b445e274116abd1b93f33e6c797d9135e81e79082c2e9237f339e198c0",
+    "results": [
+      {
+        "bothClocksAgree": true,
+        "eventsWithin30s": 0,
+        "fillTimeWalletExact": true,
+        "incomeTimeWalletExact": true,
+        "incomeWithin30s": 0,
+        "nearestEconomicEventMs": 32500149,
+        "nearestIncomeEventMs": 32500149,
+        "observedAt": "2026-10-25T03:16:45.149Z",
+        "reconstructedFlat": true,
+        "reportedFlat": true,
+        "sourceSha256": "3d52163b451ac73f697915a9631fd3d99a110e5f3ac602c46401d59cca9ce0e4"
+      },
+      {
+        "bothClocksAgree": true,
+        "eventsWithin30s": 0,
+        "fillTimeWalletExact": true,
+        "incomeTimeWalletExact": true,
+        "incomeWithin30s": 0,
+        "nearestEconomicEventMs": 33117924,
+        "nearestIncomeEventMs": 33117924,
+        "observedAt": "2026-10-25T03:27:02.924Z",
+        "reconstructedFlat": true,
+        "reportedFlat": true,
+        "sourceSha256": "faeaf13ede4d841b12ce5de5cb944b2a000f9f8601654474c1adfb72d9e3a807"
+      }
+    ],
+    "verifiedSourceFiles": 2
+  },
+  "schema": "h48-gpt01-historical-anchor-and-intraminute-review/v1"
+}
