@@ -1,0 +1,89 @@
+{
+  "archiveCandidates": 2,
+  "archiveContentVerified": false,
+  "archiveReadBlocked": true,
+  "ddCalculated": false,
+  "fixture": {
+    "activeRebindPreservesEntireState": true,
+    "flatMigrationMaximumDd": 0,
+    "flatMigrationNewJournalRows": 1,
+    "flatMigrationPeak": 80,
+    "oldEquity": 80,
+    "oldMaximumDd": 0.19999999999999996,
+    "oldPeak": 100,
+    "originalUnmodified": true
+  },
+  "fixtureRef": "686974672a87d06c240e647cf9ce9a546cb4e641",
+  "formalDdAdmissible": false,
+  "formalDdSourceContract": {
+    "legacyV12RetirementRequiresFlat": true,
+    "oldV12FinancialCarryoverVerified": false,
+    "releaseMismatchRejected": true,
+    "rotationPreservesExistingDdState": true
+  },
+  "legacyV12ToV4ContinuityVerified": false,
+  "limitations": [
+    "Synthetic V4-to-V4 execution state behavior is not an observed production reset.",
+    "Seven-runner DD state and execution lifecycle state are distinct.",
+    "Existing DD ledger SHA rotation cannot assign legacy V12 PnL to V4.",
+    "VPS archive contents could not be retrieved; do not bypass the blocked read.",
+    "Historical owner mapping, baseline, fees and complete signed observations remain necessary."
+  ],
+  "masterExecuted": false,
+  "masterLifecycleDifference": "EXECUTION_REVIEW_RESOLVED event addition; fixture executed only against pinned GPT03 source",
+  "masterRef": "9c899ea5dfab3b7d23eecdb724c913ee70ec7931",
+  "orderAuthority": false,
+  "ownerCertified": false,
+  "schema": "h48-gpt03-v12-v4-migration-boundary/v1",
+  "sourcePins": [
+    {
+      "fixtureBlob": "3e8ce94694f5e4fbe000111e8f770b192c2122d6",
+      "masterBlob": "3e8ce94694f5e4fbe000111e8f770b192c2122d6",
+      "match": true,
+      "path": "lib/v12-v4-flat-lineage-migration.ts"
+    },
+    {
+      "fixtureBlob": "6a24142b4408d0aaddd3660db8ff4b9528efd79f",
+      "masterBlob": "6a24142b4408d0aaddd3660db8ff4b9528efd79f",
+      "match": true,
+      "path": "lib/v12-v4-active-lineage-rebind.ts"
+    },
+    {
+      "fixtureBlob": "7b9118732e45166e927292262231665e2200b485",
+      "masterBlob": "670a1e8baf7478e8fe495f5e84ab3a980dbc7676",
+      "match": false,
+      "path": "lib/v12-v4-production-lifecycle.ts"
+    },
+    {
+      "fixtureBlob": "bb46737ff5bd66a643b83aff4d20e21b335d574e",
+      "masterBlob": "bb46737ff5bd66a643b83aff4d20e21b335d574e",
+      "match": true,
+      "path": "lib/v12-v4-execution-store.ts"
+    },
+    {
+      "fixtureBlob": "aa13bb94f56a2092996352db054e2951e25eeaed",
+      "masterBlob": "aa13bb94f56a2092996352db054e2951e25eeaed",
+      "match": true,
+      "path": "lib/v12-v4-peer-state-owners.ts"
+    },
+    {
+      "fixtureBlob": "fba6f75775dc6b1b37459ec3258cbbf266a39b08",
+      "masterBlob": "fba6f75775dc6b1b37459ec3258cbbf266a39b08",
+      "match": true,
+      "path": "lib/v12-v4-peer-service-attestation.ts"
+    },
+    {
+      "fixtureBlob": "3a9fc313b489c9d7a9d0d90260f753dd5ea8de24",
+      "masterBlob": "3a9fc313b489c9d7a9d0d90260f753dd5ea8de24",
+      "match": true,
+      "path": "lib/disdex-runner-cumulative-dd.ts"
+    },
+    {
+      "fixtureBlob": "f9a5e01b26bccf82656213dfbdfab88b2fe8a59e",
+      "masterBlob": "f9a5e01b26bccf82656213dfbdfab88b2fe8a59e",
+      "match": true,
+      "path": "lib/stable4-cumulative-dd-ledger.ts"
+    }
+  ],
+  "syntheticOnly": true
+}
