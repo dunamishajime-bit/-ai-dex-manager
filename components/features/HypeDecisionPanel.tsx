@@ -1,9 +1,10 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { RefreshCw, ShieldCheck } from "lucide-react";
 import type { HypeOverview, HypeSleeve } from "@/lib/server/hype-runtime-observability";
 import { H48NativeShadowPanel } from "./H48NativeShadowPanel";
+import { createHypeStatusRefresh } from "./hype-status-refresh";
 type Strategy="HYPE_LONG";
 const badge=(s:HypeSleeve["status"])=>s==="LIVE"?"border-emerald-400/40 bg-emerald-500/10 text-emerald-200":
   s==="SHADOW"?"border-sky-400/40 bg-sky-500/10 text-sky-200":
@@ -21,16 +22,23 @@ export function HypeDecisionPanel({strategy}:{strategy:Strategy}){
   const [data,setData]=useState<HypeOverview|null>(null);
   const [error,setError]=useState<string|null>(null);
   const [loading,setLoading]=useState(true);
-  const load=useCallback(async()=>{
-    try{
-      const r=await fetch("/api/system/hype-status",{cache:"no-store"});
-      const j=await r.json() as HypeOverview&{error?:string};
-      if(!r.ok||j.readOnly!==true)throw new Error(j.error||"実Runnerの取得失敗");
-      setData(j);setError(null);
-    }catch(e){setError(e instanceof Error?e.message:"判定取得失敗");}
-    finally{setLoading(false);}
-  },[]);
-  useEffect(()=>{void load();const timer=window.setInterval(()=>void load(),30_000);return()=>window.clearInterval(timer);},[load]);
+  const refresh=useRef(createHypeStatusRefresh<HypeOverview>()).current;
+  const load=useCallback(()=>refresh.run(async signal=>{
+    const r=await fetch("/api/system/hype-status",{cache:"no-store",signal});
+    const j=await r.json() as HypeOverview&{error?:string};
+    if(!r.ok||j.readOnly!==true)throw new Error(j.error||"実Runnerの取得失敗");
+    return j;
+  },{
+    start:()=>setLoading(true),
+    success:j=>{setData(j);setError(null);},
+    failure:e=>setError(e instanceof Error?e.message:"判定取得失敗"),
+    finish:()=>setLoading(false),
+  }),[refresh]);
+  useEffect(()=>{
+    void load();
+    const timer=window.setInterval(()=>void load(),30_000);
+    return()=>{window.clearInterval(timer);refresh.cancel();};
+  },[load,refresh]);
   const row=data?.sleeves[strategy],logic="HYPE";
   return <div className="space-y-4">
     <nav className="flex min-w-0 flex-wrap gap-2 text-xs font-bold">
@@ -67,7 +75,7 @@ export function HypeDecisionPanel({strategy}:{strategy:Strategy}){
       {row?.position?<p className="mt-3 text-sm text-white/85">建玉 {row.position.quantity} / Entry {row.position.entryPrice} / STOP {row.position.stopPrice} / TP {row.position.takeProfitPrice}</p>:
         <p className="mt-3 text-xs text-white/60">このRunnerの対象建玉stateなし。Asterの実口座照合とは別です。</p>}
     </section>
-    <H48NativeShadowPanel observation={data?.nativeShadow} available={!!data&&!error}/>
+    <H48NativeShadowPanel observation={data?.nativeShadow} available={!!data&&!error&&!loading}/>
     <section className="panel-gold min-w-0 overflow-hidden rounded-[26px] p-4 md:p-5">
       <div className="flex items-center gap-2 text-sm font-bold text-white">
         <ShieldCheck size={17}/>エントリーまでのGate（各条件を独立評価）
