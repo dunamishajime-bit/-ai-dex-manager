@@ -212,7 +212,10 @@ const blockCases:[string,Parameters<typeof fixture>[0],RegExp][]=[
  ["DD equity mismatch",{change:e=>({...e,dd:{...e.dd,accountEquityUsd:999}})},/DD_ACCOUNT_OR_LEDGER/],
  ["missing runner ledger",{change:e=>({...e,dd:{...e.dd,netMtmPnlUsd:{...e.dd.netMtmPnlUsd,FET:NaN}}})},/DD_ACCOUNT_OR_LEDGER/],
  ["HYPE maximum remains latched after recovery",{change:e=>({...e,dd:{...e.dd,runners:{...e.dd.runners,HYPE:{index:.95,peak:1,currentDd:.05,maximumDd:.31}}}})},/CUMULATIVE_MAX_DD_EXCEEDED/],
- ["malformed other runner index",{change:e=>({...e,dd:{...e.dd,runners:{...e.dd.runners,FET:{index:0,peak:1,currentDd:1,maximumDd:1}}}})},/RUNNER_LEDGER_STATE_INVALID/],
+ // The legacy per-runner scan reports the FET row; the strengthened complete
+ // ledger admission rejects the same malformed state before that scan.
+ // Both exact reasons must still HOLD before Root or any order handoff.
+ ["malformed other runner index",{change:e=>({...e,dd:{...e.dd,runners:{...e.dd.runners,FET:{index:0,peak:1,currentDd:1,maximumDd:1}}}})},/^(?:RUNNER_DD_STATE_INVALID|RUNNER_LEDGER_STATE_INVALID:FET)$/],
  ["rounded quantity too high",{change:e=>({...e,normalized:{...e.normalized,quantity:2.01,quantityText:"2.01",notional:221.1}})},/QUANTITY_NOTIONAL_OR_STEP/],
  ["one step undersize",{change:e=>({...e,normalized:{...e.normalized,quantity:1.99,quantityText:"1.99",notional:218.9}})},/QUANTITY_NOTIONAL_OR_STEP/],
  ["silent downsizing",{change:e=>({...e,normalized:{...e.normalized,quantity:1,quantityText:"1",notional:110}})},/QUANTITY_NOTIONAL_OR_STEP/],
