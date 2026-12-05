@@ -602,6 +602,10 @@ def _shell_export_live_command(*, source_sha: str, release: str, command: str, i
     ]
     if include_q102_runtime:
         exports.append(f"DISDEX_Q102_RUNTIME_SHA={source_sha}")
+        exports.extend([
+            "QUALITY102_CAUSAL_V1_SELECTOR_MODE=CAUSAL_V4",
+            "QUALITY102_CAUSAL_V1_SYMBOLS=SUIUSDT,SEIUSDT,APTUSDT,ARBUSDT,OPUSDT,ENAUSDT,ONDOUSDT,FILUSDT,TRXUSDT",
+        ])
     # EnvironmentFile entries are evaluated independently of Environment=.
     # Export runner-specific adopted caps in the launch shell too, so a stale
     # legacy cap cannot make a signed LIVE transition fail closed or drift.
@@ -675,6 +679,12 @@ def _live_runtime_contract(*, runner: str, source_sha: str, unit: str) -> tuple[
             "Environment=QUALITY102_CAUSAL_V1_OPERATOR_ARMED=true",
             "Environment=QUALITY102_CAUSAL_V1_MAX_GROSS=3.0",
             "Environment=QUALITY102_CAUSAL_V1_MAX_DAILY_LOSS_PCT=7.5",
+            # Pin the same disjoint HIGH_VOL universe used by the certified
+            # monitor wiring. Without this line systemd's older EnvironmentFile
+            # can reintroduce Idle-owned symbols and the LIVE runner fails closed
+            # before its daemon loop starts (SYMBOL_UNSAFE_BASE_OVERLAP).
+            "Environment=QUALITY102_CAUSAL_V1_SELECTOR_MODE=CAUSAL_V4",
+            "Environment=QUALITY102_CAUSAL_V1_SYMBOLS=SUIUSDT,SEIUSDT,APTUSDT,ARBUSDT,OPUSDT,ENAUSDT,ONDOUSDT,FILUSDT,TRXUSDT",
             f"Environment=QUALITY102_CAUSAL_V1_LIVE_ACK={source_sha}",
             "Environment=QUALITY102_CAUSAL_V1_STATE_DIR=/var/lib/disdex/quality102-causal-v1",
             "Environment=QUALITY102_CAUSAL_V1_KILL_SWITCH_FILE=/var/lib/disdex/shared/kill-switch.json",
