@@ -1,0 +1,120 @@
+{
+  "formalDdAdmissible": false,
+  "hypothesisReview": {
+    "compared": 8677,
+    "formalDdAdmissible": false,
+    "hypothesisResults": {
+      "binary64_rounded_pnl_nearest_even": {
+        "difference_gt_1e-8": 90,
+        "different": 422,
+        "exact": 8255,
+        "previous_difference_resolved": 1118,
+        "previous_exact_broken": 0
+      },
+      "binary64_rounded_pnl_toward_zero": {
+        "difference_gt_1e-8": 1,
+        "different": 1,
+        "exact": 8676,
+        "previous_difference_resolved": 1539,
+        "previous_exact_broken": 0
+      },
+      "binary64_wallet_plus_pnl": {
+        "difference_gt_1e-8": 58,
+        "different": 806,
+        "exact": 7871,
+        "previous_difference_resolved": 734,
+        "previous_exact_broken": 0
+      },
+      "exact_rational": {
+        "difference_gt_1e-8": 58,
+        "different": 1540,
+        "exact": 7137,
+        "previous_difference_resolved": 0,
+        "previous_exact_broken": 0
+      },
+      "per_position_nearest_even_8dp": {
+        "difference_gt_1e-8": 84,
+        "different": 1261,
+        "exact": 7416,
+        "previous_difference_resolved": 279,
+        "previous_exact_broken": 0
+      },
+      "per_position_toward_zero_8dp": {
+        "difference_gt_1e-8": 1,
+        "different": 927,
+        "exact": 7750,
+        "previous_difference_resolved": 613,
+        "previous_exact_broken": 0
+      }
+    },
+    "largerDifferencePositionCounts": {
+      "1": 1,
+      "2": 57
+    },
+    "largerDifferenceSymbolSets": [
+      {
+        "count": 50,
+        "symbols": [
+          "LTCUSDT",
+          "SOLUSDT"
+        ]
+      },
+      {
+        "count": 4,
+        "symbols": [
+          "BNBUSDT",
+          "XRPUSDT"
+        ]
+      },
+      {
+        "count": 3,
+        "symbols": [
+          "SOLUSDT",
+          "XRPUSDT"
+        ]
+      },
+      {
+        "count": 1,
+        "symbols": [
+          "XRPUSDT"
+        ]
+      }
+    ],
+    "limitations": [
+      "Hypotheses tested independently; none establishes the historical venue rounding contract",
+      "Binary64 diagnostics use sorted symbol order, original API row order unavailable",
+      "No historical source values adjusted or tolerance adopted"
+    ],
+    "privateEvidenceSha256": "4b4367356de993d6ec759c76e06552dc4d76c5a4747c04af7c1aafee51a6b44a"
+  },
+  "hypothesisReviewSha256": "2a8da32399ef6eab0dae15d4d2505fc6283fd64f5870a70fb6211856bc306f83",
+  "limitations": [
+    "Diagnostic replay only; historical exchange rounding rule and exact deployed source not established",
+    "Remaining XRP mark difference near a rebate event is correlation only",
+    "No tolerance or accounting rule change; no formal historical MTM or DD certification"
+  ],
+  "orderAuthority": false,
+  "ownerCertified": false,
+  "remainingReview": {
+    "absoluteDeltaUSDT": "0.0004591",
+    "accountReadsConcurrentInReviewedCode": true,
+    "eventWithin30sCount": 1,
+    "eventWithin30sKinds": {
+      "REBATE": 1
+    },
+    "formalDdAdmissible": false,
+    "limits": [
+      "Temporal proximity is not proof of the cause; raw historical positionRisk absent",
+      "Reviewed code is current branch implementation; historical exact deployed implementation not independently pinned"
+    ],
+    "nearestEconomicEventMilliseconds": 6581,
+    "nearestSameSymbolEventMilliseconds": 2689419,
+    "originalPositionRiskResponseAvailable": false,
+    "remainingMarkRows": 1,
+    "symbol": "XRPUSDT"
+  },
+  "remainingReviewSha256": "ed32bbe9e89d68a47bfbce8eb077ee2028bd6e011104a13366fdb2cd54964717",
+  "reviewedCodePath": "lib/v12-v4-runner-engine.ts",
+  "reviewedCodeRef": "a89f744871a30dae4db1276d87ff6c48225153c3",
+  "schema": "h48-gpt01-mtm-mark-source-review/v1"
+}
