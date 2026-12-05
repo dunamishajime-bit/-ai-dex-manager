@@ -1,0 +1,53 @@
+{
+  "formalDdAdmissible": false,
+  "limitations": [
+    "Closed hourly public mark values are conditional reconstruction, not historical signed account observations",
+    "Opening state and retention completeness still not independently attested",
+    "No intrahour extrema, no official continuous DD or runner allocation, no original historical values replaced"
+  ],
+  "orderAuthority": false,
+  "ownerCertified": false,
+  "plan": {
+    "flatPoints": 1074,
+    "formalDdAdmissible": false,
+    "gapFlatPoints": 888,
+    "gapGridPoints": 1361,
+    "gapOpenPoints": 473,
+    "gapsOver24hIncludingBoundaries": 10,
+    "gridPoints": 1832,
+    "limitations": [
+      "Conditional quantity replay, fixed hourly grid, not original observation timestamps",
+      "Boundary end is partial hour and excluded from regular hourly grid"
+    ],
+    "openPoints": 758,
+    "plannedPublicQueries": 26,
+    "privatePlanSha256": "4308fa067c16dfcc8867c7eeb27c31354715cb24b2d61829c06186ad29d034ff",
+    "requiredMarkPairs": 995,
+    "requiredSymbols": 20
+  },
+  "planAggregateSha256": "a96c3e2a5c7c6cd70d90f7c1d9262f994713b28bc432d2fdcf94a5df5480b6ba",
+  "reconstruction": {
+    "capturedMarkBars": 12005,
+    "duplicateMarkBars": 0,
+    "flatPoints": 1074,
+    "formalDdAdmissible": false,
+    "gapOpenPoints": 473,
+    "gapPoints": 1361,
+    "gridPoints": 1832,
+    "limitations": [
+      "Hourly closed mark candles, not exact historical signed positionRisk marks or official account equity",
+      "Conditional opening and event completeness; USDT only, no intrahour DD or runner attribution",
+      "No mark interpolation or lookahead; boundary valuation strictly before same-time events"
+    ],
+    "missingRequiredMarkPairs": 0,
+    "officialAccountObservation": false,
+    "openPoints": 758,
+    "positiveEquityPoints": 1832,
+    "privateEvidenceSha256": "4a82621361e8b9a8124292b249a2696e732f77278a73a5ba5e3a74b72565b6fd",
+    "publicManifestSha256": "7f6b37d9a36489185f841880b2133c6287e356b072caafdd0b5de0754d276ab3",
+    "requiredMarkPairs": 995,
+    "verifiedPages": 26
+  },
+  "reconstructionAggregateSha256": "3b1f65b0d3b3df83013b2febbffd62ae4870c5be235881e7a1828c12343f9318",
+  "schema": "h48-gpt01-hourly-mark-gap-review/v1"
+}
