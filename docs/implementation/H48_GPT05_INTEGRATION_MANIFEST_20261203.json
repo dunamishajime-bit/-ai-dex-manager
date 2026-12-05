@@ -90,7 +90,7 @@
     ".github/workflows/disdex-h48-gpt05-offline-integration-ci.yml": "58a0f5bc24e756b79d341c9661b1e9e98491f9a0c1434213c8dcf59e00e2ddc2",
     ".github/workflows/disdex-h48-stop8-source-ci.yml": "569dadc20a81e13876e6240a73ceb6de5dcbd375d25c02497594b22c17dec55d",
     ".github/workflows/disdex-stable4-runner-bundle-order-enable.yml": "61844a72513e0067bb606df6dea8a7b475725972107af0b1686c6e8a696a8618",
-    ".github/workflows/disdex-v4-hp-approval-request.yml": "dcec0d43b0e38c09ddfb70183d89a12c99b3ff3cca596bb440cc78f256590ea3",
+    ".github/workflows/disdex-v4-hp-approval-request.yml": "e8ae3f737a4c83fc13a2e9abca7560a1c9bab2002924f22b645c73ef2a042ffc",
     "app/api/admin/deploy-approval/route.ts": "62a70230ef64e86271c49852d5ecfef2913f1d084f856e2ebf06d60c9a61f7c3",
     "app/api/production-approval/route.ts": "8c273f0f05fa61f9db068df4b9f2982e65ef57b747a58a4530c056420863b63e",
     "app/api/system/deploy-approval/route.ts": "ded3457c29fabcbc6b8a24ec12be641f3ccd3a2f053f24413d37116ea7cbb426",
@@ -111,7 +111,7 @@
     "docs/implementation/H48_GPT04_T14_HP_APPROVAL_CONTRACT_20261202.md": "c17366741649d5b5327029fe22954baf2a04bc803b2f190ecb89fe8d278446de",
     "docs/implementation/H48_GPT04_T15_ROOT_ISSUER_AUDIT_20261202.md": "1b2563ef365795542f13b1c5f9f9be52be72e16f0cfb641074ed3e7ed2da778a",
     "docs/implementation/H48_GPT04_T16_HP_HANDOFF_20261202.md": "b2283c45ca957c9a2d85b225110cb605ec80d23e40453bfa06ea41055268e918",
-    "docs/implementation/H48_GPT05_FINAL_HANDOFF_20261203.md": "fbc632cdeb2b8ab43a5a3cd2ceecebf1797f294e897164bab48433e2c151949d",
+    "docs/implementation/H48_GPT05_FINAL_HANDOFF_20261203.md": "b4102ced984f525c6eb99b5346e2e564acf1e23b6c44f9c39f35f55ff2d24a0a",
     "docs/implementation/H48_STOP8_CERTIFICATE_PREFLIGHT_20261201.json": "591539d9266a4e941c6757dcefbf2056357a7e0a6fd763c20b128e6df4d8bc1a",
     "docs/implementation/H48_STOP8_CERTIFICATE_PREPARATION_20261201.md": "a3d1ede30a5ab71f1d49f7347cf28fd9aabba617359bb85cd52e4a1f872e0fc9",
     "docs/implementation/H48_STOP8_DD_CONTINUITY_AUDIT_20261202.md": "e7670da1d80f0d4d68f9dd445706e1aaa16e61f7000c433df3df17d47cf2c0c1",
@@ -130,6 +130,7 @@
     "docs/research/h48-gpt01-official-mtm-20261202/aster-final-delta-diagnostic-review.json": "ea74640d82033f97804510f0b82820ebbbe63624efb67ecde5bc2af0d9659c06",
     "docs/research/h48-gpt01-official-mtm-20261202/aster-historical-lineage-review.json": "5f34c4f3f65f3aa212d613d8f9fe7fea3cc2d6ef7a438b5bc6aca0b78b40d0a9",
     "docs/research/h48-gpt01-official-mtm-20261202/aster-historical-mtm-evidence-manifest.json": "a648eacf90baeb97a40b708c95af9d36a3c2055c94623a60aa072a2c48b67467",
+    "docs/research/h48-gpt01-official-mtm-20261202/aster-hourly-mark-gap-review.json": "4c977533106bb348da632020da3bf81466a935bafc313a3d69fd98a0c1c70cdd",
     "docs/research/h48-gpt01-official-mtm-20261202/aster-idle-deterministic-review.json": "e2d37cd6390e96ce3e59f0ece4199a88d2f5d9d7fd3280ca47fb7141aacd87bf",
     "docs/research/h48-gpt01-official-mtm-20261202/aster-mtm-mark-source-review.json": "2546ffd65d31fe9c49b5e47996268afeb02afcd1033fec8fac1fa48ea78276e1",
     "docs/research/h48-gpt01-official-mtm-20261202/aster-mtm-precision-review.json": "dd82f263f64b22c6f5dfa62c08dd16f40dd6d7a9b94da28e04a297bf2cb2a3ad",
@@ -187,6 +188,7 @@
     "scripts/research/gpt02-h48-official-window-coverage-20261205.py": "d55e81f4dde8c4e519cac95b879b03ed37f566e747f3bbc988032e428ed368ea",
     "scripts/research/gpt02-h48-order-notification-audit-20261204.py": "357907a84dc2e6305220b7982ad2e92656703aeff14739b50f40049c7c705d4d",
     "scripts/research/gpt02-h48-origin-rebate-audit-20261204.py": "e0f282c7f9777fdbb67deef82f5e36b337dea642666d1b83b6f781e6dad25e42",
+    "scripts/research/gpt02-h48-prewindow-boundary-20261205.py": "b2c27ebe881e75a92db94728b3b99629145a6ce6aa9c1e052a93c6a346d24212",
     "scripts/research/gpt02-h48-rational-mark-replay-20261205.py": "b6d04a8fe1f450dd0b49a80112990a6349ca36a44ac0b7062ab21211c7c62e38",
     "scripts/research/gpt02-h48-recapture-dd-boundary-20261204.py": "6f2ac32968cafad5199bb9732002829f5b837407ae28bd36f4cf64d47151bdbe",
     "scripts/research/gpt02-h48-shadow-sizing-boundary-20261204.ts": "b98364afcc69cbff1d2ad2ac49714e406b7806c5df0ac53dbdb1f05c2b95b577",
@@ -379,6 +381,23 @@
     "pnlReplayIndependentlyRecomputed": false,
     "realizedPnlExact": 93
   },
+  "hourlyMarkGapAudit": {
+    "flatPoints": 1074,
+    "formalDdAdmissible": false,
+    "gapOpenPoints": 473,
+    "gapPoints": 1361,
+    "gpt05IndependentReplay": true,
+    "hourlyPointsRecomputed": 1832,
+    "intrahourCoverage": false,
+    "longGapsIncludingBoundaries": 10,
+    "markBarsVerified": 12005,
+    "missingRequiredMarkPairs": 0,
+    "officialAccountObservation": false,
+    "openPoints": 758,
+    "publicPagesVerified": 26,
+    "requiredMarkPairs": 995,
+    "strictPreBoundaryEvents": true
+  },
   "hpNativePanelTests": {
     "actualTrustedTransportConfigured": false,
     "pass": 13,
@@ -409,10 +428,10 @@
     "unrelatedDuplicateClientIdGroups": 3,
     "unresolvedFills": 20
   },
-  "integratedSourceShaBeforeEvidenceCommit": "0b8ebfb81fa69565ace36fc8cf77bdce14d6407a",
+  "integratedSourceShaBeforeEvidenceCommit": "4ea4d92febdf34f0602ce04849df8ea94e9dd0a1",
   "intermediateIntegrationCi": {
-    "headSha": "5e457a16dbc02c7c303af643a80592695c1ac181",
-    "runId": 47406959406,
+    "headSha": "ac6463938a78cd331d0d291ffa27a2f7aab11f37",
+    "runId": 47480477204,
     "statusAtObservation": "in_progress"
   },
   "journalTransportCandidate": {
@@ -454,7 +473,7 @@
     "masterFilesPreserved": 2,
     "pass": 2
   },
-  "masterSha": "ca4155e0a32b1ed4cd131da083ed58c9b2f95a32",
+  "masterSha": "324159d9fd86e1b3eec3dcea5ed8707ea996ed38",
   "masterWindowsRegression": {
     "errors": 6,
     "errorsByCause": {
@@ -541,8 +560,8 @@
     "officialOrdersMatched": 165
   },
   "peerShas": {
-    "GPT01": "430b7b48bdf0b526df7da7c43b30585ba0b0d6b0",
-    "GPT02": "171a8dc737a24f130fee3c2e0c7e96457f842c9d",
+    "GPT01": "b45a23126985f241ab8e727d0e5d9366a2b5043e",
+    "GPT02": "eed88acc48d048a0e7a02b44030fbb82aa6aad0a",
     "GPT03": "1e7d6eabaa324a51cf21ada6c646b2accb17ab35",
     "GPT04": "86cc1ccadc89c6c3f60725d4df61858539a53165"
   },
@@ -554,6 +573,7 @@
     "formalDdAdmissible": false,
     "gpt05IndependentReplay": true,
     "historicalOpeningStateVerified": false,
+    "peerAuditRerunPass": true,
     "priorAvgPriceDifferences": 13,
     "priorAvgPriceExact": 299,
     "priorBoundaryNonzeroPositions": 0,
