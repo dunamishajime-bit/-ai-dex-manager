@@ -111,7 +111,7 @@
     "docs/implementation/H48_GPT04_T14_HP_APPROVAL_CONTRACT_20261202.md": "c17366741649d5b5327029fe22954baf2a04bc803b2f190ecb89fe8d278446de",
     "docs/implementation/H48_GPT04_T15_ROOT_ISSUER_AUDIT_20261202.md": "1b2563ef365795542f13b1c5f9f9be52be72e16f0cfb641074ed3e7ed2da778a",
     "docs/implementation/H48_GPT04_T16_HP_HANDOFF_20261202.md": "b2283c45ca957c9a2d85b225110cb605ec80d23e40453bfa06ea41055268e918",
-    "docs/implementation/H48_GPT05_FINAL_HANDOFF_20261203.md": "32ce494054038ac6795f13fe42442ec20c714d65b00625fca80b0a57b1e05ae6",
+    "docs/implementation/H48_GPT05_FINAL_HANDOFF_20261203.md": "2a1c5e0133caa98f12dfcacebcb8a1b7ac0bdf8dda04e4cf15a718b19a4cd2a2",
     "docs/implementation/H48_STOP8_CERTIFICATE_PREFLIGHT_20261201.json": "591539d9266a4e941c6757dcefbf2056357a7e0a6fd763c20b128e6df4d8bc1a",
     "docs/implementation/H48_STOP8_CERTIFICATE_PREPARATION_20261201.md": "a3d1ede30a5ab71f1d49f7347cf28fd9aabba617359bb85cd52e4a1f872e0fc9",
     "docs/implementation/H48_STOP8_DD_CONTINUITY_AUDIT_20261202.md": "e7670da1d80f0d4d68f9dd445706e1aaa16e61f7000c433df3df17d47cf2c0c1",
@@ -133,6 +133,7 @@
     "docs/research/h48-gpt01-official-mtm-20261202/aster-idle-deterministic-review.json": "e2d37cd6390e96ce3e59f0ece4199a88d2f5d9d7fd3280ca47fb7141aacd87bf",
     "docs/research/h48-gpt01-official-mtm-20261202/aster-mtm-mark-source-review.json": "2546ffd65d31fe9c49b5e47996268afeb02afcd1033fec8fac1fa48ea78276e1",
     "docs/research/h48-gpt01-official-mtm-20261202/aster-mtm-precision-review.json": "dd82f263f64b22c6f5dfa62c08dd16f40dd6d7a9b94da28e04a297bf2cb2a3ad",
+    "docs/research/h48-gpt01-official-mtm-20261202/aster-official-window-coverage-review.json": "0df2d299a0acc86a2c24e1283b81c0b7318e113fdf0149ca9bd9a1d79e61c046",
     "docs/research/h48-gpt01-official-mtm-20261202/aster-order-notification-review.json": "80f03ba031605255a5ac8589027af97c3786b044d1d242c3ffb4da906643fa12",
     "docs/research/h48-gpt01-official-mtm-20261202/aster-remaining-runner-review.json": "22d1712830e5976b6d647c3265d6c325ec97823d0ee3e3bc6cfcd5abc97950bc",
     "docs/research/h48-gpt01-official-mtm-20261202/aster-reverse-entry-manual-review.json": "b8c3f94ee523a87dbfe0cb08a6b5ee003205e92b5a9136048a627f955a70733d",
@@ -177,6 +178,7 @@
     "scripts/research/gpt02-h48-adjacent-mixed-funding-audit-20261204.py": "aa7b8fa39bbb33d352804a5e0eb746fb22ff5f437d3058946ac4e8ec75116347",
     "scripts/research/gpt02-h48-current-anchor-bridge-audit-20261205.py": "25f5f808c632521187d8c4e253ad09b9bbe67cbf9b65b4775acbaaaa2052824b",
     "scripts/research/gpt02-h48-external-exit-funding-audit-20261204.py": "1c64fcb730041b60051ea353953f4e0a6b9d936aa343eb2402212b85e42b0296",
+    "scripts/research/gpt02-h48-final-delta-diagnostic-20261205.py": "e1f99baafe58bd948bb9afebda72f5afe84128aaf26ab23595738550cd63ec7d",
     "scripts/research/gpt02-h48-final-structure-partition-20261204.py": "fe3d0fe048c7c4ff5d1e19c8b418c3d5fa8c2d55ff9511c760e81f348f26551c",
     "scripts/research/gpt02-h48-funding-interval-audit-20261204.py": "96d404f9d46dd0ae5be3d0141da862398b035509b34b7058175b8af8f4a87343",
     "scripts/research/gpt02-h48-historical-income-coverage-20261204.py": "00afbae020e84fc2e50e51c33f62094b6b7a8697619e4cfb03dda1a29fe001b2",
@@ -404,7 +406,7 @@
     "unrelatedDuplicateClientIdGroups": 3,
     "unresolvedFills": 20
   },
-  "integratedSourceShaBeforeEvidenceCommit": "c235a38dbbe4ba4f92d7cfbc997358bade52864f",
+  "integratedSourceShaBeforeEvidenceCommit": "3ad3c98c73d958e33b8e1991e68f7ecba5f60193",
   "intermediateIntegrationCi": {
     "headSha": "5e457a16dbc02c7c303af643a80592695c1ac181",
     "runId": 47406959406,
@@ -471,6 +473,7 @@
     "markCounterfactualExact": 8677,
     "markRoundedExact": 8676,
     "markTotal": 8677,
+    "peerAuditRerunPass": true,
     "pnlHypothesis14Exact": 193,
     "pnlHypothesis15Exact": 193,
     "pnlTotal": 193,
@@ -500,6 +503,30 @@
     "adoptedThresholdsChanged": false,
     "pass": 27
   },
+  "officialWindowCoverageAudit": {
+    "avgPriceDifferences": 8,
+    "avgPriceExact": 157,
+    "executedOrders": 165,
+    "fills": 193,
+    "formalDdAdmissible": false,
+    "gpt05IndependentReplay": true,
+    "historicalOpeningStateVerified": false,
+    "incomePageTargetExact": 560,
+    "missingExecutedOrders": 0,
+    "orderWindows": 11,
+    "orders": 306,
+    "orphanFillOrders": 0,
+    "preWindowIncome": 582,
+    "priorCashMatchesConditionalOpening": true,
+    "priorDeposits": 6,
+    "priorWithdrawals": 4,
+    "quantityAndQuoteExact": 165,
+    "retentionCompletenessVerified": false,
+    "serverHasMore": false,
+    "targetExternalFlowsReported": 0,
+    "totalIncome": 1142,
+    "walletAssetsExact": 35
+  },
   "orderAuthority": false,
   "orderNotificationEvidence": {
     "attestedOwnerRows": 0,
@@ -510,8 +537,8 @@
     "officialOrdersMatched": 165
   },
   "peerShas": {
-    "GPT01": "c40fe5a16fe7b31d17a2e93322c7296305c1eb6a",
-    "GPT02": "39f2299649a8cbbb151a4887cf304264315bf616",
+    "GPT01": "78e93d6c0a77f4bdba689288460ecde05085dcfc",
+    "GPT02": "6ae5695eb4fdc61ae5e952e2838350f1186e30a7",
     "GPT03": "1e7d6eabaa324a51cf21ada6c646b2accb17ab35",
     "GPT04": "86cc1ccadc89c6c3f60725d4df61858539a53165"
   },
@@ -579,7 +606,7 @@
   },
   "verifiedPreviousIntegrationCi": {
     "conclusion": "success",
-    "headSha": "7d3280b529384701b5d172d35b0df7fc7afedd83",
-    "runId": 47407173103
+    "headSha": "9e94e4bf1d7b9316e263526793dd5264fbb55cf6",
+    "runId": 47463215898
   }
 }
