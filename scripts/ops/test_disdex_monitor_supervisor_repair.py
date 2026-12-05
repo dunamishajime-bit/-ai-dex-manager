@@ -79,6 +79,12 @@ class MonitorSupervisorRepairTests(unittest.TestCase):
         with self.assertRaises(MODULE.RepairError):
             MODULE.validate_monitor_only_plan({"sourceSha": TARGET, "ordersEnabled": True})
 
+    def test_signed_goal_and_repair_plan_hashes_are_separate(self):
+        source = MODULE_PATH.read_text(encoding="utf-8")
+        self.assertIn('parser.add_argument("--repair-plan-sha256")', source)
+        self.assertIn("repair_plan_sha256 = args.repair_plan_sha256 or args.execution_plan_sha256", source)
+        self.assertIn("args.execution_plan_sha256,", source)
+
     def test_audit_alert_is_successful_service_execution(self):
         dropin = MODULE.build_audit_dropin()
         self.assertIn("SuccessExitStatus=2", dropin)
