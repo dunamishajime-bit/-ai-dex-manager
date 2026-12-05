@@ -490,7 +490,8 @@ def apply(args: argparse.Namespace) -> dict[str, Any]:
     pins, plan, hold_digest_before = validate_contract(target)
     if args.plan:
         execution_plan = load_json(Path(args.plan))
-        if sha256_file(Path(args.plan)) != args.execution_plan_sha256:
+        repair_plan_sha256 = args.repair_plan_sha256 or args.execution_plan_sha256
+        if sha256_file(Path(args.plan)) != repair_plan_sha256:
             raise RepairError("EXECUTION_PLAN_SHA256_MISMATCH")
         if execution_plan.get("targetSha") not in (target, "GITHUB_RUN_HEAD_SHA") or execution_plan.get("ordersEnabled") is not False:
             raise RepairError("EXECUTION_PLAN_NOT_MONITOR_ONLY")
@@ -585,6 +586,7 @@ def main() -> None:
     parser.add_argument("--target-sha", required=False)
     parser.add_argument("--plan")
     parser.add_argument("--execution-plan-sha256")
+    parser.add_argument("--repair-plan-sha256")
     parser.add_argument("--public-key")
     parser.add_argument("--self-test", action="store_true")
     parser.add_argument("--verify", action="store_true")
