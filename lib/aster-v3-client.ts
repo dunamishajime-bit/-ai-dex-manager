@@ -1,3 +1,4 @@
+import { nextAsterSignerNonce } from "./aster-shared-nonce";
 import { privateKeyToAccount } from "viem/accounts";
 import { deferAsterGlobalRateBudget, waitForAsterGlobalRateSlot } from "./disdex-aster-global-rate-budget";
 import type {AsterRatePriority} from "./disdex-aster-rate-budget-policy";
@@ -13,7 +14,7 @@ export interface AsterV3ClientOptions {
     privateKey?: `0x${string}`;
     requestTimeoutMs?: number;
     recvWindowMs?: number;
-    /** Retries apply only to read-only 429 responses. HTTP 418 is an IP ban and never retries. Order mutations never retry. */
+    /** Retries apply only to read-only rate limits and explicitly rejected signed GET nonces. HTTP 418 is an IP ban and never retries. Order mutations never retry. */
     readOnlyRateLimitMaxRetries?: number;
     readOnlyRateLimitBackoffBaseMs?: number;
     readOnlyRateLimitBackoffMaxMs?: number;
@@ -293,11 +294,6 @@ function isReadOnlyRateLimitError(error: AsterApiError) {
 }
 function sleep(ms: number) { return new Promise<void>((resolve) => setTimeout(resolve, ms)); }
 
-class MonotonicMicrosecondNonce {
-    private last = 0n;
-    next() { const now = BigInt(Date.now()) * 1000n; this.last = now > this.last ? now : this.last + 1n; return this.last.toString(); }
-}
-
 export class AsterV3Client {
     readonly baseUrl: string;
     readonly signerAddress?: `0x${string}`;
@@ -310,7 +306,6 @@ export class AsterV3Client {
     private readonly readOnlyRateLimitBackoffMaxMs: number;
     private readonly fetchImpl: typeof fetch;
     private readonly userAgent: string;
-    private readonly nonce = new MonotonicMicrosecondNonce();
 
     constructor(options: AsterV3ClientOptions = {}) {
         this.baseUrl = normalizeBaseUrl(options.baseUrl);
@@ -331,7 +326,7 @@ export class AsterV3Client {
 
     private async signParams(params: Record<string, unknown>) {
         if (!this.account || !this.signerAddress || !this.userAddress) throw new Error("Aster V3 signed request requires ASTER_USER_ADDRESS and ASTER_API_PRIVATE_KEY.");
-        const signedParams: Record<string, unknown> = { ...params, recvWindow: params.recvWindow ?? this.recvWindowMs, nonce: this.nonce.next(), user: this.userAddress, signer: this.signerAddress };
+        const signedParams: Record<string, unknown> = { ...params, recvWindow: params.recvWindow ?? this.recvWindowMs, nonce: await nextAsterSignerNonce({signer:this.signerAddress,chainId:this.baseUrl === "https://fapi.asterdex-testnet.com" ? 714 : 1666}), user: this.userAddress, signer: this.signerAddress };
         const message = encodeParams(signedParams);
         const signature = await this.account.signTypedData({
             domain: { name: "AsterSignTransaction", version: "1", chainId: this.baseUrl === "https://fapi.asterdex-testnet.com" ? 714 : 1666, verifyingContract: "0x0000000000000000000000000000000000000000" },
@@ -344,6 +339,7 @@ export class AsterV3Client {
         const method = input.method;
         const params = input.params || {};
         let retries = 0;
+        let nonceRetries = 0;
         while (true) {
             try {
                 await waitForAsterGlobalRateSlot(asterFuturesRequestWeight(method, input.path, params),
@@ -375,6 +371,16 @@ export class AsterV3Client {
                     return payload as T;
                 } finally { clearTimeout(timeout); }
             } catch (error) {
+                // A nonce rejection is an explicit rejection of this signed GET.
+                // Re-sign within a finite bound; mutations and 418 never retry.
+                if (method === "GET" && input.signed === true && input.orderMutation !== true
+                    && nonceRetries < this.readOnlyRateLimitMaxRetries
+                    && error instanceof AsterApiError && error.status === 400
+                    && /^nonce (?:already )?used[.!]?$/i.test(error.message.trim())) {
+                    nonceRetries += 1;
+                    await sleep(Math.min(50, 2 ** nonceRetries));
+                    continue;
+                }
                 const canRetry = input.orderMutation !== true
                     && !String(process.env.DISDEX_ASTER_GLOBAL_RATE_BUDGET_PATH || "").trim()
                     && retries < this.readOnlyRateLimitMaxRetries
