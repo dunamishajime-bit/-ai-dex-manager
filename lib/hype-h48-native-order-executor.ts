@@ -12,7 +12,7 @@ import type { AccountLockHandle,AccountReservation } from "./disdex-account-orde
 import type {
   DirectTradeExecutor,DirectTradeResult,DirectTradeCommand,
 } from "./direct-trade-executor";
-import type { H48ExecutionJournal,H48OrderIntent,H48SignedVenueSnapshot } from "./hype-h48-execution-journal";
+import type { H48ExecutionJournal,H48OpenPosition,H48OrderIntent,H48SignedVenueSnapshot } from "./hype-h48-execution-journal";
 import { markH48OrderAttempted,reconcileH48Attempt,validateH48ExecutionJournal } from "./hype-h48-execution-journal";
 
 export type H48ExecutedPhase="ENTRY"|"EXIT";
@@ -36,6 +36,7 @@ export interface H48ScopedOwnerOrderGrant {
 export interface H48RootGrantVerifier {
   verifyForOrder(input:{
     pending:H48OrderIntent;runtimeSha:string;
+    position:H48OpenPosition|null;
     lease:AccountLockHandle;now:number;
   }):Promise<H48ScopedOwnerOrderGrant>;
 }
@@ -128,7 +129,7 @@ export class H48NativeOrderExecutor {
     if(!pos(pending.quantity)||!pos(pending.referencePrice))forbid("PRICE_OR_QUANTITY");
     const before=now();
     const grant=await d.rootGrant.verifyForOrder({
-      pending,runtimeSha:d.sourceSha,lease:d.lease,now:before,
+      pending,runtimeSha:d.sourceSha,position:state.position,lease:d.lease,now:before,
     });
     verifyGrant(grant,pending,d.sourceSha,before);
     // Revalidate all mutable safety conditions after the signed grant was
