@@ -48,6 +48,11 @@ def hold():
 
 
 class Stable4RunnerBundleTests(unittest.TestCase):
+    def setUp(self):
+        # These tests render synthetic unit identities. The real manifest and
+        # byte-digest checks run in test_stable4_v52_bridge_launch.py.
+        self.enterContext(mock.patch.object(gate, "_verified_v52_bridge_sha256", return_value="a" * 64))
+
     def _runtime_test_overrides(self):
         def relaxed_dir(path, mode=None):
             st = path.lstat()
