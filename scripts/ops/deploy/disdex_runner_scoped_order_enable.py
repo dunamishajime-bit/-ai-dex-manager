@@ -935,7 +935,7 @@ def build_dropin(*, unit: str, runner: str, source_sha: str,
         "# Runner-scoped permit overlay; canonical GLOBAL HOLD remains active.\n"
         f"BindReadOnlyPaths={overlay_source}:{base_target}\n"
         f"EnvironmentFile={env_file}\n"
-        + v96_wiring + state_wiring
+        + v96_wiring + state_wiring + "ReadWritePaths=/var/lib/disdex/runner-health/ticks\n"
         + "WorkingDirectory=/home/deploy/disdex-trading/releases/" + source_sha + "\n"
         + "\n".join(env_lines) + "\n"
         + "# Reset the monitor-only ExecStart only after the exact permit is installed.\n"
@@ -2593,15 +2593,11 @@ def _bundle_post_activation_audit(
             require(snap["nRestarts"] == base["nRestarts"], "RUNNER_POST_ACTIVATION_RESTART_COUNT_CHANGED")
             require(snap["workingDirectory"] == str(RELEASE_ROOT / BUNDLE_SOURCE_SHA),
                     "RUNNER_POST_ACTIVATION_WORKDIR_CHANGED")
-            heartbeat_path = _heartbeat_path_for_runner(runner)
-            heartbeat, _ = read_json(heartbeat_path)
-            checked = validate_runner_heartbeat(
-                heartbeat, runner=runner, source_sha=BUNDLE_SOURCE_SHA,
-                unit=state["unit"], now_ms=_now_ms(), require_monitor_only=False,
-            )
+            checked = _read_bundle_live_tick(state)
+            require(checked is not None, "BUNDLE_LIVE_TICK_MISSING_OR_STALE:" + runner)
             latest[runner] = {
                 "runner": runner, "pid": snap["pid"], "nRestarts": snap["nRestarts"],
-                "heartbeatAt": checked["heartbeatAt"], "lastTickAt": checked["lastTickAt"],
+                "lastTickAt": checked["lastTickAt"], "tickPid": checked["tickPid"],
             }
     return {
         "status": "POST_ACTIVATION_STABILITY_PASS",
@@ -2721,6 +2717,49 @@ def _publish_bundle_activation(path: Path, raw: bytes) -> None:
             temporary.unlink()
 
 
+def _validate_bundle_live_tick(value: dict[str, Any], state: dict[str, Any], now_ms: int) -> dict[str, Any] | None:
+    completed = value.get("tickCompletedAt")
+    started = value.get("tickStartedAt")
+    if type(started) is not int or started < state["liveStartRequestedAt"]:
+        return None
+    require(value.get("schema") == "disdex-runner-tick/v1" and value.get("runnerId") == state["runner"]
+            and value.get("runtimeSha") == value.get("expectedSha") == state["sourceSha"]
+            and value.get("serviceUnit") == state["unit"]
+            and value.get("workingDirectory") == str(RELEASE_ROOT / state["sourceSha"]),
+            "BUNDLE_LIVE_TICK_IDENTITY_INVALID:" + state["runner"])
+    require(type(completed) is int and started <= completed <= now_ms
+            and type(value.get("mainPid")) is int and value["mainPid"] > 0,
+            "BUNDLE_LIVE_TICK_CLOCK_OR_PID_INVALID:" + state["runner"])
+    require(value.get("newOrdersAllowed") is False and all(value.get(key, 0) == 0 for key in
+            ("ordersSent", "cancelsSent", "positionChangesSent")),
+            "BUNDLE_LIVE_TICK_UNEXPECTED_ORDER_PERMISSION:" + state["runner"])
+    status = value.get("status")
+    require(isinstance(status, str) and status, "BUNDLE_LIVE_TICK_STATUS_INVALID:" + state["runner"])
+    if now_ms - completed > HEARTBEAT_MAX_AGE_MS or status in ("locked", "manual-review", "failed", "error"):
+        return None
+    return {"lastTickAt": completed, "tickPid": value["mainPid"], "status": status}
+
+
+def _read_bundle_live_tick(state: dict[str, Any]) -> dict[str, Any] | None:
+    # Monitor-generation heartbeat files remain useful for readiness, but
+    # post-restart audit must read the actual LIVE process's completed ticks.
+    heartbeat = _heartbeat_path_for_runner(state["runner"])
+    path = heartbeat.parent.parent / "ticks" / heartbeat.name
+    try:
+        value, _ = read_json(path)
+        tick = _validate_bundle_live_tick(value, state, _now_ms())
+        if tick is None:
+            return None
+        actual = (Path("/proc") / str(tick["tickPid"]) / "cgroup").read_bytes()
+        unit = (Path("/proc") / str(state["postActivationPid"]) / "cgroup").read_bytes()
+    except FileNotFoundError:
+        return None
+    # tsx may launch a child whose PID differs from systemd's MainPID.
+    require(actual and actual == unit and ("/" + state["unit"]).encode() in unit,
+            "BUNDLE_LIVE_TICK_NOT_IN_SERVICE:" + state["runner"])
+    return tick
+
+
 def _bundle_wait_real_processing_cycles(states: list[dict[str, Any]], baseline_hold: bytes, *,
                                         cycles: int = 3, max_polls: int = 120,
                                         interval_seconds: float = 5.0,
@@ -2744,13 +2783,12 @@ def _bundle_wait_real_processing_cycles(states: list[dict[str, Any]], baseline_h
                     and runtime["nRestarts"] == state["postActivationNRestarts"]
                     and runtime["workingDirectory"] == str(RELEASE_ROOT / state["sourceSha"]),
                     "BUNDLE_PROCESSING_RUNTIME_CHANGED")
-            heartbeat, _ = read_json(_heartbeat_path_for_runner(state["runner"]))
-            checked = validate_runner_heartbeat(heartbeat, runner=state["runner"],
-                source_sha=state["sourceSha"], unit=state["unit"], now_ms=_now_ms(),
-                require_monitor_only=False)
-            require(checked["lastTickAt"] is not None, "BUNDLE_REAL_PROCESSING_TIME_REQUIRED")
-            rows.append({"runner": state["runner"], "lastTickAt": checked["lastTickAt"],
-                         "pid": runtime["pid"], "nRestarts": runtime["nRestarts"]})
+            checked = _read_bundle_live_tick(state)
+            if checked is not None:
+                rows.append({"runner": state["runner"], **checked,
+                             "pid": runtime["pid"], "nRestarts": runtime["nRestarts"]})
+        if len(rows) != len(states):
+            continue
         require(all(row["lastTickAt"] >= previous.get(row["runner"], 0) for row in rows),
                 "BUNDLE_PROCESSING_TIME_REGRESSED")
         if all(row["lastTickAt"] > previous.get(row["runner"], 0) for row in rows):
@@ -2844,6 +2882,7 @@ def _bundle_execute(*, approval_id: str, run_id: str, token: str,
             systemctl("daemon-reload")
             # Include a Runner in monitor rollback even when its LIVE startup fails.
             restarted.append((state["unit"], int(state["pid"])))
+            state["liveStartRequestedAt"] = _now_ms()
             pid = _restart_service_and_wait(state["unit"], int(state["pid"]))
             restarted[-1] = (state["unit"], pid)
             post_runtime = _service_runtime_snapshot(state["unit"])
@@ -2879,10 +2918,10 @@ def _bundle_execute(*, approval_id: str, run_id: str, token: str,
             }
             install_exact(locations["receipt"], canonical(receipt)); installed.append(locations["receipt"])
             receipts.append(receipt)
+        real_cycles = _bundle_wait_real_processing_cycles(states, baseline_hold)
         post_audit = _bundle_post_activation_audit(
             states=states, baseline_hold=baseline_hold,
         )
-        real_cycles = _bundle_wait_real_processing_cycles(states, baseline_hold)
         _wait_for_live_dd_observer(BUNDLE_SOURCE_SHA)
         _, final_hold_raw, final_hold_digest = _read_hold_for_source(BUNDLE_SOURCE_SHA)
         require(final_hold_raw == baseline_hold, "GLOBAL_HOLD_CHANGED_BEFORE_BUNDLE_COMMIT")
