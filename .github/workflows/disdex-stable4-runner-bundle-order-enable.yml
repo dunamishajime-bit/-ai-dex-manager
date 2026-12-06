@@ -69,7 +69,7 @@ jobs:
             scripts/ops/test_disdex_bundle_signed_inventory.py \
             scripts/ops/test_disdex_stable4_runner_bundle_workflow.py -v
           npx tsx tests/stable4-runner-bundle.test.ts
-          git fetch --no-tags --depth=1 origin 2609d22c25e20ea048eb6eca5be477c88597ff9c
+          git fetch --no-tags --depth=1 origin 11aae8ed3f5bad555dd71cb997c27a28b51b8fc3
           node scripts/ops/test_disdex_idle_control_issuer.mjs
           npx tsc --noEmit
           python3 -B - <<'PY'
@@ -110,7 +110,7 @@ jobs:
           from pathlib import Path
           source, plan = sys.argv[1:]
           body=json.loads(Path('config/stable4-dd30-runner-bundle-manifest.json').read_text(encoding='utf-8'))
-          expected='64509fc6d8eeada29eb46550b69aaef7fdf60ad9b2f40002e7e706ce18d61fb5'
+          expected='4b526bba0ac059e9e4d7cd07fb90654f6bb37ff79cbacd5a852cf79d41f9f0b6'
           actual=hashlib.sha256(json.dumps(body,sort_keys=True,separators=(',',':'),ensure_ascii=True,allow_nan=False).encode('ascii')).hexdigest()
           assert plan == expected == actual, (plan, actual, expected)
           assert body['sourceSha'] == source

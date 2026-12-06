@@ -8,8 +8,8 @@
   "ordersEnabled": true,
   "target": "professional-dismanager.net",
   "sourceBinding": "GITHUB_RUN_HEAD_SHA",
-  "executionPlanSha256": "64509fc6d8eeada29eb46550b69aaef7fdf60ad9b2f40002e7e706ce18d61fb5",
-  "runtimeSourceSha": "2609d22c25e20ea048eb6eca5be477c88597ff9c",
+  "executionPlanSha256": "4b526bba0ac059e9e4d7cd07fb90654f6bb37ff79cbacd5a852cf79d41f9f0b6",
+  "runtimeSourceSha": "11aae8ed3f5bad555dd71cb997c27a28b51b8fc3",
   "safeguards": {
     "failClosed": true,
     "signedVenueReconciliation": true,
