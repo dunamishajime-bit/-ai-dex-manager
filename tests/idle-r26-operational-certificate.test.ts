@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {generateKeyPairSync,sign} from "node:crypto";
-import {assertIdleOperationalEnvironment,assertIdleR26OperationalCertificate,operationalCertificatePayload,verifyIdleR26OperationalSignature,IDLE_R26_OPERATIONAL_SOURCE_FILES} from "./idle-r26-operational-certificate";
+import {assertIdleOperationalEnvironment,assertIdleR26OperationalCertificate,operationalCertificatePayload,verifyIdleR26OperationalSignature,IDLE_R26_OPERATIONAL_SOURCE_FILES} from "../lib/idle-r26-operational-certificate";
 const sha="a".repeat(40),plan="b".repeat(64),goal="8f987580-4c83-4838-b18f-92c4c2f256bf",now=1_800_000_000_000;
 function fixture():any{return {schema:"disdex-idle-r26-operational-entry-certificate/v3",runner:"IDLE_PRIORITY_SHORT",
  policy:"IDLE_R26_REMOVE_RENDER_TAO12H_JUP_REL24_VOL",approvedSha:sha,controlPlaneSha:"c".repeat(40),goalId:goal,planSha256:plan,
