@@ -9,7 +9,21 @@
  */
 import type { AccountLockHandle, AccountLockDocument } from "./disdex-account-order-lock";
 import type { DirectTradeExecutor, DirectPosition, DirectOpenOrder } from "./direct-trade-executor";
+import { AsterDirectTradeExecutor } from "./direct-trade-executor";
+import type { AsterV3Client } from "./aster-v3-client";
 import type { H48SignedVenueSnapshot } from "./hype-h48-execution-journal";
+
+/** Keep the complete positions and orders read behind a GET-only interface.
+ * Foreign non-zero exposure or open orders must fail closed upstream. */
+export function h48FuturesUsdtReadOnlyExecutor(client:AsterV3Client):
+  Pick<DirectTradeExecutor,"getPositions"|"getOpenOrders"|"getAccountSnapshot"> {
+  const venue=new AsterDirectTradeExecutor(client,{quoteAsset:"USDT"});
+  return {
+    getPositions:()=>venue.getHypePortfolioPositions(),
+    getOpenOrders:()=>venue.getHypePortfolioOpenOrders(),
+    getAccountSnapshot:()=>venue.getAccountSnapshot(),
+  };
+}
 
 const fail=(r:string):never=>{throw Error("H48_AUTHENTICATED_READ_"+r);};
 function readLease(lease:AccountLockHandle):Promise<AccountLockDocument> {

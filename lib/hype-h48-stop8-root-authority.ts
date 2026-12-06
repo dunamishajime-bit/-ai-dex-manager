@@ -7,7 +7,8 @@
  * This is a new contract, not a parser for the older H48_TIME_ONLY cert.
  */
 import {createHash,createPublicKey,verify} from "node:crypto";
-import {lstat,readFile} from "node:fs/promises";
+import {constants} from "node:fs";
+import {lstat,open,readFile} from "node:fs/promises";
 import {assertH48CertificateMatchesPlan} from "./hype-h48-stop8-certificate-plan";
 import type {AccountLockHandle} from "./disdex-account-order-lock";
 import type {H48RootGrantVerifier,H48ScopedOwnerOrderGrant} from "./hype-h48-native-order-executor";
@@ -15,8 +16,11 @@ import type {H48OpenPosition,H48OrderIntent} from "./hype-h48-execution-journal"
 import type {H48Stop8OwnerAuthority} from "./hype-h48-resident-stop8";
 import {validateHypeH48TimeOnlyContract,type HypeH48TimeOnlyContract} from "./hype-stable4-time-only-contract";
 import type {H48Stop8RootPositionEvidence} from "./hype-h48-stop8-policy-intent";
+import {RUNNER_ORDER_PERMIT_HOLD_OPERATOR,RUNNER_ORDER_PERMIT_HOLD_REASON,RUNNER_ORDER_PERMIT_HOLD_STRATEGY,
+  RUNNER_ORDER_PERMIT_KILL_SWITCH_PATH} from "./runner-order-permit";
 
 export const H48_STOP8_ROOT_BUNDLE_SCHEMA="disdex-h48-stop8-root-owner-bundle/v1" as const;
+export const H48_STOP8_GOAL_BUNDLE_SCHEMA="disdex-h48-stop8-root-owner-bundle/v2" as const;
 export const H48_STOP8_ROOT_DIR="/etc/disdex/stable4/h48-stop8" as const;
 export const H48_STOP8_RECEIPT_DIR="/var/lib/disdex/unified-deploy/h48-stop8-issuance" as const;
 export const H48_OWNER_PUBKEY="/var/lib/disdex/unified-deploy/owner-approval-public.pem" as const;
@@ -46,8 +50,9 @@ function parseJsonUnique(text:string):unknown{
   try {return JSON.parse(text);}catch {fail("JSON_INVALID");}
 }
 export interface H48Stop8RootBundle {
-  schema:typeof H48_STOP8_ROOT_BUNDLE_SCHEMA;
+  schema:typeof H48_STOP8_ROOT_BUNDLE_SCHEMA|typeof H48_STOP8_GOAL_BUNDLE_SCHEMA;
   approvedSha:string;planSha256:string;
+  controlPlaneSha?:string;
   deploymentTarget:typeof TARGET;
   scope:"HYPE_TREND_LONG";
   operation:"HYPE_STABLE4_H48_STOP8_LIVE";
@@ -88,9 +93,11 @@ export function attestH48Stop8RootBundle(input:{
 }):Readonly<{bundle:H48Stop8RootBundle;certificateSha256:string}>{
   const {sourceSha,planSha256,now}=input;
   const b=input.bundle as H48Stop8RootBundle;
+  const goalBound=b?.schema===H48_STOP8_GOAL_BUNDLE_SCHEMA;
   if(!SHA.test(sourceSha)||!HEX64.test(planSha256)||!uint(now)
-    ||!strictKeys(b,BUNDLE_FIELDS)
-    ||b.schema!==H48_STOP8_ROOT_BUNDLE_SCHEMA
+    ||!strictKeys(b,goalBound?[...BUNDLE_FIELDS,"controlPlaneSha"]:BUNDLE_FIELDS)
+    ||(!goalBound&&b.schema!==H48_STOP8_ROOT_BUNDLE_SCHEMA)
+    ||(goalBound&&(typeof b.controlPlaneSha!=="string"||!SHA.test(b.controlPlaneSha)||b.controlPlaneSha===sourceSha))
     ||b.approvedSha!==sourceSha||b.planSha256!==planSha256
     ||b.deploymentTarget!==TARGET||b.scope!=="HYPE_TREND_LONG"
     ||b.operation!=="HYPE_STABLE4_H48_STOP8_LIVE"
@@ -125,11 +132,12 @@ export function attestH48Stop8RootBundle(input:{
   if(p.schema!=="disdex-owner-deployment-approval/v2"
     ||p.repository!==REPO||p.deploymentTarget!==TARGET
     ||p.operatorTarget!==OPERATOR_TARGET||p.route!=="GITHUB_ACTIONS"
-    ||p.sourceSha!==sourceSha||p.scope!=="HYPE_TREND_LONG"
+    ||p.sourceSha!==(goalBound?b.controlPlaneSha:sourceSha)||p.scope!=="HYPE_TREND_LONG"
     ||p.operator!=="dunamishajime-bit"
     ||p.planSha256!==planSha256||p.ordersEnabled!==true
     ||typeof p.nonce!=="string"||!/^[a-f0-9]{32}$/.test(p.nonce)
     ||!uint(p.issuedAt)||!uint(p.expiresAt)
+    ||p.expiresAt<=p.issuedAt
     ||Number(p.expiresAt)-Number(p.issuedAt)>300
     ||Number(p.issuedAt)*1000>b.issuedAt+30000
     ||Number(p.expiresAt)*1000<b.issuedAt-30000)
@@ -203,11 +211,13 @@ export function attestH48Stop8IssuanceReceipt(input:{
 export function attestH48Stop8ScopedOrderPermit(input:{
   permit:unknown;rawBytes:Uint8Array;
   certificateSha256:string;approvedSha:string;planSha256:string;
-  approvalId:string;now:number;
+  approvalId:string;now:number;killSwitchSha256?:string;
 }):Readonly<{issuedAt:number;expiresAt:number}>{
   const p=input.permit as Record<string,unknown>;
-  if(!strictKeys(p,PERMIT_FIELDS)
-    ||p.schema!==PERMIT_SCHEMA||p.approvedSha!==input.approvedSha
+  const scoped=input.killSwitchSha256!==undefined;
+  if(!strictKeys(p,scoped?[...PERMIT_FIELDS,"killSwitchSha256"]:PERMIT_FIELDS)
+    ||p.schema!==(scoped?"disdex-h48-stop8-scoped-order-permit/v2":PERMIT_SCHEMA)||p.approvedSha!==input.approvedSha
+    ||(scoped&&(!HEX64.test(input.killSwitchSha256!)||p.killSwitchSha256!==input.killSwitchSha256))
     ||p.planSha256!==input.planSha256
     ||p.certificateSha256!==input.certificateSha256
     ||p.approvalId!==input.approvalId
@@ -221,6 +231,24 @@ export function attestH48Stop8ScopedOrderPermit(input:{
     ||Buffer.from(input.rawBytes).toString("utf8")!==sorted(p)+"\n")
     fail("SCOPED_ROOT_ORDER_PERMIT_INVALID");
   return {issuedAt:Number(p.issuedAt),expiresAt:Number(p.expiresAt)};
+}
+
+/** The HYPE plan and its dedicated permit must approve the same current bytes. */
+export function assertH48ScopedHold(raw:Buffer,approvedDigest:string):void {
+  if(!HEX64.test(approvedDigest)||createHash("sha256").update(raw).digest("hex")!==approvedDigest)fail("HOLD_DIGEST_MISMATCH");
+  const hold=parseJsonUnique(raw.toString("utf8")) as Record<string,unknown>|null;
+  if(!hold||hold.active!==true||hold.action!=="HOLD_PROTECTED"||hold.scope!=="GLOBAL"
+     ||hold.operator!==RUNNER_ORDER_PERMIT_HOLD_OPERATOR||hold.strategyId!==RUNNER_ORDER_PERMIT_HOLD_STRATEGY
+     ||hold.reason!==RUNNER_ORDER_PERMIT_HOLD_REASON)fail("HOLD_STATE_INVALID");
+}
+
+export async function assertCurrentH48ScopedHold(approvedDigest:string) {
+  const file=await open(RUNNER_ORDER_PERMIT_KILL_SWITCH_PATH,constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK);
+  try{
+    const st=await file.stat();
+    if(!st.isFile()||(st.mode&0o002)!==0||st.size<1||st.size>65536)fail("HOLD_FILE_UNTRUSTED");
+    assertH48ScopedHold(await file.readFile(),approvedDigest);
+  }finally{await file.close();}
 }
 /** Admission is short-lived. A timely reduce-only exit stays bound to
  * the exact owned position admitted by that same immutable Root permit. */
@@ -277,7 +305,7 @@ async function readH48Stop8RootEvidence(sourceSha:string,planSha256:string,now:n
     sourceSha,planSha256,now,
   });
   const plan=await rootImmutable(H48_STOP8_ROOT_DIR+"/"+sourceSha+".plan.json");
-  assertH48CertificateMatchesPlan({planBytes:plan,sourceSha,planSha256,certificate:certificate.bundle});
+  const validatedPlan=assertH48CertificateMatchesPlan({planBytes:plan,sourceSha,planSha256,certificate:certificate.bundle});
   const receiptRaw=await rootImmutable(H48_STOP8_RECEIPT_DIR+"/"+sourceSha+".json");
   attestH48Stop8IssuanceReceipt({
     receipt:parseJsonUnique(receiptRaw.toString("utf8")),rawBytes:receiptRaw,
@@ -285,7 +313,7 @@ async function readH48Stop8RootEvidence(sourceSha:string,planSha256:string,now:n
     approvedSha:sourceSha,planSha256,
     approvalId:certificate.bundle.approvalId,issuedAt:certificate.bundle.issuedAt,
   });
-  return certificate;
+  return {...certificate,killSwitchSha256:validatedPlan.killSwitchSha256};
 }
 export async function checkH48Stop8RootAuthorizationEvidence(sourceSha:string,planSha256:string,now=Date.now()){
   const certificate=await readH48Stop8RootEvidence(sourceSha,planSha256,now);
@@ -293,10 +321,12 @@ export async function checkH48Stop8RootAuthorizationEvidence(sourceSha:string,pl
   const permit=attestH48Stop8ScopedOrderPermit({
     permit:parseJsonUnique(raw.toString("utf8")),rawBytes:raw,
     certificateSha256:certificate.certificateSha256,approvedSha:sourceSha,planSha256,
-    approvalId:certificate.bundle.approvalId,now,
+    approvalId:certificate.bundle.approvalId,now,killSwitchSha256:certificate.killSwitchSha256,
   });
+  if(certificate.killSwitchSha256)await assertCurrentH48ScopedHold(certificate.killSwitchSha256);
   return {status:"CERTIFICATE_AND_PERMIT_READBACK_VALID_NOT_ORDER_GRANT" as const,
     sourceSha,planSha256,certificateSha256:certificate.certificateSha256,
+    killSwitchSha256:certificate.killSwitchSha256,
     expiresAt:Math.min(certificate.bundle.expiresAt,permit.expiresAt),orderAuthority:false as const};
 }
 /** Root directory/key and current SHA are fixed; no alternate path or
@@ -340,7 +370,9 @@ export class FileH48Stop8RootAuthority
       approvedSha:this.sourceSha,planSha256:this.planSha256,
       approvalId:record.bundle.approvalId,now:input.now,
       pending:input.pending,position:input.position,certificateExpiresAt:record.bundle.expiresAt,
+      killSwitchSha256:record.killSwitchSha256,
     });
+    if(input.pending.phase==="ENTRY"&&record.killSwitchSha256)await assertCurrentH48ScopedHold(record.killSwitchSha256);
     return {
       schema:"disdex-h48-production-order-grant/v2",
       scope:"HYPE_TREND_LONG",approvedSha:this.sourceSha,

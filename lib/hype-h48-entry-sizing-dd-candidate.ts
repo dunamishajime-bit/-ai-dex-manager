@@ -5,7 +5,7 @@
  */
 import {isDeepStrictEqual} from "node:util";
 import {evaluateRunnerDdEntry,RUNNER_DD_IDS,type RunnerDdState} from "./disdex-runner-cumulative-dd";
-import {inspectH48AllRunnerGrossAndRisk,type H48AllRunnerRiskObservation} from "./hype-h48-allrunner-risk-precheck";
+import {inspectH48AllRunnerGrossAndRisk,inspectH48LiveAllRunnerGrossAndRisk,type H48AllRunnerRiskObservation} from "./hype-h48-allrunner-risk-precheck";
 import {assertCurrentStable4PreOrderDd} from "./stable4-live-preorder-dd";
 import {readStable4DdSourceBinding} from "./stable4-live-dd-source-binding";
 import type {H48EntryBoundary} from "./hype-h48-research-entry";
@@ -125,7 +125,7 @@ export async function evaluateH48SizingDdCandidate(
    const r=e.risk;
    if(!r||r.now!==now||!isDeepStrictEqual(r.venue,c.venue)||!equal(r.accountEquityUsd,e.equityUsd)
     ||!equal(r.requestedHypeNotionalUsd,n.notional))return block("RISK_SNAPSHOT_OR_NOTIONAL_MISMATCH");
-   const risk=inspectH48AllRunnerGrossAndRisk(r);
+   const risk=mode==="LIVE"?await inspectH48LiveAllRunnerGrossAndRisk(r,c):inspectH48AllRunnerGrossAndRisk(r);
    if(risk.status!=="SOURCE_EVIDENCE_READY_NOT_AUTHORIZED")return block("PORTFOLIO_RISK_OR_GROSS_BLOCKED:"+risk.blockers.join(","));
   } else if(typeof e.riskSnapshotDigest!=="string" || !/^[a-f0-9]{64}$/.test(e.riskSnapshotDigest)) {
    return block("RISK_SNAPSHOT_OR_NOTIONAL_MISMATCH");

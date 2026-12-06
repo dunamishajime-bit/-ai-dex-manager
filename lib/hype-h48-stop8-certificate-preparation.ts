@@ -3,7 +3,8 @@
  * A protected Root issuer must independently load the immutable release plan,
  * trusted Owner public key, and exact HP-redeemed record before installation.
  */
-import {attestH48Stop8RootBundle,attestH48Stop8IssuanceReceipt,
+import {createHash} from "node:crypto";
+import {attestH48Stop8RootBundle,attestH48Stop8IssuanceReceipt,H48_STOP8_GOAL_BUNDLE_SCHEMA,H48_STOP8_ROOT_BUNDLE_SCHEMA,
   type H48Stop8RootBundle} from "./hype-h48-stop8-root-authority";
 
 const OP="HYPE_STABLE4_H48_STOP8_LIVE";
@@ -23,18 +24,37 @@ import {validateH48CertificatePlan,assertH48CertificateMatchesPlan} from "./hype
 export type RedeemedH48Approval={id:string;operation:string;scope:string;targetSha:string;planSha256:string;
  requestActor:string;ordersEnabled:boolean;status:string;redeemedByRunId:string;createdAt:number;approvedAt:number;
  redeemedAt:number;requestExpiresAt:number};
+type H48PurposeApproval=Pick<RedeemedH48Approval,"id"|"operation"|"scope"|"requestActor"|"ordersEnabled"|
+ "status"|"createdAt"|"approvedAt"|"requestExpiresAt">&{
+ goal:unknown;
+ goalActiveClaim:{runId:string;candidateSha:string;planSha256:string;ordersEnabled:boolean;ciRunId:string;claimedAt:number};
+};
+const goalBody={schema:"disdex-owner-purpose-campaign/v1",kind:"SWITCH_STRATEGY_LOGIC",operation:OP,
+ scope:SCOPE,subject:SCOPE,strategyId:POLICY,ordersEnabled:true,target:TARGET,safeguardProfile:"FAIL_CLOSED_SIGNED_ROOT_V1"};
+const expectedGoal=canonical({...goalBody,fingerprint:createHash("sha256").update(canonical(goalBody)).digest("hex")});
 export function prepareH48Stop8Certificate(input:{
- sourceSha:string;planBytes:Uint8Array;approval:RedeemedH48Approval;runId:string;
+ sourceSha:string;planBytes:Uint8Array;approval:RedeemedH48Approval|H48PurposeApproval;runId:string;
  ownerSignedToken:string;trustedOwnerPublicPem:Uint8Array;now:number;
 }){
  const {sourceSha,approval:a,runId,now}=input;
  const {plan,planSha256}=validateH48CertificatePlan(input.planBytes,sourceSha);
  if(!time(now)||!a||!UUID.test(a.id)||!/^\d{1,20}$/.test(runId)
-   ||a.operation!==OP||a.scope!==SCOPE||a.targetSha!==sourceSha||a.planSha256!==planSha256
-   ||a.requestActor!=="dunamishajime-bit"||a.ordersEnabled!==true||a.status!=="REDEEMED"||a.redeemedByRunId!==runId
-   ||![a.createdAt,a.approvedAt,a.redeemedAt,a.requestExpiresAt].every(time)
-   ||a.createdAt>a.approvedAt||a.approvedAt>a.redeemedAt||a.approvedAt>a.requestExpiresAt
-   ||a.redeemedAt>now||now-a.redeemedAt>300000)fail("EXACT_REDEEMED_OWNER_APPROVAL_REQUIRED");
+   ||a.operation!==OP||a.scope!==SCOPE||a.requestActor!=="dunamishajime-bit"||a.ordersEnabled!==true
+   ||![a.createdAt,a.approvedAt,a.requestExpiresAt].every(time)
+   ||a.createdAt>a.approvedAt||a.approvedAt>a.requestExpiresAt)fail("EXACT_REDEEMED_OWNER_APPROVAL_REQUIRED");
+ let controlPlaneSha:string|undefined;
+ if(plan.schema==="disdex-h48-stop8-certificate-plan/v2"){
+   const claim="goalActiveClaim" in a?a.goalActiveClaim:undefined;
+   if(a.status!=="DISPATCHED"||!("goal" in a)||canonical(a.goal)!==expectedGoal
+     ||!claim||claim.runId!==runId||claim.ordersEnabled!==true||!/^\d{1,20}$/.test(claim.ciRunId)
+     ||!(/^[a-f0-9]{40}$/).test(claim.candidateSha)||claim.candidateSha===sourceSha
+     ||!(/^[a-f0-9]{64}$/).test(claim.planSha256)||!time(claim.claimedAt)||a.approvedAt>claim.claimedAt
+     ||claim.claimedAt>now||now-claim.claimedAt>300000)fail("EXACT_STOP8_OWNER_GOAL_CLAIM_REQUIRED");
+   controlPlaneSha=claim!.candidateSha;
+ }else if(!("redeemedAt" in a)||a.targetSha!==sourceSha||a.planSha256!==planSha256||a.status!=="REDEEMED"
+   ||a.redeemedByRunId!==runId||!time(a.redeemedAt)||a.approvedAt>a.redeemedAt||a.redeemedAt>now||now-a.redeemedAt>300000){
+   fail("EXACT_REDEEMED_OWNER_APPROVAL_REQUIRED");
+ }
  // Owner signature is checked by the existing runtime verifier below.
  // Reject expired tokens at issuance, even though later certificate readback
  // intentionally checks the token against its historical issuance instant.
@@ -43,7 +63,8 @@ export function prepareH48Stop8Certificate(input:{
  try{payload=JSON.parse(Buffer.from(input.ownerSignedToken,"base64").toString("utf8")).payload}catch{fail("TOKEN_INVALID")}
  if(!payload!||!time(payload.issuedAt)||!time(payload.expiresAt)||payload.expiresAt<=payload.issuedAt
    ||payload.issuedAt*1000>now||payload.expiresAt*1000<=now)fail("TOKEN_NOT_FRESH");
- const bundle:H48Stop8RootBundle={schema:"disdex-h48-stop8-root-owner-bundle/v1",approvedSha:sourceSha,planSha256,
+ const bundle:H48Stop8RootBundle={schema:controlPlaneSha?H48_STOP8_GOAL_BUNDLE_SCHEMA:H48_STOP8_ROOT_BUNDLE_SCHEMA,
+ ...(controlPlaneSha?{controlPlaneSha}:{}),approvedSha:sourceSha,planSha256,
  deploymentTarget:TARGET,scope:SCOPE,operation:OP,policy:POLICY,residentStopRequired:true,residentTakeProfitRequired:false,
  stopTriggerPct:8,stopOrderType:"STOP_MARKET",stopReduceOnly:true,gross:plan.gross,approvalId:a.id,
  ownerSignedToken:input.ownerSignedToken,issuedAt:now,expiresAt:now+plan.certificateTtlMs,
