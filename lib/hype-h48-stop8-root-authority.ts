@@ -20,6 +20,7 @@ import {RUNNER_ORDER_PERMIT_HOLD_OPERATOR,RUNNER_ORDER_PERMIT_HOLD_REASON,RUNNER
   RUNNER_ORDER_PERMIT_KILL_SWITCH_PATH} from "./runner-order-permit";
 
 export const H48_STOP8_ROOT_BUNDLE_SCHEMA="disdex-h48-stop8-root-owner-bundle/v1" as const;
+export const H48_STOP8_GOAL_BUNDLE_SCHEMA="disdex-h48-stop8-root-owner-bundle/v2" as const;
 export const H48_STOP8_ROOT_DIR="/etc/disdex/stable4/h48-stop8" as const;
 export const H48_STOP8_RECEIPT_DIR="/var/lib/disdex/unified-deploy/h48-stop8-issuance" as const;
 export const H48_OWNER_PUBKEY="/var/lib/disdex/unified-deploy/owner-approval-public.pem" as const;
@@ -49,8 +50,9 @@ function parseJsonUnique(text:string):unknown{
   try {return JSON.parse(text);}catch {fail("JSON_INVALID");}
 }
 export interface H48Stop8RootBundle {
-  schema:typeof H48_STOP8_ROOT_BUNDLE_SCHEMA;
+  schema:typeof H48_STOP8_ROOT_BUNDLE_SCHEMA|typeof H48_STOP8_GOAL_BUNDLE_SCHEMA;
   approvedSha:string;planSha256:string;
+  controlPlaneSha?:string;
   deploymentTarget:typeof TARGET;
   scope:"HYPE_TREND_LONG";
   operation:"HYPE_STABLE4_H48_STOP8_LIVE";
@@ -91,9 +93,11 @@ export function attestH48Stop8RootBundle(input:{
 }):Readonly<{bundle:H48Stop8RootBundle;certificateSha256:string}>{
   const {sourceSha,planSha256,now}=input;
   const b=input.bundle as H48Stop8RootBundle;
+  const goalBound=b?.schema===H48_STOP8_GOAL_BUNDLE_SCHEMA;
   if(!SHA.test(sourceSha)||!HEX64.test(planSha256)||!uint(now)
-    ||!strictKeys(b,BUNDLE_FIELDS)
-    ||b.schema!==H48_STOP8_ROOT_BUNDLE_SCHEMA
+    ||!strictKeys(b,goalBound?[...BUNDLE_FIELDS,"controlPlaneSha"]:BUNDLE_FIELDS)
+    ||(!goalBound&&b.schema!==H48_STOP8_ROOT_BUNDLE_SCHEMA)
+    ||(goalBound&&(typeof b.controlPlaneSha!=="string"||!SHA.test(b.controlPlaneSha)||b.controlPlaneSha===sourceSha))
     ||b.approvedSha!==sourceSha||b.planSha256!==planSha256
     ||b.deploymentTarget!==TARGET||b.scope!=="HYPE_TREND_LONG"
     ||b.operation!=="HYPE_STABLE4_H48_STOP8_LIVE"
@@ -128,11 +132,12 @@ export function attestH48Stop8RootBundle(input:{
   if(p.schema!=="disdex-owner-deployment-approval/v2"
     ||p.repository!==REPO||p.deploymentTarget!==TARGET
     ||p.operatorTarget!==OPERATOR_TARGET||p.route!=="GITHUB_ACTIONS"
-    ||p.sourceSha!==sourceSha||p.scope!=="HYPE_TREND_LONG"
+    ||p.sourceSha!==(goalBound?b.controlPlaneSha:sourceSha)||p.scope!=="HYPE_TREND_LONG"
     ||p.operator!=="dunamishajime-bit"
     ||p.planSha256!==planSha256||p.ordersEnabled!==true
     ||typeof p.nonce!=="string"||!/^[a-f0-9]{32}$/.test(p.nonce)
     ||!uint(p.issuedAt)||!uint(p.expiresAt)
+    ||p.expiresAt<=p.issuedAt
     ||Number(p.expiresAt)-Number(p.issuedAt)>300
     ||Number(p.issuedAt)*1000>b.issuedAt+30000
     ||Number(p.expiresAt)*1000<b.issuedAt-30000)

@@ -41,11 +41,12 @@ export function validateH48CertificatePlan(raw:Uint8Array,sourceSha:string):Read
 
 export function assertH48CertificateMatchesPlan(input:{
   planBytes:Uint8Array;sourceSha:string;planSha256:string;
-  certificate:{maxEntryNotionalUsd:number;maxSlippageBps:number;issuedAt:number;expiresAt:number};
+  certificate:{maxEntryNotionalUsd:number;maxSlippageBps:number;issuedAt:number;expiresAt:number;controlPlaneSha?:string};
 }):H48CertificatePlan {
   const {plan,planSha256}=validateH48CertificatePlan(input.planBytes,input.sourceSha);
   const c=input.certificate;
-  if(planSha256!==input.planSha256||c.maxEntryNotionalUsd!==plan.maxEntryNotionalUsd||
+  if(planSha256!==input.planSha256||(plan.schema===SCOPED_SCHEMA)!==Boolean(c.controlPlaneSha)||
+     c.maxEntryNotionalUsd!==plan.maxEntryNotionalUsd||
      c.maxSlippageBps!==plan.maxSlippageBps||c.expiresAt-c.issuedAt!==plan.certificateTtlMs)
     fail("CERTIFICATE_LIMITS_NOT_BOUND_TO_SIGNED_PLAN");
   return plan;

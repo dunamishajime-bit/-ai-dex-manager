@@ -30,6 +30,27 @@ test("old TIME_ONLY approval, mismatched source/run and unredeemed records fail"
  for(const delta of [{operation:"HYPE_STABLE4_H48_TIME_ONLY_LIVE"},{targetSha:"b".repeat(40)},{redeemedByRunId:"99"},{status:"APPROVED"}])
  assert.throws(()=>prepareH48Stop8Certificate({...input,approval:{...approval,...delta}}),/EXACT_REDEEMED_OWNER_APPROVAL_REQUIRED/);
 });
+
+test("STOP8 purpose claim binds a separate control SHA to the immutable runtime plan",()=>{
+ const controlSha="c".repeat(40), killSwitchSha256="d".repeat(64);
+ const scoped=Buffer.from(canonical({...plan,schema:"disdex-h48-stop8-certificate-plan/v2",killSwitchSha256})+"\n");
+ const planSha256=createHash("sha256").update(scoped).digest("hex");
+ const goal={schema:"disdex-owner-purpose-campaign/v1",kind:"SWITCH_STRATEGY_LOGIC",operation:plan.operation,
+  scope:plan.scope,subject:plan.scope,strategyId:plan.policy,ordersEnabled:true,target:plan.deploymentTarget,
+  safeguardProfile:"FAIL_CLOSED_SIGNED_ROOT_V1"};
+ const expected={...goal,fingerprint:createHash("sha256").update(canonical(goal)).digest("hex")};
+ const claimed={...approval,status:"DISPATCHED",goal:expected,goalActiveClaim:{
+  runId,candidateSha:controlSha,planSha256:"e".repeat(64),ordersEnabled:true,ciRunId:"678",claimedAt:now-10000,
+ }};
+ const candidate={...input,approval:claimed,planBytes:scoped,
+  ownerSignedToken:token({...payload,sourceSha:controlSha,planSha256})};
+ const out=prepareH48Stop8Certificate(candidate);
+ assert.deepEqual([JSON.parse(out.certificateBytes.toString()).approvedSha,
+  JSON.parse(out.certificateBytes.toString()).controlPlaneSha,out.orderAuthority],[sha,controlSha,false]);
+ assert.throws(()=>prepareH48Stop8Certificate({...candidate,approval:{...claimed,goalActiveClaim:{...claimed.goalActiveClaim,runId:"99"}}}));
+ assert.throws(()=>prepareH48Stop8Certificate({...candidate,ownerSignedToken:token({...payload,sourceSha:sha,planSha256})}));
+ assert.throws(()=>prepareH48Stop8Certificate({...candidate,approval:{...claimed,goal:{...expected,strategyId:"H48_TIME_ONLY"}}}));
+});
 test("missing limit, excessive slippage and old stop contract fail",()=>{
  for(const changed of [{maxEntryNotionalUsd:null},{maxSlippageBps:31},{residentStopRequired:false},{gross:{...plan.gross,hype:2}}])
  assert.throws(()=>validateH48CertificatePlan(Buffer.from(canonical({...plan,...changed})+"\n"),sha),/H48_CERT_PREPARE/);
