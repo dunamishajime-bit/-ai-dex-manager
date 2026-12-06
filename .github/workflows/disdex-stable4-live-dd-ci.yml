@@ -17,6 +17,9 @@ on:
       - "lib/idle-priority-short-runner.ts"
       - "config/idlePriorityShortRuntime.ts"
       - "scripts/disdex-stable4-live-dd-writer.ts"
+      - "scripts/disdex-stable4-live-dd-baseline.ts"
+      - "scripts/ops/deploy/disdex_stable4_live_dd_prepare.py"
+      - "tests/test_stable4_live_dd_root_prepare.py"
       - "tests/*live-dd*.test.ts"
       - "tests/stable4-live-*.test.ts"
       - "tests/aster-venue-json.test.ts"
@@ -40,11 +43,12 @@ jobs:
       - name: Run isolated order path, persistence, accounting and certificate tests
         run: |
           set -euo pipefail
-          npx tsx --test tests/stable4-live-preorder-dd.test.ts tests/stable4-live-preorder-io.test.ts tests/stable4-live-accounting.test.ts tests/stable4-live-dd-writer.test.ts tests/aster-client-live-dd.test.ts tests/direct-executor-live-dd.test.ts tests/aster-venue-json.test.ts tests/idle-r26-operational-certificate.test.ts
+          npx tsx --test tests/stable4-live-dd-baseline.test.ts tests/stable4-live-preorder-dd.test.ts tests/stable4-live-preorder-io.test.ts tests/stable4-live-accounting.test.ts tests/stable4-live-dd-writer.test.ts tests/aster-client-live-dd.test.ts tests/direct-executor-live-dd.test.ts tests/aster-venue-json.test.ts tests/idle-r26-operational-certificate.test.ts
           npx tsx --test tests/v12-v4-durable-orders.test.ts tests/v12-v4-durable-venue-id.test.ts
           npx tsx tests/aster-v3-client-nonce.test.ts
           npx tsx tests/aster-418-fail-closed.test.ts
           npx tsx tests/aster-python-nonce-parity.test.ts
           python3 -m unittest discover -s tests -p test_stable4_python_*.py
+          python3 -m unittest discover -s tests -p test_stable4_live_dd_root_prepare.py
           npx tsc --noEmit
           python3 -m unittest discover -s tests -p test_stable4_dd30_integrated_source_gate.py

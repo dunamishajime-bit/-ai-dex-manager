@@ -63,7 +63,10 @@
     "scripts/disdex_aster_shared_nonce.py": "1488877efa8cb0180a409d735af96dc02aaac6a466a2ec0c039017f2fb421243",
     "scripts/disdex_v13d_v11eq_stock_live_engine.py": "50fc361080c80a3149fb83dbf78c955951eece01cf293cc97c753242e5317de1",
     "scripts/disdex_v52_aster_only_live_engine.py": "d41fab23c0cc1f8442c147c6b612c6f2574413ee02e46033924ce4e331c7a036",
-    "scripts/disdex-stable4-live-dd-writer.ts": "bd449b2f6eea0606b80fa814f9010a62385b31707d6573e98b3e53b13f4b2d8a"
+    "scripts/disdex-stable4-live-dd-writer.ts": "bd449b2f6eea0606b80fa814f9010a62385b31707d6573e98b3e53b13f4b2d8a",
+    "lib/stable4-live-dd-baseline.ts": "Kernel state was reset after inactivity. This code was not executed. Reinitialize your imports, variables, and browser handles, then retry.",
+    "scripts/disdex-stable4-live-dd-baseline.ts": "dbcdcc76201347bb923338521a0f3f7da61c9d0ef11fa5831a1aadba9e5539a3",
+    "scripts/ops/deploy/disdex_stable4_live_dd_prepare.py": "261dc5fc0722a414f1b288bfedb077e228e7b4f3c7cb3d31ca86e48407a5f238"
   },
   "stopExitSafetySourceRestored": true,
   "unresolvedRealSystemState": [

@@ -10,6 +10,9 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 MANIFEST = ROOT / "docs/production/STABLE4_DD30_INTEGRATED_SOURCE_MANIFEST_20261123.json"
 REQUIRED_TOKENS = {
+    "lib/stable4-live-dd-baseline.ts": ["buildFlatLiveDdBaseline","FIRST_NATIVE_ACCOUNTING_ACTIVATION_FLAT","historicalRunnerPnlCertified:false"],
+    "scripts/disdex-stable4-live-dd-baseline.ts": ["EXISTING_DD_MIGRATION_REQUIRED","O_EXCL","BASELINE_APPROVED_GLOBAL_HOLD_REQUIRED"],
+    "scripts/ops/deploy/disdex_stable4_live_dd_prepare.py": ["prepare_live_accounting","--no-fork --exclusive --nonblock","DD_WRITER_THREE_REAL_OBSERVATIONS_REQUIRED"],
     "scripts/disdex_stable4_preorder_bridge.py": ["prepare_signed_order","STABLE4_PY_BRIDGE_SOURCE_MISMATCH"],
     "scripts/disdex-stable4-python-order-preflight.ts": ["hasValidRunnerOrderPermit","assertCurrentStable4PreOrderDd"],
     "scripts/disdex_aster_shared_nonce.py": ["next_signer_nonce","_NONCE_SCRIPT"],
