@@ -1,15 +1,21 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
+import {mkdtemp,readFile,rm} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {FileAccountOrderLock} from "../lib/disdex-account-order-lock";
+import {FileH48ExecutionJournalStore} from "../lib/hype-h48-journal-store";
 import type { DirectPosition, DirectTradeResult, DirectOpenOrder } from "../lib/direct-trade-executor";
 import { createHypeH48TimeOnlyContract } from "../lib/hype-stable4-time-only-contract";
 import {
   newH48ExecutionJournal, validateH48ExecutionJournal,
   checkpointH48ResearchGrid,prepareH48EntryIntent,prepareH48ExitIntent,
   markH48OrderAttempted,reconcileH48Attempt,assertH48JournalTransition,type H48ExecutionJournal,
+  reconcileH48ResidentStopFill,
   type H48SignedVenueSnapshot,
 } from "../lib/hype-h48-execution-journal";
 import { advanceH48ResearchSequence } from "../lib/hype-h48-research-sequence";
-import {stop8ClientOrderId} from "../lib/hype-h48-resident-stop8";
+import {makeH48Stop8Intent,stop8ClientOrderId} from "../lib/hype-h48-resident-stop8";
 
 const SHA="4786f600ae7bf86ffca948f1412956a9113cb20d", E=Date.UTC(2026,10,24,0), H=3600000;
 const contract=createHypeH48TimeOnlyContract({positionId:"H48|HYPEUSDT|"+E,sourceSha:SHA,logicalEntryTs:E});
@@ -110,6 +116,66 @@ test("canceled entry is FLAT only with signed zero-exposure venue proof",()=>{
   const uncertain=reconcileH48Attempt(sent,{result:fakeResult(sent,"CANCELED",0,"BUY"),
     venue:snapshot(E+1600,1),now:E+1700});
   assert.equal(uncertain.mode,"MANUAL_REVIEW");
+});
+
+test("a terminal partial entry preserves exactly the filled position for STOP8",()=>{
+  const submitted=markH48OrderAttempted(start(),E+1500);
+  for(const status of ["CANCELED","EXPIRED"] as const){
+    const result=fakeResult(submitted,status,1,"BUY");
+    const opened=reconcileH48Attempt(submitted,{result,venue:snapshot(E+1600,1),now:E+1700});
+    assert.equal(opened.mode,"OPEN");
+    assert.equal(opened.position?.quantity,1);
+    assert.equal(opened.position?.entryClientOrderId,result.clientOrderId);
+    assert.doesNotThrow(()=>assertH48JournalTransition(submitted,opened));
+    for(const [fill,inconsistentVenue] of [
+      [{...result,reconciled:false},snapshot(E+1600,1)],
+      [result,snapshot(E+1600,2)],
+    ] as const){
+      assert.equal(reconcileH48Attempt(submitted,{result:fill,venue:inconsistentVenue,now:E+1700}).mode,"MANUAL_REVIEW");
+    }
+  }
+});
+
+test("an owned venue STOP8 fill clears journal exposure only with signed flat proof",()=>{
+  const open=entered(),position=open.position!,planSha256="b".repeat(64);
+  const stop={...makeH48Stop8Intent({sourceSha:SHA,planSha256,positionId:contract.positionId,
+    entryClientOrderId:position.entryClientOrderId,entryPrice:position.entryPrice,
+    quantity:position.quantity,tickSize:.01,now:E+2000}),
+    stage:"CONFIRMED" as const,submittedAt:E+2001,confirmedAt:E+2002};
+  const order={symbol:"HYPEUSDT",clientOrderId:stop.stopClientOrderId,type:"STOP_MARKET",status:"FILLED",
+    side:"SELL" as const,reduceOnly:true,origQty:"2",executedQty:"2",avgPrice:"100",stopPrice:String(stop.stopPrice),
+    updateTime:E+30_000};
+  const evidence={planSha256,stop,order,venue:snapshot(E+30_100),now:E+30_200};
+  const closed=reconcileH48ResidentStopFill(open,evidence);
+  assert.equal(closed.mode,"FLAT");
+  assert.equal(closed.position,null);
+  assert.equal(closed.revision,open.revision+1);
+  assert.deepEqual(closed.research,open.research);
+  for(const proof of [
+    {...evidence,order:{...order,clientOrderId:"someone-else"}},
+    {...evidence,order:{...order,executedQty:"1"}},
+    {...evidence,venue:snapshot(E+30_100,1)},
+    {...evidence,now:E+61_200},
+  ]) assert.throws(()=>reconcileH48ResidentStopFill(open,proof),/STOP_FILL_OWNERSHIP_OR_FLAT_UNVERIFIED/);
+});
+
+test("a second bootstrap cannot reset an H48 journal or start from venue exposure",async()=>{
+  const root=await mkdtemp(join(tmpdir(),"h48-native-bootstrap-test-"));
+  try{
+    const file=join(root,"journal.json"), lock=new FileAccountOrderLock(join(root,"account.lock"),120_000);
+    const lease=await lock.acquire("H48_TEST","ASTER_FUTURES");
+    assert.ok(lease);
+    try{
+      const store=new FileH48ExecutionJournalStore(file,SHA);
+      const now=Date.now();
+      await assert.rejects(store.initialize({lease,venue:snapshot(now,1),now}),/VENUE_NOT_SIGNED_FLAT/);
+      await assert.rejects(readFile(file),{code:"ENOENT"});
+      await store.initialize({lease,venue:snapshot(now),now});
+      const original=await readFile(file);
+      await assert.rejects(store.initialize({lease,venue:snapshot(now),now}),/ALREADY_EXISTS/);
+      assert.deepEqual(await readFile(file),original);
+    }finally{await lease.release();}
+  }finally{await rm(root,{recursive:true,force:true});}
 });
 
 test("stale, forged or unmanaged venue inventory never confirms execution",()=>{

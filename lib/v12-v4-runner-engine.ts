@@ -20,6 +20,7 @@ import {createV4FourRuleState,desiredV4FourRuleStop} from "./v12-v4-four-rule-po
 import {applyProductionEvent,planProductionEntry,productionExitSpec,nativeEvidenceForProductionRoute,type EntryPlanInput,type ExitDecision} from "./v12-v4-production-lifecycle";
 import {buildV4AccountMark,type V4SignedMark} from "./v12-v4-peer-account-mark";
 import type {V4PeerSource,V4PeerLineageMode} from "./v12-v4-peer-state-owners";
+import {verifyV4NativeHypePeerStop} from "./v12-v4-hype-native-peer";
 import type {V4LiveDecisionSnapshot} from "./v12-v4-live-candidate-builder";
 import {classifyAsterRateBudgetFailure} from "./disdex-aster-rate-budget-policy";
 import {SharedKillSwitchActiveError} from "./disdex-shared-kill-switch";
@@ -372,6 +373,7 @@ export class V4RunnerEngine{
   const mark:V4SignedMark={capturedAt:signedCapturedAt,equityUsd,
    positions:positions.map(p=>({symbol:String(p.symbol).toUpperCase(),
     quantity:Number(p.positionAmt),markPrice:Number(p.markPrice)}))};
+  verifyV4NativeHypePeerStop(peers,openOrders);
   const base=d.store.read(),accountMark=buildV4AccountMark({sources:peers,venue:mark,
    registry,state:base.state,expectedPeerSha:base.releaseSha,now:observedAt,
    eventId:"signed-account:"+observedAt,peerLineageMode:d.peerLineageMode});

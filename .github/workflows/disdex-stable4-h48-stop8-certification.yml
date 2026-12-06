@@ -1,0 +1,82 @@
+name: DisDex HYPE H48 STOP8 certificate-only Root gates
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/disdex-stable4-h48-stop8-certification.yml'
+      - 'scripts/ops/deploy/disdex_h48_stop8_certification_action.py'
+      - 'tests/test_disdex_h48_stop8_certification_action.py'
+      - 'scripts/disdex-hype-h48-stop8-issue-certificate.ts'
+      - 'lib/hype-h48-stop8-certificate-*.ts'
+  workflow_dispatch:
+    inputs:
+      candidate_sha:
+        description: Exact control candidate with the H48 plan and goal campaign
+        required: true
+      goal_id:
+        description: Approved HYPE H48 plus STOP8 Owner goal UUID
+        required: true
+      ci_run_id:
+        description: Successful Owner Goal Candidate CI for the control candidate
+        required: true
+      runtime_ci_run_id:
+        description: Successful Owner Goal Candidate CI for the staged runtime
+        required: true
+      mode:
+        description: Root proof operation without order activation
+        type: choice
+        options: [preflight, publish, permit-preflight]
+        default: preflight
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('disdex-h48-stop8-cert-ci-{0}', github.event.pull_request.number) || 'disdex-unified-production' }}
+  cancel-in-progress: false
+
+jobs:
+  contract:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -B -m unittest discover -s tests -p test_disdex_h48_stop8_certification_action.py -v
+  certificate-only:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'dunamishajime-bit/-ai-dex-manager' &&
+      github.ref == 'refs/heads/master' &&
+      github.actor == 'dunamishajime-bit'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    environment:
+      name: disdex-production
+    steps:
+      - name: Checkout trusted master controller
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Checkout the exact campaign as data
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ inputs.candidate_sha }}
+          path: owner-plan-candidate
+          persist-credentials: false
+      - name: Run the signed H48 STOP8 issuer or permit preflight
+        env:
+          H48_CONTROL_SHA: ${{ inputs.candidate_sha }}
+          H48_GOAL_ID: ${{ inputs.goal_id }}
+          H48_CONTROL_CI: ${{ inputs.ci_run_id }}
+          H48_RUNTIME_CI: ${{ inputs.runtime_ci_run_id }}
+          H48_MODE: ${{ inputs.mode }}
+          H48_GITHUB_TOKEN: ${{ github.token }}
+          H48_OWNER_BRIDGE: ${{ secrets.DISDEX_HP_APPROVAL_BRIDGE_SECRET }}
+          H48_VPS_HOST: ${{ secrets.DISDEX_VPS_SSH_HOST }}
+          H48_VPS_KEY: ${{ secrets.DISDEX_VPS_ROOT_PRIVATE_KEY }}
+          H48_VPS_KNOWN_HOSTS: ${{ secrets.DISDEX_VPS_KNOWN_HOSTS }}
+          H48_VPS_PORT: ${{ vars.DISDEX_VPS_SSH_PORT }}
+        run: python3 -B scripts/ops/deploy/disdex_h48_stop8_certification_action.py

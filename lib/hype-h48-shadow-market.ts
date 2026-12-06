@@ -1,6 +1,7 @@
 /** Read-only ASTER H1 adapter. Never use the current hour's close as a signal. */
 import type {AsterKline} from "./aster-v3-client";
 import {H48_RESEARCH_HOUR_MS as H,H48_RESEARCH_GRID_MS as GRID,H48_RESEARCH_OBSERVATION_WINDOW_MS as WINDOW} from "./hype-h48-research-entry";
+import {advanceH48ResearchSequence,type H48ResearchSequence} from "./hype-h48-research-sequence";
 const fail=(reason:string):never=>{throw Error("H48_NATIVE_SHADOW_"+reason)};
 export function parseH48ShadowH1(symbol:string,rows:readonly AsterKline[],now:number){
   if(!Number.isSafeInteger(now)||now<=0)fail("H1_CLOCK_INVALID");
@@ -17,16 +18,44 @@ export function parseH48ShadowH1(symbol:string,rows:readonly AsterKline[],now:nu
   for(let i=1;i<result.length;i++)if(result[i].openTs!==result[i-1].openTs+H)fail("H1_DATA_GAP_OR_DUPLICATE:"+symbol);
   return result;
 }
-export function observeH48ShadowMarket(input:{hype:readonly AsterKline[];btc:readonly AsterKline[];now:number;lastEvaluatedEntryTs:number|null;dueTs?:number}){
+export function observeH48ShadowMarket(input:{hype:readonly AsterKline[];btc?:readonly AsterKline[];now:number;lastEvaluatedEntryTs:number|null;dueTs?:number}){
   const {now}=input;
-  const hype=parseH48ShadowH1("HYPEUSDT",input.hype,now),btc=parseH48ShadowH1("BTCUSDT",input.btc,now);
+  const hype=parseH48ShadowH1("HYPEUSDT",input.hype,now);
+  const btc=input.btc===undefined?undefined:parseH48ShadowH1("BTCUSDT",input.btc,now);
   const gridTs=Math.floor(now/GRID)*GRID;
   const current=hype.find(row=>row.openTs===gridTs);
-  const entry=now-gridTs<WINDOW&&current&&input.lastEvaluatedEntryTs!==gridTs
+  const entry=btc&&now-gridTs<WINDOW&&current&&input.lastEvaluatedEntryTs!==gridTs
     ?{openTs:gridTs,open:current.open,observedAt:now}:undefined;
   const closed=(rows:ReturnType<typeof parseH48ShadowH1>)=>rows.filter(row=>row.openTs+H<=gridTs).slice(-25).map(row=>({openTs:row.openTs,close:row.close}));
   const dueH1=input.dueTs===undefined?undefined:hype.find(row=>row.openTs===input.dueTs);
   const exitBoundary=dueH1&&now-dueH1.openTs>=0&&now-dueH1.openTs<WINDOW
     ?{openTs:dueH1.openTs,open:dueH1.open,observedAt:now}:undefined;
-  return {entry,...(entry?{hypeClosed:closed(hype),btcClosed:closed(btc)}:{}),exitBoundary};
+  return {entry,...(entry&&btc?{hypeClosed:closed(hype),btcClosed:closed(btc)}:{}),exitBoundary};
+}
+
+/** Replay observed final bars solely to restore the research grid. A
+ * catch-up boundary cannot reach the entry or exit order coordinator. */
+export function replayMissedH48ResearchGrids(input:{
+  state:H48ResearchSequence;hype:readonly AsterKline[];btc:readonly AsterKline[];now:number;
+}){
+  const last=input.state.lastEvaluatedEntryTs;
+  if(last===null||input.now-last<GRID+WINDOW)return [];
+  const hype=parseH48ShadowH1("HYPEUSDT",input.hype,input.now);
+  const btc=parseH48ShadowH1("BTCUSDT",input.btc,input.now);
+  const before=(rows:ReturnType<typeof parseH48ShadowH1>,grid:number)=>
+    rows.filter(row=>row.openTs+H<=grid).slice(-25).map(({openTs,close})=>({openTs,close}));
+  const checkpoints:ReturnType<typeof advanceH48ResearchSequence>[]=[];
+  let state=input.state;
+  for(let grid=last+GRID;grid+WINDOW<=input.now;grid+=GRID){
+    const open=hype.find(row=>row.openTs===grid)?.open;
+    if(open===undefined)fail("MISSED_GRID_MARKET_OPEN_MISSING");
+    const checkpoint=advanceH48ResearchSequence({
+      state,runtimeSha:state.sourceSha,now:grid,
+      entry:{openTs:grid,open:open!,observedAt:grid},
+      hypeClosed:before(hype,grid),btcClosed:before(btc,grid),existingHypePosition:true,
+    });
+    checkpoints.push(checkpoint);
+    state=checkpoint.state;
+  }
+  return checkpoints;
 }

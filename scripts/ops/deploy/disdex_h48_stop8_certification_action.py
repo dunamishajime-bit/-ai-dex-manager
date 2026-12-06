@@ -1,0 +1,164 @@
+"""Protected no-order transport for the H48 STOP8 Root issuer."""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shlex
+import subprocess
+import sys
+import tempfile
+
+from disdex_v4_scoped_certification_action import (
+    HOST, REPO, api_json, check, private_write, read_regular, require, verify_runtime_ci,
+)
+
+SCOPE = "HYPE_TREND_LONG"
+OPERATION = "HYPE_STABLE4_H48_STOP8_LIVE"
+POLICY = "H48_R4_RESIDENT_STOP8"
+STAGING = "/var/lib/disdex/unified-deploy/h48-stop8-certificate-staging"
+SHA = r"[a-f0-9]{40}"
+DIGEST = r"[a-f0-9]{64}"
+UUID = r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}"
+RUN = r"[0-9]{1,20}"
+
+STAGE_ROOT = """import os,stat,sys
+from pathlib import Path
+stage = Path(sys.argv[1])
+stage.parent.mkdir(mode=0o755, exist_ok=True)
+meta = stage.parent.lstat()
+if not stat.S_ISDIR(meta.st_mode) or meta.st_uid or meta.st_gid or meta.st_mode & 0o022:
+    raise SystemExit('H48_STOP8_UNTRUSTED_STAGING_PARENT')
+stage.mkdir(mode=0o700)
+data = sys.stdin.buffer.read(16385)
+if not 0 < len(data) <= 16384:
+    raise SystemExit('H48_STOP8_PLAN_LENGTH')
+with os.fdopen(os.open(stage/'plan.json',os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o444),'wb') as f:
+    f.write(data)
+"""
+
+RUN_ROOT = """import os,sys
+mode,runtime,plan,goal,run = sys.argv[1:]
+release='/home/deploy/disdex-trading/releases/'+runtime
+os.chdir(release)
+os.execv('/usr/bin/node',['/usr/bin/node','./node_modules/tsx/dist/cli.mjs',
+    'scripts/disdex-hype-h48-stop8-issue-certificate.ts',mode,runtime,plan,goal,run])
+"""
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def load_campaign(root, control, goal_id):
+    actual = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
+    require(actual == control, "H48_STOP8_CONTROL_SHA_MISMATCH")
+    folder = root / "docs" / "implementation"
+    envelope = read_regular(folder / "goal-campaigns" / (goal_id + ".json"))
+    plan = read_regular(folder / "h48-stop8-certification" / goal_id / "plan.json")
+    body, campaign = json.loads(plan), json.loads(envelope)
+    runtime = check(body.get("sourceSha"), SHA, "H48_STOP8_RUNTIME_SHA_INVALID")
+    require(runtime != control and body.get("schema") == "disdex-h48-stop8-certificate-plan/v2"
+            and body.get("operation") == OPERATION and body.get("scope") == SCOPE
+            and body.get("policy") == POLICY and body.get("certificateOnly") is True
+            and body.get("separateOrderPermitRequired") is True and body.get("residentStopRequired") is True
+            and body.get("residentTakeProfitRequired") is False and body.get("holdHours") == 48
+            and body.get("stopTriggerPct") == 8 and body.get("targetHypeGross") == 1.5
+            and body.get("sizingAsset") == "USDT" and body.get("sizingAccount") == "ASTER_FUTURES",
+            "H48_STOP8_PROTECTED_RUNTIME_PLAN_REQUIRED")
+    require(campaign.get("kind") == "SWITCH_STRATEGY_LOGIC" and campaign.get("operation") == OPERATION
+            and campaign.get("scope") == campaign.get("subject") == SCOPE
+            and campaign.get("strategyId") == POLICY and campaign.get("ordersEnabled") is True
+            and campaign.get("target") == HOST and campaign.get("runtimeSourceSha") == runtime
+            and campaign.get("executionPlanSha256") == digest(plan),
+            "H48_STOP8_OWNER_CAMPAIGN_MISMATCH")
+    return runtime, digest(envelope), digest(plan), plan
+
+
+def main(env):
+    require((env.get("GITHUB_REPOSITORY"), env.get("GITHUB_REF"), env.get("GITHUB_ACTOR"), env.get("GITHUB_EVENT_NAME"))
+            == (REPO, "refs/heads/master", "dunamishajime-bit", "workflow_dispatch"), "PROTECTED_WORKFLOW_REQUIRED")
+    control = check(env.get("H48_CONTROL_SHA"), SHA, "H48_STOP8_CONTROL_INVALID")
+    goal_id = check(env.get("H48_GOAL_ID"), UUID, "H48_STOP8_GOAL_ID_INVALID")
+    ci_run = check(env.get("H48_CONTROL_CI"), RUN, "H48_STOP8_CONTROL_CI_INVALID")
+    runtime_ci = check(env.get("H48_RUNTIME_CI"), RUN, "H48_STOP8_RUNTIME_CI_INVALID")
+    run = check(env.get("GITHUB_RUN_ID"), RUN, "H48_STOP8_RUN_INVALID")
+    mode = check(env.get("H48_MODE"), r"preflight|publish|permit-preflight", "H48_STOP8_MODE_INVALID")
+    port = check(env.get("H48_VPS_PORT") or "22", r"[0-9]{1,5}", "H48_STOP8_PORT_INVALID")
+    require(int(port) in range(1, 65536) and env.get("H48_VPS_HOST") == HOST, "H48_STOP8_VPS_IDENTITY_MISMATCH")
+    runtime, goal_hash, plan_hash, plan = load_campaign(Path.cwd() / "owner-plan-candidate", control, goal_id)
+    verify_runtime_ci(env["H48_GITHUB_TOKEN"], runtime_ci, runtime)
+
+    def bridge(action, **body):
+        result = api_json(f"https://{HOST}/api/system/deploy-approval", env["H48_OWNER_BRIDGE"],
+                          {"action": action, "goal_id": goal_id, **body})
+        require(result.get("ok") is True, "H48_STOP8_OWNER_BRIDGE_FAILED")
+        return result
+
+    record = bridge("get_goal_status")["approval"]
+    charter = record.get("goal") or {}
+    require(record.get("status") in ("APPROVED", "DISPATCHED", "REDEEMED") and not record.get("goalActiveClaim")
+            and charter.get("kind") == "SWITCH_STRATEGY_LOGIC" and charter.get("operation") == OPERATION
+            and charter.get("scope") == charter.get("subject") == SCOPE and charter.get("strategyId") == POLICY
+            and charter.get("ordersEnabled") is True and charter.get("target") == HOST,
+            "H48_STOP8_EXACT_OWNER_GOAL_REQUIRED")
+
+    with tempfile.TemporaryDirectory(prefix="disdex-h48-stop8-") as work:
+        private_write(Path(work) / "key", env["H48_VPS_KEY"])
+        private_write(Path(work) / "hosts", env["H48_VPS_KNOWN_HOSTS"])
+        ssh = ["ssh", "-T", "-i", work + "/key", "-o", "IdentitiesOnly=yes", "-o", "BatchMode=yes",
+               "-o", "StrictHostKeyChecking=yes", "-o", "UserKnownHostsFile=" + work + "/hosts",
+               "-o", "ConnectTimeout=12", "-p", port, "root@" + HOST]
+
+        def remote(args, data=None, capture=False):
+            return subprocess.run(ssh + [shlex.join(args)], input=data, check=True, timeout=120,
+                                  stdout=subprocess.PIPE if capture else None)
+
+        stage = STAGING + "/" + run
+        remote(["python3", "-c", STAGE_ROOT, stage], plan)
+        claimed = finished = False
+        try:
+            try:
+                reply = bridge("claim_goal_release", ci_run_id=ci_run, target_sha=control, plan_sha256=goal_hash,
+                               execution_plan_sha256=plan_hash, run_id=run, orders_enabled=True)
+                claimed = True
+            except Exception:
+                active = bridge("get_goal_status")["approval"].get("goalActiveClaim") or {}
+                claimed = active.get("runId") == run
+                raise
+            require(reply.get("candidateSha") == control and reply.get("signedPlanSha256") == plan_hash
+                    and reply.get("ordersEnabled") is True and reply.get("runId") == run, "H48_STOP8_CLAIM_IDENTITY_MISMATCH")
+            token = check(reply.get("token"), r"[A-Za-z0-9+/]{1,16382}={0,2}", "H48_STOP8_TOKEN_INVALID")
+            response = remote(["python3", "-c", RUN_ROOT, "--" + mode, runtime, plan_hash, goal_id, run],
+                              token.encode("ascii"), capture=True)
+            receipt = json.loads(response.stdout)
+            expected = {
+                "preflight": "H48_STOP8_CERTIFICATE_PREFLIGHT_ONLY",
+                "publish": "CERTIFICATE_FILES_READBACK_VALID_NO_ORDER_GRANT",
+                "permit-preflight": "H48_STOP8_PERMIT_PREPARATION_ONLY",
+            }[mode]
+            require(receipt.get("status") == expected and receipt.get("sourceSha", receipt.get("approvedSha")) == runtime
+                    and receipt.get("planSha256") == plan_hash and receipt.get("ordersEnabled") is False
+                    and receipt.get("orderPermitIssued") is False, "H48_STOP8_ROOT_RECEIPT_INVALID")
+            print(f"{expected} runtime={runtime} ordersEnabled=false", flush=True)
+            finished = True
+        finally:
+            try:
+                remote(["/usr/bin/rm", "-f", "--", stage + "/plan.json"])
+                remote(["/usr/bin/rmdir", "--", stage])
+            finally:
+                if claimed:
+                    end = bridge("finish_goal_release", run_id=run, outcome="success" if finished else "failure", final=False)
+                    require(end.get("status") == "APPROVED", "H48_STOP8_OWNER_GOAL_NOT_RELEASED")
+
+
+if __name__ == "__main__":
+    try:
+        main(os.environ)
+    except Exception as error:
+        message = str(error)
+        print(message if re.fullmatch(r"[A-Z][A-Z_0-9]{3,100}", message) else "H48_STOP8_CERTIFICATION_ACTION_BLOCKED",
+              file=sys.stderr)
+        sys.exit(1)

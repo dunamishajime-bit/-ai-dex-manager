@@ -12,6 +12,9 @@ import {normalizePendingExposureRegistry,aggregatePendingExposure,type PendingEx
   from "./disdex-pending-exposure-registry";
 import {classifyAsterSymbol} from "./disdex-aster-portfolio-classifier";
 import {evaluateOwnerStable4HardGross} from "./stable4-dd30-owner-hard-gross-candidate";
+import {checkH48Stop8RootAuthorizationEvidence} from "./hype-h48-stop8-root-authority";
+import {RUNNER_ORDER_PERMIT_HOLD_OPERATOR,RUNNER_ORDER_PERMIT_HOLD_REASON,
+  RUNNER_ORDER_PERMIT_KILL_SWITCH_PATH} from "./runner-order-permit";
 
 export type H48AllRunnerRiskObservation=Readonly<{
   now:number;
@@ -41,6 +44,27 @@ function result(blockers:string[],actualGross:{crypto:number;stock:number;total:
   });
 }
 export function inspectH48AllRunnerGrossAndRisk(input:H48AllRunnerRiskObservation):H48AllRunnerRiskPrecheck {
+  return inspectRisk(input,false);
+}
+
+export async function inspectH48LiveAllRunnerGrossAndRisk(input:H48AllRunnerRiskObservation,
+  identity:Readonly<{sourceSha:string;planSha256:string}>):Promise<H48AllRunnerRiskPrecheck> {
+  const snapshot=structuredClone(input);
+  const kill=snapshot.killSwitch;
+  const canonicalHold=kill?.active===true&&kill.scope==="GLOBAL"&&kill.action==="HOLD_PROTECTED"
+    &&kill.operator===RUNNER_ORDER_PERMIT_HOLD_OPERATOR&&kill.reason===RUNNER_ORDER_PERMIT_HOLD_REASON;
+  if(!canonicalHold)return inspectRisk(snapshot,false);
+  try {
+    const proof=await checkH48Stop8RootAuthorizationEvidence(identity.sourceSha,identity.planSha256);
+    // A v1 permit carries no HOLD binding. The v2 proof re-reads the current
+    // canonical HOLD bytes and validates the exact SHA, plan and permit.
+    return inspectRisk(snapshot,Boolean(proof.killSwitchSha256));
+  } catch {
+    return inspectRisk(snapshot,false);
+  }
+}
+
+function inspectRisk(input:H48AllRunnerRiskObservation,verifiedScopedHold:boolean):H48AllRunnerRiskPrecheck {
   const reasons:string[]=[];
   const empty={crypto:0,stock:0,total:0,hype:0};
   const noPending={crypto:0,stock:0,hype:0};
@@ -107,8 +131,8 @@ export function inspectH48AllRunnerGrossAndRisk(input:H48AllRunnerRiskObservatio
     ||now-margin.checkedAt>15*60_000)
     reasons.push("MARGIN_GUARD_NOT_HEALTHY");
   const kill=input.killSwitch;
-  if(!kill||kill.active!==false||kill.configuredPaths?.length!==1
-    ||kill.configuredPaths[0]!=="/var/lib/disdex/shared/kill-switch.json")
+  if(!kill||(kill.active!==false&&!verifiedScopedHold)||kill.configuredPaths?.length!==1
+    ||kill.configuredPaths[0]!==RUNNER_ORDER_PERMIT_KILL_SWITCH_PATH)
     reasons.push("CANONICAL_GLOBAL_HOLD_OR_KILL_UNVERIFIED");
   const budget=evaluateOwnerStable4HardGross({
     currentCrypto:crypto,currentStock:stock,currentHype:hype,

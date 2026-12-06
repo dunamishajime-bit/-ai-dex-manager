@@ -53,13 +53,18 @@ export async function assertCurrentStable4PreOrderDd(env:Record<string,string|un
  const runner=String(env.DISDEX_STABLE4_DD_RUNNER||"");
  const runtimeSha=String(env.DISDEX_RELEASE_SHA||env.DISDEX_RUNTIME_COMMIT_SHA||"");
  try{
-  const raw=await readSnapshot(env.DISDEX_STABLE4_DD_STATE_PATH||STABLE4_LIVE_DD_PATH) as {state?:RunnerDdState;liveEvidence?:{baselineAt?:number}};
-  const atMs=Date.now();
-  const binding=raw?.state?.releaseSha&&raw.state.releaseSha!==runtimeSha
-   ?await readStable4DdSourceBinding({runner,runtimeSha,accountingSourceSha:raw.state.releaseSha,baselineAt:raw.liveEvidence?.baselineAt||0,now:atMs}):undefined;
-  assertStable4EntryDd(raw,runner,runtimeSha,atMs,binding);
+  await readCurrentStable4DdAdmission({runner,runtimeSha,path:env.DISDEX_STABLE4_DD_STATE_PATH});
  }
  catch(e){throw new Stable4PreOrderRejection(e instanceof Error?e.message:"STABLE4_LIVE_DD_CHECK_FAILED");}
+}
+export async function readCurrentStable4DdAdmission(input:{runner:string;runtimeSha:string;path?:string}){
+ const {runner,runtimeSha}=input;
+ const raw=await readSnapshot(input.path||STABLE4_LIVE_DD_PATH) as {state?:RunnerDdState;liveEvidence?:{baselineAt?:number}};
+ const atMs=Date.now();
+ const binding=raw?.state?.releaseSha&&raw.state.releaseSha!==runtimeSha
+  ?await readStable4DdSourceBinding({runner,runtimeSha,accountingSourceSha:raw.state.releaseSha,baselineAt:raw.liveEvidence?.baselineAt||0,now:atMs}):undefined;
+ assertStable4EntryDd(raw,runner,runtimeSha,atMs,binding);
+ return {state:raw.state!,baselineAt:raw.liveEvidence!.baselineAt!};
 }
 export async function assertCurrentStable4EntryPermit(runner:string,runtimeSha:string,env:Record<string,string|undefined>=process.env):Promise<void>{
  // HYPE retains its independent H48 certificate and permit gates; this six-Runner

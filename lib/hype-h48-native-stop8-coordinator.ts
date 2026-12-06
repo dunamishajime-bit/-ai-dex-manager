@@ -52,6 +52,7 @@ type NativeDeps={
     signedVenue:()=>Promise<H48SignedVenueSnapshot>;
     stop8:()=>Promise<H48Stop8Intent|null>;
     stopRetirement:()=>Promise<H48Stop8Retirement|null>;
+    reconcileResidentStopFill?:(state:H48ExecutionJournal,stop:H48Stop8Intent)=>Promise<void>;
     root:H48NativePositionPolicyAuthority;
     readEntryEvidence:(context:H48SizingContext)=>Promise<H48SizingDdReceipt|undefined>;
     sizingVerifier?:H48SizingDdVerifier;
@@ -102,6 +103,13 @@ export class H48NativeStop8Coordinator {
     // Signed inventory is timestamped when the GETs complete.
     const now=this.now();
     if(!Number.isSafeInteger(now)||now<startedAt)return held("CLOCK_NOT_ATTESTED");
+    if(state.mode==="OPEN"&&stop?.stage==="CONFIRMED"&&d.reconcileResidentStopFill&&
+       !venue.positions.some(p=>p.symbol==="HYPEUSDT"&&p.quantity!==0)&&
+       !venue.openOrders.some(o=>o.symbol==="HYPEUSDT")){
+      await d.reconcileResidentStopFill(state,stop);
+      return {status:"POSITION_PROTECTED",reason:"H48_STOP8_FILL_AND_VENUE_FLAT_VERIFIED",
+        tradingAuthorization:false,orderAuthority:false};
+    }
     const safe=assessH48ProtectedRestart({
       journal:state,stop8:stop,stopRetirement:receipt,venue,
       runtimeSha:d.sourceSha,planSha256:d.planSha256,now,
@@ -129,7 +137,8 @@ export class H48NativeStop8Coordinator {
         let evidence:H48SizingDdReceipt|undefined;
         try{evidence=await d.readEntryEvidence(structuredClone(context));}
         catch{return held("ENTRY_SIZING_DD_READ_FAILED");}
-        const sizing=await evaluateH48SizingDdCandidate(context,evidence,d.sizingVerifier);
+        const admittedAt=this.now();
+        const sizing=await evaluateH48SizingDdCandidate({...context,now:admittedAt},evidence,d.sizingVerifier);
         if(sizing.status==="BLOCKED")return held(sizing.reason);
         const qty=sizing.quantity;
         const c=createHypeH48TimeOnlyContract({
@@ -138,11 +147,11 @@ export class H48NativeStop8Coordinator {
           logicalEntryTs:context.entry.openTs,
         });
         const proof=await d.root.attestPosition({
-          contract:c,quantity:qty,lease:d.lease,now,
+          contract:c,quantity:qty,lease:d.lease,now:admittedAt,
         });
         const pending=prepareH48Stop8Entry({
           state,contract:c,evidence:proof,planSha256:d.planSha256,
-          quantity:qty,referencePrice:context.entry.open,now,
+          quantity:qty,referencePrice:context.entry.open,now:admittedAt,
         });
         await d.store.save(state,pending,d.lease);
         const outcome=await d.order.submitPrepared();

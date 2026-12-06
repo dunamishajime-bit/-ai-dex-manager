@@ -4,7 +4,8 @@
  *
  * A caller must persist a SUBMITTED intent BEFORE invoking the real venue
  * order API, and re-read signed venue order/position data on restart.
- * UNKNOWN/partial/contradictory fills remain MANUAL_REVIEW, never retried.
+ * An in-flight or contradictory fill enters MANUAL_REVIEW. A verified
+ * terminal partial entry is recorded at the actual protected quantity.
  *
  * This journal is not wired into LIVE: pending-exposure registration, Shared
  * Risk, Margin Guard, writer exclusivity, STOP governance and fresh Root
@@ -12,9 +13,10 @@
  */
 import { createHash } from "node:crypto";
 import type { DirectTradeResult, DirectPosition, DirectOpenOrder } from "./direct-trade-executor";
+import type { AsterOrderResponse } from "./aster-v3-client";
 import type { HypeH48TimeOnlyContract, HypeH48PolicyEvidence } from "./hype-stable4-time-only-contract";
 import { validateHypeH48TimeOnlyContract, validateHypeH48PolicyEvidence } from "./hype-stable4-time-only-contract";
-import {stop8ClientOrderId} from "./hype-h48-resident-stop8";
+import {stop8ClientOrderId,validateH48Stop8Intent,type H48Stop8Intent} from "./hype-h48-resident-stop8";
 import { validateH48ResearchSequence, createH48ResearchSequence, type H48ResearchSequence, type H48ResearchSequenceDecision } from "./hype-h48-research-sequence";
 
 type Phase = "ENTRY"|"EXIT";
@@ -236,7 +238,7 @@ export function assertH48JournalTransition(before:H48ExecutionJournal,after:H48E
     if(nextState.mode==="OPEN"&&nextState.position
        &&nextState.pending===null
        &&eq(oldPending.contract,nextState.position.contract)
-       &&oldPending.quantity===nextState.position.quantity
+       &&nextState.position.quantity<=oldPending.quantity
        &&oldPending.clientOrderId===nextState.position.entryClientOrderId
        &&nextState.position.observedAt>=(oldPending.submittedAt??0))return;
     if(nextState.mode==="FLAT"&&nextState.position===null&&nextState.pending===null)return;
@@ -278,11 +280,14 @@ export function reconcileH48Attempt(s:H48ExecutionJournal,input:{
   if(r.executionUnknown||r.status==="UNKNOWN"||r.status==="PARTIALLY_FILLED"
      ||r.status==="NEW"||r.executedQuantity>p.quantity) return review(current,"AMBIGUOUS_EXECUTION");
   if(p.phase==="ENTRY"){
-    if(r.status==="FILLED"&&r.executedQuantity===p.quantity
+    const terminalFill=r.status==="FILLED"&&r.executedQuantity===p.quantity
+      || (r.status==="CANCELED"||r.status==="EXPIRED")&&positive(r.executedQuantity)
+        &&r.executedQuantity<p.quantity;
+    if(terminalFill&&r.reconciled===true&&r.reduceOnly===false
        &&positive(r.averagePrice)&&positions.length===1
-       &&positions[0].quantity===p.quantity&&["BOTH","LONG"].includes(positions[0].positionSide)){
+       &&positions[0].quantity===r.executedQuantity&&["BOTH","LONG"].includes(positions[0].positionSide)){
       return next(current,{mode:"OPEN",pending:null,position:{
-        contract:p.contract,quantity:p.quantity,entryPrice:r.averagePrice,
+        contract:p.contract,quantity:r.executedQuantity,entryPrice:r.averagePrice,
         entryClientOrderId:p.clientOrderId,observedAt:input.venue.observedAt,
       }});
     }
@@ -297,4 +302,25 @@ export function reconcileH48Attempt(s:H48ExecutionJournal,input:{
   if(r.status==="FILLED"&&r.reduceOnly===true&&r.executedQuantity===p.quantity
      &&positions.length===0) return next(current,{mode:"FLAT",pending:null,position:null});
   return review(current,"EXIT_FLAT_NOT_PROVEN");
+}
+
+export function reconcileH48ResidentStopFill(s:H48ExecutionJournal,input:{
+  planSha256:string;stop:H48Stop8Intent;order:AsterOrderResponse;venue:H48SignedVenueSnapshot;now:number;
+}):H48ExecutionJournal {
+  const current=validateH48ExecutionJournal(s,s.sourceSha);
+  const position=current.position;
+  const stop=validateH48Stop8Intent(input.stop);
+  const {order,venue,now}=input;
+  if(current.mode!=="OPEN"||!position||current.pending!==null) return fail("STOP_FILL_NOT_OPEN");
+  if(stop.stage!=="CONFIRMED"||stop.sourceSha!==current.sourceSha||stop.planSha256!==input.planSha256||
+     stop.positionId!==position.contract.positionId||stop.entryClientOrderId!==position.entryClientOrderId||
+     stop.quantity!==position.quantity||stop.entryPrice!==position.entryPrice||
+     order.clientOrderId!==stop.stopClientOrderId||order.symbol!=="HYPEUSDT"||
+     order.type!=="STOP_MARKET"||order.status!=="FILLED"||order.side!=="SELL"||order.reduceOnly!==true||
+     Number(order.origQty)!==stop.quantity||Number(order.executedQty)!==stop.quantity||
+     Number(order.stopPrice)!==stop.stopPrice||!positive(Number(order.avgPrice))||
+     !timestamp(order.updateTime)||order.updateTime<Number(stop.submittedAt)||order.updateTime>venue.observedAt||
+     now-venue.observedAt>30_000||signedSnapshot(venue,now).length!==0)
+    return fail("STOP_FILL_OWNERSHIP_OR_FLAT_UNVERIFIED");
+  return next(current,{mode:"FLAT",position:null});
 }
