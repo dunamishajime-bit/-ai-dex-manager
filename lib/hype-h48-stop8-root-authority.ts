@@ -8,6 +8,9 @@
  */
 import {createHash,createPublicKey,verify} from "node:crypto";
 import {readH48Stop8RootArtifact} from "./hype-h48-stop8-protected-input";
+import {h48Stop8ArtifactPaths} from "./hype-h48-stop8-root-layout";
+import {readH48Stop8OwnerPublicKey} from "./hype-h48-stop8-owner-key";
+export {H48_STOP8_ROOT_DIR,H48_STOP8_RECEIPT_DIR,H48_OWNER_PUBKEY} from "./hype-h48-stop8-root-layout";
 import {assertH48CertificateMatchesPlan} from "./hype-h48-stop8-certificate-plan";
 import type {AccountLockHandle} from "./disdex-account-order-lock";
 import type {H48RootGrantVerifier,H48ScopedOwnerOrderGrant} from "./hype-h48-native-order-executor";
@@ -17,9 +20,6 @@ import {validateHypeH48TimeOnlyContract,type HypeH48TimeOnlyContract} from "./hy
 import type {H48Stop8RootPositionEvidence} from "./hype-h48-stop8-policy-intent";
 
 export const H48_STOP8_ROOT_BUNDLE_SCHEMA="disdex-h48-stop8-root-owner-bundle/v1" as const;
-export const H48_STOP8_ROOT_DIR="/etc/disdex/stable4/h48-stop8" as const;
-export const H48_STOP8_RECEIPT_DIR="/var/lib/disdex/unified-deploy/h48-stop8-issuance" as const;
-export const H48_OWNER_PUBKEY="/var/lib/disdex/unified-deploy/owner-approval-public.pem" as const;
 const TARGET="professional-dismanager.net";
 const REPO="dunamishajime-bit/-ai-dex-manager";
 const OPERATOR_TARGET="DD1296_FINAL_ALLIN_10BPS";
@@ -228,16 +228,17 @@ export function attestH48Stop8ScopedOrderPermit(input:{
  */
 async function readH48Stop8RootEvidence(sourceSha:string,planSha256:string,now:number){
   if(process.platform!=="linux"||!SHA.test(sourceSha)||!HEX64.test(planSha256)||!uint(now))fail("PREFLIGHT_IDENTITY");
-  const root=await readH48Stop8RootArtifact(H48_STOP8_ROOT_DIR+"/"+sourceSha+".json");
-  const ownerKey=await readH48Stop8RootArtifact(H48_OWNER_PUBKEY);
+  const paths=h48Stop8ArtifactPaths(sourceSha);
+  const ownerKey=await readH48Stop8OwnerPublicKey();
+  const root=await readH48Stop8RootArtifact(paths.certificate);
   const certificate=attestH48Stop8RootBundle({
     bundle:parseJsonUnique(root.toString("utf8")),
     rootCertificateBytes:root,trustedOwnerEd25519PublicPem:ownerKey,
     sourceSha,planSha256,now,
   });
-  const planRaw=await readH48Stop8RootArtifact(H48_STOP8_ROOT_DIR+"/"+sourceSha+".plan.json");
+  const planRaw=await readH48Stop8RootArtifact(paths.plan);
   assertH48CertificateMatchesPlan({planBytes:planRaw,sourceSha,planSha256,certificate:certificate.bundle});
-  const receiptRaw=await readH48Stop8RootArtifact(H48_STOP8_RECEIPT_DIR+"/"+sourceSha+".json");
+  const receiptRaw=await readH48Stop8RootArtifact(paths.receipt);
   attestH48Stop8IssuanceReceipt({
     receipt:parseJsonUnique(receiptRaw.toString("utf8")),rawBytes:receiptRaw,
     certificateSha256:certificate.certificateSha256,
@@ -256,7 +257,7 @@ export async function checkH48Stop8CertificateIssuanceEvidence(sourceSha:string,
 }
 export async function checkH48Stop8RootAuthorizationEvidence(sourceSha:string,planSha256:string,now=Date.now()){
   const certificate=await readH48Stop8RootEvidence(sourceSha,planSha256,now);
-  const raw=await readH48Stop8RootArtifact(H48_STOP8_ROOT_DIR+"/"+sourceSha+".order-enable.json");
+  const raw=await readH48Stop8RootArtifact(h48Stop8ArtifactPaths(sourceSha).permit);
   const permit=attestH48Stop8ScopedOrderPermit({
     permit:parseJsonUnique(raw.toString("utf8")),rawBytes:raw,
     certificateSha256:certificate.certificateSha256,approvedSha:sourceSha,planSha256,
@@ -299,7 +300,7 @@ export class FileH48Stop8RootAuthority
     const record=await this.attest(input.lease,input.now);
     if(input.pending.certificateSha256!==record.certificateSha256)
       fail("ORDER_CERTIFICATE_BINDING");
-    const permitRaw=await readH48Stop8RootArtifact(H48_STOP8_ROOT_DIR+"/"+this.sourceSha+".order-enable.json");
+    const permitRaw=await readH48Stop8RootArtifact(h48Stop8ArtifactPaths(this.sourceSha).permit);
     const permit=attestH48Stop8ScopedOrderPermit({
       permit:parseJsonUnique(permitRaw.toString("utf8")),rawBytes:permitRaw,
       certificateSha256:record.certificateSha256,
