@@ -80,6 +80,15 @@ export function v4PeerOwners(sources:V4PeerSource[],expectedSha:string,now:numbe
   const retiredObservation=retired&&obs?.observedAt!==undefined&&
    obs.observedAt<=now&&now-obs.observedAt<=15000;
   const age=now-r.updatedAt;
+  if(s.kind==="HYPE_LONG"&&(r.mode==="SHADOW"||obs?.hypeShadow===true)){
+   if(lineageMode!=="ATTEST_EACH_PEER"||obs?.hypeShadow!==true||!liveObservation||
+      obs.unit!==`disdex-hype-long@${attestedSha}.service`||r.schema!=="disdex-hype-zec-long/v1"||
+      r.mode!=="SHADOW"||r.runtimeCommitSha!==attestedSha||!Number.isSafeInteger(r.updatedAt)||age<0||age>120000||
+      r.position!=null||r.pending!=null||r.pendingOrder!=null||r.manualReview!=null||r.manualReviewReason!=null||
+      (r.positions!==undefined&&(!Array.isArray(r.positions)||r.positions.length!==0)))
+     throw Error("HYPE_SHADOW_PEER_INVALID");
+   continue;
+  }
   const durableFlatResidual=s.kind==="RESIDUAL"&&liveObservation&&
    r.schema==="disdex-idle-residual-long-state/v1"&&
    r.position==null&&r.pending==null&&r.manualReview==null;
