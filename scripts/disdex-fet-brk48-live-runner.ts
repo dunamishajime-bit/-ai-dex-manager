@@ -1,6 +1,7 @@
 import "dotenv/config";
 
 import { AsterV3Client } from "../lib/aster-v3-client";
+import { writeStable4ScopedLiveTick } from "../lib/disdex-runner-tick-heartbeat";
 import { V12AsterLiveAdapter } from "../lib/v12-aster-live-adapter";
 import { FetBrk48LiveRunner } from "../lib/fet-brk48-live-runner";
 import { createInterruptibleDelay } from "../lib/interruptible-delay";
@@ -95,6 +96,7 @@ async function main() {
   process.on("SIGTERM", shutdown);
 
   do {
+    const tickStartedAt = Date.now();
     let result;
     try {
       result = await runner.tick();
@@ -126,6 +128,8 @@ async function main() {
       await delay.wait(retryMs);
       continue;
     }
+    await writeStable4ScopedLiveTick({ runnerId:"FET_BRK48_RESIDUAL", runtimeSha:runtimeSha.toLowerCase(),
+      serviceUnit:`disdex-fet-brk48@${runtimeSha.toLowerCase()}.service`, tickStartedAt,result });
     console.log(JSON.stringify({ timestamp: new Date().toISOString(), strategyId: "FET_BRK48_RESIDUAL", runtimeSha, ...result }));
     if (!daemon || stop) break;
     const normalWaitMs = numberEnv("FET_BRK48_POLL_MS", 30_000);
