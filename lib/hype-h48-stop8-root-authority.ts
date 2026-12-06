@@ -242,7 +242,7 @@ export function assertH48ScopedHold(raw:Buffer,approvedDigest:string):void {
      ||hold.reason!==RUNNER_ORDER_PERMIT_HOLD_REASON)fail("HOLD_STATE_INVALID");
 }
 
-async function readH48ScopedHold(approvedDigest:string) {
+export async function assertCurrentH48ScopedHold(approvedDigest:string) {
   const file=await open(RUNNER_ORDER_PERMIT_KILL_SWITCH_PATH,constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK);
   try{
     const st=await file.stat();
@@ -323,7 +323,7 @@ export async function checkH48Stop8RootAuthorizationEvidence(sourceSha:string,pl
     certificateSha256:certificate.certificateSha256,approvedSha:sourceSha,planSha256,
     approvalId:certificate.bundle.approvalId,now,killSwitchSha256:certificate.killSwitchSha256,
   });
-  if(certificate.killSwitchSha256)await readH48ScopedHold(certificate.killSwitchSha256);
+  if(certificate.killSwitchSha256)await assertCurrentH48ScopedHold(certificate.killSwitchSha256);
   return {status:"CERTIFICATE_AND_PERMIT_READBACK_VALID_NOT_ORDER_GRANT" as const,
     sourceSha,planSha256,certificateSha256:certificate.certificateSha256,
     killSwitchSha256:certificate.killSwitchSha256,
@@ -372,7 +372,7 @@ export class FileH48Stop8RootAuthority
       pending:input.pending,position:input.position,certificateExpiresAt:record.bundle.expiresAt,
       killSwitchSha256:record.killSwitchSha256,
     });
-    if(input.pending.phase==="ENTRY"&&record.killSwitchSha256)await readH48ScopedHold(record.killSwitchSha256);
+    if(input.pending.phase==="ENTRY"&&record.killSwitchSha256)await assertCurrentH48ScopedHold(record.killSwitchSha256);
     return {
       schema:"disdex-h48-production-order-grant/v2",
       scope:"HYPE_TREND_LONG",approvedSha:this.sourceSha,
