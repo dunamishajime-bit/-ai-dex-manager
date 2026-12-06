@@ -2,6 +2,7 @@ name: STABLE4 live DD and operational contract (NO LIVE)
 on:
   pull_request:
     paths:
+      - "tests/test_stable4_strict_flat_get.py"
       - "tests/test_stable4_dd_source_binding_root.py"
       - "tests/test_stable4_bundle_atomic.py"
       - "lib/runner-order-permit.ts"
@@ -71,5 +72,6 @@ jobs:
           python3 -m unittest discover -s tests -p test_stable4_bundle_atomic.py
           npx tsx --test tests/stable4-live-dd-source-binding.test.ts
           python3 -m unittest discover -s tests -p test_stable4_dd_source_binding_root.py
+          python3 -m unittest discover -s tests -p test_stable4_strict_flat_get.py
           npx tsc --noEmit
           python3 -m unittest discover -s tests -p test_stable4_dd30_integrated_source_gate.py

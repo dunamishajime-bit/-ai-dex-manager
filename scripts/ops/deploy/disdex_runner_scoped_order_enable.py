@@ -1145,6 +1145,8 @@ def _safe_flat_get(release: Path) -> dict[str, Any]:
     command = (
         "set -ae; for f in /etc/disdex/disdex-v13d-v11eq-v96.env "
         "/etc/disdex/disdex-v12-pengu-v2-v52.env /etc/disdex/disdex-v12-v4.env; do . \"$f\"; done; set +a; "
+        "export DISDEX_ACCOUNT_LOCK_PATH=/var/lib/disdex/shared/account-order.lock "
+        "DISDEX_ASTER_GLOBAL_RATE_BUDGET_PATH=/var/lib/disdex/shared/aster-rate-budget.json; "
         f"exec /usr/bin/node {release}/node_modules/tsx/dist/cli.mjs "
         "scripts/disdex-aster-readonly-account-diagnostic.ts"
     )
@@ -1157,7 +1159,10 @@ def _safe_flat_get(release: Path) -> dict[str, Any]:
     require(value.get("status") == "ASTER_READONLY_ACCOUNT_DIAGNOSTIC_PASS", "ASTER_SIGNED_GET_NOT_PASS")
     require(all(value.get(k) == 0 for k in ("ordersSent", "cancelsSent", "positionChangesSent")),
             "DIAGNOSTIC_NOT_READ_ONLY")
-    positions, orders = value.get("positions") or [], value.get("openOrders") or []
+    observed = value.get("observedAt")
+    require(type(observed) is int and 0 < observed <= _now_ms() and _now_ms() - observed <= 120_000,
+            "ASTER_SIGNED_GET_TIMESTAMP_INVALID")
+    positions, orders = value.get("positions"), value.get("openOrders")
     require(isinstance(positions, list) and isinstance(orders, list), "ASTER_SIGNED_GET_SHAPE_INVALID")
     require(not positions and not orders, "SCOPED_ORDER_ENABLE_REQUIRES_FLAT_ACCOUNT")
     return {"observedAt": value.get("observedAt"), "positions": len(positions), "orders": len(orders)}
