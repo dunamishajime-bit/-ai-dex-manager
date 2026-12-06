@@ -2,6 +2,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import TestCase, mock
 import json
+import stat
 
 from scripts.ops.deploy import disdex_runner_scoped_order_enable as gate
 
@@ -55,3 +56,24 @@ class SignedInventoryTests(TestCase):
             self.assertEqual(runners.call_count,6)
             venue.assert_called_once_with(gate.RELEASE_ROOT/gate.BUNDLE_SOURCE_SHA)
             self.assertTrue(all(s["venue"]==flat for s in states))
+
+    def test_idle_issuer_readiness_and_authenticated_group_normalization_verify_exact_bytes(self):
+        release=gate.RELEASE_ROOT/gate.BUNDLE_SOURCE_SHA
+        raw=b"exact issuer"
+        meta=SimpleNamespace(st_mode=stat.S_IFREG|0o444,st_uid=0,st_gid=1000)
+        expected=gate.sha256(raw)
+        with mock.patch.object(gate,"BUNDLE_IDLE_ISSUER_SHA256",expected), \
+             mock.patch.object(Path,"lstat",return_value=meta), \
+             mock.patch.object(Path,"read_bytes",return_value=raw) as read, \
+             mock.patch.object(gate,"root_immutable") as strict, \
+             mock.patch.object(gate.os,"chown",create=True) as chown:
+            self.assertTrue(gate._verify_bundle_idle_issuer(release))
+            chown.assert_not_called()
+            self.assertTrue(gate._verify_bundle_idle_issuer(release,normalize=True))
+            chown.assert_called_once_with(release/gate.BUNDLE_IDLE_ISSUER,0,0,follow_symlinks=False)
+            strict.assert_called_once_with(release/gate.BUNDLE_IDLE_ISSUER)
+            read.return_value=b"other issuer"
+            chown.reset_mock()
+            with self.assertRaisesRegex(ValueError,"IDLE_BUNDLE_ISSUER_SOURCE_MISMATCH"):
+                gate._verify_bundle_idle_issuer(release,normalize=True)
+            chown.assert_not_called()

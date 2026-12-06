@@ -704,6 +704,8 @@ def _shell_export_live_command(*, source_sha: str, release: str, command: str, i
 V52_PREORDER_BRIDGE = "scripts/disdex-stable4-python-order-preflight.ts"
 V52_INTEGRATED_MANIFEST = "docs/production/STABLE4_DD30_INTEGRATED_SOURCE_MANIFEST_20261123.json"
 BUNDLE_V52_MANIFEST_SHA256 = "8f82b31423a145c1989778282031a908d2149e93880524d990d685f1b93de656"
+BUNDLE_IDLE_ISSUER = "scripts/disdex-idle-r26-operational-issue.ts"
+BUNDLE_IDLE_ISSUER_SHA256 = "6367e45f660425d6b0466221edc3012b38664297848505a866b2d9bf41c87261"
 
 
 def _v52_bridge_file_metadata(path: Path, *, allow_bundle_gid_normalization: bool) -> os.stat_result:
@@ -1938,6 +1940,22 @@ def normalize_release_marker_permissions(path: str | Path) -> None:
             "RELEASE_MARKER_CONTENT_CHANGED")
 
 
+def _verify_bundle_idle_issuer(release: Path, *, normalize: bool = False) -> bool:
+    require(release.name == BUNDLE_SOURCE_SHA, "IDLE_BUNDLE_ISSUER_SOURCE_INVALID")
+    source = release / BUNDLE_IDLE_ISSUER
+    meta = source.lstat()
+    require(stat.S_ISREG(meta.st_mode) and meta.st_uid == 0 and meta.st_gid in (0, 1000)
+            and not meta.st_mode & 0o222, "IDLE_BUNDLE_ISSUER_METADATA_INVALID")
+    require(sha256(source.read_bytes()) == BUNDLE_IDLE_ISSUER_SHA256, "IDLE_BUNDLE_ISSUER_SOURCE_MISMATCH")
+    needs_normalization = meta.st_gid != 0
+    if normalize:
+        if needs_normalization:
+            os.chown(source, 0, 0, follow_symlinks=False)
+        root_immutable(source)
+        require(sha256(source.read_bytes()) == BUNDLE_IDLE_ISSUER_SHA256, "IDLE_BUNDLE_ISSUER_SOURCE_MISMATCH")
+    return needs_normalization
+
+
 def _normalize_candidate_source(source_sha: str, runner: str) -> dict[str, Any]:
     require(os.geteuid() == 0, "ROOT_REQUIRED")
     require(PINNED_SOURCE_BY_RUNNER.get(runner) == source_sha,
@@ -1966,6 +1984,8 @@ def _normalize_candidate_source(source_sha: str, runner: str) -> dict[str, Any]:
     require(before == after, "COMMON_MODULE_CONTENT_CHANGED")
     if runner == "V52" and source_sha == BUNDLE_SOURCE_SHA:
         _normalize_bundle_v52_bridge_metadata(release)
+    if runner == "IDLE_PRIORITY_SHORT" and source_sha == BUNDLE_SOURCE_SHA:
+        _verify_bundle_idle_issuer(release, normalize=True)
     return {
         "status": "COMMON_MODULE_IMMUTABLE_NORMALIZED",
         "runner": runner,
@@ -2321,6 +2341,8 @@ def _bundle_readiness_preflight() -> dict[str, Any]:
                     (release / relative).lstat().st_gid != 0
                     for relative in (V52_INTEGRATED_MANIFEST, V52_PREORDER_BRIDGE)
                 )
+            if runner == "IDLE_PRIORITY_SHORT":
+                metadata_normalization_required |= _verify_bundle_idle_issuer(release)
             pid = _validate_service_before(unit, release)
             runtime = _service_runtime_snapshot(unit)
             heartbeat_path = _heartbeat_path_for_runner(runner)
@@ -2435,7 +2457,7 @@ def _issue_idle_r26_operational(state: dict[str, Any], approval: dict[str, Any],
     require(approval.get("goal") is not None and (approval.get("goalActiveClaim") or {}).get("runId") == run_id,
             "IDLE_OPERATIONAL_GOAL_CLAIM_REQUIRED")
     release = RELEASE_ROOT / state["sourceSha"]
-    source = release / "scripts/disdex-idle-r26-operational-issue.ts"
+    source = release / BUNDLE_IDLE_ISSUER
     root_immutable(source)
     samples = [_safe_flat_get(release) for _ in range(3)]
     _validate_shared_safety()
