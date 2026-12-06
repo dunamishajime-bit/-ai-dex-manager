@@ -32,7 +32,7 @@ class PythonOrderPathTests(unittest.TestCase):
   instance,hold=self._v52_class(True,False);self.assertIs(instance.kill_switch(),hold)
 
  def test_v52_dd_refusal_is_known_to_be_before_order_and_retryable(self):
-  tree=ast.parse(Path(__file__).with_name('v52-python.py').read_text(encoding='utf8'))
+  tree=ast.parse((ROOT / 'scripts/disdex_v52_aster_only_live_engine.py').read_text(encoding='utf8'))
   klass=next(n for n in tree.body if isinstance(n,ast.ClassDef) and n.name=='V52AsterOnlyEngine')
   method=next(n for n in klass.body if isinstance(n,ast.FunctionDef) and n.name=='open_basis_position')
   def blocked():raise bridge.Stable4EntryBlocked('DD_EXCEEDED')

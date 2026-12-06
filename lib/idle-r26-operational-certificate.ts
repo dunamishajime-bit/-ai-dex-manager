@@ -69,8 +69,13 @@ async function rootBytes(path:string,source=false):Promise<Buffer>{
   return await handle.readFile();
  }finally{await handle.close();}
 }
+export function assertIdleOperationalEnvironment(env:Record<string,string|undefined>=process.env):void{
+ if(env.DISDEX_STABLE4_DD_PREORDER_REQUIRED!=="true"||env.DISDEX_STABLE4_DD_RUNNER!=="IDLE"
+  ||env.DISDEX_STABLE4_DD_STATE_PATH!=="/var/lib/disdex/shared/stable4-live/dd-ledger.json")fail("DD_RUNTIME_CONNECTION_REQUIRED");
+}
 export async function assertRootOwnedIdleR26OperationalCertificate(path:string,expected:IdleOperationalExpected,releaseRoot:string):Promise<void>{
  if(process.platform!=="linux")fail("LINUX_ONLY");
+ assertIdleOperationalEnvironment();
  if(!sha.test(expected.runtimeSha)||releaseRoot!=="/home/deploy/disdex-trading/releases/"+expected.runtimeSha)fail("RELEASE_ROOT_INVALID");
  const required="/etc/disdex/runner-order-enable/IDLE_PRIORITY_SHORT/"+expected.runtimeSha+".r26-operational.json";
  if(path!==required)fail("CERT_PATH_INVALID");
