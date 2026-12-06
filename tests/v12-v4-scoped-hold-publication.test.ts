@@ -7,7 +7,7 @@ const digest = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex
 const bytes = (s: string) => Buffer.from(s);
 
 function fixture() {
-  const files = new Map([["proof",bytes("old")],["certificate",bytes("old cert")]]);
+  const files = new Map<string,Buffer>([["proof",bytes("old")],["certificate",bytes("old cert")]]);
   const writes: string[] = [];
   const artifacts = [
     {key:"proof",previousSha256:digest(bytes("old")),value:bytes("new")},
