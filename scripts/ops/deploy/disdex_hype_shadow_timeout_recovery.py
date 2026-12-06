@@ -21,7 +21,7 @@ TIMEOUT = re.compile(r"HYPE_ZEC_RUNNER_FAIL_CLOSED:Aster request timeout after [
 
 def assert_flat_shadow(state):
     gate.require(state.get("schema") == "disdex-hype-zec-long/v1" and state.get("mode") == "SHADOW"
-                 and state.get("runtimeCommitSha") == gate.BUNDLE_SOURCE_SHA and state.get("positions") == []
+                 and state.get("runtimeCommitSha") == gate.BUNDLE_SOURCE_SHA and state.get("positions", []) == []
                  and all(state.get(key) is None for key in ("position", "pending", "pendingOrder")),
                  "HYPE_SHADOW_RECOVERY_STATE_NOT_FLAT")
 

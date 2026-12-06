@@ -18,6 +18,14 @@ class HypeShadowTimeoutRecoveryTest(unittest.TestCase):
         self.assertEqual(changed, {key: value for key, value in self.state.items() if key != "manualReview"})
         self.assertIn("manualReview", self.state)
 
+    def test_legacy_state_may_omit_empty_positions_but_malformed_storage_is_rejected(self):
+        legacy = {key: value for key, value in self.state.items() if key != "positions"}
+        repaired = recovery.recover_timeout_review(legacy)
+        self.assertNotIn("positions", repaired)
+        for invalid in (None, {}, "[]"):
+            with self.assertRaises(ValueError):
+                recovery.recover_timeout_review({**legacy, "positions": invalid})
+
     def test_live_state_exposure_or_unexplained_reviews_are_untouched(self):
         for change in ({"mode": "LIVE"}, {"positions": [{}]}, {"pending": {}}, {"position": {}},
                        {"manualReview": "HYPE_ZEC_RUNNER_FAIL_CLOSED:Aster HTTP 502"},
