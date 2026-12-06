@@ -21,6 +21,8 @@ REQUIRED_TOKENS = {
     "lib/v12-v4-scoped-hold-issuance.ts": ["prepareV4ScopedHoldIssuance","TOKEN_EXECUTION_EXPIRED","VENUE_NOT_FLAT"],
     "scripts/ops/root/disdex-v4-scoped-hold-preflight.ts": ["bindV4ScopedBundle","createV4EvidenceFetch","ISSUANCE_PREFLIGHT_PASS"],
     "lib/v12-v4-scoped-hold-publication.ts": ["commitV4ScopedProofs","PREDECESSOR_MISMATCH","ROLLBACK_CONFLICT"],
+    "lib/hype-h48-stop8-certificate-plan.ts": ["SCOPED_HOLD_DIGEST_REQUIRED","stopTriggerPct:8","hype:1.5"],
+    "lib/hype-h48-stop8-root-authority.ts": ["assertH48ScopedHold","SCOPED_ROOT_ORDER_PERMIT_INVALID","H48_R4_RESIDENT_STOP8"],
     "scripts/ops/deploy/disdex_v4_scoped_certification_action.py": ["claim_goal_release","orders_enabled=False","finish_goal_release"],
     ".github/workflows/disdex-stable4-v4-scoped-certification.yml": ["name: disdex-production","disdex-unified-production","workflow_dispatch"],
     "deploy/v4-staged-overlay/files/scripts/ops/root/disdex-v4-dynamic-evidence-refresh.ts.src": [

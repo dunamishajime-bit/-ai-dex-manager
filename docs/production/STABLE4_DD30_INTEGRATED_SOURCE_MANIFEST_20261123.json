@@ -92,7 +92,9 @@
     "lib/disdex-q102-qaon7-runtime-path.ts": "bc665e770cfce7f5a91a3d9fe4bc61cf61fdad2c01be87ffce5f6f67dc2a7e09",
     ".github/workflows/disdex-stable4-v4-scoped-certification.yml": "9dedec6927945d7aa4f16458c29155574b4c2a651608f5d07c7de140843b0e58",
     "scripts/ops/deploy/disdex_v4_scoped_certification_action.py": "7388b09a6ed5abcdeacae38b42212ed5ff54a91c8a9e3ad3f9bf8333b26dc33c",
-    "lib/v12-v4-scoped-hold-publication.ts": "2580432e6b78f63c22293f7c138cbcff7ce9de8c6397eff5e766fc998fc3b25f"
+    "lib/v12-v4-scoped-hold-publication.ts": "2580432e6b78f63c22293f7c138cbcff7ce9de8c6397eff5e766fc998fc3b25f",
+    "lib/hype-h48-stop8-certificate-plan.ts": "71379337a443df3b9bc30a87b6f2637e9ecc4e6ad47409e3366da2b2513fd98c",
+    "lib/hype-h48-stop8-root-authority.ts": "aeaf9adf0d361de1aae35e877bd9e2f5e40a9a7dfc2818626d28d1e03d1dc374"
   },
   "stopExitSafetySourceRestored": true,
   "unresolvedRealSystemState": [
