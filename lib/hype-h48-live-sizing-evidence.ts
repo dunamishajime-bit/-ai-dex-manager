@@ -42,7 +42,7 @@ export async function readH48LiveRiskObservation(venue:H48SignedVenueSnapshot,
   const [pending,sharedDailyRisk,ddState,marginGuard,killSwitch]=await Promise.all([
     readRiskFile("pending-exposure.json"),readRiskFile("crypto-daily-risk.json"),
     readRiskFile("portfolio-dd-governor.json"),readRiskFile("margin-risk/guard-live.json"),
-    readSharedKillSwitch({DISDEX_SHARED_KILL_SWITCH_FILE:RUNNER_ORDER_PERMIT_KILL_SWITCH_PATH}),
+    readSharedKillSwitch({NODE_ENV:"production",DISDEX_SHARED_KILL_SWITCH_FILE:RUNNER_ORDER_PERMIT_KILL_SWITCH_PATH}),
   ]);
   return {
     now:Date.now(),accountEquityUsd:h48FuturesUsdtEquity(venue),venue,
