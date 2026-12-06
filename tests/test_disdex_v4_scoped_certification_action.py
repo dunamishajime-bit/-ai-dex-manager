@@ -19,6 +19,15 @@ GOAL = "8f987580-4c83-4838-b18f-92c4c2f256bf"
 
 
 class ScopedCertificationWorkflowTests(unittest.TestCase):
+    def test_monitor_goal_can_bind_dd_only_with_orders_disabled(self):
+        goal = {"kind": "RESTORE_RUNNER_LIVE", "operation": "ALL_RUNNERS_LIVE_RESTORE",
+                "scope": "FULL_PROJECT", "subject": "FULL_PROJECT", "ordersEnabled": False}
+        self.assertTrue(MOD.is_monitor_binding_goal("bind-dd", goal))
+        for mode in ("publish", "preflight", "arm-refresh"):
+            self.assertFalse(MOD.is_monitor_binding_goal(mode, goal))
+        self.assertFalse(MOD.is_monitor_binding_goal("bind-dd", {**goal, "ordersEnabled": True}))
+        self.assertFalse(MOD.is_monitor_binding_goal("bind-dd", {**goal, "scope": "HYPE_TREND_LONG"}))
+
     def test_campaign_requires_exact_no_order_control_and_proof_digests(self):
         with tempfile.TemporaryDirectory() as directory:
             candidate = Path(directory).resolve()

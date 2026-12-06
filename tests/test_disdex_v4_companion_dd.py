@@ -39,8 +39,9 @@ class V4CompanionDdTests(unittest.TestCase):
         goal = "8f987580-4c83-4838-b18f-92c4c2f256bf"
         with patch.object(dd, "verify") as verify, patch.object(dd, "read_current_hold_digest", return_value="8" * 64), \
              patch.object(dd, "bind_live_dd_source", return_value={"status": "DD_SOURCE_BINDING_CREATED"}) as bind:
-            result = dd.bind_verified(raw, "a" * 40, "b" * 40, goal, "fixture")
+            result = dd.bind_verified(raw, "a" * 40, "b" * 40, goal, "fixture", "FULL_PROJECT")
         bind.assert_called_once_with("a" * 40, "V4", goal)
         self.assertEqual(verify.call_args.args[3], "b" * 40)
+        self.assertEqual(verify.call_args.args[4], "FULL_PROJECT")
         self.assertFalse(verify.call_args.kwargs["orders_enabled"])
         self.assertEqual(result["status"], "DD_SOURCE_BINDING_CREATED")
