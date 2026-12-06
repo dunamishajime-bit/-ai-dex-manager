@@ -108,9 +108,10 @@ export class H48NativeStop8Coordinator {
       return held("PENDING_DO_NOT_RETRY");
     // Do not skip a 6h grid merely because an already-owned position is
     // protected. Persist the research clock before any attempt at an entry.
-    if(input.entry){
-      if(!input.hypeClosed||!input.btcClosed)
-        return held("H48_CLOSED_H1_MISSING");
+    if(input.entry&&(!input.hypeClosed||!input.btcClosed)&&state.mode==="FLAT")
+      return held("H48_CLOSED_H1_MISSING");
+    // Entry observations can be incomplete while a signed, protected exit is due.
+    if(input.entry&&input.hypeClosed&&input.btcClosed){
       const sequence=advanceH48ResearchSequence({
         state:state.research,runtimeSha:d.sourceSha,now,entry:input.entry,
         hypeClosed:input.hypeClosed,btcClosed:input.btcClosed,

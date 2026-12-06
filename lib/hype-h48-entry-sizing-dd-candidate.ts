@@ -37,6 +37,8 @@ export type H48SizingDdVerifier=Readonly<{
 type Decision=Readonly<{status:"BLOCKED";reason:string;orderAuthority:false}|{
  status:"CANDIDATE_ENTRY_READY_NOT_AUTHORIZED";quantity:number;notionalUsd:number;targetGross:number;runnerMaxDd:number;orderAuthority:false;
 }>;
+// Fixed allocation for the Owner-approved native H48 + STOP8 strategy.
+const H48_LIVE_TARGET_GROSS=1.5;
 const pos=(n:unknown):n is number=>typeof n==="number"&&Number.isFinite(n)&&n>0;
 const equal=(a:number,b:number)=>Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a-b)<=Math.max(1e-9,1e-10*Math.max(Math.abs(a),Math.abs(b)));
 const block=(reason:string):Decision=>({status:"BLOCKED",reason,orderAuthority:false});
@@ -57,10 +59,9 @@ export async function evaluateH48SizingDdCandidate(
    return block("SIZING_RECEIPT_SCOPE_CLOCK_OR_PIN_INVALID");
   if(![e.targetGross,e.equityUsd,e.walletBalanceUsd,e.referencePrice].every(pos)||e.targetGross>1.5
    ||e.referencePrice!==c.entry.open)return block("SIZING_TARGET_OR_REFERENCE_INVALID");
-  // The native path requires an external verifier and a signed venue/risk
-  // snapshot.  The older offline replay has no venue object; it remains
-  // non-authorizing and is accepted only for deterministic candidate replay.
+  if(mode==="LIVE"&&!c.venue)return block("SIGNED_VENUE_SNAPSHOT_REQUIRED");
   if(c.venue){
+   if(e.targetGross!==H48_LIVE_TARGET_GROSS)return block("H48_LIVE_TARGET_GROSS_MISMATCH");
    if(!verifier)return block("VERIFIED_SIZING_DD_RECEIPT_REQUIRED");
    try{await verifier.assertVerified(structuredClone(e),structuredClone(c));}catch{return block("SIZING_DD_AUTHENTICITY_OR_CONTINUITY_UNVERIFIED");}
   }
@@ -93,7 +94,6 @@ export async function evaluateH48SizingDdCandidate(
    return block("QUANTITY_NOTIONAL_OR_STEP_MISMATCH");
   if(n.notional/e.equityUsd>1.5+1e-12||n.notional/e.walletBalanceUsd>1.5+1e-12)
    return block("HYPE_EQUITY_OR_WALLET_CAP");
-  const r=e.risk;
   if(c.venue){
    const r=e.risk;
    if(!r||r.now!==now||!isDeepStrictEqual(r.venue,c.venue)||!equal(r.accountEquityUsd,e.equityUsd)

@@ -2,6 +2,10 @@ name: STABLE4 live DD and operational contract (NO LIVE)
 on:
   pull_request:
     paths:
+      - "lib/hype-h48-entry-sizing-dd-candidate.ts"
+      - "lib/hype-h48-native-stop8-coordinator.ts"
+      - "tests/hype-h48-native-stop8-coordinator.test.ts"
+      - "tests/hype-h48-native-order-executor.test.ts"
       - "lib/disdex-q102-qaon7-runtime-path.ts"
       - "tests/dd30-q102-qaon7-history-runtime.test.ts"
       - "lib/v12-v4-refresh-commit.ts"
@@ -104,5 +108,6 @@ jobs:
           npx tsx --test tests/pengu-p91-prefetch.test.ts tests/pengu-adopted-p91.test.ts
           python3 -m unittest discover -s tests -p test_stable4_v52_bridge_launch.py
           npx tsx tests/dd30-q102-qaon7-history-runtime.test.ts
+          npx tsx --test tests/hype-h48-native-stop8-coordinator.test.ts tests/hype-h48-native-order-executor.test.ts
           npx tsc --noEmit
           python3 -m unittest discover -s tests -p test_stable4_dd30_integrated_source_gate.py
