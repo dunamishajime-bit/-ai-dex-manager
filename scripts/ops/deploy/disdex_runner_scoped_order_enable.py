@@ -1509,6 +1509,7 @@ IDLE_LIVE_STATE_PATH = Path("/var/lib/disdex/idle-priority/state.json")
 IDLE_RESIDUAL_LIVE_STATE_PATH = Path("/var/lib/disdex/idle-priority/residual-long-state.json")
 IDLE_PREVIOUS_RUNTIME_SHA = "8de75d21b838e495af70744f6381717ba5048292"
 IDLE_RECENT_MONITOR_LINEAGE_SHA = "f7da3b96b012a30ecbaa96f5c670ded5fee4020a"
+IDLE_RESIDUAL_F7_ARCHIVE_SHA256 = "2f1fd938f9964a8cda3521d6becd9c2ccedf32cdc72bbe9f42eed49fb03d764a"
 IDLE_PRECEDING_BUNDLE_LINEAGE_SHA = "11aae8ed3f5bad555dd71cb997c27a28b51b8fc3"
 IDLE_VERIFIED_PRODUCTION_LINEAGE_SHA = "2609d22c25e20ea048eb6eca5be477c88597ff9c"
 IDLE_STATE_MIGRATOR_SHA256 = "bc68fb0c0d0f47306535f7b2bac45407641b6751061bba7402e0a850b7e85e32"
@@ -1548,6 +1549,19 @@ def _read_idle_flat_lineage(source_sha: str, *, residual: bool = False) -> tuple
             "IDLE_STATE_LINEAGE_FILE_UNSAFE")
     before, before_raw = read_json(path)
     from_sha = before.get("runtimeSha")
+    if residual and from_sha == IDLE_RECENT_MONITOR_LINEAGE_SHA:
+        # The prior bundle migrated the flat residual journal before its
+        # process rollback. Prove that only its runtime identity changed.
+        archived_path = path.with_name(path.name + ".before-" + from_sha)
+        archived_meta = archived_path.lstat()
+        require(stat.S_ISREG(archived_meta.st_mode) and archived_meta.st_uid == 0
+                and stat.S_IMODE(archived_meta.st_mode) == 0o600
+                and 0 < archived_meta.st_size <= 2_000_000, "IDLE_RESIDUAL_PREDECESSOR_ARCHIVE_UNTRUSTED")
+        prior, prior_raw = read_json(archived_path)
+        require(sha256(prior_raw) == IDLE_RESIDUAL_F7_ARCHIVE_SHA256, "IDLE_RESIDUAL_PREDECESSOR_ARCHIVE_MISMATCH")
+        _validate_idle_flat_lineage(prior, IDLE_PREVIOUS_RUNTIME_SHA, residual=True)
+        _validate_idle_lineage_readback(prior, before, from_sha, residual=True)
+        return before, before_raw
     allowed = (source_sha, IDLE_PREVIOUS_RUNTIME_SHA)
     if not residual:
         allowed += (IDLE_VERIFIED_PRODUCTION_LINEAGE_SHA, IDLE_PRECEDING_BUNDLE_LINEAGE_SHA, IDLE_RECENT_MONITOR_LINEAGE_SHA)

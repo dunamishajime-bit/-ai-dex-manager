@@ -48,6 +48,38 @@ def hold():
 
 
 class Stable4RunnerBundleTests(unittest.TestCase):
+    def test_idle_residual_accepts_only_unchanged_state_from_the_attested_f7_migration(self):
+        backup = {"schema": "disdex-idle-residual-long-state/v1",
+                  "runtimeSha": gate.IDLE_PREVIOUS_RUNTIME_SHA, "position": None,
+                  "pending": None, "manualReview": None, "updatedAt": NOW - 1000,
+                  "failures": [{"code": "previous"}]}
+        prior_raw = json.dumps(backup).encode()
+        migrated = {**backup, "runtimeSha": gate.IDLE_RECENT_MONITOR_LINEAGE_SHA, "updatedAt": NOW}
+        meta = SimpleNamespace(st_mode=stat.S_IFREG | 0o600, st_uid=0, st_size=len(prior_raw))
+        stored = Path("/var/lib/disdex/idle-priority/residual-long-state.json")
+        archive = stored.with_name(stored.name + ".before-" + gate.IDLE_RECENT_MONITOR_LINEAGE_SHA)
+        for current, archive_digest, expected_error in (
+            (migrated, hashlib.sha256(prior_raw).hexdigest(), None),
+            ({**migrated, "failures": []}, hashlib.sha256(prior_raw).hexdigest(), "IDLE_STATE_LINEAGE_HISTORY_CHANGED"),
+            (migrated, "f" * 64, "IDLE_RESIDUAL_PREDECESSOR_ARCHIVE_MISMATCH"),
+        ):
+            with (
+                self.subTest(reason=expected_error),
+                mock.patch.object(gate, "IDLE_RESIDUAL_LIVE_STATE_PATH", stored),
+                mock.patch.object(gate, "IDLE_RESIDUAL_F7_ARCHIVE_SHA256", archive_digest, create=True),
+                mock.patch.object(Path, "exists", return_value=True),
+                mock.patch.object(Path, "lstat", return_value=meta),
+                mock.patch.object(gate, "read_json",
+                                  side_effect=lambda path: (backup, prior_raw) if path == archive
+                                  else (current, json.dumps(current).encode())),
+            ):
+                if expected_error:
+                    with self.assertRaisesRegex(ValueError, expected_error):
+                        gate._read_idle_flat_lineage(gate.BUNDLE_SOURCE_SHA, residual=True)
+                else:
+                    actual, _ = gate._read_idle_flat_lineage(gate.BUNDLE_SOURCE_SHA, residual=True)
+                    self.assertEqual(actual, current)
+
     def test_bundle_v4_evidence_probe_binds_the_bundle_and_child(self):
         with mock.patch.object(gate, "_validate_tsx_runtime_for_release", return_value=Path("tsx")), \
              mock.patch.object(gate.subprocess, "run", return_value=SimpleNamespace(
