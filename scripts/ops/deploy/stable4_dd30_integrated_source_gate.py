@@ -72,6 +72,9 @@ REQUIRED_TOKENS = {
         "attestV4CompletedExitMissingStop", "reconcileEntriesAndProtection"],
     "lib/v12-v4-venue-exit.ts": ["reconcileV4ExternalFlatClose"],
     "lib/pengu-dual-ls-v2-portfolio-runner.ts": ["penguForeignOrderConflictsWithAction"],
+    "lib/disdex-runner-tick-heartbeat.ts": ["writeStable4ScopedLiveTick", "assertCurrentStable4EntryAdmission"],
+    "scripts/disdex-fet-brk48-live-runner.ts": ["writeStable4ScopedLiveTick", "await runner.tick()"],
+    "scripts/disdex-quality102-causal-v1-live-runner.ts": ["writeStable4ScopedLiveTick", "await built.runner.tick()"],
     "lib/disdex-quality102-causal-v1-runner.ts": ["Q102 existing-position H1 history unavailable"],
     "scripts/disdex_v52_aster_only_legacy_engine.py": [
         "strategy_daily_loss_held = self.enforce_daily_loss()"],
