@@ -1493,6 +1493,66 @@ def _migrate_flat_fet_state_if_needed(*, source_sha: str,
     }
 
 
+IDLE_LIVE_STATE_PATH = Path("/var/lib/disdex/idle-priority/state.json")
+IDLE_PREVIOUS_RUNTIME_SHA = "8de75d21b838e495af70744f6381717ba5048292"
+IDLE_STATE_MIGRATOR_SHA256 = "bc68fb0c0d0f47306535f7b2bac45407641b6751061bba7402e0a850b7e85e32"
+
+
+def _validate_idle_flat_lineage(value: dict[str, Any], source_sha: str) -> None:
+    require(value.get("schema") == "disdex-idle-priority-state/v2"
+            and value.get("runtimeSha") == source_sha, "IDLE_STATE_LINEAGE_IDENTITY_INVALID")
+    require(value.get("positions") == [] and value.get("pending") is None
+            and value.get("manualReview") is None, "IDLE_STATE_LINEAGE_NOT_FLAT")
+    require(isinstance(value.get("lastAcceptedBySymbol"), dict)
+            and isinstance(value.get("failures"), list) and len(value["failures"]) <= 100
+            and type(value.get("updatedAt")) is int and value["updatedAt"] > 0,
+            "IDLE_STATE_LINEAGE_HISTORY_INVALID")
+
+
+def _validate_idle_lineage_readback(before: dict[str, Any], after: dict[str, Any], target: str) -> None:
+    _validate_idle_flat_lineage(after, target)
+    history = lambda value: {k: v for k, v in value.items() if k not in ("runtimeSha", "updatedAt")}
+    require(history(before) == history(after), "IDLE_STATE_LINEAGE_HISTORY_CHANGED")
+
+
+def _migrate_idle_execution_lineage(*, source_sha: str, venue: dict[str, Any]) -> dict[str, Any]:
+    require(source_sha == BUNDLE_SOURCE_SHA and venue.get("positions") == venue.get("orders") == 0
+            and type(venue.get("observedAt")) is int and 0 <= _now_ms() - venue["observedAt"] <= 120_000,
+            "IDLE_STATE_LINEAGE_REQUIRES_FRESH_SIGNED_FLAT")
+    path = IDLE_LIVE_STATE_PATH
+    if not path.exists() and not path.is_symlink():
+        return {"status":"IDLE_STATE_LINEAGE_ABSENT"}
+    meta = path.lstat()
+    require(stat.S_ISREG(meta.st_mode) and meta.st_uid in (0,1000)
+            and not meta.st_mode & 0o022 and 0 < meta.st_size <= 2_000_000,
+            "IDLE_STATE_LINEAGE_FILE_UNSAFE")
+    before, before_raw = read_json(path)
+    if before.get("runtimeSha") == source_sha:
+        _validate_idle_flat_lineage(before, source_sha)
+        return {"status":"IDLE_STATE_SHA_MIGRATE_ALREADY_CURRENT","toSha":source_sha}
+    _validate_idle_flat_lineage(before, IDLE_PREVIOUS_RUNTIME_SHA)
+    release = RELEASE_ROOT / source_sha
+    script = release / "scripts/disdex-idle-priority-short-state-migrate.ts"
+    _trusted_runtime_component(script, label="IDLE_STATE_MIGRATOR")
+    require(sha256(script.read_bytes().replace(b"\r\n", b"\n")) == IDLE_STATE_MIGRATOR_SHA256,
+            "IDLE_STATE_LINEAGE_MIGRATOR_DIGEST_MISMATCH")
+    tsx = _validate_tsx_runtime_for_release(release=release, tsx=release / "node_modules/.bin/tsx")
+    backup = path.with_name(path.name + ".before-" + source_sha)
+    require(not backup.exists() and not backup.is_symlink() and path.read_bytes() == before_raw,
+            "IDLE_STATE_LINEAGE_SOURCE_OR_BACKUP_CHANGED")
+    result = subprocess.run([str(tsx), str(script), "--state-path", str(path),
+        "--to-sha", source_sha, "--backup-path", str(backup)],
+        cwd=release, capture_output=True, text=True, timeout=45)
+    require(result.returncode == 0, "IDLE_STATE_LINEAGE_MIGRATOR_FAILED")
+    proof = json.loads(result.stdout.strip().splitlines()[-1])
+    require(proof.get("status") == "IDLE_STATE_SHA_MIGRATE_PASS"
+            and proof.get("fromSha") == IDLE_PREVIOUS_RUNTIME_SHA and proof.get("toSha") == source_sha
+            and all(proof.get(k) == 0 for k in ("ordersSent", "cancelsSent", "positionChangesSent"))
+            and backup.read_bytes() == before_raw, "IDLE_STATE_LINEAGE_BACKUP_OR_PROOF_INVALID")
+    _validate_idle_lineage_readback(before, read_json(path)[0], source_sha)
+    return {"status":proof["status"],"fromSha":proof["fromSha"],"toSha":source_sha}
+
+
 def _migrate_v4_execution_lineage_if_needed(*, source_sha: str,
                                             venue: dict[str, Any]) -> dict[str, Any]:
     """Reuse the release's lossless, signed-reconciliation migration."""
@@ -2659,6 +2719,9 @@ def _bundle_execute(*, approval_id: str, run_id: str, token: str,
                 ))
             if state["runner"] == "IDLE_PRIORITY_SHORT":
                 lineage_migrations.append(_issue_idle_r26_operational(state, approval, run_id))
+                lineage_migrations.append(_migrate_idle_execution_lineage(
+                    source_sha=state["sourceSha"], venue=_safe_flat_get(locations["release"]),
+                ))
             permit = build_runner_permit(
                 approval_record=approval, runner=state["runner"], source_sha=state["sourceSha"],
                 plan_sha256=state["planSha256"], scope=state["scope"], operation=state["operation"],
@@ -2697,8 +2760,10 @@ def _bundle_execute(*, approval_id: str, run_id: str, token: str,
             install_exact(locations["dropin"], dropin); installed.append(locations["dropin"])
             install_exact(locations["permit"], canonical(permit)); installed.append(locations["permit"])
             systemctl("daemon-reload")
+            # Include a Runner in monitor rollback even when its LIVE startup fails.
+            restarted.append((state["unit"], int(state["pid"])))
             pid = _restart_service_and_wait(state["unit"], int(state["pid"]))
-            restarted.append((state["unit"], pid))
+            restarted[-1] = (state["unit"], pid)
             post_runtime = _service_runtime_snapshot(state["unit"])
             require(post_runtime["pid"] == pid and post_runtime["activeState"] == "active"
                     and post_runtime["subState"] == "running", "RUNNER_POST_RESTART_NOT_ACTIVE")

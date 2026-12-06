@@ -8,6 +8,20 @@ from scripts.ops.deploy import disdex_runner_scoped_order_enable as gate
 
 
 class SignedInventoryTests(TestCase):
+    def test_idle_lineage_preserves_cooldown_and_failure_history_and_rejects_owned_exposure(self):
+        record={"schema":"disdex-idle-priority-state/v2","runtimeSha":gate.IDLE_PREVIOUS_RUNTIME_SHA,
+                "updatedAt":10,"positions":[],"pending":None,"manualReview":None,
+                "lastAcceptedBySymbol":{"TAOUSDT":9},"failures":[{"message":"prior","occurredAt":9}]}
+        gate._validate_idle_flat_lineage(record,gate.IDLE_PREVIOUS_RUNTIME_SHA)
+        for field,value in [("positions",[{}]),("pending",{}),("manualReview","HOLD"),
+                            ("runtimeSha","f"*40),("lastAcceptedBySymbol",None)]:
+            with self.subTest(field=field),self.assertRaisesRegex(ValueError,"IDLE_STATE_LINEAGE"):
+                gate._validate_idle_flat_lineage({**record,field:value},gate.IDLE_PREVIOUS_RUNTIME_SHA)
+        updated={**record,"runtimeSha":gate.BUNDLE_SOURCE_SHA,"updatedAt":11}
+        gate._validate_idle_lineage_readback(record,updated,gate.BUNDLE_SOURCE_SHA)
+        with self.assertRaisesRegex(ValueError,"IDLE_STATE_LINEAGE_HISTORY_CHANGED"):
+            gate._validate_idle_lineage_readback(record,{**updated,"lastAcceptedBySymbol":{}},gate.BUNDLE_SOURCE_SHA)
+
     def test_activation_waits_for_the_real_dd_writer_without_accepting_unreconciled_mark(self):
         with mock.patch.object(gate,"_validate_live_dd_observer",side_effect=[
             ValueError("LIVE_DD_LEDGER_NOT_RECONCILED"),
