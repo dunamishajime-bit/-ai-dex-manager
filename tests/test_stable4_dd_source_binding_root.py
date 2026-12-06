@@ -34,13 +34,14 @@ class RootDdSourceBindingTests(unittest.TestCase):
     if str(p).endswith('stable4-live-dd-baseline.json'):return json.dumps(baseline).encode()
     if p==path:return path.read_bytes()
     return b'source'
-   if os.name=='nt':
-    original_lstat=Path.lstat
-    def linux_metadata(p,*a,**kw):
-     meta=original_lstat(p,*a,**kw)
-     if p==state/'dd-ledger.json':return SimpleNamespace(st_mode=0o100660,st_uid=0,st_size=meta.st_size)
-     return meta
-    stack.enter_context(patch.object(Path,'lstat',linux_metadata))
+   # This issuer-transition fixture models production-owned metadata. GitHub's
+   # unprivileged uid is not the VPS deploy uid; trust rejection is tested separately.
+   original_lstat=Path.lstat
+   def linux_metadata(p,*a,**kw):
+    meta=original_lstat(p,*a,**kw)
+    if p==state/'dd-ledger.json':return SimpleNamespace(st_mode=0o100660,st_uid=0,st_size=meta.st_size)
+    return meta
+   stack.enter_context(patch.object(Path,'lstat',linux_metadata))
    stack.enter_context(patch.object(mod,'BASE',base))
    stack.enter_context(patch.object(mod,'STATE',state))
    stack.enter_context(patch.object(mod,'DD_BINDING_ROOT',binding_root))
