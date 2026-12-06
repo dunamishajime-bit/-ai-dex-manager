@@ -69,7 +69,7 @@ jobs:
             scripts/ops/test_disdex_bundle_signed_inventory.py \
             scripts/ops/test_disdex_stable4_runner_bundle_workflow.py -v
           npx tsx tests/stable4-runner-bundle.test.ts
-          git fetch --no-tags --depth=1 origin 11aae8ed3f5bad555dd71cb997c27a28b51b8fc3
+          git fetch --no-tags --depth=1 origin f7da3b96b012a30ecbaa96f5c670ded5fee4020a
           python3 -B - <<'PY'
           import hashlib, json, subprocess
           from scripts.ops.deploy import disdex_runner_scoped_order_enable as gate
@@ -120,7 +120,7 @@ jobs:
           from pathlib import Path
           source, plan = sys.argv[1:]
           body=json.loads(Path('config/stable4-dd30-runner-bundle-manifest.json').read_text(encoding='utf-8'))
-          expected='4b526bba0ac059e9e4d7cd07fb90654f6bb37ff79cbacd5a852cf79d41f9f0b6'
+          expected='7ce860b61c567fabae3a590f64b6d7c09aa705d2c22c920132fa421b87683910'
           actual=hashlib.sha256(json.dumps(body,sort_keys=True,separators=(',',':'),ensure_ascii=True,allow_nan=False).encode('ascii')).hexdigest()
           assert plan == expected == actual, (plan, actual, expected)
           assert body['sourceSha'] == source

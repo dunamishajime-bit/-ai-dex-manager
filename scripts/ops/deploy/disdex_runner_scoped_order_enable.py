@@ -53,9 +53,9 @@ ACK = "I_ACK_REAL_MONEY_LIVE_ACTIVATION"
 # intentionally excluded because it has the independent H48 certificate path.
 BUNDLE_OPERATION = "STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE"
 BUNDLE_SCOPE = "STABLE4_SCOPED_RUNNERS"
-BUNDLE_SOURCE_SHA = "11aae8ed3f5bad555dd71cb997c27a28b51b8fc3"
+BUNDLE_SOURCE_SHA = "f7da3b96b012a30ecbaa96f5c670ded5fee4020a"
 # SHA-256 of the canonical bytes in config/stable4-dd30-runner-bundle-manifest.json.
-BUNDLE_PLAN_SHA256 = "4b526bba0ac059e9e4d7cd07fb90654f6bb37ff79cbacd5a852cf79d41f9f0b6"
+BUNDLE_PLAN_SHA256 = "7ce860b61c567fabae3a590f64b6d7c09aa705d2c22c920132fa421b87683910"
 
 # Pre-auth runtime safety contracts.  These checks are deliberately read-only and
 # run before the one-time Owner approval is redeemed.  They also run inside the
@@ -94,12 +94,12 @@ PINNED_SOURCE_BY_RUNNER = {
     "IDLE_PRIORITY_SHORT": BUNDLE_SOURCE_SHA,
 }
 PINNED_PLAN_BY_RUNNER = {
-    "V12_V4": "3a186316c0c0fae82c516488599c6f1ef128a685513c781ff6c6e8bd656f4eab",
-    "PENGU_V8": "3a186316c0c0fae82c516488599c6f1ef128a685513c781ff6c6e8bd656f4eab",
-    "QUALITY102_CAUSAL_V1": "3a186316c0c0fae82c516488599c6f1ef128a685513c781ff6c6e8bd656f4eab",
-    "V52": "3a186316c0c0fae82c516488599c6f1ef128a685513c781ff6c6e8bd656f4eab",
-    "FET_BRK48_RESIDUAL": "3a186316c0c0fae82c516488599c6f1ef128a685513c781ff6c6e8bd656f4eab",
-    "IDLE_PRIORITY_SHORT": "3a186316c0c0fae82c516488599c6f1ef128a685513c781ff6c6e8bd656f4eab",
+    "V12_V4": "f3ce6d05121d9990b14ffcf943dcd0c13c51f93cd22c4f71f9e4eeae40a9af3d",
+    "PENGU_V8": "f3ce6d05121d9990b14ffcf943dcd0c13c51f93cd22c4f71f9e4eeae40a9af3d",
+    "QUALITY102_CAUSAL_V1": "f3ce6d05121d9990b14ffcf943dcd0c13c51f93cd22c4f71f9e4eeae40a9af3d",
+    "V52": "f3ce6d05121d9990b14ffcf943dcd0c13c51f93cd22c4f71f9e4eeae40a9af3d",
+    "FET_BRK48_RESIDUAL": "f3ce6d05121d9990b14ffcf943dcd0c13c51f93cd22c4f71f9e4eeae40a9af3d",
+    "IDLE_PRIORITY_SHORT": "f3ce6d05121d9990b14ffcf943dcd0c13c51f93cd22c4f71f9e4eeae40a9af3d",
 }
 
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
@@ -703,11 +703,11 @@ def _shell_export_live_command(*, source_sha: str, release: str, command: str, i
 
 V52_PREORDER_BRIDGE = "scripts/disdex-stable4-python-order-preflight.ts"
 V52_INTEGRATED_MANIFEST = "docs/production/STABLE4_DD30_INTEGRATED_SOURCE_MANIFEST_20261123.json"
-BUNDLE_V52_MANIFEST_SHA256 = "9b790a67b8568afc24a55933a1e950a4d7b80b6a5e95eb6349813e04a751a736"
+BUNDLE_V52_MANIFEST_SHA256 = "ce1bf5a84d968be938a7aa827bcf3e8ba5c6839df65f4ebbc3e9805436cf71d4"
 BUNDLE_IDLE_ISSUER = "scripts/disdex-idle-r26-operational-issue.ts"
 BUNDLE_IDLE_ISSUER_SHA256 = "6367e45f660425d6b0466221edc3012b38664297848505a866b2d9bf41c87261"
 BUNDLE_IDLE_CONTROL_ISSUER = "disdex_idle_r26_operational_control_issuer.mjs"
-BUNDLE_IDLE_CONTROL_ISSUER_SHA256 = "143d3738db29574557dd5c505aade515affb3b58aa57a476457450c6adb3b9b4"
+BUNDLE_IDLE_CONTROL_ISSUER_SHA256 = "060bd4a21a40f3997b06474e5580e9b83c3ab2d4856235e94d4f9e3e1932fd88"
 
 
 def _bundle_file_metadata(path: Path, *, allow_bundle_gid_normalization: bool) -> os.stat_result:
@@ -1508,6 +1508,7 @@ def _migrate_flat_fet_state_if_needed(*, source_sha: str,
 IDLE_LIVE_STATE_PATH = Path("/var/lib/disdex/idle-priority/state.json")
 IDLE_RESIDUAL_LIVE_STATE_PATH = Path("/var/lib/disdex/idle-priority/residual-long-state.json")
 IDLE_PREVIOUS_RUNTIME_SHA = "8de75d21b838e495af70744f6381717ba5048292"
+IDLE_PRECEDING_BUNDLE_LINEAGE_SHA = "11aae8ed3f5bad555dd71cb997c27a28b51b8fc3"
 IDLE_VERIFIED_PRODUCTION_LINEAGE_SHA = "2609d22c25e20ea048eb6eca5be477c88597ff9c"
 IDLE_STATE_MIGRATOR_SHA256 = "bc68fb0c0d0f47306535f7b2bac45407641b6751061bba7402e0a850b7e85e32"
 IDLE_RESIDUAL_STATE_MIGRATOR_SHA256 = "d0bbbbf9ebaf7b7680e987b07525908ca8a34d61f54e43410bd9e717d1431313"
@@ -1548,7 +1549,7 @@ def _read_idle_flat_lineage(source_sha: str, *, residual: bool = False) -> tuple
     from_sha = before.get("runtimeSha")
     allowed = (source_sha, IDLE_PREVIOUS_RUNTIME_SHA)
     if not residual:
-        allowed += (IDLE_VERIFIED_PRODUCTION_LINEAGE_SHA,)
+        allowed += (IDLE_VERIFIED_PRODUCTION_LINEAGE_SHA, IDLE_PRECEDING_BUNDLE_LINEAGE_SHA)
     require(from_sha in allowed,
             "IDLE_STATE_LINEAGE_IDENTITY_INVALID")
     _validate_idle_flat_lineage(before, from_sha, residual=residual)

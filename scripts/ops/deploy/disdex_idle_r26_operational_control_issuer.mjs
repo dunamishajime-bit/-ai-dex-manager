@@ -3,8 +3,8 @@ import {open,lstat,realpath,mkdir,link,unlink} from "node:fs/promises";
 import {createHash,generateKeyPairSync,createPublicKey,randomUUID} from "node:crypto";
 import {pathToFileURL} from "node:url";
 
-const RUNTIME_SHA="11aae8ed3f5bad555dd71cb997c27a28b51b8fc3";
-const MANIFEST_SHA256="9b790a67b8568afc24a55933a1e950a4d7b80b6a5e95eb6349813e04a751a736";
+const RUNTIME_SHA="f7da3b96b012a30ecbaa96f5c670ded5fee4020a";
+const MANIFEST_SHA256="ce1bf5a84d968be938a7aa827bcf3e8ba5c6839df65f4ebbc3e9805436cf71d4";
 const READINESS_SHA256="27b7f882cfeed40fa5b5c23a2987099a7641b7b470d63fcd70fa0110b9ce09cc";
 const SUPPLEMENT=Object.freeze({
   "config/idlePriorityShortPolicy.ts": "6e08ee22503bc44da771cad89320f9d53ac75682881a5efd6eeaf6286e7d7aa8",
