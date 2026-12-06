@@ -74,6 +74,25 @@ class SignedInventoryTests(TestCase):
         with self.assertRaisesRegex(ValueError,"IDLE_STATE_LINEAGE_HISTORY_CHANGED"):
             gate._validate_idle_lineage_readback(record,{**updated,"lastAcceptedBySymbol":{}},gate.BUNDLE_SOURCE_SHA)
 
+    def test_idle_readiness_accepts_audited_production_lineage_only(self):
+        current = "2609d22c25e20ea048eb6eca5be477c88597ff9c"
+        record = {"schema": "disdex-idle-priority-state/v2", "runtimeSha": current,
+                  "updatedAt": 10, "positions": [], "pending": None, "manualReview": None,
+                  "lastAcceptedBySymbol": {"TAOUSDT": 9}, "failures": []}
+        state_path = mock.Mock()
+        state_path.exists.return_value = True
+        state_path.lstat.return_value = SimpleNamespace(st_mode=stat.S_IFREG | 0o600, st_uid=1000, st_size=100)
+        with mock.patch.object(gate, "IDLE_LIVE_STATE_PATH", state_path), \
+             mock.patch.object(gate, "read_json", return_value=(record, b"state")):
+            self.assertEqual(gate._read_idle_flat_lineage(gate.BUNDLE_SOURCE_SHA), (record, b"state"))
+            record["runtimeSha"] = "f" * 40
+            with self.assertRaisesRegex(ValueError, "IDLE_STATE_LINEAGE_IDENTITY_INVALID"):
+                gate._read_idle_flat_lineage(gate.BUNDLE_SOURCE_SHA)
+            record["runtimeSha"] = current
+            record["positions"] = [{}]
+            with self.assertRaisesRegex(ValueError, "IDLE_STATE_LINEAGE_NOT_FLAT"):
+                gate._read_idle_flat_lineage(gate.BUNDLE_SOURCE_SHA)
+
     def test_activation_waits_for_the_real_dd_writer_without_accepting_unreconciled_mark(self):
         with mock.patch.object(gate,"_validate_live_dd_observer",side_effect=[
             ValueError("LIVE_DD_LEDGER_NOT_RECONCILED"),

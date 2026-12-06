@@ -1507,6 +1507,7 @@ def _migrate_flat_fet_state_if_needed(*, source_sha: str,
 
 IDLE_LIVE_STATE_PATH = Path("/var/lib/disdex/idle-priority/state.json")
 IDLE_PREVIOUS_RUNTIME_SHA = "8de75d21b838e495af70744f6381717ba5048292"
+IDLE_VERIFIED_PRODUCTION_LINEAGE_SHA = "2609d22c25e20ea048eb6eca5be477c88597ff9c"
 IDLE_STATE_MIGRATOR_SHA256 = "bc68fb0c0d0f47306535f7b2bac45407641b6751061bba7402e0a850b7e85e32"
 
 
@@ -1527,22 +1528,34 @@ def _validate_idle_lineage_readback(before: dict[str, Any], after: dict[str, Any
     require(history(before) == history(after), "IDLE_STATE_LINEAGE_HISTORY_CHANGED")
 
 
-def _migrate_idle_execution_lineage(*, source_sha: str, venue: dict[str, Any]) -> dict[str, Any]:
-    require(source_sha == BUNDLE_SOURCE_SHA and venue.get("positions") == venue.get("orders") == 0
-            and type(venue.get("observedAt")) is int and 0 <= _now_ms() - venue["observedAt"] <= 120_000,
-            "IDLE_STATE_LINEAGE_REQUIRES_FRESH_SIGNED_FLAT")
+def _read_idle_flat_lineage(source_sha: str) -> tuple[dict[str, Any] | None, bytes]:
+    require(source_sha == BUNDLE_SOURCE_SHA, "IDLE_STATE_LINEAGE_TARGET_INVALID")
     path = IDLE_LIVE_STATE_PATH
     if not path.exists() and not path.is_symlink():
-        return {"status":"IDLE_STATE_LINEAGE_ABSENT"}
+        return None, b""
     meta = path.lstat()
     require(stat.S_ISREG(meta.st_mode) and meta.st_uid in (0,1000)
             and not meta.st_mode & 0o022 and 0 < meta.st_size <= 2_000_000,
             "IDLE_STATE_LINEAGE_FILE_UNSAFE")
     before, before_raw = read_json(path)
-    if before.get("runtimeSha") == source_sha:
-        _validate_idle_flat_lineage(before, source_sha)
+    from_sha = before.get("runtimeSha")
+    require(from_sha in (source_sha, IDLE_PREVIOUS_RUNTIME_SHA, IDLE_VERIFIED_PRODUCTION_LINEAGE_SHA),
+            "IDLE_STATE_LINEAGE_IDENTITY_INVALID")
+    _validate_idle_flat_lineage(before, from_sha)
+    return before, before_raw
+
+
+def _migrate_idle_execution_lineage(*, source_sha: str, venue: dict[str, Any]) -> dict[str, Any]:
+    require(source_sha == BUNDLE_SOURCE_SHA and venue.get("positions") == venue.get("orders") == 0
+            and type(venue.get("observedAt")) is int and 0 <= _now_ms() - venue["observedAt"] <= 120_000,
+            "IDLE_STATE_LINEAGE_REQUIRES_FRESH_SIGNED_FLAT")
+    path = IDLE_LIVE_STATE_PATH
+    before, before_raw = _read_idle_flat_lineage(source_sha)
+    if before is None:
+        return {"status":"IDLE_STATE_LINEAGE_ABSENT"}
+    from_sha = before["runtimeSha"]
+    if from_sha == source_sha:
         return {"status":"IDLE_STATE_SHA_MIGRATE_ALREADY_CURRENT","toSha":source_sha}
-    _validate_idle_flat_lineage(before, IDLE_PREVIOUS_RUNTIME_SHA)
     release = RELEASE_ROOT / source_sha
     script = release / "scripts/disdex-idle-priority-short-state-migrate.ts"
     _trusted_runtime_component(script, label="IDLE_STATE_MIGRATOR")
@@ -1558,7 +1571,7 @@ def _migrate_idle_execution_lineage(*, source_sha: str, venue: dict[str, Any]) -
     require(result.returncode == 0, "IDLE_STATE_LINEAGE_MIGRATOR_FAILED")
     proof = json.loads(result.stdout.strip().splitlines()[-1])
     require(proof.get("status") == "IDLE_STATE_SHA_MIGRATE_PASS"
-            and proof.get("fromSha") == IDLE_PREVIOUS_RUNTIME_SHA and proof.get("toSha") == source_sha
+            and proof.get("fromSha") == from_sha and proof.get("toSha") == source_sha
             and all(proof.get(k) == 0 for k in ("ordersSent", "cancelsSent", "positionChangesSent"))
             and backup.read_bytes() == before_raw, "IDLE_STATE_LINEAGE_BACKUP_OR_PROOF_INVALID")
     _validate_idle_lineage_readback(before, read_json(path)[0], source_sha)
@@ -2488,6 +2501,7 @@ def _bundle_readiness_preflight() -> dict[str, Any]:
                     for relative in (V52_INTEGRATED_MANIFEST, V52_PREORDER_BRIDGE)
                 )
             if runner == "IDLE_PRIORITY_SHORT":
+                _read_idle_flat_lineage(entry["sourceSha"])
                 metadata_normalization_required |= _verify_bundle_idle_issuer(release)
             pid = _validate_service_before(unit, release)
             runtime = _service_runtime_snapshot(unit)
