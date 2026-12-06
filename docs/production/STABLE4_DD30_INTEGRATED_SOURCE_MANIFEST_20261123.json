@@ -107,7 +107,7 @@
     "lib/hype-h48-live-sizing-evidence.ts": "e41fb871db89a9d4519ce938fc65bb5eca8e969cdd947a2bc51b32ace381e82b",
     "lib/hype-h48-native-stop8-coordinator.ts": "360fbd48490b8417fea9299fc9c66a7b5a97c84baa7ede026efdcab2ed9f9321",
     "lib/hype-h48-shadow-market.ts": "6f082d515111c4ba6bddd737e4d7f1f852982b6cd48b1b2a48c1d0f0fa58d226",
-    "scripts/disdex-hype-h48-native-live.ts": "9d3c830df44eb4327529c1b8c2b886ec693762343f77845ff8230d037772fbf3",
+    "scripts/disdex-hype-h48-native-live.ts": "3d58e192efd7351a1e82dd416d2f039af0cdfa64b3e6aaafdfad5119ae577f0c",
     "lib/v12-v4-hype-native-peer.ts": "53a6108116ee4881fef618afd3a79c6678d82af485cfcb6f0a75c850602963a7",
     "lib/v12-v4-peer-state-owners.ts": "42aa3bc046a6ec634ec1dca890c1e2f78ace4d2ca33af3de5e253c99ec977d88",
     "lib/v12-v4-peer-service-attestation.ts": "f176f30dbc0004e97c48cb0efc97819d04c6581f58e9f92e1a2639b34d7842e4",

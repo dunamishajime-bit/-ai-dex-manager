@@ -154,8 +154,15 @@ async function main(){
   }
   const initial=await store.load();
   if(initial.mode==="FLAT"){
-    const authorization=await checkH48Stop8RootAuthorizationEvidence(sourceSha,planSha256);
-    if(!authorization.killSwitchSha256)fail("EXACT_SCOPED_HOLD_PERMIT_REQUIRED");
+    if(process.env.DISDEX_H48_SCOPED_PREACTIVATION==="true"){
+      // The Root transaction may collect actual decision cycles before the
+      // permit is committed. Every entry still requires the separate permit
+      // in H48LiveSizingEvidence and the native order executor.
+      await checkH48Stop8ScopedCertificateEvidence(sourceSha,planSha256);
+    }else{
+      const authorization=await checkH48Stop8RootAuthorizationEvidence(sourceSha,planSha256);
+      if(!authorization.killSwitchSha256)fail("EXACT_SCOPED_HOLD_PERMIT_REQUIRED");
+    }
   }
   const delay=createInterruptibleDelay();
   let stopping=false;
