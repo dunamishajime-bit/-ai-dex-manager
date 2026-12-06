@@ -53,9 +53,9 @@ ACK = "I_ACK_REAL_MONEY_LIVE_ACTIVATION"
 # intentionally excluded because it has the independent H48 certificate path.
 BUNDLE_OPERATION = "STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE"
 BUNDLE_SCOPE = "STABLE4_SCOPED_RUNNERS"
-BUNDLE_SOURCE_SHA = "2609d22c25e20ea048eb6eca5be477c88597ff9c"
+BUNDLE_SOURCE_SHA = "11aae8ed3f5bad555dd71cb997c27a28b51b8fc3"
 # SHA-256 of the canonical bytes in config/stable4-dd30-runner-bundle-manifest.json.
-BUNDLE_PLAN_SHA256 = "64509fc6d8eeada29eb46550b69aaef7fdf60ad9b2f40002e7e706ce18d61fb5"
+BUNDLE_PLAN_SHA256 = "4b526bba0ac059e9e4d7cd07fb90654f6bb37ff79cbacd5a852cf79d41f9f0b6"
 
 # Pre-auth runtime safety contracts.  These checks are deliberately read-only and
 # run before the one-time Owner approval is redeemed.  They also run inside the
@@ -94,12 +94,12 @@ PINNED_SOURCE_BY_RUNNER = {
     "IDLE_PRIORITY_SHORT": BUNDLE_SOURCE_SHA,
 }
 PINNED_PLAN_BY_RUNNER = {
-    "V12_V4": "9ff715856617890b32a83951f5cf24b358d6ef8d85235c2a6cf84df7c7b40ffa",
-    "PENGU_V8": "9ff715856617890b32a83951f5cf24b358d6ef8d85235c2a6cf84df7c7b40ffa",
-    "QUALITY102_CAUSAL_V1": "9ff715856617890b32a83951f5cf24b358d6ef8d85235c2a6cf84df7c7b40ffa",
-    "V52": "9ff715856617890b32a83951f5cf24b358d6ef8d85235c2a6cf84df7c7b40ffa",
-    "FET_BRK48_RESIDUAL": "9ff715856617890b32a83951f5cf24b358d6ef8d85235c2a6cf84df7c7b40ffa",
-    "IDLE_PRIORITY_SHORT": "9ff715856617890b32a83951f5cf24b358d6ef8d85235c2a6cf84df7c7b40ffa",
+    "V12_V4": "3a186316c0c0fae82c516488599c6f1ef128a685513c781ff6c6e8bd656f4eab",
+    "PENGU_V8": "3a186316c0c0fae82c516488599c6f1ef128a685513c781ff6c6e8bd656f4eab",
+    "QUALITY102_CAUSAL_V1": "3a186316c0c0fae82c516488599c6f1ef128a685513c781ff6c6e8bd656f4eab",
+    "V52": "3a186316c0c0fae82c516488599c6f1ef128a685513c781ff6c6e8bd656f4eab",
+    "FET_BRK48_RESIDUAL": "3a186316c0c0fae82c516488599c6f1ef128a685513c781ff6c6e8bd656f4eab",
+    "IDLE_PRIORITY_SHORT": "3a186316c0c0fae82c516488599c6f1ef128a685513c781ff6c6e8bd656f4eab",
 }
 
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
@@ -707,7 +707,7 @@ BUNDLE_V52_MANIFEST_SHA256 = "8f82b31423a145c1989778282031a908d2149e93880524d990
 BUNDLE_IDLE_ISSUER = "scripts/disdex-idle-r26-operational-issue.ts"
 BUNDLE_IDLE_ISSUER_SHA256 = "6367e45f660425d6b0466221edc3012b38664297848505a866b2d9bf41c87261"
 BUNDLE_IDLE_CONTROL_ISSUER = "disdex_idle_r26_operational_control_issuer.mjs"
-BUNDLE_IDLE_CONTROL_ISSUER_SHA256 = "8cd76e19f88d69d3450d1eee475cca47f03cbefcd6588c8b1d769bf7a9c5a68a"
+BUNDLE_IDLE_CONTROL_ISSUER_SHA256 = "143d3738db29574557dd5c505aade515affb3b58aa57a476457450c6adb3b9b4"
 
 
 def _v52_bridge_file_metadata(path: Path, *, allow_bundle_gid_normalization: bool) -> os.stat_result:
@@ -2134,7 +2134,7 @@ def _legacy_archive_destination(path: Path, run_id: str) -> Path:
     return path.with_name(path.name + ".retired-" + run_id)
 
 
-def _validate_v4_live_evidence(release: Path, source_sha: str) -> None:
+def _validate_v4_live_evidence(release: Path, source_sha: str, *, bundle: bool = False) -> None:
     """Run the candidate's own read-only certificate checks as the service user."""
     tsx = _validate_tsx_runtime_for_release(release=release, tsx=release / "node_modules/.bin/tsx")
     probe = """
@@ -2149,7 +2149,12 @@ async function verify() {
       throw new Error("V4_TIME37_APPROVAL_SHA_MISSING_OR_MISMATCH");
     throw error;
   }
-  await readV4ProductionCertificate(sha);
+  const certificate = await readV4ProductionCertificate(sha);
+  const bundlePlan = process.env.DISDEX_EXPECTED_V4_BUNDLE_PLAN_SHA256;
+  if (bundlePlan && (certificate.schema !== "disdex-v12-v4-production-certification/v5" ||
+      certificate.scopedHold.bundlePlanSha256 !== bundlePlan ||
+      certificate.scopedHold.runnerPlanSha256 !== process.env.DISDEX_EXPECTED_V4_CHILD_PLAN_SHA256))
+    throw new Error("V4_SCOPED_CERTIFICATE_BUNDLE_BINDING_MISMATCH");
   console.log("V4_LIVE_EVIDENCE_VALID");
 }
 verify().catch(error => {
@@ -2158,9 +2163,13 @@ verify().catch(error => {
   process.exitCode = 1;
 });
 """
+    env = {"PATH": "/usr/bin:/bin", "DISDEX_EXPECTED_V4_SHA": source_sha}
+    if bundle:
+        env.update(DISDEX_EXPECTED_V4_BUNDLE_PLAN_SHA256=BUNDLE_PLAN_SHA256,
+                   DISDEX_EXPECTED_V4_CHILD_PLAN_SHA256=PINNED_PLAN_BY_RUNNER["V12_V4"])
     result = subprocess.run(
         ["/usr/sbin/runuser", "-u", "deploy", "--", "/usr/bin/node", str(tsx), "-e", probe],
-        cwd=str(release), env={"PATH": "/usr/bin:/bin", "DISDEX_EXPECTED_V4_SHA": source_sha},
+        cwd=str(release), env=env,
         capture_output=True, text=True, timeout=20, check=False,
     )
     if result.returncode == 0 and result.stdout.strip() == "V4_LIVE_EVIDENCE_VALID":
@@ -2290,7 +2299,7 @@ def _bundle_preflight_runner(*, approval: dict[str, Any], token_payload: dict[st
     _validate_common_wiring(unit, runner)
     _validate_shared_safety()
     if runner == "V12_V4":
-        _validate_v4_live_evidence(locations["release"], source_sha)
+        _validate_v4_live_evidence(locations["release"], source_sha, bundle=True)
     if runner == "V52":
         _verified_v52_bridge_sha256(locations["release"])
     for key in ("overlay_source", "v96_overlay", "permit_module", "env", "dropin", "permit", "receipt"):
@@ -2456,7 +2465,7 @@ def _bundle_readiness_preflight() -> dict[str, Any]:
             release = RELEASE_ROOT / entry["sourceSha"]
             metadata_normalization_required = _validate_candidate_source_for_readiness(entry["sourceSha"])
             if runner == "V12_V4":
-                _validate_v4_live_evidence(release, entry["sourceSha"])
+                _validate_v4_live_evidence(release, entry["sourceSha"], bundle=True)
             if runner == "V52":
                 _verified_v52_bridge_sha256(release, allow_bundle_gid_normalization=True)
                 metadata_normalization_required |= any(
