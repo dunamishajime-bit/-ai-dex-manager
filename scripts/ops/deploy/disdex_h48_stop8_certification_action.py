@@ -96,7 +96,7 @@ def main(env):
     ci_run = check(env.get("H48_CONTROL_CI"), RUN, "H48_STOP8_CONTROL_CI_INVALID")
     runtime_ci = check(env.get("H48_RUNTIME_CI"), RUN, "H48_STOP8_RUNTIME_CI_INVALID")
     run = check(env.get("GITHUB_RUN_ID"), RUN, "H48_STOP8_RUN_INVALID")
-    mode = check(env.get("H48_MODE"), r"preflight|publish|permit-preflight|prepare-unit", "H48_STOP8_MODE_INVALID")
+    mode = check(env.get("H48_MODE"), r"preflight|publish|permit-preflight|prepare-unit|bind-dd", "H48_STOP8_MODE_INVALID")
     port = check(env.get("H48_VPS_PORT") or "22", r"[0-9]{1,5}", "H48_STOP8_PORT_INVALID")
     require(int(port) in range(1, 65536) and env.get("H48_VPS_HOST") == HOST, "H48_STOP8_VPS_IDENTITY_MISMATCH")
     runtime, goal_hash, plan_hash, plan = load_campaign(Path.cwd() / "owner-plan-candidate", control, goal_id)
@@ -156,7 +156,7 @@ def main(env):
                         and all(type(metadata.get(k)) is int and metadata[k] == 0
                                 for k in ("ordersSent", "cancelsSent", "positionChangesSent")),
                         "H48_STOP8_IMMUTABLE_RECEIPT_INVALID")
-            root_mode = "permit-preflight" if mode == "prepare-unit" else mode
+            root_mode = "permit-preflight" if mode in ("prepare-unit", "bind-dd") else mode
             response = remote(["python3", "-c", RUN_ROOT, "--" + root_mode, runtime, plan_hash, goal_id, run],
                               token.encode("ascii"), capture=True)
             receipt = json.loads(response.stdout)
@@ -179,6 +179,15 @@ def main(env):
                                 for k in ("ordersSent", "cancelsSent", "positionChangesSent")),
                         "H48_STOP8_INACTIVE_UNIT_RECEIPT_INVALID")
                 print(f"H48_STOP8_INACTIVE_NATIVE_UNIT_PREPARED runtime={runtime} ordersEnabled=false", flush=True)
+            if mode == "bind-dd":
+                binder = Path(__file__).with_name("disdex_stable4_live_dd_prepare.py").read_text(encoding="utf-8")
+                binder += '\nimport sys\nprint(json.dumps(bind_live_dd_source(sys.argv[1], "HYPE", sys.argv[2])))\n'
+                bound = json.loads(remote(["python3", "-c", binder, runtime, goal_id], capture=True).stdout)
+                require(bound.get("status") in ("DD_SOURCE_BINDING_CREATED", "EXISTING_DD_BINDING_PRESERVED")
+                        and bound.get("orderAuthority") is False and bound.get("resetsAccounting") is False
+                        and bound.get("runtimeSha", runtime) == runtime and bound.get("runner", "HYPE") == "HYPE",
+                        "H48_STOP8_DD_BINDING_RECEIPT_INVALID")
+                print(f"H48_STOP8_DD_SOURCE_READY runtime={runtime} ordersEnabled=false", flush=True)
             finished = True
         finally:
             try:

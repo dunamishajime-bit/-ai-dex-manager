@@ -6,6 +6,7 @@ on:
       - '.github/workflows/disdex-stable4-h48-stop8-certification.yml'
       - 'scripts/ops/deploy/disdex_h48_stop8_certification_action.py'
       - 'scripts/ops/deploy/disdex_h48_stop8_native_unit.py'
+      - 'scripts/ops/deploy/disdex_stable4_live_dd_prepare.py'
       - 'tests/test_disdex_h48_stop8_certification_action.py'
       - 'tests/test_disdex_h48_stop8_native_unit.py'
       - 'scripts/disdex-hype-h48-stop8-issue-certificate.ts'
@@ -27,7 +28,7 @@ on:
       mode:
         description: Root proof operation without order activation
         type: choice
-        options: [preflight, publish, permit-preflight, prepare-unit]
+        options: [preflight, publish, permit-preflight, prepare-unit, bind-dd]
         default: preflight
 
 permissions:
