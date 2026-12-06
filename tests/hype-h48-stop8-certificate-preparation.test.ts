@@ -112,6 +112,21 @@ test("preexisting permit, partial artifact, and busy lock reject without new rec
  }
 });
 
+test("a receipt publication failure removes only this attempt's uncommitted certificate files",async()=>{
+ const dir=await mkdtemp(join(tmpdir(),"h48-install-rollback-"));
+ const missing=join(dir,"not-yet-created");
+ const p={plan:join(dir,"plan.json"),certificate:join(dir,"cert.json"),receipt:join(missing,"receipt.json"),
+  permit:join(dir,"permit.json"),lock:join(dir,"lock")};
+ try{
+   await assert.rejects(installH48CertificateOnly(input,p),{code:"ENOENT"});
+   for(const path of [p.plan,p.certificate,p.receipt,p.permit])await assert.rejects(lstat(path),{code:"ENOENT"});
+   await mkdir(missing);
+   const result=await installH48CertificateOnly(input,p);
+   assert.equal(result.orderAuthority,false);
+   assert.deepEqual(await readFile(p.plan),bytes);
+ }finally{await rm(dir,{recursive:true,force:true})}
+});
+
 import {validateH48ProtectedShadowPlan} from "../lib/hype-h48-stop8-certificate-plan";
 test("protected shadow requires exact independently pinned canonical plan",()=>{
  assert.deepEqual(validateH48ProtectedShadowPlan(bytes,sha,digest),{planSha256:digest,orderAuthority:false});
