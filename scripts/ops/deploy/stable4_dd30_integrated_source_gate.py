@@ -10,6 +10,10 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 MANIFEST = ROOT / "docs/production/STABLE4_DD30_INTEGRATED_SOURCE_MANIFEST_20261123.json"
 REQUIRED_TOKENS = {
+    "scripts/ops/deploy/disdex_runner_scoped_order_enable.py": ["_validate_live_dd_observer","DISDEX_STABLE4_DD_PREORDER_REQUIRED=true"],
+    ".github/workflows/disdex-stable4-dd30-monitor-cutover.yml": ["prepare-accounting","claim_goal_release"],
+    "scripts/ops/deploy/disdex_stable4_dd30_monitor_cutover.py": ["prepare_live_accounting_transaction","ROOT_PLAN_CONTENT_DIGEST_MISMATCH"],
+    "lib/runner-order-permit.ts": ["validateRunnerBundleActivation","bundleActivationPlanSha256"],
     "lib/stable4-live-dd-baseline.ts": ["buildFlatLiveDdBaseline","FIRST_NATIVE_ACCOUNTING_ACTIVATION_FLAT","historicalRunnerPnlCertified:false"],
     "scripts/disdex-stable4-live-dd-baseline.ts": ["EXISTING_DD_MIGRATION_REQUIRED","O_EXCL","BASELINE_APPROVED_GLOBAL_HOLD_REQUIRED"],
     "scripts/ops/deploy/disdex_stable4_live_dd_prepare.py": ["prepare_live_accounting","--no-fork --exclusive --nonblock","DD_WRITER_THREE_REAL_OBSERVATIONS_REQUIRED"],

@@ -711,7 +711,12 @@ def _live_runtime_contract(*, runner: str, source_sha: str, unit: str) -> tuple[
     require(runner in RUNNER_SPECS, "RUNNER_LIVE_CONTRACT_NOT_SUPPORTED")
     require(SHA_RE.fullmatch(source_sha) is not None, "SOURCE_SHA_INVALID")
     release = f"/home/deploy/disdex-trading/releases/{source_sha}"
+    dd_runner = {"V12_V4": "V4", "PENGU_V8": "PENGU", "QUALITY102_CAUSAL_V1": "Q102",
+                 "V52": "V52", "FET_BRK48_RESIDUAL": "FET", "IDLE_PRIORITY_SHORT": "IDLE"}[runner]
     shared = [
+        "Environment=DISDEX_STABLE4_DD_PREORDER_REQUIRED=true",
+        f"Environment=DISDEX_STABLE4_DD_RUNNER={dd_runner}",
+        "Environment=DISDEX_STABLE4_DD_STATE_PATH=/var/lib/disdex/shared/stable4-live/dd-ledger.json",
         f"Environment=DISDEX_RELEASE_SHA={source_sha}",
         f"Environment=DISDEX_RUNTIME_COMMIT_SHA={source_sha}",
         f"Environment=DISDEX_RUNTIME_SHA={source_sha}",
@@ -1999,6 +2004,7 @@ def _preflight(*, approval_id: str, run_id: str, token: str, runner: str,
     )
     _validate_common_wiring(unit, runner)
     _validate_shared_safety()
+    _validate_live_dd_observer(source_sha)
     venue = _safe_flat_get(locations["release"])
     for key in ("overlay_source", "v96_overlay", "permit_module", "env", "dropin", "permit", "receipt"):
         path = locations[key]
@@ -2119,6 +2125,41 @@ def _bundle_readiness_summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def _validate_live_dd_observer(source_sha: str) -> None:
+    """Independent Root readiness; observing a bridge call cannot grant orders."""
+    require(SHA_RE.fullmatch(source_sha) is not None, "LIVE_DD_SOURCE_INVALID")
+    release = RELEASE_ROOT / source_sha
+    manifest_path = release / "docs/production/STABLE4_DD30_INTEGRATED_SOURCE_MANIFEST_20261123.json"
+    require(manifest_path.is_file() and not manifest_path.is_symlink(), "LIVE_DD_MANIFEST_MISSING")
+    manifest = json.loads(manifest_path.read_bytes())
+    for relative in ("lib/stable4-live-preorder-dd.ts", "lib/aster-v3-client.ts"):
+        path = release / relative
+        require(path.is_file() and not path.is_symlink(), "LIVE_DD_ORDER_PATH_MISSING")
+        meta = path.stat()
+        require(meta.st_uid == 0 and not meta.st_mode & 0o222, "LIVE_DD_ORDER_PATH_NOT_IMMUTABLE")
+        actual = hashlib.sha256(path.read_bytes().replace(bytes([13, 10]), bytes([10]))).hexdigest()
+        require(actual == (manifest.get("sourceSha256") or {}).get(relative), "LIVE_DD_ORDER_PATH_DIGEST_MISMATCH")
+    path = Path("/var/lib/disdex/shared/stable4-live/dd-ledger.json")
+    st = path.lstat()
+    require(stat.S_ISREG(st.st_mode) and not path.is_symlink() and st.st_uid in (0, 1000)
+            and not st.st_mode & 0o007 and st.st_size < 8_000_000, "LIVE_DD_LEDGER_UNTRUSTED")
+    snapshot = json.loads(path.read_bytes())
+    state = snapshot.get("state") or {}
+    evidence = snapshot.get("liveEvidence") or {}
+    stamp = state.get("updatedAt")
+    require(snapshot.get("schema") == "stable4-cumulative-dd-ledger/v1"
+            and state.get("schema") == "disdex-runner-cumulative-dd/v1"
+            and state.get("releaseSha") == source_sha, "LIVE_DD_LEDGER_SOURCE_MISMATCH")
+    require(type(stamp) is int and 0 < stamp <= _now_ms() and _now_ms()-stamp <= 120_000,
+            "LIVE_DD_LEDGER_NOT_FRESH")
+    require(evidence.get("source") == "SIGNED_LIVE_ACCOUNT_MTM_SINCE_BASELINE"
+            and evidence.get("status") == "RECONCILED", "LIVE_DD_LEDGER_NOT_RECONCILED")
+    runtime = _service_runtime_snapshot("disdex-stable4-live-dd-writer.service")
+    require(runtime["activeState"] == "active" and runtime["subState"] == "running"
+            and runtime["pid"] == evidence.get("writerPid")
+            and runtime["workingDirectory"] == str(release), "LIVE_DD_WRITER_RUNTIME_MISMATCH")
+
+
 def _bundle_readiness_preflight() -> dict[str, Any]:
     """Check all six pinned Runner units without redeeming or mutating anything."""
     require(os.geteuid() == 0, "ROOT_REQUIRED")
@@ -2128,6 +2169,7 @@ def _bundle_readiness_preflight() -> dict[str, Any]:
         # to remain active and the signed account diagnostic is GET-only.
         _read_hold_for_source(BUNDLE_SOURCE_SHA)
         _validate_shared_safety()
+        _validate_live_dd_observer(BUNDLE_SOURCE_SHA)
         # The bundle approval SHA is the signed integration target, while the
         # readiness GET must be executed from an actually installed candidate
         # release.  Use the first pinned bundle Runner (V4) instead of assuming
@@ -2181,6 +2223,7 @@ def _bundle_preflight(*, approval_id: str, run_id: str, token: str,
                       permit_module_path: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     require(os.geteuid() == 0, "ROOT_REQUIRED")
     approval, payload = _bundle_authorize(approval_id=approval_id, run_id=run_id, token=token)
+    _validate_live_dd_observer(BUNDLE_SOURCE_SHA)
     rows: list[dict[str, Any]] = []
     for entry in BUNDLE_ENTRIES:
         rows.append(_bundle_preflight_runner(

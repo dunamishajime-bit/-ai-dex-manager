@@ -475,12 +475,21 @@ def normalize_inventory(value: dict) -> dict:
 
 
 def signed_get() -> tuple[str, str]:
-    release = CURRENT.resolve()
-    require(release.is_dir() and str(release).startswith(str(BASE) + "/"), "CURRENT_RELEASE_INVALID")
+    # Trading current and per-Runner immutable pins may intentionally differ.
+    # Use the active audited V4 pin for GET diagnostics, never a stale UI/global pointer.
+    pins = read_json(PINS)
+    row = (pins.get("runners") or {}).get("V12_V4") or {}
+    sha = str(row.get("sha") or "")
+    require(TARGET_SHA_RE.fullmatch(sha) is not None
+            and row.get("serviceUnit") == f"disdex-v12-v4@{sha}.service", "SIGNED_GET_PIN_INVALID")
+    release = BASE / sha
+    require(release.is_dir() and not release.is_symlink(), "SIGNED_GET_RELEASE_INVALID")
     command = (
         "set -ae; for f in /etc/disdex/disdex-v13d-v11eq-v96.env "
         "/etc/disdex/disdex-v12-pengu-v2-v52.env /etc/disdex/disdex-v12-v4.env; do . \"$f\"; done; "
-        "set +a; exec /usr/bin/node " + str(release / "node_modules/tsx/dist/cli.mjs") +
+        "set +a; export DISDEX_ACCOUNT_LOCK_PATH=/var/lib/disdex/shared/account-order.lock "
+        "DISDEX_ASTER_GLOBAL_RATE_BUDGET_PATH=/var/lib/disdex/shared/aster-rate-budget.json; "
+        "exec /usr/bin/node " + str(release / "node_modules/tsx/dist/cli.mjs") +
         " scripts/disdex-aster-readonly-account-diagnostic.ts"
     )
     proc = subprocess.run(["/bin/bash", "-c", command], cwd=release, capture_output=True, text=True, timeout=65)
@@ -1610,12 +1619,41 @@ def execute(target: str, plan: dict, execution_plan_sha256: str, tar_path: Path,
         raise ContractError("CUTOVER_BLOCKED:" + safe_text(exc)) from exc
 
 
+def prepare_live_accounting_transaction(target: str, plan: dict, goal_id: str) -> None:
+    require(os.geteuid() == 0, "ACCOUNTING_PREPARATION_ROOT_REQUIRED")
+    require(plan.get("ownerGoalId") == goal_id, "ACCOUNTING_GOAL_ID_MISMATCH")
+    require(plan.get("operationalAccounting") == {
+        "mode": "READ_ONLY_SIGNED_MTM", "initialization": "FIRST_FLAT_ACTIVATION_ONLY",
+        "existingLedger": "PRESERVE_OR_REQUIRE_FORMAL_MIGRATION",
+        "ordersEnabled": False, "writerUnit": "disdex-stable4-live-dd-writer.service",
+        "requireDistinctProcessingCycles": 3,
+    }, "ACCOUNTING_PREPARATION_PLAN_REQUIRED")
+    pins_raw, _plan_raw, hold_raw, inventory, _states, old_units, _margin = baseline(target, plan)
+    units = target_units(target)
+    require(old_units == units, "ACCOUNTING_REQUIRES_TARGET_MONITOR_GENERATION")
+    paths = evidence_paths(target)
+    for runner, unit in units.items():
+        validate_target_unit(unit, target, runner)
+        verify_environment(unit, runner)
+        validate_evidence(paths[runner], target, runner)
+    from disdex_stable4_live_dd_prepare import prepare_live_accounting
+    result = prepare_live_accounting(target, goal_id, hashlib.sha256(hold_raw).hexdigest())
+    after, _hold, hold_digest = hold_snapshot()
+    require(after == hold_raw, "GLOBAL_HOLD_CHANGED_DURING_ACCOUNTING_PREPARATION")
+    reads = [signed_get() for _ in range(3)]
+    require(all(value[1] == inventory for value in reads) and len({value[0] for value in reads}) == 3,
+            "ACCOUNTING_FINAL_SIGNED_READS_NOT_STABLE")
+    result["globalHoldDigest"] = hold_digest
+    print(json.dumps(result, sort_keys=True))
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--preflight-readonly", action="store_true")
     group.add_argument("--repair-shared-risk", action="store_true")
     group.add_argument("--execute-approved", action="store_true")
+    group.add_argument("--prepare-live-accounting", action="store_true")
     parser.add_argument("--target-sha", required=True)
     parser.add_argument("--plan", type=Path, required=True)
     parser.add_argument("--execution-plan-sha256", required=True)
@@ -1627,10 +1665,15 @@ def main() -> int:
     args = parser.parse_args()
     try:
         require(TARGET_SHA_RE.fullmatch(args.target_sha) is not None, "TARGET_SHA_INVALID")
-        plan = read_json(args.plan)
+        plan_raw = read_regular(args.plan)
+        require(hashlib.sha256(plan_raw).hexdigest() == args.execution_plan_sha256, "ROOT_PLAN_CONTENT_DIGEST_MISMATCH")
+        plan = json.loads(plan_raw.decode("utf-8"))
         validate_plan(plan, args.execution_plan_sha256)
         token = sys.stdin.read().strip()
         validate_token(token, args.public_key, args.target_sha, args.execution_plan_sha256, args.approval_id)
+        if args.prepare_live_accounting:
+            prepare_live_accounting_transaction(args.target_sha, plan, args.approval_id)
+            return 0
         if args.preflight_readonly:
             pins_raw, plan_raw, hold_raw, inventory, states, old_units, margin = baseline(args.target_sha, plan)
             print(json.dumps({"status": "STABLE4_DD30_MONITOR_PREFLIGHT_PASS", "targetSha": args.target_sha, "signedGets": 3, "ordersEnabled": False, "globalHoldDigest": hashlib.sha256(hold_raw).hexdigest(), "oldUnits": old_units, "marginGuardUnit": margin, "ordersSent": 0, "cancelsSent": 0, "positionChangesSent": 0}, sort_keys=True))

@@ -1,3 +1,4 @@
+import {hasValidRunnerOrderPermit,type RunnerOrderPermitRunner} from "./runner-order-permit";
 import {constants} from "node:fs";
 import {open} from "node:fs/promises";
 import {isAbsolute} from "node:path";
@@ -48,13 +49,32 @@ export async function assertCurrentStable4PreOrderDd(env:Record<string,string|un
  try{assertStable4EntryDd(await readSnapshot(env.DISDEX_STABLE4_DD_STATE_PATH||STABLE4_LIVE_DD_PATH),runner,runtimeSha);}
  catch(e){throw new Stable4PreOrderRejection(e instanceof Error?e.message:"STABLE4_LIVE_DD_CHECK_FAILED");}
 }
+export async function assertCurrentStable4EntryPermit(runner:string,runtimeSha:string,env:Record<string,string|undefined>=process.env):Promise<void>{
+ // HYPE retains its independent H48 certificate and permit gates; this six-Runner
+ // permission cannot authorize or replace the H48 contract.
+ if(runner==="HYPE")return;
+ const names:Record<string,RunnerOrderPermitRunner>={V4:"V12_V4",PENGU:"PENGU_V8",Q102:"QUALITY102_CAUSAL_V1",V52:"V52",FET:"FET_BRK48_RESIDUAL",IDLE:"IDLE_PRIORITY_SHORT"};
+ const scoped=names[runner];
+ if(!scoped||env.DISDEX_RUNNER_ORDER_SOURCE_SHA!==runtimeSha)throw new Stable4PreOrderRejection("STABLE4_SCOPED_PERMIT_CONTEXT_INVALID");
+ const valid=await hasValidRunnerOrderPermit({
+  runtimeSha,runner:scoped,scope:scoped,operation:`${scoped}_SCOPED_ORDER_ENABLE`,
+  planSha256:String(env.DISDEX_RUNNER_ORDER_PLAN_SHA256||""),approvalId:String(env.DISDEX_RUNNER_ORDER_APPROVAL_ID||""),
+  permitPath:env.DISDEX_RUNNER_ORDER_PERMIT_PATH,
+ });
+ if(!valid)throw new Stable4PreOrderRejection("STABLE4_SCOPED_PERMIT_NOT_VALID");
+}
+export async function assertCurrentStable4EntryAdmission(env:Record<string,string|undefined>=process.env):Promise<void>{
+ if(env.DISDEX_STABLE4_DD_PREORDER_REQUIRED!=="true")return;
+ await assertCurrentStable4PreOrderDd(env);
+ await assertCurrentStable4EntryPermit(String(env.DISDEX_STABLE4_DD_RUNNER||""),String(env.DISDEX_RELEASE_SHA||env.DISDEX_RUNTIME_COMMIT_SHA||""),env);
+}
 export async function prepareStable4SignedOrder(method:string,path:string,params:Record<string,unknown>,env:Record<string,string|undefined>=process.env):Promise<void>{
  if(env.DISDEX_STABLE4_DD_PREORDER_REQUIRED!=="true")return;
  const order=(method==="POST"||method==="PUT")&&["/fapi/v3/order","/fapi/v3/algoOrder","/fapi/v3/batchOrders"].includes(path);
  if(!order)return;
  const entry=isNewExposureOrder(method,path,params),runner=String(env.DISDEX_STABLE4_DD_RUNNER||"");
  const runtimeSha=String(env.DISDEX_RELEASE_SHA||env.DISDEX_RUNTIME_COMMIT_SHA||"");
- if(entry)await assertCurrentStable4PreOrderDd(env);
+ if(entry)await assertCurrentStable4EntryAdmission(env);
  // Tracking is mandatory before new exposure; tracking failure never prevents
  // an existing protected position's reduce-only exit/STOP.
  try{

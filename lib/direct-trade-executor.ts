@@ -1,4 +1,4 @@
-import {assertCurrentStable4PreOrderDd,Stable4PreOrderRejection} from "./stable4-live-preorder-dd";
+import {assertCurrentStable4EntryAdmission,Stable4PreOrderRejection} from "./stable4-live-preorder-dd";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 
@@ -711,7 +711,7 @@ export class AsterDirectTradeExecutor implements DirectTradeExecutor {
     }
 
     async executeMarket(command: DirectTradeCommand): Promise<DirectTradeResult> {
-        try{if(command.reduceOnly!==true)await assertCurrentStable4PreOrderDd();}
+        try{if(command.reduceOnly!==true)await assertCurrentStable4EntryAdmission();}
         catch(error){if(error instanceof Stable4PreOrderRejection)return this.localDdRejection(command,error);throw error;}
         const symbol = command.symbol.toUpperCase();
         const clientOrderId = sanitizeClientOrderId(command.clientOrderId);
