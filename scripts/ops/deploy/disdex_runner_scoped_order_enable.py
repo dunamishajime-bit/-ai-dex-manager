@@ -53,9 +53,9 @@ ACK = "I_ACK_REAL_MONEY_LIVE_ACTIVATION"
 # intentionally excluded because it has the independent H48 certificate path.
 BUNDLE_OPERATION = "STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE"
 BUNDLE_SCOPE = "STABLE4_SCOPED_RUNNERS"
-BUNDLE_SOURCE_SHA = "2609d22c25e20ea048eb6eca5be477c88597ff9c"
+BUNDLE_SOURCE_SHA = "11aae8ed3f5bad555dd71cb997c27a28b51b8fc3"
 # SHA-256 of the canonical bytes in config/stable4-dd30-runner-bundle-manifest.json.
-BUNDLE_PLAN_SHA256 = "64509fc6d8eeada29eb46550b69aaef7fdf60ad9b2f40002e7e706ce18d61fb5"
+BUNDLE_PLAN_SHA256 = "4b526bba0ac059e9e4d7cd07fb90654f6bb37ff79cbacd5a852cf79d41f9f0b6"
 
 # Pre-auth runtime safety contracts.  These checks are deliberately read-only and
 # run before the one-time Owner approval is redeemed.  They also run inside the
@@ -94,12 +94,12 @@ PINNED_SOURCE_BY_RUNNER = {
     "IDLE_PRIORITY_SHORT": BUNDLE_SOURCE_SHA,
 }
 PINNED_PLAN_BY_RUNNER = {
-    "V12_V4": "9ff715856617890b32a83951f5cf24b358d6ef8d85235c2a6cf84df7c7b40ffa",
-    "PENGU_V8": "9ff715856617890b32a83951f5cf24b358d6ef8d85235c2a6cf84df7c7b40ffa",
-    "QUALITY102_CAUSAL_V1": "9ff715856617890b32a83951f5cf24b358d6ef8d85235c2a6cf84df7c7b40ffa",
-    "V52": "9ff715856617890b32a83951f5cf24b358d6ef8d85235c2a6cf84df7c7b40ffa",
-    "FET_BRK48_RESIDUAL": "9ff715856617890b32a83951f5cf24b358d6ef8d85235c2a6cf84df7c7b40ffa",
-    "IDLE_PRIORITY_SHORT": "9ff715856617890b32a83951f5cf24b358d6ef8d85235c2a6cf84df7c7b40ffa",
+    "V12_V4": "3a186316c0c0fae82c516488599c6f1ef128a685513c781ff6c6e8bd656f4eab",
+    "PENGU_V8": "3a186316c0c0fae82c516488599c6f1ef128a685513c781ff6c6e8bd656f4eab",
+    "QUALITY102_CAUSAL_V1": "3a186316c0c0fae82c516488599c6f1ef128a685513c781ff6c6e8bd656f4eab",
+    "V52": "3a186316c0c0fae82c516488599c6f1ef128a685513c781ff6c6e8bd656f4eab",
+    "FET_BRK48_RESIDUAL": "3a186316c0c0fae82c516488599c6f1ef128a685513c781ff6c6e8bd656f4eab",
+    "IDLE_PRIORITY_SHORT": "3a186316c0c0fae82c516488599c6f1ef128a685513c781ff6c6e8bd656f4eab",
 }
 
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
@@ -703,14 +703,14 @@ def _shell_export_live_command(*, source_sha: str, release: str, command: str, i
 
 V52_PREORDER_BRIDGE = "scripts/disdex-stable4-python-order-preflight.ts"
 V52_INTEGRATED_MANIFEST = "docs/production/STABLE4_DD30_INTEGRATED_SOURCE_MANIFEST_20261123.json"
-BUNDLE_V52_MANIFEST_SHA256 = "8f82b31423a145c1989778282031a908d2149e93880524d990d685f1b93de656"
+BUNDLE_V52_MANIFEST_SHA256 = "9b790a67b8568afc24a55933a1e950a4d7b80b6a5e95eb6349813e04a751a736"
 BUNDLE_IDLE_ISSUER = "scripts/disdex-idle-r26-operational-issue.ts"
 BUNDLE_IDLE_ISSUER_SHA256 = "6367e45f660425d6b0466221edc3012b38664297848505a866b2d9bf41c87261"
 BUNDLE_IDLE_CONTROL_ISSUER = "disdex_idle_r26_operational_control_issuer.mjs"
-BUNDLE_IDLE_CONTROL_ISSUER_SHA256 = "8cd76e19f88d69d3450d1eee475cca47f03cbefcd6588c8b1d769bf7a9c5a68a"
+BUNDLE_IDLE_CONTROL_ISSUER_SHA256 = "143d3738db29574557dd5c505aade515affb3b58aa57a476457450c6adb3b9b4"
 
 
-def _v52_bridge_file_metadata(path: Path, *, allow_bundle_gid_normalization: bool) -> os.stat_result:
+def _bundle_file_metadata(path: Path, *, allow_bundle_gid_normalization: bool) -> os.stat_result:
     if not allow_bundle_gid_normalization:
         return root_immutable(path)
     st = path.lstat()
@@ -725,8 +725,8 @@ def _verified_v52_bridge_sha256(release: Path, *, allow_bundle_gid_normalization
     require(not allow_bundle_gid_normalization or is_bundle_source, "V52_BUNDLE_SOURCE_INVALID")
     manifest_path = release / V52_INTEGRATED_MANIFEST
     bridge_path = release / V52_PREORDER_BRIDGE
-    manifest_meta = _v52_bridge_file_metadata(manifest_path, allow_bundle_gid_normalization=allow_bundle_gid_normalization)
-    bridge_meta = _v52_bridge_file_metadata(bridge_path, allow_bundle_gid_normalization=allow_bundle_gid_normalization)
+    manifest_meta = _bundle_file_metadata(manifest_path, allow_bundle_gid_normalization=allow_bundle_gid_normalization)
+    bridge_meta = _bundle_file_metadata(bridge_path, allow_bundle_gid_normalization=allow_bundle_gid_normalization)
     require(0 < manifest_meta.st_size <= 256_000, "V52_BRIDGE_MANIFEST_SIZE_INVALID")
     require(0 < bridge_meta.st_size <= 64_000, "V52_BRIDGE_SOURCE_INVALID")
     manifest, manifest_raw = read_json(manifest_path)
@@ -746,7 +746,7 @@ def _normalize_bundle_v52_bridge_metadata(release: Path) -> None:
     bridge_digest = _verified_v52_bridge_sha256(release, allow_bundle_gid_normalization=True)
     for relative in (V52_INTEGRATED_MANIFEST, V52_PREORDER_BRIDGE):
         path = release / relative
-        st = _v52_bridge_file_metadata(path, allow_bundle_gid_normalization=True)
+        st = _bundle_file_metadata(path, allow_bundle_gid_normalization=True)
         if st.st_gid != 0:
             os.chown(path, 0, 0, follow_symlinks=False)
     require(_verified_v52_bridge_sha256(release) == bridge_digest, "V52_BRIDGE_CHANGED_DURING_NORMALIZATION")
@@ -964,9 +964,12 @@ def root_immutable(path: Path, *, mode: int | None = None) -> os.stat_result:
     return st
 
 
-def trusted_dir(path: Path, mode: int | None = None) -> None:
+def trusted_dir(path: Path, mode: int | None = None, *, allow_readiness_deploy_group: bool = False) -> None:
     st = path.lstat()
-    require(stat.S_ISDIR(st.st_mode) and not path.is_symlink() and st.st_uid == 0 and st.st_gid == 0,
+    group_ok = st.st_gid == 0 or (
+        allow_readiness_deploy_group and st.st_gid == 1000 and (st.st_mode & 0o222) == 0
+    )
+    require(stat.S_ISDIR(st.st_mode) and not path.is_symlink() and st.st_uid == 0 and group_ok,
             "ROOT_DIR_INVALID:" + str(path))
     require((st.st_mode & 0o022) == 0, "ROOT_DIR_WRITABLE:" + str(path))
     if mode is not None:
@@ -1355,7 +1358,8 @@ def _trusted_runtime_component(path: Path, *, label: str) -> None:
             "FET_STATE_MIGRATOR_RUNTIME_WRITABLE:" + label)
 
 
-def _validate_tsx_runtime_for_release(*, release: Path, tsx: Path) -> Path:
+def _validate_tsx_runtime_for_release(*, release: Path, tsx: Path,
+                                      allow_bundle_gid_normalization: bool = False) -> Path:
     """Resolve the candidate tsx runtime through trusted release symlinks.
 
     Deployments share immutable node_modules trees between releases.  The old
@@ -1365,6 +1369,8 @@ def _validate_tsx_runtime_for_release(*, release: Path, tsx: Path) -> Path:
     root-owned, non-writable, marker-bound, and inside RELEASE_ROOT.
     """
     trusted_release_root(RELEASE_ROOT)
+    require(not allow_bundle_gid_normalization or release == RELEASE_ROOT / BUNDLE_SOURCE_SHA,
+            "BUNDLE_READINESS_RELEASE_INVALID")
     root = RELEASE_ROOT.resolve(strict=True)
     try:
         release_resolved = release.resolve(strict=True)
@@ -1372,7 +1378,10 @@ def _validate_tsx_runtime_for_release(*, release: Path, tsx: Path) -> Path:
         raise ValueError("FET_STATE_MIGRATOR_RUNTIME_MISSING") from error
     require(release_resolved == release and release_resolved.is_relative_to(root),
             "FET_STATE_MIGRATOR_RUNTIME_RELEASE_INVALID")
-    trusted_dir(release)
+    if allow_bundle_gid_normalization:
+        trusted_dir(release, allow_readiness_deploy_group=True)
+    else:
+        trusted_dir(release)
     try:
         lexical_relative = tsx.relative_to(root)
     except ValueError as error:
@@ -1431,9 +1440,12 @@ def _validate_tsx_runtime_for_release(*, release: Path, tsx: Path) -> Path:
             release_shas.add(relative.parts[0])
     for sha in sorted(release_shas):
         release_dir = root / sha
-        trusted_dir(release_dir)
         marker = release_dir / ".disdex-release-sha"
-        root_immutable(marker)
+        if allow_bundle_gid_normalization and release_dir == release:
+            _bundle_file_metadata(marker, allow_bundle_gid_normalization=True)
+        else:
+            trusted_dir(release_dir)
+            root_immutable(marker)
         require(marker.read_text(encoding="utf-8").strip() == sha,
                 "FET_STATE_MIGRATOR_RELEASE_MARKER_INVALID")
 
@@ -1495,6 +1507,7 @@ def _migrate_flat_fet_state_if_needed(*, source_sha: str,
 
 IDLE_LIVE_STATE_PATH = Path("/var/lib/disdex/idle-priority/state.json")
 IDLE_PREVIOUS_RUNTIME_SHA = "8de75d21b838e495af70744f6381717ba5048292"
+IDLE_VERIFIED_PRODUCTION_LINEAGE_SHA = "2609d22c25e20ea048eb6eca5be477c88597ff9c"
 IDLE_STATE_MIGRATOR_SHA256 = "bc68fb0c0d0f47306535f7b2bac45407641b6751061bba7402e0a850b7e85e32"
 
 
@@ -1515,22 +1528,34 @@ def _validate_idle_lineage_readback(before: dict[str, Any], after: dict[str, Any
     require(history(before) == history(after), "IDLE_STATE_LINEAGE_HISTORY_CHANGED")
 
 
-def _migrate_idle_execution_lineage(*, source_sha: str, venue: dict[str, Any]) -> dict[str, Any]:
-    require(source_sha == BUNDLE_SOURCE_SHA and venue.get("positions") == venue.get("orders") == 0
-            and type(venue.get("observedAt")) is int and 0 <= _now_ms() - venue["observedAt"] <= 120_000,
-            "IDLE_STATE_LINEAGE_REQUIRES_FRESH_SIGNED_FLAT")
+def _read_idle_flat_lineage(source_sha: str) -> tuple[dict[str, Any] | None, bytes]:
+    require(source_sha == BUNDLE_SOURCE_SHA, "IDLE_STATE_LINEAGE_TARGET_INVALID")
     path = IDLE_LIVE_STATE_PATH
     if not path.exists() and not path.is_symlink():
-        return {"status":"IDLE_STATE_LINEAGE_ABSENT"}
+        return None, b""
     meta = path.lstat()
     require(stat.S_ISREG(meta.st_mode) and meta.st_uid in (0,1000)
             and not meta.st_mode & 0o022 and 0 < meta.st_size <= 2_000_000,
             "IDLE_STATE_LINEAGE_FILE_UNSAFE")
     before, before_raw = read_json(path)
-    if before.get("runtimeSha") == source_sha:
-        _validate_idle_flat_lineage(before, source_sha)
+    from_sha = before.get("runtimeSha")
+    require(from_sha in (source_sha, IDLE_PREVIOUS_RUNTIME_SHA, IDLE_VERIFIED_PRODUCTION_LINEAGE_SHA),
+            "IDLE_STATE_LINEAGE_IDENTITY_INVALID")
+    _validate_idle_flat_lineage(before, from_sha)
+    return before, before_raw
+
+
+def _migrate_idle_execution_lineage(*, source_sha: str, venue: dict[str, Any]) -> dict[str, Any]:
+    require(source_sha == BUNDLE_SOURCE_SHA and venue.get("positions") == venue.get("orders") == 0
+            and type(venue.get("observedAt")) is int and 0 <= _now_ms() - venue["observedAt"] <= 120_000,
+            "IDLE_STATE_LINEAGE_REQUIRES_FRESH_SIGNED_FLAT")
+    path = IDLE_LIVE_STATE_PATH
+    before, before_raw = _read_idle_flat_lineage(source_sha)
+    if before is None:
+        return {"status":"IDLE_STATE_LINEAGE_ABSENT"}
+    from_sha = before["runtimeSha"]
+    if from_sha == source_sha:
         return {"status":"IDLE_STATE_SHA_MIGRATE_ALREADY_CURRENT","toSha":source_sha}
-    _validate_idle_flat_lineage(before, IDLE_PREVIOUS_RUNTIME_SHA)
     release = RELEASE_ROOT / source_sha
     script = release / "scripts/disdex-idle-priority-short-state-migrate.ts"
     _trusted_runtime_component(script, label="IDLE_STATE_MIGRATOR")
@@ -1546,7 +1571,7 @@ def _migrate_idle_execution_lineage(*, source_sha: str, venue: dict[str, Any]) -
     require(result.returncode == 0, "IDLE_STATE_LINEAGE_MIGRATOR_FAILED")
     proof = json.loads(result.stdout.strip().splitlines()[-1])
     require(proof.get("status") == "IDLE_STATE_SHA_MIGRATE_PASS"
-            and proof.get("fromSha") == IDLE_PREVIOUS_RUNTIME_SHA and proof.get("toSha") == source_sha
+            and proof.get("fromSha") == from_sha and proof.get("toSha") == source_sha
             and all(proof.get(k) == 0 for k in ("ordersSent", "cancelsSent", "positionChangesSent"))
             and backup.read_bytes() == before_raw, "IDLE_STATE_LINEAGE_BACKUP_OR_PROOF_INVALID")
     _validate_idle_lineage_readback(before, read_json(path)[0], source_sha)
@@ -2134,9 +2159,12 @@ def _legacy_archive_destination(path: Path, run_id: str) -> Path:
     return path.with_name(path.name + ".retired-" + run_id)
 
 
-def _validate_v4_live_evidence(release: Path, source_sha: str) -> None:
+def _validate_v4_live_evidence(release: Path, source_sha: str, *, bundle: bool = False,
+                               readiness_only: bool = False) -> None:
     """Run the candidate's own read-only certificate checks as the service user."""
-    tsx = _validate_tsx_runtime_for_release(release=release, tsx=release / "node_modules/.bin/tsx")
+    require(not readiness_only or bundle, "V4_BUNDLE_READINESS_REQUIRED")
+    tsx = _validate_tsx_runtime_for_release(release=release, tsx=release / "node_modules/.bin/tsx",
+                                            allow_bundle_gid_normalization=readiness_only)
     probe = """
 import {readV4TimeStopApproval} from "./lib/v12-v4-time-stop-approval.ts";
 import {readV4ProductionCertificate} from "./lib/v12-v4-certified-gates.ts";
@@ -2149,7 +2177,12 @@ async function verify() {
       throw new Error("V4_TIME37_APPROVAL_SHA_MISSING_OR_MISMATCH");
     throw error;
   }
-  await readV4ProductionCertificate(sha);
+  const certificate = await readV4ProductionCertificate(sha);
+  const bundlePlan = process.env.DISDEX_EXPECTED_V4_BUNDLE_PLAN_SHA256;
+  if (bundlePlan && (certificate.schema !== "disdex-v12-v4-production-certification/v5" ||
+      certificate.scopedHold.bundlePlanSha256 !== bundlePlan ||
+      certificate.scopedHold.runnerPlanSha256 !== process.env.DISDEX_EXPECTED_V4_CHILD_PLAN_SHA256))
+    throw new Error("V4_SCOPED_CERTIFICATE_BUNDLE_BINDING_MISMATCH");
   console.log("V4_LIVE_EVIDENCE_VALID");
 }
 verify().catch(error => {
@@ -2158,9 +2191,13 @@ verify().catch(error => {
   process.exitCode = 1;
 });
 """
+    env = {"PATH": "/usr/bin:/bin", "DISDEX_EXPECTED_V4_SHA": source_sha}
+    if bundle:
+        env.update(DISDEX_EXPECTED_V4_BUNDLE_PLAN_SHA256=BUNDLE_PLAN_SHA256,
+                   DISDEX_EXPECTED_V4_CHILD_PLAN_SHA256=PINNED_PLAN_BY_RUNNER["V12_V4"])
     result = subprocess.run(
         ["/usr/sbin/runuser", "-u", "deploy", "--", "/usr/bin/node", str(tsx), "-e", probe],
-        cwd=str(release), env={"PATH": "/usr/bin:/bin", "DISDEX_EXPECTED_V4_SHA": source_sha},
+        cwd=str(release), env=env,
         capture_output=True, text=True, timeout=20, check=False,
     )
     if result.returncode == 0 and result.stdout.strip() == "V4_LIVE_EVIDENCE_VALID":
@@ -2290,7 +2327,7 @@ def _bundle_preflight_runner(*, approval: dict[str, Any], token_payload: dict[st
     _validate_common_wiring(unit, runner)
     _validate_shared_safety()
     if runner == "V12_V4":
-        _validate_v4_live_evidence(locations["release"], source_sha)
+        _validate_v4_live_evidence(locations["release"], source_sha, bundle=True)
     if runner == "V52":
         _verified_v52_bridge_sha256(locations["release"])
     for key in ("overlay_source", "v96_overlay", "permit_module", "env", "dropin", "permit", "receipt"):
@@ -2456,7 +2493,7 @@ def _bundle_readiness_preflight() -> dict[str, Any]:
             release = RELEASE_ROOT / entry["sourceSha"]
             metadata_normalization_required = _validate_candidate_source_for_readiness(entry["sourceSha"])
             if runner == "V12_V4":
-                _validate_v4_live_evidence(release, entry["sourceSha"])
+                _validate_v4_live_evidence(release, entry["sourceSha"], bundle=True, readiness_only=True)
             if runner == "V52":
                 _verified_v52_bridge_sha256(release, allow_bundle_gid_normalization=True)
                 metadata_normalization_required |= any(
@@ -2464,6 +2501,7 @@ def _bundle_readiness_preflight() -> dict[str, Any]:
                     for relative in (V52_INTEGRATED_MANIFEST, V52_PREORDER_BRIDGE)
                 )
             if runner == "IDLE_PRIORITY_SHORT":
+                _read_idle_flat_lineage(entry["sourceSha"])
                 metadata_normalization_required |= _verify_bundle_idle_issuer(release)
             pid = _validate_service_before(unit, release)
             runtime = _service_runtime_snapshot(unit)

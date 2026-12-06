@@ -48,6 +48,16 @@ def hold():
 
 
 class Stable4RunnerBundleTests(unittest.TestCase):
+    def test_bundle_v4_evidence_probe_binds_the_bundle_and_child(self):
+        with mock.patch.object(gate, "_validate_tsx_runtime_for_release", return_value=Path("tsx")), \
+             mock.patch.object(gate.subprocess, "run", return_value=SimpleNamespace(
+                 returncode=0, stdout="V4_LIVE_EVIDENCE_VALID\n", stderr="")) as run:
+            gate._validate_v4_live_evidence(Path("release"), gate.BUNDLE_SOURCE_SHA, bundle=True)
+        env = run.call_args.kwargs["env"]
+        self.assertEqual(env["DISDEX_EXPECTED_V4_BUNDLE_PLAN_SHA256"], gate.BUNDLE_PLAN_SHA256)
+        self.assertEqual(env["DISDEX_EXPECTED_V4_CHILD_PLAN_SHA256"], gate.PINNED_PLAN_BY_RUNNER["V12_V4"])
+        self.assertIn("V4_SCOPED_CERTIFICATE_BUNDLE_BINDING_MISMATCH", run.call_args.args[0][-1])
+
     def setUp(self):
         # These tests render synthetic unit identities. The real manifest and
         # byte-digest checks run in test_stable4_v52_bridge_launch.py.
@@ -100,12 +110,12 @@ class Stable4RunnerBundleTests(unittest.TestCase):
         self.assertNotIn("HYPE_TREND_LONG", [entry["runner"] for entry in gate.BUNDLE_ENTRIES])
         self.assertTrue(all(entry["operation"] == entry["runner"] + "_SCOPED_ORDER_ENABLE"
                             for entry in gate.BUNDLE_ENTRIES))
-        self.assertEqual(gate.BUNDLE_SOURCE_SHA, "2609d22c25e20ea048eb6eca5be477c88597ff9c")
+        self.assertEqual(gate.BUNDLE_SOURCE_SHA, "11aae8ed3f5bad555dd71cb997c27a28b51b8fc3")
         self.assertEqual(gate.BUNDLE_PLAN_SHA256,
-                         "64509fc6d8eeada29eb46550b69aaef7fdf60ad9b2f40002e7e706ce18d61fb5")
+                         "4b526bba0ac059e9e4d7cd07fb90654f6bb37ff79cbacd5a852cf79d41f9f0b6")
         self.assertTrue(all(entry["sourceSha"] == gate.BUNDLE_SOURCE_SHA for entry in gate.BUNDLE_ENTRIES))
         self.assertTrue(all(entry["planSha256"] ==
-                            "9ff715856617890b32a83951f5cf24b358d6ef8d85235c2a6cf84df7c7b40ffa"
+                            "3a186316c0c0fae82c516488599c6f1ef128a685513c781ff6c6e8bd656f4eab"
                             for entry in gate.BUNDLE_ENTRIES))
 
     def test_idle_monitor_publishes_sha_bound_tick_from_real_cycle(self):
@@ -319,6 +329,26 @@ class Stable4RunnerBundleTests(unittest.TestCase):
                         tsx=candidate / "node_modules" / ".bin" / "tsx",
                     )
 
+    def test_readiness_release_requires_root_and_nonwritable_deploy_group_assets(self):
+        for group, owner, permissions, metadata_allowed, accepted in (
+            (1000, 0, 0o2555, True, True),
+            (1000, 0, 0o2555, False, False),
+            (1000, 1000, 0o2555, True, False),
+            (1000, 0, 0o2575, True, False),
+            (1000, 0, 0o2755, True, False),
+            (1002, 0, 0o2555, True, False),
+            (0, 0, 0o2555, False, True),
+        ):
+            with self.subTest(group=group, owner=owner, permissions=permissions, readiness=metadata_allowed):
+                directory = mock.Mock()
+                directory.lstat.return_value = mock.Mock(st_uid=owner, st_gid=group, st_mode=stat.S_IFDIR | permissions)
+                directory.is_symlink.return_value = False
+                if accepted:
+                    gate.trusted_dir(directory, allow_readiness_deploy_group=metadata_allowed)
+                else:
+                    with self.assertRaisesRegex(ValueError, "ROOT_DIR_INVALID"):
+                        gate.trusted_dir(directory, allow_readiness_deploy_group=metadata_allowed)
+
     @unittest.skipIf(os.name == "nt", "Symlink-chain trust is exercised on Linux CI")
     def test_fet_tsx_runtime_rejects_writable_target(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -343,7 +373,7 @@ class Stable4RunnerBundleTests(unittest.TestCase):
 
 
     def test_runner_heartbeat_validation_accepts_fresh_sha_bound_record(self):
-        unit = "disdex-pengu-dual-ls-v2@2609d22c25e20ea048eb6eca5be477c88597ff9c.service"
+        unit = "disdex-pengu-dual-ls-v2@11aae8ed3f5bad555dd71cb997c27a28b51b8fc3.service"
         value = {
             "schema": "disdex-runner-heartbeat/v1",
             "runnerId": "PENGU_V8",
@@ -367,7 +397,7 @@ class Stable4RunnerBundleTests(unittest.TestCase):
         self.assertEqual(result["heartbeatAt"], NOW - 1_000)
 
     def test_v52_monitor_heartbeat_contract_accepts_native_readonly_schema(self):
-        unit = "disdex-v52-aster-only@2609d22c25e20ea048eb6eca5be477c88597ff9c.service"
+        unit = "disdex-v52-aster-only@11aae8ed3f5bad555dd71cb997c27a28b51b8fc3.service"
         value = {
             "schema": "disdex-v52-monitor-heartbeat/v1",
             "runnerId": "V52_MONITOR",
@@ -397,7 +427,7 @@ class Stable4RunnerBundleTests(unittest.TestCase):
 
 
     def test_runner_heartbeat_validation_rejects_stale_record(self):
-        unit = "disdex-pengu-dual-ls-v2@2609d22c25e20ea048eb6eca5be477c88597ff9c.service"
+        unit = "disdex-pengu-dual-ls-v2@11aae8ed3f5bad555dd71cb997c27a28b51b8fc3.service"
         value = {
             "schema": "disdex-runner-heartbeat/v1",
             "runnerId": "PENGU_V8",
@@ -418,7 +448,7 @@ class Stable4RunnerBundleTests(unittest.TestCase):
             )
 
     def test_runner_heartbeat_validation_rejects_stale_last_tick(self):
-        unit = "disdex-idle-priority-short@2609d22c25e20ea048eb6eca5be477c88597ff9c.service"
+        unit = "disdex-idle-priority-short@11aae8ed3f5bad555dd71cb997c27a28b51b8fc3.service"
         value = {
             "schema": "disdex-runner-heartbeat/v1",
             "runnerId": "IDLE_PRIORITY_SHORT",
@@ -451,7 +481,7 @@ class Stable4RunnerBundleTests(unittest.TestCase):
              mock.patch.object(gate, "validate_runner_heartbeat"), \
              mock.patch.object(gate, "_now_ms", return_value=NOW):
             result = gate.validate_service_runtime_stability(
-                unit="disdex-pengu-dual-ls-v2@2609d22c25e20ea048eb6eca5be477c88597ff9c.service",
+                unit="disdex-pengu-dual-ls-v2@11aae8ed3f5bad555dd71cb997c27a28b51b8fc3.service",
                 runner="PENGU_V8", source_sha=gate.BUNDLE_SOURCE_SHA,
                 expected_pid=1234, expected_nrestarts=2,
                 sample_count=3, interval_seconds=0, sleep_fn=lambda _seconds: None,
@@ -473,7 +503,7 @@ class Stable4RunnerBundleTests(unittest.TestCase):
              mock.patch.object(gate, "_now_ms", return_value=NOW):
             with self.assertRaisesRegex(ValueError, "RUNNER_RESTART_COUNT_CHANGED"):
                 gate.validate_service_runtime_stability(
-                    unit="disdex-pengu-dual-ls-v2@2609d22c25e20ea048eb6eca5be477c88597ff9c.service",
+                    unit="disdex-pengu-dual-ls-v2@11aae8ed3f5bad555dd71cb997c27a28b51b8fc3.service",
                     runner="PENGU_V8", source_sha=gate.BUNDLE_SOURCE_SHA,
                     expected_pid=1234, expected_nrestarts=2,
                     sample_count=3, interval_seconds=0, sleep_fn=lambda _seconds: None,
@@ -483,7 +513,7 @@ class Stable4RunnerBundleTests(unittest.TestCase):
     def test_pengu_live_launch_exports_adopted_gross_over_stale_envfile(self):
         _env, command = gate._live_runtime_contract(
             runner="PENGU_V8", source_sha=gate.BUNDLE_SOURCE_SHA,
-            unit="disdex-pengu-dual-ls-v2@2609d22c25e20ea048eb6eca5be477c88597ff9c.service",
+            unit="disdex-pengu-dual-ls-v2@11aae8ed3f5bad555dd71cb997c27a28b51b8fc3.service",
         )
         self.assertIn("PENGU_DUAL_LS_V2_MAX_GROSS=1.0", command)
         self.assertIn("PENGU_GROSS_CAP=1.0", command)
