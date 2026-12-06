@@ -1,3 +1,4 @@
+import base64
 import json
 from pathlib import Path
 import sys
@@ -15,6 +16,18 @@ GOAL = "e5d30409-7420-4347-bdbc-95ba4bb5a790"
 
 
 class H48Stop8CertificateTransportTests(unittest.TestCase):
+    def test_metadata_normalization_uses_exact_git_blob_bytes(self):
+        path = "scripts/disdex-hype-h48-native-live.ts"
+        raw = b"approved source\n"
+        blob = {"type": "file", "path": path, "encoding": "base64",
+                "content": base64.b64encode(raw).decode(), "size": len(raw)}
+        with patch.object(transport, "api_json", return_value=blob) as get:
+            self.assertEqual(transport.verified_source_digest("test", RUNTIME, path), transport.digest(raw))
+            self.assertTrue(get.call_args.args[0].endswith(f"/{path}?ref={RUNTIME}"))
+        with patch.object(transport, "api_json", return_value={**blob, "size": len(raw) + 1}):
+            with self.assertRaisesRegex(ValueError, "H48_STOP8_IMMUTABLE_SOURCE_INVALID"):
+                transport.verified_source_digest("test", RUNTIME, path)
+
     def test_legacy_and_wrong_collateral_cannot_build_an_issuer_campaign(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary).resolve()
@@ -63,7 +76,7 @@ class H48Stop8CertificateTransportTests(unittest.TestCase):
         workflow = (ROOT / ".github/workflows/disdex-stable4-h48-stop8-certification.yml").read_text()
         self.assertIn("name: disdex-production", workflow)
         self.assertIn("github.actor == 'dunamishajime-bit'", workflow)
-        self.assertIn("options: [preflight, publish, permit-preflight]", workflow)
+        self.assertIn("options: [preflight, publish, permit-preflight, prepare-unit]", workflow)
         self.assertNotIn("options: [preflight, execute", workflow)
 
 
