@@ -59,10 +59,11 @@ def validate_plan(raw, runtime):
     return hold
 
 
-def bind_verified(raw, runtime, control, goal, token):
+def bind_verified(raw, runtime, control, goal, token, scope="STABLE4_SCOPED_RUNNERS"):
     hold = validate_plan(raw, runtime)
+    require(scope in ("STABLE4_SCOPED_RUNNERS", "FULL_PROJECT"), "V4_DD_OWNER_SCOPE_INVALID")
     verify(token, OWNER_KEY, "dunamishajime-bit/-ai-dex-manager", control,
-           "STABLE4_SCOPED_RUNNERS", "dunamishajime-bit", digest(raw), orders_enabled=False)
+           scope, "dunamishajime-bit", digest(raw), orders_enabled=False)
     require(read_current_hold_digest() == hold, "V4_DD_GLOBAL_HOLD_CHANGED")
     result = bind_live_dd_source(runtime, "V4", goal)
     require(read_current_hold_digest() == hold, "V4_DD_GLOBAL_HOLD_CHANGED")
@@ -73,7 +74,7 @@ if __name__ == "__main__":
     import fcntl
 
     try:
-        packet_id, runtime, control, goal = sys.argv[1:]
+        packet_id, runtime, control, goal, scope = sys.argv[1:]
         require(os.geteuid() == 0 and re.fullmatch(r"[a-f0-9]{32}", packet_id)
                 and all(re.fullmatch(r"[a-f0-9]{40}", sha) for sha in (runtime, control)),
                 "V4_DD_ROOT_REQUIRED")
@@ -90,7 +91,7 @@ if __name__ == "__main__":
         fd = os.open(ROOT / "deployment-execution.lock", os.O_RDONLY | os.O_NOFOLLOW)
         try:
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            print(json.dumps(bind_verified(raw, runtime, control, goal, token), sort_keys=True))
+            print(json.dumps(bind_verified(raw, runtime, control, goal, token, scope), sort_keys=True))
         finally:
             os.close(fd)
     except Exception as exc:

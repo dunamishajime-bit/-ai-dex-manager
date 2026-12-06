@@ -45,6 +45,13 @@ def read_regular(path):
     return path.read_bytes()
 
 
+def is_monitor_binding_goal(mode, goal):
+    return (mode == "bind-dd" and goal.get("kind") == "RESTORE_RUNNER_LIVE"
+            and goal.get("operation") == "ALL_RUNNERS_LIVE_RESTORE"
+            and goal.get("scope") == goal.get("subject") == "FULL_PROJECT"
+            and goal.get("ordersEnabled") is False)
+
+
 def load_campaign(candidate, control_sha, goal_id, mode):
     head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=candidate, text=True).strip()
     require(head == control_sha, "CONTROL_CANDIDATE_SHA_MISMATCH")
@@ -63,7 +70,9 @@ def load_campaign(candidate, control_sha, goal_id, mode):
             and static.get("v4ExecutionTests") == hash_bytes(files["v4-execution-tests.json"]), "STATIC_CONTENT_DIGEST_MISMATCH")
     goal = json.loads(goal_bytes)
     execution_digest = hash_bytes(files["plan.json"])
-    require(goal.get("ordersEnabled") is False and goal.get("operation") == OPERATION and goal.get("scope") == SCOPE
+    require(goal.get("ordersEnabled") is False
+            and ((goal.get("operation") == OPERATION and goal.get("scope") == SCOPE)
+                 or is_monitor_binding_goal(mode, goal))
             and goal.get("executionPlanSha256") == execution_digest, "OWNER_GOAL_PLAN_MISMATCH")
     require(mode != "bind-dd" or goal.get("runtimeSourceSha") == runtime, "V4_DD_CAMPAIGN_SHA_MISMATCH")
     return runtime, hash_bytes(goal_bytes), execution_digest, files
@@ -160,7 +169,8 @@ def main(env):
 
     goal_record = bridge("get_goal_status")["approval"]
     goal = goal_record.get("goal", {})
-    require(goal.get("operation") == OPERATION and goal.get("scope") == SCOPE and goal.get("ordersEnabled") is True
+    require(((goal.get("operation") == OPERATION and goal.get("scope") == SCOPE and goal.get("ordersEnabled") is True)
+             or is_monitor_binding_goal(mode, goal))
             and goal_record.get("status") in ("APPROVED", "DISPATCHED", "REDEEMED"), "OWNER_PURPOSE_NOT_APPROVED")
     require(not goal_record.get("goalActiveClaim"), "OWNER_PURPOSE_HAS_ACTIVE_CLAIM")
 
@@ -196,7 +206,7 @@ def main(env):
             token = check(result.get("token"), r"[A-Za-z0-9+/]{1,16382}={0,2}", "OWNER_TOKEN_INVALID")
             if mode == "bind-dd":
                 response = remote(["python3", "-B", packet + "/" + BIND_FILES[0],
-                                   packet_id, runtime, control, goal_id], token.encode("ascii"), capture=True)
+                                   packet_id, runtime, control, goal_id, goal["scope"]], token.encode("ascii"), capture=True)
                 bound = json.loads(response.stdout)
                 require(bound.get("status") in ("DD_SOURCE_BINDING_CREATED", "EXISTING_DD_BINDING_PRESERVED")
                         and bound.get("orderAuthority") is False and bound.get("resetsAccounting") is False
