@@ -321,6 +321,7 @@ export async function checkH48Stop8RootAuthorizationEvidence(sourceSha:string,pl
   if(certificate.killSwitchSha256)await readH48ScopedHold(certificate.killSwitchSha256);
   return {status:"CERTIFICATE_AND_PERMIT_READBACK_VALID_NOT_ORDER_GRANT" as const,
     sourceSha,planSha256,certificateSha256:certificate.certificateSha256,
+    killSwitchSha256:certificate.killSwitchSha256,
     expiresAt:Math.min(certificate.bundle.expiresAt,permit.expiresAt),orderAuthority:false as const};
 }
 /** Root directory/key and current SHA are fixed; no alternate path or

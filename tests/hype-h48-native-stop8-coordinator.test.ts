@@ -14,6 +14,7 @@ import {buildSharedCryptoDailyRiskState,SHARED_CRYPTO_STRATEGIES}
   from "../lib/disdex-shared-crypto-daily-risk";
 import {emptyPendingExposureRegistry} from "../lib/disdex-pending-exposure-registry";
 import type {H48AllRunnerRiskObservation} from "../lib/hype-h48-allrunner-risk-precheck";
+import {RUNNER_ORDER_PERMIT_HOLD_OPERATOR,RUNNER_ORDER_PERMIT_HOLD_REASON} from "../lib/runner-order-permit";
 
 const SOURCE_SHA="4786f600ae7bf86ffca948f1412956a9113cb20d";
 const PLAN="a".repeat(64);
@@ -243,6 +244,9 @@ const blockCases:[string,Parameters<typeof fixture>[0],RegExp][]=[
  ["receipt adds non-USDT collateral",{change:e=>({...e,walletBalanceUsd:1050})},/SIGNED_USDT_WALLET_MISMATCH/],
  ["risk notional mismatch",{change:e=>({...e,risk:{...e.risk,requestedHypeNotionalUsd:200}})},/RISK_SNAPSHOT_OR_NOTIONAL/],
  ["risk venue mismatch",{change:e=>({...e,risk:{...e.risk,venue:{...e.risk.venue,observedAt:e.risk.venue.observedAt-1}}})},/RISK_SNAPSHOT_OR_NOTIONAL/],
+ ["canonical-looking HOLD lacks exact Root authority",{hold:true,change:e=>({...e,risk:{...e.risk,killSwitch:{
+   ...e.risk.killSwitch,operator:RUNNER_ORDER_PERMIT_HOLD_OPERATOR,reason:RUNNER_ORDER_PERMIT_HOLD_REASON,
+ }}})},/CANONICAL_GLOBAL_HOLD_OR_KILL_UNVERIFIED/],
  ["existing portfolio DD hold preserved",{change:e=>({...e,risk:{...e.risk,ddState:{...e.risk.ddState,currentDrawdownPct:30}}})},/DD30_ENTRY_HOLD/],
  ["margin hold preserved",{change:e=>({...e,risk:{...e.risk,marginGuard:{...e.risk.marginGuard,ordersAllowed:false}}})},/MARGIN_GUARD/],
 ];

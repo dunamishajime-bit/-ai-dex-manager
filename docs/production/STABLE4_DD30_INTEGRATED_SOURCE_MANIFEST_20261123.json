@@ -94,7 +94,9 @@
     "scripts/ops/deploy/disdex_v4_scoped_certification_action.py": "7388b09a6ed5abcdeacae38b42212ed5ff54a91c8a9e3ad3f9bf8333b26dc33c",
     "lib/v12-v4-scoped-hold-publication.ts": "2580432e6b78f63c22293f7c138cbcff7ce9de8c6397eff5e766fc998fc3b25f",
     "lib/hype-h48-stop8-certificate-plan.ts": "71379337a443df3b9bc30a87b6f2637e9ecc4e6ad47409e3366da2b2513fd98c",
-    "lib/hype-h48-stop8-root-authority.ts": "aeaf9adf0d361de1aae35e877bd9e2f5e40a9a7dfc2818626d28d1e03d1dc374"
+    "lib/hype-h48-stop8-root-authority.ts": "3070e5760a403f3ddcd7e42151804e5f2c7d302ea9c7201f4e2978865e665f47",
+    "lib/hype-h48-allrunner-risk-precheck.ts": "9d1444c0c37c8ab23d848bbf286bcecf3085344427215c31d8f3c54eee503a60",
+    "lib/hype-h48-entry-sizing-dd-candidate.ts": "d125c251485cf54ff5cf015d06fc14e9fbecb641ea64d6de2befd50dd22e79b6"
   },
   "stopExitSafetySourceRestored": true,
   "unresolvedRealSystemState": [
