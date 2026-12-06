@@ -35,6 +35,68 @@ WORKFLOW = ROOT / ".github/workflows/disdex-stable4-dd30-monitor-cutover.yml"
 PLAN_SHA = "15dc92d58dbced738cf57dd7a91396f73bd3875a3e6bd2cd100a3ee649ce4f5b"
 
 
+class ExpiredV4AccountLockTests(unittest.TestCase):
+    def exercise_recovery(self, *, reservations=None, observations=None, main_pid="0"):
+        owner = "V12_V4_RUNNER"
+        unit = f"disdex-v12-v4@{'a' * 40}.service"
+        raw = json.dumps({
+            "schema": "disdex-account-lock/v1", "accountScope": "ASTER_FUTURES",
+            "ownerId": owner, "expiresAt": 1, "reservations": reservations or [],
+        }).encode()
+        calls = []
+
+        def signed_get():
+            calls.append("signed-get")
+            return next(reads)
+
+        def root_command(*args, **kwargs):
+            calls.append(args)
+            return ("EXPIRED_ACCOUNT_LOCK_RECOVERY_ELIGIBLE" if "--verify-only" in args
+                    else "EXPIRED_ACCOUNT_LOCK_ARCHIVED")
+
+        reads = iter(observations or [("1", "flat"), ("2", "flat"), ("3", "flat")])
+        with (
+            patch.object(pathlib.Path, "exists", return_value=True),
+            patch.object(pathlib.Path, "is_file", return_value=True),
+            patch.object(cutover, "read_regular", return_value=raw),
+            patch.object(cutover, "read_json", return_value={"schema": "disdex-pending-exposure/v1",
+                                                           "accountScope": "ASTER_FUTURES", "entries": []}),
+            patch.object(cutover, "hold_snapshot", return_value=(b"hold", {}, cutover.HOLD_DIGEST)),
+            patch.object(cutover, "signed_get", side_effect=signed_get),
+            patch.object(cutover, "unit_property", return_value=main_pid),
+            patch.object(cutover, "stop_unit", side_effect=lambda stopped: calls.append(stopped)),
+            patch.object(cutover, "run", side_effect=root_command),
+        ):
+            try:
+                result = cutover.recover_expired_account_lock(
+                    pathlib.Path("/candidate"), "1", old_v4_unit=unit, baseline_inventory="flat",
+                )
+            except cutover.ContractError as error:
+                return calls, str(error), unit
+            return calls, result, unit
+
+    def test_expired_v4_lock_uses_independent_owner_absence_check_after_fresh_venue_reads(self):
+        calls, result, unit = self.exercise_recovery()
+        self.assertIs(result, True)
+        self.assertEqual(calls[:4], [unit, "signed-get", "signed-get", "signed-get"])
+        self.assertIn("--allow-missing-owner-pid", calls[4])
+        self.assertIn("--verify-only", calls[4])
+        self.assertIn("--apply", calls[5])
+        self.assertIn("I_ACK_EXPIRED_ACCOUNT_LOCK_RECOVERY_AFTER_3X_READONLY_RECONCILIATION_AND_OWNER_PID_ABSENT", calls[5])
+
+    def test_fails_closed_without_archiving_on_reservations_owner_or_venue_mismatch(self):
+        for inputs, reason, call_count in (
+            ({"reservations": [{}]}, "ACCOUNT_LOCK_RESERVATIONS_PRESENT", 0),
+            ({"main_pid": "123"}, "ACCOUNT_LOCK_V4_PID_REMAINS", 1),
+            ({"observations": [("1", "flat"), ("1", "flat"), ("3", "changed")]},
+             "ACCOUNT_LOCK_RECOVERY_SIGNED_GET_MISMATCH", 4),
+        ):
+            with self.subTest(reason=reason):
+                calls, result, _unit = self.exercise_recovery(**inputs)
+                self.assertEqual(result, reason)
+                self.assertEqual(len(calls), call_count)
+
+
 class SeparateImmutableStageTests(unittest.TestCase):
     def test_existing_verified_release_is_idempotent_without_systemd(self):
         target = "c" * 40
@@ -104,7 +166,7 @@ class Stable4Dd30MonitorCutoverTest(unittest.TestCase):
         self.assertIn(f"After=disdex-v4-rate-budget-broker@{target}.service", v4)
         self.assertIn(f"DISDEX_ASTER_RATE_BUDGET_PROXY_SOCKET=/run/disdex-v4-budget-{target}/budget.sock", v4)
         pengu = dropin_text("PENGU_V8", target, units["PENGU_V8"])
-        self.assertIn("export PENGU_DUAL_LS_V2_MODE=SHADOW PENGU_DUAL_LS_V2_ENABLED=true PENGU_DUAL_LS_V2_LIVE_TRADING_ENABLED=false PENGU_DUAL_LS_V2_LIVE_EXECUTION_ENABLED=false PENGU_DUAL_LS_V2_MAX_DAILY_LOSS_PCT=7.5 DISDEX_SHARED_CRYPTO_MAX_DAILY_LOSS_PCT=7.5", pengu)
+        self.assertIn("export PENGU_DUAL_LS_V2_MODE=SHADOW DISDEX_STABLE4_PENGU_ENTRY_POLICY=P91 PENGU_DUAL_LS_V2_ENABLED=true PENGU_DUAL_LS_V2_LIVE_TRADING_ENABLED=false PENGU_DUAL_LS_V2_LIVE_EXECUTION_ENABLED=false PENGU_DUAL_LS_V2_MAX_DAILY_LOSS_PCT=7.5 DISDEX_SHARED_CRYPTO_MAX_DAILY_LOSS_PCT=7.5", pengu)
         q102 = dropin_text("QUALITY102_CAUSAL_V1", target, units["QUALITY102_CAUSAL_V1"])
         self.assertIn("export QUALITY102_CAUSAL_V1_MODE=LIVE QUALITY102_CAUSAL_V1_MONITOR_ONLY=true QUALITY102_CAUSAL_V1_ENABLED=false QUALITY102_CAUSAL_V1_LIVE_TRADING_ENABLED=false QUALITY102_CAUSAL_V1_LIVE_EXECUTION_ENABLED=false QUALITY102_CAUSAL_V1_OPERATOR_ARMED=false DISDEX_SHARED_CRYPTO_MAX_DAILY_LOSS_PCT=7.5 QUALITY102_CAUSAL_V1_MAX_DAILY_LOSS_PCT=7.5", q102)
         self.assertIn(f"DISDEX_RUNTIME_COMMIT_SHA={target} DISDEX_RELEASE_SHA={target}", q102)

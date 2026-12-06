@@ -200,11 +200,17 @@ jobs:
           remote="/tmp/disdex-stable4-dd30-$RUN_ID"
           mkdir -p "$RUNNER_TEMP/stable4-dd30-candidate-src"
           git archive "$TARGET_SHA" | tar -x -C "$RUNNER_TEMP/stable4-dd30-candidate-src"
+          controller_root="$RUNNER_TEMP/stable4-dd30-candidate-src"
+          if [[ "${{ inputs.mode }}" == preflight || "${{ inputs.mode }}" == execute || "${{ inputs.mode }}" == stage-release ]]; then
+            controller_root="$GITHUB_WORKSPACE"
+          fi
+          printf 'MONITOR_CONTROLLER_SHA256='
+          sha256sum "$controller_root/scripts/ops/deploy/disdex_stable4_dd30_monitor_cutover.py" | awk '{print $1}'
           ssh -T -i "$RUNNER_TEMP/stable4-dd30-ssh/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/stable4-dd30-ssh/known_hosts" -p "$port" "root@$HOST" "install -d -o root -g root -m 0700 '$remote'"
           scp -q -i "$RUNNER_TEMP/stable4-dd30-ssh/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/stable4-dd30-ssh/known_hosts" -P "$port" \
-            "$RUNNER_TEMP/stable4-dd30-candidate-src/scripts/ops/deploy/disdex_stable4_dd30_monitor_cutover.py" \
-            "$RUNNER_TEMP/stable4-dd30-candidate-src/scripts/ops/deploy/disdex_owner_approval.py" \
-            "$RUNNER_TEMP/stable4-dd30-candidate-src/scripts/ops/deploy/disdex_deployment_contract.py" \
+            "$controller_root/scripts/ops/deploy/disdex_stable4_dd30_monitor_cutover.py" \
+            "$controller_root/scripts/ops/deploy/disdex_owner_approval.py" \
+            "$controller_root/scripts/ops/deploy/disdex_deployment_contract.py" \
             "$RUNNER_TEMP/stable4-dd30-candidate/root-plan.json" \
             "$RUNNER_TEMP/stable4-dd30-public.pem" \
             "root@$HOST:$remote/"

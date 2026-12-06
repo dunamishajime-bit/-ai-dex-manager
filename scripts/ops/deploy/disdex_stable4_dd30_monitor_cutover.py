@@ -48,6 +48,7 @@ HOLD = Path("/var/lib/disdex/shared/kill-switch.json")
 RISK = Path("/var/lib/disdex/shared/crypto-daily-risk.json")
 MARGIN = Path("/var/lib/disdex/shared/margin-risk/guard-live.json")
 PENDING = Path("/var/lib/disdex/shared/pending-exposure.json")
+ASTER_RATE_BUDGET = Path("/var/lib/disdex/shared/aster-rate-budget.json")
 PENDING_PROOF = Path("/var/lib/disdex/v12-v4/monitor/pending-proof.json")
 ACCOUNT_LOCK = Path("/var/lib/disdex/shared/account-order.lock")
 MONITOR_ROOT = Path("/var/lib/disdex/stable4-dd30-monitor")
@@ -480,16 +481,40 @@ def normalize_inventory(value: dict) -> dict:
 
 
 def signed_get() -> tuple[str, str]:
-    release = CURRENT.resolve()
-    require(release.is_dir() and str(release).startswith(str(BASE) + "/"), "CURRENT_RELEASE_INVALID")
+    pins = read_json(PINS)
+    row = (pins.get("runners") or {}).get("V12_V4") or {}
+    sha = str(row.get("sha") or "")
+    require(TARGET_SHA_RE.fullmatch(sha) is not None
+            and row.get("serviceUnit") == f"disdex-v12-v4@{sha}.service", "SIGNED_GET_PIN_INVALID")
+    release = BASE / sha
+    require(release.is_dir() and not release.is_symlink(), "SIGNED_GET_RELEASE_INVALID")
     command = (
         "set -ae; for f in /etc/disdex/disdex-v13d-v11eq-v96.env "
         "/etc/disdex/disdex-v12-pengu-v2-v52.env /etc/disdex/disdex-v12-v4.env; do . \"$f\"; done; "
-        "set +a; exec /usr/bin/node " + str(release / "node_modules/tsx/dist/cli.mjs") +
+        "set +a; export DISDEX_ACCOUNT_LOCK_PATH=/var/lib/disdex/shared/account-order.lock "
+        "DISDEX_ASTER_GLOBAL_RATE_BUDGET_PATH=/var/lib/disdex/shared/aster-rate-budget.json; "
+        "exec /usr/bin/node " + str(release / "node_modules/tsx/dist/cli.mjs") +
         " scripts/disdex-aster-readonly-account-diagnostic.ts"
     )
-    proc = subprocess.run(["/bin/bash", "-c", command], cwd=release, capture_output=True, text=True, timeout=65)
-    require(proc.returncode == 0, "SIGNED_ASTER_GET_FAILED")
+    for attempt in range(3):
+        proc = subprocess.run(["/bin/bash", "-c", command], cwd=release, capture_output=True, text=True, timeout=65)
+        if proc.returncode == 0:
+            break
+        # Only local queue rejection can be retried under the shared cooldown.
+        failures = [line for line in proc.stderr.splitlines() if line.startswith("{")]
+        try:
+            failure = json.loads(failures[-1]) if failures else {}
+        except ValueError:
+            failure = {}
+        require(isinstance(failure, dict) and failure.get("status") == "ASTER_READONLY_ACCOUNT_DIAGNOSTIC_FAIL_CLOSED",
+                "SIGNED_ASTER_GET_FAILED")
+        queue = re.fullmatch(r"ASTER_GLOBAL_RATE_BUDGET_SATURATED:([0-9]{1,9})", str(failure.get("message", "")))
+        require(queue is not None, "SIGNED_ASTER_GET_FAILED")
+        cooldown = read_json(ASTER_RATE_BUDGET).get("cooldownUntil", 0)
+        require(type(cooldown) in (int, float) and 0 <= cooldown <= time.time() * 1000,
+                "SIGNED_ASTER_GET_COOLDOWN")
+        require(attempt < 2, "SIGNED_ASTER_GET_BUDGET_SATURATED")
+        time.sleep(min(6.0, max(1.0, int(queue[1]) / 1000)))
     rows = [line for line in proc.stdout.splitlines() if line.startswith("{")]
     require(rows, "SIGNED_ASTER_GET_EMPTY")
     value = json.loads(rows[-1])
@@ -501,8 +526,8 @@ def signed_get() -> tuple[str, str]:
     return stamp, digest(inventory)
 
 
-def recover_expired_account_lock(release: Path, run_id: str) -> bool:
-    """Archive only the known expired read-only reconciliation lock.
+def recover_expired_account_lock(release: Path, run_id: str, *, old_v4_unit: str, baseline_inventory: str) -> bool:
+    """Archive an expired reconciliation lock or verified orphaned V4 lease.
 
     The TypeScript recovery command re-checks PID liveness, reservations and
     exact bytes. This wrapper binds it to the staged immutable release and
@@ -510,7 +535,8 @@ def recover_expired_account_lock(release: Path, run_id: str) -> bool:
     """
     if not ACCOUNT_LOCK.exists():
         return False
-    value = json.loads(read_regular(ACCOUNT_LOCK, 262_144).decode("utf-8"))
+    original = read_regular(ACCOUNT_LOCK, 262_144)
+    value = json.loads(original.decode("utf-8"))
     require(value.get("schema") == "disdex-account-lock/v1", "ACCOUNT_LOCK_SCHEMA_INVALID")
     owner_id = str(value.get("ownerId") or "")
     require(owner_id, "ACCOUNT_LOCK_OWNER_INVALID")
@@ -518,7 +544,9 @@ def recover_expired_account_lock(release: Path, run_id: str) -> bool:
     require(isinstance(expires_at, (int, float)) and not isinstance(expires_at, bool), "ACCOUNT_LOCK_EXPIRES_INVALID")
     if float(expires_at) > time.time() * 1000:
         return False
-    require(re.fullmatch(r"PENDING_READONLY_RECONCILE:[0-9]+:[0-9]+", owner_id) is not None, "ACCOUNT_LOCK_RECOVERY_OWNER_UNSUPPORTED")
+    v4_owner = owner_id == "V12_V4_RUNNER"
+    require(v4_owner or re.fullmatch(r"PENDING_READONLY_RECONCILE:[0-9]+:[0-9]+", owner_id) is not None,
+            "ACCOUNT_LOCK_RECOVERY_OWNER_UNSUPPORTED")
     reservations = value.get("reservations")
     require(isinstance(reservations, list), "ACCOUNT_LOCK_RESERVATIONS_INVALID")
     require(not reservations, "ACCOUNT_LOCK_RESERVATIONS_PRESENT")
@@ -532,9 +560,35 @@ def recover_expired_account_lock(release: Path, run_id: str) -> bool:
         "--expected-owner-id", owner_id,
         "--request-id", request_id,
     ]
+    ack = "I_ACK_EXPIRED_ACCOUNT_LOCK_RECOVERY_AFTER_3X_READONLY_RECONCILIATION"
+    if v4_owner:
+        require(value.get("accountScope") == "ASTER_FUTURES", "ACCOUNT_LOCK_SCOPE_INVALID")
+        require(re.fullmatch(r"disdex-v12-v4@[0-9a-f]{40}\.service", old_v4_unit) is not None,
+                "ACCOUNT_LOCK_V4_UNIT_NOT_PINNED")
+        hold_snapshot()
+        stop_unit(old_v4_unit)
+        require(unit_property(old_v4_unit, "MainPID") == "0", "ACCOUNT_LOCK_V4_PID_REMAINS")
+        reads = [signed_get() for _ in range(3)]
+        require(len({stamp for stamp, _ in reads}) == 3 and all(inv == baseline_inventory for _, inv in reads),
+                "ACCOUNT_LOCK_RECOVERY_SIGNED_GET_MISMATCH")
+        pending = read_json(PENDING)
+        require(pending.get("schema") == "disdex-pending-exposure/v1"
+                and pending.get("accountScope") == "ASTER_FUTURES"
+                and isinstance(pending.get("entries"), list)
+                and all(isinstance(row, dict) and str(row.get("status", "")).upper() == "RELEASED"
+                        for row in pending["entries"]), "ACCOUNT_LOCK_RECOVERY_PENDING_EXPOSURE")
+        hold_snapshot()
+        if not ACCOUNT_LOCK.exists():
+            return False
+        require(read_regular(ACCOUNT_LOCK, 262_144) == original, "ACCOUNT_LOCK_CHANGED_DURING_RECONCILIATION")
+        # The existing CLI independently proves absence across the whole V4
+        # service/process family before both verification and archive.
+        common.extend(["--allow-missing-owner-pid", "--owner-process-absent-proof",
+                       "CONFIRMED_READ_ONLY_OWNER_PROCESS_AND_UNIT_ABSENT"])
+        ack += "_AND_OWNER_PID_ABSENT"
     verify = run(*common, "--verify-only", timeout=90)
     require("EXPIRED_ACCOUNT_LOCK_RECOVERY_ELIGIBLE" in verify, "ACCOUNT_LOCK_RECOVERY_VERIFY_FAILED")
-    applied = run(*common, "--apply", "--ack", "I_ACK_EXPIRED_ACCOUNT_LOCK_RECOVERY_AFTER_3X_READONLY_RECONCILIATION", timeout=90)
+    applied = run(*common, "--apply", "--ack", ack, timeout=90)
     require("EXPIRED_ACCOUNT_LOCK_ARCHIVED" in applied, "ACCOUNT_LOCK_RECOVERY_APPLY_FAILED")
     return True
 
@@ -790,7 +844,7 @@ def dropin_text(runner: str, target: str, unit: str) -> str:
         # risk settings, and V4 path configuration; no secret file is created.
         common += ["EnvironmentFile=", "EnvironmentFile=/etc/disdex/disdex-v13d-v11eq-v96.env", "EnvironmentFile=/etc/disdex/disdex-v12-pengu-v2-v52.env", "EnvironmentFile=/etc/disdex/disdex-v12-v4.env", "Environment=DISDEX_ASTER_RATE_BUDGET_PROXY_SOCKET=/run/disdex-v4-budget-" + target + "/budget.sock", "Environment=V12_V4_OPERATION_MODE=MONITOR_ONLY", "Environment=V12_V4_ORDERS_ENABLED=false", f"Environment=V12_V4_SERVICE_UNIT={unit}", "Environment=V12_V4_HEALTH_STATE_PATH=/var/lib/disdex/v12-v4/heartbeat.json", f"ExecStart=/bin/sh -ec 'export V12_V4_OPERATION_MODE=MONITOR_ONLY V12_V4_ORDERS_ENABLED=false DISDEX_ASTER_GLOBAL_RATE_BUDGET_PATH=/var/lib/disdex/shared/aster-rate-budget.json DISDEX_ASTER_RATE_BUDGET_PROXY_SOCKET=/run/disdex-v4-budget-{target}/budget.sock; exec {root}/node_modules/.bin/tsx scripts/v12-v4-production-runner.ts --monitor-only --daemon'", "ReadWritePaths=/var/lib/disdex/v12-v4 /var/lib/disdex/shared /var/lib/disdex/runner-health"]
     elif runner == "PENGU_V8":
-        common += ["Environment=PENGU_DUAL_LS_V2_MODE=SHADOW", "Environment=PENGU_DUAL_LS_V2_MONITOR_POLL_MS=5000", "Environment=PENGU_DUAL_LS_V2_ENABLED=true", "Environment=PENGU_DUAL_LS_V2_LIVE_TRADING_ENABLED=false", "Environment=PENGU_DUAL_LS_V2_LIVE_EXECUTION_ENABLED=false", "Environment=PENGU_DUAL_LS_V2_STATE_DIR=" + str(MONITOR_ROOT / target / "pengu"), "Environment=PENGU_DUAL_LS_V2_MONITOR_TICK_PATH=" + str(MONITOR_ROOT / target / "pengu" / "monitor-tick.json"), "Environment=PENGU_DUAL_LS_V2_MAX_DAILY_LOSS_PCT=7.5", f"ExecStart=/bin/sh -ec 'export PENGU_DUAL_LS_V2_MODE=SHADOW PENGU_DUAL_LS_V2_ENABLED=true PENGU_DUAL_LS_V2_LIVE_TRADING_ENABLED=false PENGU_DUAL_LS_V2_LIVE_EXECUTION_ENABLED=false PENGU_DUAL_LS_V2_MAX_DAILY_LOSS_PCT=7.5 DISDEX_SHARED_CRYPTO_MAX_DAILY_LOSS_PCT=7.5; exec {root}/node_modules/.bin/tsx scripts/disdex-pengu-dual-ls-v2-live-runner.ts --daemon'", f"ReadWritePaths={MONITOR_ROOT / target / 'pengu'} /var/lib/disdex/shared"]
+        common += ["Environment=PENGU_DUAL_LS_V2_MODE=SHADOW", "Environment=DISDEX_STABLE4_PENGU_ENTRY_POLICY=P91", "Environment=PENGU_DUAL_LS_V2_MONITOR_POLL_MS=5000", "Environment=PENGU_DUAL_LS_V2_ENABLED=true", "Environment=PENGU_DUAL_LS_V2_LIVE_TRADING_ENABLED=false", "Environment=PENGU_DUAL_LS_V2_LIVE_EXECUTION_ENABLED=false", "Environment=PENGU_DUAL_LS_V2_STATE_DIR=" + str(MONITOR_ROOT / target / "pengu"), "Environment=PENGU_DUAL_LS_V2_MONITOR_TICK_PATH=" + str(MONITOR_ROOT / target / "pengu" / "monitor-tick.json"), "Environment=PENGU_DUAL_LS_V2_MAX_DAILY_LOSS_PCT=7.5", f"ExecStart=/bin/sh -ec 'export PENGU_DUAL_LS_V2_MODE=SHADOW DISDEX_STABLE4_PENGU_ENTRY_POLICY=P91 PENGU_DUAL_LS_V2_ENABLED=true PENGU_DUAL_LS_V2_LIVE_TRADING_ENABLED=false PENGU_DUAL_LS_V2_LIVE_EXECUTION_ENABLED=false PENGU_DUAL_LS_V2_MAX_DAILY_LOSS_PCT=7.5 DISDEX_SHARED_CRYPTO_MAX_DAILY_LOSS_PCT=7.5; exec {root}/node_modules/.bin/tsx scripts/disdex-pengu-dual-ls-v2-live-runner.ts --daemon'", f"ReadWritePaths={MONITOR_ROOT / target / 'pengu'} /var/lib/disdex/shared"]
     elif runner == "QUALITY102_CAUSAL_V1":
         common += ["Environment=QUALITY102_CAUSAL_V1_MODE=LIVE", "Environment=QUALITY102_CAUSAL_V1_MONITOR_ONLY=true", "Environment=QUALITY102_CAUSAL_V1_ENABLED=false", "Environment=QUALITY102_CAUSAL_V1_LIVE_TRADING_ENABLED=false", "Environment=QUALITY102_CAUSAL_V1_LIVE_EXECUTION_ENABLED=false", "Environment=QUALITY102_CAUSAL_V1_OPERATOR_ARMED=false", "Environment=QUALITY102_CAUSAL_V1_SELECTOR_MODE=CAUSAL_V4", "Environment=QUALITY102_CAUSAL_V1_LIVE_ACK=" + target, "Environment=QUALITY102_CAUSAL_V1_SYMBOLS=SUIUSDT,SEIUSDT,APTUSDT,ARBUSDT,OPUSDT,ENAUSDT,ONDOUSDT,FILUSDT,TRXUSDT", "Environment=QUALITY102_LIVE_SELECTOR_PARITY=false", "Environment=QUALITY102_LIVE_ENABLED=false", "Environment=QUALITY102_CAUSAL_V1_MAX_GROSS=3.0", "Environment=QUALITY102_CAUSAL_V1_PREFLIGHT_HISTORY_CHECK=false", "Environment=QUALITY102_CAUSAL_V1_MONITOR_SERVICE_UNIT=" + unit, "Environment=QUALITY102_CAUSAL_V1_MONITOR_HEALTH_PATH=/var/lib/disdex/runner-health/ticks/quality102-causal-v1.json", "Environment=QUALITY102_CAUSAL_V1_MONITOR_TICK_PATH=/var/lib/disdex/runner-health/ticks/quality102-causal-v1.json", f"ExecStart=/bin/sh -ec 'export QUALITY102_CAUSAL_V1_MODE=LIVE QUALITY102_CAUSAL_V1_MONITOR_ONLY=true QUALITY102_CAUSAL_V1_ENABLED=false QUALITY102_CAUSAL_V1_LIVE_TRADING_ENABLED=false QUALITY102_CAUSAL_V1_LIVE_EXECUTION_ENABLED=false QUALITY102_CAUSAL_V1_OPERATOR_ARMED=false DISDEX_SHARED_CRYPTO_MAX_DAILY_LOSS_PCT=7.5 QUALITY102_CAUSAL_V1_MAX_DAILY_LOSS_PCT=7.5 DISDEX_RUNTIME_COMMIT_SHA={target} DISDEX_RELEASE_SHA={target} DISDEX_RUNTIME_SHA={target} DISDEX_RELEASE_ROOT={root} QUALITY102_CAUSAL_V1_LIVE_ACK={target} QUALITY102_CAUSAL_V1_SYMBOLS=SUIUSDT,SEIUSDT,APTUSDT,ARBUSDT,OPUSDT,ENAUSDT,ONDOUSDT,FILUSDT,TRXUSDT QUALITY102_LIVE_SELECTOR_PARITY=false QUALITY102_LIVE_ENABLED=false QUALITY102_CAUSAL_V1_MAX_GROSS=3.0 QUALITY102_CAUSAL_V1_SELECTOR_MODE=CAUSAL_V4; exec {root}/node_modules/.bin/tsx scripts/disdex-quality102-causal-v1-monitor.ts --daemon'", "ReadWritePaths=/var/lib/disdex/runner-health/heartbeats /var/lib/disdex/runner-health/ticks /var/lib/disdex/shared /var/lib/disdex/quality102-causal-v1"]
     elif runner == "V52":
@@ -1283,7 +1337,8 @@ def repair_shared_risk_only() -> None:
 
 def baseline(target: str, plan: dict, *, allow_stale_shared_risk: bool = False) -> tuple[bytes, bytes, bytes, str, dict[str, tuple[str, str]], dict[str, str], str]:
     require(os.geteuid() == 0, "ROOT_REQUIRED")
-    require(not (BASE / target).exists(), "TARGET_RELEASE_ALREADY_EXISTS")
+    release = BASE / target
+    require(not release.exists() and not release.is_symlink(), "TARGET_RELEASE_ALREADY_EXISTS")
     hold_raw, _hold, hold_digest = hold_snapshot()
     require(hold_digest == HOLD_DIGEST, "GLOBAL_HOLD_DIGEST_MISMATCH")
     pins_raw = read_regular(PINS, 131_072)
@@ -1501,7 +1556,9 @@ def execute(target: str, plan: dict, execution_plan_sha256: str, tar_path: Path,
     try:
         stage_candidate(tar_path, manifest_path, target)
         verify_adopted_gross_source(release)
-        lock_recovered = recover_expired_account_lock(release, run_id)
+        lock_recovered = recover_expired_account_lock(
+            release, run_id, old_v4_unit=old_units["V12_V4"], baseline_inventory=baseline_inventory,
+        )
         install_state_dirs(target); state_root_created = True
         # The V52 template has a same-SHA guard dependency. Clone only the
         # reviewed instance and bind it to the existing healthy Margin Guard.
@@ -1668,7 +1725,10 @@ def main() -> int:
     args = parser.parse_args()
     try:
         require(TARGET_SHA_RE.fullmatch(args.target_sha) is not None, "TARGET_SHA_INVALID")
-        plan = read_json(args.plan)
+        plan_raw = read_regular(args.plan)
+        require(hashlib.sha256(plan_raw).hexdigest() == args.execution_plan_sha256,
+                "ROOT_PLAN_CONTENT_DIGEST_MISMATCH")
+        plan = json.loads(plan_raw.decode("utf-8"))
         validate_plan(plan, args.execution_plan_sha256)
         token = sys.stdin.read().strip()
         validate_token(token, args.public_key, args.target_sha, args.execution_plan_sha256, args.approval_id)
