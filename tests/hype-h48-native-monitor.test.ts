@@ -8,6 +8,7 @@ import { newH48ExecutionJournal,type H48ExecutionJournal } from "../lib/hype-h48
 import { createHypeH48TimeOnlyContract } from "../lib/hype-stable4-time-only-contract";
 import { H48NativeReadOnlyMonitor } from "../lib/hype-h48-native-monitor";
 import {projectH48ShadowObservation} from "../lib/hype-h48-shadow-projection";
+import {makeH48ShadowWireTick,decodeH48ShadowDisplay} from "../lib/hype-h48-shadow-display";
 
 const SHA="4786f600ae7bf86ffca948f1412956a9113cb20d",H=3600000;
 const E=Date.UTC(2026,10,24,0);
@@ -178,4 +179,56 @@ test("H48 protected shadow monitor can observe 48h DUE with ONE owned STOP8 with
   assert.equal(projectH48ShadowObservation(j,duplicateResult).stop8Verified,false);
   assert.equal(duplicate.getOrders(),0);
   assert.equal(missing.getOrders(),0);
+});
+
+test("protected OPEN grid checkpoint preserves current STOP8 observation in the HP wire contract",async()=>{
+  const contract=createHypeH48TimeOnlyContract({
+    positionId:"H48|HYPEUSDT|"+E,sourceSha:SHA,logicalEntryTs:E,
+  });
+  const grid=E+6*H,now=grid+1000,plan="a".repeat(64),entryId="h48e-"+"a".repeat(30);
+  const j:H48ExecutionJournal={...newH48ExecutionJournal(SHA),
+    revision:3,mode:"OPEN",
+    research:{schema:"disdex-h48-r4-wsig-research-sequence/v1",
+      sourceSha:SHA,lastEvaluatedEntryTs:E,nextBaseEligibleTs:E+48*H},
+    position:{contract,quantity:2,entryPrice:110,entryClientOrderId:entryId,observedAt:E+1000},
+  };
+  const stop={...makeH48Stop8Intent({
+    sourceSha:SHA,planSha256:plan,positionId:contract.positionId,
+    entryClientOrderId:entryId,entryPrice:110,quantity:2,tickSize:0.1,now:E+2000,
+  }),stage:"CONFIRMED" as const,submittedAt:E+2500,confirmedAt:E+3000};
+  const position:DirectPosition={symbol:"HYPEUSDT",quantity:2,entryPrice:110,
+    markPrice:112,unrealizedPnl:4,pnlPct:0.01,notionalUsd:224,
+    positionSide:"BOTH",leverage:5,updatedAt:now};
+  const openOrders:DirectOpenOrder[]=[{symbol:"HYPEUSDT",
+    clientOrderId:stop.stopClientOrderId,type:"STOP_MARKET",
+    side:"SELL",status:"NEW",reduceOnly:true,
+    stopPrice:stop.stopPrice,quantity:2,executedQuantity:0}];
+  const a=fixture({now,journal:j,positions:[position],openOrders,
+    stop8:{planSha256:plan,stop,retirement:null}});
+  const outcome=await a.monitor.tick(source(grid));
+  assert.equal(outcome.status,"EXIT_NOT_DUE");
+  assert.equal(outcome.reason,"BASE_WINDOW_SKIP");
+  assert.equal(a.getWrites(),1);
+  assert.equal(a.getState().mode,"OPEN");
+  assert.equal(a.getState().research.lastEvaluatedEntryTs,grid);
+  assert.equal(a.getState().research.nextBaseEligibleTs,E+48*H);
+  assert.deepEqual(a.getState().position,j.position);
+  assert.equal(a.getOrders(),0);
+  const projection=projectH48ShadowObservation(j,outcome);
+  assert.equal(projection.status,"OBSERVE");assert.equal(projection.stop8Verified,true);
+  const wire=makeH48ShadowWireTick({sourceSha:SHA,asOf:now,formalCycle:"DD_STATE_REQUIRED",outcome,projection});
+  const view=decodeH48ShadowDisplay(wire,{expectedSha:SHA,now,maxAgeMs:2000});
+  assert.equal(view.status,"OBSERVE");
+  assert.equal(view.protection,"REPORTED_VERIFIED");
+  assert.equal(view.orderAuthority,false);assert.equal(view.formalDdVerified,false);
+  const missing=fixture({now,journal:j,positions:[position],openOrders,
+    stop8:{planSha256:plan,stop:null,retirement:null}});
+  const held=await missing.monitor.tick(source(grid));
+  assert.equal(held.status,"HOLD");
+  assert.equal(missing.getWrites(),0);
+  assert.equal(missing.getOrders(),0);
+  const heldWire=makeH48ShadowWireTick({sourceSha:SHA,asOf:now,formalCycle:"DD_STATE_REQUIRED",
+    outcome:held,projection:projectH48ShadowObservation(j,held)});
+  const heldView=decodeH48ShadowDisplay(heldWire,{expectedSha:SHA,now,maxAgeMs:2000});
+  assert.equal(heldView.status,"HOLD");assert.equal(heldView.protection,"UNKNOWN");
 });

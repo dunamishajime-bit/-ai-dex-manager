@@ -22,7 +22,7 @@ import { evaluateHypeH48TimeOnlyExit } from "./hype-stable4-time-only-contract";
 
 export type H48MonitorDecision =
   | Readonly<{status:"HOLD";reason:string;ordersSent:0}>
-  | Readonly<{status:"RESEARCH_RECORDED";reason:string;candidate:boolean;ordersSent:0;stop8Verified?:true}>
+  | Readonly<{status:"RESEARCH_RECORDED";reason:string;candidate:boolean;ordersSent:0;stop8Verified?:false}>
   | Readonly<{status:"EXIT_NOT_DUE"|"EXIT_DUE_NOT_AUTHORIZED";reason:string;ordersSent:0;stop8Verified?:true}>;
 
 export interface H48JournalStore {
@@ -109,11 +109,17 @@ export class H48NativeReadOnlyMonitor {
     });
     const replacement=checkpointH48ResearchGrid(journal,observed);
     await d.store.save(journal,replacement,d.lease);
+    // A held position can advance the research grid without becoming a flat
+    // candidate. Keep the same checkpoint and research reason, but report
+    // OPEN protection as an exit-not-due observation, not a FLAT wire tick.
+    if(journal.mode==="OPEN"&&journal.position){
+      return {status:"EXIT_NOT_DUE",reason:observed.decision.status,ordersSent:0,
+        ...(stop8Verified?{stop8Verified}:{})};
+    }
     return {
       status:"RESEARCH_RECORDED",
       reason:observed.decision.status,
       candidate:observed.decision.status==="RESEARCH_CANDIDATE",
-      ...(stop8Verified?{stop8Verified}:{}),
       ordersSent:0,
     };
   }
