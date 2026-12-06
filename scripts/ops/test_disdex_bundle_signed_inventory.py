@@ -110,6 +110,19 @@ class SignedInventoryTests(TestCase):
             with self.assertRaisesRegex(ValueError, "IDLE_STATE_LINEAGE_NOT_FLAT"):
                 gate._read_idle_flat_lineage(gate.BUNDLE_SOURCE_SHA)
 
+    def test_flat_residual_uses_its_own_schema_and_preserves_history(self):
+        record = {"schema": "disdex-idle-residual-long-state/v1", "runtimeSha": gate.IDLE_PREVIOUS_RUNTIME_SHA,
+                  "updatedAt":10,"position":None,"pending":None,"manualReview":None,"failures":[],
+                  "lastDecision":{"reason":"NO_IDLE_RESIDUAL_LONG_SIGNAL"}}
+        gate._validate_idle_flat_lineage(record, gate.IDLE_PREVIOUS_RUNTIME_SHA, residual=True)
+        for change in ({"position":{}},{"positions":[{}]},{"pending":{}},{"manualReview":"HOLD"}):
+            with self.assertRaisesRegex(ValueError,"IDLE_STATE_LINEAGE_NOT_FLAT"):
+                gate._validate_idle_flat_lineage({**record,**change}, gate.IDLE_PREVIOUS_RUNTIME_SHA, residual=True)
+        after = {**record,"runtimeSha":gate.BUNDLE_SOURCE_SHA,"updatedAt":11}
+        gate._validate_idle_lineage_readback(record,after,gate.BUNDLE_SOURCE_SHA,residual=True)
+        with self.assertRaisesRegex(ValueError,"IDLE_STATE_LINEAGE_HISTORY_CHANGED"):
+            gate._validate_idle_lineage_readback(record,{**after,"lastDecision":None},gate.BUNDLE_SOURCE_SHA,residual=True)
+
     def test_activation_waits_for_the_real_dd_writer_without_accepting_unreconciled_mark(self):
         with mock.patch.object(gate,"_validate_live_dd_observer",side_effect=[
             ValueError("LIVE_DD_LEDGER_NOT_RECONCILED"),
