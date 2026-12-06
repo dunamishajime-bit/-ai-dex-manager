@@ -8,6 +8,7 @@
  */
 import {createHash,createPublicKey,verify} from "node:crypto";
 import {lstat,readFile} from "node:fs/promises";
+import {assertH48CertificateMatchesPlan} from "./hype-h48-stop8-certificate-plan";
 import type {AccountLockHandle} from "./disdex-account-order-lock";
 import type {H48RootGrantVerifier,H48ScopedOwnerOrderGrant} from "./hype-h48-native-order-executor";
 import type {H48OpenPosition,H48OrderIntent} from "./hype-h48-execution-journal";
@@ -275,6 +276,8 @@ async function readH48Stop8RootEvidence(sourceSha:string,planSha256:string,now:n
     rootCertificateBytes:root,trustedOwnerEd25519PublicPem:ownerKey,
     sourceSha,planSha256,now,
   });
+  const plan=await rootImmutable(H48_STOP8_ROOT_DIR+"/"+sourceSha+".plan.json");
+  assertH48CertificateMatchesPlan({planBytes:plan,sourceSha,planSha256,certificate:certificate.bundle});
   const receiptRaw=await rootImmutable(H48_STOP8_RECEIPT_DIR+"/"+sourceSha+".json");
   attestH48Stop8IssuanceReceipt({
     receipt:parseJsonUnique(receiptRaw.toString("utf8")),rawBytes:receiptRaw,
