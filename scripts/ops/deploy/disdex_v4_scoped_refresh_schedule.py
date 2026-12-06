@@ -45,6 +45,20 @@ def timer_bytes(original):
         b"RandomizedDelaySec=30s", b"RandomizedDelaySec=10s")
 
 
+def service_unit_bytes(original):
+    require(sha(original) == SERVICE_SHA256, "V4_REFRESH_SERVICE_TEMPLATE_MISMATCH")
+    # The deployed Aster client serializes GETs in the shared rate budget.
+    # Its lock directory and atomic replacements are siblings of the JSON file.
+    baseline = b"ReadWritePaths=/run/disdex-v4-evidence-refresh /etc/disdex/v12-v4-evidence /var/lib/disdex/unified-deploy/v4-evidence\n"
+    capability = b"CapabilityBoundingSet=CAP_DAC_READ_SEARCH\n"
+    require(original.count(baseline) == original.count(capability) == 1, "V4_REFRESH_SERVICE_DIRECTIVES_UNEXPECTED")
+    protections = (b"ReadOnlyPaths=/var/lib/disdex/shared/kill-switch.json /var/lib/disdex/shared/crypto-daily-risk.json "
+                   b"/var/lib/disdex/shared/margin-risk /var/lib/disdex/shared/pending-exposure.json "
+                   b"-/var/lib/disdex/shared/account-order.lock\n")
+    return original.replace(baseline, baseline.rstrip(b"\n") + b" /var/lib/disdex/shared\n" + protections).replace(
+        capability, b"CapabilityBoundingSet=CAP_DAC_READ_SEARCH CAP_CHOWN CAP_FOWNER\n")
+
+
 def ctl(*args):
     return subprocess.check_output(["/usr/bin/systemctl", *args], text=True, timeout=100, stderr=subprocess.PIPE).strip()
 
@@ -78,8 +92,7 @@ def main(packet_text, runtime):
     directory = Path("/home/deploy/disdex-trading/releases") / runtime / "ops/systemd"
     service = f"disdex-v4-dynamic-evidence-refresh@{runtime}.service"
     timer = f"disdex-v4-dynamic-evidence-refresh@{runtime}.timer"
-    service_bytes = root_file(directory / "disdex-v4-dynamic-evidence-refresh@.service")
-    require(sha(service_bytes) == SERVICE_SHA256, "V4_REFRESH_SERVICE_TEMPLATE_MISMATCH")
+    service_bytes = service_unit_bytes(root_file(directory / "disdex-v4-dynamic-evidence-refresh@.service"))
     timer_content = timer_bytes(root_file(directory / "disdex-v4-dynamic-evidence-refresh@.timer"))
     require(ctl("is-active", f"disdex-v4-rate-budget-broker@{runtime}.service") == "active", "V4_REFRESH_BROKER_INACTIVE")
     require(not ctl("list-units", "--state=active,activating", "--plain", "--no-legend", "disdex-v4-dynamic-evidence-refresh@*.timer"),
