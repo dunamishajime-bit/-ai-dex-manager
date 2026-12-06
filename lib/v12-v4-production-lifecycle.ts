@@ -1,3 +1,4 @@
+import { INTEGRATED_PRODUCTION_RISK_POLICY } from "../config/integratedProductionRiskPolicy";
 import {observeV4FourRuleH1,observeV4FourRuleM5,createV4FourRuleState,type V4FourRuleH1Bar,type V4FourRuleM5Bar,type V4FourRuleState} from "./v12-v4-four-rule-policy";
 /**
  * Executable OFFLINE V4 lifecycle. No venue mutation dependency or order authority.
@@ -15,9 +16,13 @@ import { V12_V4_ROUTE_CATALOG, type V12V4ShadowCandidate } from "./v12-multilogi
 import { V12_V4_V2_CAPS, V12_V4_FIRST_PASS_REPAIRS, V12_V4_SECOND_PASS_REPAIRS } from "./v12-v4-v2-shadow";
 
 export const HOUR = 3600000;
-// Keep the candidate branch's existing admission limits; R21 is an adopted
-// candidate contract layered into the same fail-closed lifecycle.
-export const STABLE4_V4_ADMISSION_CAPS=Object.freeze({recovery:2.5,v12:3.0,crypto:3.5,total:4.75});
+// Bind entry reservations and their replay to the adopted production limits.
+export const STABLE4_V4_ADMISSION_CAPS = Object.freeze({
+  recovery: Math.min(V12_V4_V2_CAPS.recoveryFamilyGross, INTEGRATED_PRODUCTION_RISK_POLICY.v12DynamicAggregateGrossCap),
+  v12: INTEGRATED_PRODUCTION_RISK_POLICY.v12DynamicAggregateGrossCap,
+  crypto: INTEGRATED_PRODUCTION_RISK_POLICY.cryptoGrossCap,
+  total: INTEGRATED_PRODUCTION_RISK_POLICY.totalGrossCap,
+});
 export type ExitSpec = { kind: "TIME"; hours: number } |
   { kind: "ATR"; hours: number; tp: number; sl: number } |
   { kind: "NATIVE"; hours:number; source:"WR60_BASELINE_1978_PARITY" };
@@ -180,7 +185,7 @@ export async function planProductionEntry(state: State, input: EntryPlanInput): 
     deltaNotionalUsd:notional, minimumOrderNotionalUsd:input.minimumOrderNotionalUsd, reduceOnly:false,
   });
   const g=productionGross(state), worst=notional/equity;
-  if (c.family.startsWith("RECOVERY_")&&g.recovery+worst>V12_V4_V2_CAPS.recoveryFamilyGross+1e-12) throw Error("RECOVERY_FAMILY_GROSS_CAP");
+  if (c.family.startsWith("RECOVERY_")&&g.recovery+worst>STABLE4_V4_ADMISSION_CAPS.recovery+1e-12) throw Error("RECOVERY_FAMILY_GROSS_CAP");
   if (g.v12+worst>STABLE4_V4_ADMISSION_CAPS.v12+1e-12) throw Error("V12_GROSS_CAP");
   if (g.crypto+worst>STABLE4_V4_ADMISSION_CAPS.crypto+1e-12) throw Error("CRYPTO_GROSS_CAP");
   if (g.total+worst>STABLE4_V4_ADMISSION_CAPS.total+1e-12) throw Error("TOTAL_GROSS_CAP");

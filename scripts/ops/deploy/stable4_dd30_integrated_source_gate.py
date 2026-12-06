@@ -10,6 +10,8 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 MANIFEST = ROOT / "docs/production/STABLE4_DD30_INTEGRATED_SOURCE_MANIFEST_20261123.json"
 REQUIRED_TOKENS = {
+    "lib/v12-v4-production-lifecycle.ts": ["INTEGRATED_PRODUCTION_RISK_POLICY.v12DynamicAggregateGrossCap","R21_SINGLE_SLOT_OCCUPIED"],
+    "lib/v12-v4-certified-gates.ts": ["R21_EXACT_NEW_ROUTE_ORDER_CERT_REQUIRED","V4_REDUCE_ONLY_OWNER_OR_QUANTITY_MISMATCH"],
     "scripts/v12-v4-production-runner.ts": ["r21NativeSource.attach","r21NativeSource.observe"],
     "lib/v12-v4-r21-public-decision.ts": ["createV4R21PublicDecisionSource","attachAdoptedR21CandidateBatch"],
     "lib/stable4-r21-public-observation-feed.ts": ["loadR21PublicObservationBundle","rawHourly"],

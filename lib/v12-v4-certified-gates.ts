@@ -218,17 +218,19 @@ export async function assertV4CertifiedSource(sha:string,decision:V4LiveDecision
 }
 export async function assertV4CertifiedOrder(sha:string,command:V4DurableOrderCommand,
  ownedDocument?:V4ExecutionDocument){
- if(String(command.legId).includes(":R21_"))throw Error("R21_EXACT_NEW_ROUTE_ORDER_CERT_REQUIRED");
  if(!command.legId||!command.symbol||!(command.quantity>0)||!(command.price>0)||
    !["ENTRY","STOP","TAKE_PROFIT","EXIT"].includes(command.action))
   throw Error("V4_CERTIFIED_ORDER_COMMAND_INVALID");
- if(command.action==="ENTRY")return readV4ProductionCertificate(sha);
+ if(command.action==="ENTRY"){
+  if(String(command.legId).includes(":R21_"))throw Error("R21_EXACT_NEW_ROUTE_ORDER_CERT_REQUIRED");
+  return readV4ProductionCertificate(sha);
+ }
  // New entries require a fresh certificate; signed reduce-only exits and
  // protection of an already held leg must remain possible after expiration.
  if(!ownedDocument||ownedDocument.releaseSha!==sha)
   throw Error("V4_REDUCE_ONLY_WITHOUT_SIGNED_V4_OWNERSHIP");
  const leg=ownedDocument.state.legs[command.legId];
- if(!leg||leg.qty<=0||leg.status==="CLOSED"||leg.status==="CANCELLED"||
+ if(!leg||!Number.isFinite(leg.qty)||leg.qty<=0||leg.status==="CLOSED"||leg.status==="CANCELLED"||
    leg.candidate.symbol!==command.symbol||leg.candidate.effectiveSide!==command.positionSide||
    !Number.isFinite(command.quantity)||command.quantity>leg.qty+1e-10)
   throw Error("V4_REDUCE_ONLY_OWNER_OR_QUANTITY_MISMATCH");
