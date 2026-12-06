@@ -43,7 +43,7 @@ class V52BridgeMetadataTests(unittest.TestCase):
                 path = mock.Mock()
                 path.lstat.return_value = SimpleNamespace(st_mode=stat.S_IFREG|mode,st_uid=uid,st_gid=gid)
                 with self.assertRaisesRegex(ValueError,"ROOT_FILE_NOT_IMMUTABLE"):
-                    gate._v52_bridge_file_metadata(path, allow_bundle_gid_normalization=True)
+                    gate._bundle_file_metadata(path, allow_bundle_gid_normalization=True)
 
 if __name__ == "__main__":
     unittest.main()
