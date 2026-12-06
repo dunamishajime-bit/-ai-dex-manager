@@ -6,6 +6,7 @@ import "dotenv/config";
 import { mkdir, rename, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { AsterV3Client } from "../lib/aster-v3-client";
+import { writeStable4ScopedLiveTick } from "../lib/disdex-runner-tick-heartbeat";
 import { AsterDirectTradeExecutor, type DirectTradeExecutor } from "../lib/direct-trade-executor";
 import { FileAccountOrderLock } from "../lib/disdex-account-order-lock";
 import { createInterruptibleDelay } from "../lib/interruptible-delay";
@@ -199,7 +200,12 @@ async function main() {
     process.on("SIGINT", stop);
     process.on("SIGTERM", stop);
     do {
+        const tickStartedAt = Date.now();
         const result = await runner.tick();
+        if (runtime.mode === "LIVE") await writeStable4ScopedLiveTick({
+            runnerId: "PENGU_V8", runtimeSha: bridgeSha,
+            serviceUnit: `disdex-pengu-dual-ls-v2@${bridgeSha}.service`, tickStartedAt, result,
+        });
         const formalSignal=result.signal;
         const p91Selected=String(process.env.DISDEX_STABLE4_PENGU_ENTRY_POLICY||"").trim()==="P91";
         const formalCycle=formalBridge?.tick({runner:"PENGU",now:Date.now(),candidate:formalSignal&&formalSignal.side!==0?formalCandidateFromSignal({

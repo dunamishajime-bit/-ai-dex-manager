@@ -1,6 +1,7 @@
 import { mkdir, rename, unlink, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { randomUUID } from "node:crypto";
+import { assertCurrentStable4EntryAdmission } from "./stable4-live-preorder-dd";
 
 export const RUNNER_TICK_HEARTBEAT_SCHEMA = "disdex-runner-tick/v1" as const;
 export const DEFAULT_RUNNER_TICK_HEARTBEAT_ROOT = "/var/lib/disdex/runner-health";
@@ -140,4 +141,32 @@ export async function writeRunnerTickHeartbeat(input: RunnerTickHeartbeatInput):
     throw error;
   }
   return marker;
+}
+
+/** Report a tick returned by the LIVE Runner. Observation failures leave the
+ * existing protection and exit path operational. */
+export async function writeStable4ScopedLiveTick(input: {
+  runnerId: "PENGU_V8" | "QUALITY102_CAUSAL_V1" | "FET_BRK48_RESIDUAL";
+  runtimeSha: string;
+  serviceUnit: string;
+  tickStartedAt: number;
+  result: { status: string; message?: string; ordersSent?: number; cancelsSent?: number; positionChangesSent?: number };
+}) {
+  if (process.env.DISDEX_RUNNER_ORDER_SOURCE_SHA !== input.runtimeSha ||
+      process.env.DISDEX_STABLE4_DD_PREORDER_REQUIRED !== "true") return;
+  const {status,message,ordersSent,cancelsSent,positionChangesSent} = input.result;
+  const tickCompletedAt = Date.now();
+  let newOrdersAllowed = false;
+  const ddRunner = {PENGU_V8:"PENGU",QUALITY102_CAUSAL_V1:"Q102",FET_BRK48_RESIDUAL:"FET"}[input.runnerId];
+  if (process.env.DISDEX_STABLE4_DD_RUNNER === ddRunner && !/block|held|lock|fail|manual|disabled/i.test(status)) {
+    try { await assertCurrentStable4EntryAdmission(); newOrdersAllowed = true; }
+    catch { /* Entry admission was denied. The completed tick still belongs to this Runner. */ }
+  }
+  const {runnerId,runtimeSha,serviceUnit,tickStartedAt} = input;
+  try {
+    await writeRunnerTickHeartbeat({ runnerId,runtimeSha,serviceUnit,tickStartedAt,tickCompletedAt,
+      status,reason:message?.slice(0,240),newOrdersAllowed,ordersSent,cancelsSent,positionChangesSent });
+  } catch {
+    console.warn(JSON.stringify({event:"STABLE4_SCOPED_LIVE_TICK_WRITE_FAILED",runnerId}));
+  }
 }
