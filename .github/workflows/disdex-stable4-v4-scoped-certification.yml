@@ -1,0 +1,66 @@
+name: DisDex V4 scoped HOLD certificate issuance
+
+on:
+  workflow_dispatch:
+    inputs:
+      candidate_sha:
+        description: Exact control candidate containing the approved plan packet
+        required: true
+      goal_id:
+        description: Existing six-Runner Owner purpose approval
+        required: true
+      ci_run_id:
+        description: Successful Owner Goal Candidate CI run for the control candidate
+        required: true
+      runtime_ci_run_id:
+        description: Successful Owner Goal Candidate CI run for the installed V4 runtime
+        required: true
+      mode:
+        description: V4 certificate-only operation
+        type: choice
+        options: [preflight, publish, arm-refresh]
+        default: preflight
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: disdex-unified-production
+  cancel-in-progress: false
+
+jobs:
+  issue:
+    if: >-
+      github.repository == 'dunamishajime-bit/-ai-dex-manager' &&
+      github.ref == 'refs/heads/master' &&
+      github.actor == 'dunamishajime-bit'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: disdex-production
+    steps:
+      - name: Checkout trusted master executor
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Checkout control candidate plan as data
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ inputs.candidate_sha }}
+          path: owner-plan-candidate
+          persist-credentials: false
+      - name: Claim and verify the certificate-only transaction
+        env:
+          V4_CERT_CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+          V4_CERT_GOAL_ID: ${{ inputs.goal_id }}
+          V4_CERT_CI_RUN_ID: ${{ inputs.ci_run_id }}
+          V4_CERT_RUNTIME_CI_RUN_ID: ${{ inputs.runtime_ci_run_id }}
+          V4_CERT_MODE: ${{ inputs.mode }}
+          V4_CERT_GITHUB_TOKEN: ${{ github.token }}
+          V4_CERT_OWNER_BRIDGE: ${{ secrets.DISDEX_HP_APPROVAL_BRIDGE_SECRET }}
+          V4_CERT_VPS_HOST: ${{ secrets.DISDEX_VPS_SSH_HOST }}
+          V4_CERT_VPS_KEY: ${{ secrets.DISDEX_VPS_ROOT_PRIVATE_KEY }}
+          V4_CERT_VPS_KNOWN_HOSTS: ${{ secrets.DISDEX_VPS_KNOWN_HOSTS }}
+          V4_CERT_VPS_PORT: ${{ vars.DISDEX_VPS_SSH_PORT }}
+        run: python3 -B scripts/ops/deploy/disdex_v4_scoped_certification_action.py

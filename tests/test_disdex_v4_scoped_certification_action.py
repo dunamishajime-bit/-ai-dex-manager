@@ -1,0 +1,71 @@
+import importlib.util
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+
+ROOT = Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location("v4_action", ROOT / "scripts/ops/deploy/disdex_v4_scoped_certification_action.py")
+MOD = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MOD)
+SCHEDULE_SPEC = importlib.util.spec_from_file_location("v4_schedule", ROOT / "scripts/ops/deploy/disdex_v4_scoped_refresh_schedule.py")
+SCHEDULE = importlib.util.module_from_spec(SCHEDULE_SPEC)
+SCHEDULE_SPEC.loader.exec_module(SCHEDULE)
+RUNTIME = "a" * 40
+CONTROL = "b" * 40
+GOAL = "8f987580-4c83-4838-b18f-92c4c2f256bf"
+
+
+class ScopedCertificationWorkflowTests(unittest.TestCase):
+    def test_campaign_requires_exact_no_order_control_and_proof_digests(self):
+        with tempfile.TemporaryDirectory() as directory:
+            candidate = Path(directory).resolve()
+            base = candidate / "docs/implementation"
+            specs = base / "v4-scoped-certification" / GOAL
+            specs.mkdir(parents=True)
+            goal_dir = base / "goal-campaigns"
+            goal_dir.mkdir()
+            proof = {"bundle-plan.json": b"{\"bundle\":true}", "route-source-parity.json": b"{\"parity\":true}",
+                     "v4-execution-tests.json": b"{\"tests\":true}"}
+            plan = {"schema": "disdex-v4-scoped-hold-issuance-plan/v2", "sourceSha": RUNTIME, "ordersEnabled": False,
+                    "scopedHold": {"bundlePlanSha256": MOD.hash_bytes(proof["bundle-plan.json"])},
+                    "staticEvidenceSha256": {"routeSourceParity": MOD.hash_bytes(proof["route-source-parity.json"]),
+                                             "v4ExecutionTests": MOD.hash_bytes(proof["v4-execution-tests.json"])}}
+            proof["plan.json"] = json.dumps(plan).encode()
+            goal = {"scope": MOD.SCOPE, "operation": MOD.OPERATION, "ordersEnabled": False,
+                    "executionPlanSha256": MOD.hash_bytes(proof["plan.json"])}
+            (goal_dir / (GOAL + ".json")).write_text(json.dumps(goal))
+            for name, data in proof.items():
+                (specs / name).write_bytes(data)
+            with patch.object(MOD.subprocess, "check_output", return_value=CONTROL + "\n"):
+                self.assertEqual(MOD.load_campaign(candidate, CONTROL, GOAL, "publish")[0], RUNTIME)
+                (specs / "v4-execution-tests.json").write_bytes(b"{}")
+                with self.assertRaisesRegex(ValueError, "STATIC_CONTENT_DIGEST_MISMATCH"):
+                    MOD.load_campaign(candidate, CONTROL, GOAL, "publish")
+
+    def test_runtime_ci_requires_the_exact_successful_trusted_run(self):
+        run = {"head_sha": RUNTIME, "event": "workflow_dispatch", "status": "completed", "conclusion": "success",
+               "repository": {"full_name": MOD.REPO}, "workflow_id": 7}
+        contents = {"sha": "workflow-git-blob", "type": "file"}
+        with patch.object(MOD, "api_json", side_effect=[run, {"path": MOD.CANDIDATE_WORKFLOW, "state": "active"}, contents, contents]):
+            MOD.verify_runtime_ci("test", "123", RUNTIME)
+        with patch.object(MOD, "api_json", return_value={**run, "head_sha": CONTROL}):
+            with self.assertRaisesRegex(ValueError, "EXACT_RUNTIME_CI_REQUIRED"):
+                MOD.verify_runtime_ci("test", "123", RUNTIME)
+
+    def test_no_production_claim_from_a_non_master_workflow(self):
+        with self.assertRaisesRegex(ValueError, "PROTECTED_WORKFLOW_REQUIRED"):
+            MOD.main({"GITHUB_REF": "refs/heads/draft"})
+
+    def test_only_pinned_timer_bytes_can_have_the_cadence_shortened(self):
+        timer = b"[Timer]\nOnUnitActiveSec=15min\nRandomizedDelaySec=30s\nUnit=disdex-v4-dynamic-evidence-refresh@%i.service\n"
+        with self.assertRaisesRegex(ValueError, "V4_REFRESH_TIMER_TEMPLATE_MISMATCH"):
+            SCHEDULE.timer_bytes(timer)
+        with patch.object(SCHEDULE,"TIMER_SHA256",SCHEDULE.sha(timer)):
+            self.assertEqual(SCHEDULE.timer_bytes(timer),timer.replace(b"15min",b"5min").replace(b"30s",b"10s"))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -48,6 +48,11 @@ def hold():
 
 
 class Stable4RunnerBundleTests(unittest.TestCase):
+    def setUp(self):
+        # These tests render synthetic unit identities. The real manifest and
+        # byte-digest checks run in test_stable4_v52_bridge_launch.py.
+        self.enterContext(mock.patch.object(gate, "_verified_v52_bridge_sha256", return_value="a" * 64))
+
     def _runtime_test_overrides(self):
         def relaxed_dir(path, mode=None):
             st = path.lstat()
@@ -95,12 +100,12 @@ class Stable4RunnerBundleTests(unittest.TestCase):
         self.assertNotIn("HYPE_TREND_LONG", [entry["runner"] for entry in gate.BUNDLE_ENTRIES])
         self.assertTrue(all(entry["operation"] == entry["runner"] + "_SCOPED_ORDER_ENABLE"
                             for entry in gate.BUNDLE_ENTRIES))
-        self.assertEqual(gate.BUNDLE_SOURCE_SHA, "0fa659ac6ee7456b3ef45b080a99588f031bfdb0")
+        self.assertEqual(gate.BUNDLE_SOURCE_SHA, "2609d22c25e20ea048eb6eca5be477c88597ff9c")
         self.assertEqual(gate.BUNDLE_PLAN_SHA256,
-                         "bb8eb31edd747b1ea29b36503f0db649a8a60942188ae4d19a6c6b1502a7d1bb")
+                         "64509fc6d8eeada29eb46550b69aaef7fdf60ad9b2f40002e7e706ce18d61fb5")
         self.assertTrue(all(entry["sourceSha"] == gate.BUNDLE_SOURCE_SHA for entry in gate.BUNDLE_ENTRIES))
         self.assertTrue(all(entry["planSha256"] ==
-                            "40331339c89e86617a94b054cf22c32d3dc930369d75ff4d7bc441ae2d8528e5"
+                            "9ff715856617890b32a83951f5cf24b358d6ef8d85235c2a6cf84df7c7b40ffa"
                             for entry in gate.BUNDLE_ENTRIES))
 
     def test_idle_monitor_publishes_sha_bound_tick_from_real_cycle(self):
@@ -338,7 +343,7 @@ class Stable4RunnerBundleTests(unittest.TestCase):
 
 
     def test_runner_heartbeat_validation_accepts_fresh_sha_bound_record(self):
-        unit = "disdex-pengu-dual-ls-v2@0fa659ac6ee7456b3ef45b080a99588f031bfdb0.service"
+        unit = "disdex-pengu-dual-ls-v2@2609d22c25e20ea048eb6eca5be477c88597ff9c.service"
         value = {
             "schema": "disdex-runner-heartbeat/v1",
             "runnerId": "PENGU_V8",
@@ -362,7 +367,7 @@ class Stable4RunnerBundleTests(unittest.TestCase):
         self.assertEqual(result["heartbeatAt"], NOW - 1_000)
 
     def test_v52_monitor_heartbeat_contract_accepts_native_readonly_schema(self):
-        unit = "disdex-v52-aster-only@0fa659ac6ee7456b3ef45b080a99588f031bfdb0.service"
+        unit = "disdex-v52-aster-only@2609d22c25e20ea048eb6eca5be477c88597ff9c.service"
         value = {
             "schema": "disdex-v52-monitor-heartbeat/v1",
             "runnerId": "V52_MONITOR",
@@ -392,7 +397,7 @@ class Stable4RunnerBundleTests(unittest.TestCase):
 
 
     def test_runner_heartbeat_validation_rejects_stale_record(self):
-        unit = "disdex-pengu-dual-ls-v2@0fa659ac6ee7456b3ef45b080a99588f031bfdb0.service"
+        unit = "disdex-pengu-dual-ls-v2@2609d22c25e20ea048eb6eca5be477c88597ff9c.service"
         value = {
             "schema": "disdex-runner-heartbeat/v1",
             "runnerId": "PENGU_V8",
@@ -413,7 +418,7 @@ class Stable4RunnerBundleTests(unittest.TestCase):
             )
 
     def test_runner_heartbeat_validation_rejects_stale_last_tick(self):
-        unit = "disdex-idle-priority-short@0fa659ac6ee7456b3ef45b080a99588f031bfdb0.service"
+        unit = "disdex-idle-priority-short@2609d22c25e20ea048eb6eca5be477c88597ff9c.service"
         value = {
             "schema": "disdex-runner-heartbeat/v1",
             "runnerId": "IDLE_PRIORITY_SHORT",
@@ -446,7 +451,7 @@ class Stable4RunnerBundleTests(unittest.TestCase):
              mock.patch.object(gate, "validate_runner_heartbeat"), \
              mock.patch.object(gate, "_now_ms", return_value=NOW):
             result = gate.validate_service_runtime_stability(
-                unit="disdex-pengu-dual-ls-v2@0fa659ac6ee7456b3ef45b080a99588f031bfdb0.service",
+                unit="disdex-pengu-dual-ls-v2@2609d22c25e20ea048eb6eca5be477c88597ff9c.service",
                 runner="PENGU_V8", source_sha=gate.BUNDLE_SOURCE_SHA,
                 expected_pid=1234, expected_nrestarts=2,
                 sample_count=3, interval_seconds=0, sleep_fn=lambda _seconds: None,
@@ -468,7 +473,7 @@ class Stable4RunnerBundleTests(unittest.TestCase):
              mock.patch.object(gate, "_now_ms", return_value=NOW):
             with self.assertRaisesRegex(ValueError, "RUNNER_RESTART_COUNT_CHANGED"):
                 gate.validate_service_runtime_stability(
-                    unit="disdex-pengu-dual-ls-v2@0fa659ac6ee7456b3ef45b080a99588f031bfdb0.service",
+                    unit="disdex-pengu-dual-ls-v2@2609d22c25e20ea048eb6eca5be477c88597ff9c.service",
                     runner="PENGU_V8", source_sha=gate.BUNDLE_SOURCE_SHA,
                     expected_pid=1234, expected_nrestarts=2,
                     sample_count=3, interval_seconds=0, sleep_fn=lambda _seconds: None,
@@ -478,7 +483,7 @@ class Stable4RunnerBundleTests(unittest.TestCase):
     def test_pengu_live_launch_exports_adopted_gross_over_stale_envfile(self):
         _env, command = gate._live_runtime_contract(
             runner="PENGU_V8", source_sha=gate.BUNDLE_SOURCE_SHA,
-            unit="disdex-pengu-dual-ls-v2@0fa659ac6ee7456b3ef45b080a99588f031bfdb0.service",
+            unit="disdex-pengu-dual-ls-v2@2609d22c25e20ea048eb6eca5be477c88597ff9c.service",
         )
         self.assertIn("PENGU_DUAL_LS_V2_MAX_GROSS=1.0", command)
         self.assertIn("PENGU_GROSS_CAP=1.0", command)
@@ -573,6 +578,108 @@ class Stable4RunnerBundleTests(unittest.TestCase):
                 self.assertEqual({key: actual.get(key) for key in expected}, expected)
 
 
+    def test_v4_live_contract_keeps_monitor_budget_proxy_binding(self):
+        env, command = gate._live_runtime_contract(
+            runner="V12_V4", source_sha=gate.BUNDLE_SOURCE_SHA,
+            unit=f"disdex-v12-v4@{gate.BUNDLE_SOURCE_SHA}.service")
+        required = (
+            "DISDEX_ASTER_GLOBAL_RATE_BUDGET_PATH=/var/lib/disdex/shared/aster-rate-budget.json",
+            f"DISDEX_ASTER_RATE_BUDGET_PROXY_SOCKET=/run/disdex-v4-budget-{gate.BUNDLE_SOURCE_SHA}/budget.sock",
+        )
+        for binding in required:
+            self.assertIn("Environment=" + binding, env)
+            self.assertIn(binding, command)
+
+
+    def test_v96_source_accepts_root_owned_readonly_deploy_group_only(self):
+        for uid, mode, accepted in ((0, stat.S_IFREG | 0o444, True),
+                                    (1000, stat.S_IFREG | 0o444, False),
+                                    (0, stat.S_IFREG | 0o644, False)):
+            with self.subTest(uid=uid, mode=mode):
+                source = mock.Mock()
+                source.lstat.return_value = SimpleNamespace(st_mode=mode, st_uid=uid,
+                                                              st_gid=1000, st_size=100)
+                source.is_symlink.return_value = False
+                source.read_bytes.return_value = b"immutable v96 source"
+                release = mock.MagicMock()
+                release.__truediv__.return_value = source
+                locations = {"release": release, "permit_module": Path("/permit.ts"),
+                             "v96_overlay": Path("/overlay/v96.ts")}
+                installed = []
+                with mock.patch.object(gate, "build_v96_kill_switch_overlay", return_value=b"overlay") as build, \
+                     mock.patch.object(gate, "install_exact") as install:
+                    if accepted:
+                        self.assertEqual(gate._install_v96_permit_overlay(
+                            {"runner": "PENGU_V8", "locations": locations}, installed), b"overlay")
+                        install.assert_called_once_with(locations["v96_overlay"], b"overlay")
+                        self.assertEqual(installed, [locations["v96_overlay"]])
+                    else:
+                        with self.assertRaisesRegex(ValueError, "V96_SOURCE_NOT_IMMUTABLE"):
+                            gate._install_v96_permit_overlay(
+                                {"runner": "PENGU_V8", "locations": locations}, installed)
+                        build.assert_not_called()
+                        install.assert_not_called()
+
+    def test_v96_overlay_is_only_mounted_for_legacy_private_readers(self):
+        for entry in gate.BUNDLE_ENTRIES:
+            with self.subTest(runner=entry["runner"]):
+                text = gate.build_dropin(
+                    unit=entry["unitTemplate"].format(sha=gate.BUNDLE_SOURCE_SHA),
+                    runner=entry["runner"], source_sha=gate.BUNDLE_SOURCE_SHA,
+                    overlay_source=Path("/overlay/common.ts"), base_target=Path("/base"),
+                    env_file=Path("/permit.env")).decode()
+                self.assertEqual("disdex-v96-live-risk-controls.ts:" in text,
+                                 entry["runner"] in gate.V96_PERMIT_RUNNERS)
+
+    def test_v96_overlay_executes_permit_check_and_preserves_legacy_blocks(self):
+        import subprocess
+        root = Path(__file__).resolve().parents[2]
+        source = (root / gate.V96_RISK_MODULE).read_bytes()
+        with tempfile.TemporaryDirectory(dir=root / ".tmp" if (root / ".tmp").exists() else root) as temp:
+            temp = Path(temp)
+            stub = temp / "permit.ts"
+            stub.write_text('export async function hasValidRunnerOrderPermit(x: any) {'
+                            'return process.env.TEST_VALID_PERMIT === "true" && '
+                            'x.runner === process.env.TEST_EXPECTED_RUNNER && '
+                            'x.scope === process.env.TEST_EXPECTED_RUNNER && '
+                            'x.approvalId === "approved" && x.planSha256 === "plan"; }')
+            for runner in gate.V96_PERMIT_RUNNERS:
+                overlay = temp / "overlay.ts"
+                overlay.write_bytes(gate.build_v96_kill_switch_overlay(
+                    source, runner=runner, permit_module_path=stub.as_posix()))
+                hold_path = temp / "hold.json"
+                case = temp / "case.ts"
+                case.write_text(
+                    'import {readDisDexV96KillSwitch as read} from "./overlay";'
+                    'import {writeFileSync} from "node:fs";'
+                    'import assert from "node:assert/strict";'
+                    'async function main(){'
+                    'const p=process.argv[2];'
+                    'const h={active:true,action:"HOLD_PROTECTED",scope:"GLOBAL",'
+                    'strategyId:"STABLE4_H48_CUTOVER",operator:"disdex-stable4-formal-owner-hold",'
+                    'reason:"STABLE4_RESEARCH_ROLLOUT:"+"a".repeat(40),recoverable:false,activatedAt:"now"};'
+                    'writeFileSync(p,JSON.stringify(h));'
+                    'process.env.TEST_VALID_PERMIT="true";'
+                    'assert.equal(await read(p),undefined);'
+                    'process.env.TEST_EXPECTED_RUNNER="OTHER";'
+                    'assert.equal((await read(p,{acceptStable4GlobalHold:true}))?.active,true);'
+                    'await assert.rejects(()=>read(p),/active but invalid/);'
+                    'process.env.TEST_VALID_PERMIT="false";'
+                    'assert.equal((await read(p,{acceptStable4GlobalHold:true}))?.active,true);'
+                    'process.env.TEST_VALID_PERMIT="true";'
+                    'writeFileSync(p,JSON.stringify({...h,action:"FLATTEN_MANAGED"}));'
+                    'await assert.rejects(()=>read(p),/active but invalid/);'
+                    'writeFileSync(p,JSON.stringify({active:false}));'
+                    'assert.equal(await read(p),undefined);'
+                    '} main().catch(e=>{console.error(e);process.exit(1)});')
+                inherited = dict(os.environ, TEST_EXPECTED_RUNNER=runner,
+                                 DISDEX_RUNNER_ORDER_APPROVAL_ID="approved",
+                                 DISDEX_RUNNER_ORDER_PLAN_SHA256="plan")
+                subprocess.run(["node", str(root/"node_modules/tsx/dist/cli.mjs"),
+                                str(case), str(hold_path)], cwd=root, env=inherited,
+                               capture_output=True, text=True, check=True)
+
+
     def test_pengu_dropin_grants_only_exact_live_state_directory(self):
         for entry in gate.BUNDLE_ENTRIES:
             with self.subTest(runner=entry["runner"]):
@@ -586,6 +693,48 @@ class Stable4RunnerBundleTests(unittest.TestCase):
                                  if entry["runner"] == "PENGU_V8" else [])
                 self.assertNotIn("ProtectSystem=false", text)
                 self.assertNotIn("ReadWritePaths=/var/lib/disdex\\n", text)
+
+
+    def test_v4_execution_migration_preserves_history_and_requires_signed_proof(self):
+        source = gate.BUNDLE_SOURCE_SHA
+        before = {"schema": 2, "releaseSha": "a"*40, "revision": 17,
+                  "state": {"journal": [{"type": "HISTORICAL"}]}, "intents": {"cid": {"stage": "TERMINAL"}},
+                  "protections": {"leg": {"phase": "CLOSED"}}}
+        after = dict(before, releaseSha=source, legacyReleaseShas=["a"*40])
+        state_path = mock.Mock()
+        state_path.exists.return_value = True
+        state_path.lstat.return_value = SimpleNamespace(st_mode=stat.S_IFREG | 0o600,
+                                                        st_uid=1000, st_size=1000)
+        state_path.is_symlink.return_value = False
+        proof = {"status": "V4_ACTIVE_LINEAGE_REBIND_APPLY_PASS", "oldSha": "a"*40,
+                 "newSha": source, "backupPath": "/backup", "ordersSent": 0,
+                 "cancelsSent": 0, "positionChangesSent": 0}
+        with tempfile.TemporaryDirectory() as temp:
+            release = Path(temp)/source
+            (release/"scripts").mkdir(parents=True)
+            (release/"scripts/v12-v4-active-lineage-rebind.ts").write_text("// fixture")
+            with mock.patch.object(gate, "Path", return_value=state_path), \
+                 mock.patch.object(gate, "RELEASE_ROOT", Path(temp)), \
+                 mock.patch.object(gate, "_validate_tsx_runtime_for_release", return_value=Path("/tsx")), \
+                 mock.patch.object(gate, "wait_for_aster_rate_budget_quiet"), \
+                 mock.patch.object(gate.subprocess, "run", return_value=SimpleNamespace(
+                     returncode=0, stdout=json.dumps(proof), stderr="")) as run:
+                state_path.read_bytes.side_effect = [json.dumps(before).encode(), json.dumps(after).encode()]
+                result = gate._migrate_v4_execution_lineage_if_needed(
+                    source_sha=source, venue={"positions":0,"orders":0})
+                self.assertEqual(result["status"], "V4_EXECUTION_LINEAGE_MIGRATED")
+                self.assertIn("--old-sha", run.call_args.args[0][2])
+                self.assertIn("I_ACK_V12_V4_ACTIVE_LINEAGE_REBIND_AFTER_SIGNED_RECONCILIATION",
+                              run.call_args.args[0][2])
+                with self.assertRaisesRegex(ValueError, "V4_LINEAGE_REQUIRES_FLAT_VENUE"):
+                    gate._migrate_v4_execution_lineage_if_needed(
+                        source_sha=source, venue={"positions":1,"orders":0})
+                run.return_value.returncode = 2
+                run.return_value.stderr = "V4_ACTIVE_REBIND_PENDING_EXPOSURE"
+                state_path.read_bytes.side_effect = [json.dumps(before).encode()]
+                with self.assertRaisesRegex(ValueError, "V4_EXECUTION_LINEAGE_MIGRATION_FAILED"):
+                    gate._migrate_v4_execution_lineage_if_needed(
+                        source_sha=source, venue={"positions":0,"orders":0})
 
 
 if __name__ == "__main__":

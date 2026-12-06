@@ -12,6 +12,10 @@ on:
       - "scripts/ops/root/install-disdex-runner-scoped-order-enable"
       - "scripts/ops/test_disdex_runner_scoped_order_enable.py"
       - "scripts/ops/test_disdex_stable4_runner_bundle.py"
+      - "scripts/ops/test_disdex_v52_bundle_bridge_metadata.py"
+      - "scripts/ops/test_disdex_bundle_signed_inventory.py"
+      - "scripts/ops/deploy/disdex_idle_r26_operational_control_issuer.mjs"
+      - "scripts/ops/test_disdex_idle_control_issuer.mjs"
       - "lib/runner-order-permit.ts"
       - "lib/stable4-runner-bundle.ts"
       - "config/stable4-dd30-runner-plan.json"
@@ -61,8 +65,12 @@ jobs:
           PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest \
             scripts/ops/test_disdex_runner_scoped_order_enable.py \
             scripts/ops/test_disdex_stable4_runner_bundle.py \
+            scripts/ops/test_disdex_v52_bundle_bridge_metadata.py \
+            scripts/ops/test_disdex_bundle_signed_inventory.py \
             scripts/ops/test_disdex_stable4_runner_bundle_workflow.py -v
           npx tsx tests/stable4-runner-bundle.test.ts
+          git fetch --no-tags --depth=1 origin 2609d22c25e20ea048eb6eca5be477c88597ff9c
+          node scripts/ops/test_disdex_idle_control_issuer.mjs
           npx tsc --noEmit
           python3 -B - <<'PY'
           import ast
@@ -102,7 +110,7 @@ jobs:
           from pathlib import Path
           source, plan = sys.argv[1:]
           body=json.loads(Path('config/stable4-dd30-runner-bundle-manifest.json').read_text(encoding='utf-8'))
-          expected='bb8eb31edd747b1ea29b36503f0db649a8a60942188ae4d19a6c6b1502a7d1bb'
+          expected='64509fc6d8eeada29eb46550b69aaef7fdf60ad9b2f40002e7e706ce18d61fb5'
           actual=hashlib.sha256(json.dumps(body,sort_keys=True,separators=(',',':'),ensure_ascii=True,allow_nan=False).encode('ascii')).hexdigest()
           assert plan == expected == actual, (plan, actual, expected)
           assert body['sourceSha'] == source
@@ -136,6 +144,7 @@ jobs:
           ssh -nT ${opts[@]} "root@$HOST" "install -d -o root -g root -m 0700 '$stage'"
           for source in \
             scripts/ops/deploy/disdex_runner_scoped_order_enable.py \
+            scripts/ops/deploy/disdex_idle_r26_operational_control_issuer.mjs \
             scripts/ops/deploy/disdex_owner_approval.py \
             scripts/ops/deploy/disdex_deployment_contract.py \
             lib/runner-order-permit.ts \
@@ -263,6 +272,7 @@ jobs:
           ssh -nT ${opts[@]} "root@$HOST" "install -d -o root -g root -m 0700 '$stage'"
           for source in \
             scripts/ops/deploy/disdex_runner_scoped_order_enable.py \
+            scripts/ops/deploy/disdex_idle_r26_operational_control_issuer.mjs \
             scripts/ops/deploy/disdex_owner_approval.py \
             scripts/ops/deploy/disdex_deployment_contract.py \
             lib/runner-order-permit.ts \
@@ -359,4 +369,3 @@ jobs:
           rm -f "$RUNNER_TEMP/stable4-bundle-token" "$RUNNER_TEMP/stable4-bundle-public.pem" \
             "$RUNNER_TEMP/stable4-bundle-normalize.json" "$RUNNER_TEMP/stable4-bundle-preflight.json" \
             "$RUNNER_TEMP/stable4-bundle-result.json"
-
