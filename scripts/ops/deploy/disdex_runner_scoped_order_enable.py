@@ -1135,9 +1135,12 @@ def validate_service_runtime_stability(
     }
 
 
+ASTER_RATE_BUDGET_PATH = Path("/var/lib/disdex/shared/aster-rate-budget.json")
+
+
 def wait_for_aster_rate_budget_quiet(
     *,
-    path: Path = Path("/var/lib/disdex/shared/aster-rate-budget.json"),
+    path: Path = ASTER_RATE_BUDGET_PATH,
     quiet_horizon_ms: int = 500,
     max_attempts: int = 40,
     quiet_consecutive: int = 3,
@@ -1211,9 +1214,28 @@ def _safe_flat_get(release: Path) -> dict[str, Any]:
         f"exec /usr/bin/node {release}/node_modules/tsx/dist/cli.mjs "
         "scripts/disdex-aster-readonly-account-diagnostic.ts"
     )
-    wait_for_aster_rate_budget_quiet()
-    result = subprocess.run(["/bin/bash", "-c", command], cwd=str(release), capture_output=True, text=True, timeout=55)
-    require(result.returncode == 0, "ASTER_SIGNED_GET_FAILED")
+    for attempt in range(3):
+        wait_for_aster_rate_budget_quiet()
+        result = subprocess.run(["/bin/bash", "-c", command], cwd=str(release), capture_output=True, text=True, timeout=55)
+        if result.returncode == 0:
+            break
+        # Retry only the same explicit local pre-request rejection recognized
+        # by the formal monitor cutover. Never replay a venue failure.
+        failures = [line for line in result.stderr.splitlines() if line.startswith("{")]
+        try:
+            failure = json.loads(failures[-1]) if failures else {}
+        except ValueError:
+            failure = {}
+        require(isinstance(failure, dict) and failure.get("status") == "ASTER_READONLY_ACCOUNT_DIAGNOSTIC_FAIL_CLOSED",
+                "ASTER_SIGNED_GET_FAILED")
+        saturation = re.fullmatch(r"ASTER_GLOBAL_RATE_BUDGET_SATURATED:([0-9]{1,9})", str(failure.get("message", "")))
+        require(saturation is not None, "ASTER_SIGNED_GET_FAILED")
+        budget, _ = read_json(ASTER_RATE_BUDGET_PATH)
+        cooldown = budget.get("cooldownUntil")
+        require(cooldown is None or type(cooldown) in (int, float) and 0 <= cooldown <= _now_ms(),
+                "ASTER_SIGNED_GET_COOLDOWN")
+        require(attempt < 2, "ASTER_SIGNED_GET_BUDGET_SATURATED")
+        time.sleep(min(6.0, max(1.0, int(saturation[1]) / 1000)))
     rows = [line for line in result.stdout.splitlines() if line.startswith("{")]
     require(rows, "ASTER_SIGNED_GET_EMPTY")
     value = json.loads(rows[-1])
@@ -2147,7 +2169,6 @@ def _bundle_preflight_runner(*, approval: dict[str, Any], token_payload: dict[st
     _validate_shared_safety()
     if runner == "V52":
         _verified_v52_bridge_sha256(locations["release"])
-    venue = _safe_flat_get(locations["release"])
     for key in ("overlay_source", "v96_overlay", "permit_module", "env", "dropin", "permit", "receipt"):
         path = locations[key]
         require(not path.exists() and not path.is_symlink(), "ORDER_ENABLE_ALREADY_INSTALLED:" + str(path))
@@ -2175,7 +2196,6 @@ def _bundle_preflight_runner(*, approval: dict[str, Any], token_payload: dict[st
         "heartbeatAt": heartbeat_result["heartbeatAt"],
         "stabilitySamples": stability["samples"],
         "heartbeatPath": heartbeat_path,
-        "venue": venue,
         "tokenNonceSha256": sha256(str(token_payload["nonce"]).encode("ascii")),
         "nowMs": now_ms,
     }
@@ -2343,6 +2363,11 @@ def _bundle_preflight(*, approval_id: str, run_id: str, token: str,
             "BUNDLE_RUNNER_SET_INVALID")
     hold_raw = rows[0]["holdRaw"]
     require(all(row["holdRaw"] == hold_raw for row in rows), "GLOBAL_HOLD_INCONSISTENT")
+    # Every Runner uses the same venue account and exact release. After all
+    # per-Runner checks, fetch one fresh account-wide inventory for this stage.
+    venue = _safe_flat_get(RELEASE_ROOT / BUNDLE_SOURCE_SHA)
+    for row in rows:
+        row["venue"] = venue
     return approval, rows
 
 

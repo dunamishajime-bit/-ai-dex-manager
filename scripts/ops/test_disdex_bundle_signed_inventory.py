@@ -1,0 +1,57 @@
+from pathlib import Path
+from types import SimpleNamespace
+from unittest import TestCase, mock
+import json
+
+from scripts.ops.deploy import disdex_runner_scoped_order_enable as gate
+
+
+class SignedInventoryTests(TestCase):
+    def test_local_budget_rejection_is_retried_without_replaying_venue_errors(self):
+        pending = SimpleNamespace(returncode=1, stderr=json.dumps({
+            "status":"ASTER_READONLY_ACCOUNT_DIAGNOSTIC_FAIL_CLOSED",
+            "message":"ASTER_GLOBAL_RATE_BUDGET_SATURATED:1800",
+        }))
+        ok = SimpleNamespace(returncode=0, stdout=json.dumps({
+            "status":"ASTER_READONLY_ACCOUNT_DIAGNOSTIC_PASS","observedAt":10_000,
+            "positions":[],"openOrders":[],"ordersSent":0,"cancelsSent":0,"positionChangesSent":0,
+        }))
+        with mock.patch.object(gate,"wait_for_aster_rate_budget_quiet") as quiet, \
+             mock.patch.object(gate,"read_json",return_value=({"cooldownUntil":None},b"")), \
+             mock.patch.object(gate,"_now_ms",return_value=10_001), \
+             mock.patch.object(gate.time,"sleep") as delay, \
+             mock.patch.object(gate.subprocess,"run",side_effect=[pending,ok]) as run:
+            self.assertEqual(gate._safe_flat_get(Path("/release")),
+                             {"observedAt":10_000,"positions":0,"orders":0})
+            self.assertEqual(run.call_count,2)
+            self.assertEqual(quiet.call_count,2)
+            delay.assert_called_once_with(1.8)
+
+    def test_hard_venue_errors_and_active_cooldown_fail_closed_without_retry(self):
+        for message,cooldown,expected in [
+            ("HTTP 429",None,"ASTER_SIGNED_GET_FAILED"),
+            ("ASTER_GLOBAL_RATE_BUDGET_SATURATED:1800",20_000,"ASTER_SIGNED_GET_COOLDOWN"),
+        ]:
+            with self.subTest(message=message), mock.patch.object(gate,"wait_for_aster_rate_budget_quiet"), \
+                 mock.patch.object(gate,"read_json",return_value=({"cooldownUntil":cooldown},b"")), \
+                 mock.patch.object(gate,"_now_ms",return_value=10_001), \
+                 mock.patch.object(gate.subprocess,"run",return_value=SimpleNamespace(returncode=1,stderr=json.dumps({
+                     "status":"ASTER_READONLY_ACCOUNT_DIAGNOSTIC_FAIL_CLOSED","message":message,
+                 }))) as run:
+                with self.assertRaisesRegex(ValueError,expected):
+                    gate._safe_flat_get(Path("/release"))
+                self.assertEqual(run.call_count,1)
+
+    def test_all_runner_checks_share_one_fresh_flat_account_observation_per_stage(self):
+        flat={"observedAt":10_000,"positions":0,"orders":0}
+        def row(**args):
+            return {"runner":args["runner"],"holdRaw":b"hold"}
+        with mock.patch.object(gate.os,"geteuid",return_value=0,create=True), \
+             mock.patch.object(gate,"_bundle_authorize",return_value=({},{})), \
+             mock.patch.object(gate,"_validate_live_dd_observer"), \
+             mock.patch.object(gate,"_bundle_preflight_runner",side_effect=row) as runners, \
+             mock.patch.object(gate,"_safe_flat_get",return_value=flat) as venue:
+            _, states=gate._bundle_preflight(approval_id="a",run_id="r",token="t",permit_module_path=Path("p"))
+            self.assertEqual(runners.call_count,6)
+            venue.assert_called_once_with(gate.RELEASE_ROOT/gate.BUNDLE_SOURCE_SHA)
+            self.assertTrue(all(s["venue"]==flat for s in states))
