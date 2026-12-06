@@ -701,7 +701,27 @@ def _shell_export_live_command(*, source_sha: str, release: str, command: str, i
     return f"/bin/sh -ec {shlex.quote(script)}"
 
 
-def _live_runtime_contract(*, runner: str, source_sha: str, unit: str) -> tuple[list[str], str]:
+V52_PREORDER_BRIDGE = "scripts/disdex-stable4-python-order-preflight.ts"
+
+
+def _verified_v52_bridge_sha256(release: Path) -> str:
+    """Bind the V52 Python launcher to the validated Node pre-order contract."""
+    manifest_path = release / "docs/production/STABLE4_DD30_INTEGRATED_SOURCE_MANIFEST_20261123.json"
+    bridge_path = release / V52_PREORDER_BRIDGE
+    root_immutable(manifest_path)
+    bridge_meta = root_immutable(bridge_path)
+    require(0 < bridge_meta.st_size <= 64_000, "V52_BRIDGE_SOURCE_INVALID")
+    manifest, _ = read_json(manifest_path)
+    expected = (manifest.get("sourceSha256") or {}).get(V52_PREORDER_BRIDGE)
+    raw = bridge_path.read_bytes()
+    require(SHA256_RE.fullmatch(str(expected)) is not None
+            and sha256(raw.replace(b"\r\n", b"\n")) == expected, "V52_BRIDGE_SOURCE_MISMATCH")
+    # Python verifies the exact installed bytes, including line endings.
+    return sha256(raw)
+
+
+def _live_runtime_contract(*, runner: str, source_sha: str, unit: str,
+                           v52_bridge_sha256: str | None = None) -> tuple[list[str], str]:
     """Return the SHA-pinned LIVE environment and entrypoint for one Runner.
 
     The monitor cutover installs a later systemd drop-in whose ``ExecStart``
@@ -807,6 +827,12 @@ def _live_runtime_contract(*, runner: str, source_sha: str, unit: str) -> tuple[
             "Environment=DISDEX_V52_PORTFOLIO_GROSS_CAP=4.25",
             f"Environment=DISDEX_V52_SERVICE_UNIT={unit}",
         ]
+        if v52_bridge_sha256 is not None:
+            require(SHA256_RE.fullmatch(v52_bridge_sha256) is not None, "V52_BRIDGE_SOURCE_INVALID")
+            env += [
+                f"Environment=DISDEX_STABLE4_PY_BRIDGE_SOURCE_SHA={source_sha}",
+                f"Environment=DISDEX_STABLE4_PY_BRIDGE_SHA256={v52_bridge_sha256}",
+            ]
         command = f"{release}/.venv2/bin/python scripts/disdex_v52_aster_only_live_engine.py --mode live --daemon"
     elif runner == "FET_BRK48_RESIDUAL":
         env = shared + [
@@ -861,7 +887,10 @@ def _live_runtime_contract(*, runner: str, source_sha: str, unit: str) -> tuple[
 def build_dropin(*, unit: str, runner: str, source_sha: str,
                  overlay_source: Path, base_target: Path, env_file: Path) -> bytes:
     require(unit.endswith(".service"), "UNIT_INVALID")
-    env_lines, command = _live_runtime_contract(runner=runner, source_sha=source_sha, unit=unit)
+    bridge_sha256 = _verified_v52_bridge_sha256(RELEASE_ROOT / source_sha) if runner == "V52" else None
+    env_lines, command = _live_runtime_contract(
+        runner=runner, source_sha=source_sha, unit=unit, v52_bridge_sha256=bridge_sha256,
+    )
     state_wiring = ("ReadWritePaths=/var/lib/disdex/pengu-dual-ls-v2\n"
                     if runner == "PENGU_V8" else "")
     v96_wiring = (
@@ -2019,6 +2048,8 @@ def _preflight(*, approval_id: str, run_id: str, token: str, runner: str,
     )
     _validate_common_wiring(unit, runner)
     _validate_shared_safety()
+    if runner == "V52":
+        _verified_v52_bridge_sha256(locations["release"])
     _validate_live_dd_observer(source_sha)
     venue = _safe_flat_get(locations["release"])
     for key in ("overlay_source", "v96_overlay", "permit_module", "env", "dropin", "permit", "receipt"):
@@ -2084,6 +2115,8 @@ def _bundle_preflight_runner(*, approval: dict[str, Any], token_payload: dict[st
     )
     _validate_common_wiring(unit, runner)
     _validate_shared_safety()
+    if runner == "V52":
+        _verified_v52_bridge_sha256(locations["release"])
     venue = _safe_flat_get(locations["release"])
     for key in ("overlay_source", "v96_overlay", "permit_module", "env", "dropin", "permit", "receipt"):
         path = locations[key]
@@ -2232,6 +2265,8 @@ def _bundle_readiness_preflight() -> dict[str, Any]:
                 raise RuntimeError(common_error)
             release = RELEASE_ROOT / entry["sourceSha"]
             metadata_normalization_required = _validate_candidate_source_for_readiness(entry["sourceSha"])
+            if runner == "V52":
+                _verified_v52_bridge_sha256(release)
             pid = _validate_service_before(unit, release)
             runtime = _service_runtime_snapshot(unit)
             heartbeat_path = _heartbeat_path_for_runner(runner)
@@ -2933,4 +2968,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

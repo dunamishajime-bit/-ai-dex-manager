@@ -70,7 +70,7 @@
     "lib/runner-order-permit.ts": "067cab159165bbeb338cd069fa41c39c94e6bc12f9e8c261a42a1f58f020a8cf",
     "scripts/ops/deploy/disdex_stable4_dd30_monitor_cutover.py": "de7455f189c92c790645ddd219dda224b5d0bf157c4232e64f12e6f47c531ea1",
     ".github/workflows/disdex-stable4-dd30-monitor-cutover.yml": "54ce7cf984db92e79c8f4c28878f26dc95851778c57c82e64f536800abc9a802",
-    "scripts/ops/deploy/disdex_runner_scoped_order_enable.py": "aa39166974f07048133fa0040c8ad02fe7ef8db680aa162a3fec8b76dd156d3f",
+    "scripts/ops/deploy/disdex_runner_scoped_order_enable.py": "b834b0f1e0cd0ac073e6e5c1e449d26fd513e84cf9d32855797f1a1cdf2c1f4d",
     "lib/stable4-live-dd-source-binding.ts": "b0d735716b3d0eef35af6d5dd3c6ce3ca9c91e4bbe76da9240a152a8f6eea28d",
     "lib/idle-r26-operational-issuer.ts": "a176d8bde2db8d9d6f4e1f54813b206162b20f4e108adf91390aeb2f049679c0",
     "scripts/disdex-idle-r26-operational-issue.ts": "6367e45f660425d6b0466221edc3012b38664297848505a866b2d9bf41c87261",
