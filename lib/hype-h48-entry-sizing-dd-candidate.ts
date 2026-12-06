@@ -6,7 +6,8 @@
 import {isDeepStrictEqual} from "node:util";
 import {evaluateRunnerDdEntry,RUNNER_DD_IDS,type RunnerDdState} from "./disdex-runner-cumulative-dd";
 import {inspectH48AllRunnerGrossAndRisk,type H48AllRunnerRiskObservation} from "./hype-h48-allrunner-risk-precheck";
-import {readVerifiedStable4EntryDd} from "./stable4-live-preorder-dd";
+import {assertCurrentStable4PreOrderDd} from "./stable4-live-preorder-dd";
+import {readStable4DdSourceBinding} from "./stable4-live-dd-source-binding";
 import type {H48EntryBoundary} from "./hype-h48-research-entry";
 import type {H48SignedVenueSnapshot} from "./hype-h48-execution-journal";
 import type {NormalizedOrderQuantity as DirectNormalizedOrderQuantity} from "./direct-trade-executor";
@@ -24,6 +25,8 @@ export type H48SizingDdReceipt=Readonly<{
  schema:"H48_SIZING_DD_CANDIDATE_V1";scope:"HYPE_TREND_LONG";accountScope:"ASTER_FUTURES";
  sourceSha:string;planSha256:string;entryTs:number;issuedAt:number;expiresAt:number;
  proofId:string;policyDigest:string;dd:RunnerDdState;
+ /** Required when a signed receipt carries a shared ledger from an earlier release. */
+ ddBaselineAt?:number;
  // Explicit allocation from independently approved policy. Never infer from cap.
  targetGross:number;equityUsd:number;walletBalanceUsd:number;referencePrice:number;
  accountObservedAt:number;normalized:NormalizedOrderQuantity;risk:H48AllRunnerRiskObservation;
@@ -71,16 +74,20 @@ export async function evaluateH48SizingDdCandidate(
    ||RUNNER_DD_IDS.some(k=>!Number.isFinite(e.dd.netMtmPnlUsd[k])))return block("DD_ACCOUNT_OR_LEDGER_BINDING_INVALID");
   let accountingSourceSha=c.sourceSha;
   if(c.venue&&e.dd.releaseSha!==c.sourceSha){
-   // A new binary can continue the older writer's ledger only when the
-   // canonical live mark and Root-owned runtime/baseline binding agree.
-   let current:RunnerDdState;
-   try{current=await readVerifiedStable4EntryDd({runner:"HYPE",runtimeSha:c.sourceSha});}
-   catch(error){
+   // Pin the authenticated receipt to the same Root-owned baseline as the
+   // canonical pre-order check. The live ledger must independently pass.
+   try{
+    await readStable4DdSourceBinding({runner:"HYPE",runtimeSha:c.sourceSha,
+     accountingSourceSha:e.dd.releaseSha,baselineAt:e.ddBaselineAt??0,now});
+    await assertCurrentStable4PreOrderDd({
+     DISDEX_STABLE4_DD_PREORDER_REQUIRED:"true",
+     DISDEX_STABLE4_DD_RUNNER:"HYPE",DISDEX_RELEASE_SHA:c.sourceSha,
+    });
+   }catch(error){
     if(error instanceof Error&&error.message==="RUNNER_CUMULATIVE_MAX_DD_EXCEEDED")return block(error.message);
     return block("H48_SHARED_DD_SOURCE_BINDING_UNVERIFIED");
    }
-   if(!isDeepStrictEqual(current,e.dd))return block("H48_SHARED_DD_MARK_MISMATCH");
-   accountingSourceSha=current.releaseSha;
+   accountingSourceSha=e.dd.releaseSha;
   }
   const dd=evaluateRunnerDdEntry(e.dd,"HYPE",now,accountingSourceSha);
   if(dd.status!=="ENTRY_ALLOWED_BY_THIS_DD_ONLY")return block(dd.reason);
