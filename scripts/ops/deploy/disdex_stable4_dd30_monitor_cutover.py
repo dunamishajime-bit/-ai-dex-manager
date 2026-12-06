@@ -167,7 +167,7 @@ def _overlay_path(root: Path, relative: str) -> Path:
     return candidate
 
 
-def materialize_v4_staged_overlay(stage: Path) -> None:
+def materialize_v4_staged_overlay(stage: Path, *, verified_archive_files: frozenset[str] = frozenset()) -> None:
     """Expand the reviewed .src V4 overlay into the immutable release tree.
 
     The repository deliberately keeps this overlay as source-only preview
@@ -194,6 +194,11 @@ def materialize_v4_staged_overlay(stage: Path) -> None:
         dst = _overlay_path(stage, target)
         require(src.is_file() and not src.is_symlink(), "V4_OVERLAY_SOURCE_MISSING:" + source)
         require(not dst.is_symlink(), "V4_OVERLAY_TARGET_SYMLINK:" + target)
+        if target in verified_archive_files:
+            # The archive manifest binds this runtime to the candidate. An
+            # overlay may supply support files outside that verified set.
+            require(dst.is_file(), "V4_OVERLAY_VERIFIED_TARGET_MISSING:" + target)
+            continue
         # The release tree is chmod-hardened by stage_candidate after all
         # material is present.  Avoid applying POSIX mode bits while building
         # the temporary tree so the pure helper remains portable on Windows CI.
@@ -875,6 +880,14 @@ def prepare_q102_state_access(state_path: Path) -> None:
     require(hashlib.sha256(read_regular(state_path)).hexdigest() == before, "Q102_STATE_BYTES_CHANGED")
 
 
+def _assert_candidate_source_hashes(stage: Path, files: dict[str, str]) -> None:
+    for rel, expected in files.items():
+        path = stage / rel
+        require(path.is_file() and not path.is_symlink()
+                and hashlib.sha256(path.read_bytes()).hexdigest() == expected,
+                "CANDIDATE_SOURCE_HASH_MISMATCH:" + rel)
+
+
 def stage_candidate(tar_path: Path, manifest_path: Path, target: str) -> None:
     release = BASE / target
     stage = BASE / ("." + target + ".stage")
@@ -896,12 +909,10 @@ def stage_candidate(tar_path: Path, manifest_path: Path, target: str) -> None:
             (stage / dep).symlink_to(source, target_is_directory=True)
         manifest = read_json(manifest_path)
         require(manifest.get("targetSha") == target, "CANDIDATE_MANIFEST_TARGET_INVALID")
-        for rel, expected in (manifest.get("files") or {}).items():
-            path = stage / rel
-            require(path.is_file() and not path.is_symlink() and hashlib.sha256(path.read_bytes()).hexdigest() == expected, "CANDIDATE_SOURCE_HASH_MISMATCH:" + str(rel))
-        # Validate the immutable Git archive first; the reviewed V4 overlay is
-        # then expanded deterministically into the release paths it declares.
-        materialize_v4_staged_overlay(stage)
+        files = manifest.get("files") or {}
+        _assert_candidate_source_hashes(stage, files)
+        materialize_v4_staged_overlay(stage, verified_archive_files=frozenset(files))
+        _assert_candidate_source_hashes(stage, files)
         harden_immutable_tree(stage)
         os.replace(stage, release)
     except Exception:
