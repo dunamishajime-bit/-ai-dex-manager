@@ -17,7 +17,10 @@ import {
   type AsterPositionRiskRow,
 } from "../../../lib/aster-v3-client";
 import { validateV4SharedExecutionEvidencePayloads } from "../../../lib/v12-v4-certified-gates";
+import { assertV4ScopedHoldBytes, readV4ScopedHoldBytes, validateV4ScopedHoldBinding, type V4ScopedHoldBinding }
+  from "../../../lib/v12-v4-scoped-hold-evidence";
 import { assertV4MonitorRateBudget, createV4EvidenceFetch } from "../../../lib/v12-v4-monitor-only";
+import { V4_REFRESH_COMMIT_PATH, validateV4RefreshCommit } from "../../../lib/v12-v4-refresh-commit";
 
 export function assertV4RefreshRateBudget(path: unknown, socket: unknown, sha: unknown): void {
   assertV4MonitorRateBudget(path, socket, sha);
@@ -44,6 +47,7 @@ const EVIDENCE_CLASSES = {
 const SHA = /^[a-f0-9]{40}$/;
 export const V4_DYNAMIC_REFRESH_SCOPE = "V4_EVIDENCE_REFRESH_ONLY" as const;
 const REFRESH_LEASE_SCHEMA = "disdex-v4-evidence-refresh-lease/v1" as const;
+const SCOPED_REFRESH_LEASE_SCHEMA = "disdex-v4-evidence-refresh-lease/v2" as const;
 const REFRESH_MAX_LEASE_SECONDS = 24 * 60 * 60;
 const REFRESH_MAX_APPROVAL_SECONDS = 300;
 const REFRESH_OUTPUT_PATH = "/var/lib/disdex/unified-deploy/v4-evidence/evidence-refresh-last.json";
@@ -116,10 +120,13 @@ export function validateV4RefreshLease(input: { lease: unknown; sha: string; now
   const sha = assertSha(input.sha);
   const now = input.now ?? Math.floor(Date.now() / 1000);
   const lease = assertRecord(input.lease, "refreshLease");
-  if (lease.schema !== REFRESH_LEASE_SCHEMA || new Set(Object.keys(lease)).size !== REFRESH_LEASE_FIELDS.size
-      || [...REFRESH_LEASE_FIELDS].some((field) => !Object.prototype.hasOwnProperty.call(lease, field))) {
+  const scoped = lease.schema === SCOPED_REFRESH_LEASE_SCHEMA;
+  const fields = scoped ? [...REFRESH_LEASE_FIELDS, "scopedHold"] : [...REFRESH_LEASE_FIELDS];
+  if ((!scoped && lease.schema !== REFRESH_LEASE_SCHEMA) || Object.keys(lease).length !== fields.length
+      || fields.some((field) => !Object.prototype.hasOwnProperty.call(lease, field))) {
     throw new Error("V4_REFRESH_LEASE_SCHEMA_INVALID");
   }
+  if (scoped) validateV4ScopedHoldBinding(lease.scopedHold);
   if (lease.repository !== "dunamishajime-bit/-ai-dex-manager"
       || lease.deploymentTarget !== "professional-dismanager.net"
       || lease.operatorTarget !== "DD1296_FINAL_ALLIN_10BPS") {
@@ -146,7 +153,7 @@ export function validateV4RefreshLease(input: { lease: unknown; sha: string; now
   const codexSsh = lease.route === "CODEX_SSH"
     && lease.signatureVerified === false
     && lease.authorizationMethod === "ROOT_SSH_SESSION";
-  if (!ownerSigned && !codexSsh) {
+  if ((scoped && (!ownerSigned || lease.route !== "GITHUB_ACTIONS")) || (!ownerSigned && !codexSsh)) {
     throw new Error("V4_REFRESH_LEASE_AUTHORIZATION_NOT_VERIFIED");
   }
   if (!/^[a-f0-9]{64}$/.test(String(lease.planSha256 || ""))
@@ -213,6 +220,7 @@ export type V4DynamicRuntimeSnapshot = {
   sharedRisk: JsonRecord;
   marginGuard: JsonRecord;
   killSwitch: JsonRecord;
+  scopedHoldBytes?: Buffer;
   pendingExposure: JsonRecord;
 };
 
@@ -299,7 +307,7 @@ function assertFreshRuntimeTimestamp(value: unknown, now: number, label: string)
   return timestamp;
 }
 
-export function assertHealthyV4DynamicRuntime(runtime: V4DynamicRuntimeSnapshot, now = Date.now()) {
+export function assertHealthyV4DynamicRuntime(runtime: V4DynamicRuntimeSnapshot, now = Date.now(), scopedHold?: V4ScopedHoldBinding) {
   if (!Number.isFinite(now) || now <= 0) throw new Error("V4_DYNAMIC_REFRESH_TIME_INVALID");
   const utcDay = new Date(now).toISOString().slice(0, 10);
 
@@ -320,7 +328,13 @@ export function assertHealthyV4DynamicRuntime(runtime: V4DynamicRuntimeSnapshot,
   assertFreshRuntimeTimestamp(marginGuard.checkedAt, now, "MARGIN_GUARD");
 
   const killSwitch = assertRecord(runtime.killSwitch, "killSwitch");
-  if (killSwitch.active !== false) throw new Error("V4_DYNAMIC_REFRESH_KILL_SWITCH_NOT_PROVEN_INACTIVE");
+  if (scopedHold) {
+    if (killSwitch.active !== true || !runtime.scopedHoldBytes)
+      throw new Error("V4_DYNAMIC_REFRESH_SCOPED_HOLD_MISSING");
+    assertV4ScopedHoldBytes(runtime.scopedHoldBytes, scopedHold);
+  } else if (killSwitch.active !== false) {
+    throw new Error("V4_DYNAMIC_REFRESH_KILL_SWITCH_NOT_PROVEN_INACTIVE");
+  }
 
   const pendingExposure = assertRecord(runtime.pendingExposure, "pendingExposure");
   if (pendingExposure.schema !== "disdex-pending-exposure/v1"
@@ -372,6 +386,7 @@ export function buildV4DynamicEvidence(input: {
   refreshGeneration?: string;
   aster: V4SignedAsterSnapshot;
   runtime: V4DynamicRuntimeSnapshot;
+  scopedHold?: V4ScopedHoldBinding;
 }) {
   const sha = assertSha(input.sha);
   const now = input.now ?? Date.now();
@@ -384,7 +399,7 @@ export function buildV4DynamicEvidence(input: {
   if (!Array.isArray(aster.balances) || !Array.isArray(aster.positions) || !Array.isArray(aster.openOrders)) {
     throw new Error("V4_DYNAMIC_REFRESH_ASTER_SNAPSHOT_INVALID");
   }
-  const { pendingCount } = assertHealthyV4DynamicRuntime(input.runtime, now);
+  const { pendingCount } = assertHealthyV4DynamicRuntime(input.runtime, now, input.scopedHold);
   const positions = aster.positions.map(normalizePosition);
   const openOrders = aster.openOrders.map(normalizeOrder);
   const common = {
@@ -425,7 +440,8 @@ export function buildV4DynamicEvidence(input: {
       source: "ROOT_SHARED_RUNTIME_READONLY",
       sharedRiskHealthy: true,
       marginGuardHealthy: true,
-      killSwitch: false,
+      killSwitch: input.runtime.killSwitch.active === true,
+      ...(input.scopedHold ? {scopedHold: input.scopedHold} : {}),
       pendingCount,
       pendingExposureReconciled: true,
     },
@@ -438,6 +454,7 @@ export async function collectV4DynamicEvidence(input: {
   runtime: V4DynamicRuntimeSnapshot;
   now?: number;
   refreshGeneration?: string;
+  scopedHold?: V4ScopedHoldBinding;
 }) {
   assertSha(input.sha);
   if (!input.client.hasTradingCredentials()) throw new Error("V4_DYNAMIC_REFRESH_CREDENTIALS_MISSING");
@@ -453,6 +470,7 @@ export async function collectV4DynamicEvidence(input: {
     now: input.now,
     refreshGeneration: input.refreshGeneration,
     runtime: input.runtime,
+    scopedHold: input.scopedHold,
     aster: {
       serverTime: Number(serverTime.serverTime),
       balances,
@@ -469,12 +487,13 @@ export function buildV4DynamicRefreshPlan(input: {
   staticPayloads: Record<string, unknown>;
   dynamicPayloads: Record<string, unknown>;
   now?: number;
+  scopedHold?: V4ScopedHoldBinding;
 }) {
   const sha = assertSha(input.sha);
   const now = input.now ?? Date.now();
   validateStaticReleaseEvidence({ sha, payloads: input.staticPayloads, now });
   const payloads = { ...input.staticPayloads, ...input.dynamicPayloads } as Record<EvidenceKey, unknown>;
-  validateV4SharedExecutionEvidencePayloads(payloads, sha, now);
+  validateV4SharedExecutionEvidencePayloads(payloads, sha, now, false, input.scopedHold);
   const generation = String((input.dynamicPayloads[DYNAMIC_KEYS[0]] as JsonRecord)?.refreshGeneration || "");
   if (!generation || DYNAMIC_KEYS.some((key) => String((input.dynamicPayloads[key] as JsonRecord)?.refreshGeneration || "") !== generation)) {
     throw new Error("V4_DYNAMIC_REFRESH_GENERATION_MISMATCH");
@@ -526,8 +545,8 @@ async function assertTrustedDirectory(path: string, requiredUid = 0) {
   }
 }
 
-async function assertTrustedOutputTarget(path: string) {
-  if (path !== REFRESH_OUTPUT_PATH) throw new Error("V4_DYNAMIC_REFRESH_OUTPUT_PATH_MISMATCH");
+async function assertTrustedOutputTarget(path: string, expectedPath = REFRESH_OUTPUT_PATH) {
+  if (path !== expectedPath) throw new Error("V4_DYNAMIC_REFRESH_OUTPUT_PATH_MISMATCH");
   await assertTrustedDirectory(dirname(path), 0);
   try {
     const stats = await lstat(path);
@@ -548,11 +567,14 @@ async function readStaticPayloads(evidenceRoot: string) {
   return payloads;
 }
 
-async function readRuntimeSnapshot() {
+export async function readRuntimeSnapshot(scopedHold?: V4ScopedHoldBinding) {
+  const scopedHoldBytes = scopedHold ? await readV4ScopedHoldBytes(scopedHold) : undefined;
   return {
     sharedRisk: await readTrustedJson(process.env.DISDEX_V4_DYNAMIC_SHARED_RISK_PATH || "/var/lib/disdex/shared/crypto-daily-risk.json", undefined, true),
     marginGuard: await readTrustedJson(process.env.DISDEX_V4_DYNAMIC_MARGIN_PATH || "/var/lib/disdex/shared/margin-risk/guard-live.json", undefined, true),
-    killSwitch: await readTrustedJson(process.env.DISDEX_V4_DYNAMIC_KILL_SWITCH_PATH || "/var/lib/disdex/shared/kill-switch.json", undefined, true),
+    killSwitch: scopedHoldBytes ? JSON.parse(scopedHoldBytes.toString("utf8"))
+      : await readTrustedJson(process.env.DISDEX_V4_DYNAMIC_KILL_SWITCH_PATH || "/var/lib/disdex/shared/kill-switch.json", undefined, true),
+    scopedHoldBytes,
     pendingExposure: await readTrustedJson(process.env.DISDEX_V4_DYNAMIC_PENDING_PATH || "/var/lib/disdex/shared/pending-exposure.json", undefined, true),
   } satisfies V4DynamicRuntimeSnapshot;
 }
@@ -588,6 +610,8 @@ async function refreshDynamicFiles(input: {
   const now = input.now ?? Date.now();
   const releaseRoot = await assertReleaseMarker(input.releaseRoot, sha);
   await assertTrustedDirectory(input.evidenceRoot, 0);
+  let scopedHold: V4ScopedHoldBinding | undefined;
+  let scopedLease: JsonRecord | undefined;
   if (input.apply) {
     const leasePath = input.leasePath || `/var/lib/disdex/unified-deploy/refresh-leases/v4/${sha}.json`;
     if (leasePath !== `/var/lib/disdex/unified-deploy/refresh-leases/v4/${sha}.json`) {
@@ -595,6 +619,10 @@ async function refreshDynamicFiles(input: {
     }
     const lease = await readTrustedJson(leasePath, 0);
     const validatedLease = validateV4RefreshLease({ lease, sha, now: Math.floor(now / 1000) });
+    if (validatedLease.schema === SCOPED_REFRESH_LEASE_SCHEMA) {
+      scopedHold = validateV4ScopedHoldBinding(validatedLease.scopedHold);
+      scopedLease = validatedLease;
+    }
     if (validatedLease.releaseRoot !== releaseRoot || validatedLease.evidenceRoot !== input.evidenceRoot) {
       throw new Error("V4_DYNAMIC_REFRESH_LEASE_RUNTIME_PATH_MISMATCH");
     }
@@ -604,9 +632,9 @@ async function refreshDynamicFiles(input: {
     await assertTrustedOutputTarget(input.outputPath || REFRESH_OUTPUT_PATH);
   }
   const current = await readStaticPayloads(input.evidenceRoot);
-  const runtime = await readRuntimeSnapshot();
-  const dynamic = await collectV4DynamicEvidence({ sha, client: input.client, runtime, now });
-  const plan = buildV4DynamicRefreshPlan({ sha, staticPayloads: current, dynamicPayloads: dynamic, now });
+  const runtime = await readRuntimeSnapshot(scopedHold);
+  const dynamic = await collectV4DynamicEvidence({ sha, client: input.client, runtime, now, scopedHold });
+  const plan = buildV4DynamicRefreshPlan({ sha, staticPayloads: current, dynamicPayloads: dynamic, now, scopedHold });
   const apiBudgetDiagnostics = (input.budgetDiagnostics || []).map((event) => ({ ...event }));
   if (!input.apply) {
     return {
@@ -620,7 +648,26 @@ async function refreshDynamicFiles(input: {
 
   const staged: Array<{ key: (typeof DYNAMIC_KEYS)[number]; path: string; temporary: string }> = [];
   const dynamicRecord = dynamic as Record<string, JsonRecord>;
+  const evidenceSha256 = Object.fromEntries(DYNAMIC_KEYS.map((key) =>
+    [key, createHash("sha256").update(JSON.stringify(dynamicRecord[key], null, 2) + "\n").digest("hex")]));
+  let commitTemp: string | undefined;
   try {
+    if (scopedHold) await readV4ScopedHoldBytes(scopedHold);
+    if (scopedLease) {
+      await assertTrustedOutputTarget(V4_REFRESH_COMMIT_PATH, V4_REFRESH_COMMIT_PATH);
+      const commit = {
+        schema: "disdex-v4-dynamic-evidence-commit/v1",
+        sha, scope: V4_DYNAMIC_REFRESH_SCOPE, ordersEnabled: false, authorizesTrading: false,
+        refreshGeneration: plan.refreshGeneration, capturedAt: plan.capturedAt,
+        leaseId: scopedLease.leaseId, planSha256: scopedLease.planSha256,
+        leaseApprovedAt: scopedLease.approvedAt, leaseExpiresAt: scopedLease.expiresAt,
+        evidenceSha256, evidencePayloads: dynamicRecord,
+      };
+      validateV4RefreshCommit(commit, sha, Date.now());
+      commitTemp = await stageJson(V4_REFRESH_COMMIT_PATH, commit);
+      // Root writes the immutable replacement; the deployed V4 user must be able to read it.
+      await chmod(commitTemp, 0o444);
+    }
     for (const key of DYNAMIC_KEYS) {
       const path = join(input.evidenceRoot, evidenceFileName(key));
       const existing = await readTrustedJson(path, 0);
@@ -637,8 +684,14 @@ async function refreshDynamicFiles(input: {
         throw new Error(`V4_DYNAMIC_REFRESH_READBACK_MISMATCH:${item.key}`);
       }
     }
+    if (commitTemp && scopedHold) {
+      await readV4ScopedHoldBytes(scopedHold);
+      await rename(commitTemp, V4_REFRESH_COMMIT_PATH);
+      commitTemp = undefined;
+    }
   } catch (error) {
     for (const item of staged) await unlink(item.temporary).catch(() => undefined);
+    if (commitTemp) await unlink(commitTemp).catch(() => undefined);
     throw error;
   }
   const applied = {
@@ -647,7 +700,7 @@ async function refreshDynamicFiles(input: {
     releaseRoot,
     evidenceRoot: input.evidenceRoot,
     apiBudgetDiagnostics,
-    evidenceSha256: Object.fromEntries(DYNAMIC_KEYS.map((key) => [key, createHash("sha256").update(JSON.stringify(dynamicRecord[key], null, 2) + "\n").digest("hex")])),
+    evidenceSha256,
   } as const;
   if (input.outputPath) {
     const outputTemp = await stageJson(input.outputPath, applied);

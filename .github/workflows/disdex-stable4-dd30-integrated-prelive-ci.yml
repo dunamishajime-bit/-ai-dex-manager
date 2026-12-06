@@ -44,6 +44,7 @@ jobs:
           set -euo pipefail
           python3 scripts/ops/deploy/stable4_dd30_integrated_source_gate.py
           python3 -m unittest -v tests/test_stable4_dd30_integrated_source_gate.py
+          python3 -m unittest -v tests/test_disdex_v4_scoped_certification_action.py
           python3 -m unittest -v tests/test_v4_dynamic_resident_stop_and_margin_script.py
           python3 -m py_compile scripts/disdex_v12_v52_margin_guard_runtime.py \
             scripts/disdex_v96_v52_margin_guard_runtime.py \
@@ -130,6 +131,8 @@ jobs:
             tests/v12-v4-venue-exit.test.ts \
             tests/v12-v4-runner-engine.test.ts \
             tests/v12-v4-recoverable-exit-feed-gap.test.ts \
+            tests/v12-v4-scoped-hold-issuance.test.ts \
+            tests/v12-v4-scoped-hold-publication.test.ts \
             tests/v12-v4-entry-safety.test.ts \
             tests/v12-v4-execution-foundation.test.ts \
             tests/v12-v4-monitor-coherence.test.ts \

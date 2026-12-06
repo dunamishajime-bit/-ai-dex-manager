@@ -51,6 +51,7 @@ export interface H48ExecutionJournal {
 export type H48SignedVenueSnapshot={
   source:"ASTER_SIGNED_READ_ONLY";
   observedAt:number;
+  usdtWallet?:Readonly<{asset:"USDT";balance:number;observedAt:number}>;
   positions:ReadonlyArray<DirectPosition>;
   openOrders:ReadonlyArray<DirectOpenOrder>;
 };

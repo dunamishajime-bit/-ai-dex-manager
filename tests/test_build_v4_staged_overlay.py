@@ -58,6 +58,10 @@ class V4StagedOverlayBuildTest(unittest.TestCase):
                 with self.subTest(target=row["target"]):
                     overlay=repo/"deploy/v4-staged-overlay"/row["source"]
                     self.assertEqual((out/row["target"]).read_bytes(),overlay.read_bytes())
+            for rel in m.CERTIFICATION_SOURCES:
+                with self.subTest(target=rel):
+                    self.assertIn(rel,marker["overlayTargets"])
+                    self.assertEqual((out/rel).read_bytes(),(repo/rel).read_bytes())
             runner=(out/"scripts/v12-v4-production-runner.ts").read_text(encoding="utf-8-sig")
             self.assertIn("writeRunnerTickHeartbeat",runner)
             monitor=(out/"scripts/v12-v4-monitor-only-runner.ts").read_text(encoding="utf-8-sig")

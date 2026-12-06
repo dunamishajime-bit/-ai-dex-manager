@@ -15,6 +15,9 @@ import type {V4ExecutionDocument} from "./v12-v4-execution-store";
 import {V12_V4_V2_POLICY} from "./v12-v4-v2-shadow";
 import {V12_V4_CERTIFIED_GROSS_CONTRACT} from "./v12-v4-production-contract";
 import {V4_REFRESH_COMMIT_PATH,V4_DYNAMIC_EVIDENCE_KEYS,validateV4RefreshCommit} from './v12-v4-refresh-commit';
+import {readRunnerOrderPermit} from "./runner-order-permit";
+import {assertV4ScopedHoldPermit,readV4ScopedHoldBytes,validateV4ScopedHoldBinding,type V4ScopedHoldBinding}
+ from "./v12-v4-scoped-hold-evidence";
 export const V4_PRODUCTION_CERT_PATH="/etc/disdex/v12-v4-production-certification.json";
 const SHA=/^[a-f0-9]{40}$/;
 const DIGEST=/^[a-f0-9]{64}$/;
@@ -73,7 +76,13 @@ export type V4BoundedRefreshCertificate=Omit<V4SharedExecutionCertificate,'schem
  operatorAcknowledgement:'I_AUTHORIZE_CERTIFIED_V12_V4_REAL_ORDERS_WITH_BOUNDED_DYNAMIC_REFRESH';
  dynamicRefreshPolicy:'BOUNDED_ROOT_REFRESH_V1';
 };
-type SharedCertificate=V4SharedExecutionCertificate|V4BoundedRefreshCertificate;
+export type V4ScopedHoldCertificate=Omit<V4BoundedRefreshCertificate,"schema"|"operatorAcknowledgement"|"dynamicRefreshPolicy">&{
+ schema:"disdex-v12-v4-production-certification/v5";
+ operatorAcknowledgement:"I_AUTHORIZE_CERTIFIED_V12_V4_WITH_STABLE4_SCOPED_HOLD";
+ dynamicRefreshPolicy:"BOUNDED_ROOT_SCOPED_HOLD_REFRESH_V1";
+ scopedHold:V4ScopedHoldBinding;
+};
+type SharedCertificate=V4SharedExecutionCertificate|V4BoundedRefreshCertificate|V4ScopedHoldCertificate;
 export type V4AnyProductionCertificate=V4ProductionCertificate|SharedCertificate;
 const FULL_ROUTE_SET=new Set(PRODUCTION_EXIT_CATALOG.map(r=>r.route));
 function requireAllRoutes(routes:unknown){
@@ -98,7 +107,7 @@ function assertCurrentEvidenceMetadata(value:V4EvidenceRecord,key:V4EvidenceKey,
   throw Error(`V4_EVIDENCE_STALE:${key}`);
 }
 /** Validate redacted evidence content before its digest grants authority. */
-export function validateV4SharedExecutionEvidencePayloads(payloads:Record<V4EvidenceKey,unknown>,sha:string,now=Date.now(),releaseBoundStatic=false){
+export function validateV4SharedExecutionEvidencePayloads(payloads:Record<V4EvidenceKey,unknown>,sha:string,now=Date.now(),releaseBoundStatic=false,scopedHold?:V4ScopedHoldBinding){
  if(!SHA.test(sha))throw Error("V4_EVIDENCE_SHA_INVALID");
  for(const key of Object.keys(V4_SHARED_EXECUTION_EVIDENCE_PATHS) as V4EvidenceKey[])
   assertCurrentEvidenceMetadata(record(payloads[key],key),key,sha,now,releaseBoundStatic&&(key==='routeSourceParity'||key==='v4ExecutionTests'));
@@ -115,21 +124,34 @@ export function validateV4SharedExecutionEvidencePayloads(payloads:Record<V4Evid
  if(numberField(tests.testPasses,"testPasses")<=0||numberField(tests.failCount,"failCount")!==0||tests.typecheck!==true)
   throw Error("V4_EVIDENCE_TESTS_NOT_PASS");
  const risk=record(payloads.sharedRiskAndPeers,"sharedRiskAndPeers");
- if(risk.sharedRiskHealthy!==true||risk.marginGuardHealthy!==true||risk.killSwitch!==false||numberField(risk.pendingCount,"pendingCount")!==0)
+ if(risk.sharedRiskHealthy!==true||risk.marginGuardHealthy!==true||numberField(risk.pendingCount,"pendingCount")!==0)
   throw Error("V4_EVIDENCE_HEALTH_NOT_PASS");
+ if(scopedHold){
+  const observed=validateV4ScopedHoldBinding(risk.scopedHold);
+  if(risk.killSwitch!==true||observed.killSwitchSha256!==scopedHold.killSwitchSha256
+     ||observed.bundlePlanSha256!==scopedHold.bundlePlanSha256||observed.runnerPlanSha256!==scopedHold.runnerPlanSha256)
+   throw Error("V4_EVIDENCE_SCOPED_HOLD_MISMATCH");
+ }else if(risk.killSwitch!==false||risk.scopedHold!==undefined){
+  throw Error("V4_EVIDENCE_HEALTH_NOT_PASS");
+ }
  return true as const;
 }
 function validateV4SharedExecutionCertificate(raw:Record<string,any>,sha:string,now:number):SharedCertificate{
  const c=raw;
- const bounded=c.schema==='disdex-v12-v4-production-certification/v4';
+ const scoped=c.schema==="disdex-v12-v4-production-certification/v5";
+ const bounded=scoped||c.schema==='disdex-v12-v4-production-certification/v4';
+ const acknowledgement=scoped?"I_AUTHORIZE_CERTIFIED_V12_V4_WITH_STABLE4_SCOPED_HOLD":
+  bounded?"I_AUTHORIZE_CERTIFIED_V12_V4_REAL_ORDERS_WITH_BOUNDED_DYNAMIC_REFRESH":"I_AUTHORIZE_CERTIFIED_V12_V4_REAL_ORDERS";
+ const refreshPolicy=scoped?"BOUNDED_ROOT_SCOPED_HOLD_REFRESH_V1":"BOUNDED_ROOT_REFRESH_V1";
  if((!bounded&&c.schema!=="disdex-v12-v4-production-certification/v3")||
     c.approvedSha!==sha||c.policyId!==V12_V4_V2_POLICY||
     c.venueEvidenceBasis!=="ESTABLISHED_ASTER_PRODUCTION_EXECUTION"||
-    (bounded?(c.operatorAcknowledgement!=='I_AUTHORIZE_CERTIFIED_V12_V4_REAL_ORDERS_WITH_BOUNDED_DYNAMIC_REFRESH'||c.dynamicRefreshPolicy!=='BOUNDED_ROOT_REFRESH_V1'):
-     c.operatorAcknowledgement!=="I_AUTHORIZE_CERTIFIED_V12_V4_REAL_ORDERS")||
+    c.operatorAcknowledgement!==acknowledgement||(bounded&&c.dynamicRefreshPolicy!==refreshPolicy)||
+    (!scoped&&c.scopedHold!==undefined)||
     c.risksAcknowledged?.v4FirstLiveFillNotYetObserved!==true||
     c.risksAcknowledged?.weakIndependentForwardPerformance!==true)
   throw Error("V4_SHARED_EXECUTION_CERTIFICATE_INVALID");
+ if(scoped)validateV4ScopedHoldBinding(c.scopedHold);
  requireAllRoutes(c.verifiedRoutes);
  const hashes=c.evidenceSha256;
  if(!hashes||Object.keys(hashes).length!==5||
@@ -145,7 +167,7 @@ function validateV4SharedExecutionCertificate(raw:Record<string,any>,sha:string,
  return c as SharedCertificate;
 }
 export function resolveV4EvidenceDigests(c:SharedCertificate,commit:unknown,now=Date.now()):Record<V4EvidenceKey,string>{
- if(c.schema!=='disdex-v12-v4-production-certification/v4')return {...c.evidenceSha256};
+ if(c.schema==='disdex-v12-v4-production-certification/v3')return {...c.evidenceSha256};
  return {...c.evidenceSha256,...validateV4RefreshCommit(commit,c.approvedSha,now)};
 }
 /** Read and hash actual root-managed evidence bytes; a plausible hex string,
@@ -154,7 +176,7 @@ export async function verifyV4SharedExecutionEvidence(c:SharedCertificate){
  const parent=await lstat("/etc/disdex/v12-v4-evidence");
  if(!parent.isDirectory()||parent.isSymbolicLink()||parent.uid!==0||
     (parent.mode&0o022)!==0)throw Error("V4_EVIDENCE_PARENT_UNTRUSTED");
- const now=Date.now(),bounded=c.schema==='disdex-v12-v4-production-certification/v4';
+ const now=Date.now(),bounded=c.schema!=='disdex-v12-v4-production-certification/v3';
  let commit:Record<string,any>|undefined;
  if(bounded){
   const fd=await open(V4_REFRESH_COMMIT_PATH,constants.O_RDONLY|constants.O_NOFOLLOW);
@@ -191,7 +213,9 @@ export async function verifyV4SharedExecutionEvidence(c:SharedCertificate){
    if(Date.parse(String((payloads[key] as Record<string,any>).capturedAt))>Date.parse(c.approvedAt)+300000)throw Error('V4_STATIC_EVIDENCE_AFTER_CERTIFICATE');
   }
  }
- validateV4SharedExecutionEvidencePayloads(payloads,c.approvedSha,now,bounded);
+ const scoped=c.schema==="disdex-v12-v4-production-certification/v5"?c.scopedHold:undefined;
+ validateV4SharedExecutionEvidencePayloads(payloads,c.approvedSha,now,bounded,scoped);
+ if(scoped)await readV4ScopedHoldBytes(scoped);
  return true;
 }
 
@@ -199,7 +223,7 @@ export function validateV4ProductionCertificate(raw:unknown,sha:string,now=Date.
  if(!raw||typeof raw!=="object"||Array.isArray(raw)||!SHA.test(sha))
   throw Error("V4_ROOT_CERTIFICATE_REQUIRED");
  const c=raw as Record<string,any>;
- if(c.schema==="disdex-v12-v4-production-certification/v3"||c.schema==='disdex-v12-v4-production-certification/v4')return validateV4SharedExecutionCertificate(c,sha,now);
+ if(c.schema==="disdex-v12-v4-production-certification/v3"||c.schema==='disdex-v12-v4-production-certification/v4'||c.schema==="disdex-v12-v4-production-certification/v5")return validateV4SharedExecutionCertificate(c,sha,now);
  if(c.schema!=="disdex-v12-v4-production-certification/v2"||
   c.approvedSha!==sha||c.policyId!==V12_V4_V2_POLICY||
   c.operatorAcknowledgement!=="I_AUTHORIZE_CERTIFIED_V12_V4_REAL_ORDERS"||
@@ -240,7 +264,7 @@ export async function readV4ProductionCertificate(sha:string,
    (st.gid!==0&&st.gid!==process.getgid?.()))
     throw Error("V4_CERT_NOT_ROOT_SECURE");
   const cert=validateV4ProductionCertificate(JSON.parse(await f.readFile("utf8")),sha,now);
-  if(cert.schema==="disdex-v12-v4-production-certification/v3"||cert.schema==='disdex-v12-v4-production-certification/v4')await verifyV4SharedExecutionEvidence(cert);
+  if(cert.schema!=="disdex-v12-v4-production-certification/v2")await verifyV4SharedExecutionEvidence(cert);
   return cert;
  }finally{await f.close();}
 }
@@ -262,7 +286,16 @@ export async function assertV4CertifiedOrder(sha:string,command:V4DurableOrderCo
   throw Error("V4_CERTIFIED_ORDER_COMMAND_INVALID");
  if(command.action==="ENTRY"){
   if(String(command.legId).includes(":R21_"))throw Error("R21_EXACT_NEW_ROUTE_ORDER_CERT_REQUIRED");
-  return readV4ProductionCertificate(sha);
+  const certificate=await readV4ProductionCertificate(sha);
+  if(certificate.schema==="disdex-v12-v4-production-certification/v5"){
+   const permit=await readRunnerOrderPermit({
+    runtimeSha:sha,runner:"V12_V4",scope:"V12_V4",operation:"V12_V4_SCOPED_ORDER_ENABLE",
+    planSha256:certificate.scopedHold.runnerPlanSha256,
+    approvalId:process.env.DISDEX_RUNNER_ORDER_APPROVAL_ID??"",
+   });
+   assertV4ScopedHoldPermit(permit,certificate.scopedHold);
+  }
+  return certificate;
  }
  // New entries require a fresh certificate; signed reduce-only exits and
  // protection of an already held leg must remain possible after expiration.

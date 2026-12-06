@@ -5,6 +5,13 @@ from pathlib import Path
 
 BASE_SHA="53a0be396719f0284af4e11b35c66a4ac7d58f79"
 MANIFEST=Path("deploy/v4-staged-overlay/manifest.json")
+CERTIFICATION_SOURCES=(
+    "config/v12-v4-evidence-validity.json",
+    "lib/runner-order-permit.ts",
+    "lib/v12-v4-certified-gates.ts",
+    "lib/v12-v4-refresh-commit.ts",
+    "lib/v12-v4-scoped-hold-evidence.ts",
+)
 
 def run(cmd, cwd: Path, **kw):
     return subprocess.run(cmd,cwd=cwd,check=True,**kw)
@@ -62,6 +69,13 @@ def build(repo: Path, output: Path, candidate_sha: str):
         dst.parent.mkdir(parents=True,exist_ok=True)
         shutil.copyfile(src,dst)
         applied.append(row["target"])
+    for rel in CERTIFICATION_SOURCES:
+        if rel in applied:
+            raise ValueError("V4_OVERLAY_TARGET_DUPLICATE:"+rel)
+        dst=safe_target(output,rel)
+        dst.parent.mkdir(parents=True,exist_ok=True)
+        shutil.copyfile(safe_target(repo,rel),dst)
+        applied.append(rel)
     evidence={"schema":"disdex-v4-staged-release/v1","candidateSha":candidate_sha,
       "economicBaselineSha":BASE_SHA,"overlayTargets":applied,"productionRelease":False}
     (output/".disdex-v4-staged-release.json").write_text(json.dumps(evidence,indent=2)+"\n",encoding="utf-8",newline="\n")

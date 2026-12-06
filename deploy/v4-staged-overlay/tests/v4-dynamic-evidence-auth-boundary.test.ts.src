@@ -1,9 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import {
+  RUNNER_ORDER_PERMIT_HOLD_OPERATOR, RUNNER_ORDER_PERMIT_HOLD_REASON, RUNNER_ORDER_PERMIT_HOLD_STRATEGY,
+} from "../lib/runner-order-permit";
 import {
   assertHealthyV4DynamicRuntime,
   assertV4RefreshRateBudget,
+  buildV4DynamicEvidence,
   parseV4DynamicRefreshArgs,
   validateV4RefreshLease,
   V4_DYNAMIC_REFRESH_SCOPE,
@@ -89,6 +94,19 @@ test("Codex SSH refresh lease uses root-session authorization without a signatur
   assert.equal(validateV4RefreshLease({ lease: value, sha: SHA, now: NOW }).route, "CODEX_SSH");
 });
 
+test("scoped HOLD refresh needs a distinct no-order Owner-signed lease", () => {
+  const scopedHold = {
+    killSwitchSha256: "e".repeat(64), bundlePlanSha256: PLAN, runnerPlanSha256: "f".repeat(64),
+  };
+  const v2 = lease({schema:"disdex-v4-evidence-refresh-lease/v2",route:"GITHUB_ACTIONS",scopedHold});
+  assert.equal(validateV4RefreshLease({lease:v2,sha:SHA,now:NOW}).ordersEnabled,false);
+  assert.throws(() => validateV4RefreshLease({lease:{...v2,scope:"FULL_PROJECT"},sha:SHA,now:NOW}),/SCOPE_MISMATCH/);
+  assert.throws(() => validateV4RefreshLease({lease:{...v2,ordersEnabled:true},sha:SHA,now:NOW}),/ORDERS_NOT_ALLOWED/);
+  assert.throws(() => validateV4RefreshLease({lease:{...v2,route:"CODEX_SSH",signatureVerified:false,
+    authorizationMethod:"ROOT_SSH_SESSION"},sha:SHA,now:NOW}),/AUTHORIZATION_NOT_VERIFIED/);
+  assert.throws(() => validateV4RefreshLease({lease:lease({scopedHold}),sha:SHA,now:NOW}),/LEASE_SCHEMA_INVALID/);
+});
+
 test("runtime refresh leases use Unix seconds while evidence timestamps use milliseconds", () => {
   const now = Math.floor(Date.now() / 1000);
   const value = lease({
@@ -117,6 +135,25 @@ function healthyRuntime(now: number) {
     },
   };
 }
+
+test("scoped refresh records GLOBAL HOLD as active and still requires daily risk and signed reads", () => {
+  const now = NOW * 1000;
+  const hold = {active:true,action:"HOLD_PROTECTED",scope:"GLOBAL",
+    operator:RUNNER_ORDER_PERMIT_HOLD_OPERATOR, reason:RUNNER_ORDER_PERMIT_HOLD_REASON,
+    strategyId:RUNNER_ORDER_PERMIT_HOLD_STRATEGY};
+  const bytes = Buffer.from(JSON.stringify(hold));
+  const scopedHold = {killSwitchSha256:createHash("sha256").update(bytes).digest("hex"),
+    bundlePlanSha256:PLAN,runnerPlanSha256:"f".repeat(64)};
+  const runtime = {...healthyRuntime(now),killSwitch:hold,scopedHoldBytes:bytes};
+  const aster = {serverTime:now,balances:[],positions:[],openOrders:[],
+    signedGet:true as const,mutationCalls:0 as const};
+  const evidence = buildV4DynamicEvidence({sha:SHA,now,aster,runtime,scopedHold});
+  assert.equal(evidence.sharedRiskAndPeers.killSwitch,true);
+  assert.deepEqual(evidence.sharedRiskAndPeers.scopedHold,scopedHold);
+  assert.throws(() => buildV4DynamicEvidence({sha:SHA,now,aster,runtime}),/KILL_SWITCH_NOT_PROVEN_INACTIVE/);
+  assert.throws(() => buildV4DynamicEvidence({sha:SHA,now,aster,
+    runtime:{...runtime,sharedRisk:{...runtime.sharedRisk,tripped:true}},scopedHold}),/SHARED_RISK_NOT_HEALTHY/);
+});
 
 test("dynamic refresh requires the exact 7.5 percent shared risk limit", () => {
   const now = Date.parse("2026-11-02T12:00:00.000Z");
