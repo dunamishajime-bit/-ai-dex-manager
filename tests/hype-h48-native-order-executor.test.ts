@@ -48,6 +48,7 @@ const grant=(p=intent().pending!,at=NOW):H48ScopedOwnerOrderGrant=>({
 function fake(options:{
   badGrant?:boolean;blockKill?:boolean;blockRisk?:boolean;blockProtectedExit?:boolean;executionThrows?:boolean;stop8Missing?:boolean;
   result?:DirectTradeResult;quantity?:number;
+  walletBalance?:number;
   starting?:H48ExecutionJournal;now?:number;stopRetirementFails?:boolean;
 }={}){
   const at=options.now??NOW;
@@ -67,7 +68,7 @@ function fake(options:{
       maxQuantity:1000,stepSize:0.01,minNotional:5,notional:200,
     }),
     getAccountSnapshot:async()=>({
-      asset:"USDT",walletBalance:200,availableBalance:200,updatedAt:at,
+      asset:"USDT",walletBalance:options.walletBalance??200,availableBalance:options.walletBalance??200,updatedAt:at,
     }),
     executeMarket:async(command:DirectTradeCommand)=>{
       requests.push(command);
@@ -140,6 +141,17 @@ test("H48 ENTRY sends exactly one BUY only AFTER durable SUBMITTED journal and r
   assert.equal(x.getReleases(),1);
   assert.equal(x.getSaves(),2);
   assert.equal(x.getState().mode,"OPEN");
+});
+
+test("H48 binds the final executable-quote cap to the tighter of the signed grant and fixed 1.50x wallet cap",async()=>{
+  for(const [walletBalance,cap] of [[140,210],[200,220]]) {
+    const x=fake({walletBalance});
+    const result=await x.runner.submitPrepared();
+    assert.equal(result.status,"RECONCILED_OPEN_STOP8_VERIFIED");
+    assert.equal(x.requests.length,1);
+    assert.equal(x.requests[0].quantity,2);
+    assert.equal(x.requests[0].maxEntryNotionalUsd,cap);
+  }
 });
 
 test("missing valid Root order grant, Kill release, STOP risk or quantity parity prevent any order",async()=>{
