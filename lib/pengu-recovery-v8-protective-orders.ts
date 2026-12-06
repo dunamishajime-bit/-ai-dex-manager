@@ -22,7 +22,7 @@ export interface RecoveryV8ProtectiveOrder {
     stopPrice: number;
     executedQuantity?: number;
     averagePrice?: number;
-    orderId?: number;
+    orderId?: number | string;
     side?: "BUY" | "SELL";
     updatedAt?: number;
     venueNormalizedStopPrice?: number;

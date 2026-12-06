@@ -32,7 +32,7 @@ export interface DisDexV96PendingOrder {
 export interface DisDexV96CompletedExecution {
     idempotencyKey: string;
     clientOrderId: string;
-    orderId?: number;
+    orderId?: number | string;
     symbol: string;
     side: AsterOrderSide;
     reduceOnly: boolean;

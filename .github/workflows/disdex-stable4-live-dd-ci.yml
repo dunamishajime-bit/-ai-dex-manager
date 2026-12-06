@@ -34,6 +34,7 @@ jobs:
         run: |
           set -euo pipefail
           npx tsx --test tests/stable4-live-preorder-dd.test.ts tests/stable4-live-preorder-io.test.ts tests/stable4-live-accounting.test.ts tests/stable4-live-dd-writer.test.ts tests/aster-client-live-dd.test.ts tests/direct-executor-live-dd.test.ts tests/aster-venue-json.test.ts tests/idle-r26-operational-certificate.test.ts
+          npx tsx --test tests/v12-v4-durable-orders.test.ts tests/v12-v4-durable-venue-id.test.ts
           npx tsx tests/aster-v3-client-nonce.test.ts
           npx tsx tests/aster-418-fail-closed.test.ts
           npx tsc --noEmit

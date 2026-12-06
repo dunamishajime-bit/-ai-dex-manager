@@ -50,7 +50,7 @@
     "lib/aster-shared-nonce.ts": "28db324138dbdf1e5d7a680afe0abbe7e9b34f8e51ec2d1c623c58d0e8cc244a",
     "lib/aster-venue-json.ts": "80894699593f862dd84c0d228dbdff423b92e3065a262d9b7f47ef07b7b2b69a",
     "lib/stable4-live-preorder-dd.ts": "74343b93c376f5ce3286c699de8ab98ea7d7e62e43fe253b91852bef9baa2a0e",
-    "lib/stable4-live-accounting.ts": "b0241d4085b93dc5317c2e5665534064ba2177605b6d85fe36f8832f37781d27",
+    "lib/stable4-live-accounting.ts": "3b7a7c9aa5f9c4061452628c6a4f6f451410c28077b6043f0296a5e911211253",
     "lib/stable4-live-dd-writer.ts": "fa35884728042b236dc6681057b87b70b77d9e100f112a970295c2b735ea9287",
     "lib/idle-r26-operational-certificate.ts": "28ea3a2d6ec710a25798b3aade2de9782fc4a358dfe37387097aa5ac384920ee",
     "lib/idle-r26-entry-certificate.ts": "8f476a02444fcb3c7b171bdbd961de71d09e35dccc8c9b6166b7b406c27cf4d6",

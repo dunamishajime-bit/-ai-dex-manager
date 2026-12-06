@@ -9,7 +9,7 @@ import type { ResidentStopAdapter } from "@/lib/v12-resident-stop-lifecycle";
 export const V12_CLIENT_ORDER_PREFIX = "v12-" as const;
 
 export interface V12AsterOrderView {
-    symbol: string; clientOrderId: string; orderId?: number; status: string; side?: AsterOrderSide; type?: string; reduceOnly?: boolean;
+    symbol: string; clientOrderId: string; orderId?: number | string; status: string; side?: AsterOrderSide; type?: string; reduceOnly?: boolean;
     quantity: number; executedQuantity: number; averagePrice: number; quoteQuantity: number; updatedAt?: number; stopPrice?: number;
 }
 export interface V12AsterLiveAdapterOptions { maxSlippageBps?: number; reconciliationAttempts?: number; reconciliationDelayMs?: number; readRequestSpacingMs?: number; }
