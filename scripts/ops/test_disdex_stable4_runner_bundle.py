@@ -110,12 +110,12 @@ class Stable4RunnerBundleTests(unittest.TestCase):
         self.assertNotIn("HYPE_TREND_LONG", [entry["runner"] for entry in gate.BUNDLE_ENTRIES])
         self.assertTrue(all(entry["operation"] == entry["runner"] + "_SCOPED_ORDER_ENABLE"
                             for entry in gate.BUNDLE_ENTRIES))
-        self.assertEqual(gate.BUNDLE_SOURCE_SHA, "11aae8ed3f5bad555dd71cb997c27a28b51b8fc3")
+        self.assertEqual(gate.BUNDLE_SOURCE_SHA, "f7da3b96b012a30ecbaa96f5c670ded5fee4020a")
         self.assertEqual(gate.BUNDLE_PLAN_SHA256,
-                         "4b526bba0ac059e9e4d7cd07fb90654f6bb37ff79cbacd5a852cf79d41f9f0b6")
+                         "7ce860b61c567fabae3a590f64b6d7c09aa705d2c22c920132fa421b87683910")
         self.assertTrue(all(entry["sourceSha"] == gate.BUNDLE_SOURCE_SHA for entry in gate.BUNDLE_ENTRIES))
         self.assertTrue(all(entry["planSha256"] ==
-                            "3a186316c0c0fae82c516488599c6f1ef128a685513c781ff6c6e8bd656f4eab"
+                            "f3ce6d05121d9990b14ffcf943dcd0c13c51f93cd22c4f71f9e4eeae40a9af3d"
                             for entry in gate.BUNDLE_ENTRIES))
 
     def test_idle_monitor_publishes_sha_bound_tick_from_real_cycle(self):
@@ -373,7 +373,7 @@ class Stable4RunnerBundleTests(unittest.TestCase):
 
 
     def test_runner_heartbeat_validation_accepts_fresh_sha_bound_record(self):
-        unit = "disdex-pengu-dual-ls-v2@11aae8ed3f5bad555dd71cb997c27a28b51b8fc3.service"
+        unit = "disdex-pengu-dual-ls-v2@f7da3b96b012a30ecbaa96f5c670ded5fee4020a.service"
         value = {
             "schema": "disdex-runner-heartbeat/v1",
             "runnerId": "PENGU_V8",
@@ -397,7 +397,7 @@ class Stable4RunnerBundleTests(unittest.TestCase):
         self.assertEqual(result["heartbeatAt"], NOW - 1_000)
 
     def test_v52_monitor_heartbeat_contract_accepts_native_readonly_schema(self):
-        unit = "disdex-v52-aster-only@11aae8ed3f5bad555dd71cb997c27a28b51b8fc3.service"
+        unit = "disdex-v52-aster-only@f7da3b96b012a30ecbaa96f5c670ded5fee4020a.service"
         value = {
             "schema": "disdex-v52-monitor-heartbeat/v1",
             "runnerId": "V52_MONITOR",
@@ -427,7 +427,7 @@ class Stable4RunnerBundleTests(unittest.TestCase):
 
 
     def test_runner_heartbeat_validation_rejects_stale_record(self):
-        unit = "disdex-pengu-dual-ls-v2@11aae8ed3f5bad555dd71cb997c27a28b51b8fc3.service"
+        unit = "disdex-pengu-dual-ls-v2@f7da3b96b012a30ecbaa96f5c670ded5fee4020a.service"
         value = {
             "schema": "disdex-runner-heartbeat/v1",
             "runnerId": "PENGU_V8",
@@ -448,7 +448,7 @@ class Stable4RunnerBundleTests(unittest.TestCase):
             )
 
     def test_runner_heartbeat_validation_rejects_stale_last_tick(self):
-        unit = "disdex-idle-priority-short@11aae8ed3f5bad555dd71cb997c27a28b51b8fc3.service"
+        unit = "disdex-idle-priority-short@f7da3b96b012a30ecbaa96f5c670ded5fee4020a.service"
         value = {
             "schema": "disdex-runner-heartbeat/v1",
             "runnerId": "IDLE_PRIORITY_SHORT",
@@ -481,7 +481,7 @@ class Stable4RunnerBundleTests(unittest.TestCase):
              mock.patch.object(gate, "validate_runner_heartbeat"), \
              mock.patch.object(gate, "_now_ms", return_value=NOW):
             result = gate.validate_service_runtime_stability(
-                unit="disdex-pengu-dual-ls-v2@11aae8ed3f5bad555dd71cb997c27a28b51b8fc3.service",
+                unit="disdex-pengu-dual-ls-v2@f7da3b96b012a30ecbaa96f5c670ded5fee4020a.service",
                 runner="PENGU_V8", source_sha=gate.BUNDLE_SOURCE_SHA,
                 expected_pid=1234, expected_nrestarts=2,
                 sample_count=3, interval_seconds=0, sleep_fn=lambda _seconds: None,
@@ -503,7 +503,7 @@ class Stable4RunnerBundleTests(unittest.TestCase):
              mock.patch.object(gate, "_now_ms", return_value=NOW):
             with self.assertRaisesRegex(ValueError, "RUNNER_RESTART_COUNT_CHANGED"):
                 gate.validate_service_runtime_stability(
-                    unit="disdex-pengu-dual-ls-v2@11aae8ed3f5bad555dd71cb997c27a28b51b8fc3.service",
+                    unit="disdex-pengu-dual-ls-v2@f7da3b96b012a30ecbaa96f5c670ded5fee4020a.service",
                     runner="PENGU_V8", source_sha=gate.BUNDLE_SOURCE_SHA,
                     expected_pid=1234, expected_nrestarts=2,
                     sample_count=3, interval_seconds=0, sleep_fn=lambda _seconds: None,
@@ -513,7 +513,7 @@ class Stable4RunnerBundleTests(unittest.TestCase):
     def test_pengu_live_launch_exports_adopted_gross_over_stale_envfile(self):
         _env, command = gate._live_runtime_contract(
             runner="PENGU_V8", source_sha=gate.BUNDLE_SOURCE_SHA,
-            unit="disdex-pengu-dual-ls-v2@11aae8ed3f5bad555dd71cb997c27a28b51b8fc3.service",
+            unit="disdex-pengu-dual-ls-v2@f7da3b96b012a30ecbaa96f5c670ded5fee4020a.service",
         )
         self.assertIn("PENGU_DUAL_LS_V2_MAX_GROSS=1.0", command)
         self.assertIn("PENGU_GROSS_CAP=1.0", command)
@@ -710,7 +710,7 @@ class Stable4RunnerBundleTests(unittest.TestCase):
                                capture_output=True, text=True, check=True)
 
 
-    def test_pengu_dropin_grants_only_exact_live_state_directory(self):
+    def test_dropin_grants_only_live_tick_and_named_pengu_state_directories(self):
         for entry in gate.BUNDLE_ENTRIES:
             with self.subTest(runner=entry["runner"]):
                 text = gate.build_dropin(
@@ -719,8 +719,10 @@ class Stable4RunnerBundleTests(unittest.TestCase):
                     overlay_source=Path("/overlay"), base_target=Path("/base"),
                     env_file=Path("/permit.env")).decode()
                 paths = [line for line in text.splitlines() if line.startswith("ReadWritePaths=")]
-                self.assertEqual(paths, ["ReadWritePaths=/var/lib/disdex/pengu-dual-ls-v2"]
-                                 if entry["runner"] == "PENGU_V8" else [])
+                expected = ["ReadWritePaths=/var/lib/disdex/runner-health/ticks"]
+                if entry["runner"] == "PENGU_V8":
+                    expected.insert(0, "ReadWritePaths=/var/lib/disdex/pengu-dual-ls-v2")
+                self.assertEqual(paths, expected)
                 self.assertNotIn("ProtectSystem=false", text)
                 self.assertNotIn("ReadWritePaths=/var/lib/disdex\\n", text)
 

@@ -53,9 +53,9 @@ ACK = "I_ACK_REAL_MONEY_LIVE_ACTIVATION"
 # intentionally excluded because it has the independent H48 certificate path.
 BUNDLE_OPERATION = "STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE"
 BUNDLE_SCOPE = "STABLE4_SCOPED_RUNNERS"
-BUNDLE_SOURCE_SHA = "11aae8ed3f5bad555dd71cb997c27a28b51b8fc3"
+BUNDLE_SOURCE_SHA = "f7da3b96b012a30ecbaa96f5c670ded5fee4020a"
 # SHA-256 of the canonical bytes in config/stable4-dd30-runner-bundle-manifest.json.
-BUNDLE_PLAN_SHA256 = "4b526bba0ac059e9e4d7cd07fb90654f6bb37ff79cbacd5a852cf79d41f9f0b6"
+BUNDLE_PLAN_SHA256 = "7ce860b61c567fabae3a590f64b6d7c09aa705d2c22c920132fa421b87683910"
 
 # Pre-auth runtime safety contracts.  These checks are deliberately read-only and
 # run before the one-time Owner approval is redeemed.  They also run inside the
@@ -94,12 +94,12 @@ PINNED_SOURCE_BY_RUNNER = {
     "IDLE_PRIORITY_SHORT": BUNDLE_SOURCE_SHA,
 }
 PINNED_PLAN_BY_RUNNER = {
-    "V12_V4": "3a186316c0c0fae82c516488599c6f1ef128a685513c781ff6c6e8bd656f4eab",
-    "PENGU_V8": "3a186316c0c0fae82c516488599c6f1ef128a685513c781ff6c6e8bd656f4eab",
-    "QUALITY102_CAUSAL_V1": "3a186316c0c0fae82c516488599c6f1ef128a685513c781ff6c6e8bd656f4eab",
-    "V52": "3a186316c0c0fae82c516488599c6f1ef128a685513c781ff6c6e8bd656f4eab",
-    "FET_BRK48_RESIDUAL": "3a186316c0c0fae82c516488599c6f1ef128a685513c781ff6c6e8bd656f4eab",
-    "IDLE_PRIORITY_SHORT": "3a186316c0c0fae82c516488599c6f1ef128a685513c781ff6c6e8bd656f4eab",
+    "V12_V4": "f3ce6d05121d9990b14ffcf943dcd0c13c51f93cd22c4f71f9e4eeae40a9af3d",
+    "PENGU_V8": "f3ce6d05121d9990b14ffcf943dcd0c13c51f93cd22c4f71f9e4eeae40a9af3d",
+    "QUALITY102_CAUSAL_V1": "f3ce6d05121d9990b14ffcf943dcd0c13c51f93cd22c4f71f9e4eeae40a9af3d",
+    "V52": "f3ce6d05121d9990b14ffcf943dcd0c13c51f93cd22c4f71f9e4eeae40a9af3d",
+    "FET_BRK48_RESIDUAL": "f3ce6d05121d9990b14ffcf943dcd0c13c51f93cd22c4f71f9e4eeae40a9af3d",
+    "IDLE_PRIORITY_SHORT": "f3ce6d05121d9990b14ffcf943dcd0c13c51f93cd22c4f71f9e4eeae40a9af3d",
 }
 
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
@@ -703,11 +703,11 @@ def _shell_export_live_command(*, source_sha: str, release: str, command: str, i
 
 V52_PREORDER_BRIDGE = "scripts/disdex-stable4-python-order-preflight.ts"
 V52_INTEGRATED_MANIFEST = "docs/production/STABLE4_DD30_INTEGRATED_SOURCE_MANIFEST_20261123.json"
-BUNDLE_V52_MANIFEST_SHA256 = "9b790a67b8568afc24a55933a1e950a4d7b80b6a5e95eb6349813e04a751a736"
+BUNDLE_V52_MANIFEST_SHA256 = "ce1bf5a84d968be938a7aa827bcf3e8ba5c6839df65f4ebbc3e9805436cf71d4"
 BUNDLE_IDLE_ISSUER = "scripts/disdex-idle-r26-operational-issue.ts"
 BUNDLE_IDLE_ISSUER_SHA256 = "6367e45f660425d6b0466221edc3012b38664297848505a866b2d9bf41c87261"
 BUNDLE_IDLE_CONTROL_ISSUER = "disdex_idle_r26_operational_control_issuer.mjs"
-BUNDLE_IDLE_CONTROL_ISSUER_SHA256 = "143d3738db29574557dd5c505aade515affb3b58aa57a476457450c6adb3b9b4"
+BUNDLE_IDLE_CONTROL_ISSUER_SHA256 = "060bd4a21a40f3997b06474e5580e9b83c3ab2d4856235e94d4f9e3e1932fd88"
 
 
 def _bundle_file_metadata(path: Path, *, allow_bundle_gid_normalization: bool) -> os.stat_result:
@@ -935,7 +935,7 @@ def build_dropin(*, unit: str, runner: str, source_sha: str,
         "# Runner-scoped permit overlay; canonical GLOBAL HOLD remains active.\n"
         f"BindReadOnlyPaths={overlay_source}:{base_target}\n"
         f"EnvironmentFile={env_file}\n"
-        + v96_wiring + state_wiring
+        + v96_wiring + state_wiring + "ReadWritePaths=/var/lib/disdex/runner-health/ticks\n"
         + "WorkingDirectory=/home/deploy/disdex-trading/releases/" + source_sha + "\n"
         + "\n".join(env_lines) + "\n"
         + "# Reset the monitor-only ExecStart only after the exact permit is installed.\n"
@@ -1506,32 +1506,40 @@ def _migrate_flat_fet_state_if_needed(*, source_sha: str,
 
 
 IDLE_LIVE_STATE_PATH = Path("/var/lib/disdex/idle-priority/state.json")
+IDLE_RESIDUAL_LIVE_STATE_PATH = Path("/var/lib/disdex/idle-priority/residual-long-state.json")
 IDLE_PREVIOUS_RUNTIME_SHA = "8de75d21b838e495af70744f6381717ba5048292"
+IDLE_PRECEDING_BUNDLE_LINEAGE_SHA = "11aae8ed3f5bad555dd71cb997c27a28b51b8fc3"
 IDLE_VERIFIED_PRODUCTION_LINEAGE_SHA = "2609d22c25e20ea048eb6eca5be477c88597ff9c"
 IDLE_STATE_MIGRATOR_SHA256 = "bc68fb0c0d0f47306535f7b2bac45407641b6751061bba7402e0a850b7e85e32"
+IDLE_RESIDUAL_STATE_MIGRATOR_SHA256 = "d0bbbbf9ebaf7b7680e987b07525908ca8a34d61f54e43410bd9e717d1431313"
 
 
-def _validate_idle_flat_lineage(value: dict[str, Any], source_sha: str) -> None:
-    require(value.get("schema") == "disdex-idle-priority-state/v2"
+def _validate_idle_flat_lineage(value: dict[str, Any], source_sha: str, *, residual: bool = False) -> None:
+    schema = "disdex-idle-residual-long-state/v1" if residual else "disdex-idle-priority-state/v2"
+    require(value.get("schema") == schema
             and value.get("runtimeSha") == source_sha, "IDLE_STATE_LINEAGE_IDENTITY_INVALID")
-    require(value.get("positions") == [] and value.get("pending") is None
+    flat = ("position" in value and value["position"] is None and value.get("positions") in (None, [])) \
+        if residual else value.get("positions") == []
+    require(flat and value.get("pending") is None
             and value.get("manualReview") is None, "IDLE_STATE_LINEAGE_NOT_FLAT")
-    require(isinstance(value.get("lastAcceptedBySymbol"), dict)
+    require((residual or isinstance(value.get("lastAcceptedBySymbol"), dict))
             and isinstance(value.get("failures"), list) and len(value["failures"]) <= 100
             and type(value.get("updatedAt")) is int and value["updatedAt"] > 0,
             "IDLE_STATE_LINEAGE_HISTORY_INVALID")
 
 
-def _validate_idle_lineage_readback(before: dict[str, Any], after: dict[str, Any], target: str) -> None:
-    _validate_idle_flat_lineage(after, target)
+def _validate_idle_lineage_readback(before: dict[str, Any], after: dict[str, Any], target: str, *,
+                                    residual: bool = False) -> None:
+    _validate_idle_flat_lineage(after, target, residual=residual)
     history = lambda value: {k: v for k, v in value.items() if k not in ("runtimeSha", "updatedAt")}
     require(history(before) == history(after), "IDLE_STATE_LINEAGE_HISTORY_CHANGED")
 
 
-def _read_idle_flat_lineage(source_sha: str) -> tuple[dict[str, Any] | None, bytes]:
+def _read_idle_flat_lineage(source_sha: str, *, residual: bool = False) -> tuple[dict[str, Any] | None, bytes]:
     require(source_sha == BUNDLE_SOURCE_SHA, "IDLE_STATE_LINEAGE_TARGET_INVALID")
-    path = IDLE_LIVE_STATE_PATH
+    path = IDLE_RESIDUAL_LIVE_STATE_PATH if residual else IDLE_LIVE_STATE_PATH
     if not path.exists() and not path.is_symlink():
+        require(not residual, "IDLE_RESIDUAL_STATE_LINEAGE_ABSENT")
         return None, b""
     meta = path.lstat()
     require(stat.S_ISREG(meta.st_mode) and meta.st_uid in (0,1000)
@@ -1539,27 +1547,33 @@ def _read_idle_flat_lineage(source_sha: str) -> tuple[dict[str, Any] | None, byt
             "IDLE_STATE_LINEAGE_FILE_UNSAFE")
     before, before_raw = read_json(path)
     from_sha = before.get("runtimeSha")
-    require(from_sha in (source_sha, IDLE_PREVIOUS_RUNTIME_SHA, IDLE_VERIFIED_PRODUCTION_LINEAGE_SHA),
+    allowed = (source_sha, IDLE_PREVIOUS_RUNTIME_SHA)
+    if not residual:
+        allowed += (IDLE_VERIFIED_PRODUCTION_LINEAGE_SHA, IDLE_PRECEDING_BUNDLE_LINEAGE_SHA)
+    require(from_sha in allowed,
             "IDLE_STATE_LINEAGE_IDENTITY_INVALID")
-    _validate_idle_flat_lineage(before, from_sha)
+    _validate_idle_flat_lineage(before, from_sha, residual=residual)
     return before, before_raw
 
 
-def _migrate_idle_execution_lineage(*, source_sha: str, venue: dict[str, Any]) -> dict[str, Any]:
+def _migrate_idle_execution_lineage(*, source_sha: str, venue: dict[str, Any],
+                                    residual: bool = False) -> dict[str, Any]:
     require(source_sha == BUNDLE_SOURCE_SHA and venue.get("positions") == venue.get("orders") == 0
             and type(venue.get("observedAt")) is int and 0 <= _now_ms() - venue["observedAt"] <= 120_000,
             "IDLE_STATE_LINEAGE_REQUIRES_FRESH_SIGNED_FLAT")
-    path = IDLE_LIVE_STATE_PATH
-    before, before_raw = _read_idle_flat_lineage(source_sha)
+    path = IDLE_RESIDUAL_LIVE_STATE_PATH if residual else IDLE_LIVE_STATE_PATH
+    before, before_raw = _read_idle_flat_lineage(source_sha, residual=residual)
     if before is None:
         return {"status":"IDLE_STATE_LINEAGE_ABSENT"}
     from_sha = before["runtimeSha"]
     if from_sha == source_sha:
         return {"status":"IDLE_STATE_SHA_MIGRATE_ALREADY_CURRENT","toSha":source_sha}
     release = RELEASE_ROOT / source_sha
-    script = release / "scripts/disdex-idle-priority-short-state-migrate.ts"
+    script = release / ("scripts/disdex-idle-residual-long-state-migrate.ts" if residual
+                        else "scripts/disdex-idle-priority-short-state-migrate.ts")
+    script_digest = IDLE_RESIDUAL_STATE_MIGRATOR_SHA256 if residual else IDLE_STATE_MIGRATOR_SHA256
     _trusted_runtime_component(script, label="IDLE_STATE_MIGRATOR")
-    require(sha256(script.read_bytes().replace(b"\r\n", b"\n")) == IDLE_STATE_MIGRATOR_SHA256,
+    require(sha256(script.read_bytes().replace(b"\r\n", b"\n")) == script_digest,
             "IDLE_STATE_LINEAGE_MIGRATOR_DIGEST_MISMATCH")
     tsx = _validate_tsx_runtime_for_release(release=release, tsx=release / "node_modules/.bin/tsx")
     backup = path.with_name(path.name + ".before-" + source_sha)
@@ -1570,11 +1584,12 @@ def _migrate_idle_execution_lineage(*, source_sha: str, venue: dict[str, Any]) -
         cwd=release, capture_output=True, text=True, timeout=45)
     require(result.returncode == 0, "IDLE_STATE_LINEAGE_MIGRATOR_FAILED")
     proof = json.loads(result.stdout.strip().splitlines()[-1])
-    require(proof.get("status") == "IDLE_STATE_SHA_MIGRATE_PASS"
+    status = "IDLE_RESIDUAL_STATE_SHA_MIGRATE_PASS" if residual else "IDLE_STATE_SHA_MIGRATE_PASS"
+    require(proof.get("status") == status
             and proof.get("fromSha") == from_sha and proof.get("toSha") == source_sha
             and all(proof.get(k) == 0 for k in ("ordersSent", "cancelsSent", "positionChangesSent"))
             and backup.read_bytes() == before_raw, "IDLE_STATE_LINEAGE_BACKUP_OR_PROOF_INVALID")
-    _validate_idle_lineage_readback(before, read_json(path)[0], source_sha)
+    _validate_idle_lineage_readback(before, read_json(path)[0], source_sha, residual=residual)
     return {"status":proof["status"],"fromSha":proof["fromSha"],"toSha":source_sha}
 
 
@@ -2502,6 +2517,7 @@ def _bundle_readiness_preflight() -> dict[str, Any]:
                 )
             if runner == "IDLE_PRIORITY_SHORT":
                 _read_idle_flat_lineage(entry["sourceSha"])
+                _read_idle_flat_lineage(entry["sourceSha"], residual=True)
                 metadata_normalization_required |= _verify_bundle_idle_issuer(release)
             pid = _validate_service_before(unit, release)
             runtime = _service_runtime_snapshot(unit)
@@ -2593,15 +2609,11 @@ def _bundle_post_activation_audit(
             require(snap["nRestarts"] == base["nRestarts"], "RUNNER_POST_ACTIVATION_RESTART_COUNT_CHANGED")
             require(snap["workingDirectory"] == str(RELEASE_ROOT / BUNDLE_SOURCE_SHA),
                     "RUNNER_POST_ACTIVATION_WORKDIR_CHANGED")
-            heartbeat_path = _heartbeat_path_for_runner(runner)
-            heartbeat, _ = read_json(heartbeat_path)
-            checked = validate_runner_heartbeat(
-                heartbeat, runner=runner, source_sha=BUNDLE_SOURCE_SHA,
-                unit=state["unit"], now_ms=_now_ms(), require_monitor_only=False,
-            )
+            checked = _read_bundle_live_tick(state)
+            require(checked is not None, "BUNDLE_LIVE_TICK_MISSING_OR_STALE:" + runner)
             latest[runner] = {
                 "runner": runner, "pid": snap["pid"], "nRestarts": snap["nRestarts"],
-                "heartbeatAt": checked["heartbeatAt"], "lastTickAt": checked["lastTickAt"],
+                "lastTickAt": checked["lastTickAt"], "tickPid": checked["tickPid"],
             }
     return {
         "status": "POST_ACTIVATION_STABILITY_PASS",
@@ -2721,6 +2733,49 @@ def _publish_bundle_activation(path: Path, raw: bytes) -> None:
             temporary.unlink()
 
 
+def _validate_bundle_live_tick(value: dict[str, Any], state: dict[str, Any], now_ms: int) -> dict[str, Any] | None:
+    completed = value.get("tickCompletedAt")
+    started = value.get("tickStartedAt")
+    if type(started) is not int or started < state["liveStartRequestedAt"]:
+        return None
+    require(value.get("schema") == "disdex-runner-tick/v1" and value.get("runnerId") == state["runner"]
+            and value.get("runtimeSha") == value.get("expectedSha") == state["sourceSha"]
+            and value.get("serviceUnit") == state["unit"]
+            and value.get("workingDirectory") == str(RELEASE_ROOT / state["sourceSha"]),
+            "BUNDLE_LIVE_TICK_IDENTITY_INVALID:" + state["runner"])
+    require(type(completed) is int and started <= completed <= now_ms
+            and type(value.get("mainPid")) is int and value["mainPid"] > 0,
+            "BUNDLE_LIVE_TICK_CLOCK_OR_PID_INVALID:" + state["runner"])
+    require(value.get("newOrdersAllowed") is False and all(value.get(key, 0) == 0 for key in
+            ("ordersSent", "cancelsSent", "positionChangesSent")),
+            "BUNDLE_LIVE_TICK_UNEXPECTED_ORDER_PERMISSION:" + state["runner"])
+    status = value.get("status")
+    require(isinstance(status, str) and status, "BUNDLE_LIVE_TICK_STATUS_INVALID:" + state["runner"])
+    if now_ms - completed > HEARTBEAT_MAX_AGE_MS or status in ("locked", "manual-review", "failed", "error"):
+        return None
+    return {"lastTickAt": completed, "tickPid": value["mainPid"], "status": status}
+
+
+def _read_bundle_live_tick(state: dict[str, Any]) -> dict[str, Any] | None:
+    # Monitor-generation heartbeat files remain useful for readiness, but
+    # post-restart audit must read the actual LIVE process's completed ticks.
+    heartbeat = _heartbeat_path_for_runner(state["runner"])
+    path = heartbeat.parent.parent / "ticks" / heartbeat.name
+    try:
+        value, _ = read_json(path)
+        tick = _validate_bundle_live_tick(value, state, _now_ms())
+        if tick is None:
+            return None
+        actual = (Path("/proc") / str(tick["tickPid"]) / "cgroup").read_bytes()
+        unit = (Path("/proc") / str(state["postActivationPid"]) / "cgroup").read_bytes()
+    except FileNotFoundError:
+        return None
+    # tsx may launch a child whose PID differs from systemd's MainPID.
+    require(actual and actual == unit and ("/" + state["unit"]).encode() in unit,
+            "BUNDLE_LIVE_TICK_NOT_IN_SERVICE:" + state["runner"])
+    return tick
+
+
 def _bundle_wait_real_processing_cycles(states: list[dict[str, Any]], baseline_hold: bytes, *,
                                         cycles: int = 3, max_polls: int = 120,
                                         interval_seconds: float = 5.0,
@@ -2744,13 +2799,12 @@ def _bundle_wait_real_processing_cycles(states: list[dict[str, Any]], baseline_h
                     and runtime["nRestarts"] == state["postActivationNRestarts"]
                     and runtime["workingDirectory"] == str(RELEASE_ROOT / state["sourceSha"]),
                     "BUNDLE_PROCESSING_RUNTIME_CHANGED")
-            heartbeat, _ = read_json(_heartbeat_path_for_runner(state["runner"]))
-            checked = validate_runner_heartbeat(heartbeat, runner=state["runner"],
-                source_sha=state["sourceSha"], unit=state["unit"], now_ms=_now_ms(),
-                require_monitor_only=False)
-            require(checked["lastTickAt"] is not None, "BUNDLE_REAL_PROCESSING_TIME_REQUIRED")
-            rows.append({"runner": state["runner"], "lastTickAt": checked["lastTickAt"],
-                         "pid": runtime["pid"], "nRestarts": runtime["nRestarts"]})
+            checked = _read_bundle_live_tick(state)
+            if checked is not None:
+                rows.append({"runner": state["runner"], **checked,
+                             "pid": runtime["pid"], "nRestarts": runtime["nRestarts"]})
+        if len(rows) != len(states):
+            continue
         require(all(row["lastTickAt"] >= previous.get(row["runner"], 0) for row in rows),
                 "BUNDLE_PROCESSING_TIME_REGRESSED")
         if all(row["lastTickAt"] > previous.get(row["runner"], 0) for row in rows):
@@ -2801,8 +2855,12 @@ def _bundle_execute(*, approval_id: str, run_id: str, token: str,
                 ))
             if state["runner"] == "IDLE_PRIORITY_SHORT":
                 lineage_migrations.append(_issue_idle_r26_operational(state, approval, run_id))
+                idle_venue = _safe_flat_get(locations["release"])
                 lineage_migrations.append(_migrate_idle_execution_lineage(
-                    source_sha=state["sourceSha"], venue=_safe_flat_get(locations["release"]),
+                    source_sha=state["sourceSha"], venue=idle_venue,
+                ))
+                lineage_migrations.append(_migrate_idle_execution_lineage(
+                    source_sha=state["sourceSha"], venue=idle_venue, residual=True,
                 ))
             permit = build_runner_permit(
                 approval_record=approval, runner=state["runner"], source_sha=state["sourceSha"],
@@ -2844,6 +2902,7 @@ def _bundle_execute(*, approval_id: str, run_id: str, token: str,
             systemctl("daemon-reload")
             # Include a Runner in monitor rollback even when its LIVE startup fails.
             restarted.append((state["unit"], int(state["pid"])))
+            state["liveStartRequestedAt"] = _now_ms()
             pid = _restart_service_and_wait(state["unit"], int(state["pid"]))
             restarted[-1] = (state["unit"], pid)
             post_runtime = _service_runtime_snapshot(state["unit"])
@@ -2879,10 +2938,10 @@ def _bundle_execute(*, approval_id: str, run_id: str, token: str,
             }
             install_exact(locations["receipt"], canonical(receipt)); installed.append(locations["receipt"])
             receipts.append(receipt)
+        real_cycles = _bundle_wait_real_processing_cycles(states, baseline_hold)
         post_audit = _bundle_post_activation_audit(
             states=states, baseline_hold=baseline_hold,
         )
-        real_cycles = _bundle_wait_real_processing_cycles(states, baseline_hold)
         _wait_for_live_dd_observer(BUNDLE_SOURCE_SHA)
         _, final_hold_raw, final_hold_digest = _read_hold_for_source(BUNDLE_SOURCE_SHA)
         require(final_hold_raw == baseline_hold, "GLOBAL_HOLD_CHANGED_BEFORE_BUNDLE_COMMIT")
