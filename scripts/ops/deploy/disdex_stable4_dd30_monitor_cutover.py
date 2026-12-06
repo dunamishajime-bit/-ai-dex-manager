@@ -48,6 +48,7 @@ HOLD = Path("/var/lib/disdex/shared/kill-switch.json")
 RISK = Path("/var/lib/disdex/shared/crypto-daily-risk.json")
 MARGIN = Path("/var/lib/disdex/shared/margin-risk/guard-live.json")
 PENDING = Path("/var/lib/disdex/shared/pending-exposure.json")
+ASTER_RATE_BUDGET = Path("/var/lib/disdex/shared/aster-rate-budget.json")
 PENDING_PROOF = Path("/var/lib/disdex/v12-v4/monitor/pending-proof.json")
 ACCOUNT_LOCK = Path("/var/lib/disdex/shared/account-order.lock")
 MONITOR_ROOT = Path("/var/lib/disdex/stable4-dd30-monitor")
@@ -492,8 +493,25 @@ def signed_get() -> tuple[str, str]:
         "exec /usr/bin/node " + str(release / "node_modules/tsx/dist/cli.mjs") +
         " scripts/disdex-aster-readonly-account-diagnostic.ts"
     )
-    proc = subprocess.run(["/bin/bash", "-c", command], cwd=release, capture_output=True, text=True, timeout=65)
-    require(proc.returncode == 0, "SIGNED_ASTER_GET_FAILED")
+    for attempt in range(3):
+        proc = subprocess.run(["/bin/bash", "-c", command], cwd=release, capture_output=True, text=True, timeout=65)
+        if proc.returncode == 0:
+            break
+        # Retry only explicit pre-request rejection by the shared queue. The
+        # independent venue cooldown remains authoritative.
+        failures = [line for line in proc.stderr.splitlines() if line.startswith("{")]
+        try:
+            failure = json.loads(failures[-1]) if failures else {}
+        except ValueError:
+            failure = {}
+        require(isinstance(failure, dict) and failure.get("status") == "ASTER_READONLY_ACCOUNT_DIAGNOSTIC_FAIL_CLOSED",
+                "SIGNED_ASTER_GET_FAILED")
+        queue = re.fullmatch(r"ASTER_GLOBAL_RATE_BUDGET_SATURATED:([0-9]{1,9})", str(failure.get("message", "")))
+        require(queue is not None, "SIGNED_ASTER_GET_FAILED")
+        cooldown = read_json(ASTER_RATE_BUDGET).get("cooldownUntil", 0)
+        require(type(cooldown) in (int, float) and 0 <= cooldown <= time.time() * 1000, "SIGNED_ASTER_GET_COOLDOWN")
+        require(attempt < 2, "SIGNED_ASTER_GET_BUDGET_SATURATED")
+        time.sleep(min(6.0, max(1.0, int(queue[1]) / 1000)))
     rows = [line for line in proc.stdout.splitlines() if line.startswith("{")]
     require(rows, "SIGNED_ASTER_GET_EMPTY")
     value = json.loads(rows[-1])
@@ -1024,9 +1042,13 @@ def target_plan(raw: bytes, target: str) -> bytes:
     return (json.dumps(value, indent=2, ensure_ascii=False, sort_keys=True) + "\n").encode("utf-8")
 
 
-def validate_target_unit(unit: str, target: str, runner: str) -> None:
+def validate_target_unit(unit: str, target: str, runner: str, *, expect_active: bool = False) -> None:
     require(unit_property(unit, "LoadState") == "loaded", "TARGET_UNIT_NOT_LOADED:" + runner)
-    require(not unit_active(unit), "TARGET_UNIT_ALREADY_ACTIVE:" + runner)
+    if expect_active:
+        require(unit_active(unit), "TARGET_UNIT_NOT_ACTIVE:" + runner)
+        require(unit_property(unit, "WorkingDirectory") == str(BASE / target), "TARGET_WORKING_DIRECTORY_MISMATCH:" + runner)
+    else:
+        require(not unit_active(unit), "TARGET_UNIT_ALREADY_ACTIVE:" + runner)
     text = run("/usr/bin/systemctl", "cat", unit, timeout=30)
     require(target in text and "/home/deploy/disdex-trading/releases/" + target in text, "TARGET_UNIT_RELEASE_NOT_BOUND:" + runner)
     expected = {
@@ -1250,9 +1272,15 @@ def repair_shared_risk_only() -> None:
         raise
 
 
-def baseline(target: str, plan: dict, *, allow_stale_shared_risk: bool = False) -> tuple[bytes, bytes, bytes, str, dict[str, tuple[str, str]], dict[str, str], str]:
+def baseline(target: str, plan: dict, *, allow_stale_shared_risk: bool = False, accounting_generation: bool = False) -> tuple[bytes, bytes, bytes, str, dict[str, tuple[str, str]], dict[str, str], str]:
     require(os.geteuid() == 0, "ROOT_REQUIRED")
-    require(not (BASE / target).exists(), "TARGET_RELEASE_ALREADY_EXISTS")
+    release = BASE / target
+    if accounting_generation:
+        require(release.is_dir() and not release.is_symlink()
+                and read_regular(release / ".disdex-release-sha", 128).strip() == target.encode("ascii"),
+                "ACCOUNTING_RELEASE_NOT_BOUND")
+    else:
+        require(not release.exists() and not release.is_symlink(), "TARGET_RELEASE_ALREADY_EXISTS")
     hold_raw, _hold, hold_digest = hold_snapshot()
     require(hold_digest == HOLD_DIGEST, "GLOBAL_HOLD_DIGEST_MISMATCH")
     pins_raw = read_regular(PINS, 131_072)
@@ -1262,7 +1290,16 @@ def baseline(target: str, plan: dict, *, allow_stale_shared_risk: bool = False) 
     rows = pins.get("runners") or {}
     require(all(key in rows for key in RUNNER_IDS), "BASELINE_PIN_SET_INCOMPLETE")
     old_units = {key: str(rows[key].get("serviceUnit") or "") for key in RUNNER_IDS}
-    require(all(unit and target not in unit for unit in old_units.values()), "BASELINE_ALREADY_TARGET")
+    if accounting_generation:
+        plan_runners = current_plan.get("runners") or {}
+        require(current_plan.get("sourceSha") == target
+                and all(plan_runners.get(key) == target for key in RUNNER_IDS),
+                "ACCOUNTING_MONITOR_PLAN_MISMATCH")
+        require(old_units == target_units(target)
+                and all(rows[key].get("sha") == target for key in RUNNER_IDS),
+                "ACCOUNTING_REQUIRES_TARGET_MONITOR_GENERATION")
+    else:
+        require(all(unit and target not in unit for unit in old_units.values()), "BASELINE_ALREADY_TARGET")
     # A monitor-only candidate is not allowed to inherit simultaneous writers.
     # Preflight is read-only and fails closed; execute retires only scoped units.
     assert_single_shared_risk_writer(pins_raw)
@@ -1628,12 +1665,10 @@ def prepare_live_accounting_transaction(target: str, plan: dict, goal_id: str) -
         "ordersEnabled": False, "writerUnit": "disdex-stable4-live-dd-writer.service",
         "requireDistinctProcessingCycles": 3,
     }, "ACCOUNTING_PREPARATION_PLAN_REQUIRED")
-    pins_raw, _plan_raw, hold_raw, inventory, _states, old_units, _margin = baseline(target, plan)
-    units = target_units(target)
-    require(old_units == units, "ACCOUNTING_REQUIRES_TARGET_MONITOR_GENERATION")
+    _pins, _plan_raw, hold_raw, inventory, _states, units, _margin = baseline(target, plan, accounting_generation=True)
     paths = evidence_paths(target)
     for runner, unit in units.items():
-        validate_target_unit(unit, target, runner)
+        validate_target_unit(unit, target, runner, expect_active=True)
         verify_environment(unit, runner)
         validate_evidence(paths[runner], target, runner)
     from disdex_stable4_live_dd_prepare import prepare_live_accounting
