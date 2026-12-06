@@ -375,8 +375,14 @@ def validate_runner_permit(
         "ordersEnabled", "killSwitchPath", "killSwitchSha256", "approvalId", "approvalNonceSha256",
         "issuedAt", "expiresAt", "operator", "ordersSent", "cancelsSent", "positionChangesSent",
     }
+    bundle = value.get("schema") == "disdex-runner-scoped-order-permit/v2"
+    if bundle:
+        fields.add("bundleActivationPlanSha256")
+        require(value.get("bundleActivationPlanSha256") == BUNDLE_PLAN_SHA256,
+                "PERMIT_BUNDLE_PLAN_INVALID")
     require(set(value) == fields, "PERMIT_FIELDS_INVALID")
-    require(value.get("schema") == PERMIT_SCHEMA and value.get("approvedSha") == source_sha,
+    require(value.get("schema") in (PERMIT_SCHEMA, "disdex-runner-scoped-order-permit/v2")
+            and value.get("approvedSha") == source_sha,
             "PERMIT_SOURCE_INVALID")
     require(value.get("planSha256") == plan_sha256 and value.get("deploymentTarget") == DEPLOYMENT_TARGET,
             "PERMIT_PLAN_INVALID")
@@ -2297,6 +2303,111 @@ def _bundle_post_activation_audit(
     }
 
 
+
+BUNDLE_PERMIT_SCHEMA = "disdex-runner-scoped-order-permit/v2"
+
+
+def _bundle_activation_path() -> Path:
+    require(SHA256_RE.fullmatch(BUNDLE_PLAN_SHA256) is not None, "BUNDLE_ACTIVATION_PLAN_INVALID")
+    return PERMIT_ROOT / "bundles" / (BUNDLE_PLAN_SHA256 + ".active.json")
+
+
+def _build_bundle_activation(states: list[dict[str, Any]], permits: list[dict[str, Any]], *,
+                             approval_id: str, hold_digest: str, now_ms: int) -> dict[str, Any]:
+    expected = {entry["runner"] for entry in BUNDLE_ENTRIES}
+    require(len(states) == len(permits) == 6
+            and {row["runner"] for row in states} == expected
+            and {row["runner"] for row in permits} == expected, "BUNDLE_ACTIVATION_MEMBERS_INVALID")
+    by_runner = {row["runner"]: row for row in states}
+    for permit in permits:
+        state = by_runner[permit["runner"]]
+        require(permit.get("schema") == BUNDLE_PERMIT_SCHEMA
+                and permit.get("bundleActivationPlanSha256") == BUNDLE_PLAN_SHA256
+                and permit.get("approvalId") == approval_id
+                and permit.get("killSwitchSha256") == hold_digest
+                and permit.get("approvedSha") == state["sourceSha"]
+                and permit.get("planSha256") == state["planSha256"]
+                and permit.get("issuedAt", now_ms + 1) <= now_ms < permit.get("expiresAt", 0),
+                "BUNDLE_ACTIVATION_PERMIT_MISMATCH")
+    return {
+        "schema": "disdex-runner-bundle-activation/v1",
+        "operator": "disdex-runner-bundle-order-enable",
+        "scope": BUNDLE_SCOPE, "executionPlanSha256": BUNDLE_PLAN_SHA256,
+        "approvalId": approval_id, "killSwitchSha256": hold_digest, "active": True,
+        "issuedAt": now_ms, "expiresAt": min(row["expiresAt"] for row in permits),
+        "runners": [{"runner": row["runner"], "sourceSha": row["sourceSha"],
+                     "planSha256": row["planSha256"]} for row in states],
+    }
+
+
+def _publish_bundle_activation(path: Path, raw: bytes) -> None:
+    # The hard link is the single visibility/commit point. Readers never see a
+    # partially written marker; an existing activation cannot be overwritten.
+    import secrets
+    require(path == _bundle_activation_path(), "BUNDLE_ACTIVATION_PATH_INVALID")
+    if path.parent.exists():
+        trusted_dir(path.parent)
+    else:
+        path.parent.mkdir(parents=True, exist_ok=False)
+        os.chown(path.parent, 0, 0)
+        os.chmod(path.parent, 0o755)
+    require(not path.exists() and not path.is_symlink(), "BUNDLE_ALREADY_ACTIVATED")
+    temporary = path.with_name("." + path.name + "." + secrets.token_hex(12))
+    try:
+        install_exact(temporary, raw)
+        os.link(temporary, path, follow_symlinks=False)
+        directory_fd = os.open(path.parent, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
+        try:
+            os.fsync(directory_fd)
+        finally:
+            os.close(directory_fd)
+    finally:
+        if temporary.exists():
+            temporary.unlink()
+
+
+def _bundle_wait_real_processing_cycles(states: list[dict[str, Any]], baseline_hold: bytes, *,
+                                        cycles: int = 3, max_polls: int = 120,
+                                        interval_seconds: float = 5.0,
+                                        sleep_fn: Callable[[float], None] = time.sleep) -> list[dict[str, Any]]:
+    require(cycles >= 3 and max_polls >= cycles, "BUNDLE_PROCESSING_CYCLES_INVALID")
+    previous: dict[str, float] = {}
+    completed = 0
+    latest: list[dict[str, Any]] = []
+    for attempt in range(max_polls):
+        if attempt:
+            sleep_fn(interval_seconds)
+        _, hold_raw, _ = _read_hold_for_source(BUNDLE_SOURCE_SHA)
+        require(hold_raw == baseline_hold, "GLOBAL_HOLD_CHANGED_BEFORE_BUNDLE_COMMIT")
+        _validate_shared_safety()
+        _validate_live_dd_observer(BUNDLE_SOURCE_SHA)
+        rows = []
+        for state in states:
+            runtime = _service_runtime_snapshot(state["unit"])
+            require(runtime["activeState"] == "active" and runtime["subState"] == "running"
+                    and runtime["pid"] == state["postActivationPid"]
+                    and runtime["nRestarts"] == state["postActivationNRestarts"]
+                    and runtime["workingDirectory"] == str(RELEASE_ROOT / state["sourceSha"]),
+                    "BUNDLE_PROCESSING_RUNTIME_CHANGED")
+            heartbeat, _ = read_json(_heartbeat_path_for_runner(state["runner"]))
+            checked = validate_runner_heartbeat(heartbeat, runner=state["runner"],
+                source_sha=state["sourceSha"], unit=state["unit"], now_ms=_now_ms(),
+                require_monitor_only=False)
+            require(checked["lastTickAt"] is not None, "BUNDLE_REAL_PROCESSING_TIME_REQUIRED")
+            rows.append({"runner": state["runner"], "lastTickAt": checked["lastTickAt"],
+                         "pid": runtime["pid"], "nRestarts": runtime["nRestarts"]})
+        require(all(row["lastTickAt"] >= previous.get(row["runner"], 0) for row in rows),
+                "BUNDLE_PROCESSING_TIME_REGRESSED")
+        if all(row["lastTickAt"] > previous.get(row["runner"], 0) for row in rows):
+            _safe_flat_get(RELEASE_ROOT / BUNDLE_SOURCE_SHA)
+            completed += 1
+            latest = rows
+            previous = {row["runner"]: row["lastTickAt"] for row in rows}
+            if completed == cycles:
+                return latest
+    raise ValueError("BUNDLE_THREE_REAL_PROCESSING_CYCLES_NOT_OBSERVED")
+
+
 def _bundle_execute(*, approval_id: str, run_id: str, token: str,
                     permit_module_path: Path) -> dict[str, Any]:
     import fcntl
@@ -2309,13 +2420,17 @@ def _bundle_execute(*, approval_id: str, run_id: str, token: str,
     installed: list[Path] = []
     restarted: list[tuple[str, int]] = []
     states: list[dict[str, Any]] = first_rows
+    activation_path = _bundle_activation_path()
+    activation_raw: bytes | None = None
     try:
         fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
         _, states = _bundle_preflight(
             approval_id=approval_id, run_id=run_id, token=token,
             permit_module_path=permit_module_path,
         )
+        require(not activation_path.exists() and not activation_path.is_symlink(), "BUNDLE_ALREADY_ACTIVATED")
         baseline_hold = states[0]["holdRaw"]
+        permits: list[dict[str, Any]] = []
         receipts: list[dict[str, Any]] = []
         lineage_migrations: list[dict[str, Any]] = []
         for state in states:
@@ -2336,6 +2451,9 @@ def _bundle_execute(*, approval_id: str, run_id: str, token: str,
                 nonce_sha256=state["tokenNonceSha256"], issued_at=now_ms,
                 expires_at=now_ms + 30 * 86_400_000,
             )
+            permit["schema"] = BUNDLE_PERMIT_SCHEMA
+            permit["bundleActivationPlanSha256"] = BUNDLE_PLAN_SHA256
+            permits.append(permit)
             overlay = build_common_kill_switch_overlay(
                 state["releaseRaw"], runner=state["runner"],
                 permit_module_path=str(locations["permit_module"]),
@@ -2402,7 +2520,17 @@ def _bundle_execute(*, approval_id: str, run_id: str, token: str,
         post_audit = _bundle_post_activation_audit(
             states=states, baseline_hold=baseline_hold,
         )
+        real_cycles = _bundle_wait_real_processing_cycles(states, baseline_hold)
+        _, final_hold_raw, final_hold_digest = _read_hold_for_source(BUNDLE_SOURCE_SHA)
+        require(final_hold_raw == baseline_hold, "GLOBAL_HOLD_CHANGED_BEFORE_BUNDLE_COMMIT")
+        activation_raw = canonical(_build_bundle_activation(states, permits, approval_id=approval_id,
+            hold_digest=final_hold_digest, now_ms=_now_ms()))
+        _publish_bundle_activation(activation_path, activation_raw)
+        # No flat-account assertion or rollback after this commit point. A valid
+        # natural order may now exist; its protection must remain installed.
         return {
+            "activationSha256": sha256(activation_raw),
+            "realProcessingCycles": 3, "processingEvidence": real_cycles,
             "status": "STABLE4_RUNNER_BUNDLE_ORDER_ENABLE_INSTALLED_GLOBAL_HOLD_REMAINS_ACTIVE",
             "operation": BUNDLE_OPERATION, "scope": BUNDLE_SCOPE,
             "approvedSha": BUNDLE_SOURCE_SHA, "planSha256": BUNDLE_PLAN_SHA256,
@@ -2414,6 +2542,12 @@ def _bundle_execute(*, approval_id: str, run_id: str, token: str,
             "ordersSent": 0, "cancelsSent": 0, "positionChangesSent": 0,
         }
     except Exception:
+        if activation_raw is not None and activation_path.is_file() and activation_path.read_bytes() == activation_raw:
+            # Publication may have succeeded before directory fsync raised.
+            # Keep the now-authorized exits/STOPs and require an independent audit.
+            return {"status": "BUNDLE_COMMITTED_REQUIRES_POSTCOMMIT_AUDIT",
+                    "activationSha256": sha256(activation_raw),
+                    "ordersSent": 0, "cancelsSent": 0, "positionChangesSent": 0}
         try:
             for state in reversed(states):
                 dropin = state["locations"]["dropin"]

@@ -70,7 +70,7 @@
     "lib/runner-order-permit.ts": "067cab159165bbeb338cd069fa41c39c94e6bc12f9e8c261a42a1f58f020a8cf",
     "scripts/ops/deploy/disdex_stable4_dd30_monitor_cutover.py": "a98a1fe4f8155c2d35501aca54327e205e9b3177e55297f94b5f800b19b72ffa",
     ".github/workflows/disdex-stable4-dd30-monitor-cutover.yml": "54ce7cf984db92e79c8f4c28878f26dc95851778c57c82e64f536800abc9a802",
-    "scripts/ops/deploy/disdex_runner_scoped_order_enable.py": "951104d9ac149be01daf1f7d46d9e9f0a8ab20b25e5055a8e8684b40c23a3b9b"
+    "scripts/ops/deploy/disdex_runner_scoped_order_enable.py": "e5b48ebc91d84ed925f9b125a20358eff2255622be2751354aa5114f092c7b90"
   },
   "stopExitSafetySourceRestored": true,
   "unresolvedRealSystemState": [
