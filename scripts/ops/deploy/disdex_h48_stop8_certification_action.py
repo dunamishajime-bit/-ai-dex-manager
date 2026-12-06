@@ -85,7 +85,7 @@ def main(env):
     ci_run = check(env.get("H48_CONTROL_CI"), RUN, "H48_STOP8_CONTROL_CI_INVALID")
     runtime_ci = check(env.get("H48_RUNTIME_CI"), RUN, "H48_STOP8_RUNTIME_CI_INVALID")
     run = check(env.get("GITHUB_RUN_ID"), RUN, "H48_STOP8_RUN_INVALID")
-    mode = check(env.get("H48_MODE"), r"preflight|publish|permit-preflight", "H48_STOP8_MODE_INVALID")
+    mode = check(env.get("H48_MODE"), r"preflight|publish|permit-preflight|prepare-unit", "H48_STOP8_MODE_INVALID")
     port = check(env.get("H48_VPS_PORT") or "22", r"[0-9]{1,5}", "H48_STOP8_PORT_INVALID")
     require(int(port) in range(1, 65536) and env.get("H48_VPS_HOST") == HOST, "H48_STOP8_VPS_IDENTITY_MISMATCH")
     runtime, goal_hash, plan_hash, plan = load_campaign(Path.cwd() / "owner-plan-candidate", control, goal_id)
@@ -131,18 +131,29 @@ def main(env):
             require(reply.get("candidateSha") == control and reply.get("signedPlanSha256") == plan_hash
                     and reply.get("ordersEnabled") is True and reply.get("runId") == run, "H48_STOP8_CLAIM_IDENTITY_MISMATCH")
             token = check(reply.get("token"), r"[A-Za-z0-9+/]{1,16382}={0,2}", "H48_STOP8_TOKEN_INVALID")
-            response = remote(["python3", "-c", RUN_ROOT, "--" + mode, runtime, plan_hash, goal_id, run],
+            root_mode = "permit-preflight" if mode == "prepare-unit" else mode
+            response = remote(["python3", "-c", RUN_ROOT, "--" + root_mode, runtime, plan_hash, goal_id, run],
                               token.encode("ascii"), capture=True)
             receipt = json.loads(response.stdout)
             expected = {
                 "preflight": "H48_STOP8_CERTIFICATE_PREFLIGHT_ONLY",
                 "publish": "CERTIFICATE_FILES_READBACK_VALID_NO_ORDER_GRANT",
                 "permit-preflight": "H48_STOP8_PERMIT_PREPARATION_ONLY",
-            }[mode]
+            }[root_mode]
             require(receipt.get("status") == expected and receipt.get("sourceSha", receipt.get("approvedSha")) == runtime
                     and receipt.get("planSha256") == plan_hash and receipt.get("ordersEnabled") is False
                     and receipt.get("orderPermitIssued") is False, "H48_STOP8_ROOT_RECEIPT_INVALID")
             print(f"{expected} runtime={runtime} ordersEnabled=false", flush=True)
+            if mode == "prepare-unit":
+                installer = Path(__file__).with_name("disdex_h48_stop8_native_unit.py").read_text(encoding="utf-8")
+                installed = json.loads(remote(["python3", "-c", installer, runtime, plan_hash], capture=True).stdout)
+                require(installed.get("status") == "H48_STOP8_INACTIVE_NATIVE_UNIT_PREPARED"
+                        and installed.get("sourceSha") == runtime and installed.get("planSha256") == plan_hash
+                        and installed.get("ordersEnabled") is False and installed.get("orderPermitIssued") is False
+                        and all(type(installed.get(k)) is int and installed[k] == 0
+                                for k in ("ordersSent", "cancelsSent", "positionChangesSent")),
+                        "H48_STOP8_INACTIVE_UNIT_RECEIPT_INVALID")
+                print(f"H48_STOP8_INACTIVE_NATIVE_UNIT_PREPARED runtime={runtime} ordersEnabled=false", flush=True)
             finished = True
         finally:
             try:
