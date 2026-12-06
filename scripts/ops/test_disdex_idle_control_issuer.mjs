@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {execFileSync} from "node:child_process";
+import {createHash} from "node:crypto";
 import {readFileSync} from "node:fs";
 import {resolve} from "node:path";
 import {test} from "node:test";
@@ -33,4 +34,11 @@ test("a changed omitted source or a changed manifest fails before the issuer can
    /ROOT_ISSUER_SOURCE_MANIFEST_MISMATCH/);
  await assert.rejects(verifyIdleSourceManifest(Buffer.concat([bytes,Buffer.from(" ")]),read),
   /ROOT_ISSUER_SOURCE_MANIFEST_UNTRUSTED/);
+});
+
+test("only audited CRLF variants pass, and the runtime certificate retains their exact raw digest",async()=>{
+ const path="lib/disdex-runner-cumulative-dd.ts";
+ const crlf=Buffer.from(read(path).toString("latin1").replace(/\r?\n/g,"\r\n"),"latin1");
+ const proofs=await verifyIdleSourceManifest(read(manifestPath),(relative)=>relative===path?crlf:read(relative));
+ assert.equal(proofs[path],createHash("sha256").update(crlf).digest("hex"));
 });

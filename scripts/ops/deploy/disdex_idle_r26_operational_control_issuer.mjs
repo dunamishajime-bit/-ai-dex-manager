@@ -27,9 +27,14 @@ export async function verifyIdleSourceManifest(manifestBytes, readSource){
  const digests={};
  for(const path of REQUIRED){
   const expected=manifest[path]??SUPPLEMENT[path];
-  if(typeof expected!=="string"||digest(await readSource(path))!==expected)
+  const raw=await readSource(path);
+  const installedDigest=digest(raw);
+  // The audited release manifest records LF-normalized source digests.
+  // The runtime certificate itself must bind the exact installed bytes.
+  const lf=Buffer.from(raw.toString("latin1").replace(/\r\n/g,"\n"),"latin1");
+  if(typeof expected!=="string"||(installedDigest!==expected&&digest(lf)!==expected))
    throw Error("ROOT_ISSUER_SOURCE_MANIFEST_MISMATCH:"+path);
-  digests[path]=expected;
+  digests[path]=installedDigest;
  }
  return digests;
 }

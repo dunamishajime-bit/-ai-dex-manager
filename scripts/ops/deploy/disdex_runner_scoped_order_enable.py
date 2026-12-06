@@ -707,7 +707,7 @@ BUNDLE_V52_MANIFEST_SHA256 = "8f82b31423a145c1989778282031a908d2149e93880524d990
 BUNDLE_IDLE_ISSUER = "scripts/disdex-idle-r26-operational-issue.ts"
 BUNDLE_IDLE_ISSUER_SHA256 = "6367e45f660425d6b0466221edc3012b38664297848505a866b2d9bf41c87261"
 BUNDLE_IDLE_CONTROL_ISSUER = "disdex_idle_r26_operational_control_issuer.mjs"
-BUNDLE_IDLE_CONTROL_ISSUER_SHA256 = "3596b7b77288b15a2521096c7251d3526d1b7c691d15eda7dcf8784c219bcb02"
+BUNDLE_IDLE_CONTROL_ISSUER_SHA256 = "8cd76e19f88d69d3450d1eee475cca47f03cbefcd6588c8b1d769bf7a9c5a68a"
 
 
 def _v52_bridge_file_metadata(path: Path, *, allow_bundle_gid_normalization: bool) -> os.stat_result:
