@@ -10,6 +10,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 MANIFEST = ROOT / "docs/production/STABLE4_DD30_INTEGRATED_SOURCE_MANIFEST_20261123.json"
 REQUIRED_TOKENS = {
+    "lib/stable4-live-dd-source-binding.ts": ["validateStable4DdSourceBinding","orderAuthority:false","resetsAccounting:false"],
     "scripts/ops/deploy/disdex_runner_scoped_order_enable.py": ["_validate_live_dd_observer","DISDEX_STABLE4_DD_PREORDER_REQUIRED=true"],
     ".github/workflows/disdex-stable4-dd30-monitor-cutover.yml": ["prepare-accounting","claim_goal_release"],
     "scripts/ops/deploy/disdex_stable4_dd30_monitor_cutover.py": ["prepare_live_accounting_transaction","ROOT_PLAN_CONTENT_DIGEST_MISMATCH"],

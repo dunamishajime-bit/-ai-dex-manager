@@ -49,7 +49,7 @@
     "scripts/ops/root/disdex-v4-resident-stop-crosscheck.py": "8ce9bd4a482b45121909ad2d5e267d13440dfe94777eec6376ba58cb3f941c63",
     "lib/aster-shared-nonce.ts": "28db324138dbdf1e5d7a680afe0abbe7e9b34f8e51ec2d1c623c58d0e8cc244a",
     "lib/aster-venue-json.ts": "80894699593f862dd84c0d228dbdff423b92e3065a262d9b7f47ef07b7b2b69a",
-    "lib/stable4-live-preorder-dd.ts": "e6b870f5714408e74c3fc192ac1ecd0bb493508d1893d708ff4011ec33120dc9",
+    "lib/stable4-live-preorder-dd.ts": "61c2536c9a276878787b19c958806e19296e587fa26fc07d7745b93a2783574a",
     "lib/stable4-live-accounting.ts": "3b7a7c9aa5f9c4061452628c6a4f6f451410c28077b6043f0296a5e911211253",
     "lib/stable4-live-dd-writer.ts": "fa35884728042b236dc6681057b87b70b77d9e100f112a970295c2b735ea9287",
     "lib/idle-r26-operational-certificate.ts": "7192124f4f092d4f3577ff85322df0dfbcd09a2a766f19951eb1314ce59f3a42",
@@ -66,11 +66,12 @@
     "scripts/disdex-stable4-live-dd-writer.ts": "bd449b2f6eea0606b80fa814f9010a62385b31707d6573e98b3e53b13f4b2d8a",
     "lib/stable4-live-dd-baseline.ts": "32b5667cef0cf7dce95b37f324cf763c81dbaaca38cad86fd40603ef057427cc",
     "scripts/disdex-stable4-live-dd-baseline.ts": "dbcdcc76201347bb923338521a0f3f7da61c9d0ef11fa5831a1aadba9e5539a3",
-    "scripts/ops/deploy/disdex_stable4_live_dd_prepare.py": "261dc5fc0722a414f1b288bfedb077e228e7b4f3c7cb3d31ca86e48407a5f238",
+    "scripts/ops/deploy/disdex_stable4_live_dd_prepare.py": "a7e9f7c9d7c0e66a1f60bb1ff55c25c159bce7defbba8c792748028303cd206e",
     "lib/runner-order-permit.ts": "067cab159165bbeb338cd069fa41c39c94e6bc12f9e8c261a42a1f58f020a8cf",
     "scripts/ops/deploy/disdex_stable4_dd30_monitor_cutover.py": "a98a1fe4f8155c2d35501aca54327e205e9b3177e55297f94b5f800b19b72ffa",
     ".github/workflows/disdex-stable4-dd30-monitor-cutover.yml": "54ce7cf984db92e79c8f4c28878f26dc95851778c57c82e64f536800abc9a802",
-    "scripts/ops/deploy/disdex_runner_scoped_order_enable.py": "e5b48ebc91d84ed925f9b125a20358eff2255622be2751354aa5114f092c7b90"
+    "scripts/ops/deploy/disdex_runner_scoped_order_enable.py": "653922142610a309e0e85860dbae583d9c15e7365532f14506ede61aa66c7463",
+    "lib/stable4-live-dd-source-binding.ts": "b0d735716b3d0eef35af6d5dd3c6ce3ca9c91e4bbe76da9240a152a8f6eea28d"
   },
   "stopExitSafetySourceRestored": true,
   "unresolvedRealSystemState": [

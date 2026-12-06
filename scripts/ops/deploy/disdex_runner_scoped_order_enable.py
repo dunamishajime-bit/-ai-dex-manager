@@ -2131,7 +2131,7 @@ def _bundle_readiness_summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def _validate_live_dd_observer(source_sha: str) -> None:
+def _validate_live_dd_observer(source_sha: str, runner: str | None = None) -> None:
     """Independent Root readiness; observing a bridge call cannot grant orders."""
     require(SHA_RE.fullmatch(source_sha) is not None, "LIVE_DD_SOURCE_INVALID")
     release = RELEASE_ROOT / source_sha
@@ -2155,7 +2155,7 @@ def _validate_live_dd_observer(source_sha: str) -> None:
     stamp = state.get("updatedAt")
     require(snapshot.get("schema") == "stable4-cumulative-dd-ledger/v1"
             and state.get("schema") == "disdex-runner-cumulative-dd/v1"
-            and state.get("releaseSha") == source_sha, "LIVE_DD_LEDGER_SOURCE_MISMATCH")
+            and SHA_RE.fullmatch(str(state.get("releaseSha"))) is not None, "LIVE_DD_LEDGER_SOURCE_MISMATCH")
     require(type(stamp) is int and 0 < stamp <= _now_ms() and _now_ms()-stamp <= 120_000,
             "LIVE_DD_LEDGER_NOT_FRESH")
     require(evidence.get("source") == "SIGNED_LIVE_ACCOUNT_MTM_SINCE_BASELINE"
@@ -2163,7 +2163,30 @@ def _validate_live_dd_observer(source_sha: str) -> None:
     runtime = _service_runtime_snapshot("disdex-stable4-live-dd-writer.service")
     require(runtime["activeState"] == "active" and runtime["subState"] == "running"
             and runtime["pid"] == evidence.get("writerPid")
-            and runtime["workingDirectory"] == str(release), "LIVE_DD_WRITER_RUNTIME_MISMATCH")
+            and runtime["workingDirectory"] == str(RELEASE_ROOT / state["releaseSha"]), "LIVE_DD_WRITER_RUNTIME_MISMATCH")
+    if state["releaseSha"] != source_sha:
+        runners = [runner] if runner is not None else ["V4","Q102","PENGU","FET","IDLE","V52"]
+        for name in runners:
+            require(name in ("V4","Q102","PENGU","FET","IDLE","V52","HYPE"), "LIVE_DD_RUNNER_INVALID")
+            binding_path = Path("/etc/disdex/stable4-live-dd-bindings") / name / (source_sha + ".json")
+            binding_meta = binding_path.lstat()
+            require(stat.S_ISREG(binding_meta.st_mode) and not binding_path.is_symlink()
+                    and binding_meta.st_uid == 0 and binding_meta.st_gid == 0
+                    and not binding_meta.st_mode & 0o222, "LIVE_DD_BINDING_UNTRUSTED")
+            binding = json.loads(binding_path.read_bytes())
+            expected_fields = {"schema","runner","runtimeSha","accountingSourceSha","baselineAt",
+                               "ownerGoalId","issuedAt","orderAuthority","resetsAccounting"}
+            require(set(binding) == expected_fields
+                    and binding.get("schema") == "stable4-live-dd-source-binding/v1"
+                    and binding.get("runner") == name and binding.get("runtimeSha") == source_sha
+                    and binding.get("accountingSourceSha") == state["releaseSha"]
+                    and type(binding.get("baselineAt")) is int and binding["baselineAt"] > 0
+                    and binding["baselineAt"] == evidence.get("baselineAt")
+                    and UUID_RE.fullmatch(str(binding.get("ownerGoalId"))) is not None
+                    and type(binding.get("issuedAt")) is int
+                    and binding["baselineAt"] <= binding["issuedAt"] <= _now_ms()
+                    and binding.get("orderAuthority") is False
+                    and binding.get("resetsAccounting") is False, "LIVE_DD_BINDING_INVALID")
 
 
 def _bundle_readiness_preflight() -> dict[str, Any]:

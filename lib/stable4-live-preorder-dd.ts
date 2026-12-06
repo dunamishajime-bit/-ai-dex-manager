@@ -1,3 +1,4 @@
+import {readStable4DdSourceBinding,validateStable4DdSourceBinding,type Stable4DdSourceBinding} from "./stable4-live-dd-source-binding";
 import {hasValidRunnerOrderPermit,type RunnerOrderPermitRunner} from "./runner-order-permit";
 import {constants} from "node:fs";
 import {open} from "node:fs/promises";
@@ -24,13 +25,18 @@ export function isNewExposureOrder(method:string,path:string,params:Record<strin
  if(!["POST","PUT"].includes(method)||!["/fapi/v3/order","/fapi/v3/algoOrder","/fapi/v3/batchOrders"].includes(path))return false;
  const children=orderChildren(path,params);return children.length===0||children.some(p=>!protective(p));
 }
-export function assertStable4EntryDd(raw:unknown,runner:string,runtimeSha:string,atMs=Date.now()):void{
+export function assertStable4EntryDd(raw:unknown,runner:string,runtimeSha:string,atMs=Date.now(),binding?:Stable4DdSourceBinding):void{
  const snapshot=raw as {schema?:string;state?:RunnerDdState;liveEvidence?:{source?:string;status?:string;baselineAt?:number}};
  if(!snapshot||snapshot.schema!=="stable4-cumulative-dd-ledger/v1"||snapshot.liveEvidence?.source!=="SIGNED_LIVE_ACCOUNT_MTM_SINCE_BASELINE"
   ||snapshot.liveEvidence.status!=="RECONCILED"||!Number.isSafeInteger(snapshot.liveEvidence.baselineAt)||(snapshot.liveEvidence.baselineAt??0)<=0)
   throw Error("STABLE4_LIVE_DD_MARK_UNVERIFIED");
  if(!RUNNER_DD_IDS.includes(runner as RunnerDdId))throw Error("STABLE4_LIVE_DD_RUNNER_INVALID");
- const admission=evaluateRunnerDdEntry(snapshot.state,runner as RunnerDdId,atMs,runtimeSha,.30,120000);
+ let accountingSourceSha=runtimeSha;
+ if(binding){
+  validateStable4DdSourceBinding(binding,{runner,runtimeSha,accountingSourceSha:snapshot.state?.releaseSha||"",baselineAt:snapshot.liveEvidence.baselineAt!,now:atMs});
+  accountingSourceSha=binding.accountingSourceSha;
+ }
+ const admission=evaluateRunnerDdEntry(snapshot.state,runner as RunnerDdId,atMs,accountingSourceSha,.30,120000);
  if(admission.status!=="ENTRY_ALLOWED_BY_THIS_DD_ONLY")throw Error(admission.reason);
 }
 async function readSnapshot(path:string):Promise<unknown>{
@@ -46,7 +52,13 @@ export async function assertCurrentStable4PreOrderDd(env:Record<string,string|un
  if(env.DISDEX_STABLE4_DD_PREORDER_REQUIRED!=="true")return;
  const runner=String(env.DISDEX_STABLE4_DD_RUNNER||"");
  const runtimeSha=String(env.DISDEX_RELEASE_SHA||env.DISDEX_RUNTIME_COMMIT_SHA||"");
- try{assertStable4EntryDd(await readSnapshot(env.DISDEX_STABLE4_DD_STATE_PATH||STABLE4_LIVE_DD_PATH),runner,runtimeSha);}
+ try{
+  const raw=await readSnapshot(env.DISDEX_STABLE4_DD_STATE_PATH||STABLE4_LIVE_DD_PATH) as {state?:RunnerDdState;liveEvidence?:{baselineAt?:number}};
+  const atMs=Date.now();
+  const binding=raw?.state?.releaseSha&&raw.state.releaseSha!==runtimeSha
+   ?await readStable4DdSourceBinding({runner,runtimeSha,accountingSourceSha:raw.state.releaseSha,baselineAt:raw.liveEvidence?.baselineAt||0,now:atMs}):undefined;
+  assertStable4EntryDd(raw,runner,runtimeSha,atMs,binding);
+ }
  catch(e){throw new Stable4PreOrderRejection(e instanceof Error?e.message:"STABLE4_LIVE_DD_CHECK_FAILED");}
 }
 export async function assertCurrentStable4EntryPermit(runner:string,runtimeSha:string,env:Record<string,string|undefined>=process.env):Promise<void>{

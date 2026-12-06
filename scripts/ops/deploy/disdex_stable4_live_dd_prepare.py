@@ -128,3 +128,72 @@ def prepare_live_accounting(target,goal_id,hold_digest):
             subprocess.run(["/usr/bin/systemctl","stop",UNIT],capture_output=True,timeout=45,check=False)
         # Preserve every baseline/book/peak. A retry never resets accounting.
         raise
+
+DD_RUNNERS = frozenset({"V4","Q102","PENGU","FET","IDLE","HYPE","V52"})
+DD_BINDING_ROOT = Path("/etc/disdex/stable4-live-dd-bindings")
+
+
+def bind_live_dd_source(target,runner,goal_id):
+    """Called by an authenticated Root release transaction; never resets DD or grants orders."""
+    require(os.geteuid()==0,"DD_BINDING_ROOT_REQUIRED")
+    require(runner in DD_RUNNERS and re.fullmatch(r"[a-f0-9]{40}",target)
+        and re.fullmatch(r"[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}",goal_id),
+        "DD_BINDING_IDENTITY_INVALID")
+    release=BASE/target
+    manifest=json.loads(_trusted_source(release/"docs/production/STABLE4_DD30_INTEGRATED_SOURCE_MANIFEST_20261123.json"))
+    for rel in ("lib/stable4-live-preorder-dd.ts","lib/stable4-live-dd-source-binding.ts","lib/aster-v3-client.ts"):
+        raw=_trusted_source(release/rel)
+        require(hashlib.sha256(raw.replace(b"\r\n",b"\n")).hexdigest()==manifest["sourceSha256"].get(rel),
+                "DD_BINDING_RUNTIME_SOURCE_MISMATCH")
+    ledger_path=STATE/"dd-ledger.json"
+    st=ledger_path.lstat()
+    require(stat.S_ISREG(st.st_mode) and not ledger_path.is_symlink() and st.st_uid in (0,1000)
+            and not st.st_mode&0o007 and st.st_size<8_000_000,"DD_BINDING_LEDGER_UNTRUSTED")
+    snapshot=json.loads(ledger_path.read_bytes())
+    state=snapshot.get("state") or {};evidence=snapshot.get("liveEvidence") or {}
+    accounting=state.get("releaseSha")
+    require(isinstance(accounting,str) and re.fullmatch(r"[a-f0-9]{40}",accounting),"DD_BINDING_ACCOUNTING_SOURCE_INVALID")
+    baseline=json.loads(_trusted_source(Path("/etc/disdex/stable4-live-dd-baseline.json")))
+    require(baseline.get("schema")=="stable4-live-baseline/v1" and baseline.get("releaseSha")==accounting
+            and baseline.get("atMs")==evidence.get("baselineAt"),"DD_BINDING_BASELINE_MISMATCH")
+    pid=int(run("/usr/bin/systemctl","show",UNIT,"--property=MainPID","--value").strip() or "0")
+    require(run("/usr/bin/systemctl","show",UNIT,"--property=WorkingDirectory","--value").strip()==str(BASE/accounting),
+            "DD_BINDING_WRITER_RUNTIME_MISMATCH")
+    now=int(time.time()*1000)
+    validate_writer_mark(snapshot,accounting,pid,now)
+    path=DD_BINDING_ROOT/runner/(target+".json")
+    expected={"schema":"stable4-live-dd-source-binding/v1","runner":runner,"runtimeSha":target,
+        "accountingSourceSha":accounting,"baselineAt":baseline["atMs"],"ownerGoalId":goal_id,
+        "issuedAt":now,"orderAuthority":False,"resetsAccounting":False}
+    if path.exists() or path.is_symlink():
+        existing=json.loads(_trusted_source(path))
+        require(set(existing)==set(expected) and all(existing[k]==v for k,v in expected.items() if k!="issuedAt")
+                and type(existing["issuedAt"]) is int and baseline["atMs"]<=existing["issuedAt"]<=now,
+                "DD_BINDING_EXISTING_CONTRACT_MISMATCH")
+        return {"status":"EXISTING_DD_BINDING_PRESERVED","orderAuthority":False,"resetsAccounting":False}
+    for directory in (DD_BINDING_ROOT,path.parent):
+        if directory.exists() or directory.is_symlink():
+            meta=directory.lstat()
+            require(stat.S_ISDIR(meta.st_mode) and not directory.is_symlink() and meta.st_uid==0
+                    and not meta.st_mode&0o022,"DD_BINDING_PARENT_UNSAFE")
+        else:
+            directory.mkdir(mode=0o755)
+            os.chown(directory,0,0)
+    import secrets
+    temporary=path.with_name("."+path.name+"."+secrets.token_hex(12))
+    try:
+        fd=os.open(temporary,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o444)
+        try:
+            os.fchown(fd,0,0);os.fchmod(fd,0o444)
+            raw=(json.dumps(expected,sort_keys=True,separators=(",",":"))+"\n").encode()
+            require(os.write(fd,raw)==len(raw),"DD_BINDING_SHORT_WRITE");os.fsync(fd)
+        finally:os.close(fd)
+        os.link(temporary,path,follow_symlinks=False)
+        directory_fd=os.open(path.parent,os.O_RDONLY|os.O_DIRECTORY)
+        try:os.fsync(directory_fd)
+        finally:os.close(directory_fd)
+    finally:
+        if temporary.exists():temporary.unlink()
+    return {"status":"DD_SOURCE_BINDING_CREATED","runner":runner,"runtimeSha":target,
+            "accountingSourceSha":accounting,"baselineAt":baseline["atMs"],
+            "orderAuthority":False,"resetsAccounting":False}
