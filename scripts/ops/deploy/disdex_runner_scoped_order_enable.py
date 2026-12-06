@@ -702,22 +702,50 @@ def _shell_export_live_command(*, source_sha: str, release: str, command: str, i
 
 
 V52_PREORDER_BRIDGE = "scripts/disdex-stable4-python-order-preflight.ts"
+V52_INTEGRATED_MANIFEST = "docs/production/STABLE4_DD30_INTEGRATED_SOURCE_MANIFEST_20261123.json"
+BUNDLE_V52_MANIFEST_SHA256 = "8f82b31423a145c1989778282031a908d2149e93880524d990d685f1b93de656"
 
 
-def _verified_v52_bridge_sha256(release: Path) -> str:
+def _v52_bridge_file_metadata(path: Path, *, allow_bundle_gid_normalization: bool) -> os.stat_result:
+    if not allow_bundle_gid_normalization:
+        return root_immutable(path)
+    st = path.lstat()
+    require(stat.S_ISREG(st.st_mode) and st.st_uid == 0 and st.st_gid in (0, 1000)
+            and (st.st_mode & 0o222) == 0, "ROOT_FILE_NOT_IMMUTABLE:" + str(path))
+    return st
+
+
+def _verified_v52_bridge_sha256(release: Path, *, allow_bundle_gid_normalization: bool = False) -> str:
     """Bind the V52 Python launcher to the validated Node pre-order contract."""
-    manifest_path = release / "docs/production/STABLE4_DD30_INTEGRATED_SOURCE_MANIFEST_20261123.json"
+    is_bundle_source = release.name == BUNDLE_SOURCE_SHA
+    require(not allow_bundle_gid_normalization or is_bundle_source, "V52_BUNDLE_SOURCE_INVALID")
+    manifest_path = release / V52_INTEGRATED_MANIFEST
     bridge_path = release / V52_PREORDER_BRIDGE
-    root_immutable(manifest_path)
-    bridge_meta = root_immutable(bridge_path)
+    manifest_meta = _v52_bridge_file_metadata(manifest_path, allow_bundle_gid_normalization=allow_bundle_gid_normalization)
+    bridge_meta = _v52_bridge_file_metadata(bridge_path, allow_bundle_gid_normalization=allow_bundle_gid_normalization)
+    require(0 < manifest_meta.st_size <= 256_000, "V52_BRIDGE_MANIFEST_SIZE_INVALID")
     require(0 < bridge_meta.st_size <= 64_000, "V52_BRIDGE_SOURCE_INVALID")
-    manifest, _ = read_json(manifest_path)
+    manifest, manifest_raw = read_json(manifest_path)
+    if is_bundle_source:
+        require(sha256(manifest_raw) == BUNDLE_V52_MANIFEST_SHA256, "V52_BUNDLE_MANIFEST_DIGEST_MISMATCH")
     expected = (manifest.get("sourceSha256") or {}).get(V52_PREORDER_BRIDGE)
     raw = bridge_path.read_bytes()
     require(SHA256_RE.fullmatch(str(expected)) is not None
             and sha256(raw.replace(b"\r\n", b"\n")) == expected, "V52_BRIDGE_SOURCE_MISMATCH")
     # Python verifies the exact installed bytes, including line endings.
     return sha256(raw)
+
+
+def _normalize_bundle_v52_bridge_metadata(release: Path) -> None:
+    # Repair only the deployment-group mismatch after the authenticated
+    # workflow installs this Root helper. Verify candidate bytes both times.
+    bridge_digest = _verified_v52_bridge_sha256(release, allow_bundle_gid_normalization=True)
+    for relative in (V52_INTEGRATED_MANIFEST, V52_PREORDER_BRIDGE):
+        path = release / relative
+        st = _v52_bridge_file_metadata(path, allow_bundle_gid_normalization=True)
+        if st.st_gid != 0:
+            os.chown(path, 0, 0, follow_symlinks=False)
+    require(_verified_v52_bridge_sha256(release) == bridge_digest, "V52_BRIDGE_CHANGED_DURING_NORMALIZATION")
 
 
 def _live_runtime_contract(*, runner: str, source_sha: str, unit: str,
@@ -1914,6 +1942,8 @@ def _normalize_candidate_source(source_sha: str, runner: str) -> dict[str, Any]:
     root_immutable(source)
     after = sha256(source.read_bytes())
     require(before == after, "COMMON_MODULE_CONTENT_CHANGED")
+    if runner == "V52" and source_sha == BUNDLE_SOURCE_SHA:
+        _normalize_bundle_v52_bridge_metadata(release)
     return {
         "status": "COMMON_MODULE_IMMUTABLE_NORMALIZED",
         "runner": runner,
@@ -2266,7 +2296,11 @@ def _bundle_readiness_preflight() -> dict[str, Any]:
             release = RELEASE_ROOT / entry["sourceSha"]
             metadata_normalization_required = _validate_candidate_source_for_readiness(entry["sourceSha"])
             if runner == "V52":
-                _verified_v52_bridge_sha256(release)
+                _verified_v52_bridge_sha256(release, allow_bundle_gid_normalization=True)
+                metadata_normalization_required |= any(
+                    (release / relative).lstat().st_gid != 0
+                    for relative in (V52_INTEGRATED_MANIFEST, V52_PREORDER_BRIDGE)
+                )
             pid = _validate_service_before(unit, release)
             runtime = _service_runtime_snapshot(unit)
             heartbeat_path = _heartbeat_path_for_runner(runner)
