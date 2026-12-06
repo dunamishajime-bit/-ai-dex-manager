@@ -31,6 +31,7 @@ on:
           - preflight
           - repair
           - prepare-accounting
+          - stage-release
           - execute
 
 permissions:
@@ -74,7 +75,7 @@ jobs:
           [[ "$GOAL_PLAN_SHA256" =~ ^[0-9a-f]{64}$ ]]
           [[ "$EXECUTION_PLAN_SHA256" =~ ^[0-9a-f]{64}$ ]]
           [[ "$CI_RUN_ID" =~ ^[0-9]{1,20}$ ]]
-          [[ "$MODE" == preflight || "$MODE" == repair || "$MODE" == execute || "$MODE" == prepare-accounting ]]
+          [[ "$MODE" == preflight || "$MODE" == repair || "$MODE" == execute || "$MODE" == prepare-accounting || "$MODE" == stage-release ]]
           git fetch --no-tags origin "$TARGET_SHA" --depth=1
           git cat-file -e "$TARGET_SHA^{commit}"
           mkdir -p "$RUNNER_TEMP/stable4-dd30-candidate"
@@ -114,7 +115,7 @@ jobs:
           python3 -B scripts/ops/deploy/disdex_verify_singlewriter_candidate.py --target-sha "$TARGET_SHA"
 
       - name: Build immutable candidate archive and manifest
-        if: ${{ inputs.mode == 'execute' }}
+        if: ${{ inputs.mode == 'execute' || inputs.mode == 'stage-release' }}
         env:
           TARGET_SHA: ${{ steps.bind.outputs.target_sha }}
           GOAL_ID: ${{ inputs.goal_id }}
@@ -214,7 +215,7 @@ jobs:
             scp -q -i "$RUNNER_TEMP/stable4-dd30-ssh/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/stable4-dd30-ssh/known_hosts" -P "$port" \
               "$helper" "root@$HOST:$remote/"
           fi
-          if [[ "${{ inputs.mode }}" == execute ]]; then
+          if [[ "${{ inputs.mode }}" == execute || "${{ inputs.mode }}" == stage-release ]]; then
             scp -q -i "$RUNNER_TEMP/stable4-dd30-ssh/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/stable4-dd30-ssh/known_hosts" -P "$port" "$RUNNER_TEMP/stable4-dd30-candidate.tar.gz" "$RUNNER_TEMP/stable4-dd30-manifest.json" "root@$HOST:$remote/"
           fi
           ssh -T -i "$RUNNER_TEMP/stable4-dd30-ssh/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/stable4-dd30-ssh/known_hosts" -p "$port" "root@$HOST" "chown -R root:root '$remote'; chmod 0700 '$remote'; chmod 0600 '$remote'/*; python3 -m py_compile '$remote/disdex_stable4_dd30_monitor_cutover.py'"
@@ -290,6 +291,8 @@ jobs:
             args=(--execute-approved --tar "$remote/stable4-dd30-candidate.tar.gz" --manifest "$remote/stable4-dd30-manifest.json")
           elif [[ "${{ inputs.mode }}" == prepare-accounting ]]; then
             args=(--prepare-live-accounting)
+          elif [[ "${{ inputs.mode }}" == stage-release ]]; then
+            args=(--stage-release-only --tar "$remote/stable4-dd30-candidate.tar.gz" --manifest "$remote/stable4-dd30-manifest.json")
           else
             args=(--repair-shared-risk)
           fi
