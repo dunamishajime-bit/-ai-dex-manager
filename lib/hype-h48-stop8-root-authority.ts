@@ -8,9 +8,10 @@
  */
 import {createHash,createPublicKey,verify} from "node:crypto";
 import {lstat,readFile} from "node:fs/promises";
+import {assertH48CertificateMatchesPlan} from "./hype-h48-stop8-certificate-plan";
 import type {AccountLockHandle} from "./disdex-account-order-lock";
 import type {H48RootGrantVerifier,H48ScopedOwnerOrderGrant} from "./hype-h48-native-order-executor";
-import type {H48OrderIntent} from "./hype-h48-execution-journal";
+import type {H48OpenPosition,H48OrderIntent} from "./hype-h48-execution-journal";
 import type {H48Stop8OwnerAuthority} from "./hype-h48-resident-stop8";
 import {validateHypeH48TimeOnlyContract,type HypeH48TimeOnlyContract} from "./hype-stable4-time-only-contract";
 import type {H48Stop8RootPositionEvidence} from "./hype-h48-stop8-policy-intent";
@@ -221,6 +222,36 @@ export function attestH48Stop8ScopedOrderPermit(input:{
     fail("SCOPED_ROOT_ORDER_PERMIT_INVALID");
   return {issuedAt:Number(p.issuedAt),expiresAt:Number(p.expiresAt)};
 }
+/** Admission is short-lived. A timely reduce-only exit stays bound to
+ * the exact owned position admitted by that same immutable Root permit. */
+export function attestH48Stop8IntentPermit(input:Parameters<typeof attestH48Stop8ScopedOrderPermit>[0]&{
+  pending:H48OrderIntent;position:H48OpenPosition|null;certificateExpiresAt:number;
+}):Readonly<{issuedAt:number;expiresAt:number}>{
+  const {pending,position,now,certificateExpiresAt}=input;
+  const c=validateHypeH48TimeOnlyContract(pending.contract,pending.contract);
+  const clientId=(phase:"ENTRY"|"EXIT")=>(phase==="ENTRY"?"h48e-":"h48x-")+
+    createHash("sha256").update([input.approvedSha,c.positionId,phase].join("|")).digest("hex").slice(0,30);
+  if(!uint(now)||!uint(certificateExpiresAt)||certificateExpiresAt<=now
+    ||c.sourceSha!==input.approvedSha||pending.certificateSha256!==input.certificateSha256
+    ||pending.stage!=="PREPARED"||!uint(pending.preparedAt)||pending.preparedAt>now
+    ||!uint(pending.authorizationExpiresAt)||pending.authorizationExpiresAt<=now
+    ||!pos(pending.quantity)||pending.clientOrderId!==clientId(pending.phase))
+    fail("ORDER_INTENT_WINDOW_INVALID");
+  if(pending.phase==="ENTRY"){
+    const admission=attestH48Stop8ScopedOrderPermit(input);
+    if(position!==null||now<c.logicalEntryTs||now-c.logicalEntryTs>120_000)
+      fail("ENTRY_WINDOW_INVALID");
+    if(certificateExpiresAt<=c.logicalExitTs+120_000)fail("POSITION_PROTECTION_WINDOW");
+    return admission;
+  }
+  if(pending.phase!=="EXIT"||!position||now<c.logicalExitTs||now-c.logicalExitTs>120_000
+    ||position.entryClientOrderId!==clientId("ENTRY")||position.quantity!==pending.quantity
+    ||!uint(position.observedAt)||position.observedAt<c.logicalEntryTs
+    ||position.observedAt-c.logicalEntryTs>120_000)fail("EXIT_OWNED_POSITION_WINDOW");
+  validateHypeH48TimeOnlyContract(position!.contract,c);
+  const admitted=attestH48Stop8ScopedOrderPermit({...input,now:position!.observedAt});
+  return {issuedAt:admitted.issuedAt,expiresAt:Math.min(certificateExpiresAt,pending.authorizationExpiresAt,now+60_000)};
+}
 async function rootImmutable(path:string) {
   const first=await lstat(path);
   if(!first.isFile()||first.isSymbolicLink()
@@ -245,6 +276,8 @@ async function readH48Stop8RootEvidence(sourceSha:string,planSha256:string,now:n
     rootCertificateBytes:root,trustedOwnerEd25519PublicPem:ownerKey,
     sourceSha,planSha256,now,
   });
+  const plan=await rootImmutable(H48_STOP8_ROOT_DIR+"/"+sourceSha+".plan.json");
+  assertH48CertificateMatchesPlan({planBytes:plan,sourceSha,planSha256,certificate:certificate.bundle});
   const receiptRaw=await rootImmutable(H48_STOP8_RECEIPT_DIR+"/"+sourceSha+".json");
   attestH48Stop8IssuanceReceipt({
     receipt:parseJsonUnique(receiptRaw.toString("utf8")),rawBytes:receiptRaw,
@@ -292,6 +325,7 @@ export class FileH48Stop8RootAuthority
   }
   async verifyForOrder(input:{
     pending:H48OrderIntent;runtimeSha:string;
+    position:H48OpenPosition|null;
     lease:AccountLockHandle;now:number;
   }):Promise<H48ScopedOwnerOrderGrant> {
     if(input.runtimeSha!==this.sourceSha||!uint(input.now))
@@ -300,11 +334,12 @@ export class FileH48Stop8RootAuthority
     if(input.pending.certificateSha256!==record.certificateSha256)
       fail("ORDER_CERTIFICATE_BINDING");
     const permitRaw=await rootImmutable(H48_STOP8_ROOT_DIR+"/"+this.sourceSha+".order-enable.json");
-    const permit=attestH48Stop8ScopedOrderPermit({
+    const permit=attestH48Stop8IntentPermit({
       permit:parseJsonUnique(permitRaw.toString("utf8")),rawBytes:permitRaw,
       certificateSha256:record.certificateSha256,
       approvedSha:this.sourceSha,planSha256:this.planSha256,
       approvalId:record.bundle.approvalId,now:input.now,
+      pending:input.pending,position:input.position,certificateExpiresAt:record.bundle.expiresAt,
     });
     return {
       schema:"disdex-h48-production-order-grant/v2",

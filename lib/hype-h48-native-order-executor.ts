@@ -12,7 +12,7 @@ import type { AccountLockHandle,AccountReservation } from "./disdex-account-orde
 import type {
   DirectTradeExecutor,DirectTradeResult,DirectTradeCommand,
 } from "./direct-trade-executor";
-import type { H48ExecutionJournal,H48OrderIntent,H48SignedVenueSnapshot } from "./hype-h48-execution-journal";
+import type { H48ExecutionJournal,H48OpenPosition,H48OrderIntent,H48SignedVenueSnapshot } from "./hype-h48-execution-journal";
 import { markH48OrderAttempted,reconcileH48Attempt,validateH48ExecutionJournal } from "./hype-h48-execution-journal";
 
 export type H48ExecutedPhase="ENTRY"|"EXIT";
@@ -36,6 +36,7 @@ export interface H48ScopedOwnerOrderGrant {
 export interface H48RootGrantVerifier {
   verifyForOrder(input:{
     pending:H48OrderIntent;runtimeSha:string;
+    position:H48OpenPosition|null;
     lease:AccountLockHandle;now:number;
   }):Promise<H48ScopedOwnerOrderGrant>;
 }
@@ -128,7 +129,7 @@ export class H48NativeOrderExecutor {
     if(!pos(pending.quantity)||!pos(pending.referencePrice))forbid("PRICE_OR_QUANTITY");
     const before=now();
     const grant=await d.rootGrant.verifyForOrder({
-      pending,runtimeSha:d.sourceSha,lease:d.lease,now:before,
+      pending,runtimeSha:d.sourceSha,position:state.position,lease:d.lease,now:before,
     });
     verifyGrant(grant,pending,d.sourceSha,before);
     // Revalidate all mutable safety conditions after the signed grant was
@@ -150,8 +151,8 @@ export class H48NativeOrderExecutor {
     );
     if(norm.symbol!=="HYPEUSDT"||norm.quantity!==pending.quantity
        ||!pos(norm.notional))forbid("ASTER_QUANTITY_PARITY");
-    if(pending.phase==="ENTRY"&&(norm.notional>grant.maxEntryNotionalUsd
-       ||norm.notional/account.walletBalance>grant.grossCapHype))forbid("OWNER_GROSS");
+    const entryNotionalCap=Math.min(grant.maxEntryNotionalUsd,account.walletBalance*grant.grossCapHype);
+    if(pending.phase==="ENTRY"&&norm.notional>entryNotionalCap)forbid("OWNER_GROSS");
     // Pre-existing position on EXIT must have been validated separately by
     // the signed POSITION authority; reserve only for exposure increases.
     let reservation:AccountReservation|undefined;
@@ -181,7 +182,9 @@ export class H48NativeOrderExecutor {
       maxSlippageBps:grant.maxSlippageBps,
       reason:pending.phase==="ENTRY"?"H48_APPROVED_ENTRY":"H48_TIME48_APPROVED_EXIT",
       requireVenueMargin5xCross:pending.phase==="ENTRY",
-      ...(pending.phase==="ENTRY"?{maxEntryNotionalUsd:grant.maxEntryNotionalUsd}:{}),
+      // Recheck the tighter bound at the executable quote, after normalization
+      // at the strategy reference price and before sending an exposure increase.
+      ...(pending.phase==="ENTRY"?{maxEntryNotionalUsd:entryNotionalCap}:{}),
     };
     // After this point an exception means UNKNOWN execution; do NOT retry,
     // clear the journal, release a reservation, or assume a flat account.

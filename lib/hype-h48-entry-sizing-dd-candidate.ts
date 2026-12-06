@@ -6,6 +6,8 @@
 import {isDeepStrictEqual} from "node:util";
 import {evaluateRunnerDdEntry,RUNNER_DD_IDS,type RunnerDdState} from "./disdex-runner-cumulative-dd";
 import {inspectH48AllRunnerGrossAndRisk,type H48AllRunnerRiskObservation} from "./hype-h48-allrunner-risk-precheck";
+import {assertCurrentStable4PreOrderDd} from "./stable4-live-preorder-dd";
+import {readStable4DdSourceBinding} from "./stable4-live-dd-source-binding";
 import type {H48EntryBoundary} from "./hype-h48-research-entry";
 import type {H48SignedVenueSnapshot} from "./hype-h48-execution-journal";
 import type {NormalizedOrderQuantity as DirectNormalizedOrderQuantity} from "./direct-trade-executor";
@@ -23,6 +25,8 @@ export type H48SizingDdReceipt=Readonly<{
  schema:"H48_SIZING_DD_CANDIDATE_V1";scope:"HYPE_TREND_LONG";accountScope:"ASTER_FUTURES";
  sourceSha:string;planSha256:string;entryTs:number;issuedAt:number;expiresAt:number;
  proofId:string;policyDigest:string;dd:RunnerDdState;
+ /** Required when a signed receipt carries a shared ledger from an earlier release. */
+ ddBaselineAt?:number;
  // Explicit allocation from independently approved policy. Never infer from cap.
  targetGross:number;equityUsd:number;walletBalanceUsd:number;referencePrice:number;
  accountObservedAt:number;normalized:NormalizedOrderQuantity;risk:H48AllRunnerRiskObservation;
@@ -68,12 +72,29 @@ export async function evaluateH48SizingDdCandidate(
   if(!e.dd||e.dd.proofId!==e.proofId||!equal(e.dd.accountEquityUsd,e.equityUsd)
    ||!e.dd.netMtmPnlUsd||Object.keys(e.dd.netMtmPnlUsd).length!==RUNNER_DD_IDS.length
    ||RUNNER_DD_IDS.some(k=>!Number.isFinite(e.dd.netMtmPnlUsd[k])))return block("DD_ACCOUNT_OR_LEDGER_BINDING_INVALID");
-  const dd=evaluateRunnerDdEntry(e.dd,"HYPE",now,c.sourceSha);
+  let accountingSourceSha=c.sourceSha;
+  if(c.venue&&e.dd.releaseSha!==c.sourceSha){
+   // Pin the authenticated receipt to the same Root-owned baseline as the
+   // canonical pre-order check. The live ledger must independently pass.
+   try{
+    await readStable4DdSourceBinding({runner:"HYPE",runtimeSha:c.sourceSha,
+     accountingSourceSha:e.dd.releaseSha,baselineAt:e.ddBaselineAt??0,now});
+    await assertCurrentStable4PreOrderDd({
+     DISDEX_STABLE4_DD_PREORDER_REQUIRED:"true",
+     DISDEX_STABLE4_DD_RUNNER:"HYPE",DISDEX_RELEASE_SHA:c.sourceSha,
+    });
+   }catch(error){
+    if(error instanceof Error&&error.message==="RUNNER_CUMULATIVE_MAX_DD_EXCEEDED")return block(error.message);
+    return block("H48_SHARED_DD_SOURCE_BINDING_UNVERIFIED");
+   }
+   accountingSourceSha=e.dd.releaseSha;
+  }
+  const dd=evaluateRunnerDdEntry(e.dd,"HYPE",now,accountingSourceSha);
   if(dd.status!=="ENTRY_ALLOWED_BY_THIS_DD_ONLY")return block(dd.reason);
   // Other runners' losses must not be mislabeled as HYPE DD. Validate all
   // attribution rows, without substituting their maximum for HYPE's.
   for(const k of RUNNER_DD_IDS){
-   const d=evaluateRunnerDdEntry(e.dd,k,now,c.sourceSha,1);
+   const d=evaluateRunnerDdEntry(e.dd,k,now,accountingSourceSha,1);
    if(d.status!=="ENTRY_ALLOWED_BY_THIS_DD_ONLY")return block("RUNNER_LEDGER_STATE_INVALID:"+k);
   }
   const n=e.normalized,raw=e.targetGross*e.equityUsd/e.referencePrice;

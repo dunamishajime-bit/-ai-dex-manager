@@ -22,8 +22,8 @@ import { evaluateHypeH48TimeOnlyExit } from "./hype-stable4-time-only-contract";
 
 export type H48MonitorDecision =
   | Readonly<{status:"HOLD";reason:string;ordersSent:0}>
-  | Readonly<{status:"RESEARCH_RECORDED";reason:string;candidate:boolean;ordersSent:0}>
-  | Readonly<{status:"EXIT_NOT_DUE"|"EXIT_DUE_NOT_AUTHORIZED";reason:string;ordersSent:0}>;
+  | Readonly<{status:"RESEARCH_RECORDED";reason:string;candidate:boolean;ordersSent:0;stop8Verified?:true}>
+  | Readonly<{status:"EXIT_NOT_DUE"|"EXIT_DUE_NOT_AUTHORIZED";reason:string;ordersSent:0;stop8Verified?:true}>;
 
 export interface H48JournalStore {
   load():Promise<H48ExecutionJournal>;
@@ -58,6 +58,7 @@ export class H48NativeReadOnlyMonitor {
     // A trusted journal and a complete, fresh authenticated account GET are
     // mandatory even for monitoring a position; missing file is NOT FLAT.
     let journal:H48ExecutionJournal;
+    let stop8Verified:true|undefined;
     if(d.protectedStop8){
       const state=await d.store.load();
       const venue=await readAuthenticatedH48Inventory({
@@ -72,6 +73,7 @@ export class H48NativeReadOnlyMonitor {
       });
       if(admission.decision==="HOLD_PROTECTED_RECONCILIATION")
         return {status:"HOLD",reason:admission.reason,ordersSent:0};
+      if(admission.decision==="OPEN_STOP8_VERIFIED_READ_ONLY")stop8Verified=true;
       journal=state;
     }else{
       const assessed=await inspectH48Restart({
@@ -91,8 +93,9 @@ export class H48NativeReadOnlyMonitor {
       if(due.due)return {
         status:"EXIT_DUE_NOT_AUTHORIZED",
         reason:"HYPE_REDESIGN_TIME48_NEXTOPEN_AWAIT_OWNER_LIVE_EXECUTOR",ordersSent:0,
+        ...(stop8Verified?{stop8Verified}:{}),
       };
-      if(!input.entry)return {status:"EXIT_NOT_DUE",reason:"H48_POSITION_MONITORED",ordersSent:0};
+      if(!input.entry)return {status:"EXIT_NOT_DUE",reason:"H48_POSITION_MONITORED",ordersSent:0,...(stop8Verified?{stop8Verified}:{})};
     }
     if(!input.entry) return {status:"HOLD",reason:"H48_ENTRY_GRID_NOT_SUPPLIED",ordersSent:0};
     if(!input.hypeClosed||!input.btcClosed)return {
@@ -110,6 +113,7 @@ export class H48NativeReadOnlyMonitor {
       status:"RESEARCH_RECORDED",
       reason:observed.decision.status,
       candidate:observed.decision.status==="RESEARCH_CANDIDATE",
+      ...(stop8Verified?{stop8Verified}:{}),
       ordersSent:0,
     };
   }

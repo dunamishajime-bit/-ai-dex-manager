@@ -8,11 +8,14 @@
  */
 import "dotenv/config";
 import {lstat,readFile} from "node:fs/promises";
-import {createHash} from "node:crypto";
+import {validateH48ProtectedShadowPlan} from "../lib/hype-h48-stop8-certificate-plan";
 import {dirname,resolve} from "node:path";
 import {FileH48Stop8Store} from "../lib/hype-h48-stop8-journal-store";
 import {FileH48Stop8RetirementStore} from "../lib/hype-h48-stop8-retirement-store";
-import {AsterV3Client,type AsterKline} from "../lib/aster-v3-client";
+import {AsterV3Client} from "../lib/aster-v3-client";
+import {observeH48ShadowMarket} from "../lib/hype-h48-shadow-market";
+import {projectH48ShadowObservation} from "../lib/hype-h48-shadow-projection";
+import {makeH48ShadowHoldTick,makeH48ShadowWireTick} from "../lib/hype-h48-shadow-display";
 import {AsterDirectTradeExecutor} from "../lib/direct-trade-executor";
 import {FileAccountOrderLock} from "../lib/disdex-account-order-lock";
 import {FileH48ExecutionJournalStore} from "../lib/hype-h48-journal-store";
@@ -21,7 +24,6 @@ import {readAuthenticatedH48Inventory} from "../lib/hype-h48-authenticated-readb
 import {createInterruptibleDelay} from "../lib/interruptible-delay";
 import {Stable4FormalRunnerBridge} from "../lib/stable4-formal-runner-bridge";
 
-const H=3_600_000, GRID=6*H;
 const fail=(why:string):never=>{throw Error("H48_NATIVE_SHADOW_"+why)};
 const intEnv=(name:string,defaultValue:number)=>{
   const n=Number(process.env[name]);return Number.isFinite(n)&&n>0?n:defaultValue;
@@ -30,21 +32,6 @@ function requireSha(input:unknown):string{
   const s=String(input??"").trim().toLowerCase();
   if(!/^[a-f0-9]{40}$/.test(s))fail("IMMUTABLE_SHA_NOT_PINNED");
   return s;
-}
-function parseH1(symbol:string,rows:readonly AsterKline[],now:number){
-  const result=rows.map(row=>{
-    const openTs=Number(row[0]),open=Number(row[1]),close=Number(row[4]);
-    if(!Number.isSafeInteger(openTs)||openTs<=0||openTs%H!==0
-       ||!Number.isFinite(open)||open<=0
-       ||!Number.isFinite(close)||close<=0
-       ||openTs>now||now-openTs>250*H)
-      fail("H1_BAR_INVALID:"+symbol);
-    return {openTs,open,close};
-  }).sort((a,b)=>a.openTs-b.openTs);
-  for(let i=1;i<result.length;i++)
-    if(result[i].openTs!==result[i-1].openTs+H)
-      fail("H1_DATA_GAP_OR_DUPLICATE:"+symbol);
-  return result;
 }
 async function main(){
   const sha=requireSha(process.env.DISDEX_H48_RUNTIME_SHA);
@@ -64,8 +51,11 @@ async function main(){
   if(initialize&&!protectedMode)fail("INITIALIZATION_REQUIRES_PROTECTED_SHADOW");
   if(protectedMode&&statePath!==resolve("/var/lib/disdex/stable4-shadow/"+sha+"/h48/journal.json"))
     fail("DEDICATED_SHA_SHADOW_JOURNAL_REQUIRED");
-  const planPath="docs/production/stable4-dd30-h48-stop8-risk-owner-candidate-20261126.json";
-  const planSha=protectedMode?createHash("sha256").update(await readFile(planPath)).digest("hex"):undefined;
+  // Do not fall back to a missing research file or hash an arbitrary plan.
+  // Deployment must explicitly pin the exact canonical plan for this SHA.
+  const planPath=resolve("/var/lib/disdex/stable4-shadow/"+sha+"/h48/plan.json");
+  const planPin=String(process.env.DISDEX_H48_PLAN_SHA256??"");
+  const planSha=protectedMode?validateH48ProtectedShadowPlan(await readFile(planPath),sha,planPin).planSha256:undefined;
   const stopPath=resolve(dirname(statePath),"stop8.json"),retirePath=resolve(dirname(statePath),"stop8-retirement.json");
   const optional=async <T>(load:()=>Promise<T>):Promise<T|null>=>{
     try{return await load()}catch(e){if((e as NodeJS.ErrnoException)?.code==="ENOENT")return null;throw e}
@@ -102,14 +92,12 @@ async function main(){
     const lock=await orderLock.acquire("H48_NATIVE_SHADOW:"+sha,"ASTER_FUTURES");
     if(!lock){
       if(initialize)fail("SHADOW_INITIALIZATION_ACCOUNT_LOCK_BUSY");
-      console.log(JSON.stringify({event:"h48-shadow",status:"HOLD",
-        reason:"ASTER_SINGLE_WRITER_LOCK_BUSY",ordersSent:0,cancelsSent:0}));
+      console.log(JSON.stringify(makeH48ShadowHoldTick(sha,Date.now(),"ASTER_SINGLE_WRITER_LOCK_BUSY")));
       if(!daemon||stopping)break;
       await delay.wait(30_000);
       continue;
     }
     try{
-      const now=Date.now();
       // getPositions, getOpenOrders, getAccountSnapshot are authenticated
       // GET, never a synthetic flat snapshot. Reject failed account state.
       const inventory=await readAuthenticatedH48Inventory({executor,lease:lock});
@@ -128,39 +116,22 @@ async function main(){
         client.getKlines("HYPEUSDT","1h",120),
         client.getKlines("BTCUSDT","1h",120),
       ]);
-      const hype=parseH1("HYPEUSDT",h,now),btc=parseH1("BTCUSDT",b,now);
-      const gridTs=Math.floor(now/GRID)*GRID;
-      const current=hype.find(row=>row.openTs===gridTs);
-      const entry=(now-gridTs<120_000&&current)
-        ?{openTs:gridTs,open:current.open,observedAt:now}:undefined;
-      const closed=(rows:ReturnType<typeof parseH1>)=>
-        rows.filter(row=>row.openTs+H<=gridTs)
-          .slice(-25).map(row=>({openTs:row.openTs,close:row.close}));
+      const now=Date.now();
       const monitor=new H48NativeReadOnlyMonitor({
         runtimeSha:sha,store,executor,lease:lock,protectedStop8:protection,
       });
       const record=await store.load();
       const dueTs=record.mode==="OPEN"?record.position?.contract.logicalExitTs:undefined;
-      const dueH1=dueTs?hype.find(row=>row.openTs===dueTs):undefined;
-      const exitBoundary=dueH1&&now-dueTs!>=0&&now-dueTs!<120_000
-        ?{openTs:dueTs!,open:dueH1.open,observedAt:now}:undefined;
-      const outcome=await monitor.tick({
-        entry,
-        ...(entry?{hypeClosed:closed(hype),btcClosed:closed(btc)}:{}),
-        exitBoundary,
-      });
-      const formalCycle=formalBridge.tick({runner:"HYPE",now,position:record.mode==="OPEN"&&record.position?{
-        symbol:"HYPEUSDT",side:"LONG",entryTs:record.position.contract.logicalEntryTs,entryPrice:record.position.entryPrice,
-        route:"H48",stop8Verified:true,
-      }:undefined,exit:exitBoundary?{requested:true,reason:"H48_TIME_BOUNDARY",stop8Verified:true}:undefined});
-      console.log(JSON.stringify({event:"h48-native-shadow-tick",
-        sourceSha:sha,mode,asOf:now,formalCycle:formalCycle.reason,...outcome,
-        ordersSent:0,cancelsSent:0,positionChangesSent:0}));
+      const market=observeH48ShadowMarket({hype:h,btc:b,now,lastEvaluatedEntryTs:record.research.lastEvaluatedEntryTs,dueTs});
+      const outcome=await monitor.tick(market);
+      const projection=projectH48ShadowObservation(record,outcome);
+      const formalCycle=projection.status==="HOLD"?projection.reason:formalBridge.tick({
+        runner:"HYPE",now,position:projection.position,exit:projection.exit,
+      }).reason;
+      console.log(JSON.stringify(makeH48ShadowWireTick({sourceSha:sha,asOf:now,formalCycle,outcome,projection})));
     }catch(error){
       if(initialize)throw error;
-      console.error(JSON.stringify({event:"h48-native-shadow-tick",
-        status:"HOLD",reason:error instanceof Error?error.message:String(error),
-        ordersSent:0,cancelsSent:0,positionChangesSent:0}));
+      console.error(JSON.stringify(makeH48ShadowHoldTick(sha,Date.now(),"H48_NATIVE_SHADOW_READ_FAILED")));
     }finally{
       await lock.release();
     }

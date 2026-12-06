@@ -135,6 +135,16 @@ test("native coordinator checkpoints BASE-first H48 grid and prepares signed STO
   assert.equal(x.getState().pending?.quantity,13.63);
   assert.equal(x.getVerifiedCalls(),1);
 });
+test("the H48 launch SHA cannot substitute a carried DD state without the canonical binding",async()=>{
+  const x=fixture({change:receipt=>({...receipt,dd:{...receipt.dd,releaseSha:"f".repeat(40)}})});
+  const result=await x.coordinator.tick({...bars()});
+  assert.equal(result.status,"HOLD_PROTECTED");
+  assert.equal(result.reason,"H48_SHARED_DD_SOURCE_BINDING_UNVERIFIED");
+  assert.equal(x.getVerifiedCalls(),1);
+  assert.equal(x.getRootCalls(),0);
+  assert.equal(x.getHandoffs(),0);
+});
+
 test("fresh signed venue evidence is checked against the clock after the GETs complete",async()=>{
   const x=fixture({now:E+2500,venueReadMs:1800});
   const result=await x.coordinator.tick(bars());
