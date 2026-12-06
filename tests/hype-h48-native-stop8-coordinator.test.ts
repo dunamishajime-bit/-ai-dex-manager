@@ -61,13 +61,14 @@ function lease(now:number):AccountLockHandle{
     releaseReservation:async()=>{},release:async()=>{}};
 }
 function fixture(options:{
-  now?:number;state?:H48ExecutionJournal;venue?:H48SignedVenueSnapshot;
+  now?:number;venueReadMs?:number;state?:H48ExecutionJournal;venue?:H48SignedVenueSnapshot;
   stop?:ReturnType<typeof makeH48Stop8Intent>|null;
   hold?:boolean;denyRoot?:boolean;
   denyVerifier?:boolean;missingReceipt?:boolean;missingVerifier?:boolean;readFailure?:boolean;
   change?:(x:H48SizingDdReceipt)=>H48SizingDdReceipt;
 }={}){
   const now=options.now??E+1000;
+  let wallClock=now-(options.venueReadMs??0);
   let state=options.state??newH48ExecutionJournal(SOURCE_SHA),saves=0,rootCalls=0,handoffs=0;
   const venue=options.venue??{
     source:"ASTER_SIGNED_READ_ONLY" as const,observedAt:now,
@@ -87,7 +88,8 @@ function fixture(options:{
         return state;
       },
     },
-    signedVenue:async()=>venue,stop8:async()=>stop,stopRetirement:async()=>null,
+    signedVenue:async()=>{wallClock=now;return venue;},
+    stop8:async()=>stop,stopRetirement:async()=>null,
     root:{attestPosition:async({contract:c,quantity})=>{
       rootCalls++;
       if(options.denyRoot)throw Error("OWNER_SIGNED_STOP8_ROOT_CERT_MISSING");
@@ -115,7 +117,7 @@ function fixture(options:{
       return {status:"SUBMITTED_RECONCILIATION_REQUIRED" as const,
         clientOrderId:state.pending.clientOrderId,ordersAttempted:1 as const};
     }},
-    now:()=>now,
+    now:()=>wallClock,
   });
   return {coordinator,getState:()=>state,getSaves:()=>saves,
     getRootCalls:()=>rootCalls,getHandoffs:()=>handoffs,getVerifiedCalls:()=>verifiedCalls,getReadCalls:()=>readCalls};
@@ -132,6 +134,12 @@ test("native coordinator checkpoints BASE-first H48 grid and prepares signed STO
   assert.equal(x.getState().pending?.phase,"ENTRY");
   assert.equal(x.getState().pending?.quantity,13.63);
   assert.equal(x.getVerifiedCalls(),1);
+});
+test("fresh signed venue evidence is checked against the clock after the GETs complete",async()=>{
+  const x=fixture({now:E+2500,venueReadMs:1800});
+  const result=await x.coordinator.tick(bars());
+  assert.equal(result.status,"ORDER_HANDOFF");
+  assert.equal(x.getHandoffs(),1);
 });
 test("GLOBAL HOLD or missing Root STOP8 signature cannot lead to native ENTRY execution",async()=>{
   const held=fixture({hold:true});

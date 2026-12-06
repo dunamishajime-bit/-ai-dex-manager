@@ -80,9 +80,10 @@ export class H48NativeStop8Coordinator {
     position?:{entryTs:number;entryPrice:number;quantity:number};
     stop8?:{active:boolean;owner?:string};
   }):Promise<H48NativeCoordinatorDecision>{
-    const now=this.now();
-    if(!Number.isSafeInteger(now)||now<=0)return held("CLOCK_NOT_ATTESTED");
+    const startedAt=this.now();
+    if(!Number.isSafeInteger(startedAt)||startedAt<=0)return held("CLOCK_NOT_ATTESTED");
     if(this.legacy){
+      const now=startedAt;
       if(input.position){
         if(!input.stop8?.active||input.stop8.owner!=="HYPE_H48_STOP8")return held("H48_STOP8_NOT_ACTIVE_OR_OWNER_UNVERIFIED");
         return {status:"POSITION_PROTECTED",reason:"H48_STOP8_POSITION_MONITORED",tradingAuthorization:false,orderAuthority:false};
@@ -98,6 +99,9 @@ export class H48NativeStop8Coordinator {
     let state=await d.store.load();
     const venue=await d.signedVenue();
     const stop=await d.stop8(),receipt=await d.stopRetirement();
+    // Signed inventory is timestamped when the GETs complete.
+    const now=this.now();
+    if(!Number.isSafeInteger(now)||now<startedAt)return held("CLOCK_NOT_ATTESTED");
     const safe=assessH48ProtectedRestart({
       journal:state,stop8:stop,stopRetirement:receipt,venue,
       runtimeSha:d.sourceSha,planSha256:d.planSha256,now,

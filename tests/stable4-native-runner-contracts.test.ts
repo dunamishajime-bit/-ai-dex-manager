@@ -35,7 +35,11 @@ test("R21_ONE and P91 source contracts are executable as observation decisions",
 });
 
 test("H48 sizing normalizes quantity and remains non-authorizing",async()=>{
- const out=await evaluateH48SizingDdCandidate({sourceSha:sha,planSha256:plan,now,entry:{openTs:now,open:100,observedAt:now-1_000}},receipt());
+ const context={sourceSha:sha,planSha256:plan,now,entry:{openTs:now,open:100,observedAt:now-1_000}};
+ const fixture=receipt();
+ const live=await evaluateH48SizingDdCandidate(context,fixture);
+ assert.deepEqual(live,{status:"BLOCKED",reason:"SIGNED_VENUE_SNAPSHOT_REQUIRED",orderAuthority:false});
+ const out=await evaluateH48SizingDdCandidate(context,fixture,undefined,"OFFLINE_REPLAY");
  assert.equal(out.status,"CANDIDATE_ENTRY_READY_NOT_AUTHORIZED");
  assert.equal(out.orderAuthority,false);
  assert.equal(out.targetGross,H48_HARD_POLICY.grossCap);
@@ -77,4 +81,3 @@ test("formal Q102 observer persists an explicit QAON7 unavailable decision",asyn
   assert.equal(JSON.parse(await readFile(path,"utf8")).state.sequence,2);
  } finally { await rm(root,{recursive:true,force:true}); }
 });
-
