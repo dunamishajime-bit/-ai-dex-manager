@@ -62,7 +62,7 @@ export interface RecoveryV8DurableState extends RecoveryV8Position {
         averagePrice: number;
         triggerPrice: number;
         slippageBps: number;
-        orderId?: number;
+        orderId?: number | string;
         clientOrderId?: string;
     };
 }

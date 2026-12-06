@@ -323,6 +323,10 @@ class FileLock:
             self.held = False
 
 
+from disdex_stable4_preorder_bridge import prepare_signed_order as prepare_stable4_signed_order
+from disdex_aster_shared_nonce import next_signer_nonce as next_aster_signer_nonce
+
+
 class AsterClient:
     def __init__(self, live: bool):
         self.live = live
@@ -344,11 +348,13 @@ class AsterClient:
             self._signer = Account.from_key(self.private_key)
 
     def _next_nonce(self) -> int:
-        value = int(time.time() * 1_000_000)
-        self._nonce = max(value, self._nonce + 1)
+        if self._signer is None:
+            raise RuntimeError("Aster nonce requested without signer context")
+        self._nonce = next_aster_signer_nonce(self._signer.address, chain_id=1666, previous=self._nonce)
         return self._nonce
 
     def _signed(self, method: str, path: str, params: Dict[str, Any]) -> Any:
+        prepare_stable4_signed_order(method, path, params)
         if self._signer is None:
             raise RuntimeError("Aster signed method called without live credentials")
         signed = {

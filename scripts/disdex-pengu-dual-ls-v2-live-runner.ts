@@ -1,3 +1,5 @@
+import {loadP91PublicObservation} from "../lib/stable4-p91-public-observation-feed";
+import {createResilientPublicGet} from "../lib/stable4-public-get-resilience";
 import {readP91Observation} from "../lib/stable4-observation-snapshot";
 import { AsterResidentStopGateway } from "../lib/venue-resident-stop";
 import "dotenv/config";
@@ -127,9 +129,11 @@ async function main() {
         cacheTtlMs: numberEnv("PENGU_DUAL_LS_V2_HISTORY_CACHE_TTL_MS", 5 * 60_000),
     });
     const accountLock = new FileAccountOrderLock(process.env.DISDEX_ACCOUNT_LOCK_PATH || ".runtime-state/shared/account-order.lock", numberEnv("DISDEX_ACCOUNT_LOCK_LEASE_MS", 120_000));
+    const adoptedP91Selected = process.env.DISDEX_STABLE4_PENGU_ENTRY_POLICY === "P91";
+    const getP91Bars = adoptedP91Selected ? createResilientPublicGet() : undefined;
     const runner = new PenguDualLsV2PortfolioRunner({
-        adoptedP91Selected: process.env.DISDEX_STABLE4_PENGU_ENTRY_POLICY === "P91",
-        researchP91Input:process.env.DISDEX_STABLE4_RESEARCH_OBSERVATION_PATH&&process.env.DISDEX_RELEASE_SHA?
+        adoptedP91Selected,
+        researchP91Input: getP91Bars ? (at) => loadP91PublicObservation(at, getP91Bars) : process.env.DISDEX_STABLE4_RESEARCH_OBSERVATION_PATH&&process.env.DISDEX_RELEASE_SHA?
             (at)=>readP91Observation(process.env.DISDEX_STABLE4_RESEARCH_OBSERVATION_PATH!,process.env.DISDEX_RELEASE_SHA!,at):undefined,
         marketData,
         executor,

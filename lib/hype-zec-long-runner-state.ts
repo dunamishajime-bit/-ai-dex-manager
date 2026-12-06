@@ -24,7 +24,7 @@ export interface HypeZecLongPositionState {
   takeProfitPrice: number;
   stopClientOrderId?: string;
   takeProfitClientOrderId?: string;
-  stopOrderId?: number;
+  stopOrderId?: number | string;
   stopReadBackAt?: number;
   peakPrice: number;
   /** Actual accepted gross used to derive the HYPE wallet-risk stop. */

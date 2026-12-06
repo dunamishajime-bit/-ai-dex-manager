@@ -80,9 +80,10 @@ export class H48NativeStop8Coordinator {
     position?:{entryTs:number;entryPrice:number;quantity:number};
     stop8?:{active:boolean;owner?:string};
   }):Promise<H48NativeCoordinatorDecision>{
-    const now=this.now();
-    if(!Number.isSafeInteger(now)||now<=0)return held("CLOCK_NOT_ATTESTED");
+    const startedAt=this.now();
+    if(!Number.isSafeInteger(startedAt)||startedAt<=0)return held("CLOCK_NOT_ATTESTED");
     if(this.legacy){
+      const now=startedAt;
       if(input.position){
         if(!input.stop8?.active||input.stop8.owner!=="HYPE_H48_STOP8")return held("H48_STOP8_NOT_ACTIVE_OR_OWNER_UNVERIFIED");
         return {status:"POSITION_PROTECTED",reason:"H48_STOP8_POSITION_MONITORED",tradingAuthorization:false,orderAuthority:false};
@@ -98,6 +99,9 @@ export class H48NativeStop8Coordinator {
     let state=await d.store.load();
     const venue=await d.signedVenue();
     const stop=await d.stop8(),receipt=await d.stopRetirement();
+    // Signed inventory is timestamped when the GETs complete.
+    const now=this.now();
+    if(!Number.isSafeInteger(now)||now<startedAt)return held("CLOCK_NOT_ATTESTED");
     const safe=assessH48ProtectedRestart({
       journal:state,stop8:stop,stopRetirement:receipt,venue,
       runtimeSha:d.sourceSha,planSha256:d.planSha256,now,
@@ -108,9 +112,10 @@ export class H48NativeStop8Coordinator {
       return held("PENDING_DO_NOT_RETRY");
     // Do not skip a 6h grid merely because an already-owned position is
     // protected. Persist the research clock before any attempt at an entry.
-    if(input.entry){
-      if(!input.hypeClosed||!input.btcClosed)
-        return held("H48_CLOSED_H1_MISSING");
+    if(input.entry&&(!input.hypeClosed||!input.btcClosed)&&state.mode==="FLAT")
+      return held("H48_CLOSED_H1_MISSING");
+    // Entry observations can be incomplete while a signed, protected exit is due.
+    if(input.entry&&input.hypeClosed&&input.btcClosed){
       const sequence=advanceH48ResearchSequence({
         state:state.research,runtimeSha:d.sourceSha,now,entry:input.entry,
         hypeClosed:input.hypeClosed,btcClosed:input.btcClosed,

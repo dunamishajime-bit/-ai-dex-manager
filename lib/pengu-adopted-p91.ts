@@ -25,3 +25,11 @@ export function selectAdoptedP91Candidate(base: PenguDualLsV2Signal, input: P91I
   };
 }
 
+/** Keep the observation clock intact and separately check the current admission window. */
+export function validatePrefetchedP91(input: P91Input | undefined, now: number): P91Input | undefined {
+  if (!input || !Number.isSafeInteger(now) || !Number.isSafeInteger(input.asof) ||
+      !Number.isSafeInteger(input.signalTs) || input.signalTs <= 0 || input.signalTs % H !== 0 ||
+      input.asof < input.signalTs + M5 || input.asof > now ||
+      now > input.signalTs + P91_POLICY.maxAgeMs) return undefined;
+  return input;
+}

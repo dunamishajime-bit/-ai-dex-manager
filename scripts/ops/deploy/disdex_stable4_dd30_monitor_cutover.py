@@ -48,6 +48,7 @@ HOLD = Path("/var/lib/disdex/shared/kill-switch.json")
 RISK = Path("/var/lib/disdex/shared/crypto-daily-risk.json")
 MARGIN = Path("/var/lib/disdex/shared/margin-risk/guard-live.json")
 PENDING = Path("/var/lib/disdex/shared/pending-exposure.json")
+ASTER_RATE_BUDGET = Path("/var/lib/disdex/shared/aster-rate-budget.json")
 PENDING_PROOF = Path("/var/lib/disdex/v12-v4/monitor/pending-proof.json")
 ACCOUNT_LOCK = Path("/var/lib/disdex/shared/account-order.lock")
 MONITOR_ROOT = Path("/var/lib/disdex/stable4-dd30-monitor")
@@ -475,16 +476,42 @@ def normalize_inventory(value: dict) -> dict:
 
 
 def signed_get() -> tuple[str, str]:
-    release = CURRENT.resolve()
-    require(release.is_dir() and str(release).startswith(str(BASE) + "/"), "CURRENT_RELEASE_INVALID")
+    # Trading current and per-Runner immutable pins may intentionally differ.
+    # Use the active audited V4 pin for GET diagnostics, never a stale UI/global pointer.
+    pins = read_json(PINS)
+    row = (pins.get("runners") or {}).get("V12_V4") or {}
+    sha = str(row.get("sha") or "")
+    require(TARGET_SHA_RE.fullmatch(sha) is not None
+            and row.get("serviceUnit") == f"disdex-v12-v4@{sha}.service", "SIGNED_GET_PIN_INVALID")
+    release = BASE / sha
+    require(release.is_dir() and not release.is_symlink(), "SIGNED_GET_RELEASE_INVALID")
     command = (
         "set -ae; for f in /etc/disdex/disdex-v13d-v11eq-v96.env "
         "/etc/disdex/disdex-v12-pengu-v2-v52.env /etc/disdex/disdex-v12-v4.env; do . \"$f\"; done; "
-        "set +a; exec /usr/bin/node " + str(release / "node_modules/tsx/dist/cli.mjs") +
+        "set +a; export DISDEX_ACCOUNT_LOCK_PATH=/var/lib/disdex/shared/account-order.lock "
+        "DISDEX_ASTER_GLOBAL_RATE_BUDGET_PATH=/var/lib/disdex/shared/aster-rate-budget.json; "
+        "exec /usr/bin/node " + str(release / "node_modules/tsx/dist/cli.mjs") +
         " scripts/disdex-aster-readonly-account-diagnostic.ts"
     )
-    proc = subprocess.run(["/bin/bash", "-c", command], cwd=release, capture_output=True, text=True, timeout=65)
-    require(proc.returncode == 0, "SIGNED_ASTER_GET_FAILED")
+    for attempt in range(3):
+        proc = subprocess.run(["/bin/bash", "-c", command], cwd=release, capture_output=True, text=True, timeout=65)
+        if proc.returncode == 0:
+            break
+        # Retry only explicit pre-request rejection by the shared queue. The
+        # independent venue cooldown remains authoritative.
+        failures = [line for line in proc.stderr.splitlines() if line.startswith("{")]
+        try:
+            failure = json.loads(failures[-1]) if failures else {}
+        except ValueError:
+            failure = {}
+        require(isinstance(failure, dict) and failure.get("status") == "ASTER_READONLY_ACCOUNT_DIAGNOSTIC_FAIL_CLOSED",
+                "SIGNED_ASTER_GET_FAILED")
+        queue = re.fullmatch(r"ASTER_GLOBAL_RATE_BUDGET_SATURATED:([0-9]{1,9})", str(failure.get("message", "")))
+        require(queue is not None, "SIGNED_ASTER_GET_FAILED")
+        cooldown = read_json(ASTER_RATE_BUDGET).get("cooldownUntil", 0)
+        require(type(cooldown) in (int, float) and 0 <= cooldown <= time.time() * 1000, "SIGNED_ASTER_GET_COOLDOWN")
+        require(attempt < 2, "SIGNED_ASTER_GET_BUDGET_SATURATED")
+        time.sleep(min(6.0, max(1.0, int(queue[1]) / 1000)))
     rows = [line for line in proc.stdout.splitlines() if line.startswith("{")]
     require(rows, "SIGNED_ASTER_GET_EMPTY")
     value = json.loads(rows[-1])
@@ -785,7 +812,7 @@ def dropin_text(runner: str, target: str, unit: str) -> str:
         # risk settings, and V4 path configuration; no secret file is created.
         common += ["EnvironmentFile=", "EnvironmentFile=/etc/disdex/disdex-v13d-v11eq-v96.env", "EnvironmentFile=/etc/disdex/disdex-v12-pengu-v2-v52.env", "EnvironmentFile=/etc/disdex/disdex-v12-v4.env", "Environment=DISDEX_ASTER_RATE_BUDGET_PROXY_SOCKET=/run/disdex-v4-budget-" + target + "/budget.sock", "Environment=V12_V4_OPERATION_MODE=MONITOR_ONLY", "Environment=V12_V4_ORDERS_ENABLED=false", f"Environment=V12_V4_SERVICE_UNIT={unit}", "Environment=V12_V4_HEALTH_STATE_PATH=/var/lib/disdex/v12-v4/heartbeat.json", f"ExecStart=/bin/sh -ec 'export V12_V4_OPERATION_MODE=MONITOR_ONLY V12_V4_ORDERS_ENABLED=false DISDEX_ASTER_GLOBAL_RATE_BUDGET_PATH=/var/lib/disdex/shared/aster-rate-budget.json DISDEX_ASTER_RATE_BUDGET_PROXY_SOCKET=/run/disdex-v4-budget-{target}/budget.sock; exec {root}/node_modules/.bin/tsx scripts/v12-v4-production-runner.ts --monitor-only --daemon'", "ReadWritePaths=/var/lib/disdex/v12-v4 /var/lib/disdex/shared /var/lib/disdex/runner-health"]
     elif runner == "PENGU_V8":
-        common += ["Environment=PENGU_DUAL_LS_V2_MODE=SHADOW", "Environment=PENGU_DUAL_LS_V2_MONITOR_POLL_MS=5000", "Environment=PENGU_DUAL_LS_V2_ENABLED=true", "Environment=PENGU_DUAL_LS_V2_LIVE_TRADING_ENABLED=false", "Environment=PENGU_DUAL_LS_V2_LIVE_EXECUTION_ENABLED=false", "Environment=PENGU_DUAL_LS_V2_STATE_DIR=" + str(MONITOR_ROOT / target / "pengu"), "Environment=PENGU_DUAL_LS_V2_MONITOR_TICK_PATH=" + str(MONITOR_ROOT / target / "pengu" / "monitor-tick.json"), "Environment=PENGU_DUAL_LS_V2_MAX_DAILY_LOSS_PCT=7.5", f"ExecStart=/bin/sh -ec 'export PENGU_DUAL_LS_V2_MODE=SHADOW PENGU_DUAL_LS_V2_ENABLED=true PENGU_DUAL_LS_V2_LIVE_TRADING_ENABLED=false PENGU_DUAL_LS_V2_LIVE_EXECUTION_ENABLED=false PENGU_DUAL_LS_V2_MAX_DAILY_LOSS_PCT=7.5 DISDEX_SHARED_CRYPTO_MAX_DAILY_LOSS_PCT=7.5; exec {root}/node_modules/.bin/tsx scripts/disdex-pengu-dual-ls-v2-live-runner.ts --daemon'", f"ReadWritePaths={MONITOR_ROOT / target / 'pengu'} /var/lib/disdex/shared"]
+        common += ["Environment=PENGU_DUAL_LS_V2_MODE=SHADOW", "Environment=DISDEX_STABLE4_PENGU_ENTRY_POLICY=P91", "Environment=PENGU_DUAL_LS_V2_MONITOR_POLL_MS=5000", "Environment=PENGU_DUAL_LS_V2_ENABLED=true", "Environment=PENGU_DUAL_LS_V2_LIVE_TRADING_ENABLED=false", "Environment=PENGU_DUAL_LS_V2_LIVE_EXECUTION_ENABLED=false", "Environment=PENGU_DUAL_LS_V2_STATE_DIR=" + str(MONITOR_ROOT / target / "pengu"), "Environment=PENGU_DUAL_LS_V2_MONITOR_TICK_PATH=" + str(MONITOR_ROOT / target / "pengu" / "monitor-tick.json"), "Environment=PENGU_DUAL_LS_V2_MAX_DAILY_LOSS_PCT=7.5", f"ExecStart=/bin/sh -ec 'export PENGU_DUAL_LS_V2_MODE=SHADOW DISDEX_STABLE4_PENGU_ENTRY_POLICY=P91 PENGU_DUAL_LS_V2_ENABLED=true PENGU_DUAL_LS_V2_LIVE_TRADING_ENABLED=false PENGU_DUAL_LS_V2_LIVE_EXECUTION_ENABLED=false PENGU_DUAL_LS_V2_MAX_DAILY_LOSS_PCT=7.5 DISDEX_SHARED_CRYPTO_MAX_DAILY_LOSS_PCT=7.5; exec {root}/node_modules/.bin/tsx scripts/disdex-pengu-dual-ls-v2-live-runner.ts --daemon'", f"ReadWritePaths={MONITOR_ROOT / target / 'pengu'} /var/lib/disdex/shared"]
     elif runner == "QUALITY102_CAUSAL_V1":
         common += ["Environment=QUALITY102_CAUSAL_V1_MODE=LIVE", "Environment=QUALITY102_CAUSAL_V1_MONITOR_ONLY=true", "Environment=QUALITY102_CAUSAL_V1_ENABLED=false", "Environment=QUALITY102_CAUSAL_V1_LIVE_TRADING_ENABLED=false", "Environment=QUALITY102_CAUSAL_V1_LIVE_EXECUTION_ENABLED=false", "Environment=QUALITY102_CAUSAL_V1_OPERATOR_ARMED=false", "Environment=QUALITY102_CAUSAL_V1_SELECTOR_MODE=CAUSAL_V4", "Environment=QUALITY102_CAUSAL_V1_LIVE_ACK=" + target, "Environment=QUALITY102_CAUSAL_V1_SYMBOLS=SUIUSDT,SEIUSDT,APTUSDT,ARBUSDT,OPUSDT,ENAUSDT,ONDOUSDT,FILUSDT,TRXUSDT", "Environment=QUALITY102_LIVE_SELECTOR_PARITY=false", "Environment=QUALITY102_LIVE_ENABLED=false", "Environment=QUALITY102_CAUSAL_V1_MAX_GROSS=3.0", "Environment=QUALITY102_CAUSAL_V1_PREFLIGHT_HISTORY_CHECK=false", "Environment=QUALITY102_CAUSAL_V1_MONITOR_SERVICE_UNIT=" + unit, "Environment=QUALITY102_CAUSAL_V1_MONITOR_HEALTH_PATH=/var/lib/disdex/runner-health/ticks/quality102-causal-v1.json", "Environment=QUALITY102_CAUSAL_V1_MONITOR_TICK_PATH=/var/lib/disdex/runner-health/ticks/quality102-causal-v1.json", f"ExecStart=/bin/sh -ec 'export QUALITY102_CAUSAL_V1_MODE=LIVE QUALITY102_CAUSAL_V1_MONITOR_ONLY=true QUALITY102_CAUSAL_V1_ENABLED=false QUALITY102_CAUSAL_V1_LIVE_TRADING_ENABLED=false QUALITY102_CAUSAL_V1_LIVE_EXECUTION_ENABLED=false QUALITY102_CAUSAL_V1_OPERATOR_ARMED=false DISDEX_SHARED_CRYPTO_MAX_DAILY_LOSS_PCT=7.5 QUALITY102_CAUSAL_V1_MAX_DAILY_LOSS_PCT=7.5 DISDEX_RUNTIME_COMMIT_SHA={target} DISDEX_RELEASE_SHA={target} DISDEX_RUNTIME_SHA={target} DISDEX_RELEASE_ROOT={root} QUALITY102_CAUSAL_V1_LIVE_ACK={target} QUALITY102_CAUSAL_V1_SYMBOLS=SUIUSDT,SEIUSDT,APTUSDT,ARBUSDT,OPUSDT,ENAUSDT,ONDOUSDT,FILUSDT,TRXUSDT QUALITY102_LIVE_SELECTOR_PARITY=false QUALITY102_LIVE_ENABLED=false QUALITY102_CAUSAL_V1_MAX_GROSS=3.0 QUALITY102_CAUSAL_V1_SELECTOR_MODE=CAUSAL_V4; exec {root}/node_modules/.bin/tsx scripts/disdex-quality102-causal-v1-monitor.ts --daemon'", "ReadWritePaths=/var/lib/disdex/runner-health/heartbeats /var/lib/disdex/runner-health/ticks /var/lib/disdex/shared /var/lib/disdex/quality102-causal-v1"]
     elif runner == "V52":
@@ -1015,9 +1042,13 @@ def target_plan(raw: bytes, target: str) -> bytes:
     return (json.dumps(value, indent=2, ensure_ascii=False, sort_keys=True) + "\n").encode("utf-8")
 
 
-def validate_target_unit(unit: str, target: str, runner: str) -> None:
+def validate_target_unit(unit: str, target: str, runner: str, *, expect_active: bool = False) -> None:
     require(unit_property(unit, "LoadState") == "loaded", "TARGET_UNIT_NOT_LOADED:" + runner)
-    require(not unit_active(unit), "TARGET_UNIT_ALREADY_ACTIVE:" + runner)
+    if expect_active:
+        require(unit_active(unit), "TARGET_UNIT_NOT_ACTIVE:" + runner)
+        require(unit_property(unit, "WorkingDirectory") == str(BASE / target), "TARGET_WORKING_DIRECTORY_MISMATCH:" + runner)
+    else:
+        require(not unit_active(unit), "TARGET_UNIT_ALREADY_ACTIVE:" + runner)
     text = run("/usr/bin/systemctl", "cat", unit, timeout=30)
     require(target in text and "/home/deploy/disdex-trading/releases/" + target in text, "TARGET_UNIT_RELEASE_NOT_BOUND:" + runner)
     expected = {
@@ -1241,9 +1272,15 @@ def repair_shared_risk_only() -> None:
         raise
 
 
-def baseline(target: str, plan: dict, *, allow_stale_shared_risk: bool = False) -> tuple[bytes, bytes, bytes, str, dict[str, tuple[str, str]], dict[str, str], str]:
+def baseline(target: str, plan: dict, *, allow_stale_shared_risk: bool = False, accounting_generation: bool = False) -> tuple[bytes, bytes, bytes, str, dict[str, tuple[str, str]], dict[str, str], str]:
     require(os.geteuid() == 0, "ROOT_REQUIRED")
-    require(not (BASE / target).exists(), "TARGET_RELEASE_ALREADY_EXISTS")
+    release = BASE / target
+    if accounting_generation:
+        require(release.is_dir() and not release.is_symlink()
+                and read_regular(release / ".disdex-release-sha", 128).strip() == target.encode("ascii"),
+                "ACCOUNTING_RELEASE_NOT_BOUND")
+    else:
+        require(not release.exists() and not release.is_symlink(), "TARGET_RELEASE_ALREADY_EXISTS")
     hold_raw, _hold, hold_digest = hold_snapshot()
     require(hold_digest == HOLD_DIGEST, "GLOBAL_HOLD_DIGEST_MISMATCH")
     pins_raw = read_regular(PINS, 131_072)
@@ -1253,7 +1290,16 @@ def baseline(target: str, plan: dict, *, allow_stale_shared_risk: bool = False) 
     rows = pins.get("runners") or {}
     require(all(key in rows for key in RUNNER_IDS), "BASELINE_PIN_SET_INCOMPLETE")
     old_units = {key: str(rows[key].get("serviceUnit") or "") for key in RUNNER_IDS}
-    require(all(unit and target not in unit for unit in old_units.values()), "BASELINE_ALREADY_TARGET")
+    if accounting_generation:
+        plan_runners = current_plan.get("runners") or {}
+        require(current_plan.get("sourceSha") == target
+                and all(plan_runners.get(key) == target for key in RUNNER_IDS),
+                "ACCOUNTING_MONITOR_PLAN_MISMATCH")
+        require(old_units == target_units(target)
+                and all(rows[key].get("sha") == target for key in RUNNER_IDS),
+                "ACCOUNTING_REQUIRES_TARGET_MONITOR_GENERATION")
+    else:
+        require(all(unit and target not in unit for unit in old_units.values()), "BASELINE_ALREADY_TARGET")
     # A monitor-only candidate is not allowed to inherit simultaneous writers.
     # Preflight is read-only and fails closed; execute retires only scoped units.
     assert_single_shared_risk_writer(pins_raw)
@@ -1610,12 +1656,39 @@ def execute(target: str, plan: dict, execution_plan_sha256: str, tar_path: Path,
         raise ContractError("CUTOVER_BLOCKED:" + safe_text(exc)) from exc
 
 
+def prepare_live_accounting_transaction(target: str, plan: dict, goal_id: str) -> None:
+    require(os.geteuid() == 0, "ACCOUNTING_PREPARATION_ROOT_REQUIRED")
+    require(plan.get("ownerGoalId") == goal_id, "ACCOUNTING_GOAL_ID_MISMATCH")
+    require(plan.get("operationalAccounting") == {
+        "mode": "READ_ONLY_SIGNED_MTM", "initialization": "FIRST_FLAT_ACTIVATION_ONLY",
+        "existingLedger": "PRESERVE_OR_REQUIRE_FORMAL_MIGRATION",
+        "ordersEnabled": False, "writerUnit": "disdex-stable4-live-dd-writer.service",
+        "requireDistinctProcessingCycles": 3,
+    }, "ACCOUNTING_PREPARATION_PLAN_REQUIRED")
+    _pins, _plan_raw, hold_raw, inventory, _states, units, _margin = baseline(target, plan, accounting_generation=True)
+    paths = evidence_paths(target)
+    for runner, unit in units.items():
+        validate_target_unit(unit, target, runner, expect_active=True)
+        verify_environment(unit, runner)
+        validate_evidence(paths[runner], target, runner)
+    from disdex_stable4_live_dd_prepare import prepare_live_accounting
+    result = prepare_live_accounting(target, goal_id, hashlib.sha256(hold_raw).hexdigest())
+    after, _hold, hold_digest = hold_snapshot()
+    require(after == hold_raw, "GLOBAL_HOLD_CHANGED_DURING_ACCOUNTING_PREPARATION")
+    reads = [signed_get() for _ in range(3)]
+    require(all(value[1] == inventory for value in reads) and len({value[0] for value in reads}) == 3,
+            "ACCOUNTING_FINAL_SIGNED_READS_NOT_STABLE")
+    result["globalHoldDigest"] = hold_digest
+    print(json.dumps(result, sort_keys=True))
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--preflight-readonly", action="store_true")
     group.add_argument("--repair-shared-risk", action="store_true")
     group.add_argument("--execute-approved", action="store_true")
+    group.add_argument("--prepare-live-accounting", action="store_true")
     parser.add_argument("--target-sha", required=True)
     parser.add_argument("--plan", type=Path, required=True)
     parser.add_argument("--execution-plan-sha256", required=True)
@@ -1627,10 +1700,15 @@ def main() -> int:
     args = parser.parse_args()
     try:
         require(TARGET_SHA_RE.fullmatch(args.target_sha) is not None, "TARGET_SHA_INVALID")
-        plan = read_json(args.plan)
+        plan_raw = read_regular(args.plan)
+        require(hashlib.sha256(plan_raw).hexdigest() == args.execution_plan_sha256, "ROOT_PLAN_CONTENT_DIGEST_MISMATCH")
+        plan = json.loads(plan_raw.decode("utf-8"))
         validate_plan(plan, args.execution_plan_sha256)
         token = sys.stdin.read().strip()
         validate_token(token, args.public_key, args.target_sha, args.execution_plan_sha256, args.approval_id)
+        if args.prepare_live_accounting:
+            prepare_live_accounting_transaction(args.target_sha, plan, args.approval_id)
+            return 0
         if args.preflight_readonly:
             pins_raw, plan_raw, hold_raw, inventory, states, old_units, margin = baseline(args.target_sha, plan)
             print(json.dumps({"status": "STABLE4_DD30_MONITOR_PREFLIGHT_PASS", "targetSha": args.target_sha, "signedGets": 3, "ordersEnabled": False, "globalHoldDigest": hashlib.sha256(hold_raw).hexdigest(), "oldUnits": old_units, "marginGuardUnit": margin, "ordersSent": 0, "cancelsSent": 0, "positionChangesSent": 0}, sort_keys=True))

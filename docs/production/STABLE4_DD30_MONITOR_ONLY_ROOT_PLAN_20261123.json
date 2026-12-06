@@ -10,8 +10,8 @@
   "ownerGoalId": "8b007d5a-f46c-4752-9f71-70d3967712c0",
   "ownerGoalFingerprint": "6d71ee73617c574a7018878d803df5c1cca5ef4b5ac70498aca408ee11037be8",
   "candidate": {
-    "integratedSourceSha": "3093aeba4f17f6bb821c9f26199292d0b23d4a78",
-    "pullRequest": 739,
+    "baseSourceSha": "e501770ba1de97a482dd7d7a705a43d89204d936",
+    "pullRequest": 774,
     "releaseMustBeImmutable": true,
     "releaseMustCarryShaMarker": true,
     "releaseMustNotBeCurrentBeforeCutover": true
@@ -109,5 +109,13 @@
     "noTestOrders": true,
     "enforceSharedRisk": true,
     "rollbackOnFailure": true
+  },
+  "operationalAccounting": {
+    "mode": "READ_ONLY_SIGNED_MTM",
+    "initialization": "FIRST_FLAT_ACTIVATION_ONLY",
+    "existingLedger": "PRESERVE_OR_REQUIRE_FORMAL_MIGRATION",
+    "ordersEnabled": false,
+    "writerUnit": "disdex-stable4-live-dd-writer.service",
+    "requireDistinctProcessingCycles": 3
   }
 }

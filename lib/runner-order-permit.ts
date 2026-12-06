@@ -1,6 +1,8 @@
 import { createHash } from "node:crypto";
-import { lstat, readFile } from "node:fs/promises";
+import { lstat, open, readFile } from "node:fs/promises";
+import {constants} from "node:fs";
 
+export const RUNNER_BUNDLE_PERMIT_SCHEMA = "disdex-runner-scoped-order-permit/v2" as const;
 export const RUNNER_ORDER_PERMIT_SCHEMA = "disdex-runner-scoped-order-permit/v1" as const;
 export const RUNNER_ORDER_PERMIT_POLICY = "STABLE4_SCOPED_HOLD_BYPASS" as const;
 export const RUNNER_ORDER_PERMIT_OPERATOR = "disdex-runner-scoped-order-enable" as const;
@@ -60,6 +62,7 @@ export type RunnerOrderPermit = {
   ordersSent: number;
   cancelsSent: number;
   positionChangesSent: number;
+  bundleActivationPlanSha256?: string;
 };
 
 export type RunnerOrderPermitHold = {
@@ -123,7 +126,10 @@ export function validateRunnerOrderPermit(
   value: unknown,
   input: RunnerOrderPermitValidationInput,
 ): RunnerOrderPermit {
-  if (!isRecord(value) || !exactKeys(value, PERMIT_KEYS)) fail("FIELDS");
+  if (!isRecord(value)) fail("FIELDS");
+  const bundle=value.schema===RUNNER_BUNDLE_PERMIT_SCHEMA;
+  if(!exactKeys(value,bundle?[...PERMIT_KEYS,"bundleActivationPlanSha256"]:PERMIT_KEYS))fail("FIELDS");
+  if(bundle&&!SHA256.test(String(value.bundleActivationPlanSha256)))fail("BUNDLE_PLAN_SHA256");
   if (!SHA.test(input.sourceSha) || !SHA.test(String(value.approvedSha)) || value.approvedSha !== input.sourceSha) fail("SOURCE_SHA");
   if (!SHA256.test(input.planSha256) || value.planSha256 !== input.planSha256) fail("PLAN_SHA256");
   if (!isRunner(input.runner) || !isRunner(value.runner) || value.runner !== input.runner) fail("RUNNER");
@@ -132,7 +138,7 @@ export function validateRunnerOrderPermit(
   if (value.operation === "HYPE_STABLE4_H48_TIME_ONLY_LIVE" || value.scope === "FULL_PROJECT") fail("BROAD_SCOPE");
   const expectedOperation = `${input.runner}_SCOPED_ORDER_ENABLE`;
   if (value.operation !== expectedOperation) fail("RUNNER_OPERATION_BINDING");
-  if (value.schema !== RUNNER_ORDER_PERMIT_SCHEMA
+  if ((!bundle && value.schema !== RUNNER_ORDER_PERMIT_SCHEMA)
       || value.deploymentTarget !== "professional-dismanager.net"
       || value.policy !== RUNNER_ORDER_PERMIT_POLICY
       || value.ordersEnabled !== true
@@ -171,6 +177,43 @@ function assertImmutableMetadata(stats: { isFile(): boolean; isSymbolicLink(): b
   }
 }
 
+export function validateRunnerBundleActivation(raw:unknown,permit:RunnerOrderPermit,now=Date.now()):void{
+ if(!isRecord(raw)||!exactKeys(raw,["schema","operator","scope","executionPlanSha256","approvalId","killSwitchSha256","active","issuedAt","expiresAt","runners"]))fail("BUNDLE_FIELDS");
+ if(raw.schema!=="disdex-runner-bundle-activation/v1"||raw.operator!=="disdex-runner-bundle-order-enable"
+  ||raw.scope!=="STABLE4_SCOPED_RUNNERS"||raw.active!==true
+  ||!SHA256.test(String(permit.bundleActivationPlanSha256))||raw.executionPlanSha256!==permit.bundleActivationPlanSha256
+  ||raw.approvalId!==permit.approvalId||raw.killSwitchSha256!==permit.killSwitchSha256)fail("BUNDLE_IDENTITY");
+ if(!safeInteger(now)||!safeInteger(raw.issuedAt)||!safeInteger(raw.expiresAt)||raw.issuedAt<=0||raw.issuedAt>now
+  ||raw.expiresAt<=now||raw.expiresAt<=raw.issuedAt||raw.expiresAt>permit.expiresAt
+  ||raw.expiresAt-raw.issuedAt>MAX_PERMIT_LIFETIME_MS)fail("BUNDLE_TIME");
+ if(!Array.isArray(raw.runners)||raw.runners.length!==RUNNER_ORDER_PERMIT_RUNNERS.length)fail("BUNDLE_MEMBERS");
+ const seen=new Set<string>();
+ for(const row of raw.runners){
+  if(!isRecord(row)||!exactKeys(row,["runner","sourceSha","planSha256"])||!isRunner(row.runner)||seen.has(row.runner)
+   ||!SHA.test(String(row.sourceSha))||!SHA256.test(String(row.planSha256)))fail("BUNDLE_MEMBERS");
+  seen.add(row.runner);
+ }
+ const member=raw.runners.find((row:Record<string,unknown>)=>row.runner===permit.runner);
+ if(!member||member.sourceSha!==permit.approvedSha||member.planSha256!==permit.planSha256)fail("BUNDLE_MEMBER_BINDING");
+}
+async function readRunnerBundleActivation(permit:RunnerOrderPermit,now:number):Promise<void>{
+ const key=permit.bundleActivationPlanSha256;
+ if(!SHA256.test(String(key)))fail("BUNDLE_PLAN_SHA256");
+ const path=RUNNER_ORDER_PERMIT_ROOT+"/bundles/"+key+".active.json";
+ const before=await lstat(path);assertImmutableMetadata(before);
+ const handle=await open(path,constants.O_RDONLY|constants.O_NOFOLLOW);
+ let bytes:Buffer;
+ try{
+  const meta=await handle.stat();assertImmutableMetadata(meta);
+  if(meta.size>64000||meta.dev!==before.dev||meta.ino!==before.ino)fail("BUNDLE_FILE_CHANGED");
+  bytes=await handle.readFile();
+ }finally{await handle.close();}
+ validateRunnerBundleActivation(JSON.parse(bytes.toString("utf8")),permit,now);
+ const after=await lstat(path);assertImmutableMetadata(after);
+ if(before.dev!==after.dev||before.ino!==after.ino||before.size!==after.size||before.mtimeMs!==after.mtimeMs
+  ||!(await readFile(path)).equals(bytes))fail("BUNDLE_FILE_CHANGED");
+}
+
 export async function readRunnerOrderPermit(input: {
   runtimeSha: string;
   runner: RunnerOrderPermitRunner;
@@ -182,6 +225,7 @@ export async function readRunnerOrderPermit(input: {
   killSwitchPath?: string;
   now?: number;
 }): Promise<RunnerOrderPermit> {
+  if(process.platform!=="linux")fail("LINUX_ROOT_METADATA_REQUIRED");
   const now = input.now ?? Date.now();
   const permitPath = input.permitPath ?? runnerOrderPermitPath(input.runtimeSha, input.runner);
   const killPath = input.killSwitchPath ?? RUNNER_ORDER_PERMIT_KILL_SWITCH_PATH;
@@ -201,6 +245,7 @@ export async function readRunnerOrderPermit(input: {
     now,
     killSwitch: kill,
   });
+  if(permit.schema===RUNNER_BUNDLE_PERMIT_SCHEMA)await readRunnerBundleActivation(permit,now);
   const after = await lstat(permitPath);
   assertImmutableMetadata(after);
   if (before.dev !== after.dev || before.ino !== after.ino || before.size !== after.size

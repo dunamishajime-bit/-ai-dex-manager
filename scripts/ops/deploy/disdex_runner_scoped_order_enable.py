@@ -375,8 +375,14 @@ def validate_runner_permit(
         "ordersEnabled", "killSwitchPath", "killSwitchSha256", "approvalId", "approvalNonceSha256",
         "issuedAt", "expiresAt", "operator", "ordersSent", "cancelsSent", "positionChangesSent",
     }
+    bundle = value.get("schema") == "disdex-runner-scoped-order-permit/v2"
+    if bundle:
+        fields.add("bundleActivationPlanSha256")
+        require(value.get("bundleActivationPlanSha256") == BUNDLE_PLAN_SHA256,
+                "PERMIT_BUNDLE_PLAN_INVALID")
     require(set(value) == fields, "PERMIT_FIELDS_INVALID")
-    require(value.get("schema") == PERMIT_SCHEMA and value.get("approvedSha") == source_sha,
+    require(value.get("schema") in (PERMIT_SCHEMA, "disdex-runner-scoped-order-permit/v2")
+            and value.get("approvedSha") == source_sha,
             "PERMIT_SOURCE_INVALID")
     require(value.get("planSha256") == plan_sha256 and value.get("deploymentTarget") == DEPLOYMENT_TARGET,
             "PERMIT_PLAN_INVALID")
@@ -695,7 +701,27 @@ def _shell_export_live_command(*, source_sha: str, release: str, command: str, i
     return f"/bin/sh -ec {shlex.quote(script)}"
 
 
-def _live_runtime_contract(*, runner: str, source_sha: str, unit: str) -> tuple[list[str], str]:
+V52_PREORDER_BRIDGE = "scripts/disdex-stable4-python-order-preflight.ts"
+
+
+def _verified_v52_bridge_sha256(release: Path) -> str:
+    """Bind the V52 Python launcher to the validated Node pre-order contract."""
+    manifest_path = release / "docs/production/STABLE4_DD30_INTEGRATED_SOURCE_MANIFEST_20261123.json"
+    bridge_path = release / V52_PREORDER_BRIDGE
+    root_immutable(manifest_path)
+    bridge_meta = root_immutable(bridge_path)
+    require(0 < bridge_meta.st_size <= 64_000, "V52_BRIDGE_SOURCE_INVALID")
+    manifest, _ = read_json(manifest_path)
+    expected = (manifest.get("sourceSha256") or {}).get(V52_PREORDER_BRIDGE)
+    raw = bridge_path.read_bytes()
+    require(SHA256_RE.fullmatch(str(expected)) is not None
+            and sha256(raw.replace(b"\r\n", b"\n")) == expected, "V52_BRIDGE_SOURCE_MISMATCH")
+    # Python verifies the exact installed bytes, including line endings.
+    return sha256(raw)
+
+
+def _live_runtime_contract(*, runner: str, source_sha: str, unit: str,
+                           v52_bridge_sha256: str | None = None) -> tuple[list[str], str]:
     """Return the SHA-pinned LIVE environment and entrypoint for one Runner.
 
     The monitor cutover installs a later systemd drop-in whose ``ExecStart``
@@ -711,7 +737,12 @@ def _live_runtime_contract(*, runner: str, source_sha: str, unit: str) -> tuple[
     require(runner in RUNNER_SPECS, "RUNNER_LIVE_CONTRACT_NOT_SUPPORTED")
     require(SHA_RE.fullmatch(source_sha) is not None, "SOURCE_SHA_INVALID")
     release = f"/home/deploy/disdex-trading/releases/{source_sha}"
+    dd_runner = {"V12_V4": "V4", "PENGU_V8": "PENGU", "QUALITY102_CAUSAL_V1": "Q102",
+                 "V52": "V52", "FET_BRK48_RESIDUAL": "FET", "IDLE_PRIORITY_SHORT": "IDLE"}[runner]
     shared = [
+        "Environment=DISDEX_STABLE4_DD_PREORDER_REQUIRED=true",
+        f"Environment=DISDEX_STABLE4_DD_RUNNER={dd_runner}",
+        "Environment=DISDEX_STABLE4_DD_STATE_PATH=/var/lib/disdex/shared/stable4-live/dd-ledger.json",
         f"Environment=DISDEX_RELEASE_SHA={source_sha}",
         f"Environment=DISDEX_RUNTIME_COMMIT_SHA={source_sha}",
         f"Environment=DISDEX_RUNTIME_SHA={source_sha}",
@@ -796,6 +827,12 @@ def _live_runtime_contract(*, runner: str, source_sha: str, unit: str) -> tuple[
             "Environment=DISDEX_V52_PORTFOLIO_GROSS_CAP=4.25",
             f"Environment=DISDEX_V52_SERVICE_UNIT={unit}",
         ]
+        if v52_bridge_sha256 is not None:
+            require(SHA256_RE.fullmatch(v52_bridge_sha256) is not None, "V52_BRIDGE_SOURCE_INVALID")
+            env += [
+                f"Environment=DISDEX_STABLE4_PY_BRIDGE_SOURCE_SHA={source_sha}",
+                f"Environment=DISDEX_STABLE4_PY_BRIDGE_SHA256={v52_bridge_sha256}",
+            ]
         command = f"{release}/.venv2/bin/python scripts/disdex_v52_aster_only_live_engine.py --mode live --daemon"
     elif runner == "FET_BRK48_RESIDUAL":
         env = shared + [
@@ -818,7 +855,11 @@ def _live_runtime_contract(*, runner: str, source_sha: str, unit: str) -> tuple[
             "Environment=DISDEX_IDLE_PRIORITY_STATE_PATH=/var/lib/disdex/idle-priority/state.json",
             "Environment=DISDEX_IDLE_PRIORITY_DECISION_PATH=/var/lib/disdex/idle-priority/decision.json",
             "Environment=DISDEX_IDLE_PRIORITY_DECISION_DETAILS_PATH=/var/lib/disdex/idle-priority/decision-details.json",
-            "Environment=DISDEX_OPERATOR_ACTIVATION_PATH=/var/lib/disdex/shared/operator-activation/current.json",
+            "Environment=DISDEX_STABLE4_IDLE_ENTRY_POLICY=R26",
+            "Environment=DISDEX_IDLE_R26_LIVE_CERTIFIED=true",
+            "Environment=DISDEX_IDLE_R26_CERTIFICATE_POLICY=OPERATIONAL_V3",
+            f"Environment=DISDEX_IDLE_R26_ENTRY_CERT_PATH=/etc/disdex/runner-order-enable/IDLE_PRIORITY_SHORT/{source_sha}.r26-operational.json",
+            f"Environment=DISDEX_OPERATOR_ACTIVATION_PATH=/etc/disdex/runner-order-enable/IDLE_PRIORITY_SHORT/{source_sha}.operator-activation.json",
             "Environment=DISDEX_TRADE_FILL_NOTIFICATION_ENABLED=true",
             "Environment=DISDEX_TRADE_FILL_NOTIFICATION_MODE=live",
             "Environment=DISDEX_TRADE_FILL_NOTIFICATION_SPOOL_PATH=/var/lib/disdex/shared/trade-fill-notifications/inbox.jsonl",
@@ -846,7 +887,10 @@ def _live_runtime_contract(*, runner: str, source_sha: str, unit: str) -> tuple[
 def build_dropin(*, unit: str, runner: str, source_sha: str,
                  overlay_source: Path, base_target: Path, env_file: Path) -> bytes:
     require(unit.endswith(".service"), "UNIT_INVALID")
-    env_lines, command = _live_runtime_contract(runner=runner, source_sha=source_sha, unit=unit)
+    bridge_sha256 = _verified_v52_bridge_sha256(RELEASE_ROOT / source_sha) if runner == "V52" else None
+    env_lines, command = _live_runtime_contract(
+        runner=runner, source_sha=source_sha, unit=unit, v52_bridge_sha256=bridge_sha256,
+    )
     state_wiring = ("ReadWritePaths=/var/lib/disdex/pengu-dual-ls-v2\n"
                     if runner == "PENGU_V8" else "")
     v96_wiring = (
@@ -1134,6 +1178,8 @@ def _safe_flat_get(release: Path) -> dict[str, Any]:
     command = (
         "set -ae; for f in /etc/disdex/disdex-v13d-v11eq-v96.env "
         "/etc/disdex/disdex-v12-pengu-v2-v52.env /etc/disdex/disdex-v12-v4.env; do . \"$f\"; done; set +a; "
+        "export DISDEX_ACCOUNT_LOCK_PATH=/var/lib/disdex/shared/account-order.lock "
+        "DISDEX_ASTER_GLOBAL_RATE_BUDGET_PATH=/var/lib/disdex/shared/aster-rate-budget.json; "
         f"exec /usr/bin/node {release}/node_modules/tsx/dist/cli.mjs "
         "scripts/disdex-aster-readonly-account-diagnostic.ts"
     )
@@ -1146,7 +1192,10 @@ def _safe_flat_get(release: Path) -> dict[str, Any]:
     require(value.get("status") == "ASTER_READONLY_ACCOUNT_DIAGNOSTIC_PASS", "ASTER_SIGNED_GET_NOT_PASS")
     require(all(value.get(k) == 0 for k in ("ordersSent", "cancelsSent", "positionChangesSent")),
             "DIAGNOSTIC_NOT_READ_ONLY")
-    positions, orders = value.get("positions") or [], value.get("openOrders") or []
+    observed = value.get("observedAt")
+    require(type(observed) is int and 0 < observed <= _now_ms() and _now_ms() - observed <= 120_000,
+            "ASTER_SIGNED_GET_TIMESTAMP_INVALID")
+    positions, orders = value.get("positions"), value.get("openOrders")
     require(isinstance(positions, list) and isinstance(orders, list), "ASTER_SIGNED_GET_SHAPE_INVALID")
     require(not positions and not orders, "SCOPED_ORDER_ENABLE_REQUIRES_FLAT_ACCOUNT")
     return {"observedAt": value.get("observedAt"), "positions": len(positions), "orders": len(orders)}
@@ -1999,6 +2048,9 @@ def _preflight(*, approval_id: str, run_id: str, token: str, runner: str,
     )
     _validate_common_wiring(unit, runner)
     _validate_shared_safety()
+    if runner == "V52":
+        _verified_v52_bridge_sha256(locations["release"])
+    _validate_live_dd_observer(source_sha)
     venue = _safe_flat_get(locations["release"])
     for key in ("overlay_source", "v96_overlay", "permit_module", "env", "dropin", "permit", "receipt"):
         path = locations[key]
@@ -2063,6 +2115,8 @@ def _bundle_preflight_runner(*, approval: dict[str, Any], token_payload: dict[st
     )
     _validate_common_wiring(unit, runner)
     _validate_shared_safety()
+    if runner == "V52":
+        _verified_v52_bridge_sha256(locations["release"])
     venue = _safe_flat_get(locations["release"])
     for key in ("overlay_source", "v96_overlay", "permit_module", "env", "dropin", "permit", "receipt"):
         path = locations[key]
@@ -2119,6 +2173,64 @@ def _bundle_readiness_summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def _validate_live_dd_observer(source_sha: str, runner: str | None = None) -> None:
+    """Independent Root readiness; observing a bridge call cannot grant orders."""
+    require(SHA_RE.fullmatch(source_sha) is not None, "LIVE_DD_SOURCE_INVALID")
+    release = RELEASE_ROOT / source_sha
+    manifest_path = release / "docs/production/STABLE4_DD30_INTEGRATED_SOURCE_MANIFEST_20261123.json"
+    require(manifest_path.is_file() and not manifest_path.is_symlink(), "LIVE_DD_MANIFEST_MISSING")
+    manifest = json.loads(manifest_path.read_bytes())
+    for relative in ("lib/stable4-live-preorder-dd.ts", "lib/aster-v3-client.ts"):
+        path = release / relative
+        require(path.is_file() and not path.is_symlink(), "LIVE_DD_ORDER_PATH_MISSING")
+        meta = path.stat()
+        require(meta.st_uid == 0 and not meta.st_mode & 0o222, "LIVE_DD_ORDER_PATH_NOT_IMMUTABLE")
+        actual = hashlib.sha256(path.read_bytes().replace(bytes([13, 10]), bytes([10]))).hexdigest()
+        require(actual == (manifest.get("sourceSha256") or {}).get(relative), "LIVE_DD_ORDER_PATH_DIGEST_MISMATCH")
+    path = Path("/var/lib/disdex/shared/stable4-live/dd-ledger.json")
+    st = path.lstat()
+    require(stat.S_ISREG(st.st_mode) and not path.is_symlink() and st.st_uid in (0, 1000)
+            and not st.st_mode & 0o007 and st.st_size < 8_000_000, "LIVE_DD_LEDGER_UNTRUSTED")
+    snapshot = json.loads(path.read_bytes())
+    state = snapshot.get("state") or {}
+    evidence = snapshot.get("liveEvidence") or {}
+    stamp = state.get("updatedAt")
+    require(snapshot.get("schema") == "stable4-cumulative-dd-ledger/v1"
+            and state.get("schema") == "disdex-runner-cumulative-dd/v1"
+            and SHA_RE.fullmatch(str(state.get("releaseSha"))) is not None, "LIVE_DD_LEDGER_SOURCE_MISMATCH")
+    require(type(stamp) is int and 0 < stamp <= _now_ms() and _now_ms()-stamp <= 120_000,
+            "LIVE_DD_LEDGER_NOT_FRESH")
+    require(evidence.get("source") == "SIGNED_LIVE_ACCOUNT_MTM_SINCE_BASELINE"
+            and evidence.get("status") == "RECONCILED", "LIVE_DD_LEDGER_NOT_RECONCILED")
+    runtime = _service_runtime_snapshot("disdex-stable4-live-dd-writer.service")
+    require(runtime["activeState"] == "active" and runtime["subState"] == "running"
+            and runtime["pid"] == evidence.get("writerPid")
+            and runtime["workingDirectory"] == str(RELEASE_ROOT / state["releaseSha"]), "LIVE_DD_WRITER_RUNTIME_MISMATCH")
+    if state["releaseSha"] != source_sha:
+        runners = [runner] if runner is not None else ["V4","Q102","PENGU","FET","IDLE","V52"]
+        for name in runners:
+            require(name in ("V4","Q102","PENGU","FET","IDLE","V52","HYPE"), "LIVE_DD_RUNNER_INVALID")
+            binding_path = Path("/etc/disdex/stable4-live-dd-bindings") / name / (source_sha + ".json")
+            binding_meta = binding_path.lstat()
+            require(stat.S_ISREG(binding_meta.st_mode) and not binding_path.is_symlink()
+                    and binding_meta.st_uid == 0 and binding_meta.st_gid == 0
+                    and not binding_meta.st_mode & 0o222, "LIVE_DD_BINDING_UNTRUSTED")
+            binding = json.loads(binding_path.read_bytes())
+            expected_fields = {"schema","runner","runtimeSha","accountingSourceSha","baselineAt",
+                               "ownerGoalId","issuedAt","orderAuthority","resetsAccounting"}
+            require(set(binding) == expected_fields
+                    and binding.get("schema") == "stable4-live-dd-source-binding/v1"
+                    and binding.get("runner") == name and binding.get("runtimeSha") == source_sha
+                    and binding.get("accountingSourceSha") == state["releaseSha"]
+                    and type(binding.get("baselineAt")) is int and binding["baselineAt"] > 0
+                    and binding["baselineAt"] == evidence.get("baselineAt")
+                    and UUID_RE.fullmatch(str(binding.get("ownerGoalId"))) is not None
+                    and type(binding.get("issuedAt")) is int
+                    and binding["baselineAt"] <= binding["issuedAt"] <= _now_ms()
+                    and binding.get("orderAuthority") is False
+                    and binding.get("resetsAccounting") is False, "LIVE_DD_BINDING_INVALID")
+
+
 def _bundle_readiness_preflight() -> dict[str, Any]:
     """Check all six pinned Runner units without redeeming or mutating anything."""
     require(os.geteuid() == 0, "ROOT_REQUIRED")
@@ -2128,6 +2240,7 @@ def _bundle_readiness_preflight() -> dict[str, Any]:
         # to remain active and the signed account diagnostic is GET-only.
         _read_hold_for_source(BUNDLE_SOURCE_SHA)
         _validate_shared_safety()
+        _validate_live_dd_observer(BUNDLE_SOURCE_SHA)
         # The bundle approval SHA is the signed integration target, while the
         # readiness GET must be executed from an actually installed candidate
         # release.  Use the first pinned bundle Runner (V4) instead of assuming
@@ -2152,6 +2265,8 @@ def _bundle_readiness_preflight() -> dict[str, Any]:
                 raise RuntimeError(common_error)
             release = RELEASE_ROOT / entry["sourceSha"]
             metadata_normalization_required = _validate_candidate_source_for_readiness(entry["sourceSha"])
+            if runner == "V52":
+                _verified_v52_bridge_sha256(release)
             pid = _validate_service_before(unit, release)
             runtime = _service_runtime_snapshot(unit)
             heartbeat_path = _heartbeat_path_for_runner(runner)
@@ -2181,6 +2296,7 @@ def _bundle_preflight(*, approval_id: str, run_id: str, token: str,
                       permit_module_path: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     require(os.geteuid() == 0, "ROOT_REQUIRED")
     approval, payload = _bundle_authorize(approval_id=approval_id, run_id=run_id, token=token)
+    _validate_live_dd_observer(BUNDLE_SOURCE_SHA)
     rows: list[dict[str, Any]] = []
     for entry in BUNDLE_ENTRIES:
         rows.append(_bundle_preflight_runner(
@@ -2254,6 +2370,152 @@ def _bundle_post_activation_audit(
     }
 
 
+
+def _issue_idle_r26_operational(state: dict[str, Any], approval: dict[str, Any], run_id: str) -> dict[str, Any]:
+    require(state["runner"] == "IDLE_PRIORITY_SHORT", "IDLE_OPERATIONAL_RUNNER_REQUIRED")
+    require(approval.get("goal") is not None and (approval.get("goalActiveClaim") or {}).get("runId") == run_id,
+            "IDLE_OPERATIONAL_GOAL_CLAIM_REQUIRED")
+    release = RELEASE_ROOT / state["sourceSha"]
+    source = release / "scripts/disdex-idle-r26-operational-issue.ts"
+    root_immutable(source)
+    samples = [_safe_flat_get(release) for _ in range(3)]
+    _validate_shared_safety()
+    _validate_live_dd_observer(state["sourceSha"])
+    _, raw, digest = _read_hold_for_source(state["sourceSha"])
+    require(raw == state["holdRaw"] and digest == state["killSwitchSha256"], "IDLE_OPERATIONAL_HOLD_CHANGED")
+    request = {"runtimeSha": state["sourceSha"], "goalId": approval["id"],
+               "planSha256": state["planSha256"], "rootRunId": run_id, "observations": samples}
+    command = ["/usr/bin/node", str(release / "node_modules/tsx/dist/cli.mjs"), str(source)]
+    result = subprocess.run(command, input=canonical(request).decode(), cwd=str(release),
+                            capture_output=True, text=True, timeout=45, check=False)
+    require(result.returncode == 0, "IDLE_OPERATIONAL_FORMAL_ISSUER_FAILED")
+    lines = [line for line in result.stdout.splitlines() if line.startswith("{")]
+    require(bool(lines), "IDLE_OPERATIONAL_ISSUER_EMPTY")
+    receipt = json.loads(lines[-1])
+    require(receipt.get("status") == "IDLE_R26_OPERATIONAL_CERTIFICATE_AND_OPERATOR_INSTALLED_NOT_ENTRY_PERMISSION"
+            and receipt.get("runtimeSha") == state["sourceSha"] and receipt.get("goalId") == approval["id"]
+            and receipt.get("orderAuthority") is False and receipt.get("historicalBtCertification") == "NOT_CERTIFIED",
+            "IDLE_OPERATIONAL_ISSUER_RECEIPT_INVALID")
+    return receipt
+
+
+def _recheck_bundle_approval(approval: dict[str, Any], run_id: str) -> None:
+    fresh = _read_bundle_approval_store(
+        Path("/home/deploy/disdex-ui/shared/data/deploy-approvals.json"),
+        approval["id"], run_id=run_id, now_ms=_now_ms())
+    require(fresh.get("status") == approval.get("status"), "BUNDLE_APPROVAL_CHANGED_BEFORE_COMMIT")
+    if approval.get("goal") is not None:
+        require(fresh.get("goal") == approval["goal"]
+                and fresh.get("goalActiveClaim") == approval.get("goalActiveClaim"),
+                "BUNDLE_GOAL_CLAIM_CHANGED_BEFORE_COMMIT")
+    else:
+        require(fresh == approval, "BUNDLE_APPROVAL_CHANGED_BEFORE_COMMIT")
+
+
+BUNDLE_PERMIT_SCHEMA = "disdex-runner-scoped-order-permit/v2"
+
+
+def _bundle_activation_path() -> Path:
+    require(SHA256_RE.fullmatch(BUNDLE_PLAN_SHA256) is not None, "BUNDLE_ACTIVATION_PLAN_INVALID")
+    return PERMIT_ROOT / "bundles" / (BUNDLE_PLAN_SHA256 + ".active.json")
+
+
+def _build_bundle_activation(states: list[dict[str, Any]], permits: list[dict[str, Any]], *,
+                             approval_id: str, hold_digest: str, now_ms: int) -> dict[str, Any]:
+    expected = {entry["runner"] for entry in BUNDLE_ENTRIES}
+    require(len(states) == len(permits) == 6
+            and {row["runner"] for row in states} == expected
+            and {row["runner"] for row in permits} == expected, "BUNDLE_ACTIVATION_MEMBERS_INVALID")
+    by_runner = {row["runner"]: row for row in states}
+    for permit in permits:
+        state = by_runner[permit["runner"]]
+        require(permit.get("schema") == BUNDLE_PERMIT_SCHEMA
+                and permit.get("bundleActivationPlanSha256") == BUNDLE_PLAN_SHA256
+                and permit.get("approvalId") == approval_id
+                and permit.get("killSwitchSha256") == hold_digest
+                and permit.get("approvedSha") == state["sourceSha"]
+                and permit.get("planSha256") == state["planSha256"]
+                and permit.get("issuedAt", now_ms + 1) <= now_ms < permit.get("expiresAt", 0),
+                "BUNDLE_ACTIVATION_PERMIT_MISMATCH")
+    return {
+        "schema": "disdex-runner-bundle-activation/v1",
+        "operator": "disdex-runner-bundle-order-enable",
+        "scope": BUNDLE_SCOPE, "executionPlanSha256": BUNDLE_PLAN_SHA256,
+        "approvalId": approval_id, "killSwitchSha256": hold_digest, "active": True,
+        "issuedAt": now_ms, "expiresAt": min(row["expiresAt"] for row in permits),
+        "runners": [{"runner": row["runner"], "sourceSha": row["sourceSha"],
+                     "planSha256": row["planSha256"]} for row in states],
+    }
+
+
+def _publish_bundle_activation(path: Path, raw: bytes) -> None:
+    # The hard link is the single visibility/commit point. Readers never see a
+    # partially written marker; an existing activation cannot be overwritten.
+    import secrets
+    require(path == _bundle_activation_path(), "BUNDLE_ACTIVATION_PATH_INVALID")
+    if path.parent.exists():
+        trusted_dir(path.parent)
+    else:
+        path.parent.mkdir(parents=True, exist_ok=False)
+        os.chown(path.parent, 0, 0)
+        os.chmod(path.parent, 0o755)
+    require(not path.exists() and not path.is_symlink(), "BUNDLE_ALREADY_ACTIVATED")
+    temporary = path.with_name("." + path.name + "." + secrets.token_hex(12))
+    try:
+        install_exact(temporary, raw)
+        os.link(temporary, path, follow_symlinks=False)
+        directory_fd = os.open(path.parent, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
+        try:
+            os.fsync(directory_fd)
+        finally:
+            os.close(directory_fd)
+    finally:
+        if temporary.exists():
+            temporary.unlink()
+
+
+def _bundle_wait_real_processing_cycles(states: list[dict[str, Any]], baseline_hold: bytes, *,
+                                        cycles: int = 3, max_polls: int = 120,
+                                        interval_seconds: float = 5.0,
+                                        sleep_fn: Callable[[float], None] = time.sleep) -> list[dict[str, Any]]:
+    require(cycles >= 3 and max_polls >= cycles, "BUNDLE_PROCESSING_CYCLES_INVALID")
+    previous: dict[str, float] = {}
+    completed = 0
+    latest: list[dict[str, Any]] = []
+    for attempt in range(max_polls):
+        if attempt:
+            sleep_fn(interval_seconds)
+        _, hold_raw, _ = _read_hold_for_source(BUNDLE_SOURCE_SHA)
+        require(hold_raw == baseline_hold, "GLOBAL_HOLD_CHANGED_BEFORE_BUNDLE_COMMIT")
+        _validate_shared_safety()
+        _validate_live_dd_observer(BUNDLE_SOURCE_SHA)
+        rows = []
+        for state in states:
+            runtime = _service_runtime_snapshot(state["unit"])
+            require(runtime["activeState"] == "active" and runtime["subState"] == "running"
+                    and runtime["pid"] == state["postActivationPid"]
+                    and runtime["nRestarts"] == state["postActivationNRestarts"]
+                    and runtime["workingDirectory"] == str(RELEASE_ROOT / state["sourceSha"]),
+                    "BUNDLE_PROCESSING_RUNTIME_CHANGED")
+            heartbeat, _ = read_json(_heartbeat_path_for_runner(state["runner"]))
+            checked = validate_runner_heartbeat(heartbeat, runner=state["runner"],
+                source_sha=state["sourceSha"], unit=state["unit"], now_ms=_now_ms(),
+                require_monitor_only=False)
+            require(checked["lastTickAt"] is not None, "BUNDLE_REAL_PROCESSING_TIME_REQUIRED")
+            rows.append({"runner": state["runner"], "lastTickAt": checked["lastTickAt"],
+                         "pid": runtime["pid"], "nRestarts": runtime["nRestarts"]})
+        require(all(row["lastTickAt"] >= previous.get(row["runner"], 0) for row in rows),
+                "BUNDLE_PROCESSING_TIME_REGRESSED")
+        if all(row["lastTickAt"] > previous.get(row["runner"], 0) for row in rows):
+            _safe_flat_get(RELEASE_ROOT / BUNDLE_SOURCE_SHA)
+            completed += 1
+            latest = rows
+            previous = {row["runner"]: row["lastTickAt"] for row in rows}
+            if completed == cycles:
+                return latest
+    raise ValueError("BUNDLE_THREE_REAL_PROCESSING_CYCLES_NOT_OBSERVED")
+
+
 def _bundle_execute(*, approval_id: str, run_id: str, token: str,
                     permit_module_path: Path) -> dict[str, Any]:
     import fcntl
@@ -2266,13 +2528,17 @@ def _bundle_execute(*, approval_id: str, run_id: str, token: str,
     installed: list[Path] = []
     restarted: list[tuple[str, int]] = []
     states: list[dict[str, Any]] = first_rows
+    activation_path = _bundle_activation_path()
+    activation_raw: bytes | None = None
     try:
         fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
         _, states = _bundle_preflight(
             approval_id=approval_id, run_id=run_id, token=token,
             permit_module_path=permit_module_path,
         )
+        require(not activation_path.exists() and not activation_path.is_symlink(), "BUNDLE_ALREADY_ACTIVATED")
         baseline_hold = states[0]["holdRaw"]
+        permits: list[dict[str, Any]] = []
         receipts: list[dict[str, Any]] = []
         lineage_migrations: list[dict[str, Any]] = []
         for state in states:
@@ -2286,6 +2552,8 @@ def _bundle_execute(*, approval_id: str, run_id: str, token: str,
                 lineage_migrations.append(_migrate_v4_execution_lineage_if_needed(
                     source_sha=state["sourceSha"], venue=state["venue"],
                 ))
+            if state["runner"] == "IDLE_PRIORITY_SHORT":
+                lineage_migrations.append(_issue_idle_r26_operational(state, approval, run_id))
             permit = build_runner_permit(
                 approval_record=approval, runner=state["runner"], source_sha=state["sourceSha"],
                 plan_sha256=state["planSha256"], scope=state["scope"], operation=state["operation"],
@@ -2293,6 +2561,9 @@ def _bundle_execute(*, approval_id: str, run_id: str, token: str,
                 nonce_sha256=state["tokenNonceSha256"], issued_at=now_ms,
                 expires_at=now_ms + 30 * 86_400_000,
             )
+            permit["schema"] = BUNDLE_PERMIT_SCHEMA
+            permit["bundleActivationPlanSha256"] = BUNDLE_PLAN_SHA256
+            permits.append(permit)
             overlay = build_common_kill_switch_overlay(
                 state["releaseRaw"], runner=state["runner"],
                 permit_module_path=str(locations["permit_module"]),
@@ -2359,7 +2630,18 @@ def _bundle_execute(*, approval_id: str, run_id: str, token: str,
         post_audit = _bundle_post_activation_audit(
             states=states, baseline_hold=baseline_hold,
         )
+        real_cycles = _bundle_wait_real_processing_cycles(states, baseline_hold)
+        _, final_hold_raw, final_hold_digest = _read_hold_for_source(BUNDLE_SOURCE_SHA)
+        require(final_hold_raw == baseline_hold, "GLOBAL_HOLD_CHANGED_BEFORE_BUNDLE_COMMIT")
+        _recheck_bundle_approval(approval, run_id)
+        activation_raw = canonical(_build_bundle_activation(states, permits, approval_id=approval_id,
+            hold_digest=final_hold_digest, now_ms=_now_ms()))
+        _publish_bundle_activation(activation_path, activation_raw)
+        # No flat-account assertion or rollback after this commit point. A valid
+        # natural order may now exist; its protection must remain installed.
         return {
+            "activationSha256": sha256(activation_raw),
+            "realProcessingCycles": 3, "processingEvidence": real_cycles,
             "status": "STABLE4_RUNNER_BUNDLE_ORDER_ENABLE_INSTALLED_GLOBAL_HOLD_REMAINS_ACTIVE",
             "operation": BUNDLE_OPERATION, "scope": BUNDLE_SCOPE,
             "approvedSha": BUNDLE_SOURCE_SHA, "planSha256": BUNDLE_PLAN_SHA256,
@@ -2371,6 +2653,12 @@ def _bundle_execute(*, approval_id: str, run_id: str, token: str,
             "ordersSent": 0, "cancelsSent": 0, "positionChangesSent": 0,
         }
     except Exception:
+        if activation_raw is not None and activation_path.is_file() and activation_path.read_bytes() == activation_raw:
+            # Publication may have succeeded before directory fsync raised.
+            # Keep the now-authorized exits/STOPs and require an independent audit.
+            return {"status": "BUNDLE_COMMITTED_REQUIRES_POSTCOMMIT_AUDIT",
+                    "activationSha256": sha256(activation_raw),
+                    "ordersSent": 0, "cancelsSent": 0, "positionChangesSent": 0}
         try:
             for state in reversed(states):
                 dropin = state["locations"]["dropin"]
@@ -2680,4 +2968,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

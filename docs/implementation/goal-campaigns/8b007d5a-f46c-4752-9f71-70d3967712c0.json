@@ -8,11 +8,11 @@
   "target": "professional-dismanager.net",
   "sourceBinding": "GITHUB_RUN_HEAD_SHA",
   "ordersEnabled": false,
-  "executionPlanSha256": "8e817df716e74e5bedac576dc50784dcd92992c5b773b7e82f7a730214196710",
+  "executionPlanSha256": "c0a3f1c7f505c63560b87bafa2cd60f5ab2d9fc4b97b75e185b5f5d1ae705443",
   "campaign": "STABLE4_DD30_MONITOR_ONLY_20261123",
   "candidateLineage": {
-    "pullRequest": 739,
-    "integratedSourceSha": "3093aeba4f17f6bb821c9f26199292d0b23d4a78",
+    "pullRequest": 774,
+    "baseSourceSha": "e501770ba1de97a482dd7d7a705a43d89204d936",
     "dd30Scope": "V4_NEW_ENTRY_HOLD_ONLY",
     "existingStopProtection": true,
     "preserveGlobalHold": true
@@ -53,5 +53,13 @@
     "noTestOrders": true,
     "enforceSharedRisk": true,
     "rollbackOnFailure": true
+  },
+  "operationalAccounting": {
+    "mode": "READ_ONLY_SIGNED_MTM",
+    "initialization": "FIRST_FLAT_ACTIVATION_ONLY",
+    "existingLedger": "PRESERVE_OR_REQUIRE_FORMAL_MIGRATION",
+    "ordersEnabled": false,
+    "writerUnit": "disdex-stable4-live-dd-writer.service",
+    "requireDistinctProcessingCycles": 3
   }
 }

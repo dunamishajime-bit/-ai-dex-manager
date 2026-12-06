@@ -35,7 +35,7 @@ function bars(){const t=E-H;
 function risk(now:number,venue:H48SignedVenueSnapshot,
   hold=false):H48AllRunnerRiskObservation{
   return {
-    now,accountEquityUsd:1000,requestedHypeNotionalUsd:220,
+    now,accountEquityUsd:1000,requestedHypeNotionalUsd:1499.3,
     venue, pending:emptyPendingExposureRegistry(now),
     sharedDailyRisk:buildSharedCryptoDailyRiskState({
       accountScope:"ASTER_FUTURES",
@@ -61,13 +61,14 @@ function lease(now:number):AccountLockHandle{
     releaseReservation:async()=>{},release:async()=>{}};
 }
 function fixture(options:{
-  now?:number;state?:H48ExecutionJournal;venue?:H48SignedVenueSnapshot;
+  now?:number;venueReadMs?:number;state?:H48ExecutionJournal;venue?:H48SignedVenueSnapshot;
   stop?:ReturnType<typeof makeH48Stop8Intent>|null;
   hold?:boolean;denyRoot?:boolean;
   denyVerifier?:boolean;missingReceipt?:boolean;missingVerifier?:boolean;readFailure?:boolean;
   change?:(x:H48SizingDdReceipt)=>H48SizingDdReceipt;
 }={}){
   const now=options.now??E+1000;
+  let wallClock=now-(options.venueReadMs??0);
   let state=options.state??newH48ExecutionJournal(SOURCE_SHA),saves=0,rootCalls=0,handoffs=0;
   const venue=options.venue??{
     source:"ASTER_SIGNED_READ_ONLY" as const,observedAt:now,
@@ -87,7 +88,8 @@ function fixture(options:{
         return state;
       },
     },
-    signedVenue:async()=>venue,stop8:async()=>stop,stopRetirement:async()=>null,
+    signedVenue:async()=>{wallClock=now;return venue;},
+    stop8:async()=>stop,stopRetirement:async()=>null,
     root:{attestPosition:async({contract:c,quantity})=>{
       rootCalls++;
       if(options.denyRoot)throw Error("OWNER_SIGNED_STOP8_ROOT_CERT_MISSING");
@@ -106,7 +108,7 @@ function fixture(options:{
       if(options.missingReceipt)return undefined;
       const amounts=Object.fromEntries(RUNNER_DD_IDS.map(k=>[k,0])) as RunnerDdAmounts;
       const dd=initializeRunnerCumulativeDd({atMs:now,exactReleaseSha:SOURCE_SHA,proofId:"FIXTURE_NOT_SIGNED",accountEquityUsd:1000,externalNetFlowUsd:0,netMtmPnlUsd:amounts,provenance:"SIGNED_ACCOUNT_MARK_AND_RUNNER_LEDGER_RECONCILED"});
-      const e:H48SizingDdReceipt={schema:"H48_SIZING_DD_CANDIDATE_V1",scope:"HYPE_TREND_LONG",accountScope:"ASTER_FUTURES",sourceSha:SOURCE_SHA,planSha256:PLAN,entryTs:ctx.entry.openTs,issuedAt:now-100,expiresAt:now+10000,accountObservedAt:now,proofId:dd.proofId,policyDigest:"d".repeat(64),dd,targetGross:.22,equityUsd:1000,walletBalanceUsd:1000,referencePrice:110,normalized:{symbol:"HYPEUSDT",quantity:2,quantityText:"2",notional:220,minQuantity:.01,maxQuantity:20000,stepSize:.01,minNotional:5},risk:risk(now,venue,options.hold)};
+      const e:H48SizingDdReceipt={schema:"H48_SIZING_DD_CANDIDATE_V1",scope:"HYPE_TREND_LONG",accountScope:"ASTER_FUTURES",sourceSha:SOURCE_SHA,planSha256:PLAN,entryTs:ctx.entry.openTs,issuedAt:now-100,expiresAt:now+10000,accountObservedAt:now,proofId:dd.proofId,policyDigest:"d".repeat(64),dd,targetGross:1.5,equityUsd:1000,walletBalanceUsd:1000,referencePrice:110,normalized:{symbol:"HYPEUSDT",quantity:13.63,quantityText:"13.63",notional:1499.3,minQuantity:.01,maxQuantity:20000,stepSize:.01,minNotional:5},risk:risk(now,venue,options.hold)};
       return options.change?options.change(e):e;
     },
     sizingVerifier:options.missingVerifier?undefined:{assertVerified:async()=>{verifiedCalls++;if(options.denyVerifier)throw Error("FIXTURE_SIGNATURE_REJECTED");}},
@@ -115,7 +117,7 @@ function fixture(options:{
       return {status:"SUBMITTED_RECONCILIATION_REQUIRED" as const,
         clientOrderId:state.pending.clientOrderId,ordersAttempted:1 as const};
     }},
-    now:()=>now,
+    now:()=>wallClock,
   });
   return {coordinator,getState:()=>state,getSaves:()=>saves,
     getRootCalls:()=>rootCalls,getHandoffs:()=>handoffs,getVerifiedCalls:()=>verifiedCalls,getReadCalls:()=>readCalls};
@@ -130,8 +132,14 @@ test("native coordinator checkpoints BASE-first H48 grid and prepares signed STO
   assert.equal(x.getSaves(),2);
   assert.equal(x.getState().mode,"ENTRY_PENDING");
   assert.equal(x.getState().pending?.phase,"ENTRY");
-  assert.equal(x.getState().pending?.quantity,2);
+  assert.equal(x.getState().pending?.quantity,13.63);
   assert.equal(x.getVerifiedCalls(),1);
+});
+test("fresh signed venue evidence is checked against the clock after the GETs complete",async()=>{
+  const x=fixture({now:E+2500,venueReadMs:1800});
+  const result=await x.coordinator.tick(bars());
+  assert.equal(result.status,"ORDER_HANDOFF");
+  assert.equal(x.getHandoffs(),1);
 });
 test("GLOBAL HOLD or missing Root STOP8 signature cannot lead to native ENTRY execution",async()=>{
   const held=fixture({hold:true});
@@ -144,7 +152,7 @@ test("GLOBAL HOLD or missing Root STOP8 signature cannot lead to native ENTRY ex
     /OWNER_SIGNED_STOP8_ROOT_CERT_MISSING/);
   assert.equal(unsigned.getHandoffs(),0);
 });
-test("OPEN with exact signed owned STOP8 triggers protected 48h EXIT intent only at time boundary",async()=>{
+test("owned STOP8 keeps the due 48h EXIT available under HOLD with missing entry candles",async()=>{
   const now=E+48*H+1000;
   const state:H48ExecutionJournal={
     ...newH48ExecutionJournal(SOURCE_SHA),revision:3,mode:"OPEN",
@@ -165,8 +173,10 @@ test("OPEN with exact signed owned STOP8 triggers protected 48h EXIT intent only
       side:"SELL",type:"STOP_MARKET",status:"NEW",stopPrice:stop.stopPrice,
       reduceOnly:true,quantity:2,executedQuantity:0}],
   };
-  const x=fixture({now,state,venue,stop});
-  const result=await x.coordinator.tick({exitBoundary:{
+  const x=fixture({now,state,venue,stop,hold:true});
+  const result=await x.coordinator.tick({
+    entry:{openTs:E+48*H,open:112,observedAt:now-500},
+    exitBoundary:{
     openTs:E+48*H,open:112,observedAt:now-500,
   }});
   assert.equal(result.status,"ORDER_HANDOFF");
@@ -213,8 +223,8 @@ const blockCases:[string,Parameters<typeof fixture>[0],RegExp][]=[
  ["missing runner ledger",{change:e=>({...e,dd:{...e.dd,netMtmPnlUsd:{...e.dd.netMtmPnlUsd,FET:NaN}}})},/DD_ACCOUNT_OR_LEDGER/],
  ["HYPE maximum remains latched after recovery",{change:e=>({...e,dd:{...e.dd,runners:{...e.dd.runners,HYPE:{index:.95,peak:1,currentDd:.05,maximumDd:.31}}}})},/CUMULATIVE_MAX_DD_EXCEEDED/],
  ["malformed other runner index",{change:e=>({...e,dd:{...e.dd,runners:{...e.dd.runners,FET:{index:0,peak:1,currentDd:1,maximumDd:1}}}})},/RUNNER_LEDGER_STATE_INVALID/],
- ["rounded quantity too high",{change:e=>({...e,normalized:{...e.normalized,quantity:2.01,quantityText:"2.01",notional:221.1}})},/QUANTITY_NOTIONAL_OR_STEP/],
- ["one step undersize",{change:e=>({...e,normalized:{...e.normalized,quantity:1.99,quantityText:"1.99",notional:218.9}})},/QUANTITY_NOTIONAL_OR_STEP/],
+ ["rounded quantity too high",{change:e=>({...e,normalized:{...e.normalized,quantity:13.64,quantityText:"13.64",notional:1500.4}})},/QUANTITY_NOTIONAL_OR_STEP/],
+ ["one step undersize",{change:e=>({...e,normalized:{...e.normalized,quantity:13.62,quantityText:"13.62",notional:1498.2}})},/QUANTITY_NOTIONAL_OR_STEP/],
  ["silent downsizing",{change:e=>({...e,normalized:{...e.normalized,quantity:1,quantityText:"1",notional:110}})},/QUANTITY_NOTIONAL_OR_STEP/],
  ["notional mismatch",{change:e=>({...e,normalized:{...e.normalized,notional:200}})},/QUANTITY_NOTIONAL_OR_STEP/],
  ["wallet denominator cap",{change:e=>({...e,walletBalanceUsd:100})},/EQUITY_OR_WALLET_CAP/],
@@ -239,10 +249,15 @@ test("other runner maximum DD alone does not substitute for HYPE's",async()=>{
  const x=fixture({change:e=>({...e,dd:{...e.dd,runners:{...e.dd.runners,FET:{index:.65,peak:1,currentDd:.35,maximumDd:.35}}}})});
  assert.equal((await x.coordinator.tick(bars())).status,"ORDER_HANDOFF");
 });
-test("venue floor normalization binds exact quantity and notional",async()=>{
- const x=fixture({change:e=>({...e,targetGross:.2205})});
- assert.equal((await x.coordinator.tick(bars())).status,"ORDER_HANDOFF");
- assert.equal(x.getState().pending?.quantity,2);
+test("a valid receipt for a smaller allocation cannot substitute for the fixed 1.50x target",async()=>{
+ const x=fixture({change:e=>({...e,targetGross:1.49,
+   normalized:{...e.normalized,quantity:13.54,quantityText:"13.54",notional:1489.4},
+   risk:{...e.risk,requestedHypeNotionalUsd:1489.4}})});
+ const result=await x.coordinator.tick(bars());
+ assert.equal(result.status,"HOLD_PROTECTED");
+ assert.equal(result.reason,"H48_LIVE_TARGET_GROSS_MISMATCH");
+ assert.equal(x.getRootCalls(),0);
+ assert.equal(x.getHandoffs(),0);
 });
 test("cumulative DD continuity fixture cannot reset maximum on recovery",()=>{
  const amounts=Object.fromEntries(RUNNER_DD_IDS.map(k=>[k,0])) as RunnerDdAmounts;
@@ -254,16 +269,6 @@ test("cumulative DD continuity fixture cannot reset maximum on recovery",()=>{
  assert.ok(recover.runners.HYPE.currentDd<.1);
 });
 
-// Latest R21_ONE archive uses fixed 1.5x; test only synthetic approved evidence.
-test("fixed 1.5x research allocation requires exact normalized quantity and matching DD/risk",async()=>{
- const x=fixture({change:e=>({...e,targetGross:1.5,
-   normalized:{...e.normalized,quantity:13.63,quantityText:"13.63",notional:1499.3},
-   risk:{...e.risk,requestedHypeNotionalUsd:1499.3}})});
- const result=await x.coordinator.tick(bars());
- assert.equal(result.status,"ORDER_HANDOFF");
- assert.equal(x.getState().pending?.quantity,13.63);
- assert.equal(x.getVerifiedCalls(),1);
-});
 test("legacy caller-provided quantity cannot reach Root even with fixture evidence",async()=>{
  const x=fixture();
  const result=await x.coordinator.tick({...bars(),requestedQuantity:2});

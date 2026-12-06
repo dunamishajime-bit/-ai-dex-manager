@@ -55,8 +55,9 @@ export function r21Old24(series: R21Series, btc: R21Series, timestamp: number): 
 function flow(rows: Bar[], index: number) {
   const window = slice(rows, index - 25, index);
   if (!window) return undefined;
-  const recent = window.slice(-3), prior = window.slice(0, -3), volume = recent.reduce((sum, x) => sum + x[4], 0), priorVolume = prior.reduce((sum, x) => sum + x[4], 0);
-  if (!recent.every(x => Number.isFinite(x[5]) && x[5] >= 0 && x[5] <= x[4] + 1e-9) || volume <= 0 || priorVolume <= 0) return undefined;
+  const flowWindow = window.slice(-24);
+  const recent = flowWindow.slice(-3), prior = flowWindow.slice(0, -3), volume = recent.reduce((sum, x) => sum + x[4], 0), priorVolume = prior.reduce((sum, x) => sum + x[4], 0);
+  if (!flowWindow.every(x => Number.isFinite(x[5]) && x[5] >= 0 && x[5] <= x[4] + 1e-9) || volume <= 0 || priorVolume <= 0) return undefined;
   return { imbalance: 2 * recent.reduce((sum, x) => sum + x[5], 0) / volume - 1, ratio: 7 * volume / priorVolume, ret: window[24][3] / window[21][3] - 1 };
 }
 export function r21New48Score(series: R21Series, timestamp: number) {

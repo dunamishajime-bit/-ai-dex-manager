@@ -1,0 +1,113 @@
+name: STABLE4 live DD and operational contract (NO LIVE)
+on:
+  pull_request:
+    paths:
+      - "lib/hype-h48-entry-sizing-dd-candidate.ts"
+      - "lib/hype-h48-native-stop8-coordinator.ts"
+      - "tests/hype-h48-native-stop8-coordinator.test.ts"
+      - "tests/hype-h48-native-order-executor.test.ts"
+      - "lib/disdex-q102-qaon7-runtime-path.ts"
+      - "tests/dd30-q102-qaon7-history-runtime.test.ts"
+      - "lib/v12-v4-refresh-commit.ts"
+      - "config/v12-v4-evidence-validity.json"
+      - "tests/test_stable4_v52_bridge_launch.py"
+      - "lib/pengu-adopted-p91.ts"
+      - "scripts/disdex-pengu-dual-ls-v2-live-runner.ts"
+      - "tests/pengu-p91-prefetch.test.ts"
+      - "lib/v12-v4-certified-gates.ts"
+      - "lib/v12-v4-production-lifecycle.ts"
+      - "tests/v12-v4-owned-r21-safety.test.ts"
+      - "tests/v12-v4-r21-original-parity.test.ts"
+      - "tests/fixtures/r21-2f18e00-original.source.txt"
+      - "lib/stable4-r21-market-observation.ts"
+      - "lib/v12-v4-adopted-r21.ts"
+      - "lib/stable4-r21-public-observation-feed.ts"
+      - "lib/v12-v4-r21-public-decision.ts"
+      - "scripts/v12-v4-production-runner.ts"
+      - "tests/v12-v4-r21-public-decision.test.ts"
+      - "lib/idle-r26-operational-issuer.ts"
+      - "scripts/disdex-idle-r26-operational-issue.ts"
+      - "tests/idle-r26-operational-issuer.test.ts"
+      - "tests/test_stable4_idle_operational_issue.py"
+      - "tests/test_stable4_strict_flat_get.py"
+      - "tests/test_stable4_dd_source_binding_root.py"
+      - "tests/test_stable4_bundle_atomic.py"
+      - "lib/runner-order-permit.ts"
+      - "lib/stable4-live-preorder-dd.ts"
+      - "lib/direct-trade-executor.ts"
+      - "scripts/ops/deploy/disdex_stable4_dd30_monitor_cutover.py"
+      - ".github/workflows/disdex-stable4-dd30-monitor-cutover.yml"
+      - "scripts/ops/deploy/disdex_runner_scoped_order_enable.py"
+      - "lib/stable4-live-dd-baseline.ts"
+      - "tests/runner-bundle-activation.test.ts"
+      - "tests/stable4-live-dd-final-permit.test.ts"
+      - "tests/direct-executor-live-permit.test.ts"
+      - "tests/test_stable4_accounting_root_route.py"
+      - "tests/test_stable4_accounting_workflow.py"
+      - "tests/test_stable4_root_dd_readiness.py"
+      - "scripts/disdex_stable4_preorder_bridge.py"
+      - "scripts/disdex-stable4-python-order-preflight.ts"
+      - "scripts/disdex_aster_shared_nonce.py"
+      - "scripts/disdex_v13d_v11eq_stock_live_engine.py"
+      - "scripts/disdex_v52_aster_only_live_engine.py"
+      - "tests/test_stable4_python_*.py"
+      - "tests/aster-python-nonce-parity.test.ts"
+      - "lib/stable4-live-*.ts"
+      - "lib/aster-v3-client.ts"
+      - "lib/aster-venue-json.ts"
+      - "lib/direct-trade-executor.ts"
+      - "lib/idle-r26-*.ts"
+      - "lib/idle-priority-short-runner.ts"
+      - "config/idlePriorityShortRuntime.ts"
+      - "scripts/disdex-stable4-live-dd-writer.ts"
+      - "scripts/disdex-stable4-live-dd-baseline.ts"
+      - "scripts/ops/deploy/disdex_stable4_live_dd_prepare.py"
+      - "tests/test_stable4_live_dd_root_prepare.py"
+      - "tests/*live-dd*.test.ts"
+      - "tests/stable4-live-*.test.ts"
+      - "tests/aster-venue-json.test.ts"
+      - "tests/idle-r26-operational-certificate.test.ts"
+      - ".github/workflows/disdex-stable4-live-dd-ci.yml"
+permissions:
+  contents: read
+concurrency:
+  group: disdex-live-dd-ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  source-and-safety:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Run isolated order path, persistence, accounting and certificate tests
+        run: |
+          set -euo pipefail
+          npx tsx --test tests/stable4-live-dd-baseline.test.ts tests/stable4-live-preorder-dd.test.ts tests/stable4-live-preorder-io.test.ts tests/stable4-live-accounting.test.ts tests/stable4-live-dd-writer.test.ts tests/aster-client-live-dd.test.ts tests/direct-executor-live-dd.test.ts tests/aster-venue-json.test.ts tests/idle-r26-operational-certificate.test.ts
+          npx tsx --test tests/v12-v4-durable-orders.test.ts tests/v12-v4-durable-venue-id.test.ts
+          npx tsx tests/aster-v3-client-nonce.test.ts
+          npx tsx tests/aster-418-fail-closed.test.ts
+          npx tsx tests/aster-python-nonce-parity.test.ts
+          python3 -m unittest discover -s tests -p test_stable4_python_*.py
+          python3 -m unittest discover -s tests -p test_stable4_live_dd_root_prepare.py
+          npx tsx --test tests/runner-bundle-activation.test.ts tests/stable4-live-dd-final-permit.test.ts tests/direct-executor-live-permit.test.ts
+          python3 -m unittest discover -s tests -p 'test_stable4_accounting_*.py'
+          python3 -m unittest discover -s tests -p test_stable4_root_dd_readiness.py
+          python3 -m unittest discover -s tests -p test_stable4_bundle_atomic.py
+          npx tsx --test tests/stable4-live-dd-source-binding.test.ts
+          python3 -m unittest discover -s tests -p test_stable4_dd_source_binding_root.py
+          python3 -m unittest discover -s tests -p test_stable4_strict_flat_get.py
+          npx tsx --test tests/idle-r26-operational-issuer.test.ts
+          python3 -m unittest discover -s tests -p test_stable4_idle_operational_issue.py
+          npx tsx --test tests/v12-v4-r21-public-decision.test.ts
+          npx tsx --test tests/v12-v4-r21-original-parity.test.ts
+          npx tsx --test tests/v12-v4-owned-r21-safety.test.ts tests/v12-v4-adopted-r21.test.ts tests/v12-v4-certified-gates.test.ts tests/v12-v4-production-lifecycle.test.ts
+          npx tsx --test tests/pengu-p91-prefetch.test.ts tests/pengu-adopted-p91.test.ts
+          python3 -m unittest discover -s tests -p test_stable4_v52_bridge_launch.py
+          npx tsx tests/dd30-q102-qaon7-history-runtime.test.ts
+          npx tsx --test tests/hype-h48-native-stop8-coordinator.test.ts tests/hype-h48-native-order-executor.test.ts
+          npx tsc --noEmit
+          python3 -m unittest discover -s tests -p test_stable4_dd30_integrated_source_gate.py

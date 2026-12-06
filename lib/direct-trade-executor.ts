@@ -1,3 +1,4 @@
+import {assertCurrentStable4EntryAdmission,Stable4PreOrderRejection} from "./stable4-live-preorder-dd";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 
@@ -51,7 +52,7 @@ export interface DirectTradeResult {
     executedQuantity: number;
     averagePrice: number;
     quoteQuantity: number;
-    orderId?: number;
+    orderId?: number | string;
     reduceOnly?: boolean;
     reason?: string;
     updatedAt?: number;
@@ -82,7 +83,7 @@ export interface DirectPosition {
 }
 
 export interface DirectOpenOrder {
-    orderId?: number;
+    orderId?: number | string;
     symbol: string;
     clientOrderId: string;
     side?: AsterOrderSide;
@@ -577,10 +578,11 @@ export class AsterDirectTradeExecutor implements DirectTradeExecutor {
             throw new Error(`Notional ${notional.toFixed(4)} is below Aster minimum ${minNotional} for ${symbol}.`);
         }
         const precision = Math.min(12, Math.max(decimalPlaces(stepSize), row.quantityPrecision ?? 0));
+        const fixedQuantity = quantity.toFixed(precision);
         return {
             symbol: row.symbol,
             quantity,
-            quantityText: quantity.toFixed(precision).replace(/\.?0+$/, ""),
+            quantityText: precision > 0 ? fixedQuantity.replace(/\.?0+$/, "") : fixedQuantity,
             minQuantity,
             maxQuantity,
             stepSize,
@@ -705,7 +707,13 @@ export class AsterDirectTradeExecutor implements DirectTradeExecutor {
         };
     }
 
+    private localDdRejection(command:DirectTradeCommand,error:Stable4PreOrderRejection):DirectTradeResult {
+        return {requestId:command.requestId,clientOrderId:sanitizeClientOrderId(command.clientOrderId),symbol:command.symbol.toUpperCase(),side:command.side,status:"REJECTED",requestedQuantity:command.quantity,submittedQuantity:0,executedQuantity:0,averagePrice:0,quoteQuantity:0,reduceOnly:command.reduceOnly,reason:command.reason,executionUnknown:false,reconciled:false,error:error.message};
+    }
+
     async executeMarket(command: DirectTradeCommand): Promise<DirectTradeResult> {
+        try{if(command.reduceOnly!==true)await assertCurrentStable4EntryAdmission();}
+        catch(error){if(error instanceof Stable4PreOrderRejection)return this.localDdRejection(command,error);throw error;}
         const symbol = command.symbol.toUpperCase();
         const clientOrderId = sanitizeClientOrderId(command.clientOrderId);
         if (command.reduceOnly !== true) {
@@ -755,6 +763,7 @@ export class AsterDirectTradeExecutor implements DirectTradeExecutor {
             await this.enqueueConfirmedFill(result, { reason: command.reason, reduceOnly: command.reduceOnly });
             return result;
         } catch (error) {
+            if(error instanceof Stable4PreOrderRejection)return this.localDdRejection(command,error);
             if (error instanceof AsterApiError && error.executionUnknown) {
                 const reconciled = await this.reconcileOrder(symbol, clientOrderId);
                 return {
