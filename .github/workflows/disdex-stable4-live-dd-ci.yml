@@ -2,6 +2,8 @@ name: STABLE4 live DD and operational contract (NO LIVE)
 on:
   pull_request:
     paths:
+      - "lib/disdex-q102-qaon7-runtime-path.ts"
+      - "tests/dd30-q102-qaon7-history-runtime.test.ts"
       - "lib/v12-v4-refresh-commit.ts"
       - "config/v12-v4-evidence-validity.json"
       - "tests/test_stable4_v52_bridge_launch.py"
@@ -101,5 +103,6 @@ jobs:
           npx tsx --test tests/v12-v4-owned-r21-safety.test.ts tests/v12-v4-adopted-r21.test.ts tests/v12-v4-certified-gates.test.ts tests/v12-v4-production-lifecycle.test.ts
           npx tsx --test tests/pengu-p91-prefetch.test.ts tests/pengu-adopted-p91.test.ts
           python3 -m unittest discover -s tests -p test_stable4_v52_bridge_launch.py
+          npx tsx tests/dd30-q102-qaon7-history-runtime.test.ts
           npx tsc --noEmit
           python3 -m unittest discover -s tests -p test_stable4_dd30_integrated_source_gate.py

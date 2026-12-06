@@ -4,7 +4,7 @@ import type {Quality102CausalV1History} from "../lib/disdex-quality102-causal-v1
 
 const H = 3_600_000;
 const start = Math.floor(1_700_000_000_000 / (6 * H)) * 6 * H;
-const rows = Array.from({length: 225 * 24}, (_, index) => {
+const rows = Array.from({length: 225 * 24 + 1}, (_, index) => {
   const ts = start + index * H;
   const close = 100 + index * 0.01 + Math.sin(index / 11) * 0.4;
   return {timestampMs: ts, open: close - 0.1, high: close + 0.25, low: close - 0.25, close, baseVolume: 1000 + (index % 17), quoteVolume: 100_000};
@@ -28,4 +28,17 @@ const missing = replayQaon7FromQuality102History({candlesBySymbol: {BTCUSDT: row
 assert.equal(missing.status, "MARKET_DATA_UNAVAILABLE");
 assert.equal(missing.prediction, null);
 
+const boundary = rows.at(-1)!.timestampMs + H;
+assert.equal(result.feature?.entryTs, boundary);
+const outsideGrid = replayQaon7FromQuality102History({
+  candlesBySymbol: { AVAXUSDT: rows.slice(0, -1), BTCUSDT: history.candlesBySymbol.BTCUSDT.slice(0, -1) },
+  entryOpenBySymbol: {AVAXUSDT: {timestampMs: boundary - H, open: 150}},
+}, boundary - H);
+assert.equal(outsideGrid.prediction, null, "a prior six-hour prediction is not a current signal");
+const stale = replayQaon7FromQuality102History(history, boundary + H);
+assert.equal(stale.prediction, null, "a previous hour cannot stand in for the current closed hour");
+const future = replayQaon7FromQuality102History(history, boundary - H);
+assert.equal(future.prediction, null, "bars that have not closed cannot be replayed as known");
+const absentOpen = replayQaon7FromQuality102History({candlesBySymbol: history.candlesBySymbol}, boundary);
+assert.equal(absentOpen.prediction, null, "the current entry open must come from the venue feed");
 console.log(JSON.stringify({ok: true, prediction: result.prediction, sourceDataCutoffTs: result.sourceDataCutoffTs}));

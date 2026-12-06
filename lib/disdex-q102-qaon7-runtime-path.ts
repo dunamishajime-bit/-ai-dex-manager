@@ -26,7 +26,7 @@ export function advanceQaon7Runtime(state: Qaon7RuntimeState, input: Qaon7Runtim
  * fail-closed result; it is never filled with a proxy value.
  */
 export type Qaon7HistoryObservation = Readonly<{
-  status: "PREDICTION_READY" | "MATURED_LABELS_UNAVAILABLE" | "MARKET_DATA_UNAVAILABLE" | "HISTORY_INVALID";
+  status: "PREDICTION_READY" | "OUTSIDE_ENTRY_GRID" | "MATURED_LABELS_UNAVAILABLE" | "MARKET_DATA_UNAVAILABLE" | "HISTORY_INVALID";
   reason: string;
   prediction: QaonPrediction | null;
   feature: Readonly<{entryTs: number; f: readonly number[]}> | null;
@@ -82,11 +82,22 @@ export function replayQaon7FromQuality102History(
     if (avax[i].ts !== avax[i - 1].ts + QAON7_H) return blockedHistory("HISTORY_INVALID", "QAON7_AVAX_H1_GAP", observedTs);
     if (!btc.has(avax[i - 1].ts)) return blockedHistory("HISTORY_INVALID", "QAON7_BTC_H1_GAP", observedTs);
   }
+  const boundary = Math.floor(observedTs / QAON7_H) * QAON7_H;
+  const cutoff = avax.at(-1)!.ts;
+  if (cutoff >= boundary) return blockedHistory("HISTORY_INVALID", "QAON7_FUTURE_AVAX_H1", observedTs);
+  if (cutoff !== boundary - QAON7_H || !btc.has(cutoff)) {
+    return blockedHistory("MARKET_DATA_UNAVAILABLE", "QAON7_CURRENT_CLOSED_HOUR_MISSING", observedTs);
+  }
+  if ((boundary - QAON7_H) % (6 * QAON7_H) !== 0) {
+    return blockedHistory("OUTSIDE_ENTRY_GRID", "QAON7_OUTSIDE_ENTRY_GRID", observedTs);
+  }
+  const currentOpen = history.entryOpenBySymbol?.AVAXUSDT;
+  if (!currentOpen || currentOpen.timestampMs !== boundary ||
+      !Number.isFinite(currentOpen.open) || currentOpen.open <= 0) {
+    return blockedHistory("MARKET_DATA_UNAVAILABLE", "QAON7_CURRENT_AVAX_OPEN_MISSING", observedTs);
+  }
   const observer = new Qaon7Observer(firstTs + QAON7_H);
   let latest: ReturnType<Qaon7Observer["observe"]> | undefined;
-  let latestFeature: ReturnType<Qaon7Observer["observe"]>["feature"] = null;
-  let latestPrediction: QaonPrediction | null = null;
-  const currentOpen = history.entryOpenBySymbol?.AVAXUSDT;
   try {
     for (let i = 0; i < avax.length; i += 1) {
       const closed = avax[i];
@@ -103,18 +114,15 @@ export function replayQaon7FromQuality102History(
         btcClosed: btc.get(closed.ts),
         avaxOpen: open,
       });
-      if (latest.feature) latestFeature = latest.feature;
-      if (latest.prediction) latestPrediction = latest.prediction;
     }
   } catch (error) {
     return blockedHistory("HISTORY_INVALID", error instanceof Error ? error.message : "QAON7_OBSERVER_REPLAY_FAILED", observedTs);
   }
-  const cutoff = avax.at(-1)?.ts ?? null;
-  if (!latestPrediction) return {
+  if (!latest?.prediction) return {
     status: "MATURED_LABELS_UNAVAILABLE",
     reason: "QAON7_MATURED_LABELS_UNAVAILABLE",
     prediction: null,
-    feature: latestFeature,
+    feature: latest?.feature ?? null,
     observedTs,
     sourceDataCutoffTs: cutoff,
     orderAuthority: false,
@@ -122,8 +130,8 @@ export function replayQaon7FromQuality102History(
   return {
     status: "PREDICTION_READY",
     reason: "QAON7_PREDICTION_FROM_CLOSED_H1_AND_MATURED_H24_LABELS",
-    prediction: latestPrediction,
-    feature: latestFeature,
+    prediction: latest.prediction,
+    feature: latest?.feature ?? null,
     observedTs,
     sourceDataCutoffTs: cutoff,
     orderAuthority: false,
@@ -171,4 +179,3 @@ export async function recordQaon7RuntimeObservation(input: Qaon7RuntimeInput & {
   await rename(temporary, path);
   return snapshot;
 }
-

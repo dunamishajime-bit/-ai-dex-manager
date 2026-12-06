@@ -10,6 +10,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 MANIFEST = ROOT / "docs/production/STABLE4_DD30_INTEGRATED_SOURCE_MANIFEST_20261123.json"
 REQUIRED_TOKENS = {
+    "lib/disdex-q102-qaon7-runtime-path.ts": ["QAON7_CURRENT_CLOSED_HOUR_MISSING","QAON7_CURRENT_AVAX_OPEN_MISSING","QAON7_OUTSIDE_ENTRY_GRID"],
     "config/v12-v4-evidence-validity.json": ["\"certificateDays\": 30"],
     "lib/v12-v4-refresh-commit.ts": ["validateV4RefreshCommit","V4_EVIDENCE_REFRESH_ONLY"],
     "scripts/disdex-pengu-dual-ls-v2-live-runner.ts": ["loadP91PublicObservation","createResilientPublicGet"],
