@@ -66,6 +66,19 @@ class ScopedCertificationWorkflowTests(unittest.TestCase):
         with patch.object(SCHEDULE,"TIMER_SHA256",SCHEDULE.sha(timer)):
             self.assertEqual(SCHEDULE.timer_bytes(timer),timer.replace(b"15min",b"5min").replace(b"30s",b"10s"))
 
+    def test_shared_budget_storage_does_not_make_safety_state_writable(self):
+        unit = (b"ReadWritePaths=/run/disdex-v4-evidence-refresh /etc/disdex/v12-v4-evidence "
+                b"/var/lib/disdex/unified-deploy/v4-evidence\n"
+                b"CapabilityBoundingSet=CAP_DAC_READ_SEARCH\nProtectSystem=strict\n")
+        with patch.object(SCHEDULE,"SERVICE_SHA256",SCHEDULE.sha(unit)):
+            updated = SCHEDULE.service_unit_bytes(unit)
+        self.assertIn(b"/var/lib/disdex/unified-deploy/v4-evidence /var/lib/disdex/shared\n", updated)
+        read_only = next(line for line in updated.splitlines() if line.startswith(b"ReadOnlyPaths="))
+        for name in (b"kill-switch.json", b"crypto-daily-risk.json", b"margin-risk", b"pending-exposure.json", b"account-order.lock"):
+            self.assertIn(b"/var/lib/disdex/shared/"+name, read_only)
+        self.assertIn(b"ProtectSystem=strict\n", updated)
+        self.assertNotIn(b"CAP_DAC_OVERRIDE", updated)
+
 
 if __name__ == "__main__":
     unittest.main()
