@@ -13,7 +13,7 @@ import { lstat,open,readFile,rename,unlink } from "node:fs/promises";
 import { dirname,resolve } from "node:path";
 import type { AccountLockHandle } from "./disdex-account-order-lock";
 import type { DirectTradeResult } from "./direct-trade-executor";
-import { newH48ExecutionJournal,validateH48ExecutionJournal,assertH48JournalTransition,reconcileH48Attempt,
+import { newH48ExecutionJournal,validateH48ExecutionJournal,assertH48JournalTransition,reconcileH48Attempt,reconcileH48ResidentStopFill,
   type H48ExecutionJournal,type H48SignedVenueSnapshot } from "./hype-h48-execution-journal";
 
 const fail=(reason:string):never=>{throw Error("H48_JOURNAL_STORE_"+reason)};
@@ -113,7 +113,6 @@ export class FileH48ExecutionJournalStore {
   }
   async save(expected:H48ExecutionJournal,replacement:H48ExecutionJournal,lease:AccountLockHandle,
     evidence?:{result:DirectTradeResult;venue:H48SignedVenueSnapshot;now:number}){
-    const first=await assertAccountLease(lease);
     const old=validateH48ExecutionJournal(expected,this.sourceSha);
     const updated=validateH48ExecutionJournal(replacement,this.sourceSha);
     if(updated.revision!==old.revision+1)fail("REVISION_STEP_INVALID");
@@ -126,6 +125,15 @@ export class FileH48ExecutionJournalStore {
       const recomputed=reconcileH48Attempt(old,evidence!);
       if(JSON.stringify(recomputed)!==JSON.stringify(updated))fail("RECONCILIATION_TRANSITION_MISMATCH");
     }
+    return this.commit(old,updated,lease);
+  }
+  async saveAfterResidentStop(expected:H48ExecutionJournal,evidence:Parameters<typeof reconcileH48ResidentStopFill>[1],
+    lease:AccountLockHandle){
+    const old=validateH48ExecutionJournal(expected,this.sourceSha);
+    return this.commit(old,reconcileH48ResidentStopFill(old,evidence),lease);
+  }
+  private async commit(old:H48ExecutionJournal,updated:H48ExecutionJournal,lease:AccountLockHandle){
+    const first=await assertAccountLease(lease);
     return withExclusiveJournalWriter(this.path,async()=>{
       const raw=await stableRead(this.path).catch((e:NodeJS.ErrnoException)=>{
         if(e.code==="ENOENT")fail("MISSING_NOT_FLAT");throw e;

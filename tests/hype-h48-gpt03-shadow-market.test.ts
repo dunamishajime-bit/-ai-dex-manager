@@ -2,7 +2,8 @@ import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import type {AsterKline} from "../lib/aster-v3-client";
-import {observeH48ShadowMarket} from "../lib/hype-h48-shadow-market";
+import {observeH48ShadowMarket,replayMissedH48ResearchGrids} from "../lib/hype-h48-shadow-market";
+import {createH48ResearchSequence} from "../lib/hype-h48-research-sequence";
 import {evaluateH48R4WsigEntry,H48_RESEARCH_HOUR_MS as H} from "../lib/hype-h48-research-entry";
 const SHA="2f18e00f540c49173ab9330e1c69a6e7b32fe1f1";
 const golden=JSON.parse(readFileSync(new URL("./fixtures/hype-h48-r4-wsig-h1-golden-20261114.json",import.meta.url),"utf8")) as {rows:{entryTs:number;entryOpen:number;hypeCloses:number[];btcCloses:number[]}[]};
@@ -51,4 +52,21 @@ test("H48 shadow uses only the exact due-hour open within its existing observati
   }
   assert.equal(observeH48ShadowMarket({hype,btc,now:e+120000,lastEvaluatedEntryTs:e,dueTs:e}).exitBoundary,undefined);
   assert.equal(observeH48ShadowMarket({hype:hype.slice(0,-1),btc:btc.slice(0,-1),now:e+1000,lastEvaluatedEntryTs:null,dueTs:e}).exitBoundary,undefined);
+  const missingBtc=observeH48ShadowMarket({hype,now:e+1000,lastEvaluatedEntryTs:null,dueTs:e});
+  assert.equal(missingBtc.entry,undefined);
+  assert.equal(missingBtc.exitBoundary?.open,r.entryOpen);
+});
+
+test("restart catch-up preserves the BASE occupancy while suppressing retrospective entries",()=>{
+  const row=golden.rows[0],e=row.entryTs;
+  const state={...createH48ResearchSequence(SHA),lastEvaluatedEntryTs:e-6*H};
+  const hype=bars(e,row.hypeCloses,row.entryOpen,1);
+  const btc=bars(e,row.btcCloses,row.btcCloses[24],1);
+  assert.deepEqual(replayMissedH48ResearchGrids({state,hype,btc,now:e+1000}),[]);
+  const [missed]=replayMissedH48ResearchGrids({state,hype,btc,now:e+120000});
+  assert.equal(missed.state.lastEvaluatedEntryTs,e);
+  assert.equal(missed.state.nextBaseEligibleTs,e+48*H);
+  assert.equal(missed.decision.status,"RESEARCH_CANDIDATE_POSITION_HELD");
+  assert.throws(()=>replayMissedH48ResearchGrids({state,hype:hype.slice(0,-1),btc,now:e+120000}),
+    /MISSED_GRID_MARKET_OPEN_MISSING/);
 });

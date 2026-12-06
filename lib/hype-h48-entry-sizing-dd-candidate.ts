@@ -123,9 +123,9 @@ export async function evaluateH48SizingDdCandidate(
    return block("HYPE_EQUITY_OR_WALLET_CAP");
   if(c.venue){
    const r=e.risk;
-   if(!r||r.now!==now||!isDeepStrictEqual(r.venue,c.venue)||!equal(r.accountEquityUsd,e.equityUsd)
+   if(!r||!fresh(r.now,now,30_000)||!isDeepStrictEqual(r.venue,c.venue)||!equal(r.accountEquityUsd,e.equityUsd)
     ||!equal(r.requestedHypeNotionalUsd,n.notional))return block("RISK_SNAPSHOT_OR_NOTIONAL_MISMATCH");
-   const risk=mode==="LIVE"?await inspectH48LiveAllRunnerGrossAndRisk(r,c):inspectH48AllRunnerGrossAndRisk(r);
+   const risk=mode==="LIVE"?await inspectH48LiveAllRunnerGrossAndRisk({...r,now},c):inspectH48AllRunnerGrossAndRisk(r);
    if(risk.status!=="SOURCE_EVIDENCE_READY_NOT_AUTHORIZED")return block("PORTFOLIO_RISK_OR_GROSS_BLOCKED:"+risk.blockers.join(","));
   } else if(typeof e.riskSnapshotDigest!=="string" || !/^[a-f0-9]{64}$/.test(e.riskSnapshotDigest)) {
    return block("RISK_SNAPSHOT_OR_NOTIONAL_MISMATCH");
