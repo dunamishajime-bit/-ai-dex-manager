@@ -2272,8 +2272,8 @@ def _validate_live_dd_observer(source_sha: str, runner: str | None = None) -> No
             and SHA_RE.fullmatch(str(state.get("releaseSha"))) is not None, "LIVE_DD_LEDGER_SOURCE_MISMATCH")
     require(type(stamp) is int and 0 < stamp <= _now_ms() and _now_ms()-stamp <= 120_000,
             "LIVE_DD_LEDGER_NOT_FRESH")
-    require(evidence.get("source") == "SIGNED_LIVE_ACCOUNT_MTM_SINCE_BASELINE"
-            and evidence.get("status") == "RECONCILED", "LIVE_DD_LEDGER_NOT_RECONCILED")
+    require(evidence.get("source") == "SIGNED_LIVE_ACCOUNT_MTM_SINCE_BASELINE",
+            "LIVE_DD_LEDGER_EVIDENCE_SOURCE_INVALID")
     runtime = _service_runtime_snapshot("disdex-stable4-live-dd-writer.service")
     require(runtime["activeState"] == "active" and runtime["subState"] == "running"
             and runtime["pid"] == evidence.get("writerPid")
@@ -2301,6 +2301,22 @@ def _validate_live_dd_observer(source_sha: str, runner: str | None = None) -> No
                     and binding["baselineAt"] <= binding["issuedAt"] <= _now_ms()
                     and binding.get("orderAuthority") is False
                     and binding.get("resetsAccounting") is False, "LIVE_DD_BINDING_INVALID")
+    require(evidence.get("status") in ("RECONCILED", "UNRECONCILED"), "LIVE_DD_LEDGER_EVIDENCE_STATUS_INVALID")
+    require(evidence.get("status") == "RECONCILED", "LIVE_DD_LEDGER_NOT_RECONCILED")
+
+
+def _wait_for_live_dd_observer(source_sha: str) -> None:
+    """Wait briefly for the same verified writer to publish a real signed mark."""
+    for attempt in range(16):
+        try:
+            _validate_live_dd_observer(source_sha)
+            return
+        except ValueError as error:
+            # Authorize only a successful fresh read of the same signed
+            # observer contract. Never accept or rewrite an unreconciled mark.
+            if str(error) != "LIVE_DD_LEDGER_NOT_RECONCILED" or attempt == 15:
+                raise
+            time.sleep(2.0)
 
 
 def _bundle_readiness_preflight() -> dict[str, Any]:
@@ -2312,7 +2328,7 @@ def _bundle_readiness_preflight() -> dict[str, Any]:
         # to remain active and the signed account diagnostic is GET-only.
         _read_hold_for_source(BUNDLE_SOURCE_SHA)
         _validate_shared_safety()
-        _validate_live_dd_observer(BUNDLE_SOURCE_SHA)
+        _wait_for_live_dd_observer(BUNDLE_SOURCE_SHA)
         # The bundle approval SHA is the signed integration target, while the
         # readiness GET must be executed from an actually installed candidate
         # release.  Use the first pinned bundle Runner (V4) instead of assuming
@@ -2374,7 +2390,7 @@ def _bundle_preflight(*, approval_id: str, run_id: str, token: str,
                       permit_module_path: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     require(os.geteuid() == 0, "ROOT_REQUIRED")
     approval, payload = _bundle_authorize(approval_id=approval_id, run_id=run_id, token=token)
-    _validate_live_dd_observer(BUNDLE_SOURCE_SHA)
+    _wait_for_live_dd_observer(BUNDLE_SOURCE_SHA)
     rows: list[dict[str, Any]] = []
     for entry in BUNDLE_ENTRIES:
         rows.append(_bundle_preflight_runner(
@@ -2465,7 +2481,7 @@ def _issue_idle_r26_operational(state: dict[str, Any], approval: dict[str, Any],
             "IDLE_OPERATIONAL_CONTROL_ISSUER_DIGEST_MISMATCH")
     samples = [_safe_flat_get(release) for _ in range(3)]
     _validate_shared_safety()
-    _validate_live_dd_observer(state["sourceSha"])
+    _wait_for_live_dd_observer(state["sourceSha"])
     _, raw, digest = _read_hold_for_source(state["sourceSha"])
     require(raw == state["holdRaw"] and digest == state["killSwitchSha256"], "IDLE_OPERATIONAL_HOLD_CHANGED")
     request = {"runtimeSha": state["sourceSha"], "goalId": approval["id"],
@@ -2577,7 +2593,7 @@ def _bundle_wait_real_processing_cycles(states: list[dict[str, Any]], baseline_h
         _, hold_raw, _ = _read_hold_for_source(BUNDLE_SOURCE_SHA)
         require(hold_raw == baseline_hold, "GLOBAL_HOLD_CHANGED_BEFORE_BUNDLE_COMMIT")
         _validate_shared_safety()
-        _validate_live_dd_observer(BUNDLE_SOURCE_SHA)
+        _wait_for_live_dd_observer(BUNDLE_SOURCE_SHA)
         rows = []
         for state in states:
             runtime = _service_runtime_snapshot(state["unit"])
@@ -2720,6 +2736,7 @@ def _bundle_execute(*, approval_id: str, run_id: str, token: str,
             states=states, baseline_hold=baseline_hold,
         )
         real_cycles = _bundle_wait_real_processing_cycles(states, baseline_hold)
+        _wait_for_live_dd_observer(BUNDLE_SOURCE_SHA)
         _, final_hold_raw, final_hold_digest = _read_hold_for_source(BUNDLE_SOURCE_SHA)
         require(final_hold_raw == baseline_hold, "GLOBAL_HOLD_CHANGED_BEFORE_BUNDLE_COMMIT")
         _recheck_bundle_approval(approval, run_id)
