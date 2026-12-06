@@ -25,7 +25,7 @@
   "sourceIntegrationOnlyNoVpsWrite": true,
   "sourceSha256": {
     ".github/workflows/disdex-owner-goal-candidate-ci.yml": "078c89f635a5a75fd10a234d571fe0c6de47498a85db9bd1ee64f4392efdff2d",
-    "app/api/system/deploy-approval/route.ts": "0ee036a323098a557249201789e7c9b45208978b4a54b0f835a03d6e2ee99191",
+    "app/api/system/deploy-approval/route.ts": "a9b54eb40690381f42f0b4de45f20c442ea6a6d20354544365e8c0409f79325e",
     "config/hypeTrendLongPolicy.ts": "9c848a911dabcb8b5827eeb1072a3943034aa76671beaefca2e3854c3923cdad",
     "config/integratedProductionRiskPolicy.ts": "c06e19c5d73ec18f26dc9dd16b8ee5dcc4541cc612f89f7bcfb44d156a1113ca",
     "config/q102FamilySideGross.json": "954159f85bd6dbd9dbb9bdf4a26715b67c2c0617c5ed0d128412afaf09a1256f",
@@ -36,7 +36,7 @@
     "lib/disdex-quality102-causal-v1-runner.ts": "902a40904c69ee15789aac16648b697330fed6ab088a9a7952bf29d241d4986d",
     "lib/disdex-v96-live-risk-controls.ts": "00a516fca1b247b57c04507f98f680995d275f24338697cb8c70f21e9686fe47",
     "lib/disdex-v96-operator-override-audit.ts": "0d889d32e1d8156670c73d514e2886f9708fdf59b4e1ca13d788f92092a8f4dc",
-    "lib/owner-goal-approval.ts": "5806955ec4cd140688357ec4fabfc0caaa7e263df74273d6f3956d320aa61bf4",
+    "lib/owner-goal-approval.ts": "e9b1cdd0b5128ccdc757a85cbbe3fb15d1ce8566916b309d58352b75033f55aa",
     "lib/pengu-dual-ls-v2-portfolio-runner.ts": "efb790eec6b44be68537e2222c7962a1291c97be32d2de3b16e0db0f72360520",
     "lib/server/owner-goal-attestation.ts": "f2811a1b341c4e3939f21ea0f48da917ac93b300d60c490e35c7eabf0b4fe300",
     "lib/v12-v4-runner-engine.ts": "b217deffbb2002f4ed3cf052dd91b06f9e84d1a845e1b400d49ec1f0e83847d0",
