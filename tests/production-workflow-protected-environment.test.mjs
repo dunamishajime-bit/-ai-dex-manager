@@ -3,6 +3,7 @@ import fs from "node:fs";
 import test from "node:test";
 
 const protectedMutators = [
+  ".github/workflows/disdex-stable4-v4-scoped-certification.yml",
   ".github/workflows/disdex-hp-standard-approval-ui-deploy.yml",
   ".github/workflows/disdex-hp-approval-ui-production-deploy.yml",
   ".github/workflows/disdex-fet-hp-production-deploy.yml",
