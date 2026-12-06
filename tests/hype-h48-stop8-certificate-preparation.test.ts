@@ -1,7 +1,8 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {createHash,generateKeyPairSync,sign} from "node:crypto";
-import {prepareH48Stop8Certificate,validateH48CertificatePlan,type H48CertificatePlan,type RedeemedH48Approval} from "../lib/hype-h48-stop8-certificate-preparation";
+import {prepareH48Stop8Certificate,prepareH48Stop8ScopedPermit,validateH48CertificatePlan,type H48CertificatePlan,type RedeemedH48Approval} from "../lib/hype-h48-stop8-certificate-preparation";
+import {RUNNER_ORDER_PERMIT_HOLD_OPERATOR,RUNNER_ORDER_PERMIT_HOLD_REASON,RUNNER_ORDER_PERMIT_HOLD_STRATEGY} from "../lib/runner-order-permit";
 const sha="a".repeat(40), now=1760000000000, id="11111111-1111-4111-8111-111111111111",runId="12345";
 const canonical=(v:unknown):string=>JSON.stringify(Array.isArray(v)?v.map(x=>JSON.parse(canonical(x))):v&&typeof v==="object"?Object.fromEntries(Object.entries(v as Record<string,unknown>).sort(([a],[b])=>a.localeCompare(b)).map(([k,x])=>[k,JSON.parse(canonical(x))])):v);
 const plan:H48CertificatePlan={schema:"disdex-h48-stop8-certificate-plan/v1",repository:"dunamishajime-bit/-ai-dex-manager",
@@ -32,7 +33,11 @@ test("old TIME_ONLY approval, mismatched source/run and unredeemed records fail"
 });
 
 test("STOP8 purpose claim binds a separate control SHA to the immutable runtime plan",()=>{
- const controlSha="c".repeat(40), killSwitchSha256="d".repeat(64);
+ const controlSha="c".repeat(40);
+ const hold=Buffer.from(canonical({active:true,action:"HOLD_PROTECTED",scope:"GLOBAL",
+   operator:RUNNER_ORDER_PERMIT_HOLD_OPERATOR,strategyId:RUNNER_ORDER_PERMIT_HOLD_STRATEGY,
+   reason:RUNNER_ORDER_PERMIT_HOLD_REASON})+"\n");
+ const killSwitchSha256=createHash("sha256").update(hold).digest("hex");
  const scoped=Buffer.from(canonical({...plan,schema:"disdex-h48-stop8-certificate-plan/v2",killSwitchSha256,
   targetHypeGross:1.5,sizingAsset:"USDT",sizingAccount:"ASTER_FUTURES",certificateTtlMs:72*3600000})+"\n");
  const planSha256=createHash("sha256").update(scoped).digest("hex");
@@ -51,6 +56,22 @@ test("STOP8 purpose claim binds a separate control SHA to the immutable runtime 
  assert.throws(()=>prepareH48Stop8Certificate({...candidate,approval:{...claimed,goalActiveClaim:{...claimed.goalActiveClaim,runId:"99"}}}));
  assert.throws(()=>prepareH48Stop8Certificate({...candidate,ownerSignedToken:token({...payload,sourceSha:sha,planSha256})}));
  assert.throws(()=>prepareH48Stop8Certificate({...candidate,approval:{...claimed,goal:{...expected,strategyId:"H48_TIME_ONLY"}}}));
+ const permitRun="54321";
+ const permitApproval={...claimed,goalActiveClaim:{...claimed.goalActiveClaim,runId:permitRun}};
+ const permitInput={...candidate,runId:permitRun,approval:permitApproval,
+   ownerSignedToken:token({...payload,sourceSha:controlSha,planSha256,nonce:"2".repeat(32)}),
+   installedCertificate:out.certificateBytes,installedReceipt:out.receiptBytes,currentHold:hold};
+ const issued=prepareH48Stop8ScopedPermit(permitInput);
+ assert.equal(issued.orderAuthority,false);
+ assert.equal(issued.expiresAt,now+24*3600000-120000);
+ const permit=JSON.parse(issued.permitBytes.toString());
+ assert.deepEqual([permit.approvedSha,permit.planSha256,permit.killSwitchSha256,permit.approvalId],
+   [sha,planSha256,killSwitchSha256,id]);
+ assert.throws(()=>prepareH48Stop8ScopedPermit({...permitInput,currentHold:Buffer.concat([hold,Buffer.from(" ")])}),/HOLD_DIGEST_MISMATCH/);
+ assert.throws(()=>prepareH48Stop8ScopedPermit({...permitInput,installedReceipt:Buffer.from("{}")}),/IMMUTABLE_RECEIPT_NOT_ATTESTED/);
+ assert.throws(()=>prepareH48Stop8ScopedPermit({...permitInput,approval:{...permitApproval,
+   goalActiveClaim:{...permitApproval.goalActiveClaim,ordersEnabled:false}}}));
+ assert.throws(()=>prepareH48Stop8ScopedPermit({...permitInput,...candidate}),/ORDER_PERMIT_REQUIRES_SEPARATE_PROTECTED_RUN/);
 });
 test("missing limit, excessive slippage and old stop contract fail",()=>{
  for(const changed of [{maxEntryNotionalUsd:null},{maxSlippageBps:31},{residentStopRequired:false},{gross:{...plan.gross,hype:2}}])

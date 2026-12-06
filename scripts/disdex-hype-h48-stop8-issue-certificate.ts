@@ -3,10 +3,11 @@ import { lstat, mkdir, open } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { installH48CertificateOnly } from "../lib/hype-h48-stop8-certificate-installation";
-import { prepareH48Stop8Certificate } from "../lib/hype-h48-stop8-certificate-preparation";
+import { prepareH48Stop8Certificate, prepareH48Stop8ScopedPermit } from "../lib/hype-h48-stop8-certificate-preparation";
 import { validateH48CertificatePlan } from "../lib/hype-h48-stop8-certificate-plan";
 import { assertCurrentH48ScopedHold, H48_OWNER_PUBKEY, H48_STOP8_ROOT_DIR,
   H48_STOP8_RECEIPT_DIR } from "../lib/hype-h48-stop8-root-authority";
+import { RUNNER_ORDER_PERMIT_KILL_SWITCH_PATH } from "../lib/runner-order-permit";
 
 const RELEASES = "/home/deploy/disdex-trading/releases";
 const STAGING = "/var/lib/disdex/unified-deploy/h48-stop8-certificate-staging";
@@ -55,7 +56,7 @@ async function readToken() {
 async function main() {
   const [mode,sourceSha,planSha256,approvalId,runId,...extra] = process.argv.slice(2);
   if (process.platform !== "linux" || process.geteuid?.() !== 0) fail("ROOT_REQUIRED");
-  if (extra.length || !["--preflight","--publish"].includes(mode) || !SHA.test(sourceSha) ||
+  if (extra.length || !["--preflight","--publish","--permit-preflight"].includes(mode) || !SHA.test(sourceSha) ||
       !DIGEST.test(planSha256) || !UUID.test(approvalId) || !/^\d{1,20}$/.test(runId))
     fail("INVALID_INVOCATION");
   const release = join(RELEASES,sourceSha);
@@ -82,6 +83,17 @@ async function main() {
   if (matches.length !== 1) fail("APPROVAL_NOT_UNIQUE");
   const input = {sourceSha,runId,planBytes,trustedOwnerPublicPem,ownerSignedToken,now:Date.now(),
     approval:matches[0] as Parameters<typeof prepareH48Stop8Certificate>[0]["approval"]};
+  if(mode==="--permit-preflight"){
+    const [installedCertificate,installedReceipt,currentHold]=await Promise.all([
+      readTrusted(join(H48_STOP8_ROOT_DIR,sourceSha+".json"),16_384),
+      readTrusted(join(H48_STOP8_RECEIPT_DIR,sourceSha+".json"),16_384),
+      readTrusted(RUNNER_ORDER_PERMIT_KILL_SWITCH_PATH,65_536,true),
+    ]);
+    const result=prepareH48Stop8ScopedPermit({...input,now:Date.now(),installedCertificate,installedReceipt,currentHold});
+    console.log(JSON.stringify({status:"H48_STOP8_PERMIT_PREPARATION_ONLY",sourceSha,planSha256,
+      permitSha256:result.permitSha256,expiresAt:result.expiresAt,ordersEnabled:false,orderPermitIssued:false}));
+    return;
+  }
   const prepared = prepareH48Stop8Certificate(input);
   if (mode === "--preflight") {
     console.log(JSON.stringify({status:"H48_STOP8_CERTIFICATE_PREFLIGHT_ONLY",sourceSha,planSha256,

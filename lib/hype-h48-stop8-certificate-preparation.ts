@@ -4,7 +4,8 @@
  * trusted Owner public key, and exact HP-redeemed record before installation.
  */
 import {createHash} from "node:crypto";
-import {attestH48Stop8RootBundle,attestH48Stop8IssuanceReceipt,H48_STOP8_GOAL_BUNDLE_SCHEMA,H48_STOP8_ROOT_BUNDLE_SCHEMA,
+import {assertH48ScopedHold,attestH48Stop8RootBundle,attestH48Stop8IssuanceReceipt,attestH48Stop8ScopedOrderPermit,
+  H48_STOP8_GOAL_BUNDLE_SCHEMA,H48_STOP8_ROOT_BUNDLE_SCHEMA,
   type H48Stop8RootBundle} from "./hype-h48-stop8-root-authority";
 
 const OP="HYPE_STABLE4_H48_STOP8_LIVE";
@@ -82,4 +83,41 @@ export function prepareH48Stop8Certificate(input:{
  return {status:"OFFLINE_CERTIFICATE_BYTES_VALIDATED_NOT_INSTALLED" as const,certificateBytes,receiptBytes,
  certificateSha256:attested.certificateSha256,planSha256,orderAuthority:false as const,ordersEnabled:false as const,
  orderPermitIssued:false as const,productionChanged:false as const};
+}
+
+/** The caller must read the installed artifacts and current HOLD from their
+ * canonical Root paths. Preparation neither publishes nor activates a permit. */
+export function prepareH48Stop8ScopedPermit(input:Parameters<typeof prepareH48Stop8Certificate>[0]&{
+ installedCertificate:Uint8Array;installedReceipt:Uint8Array;currentHold:Buffer;
+}){
+ const {sourceSha,now,approval}=input;
+ const {plan,planSha256}=validateH48CertificatePlan(input.planBytes,sourceSha);
+ if(plan.schema!=="disdex-h48-stop8-certificate-plan/v2"||!plan.killSwitchSha256)
+   return fail("ORDER_PERMIT_REQUIRES_SCOPED_STOP8_PLAN");
+ // Independently check the current exact Owner claim and the older, already
+ // installed no-order certificate. The older certificate alone cannot mint a permit.
+ prepareH48Stop8Certificate(input);
+ assertH48ScopedHold(input.currentHold,plan.killSwitchSha256);
+ const attested=attestH48Stop8RootBundle({
+   bundle:JSON.parse(Buffer.from(input.installedCertificate).toString("utf8")),
+   rootCertificateBytes:input.installedCertificate,trustedOwnerEd25519PublicPem:input.trustedOwnerPublicPem,
+   sourceSha,planSha256,now,
+ });
+ assertH48CertificateMatchesPlan({planBytes:input.planBytes,sourceSha,planSha256,certificate:attested.bundle});
+ if(attested.bundle.approvalId!==approval.id)return fail("ORDER_PERMIT_OWNER_CERTIFICATE_MISMATCH");
+ const receipt=JSON.parse(Buffer.from(input.installedReceipt).toString("utf8"));
+ attestH48Stop8IssuanceReceipt({receipt,
+   rawBytes:input.installedReceipt,certificateSha256:attested.certificateSha256,approvedSha:sourceSha,
+   planSha256,approvalId:approval.id,issuedAt:attested.bundle.issuedAt});
+ if(receipt.runId===input.runId)return fail("ORDER_PERMIT_REQUIRES_SEPARATE_PROTECTED_RUN");
+ const expiry=Math.min(now+24*3_600_000,attested.bundle.expiresAt-48*3_600_000-120_000);
+ if(expiry<=now)return fail("ORDER_PERMIT_CERTIFICATE_CANNOT_COVER_OWNED_EXIT");
+ const permit={schema:"disdex-h48-stop8-scoped-order-permit/v2",approvedSha:sourceSha,planSha256,
+   certificateSha256:attested.certificateSha256,approvalId:approval.id,scope:SCOPE,operation:OP,
+   policy:POLICY,ordersEnabled:true,issuedAt:now,expiresAt:expiry,killSwitchSha256:plan.killSwitchSha256};
+ const permitBytes=Buffer.from(canonical(permit)+"\n");
+ attestH48Stop8ScopedOrderPermit({permit,rawBytes:permitBytes,certificateSha256:attested.certificateSha256,
+   approvedSha:sourceSha,planSha256,approvalId:approval.id,now,killSwitchSha256:plan.killSwitchSha256});
+ return {permitBytes,permitSha256:createHash("sha256").update(permitBytes).digest("hex"),
+   sourceSha,planSha256,expiresAt:expiry,orderAuthority:false as const};
 }
