@@ -4,7 +4,7 @@ import {mkdtemp,mkdir,readFile,writeFile,chmod,chown,link,symlink,rm} from "node
 import {join,resolve} from "node:path";
 import {pathToFileURL} from "node:url";
 import {execFileSync} from "node:child_process";
-import {directory,immutable,readH48Stop8RootArtifact} from "../lib/hype-h48-stop8-protected-input";
+import {directory,directoryWithMode,immutable,readH48Stop8RootArtifact} from "../lib/hype-h48-stop8-protected-input";
 
 const rootLinux=process.platform==="linux"&&process.getuid?.()===0&&process.getgid?.()===0;
 const fixture=async(fn:(dir:string)=>Promise<void>)=>{
@@ -113,7 +113,17 @@ test("Non-root Runner reads public artifacts but cannot read private issuance in
   "process.stdout.write(bytes);",
  ].join("\n");
  const out=execFileSync(process.execPath,["--experimental-strip-types","--input-type=module","-e",code],{
-  uid:65534,gid:65534,cwd:d,env:{PATH:process.env.PATH},encoding:"utf8",timeout:10000,
+  uid:65534,gid:65534,cwd:d,env:{PATH:process.env.PATH,NODE_ENV:"test"},encoding:"utf8",timeout:10000,
  });
  assert.equal(out,"offline fixture");
+}));
+
+test("Layout checks reject public/private directory mode drift",options,()=>publicFixture(async d=>{
+ await directoryWithMode(d,0o755);
+ await assert.rejects(directoryWithMode(d,0o700),/UNEXPECTED_DIRECTORY_MODE/);
+ const hidden=join(d,"private");await mkdir(hidden,{mode:0o700});
+ await directoryWithMode(hidden,0o700);
+ await chmod(hidden,0o710);
+ await assert.rejects(directoryWithMode(hidden,0o700),/UNEXPECTED_DIRECTORY_MODE/);
+ await assert.rejects(directoryWithMode(hidden,0o755),/PUBLIC_DIRECTORY_NOT_TRAVERSABLE/);
 }));

@@ -18,7 +18,7 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: HP route mocks and temporary certificate fixtures only
         run: |
-          node --import tsx --test tests/hype-h48-gpt04-hp-route-offline.test.mjs tests/hype-h48-gpt04-store-identity.test.ts tests/hype-h48-stop8-certificate-preparation.test.ts tests/stable4-h48-owner-approval-policy.test.ts
+          node --import tsx --test tests/hype-h48-gpt04-hp-route-offline.test.mjs tests/hype-h48-gpt04-store-identity.test.ts tests/hype-h48-gpt04-root-layout.test.ts tests/hype-h48-stop8-certificate-preparation.test.ts tests/stable4-h48-owner-approval-policy.test.ts
           python3 -B -m unittest discover -s tests -p test_h48_stop8_certificate_preflight.py
       - name: Linux issuer negative guard only (no production paths or issue mode)
         shell: bash
