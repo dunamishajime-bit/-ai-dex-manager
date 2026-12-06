@@ -326,22 +326,28 @@ class Stable4Dd30MonitorCutoverTest(unittest.TestCase):
             stage = pathlib.Path(directory)
             overlay = stage / "deploy" / "v4-staged-overlay"
             runtime = "scripts/v12-v4-production-runner.ts"
+            dependency = "lib/v12-v4-monitor-only.ts"
             support = "scripts/v4-rate-budget-support.ts"
             (stage / "scripts").mkdir()
+            (stage / "lib").mkdir()
             (stage / runtime).write_bytes(b"verified runtime")
+            (stage / dependency).write_bytes(b"exports collectV4MonitorReads")
             (overlay / "files").mkdir(parents=True)
             (overlay / "files" / "runner.ts.src").write_bytes(b"obsolete runtime")
+            (overlay / "files" / "monitor.ts.src").write_bytes(b"obsolete monitor")
             (overlay / "files" / "support.ts.src").write_bytes(b"required overlay")
             (overlay / "manifest.json").write_text(json.dumps({
                 "schema": "disdex-v4-staged-overlay/v1",
                 "baseSha": "53a0be396719f0284af4e11b35c66a4ac7d58f79",
                 "files": [
                     {"source": "files/runner.ts.src", "target": runtime},
+                    {"source": "files/monitor.ts.src", "target": dependency},
                     {"source": "files/support.ts.src", "target": support},
                 ],
             }), encoding="utf-8")
             materialize_v4_staged_overlay(stage, verified_archive_files=frozenset({runtime}))
             self.assertEqual((stage / runtime).read_bytes(), b"verified runtime")
+            self.assertEqual((stage / dependency).read_bytes(), b"exports collectV4MonitorReads")
             self.assertEqual((stage / support).read_bytes(), b"required overlay")
 
     def test_v4_kill_switch_block_is_accepted_as_safe_monitor_evidence(self):
