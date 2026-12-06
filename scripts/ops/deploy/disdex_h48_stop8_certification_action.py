@@ -1,6 +1,7 @@
 """Protected no-order transport for the H48 STOP8 Root issuer."""
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import os
@@ -52,6 +53,16 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def verified_source_digest(token, runtime, path):
+    value = api_json(f"https://api.github.com/repos/{REPO}/contents/{path}?ref={runtime}", token)
+    require(value.get("type") == "file" and value.get("encoding") == "base64"
+            and value.get("path") == path and type(value.get("size")) is int,
+            "H48_STOP8_IMMUTABLE_SOURCE_REQUIRED")
+    source = base64.b64decode("".join(value["content"].split()), validate=True)
+    require(0 < len(source) == value["size"] <= 262_144, "H48_STOP8_IMMUTABLE_SOURCE_INVALID")
+    return digest(source)
+
+
 def load_campaign(root, control, goal_id):
     actual = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
     require(actual == control, "H48_STOP8_CONTROL_SHA_MISMATCH")
@@ -90,6 +101,12 @@ def main(env):
     require(int(port) in range(1, 65536) and env.get("H48_VPS_HOST") == HOST, "H48_STOP8_VPS_IDENTITY_MISMATCH")
     runtime, goal_hash, plan_hash, plan = load_campaign(Path.cwd() / "owner-plan-candidate", control, goal_id)
     verify_runtime_ci(env["H48_GITHUB_TOKEN"], runtime_ci, runtime)
+    runtime_digests = [
+        verified_source_digest(env["H48_GITHUB_TOKEN"], runtime, path)
+        for path in ("scripts/disdex-hype-h48-stop8-issue-certificate.ts",
+                     "scripts/disdex-hype-h48-native-live.ts")
+    ] if mode == "publish" else []
+    installer = Path(__file__).with_name("disdex_h48_stop8_native_unit.py").read_text(encoding="utf-8")
 
     def bridge(action, **body):
         result = api_json(f"https://{HOST}/api/system/deploy-approval", env["H48_OWNER_BRIDGE"],
@@ -131,6 +148,14 @@ def main(env):
             require(reply.get("candidateSha") == control and reply.get("signedPlanSha256") == plan_hash
                     and reply.get("ordersEnabled") is True and reply.get("runId") == run, "H48_STOP8_CLAIM_IDENTITY_MISMATCH")
             token = check(reply.get("token"), r"[A-Za-z0-9+/]{1,16382}={0,2}", "H48_STOP8_TOKEN_INVALID")
+            if mode == "publish":
+                metadata = json.loads(remote(["python3", "-c", installer, "normalize-release-group",
+                                              runtime, *runtime_digests], capture=True).stdout)
+                require(metadata.get("status") == "H48_STOP8_IMMUTABLE_ARTIFACTS_VERIFIED"
+                        and metadata.get("sourceSha") == runtime and metadata.get("ordersEnabled") is False
+                        and all(type(metadata.get(k)) is int and metadata[k] == 0
+                                for k in ("ordersSent", "cancelsSent", "positionChangesSent")),
+                        "H48_STOP8_IMMUTABLE_RECEIPT_INVALID")
             root_mode = "permit-preflight" if mode == "prepare-unit" else mode
             response = remote(["python3", "-c", RUN_ROOT, "--" + root_mode, runtime, plan_hash, goal_id, run],
                               token.encode("ascii"), capture=True)
@@ -145,8 +170,8 @@ def main(env):
                     and receipt.get("orderPermitIssued") is False, "H48_STOP8_ROOT_RECEIPT_INVALID")
             print(f"{expected} runtime={runtime} ordersEnabled=false", flush=True)
             if mode == "prepare-unit":
-                installer = Path(__file__).with_name("disdex_h48_stop8_native_unit.py").read_text(encoding="utf-8")
-                installed = json.loads(remote(["python3", "-c", installer, runtime, plan_hash], capture=True).stdout)
+                installed = json.loads(remote(["python3", "-c", installer, "prepare-unit",
+                                               runtime, plan_hash], capture=True).stdout)
                 require(installed.get("status") == "H48_STOP8_INACTIVE_NATIVE_UNIT_PREPARED"
                         and installed.get("sourceSha") == runtime and installed.get("planSha256") == plan_hash
                         and installed.get("ordersEnabled") is False and installed.get("orderPermitIssued") is False
