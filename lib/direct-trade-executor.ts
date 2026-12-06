@@ -578,10 +578,11 @@ export class AsterDirectTradeExecutor implements DirectTradeExecutor {
             throw new Error(`Notional ${notional.toFixed(4)} is below Aster minimum ${minNotional} for ${symbol}.`);
         }
         const precision = Math.min(12, Math.max(decimalPlaces(stepSize), row.quantityPrecision ?? 0));
+        const fixedQuantity = quantity.toFixed(precision);
         return {
             symbol: row.symbol,
             quantity,
-            quantityText: quantity.toFixed(precision).replace(/\.?0+$/, ""),
+            quantityText: precision > 0 ? fixedQuantity.replace(/\.?0+$/, "") : fixedQuantity,
             minQuantity,
             maxQuantity,
             stepSize,
