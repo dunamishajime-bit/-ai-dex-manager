@@ -1,0 +1,35 @@
+{
+  "audit": {
+    "classification": "ARCHIVED_NORMALIZED_SIGNED_DIAGNOSTIC_SUMMARY_CORROBORATION_ONLY",
+    "comparison": {
+      "bracketPoints": 2,
+      "flatMatches": 2,
+      "interveningCapturedEvents": 0,
+      "nearestCapturedEventDistanceMs": 1239708,
+      "observedAtUtc": "2026-10-09T09:35:46.708000+00:00",
+      "venueClockDifferenceMs": 59,
+      "walletExactMatches": 2,
+      "zeroUnrealizedMatches": 2
+    },
+    "conditionalMtmSha256": "f29f065a001b66eef45a14317cc7ed30adfde3478c349b4f3681acc21cc579a7",
+    "formalDdAdmissible": false,
+    "historicalModeVerified": false,
+    "historicalOpeningStateVerified": false,
+    "limitations": [
+      "Archived normalized summary, not stored raw signed API pages",
+      "Only one historical timestamp and conditional USDT replay; does not establish inception, complete history, non-USDT value or continuous observation",
+      "No historical ownership, financial inheritance, formal DD or order authorization"
+    ],
+    "officialAccountObservation": false,
+    "orderAuthority": false,
+    "ownerCertified": false,
+    "relativeEventsSha256": "e2f61d3d78f417bfe1f0dfc82aa30f9852f41aa49389402f2d0c20d9b5ae3deb",
+    "resetAllowed": false,
+    "schema": "h48-gpt01-archived-oct09-anchor/v1",
+    "sourceCommit": "b984965b7e2ed88a7aeeb8ef8b000203dfaadb99",
+    "sourceGitBlob": "334e11db7227e008c63a67f9d0f06b79b6882a19",
+    "sourcePath": "docs/ops/v12-v4-cert-20261009/resume-signed-account.json",
+    "sourceSha256": "0d04069d6996293e857a4b1b59303a21cb92becef85492f3bb6089058e76d332"
+  },
+  "fixtureTestsPassed": 15
+}
