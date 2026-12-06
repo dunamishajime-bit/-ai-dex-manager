@@ -57,7 +57,13 @@
     "lib/idle-priority-short-runner.ts": "6c309fcfaf85db75b2e24ceb855abd8e7295575a503fe42aa6528893735add8a",
     "config/idlePriorityShortRuntime.ts": "109a1138dee5783994282e2d5ea30f83d6ef98b3b732a82582626e58663682f6",
     "lib/stable4-cumulative-dd-ledger.ts": "f600957d23a6c0c7e1b50e80494a8dd8af743348c69a73f3e00dfc59050290a4",
-    "lib/disdex-runner-cumulative-dd.ts": "810e5d50ba0d55ba1744d91e2b65b2c16b00a3389304322bad9ffc677b80db7c"
+    "lib/disdex-runner-cumulative-dd.ts": "810e5d50ba0d55ba1744d91e2b65b2c16b00a3389304322bad9ffc677b80db7c",
+    "scripts/disdex_stable4_preorder_bridge.py": "56302ee7e3bcacb3daa2c009ef204e04bd44b748f5be166fbe71b5b5ad97a16f",
+    "scripts/disdex-stable4-python-order-preflight.ts": "ff25794d1c21414d1041f6e96c2b48a0d46bb48c9dd7eb4980c6f0e86a71c601",
+    "scripts/disdex_aster_shared_nonce.py": "1488877efa8cb0180a409d735af96dc02aaac6a466a2ec0c039017f2fb421243",
+    "scripts/disdex_v13d_v11eq_stock_live_engine.py": "50fc361080c80a3149fb83dbf78c955951eece01cf293cc97c753242e5317de1",
+    "scripts/disdex_v52_aster_only_live_engine.py": "d41fab23c0cc1f8442c147c6b612c6f2574413ee02e46033924ce4e331c7a036",
+    "scripts/disdex-stable4-live-dd-writer.ts": "bd449b2f6eea0606b80fa814f9010a62385b31707d6573e98b3e53b13f4b2d8a"
   },
   "stopExitSafetySourceRestored": true,
   "unresolvedRealSystemState": [

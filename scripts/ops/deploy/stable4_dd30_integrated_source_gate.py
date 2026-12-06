@@ -10,6 +10,12 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 MANIFEST = ROOT / "docs/production/STABLE4_DD30_INTEGRATED_SOURCE_MANIFEST_20261123.json"
 REQUIRED_TOKENS = {
+    "scripts/disdex_stable4_preorder_bridge.py": ["prepare_signed_order","STABLE4_PY_BRIDGE_SOURCE_MISMATCH"],
+    "scripts/disdex-stable4-python-order-preflight.ts": ["hasValidRunnerOrderPermit","assertCurrentStable4PreOrderDd"],
+    "scripts/disdex_aster_shared_nonce.py": ["next_signer_nonce","_NONCE_SCRIPT"],
+    "scripts/disdex_v13d_v11eq_stock_live_engine.py": ["prepare_stable4_signed_order","next_aster_signer_nonce"],
+    "scripts/disdex_v52_aster_only_live_engine.py": ["stable4_entry_readiness","stable4_permit_is_valid"],
+    "scripts/disdex-stable4-live-dd-writer.ts": ["Stable4LiveDdWriter","STABLE4_DD_BASELINE_NOT_ROOT_PINNED"],
     "lib/aster-venue-json.ts": ["parseVenueJson","Number.MAX_SAFE_INTEGER"],
     "lib/stable4-live-preorder-dd.ts": ["prepareStable4SignedOrder","assertCurrentStable4PreOrderDd","Stable4PreOrderRejection"],
     "lib/stable4-live-accounting.ts": ["reconcileStable4LiveMark","ACCOUNT_RECONCILIATION_FAILED"],

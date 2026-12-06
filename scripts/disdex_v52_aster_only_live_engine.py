@@ -10,6 +10,11 @@ import time
 from pathlib import Path
 
 import disdex_v52_aster_only_legacy_engine as legacy
+from disdex_stable4_preorder_bridge import (
+    Stable4EntryBlocked,
+    entry_readiness as stable4_entry_readiness,
+    permit_is_valid as stable4_permit_is_valid,
+)
 from disdex_strict_portfolio_planner import (
     EPSILON,
     STRICT_CAPS,
@@ -49,6 +54,14 @@ class V52AsterOnlyEngine(legacy.V52AsterOnlyEngine):
         monitor_only = base.bool_env("DISDEX_V52_MONITOR_ONLY", False)
         if self.live and not monitor_only:
             assert_strict_live_configuration()
+
+    def kill_switch(self):
+        payload = super().kill_switch()
+        # The raw GLOBAL HOLD is never edited. Only this V52 consumer may
+        # pass its exact Root-issued scope/source/plan/digest permit.
+        if self.live and payload and self._verified_stable4_global_hold(payload) and stable4_permit_is_valid():
+            return None
+        return payload
 
     def save(self) -> None:
         # Additional state release identity consumed only by cross-runner V4
@@ -467,6 +480,13 @@ class V52AsterOnlyEngine(legacy.V52AsterOnlyEngine):
         # Set only for a block that happened before any V52 order was submitted.
         # The tick loop may safely retry such a decision inside the same entry window.
         self._v52_last_entry_blocked_before_order = False
+        if self.live:
+            try:
+                stable4_entry_readiness()
+            except Stable4EntryBlocked:
+                self._v52_last_entry_blocked_before_order = True
+                self.log("v52-local-dd-or-permit-entry-blocked", slot=slot)
+                return False
         snapshot = self._pending_adjusted_snapshot(self.gross_snapshot())
         self.assert_gross_safe(snapshot)
         slot_cap = self.v11_gross_cap if slot == V11_SLOT else self.v50_gross_cap

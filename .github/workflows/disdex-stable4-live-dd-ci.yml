@@ -2,6 +2,13 @@ name: STABLE4 live DD and operational contract (NO LIVE)
 on:
   pull_request:
     paths:
+      - "scripts/disdex_stable4_preorder_bridge.py"
+      - "scripts/disdex-stable4-python-order-preflight.ts"
+      - "scripts/disdex_aster_shared_nonce.py"
+      - "scripts/disdex_v13d_v11eq_stock_live_engine.py"
+      - "scripts/disdex_v52_aster_only_live_engine.py"
+      - "tests/test_stable4_python_*.py"
+      - "tests/aster-python-nonce-parity.test.ts"
       - "lib/stable4-live-*.ts"
       - "lib/aster-v3-client.ts"
       - "lib/aster-venue-json.ts"
@@ -37,5 +44,7 @@ jobs:
           npx tsx --test tests/v12-v4-durable-orders.test.ts tests/v12-v4-durable-venue-id.test.ts
           npx tsx tests/aster-v3-client-nonce.test.ts
           npx tsx tests/aster-418-fail-closed.test.ts
+          npx tsx tests/aster-python-nonce-parity.test.ts
+          python3 -m unittest discover -s tests -p test_stable4_python_*.py
           npx tsc --noEmit
           python3 -m unittest discover -s tests -p test_stable4_dd30_integrated_source_gate.py
