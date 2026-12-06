@@ -329,6 +329,26 @@ class Stable4RunnerBundleTests(unittest.TestCase):
                         tsx=candidate / "node_modules" / ".bin" / "tsx",
                     )
 
+    def test_readiness_release_requires_root_and_nonwritable_deploy_group_assets(self):
+        for group, owner, permissions, metadata_allowed, accepted in (
+            (1000, 0, 0o2555, True, True),
+            (1000, 0, 0o2555, False, False),
+            (1000, 1000, 0o2555, True, False),
+            (1000, 0, 0o2575, True, False),
+            (1000, 0, 0o2755, True, False),
+            (1002, 0, 0o2555, True, False),
+            (0, 0, 0o2555, False, True),
+        ):
+            with self.subTest(group=group, owner=owner, permissions=permissions, readiness=metadata_allowed):
+                directory = mock.Mock()
+                directory.lstat.return_value = mock.Mock(st_uid=owner, st_gid=group, st_mode=stat.S_IFDIR | permissions)
+                directory.is_symlink.return_value = False
+                if accepted:
+                    gate.trusted_dir(directory, allow_readiness_deploy_group=metadata_allowed)
+                else:
+                    with self.assertRaisesRegex(ValueError, "ROOT_DIR_INVALID"):
+                        gate.trusted_dir(directory, allow_readiness_deploy_group=metadata_allowed)
+
     @unittest.skipIf(os.name == "nt", "Symlink-chain trust is exercised on Linux CI")
     def test_fet_tsx_runtime_rejects_writable_target(self):
         with tempfile.TemporaryDirectory() as temp_dir:
