@@ -4,7 +4,7 @@ import { canonicalJson } from "@/lib/deploy-approval-token";
 /**
  * One Owner approval for the six non-HYPE STABLE4 Runner permits.
  *
- * HYPE is intentionally absent: it has the separate H48_TIME_ONLY policy and
+ * HYPE is intentionally absent: it has the separate H48 STOP8 policy and
  * certificate/permit path.  The bundle source SHA is the reviewed STABLE4
  * production anchor; the per-Runner release SHAs below remain immutable and
  * are checked again by the Root transaction before any permit is installed.
@@ -13,7 +13,7 @@ export const STABLE4_RUNNER_BUNDLE_OPERATION =
   "STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE" as const;
 export const STABLE4_RUNNER_BUNDLE_SCOPE = "STABLE4_SCOPED_RUNNERS" as const;
 export const STABLE4_RUNNER_BUNDLE_SOURCE_SHA =
-  "0fa659ac6ee7456b3ef45b080a99588f031bfdb0" as const;
+  "e19a46af9c8f1e64e3bf72861fbb7b773ecb10f4" as const;
 
 export type Stable4RunnerBundleEntry = {
   runner: "FET_BRK48_RESIDUAL" | "IDLE_PRIORITY_SHORT" | "PENGU_V8" |
@@ -29,7 +29,7 @@ export const STABLE4_RUNNER_BUNDLE_ENTRIES: readonly Stable4RunnerBundleEntry[] 
   {
     runner: "FET_BRK48_RESIDUAL",
     sourceSha: STABLE4_RUNNER_BUNDLE_SOURCE_SHA,
-    planSha256: "40331339c89e86617a94b054cf22c32d3dc930369d75ff4d7bc441ae2d8528e5",
+    planSha256: "ce9579c96a0294987611688f73f191606f5c1c60fac678f07b2d6dbc3b2355e9",
     scope: "FET_BRK48_RESIDUAL",
     operation: "FET_BRK48_RESIDUAL_SCOPED_ORDER_ENABLE",
     unitTemplate: "disdex-fet-brk48@{sha}.service",
@@ -37,7 +37,7 @@ export const STABLE4_RUNNER_BUNDLE_ENTRIES: readonly Stable4RunnerBundleEntry[] 
   {
     runner: "IDLE_PRIORITY_SHORT",
     sourceSha: STABLE4_RUNNER_BUNDLE_SOURCE_SHA,
-    planSha256: "40331339c89e86617a94b054cf22c32d3dc930369d75ff4d7bc441ae2d8528e5",
+    planSha256: "ce9579c96a0294987611688f73f191606f5c1c60fac678f07b2d6dbc3b2355e9",
     scope: "IDLE_PRIORITY_SHORT",
     operation: "IDLE_PRIORITY_SHORT_SCOPED_ORDER_ENABLE",
     unitTemplate: "disdex-idle-priority-short@{sha}.service",
@@ -45,7 +45,7 @@ export const STABLE4_RUNNER_BUNDLE_ENTRIES: readonly Stable4RunnerBundleEntry[] 
   {
     runner: "PENGU_V8",
     sourceSha: STABLE4_RUNNER_BUNDLE_SOURCE_SHA,
-    planSha256: "40331339c89e86617a94b054cf22c32d3dc930369d75ff4d7bc441ae2d8528e5",
+    planSha256: "ce9579c96a0294987611688f73f191606f5c1c60fac678f07b2d6dbc3b2355e9",
     scope: "PENGU_V8",
     operation: "PENGU_V8_SCOPED_ORDER_ENABLE",
     unitTemplate: "disdex-pengu-dual-ls-v2@{sha}.service",
@@ -53,7 +53,7 @@ export const STABLE4_RUNNER_BUNDLE_ENTRIES: readonly Stable4RunnerBundleEntry[] 
   {
     runner: "QUALITY102_CAUSAL_V1",
     sourceSha: STABLE4_RUNNER_BUNDLE_SOURCE_SHA,
-    planSha256: "40331339c89e86617a94b054cf22c32d3dc930369d75ff4d7bc441ae2d8528e5",
+    planSha256: "ce9579c96a0294987611688f73f191606f5c1c60fac678f07b2d6dbc3b2355e9",
     scope: "QUALITY102_CAUSAL_V1",
     operation: "QUALITY102_CAUSAL_V1_SCOPED_ORDER_ENABLE",
     unitTemplate: "disdex-quality102-causal-v1@{sha}.service",
@@ -61,7 +61,7 @@ export const STABLE4_RUNNER_BUNDLE_ENTRIES: readonly Stable4RunnerBundleEntry[] 
   {
     runner: "V12_V4",
     sourceSha: STABLE4_RUNNER_BUNDLE_SOURCE_SHA,
-    planSha256: "40331339c89e86617a94b054cf22c32d3dc930369d75ff4d7bc441ae2d8528e5",
+    planSha256: "ce9579c96a0294987611688f73f191606f5c1c60fac678f07b2d6dbc3b2355e9",
     scope: "V12_V4",
     operation: "V12_V4_SCOPED_ORDER_ENABLE",
     unitTemplate: "disdex-v12-v4@{sha}.service",
@@ -69,7 +69,7 @@ export const STABLE4_RUNNER_BUNDLE_ENTRIES: readonly Stable4RunnerBundleEntry[] 
   {
     runner: "V52",
     sourceSha: STABLE4_RUNNER_BUNDLE_SOURCE_SHA,
-    planSha256: "40331339c89e86617a94b054cf22c32d3dc930369d75ff4d7bc441ae2d8528e5",
+    planSha256: "ce9579c96a0294987611688f73f191606f5c1c60fac678f07b2d6dbc3b2355e9",
     scope: "V52",
     operation: "V52_SCOPED_ORDER_ENABLE",
     unitTemplate: "disdex-v52-aster-only@{sha}.service",

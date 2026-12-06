@@ -48,6 +48,11 @@ def hold():
 
 
 class RunnerScopedOrderEnableTests(unittest.TestCase):
+    def setUp(self):
+        # These tests render synthetic unit identities. The real manifest and
+        # byte-digest checks run in test_stable4_v52_bridge_launch.py.
+        self.enterContext(mock.patch.object(gate, "_verified_v52_bridge_sha256", return_value="a" * 64))
+
     def test_rate_budget_wait_requires_three_quiet_samples_before_signed_get(self):
         path = Path("fixture-aster-rate-budget.json")
         state = json.dumps({
