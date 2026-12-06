@@ -710,7 +710,7 @@ class Stable4RunnerBundleTests(unittest.TestCase):
                                capture_output=True, text=True, check=True)
 
 
-    def test_pengu_dropin_grants_only_exact_live_state_directory(self):
+    def test_dropin_grants_only_live_tick_and_named_pengu_state_directories(self):
         for entry in gate.BUNDLE_ENTRIES:
             with self.subTest(runner=entry["runner"]):
                 text = gate.build_dropin(
@@ -719,8 +719,10 @@ class Stable4RunnerBundleTests(unittest.TestCase):
                     overlay_source=Path("/overlay"), base_target=Path("/base"),
                     env_file=Path("/permit.env")).decode()
                 paths = [line for line in text.splitlines() if line.startswith("ReadWritePaths=")]
-                self.assertEqual(paths, ["ReadWritePaths=/var/lib/disdex/pengu-dual-ls-v2"]
-                                 if entry["runner"] == "PENGU_V8" else [])
+                expected = ["ReadWritePaths=/var/lib/disdex/runner-health/ticks"]
+                if entry["runner"] == "PENGU_V8":
+                    expected.insert(0, "ReadWritePaths=/var/lib/disdex/pengu-dual-ls-v2")
+                self.assertEqual(paths, expected)
                 self.assertNotIn("ProtectSystem=false", text)
                 self.assertNotIn("ReadWritePaths=/var/lib/disdex\\n", text)
 
