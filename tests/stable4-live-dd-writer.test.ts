@@ -41,3 +41,21 @@ test('a new reconciliation never republishes a previous healthy status before si
   await w.step(4000);assert.notEqual(observed,'RECONCILED');
  }finally{await rm(dir,{recursive:true,force:true});}
 });
+
+test('the retained USDF balance stays outside USDT equity and must match after restart', async()=>{
+ const dir=await mkdtemp(join(tmpdir(),'dd-usdf-writer-'));
+ try{
+  const v=venue(), b={...baseline,retainedUsdfDust:'0.0015'};
+  let dust='0.00150000';
+  v.client.getBalances=async()=>[{asset:'USDT',balance:'100'},{asset:'USDF',balance:dust}];
+  await new Stable4LiveDdWriter(dir,b,v.client).step(2000);
+  const healthy=JSON.parse(await readFile(join(dir,'dd-ledger.json'),'utf8'));
+  assert.equal(healthy.state.accountEquityUsd,100);
+  assert.equal(healthy.liveEvidence.status,'RECONCILED');
+  dust='0.00150001';
+  await assert.rejects(new Stable4LiveDdWriter(dir,b,v.client).step(3000),/USDF_DUST_CHANGED/);
+  const blocked=JSON.parse(await readFile(join(dir,'dd-ledger.json'),'utf8'));
+  assert.equal(blocked.state.updatedAt,2000);
+  assert.equal(blocked.liveEvidence.status,'UNRECONCILED');
+ }finally{await rm(dir,{recursive:true,force:true});}
+});

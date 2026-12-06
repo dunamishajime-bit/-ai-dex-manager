@@ -5,6 +5,7 @@ import {randomUUID,createHash} from "node:crypto";
 import {Stable4CumulativeDdLedger,type Stable4CumulativeDdSnapshot} from "./stable4-cumulative-dd-ledger";
 import {RUNNER_DD_IDS,type RunnerDdObservation} from "./disdex-runner-cumulative-dd";
 import {reconcileStable4LiveMark,exactVenueId,type LiveDdBaseline,type LiveOwnedOrder} from "./stable4-live-accounting";
+import {readStable4DdWallet} from "./stable4-live-dd-baseline";
 import type {Stable4LiveIntent} from "./stable4-live-preorder-dd";
 type Row=Record<string,unknown>;
 export interface Stable4ReadOnlyAccountClient{
@@ -15,7 +16,6 @@ export interface Stable4ReadOnlyAccountClient{
 }
 type Book={schema:"stable4-live-private-book/v1";baselineAt:number;orders:Record<string,LiveOwnedOrder>;fills:Record<string,Row>;income:Record<string,Row>;incomeFetchedUntil:number;tradeCursors:Record<string,string>;committedExternalFlow:number;committedLedger?:Stable4CumulativeDdSnapshot & {liveEvidence?:Record<string,unknown>};backfillFrom?:number};
 function rows(x:unknown):Row[]{if(!Array.isArray(x)||x.some(r=>!r||typeof r!=="object"||Array.isArray(r)))throw Error("STABLE4_LIVE_SIGNED_ROWS_INVALID");return x;}
-function number(x:unknown):number{if((typeof x!=="string"&&typeof x!=="number")||(typeof x==="string"&&!x.trim())||!Number.isFinite(Number(x)))throw Error("STABLE4_LIVE_NUMBER_INVALID");return Number(x);}
 async function exists(path:string){try{await stat(path);return true;}catch(e){if(e&&typeof e==="object"&&"code"in e&&e.code==="ENOENT")return false;throw e;}}
 export async function atomicLiveState(path:string,value:unknown):Promise<void>{
  const tmp=path+"."+process.pid+"."+randomUUID()+".tmp";
@@ -119,11 +119,10 @@ export class Stable4LiveDdWriter{
   }
   book.incomeFetchedUntil=atMs;
   const [balanceRaw,positionRaw]=await Promise.all([this.client.getBalances(),this.client.getPositions()]);
-  const balances=rows(balanceRaw),positions=rows(positionRaw),usdt=balances.filter(b=>b.asset==="USDT");
-  if(usdt.length!==1)throw Error("STABLE4_LIVE_USDT_BALANCE_UNVERIFIED");
-  for(const b of balances)if(b.asset!=="USDT"&&number(b.balance??b.crossWalletBalance)!==0)throw Error("STABLE4_LIVE_MULTI_ASSET_UNVERIFIED");
+  const wallet=readStable4DdWallet(balanceRaw),positions=rows(positionRaw);
+  if(wallet.retainedUsdfDust!==this.baseline.retainedUsdfDust)throw Error("STABLE4_LIVE_USDF_DUST_CHANGED");
   try{
-   const result=reconcileStable4LiveMark({baseline:this.baseline,atMs,walletBalance:number(usdt[0].balance??usdt[0].crossWalletBalance),
+   const result=reconcileStable4LiveMark({baseline:this.baseline,atMs,walletBalance:wallet.usdtWalletBalance,
     orders:Object.values(book.orders),fills:Object.values(book.fills),income:Object.values(book.income),positions});
    const observation={...result.observation,externalNetFlowUsd:result.cumulativeExternalFlowUsd-book.committedExternalFlow};
    ledger.update(observation);book.committedExternalFlow=result.cumulativeExternalFlowUsd;delete book.backfillFrom;

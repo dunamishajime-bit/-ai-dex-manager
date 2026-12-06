@@ -10,3 +10,23 @@ test('missing signed evidence, orders, nonzero position, stale marks and balance
   const s=samples();change(s);assert.throws(()=>buildFlatLiveDdBaseline(s,sha,goal,now));
  }
 });
+
+test('stable signed USDF dust is pinned without increasing USDT equity',()=>{
+ const s=samples();
+ for(const x of s)x.balances.push({asset:'USDF',balance:'0.00150000'});
+ const b=buildFlatLiveDdBaseline(s,sha,goal,now);
+ assert.equal(b.equityUsd,100);
+ assert.equal(b.retainedUsdfDust,'0.0015');
+});
+test('a change in dust, oversize balance, or other collateral still blocks initialization',()=>{
+ for(const [asset,amount,last] of [
+  ['USDF','0.0015','0.00150001'],['USDF','0.002000000000000001','0.002000000000000001'],
+  ['USDF','0.0015','0'],['USDF','0.0015',null],['USDF','-0.0015','-0.0015'],
+  ['USDC','0.0015','0.0015']
+ ]){
+  const s=samples();
+  for(const x of s)x.balances.push({asset,balance:amount});
+  if(last===null)s[2].balances.pop(); else s[2].balances[1].balance=last;
+  assert.throws(()=>buildFlatLiveDdBaseline(s,sha,goal,now),/ASSETS_UNVERIFIED/);
+ }
+});

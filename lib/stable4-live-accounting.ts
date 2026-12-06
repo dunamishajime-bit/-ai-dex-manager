@@ -1,6 +1,6 @@
 import {createHash} from "node:crypto";
 import {RUNNER_DD_IDS,type RunnerDdId,type RunnerDdObservation} from "./disdex-runner-cumulative-dd";
-export type LiveDdBaseline={schema:"stable4-live-baseline/v1";atMs:number;releaseSha:string;equityUsd:number;ownerGoalId:string};
+export type LiveDdBaseline={schema:"stable4-live-baseline/v1";atMs:number;releaseSha:string;equityUsd:number;ownerGoalId:string;retainedUsdfDust?:string};
 export type LiveOwnedOrder={runner:RunnerDdId;symbol:string;clientOrderId:string;orderId:string;reduceOnly:boolean};
 type Row=Record<string,unknown>;
 function fail(reason:string):never {throw Error("STABLE4_LIVE_ACCOUNTING_"+reason);}
