@@ -1,0 +1,54 @@
+{
+  "accountingSourceSha": "2609d22c25e20ea048eb6eca5be477c88597ff9c",
+  "baselineAfterHistoricalStudyEnd": true,
+  "baselineAtMs": 1796550648606,
+  "baselineAtUtc": "2026-12-06T09:50:48.606Z",
+  "bindingRuntimeShas": [
+    "2543f5c53c8da47c01d08be0999fa7513cf75525",
+    "11aae8ed3f5bad555dd71cb997c27a28b51b8fc3"
+  ],
+  "capturedAtMs": 1796569279662,
+  "capturedAtUtc": "2026-12-06T15:01:19.662Z",
+  "checks": [
+    "EXTERNAL_DISCOVERY_PIN",
+    "RAW_SHA256_AND_BYTES",
+    "STRICT_JSON",
+    "EXACT_FILE_SET",
+    "BASELINE_LEDGER_BINDING_IDENTITIES",
+    "FINITE_DD_ROWS",
+    "OBSERVED_WRITER_IDENTITY"
+  ],
+  "conclusion": "OBSERVED_POST_BASELINE_LINEAGE_METADATA_CONSISTENT",
+  "ddCalculated": false,
+  "discoverySha256": "fbc5cf0071b684a2dba0c02213c86c7eafb02606cff93dbae27630c68f38d0b4",
+  "financialInheritanceCertified": false,
+  "formalDdAdmissible": false,
+  "historicalInceptionCertified": false,
+  "historicalRunnerPnlCertified": false,
+  "historicalStudyEndMs": 1795851274918,
+  "historicalStudyEndUtc": "2026-11-28T07:34:34.918Z",
+  "ledgerAgeAtCaptureMs": 5120,
+  "ledgerUpdatedAtMs": 1796569274542,
+  "limitations": [
+    "Single snapshot cannot prove before/after carry or absence of a prior reset.",
+    "Baseline signed observation originals are not included in these 16 files.",
+    "Reported uid/gid/mode are observations, not verification of every ancestor's trust.",
+    "Hashes bind supplied bytes; provenance still depends on the independently pinned capture.",
+    "Only the exact 16 named originals are audited; this is not an exhaustive VPS discovery proof.",
+    "Private book, intents and historical account marks are outside this input; no financial replay."
+  ],
+  "liveEvidenceCounts": {
+    "incomeRows": 0,
+    "openPositions": 0,
+    "ownedFills": 0
+  },
+  "orderAuthority": false,
+  "reportedWriterRestarts": 0,
+  "schema": "gpt01-vps-baseline-lineage-audit/v1",
+  "status": "PASS",
+  "verifiedBindings": 14,
+  "verifiedRawBytes": 6066,
+  "verifiedRawFiles": 16,
+  "verifiedRunnerCount": 7,
+  "writerPid": 1201684
+}

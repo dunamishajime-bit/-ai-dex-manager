@@ -1,0 +1,394 @@
+{
+  "batchClockDifferenceLimitMs": 5000,
+  "classification": "ARCHIVED_ACCOUNT_STATE_CORROBORATION_OF_CONDITIONAL_REPLAY_ONLY",
+  "comparedObservations": 18,
+  "comparisons": [
+    {
+      "capturedEventsInUnionBracket": 0,
+      "classification": "ARCHIVED_NORMALIZED_DIAGNOSTIC",
+      "clockDifferenceMs": 2062,
+      "conditionalMinuteTimes": [
+        1789703040000,
+        1789703100000
+      ],
+      "observedAtUtc": "2026-09-18T03:44:43.550000+00:00",
+      "positionClockComparisons": 2,
+      "positionExactMatches": 2,
+      "reportedNonzeroPositions": 1,
+      "reportedOpenOrders": 2,
+      "sourceSha256": "b05ae1602abaa17f849cefbb998b015a7c70346d60cd18a9af4bcca74861ee12",
+      "storedPositionRows": 1,
+      "venueTimeUtc": "2026-09-18T03:44:41.488000+00:00",
+      "walletBracketComparisons": 4,
+      "walletExactMatches": 4
+    },
+    {
+      "capturedEventsInUnionBracket": 0,
+      "classification": "ARCHIVED_NORMALIZED_DIAGNOSTIC_IN_FRAMED_STDOUT",
+      "clockDifferenceMs": 2274,
+      "conditionalMinuteTimes": [
+        1789706880000,
+        1789706940000
+      ],
+      "observedAtUtc": "2026-09-18T04:48:43.051000+00:00",
+      "positionClockComparisons": 2,
+      "positionExactMatches": 2,
+      "reportedNonzeroPositions": 1,
+      "reportedOpenOrders": 2,
+      "sourceObservationOrdinal": 1,
+      "sourceSha256": "6725ec6edf88a8ee7fa7238b5982d6f46dd6a5e7594ba061efde6076ca2f2458",
+      "storedPositionRows": 1,
+      "venueTimeUtc": "2026-09-18T04:48:40.777000+00:00",
+      "walletBracketComparisons": 4,
+      "walletExactMatches": 4
+    },
+    {
+      "capturedEventsInUnionBracket": 0,
+      "classification": "ARCHIVED_NORMALIZED_DIAGNOSTIC_IN_FRAMED_STDOUT",
+      "clockDifferenceMs": 504,
+      "conditionalMinuteTimes": [
+        1789706880000,
+        1789706940000
+      ],
+      "observedAtUtc": "2026-09-18T04:48:46.996000+00:00",
+      "positionClockComparisons": 2,
+      "positionExactMatches": 2,
+      "reportedNonzeroPositions": 1,
+      "reportedOpenOrders": 2,
+      "sourceObservationOrdinal": 2,
+      "sourceSha256": "6725ec6edf88a8ee7fa7238b5982d6f46dd6a5e7594ba061efde6076ca2f2458",
+      "storedPositionRows": 1,
+      "venueTimeUtc": "2026-09-18T04:48:46.492000+00:00",
+      "walletBracketComparisons": 4,
+      "walletExactMatches": 4
+    },
+    {
+      "capturedEventsInUnionBracket": 0,
+      "classification": "ARCHIVED_NORMALIZED_DIAGNOSTIC_IN_FRAMED_STDOUT",
+      "clockDifferenceMs": 2239,
+      "conditionalMinuteTimes": [
+        1789706880000,
+        1789706940000
+      ],
+      "observedAtUtc": "2026-09-18T04:48:53.043000+00:00",
+      "positionClockComparisons": 2,
+      "positionExactMatches": 2,
+      "reportedNonzeroPositions": 1,
+      "reportedOpenOrders": 2,
+      "sourceObservationOrdinal": 3,
+      "sourceSha256": "6725ec6edf88a8ee7fa7238b5982d6f46dd6a5e7594ba061efde6076ca2f2458",
+      "storedPositionRows": 1,
+      "venueTimeUtc": "2026-09-18T04:48:50.804000+00:00",
+      "walletBracketComparisons": 4,
+      "walletExactMatches": 4
+    },
+    {
+      "capturedEventsInUnionBracket": 0,
+      "classification": "ARCHIVED_NORMALIZED_DIAGNOSTIC",
+      "clockDifferenceMs": 4750,
+      "conditionalMinuteTimes": [
+        1789775520000,
+        1789775580000
+      ],
+      "observedAtUtc": "2026-09-18T23:52:42.419000+00:00",
+      "positionClockComparisons": 2,
+      "positionExactMatches": 2,
+      "reportedNonzeroPositions": 2,
+      "reportedOpenOrders": 4,
+      "sourceSha256": "fef150d99d1151167241aadd47cf085ff1e5ef6706e2192b8e9378f298093fd4",
+      "storedPositionRows": 2,
+      "venueTimeUtc": "2026-09-18T23:52:37.669000+00:00",
+      "walletBracketComparisons": 4,
+      "walletExactMatches": 4
+    },
+    {
+      "capturedEventsInUnionBracket": 0,
+      "classification": "ARCHIVED_NORMALIZED_DIAGNOSTIC",
+      "clockDifferenceMs": 2067,
+      "conditionalMinuteTimes": [
+        1789775520000,
+        1789775580000
+      ],
+      "observedAtUtc": "2026-09-18T23:52:45.773000+00:00",
+      "positionClockComparisons": 2,
+      "positionExactMatches": 2,
+      "reportedNonzeroPositions": 2,
+      "reportedOpenOrders": 4,
+      "sourceSha256": "a6711b1a25f0712b43a7b6aaa1a85a02fcdd99b8a3d106311ca9c928ad2ffba2",
+      "storedPositionRows": 2,
+      "venueTimeUtc": "2026-09-18T23:52:43.706000+00:00",
+      "walletBracketComparisons": 4,
+      "walletExactMatches": 4
+    },
+    {
+      "capturedEventsInUnionBracket": 0,
+      "classification": "ARCHIVED_NORMALIZED_DIAGNOSTIC",
+      "clockDifferenceMs": 17,
+      "conditionalMinuteTimes": [
+        1789893360000,
+        1789893420000
+      ],
+      "observedAtUtc": "2026-09-20T08:36:26.255000+00:00",
+      "positionClockComparisons": 2,
+      "positionExactMatches": 2,
+      "reportedNonzeroPositions": 2,
+      "reportedOpenOrders": 4,
+      "sourceSha256": "fb689d7a013ee31531ac3dc724aee431a9a70923d22a62483270b0d1af248515",
+      "storedPositionRows": 2,
+      "venueTimeUtc": "2026-09-20T08:36:26.238000+00:00",
+      "walletBracketComparisons": 4,
+      "walletExactMatches": 4
+    },
+    {
+      "capturedEventsInUnionBracket": 0,
+      "classification": "ARCHIVED_NORMALIZED_DIAGNOSTIC",
+      "clockDifferenceMs": 2255,
+      "conditionalMinuteTimes": [
+        1791254700000,
+        1791254760000
+      ],
+      "observedAtUtc": "2026-10-06T02:45:33.257000+00:00",
+      "positionClockComparisons": 2,
+      "positionExactMatches": 2,
+      "reportedNonzeroPositions": 1,
+      "reportedOpenOrders": 0,
+      "sourceSha256": "e981a1fa2b48a596c9a2437ab41fe5ac678ede0c7851d751f963f1a20ee3b0b1",
+      "storedPositionRows": 1,
+      "venueTimeUtc": "2026-10-06T02:45:31.002000+00:00",
+      "walletBracketComparisons": 4,
+      "walletExactMatches": 4
+    },
+    {
+      "capturedEventsInUnionBracket": 0,
+      "classification": "ARCHIVED_NORMALIZED_DIAGNOSTIC",
+      "clockDifferenceMs": 32,
+      "conditionalMinuteTimes": [
+        1791780720000,
+        1791780780000
+      ],
+      "observedAtUtc": "2026-10-12T04:52:02.356000+00:00",
+      "positionClockComparisons": 2,
+      "positionExactMatches": 2,
+      "reportedNonzeroPositions": 1,
+      "reportedOpenOrders": 1,
+      "sourceSha256": "db6be18ffa4960b05864474de90876909bd93743d70ef873c2688ad0378ced8b",
+      "storedPositionRows": 1,
+      "venueTimeUtc": "2026-10-12T04:52:02.324000+00:00",
+      "walletBracketComparisons": 4,
+      "walletExactMatches": 4
+    },
+    {
+      "capturedEventsInUnionBracket": 0,
+      "classification": "ARCHIVED_NORMALIZED_DIAGNOSTIC",
+      "clockDifferenceMs": 65,
+      "conditionalMinuteTimes": [
+        1792859220000,
+        1792859280000
+      ],
+      "observedAtUtc": "2026-10-24T16:27:09.980000+00:00",
+      "positionClockComparisons": 2,
+      "positionExactMatches": 2,
+      "reportedNonzeroPositions": 2,
+      "reportedOpenOrders": 2,
+      "sourceSha256": "71ecfd343d720f9e46ccba487d27e92ce4fd357b5c65286a2c0a2667e411ec16",
+      "storedPositionRows": 2,
+      "venueTimeUtc": "2026-10-24T16:27:09.915000+00:00",
+      "walletBracketComparisons": 4,
+      "walletExactMatches": 4
+    },
+    {
+      "capturedEventsInUnionBracket": 0,
+      "classification": "ARCHIVED_NORMALIZED_DIAGNOSTIC",
+      "clockDifferenceMs": 10,
+      "conditionalMinuteTimes": [
+        1792859280000,
+        1792859340000
+      ],
+      "observedAtUtc": "2026-10-24T16:28:00.215000+00:00",
+      "positionClockComparisons": 2,
+      "positionExactMatches": 2,
+      "reportedNonzeroPositions": 2,
+      "reportedOpenOrders": 2,
+      "sourceSha256": "15a1c7766a8fc3b503987513fc78203bc64551ce3f3cee246666c70f73a9cb25",
+      "storedPositionRows": 2,
+      "venueTimeUtc": "2026-10-24T16:28:00.205000+00:00",
+      "walletBracketComparisons": 4,
+      "walletExactMatches": 4
+    },
+    {
+      "capturedEventsInUnionBracket": 0,
+      "classification": "ARCHIVED_NATIVE_GET_ARRAY_WRAPPER",
+      "clockDifferenceMs": 2556,
+      "conditionalMinuteTimes": [
+        1793831760000,
+        1793831820000
+      ],
+      "observedAtUtc": "2026-11-04T22:36:58.597000+00:00",
+      "positionClockComparisons": 2,
+      "positionExactMatches": 2,
+      "reportedNonzeroPositions": 0,
+      "reportedOpenOrders": 0,
+      "sourceSha256": "6fadc9a836ad1aba41bf977cf00a0dc513c72b91654fb53f97bd19427cc2f0de",
+      "storedPositionRows": 644,
+      "venueTimeUtc": "2026-11-04T22:36:56.041000+00:00",
+      "walletBracketComparisons": 4,
+      "walletExactMatches": 4
+    },
+    {
+      "capturedEventsInUnionBracket": 0,
+      "classification": "ARCHIVED_NATIVE_GET_ARRAY_WRAPPER",
+      "clockDifferenceMs": 476,
+      "conditionalMinuteTimes": [
+        1793831820000,
+        1793831880000
+      ],
+      "observedAtUtc": "2026-11-04T22:37:00.574000+00:00",
+      "positionClockComparisons": 2,
+      "positionExactMatches": 2,
+      "reportedNonzeroPositions": 0,
+      "reportedOpenOrders": 0,
+      "sourceSha256": "55f32d6b9a668b2aa64912c5b07174c3da0341cccfbd3c3397eb09674bcf2f33",
+      "storedPositionRows": 644,
+      "venueTimeUtc": "2026-11-04T22:37:00.098000+00:00",
+      "walletBracketComparisons": 4,
+      "walletExactMatches": 4
+    },
+    {
+      "capturedEventsInUnionBracket": 0,
+      "classification": "ARCHIVED_NATIVE_GET_ARRAY_WRAPPER",
+      "clockDifferenceMs": 2258,
+      "conditionalMinuteTimes": [
+        1793831820000,
+        1793831880000
+      ],
+      "observedAtUtc": "2026-11-04T22:37:04.930000+00:00",
+      "positionClockComparisons": 2,
+      "positionExactMatches": 2,
+      "reportedNonzeroPositions": 0,
+      "reportedOpenOrders": 0,
+      "sourceSha256": "30578c0b8dcb9bef3e1e0ade511f3254a5fa23d0ea6b3279ab5290d7f2ce0b74",
+      "storedPositionRows": 644,
+      "venueTimeUtc": "2026-11-04T22:37:02.672000+00:00",
+      "walletBracketComparisons": 4,
+      "walletExactMatches": 4
+    },
+    {
+      "capturedEventsInUnionBracket": 0,
+      "classification": "ARCHIVED_NATIVE_GET_ARRAY_WRAPPER",
+      "clockDifferenceMs": 481,
+      "conditionalMinuteTimes": [
+        1793832180000,
+        1793832240000
+      ],
+      "observedAtUtc": "2026-11-04T22:43:45.458000+00:00",
+      "positionClockComparisons": 2,
+      "positionExactMatches": 2,
+      "reportedNonzeroPositions": 0,
+      "reportedOpenOrders": 0,
+      "sourceSha256": "d34294ac989a1796a9835f22e0b61a6c1a57bcc51113504698843095b2ab3e83",
+      "storedPositionRows": 644,
+      "venueTimeUtc": "2026-11-04T22:43:44.977000+00:00",
+      "walletBracketComparisons": 4,
+      "walletExactMatches": 4
+    },
+    {
+      "capturedEventsInUnionBracket": 0,
+      "classification": "ARCHIVED_NATIVE_GET_ARRAY_WRAPPER",
+      "clockDifferenceMs": 530,
+      "conditionalMinuteTimes": [
+        1793832300000,
+        1793832360000
+      ],
+      "observedAtUtc": "2026-11-04T22:45:31.623000+00:00",
+      "positionClockComparisons": 2,
+      "positionExactMatches": 2,
+      "reportedNonzeroPositions": 0,
+      "reportedOpenOrders": 0,
+      "sourceSha256": "404f73c731c4967676e90597aaf5c246e7f0c58f36305f6e925c552d20fcd577",
+      "storedPositionRows": 644,
+      "venueTimeUtc": "2026-11-04T22:45:31.093000+00:00",
+      "walletBracketComparisons": 4,
+      "walletExactMatches": 4
+    },
+    {
+      "capturedEventsInUnionBracket": 0,
+      "classification": "ARCHIVED_NATIVE_GET_ARRAY_WRAPPER",
+      "clockDifferenceMs": 533,
+      "conditionalMinuteTimes": [
+        1793832300000,
+        1793832360000
+      ],
+      "observedAtUtc": "2026-11-04T22:45:34.223000+00:00",
+      "positionClockComparisons": 2,
+      "positionExactMatches": 2,
+      "reportedNonzeroPositions": 0,
+      "reportedOpenOrders": 0,
+      "sourceSha256": "fbb6d11c194d02f759261377eb8460ab90ece7eee1ded53e5e21310abf48c989",
+      "storedPositionRows": 644,
+      "venueTimeUtc": "2026-11-04T22:45:33.690000+00:00",
+      "walletBracketComparisons": 4,
+      "walletExactMatches": 4
+    },
+    {
+      "capturedEventsInUnionBracket": 0,
+      "classification": "ARCHIVED_NATIVE_GET_ARRAY_WRAPPER",
+      "clockDifferenceMs": 530,
+      "conditionalMinuteTimes": [
+        1793832300000,
+        1793832360000
+      ],
+      "observedAtUtc": "2026-11-04T22:45:36.828000+00:00",
+      "positionClockComparisons": 2,
+      "positionExactMatches": 2,
+      "reportedNonzeroPositions": 0,
+      "reportedOpenOrders": 0,
+      "sourceSha256": "dca31c3b5f5a3eb5ced0f17bc414ffe95051547a6c61731347ee362b869d3b5a",
+      "storedPositionRows": 644,
+      "venueTimeUtc": "2026-11-04T22:45:36.298000+00:00",
+      "walletBracketComparisons": 4,
+      "walletExactMatches": 4
+    }
+  ],
+  "conditionalMtmSha256": "f29f065a001b66eef45a14317cc7ed30adfde3478c349b4f3681acc21cc579a7",
+  "distinctConditionalMinutePoints": 22,
+  "distinctObservationClockPairs": 18,
+  "distinctObservationTimes": 18,
+  "duplicateObservationClockPairs": 0,
+  "duplicateObservationTimes": 0,
+  "excludedSources": [
+    {
+      "reason": "ESBUILD_STARTUP_ERROR_NO_ACCOUNT_OBSERVATION",
+      "sourceSha256": "d1ad54d16124e527bd443b710eaa3f33270763923bc552290dc16b8696b11563"
+    }
+  ],
+  "financialInheritanceVerified": false,
+  "firstObservationUtc": "2026-09-18T03:44:43.550000+00:00",
+  "formalDdAdmissible": false,
+  "framedLogObservations": 3,
+  "historicalModeVerified": false,
+  "historicalOpeningStateVerified": false,
+  "lastObservationUtc": "2026-11-04T22:45:36.828000+00:00",
+  "limitations": [
+    "Normalized diagnostics or archived API-array wrappers, not preserved HTTP transport response originals.",
+    "Clock screening is specific to this pinned batch; it does not define formal evidence admissibility or atomic acquisition.",
+    "The two clocks and minute brackets are comparison checks, not independent observations.",
+    "Position replay assumes zero opening positions and only the 470 captured events; complete history and external flows remain unproved.",
+    "Wallet and signed quantities only: entry cost, mark price, unrealized PnL, non-USDT value and open-order identity are not verified.",
+    "Timestamp corroboration does not establish account inception, uninterrupted account observations, Runner ownership or old-V12 financial inheritance.",
+    "The successful log is pinned and processed once; copies of the same source must not add observations.",
+    "No formal DD certification, order authorization, accounting reset or production change is granted."
+  ],
+  "nativeWrapperObservations": 7,
+  "normalizedStandaloneObservations": 8,
+  "officialAccountObservation": false,
+  "orderAuthority": false,
+  "ownerCertified": false,
+  "pinnedSourceFiles": 17,
+  "positionExactMatches": 36,
+  "relativeEventsSha256": "e2f61d3d78f417bfe1f0dfc82aa30f9852f41aa49389402f2d0c20d9b5ae3deb",
+  "resetAllowed": false,
+  "schema": "h48-gpt01-vps-historical-anchors/v1",
+  "successLogUniqueFilesProcessed": 1,
+  "validUniqueSourceFiles": 16,
+  "walletExactMatches": 72
+}

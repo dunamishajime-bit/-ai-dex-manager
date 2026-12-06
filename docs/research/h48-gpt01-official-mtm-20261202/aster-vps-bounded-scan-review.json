@@ -1,0 +1,438 @@
+{
+  "capturePins": {
+    "private-vps-archive-metadata-followup.json": "0b44b5adcbc5bf1524bdd9eb680c15e37139e65f095e27df2203fe7003050d29",
+    "private-vps-historical-structured-scan.json": "3038b9afb7ec5a3a6fef0a6d7aa662e394f102b72b65d64788b274128a681150",
+    "private-vps-json-backup-suffix-scan.json": "32ae2672af2b580bc82378622daced36f96e2d5c95bc638747c0110654f4aade",
+    "private-vps-retention-archive-scan.json": "354fa3e5a07fe29ca2b3b38972a7ec783f0cffa418ca83efeec0e9a718ce4842",
+    "private-vps-secondary-archive-scan.json": "eda5528bc6a230380fc77d7729ba2128e37dcec97ba05f9f62c04ee34e472d57"
+  },
+  "financialInheritanceVerified": false,
+  "formalDdAdmissible": false,
+  "historicalOpeningStateVerified": false,
+  "knownFinancialKeysChecked": [
+    "accountEquityUsd",
+    "cumulativePnl",
+    "currentDd",
+    "equityUsd",
+    "maxDrawdown",
+    "maxDrawdownPct",
+    "maximumDd",
+    "netMtmPnlUsd",
+    "peak",
+    "realizedPnl",
+    "totalRealizedPnl",
+    "unrealizedPnl",
+    "walletBalance"
+  ],
+  "legacyDdPathObservationAtMs": 1796569852063,
+  "legacyDdPathObservations": [
+    {
+      "exists": false,
+      "path": "/var/lib/disdex/shared/stable4-cumulative-dd.json"
+    },
+    {
+      "exists": false,
+      "path": "/var/lib/disdex/shared/stable4-runner-cumulative-dd.json"
+    },
+    {
+      "exists": false,
+      "path": "/var/lib/disdex/shared/runner-cumulative-dd.json"
+    }
+  ],
+  "limitations": [
+    "Counts describe the fixed filters and captures, not every file on the VPS or every archive member.",
+    "Errors, source capture caps, excluded symlinks, depth/size/node limits are reported, not converted into proof of absence.",
+    "Error and limit counts are recorded events per scan; they are not asserted to be disjoint missing-file counts.",
+    "A parsed JSON record or a matching field shape is not a validated account observation or an API transport original.",
+    "Mixed log recovery and historical account comparisons are handled by the separate pinned anchor verifier.",
+    "Archive member source hashes may repeat uncompressed files and are deduplicated by digest here.",
+    "The word formal in a captured filename is not a certification; equal saved bytes do not establish an authorized financial migration.",
+    "Missing financial fields are unknown, never zero; selected known-key absence does not prove no financial evidence exists elsewhere.",
+    "Current absence of three expected legacy DD paths does not establish historical nonexistence.",
+    "VPS acquisition provenance and historical completeness are not authenticated by these SHA256 checks alone."
+  ],
+  "migrationNamedPairs": [
+    {
+      "beforeAndFormalNamedFilesSameBytes": true,
+      "capturedPathReferences": 2,
+      "financialInheritanceVerified": false,
+      "knownFinancialKeysPresent": [],
+      "sourceSha256": "f7a3e800826c34b0346465a8374caf2a47439ce60b6c12ec9e33c66d63169e30",
+      "stateLabel": "v12-x1-all__runner",
+      "topLevelKeys": [
+        "lastReferenceTs",
+        "mode",
+        "runtimeCommitSha",
+        "schema",
+        "strategyId",
+        "updatedAt"
+      ]
+    },
+    {
+      "beforeAndFormalNamedFilesSameBytes": true,
+      "capturedPathReferences": 2,
+      "financialInheritanceVerified": false,
+      "knownFinancialKeysPresent": [],
+      "sourceSha256": "72fdbe6065073940a13e05a4be6314859698ea2a92d6721f575e844e1a95a48c",
+      "stateLabel": "quality102-causal-v1__state",
+      "topLevelKeys": [
+        "failures",
+        "initialDaemonReconciliation",
+        "lastCompletedIdempotencyKey",
+        "lastProcessedReferenceTs",
+        "lastReconciledAt",
+        "mode",
+        "runtimeCommitSha",
+        "strategyId",
+        "updatedAt",
+        "version"
+      ]
+    },
+    {
+      "beforeAndFormalNamedFilesSameBytes": true,
+      "capturedPathReferences": 2,
+      "financialInheritanceVerified": false,
+      "knownFinancialKeysPresent": [],
+      "sourceSha256": "852ceff72539f1d49caef56cd6c3e878fd3a7b054dd97a628e2689384108e6d5",
+      "stateLabel": "fet-brk48-residual__state",
+      "topLevelKeys": [
+        "failures",
+        "lastCompletedIdempotencyKey",
+        "lastReconciledAt",
+        "lastReferenceTs",
+        "runtimeCommitSha",
+        "schema",
+        "strategyId",
+        "updatedAt"
+      ]
+    }
+  ],
+  "missingLegacyExportDigest": "8c25bd7daae376d4c75e570d70f5cc3a7a5154262c109c27800789bcd1593c10",
+  "missingLegacyExportMatchesInCapturedSourceSet": 0,
+  "orderAuthority": false,
+  "ownerCertified": false,
+  "retentionArchives": [
+    {
+      "bytes": 11275735,
+      "completeWithinFilters": true,
+      "members": 658,
+      "parsed": 85,
+      "selected": 85,
+      "sha256": "850a2b79db398699d460116051178413708f9eb237ef121573940ba7e498ed7e"
+    },
+    {
+      "bytes": 25578441,
+      "completeWithinFilters": true,
+      "members": 151,
+      "parsed": 0,
+      "selected": 0,
+      "sha256": "d635051e1a44452d868e1526fb9b354e078f7c540f2c8dcf698b0f97d9a2272a"
+    },
+    {
+      "bytes": 5558429,
+      "completeWithinFilters": true,
+      "members": 24,
+      "parsed": 8,
+      "selected": 8,
+      "sha256": "f94c40faeb465cd9a05b4ebe8cdae1c7cae81e03184437191bc93844cfb8b17c"
+    }
+  ],
+  "scans": [
+    {
+      "accountShapeCandidateReferences": 6,
+      "archiveMembersListed": 0,
+      "candidateReferences": 413,
+      "candidateReferencesWithoutCapturedBytes": 137,
+      "capture": "private-vps-historical-structured-scan.json",
+      "capturedAtMs": 1796569452064,
+      "errorCategories": {
+        "JSONDecodeError": 4,
+        "file_size_limit": 10,
+        "json_node_limit": 1
+      },
+      "errorEvents": 15,
+      "limitCategories": {
+        "capture_size_or_count": 137
+      },
+      "limitEvents": 137,
+      "parsedArchiveMembers": 0,
+      "parsedFilesystemRecords": 1127,
+      "scope": {
+        "/home/deploy/disdex-trading/snapshots": {
+          "completeWithinFilters": true,
+          "exists": true,
+          "filesSeen": 273,
+          "formats": {
+            "json": 63
+          },
+          "parsed": 63
+        },
+        "/var/lib/disdex/deploy-backups": {
+          "completeWithinFilters": true,
+          "exists": true,
+          "filesSeen": 703,
+          "formats": {
+            "json": 476
+          },
+          "parsed": 476
+        },
+        "/var/lib/disdex/fet-brk48-residual": {
+          "completeWithinFilters": true,
+          "exists": true,
+          "filesSeen": 135,
+          "formats": {
+            "json": 5
+          },
+          "parsed": 5
+        },
+        "/var/lib/disdex/ops-backups": {
+          "completeWithinFilters": true,
+          "exists": true,
+          "filesSeen": 655,
+          "formats": {
+            "json": 194
+          },
+          "parsed": 194
+        },
+        "/var/lib/disdex/quality102-causal-v1": {
+          "completeWithinFilters": true,
+          "exists": true,
+          "filesSeen": 307,
+          "formats": {
+            "json": 24,
+            "jsonl": 65
+          },
+          "parsed": 89
+        },
+        "/var/lib/disdex/runtime-wiring-archive": {
+          "completeWithinFilters": true,
+          "exists": true,
+          "filesSeen": 8,
+          "formats": {
+            "json": 3
+          },
+          "parsed": 3
+        },
+        "/var/lib/disdex/shared": {
+          "completeWithinFilters": true,
+          "exists": true,
+          "filesSeen": 175,
+          "formats": {
+            "json": 90,
+            "jsonl": 1
+          },
+          "parsed": 91
+        },
+        "/var/lib/disdex/v12-v4": {
+          "completeWithinFilters": true,
+          "exists": true,
+          "filesSeen": 213,
+          "formats": {
+            "json": 143,
+            "jsonl": 8
+          },
+          "parsed": 151
+        },
+        "/var/lib/disdex/v12-x1-all": {
+          "completeWithinFilters": true,
+          "exists": true,
+          "filesSeen": 114,
+          "formats": {
+            "json": 55
+          },
+          "parsed": 55
+        }
+      },
+      "sha256": "3038b9afb7ec5a3a6fef0a6d7aa662e394f102b72b65d64788b274128a681150",
+      "uniqueCapturedSourcesInScan": 160
+    },
+    {
+      "accountShapeCandidateReferences": 9,
+      "archiveMembersListed": 0,
+      "candidateReferences": 70,
+      "candidateReferencesWithoutCapturedBytes": 0,
+      "capture": "private-vps-secondary-archive-scan.json",
+      "capturedAtMs": 1796569534595,
+      "errorCategories": {
+        "JSONDecodeError": 7,
+        "OSError": 14,
+        "json_node_limit": 7
+      },
+      "errorEvents": 28,
+      "limitCategories": {
+        "depth8": 2
+      },
+      "limitEvents": 2,
+      "parsedArchiveMembers": 0,
+      "parsedFilesystemRecords": 693,
+      "scope": {
+        "/var/lib/disdex/audit": {
+          "completeWithinFilters": true,
+          "exists": true,
+          "filesSeen": 57,
+          "formats": {
+            "json": 48
+          },
+          "parsed": 48
+        },
+        "/var/lib/disdex/cleanup-audits": {
+          "completeWithinFilters": true,
+          "exists": true,
+          "filesSeen": 9,
+          "formats": {
+            "json": 4
+          },
+          "parsed": 4
+        },
+        "/var/lib/disdex/deployment-backups": {
+          "completeWithinFilters": true,
+          "exists": true,
+          "filesSeen": 3421,
+          "formats": {
+            "json": 244
+          },
+          "parsed": 244
+        },
+        "/var/lib/disdex/ops-audit": {
+          "completeWithinFilters": false,
+          "exists": true,
+          "filesSeen": 13166,
+          "formats": {
+            "json": 389,
+            "jsonl": 2
+          },
+          "parsed": 391
+        },
+        "/var/lib/disdex/ops-evidence": {
+          "completeWithinFilters": true,
+          "exists": true,
+          "filesSeen": 5,
+          "formats": {
+            "json": 5
+          },
+          "parsed": 5
+        },
+        "/var/lib/disdex/retention-archives": {
+          "completeWithinFilters": true,
+          "exists": true,
+          "filesSeen": 3,
+          "formats": {},
+          "parsed": 0
+        },
+        "/var/lib/disdex/rollback": {
+          "completeWithinFilters": true,
+          "exists": true,
+          "filesSeen": 7,
+          "formats": {
+            "json": 1
+          },
+          "parsed": 1
+        }
+      },
+      "sha256": "eda5528bc6a230380fc77d7729ba2128e37dcec97ba05f9f62c04ee34e472d57",
+      "uniqueCapturedSourcesInScan": 51
+    },
+    {
+      "accountShapeCandidateReferences": 0,
+      "archiveMembersListed": 833,
+      "candidateReferences": 48,
+      "candidateReferencesWithoutCapturedBytes": 0,
+      "capture": "private-vps-retention-archive-scan.json",
+      "capturedAtMs": 1796569625104,
+      "errorCategories": {},
+      "errorEvents": 0,
+      "limitCategories": {},
+      "limitEvents": 0,
+      "parsedArchiveMembers": 93,
+      "parsedFilesystemRecords": 0,
+      "scope": {},
+      "sha256": "354fa3e5a07fe29ca2b3b38972a7ec783f0cffa418ca83efeec0e9a718ce4842",
+      "uniqueCapturedSourcesInScan": 28
+    },
+    {
+      "accountShapeCandidateReferences": 0,
+      "archiveMembersListed": 0,
+      "candidateReferences": 80,
+      "candidateReferencesWithoutCapturedBytes": 0,
+      "capture": "private-vps-json-backup-suffix-scan.json",
+      "capturedAtMs": 1796569920009,
+      "errorCategories": {},
+      "errorEvents": 0,
+      "limitCategories": {},
+      "limitEvents": 0,
+      "parsedArchiveMembers": 0,
+      "parsedFilesystemRecords": 526,
+      "scope": {
+        "/var/lib/disdex/deploy-backups": {
+          "completeWithinFilters": true,
+          "exists": true,
+          "filesSeen": 703,
+          "formats": {
+            "json": 15
+          },
+          "parsed": 15
+        },
+        "/var/lib/disdex/deployment-backups": {
+          "completeWithinFilters": true,
+          "exists": true,
+          "filesSeen": 3421,
+          "formats": {
+            "json": 7
+          },
+          "parsed": 7
+        },
+        "/var/lib/disdex/fet-brk48-residual": {
+          "completeWithinFilters": true,
+          "exists": true,
+          "filesSeen": 135,
+          "formats": {
+            "json": 129
+          },
+          "parsed": 129
+        },
+        "/var/lib/disdex/ops-backups": {
+          "completeWithinFilters": true,
+          "exists": true,
+          "filesSeen": 655,
+          "formats": {
+            "json": 103
+          },
+          "parsed": 103
+        },
+        "/var/lib/disdex/quality102-causal-v1": {
+          "completeWithinFilters": true,
+          "exists": true,
+          "filesSeen": 307,
+          "formats": {
+            "json": 216
+          },
+          "parsed": 216
+        },
+        "/var/lib/disdex/v12-v4": {
+          "completeWithinFilters": true,
+          "exists": true,
+          "filesSeen": 213,
+          "formats": {
+            "json": 2
+          },
+          "parsed": 2
+        },
+        "/var/lib/disdex/v12-x1-all": {
+          "completeWithinFilters": true,
+          "exists": true,
+          "filesSeen": 114,
+          "formats": {
+            "json": 54
+          },
+          "parsed": 54
+        }
+      },
+      "sha256": "32ae2672af2b580bc82378622daced36f96e2d5c95bc638747c0110654f4aade",
+      "uniqueCapturedSourcesInScan": 51
+    }
+  ],
+  "schema": "h48-gpt01-vps-bounded-scan-review/v1",
+  "status": "CAPTURE_INTEGRITY_VERIFIED_SCOPE_LIMITED",
+  "uniqueCapturedStructuredSourcesAcrossScans": 236,
+  "uniqueExtraLogSources": 2
+}
