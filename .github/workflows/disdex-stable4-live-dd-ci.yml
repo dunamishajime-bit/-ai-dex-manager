@@ -2,6 +2,12 @@ name: STABLE4 live DD and operational contract (NO LIVE)
 on:
   pull_request:
     paths:
+      - "lib/stable4-r21-market-observation.ts"
+      - "lib/v12-v4-adopted-r21.ts"
+      - "lib/stable4-r21-public-observation-feed.ts"
+      - "lib/v12-v4-r21-public-decision.ts"
+      - "scripts/v12-v4-production-runner.ts"
+      - "tests/v12-v4-r21-public-decision.test.ts"
       - "lib/idle-r26-operational-issuer.ts"
       - "scripts/disdex-idle-r26-operational-issue.ts"
       - "tests/idle-r26-operational-issuer.test.ts"
@@ -79,5 +85,6 @@ jobs:
           python3 -m unittest discover -s tests -p test_stable4_strict_flat_get.py
           npx tsx --test tests/idle-r26-operational-issuer.test.ts
           python3 -m unittest discover -s tests -p test_stable4_idle_operational_issue.py
+          npx tsx --test tests/v12-v4-r21-public-decision.test.ts
           npx tsc --noEmit
           python3 -m unittest discover -s tests -p test_stable4_dd30_integrated_source_gate.py

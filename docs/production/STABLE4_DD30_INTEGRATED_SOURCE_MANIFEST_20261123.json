@@ -73,7 +73,12 @@
     "scripts/ops/deploy/disdex_runner_scoped_order_enable.py": "aa39166974f07048133fa0040c8ad02fe7ef8db680aa162a3fec8b76dd156d3f",
     "lib/stable4-live-dd-source-binding.ts": "b0d735716b3d0eef35af6d5dd3c6ce3ca9c91e4bbe76da9240a152a8f6eea28d",
     "lib/idle-r26-operational-issuer.ts": "a176d8bde2db8d9d6f4e1f54813b206162b20f4e108adf91390aeb2f049679c0",
-    "scripts/disdex-idle-r26-operational-issue.ts": "6367e45f660425d6b0466221edc3012b38664297848505a866b2d9bf41c87261"
+    "scripts/disdex-idle-r26-operational-issue.ts": "6367e45f660425d6b0466221edc3012b38664297848505a866b2d9bf41c87261",
+    "lib/stable4-r21-market-observation.ts": "5cb7138127120e5a449dd3b9e63b1c28ede81f70f46f9f6ad86c05138283cbce",
+    "lib/v12-v4-adopted-r21.ts": "359c353c3f2e67304fca0c2654f44a5f545e0f69ba6bf50521608ee93205f153",
+    "lib/stable4-r21-public-observation-feed.ts": "ea616c2bf7d4722464d26d2a12618201a24f75122c2439219b0009ed2bb3a9b4",
+    "lib/v12-v4-r21-public-decision.ts": "a75e61e2022da6eb7cc20826a0d055c6c7afee9a6225c92397ed77987277e2b1",
+    "scripts/v12-v4-production-runner.ts": "4712977b3dbd76df1278ffafeb95b4b430b92e8c83fab703bb5883c6989d5cb2"
   },
   "stopExitSafetySourceRestored": true,
   "unresolvedRealSystemState": [

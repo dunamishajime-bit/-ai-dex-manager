@@ -10,6 +10,11 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 MANIFEST = ROOT / "docs/production/STABLE4_DD30_INTEGRATED_SOURCE_MANIFEST_20261123.json"
 REQUIRED_TOKENS = {
+    "scripts/v12-v4-production-runner.ts": ["r21NativeSource.attach","r21NativeSource.observe"],
+    "lib/v12-v4-r21-public-decision.ts": ["createV4R21PublicDecisionSource","attachAdoptedR21CandidateBatch"],
+    "lib/stable4-r21-public-observation-feed.ts": ["loadR21PublicObservationBundle","rawHourly"],
+    "lib/v12-v4-adopted-r21.ts": ["attachAdoptedR21CandidateBatch","R21_GROSS=.30"],
+    "lib/stable4-r21-market-observation.ts": ["observationAt","r21Old24","r21New48Score"],
     "lib/idle-r26-operational-issuer.ts": ["issueIdleR26OperationalCertificate","NOT_CERTIFIED","verifyIdleR26OperationalSignature"],
     "scripts/disdex-idle-r26-operational-issue.ts": ["ROOT_ISSUER_APPROVED_ACTIVE_GOAL_REQUIRED","ROOT_ISSUER_SOURCE_MANIFEST_MISMATCH","ROOT_ISSUER_KEY_PAIR_MISMATCH"],
     "lib/stable4-live-dd-source-binding.ts": ["validateStable4DdSourceBinding","orderAuthority:false","resetsAccounting:false"],
