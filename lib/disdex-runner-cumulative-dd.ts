@@ -22,17 +22,20 @@ export type RunnerDdState = Readonly<{
 const valid=(x:number)=>typeof x==="number"&&Number.isFinite(x);
 const eligible=(x:number)=>valid(x)&&x>0;
 const err=(code:string):never=>{throw Error("RUNNER_CUMULATIVE_DD_"+code);};
-function completeRunnerState(state:RunnerDdState):boolean{
+/** Identify invalid attribution without relaxing the all-Runner admission gate. */
+export function findInvalidRunnerDdState(state:RunnerDdState):RunnerDdId|"PORTFOLIO"|null{
   const mtm=state.netMtmPnlUsd,rows=state.runners;
-  return Boolean(mtm&&rows&&Object.keys(mtm).length===RUNNER_DD_IDS.length&&Object.keys(rows).length===RUNNER_DD_IDS.length
-    &&RUNNER_DD_IDS.every(k=>{
-      if(!Object.hasOwn(mtm,k)||!valid(mtm[k])||!Object.hasOwn(rows,k))return false;
-      const r=rows[k];
-      return Boolean(r&&eligible(r.index)&&eligible(r.peak)&&r.peak>=r.index&&valid(r.currentDd)&&valid(r.maximumDd)
-        &&r.currentDd>=0&&r.maximumDd>=0&&r.maximumDd<=1&&r.maximumDd>=r.currentDd-1e-12
-        &&Math.abs(r.currentDd-Math.max(0,1-r.index/r.peak))<=1e-9);
-    }));
+  if(!mtm||!rows||Object.keys(mtm).length!==RUNNER_DD_IDS.length||Object.keys(rows).length!==RUNNER_DD_IDS.length)return "PORTFOLIO";
+  for(const k of RUNNER_DD_IDS){
+    if(!Object.hasOwn(mtm,k)||!valid(mtm[k])||!Object.hasOwn(rows,k))return k;
+    const r=rows[k];
+    if(!(r&&eligible(r.index)&&eligible(r.peak)&&r.peak>=r.index&&valid(r.currentDd)&&valid(r.maximumDd)
+      &&r.currentDd>=0&&r.maximumDd>=0&&r.maximumDd<=1&&r.maximumDd>=r.currentDd-1e-12
+      &&Math.abs(r.currentDd-Math.max(0,1-r.index/r.peak))<=1e-9))return k;
+  }
+  return null;
 }
+function completeRunnerState(state:RunnerDdState):boolean{return findInvalidRunnerDdState(state)===null;}
 function validate(obs:RunnerDdObservation){
   if(!obs||!Number.isSafeInteger(obs.atMs)||obs.atMs<=0||!eligible(obs.accountEquityUsd)
     ||!valid(obs.externalNetFlowUsd)||!/^([a-f0-9]{40})$/.test(obs.exactReleaseSha)

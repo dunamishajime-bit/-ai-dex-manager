@@ -4,7 +4,7 @@
  * persistent DD continuity; a proofId or provenance string is not a signature.
  */
 import {isDeepStrictEqual} from "node:util";
-import {evaluateRunnerDdEntry,RUNNER_DD_IDS,type RunnerDdState} from "./disdex-runner-cumulative-dd";
+import {evaluateRunnerDdEntry,findInvalidRunnerDdState,RUNNER_DD_IDS,type RunnerDdState} from "./disdex-runner-cumulative-dd";
 import {inspectH48AllRunnerGrossAndRisk,type H48AllRunnerRiskObservation} from "./hype-h48-allrunner-risk-precheck";
 import type {H48EntryBoundary} from "./hype-h48-research-entry";
 import type {H48SignedVenueSnapshot} from "./hype-h48-execution-journal";
@@ -69,11 +69,15 @@ export async function evaluateH48SizingDdCandidate(
    ||!e.dd.netMtmPnlUsd||Object.keys(e.dd.netMtmPnlUsd).length!==RUNNER_DD_IDS.length
    ||RUNNER_DD_IDS.some(k=>!Number.isFinite(e.dd.netMtmPnlUsd[k])))return block("DD_ACCOUNT_OR_LEDGER_BINDING_INVALID");
   const dd=evaluateRunnerDdEntry(e.dd,"HYPE",now,c.sourceSha);
+  // The shared DD gate now validates the complete portfolio before admission.
+  // Preserve the Native sizing receipt's ledger-error classification; do not
+  // report invalid other-Runner evidence as a HYPE-specific drawdown breach.
   if(dd.status!=="ENTRY_ALLOWED_BY_THIS_DD_ONLY"){
-   // The shared DD gate now validates the entire seven-runner ledger before
-   // any runner's threshold. Preserve the H48 ledger-invalid diagnostic at
-   // this boundary without attributing the invalid row to HYPE or relaxing it.
-   return block(dd.reason==="RUNNER_DD_STATE_INVALID"?"RUNNER_LEDGER_STATE_INVALID:PORTFOLIO":dd.reason);
+   if(dd.reason==="RUNNER_DD_STATE_INVALID"){
+    const invalid=findInvalidRunnerDdState(e.dd);
+    if(invalid&&invalid!=="HYPE")return block("RUNNER_LEDGER_STATE_INVALID:"+invalid);
+   }
+   return block(dd.reason);
   }
   // Other runners' losses must not be mislabeled as HYPE DD. Validate all
   // attribution rows, without substituting their maximum for HYPE's.
