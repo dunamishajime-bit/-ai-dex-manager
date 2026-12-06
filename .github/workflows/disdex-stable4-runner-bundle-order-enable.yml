@@ -12,6 +12,7 @@ on:
       - "scripts/ops/root/install-disdex-runner-scoped-order-enable"
       - "scripts/ops/test_disdex_runner_scoped_order_enable.py"
       - "scripts/ops/test_disdex_stable4_runner_bundle.py"
+      - "scripts/ops/test_disdex_v52_bundle_bridge_metadata.py"
       - "lib/runner-order-permit.ts"
       - "lib/stable4-runner-bundle.ts"
       - "config/stable4-dd30-runner-plan.json"
@@ -61,6 +62,7 @@ jobs:
           PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest \
             scripts/ops/test_disdex_runner_scoped_order_enable.py \
             scripts/ops/test_disdex_stable4_runner_bundle.py \
+            scripts/ops/test_disdex_v52_bundle_bridge_metadata.py \
             scripts/ops/test_disdex_stable4_runner_bundle_workflow.py -v
           npx tsx tests/stable4-runner-bundle.test.ts
           npx tsc --noEmit
