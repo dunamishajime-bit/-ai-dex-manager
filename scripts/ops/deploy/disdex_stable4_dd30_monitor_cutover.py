@@ -194,9 +194,9 @@ def materialize_v4_staged_overlay(stage: Path, *, verified_archive_files: frozen
         dst = _overlay_path(stage, target)
         require(src.is_file() and not src.is_symlink(), "V4_OVERLAY_SOURCE_MISSING:" + source)
         require(not dst.is_symlink(), "V4_OVERLAY_TARGET_SYMLINK:" + target)
-        if target in verified_archive_files:
-            # The archive manifest binds this runtime to the candidate. An
-            # overlay may supply support files outside that verified set.
+        if target in verified_archive_files or dst.exists():
+            # An overlay supplies absent support files. The archive may
+            # already contain a newer runtime or dependency at this path.
             require(dst.is_file(), "V4_OVERLAY_VERIFIED_TARGET_MISSING:" + target)
             continue
         # The release tree is chmod-hardened by stage_candidate after all

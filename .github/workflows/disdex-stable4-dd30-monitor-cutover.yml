@@ -124,7 +124,7 @@ jobs:
           git archive --format=tar "$TARGET_SHA" | gzip -n > "$RUNNER_TEMP/stable4-dd30-candidate.tar.gz"
           python3 -B - <<'PY'
           import hashlib, json, os, subprocess
-          from pathlib import Path
+          from pathlib import Path, PurePosixPath
           root = Path(os.environ['RUNNER_TEMP'])
           sha = os.environ['TARGET_SHA']
           files = [
@@ -139,8 +139,18 @@ jobs:
               'scripts/disdex-hype-trend-live-runner.ts',
               'docs/production/STABLE4_DD30_MONITOR_ONLY_ROOT_PLAN_20261123.json',
           ]
+          overlay = json.loads(subprocess.check_output([
+              'git', 'show', f'{sha}:deploy/v4-staged-overlay/manifest.json',
+          ]))
+          for row in overlay['files']:
+              rel = row['target']
+              path = PurePosixPath(rel)
+              assert rel and not path.is_absolute() and '..' not in path.parts
+              if subprocess.run(['git', 'cat-file', '-e', f'{sha}:{rel}'],
+                                capture_output=True).returncode == 0:
+                  files.append(rel)
           manifest = {'schema':'disdex-stable4-dd30-monitor-manifest/v1','targetSha':sha,'files':{}}
-          for rel in files:
+          for rel in sorted(set(files)):
               data = subprocess.check_output(['git','show',f'{sha}:{rel}'])
               manifest['files'][rel] = hashlib.sha256(data).hexdigest()
           (root/'stable4-dd30-manifest.json').write_text(json.dumps(manifest, sort_keys=True, indent=2)+'\n')
