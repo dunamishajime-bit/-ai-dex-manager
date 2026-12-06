@@ -5,6 +5,7 @@ import { join } from "node:path";
 import test from "node:test";
 
 import { AsterDirectTradeExecutor } from "../lib/direct-trade-executor";
+import { h48FuturesUsdtReadOnlyExecutor } from "../lib/hype-h48-authenticated-readback";
 import { FileAccountOrderLock } from "../lib/disdex-account-order-lock";
 import { HypeZecLongRunner } from "../lib/hype-zec-long-runner";
 import { FileHypeZecLongRunnerStateStore, HYPE_ZEC_LONG_STATE_MAX_AGE_MS } from "../lib/hype-zec-long-runner-state";
@@ -181,6 +182,25 @@ test("HYPE portfolio reads reject nonzero foreign position rows instead of treat
     () => new AsterDirectTradeExecutor(client).getHypePortfolioPositions(),
     /ASTER_HYPE_PORTFOLIO_UNKNOWN_NONZERO_POSITION/,
   );
+});
+
+test("native H48 inventory reads futures USDT and refuses foreign live exposure", async () => {
+  const client = {
+    async getBalances() {
+      return [{asset:"USDF", balance:"0.00197057", availableBalance:"0.00197057"},
+        {asset:"USDT", balance:"100", availableBalance:"80"}];
+    },
+    async getServerTime() { return {serverTime:Date.now()}; },
+    async getPositions() { return [{symbol:"AAPLUSDC",positionAmt:"1"}]; },
+    async getOpenOrders() { return [{symbol:"AAPLUSDC"}]; },
+  } as unknown as AsterV3Client;
+  const inventory = h48FuturesUsdtReadOnlyExecutor(client);
+  assert.deepEqual(Object.keys(inventory).sort(),["getAccountSnapshot","getOpenOrders","getPositions"]);
+  const balance = await inventory.getAccountSnapshot();
+  assert.equal(balance.asset,"USDT");
+  assert.equal(balance.walletBalance,100);
+  await assert.rejects(inventory.getPositions,/UNKNOWN_NONZERO_POSITION/);
+  await assert.rejects(inventory.getOpenOrders,/UNKNOWN_OPEN_ORDER/);
 });
 
 test("HYPE portfolio reads ignore a Unicode foreign row only after proving its quantity is flat", async () => {

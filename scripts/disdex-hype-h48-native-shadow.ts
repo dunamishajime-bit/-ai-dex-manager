@@ -16,11 +16,10 @@ import {AsterV3Client} from "../lib/aster-v3-client";
 import {observeH48ShadowMarket} from "../lib/hype-h48-shadow-market";
 import {projectH48ShadowObservation} from "../lib/hype-h48-shadow-projection";
 import {makeH48ShadowHoldTick,makeH48ShadowWireTick} from "../lib/hype-h48-shadow-display";
-import {AsterDirectTradeExecutor} from "../lib/direct-trade-executor";
 import {FileAccountOrderLock} from "../lib/disdex-account-order-lock";
 import {FileH48ExecutionJournalStore} from "../lib/hype-h48-journal-store";
 import {H48NativeReadOnlyMonitor} from "../lib/hype-h48-native-monitor";
-import {readAuthenticatedH48Inventory} from "../lib/hype-h48-authenticated-readback";
+import {h48FuturesUsdtReadOnlyExecutor,readAuthenticatedH48Inventory} from "../lib/hype-h48-authenticated-readback";
 import {createInterruptibleDelay} from "../lib/interruptible-delay";
 import {Stable4FormalRunnerBridge} from "../lib/stable4-formal-runner-bridge";
 
@@ -78,7 +77,7 @@ async function main(){
     userAgent:"DisDex-H48-SHADOW/"+sha.slice(0,12),
   });
   if(!client.hasTradingCredentials())fail("AUTHENTICATED_GET_CREDENTIALS_REQUIRED");
-  const executor=new AsterDirectTradeExecutor(client);
+  const executor=h48FuturesUsdtReadOnlyExecutor(client);
   const orderLock=new FileAccountOrderLock(
     process.env.DISDEX_ACCOUNT_LOCK_PATH||"/var/lib/disdex/shared/account-order.lock",
     intEnv("DISDEX_ACCOUNT_LOCK_LEASE_MS",120_000));

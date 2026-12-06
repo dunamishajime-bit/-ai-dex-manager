@@ -96,7 +96,9 @@
     "lib/hype-h48-stop8-certificate-plan.ts": "71379337a443df3b9bc30a87b6f2637e9ecc4e6ad47409e3366da2b2513fd98c",
     "lib/hype-h48-stop8-root-authority.ts": "3070e5760a403f3ddcd7e42151804e5f2c7d302ea9c7201f4e2978865e665f47",
     "lib/hype-h48-allrunner-risk-precheck.ts": "9d1444c0c37c8ab23d848bbf286bcecf3085344427215c31d8f3c54eee503a60",
-    "lib/hype-h48-entry-sizing-dd-candidate.ts": "d125c251485cf54ff5cf015d06fc14e9fbecb641ea64d6de2befd50dd22e79b6"
+    "lib/hype-h48-entry-sizing-dd-candidate.ts": "d125c251485cf54ff5cf015d06fc14e9fbecb641ea64d6de2befd50dd22e79b6",
+    "lib/hype-h48-authenticated-readback.ts": "b5953ca0010dbe539f5a85a614ca070a3882526b0ccca6cb92f27d79942239cc",
+    "scripts/disdex-hype-h48-native-shadow.ts": "d20b08ad88d5271bf68d698e095e6d9402427a81fcd54680bbdc40d057fb4810"
   },
   "stopExitSafetySourceRestored": true,
   "unresolvedRealSystemState": [
