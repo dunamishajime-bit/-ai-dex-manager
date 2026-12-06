@@ -706,6 +706,8 @@ V52_INTEGRATED_MANIFEST = "docs/production/STABLE4_DD30_INTEGRATED_SOURCE_MANIFE
 BUNDLE_V52_MANIFEST_SHA256 = "8f82b31423a145c1989778282031a908d2149e93880524d990d685f1b93de656"
 BUNDLE_IDLE_ISSUER = "scripts/disdex-idle-r26-operational-issue.ts"
 BUNDLE_IDLE_ISSUER_SHA256 = "6367e45f660425d6b0466221edc3012b38664297848505a866b2d9bf41c87261"
+BUNDLE_IDLE_CONTROL_ISSUER = "disdex_idle_r26_operational_control_issuer.mjs"
+BUNDLE_IDLE_CONTROL_ISSUER_SHA256 = "3596b7b77288b15a2521096c7251d3526d1b7c691d15eda7dcf8784c219bcb02"
 
 
 def _v52_bridge_file_metadata(path: Path, *, allow_bundle_gid_normalization: bool) -> os.stat_result:
@@ -2457,8 +2459,10 @@ def _issue_idle_r26_operational(state: dict[str, Any], approval: dict[str, Any],
     require(approval.get("goal") is not None and (approval.get("goalActiveClaim") or {}).get("runId") == run_id,
             "IDLE_OPERATIONAL_GOAL_CLAIM_REQUIRED")
     release = RELEASE_ROOT / state["sourceSha"]
-    source = release / BUNDLE_IDLE_ISSUER
-    root_immutable(source)
+    source = SCRIPT_DIR / BUNDLE_IDLE_CONTROL_ISSUER
+    root_immutable(source, mode=0o444)
+    require(sha256(source.read_bytes()) == BUNDLE_IDLE_CONTROL_ISSUER_SHA256,
+            "IDLE_OPERATIONAL_CONTROL_ISSUER_DIGEST_MISMATCH")
     samples = [_safe_flat_get(release) for _ in range(3)]
     _validate_shared_safety()
     _validate_live_dd_observer(state["sourceSha"])
@@ -2466,10 +2470,14 @@ def _issue_idle_r26_operational(state: dict[str, Any], approval: dict[str, Any],
     require(raw == state["holdRaw"] and digest == state["killSwitchSha256"], "IDLE_OPERATIONAL_HOLD_CHANGED")
     request = {"runtimeSha": state["sourceSha"], "goalId": approval["id"],
                "planSha256": state["planSha256"], "rootRunId": run_id, "observations": samples}
-    command = ["/usr/bin/node", str(release / "node_modules/tsx/dist/cli.mjs"), str(source)]
+    command = ["/usr/bin/node", "--import", "tsx", str(source)]
     result = subprocess.run(command, input=canonical(request).decode(), cwd=str(release),
                             capture_output=True, text=True, timeout=45, check=False)
-    require(result.returncode == 0, "IDLE_OPERATIONAL_FORMAL_ISSUER_FAILED")
+    if result.returncode != 0:
+        code = result.stderr.strip().splitlines()[-1] if result.stderr.strip() else ""
+        if not re.fullmatch(r"(?:ROOT_ISSUER_[A-Z_0-9]+|IDLE_OPERATIONAL_[A-Z_0-9]+|IDLE_R26_OPERATIONAL_[A-Z_0-9]+)", code):
+            code = "FAILED"
+        raise ValueError("IDLE_OPERATIONAL_FORMAL_ISSUER:" + code)
     lines = [line for line in result.stdout.splitlines() if line.startswith("{")]
     require(bool(lines), "IDLE_OPERATIONAL_ISSUER_EMPTY")
     receipt = json.loads(lines[-1])

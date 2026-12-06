@@ -14,6 +14,8 @@ on:
       - "scripts/ops/test_disdex_stable4_runner_bundle.py"
       - "scripts/ops/test_disdex_v52_bundle_bridge_metadata.py"
       - "scripts/ops/test_disdex_bundle_signed_inventory.py"
+      - "scripts/ops/deploy/disdex_idle_r26_operational_control_issuer.mjs"
+      - "scripts/ops/test_disdex_idle_control_issuer.mjs"
       - "lib/runner-order-permit.ts"
       - "lib/stable4-runner-bundle.ts"
       - "config/stable4-dd30-runner-plan.json"
@@ -67,6 +69,8 @@ jobs:
             scripts/ops/test_disdex_bundle_signed_inventory.py \
             scripts/ops/test_disdex_stable4_runner_bundle_workflow.py -v
           npx tsx tests/stable4-runner-bundle.test.ts
+          git fetch --no-tags --depth=1 origin 2609d22c25e20ea048eb6eca5be477c88597ff9c
+          node scripts/ops/test_disdex_idle_control_issuer.mjs
           npx tsc --noEmit
           python3 -B - <<'PY'
           import ast
@@ -140,6 +144,7 @@ jobs:
           ssh -nT ${opts[@]} "root@$HOST" "install -d -o root -g root -m 0700 '$stage'"
           for source in \
             scripts/ops/deploy/disdex_runner_scoped_order_enable.py \
+            scripts/ops/deploy/disdex_idle_r26_operational_control_issuer.mjs \
             scripts/ops/deploy/disdex_owner_approval.py \
             scripts/ops/deploy/disdex_deployment_contract.py \
             lib/runner-order-permit.ts \
@@ -267,6 +272,7 @@ jobs:
           ssh -nT ${opts[@]} "root@$HOST" "install -d -o root -g root -m 0700 '$stage'"
           for source in \
             scripts/ops/deploy/disdex_runner_scoped_order_enable.py \
+            scripts/ops/deploy/disdex_idle_r26_operational_control_issuer.mjs \
             scripts/ops/deploy/disdex_owner_approval.py \
             scripts/ops/deploy/disdex_deployment_contract.py \
             lib/runner-order-permit.ts \
