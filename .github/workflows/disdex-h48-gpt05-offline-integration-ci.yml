@@ -28,9 +28,12 @@ jobs:
           python3 -B scripts/research/gpt05-h48-complete-evidence-pinned-index-20261205.py --fixture-only
           python3 -B scripts/research/gpt01-h48-archived-oct09-anchor-20261205.py --fixture-only
           python3 -B scripts/research/gpt01-h48-archived-prewindow-position-20261206.py --fixture-only
+          python3 -B scripts/research/gpt01-h48-vps-historical-anchors-20261206.py --fixture-only
+          python3 -B scripts/research/gpt01-h48-vps-baseline-lineage-20261206.py --self-test
+          python3 -B scripts/research/gpt02-h48-archived-anchor-dd-boundary-20261206.py --fixture-only
 
       - name: Reject incomplete MTM intake at seven-Runner DD restore boundary
-        run: node --import tsx --test scripts/research/gpt02-h48-mtm-intake-dd-boundary-20261205.test.ts tests/disdex-runner-cumulative-dd.test.ts scripts/research/gpt02-h48-dd-direct-admission-20261205.test.ts
+        run: node --import tsx --test scripts/research/gpt02-h48-mtm-intake-dd-boundary-20261205.test.ts tests/disdex-runner-cumulative-dd.test.ts scripts/research/gpt02-h48-dd-direct-admission-20261205.test.ts scripts/research/gpt02-h48-dd-reason-compatibility-20261206.test.ts
 
       - name: Exact source & Owner approval boundary gate
         run: |
@@ -47,13 +50,14 @@ jobs:
 
       - name: Latest master scoped six-Runner offline contract tests
         run: |
-          python3 -B -m unittest scripts/ops/test_disdex_runner_scoped_order_enable.py scripts/ops/test_disdex_stable4_runner_bundle.py scripts/ops/test_disdex_stable4_runner_bundle_workflow.py -v
+          python3 -B -m unittest scripts/ops/test_disdex_runner_scoped_order_enable.py scripts/ops/test_disdex_stable4_runner_bundle.py scripts/ops/test_disdex_stable4_runner_bundle_workflow.py scripts/ops/test_disdex_bundle_signed_inventory.py scripts/ops/test_disdex_v52_bundle_bridge_metadata.py tests/test_disdex_v4_scoped_certification_action.py -v
           node --import tsx --test tests/stable4-runner-bundle.test.ts tests/stable4-runner-bundle-approval.test.mjs tests/deploy-approval-operation-separation.test.mjs
 
       - name: DD writer carry and shared signer nonce fixtures (no production access)
         run: |
           python3 -B -m unittest -v tests/test_stable4_live_dd_carry.py tests/test_stable4_dd_writer_service_identity.py tests/test_stable4_accounting_workflow.py
           node --import tsx --test tests/aster-shared-nonce.test.ts tests/aster-v3-client-nonce.test.ts
+          node --import tsx --test scripts/research/gpt03-h48-native-nonce-inventory-20261207.test.ts
 
       - name: Shared Risk single-writer anti-duplication regression (no trading)
         run: |
@@ -156,6 +160,11 @@ jobs:
           import hashlib, json, subprocess
           m=json.load(open('docs/implementation/H48_GPT05_INTEGRATION_MANIFEST_20261203.json'))
           assert m['orderAuthority'] is False and m['formalDdAdmissible'] is False
+          assert m['releaseDecision']['decision'] == 'NO_GO' and m['releaseDecision']['formalReleaseEligible'] is False
+          for source in [m['masterSha'], *m['peerShas'].values()]:
+              subprocess.run(['git','merge-base','--is-ancestor',source,'HEAD'],check=True)
+          for key in ('formalTargetGross','maxEntryNotionalUsd','maxSlippageBps','certificateTtlMs'):
+              assert m[key] is None, key
           for path,expected in m['gitBlobSha256'].items():
               actual=hashlib.sha256(subprocess.check_output(['git','show','HEAD:'+path])).hexdigest()
               assert actual==expected, path
@@ -186,7 +195,7 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: HP route mocks and temporary certificate fixtures only
         run: |
-          node --import tsx --test tests/hype-h48-gpt04-hp-route-offline.test.mjs tests/production-approval-cancel-reissue.test.mjs tests/hype-h48-stop8-certificate-preparation.test.ts tests/stable4-h48-owner-approval-policy.test.ts
+          node --import tsx --test tests/hype-h48-gpt04-hp-route-offline.test.mjs tests/production-approval-cancel-reissue.test.mjs tests/hype-h48-stop8-certificate-preparation.test.ts tests/stable4-h48-owner-approval-policy.test.ts tests/hype-h48-gpt04-root-layout.test.ts
           python3 -B -m unittest discover -s tests -p test_h48_stop8_certificate_preflight.py
           python3 -B -m unittest discover -s tests -p test_h48_gpt05_mtm_peer_interface.py
           python3 -B -m unittest discover -s tests -p test_h48_gpt05_minute_envelope_interface.py

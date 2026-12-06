@@ -33,21 +33,58 @@
     "formalDdAdmissible": false,
     "historicalOpeningStateVerified": false,
     "newOfficialFills": 0,
-    "oct09FixtureTestsPassed": 15,
+    "oct09FixtureTestsPassed": 21,
     "oct09PrivateReplayPass": true,
     "oct09WalletFlatZeroUnrealizedExactBrackets": 2,
-    "oct24ArchivePathFound": false,
+    "oct24ArchivePathFound": true,
+    "oct24ExactSymbolQuantityMatches": 2,
+    "oct24OriginalBytes": 1027,
+    "oct24OriginalSha256": "46804abf72947800e439ee1a826b48d5e293a0ddfc328d7536b7920d5e80d597",
     "oct24PositionPeerMatches": 2,
-    "oct24PrivateReplayByGpt05": false,
+    "oct24PrivateReplayByGpt05": true,
     "prewindowPositionFixtureTestsPassed": 18
+  },
+  "archivedQuantityBridgeGpt05Replay": {
+    "capturedEconomicEvents": 89,
+    "capturedFills": 30,
+    "completeHistoryVerified": false,
+    "ddCalculated": false,
+    "endingQuantitiesMatched": 2,
+    "endingWalletVerified": false,
+    "fillSymbols": 9,
+    "financialInheritanceVerified": false,
+    "fixtureTestsPassed": 21,
+    "formalDdAdmissible": false,
+    "formalRunnerCumulativeMtm": {
+      "FET": null,
+      "HYPE": null,
+      "IDLE": null,
+      "PENGU": null,
+      "Q102": null,
+      "V4": null,
+      "V52": null
+    },
+    "orderAuthority": false,
+    "privateReplayPassed": true,
+    "resetAllowed": false,
+    "usesHistoricalInceptionPositionAssumption": false
   },
   "baselineSha": "94a38fe44013527bccc03f3c055c526b8e4c9cce",
   "blockers": [
-    "official raw trade/income and continuous signed all-runner MTM missing",
-    "formal owner sizing and plan not approved",
-    "active native runtime and dedicated HP/Root chain not independently established",
-    "Linux integrated CI not yet completed"
+    "Historical completeness, independent ownership, opening state and external-flow history remain unproved",
+    "Continuous formal seven-Runner MTM/DD and old-V12 financial inheritance remain unproved",
+    "Formal quantity, maximum notional, slippage and certificate TTL remain unapproved",
+    "Active Native runtime and authenticated HP observation remain unestablished by GPT05",
+    "Actual protected Root layout, independent Owner-key pin and exact reviewed HP/Root issuance chain remain unestablished"
   ],
+  "boundedScanGpt05Replay": {
+    "capturedStructuredSources": 236,
+    "exhaustiveCurrentVpsSearch": false,
+    "extraLogs": 2,
+    "formalDdAdmissible": false,
+    "missingLegacyExportMatchesInCapturedSet": 0,
+    "privateReceiptReplayPassed": true
+  },
   "candidateIncomePartitionPeerSource": {
     "formalDdAdmissible": false,
     "gpt05Rerun": false,
@@ -74,12 +111,17 @@
   },
   "currentReadOnlyPreflight": {
     "activeHypeSha": null,
-    "blockerCount": 11,
+    "boundedDesktopFilesConsidered": 12021,
     "certificateIssued": false,
+    "launcherInvocationExit": 1,
+    "locatorStoppedAtBound": true,
     "orderAuthority": false,
     "ordersSent": 0,
-    "sshExit": 255,
-    "status": "BLOCKED"
+    "ownerPcConnected": true,
+    "reason": "DOCUMENTED_PC_SSH_LAUNCHER_MISSING",
+    "sshExit": null,
+    "sshInvoked": false,
+    "status": "NOT_INDEPENDENTLY_ESTABLISHED"
   },
   "ddRejectionReasonIntegrationRepair": {
     "additionalTestsPassed": 15,
@@ -179,6 +221,48 @@
     "regressionPass": 34,
     "runId": 47121748554
   },
+  "finalLocalRegression": {
+    "formalAndNewTestsFailed": 0,
+    "formalAndNewTestsPassed": 142,
+    "idlePinnedSourceTestsPassed": 3,
+    "sourceGatePins": 24,
+    "windowsSystemdSuite": {
+      "authoritativePlatform": "Ubuntu final exact-SHA CI",
+      "errors": 24,
+      "exampleErrors": [
+        "RELEASE_ROOT_INVALID",
+        "RUNNER_HEARTBEAT_WORKDIR_MISMATCH"
+      ],
+      "failures": 3,
+      "passed": false,
+      "skips": 7,
+      "testsRun": 80
+    }
+  },
+  "finalMasterSourceAudit": {
+    "byteExactFiles": 14,
+    "changedFiles": 14,
+    "orderAuthority": false,
+    "productionActivated": false,
+    "runtimeTargetManifestSha256": "9b790a67b8568afc24a55933a1e950a4d7b80b6a5e95eb6349813e04a751a736",
+    "runtimeTargetPinsVerified": 9,
+    "runtimeTargetSha": "11aae8ed3f5bad555dd71cb997c27a28b51b8fc3",
+    "sourceGatePins": 24
+  },
+  "finalSnapshotAcceptance": {
+    "dateJst": "2026-12-07",
+    "formalAcceptance": "BLOCKED",
+    "formalReleaseDecision": "NO_GO",
+    "handoffComplete": true,
+    "requiredExactHeadWorkflow": "H48 GPT05 source-only integration CI",
+    "requiredJobs": [
+      "integrated-offline",
+      "offline-only"
+    ],
+    "rule": "Both jobs must complete successfully with head_sha equal to the containing commit; verify the post-push run and final PR712 receipt",
+    "scope": "SOURCE_ONLY",
+    "sourceIntegrationComplete": true
+  },
   "fiveMinuteMtmPeerReceipt": {
     "commonHourlyEquityExact": 1832,
     "formalDdAdmissible": false,
@@ -207,12 +291,12 @@
   },
   "gitBlobSha256": {
     ".github/workflows/disdex-aster-signer-nonce-ci.yml": "26e62babd3ea1255b72610a509b42f9712a18ec4e1dd6e3ac3d09d6e01fc053a",
-    ".github/workflows/disdex-h48-gpt04-offline-ci.yml": "44019a674ad7ff0ecd2e3d3163af9e0c27580bf7fd90405ad58a971c8f80f348",
-    ".github/workflows/disdex-h48-gpt05-offline-integration-ci.yml": "966341ac8d4cd453927343987770a3737c594a571c4291a79516df37a76ac6c9",
+    ".github/workflows/disdex-h48-gpt04-offline-ci.yml": "109dcb30af1e0e6b93aec14dbb26b77889c2297d4a0c2c13d5093d8b037bb31c",
+    ".github/workflows/disdex-h48-gpt05-offline-integration-ci.yml": "d34cd6d7e4f365af1c5c57df718a9dbd4afe9f80ccef211b8e1382b5cafc5751",
     ".github/workflows/disdex-h48-stop8-source-ci.yml": "569dadc20a81e13876e6240a73ceb6de5dcbd375d25c02497594b22c17dec55d",
     ".github/workflows/disdex-monitor-supervisor-repair.yml": "781bf0f26c38d1500743fe619151f6b4d44fe1cde7c2e6350b37a981f48147c6",
     ".github/workflows/disdex-stable4-dd30-monitor-cutover.yml": "e8c01bf4af365bab652873f010f0c5dcd7019da89326ac5f1f748995c6b80ca4",
-    ".github/workflows/disdex-stable4-runner-bundle-order-enable.yml": "c0b52c37bccc8a7480c51b04feab4803dd859de981f6d2971d21584adb55da1b",
+    ".github/workflows/disdex-stable4-runner-bundle-order-enable.yml": "6e69bbe4b0c750f37aaced32ca659e66bb0972bef93796dcd5bffc134456c90a",
     ".github/workflows/disdex-stable4-v4-scoped-certification.yml": "4b97c453017c748533686df78430172f46404c540512abaa22926499e5edb422",
     ".github/workflows/disdex-v4-hp-approval-request.yml": "e8ae3f737a4c83fc13a2e9abca7560a1c9bab2002924f22b645c73ef2a042ffc",
     "app/api/admin/deploy-approval/route.ts": "62a70230ef64e86271c49852d5ecfef2913f1d084f856e2ebf06d60c9a61f7c3",
@@ -222,8 +306,8 @@
     "components/features/H48NativeShadowPanel.tsx": "4fe774e92a80e538479c90a7a31135389d93525b6579adef53a4b5e9e3332dbb",
     "components/features/HypeDecisionPanel.tsx": "df0da76b3dc49b107020abdcadbd2c68dd6ca14778a4df5f69ecba71c91e8965",
     "components/features/hype-status-refresh.ts": "2e5f49427e4894f8d1f8b5cf857fe21c397d6db512dd3aa14bb2b794e2396166",
-    "config/stable4-dd30-runner-bundle-manifest.json": "bb9b7bc36ed5811a3c79b59405fa648767a819605036797f9f448226eba9232b",
-    "config/stable4-dd30-runner-plan.json": "f96fdeb5f83438220e5025bd1fef34572d60cdcadcdd5a0ac97c62ac4d4e4d0d",
+    "config/stable4-dd30-runner-bundle-manifest.json": "2cbfa84b0f05e3eca0a0f5678d469888c0da794ee2a99a6f3a97cec2d19c715b",
+    "config/stable4-dd30-runner-plan.json": "3cb335fd44bfcc9797ab6f74c1d5f828baa23505dc99e2076f6bb9f2ab193dfe",
     "docs/implementation/H48_GPT02_T05_SIZING_ORIGINAL_20261202.md": "3e68b8407ae3f335d11362b6ced9df3b395706834ea2e1a94a541404a794d5df",
     "docs/implementation/H48_GPT02_T06_DD_EVIDENCE_20261202.md": "a9142834c08586b91299c270602ab361a7014582415c98ed163db409f56175fa",
     "docs/implementation/H48_GPT02_T07_SIZING_DD_CONTRACT_20261202.md": "d48fb173cb82beef3ebd36d8b87a815f90c81c886e01cec73f7bc91ca21be5cf",
@@ -239,9 +323,9 @@
     "docs/implementation/H48_GPT03_V12_V4_MIGRATION_BOUNDARY_20261205.json": "2f9118b6ca99a4e2bd5819ace7420a9f824ddd982bc6aafec764333a065f1545",
     "docs/implementation/H48_GPT04_T13_CERTIFICATE_CONTRACT_20261202.md": "7a24df8aeb1eca560b253e3a8a6ff35f77d6866af23f31581dc9cc4c20fce938",
     "docs/implementation/H48_GPT04_T14_HP_APPROVAL_CONTRACT_20261202.md": "c17366741649d5b5327029fe22954baf2a04bc803b2f190ecb89fe8d278446de",
-    "docs/implementation/H48_GPT04_T15_ROOT_ISSUER_AUDIT_20261202.md": "1b2563ef365795542f13b1c5f9f9be52be72e16f0cfb641074ed3e7ed2da778a",
-    "docs/implementation/H48_GPT04_T16_HP_HANDOFF_20261202.md": "b2283c45ca957c9a2d85b225110cb605ec80d23e40453bfa06ea41055268e918",
-    "docs/implementation/H48_GPT05_FINAL_HANDOFF_20261203.md": "cb1ceba87f6c554a51fc7452f59c7661ac5c15f4b3f27834aed8c6f3576af88b",
+    "docs/implementation/H48_GPT04_T15_ROOT_ISSUER_AUDIT_20261202.md": "e89f1d26a57d3f199242172446d85da53a3c4555f7d8004cb181e8ffc48b4ace",
+    "docs/implementation/H48_GPT04_T16_HP_HANDOFF_20261202.md": "830db962244b6e4379546229521760c66d2c235e16f6856a869f2d22cecab582",
+    "docs/implementation/H48_GPT05_FINAL_HANDOFF_20261203.md": "0ffc8417e1497a54218e7a1e403bd42c5d27b3573e3ad64c33648857ffd897d6",
     "docs/implementation/H48_STOP8_CERTIFICATE_PREFLIGHT_20261201.json": "591539d9266a4e941c6757dcefbf2056357a7e0a6fd763c20b128e6df4d8bc1a",
     "docs/implementation/H48_STOP8_CERTIFICATE_PREPARATION_20261201.md": "a3d1ede30a5ab71f1d49f7347cf28fd9aabba617359bb85cd52e4a1f872e0fc9",
     "docs/implementation/H48_STOP8_DD_CONTINUITY_AUDIT_20261202.md": "e7670da1d80f0d4d68f9dd445706e1aaa16e61f7000c433df3df17d47cf2c0c1",
@@ -252,11 +336,12 @@
     "docs/implementation/H48_STOP8_PR712_SOURCE_PIN_REVIEW_20261202.md": "04ca3bfd317c3dec4fce33497fbd840875e85b5c6de8a56d1b8fbe2e12d31176",
     "docs/implementation/H48_STOP8_ROOT_CERTIFICATE_INSTALL_CANDIDATE_20261201.md": "e11642df8d75be14e631c539ad40793fd30d21608fcfa08dec0ff43183101e11",
     "docs/implementation/H48_STOP8_SHADOW_AND_SIZING_CI_20261202.md": "d79dee335c720d2fce8fbddaa55a57194c71ccaf44378d3e58373e43dfcecada",
-    "docs/implementation/goal-campaigns/8f987580-4c83-4838-b18f-92c4c2f256bf.json": "dd77dc08a3ae9c8a507f5bab3036b672924782e3e04f0ecd205f359438a38c85",
+    "docs/implementation/goal-campaigns/8f987580-4c83-4838-b18f-92c4c2f256bf.json": "9efcbf5e94ed8342b789639ba6bcad1bda36866cabdb1edd41940bb272b90bb7",
     "docs/production/STABLE4_DD30_INTEGRATED_SOURCE_MANIFEST_20261123.json": "b3f91d3911bc439826441dd6ccfc64ac8d258a9b5b37092c4fae70ff5c0d26bd",
     "docs/research/H48_GPT04_DELIVERED_MAIL_ORIGIN_AUDIT_20261205.json": "5a13cf9c334584e0f796b56ffec174570a8f23e5ae751c2e947b6e222d0e5392",
     "docs/research/H48_GPT04_HP_OPERATOR_LEDGER_AUDIT_20261205.json": "2913bb1e68c4ca8cf293f1cd9fe6ddd0ab5c4db94ee945b9cbb359827504ec31",
     "docs/research/H48_GPT04_OPERATOR_ORIGIN_AUDIT_20261205.json": "b498de4492d05f1fb1233ca1e37ad06369493a7ca4cc8f0bf599dde146e78672",
+    "docs/research/h48-gpt01-official-mtm-20261202/VPS_HISTORICAL_ANCHORS_AND_LINEAGE_20261206.md": "fae0988e7c732b828b5553767993af400eaa4de0b2ebbdafc21899d38d42aa59",
     "docs/research/h48-gpt01-official-mtm-20261202/aster-adjacent-close-mixed-review.json": "a603dae50b2c5ca9e68b4486e7f124dc76655d683c15fe65c806ebbff1e70630",
     "docs/research/h48-gpt01-official-mtm-20261202/aster-archive-funding-review.json": "99b8327d82b53aad1e99b518db607abfa3cf8d80f067fd43dd7dbfa82437dcd1",
     "docs/research/h48-gpt01-official-mtm-20261202/aster-archived-oct09-anchor-review.json": "8eb31154abc846de15717a43cda94ed3d3116db811e389bb5f54186ad876fe3f",
@@ -286,8 +371,13 @@
     "docs/research/h48-gpt01-official-mtm-20261202/aster-signed-recapture-summary.json": "95df754c01c6c786c738263d907f5275ea207981dd68b8b71f378ae7ac21756b",
     "docs/research/h48-gpt01-official-mtm-20261202/aster-snapshot-origin-rebate-review.json": "1bf8c71da7711cfeda4cb90cc55c1c1ecd48da827608aa6163a0b1c49d9874f6",
     "docs/research/h48-gpt01-official-mtm-20261202/aster-v4-intent-review.json": "3650c70a7839c599373416763c80036b459cb2d42e4cd1ead03492a1c04fea47",
+    "docs/research/h48-gpt01-official-mtm-20261202/aster-vps-baseline-lineage-review.json": "6ff3e4e8ff35248fd1f5f206a353330a32f00c6a1bd9495cd4c7834ddd2bae60",
+    "docs/research/h48-gpt01-official-mtm-20261202/aster-vps-bounded-scan-review.json": "cc00b6fef813a9a8b94fe087ae653a7baa420cd30047caa6e5c5eb770bd830d7",
+    "docs/research/h48-gpt01-official-mtm-20261202/aster-vps-historical-anchors-review.json": "a39f942b5fb695091d79efbe2d99e0a3c0d5570ab99210997e406911477d2af0",
     "docs/research/h48-gpt01-official-mtm-20261202/historical-aggregate.json": "77441c61fe41173dbd10842383000d3f6ab6c36215b827492883fcf50ea04299",
     "docs/research/h48-gpt01-official-mtm-20261202/manifest.json": "54f4300c55c69b083a1d3a8bf05b631398bc004e73bc8612d7f3862ac45d97f6",
+    "docs/research/h48-gpt02-sizing-dd-20261202/README.md": "aa31ba5c77770d592b5a63368f4546aab751c60a2e3630f0a7a6e83121819787",
+    "docs/research/h48-gpt02-sizing-dd-20261202/archived-anchor-dd-boundary-review.json": "a1e50a313103b9828ffbab7cafe7b19be5ea5d30c2cd7e2c7ef950d269e23f8b",
     "docs/superpowers/plans/2026-11-25-stable4-dd30-live-order-enable.md": "cd40ce5607e575f9dac1e1cc62ed59e83b700e66a2912726656a4211b4f42d51",
     "docs/superpowers/plans/2026-12-03-trade-fill-notification-runner-coverage.md": "1e001cb9856621c8ef580d401a69d7c5ab2fdd89fb847b2415bb21db53d87416",
     "docs/superpowers/plans/2026-12-05-stable4-preauth-stability-gates.md": "6afd975a57eb480164bfb1a1aac1a0658f09d6584bcf39e2bb77c8bd4e085fc5",
@@ -298,15 +388,17 @@
     "lib/disdex-runner-cumulative-dd.ts": "995c5e2cd45fa72895e2ba9384966f6357507fc100e15ed19b471c5dec8ca5e6",
     "lib/hype-h48-dd-continuity-audit.ts": "f42f60698991051fdd3900110b66baa8d0d1932f8b3ec027dfc90e17a0bd6ba1",
     "lib/hype-h48-entry-sizing-dd-candidate.ts": "00f222bb1797b7728f236dcb8a8369f79faf1668cf6abf02de85ff07cde1c66e",
-    "lib/hype-h48-native-monitor.ts": "b447644e86f4c6087a76b6fd3c33b8a3c8fd8fbdd77133126c5ccf2c534b3d70",
+    "lib/hype-h48-native-monitor.ts": "9b674384d21c609b8f1ba5584ab37cfe422c78818bd8183662f7d2c01e58d799",
     "lib/hype-h48-shadow-display.ts": "8d248d9d2b89220e718ae3a5e0ce9be791f0d78eb962863304fe018333d3c512",
     "lib/hype-h48-shadow-market.ts": "0e8130cd2de52d865391ee0f14d9320a7d40e5141151b49ffddfd84ae02d1d22",
     "lib/hype-h48-shadow-projection.ts": "417144918760475b92a15d09bf6fab6b77f5d2490f88ea59266f00bbe3ff1c4a",
     "lib/hype-h48-stop8-certificate-installation.ts": "928e9410a634aee6eb0a86b80059fb6146d257f58259106bc1bd8c6a56f64adf",
     "lib/hype-h48-stop8-certificate-plan.ts": "9f123c9f62008fee23c4c0abf0fde5f071bc93092757db4de6c96383abd6f28a",
     "lib/hype-h48-stop8-certificate-preparation.ts": "f2f2440183b0fa207593d03e387bcc5c5857f86efc39e453d9dd25c700e1cb0b",
-    "lib/hype-h48-stop8-protected-input.ts": "df6a24156168f258f793ac75c926796d211b0e41856e2be979f510153c19e44c",
-    "lib/hype-h48-stop8-root-authority.ts": "d7bf685e2c2d2297e551ab6830a1e799065e73a7e0e3e67c47cfad4075656e08",
+    "lib/hype-h48-stop8-owner-key.ts": "bc833b9194302cd7ada83e7771447cfe50361abec9887c3d032ca9dbf7e1199f",
+    "lib/hype-h48-stop8-protected-input.ts": "3a89d60c08a69ee3deba29f78063f706c0c2efcd425cbfac0519bd4533db1db9",
+    "lib/hype-h48-stop8-root-authority.ts": "7297da8bb5be33bdbe469a836ae2e470ffc7800d9dbcfcb097193ee6c783ee68",
+    "lib/hype-h48-stop8-root-layout.ts": "288b85c6deb4c9c4d4047d7fea36740f1e945b001e74ee4981c8216f95bf096a",
     "lib/runner-order-permit.ts": "067cab159165bbeb338cd069fa41c39c94e6bc12f9e8c261a42a1f58f020a8cf",
     "lib/server/deploy-approval-store.ts": "cfacadb6d7585ee91a3556367aff4f4e2dca0e8674d6aa3cab09ea166c6c60b3",
     "lib/server/hype-h48-shadow-journal-source.ts": "7015828978e33b59cf3bd8e8bc1eab9400d0223f0a43a5df7f4fe40975920b2b",
@@ -314,39 +406,44 @@
     "lib/server/hype-h48-shadow-reviewed-source.ts": "c7e87122b9206f97b19e2132c6950f7228f89647c4a9eaf1554bf75a1a9908b6",
     "lib/server/hype-runtime-observability.ts": "3f1d1a224958e302f515d333d32db43fbb22278d33d363eea9b639a42602251f",
     "lib/stable4-cumulative-dd-ledger.ts": "1e9da501b7cc455aefbc8f28bd360b46b01f8acde8cba8b9f43ce4130e41915e",
-    "lib/stable4-runner-bundle.ts": "880b366ede85b4a5ff2a438e35eaba7cf92305c946d12d11426c06a1249463da",
+    "lib/stable4-runner-bundle.ts": "3d9f70cef4f06025ed3ad964651328fa95554fc0ab6068f26b164d178f9afca7",
     "scripts/disdex-hype-h48-native-shadow.ts": "8d93779a219a7afad86f7bc906ddbe216fc12459c61c44c13c87e4a81c692a40",
     "scripts/disdex-idle-priority-short-live-runner.ts": "6eb4a8a0f16dd45aab2cadefb040a128d6d9a2f492677e3fa74e09b3e16fd7f3",
-    "scripts/ops/deploy/disdex_idle_r26_operational_control_issuer.mjs": "8cd76e19f88d69d3450d1eee475cca47f03cbefcd6588c8b1d769bf7a9c5a68a",
+    "scripts/ops/deploy/disdex_idle_r26_operational_control_issuer.mjs": "143d3738db29574557dd5c505aade515affb3b58aa57a476457450c6adb3b9b4",
     "scripts/ops/deploy/disdex_monitor_supervisor_repair.py": "d471af808a54629c155b856b70ba490c01970056b0af9be2dfcb31b755ef19b5",
-    "scripts/ops/deploy/disdex_runner_scoped_order_enable.py": "2794a7899075dfdab9e06199e84aa63ca6dd50eab3ce5dac054904d840e94024",
+    "scripts/ops/deploy/disdex_runner_scoped_order_enable.py": "af9ce76c2a89f65358a6a066e05cbeabdf19b2dd72f59c2b8107c1577819f775",
     "scripts/ops/deploy/disdex_stable4_dd30_live_preflight.py": "f3980790254ea0f2415c56391c9a5dcde114dbe401fa0187a5547a01863a6120",
     "scripts/ops/deploy/disdex_stable4_dd30_monitor_cutover.py": "339a4c605378702a1b5412e00d0733a47d047a4e0bcbcad007960b1281985f14",
     "scripts/ops/deploy/disdex_stable4_live_dd_prepare.py": "c489b61b453743b0d2f3d22b6eb66b82f6ec29ab853efc0b2f2428059c4deb36",
     "scripts/ops/deploy/disdex_v4_scoped_certification_action.py": "a0087361706444b165b6253dbdac1e0f93d8cf7edc89d851eeb769caf96305b1",
-    "scripts/ops/deploy/disdex_v4_scoped_refresh_schedule.py": "6e4ca7f0c17f6be00335991fa1a13cf976ca7c6eeefb35a04c2de92129fd0a85",
+    "scripts/ops/deploy/disdex_v4_scoped_refresh_schedule.py": "6f49502cfa021765a6a2c8d6d1344062aa188169a8361ded641f68220e1940b9",
     "scripts/ops/deploy/stable4_dd30_integrated_source_gate.py": "19f7e359111cc19c31409063fc97e341658c23a5968dae498b62dd937a3bd2ee",
-    "scripts/ops/root/disdex-h48-stop8-certificate-issuer.ts": "49482d59c2019c133035fc75bfcc037249a0fe916a99c2d9ed00e9309a30a77d",
+    "scripts/ops/root/disdex-h48-stop8-certificate-issuer.ts": "d7b72cedc640101396d560150d7e1531d837b3232b36e79a0e1760bb0f6b8474",
     "scripts/ops/root/disdex-runner-watchdog-current.mjs": "7f4b360a415019cc30a9af5a538f19c7af6151abd36c388e0a2216b936e08c53",
     "scripts/ops/root/install-disdex-runner-scoped-order-enable": "4974b95056f32fa304d1fa39a77d142f70674fb2cf85dfb4039fc56f2dd0f6ca",
-    "scripts/ops/test_disdex_bundle_signed_inventory.py": "aeaf94ab161d8103f141c516f3d6797df438002eeab4084b2ca01afed03815e3",
-    "scripts/ops/test_disdex_idle_control_issuer.mjs": "598a7d5c0f8afddd96dd711a1edd0396b46434302e06f0dd23d3eba863d31339",
+    "scripts/ops/test_disdex_bundle_signed_inventory.py": "d7cb80974e5df2bd17d6bb6cf2ed4d0a0495fc5e0cb42b379645b8d09d9373e7",
+    "scripts/ops/test_disdex_idle_control_issuer.mjs": "272d8feea22842cec34a6415b3e444922dbeca63af55ed0a423e9b0e0a00f7e1",
     "scripts/ops/test_disdex_monitor_supervisor_repair.py": "620d59344ce19cfcb5234a6fd5f8a0032e71e7cd1cb658572d2406eefcc211f0",
     "scripts/ops/test_disdex_runner_scoped_order_enable.py": "6a0c2b59132470f4f96baba1f602b2be9bd049dcaebc0aabd0f563f877aa835c",
     "scripts/ops/test_disdex_stable4_dd30_live_preflight.py": "acc119dad658dbd38c93d12e654285ea04ffe280de1ce2390480fdbfaabd170e",
-    "scripts/ops/test_disdex_stable4_runner_bundle.py": "59bca1cd0d441a7890f3027c641a5480f5fc1cdb20ff22caece8e231436787c6",
+    "scripts/ops/test_disdex_stable4_runner_bundle.py": "3d9eb45498eb02183d8ca2914874473422cc43420a1d5e022894736a761caeb7",
     "scripts/ops/test_disdex_stable4_runner_bundle_workflow.py": "aa4506231759d1b2f8ef6c7dc2049e9470e9274ab2cc14612980b138ec2e50f6",
-    "scripts/ops/test_disdex_v52_bundle_bridge_metadata.py": "f3ee788992acc28fd5364387729b65962e128e3c927647f4c9f898bc6208b169",
-    "scripts/research/gpt01-h48-archived-oct09-anchor-20261205.py": "52782f2a015e4f132d63945ac033db6eb5e5433a1fccd0b6ecc71b3c991acf07",
+    "scripts/ops/test_disdex_v52_bundle_bridge_metadata.py": "8d10be0dc5029dec4e29117cc4411622c809ba3b8d559530583b05ad899e36bb",
+    "scripts/research/gpt01-h48-archived-oct09-anchor-20261205.py": "a76c70221df90dac12de814bf968a35544df3546cdccdbc68caa229393d12165",
     "scripts/research/gpt01-h48-archived-prewindow-position-20261206.py": "e5630fb4c8fa72a1c4f51eb1a7b1fe744db34c3ef06c98165a25598f07fe1f8d",
     "scripts/research/gpt01-h48-complete-evidence-index-20261205.py": "77ff0f222bb0df5b18667ff111a1f6bfd1e5da892f0f48dbe66aa4fabf738c7f",
     "scripts/research/gpt01-h48-event-clock-20261205.py": "c32a9fe0282208671a70b622a0fc3adc8e2307f4b8a88bc65a86b298ef964fea",
     "scripts/research/gpt01-h48-mtm-evidence-intake-20261205.py": "fefa9b04a6d5d7020485e8a6a3a7299f5d9d04d7942b9ca1e1ebfde8cf62ffe8",
+    "scripts/research/gpt01-h48-vps-baseline-lineage-20261206.py": "9e0783e454bf330255492e1633db2a9c72f4223c34fe30bb8763b80a5b3b95bd",
+    "scripts/research/gpt01-h48-vps-historical-anchors-20261206.py": "985a6e5d6e798676eb5564bc3ea97715ad4cb0f5ab43485290a95051b13bfeed",
+    "scripts/research/gpt01-h48-vps-scan-summary-20261206.py": "5da53982ecac5fb3bebe32faefebef0c138a64573bf635041aa52c8bb0f7d827",
     "scripts/research/gpt02-h48-adjacent-mixed-funding-audit-20261204.py": "aa7b8fa39bbb33d352804a5e0eb746fb22ff5f437d3058946ac4e8ec75116347",
+    "scripts/research/gpt02-h48-archived-anchor-dd-boundary-20261206.py": "3cabeea91048afeaef4f3f9f1d6b39d48a36cd2be0554a47ba72cb62a73636ac",
     "scripts/research/gpt02-h48-candidate-income-partition-20261205.py": "61fdab747f24fc9f9095b6566fe80cc9b3af197a1f730d97de152e376a1634e8",
     "scripts/research/gpt02-h48-conditional-mtm-partition-20261205.py": "ca4e021309b0280aa3ae64925a35a1869298e05483d1e475e299c56ac9d3c0e5",
     "scripts/research/gpt02-h48-current-anchor-bridge-audit-20261205.py": "25f5f808c632521187d8c4e253ad09b9bbe67cbf9b65b4775acbaaaa2052824b",
     "scripts/research/gpt02-h48-dd-direct-admission-20261205.test.ts": "7e3e48bc5b8b351a1f5254296ad151129263fdf10e195f76a1bc7275a7089009",
+    "scripts/research/gpt02-h48-dd-reason-compatibility-20261206.test.ts": "a3b5860dbf25475489829326ed66c8c50a0a794cf15ea32e010ac2c9a6a43794",
     "scripts/research/gpt02-h48-earliest-income-boundary-audit-20261205.py": "31497bd32b994c705c0e40520a8de6011f3ba25ab7515b4515639ec14f616fae",
     "scripts/research/gpt02-h48-external-exit-funding-audit-20261204.py": "1c64fcb730041b60051ea353953f4e0a6b9d936aa343eb2402212b85e42b0296",
     "scripts/research/gpt02-h48-final-delta-diagnostic-20261205.py": "e1f99baafe58bd948bb9afebda72f5afe84128aaf26ab23595738550cd63ec7d",
@@ -367,6 +464,7 @@
     "scripts/research/gpt02-h48-v4-intent-funding-audit-20261204.py": "f68eeccdf6a4f8b7590c6013332b2cfd8575ebd2bfea5722030aff59ccaabe42",
     "scripts/research/gpt02-h48-verify-original-gross-20261202.py": "811afbd1cb4f1946c5275890de13b19643d0b6316b72c3276d9fcd55e208be20",
     "scripts/research/gpt03-h48-historical-mode-anchor-20261205.py": "745e60a9115bf8391c1c54a779f4164fbc16b22c40310a1b45114868f3f4ade7",
+    "scripts/research/gpt03-h48-native-nonce-inventory-20261207.test.ts": "68cd3499e7baa229f41bea63e64e96bdb7c27598b31ca7bbacd261d02de51aad",
     "scripts/research/gpt03-h48-operator-close-origin-20261205.py": "cb63cd8cf05e5fe7e8269060906f689f5d08b887f819c239bff4752cbf8270ca",
     "scripts/research/gpt03-h48-runtime-label-boundary-20261205.py": "1094451373a60cabf40f80c7cc9e5154e1adfe02dcaeab1cfdac476b5f8b5d4f",
     "scripts/research/gpt03-h48-v12-v4-migration-boundary-20261205.ts": "f0def288918d07098ab546e3f7d7e2a0ca356e1260a02a601dee1ef940f161af",
@@ -396,18 +494,19 @@
     "tests/hype-h48-gpt03-shadow-journal-source.test.ts": "fa5192897b1a12f5cc3be6a2a61b28bd4b7e60af3be59648afc3d2778c23fd5a",
     "tests/hype-h48-gpt03-shadow-market.test.ts": "95ef7984dc90266e73bc17147f0f928fa9eb70a54c367b3928123a69c2583ccf",
     "tests/hype-h48-gpt04-hp-route-offline.test.mjs": "8bdc74043402411e009d4f8d8f9cd6a87ef11cc39c2bb906e2ee4ae905b443f8",
-    "tests/hype-h48-gpt04-root-input-linux.test.ts": "4a0ea72f41041f94cc6b83727890c3e4b9bd74fa0e10da4cb11936afd52f00c8",
+    "tests/hype-h48-gpt04-root-input-linux.test.ts": "1311729c708a1996a99d72838451046c683c2acf58f9a88ff4f2d29191470645",
+    "tests/hype-h48-gpt04-root-layout.test.ts": "34325be6398a838fbedcb6bcc8b4014737409c90e925aaec9a33fa60b41aa4a7",
     "tests/hype-h48-gpt04-store-identity.test.ts": "c4c55bd083d4d98dcef49c1194cbfa79615d3b169d03a20891d95f3bd6991074",
     "tests/hype-h48-gpt05-approval-store-ttl.test.ts": "90d08159669e879cd97ab41af7c9f6b2ecb89c0f5e9863fa69b960afede5e7e8",
-    "tests/hype-h48-native-monitor.test.ts": "583fdfccf960d60b4571ac2dbee0d717def9f2d60d2a7c064f5315358ec0ffa1",
+    "tests/hype-h48-native-monitor.test.ts": "c64d9e3256923055e8cf0289e8b82bf6d4a3dcab9242d25b9ef60df7c420dfec",
     "tests/hype-h48-native-stop8-coordinator.test.ts": "9953af49c7481813ea7a76510bbe2f817ddeade246c6e60ab17c93a5c2f5bbd8",
     "tests/hype-h48-stop8-certificate-preparation.test.ts": "31f3661d76d72f5d169334e07da708538a50aba0295d1620748fffff0cb9b402",
     "tests/production-workflow-protected-environment.test.mjs": "9c31b5dd6d5fa3c461ce5a4bd9d14dd60332fdb320269802edfa901901e4595a",
     "tests/runner-bundle-activation.test.ts": "b4cb699f7e32952653defa22160fef279aa39d286f3b1a5718e67c1bac02e685",
     "tests/stable4-h48-owner-approval-policy.test.ts": "850b430aa6e08270a4452b2b68444a1de43380305aaac57cca6dd653f4db97a2",
     "tests/stable4-native-runner-contracts.test.ts": "1fb0372405be5ddc00911ea38b576e9e9afffd41ffde173bdbb92552eef877cb",
-    "tests/stable4-runner-bundle.test.ts": "043e3a4355f8ae873a959575286a280f99b30aee242f792d3f781f9a5efa8fb1",
-    "tests/test_disdex_v4_scoped_certification_action.py": "249c26601912a50c71bfbefa696a63da17f7b4919f444167e36a4ebbf4dbe437",
+    "tests/stable4-runner-bundle.test.ts": "27b26054dc8c7cf8571b1c580bff8481fcc5696f4d26704e9ef80a180448811f",
+    "tests/test_disdex_v4_scoped_certification_action.py": "0888174eba85fafd5f5a4fd23471f2218f106b08dc236bd0deb071d190a948bf",
     "tests/test_h48_gpt05_minute_envelope_interface.py": "3bfdce429b439a55424edc073a319e432d9df043406e1b197485eef3406b8656",
     "tests/test_h48_gpt05_mtm_peer_interface.py": "94e72f182dcb34a8adafe4268f6e4ae0e55d58378b971d07965c57f9eeeee355",
     "tests/test_h48_stop8_certificate_preflight.py": "a14d89506b441ed49f4f0e525bb963a8d6193cfc529263f96d53e10e99d9b0cc",
@@ -441,6 +540,12 @@
     "snapshotReceiptFiles": 822,
     "snapshotSearchIndependentlyReexecuted": false
   },
+  "gpt05FinalChanges": [
+    "Strict same-bracket comparison for both Oct09 sampling clocks and six negative regressions",
+    "Additional peer audit, DD reason, nonce inventory, root layout and master scoped fixtures in CI",
+    "All-source ancestor and null formal-limit checks in CI",
+    "Current handoff, formal NO_GO and exact Git blob pins"
+  ],
   "gpt05IndependentIncomeCoverage": {
     "candidateCommission": 131,
     "candidateRealizedPnl": 62,
@@ -539,6 +644,15 @@
     "unresolvedFills": 29
   },
   "hashDefinition": "SHA256 of exact Git blob bytes; excludes this self-referential manifest",
+  "historicalGpt05SshAttempt": {
+    "activeHypeSha": null,
+    "blockerCount": 11,
+    "certificateIssued": false,
+    "orderAuthority": false,
+    "ordersSent": 0,
+    "sshExit": 255,
+    "status": "BLOCKED"
+  },
   "historicalLineageEvidence": {
     "additionalFills": 12,
     "candidateFills": 134,
@@ -647,7 +761,7 @@
     "unrelatedDuplicateClientIdGroups": 3,
     "unresolvedFills": 20
   },
-  "integratedSourceShaBeforeEvidenceCommit": "6edc820848853ec5574911bfe02b845c5dba2cad",
+  "integratedSourceShaBeforeEvidenceCommit": "c6ca3b3d0893f1e97365f71aeceae6369ad434cc",
   "intermediateIntegrationCi": {
     "headSha": "c0e0c529cf12de17e2ef99c8198c98812e5c4fc0",
     "runId": 47512769966,
@@ -718,7 +832,14 @@
     "newUnassignedOwnerCount": 0,
     "rawMimeVerified": false
   },
-  "linuxIntegratedCi": "PENDING_FOR_NEW_EXACT_SHA",
+  "latestPeerRuntimeReport": {
+    "coordinationCommentId": 7460340454,
+    "dedicatedNativeUnitRegistered": false,
+    "gpt05IndependentlyVerified": false,
+    "newStop8RootHierarchyPresent": false,
+    "reportedHypeLegacyOverlaySha": "11aae8ed3f5bad555dd71cb997c27a28b51b8fc3"
+  },
+  "linuxIntegratedCi": "EXACT_CONTAINING_COMMIT_GITHUB_ACTIONS_IS_AUTHORITATIVE",
   "localTests": {
     "HP": {
       "fail": 0,
@@ -758,7 +879,7 @@
     "sourceBlobPinsVerified": 8,
     "syntheticOnly": true
   },
-  "masterSha": "cd1823a52044b84428bc2892ad11505edae03f1b",
+  "masterSha": "7d6a29f955634b56ef1f3bf4e57f0dedd4ccf43c",
   "masterWindowsRegression": {
     "errors": 6,
     "errorsByCause": {
@@ -874,6 +995,16 @@
     "adoptedThresholdsChanged": false,
     "pass": 27
   },
+  "oct09ClockBoundaryRepair": {
+    "file": "scripts/research/gpt01-h48-archived-oct09-anchor-20261205.py",
+    "fixtureTestsPassed": 21,
+    "formalDdAdmissible": false,
+    "newNegativeCases": 6,
+    "orderAuthority": false,
+    "originalPinnedInputsUnchanged": true,
+    "privateReplayPassed": true,
+    "regressionFailureReproducedBeforeFix": true
+  },
   "officialWindowCoverageAudit": {
     "avgPriceDifferences": 8,
     "avgPriceExact": 157,
@@ -937,10 +1068,27 @@
     "statementCompatibleOnlyRows": 4
   },
   "peerShas": {
-    "GPT01": "6fb6ac7ee9cfc1340f600b284bd5e3023d23e517",
-    "GPT02": "35c1aea1b33cd33f7ba595e4723a2d70e49b4321",
-    "GPT03": "843cadee7d0fb43bc8dad9b4f1d1e71e91e6bd3a",
-    "GPT04": "25d04e841d9aba516fbfafc0df7cab55c3c42178"
+    "GPT01": "6779f85e7012c4a10e723d6d4c350bd90f27ac89",
+    "GPT02": "8d36529bead9db914505b3f6820ea8a8f9a9f1fe",
+    "GPT03": "3e1aa3dcf6560c499f5447e6e1163947e8a5a4a2",
+    "GPT04": "c8ebd2b4cf09a398283758c40c420d0f489cf63a"
+  },
+  "postBaselineLineageGpt05Replay": {
+    "accountingSourceSha": "2609d22c25e20ea048eb6eca5be477c88597ff9c",
+    "baselineAfterHistoricalStudyEnd": true,
+    "baselineBasis": "FIRST_NATIVE_ACCOUNTING_ACTIVATION_FLAT",
+    "ddCalculated": false,
+    "discoverySha256": "fbc5cf0071b684a2dba0c02213c86c7eafb02606cff93dbae27630c68f38d0b4",
+    "financialInheritanceCertified": false,
+    "fixtureTestsPassed": 32,
+    "formalDdAdmissible": false,
+    "historicalRunnerPnlCertified": false,
+    "orderAuthority": false,
+    "privateReplayPassed": true,
+    "verifiedBindings": 14,
+    "verifiedRawBytes": 6066,
+    "verifiedRawFiles": 16,
+    "verifiedRunners": 7
   },
   "pr712MergeDiagnostic": {
     "draft": true,
@@ -1003,12 +1151,12 @@
   },
   "releaseDecision": {
     "blockers": [
-      "OWNER_ATTESTATION_MISSING",
-      "OPENING_STATE_AND_EXTERNAL_FLOW_MISSING",
-      "CONTINUOUS_MTM_AND_SEVEN_RUNNER_DD_MISSING",
-      "FORMAL_QUANTITY_UNAPPROVED",
-      "NATIVE_SERVICE_AND_TRUSTED_HP_READBACK_MISSING",
-      "EXACT_HP_ROOT_REVIEW_APPROVAL_CERTIFICATE_MISSING"
+      "INDEPENDENT_OWNER_ATTESTATION_MISSING",
+      "HISTORICAL_COMPLETENESS_OPENING_STATE_AND_EXTERNAL_FLOW_UNPROVED",
+      "CONTINUOUS_MTM_SEVEN_RUNNER_DD_AND_OLD_FINANCIAL_INHERITANCE_MISSING",
+      "FORMAL_QUANTITY_LIMITS_AND_TTL_UNAPPROVED",
+      "ACTIVE_NATIVE_SERVICE_AND_AUTHENTICATED_HP_READBACK_UNESTABLISHED",
+      "ACTUAL_ROOT_LAYOUT_OWNER_KEY_PIN_AND_REVIEWED_APPROVAL_CERTIFICATE_UNESTABLISHED"
     ],
     "decision": "NO_GO",
     "formalReleaseEligible": false,
@@ -1084,6 +1232,17 @@
     "peerReported": true,
     "sharedParentMutationAllowed": false
   },
+  "rootHierarchySourceAudit": {
+    "certificateIssued": false,
+    "fixedRoot": "/var/lib/disdex-h48-stop8",
+    "independentOwnerSpkiSha256": null,
+    "issuerPublicationConnected": false,
+    "legacyFallback": false,
+    "orderAuthority": false,
+    "peerSource": "c8ebd2b4cf09a398283758c40c420d0f489cf63a",
+    "productionInstalled": false,
+    "publicPrivateSeparation": true
+  },
   "schema": "h48-gpt05-source-only-integration/v1",
   "secondFollowupLocalTests": {
     "sourceGatePins": 23,
@@ -1132,6 +1291,7 @@
     "tradeReplayRerun": false,
     "unassignedCashRows": 149
   },
+  "sourcePinCount": 225,
   "supplementalStructureAudit": {
     "conditionalOverlayPointsConserved": 109895,
     "ddCalculated": false,
@@ -1151,8 +1311,29 @@
     "penguRationalPnlExactFills": 4
   },
   "verifiedPreviousIntegrationCi": {
+    "bothJobsDirectlyVerified": true,
     "conclusion": "success",
-    "headSha": "65cc9ea7531acb042e105031a597bffadcd9c140",
-    "runId": 47524324440
+    "headSha": "119c8e0dbd55ac98dedbe1ef849f948969cf7872",
+    "jobIds": [
+      146130512688,
+      146130512979
+    ],
+    "runId": 47664894859
+  },
+  "vpsHistoricalAnchorsGpt05Replay": {
+    "distinctObservations": 18,
+    "failedLogExcluded": 1,
+    "financialInheritanceVerified": false,
+    "fixtureTestsPassed": 52,
+    "formalDdAdmissible": false,
+    "httpResponseInventoryUnchanged": 460,
+    "independentCurrentVpsAcquisition": false,
+    "orderAuthority": false,
+    "peerSource": "6779f85e7012c4a10e723d6d4c350bd90f27ac89",
+    "pinnedSourceFiles": 17,
+    "positionComparisons": 36,
+    "privateReplayPassed": true,
+    "validSourceFiles": 16,
+    "walletComparisons": 72
   }
 }

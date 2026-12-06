@@ -35,6 +35,8 @@ def compare(d, p, e):
     require(len(times) >= 2 and all(type(x) is int and x % 60000 == 0 for x in times) and all(b-a == 60000 for a,b in zip(times,times[1:])), "minute grid")
     i = bisect.bisect_right(times,t)
     require(0 < i < len(times) and times[i-1] < t < times[i], "no strict bracket")
+    lo, hi = sorted((t, d["venueTime"]))
+    require(times[i-1] < lo <= hi < times[i], "both clocks must be inside the same bracket")
     require(e["start"] <= times[i-1] and times[i] < e["endExclusive"], "event coverage")
     events = [v["time"] for v in e["events"]]
     require(events and all(type(v) is int and e["start"] <= v < e["endExclusive"] for v in events), "event scope")
@@ -92,6 +94,12 @@ def selftest():
         else: raise ValueError("negative fixture accepted")
     for key,value in [("ordersSent",1),("positions",[{}]),("openOrders",[{}]),("venueTime",1000),("observedAt",60000)]:
         a=deepcopy(d);a[key]=value;reject(a,p,e)
+    # Both sampling clocks must stay inside one strict minute bracket.
+    for observed,venue,event in [(60010,59950,59980),(60010,59950,1000),
+                                 (119990,120010,120005),(119990,120010,1000),
+                                 (60010,60000,1000),(119990,120000,1000)]:
+        a=deepcopy(d);a["observedAt"]=observed;a["venueTime"]=venue
+        c=deepcopy(e);c["events"]=[{"time":event}];reject(a,p,c)
     for key,value in [("walletUSDT","10.01"),("positionCount",1),("unrealizedUSDT","1"),("conditionalEquityUSDT","11"),("time",180000)]:
         b=deepcopy(p);b["points"][1][key]=value;reject(d,b,e)
     b=deepcopy(p);b["officialAccountObservation"]=True;reject(d,b,e)
