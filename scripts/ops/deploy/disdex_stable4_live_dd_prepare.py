@@ -88,6 +88,44 @@ def _trusted_source(path):
     require(stat.S_ISREG(st.st_mode) and not path.is_symlink() and st.st_uid==0 and not st.st_mode&0o222,"DD_PREPARATION_SOURCE_UNSAFE")
     return path.read_bytes()
 
+def observe_writer(sha, pid):
+    require(pid > 0, "DD_WRITER_PID_MISSING")
+    restarts = run("/usr/bin/systemctl", "show", UNIT, "--property=NRestarts", "--value").strip()
+    stamps = []
+    deadline = time.monotonic() + 100
+    while time.monotonic() < deadline and len(stamps) < 3:
+        require(run("/usr/bin/systemctl", "show", UNIT, "--property=MainPID", "--value").strip() == str(pid),
+                "DD_WRITER_PID_CHANGED")
+        require(run("/usr/bin/systemctl", "show", UNIT, "--property=NRestarts", "--value").strip() == restarts,
+                "DD_WRITER_RESTART_COUNT_CHANGED")
+        try:
+            value = json.loads((STATE / "dd-ledger.json").read_text())
+            stamp = validate_writer_mark(value, sha, pid, int(time.time() * 1000))
+            if not stamps or stamp > stamps[-1]:
+                stamps.append(stamp)
+        except (FileNotFoundError, RuntimeError):
+            stamps = []
+        if len(stamps) < 3:
+            time.sleep(2)
+    require(len(stamps) == 3, "DD_WRITER_THREE_REAL_OBSERVATIONS_REQUIRED")
+    return int(restarts), stamps
+
+
+def preserve_running_writer(existing, target, goal_id, pid):
+    directory = run("/usr/bin/systemctl", "show", UNIT, "--property=WorkingDirectory", "--value").strip()
+    sha = Path(directory).name
+    require(re.fullmatch(r"[a-f0-9]{40}", sha) and sha != target
+            and directory == str(BASE / sha) and existing == writer_unit(sha).encode(),
+            "DD_WRITER_RELEASE_MIGRATION_REQUIRED")
+    restarts, stamps = observe_writer(sha, pid)
+    for runner in sorted(DD_RUNNERS):
+        bind_live_dd_source(target, runner, goal_id)
+    return {"status":"STABLE4_LIVE_DD_ACCOUNTING_PREPARED_NOT_ORDER_AUTHORITY",
+            "targetSha":target, "writerSourceSha":sha, "writerPid":pid, "nRestarts":restarts,
+            "processingTimes":stamps, "ordersEnabled":False, "ordersSent":0,
+            "cancelsSent":0, "positionChangesSent":0}
+
+
 def prepare_live_accounting(target,goal_id,hold_digest):
     require(os.geteuid()==0,"DD_PREPARATION_ROOT_REQUIRED")
     require(re.fullmatch(r"[a-f0-9]{40}",target) and re.fullmatch(r"[a-f0-9-]{36}",goal_id)
@@ -110,6 +148,8 @@ def prepare_live_accounting(target,goal_id,hold_digest):
         if existing != content:
             active = run("/usr/bin/systemctl","show",UNIT,"--property=ActiveState","--value").strip()
             pid = int(run("/usr/bin/systemctl","show",UNIT,"--property=MainPID","--value").strip())
+            if active == "active" and pid > 0:
+                return preserve_running_writer(existing, target, goal_id, pid)
             if is_writer_unit_upgrade(existing, target, active, pid):
                 previous_unit = existing
     STATE.mkdir(mode=0o770,parents=False,exist_ok=True)
@@ -146,22 +186,9 @@ def prepare_live_accounting(target,goal_id,hold_digest):
         run("/usr/bin/systemctl","daemon-reload")
         run("/usr/bin/systemctl","start",UNIT)
         pid=int(run("/usr/bin/systemctl","show",UNIT,"--property=MainPID","--value").strip() or "0")
-        require(pid>0,"DD_WRITER_PID_MISSING")
-        restarts=run("/usr/bin/systemctl","show",UNIT,"--property=NRestarts","--value").strip()
-        stamps=[];deadline=time.monotonic()+100
-        while time.monotonic()<deadline and len(stamps)<3:
-            require(run("/usr/bin/systemctl","show",UNIT,"--property=MainPID","--value").strip()==str(pid),"DD_WRITER_PID_CHANGED")
-            require(run("/usr/bin/systemctl","show",UNIT,"--property=NRestarts","--value").strip()==restarts,"DD_WRITER_RESTART_COUNT_CHANGED")
-            try:
-                value=json.loads((STATE/"dd-ledger.json").read_text())
-                stamp=validate_writer_mark(value,target,pid,int(time.time()*1000))
-                if not stamps or stamp>stamps[-1]:stamps.append(stamp)
-            except (FileNotFoundError,RuntimeError):
-                stamps=[]
-            if len(stamps)<3:time.sleep(2)
-        require(len(stamps)==3,"DD_WRITER_THREE_REAL_OBSERVATIONS_REQUIRED")
+        restarts, stamps = observe_writer(target, pid)
         return {"status":"STABLE4_LIVE_DD_ACCOUNTING_PREPARED_NOT_ORDER_AUTHORITY","targetSha":target,
-            "writerPid":pid,"nRestarts":int(restarts),"processingTimes":stamps,"ordersEnabled":False,"ordersSent":0,"cancelsSent":0,"positionChangesSent":0}
+            "writerPid":pid,"nRestarts":restarts,"processingTimes":stamps,"ordersEnabled":False,"ordersSent":0,"cancelsSent":0,"positionChangesSent":0}
     except Exception:
         if created or migrated:
             run("/usr/bin/systemctl","stop",UNIT)
