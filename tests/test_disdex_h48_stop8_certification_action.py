@@ -76,7 +76,7 @@ class H48Stop8CertificateTransportTests(unittest.TestCase):
         workflow = (ROOT / ".github/workflows/disdex-stable4-h48-stop8-certification.yml").read_text()
         self.assertIn("name: disdex-production", workflow)
         self.assertIn("github.actor == 'dunamishajime-bit'", workflow)
-        self.assertIn("options: [preflight, publish, permit-preflight, prepare-unit, bind-dd]", workflow)
+        self.assertIn("options: [preflight, publish, permit-preflight, prepare-unit, bind-dd, preactivate]", workflow)
         self.assertIn('bind_live_dd_source(sys.argv[1], "HYPE", sys.argv[2])',
                       Path(transport.__file__).read_text(encoding="utf-8"))
         self.assertNotIn("options: [preflight, execute", workflow)
