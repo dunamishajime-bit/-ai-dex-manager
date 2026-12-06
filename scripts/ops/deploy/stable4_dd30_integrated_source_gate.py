@@ -10,6 +10,8 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 MANIFEST = ROOT / "docs/production/STABLE4_DD30_INTEGRATED_SOURCE_MANIFEST_20261123.json"
 REQUIRED_TOKENS = {
+    "config/v12-v4-evidence-validity.json": ["\"certificateDays\": 30"],
+    "lib/v12-v4-refresh-commit.ts": ["validateV4RefreshCommit","V4_EVIDENCE_REFRESH_ONLY"],
     "scripts/disdex-pengu-dual-ls-v2-live-runner.ts": ["loadP91PublicObservation","createResilientPublicGet"],
     "lib/pengu-adopted-p91.ts": ["validatePrefetchedP91","P91_EXACT_SOURCE_EXIT_CERT_REQUIRED"],
     "lib/v12-v4-production-lifecycle.ts": ["INTEGRATED_PRODUCTION_RISK_POLICY.v12DynamicAggregateGrossCap","R21_SINGLE_SLOT_OCCUPIED"],

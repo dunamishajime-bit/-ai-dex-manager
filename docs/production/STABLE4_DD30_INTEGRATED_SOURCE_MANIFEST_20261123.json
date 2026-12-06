@@ -79,10 +79,12 @@
     "lib/stable4-r21-public-observation-feed.ts": "ea616c2bf7d4722464d26d2a12618201a24f75122c2439219b0009ed2bb3a9b4",
     "lib/v12-v4-r21-public-decision.ts": "a75e61e2022da6eb7cc20826a0d055c6c7afee9a6225c92397ed77987277e2b1",
     "scripts/v12-v4-production-runner.ts": "4712977b3dbd76df1278ffafeb95b4b430b92e8c83fab703bb5883c6989d5cb2",
-    "lib/v12-v4-certified-gates.ts": "5f8eccea0cb5e1b8e9c07815298beb58b7134584fc3328ba27c233ba688b4e63",
+    "lib/v12-v4-certified-gates.ts": "700b114803dcddd137e38fda46f5ccdad47571bc4efc42fa628e11e09fb379f6",
     "lib/v12-v4-production-lifecycle.ts": "e4d4e17983fcf964ab74af0d38cd6e0ae7688de2d25c7577c84ce21d0ee8cd2f",
     "lib/pengu-adopted-p91.ts": "eb055d2c5c1a811b72812f7282d86c062f8349577c00f59dafc5389637714194",
-    "scripts/disdex-pengu-dual-ls-v2-live-runner.ts": "327387cfca81a9ad3bda77103941126f4e83aa51318bd15bfbf7064de23077d1"
+    "scripts/disdex-pengu-dual-ls-v2-live-runner.ts": "327387cfca81a9ad3bda77103941126f4e83aa51318bd15bfbf7064de23077d1",
+    "lib/v12-v4-refresh-commit.ts": "42680bd03bc7fc77fae9aa817da3a15139c1ca2ec0bf0cfa66011076ddad815b",
+    "config/v12-v4-evidence-validity.json": "b0df5cb5264a3e992c8743fb2e38fa31eac7f0a7d33e91593e737b14ecd978eb"
   },
   "stopExitSafetySourceRestored": true,
   "unresolvedRealSystemState": [
