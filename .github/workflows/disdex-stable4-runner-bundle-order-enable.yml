@@ -45,7 +45,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: disdex-unified-production
+  group: ${{ github.event_name == 'pull_request' && format('disdex-stable4-six-runner-ci-{0}', github.event.pull_request.number) || 'disdex-unified-production' }}
   cancel-in-progress: false
 
 jobs:
