@@ -20,6 +20,7 @@ import {FileH48Stop8RetirementStore} from "../lib/hype-h48-stop8-retirement-stor
 import {checkH48Stop8RootAuthorizationEvidence,FileH48Stop8RootAuthority} from "../lib/hype-h48-stop8-root-authority";
 import {createInterruptibleDelay} from "../lib/interruptible-delay";
 import {readCurrentStable4DdAdmission} from "../lib/stable4-live-preorder-dd";
+import {writeRunnerTickHeartbeat} from "../lib/disdex-runner-tick-heartbeat";
 
 const ASTER_PRODUCTION="https://fapi.asterdex.com";
 const SHARED_LOCK="/var/lib/disdex/shared/account-order.lock";
@@ -105,9 +106,11 @@ async function main(){
   const sourceSha=process.env.DISDEX_H48_RUNTIME_SHA??"";
   const planSha256=process.env.DISDEX_H48_PLAN_SHA256??"";
   const release="/home/deploy/disdex-trading/releases/"+sourceSha;
+  const serviceUnit=`disdex-hype-long@${sourceSha}.service`;
   if(process.platform!=="linux"||!/^[a-f0-9]{40}$/.test(sourceSha)||!/^[a-f0-9]{64}$/.test(planSha256)||
      process.env.DISDEX_H48_MODE!=="LIVE"||process.env.DISDEX_STABLE4_DD_PREORDER_REQUIRED!=="true"||
      process.env.DISDEX_STABLE4_DD_RUNNER!=="HYPE"||process.env.DISDEX_RELEASE_SHA!==sourceSha||
+     process.env.DISDEX_H48_SERVICE_UNIT!==serviceUnit||
      (process.env.DISDEX_ACCOUNT_LOCK_PATH||SHARED_LOCK)!==SHARED_LOCK||
      await realpath(process.cwd())!==release||await realpath(process.argv[1])!==release+"/scripts/disdex-hype-h48-native-live.ts")
     fail("IMMUTABLE_SYSTEMD_CONTRACT_REQUIRED");
@@ -153,7 +156,15 @@ async function main(){
             lastEvaluatedEntryTs:state.research.lastEvaluatedEntryTs,
             dueTs:state.position?.contract.logicalExitTs}):{};
           const result=await bindNativeCycle({sourceSha,planSha256},client,store,lease).tick(market);
-          console.log(JSON.stringify({event:"h48-native-live-tick",sourceSha,planSha256,at:Date.now(),result}));
+          const current=await store.load();
+          const admission=current.mode==="FLAT"&&result.status==="RESEARCH_RECORDED"&&
+            await checkH48Stop8RootAuthorizationEvidence(sourceSha,planSha256).catch(()=>null);
+          const tick=await writeRunnerTickHeartbeat({
+            runnerId:"HYPE_TREND_LONG",runtimeSha:sourceSha,serviceUnit,workingDirectory:release,
+            tickStartedAt:now,tickCompletedAt:Date.now(),status:result.status,reason:result.reason,
+            newOrdersAllowed:Boolean(admission&&admission.killSwitchSha256&&btcBars&&hype.status==="fulfilled"),
+          });
+          console.log(JSON.stringify({event:"h48-native-live-tick",sourceSha,planSha256,at:tick.tickCompletedAt,result}));
         }finally{await lease.release();}
       }else console.log(JSON.stringify({event:"h48-native-live-wait",sourceSha,reason:"ASTER_SINGLE_WRITER_LOCK_BUSY"}));
     }catch(error){
