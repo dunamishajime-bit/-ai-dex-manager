@@ -198,8 +198,11 @@ jobs:
             "$RUNNER_TEMP/stable4-dd30-public.pem" \
             "root@$HOST:$remote/"
           if [[ "${{ inputs.mode }}" == prepare-accounting ]]; then
+            helper="$RUNNER_TEMP/stable4-dd30-candidate/disdex_stable4_live_dd_prepare.py"
+            git show "$GITHUB_SHA:scripts/ops/deploy/disdex_stable4_live_dd_prepare.py" > "$helper"
+            python3 -B -c 'import pathlib,sys; path=pathlib.Path(sys.argv[1]); compile(path.read_bytes(),str(path),"exec")' "$helper"
             scp -q -i "$RUNNER_TEMP/stable4-dd30-ssh/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/stable4-dd30-ssh/known_hosts" -P "$port" \
-              "$RUNNER_TEMP/stable4-dd30-candidate-src/scripts/ops/deploy/disdex_stable4_live_dd_prepare.py" "root@$HOST:$remote/"
+              "$helper" "root@$HOST:$remote/"
           fi
           if [[ "${{ inputs.mode }}" == execute ]]; then
             scp -q -i "$RUNNER_TEMP/stable4-dd30-ssh/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/stable4-dd30-ssh/known_hosts" -P "$port" "$RUNNER_TEMP/stable4-dd30-candidate.tar.gz" "$RUNNER_TEMP/stable4-dd30-manifest.json" "root@$HOST:$remote/"
