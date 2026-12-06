@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {mkdtemp,mkdir,writeFile,chmod,chown,link,symlink,rm} from "node:fs/promises";
+import {mkdtemp,mkdir,readFile,writeFile,chmod,chown,link,symlink,rm} from "node:fs/promises";
 import {join,resolve} from "node:path";
 import {pathToFileURL} from "node:url";
 import {execFileSync} from "node:child_process";
@@ -98,7 +98,11 @@ test("Non-root Runner reads public artifacts but cannot read private issuance in
  const published=await immutableFile(d,"public-artifact");
  const hidden=join(d,"private");await mkdir(hidden,{mode:0o700});
  const staged=await immutableFile(hidden,"owner-token-fixture");
- const reader=pathToFileURL(resolve("lib/hype-h48-stop8-protected-input.ts")).href;
+ // Execute the exact production source using Node type stripping. The hosted
+ // runner home is private to its owner, so do not traverse it as UID 65534.
+ const readerPath=join(d,"protected-input.mts");
+ await writeFile(readerPath,await readFile(resolve("lib/hype-h48-stop8-protected-input.ts")),{mode:0o444});
+ const reader=pathToFileURL(readerPath).href;
  const code=[
   "import assert from 'node:assert/strict';",
   "import {readFile} from 'node:fs/promises';",
@@ -108,8 +112,8 @@ test("Non-root Runner reads public artifacts but cannot read private issuance in
   "await assert.rejects(readFile("+JSON.stringify(staged)+"),{code:'EACCES'});",
   "process.stdout.write(bytes);",
  ].join("\n");
- const out=execFileSync(process.execPath,["--import","tsx","--input-type=module","-e",code],{
-  uid:65534,gid:65534,cwd:process.cwd(),env:{PATH:process.env.PATH},encoding:"utf8",timeout:10000,
+ const out=execFileSync(process.execPath,["--experimental-strip-types","--input-type=module","-e",code],{
+  uid:65534,gid:65534,cwd:d,env:{PATH:process.env.PATH},encoding:"utf8",timeout:10000,
  });
  assert.equal(out,"offline fixture");
 }));
