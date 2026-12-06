@@ -105,8 +105,15 @@ class ScopedCertificationWorkflowTests(unittest.TestCase):
             return "inactive" if prop == "ActiveState" else ""
 
         env = b"V12_V4_OPERATION_MODE=MONITOR_ONLY\0V12_V4_ORDERS_ENABLED=false\0"
+        def read_file(path, allowed_uids=(0,)):
+            if path == SCHEDULE.HOLD:
+                self.assertEqual(allowed_uids, (0, 1000))
+                return hold
+            self.assertEqual(allowed_uids, (0,))
+            return b"unit"
+
         with patch.object(SCHEDULE, "ctl", side_effect=ctl) as systemctl, \
-             patch.object(SCHEDULE, "root_file", side_effect=lambda p: hold if p == SCHEDULE.HOLD else b"unit"), \
+             patch.object(SCHEDULE, "root_file", side_effect=read_file), \
              patch.object(SCHEDULE, "timer_bytes", return_value=b"unit"), \
              patch.object(SCHEDULE, "service_unit_bytes", return_value=b"unit"), \
              patch.object(Path, "exists", return_value=False), patch.object(Path, "is_symlink", return_value=False), \

@@ -29,10 +29,10 @@ def sha(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
-def root_file(path):
+def root_file(path, allowed_uids=(0,)):
     with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as f:
         metadata = os.fstat(f.fileno())
-        require(stat.S_ISREG(metadata.st_mode) and metadata.st_uid == 0
+        require(stat.S_ISREG(metadata.st_mode) and metadata.st_uid in allowed_uids
                 and not metadata.st_mode & 0o022 and 0 < metadata.st_size <= 1048576, "V4_REFRESH_ROOT_FILE_INVALID")
         return f.read()
 
@@ -68,7 +68,9 @@ def retire_superseded_refresh(runtime, plan, certificate):
     old = certificate.get("approvedSha")
     prior_binding = certificate.get("scopedHold") or {}
     next_binding = plan.get("scopedHold") or {}
-    hold_raw = root_file(HOLD)
+    # The canonical shared file is owned by the existing deploy writer.
+    # Permit that owner solely for this digest-bound read of HOLD.
+    hold_raw = root_file(HOLD, (0, 1000))
     hold = json.loads(hold_raw)
     require(isinstance(old, str) and re.fullmatch(r"[a-f0-9]{40}", old) and old != runtime
             and certificate.get("schema") == "disdex-v12-v4-production-certification/v5"
@@ -107,7 +109,7 @@ def retire_superseded_refresh(runtime, plan, certificate):
                 and not ctl("show", unit, "-p", "DropInPaths", "--value")
                 and root_file(SYSTEMD / unit) == installed_bytes(root_file(original / template)),
                 "V4_RETIRE_REFRESH_EFFECTIVE_UNIT_UNTRUSTED")
-    require(ctl("show", new_runner, "-p", "MainPID", "--value") == pid and root_file(HOLD) == hold_raw,
+    require(ctl("show", new_runner, "-p", "MainPID", "--value") == pid and root_file(HOLD, (0, 1000)) == hold_raw,
             "V4_RETIRE_REFRESH_TARGET_CHANGED")
     ctl("disable", "--now", timer)
     deadline = time.monotonic() + 55
@@ -115,7 +117,7 @@ def retire_superseded_refresh(runtime, plan, certificate):
         require(time.monotonic() < deadline, "V4_RETIRE_REFRESH_DRAIN_TIMEOUT")
         time.sleep(1)
     require(ctl("show", timer, "-p", "ActiveState", "--value") == "inactive"
-            and root_file(HOLD) == hold_raw, "V4_RETIRE_REFRESH_READBACK_FAILED")
+            and root_file(HOLD, (0, 1000)) == hold_raw, "V4_RETIRE_REFRESH_READBACK_FAILED")
     print(json.dumps({"status":"V4_SUPERSEDED_REFRESH_RETIRED","sourceSha":runtime,"retiredSourceSha":old,
                       "ordersEnabled":False,"ordersSent":0,"cancelsSent":0,"positionChangesSent":0}))
 
