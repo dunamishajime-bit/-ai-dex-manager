@@ -122,6 +122,23 @@ test("Revised SHA is accepted only when the new plan still matches approved purp
   }), /GOAL_PLAN_OUTSIDE_APPROVED_PURPOSE/);
 });
 
+test("HYPE STOP8 goal is tied to the exact Runner and adopted strategy", () => {
+  const input = {
+    kind: "SWITCH_STRATEGY_LOGIC", operation: "HYPE_STABLE4_H48_STOP8_LIVE",
+    subject: "HYPE_TREND_LONG", strategyId: "H48_R4_RESIDENT_STOP8",
+  };
+  const goal = makeOwnerGoal(input);
+  assert.equal(goal.scope, "HYPE_TREND_LONG");
+  assert.equal(goal.ordersEnabled, true);
+  assert.doesNotThrow(() => assertOwnerGoalCandidate({
+    goal, sha: SHA, planSha256: "f".repeat(64), executionPlanSha256: ROOT_PLAN,
+    ordersEnabled: true, plan: planFor(goal, SHA, true, ROOT_PLAN),
+  }));
+  assert.throws(() => makeOwnerGoal({...input, kind:"RESTORE_RUNNER_LIVE"}), /GOAL_OPERATION_OUT_OF_SCOPE/);
+  assert.throws(() => makeOwnerGoal({...input, strategyId:"H48_TIME_ONLY"}), /GOAL_HYPE_STOP8_STRATEGY_MISMATCH/);
+  assert.throws(() => makeOwnerGoal({...input, subject:"STABLE4_SCOPED_RUNNERS"}), /GOAL_SCOPE_MISMATCH/);
+});
+
 type StubConfig = { good?: boolean; candidate?: string; masterBlob?: string; candidateBlob?: string; corrupted?: boolean; changedPlan?: boolean };
 function githubStub(config: StubConfig = {}) {
   const raw = Buffer.from(JSON.stringify(planFor()), "utf8");
@@ -212,6 +229,7 @@ test("Legacy redeem rejects goal charter, and only admin OTP can approve the cha
   const route = fs.readFileSync("app/api/system/deploy-approval/route.ts", "utf8");
   const admin = fs.readFileSync("app/api/admin/deploy-approval/route.ts", "utf8");
   assert.match(route, /GOAL_MUST_USE_CI_ATTESTED_RELEASE_CLAIM/);
+  assert.match(route, /if \(operation === HYPE_STOP8_GOAL_OPERATION\) return null/);
   assert.match(route, /verifyOwnerGoalRelease/);
   assert.match(route, /mutateDeploymentApprovalAtomic\(id/);
   assert.match(admin, /if \(current.goal\) assertSameOwnerGoal\(current.goal\)/);
