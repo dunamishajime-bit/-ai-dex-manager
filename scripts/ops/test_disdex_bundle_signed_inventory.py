@@ -8,6 +8,25 @@ from scripts.ops.deploy import disdex_runner_scoped_order_enable as gate
 
 
 class SignedInventoryTests(TestCase):
+    def test_activation_waits_for_the_real_dd_writer_without_accepting_unreconciled_mark(self):
+        with mock.patch.object(gate,"_validate_live_dd_observer",side_effect=[
+            ValueError("LIVE_DD_LEDGER_NOT_RECONCILED"),
+            ValueError("LIVE_DD_LEDGER_NOT_RECONCILED"),
+            None,
+        ]) as verify, mock.patch.object(gate.time,"sleep") as wait:
+            gate._wait_for_live_dd_observer(gate.BUNDLE_SOURCE_SHA)
+            self.assertEqual(verify.call_count,3)
+            self.assertEqual(wait.call_count,2)
+
+    def test_dd_wait_never_masks_wrong_source_or_lack_of_reconciliation(self):
+        for reason,attempts in [("LIVE_DD_WRITER_RUNTIME_MISMATCH",1),("LIVE_DD_LEDGER_NOT_RECONCILED",16)]:
+            with self.subTest(reason=reason), \
+                 mock.patch.object(gate,"_validate_live_dd_observer",side_effect=ValueError(reason)) as verify, \
+                 mock.patch.object(gate.time,"sleep"):
+                with self.assertRaisesRegex(ValueError,reason):
+                    gate._wait_for_live_dd_observer(gate.BUNDLE_SOURCE_SHA)
+                self.assertEqual(verify.call_count,attempts)
+
     def test_local_budget_rejection_is_retried_without_replaying_venue_errors(self):
         pending = SimpleNamespace(returncode=1, stderr=json.dumps({
             "status":"ASTER_READONLY_ACCOUNT_DIAGNOSTIC_FAIL_CLOSED",
