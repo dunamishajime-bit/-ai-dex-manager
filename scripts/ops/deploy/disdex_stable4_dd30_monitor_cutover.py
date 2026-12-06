@@ -920,6 +920,35 @@ def stage_candidate(tar_path: Path, manifest_path: Path, target: str) -> None:
         raise
 
 
+def stage_release_only(tar_path: Path, manifest_path: Path, target: str) -> dict:
+    """Publish immutable candidate bytes without updating services, pins, or order rights."""
+    manifest = read_json(manifest_path)
+    require(manifest.get("schema") == "disdex-stable4-dd30-monitor-manifest/v1"
+            and manifest.get("targetSha") == target, "CANDIDATE_MANIFEST_TARGET_INVALID")
+    files = manifest.get("files")
+    require(isinstance(files, dict) and files and len(files) <= 200,
+            "CANDIDATE_MANIFEST_FILES_INVALID")
+    for rel, digest in files.items():
+        path = Path(rel)
+        require(rel and not path.is_absolute() and ".." not in path.parts
+                and re.fullmatch(r"[a-f0-9]{64}", digest or ""), "CANDIDATE_MANIFEST_FILES_INVALID")
+    release = BASE / target
+    require(not release.is_symlink(), "CANDIDATE_RELEASE_SYMLINK_FORBIDDEN")
+    if not release.exists():
+        stage_candidate(tar_path, manifest_path, target)
+    require(release.is_dir() and release.resolve() == release, "CANDIDATE_RELEASE_NOT_IMMUTABLE")
+    for path in (release, release / ".disdex-release-sha", *(release / rel for rel in files)):
+        metadata = path.lstat()
+        require(path.resolve() == path and not path.is_symlink()
+                and metadata.st_uid == 0 and not metadata.st_mode & 0o222,
+                "CANDIDATE_RELEASE_NOT_IMMUTABLE")
+    require(read_regular(release / ".disdex-release-sha", 128).decode("ascii").strip() == target,
+            "CANDIDATE_RELEASE_MARKER_INVALID")
+    _assert_candidate_source_hashes(release, files)
+    return {"status": "STABLE4_RELEASE_STAGED_NO_ACTIVATION", "targetSha": target,
+            "ordersEnabled": False, "ordersSent": 0, "cancelsSent": 0, "positionChangesSent": 0}
+
+
 def v52_instance_text(target: str, margin_unit: str) -> bytes:
     raw = read_regular(V52_TEMPLATE, 256_000)
     require(hashlib.sha256(raw).hexdigest() == V52_TEMPLATE_SHA256, "V52_TEMPLATE_SHA_MISMATCH")
@@ -1627,6 +1656,7 @@ def main() -> int:
     group.add_argument("--preflight-readonly", action="store_true")
     group.add_argument("--repair-shared-risk", action="store_true")
     group.add_argument("--execute-approved", action="store_true")
+    group.add_argument("--stage-release-only", action="store_true")
     parser.add_argument("--target-sha", required=True)
     parser.add_argument("--plan", type=Path, required=True)
     parser.add_argument("--execution-plan-sha256", required=True)
@@ -1642,6 +1672,10 @@ def main() -> int:
         validate_plan(plan, args.execution_plan_sha256)
         token = sys.stdin.read().strip()
         validate_token(token, args.public_key, args.target_sha, args.execution_plan_sha256, args.approval_id)
+        if args.stage_release_only:
+            require(args.tar is not None and args.manifest is not None, "CANDIDATE_ARCHIVE_AND_MANIFEST_REQUIRED")
+            print(json.dumps(stage_release_only(args.tar, args.manifest, args.target_sha), sort_keys=True))
+            return 0
         if args.preflight_readonly:
             pins_raw, plan_raw, hold_raw, inventory, states, old_units, margin = baseline(args.target_sha, plan)
             print(json.dumps({"status": "STABLE4_DD30_MONITOR_PREFLIGHT_PASS", "targetSha": args.target_sha, "signedGets": 3, "ordersEnabled": False, "globalHoldDigest": hashlib.sha256(hold_raw).hexdigest(), "oldUnits": old_units, "marginGuardUnit": margin, "ordersSent": 0, "cancelsSent": 0, "positionChangesSent": 0}, sort_keys=True))

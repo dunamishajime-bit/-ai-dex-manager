@@ -1,10 +1,12 @@
 import json
+import hashlib
 import os
 import pathlib
 import stat
 import tempfile
 import unittest
 from unittest.mock import patch
+from types import SimpleNamespace
 
 import scripts.ops.deploy.disdex_stable4_dd30_monitor_cutover as cutover
 
@@ -31,6 +33,41 @@ PLAN = ROOT / "docs/production/STABLE4_DD30_MONITOR_ONLY_ROOT_PLAN_20261123.json
 GOAL = ROOT / "docs/implementation/goal-campaigns/8b007d5a-f46c-4752-9f71-70d3967712c0.json"
 WORKFLOW = ROOT / ".github/workflows/disdex-stable4-dd30-monitor-cutover.yml"
 PLAN_SHA = "15dc92d58dbced738cf57dd7a91396f73bd3875a3e6bd2cd100a3ee649ce4f5b"
+
+
+class SeparateImmutableStageTests(unittest.TestCase):
+    def test_existing_verified_release_is_idempotent_without_systemd(self):
+        target = "c" * 40
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp).resolve()
+            release = root / target
+            release.mkdir()
+            leaf = release / "candidate.ts"
+            leaf.write_bytes(b"const source = 1;\n")
+            (release / ".disdex-release-sha").write_text(target + "\n", encoding="ascii")
+            manifest = root / "manifest.json"
+            manifest.write_text(json.dumps({
+                "schema": "disdex-stable4-dd30-monitor-manifest/v1", "targetSha": target,
+                "files": {leaf.name: hashlib.sha256(leaf.read_bytes()).hexdigest()},
+            }), encoding="utf-8")
+            lstat = pathlib.Path.lstat
+
+            def immutable_path(path):
+                found = lstat(path)
+                if path == release or path.parent == release:
+                    return SimpleNamespace(st_uid=0, st_mode=found.st_mode & ~0o222)
+                return found
+
+            with patch.object(cutover, "BASE", root), patch.object(pathlib.Path, "lstat", immutable_path), \
+                 patch.object(cutover, "stage_candidate") as stage, patch.object(cutover, "run") as runner:
+                result = cutover.stage_release_only(root / "unused.tar.gz", manifest, target)
+                self.assertEqual(result["status"], "STABLE4_RELEASE_STAGED_NO_ACTIVATION")
+                self.assertFalse(result["ordersEnabled"])
+                leaf.write_bytes(b"const source = 2;\n")
+                with self.assertRaisesRegex(cutover.ContractError, "CANDIDATE_SOURCE_HASH_MISMATCH"):
+                    cutover.stage_release_only(root / "unused.tar.gz", manifest, target)
+                stage.assert_not_called()
+                runner.assert_not_called()
 
 
 class Stable4Dd30MonitorCutoverTest(unittest.TestCase):
