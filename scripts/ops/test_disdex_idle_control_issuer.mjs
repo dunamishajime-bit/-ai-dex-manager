@@ -6,7 +6,7 @@ import {resolve} from "node:path";
 import {test} from "node:test";
 import {verifyIdleSourceManifest} from "./deploy/disdex_idle_r26_operational_control_issuer.mjs";
 
-const candidate="f7da3b96b012a30ecbaa96f5c670ded5fee4020a";
+const candidate="faa64802b343fb8815f99293f9b4084c12cc9233";
 const manifestPath="docs/production/STABLE4_DD30_INTEGRATED_SOURCE_MANIFEST_20261123.json";
 const snapshot=process.argv[2];
 const read=(path)=>snapshot
