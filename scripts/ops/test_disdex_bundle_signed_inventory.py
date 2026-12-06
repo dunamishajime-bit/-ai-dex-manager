@@ -8,6 +8,57 @@ from scripts.ops.deploy import disdex_runner_scoped_order_enable as gate
 
 
 class SignedInventoryTests(TestCase):
+    def test_bundle_readiness_checks_v4_evidence_before_any_approval_redemption(self):
+        with mock.patch.object(gate.os, "geteuid", return_value=0, create=True), \
+             mock.patch.object(gate, "_read_hold_for_source"), \
+             mock.patch.object(gate, "_validate_shared_safety"), \
+             mock.patch.object(gate, "_wait_for_live_dd_observer"), \
+             mock.patch.object(gate, "_safe_flat_get"), \
+             mock.patch.object(gate, "_validate_candidate_source_for_readiness", return_value=False), \
+             mock.patch.object(gate, "_validate_v4_live_evidence", side_effect=ValueError(
+                 "V4_TIME37_APPROVAL_SHA_MISSING_OR_MISMATCH"
+             )) as verify, \
+             mock.patch.object(gate, "_validate_service_before", side_effect=ValueError("FIXTURE_NO_SYSTEMD")), \
+             mock.patch.object(gate, "_bundle_authorize") as authorize:
+            result = gate._bundle_readiness_preflight()
+        verify.assert_called_once_with(gate.RELEASE_ROOT / gate.BUNDLE_SOURCE_SHA, gate.BUNDLE_SOURCE_SHA)
+        authorize.assert_not_called()
+        self.assertEqual(result["status"], "RUNNER_READINESS_PREFLIGHT_BLOCKED")
+        self.assertIn("V12_V4", result["blockedRunners"])
+        self.assertEqual((result["ordersSent"], result["cancelsSent"], result["positionChangesSent"]), (0, 0, 0))
+
+    def test_v4_eligibility_checks_pinned_release_as_runner_user_without_venue_credentials(self):
+        trusted_tsx = Path("/trusted/node_modules/tsx/dist/cli.mjs")
+        release = Path("/releases") / gate.BUNDLE_SOURCE_SHA
+        with mock.patch.object(gate, "_validate_tsx_runtime_for_release", return_value=trusted_tsx), \
+             mock.patch.object(gate.subprocess, "run", return_value=SimpleNamespace(
+                 returncode=0, stdout="V4_LIVE_EVIDENCE_VALID\n", stderr=""
+             )) as run:
+            gate._validate_v4_live_evidence(release, gate.BUNDLE_SOURCE_SHA)
+        command = run.call_args.args[0]
+        self.assertEqual(command[:6], ["/usr/sbin/runuser", "-u", "deploy", "--", "/usr/bin/node", str(trusted_tsx)])
+        self.assertIn("readV4TimeStopApproval", command[-1])
+        self.assertIn("readV4ProductionCertificate", command[-1])
+        self.assertEqual(run.call_args.kwargs["cwd"], str(release))
+        self.assertEqual(run.call_args.kwargs["env"]["DISDEX_EXPECTED_V4_SHA"], gate.BUNDLE_SOURCE_SHA)
+        self.assertEqual(set(run.call_args.kwargs["env"]), {"PATH", "DISDEX_EXPECTED_V4_SHA"})
+
+    def test_v4_eligibility_fails_closed_and_only_surfaces_bounded_diagnostics(self):
+        release = Path("/releases") / gate.BUNDLE_SOURCE_SHA
+        for failure, reason in (
+            (SimpleNamespace(returncode=1, stdout="", stderr="V4_TIME37_APPROVAL_SHA_MISSING_OR_MISMATCH\n"),
+             "V4_TIME37_APPROVAL_SHA_MISSING_OR_MISMATCH"),
+            (SimpleNamespace(returncode=1, stdout="", stderr="untrusted error\nV4_ROOT_CERTIFICATE_INVALID\n"),
+             "V4_ROOT_CERTIFICATE_INVALID"),
+            (SimpleNamespace(returncode=0, stdout="", stderr=""), "V4_LIVE_EVIDENCE_PROBE_FAILED"),
+            (SimpleNamespace(returncode=1, stdout="", stderr="V4_secret text"), "V4_LIVE_EVIDENCE_PROBE_FAILED"),
+        ):
+            with self.subTest(reason=reason), \
+                 mock.patch.object(gate, "_validate_tsx_runtime_for_release", return_value=Path("/tsx")), \
+                 mock.patch.object(gate.subprocess, "run", return_value=failure), \
+                 self.assertRaisesRegex(ValueError, f"^{reason}$"):
+                gate._validate_v4_live_evidence(release, gate.BUNDLE_SOURCE_SHA)
+
     def test_idle_lineage_preserves_cooldown_and_failure_history_and_rejects_owned_exposure(self):
         record={"schema":"disdex-idle-priority-state/v2","runtimeSha":gate.IDLE_PREVIOUS_RUNTIME_SHA,
                 "updatedAt":10,"positions":[],"pending":None,"manualReview":None,

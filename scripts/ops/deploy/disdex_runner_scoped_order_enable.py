@@ -2134,6 +2134,44 @@ def _legacy_archive_destination(path: Path, run_id: str) -> Path:
     return path.with_name(path.name + ".retired-" + run_id)
 
 
+def _validate_v4_live_evidence(release: Path, source_sha: str) -> None:
+    """Run the candidate's own read-only certificate checks as the service user."""
+    tsx = _validate_tsx_runtime_for_release(release=release, tsx=release / "node_modules/.bin/tsx")
+    probe = """
+import {readV4TimeStopApproval} from "./lib/v12-v4-time-stop-approval.ts";
+import {readV4ProductionCertificate} from "./lib/v12-v4-certified-gates.ts";
+const sha = process.env.DISDEX_EXPECTED_V4_SHA;
+async function verify() {
+  try {
+    await readV4TimeStopApproval(sha);
+  } catch (error) {
+    if (error?.code === "ENOENT" || error?.message === "V4_TIME_STOP_OPERATOR_APPROVAL_REQUIRED")
+      throw new Error("V4_TIME37_APPROVAL_SHA_MISSING_OR_MISMATCH");
+    throw error;
+  }
+  await readV4ProductionCertificate(sha);
+  console.log("V4_LIVE_EVIDENCE_VALID");
+}
+verify().catch(error => {
+  const reason = error?.message;
+  console.error(/^V4_[A-Z0-9_]{1,100}$/.test(reason) ? reason : "V4_LIVE_EVIDENCE_PROBE_FAILED");
+  process.exitCode = 1;
+});
+"""
+    result = subprocess.run(
+        ["/usr/sbin/runuser", "-u", "deploy", "--", "/usr/bin/node", str(tsx), "-e", probe],
+        cwd=str(release), env={"PATH": "/usr/bin:/bin", "DISDEX_EXPECTED_V4_SHA": source_sha},
+        capture_output=True, text=True, timeout=20, check=False,
+    )
+    if result.returncode == 0 and result.stdout.strip() == "V4_LIVE_EVIDENCE_VALID":
+        return
+    reasons = result.stderr.strip().splitlines()
+    reason = reasons[-1] if reasons else ""
+    if result.returncode != 0 and re.fullmatch(r"V4_[A-Z0-9_]{1,100}", reason):
+        raise ValueError(reason)
+    raise ValueError("V4_LIVE_EVIDENCE_PROBE_FAILED")
+
+
 def _preflight(*, approval_id: str, run_id: str, token: str, runner: str,
                source_sha: str, plan_sha256: str, scope: str, operation: str,
                permit_module_path: Path) -> dict[str, Any]:
@@ -2182,6 +2220,8 @@ def _preflight(*, approval_id: str, run_id: str, token: str, runner: str,
     )
     _validate_common_wiring(unit, runner)
     _validate_shared_safety()
+    if runner == "V12_V4":
+        _validate_v4_live_evidence(locations["release"], source_sha)
     if runner == "V52":
         _verified_v52_bridge_sha256(locations["release"])
     _validate_live_dd_observer(source_sha)
@@ -2249,6 +2289,8 @@ def _bundle_preflight_runner(*, approval: dict[str, Any], token_payload: dict[st
     )
     _validate_common_wiring(unit, runner)
     _validate_shared_safety()
+    if runner == "V12_V4":
+        _validate_v4_live_evidence(locations["release"], source_sha)
     if runner == "V52":
         _verified_v52_bridge_sha256(locations["release"])
     for key in ("overlay_source", "v96_overlay", "permit_module", "env", "dropin", "permit", "receipt"):
@@ -2413,6 +2455,8 @@ def _bundle_readiness_preflight() -> dict[str, Any]:
                 raise RuntimeError(common_error)
             release = RELEASE_ROOT / entry["sourceSha"]
             metadata_normalization_required = _validate_candidate_source_for_readiness(entry["sourceSha"])
+            if runner == "V12_V4":
+                _validate_v4_live_evidence(release, entry["sourceSha"])
             if runner == "V52":
                 _verified_v52_bridge_sha256(release, allow_bundle_gid_normalization=True)
                 metadata_normalization_required |= any(
