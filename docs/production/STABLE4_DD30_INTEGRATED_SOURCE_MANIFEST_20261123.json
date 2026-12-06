@@ -52,7 +52,7 @@
     "lib/stable4-live-preorder-dd.ts": "61c2536c9a276878787b19c958806e19296e587fa26fc07d7745b93a2783574a",
     "lib/stable4-live-accounting.ts": "3b7a7c9aa5f9c4061452628c6a4f6f451410c28077b6043f0296a5e911211253",
     "lib/stable4-live-dd-writer.ts": "fa35884728042b236dc6681057b87b70b77d9e100f112a970295c2b735ea9287",
-    "lib/idle-r26-operational-certificate.ts": "7192124f4f092d4f3577ff85322df0dfbcd09a2a766f19951eb1314ce59f3a42",
+    "lib/idle-r26-operational-certificate.ts": "f2be19d27e91cfbcecadc60df4c2d09d7210056d1cee594280cdc514ba08fcf0",
     "lib/idle-r26-entry-certificate.ts": "8f476a02444fcb3c7b171bdbd961de71d09e35dccc8c9b6166b7b406c27cf4d6",
     "lib/idle-priority-short-runner.ts": "6c309fcfaf85db75b2e24ceb855abd8e7295575a503fe42aa6528893735add8a",
     "config/idlePriorityShortRuntime.ts": "109a1138dee5783994282e2d5ea30f83d6ef98b3b732a82582626e58663682f6",
@@ -70,8 +70,10 @@
     "lib/runner-order-permit.ts": "067cab159165bbeb338cd069fa41c39c94e6bc12f9e8c261a42a1f58f020a8cf",
     "scripts/ops/deploy/disdex_stable4_dd30_monitor_cutover.py": "a98a1fe4f8155c2d35501aca54327e205e9b3177e55297f94b5f800b19b72ffa",
     ".github/workflows/disdex-stable4-dd30-monitor-cutover.yml": "54ce7cf984db92e79c8f4c28878f26dc95851778c57c82e64f536800abc9a802",
-    "scripts/ops/deploy/disdex_runner_scoped_order_enable.py": "989f44af3b4596b7694acaa5ef322aeaf329e829a7f9d4f0c3be8d03398c7ab1",
-    "lib/stable4-live-dd-source-binding.ts": "b0d735716b3d0eef35af6d5dd3c6ce3ca9c91e4bbe76da9240a152a8f6eea28d"
+    "scripts/ops/deploy/disdex_runner_scoped_order_enable.py": "aa39166974f07048133fa0040c8ad02fe7ef8db680aa162a3fec8b76dd156d3f",
+    "lib/stable4-live-dd-source-binding.ts": "b0d735716b3d0eef35af6d5dd3c6ce3ca9c91e4bbe76da9240a152a8f6eea28d",
+    "lib/idle-r26-operational-issuer.ts": "a176d8bde2db8d9d6f4e1f54813b206162b20f4e108adf91390aeb2f049679c0",
+    "scripts/disdex-idle-r26-operational-issue.ts": "6367e45f660425d6b0466221edc3012b38664297848505a866b2d9bf41c87261"
   },
   "stopExitSafetySourceRestored": true,
   "unresolvedRealSystemState": [

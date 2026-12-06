@@ -107,6 +107,8 @@ class AtomicBundleTests(unittest.TestCase):
     if commit_error:raise OSError('simulated directory fsync after visibility')
    if os.name=='nt':stack.enter_context(patch.dict(sys.modules,{'fcntl':types.SimpleNamespace(LOCK_EX=1,LOCK_NB=2,flock=lambda *a:None)}))
    values={'EXECUTION_LOCK':lock,'_bundle_preflight':lambda **kw:({'id':GOAL},states),
+    '_issue_idle_r26_operational':lambda *a:{'status':'issuer-mocked'},
+    '_recheck_bundle_approval':lambda *a:None,
     '_bundle_activation_path':lambda:marker,'_now_ms':lambda:NOW,
     '_migrate_flat_fet_state_if_needed':lambda **kw:{},
     '_migrate_v4_execution_lineage_if_needed':lambda **kw:{},

@@ -85,7 +85,7 @@ export async function assertRootOwnedIdleR26OperationalCertificate(path:string,e
   const actual=createHash("sha256").update(await rootBytes(releaseRoot+"/"+file,true)).digest("hex");
   if(actual!==c.sourceFiles[file])fail("SOURCE_BYTES_MISMATCH:"+file);
  }
- const module="/var/lib/disdex/runner-order-enable/IDLE_PRIORITY_SHORT/"+expected.runtimeSha+"/idle-r26-operational-certificate.ts";
+ const module=releaseRoot+"/lib/idle-r26-operational-certificate.ts";
  if(createHash("sha256").update(await rootBytes(module,true)).digest("hex")!==c.verifierSha256)fail("VERIFIER_BYTES_MISMATCH");
  const guard=module.replace("idle-r26-operational-certificate.ts","stable4-live-preorder-dd.ts");
  if(createHash("sha256").update(await rootBytes(guard,true)).digest("hex")!==c.ddGuardSha256)fail("DD_GUARD_BYTES_MISMATCH");

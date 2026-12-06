@@ -829,7 +829,11 @@ def _live_runtime_contract(*, runner: str, source_sha: str, unit: str) -> tuple[
             "Environment=DISDEX_IDLE_PRIORITY_STATE_PATH=/var/lib/disdex/idle-priority/state.json",
             "Environment=DISDEX_IDLE_PRIORITY_DECISION_PATH=/var/lib/disdex/idle-priority/decision.json",
             "Environment=DISDEX_IDLE_PRIORITY_DECISION_DETAILS_PATH=/var/lib/disdex/idle-priority/decision-details.json",
-            "Environment=DISDEX_OPERATOR_ACTIVATION_PATH=/var/lib/disdex/shared/operator-activation/current.json",
+            "Environment=DISDEX_STABLE4_IDLE_ENTRY_POLICY=R26",
+            "Environment=DISDEX_IDLE_R26_LIVE_CERTIFIED=true",
+            "Environment=DISDEX_IDLE_R26_CERTIFICATE_POLICY=OPERATIONAL_V3",
+            f"Environment=DISDEX_IDLE_R26_ENTRY_CERT_PATH=/etc/disdex/runner-order-enable/IDLE_PRIORITY_SHORT/{source_sha}.r26-operational.json",
+            f"Environment=DISDEX_OPERATOR_ACTIVATION_PATH=/etc/disdex/runner-order-enable/IDLE_PRIORITY_SHORT/{source_sha}.operator-activation.json",
             "Environment=DISDEX_TRADE_FILL_NOTIFICATION_ENABLED=true",
             "Environment=DISDEX_TRADE_FILL_NOTIFICATION_MODE=live",
             "Environment=DISDEX_TRADE_FILL_NOTIFICATION_SPOOL_PATH=/var/lib/disdex/shared/trade-fill-notifications/inbox.jsonl",
@@ -2332,6 +2336,47 @@ def _bundle_post_activation_audit(
 
 
 
+def _issue_idle_r26_operational(state: dict[str, Any], approval: dict[str, Any], run_id: str) -> dict[str, Any]:
+    require(state["runner"] == "IDLE_PRIORITY_SHORT", "IDLE_OPERATIONAL_RUNNER_REQUIRED")
+    require(approval.get("goal") is not None and (approval.get("goalActiveClaim") or {}).get("runId") == run_id,
+            "IDLE_OPERATIONAL_GOAL_CLAIM_REQUIRED")
+    release = RELEASE_ROOT / state["sourceSha"]
+    source = release / "scripts/disdex-idle-r26-operational-issue.ts"
+    root_immutable(source)
+    samples = [_safe_flat_get(release) for _ in range(3)]
+    _validate_shared_safety()
+    _validate_live_dd_observer(state["sourceSha"])
+    _, raw, digest = _read_hold_for_source(state["sourceSha"])
+    require(raw == state["holdRaw"] and digest == state["killSwitchSha256"], "IDLE_OPERATIONAL_HOLD_CHANGED")
+    request = {"runtimeSha": state["sourceSha"], "goalId": approval["id"],
+               "planSha256": state["planSha256"], "rootRunId": run_id, "observations": samples}
+    command = ["/usr/bin/node", str(release / "node_modules/tsx/dist/cli.mjs"), str(source)]
+    result = subprocess.run(command, input=canonical(request).decode(), cwd=str(release),
+                            capture_output=True, text=True, timeout=45, check=False)
+    require(result.returncode == 0, "IDLE_OPERATIONAL_FORMAL_ISSUER_FAILED")
+    lines = [line for line in result.stdout.splitlines() if line.startswith("{")]
+    require(bool(lines), "IDLE_OPERATIONAL_ISSUER_EMPTY")
+    receipt = json.loads(lines[-1])
+    require(receipt.get("status") == "IDLE_R26_OPERATIONAL_CERTIFICATE_AND_OPERATOR_INSTALLED_NOT_ENTRY_PERMISSION"
+            and receipt.get("runtimeSha") == state["sourceSha"] and receipt.get("goalId") == approval["id"]
+            and receipt.get("orderAuthority") is False and receipt.get("historicalBtCertification") == "NOT_CERTIFIED",
+            "IDLE_OPERATIONAL_ISSUER_RECEIPT_INVALID")
+    return receipt
+
+
+def _recheck_bundle_approval(approval: dict[str, Any], run_id: str) -> None:
+    fresh = _read_bundle_approval_store(
+        Path("/home/deploy/disdex-ui/shared/data/deploy-approvals.json"),
+        approval["id"], run_id=run_id, now_ms=_now_ms())
+    require(fresh.get("status") == approval.get("status"), "BUNDLE_APPROVAL_CHANGED_BEFORE_COMMIT")
+    if approval.get("goal") is not None:
+        require(fresh.get("goal") == approval["goal"]
+                and fresh.get("goalActiveClaim") == approval.get("goalActiveClaim"),
+                "BUNDLE_GOAL_CLAIM_CHANGED_BEFORE_COMMIT")
+    else:
+        require(fresh == approval, "BUNDLE_APPROVAL_CHANGED_BEFORE_COMMIT")
+
+
 BUNDLE_PERMIT_SCHEMA = "disdex-runner-scoped-order-permit/v2"
 
 
@@ -2472,6 +2517,8 @@ def _bundle_execute(*, approval_id: str, run_id: str, token: str,
                 lineage_migrations.append(_migrate_v4_execution_lineage_if_needed(
                     source_sha=state["sourceSha"], venue=state["venue"],
                 ))
+            if state["runner"] == "IDLE_PRIORITY_SHORT":
+                lineage_migrations.append(_issue_idle_r26_operational(state, approval, run_id))
             permit = build_runner_permit(
                 approval_record=approval, runner=state["runner"], source_sha=state["sourceSha"],
                 plan_sha256=state["planSha256"], scope=state["scope"], operation=state["operation"],
@@ -2551,6 +2598,7 @@ def _bundle_execute(*, approval_id: str, run_id: str, token: str,
         real_cycles = _bundle_wait_real_processing_cycles(states, baseline_hold)
         _, final_hold_raw, final_hold_digest = _read_hold_for_source(BUNDLE_SOURCE_SHA)
         require(final_hold_raw == baseline_hold, "GLOBAL_HOLD_CHANGED_BEFORE_BUNDLE_COMMIT")
+        _recheck_bundle_approval(approval, run_id)
         activation_raw = canonical(_build_bundle_activation(states, permits, approval_id=approval_id,
             hold_digest=final_hold_digest, now_ms=_now_ms()))
         _publish_bundle_activation(activation_path, activation_raw)
