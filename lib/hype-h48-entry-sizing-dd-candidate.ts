@@ -6,6 +6,7 @@
 import {isDeepStrictEqual} from "node:util";
 import {evaluateRunnerDdEntry,RUNNER_DD_IDS,type RunnerDdState} from "./disdex-runner-cumulative-dd";
 import {inspectH48AllRunnerGrossAndRisk,type H48AllRunnerRiskObservation} from "./hype-h48-allrunner-risk-precheck";
+import {readVerifiedStable4EntryDd} from "./stable4-live-preorder-dd";
 import type {H48EntryBoundary} from "./hype-h48-research-entry";
 import type {H48SignedVenueSnapshot} from "./hype-h48-execution-journal";
 import type {NormalizedOrderQuantity as DirectNormalizedOrderQuantity} from "./direct-trade-executor";
@@ -68,12 +69,25 @@ export async function evaluateH48SizingDdCandidate(
   if(!e.dd||e.dd.proofId!==e.proofId||!equal(e.dd.accountEquityUsd,e.equityUsd)
    ||!e.dd.netMtmPnlUsd||Object.keys(e.dd.netMtmPnlUsd).length!==RUNNER_DD_IDS.length
    ||RUNNER_DD_IDS.some(k=>!Number.isFinite(e.dd.netMtmPnlUsd[k])))return block("DD_ACCOUNT_OR_LEDGER_BINDING_INVALID");
-  const dd=evaluateRunnerDdEntry(e.dd,"HYPE",now,c.sourceSha);
+  let accountingSourceSha=c.sourceSha;
+  if(c.venue&&e.dd.releaseSha!==c.sourceSha){
+   // A new binary can continue the older writer's ledger only when the
+   // canonical live mark and Root-owned runtime/baseline binding agree.
+   let current:RunnerDdState;
+   try{current=await readVerifiedStable4EntryDd({runner:"HYPE",runtimeSha:c.sourceSha});}
+   catch(error){
+    if(error instanceof Error&&error.message==="RUNNER_CUMULATIVE_MAX_DD_EXCEEDED")return block(error.message);
+    return block("H48_SHARED_DD_SOURCE_BINDING_UNVERIFIED");
+   }
+   if(!isDeepStrictEqual(current,e.dd))return block("H48_SHARED_DD_MARK_MISMATCH");
+   accountingSourceSha=current.releaseSha;
+  }
+  const dd=evaluateRunnerDdEntry(e.dd,"HYPE",now,accountingSourceSha);
   if(dd.status!=="ENTRY_ALLOWED_BY_THIS_DD_ONLY")return block(dd.reason);
   // Other runners' losses must not be mislabeled as HYPE DD. Validate all
   // attribution rows, without substituting their maximum for HYPE's.
   for(const k of RUNNER_DD_IDS){
-   const d=evaluateRunnerDdEntry(e.dd,k,now,c.sourceSha,1);
+   const d=evaluateRunnerDdEntry(e.dd,k,now,accountingSourceSha,1);
    if(d.status!=="ENTRY_ALLOWED_BY_THIS_DD_ONLY")return block("RUNNER_LEDGER_STATE_INVALID:"+k);
   }
   const n=e.normalized,raw=e.targetGross*e.equityUsd/e.referencePrice;
