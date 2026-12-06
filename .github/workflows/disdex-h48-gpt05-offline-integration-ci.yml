@@ -26,6 +26,8 @@ jobs:
         run: |
           python3 -B scripts/research/gpt05-h48-mtm-intake-pinned-docs-20261205.py --fixture-only
           python3 -B scripts/research/gpt05-h48-complete-evidence-pinned-index-20261205.py --fixture-only
+          python3 -B scripts/research/gpt01-h48-archived-oct09-anchor-20261205.py --fixture-only
+          python3 -B scripts/research/gpt01-h48-archived-prewindow-position-20261206.py --fixture-only
 
       - name: Reject incomplete MTM intake at seven-Runner DD restore boundary
         run: node --import tsx --test scripts/research/gpt02-h48-mtm-intake-dd-boundary-20261205.test.ts tests/disdex-runner-cumulative-dd.test.ts scripts/research/gpt02-h48-dd-direct-admission-20261205.test.ts
@@ -47,6 +49,11 @@ jobs:
         run: |
           python3 -B -m unittest scripts/ops/test_disdex_runner_scoped_order_enable.py scripts/ops/test_disdex_stable4_runner_bundle.py scripts/ops/test_disdex_stable4_runner_bundle_workflow.py -v
           node --import tsx --test tests/stable4-runner-bundle.test.ts tests/stable4-runner-bundle-approval.test.mjs tests/deploy-approval-operation-separation.test.mjs
+
+      - name: DD writer carry and shared signer nonce fixtures (no production access)
+        run: |
+          python3 -B -m unittest -v tests/test_stable4_live_dd_carry.py tests/test_stable4_dd_writer_service_identity.py tests/test_stable4_accounting_workflow.py
+          node --import tsx --test tests/aster-shared-nonce.test.ts tests/aster-v3-client-nonce.test.ts
 
       - name: Shared Risk single-writer anti-duplication regression (no trading)
         run: |
