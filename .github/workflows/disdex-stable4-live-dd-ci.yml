@@ -2,6 +2,9 @@ name: STABLE4 live DD and operational contract (NO LIVE)
 on:
   pull_request:
     paths:
+      - "lib/pengu-adopted-p91.ts"
+      - "scripts/disdex-pengu-dual-ls-v2-live-runner.ts"
+      - "tests/pengu-p91-prefetch.test.ts"
       - "lib/v12-v4-certified-gates.ts"
       - "lib/v12-v4-production-lifecycle.ts"
       - "tests/v12-v4-owned-r21-safety.test.ts"
@@ -93,5 +96,6 @@ jobs:
           npx tsx --test tests/v12-v4-r21-public-decision.test.ts
           npx tsx --test tests/v12-v4-r21-original-parity.test.ts
           npx tsx --test tests/v12-v4-owned-r21-safety.test.ts tests/v12-v4-adopted-r21.test.ts tests/v12-v4-certified-gates.test.ts tests/v12-v4-production-lifecycle.test.ts
+          npx tsx --test tests/pengu-p91-prefetch.test.ts tests/pengu-adopted-p91.test.ts
           npx tsc --noEmit
           python3 -m unittest discover -s tests -p test_stable4_dd30_integrated_source_gate.py
