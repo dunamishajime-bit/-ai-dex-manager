@@ -21,7 +21,7 @@ class SignedInventoryTests(TestCase):
              mock.patch.object(gate, "_validate_service_before", side_effect=ValueError("FIXTURE_NO_SYSTEMD")), \
              mock.patch.object(gate, "_bundle_authorize") as authorize:
             result = gate._bundle_readiness_preflight()
-        verify.assert_called_once_with(gate.RELEASE_ROOT / gate.BUNDLE_SOURCE_SHA, gate.BUNDLE_SOURCE_SHA)
+        verify.assert_called_once_with(gate.RELEASE_ROOT / gate.BUNDLE_SOURCE_SHA, gate.BUNDLE_SOURCE_SHA, bundle=True)
         authorize.assert_not_called()
         self.assertEqual(result["status"], "RUNNER_READINESS_PREFLIGHT_BLOCKED")
         self.assertIn("V12_V4", result["blockedRunners"])
