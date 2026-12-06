@@ -2,6 +2,8 @@ import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import {
   RUNNER_ORDER_PERMIT_SCHEMA,
+  RUNNER_ORDER_PERMIT_ROOT,
+  isMissingRunnerBundleActivation,
   validateRunnerOrderPermit,
   type RunnerOrderPermit,
 } from "../lib/runner-order-permit";
@@ -12,6 +14,17 @@ const KILL = "b".repeat(64);
 const NONCE = "c".repeat(64);
 const now = 1_800_000_000_000;
 const APPROVAL = "5ad3c5a3-0833-4d27-bd05-f057ca434efa";
+
+test("only a missing canonical bundle activation marker can shorten the staged daemon cadence",()=>{
+  const marker=RUNNER_ORDER_PERMIT_ROOT+"/bundles/"+PLAN+".active.json";
+  const missing=(path:string,code="ENOENT")=>Object.assign(new Error("test"),{path,code});
+  assert.equal(isMissingRunnerBundleActivation(missing(marker)),true);
+  for(const error of [
+    missing(marker,"EACCES"),missing(RUNNER_ORDER_PERMIT_ROOT+"/PENGU_V8/"+PLAN+".json"),
+    missing("/var/lib/disdex/shared/kill-switch.json"),missing(marker.replace("/bundles/","/other/")),
+    missing(marker.replace(PLAN,"invalid")),new Error("RUNNER_ORDER_PERMIT_BUNDLE_MEMBER_BINDING"),
+  ]) assert.equal(isMissingRunnerBundleActivation(error),false);
+});
 
 function permit(overrides: Partial<RunnerOrderPermit> = {}): RunnerOrderPermit {
   return {

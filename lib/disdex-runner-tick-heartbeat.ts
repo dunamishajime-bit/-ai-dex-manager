@@ -2,6 +2,7 @@ import { mkdir, rename, unlink, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { assertCurrentStable4EntryAdmission } from "./stable4-live-preorder-dd";
+import { isRunnerBundleActivationPending } from "./runner-order-permit";
 
 export const RUNNER_TICK_HEARTBEAT_SCHEMA = "disdex-runner-tick/v1" as const;
 export const DEFAULT_RUNNER_TICK_HEARTBEAT_ROOT = "/var/lib/disdex/runner-health";
@@ -169,4 +170,20 @@ export async function writeStable4ScopedLiveTick(input: {
   } catch {
     console.warn(JSON.stringify({event:"STABLE4_SCOPED_LIVE_TICK_WRITE_FAILED",runnerId}));
   }
+}
+
+/** Run the full native tick again during a staged six-Runner activation.
+ * Closed-candle selection and every order admission check stay unchanged. */
+export async function stable4StagedBundlePollMs(
+ runner:"PENGU_V8"|"QUALITY102_CAUSAL_V1",runtimeSha:string,
+):Promise<number>{
+ if(process.env.DISDEX_RUNNER_ORDER_SOURCE_SHA!==runtimeSha||
+    process.env.DISDEX_STABLE4_DD_PREORDER_REQUIRED!=="true") return Infinity;
+ const pending=await isRunnerBundleActivationPending({
+  runner,scope:runner,operation:`${runner}_SCOPED_ORDER_ENABLE`,runtimeSha,
+  planSha256:String(process.env.DISDEX_RUNNER_ORDER_PLAN_SHA256??""),
+  approvalId:String(process.env.DISDEX_RUNNER_ORDER_APPROVAL_ID??""),
+  permitPath:process.env.DISDEX_RUNNER_ORDER_PERMIT_PATH,
+ });
+ return pending?20_000:Infinity;
 }

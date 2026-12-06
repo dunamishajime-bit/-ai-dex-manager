@@ -16,7 +16,7 @@ import {
 } from "../config/disdexQuality102CausalV4Model";
 import { resolveSharedCryptoDailyLossPct } from "../config/sharedCryptoRiskPolicy";
 import { AsterV3Client, isAsterDepositRequirementError } from "../lib/aster-v3-client";
-import { writeStable4ScopedLiveTick } from "../lib/disdex-runner-tick-heartbeat";
+import { stable4StagedBundlePollMs, writeStable4ScopedLiveTick } from "../lib/disdex-runner-tick-heartbeat";
 import { classifyAsterRateBudgetFailure } from "../lib/disdex-aster-rate-budget-policy";
 import { AsterDirectTradeExecutor, type DirectOpenOrder, type DirectPosition } from "../lib/direct-trade-executor";
 import { FileAccountOrderLock } from "../lib/disdex-account-order-lock";
@@ -663,7 +663,10 @@ async function main(): Promise<void> {
         const now = Date.now();
         const boundaryDelayMs = Math.min(30_000, Math.max(1_000, numberEnv(process.env, "QUALITY102_CAUSAL_V1_BOUNDARY_DELAY_MS", 5_000)));
         const lockRetryMs = Math.min(30_000, Math.max(1_000, numberEnv(process.env, "QUALITY102_CAUSAL_V1_LOCK_RETRY_MS", 5_000)));
-        await delay.wait(nextQuality102DaemonWaitMs(result.status, now, boundaryDelayMs, lockRetryMs, result.message));
+        const waitMs = nextQuality102DaemonWaitMs(result.status, now, boundaryDelayMs, lockRetryMs, result.message);
+        const stagedPollMs = built.config.mode === "LIVE"
+            ? await stable4StagedBundlePollMs("QUALITY102_CAUSAL_V1", built.config.runtimeCommitSha) : Infinity;
+        await delay.wait(Math.min(waitMs, stagedPollMs));
     } while (!stopping);
 }
 

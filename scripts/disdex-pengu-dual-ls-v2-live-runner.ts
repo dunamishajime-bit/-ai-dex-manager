@@ -6,7 +6,7 @@ import "dotenv/config";
 import { mkdir, rename, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { AsterV3Client } from "../lib/aster-v3-client";
-import { writeStable4ScopedLiveTick } from "../lib/disdex-runner-tick-heartbeat";
+import { stable4StagedBundlePollMs, writeStable4ScopedLiveTick } from "../lib/disdex-runner-tick-heartbeat";
 import { AsterDirectTradeExecutor, type DirectTradeExecutor } from "../lib/direct-trade-executor";
 import { FileAccountOrderLock } from "../lib/disdex-account-order-lock";
 import { createInterruptibleDelay } from "../lib/interruptible-delay";
@@ -216,7 +216,8 @@ async function main() {
         console.log(JSON.stringify({ timestamp: new Date().toISOString(), mode: runtime.mode, strategyId: runtime.strategyId, ...(formalCycle?{formalCycle:formalCycle.reason}:{}), ...result }));
         if (!daemon || stopping) break;
         const waitMs = nextPenguDaemonWaitMs(result.status, Date.now(), boundaryDelayMs, lockRetryMs, result.message, monitorPollMs);
-        await boundaryWait.wait(waitMs);
+        const stagedPollMs = runtime.mode === "LIVE" ? await stable4StagedBundlePollMs("PENGU_V8", bridgeSha) : Infinity;
+        await boundaryWait.wait(Math.min(waitMs, stagedPollMs));
     } while (!stopping);
 }
 

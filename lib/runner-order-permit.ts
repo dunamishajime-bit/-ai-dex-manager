@@ -271,3 +271,20 @@ export async function hasValidRunnerOrderPermit(input: {
     return false;
   }
 }
+
+/** A missing activation marker determines cadence only. The normal permit
+ * reader still rejects orders until the authenticated marker is durable. */
+export function isMissingRunnerBundleActivation(error:unknown):boolean{
+ if(!(error instanceof Error))return false;
+ const {code,path}=error as NodeJS.ErrnoException;
+ const prefix=RUNNER_ORDER_PERMIT_ROOT+"/bundles/";
+ return code==="ENOENT"&&typeof path==="string"&&path.startsWith(prefix)&&
+   /^[a-f0-9]{64}\.active\.json$/.test(path.slice(prefix.length));
+}
+
+export async function isRunnerBundleActivationPending(
+ input:Parameters<typeof readRunnerOrderPermit>[0],
+):Promise<boolean>{
+ try{await readRunnerOrderPermit(input);return false;}
+ catch(error){return isMissingRunnerBundleActivation(error);}
+}
