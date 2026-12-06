@@ -143,6 +143,26 @@ test('bounded refresh requires a new explicit certificate contract; legacy hashe
  assert.equal(hashes.signedAsterAccount,commit.evidenceSha256.signedAsterAccount);
  assert.throws(()=>resolveV4EvidenceDigests(bounded as any,{...commit,ordersEnabled:true},now),/REFRESH_COMMIT_INVALID/);
 });
+test("scoped certificates preserve the actual active HOLD and bind it to one bundle", () => {
+ const scopedHold={killSwitchSha256:"a".repeat(64),bundlePlanSha256:"b".repeat(64),runnerPlanSha256:"c".repeat(64)};
+ const certificate={...establishedSharedHistory,
+  schema:"disdex-v12-v4-production-certification/v5",
+  operatorAcknowledgement:"I_AUTHORIZE_CERTIFIED_V12_V4_WITH_STABLE4_SCOPED_HOLD",
+  dynamicRefreshPolicy:"BOUNDED_ROOT_SCOPED_HOLD_REFRESH_V1",scopedHold};
+ assert.equal(validateV4ProductionCertificate(certificate,sha,now).schema,certificate.schema);
+ assert.throws(()=>validateV4ProductionCertificate({...certificate,scopedHold:undefined},sha,now),/SCOPED_HOLD_BINDING_INVALID/);
+ assert.throws(()=>validateV4ProductionCertificate({...establishedSharedHistory,scopedHold},sha,now),/CERTIFICATE_INVALID/);
+ const risk={...evidencePayloads.sharedRiskAndPeers,killSwitch:true,scopedHold};
+ const scopedPayloads={...evidencePayloads,sharedRiskAndPeers:risk};
+ assert.doesNotThrow(()=>validateV4SharedExecutionEvidencePayloads(scopedPayloads,sha,now,true,scopedHold));
+ assert.throws(()=>validateV4SharedExecutionEvidencePayloads(scopedPayloads,sha,now,true),/HEALTH_NOT_PASS/);
+ assert.throws(()=>validateV4SharedExecutionEvidencePayloads({...scopedPayloads,
+  sharedRiskAndPeers:{...risk,killSwitch:false}},sha,now,true,scopedHold),/SCOPED_HOLD_MISMATCH/);
+ assert.throws(()=>validateV4SharedExecutionEvidencePayloads({...scopedPayloads,
+  sharedRiskAndPeers:{...risk,scopedHold:{...scopedHold,bundlePlanSha256:"d".repeat(64)}}},
+  sha,now,true,scopedHold),/SCOPED_HOLD_MISMATCH/);
+});
+
 test("bounded v4 certificates allow exactly 30 days while legacy certificates retain seven days", () => {
  const validUntil = new Date(now + 30 * 86400000).toISOString();
  const legacy = {...establishedSharedHistory, approvedAt: new Date(now).toISOString(), validUntil};

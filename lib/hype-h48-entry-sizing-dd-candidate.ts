@@ -69,6 +69,12 @@ export async function evaluateH48SizingDdCandidate(
    if(!verifier)return block("VERIFIED_SIZING_DD_RECEIPT_REQUIRED");
    try{await verifier.assertVerified(structuredClone(e),structuredClone(c));}catch{return block("SIZING_DD_AUTHENTICITY_OR_CONTINUITY_UNVERIFIED");}
   }
+  if(mode==="LIVE"){
+   const wallet=c.venue?.usdtWallet;
+   if(wallet?.asset!=="USDT"||!pos(wallet.balance)||!fresh(wallet.observedAt,now,30_000)
+    ||wallet.observedAt!==e.accountObservedAt||!equal(wallet.balance,e.walletBalanceUsd))
+    return block("H48_SIGNED_USDT_WALLET_MISMATCH");
+  }
   if(!e.dd||e.dd.proofId!==e.proofId||!equal(e.dd.accountEquityUsd,e.equityUsd)
    ||!e.dd.netMtmPnlUsd||Object.keys(e.dd.netMtmPnlUsd).length!==RUNNER_DD_IDS.length
    ||RUNNER_DD_IDS.some(k=>!Number.isFinite(e.dd.netMtmPnlUsd[k])))return block("DD_ACCOUNT_OR_LEDGER_BINDING_INVALID");

@@ -65,6 +65,7 @@ function fixture(options:{
   stop?:ReturnType<typeof makeH48Stop8Intent>|null;
   hold?:boolean;denyRoot?:boolean;
   denyVerifier?:boolean;missingReceipt?:boolean;missingVerifier?:boolean;readFailure?:boolean;
+  walletBalance?:number;
   change?:(x:H48SizingDdReceipt)=>H48SizingDdReceipt;
 }={}){
   const now=options.now??E+1000;
@@ -73,6 +74,7 @@ function fixture(options:{
   const venue=options.venue??{
     source:"ASTER_SIGNED_READ_ONLY" as const,observedAt:now,
     positions:[],openOrders:[],
+    usdtWallet:{asset:"USDT" as const,balance:options.walletBalance??1000,observedAt:now},
   };
   const stop=options.stop??null;
   let verifiedCalls=0,readCalls=0;
@@ -237,7 +239,8 @@ const blockCases:[string,Parameters<typeof fixture>[0],RegExp][]=[
  ["one step undersize",{change:e=>({...e,normalized:{...e.normalized,quantity:13.62,quantityText:"13.62",notional:1498.2}})},/QUANTITY_NOTIONAL_OR_STEP/],
  ["silent downsizing",{change:e=>({...e,normalized:{...e.normalized,quantity:1,quantityText:"1",notional:110}})},/QUANTITY_NOTIONAL_OR_STEP/],
  ["notional mismatch",{change:e=>({...e,normalized:{...e.normalized,notional:200}})},/QUANTITY_NOTIONAL_OR_STEP/],
- ["wallet denominator cap",{change:e=>({...e,walletBalanceUsd:100})},/EQUITY_OR_WALLET_CAP/],
+ ["wallet denominator cap",{walletBalance:100,change:e=>({...e,walletBalanceUsd:100})},/EQUITY_OR_WALLET_CAP/],
+ ["receipt adds non-USDT collateral",{change:e=>({...e,walletBalanceUsd:1050})},/SIGNED_USDT_WALLET_MISMATCH/],
  ["risk notional mismatch",{change:e=>({...e,risk:{...e.risk,requestedHypeNotionalUsd:200}})},/RISK_SNAPSHOT_OR_NOTIONAL/],
  ["risk venue mismatch",{change:e=>({...e,risk:{...e.risk,venue:{...e.risk.venue,observedAt:e.risk.venue.observedAt-1}}})},/RISK_SNAPSHOT_OR_NOTIONAL/],
  ["existing portfolio DD hold preserved",{change:e=>({...e,risk:{...e.risk,ddState:{...e.risk.ddState,currentDrawdownPct:30}}})},/DD30_ENTRY_HOLD/],

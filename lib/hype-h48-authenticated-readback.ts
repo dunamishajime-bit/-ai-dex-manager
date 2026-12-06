@@ -76,6 +76,7 @@ export async function readAuthenticatedH48Inventory(input:{
   return Object.freeze({
     source:"ASTER_SIGNED_READ_ONLY" as const,
     observedAt:now,
+    usdtWallet:Object.freeze({asset:"USDT" as const,balance:balance.walletBalance,observedAt:balance.updatedAt}),
     positions:Object.freeze(positions.map(v=>Object.freeze(v))),
     openOrders:Object.freeze(orders.map(v=>Object.freeze(v))),
   });
