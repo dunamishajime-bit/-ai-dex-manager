@@ -704,6 +704,8 @@ def _shell_export_live_command(*, source_sha: str, release: str, command: str, i
 V52_PREORDER_BRIDGE = "scripts/disdex-stable4-python-order-preflight.ts"
 V52_INTEGRATED_MANIFEST = "docs/production/STABLE4_DD30_INTEGRATED_SOURCE_MANIFEST_20261123.json"
 BUNDLE_V52_MANIFEST_SHA256 = "8f82b31423a145c1989778282031a908d2149e93880524d990d685f1b93de656"
+BUNDLE_IDLE_ISSUER = "scripts/disdex-idle-r26-operational-issue.ts"
+BUNDLE_IDLE_ISSUER_SHA256 = "6367e45f660425d6b0466221edc3012b38664297848505a866b2d9bf41c87261"
 
 
 def _v52_bridge_file_metadata(path: Path, *, allow_bundle_gid_normalization: bool) -> os.stat_result:
@@ -1135,9 +1137,12 @@ def validate_service_runtime_stability(
     }
 
 
+ASTER_RATE_BUDGET_PATH = Path("/var/lib/disdex/shared/aster-rate-budget.json")
+
+
 def wait_for_aster_rate_budget_quiet(
     *,
-    path: Path = Path("/var/lib/disdex/shared/aster-rate-budget.json"),
+    path: Path = ASTER_RATE_BUDGET_PATH,
     quiet_horizon_ms: int = 500,
     max_attempts: int = 40,
     quiet_consecutive: int = 3,
@@ -1211,9 +1216,28 @@ def _safe_flat_get(release: Path) -> dict[str, Any]:
         f"exec /usr/bin/node {release}/node_modules/tsx/dist/cli.mjs "
         "scripts/disdex-aster-readonly-account-diagnostic.ts"
     )
-    wait_for_aster_rate_budget_quiet()
-    result = subprocess.run(["/bin/bash", "-c", command], cwd=str(release), capture_output=True, text=True, timeout=55)
-    require(result.returncode == 0, "ASTER_SIGNED_GET_FAILED")
+    for attempt in range(3):
+        wait_for_aster_rate_budget_quiet()
+        result = subprocess.run(["/bin/bash", "-c", command], cwd=str(release), capture_output=True, text=True, timeout=55)
+        if result.returncode == 0:
+            break
+        # Retry only the same explicit local pre-request rejection recognized
+        # by the formal monitor cutover. Never replay a venue failure.
+        failures = [line for line in result.stderr.splitlines() if line.startswith("{")]
+        try:
+            failure = json.loads(failures[-1]) if failures else {}
+        except ValueError:
+            failure = {}
+        require(isinstance(failure, dict) and failure.get("status") == "ASTER_READONLY_ACCOUNT_DIAGNOSTIC_FAIL_CLOSED",
+                "ASTER_SIGNED_GET_FAILED")
+        saturation = re.fullmatch(r"ASTER_GLOBAL_RATE_BUDGET_SATURATED:([0-9]{1,9})", str(failure.get("message", "")))
+        require(saturation is not None, "ASTER_SIGNED_GET_FAILED")
+        budget, _ = read_json(ASTER_RATE_BUDGET_PATH)
+        cooldown = budget.get("cooldownUntil")
+        require(cooldown is None or type(cooldown) in (int, float) and 0 <= cooldown <= _now_ms(),
+                "ASTER_SIGNED_GET_COOLDOWN")
+        require(attempt < 2, "ASTER_SIGNED_GET_BUDGET_SATURATED")
+        time.sleep(min(6.0, max(1.0, int(saturation[1]) / 1000)))
     rows = [line for line in result.stdout.splitlines() if line.startswith("{")]
     require(rows, "ASTER_SIGNED_GET_EMPTY")
     value = json.loads(rows[-1])
@@ -1916,6 +1940,22 @@ def normalize_release_marker_permissions(path: str | Path) -> None:
             "RELEASE_MARKER_CONTENT_CHANGED")
 
 
+def _verify_bundle_idle_issuer(release: Path, *, normalize: bool = False) -> bool:
+    require(release.name == BUNDLE_SOURCE_SHA, "IDLE_BUNDLE_ISSUER_SOURCE_INVALID")
+    source = release / BUNDLE_IDLE_ISSUER
+    meta = source.lstat()
+    require(stat.S_ISREG(meta.st_mode) and meta.st_uid == 0 and meta.st_gid in (0, 1000)
+            and not meta.st_mode & 0o222, "IDLE_BUNDLE_ISSUER_METADATA_INVALID")
+    require(sha256(source.read_bytes()) == BUNDLE_IDLE_ISSUER_SHA256, "IDLE_BUNDLE_ISSUER_SOURCE_MISMATCH")
+    needs_normalization = meta.st_gid != 0
+    if normalize:
+        if needs_normalization:
+            os.chown(source, 0, 0, follow_symlinks=False)
+        root_immutable(source)
+        require(sha256(source.read_bytes()) == BUNDLE_IDLE_ISSUER_SHA256, "IDLE_BUNDLE_ISSUER_SOURCE_MISMATCH")
+    return needs_normalization
+
+
 def _normalize_candidate_source(source_sha: str, runner: str) -> dict[str, Any]:
     require(os.geteuid() == 0, "ROOT_REQUIRED")
     require(PINNED_SOURCE_BY_RUNNER.get(runner) == source_sha,
@@ -1944,6 +1984,8 @@ def _normalize_candidate_source(source_sha: str, runner: str) -> dict[str, Any]:
     require(before == after, "COMMON_MODULE_CONTENT_CHANGED")
     if runner == "V52" and source_sha == BUNDLE_SOURCE_SHA:
         _normalize_bundle_v52_bridge_metadata(release)
+    if runner == "IDLE_PRIORITY_SHORT" and source_sha == BUNDLE_SOURCE_SHA:
+        _verify_bundle_idle_issuer(release, normalize=True)
     return {
         "status": "COMMON_MODULE_IMMUTABLE_NORMALIZED",
         "runner": runner,
@@ -2147,7 +2189,6 @@ def _bundle_preflight_runner(*, approval: dict[str, Any], token_payload: dict[st
     _validate_shared_safety()
     if runner == "V52":
         _verified_v52_bridge_sha256(locations["release"])
-    venue = _safe_flat_get(locations["release"])
     for key in ("overlay_source", "v96_overlay", "permit_module", "env", "dropin", "permit", "receipt"):
         path = locations[key]
         require(not path.exists() and not path.is_symlink(), "ORDER_ENABLE_ALREADY_INSTALLED:" + str(path))
@@ -2175,7 +2216,6 @@ def _bundle_preflight_runner(*, approval: dict[str, Any], token_payload: dict[st
         "heartbeatAt": heartbeat_result["heartbeatAt"],
         "stabilitySamples": stability["samples"],
         "heartbeatPath": heartbeat_path,
-        "venue": venue,
         "tokenNonceSha256": sha256(str(token_payload["nonce"]).encode("ascii")),
         "nowMs": now_ms,
     }
@@ -2301,6 +2341,8 @@ def _bundle_readiness_preflight() -> dict[str, Any]:
                     (release / relative).lstat().st_gid != 0
                     for relative in (V52_INTEGRATED_MANIFEST, V52_PREORDER_BRIDGE)
                 )
+            if runner == "IDLE_PRIORITY_SHORT":
+                metadata_normalization_required |= _verify_bundle_idle_issuer(release)
             pid = _validate_service_before(unit, release)
             runtime = _service_runtime_snapshot(unit)
             heartbeat_path = _heartbeat_path_for_runner(runner)
@@ -2343,6 +2385,11 @@ def _bundle_preflight(*, approval_id: str, run_id: str, token: str,
             "BUNDLE_RUNNER_SET_INVALID")
     hold_raw = rows[0]["holdRaw"]
     require(all(row["holdRaw"] == hold_raw for row in rows), "GLOBAL_HOLD_INCONSISTENT")
+    # Every Runner uses the same venue account and exact release. After all
+    # per-Runner checks, fetch one fresh account-wide inventory for this stage.
+    venue = _safe_flat_get(RELEASE_ROOT / BUNDLE_SOURCE_SHA)
+    for row in rows:
+        row["venue"] = venue
     return approval, rows
 
 
@@ -2410,7 +2457,7 @@ def _issue_idle_r26_operational(state: dict[str, Any], approval: dict[str, Any],
     require(approval.get("goal") is not None and (approval.get("goalActiveClaim") or {}).get("runId") == run_id,
             "IDLE_OPERATIONAL_GOAL_CLAIM_REQUIRED")
     release = RELEASE_ROOT / state["sourceSha"]
-    source = release / "scripts/disdex-idle-r26-operational-issue.ts"
+    source = release / BUNDLE_IDLE_ISSUER
     root_immutable(source)
     samples = [_safe_flat_get(release) for _ in range(3)]
     _validate_shared_safety()
