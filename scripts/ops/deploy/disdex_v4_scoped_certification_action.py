@@ -138,7 +138,7 @@ def main(env):
     runtime_ci = check(env.get("V4_CERT_RUNTIME_CI_RUN_ID"), r"[0-9]{1,20}", "RUNTIME_CI_ID_INVALID")
     run = check(env.get("GITHUB_RUN_ID"), r"[0-9]{1,20}", "RUN_ID_INVALID")
     attempt = check(env.get("GITHUB_RUN_ATTEMPT"), r"[0-9]{1,8}", "RUN_ATTEMPT_INVALID")
-    mode = check(env.get("V4_CERT_MODE"), r"preflight|publish|arm-refresh", "CERTIFICATE_MODE_INVALID")
+    mode = check(env.get("V4_CERT_MODE"), r"preflight|retire-superseded-refresh|publish|arm-refresh", "CERTIFICATE_MODE_INVALID")
     port = check(env.get("V4_CERT_VPS_PORT") or "22", r"[0-9]{1,5}", "VPS_PORT_INVALID")
     require(int(port) in range(1, 65536) and env.get("V4_CERT_VPS_HOST") == HOST, "VPS_IDENTITY_MISMATCH")
     runtime, goal_hash, execution_hash, files = load_campaign(Path.cwd() / "owner-plan-candidate", control, goal_id, mode)
@@ -196,15 +196,20 @@ def main(env):
                     and all(type(result.get(k)) is int and result[k] == 0 for k in ("ordersSent", "cancelsSent", "positionChangesSent")),
                     "ROOT_CERTIFICATE_RECEIPT_MISMATCH")
             print(f"{expected} runtime={runtime} control={control} ordersEnabled=false", flush=True)
-            if mode == "arm-refresh":
+            if mode in ("arm-refresh", "retire-superseded-refresh"):
                 scheduler = Path(__file__).with_name("disdex_v4_scoped_refresh_schedule.py").read_text(encoding="utf-8")
-                scheduled = remote(["python3", "-c", scheduler, packet, runtime], capture=True)
+                args = ["python3", "-c", scheduler, packet, runtime]
+                if mode == "retire-superseded-refresh":
+                    args.append(mode)
+                scheduled = remote(args, capture=True)
                 receipt = json.loads(scheduled.stdout)
-                require(receipt.get("status") == "V4_SCOPED_REFRESH_SCHEDULE_ACTIVE" and receipt.get("sourceSha") == runtime
+                expected_status = ("V4_SUPERSEDED_REFRESH_RETIRED" if mode == "retire-superseded-refresh"
+                                   else "V4_SCOPED_REFRESH_SCHEDULE_ACTIVE")
+                require(receipt.get("status") == expected_status and receipt.get("sourceSha") == runtime
                         and receipt.get("ordersEnabled") is False
                         and all(type(receipt.get(k)) is int and receipt[k] == 0 for k in ("ordersSent", "cancelsSent", "positionChangesSent")),
                         "V4_REFRESH_SCHEDULER_RECEIPT_MISMATCH")
-                print(f"V4_SCOPED_REFRESH_SCHEDULE_ACTIVE runtime={runtime} ordersEnabled=false", flush=True)
+                print(f"{expected_status} runtime={runtime} ordersEnabled=false", flush=True)
             finished = True
         finally:
             try:

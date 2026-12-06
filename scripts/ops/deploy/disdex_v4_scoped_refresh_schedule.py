@@ -63,7 +63,64 @@ def ctl(*args):
     return subprocess.check_output(["/usr/bin/systemctl", *args], text=True, timeout=100, stderr=subprocess.PIPE).strip()
 
 
-def main(packet_text, runtime):
+def retire_superseded_refresh(runtime, plan, certificate):
+    """Drain the retired monitor's evidence writer before signing new predecessor bytes."""
+    old = certificate.get("approvedSha")
+    prior_binding = certificate.get("scopedHold") or {}
+    next_binding = plan.get("scopedHold") or {}
+    hold_raw = root_file(HOLD)
+    hold = json.loads(hold_raw)
+    require(isinstance(old, str) and re.fullmatch(r"[a-f0-9]{40}", old) and old != runtime
+            and certificate.get("schema") == "disdex-v12-v4-production-certification/v5"
+            and plan.get("sourceSha") == runtime and plan.get("ordersEnabled") is False
+            and hold.get("scope") == "GLOBAL" and hold.get("action") == "HOLD_PROTECTED"
+            and hold.get("active") is True
+            and sha(hold_raw) == prior_binding.get("killSwitchSha256") == next_binding.get("killSwitchSha256"),
+            "V4_RETIRE_REFRESH_SOURCE_OR_HOLD_MISMATCH")
+    permit_root = Path("/etc/disdex/runner-order-enable")
+    for source, binding in ((old, prior_binding), (runtime, next_binding)):
+        bundle = binding.get("bundlePlanSha256", "")
+        require(re.fullmatch(r"[a-f0-9]{64}", bundle), "V4_RETIRE_REFRESH_BUNDLE_INVALID")
+        paths = (permit_root / "V12_V4" / (source + ".order-enable.json"),
+                 permit_root / "bundles" / (bundle + ".active.json"))
+        require(not any(p.exists() or p.is_symlink() for p in paths), "V4_RETIRE_REFRESH_ORDER_AUTHORITY_PRESENT")
+    old_runner = f"disdex-v12-v4@{old}.service"
+    new_runner = f"disdex-v12-v4@{runtime}.service"
+    require(ctl("show", old_runner, "-p", "MainPID", "--value") == "0",
+            "V4_RETIRE_REFRESH_OLD_RUNNER_STILL_ACTIVE")
+    pid = ctl("show", new_runner, "-p", "MainPID", "--value")
+    require(re.fullmatch(r"[1-9][0-9]*", pid)
+            and ctl("show", new_runner, "-p", "WorkingDirectory", "--value") == "/home/deploy/disdex-trading/releases/" + runtime,
+            "V4_RETIRE_REFRESH_TARGET_MONITOR_NOT_ACTIVE")
+    environ = (Path("/proc") / pid / "environ").read_bytes().split(b"\0")
+    for name, value in ((b"V12_V4_OPERATION_MODE", b"MONITOR_ONLY"), (b"V12_V4_ORDERS_ENABLED", b"false")):
+        require([row for row in environ if row.startswith(name + b"=")] == [name + b"=" + value],
+                "V4_RETIRE_REFRESH_TARGET_ORDER_MODE_INVALID")
+    timer = f"disdex-v4-dynamic-evidence-refresh@{old}.timer"
+    service = f"disdex-v4-dynamic-evidence-refresh@{old}.service"
+    original = Path("/home/deploy/disdex-trading/releases") / old / "ops/systemd"
+    for unit, template, installed_bytes in (
+        (timer, "disdex-v4-dynamic-evidence-refresh@.timer", timer_bytes),
+        (service, "disdex-v4-dynamic-evidence-refresh@.service", service_unit_bytes),
+    ):
+        require(ctl("show", unit, "-p", "FragmentPath", "--value") == str(SYSTEMD / unit)
+                and not ctl("show", unit, "-p", "DropInPaths", "--value")
+                and root_file(SYSTEMD / unit) == installed_bytes(root_file(original / template)),
+                "V4_RETIRE_REFRESH_EFFECTIVE_UNIT_UNTRUSTED")
+    require(ctl("show", new_runner, "-p", "MainPID", "--value") == pid and root_file(HOLD) == hold_raw,
+            "V4_RETIRE_REFRESH_TARGET_CHANGED")
+    ctl("disable", "--now", timer)
+    deadline = time.monotonic() + 55
+    while ctl("show", service, "-p", "ActiveState", "--value") in ("active", "activating", "deactivating"):
+        require(time.monotonic() < deadline, "V4_RETIRE_REFRESH_DRAIN_TIMEOUT")
+        time.sleep(1)
+    require(ctl("show", timer, "-p", "ActiveState", "--value") == "inactive"
+            and root_file(HOLD) == hold_raw, "V4_RETIRE_REFRESH_READBACK_FAILED")
+    print(json.dumps({"status":"V4_SUPERSEDED_REFRESH_RETIRED","sourceSha":runtime,"retiredSourceSha":old,
+                      "ordersEnabled":False,"ordersSent":0,"cancelsSent":0,"positionChangesSent":0}))
+
+
+def main(packet_text, runtime, mode="arm-refresh"):
     require(os.geteuid() == 0 and re.fullmatch(r"[a-f0-9]{40}", runtime), "V4_REFRESH_ROOT_RUNTIME_REQUIRED")
     require(re.fullmatch(r"/var/lib/disdex/unified-deploy/v4-scoped-hold/transactions/[a-f0-9]{32}", packet_text),
             "V4_REFRESH_PACKET_PATH_INVALID")
@@ -72,6 +129,9 @@ def main(packet_text, runtime):
     plan = json.loads(raw)
     binding = plan.get("scopedHold")
     certificate = json.loads(root_file(CERTIFICATE))
+    if mode == "retire-superseded-refresh":
+        return retire_superseded_refresh(runtime, plan, certificate)
+    require(mode == "arm-refresh", "V4_REFRESH_MODE_INVALID")
     lease = json.loads(root_file(Path("/var/lib/disdex/unified-deploy/refresh-leases/v4") / (runtime + ".json")))
     time37 = json.loads(root_file(Path("/etc/disdex/v12-v4-time-stop-approvals") / (runtime + ".json")))
     permit = Path("/etc/disdex/runner-order-enable/V12_V4") / (runtime + ".order-enable.json")
