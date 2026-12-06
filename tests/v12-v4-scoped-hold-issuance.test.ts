@@ -6,6 +6,7 @@ import {prepareV4ScopedHoldIssuance} from "../lib/v12-v4-scoped-hold-issuance";
 import {V12_V4_TIME_EMERGENCY_RESEARCH_ID} from "../lib/v12-v4-time-emergency-stop-research";
 import {RUNNER_ORDER_PERMIT_HOLD_OPERATOR,RUNNER_ORDER_PERMIT_HOLD_REASON,RUNNER_ORDER_PERMIT_HOLD_STRATEGY} from "../lib/runner-order-permit";
 import {bindV4ScopedBundle} from "../scripts/ops/root/disdex-v4-scoped-hold-preflight";
+import {V4_SCOPED_PUBLICATION_KEYS} from "../lib/v12-v4-scoped-hold-publication";
 
 const now = Date.parse("2026-12-06T14:00:00Z");
 const sha = "a".repeat(40);
@@ -60,6 +61,17 @@ test("preflight binds V4 to the exact six-Runner manifest with HYPE separate", (
   assert.deepEqual(bindV4ScopedBundle(bytes,holdBytes,sha),{...scopedHold,bundlePlanSha256:digest(bytes)});
   assert.throws(() => bindV4ScopedBundle(json({...bundles,runners:[...bundles.runners,{runner:"HYPE_TREND_LONG"}]}),holdBytes,sha), /PREFLIGHT_BUNDLE/);
   assert.throws(() => bindV4ScopedBundle(json({...bundles,runners:[{...v4,scope:"FULL_PROJECT"},...bundles.runners.slice(1)]}),holdBytes,sha), /V4_CHILD_PLAN/);
+});
+
+test("publication requires predecessor digests under the exact signed v2 plan", () => {
+  const previousSha256 = Object.fromEntries(V4_SCOPED_PUBLICATION_KEYS.map(key => [key,null]));
+  const signed = {...plan,schema:"disdex-v4-scoped-hold-issuance-plan/v2",previousSha256};
+  assert.deepEqual(prepareV4ScopedHoldIssuance(input(json(signed))).previousSha256,previousSha256);
+  assert.equal(prepareV4ScopedHoldIssuance(input()).previousSha256,undefined);
+  assert.throws(() => prepareV4ScopedHoldIssuance(input(json({...signed,previousSha256:{certificate:null}}))), /PREDECESSORS_INVALID/);
+  const original = input(json(signed));
+  assert.throws(() => prepareV4ScopedHoldIssuance({...original,planBytes:json({...signed,
+    previousSha256:{...previousSha256,certificate:"f".repeat(64)}})}), /TOKEN/);
 });
 
 test("rejects changed plan bytes, HOLD, static facts, expiry, or authority", () => {

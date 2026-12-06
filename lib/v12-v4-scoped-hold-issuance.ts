@@ -11,6 +11,7 @@ import {assertV4ScopedHoldBytes,validateV4ScopedHoldBinding,type V4ScopedHoldBin
 import {V12_V4_TIME_EMERGENCY_RESEARCH_ID} from "./v12-v4-time-emergency-stop-research";
 import {validateV4TimeApproval} from "./v12-v4-time-stop-approval";
 import {V12_V4_V2_POLICY} from "./v12-v4-v2-shadow";
+import {validateV4PublicationPredecessors} from "./v12-v4-scoped-hold-publication";
 
 const PRODUCTION_ACK = "I_AUTHORIZE_CERTIFIED_V12_V4_WITH_STABLE4_SCOPED_HOLD";
 const TIME37_ACK = "I_APPROVE_V12_V4_TIME37_FIXED8_EMERGENCY_STOP";
@@ -77,9 +78,13 @@ export function prepareV4ScopedHoldIssuance(input: {
   // The exact workflow candidate may contain a plan for an already frozen
   // service release. Signing that candidate avoids a self-referencing SHA.
   const token = verifyPreparationToken({...input,sourceSha:approvalSourceSha,planSha256});
-  const plan = exactRecord(parseJson(input.planBytes,"PLAN"),["schema","sourceSha","ordersEnabled","scopedHold",
-    "time37Policy","time37Acknowledgement","productionAcknowledgement","risksAcknowledged","staticEvidenceSha256","collectorSha256"],"PLAN");
-  if (plan.schema !== "disdex-v4-scoped-hold-issuance-plan/v1" || plan.sourceSha !== sourceSha || plan.ordersEnabled !== false
+  const rawPlan = parseJson(input.planBytes,"PLAN") as Record<string,unknown> | null;
+  const publish = rawPlan?.schema === "disdex-v4-scoped-hold-issuance-plan/v2";
+  const fields = ["schema","sourceSha","ordersEnabled","scopedHold","time37Policy","time37Acknowledgement",
+    "productionAcknowledgement","risksAcknowledged","staticEvidenceSha256","collectorSha256"];
+  if (publish) fields.push("previousSha256");
+  const plan = exactRecord(rawPlan,fields,"PLAN");
+  if ((!publish && plan.schema !== "disdex-v4-scoped-hold-issuance-plan/v1") || plan.sourceSha !== sourceSha || plan.ordersEnabled !== false
       || plan.time37Policy !== V12_V4_TIME_EMERGENCY_RESEARCH_ID || plan.time37Acknowledgement !== TIME37_ACK
       || plan.productionAcknowledgement !== PRODUCTION_ACK || canonicalJson(plan.risksAcknowledged) !== canonicalJson(RISKS)) fail("POLICY");
   if (!/^[a-f0-9]{64}$/.test(input.collectorSha256) || plan.collectorSha256 !== input.collectorSha256) fail("COLLECTOR_DIGEST");
@@ -139,5 +144,6 @@ export function prepareV4ScopedHoldIssuance(input: {
     return certificate;
   }
 
-  return {lease,time37,buildCertificate,ordersEnabled:false as const};
+  const previousSha256 = publish ? validateV4PublicationPredecessors(plan.previousSha256) : undefined;
+  return {lease,time37,buildCertificate,previousSha256,ordersEnabled:false as const};
 }
