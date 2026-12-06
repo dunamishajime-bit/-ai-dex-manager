@@ -567,7 +567,7 @@ async function readStaticPayloads(evidenceRoot: string) {
   return payloads;
 }
 
-async function readRuntimeSnapshot(scopedHold?: V4ScopedHoldBinding) {
+export async function readRuntimeSnapshot(scopedHold?: V4ScopedHoldBinding) {
   const scopedHoldBytes = scopedHold ? await readV4ScopedHoldBytes(scopedHold) : undefined;
   return {
     sharedRisk: await readTrustedJson(process.env.DISDEX_V4_DYNAMIC_SHARED_RISK_PATH || "/var/lib/disdex/shared/crypto-daily-risk.json", undefined, true),

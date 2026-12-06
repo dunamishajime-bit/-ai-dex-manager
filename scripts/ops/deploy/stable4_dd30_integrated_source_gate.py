@@ -18,6 +18,8 @@ REQUIRED_TOKENS = {
     "lib/v12-v4-production-lifecycle.ts": ["INTEGRATED_PRODUCTION_RISK_POLICY.v12DynamicAggregateGrossCap","R21_SINGLE_SLOT_OCCUPIED"],
     "lib/v12-v4-certified-gates.ts": ["R21_EXACT_NEW_ROUTE_ORDER_CERT_REQUIRED","V4_REDUCE_ONLY_OWNER_OR_QUANTITY_MISMATCH"],
     "lib/v12-v4-scoped-hold-evidence.ts": ["assertV4ScopedHoldBytes","assertV4ScopedHoldPermit"],
+    "lib/v12-v4-scoped-hold-issuance.ts": ["prepareV4ScopedHoldIssuance","TOKEN_EXECUTION_EXPIRED","VENUE_NOT_FLAT"],
+    "scripts/ops/root/disdex-v4-scoped-hold-preflight.ts": ["bindV4ScopedBundle","createV4EvidenceFetch","ISSUANCE_PREFLIGHT_PASS"],
     "deploy/v4-staged-overlay/files/scripts/ops/root/disdex-v4-dynamic-evidence-refresh.ts.src": [
         "SCOPED_REFRESH_LEASE_SCHEMA","readV4ScopedHoldBytes","validateV4RefreshCommit"],
     "scripts/v12-v4-production-runner.ts": ["r21NativeSource.attach","r21NativeSource.observe"],
