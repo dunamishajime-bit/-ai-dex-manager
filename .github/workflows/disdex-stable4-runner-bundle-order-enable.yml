@@ -102,7 +102,7 @@ jobs:
           from pathlib import Path
           source, plan = sys.argv[1:]
           body=json.loads(Path('config/stable4-dd30-runner-bundle-manifest.json').read_text(encoding='utf-8'))
-          expected='bb8eb31edd747b1ea29b36503f0db649a8a60942188ae4d19a6c6b1502a7d1bb'
+          expected='b5fa7029943cc6b638bea400e1f43a82d7bab08092fdca10d2143a0b3f6807d1'
           actual=hashlib.sha256(json.dumps(body,sort_keys=True,separators=(',',':'),ensure_ascii=True,allow_nan=False).encode('ascii')).hexdigest()
           assert plan == expected == actual, (plan, actual, expected)
           assert body['sourceSha'] == source
@@ -359,4 +359,3 @@ jobs:
           rm -f "$RUNNER_TEMP/stable4-bundle-token" "$RUNNER_TEMP/stable4-bundle-public.pem" \
             "$RUNNER_TEMP/stable4-bundle-normalize.json" "$RUNNER_TEMP/stable4-bundle-preflight.json" \
             "$RUNNER_TEMP/stable4-bundle-result.json"
-
