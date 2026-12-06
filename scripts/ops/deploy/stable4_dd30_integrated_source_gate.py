@@ -25,7 +25,10 @@ REQUIRED_TOKENS = {
     ".github/workflows/disdex-stable4-v4-scoped-certification.yml": ["name: disdex-production","disdex-unified-production","workflow_dispatch"],
     "deploy/v4-staged-overlay/files/scripts/ops/root/disdex-v4-dynamic-evidence-refresh.ts.src": [
         "SCOPED_REFRESH_LEASE_SCHEMA","readV4ScopedHoldBytes","validateV4RefreshCommit"],
-    "scripts/v12-v4-production-runner.ts": ["r21NativeSource.attach","r21NativeSource.observe"],
+    "scripts/v12-v4-production-runner.ts": ["r21NativeSource.attach","r21NativeSource.observe","attestV4HypeShadowHandoff"],
+    "lib/v12-v4-peer-service-attestation.ts": ["observeCurrentV4PeerService","parseV4SystemdShow"],
+    "lib/v12-v4-peer-state-owners.ts": ["HYPE_SHADOW_PEER_INVALID","ALL_EIGHT_PEER_SOURCES_REQUIRED"],
+    "lib/v12-v4-hype-shadow-peer.ts": ["V4_HYPE_LEGACY_REVIEW_OR_LINEAGE_CHANGED","V4_HYPE_SHADOW_ENVIRONMENT_INVALID"],
     "lib/v12-v4-r21-public-decision.ts": ["createV4R21PublicDecisionSource","attachAdoptedR21CandidateBatch"],
     "lib/stable4-r21-public-observation-feed.ts": ["loadR21PublicObservationBundle","rawHourly"],
     "lib/v12-v4-adopted-r21.ts": ["attachAdoptedR21CandidateBatch","R21_GROSS=.30"],
