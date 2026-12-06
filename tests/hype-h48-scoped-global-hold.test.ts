@@ -17,11 +17,17 @@ const plan = {schema:"disdex-h48-stop8-certificate-plan/v2",repository:"dunamish
   policy:"H48_R4_RESIDENT_STOP8",certificateOnly:true,separateOrderPermitRequired:true,residentStopRequired:true,
   residentTakeProfitRequired:false,stopTriggerPct:8,stopOrderType:"STOP_MARKET",stopReduceOnly:true,holdHours:48,entryGridHours:6,
   gross:{crypto:3,stock:4,total:4.25,hype:1.5},runnerMaximumDdPct:30,sharedDailyLossPct:7.5,maxEntryNotionalUsd:500,
-  maxSlippageBps:20,certificateTtlMs:72*3600000,killSwitchSha256:holdSha};
+  maxSlippageBps:20,certificateTtlMs:72*3600000,killSwitchSha256:holdSha,
+  targetHypeGross:1.5,sizingAsset:"USDT",sizingAccount:"ASTER_FUTURES"};
 
 test("scoped H48 uses a signed STOP8 plan with the exact active canonical HOLD", () => {
   const validated = validateH48CertificatePlan(bytes(plan),sha);
   assert.equal(validated.plan.killSwitchSha256,holdSha);
+  assert.equal(validated.plan.targetHypeGross,1.5);
+  for (const invalid of [{targetHypeGross:1.4},{sizingAsset:"USDF"},{sizingAccount:"ASTER_SPOT"}]) {
+    assert.throws(() => validateH48CertificatePlan(bytes({...plan,...invalid}),sha),/PLAN_CONTRACT/);
+  }
+  assert.throws(() => validateH48CertificatePlan(bytes({...plan,certificateTtlMs:24*3600000}),sha),/COVER_H48_EXIT/);
   assert.doesNotThrow(() => assertH48ScopedHold(bytes(hold),holdSha));
   assert.throws(() => assertH48ScopedHold(bytes({...hold,reason:"different"}),holdSha),/HOLD_DIGEST/);
   const inactive = bytes({...hold,active:false});

@@ -20,6 +20,7 @@ export type H48CertificatePlan={
  gross:{crypto:3;stock:4;total:4.25;hype:1.5}; runnerMaximumDdPct:30; sharedDailyLossPct:7.5;
  maxEntryNotionalUsd:number; maxSlippageBps:number; certificateTtlMs:number;
  killSwitchSha256?:string;
+ targetHypeGross?:1.5; sizingAsset?:"USDT"; sizingAccount?:"ASTER_FUTURES";
 };
 export function validateH48CertificatePlan(raw:Uint8Array,sourceSha:string):Readonly<{plan:H48CertificatePlan;planSha256:string}>{
  if(!SHA.test(sourceSha)||raw.length===0||raw.length>16384)fail("PLAN_PIN_INVALID");
@@ -29,12 +30,13 @@ export function validateH48CertificatePlan(raw:Uint8Array,sourceSha:string):Read
   ||p.maxSlippageBps>30||!time(p.certificateTtlMs)||p.certificateTtlMs>30*86400000)fail("APPROVED_LIMITS_REQUIRED");
  const scoped=p.schema===SCOPED_SCHEMA;
  if(scoped&&(typeof p.killSwitchSha256!=="string"||!/^[a-f0-9]{64}$/.test(p.killSwitchSha256)))fail("SCOPED_HOLD_DIGEST_REQUIRED");
+ if(scoped&&p.certificateTtlMs<=48*3600000+120000)fail("SCOPED_CERTIFICATE_MUST_COVER_H48_EXIT");
  const expected:H48CertificatePlan={schema:scoped?SCOPED_SCHEMA:SCHEMA,repository:"dunamishajime-bit/-ai-dex-manager",deploymentTarget:TARGET,
  sourceSha,operation:OP,scope:SCOPE,policy:POLICY,certificateOnly:true,separateOrderPermitRequired:true,
  residentStopRequired:true,residentTakeProfitRequired:false,stopTriggerPct:8,stopOrderType:"STOP_MARKET",stopReduceOnly:true,
  holdHours:48,entryGridHours:6,gross:{crypto:3,stock:4,total:4.25,hype:1.5},runnerMaximumDdPct:30,sharedDailyLossPct:7.5,
  maxEntryNotionalUsd:p.maxEntryNotionalUsd,maxSlippageBps:p.maxSlippageBps,certificateTtlMs:p.certificateTtlMs,
- ...(scoped?{killSwitchSha256:p.killSwitchSha256}:{})};
+ ...(scoped?{killSwitchSha256:p.killSwitchSha256,targetHypeGross:1.5,sizingAsset:"USDT",sizingAccount:"ASTER_FUTURES"}:{})};
  if(text!==canonical(expected)+"\n")fail("PLAN_CONTRACT_OR_CANONICAL_MISMATCH");
  return {plan:expected,planSha256:hash(raw)};
 }

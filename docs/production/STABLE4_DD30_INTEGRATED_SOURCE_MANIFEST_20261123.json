@@ -93,7 +93,7 @@
     ".github/workflows/disdex-stable4-v4-scoped-certification.yml": "9dedec6927945d7aa4f16458c29155574b4c2a651608f5d07c7de140843b0e58",
     "scripts/ops/deploy/disdex_v4_scoped_certification_action.py": "7388b09a6ed5abcdeacae38b42212ed5ff54a91c8a9e3ad3f9bf8333b26dc33c",
     "lib/v12-v4-scoped-hold-publication.ts": "2580432e6b78f63c22293f7c138cbcff7ce9de8c6397eff5e766fc998fc3b25f",
-    "lib/hype-h48-stop8-certificate-plan.ts": "c62fb106a6e750fd17cc0c4621f1cc4c0b1f879286a980d9759ea3ef80592038",
+    "lib/hype-h48-stop8-certificate-plan.ts": "331e6ef3b32864694866d29af5e99ad56dc0921b24b4fdff56bf622bdf7e24aa",
     "lib/hype-h48-stop8-root-authority.ts": "e4cf529510108dcdc589eae503f2c5dec591192097402e71f85057e9e15bb8b7",
     "lib/hype-h48-allrunner-risk-precheck.ts": "9d1444c0c37c8ab23d848bbf286bcecf3085344427215c31d8f3c54eee503a60",
     "lib/hype-h48-entry-sizing-dd-candidate.ts": "d125c251485cf54ff5cf015d06fc14e9fbecb641ea64d6de2befd50dd22e79b6",

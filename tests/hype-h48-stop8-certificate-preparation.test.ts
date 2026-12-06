@@ -33,7 +33,8 @@ test("old TIME_ONLY approval, mismatched source/run and unredeemed records fail"
 
 test("STOP8 purpose claim binds a separate control SHA to the immutable runtime plan",()=>{
  const controlSha="c".repeat(40), killSwitchSha256="d".repeat(64);
- const scoped=Buffer.from(canonical({...plan,schema:"disdex-h48-stop8-certificate-plan/v2",killSwitchSha256})+"\n");
+ const scoped=Buffer.from(canonical({...plan,schema:"disdex-h48-stop8-certificate-plan/v2",killSwitchSha256,
+  targetHypeGross:1.5,sizingAsset:"USDT",sizingAccount:"ASTER_FUTURES",certificateTtlMs:72*3600000})+"\n");
  const planSha256=createHash("sha256").update(scoped).digest("hex");
  const goal={schema:"disdex-owner-purpose-campaign/v1",kind:"SWITCH_STRATEGY_LOGIC",operation:plan.operation,
   scope:plan.scope,subject:plan.scope,strategyId:plan.policy,ordersEnabled:true,target:plan.deploymentTarget,
