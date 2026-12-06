@@ -10,6 +10,9 @@ ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location("v4_action", ROOT / "scripts/ops/deploy/disdex_v4_scoped_certification_action.py")
 MOD = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MOD)
+SCHEDULE_SPEC = importlib.util.spec_from_file_location("v4_schedule", ROOT / "scripts/ops/deploy/disdex_v4_scoped_refresh_schedule.py")
+SCHEDULE = importlib.util.module_from_spec(SCHEDULE_SPEC)
+SCHEDULE_SPEC.loader.exec_module(SCHEDULE)
 RUNTIME = "a" * 40
 CONTROL = "b" * 40
 GOAL = "8f987580-4c83-4838-b18f-92c4c2f256bf"
@@ -55,6 +58,13 @@ class ScopedCertificationWorkflowTests(unittest.TestCase):
     def test_no_production_claim_from_a_non_master_workflow(self):
         with self.assertRaisesRegex(ValueError, "PROTECTED_WORKFLOW_REQUIRED"):
             MOD.main({"GITHUB_REF": "refs/heads/draft"})
+
+    def test_only_pinned_timer_bytes_can_have_the_cadence_shortened(self):
+        timer = b"[Timer]\nOnUnitActiveSec=15min\nRandomizedDelaySec=30s\nUnit=disdex-v4-dynamic-evidence-refresh@%i.service\n"
+        with self.assertRaisesRegex(ValueError, "V4_REFRESH_TIMER_TEMPLATE_MISMATCH"):
+            SCHEDULE.timer_bytes(timer)
+        with patch.object(SCHEDULE,"TIMER_SHA256",SCHEDULE.sha(timer)):
+            self.assertEqual(SCHEDULE.timer_bytes(timer),timer.replace(b"15min",b"5min").replace(b"30s",b"10s"))
 
 
 if __name__ == "__main__":
