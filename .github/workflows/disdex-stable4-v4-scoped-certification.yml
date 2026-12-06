@@ -18,7 +18,7 @@ on:
       mode:
         description: V4 certificate-only operation
         type: choice
-        options: [preflight, publish, arm-refresh]
+        options: [preflight, retire-superseded-refresh, publish, arm-refresh]
         default: preflight
 
 permissions:
