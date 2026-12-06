@@ -53,6 +53,7 @@ PREACTIVATION_FILES = (
     "disdex_h48_stop8_preactivation.py", "disdex_h48_stop8_native_unit.py",
     "disdex_runner_scoped_order_enable.py",
 )
+SHADOW_RECOVERY = "disdex_hype_shadow_timeout_recovery.py"
 STAGE_CODE = """import os,stat,sys
 from pathlib import Path
 path = Path(sys.argv[1])
@@ -116,7 +117,7 @@ def main(env):
     ci_run = check(env.get("H48_CONTROL_CI"), RUN, "H48_STOP8_CONTROL_CI_INVALID")
     runtime_ci = check(env.get("H48_RUNTIME_CI"), RUN, "H48_STOP8_RUNTIME_CI_INVALID")
     run = check(env.get("GITHUB_RUN_ID"), RUN, "H48_STOP8_RUN_INVALID")
-    mode = check(env.get("H48_MODE"), r"preflight|publish|permit-preflight|prepare-unit|bind-dd|preactivate",
+    mode = check(env.get("H48_MODE"), r"preflight|publish|permit-preflight|prepare-unit|bind-dd|preactivate|recover-shadow-timeout",
                  "H48_STOP8_MODE_INVALID")
     port = check(env.get("H48_VPS_PORT") or "22", r"[0-9]{1,5}", "H48_STOP8_PORT_INVALID")
     require(int(port) in range(1, 65536) and env.get("H48_VPS_HOST") == HOST, "H48_STOP8_VPS_IDENTITY_MISMATCH")
@@ -161,8 +162,9 @@ def main(env):
         staged = [stage + "/plan.json"]
         claimed = finished = False
         try:
-            if mode == "preactivate":
-                for name in PREACTIVATION_FILES:
+            if mode in ("preactivate", "recover-shadow-timeout"):
+                code = (*PREACTIVATION_FILES, SHADOW_RECOVERY) if mode == "recover-shadow-timeout" else PREACTIVATION_FILES
+                for name in code:
                     staged.append(stage + "/" + name)
                     remote(["python3", "-c", STAGE_CODE, staged[-1]], Path(__file__).with_name(name).read_bytes())
             try:
@@ -184,7 +186,7 @@ def main(env):
                         and all(type(metadata.get(k)) is int and metadata[k] == 0
                                 for k in ("ordersSent", "cancelsSent", "positionChangesSent")),
                         "H48_STOP8_IMMUTABLE_RECEIPT_INVALID")
-            root_mode = "permit-preflight" if mode in ("prepare-unit", "bind-dd", "preactivate") else mode
+            root_mode = "permit-preflight" if mode in ("prepare-unit", "bind-dd", "preactivate", "recover-shadow-timeout") else mode
             response = remote(["python3", "-c", RUN_ROOT, "--" + root_mode, runtime, plan_hash, goal_id, run],
                               token.encode("ascii"), capture=True)
             receipt = json.loads(response.stdout)
@@ -216,13 +218,16 @@ def main(env):
                         and bound.get("runtimeSha", runtime) == runtime and bound.get("runner", "HYPE") == "HYPE",
                         "H48_STOP8_DD_BINDING_RECEIPT_INVALID")
                 print(f"H48_STOP8_DD_SOURCE_READY runtime={runtime} ordersEnabled=false", flush=True)
-            if mode == "preactivate":
+            if mode in ("preactivate", "recover-shadow-timeout"):
+                preactivation = mode == "preactivate"
+                script = PREACTIVATION_FILES[0] if preactivation else SHADOW_RECOVERY
                 result = json.loads(remote([
-                    "python3", "-B", stage + "/" + PREACTIVATION_FILES[0],
-                    runtime, plan_hash, json.dumps(v4_files),
+                    "python3", "-B", stage + "/" + script,
+                    runtime, plan_hash, json.dumps(v4_files) if preactivation else run,
                 ], capture=True, timeout=360).stdout)
                 times = result.get("completedCycleTimestamps")
-                require(result.get("status") == "H48_STOP8_NATIVE_PREACTIVATION_PASS"
+                expected = "H48_STOP8_NATIVE_PREACTIVATION_PASS" if preactivation else "HYPE_SHADOW_READ_TIMEOUT_RECOVERY_PASS"
+                require(result.get("status") == expected
                         and result.get("sourceSha") == runtime and result.get("planSha256") == plan_hash
                         and result.get("killSwitchSha256") == json.loads(plan)["killSwitchSha256"]
                         and result.get("ordersEnabled") is False and result.get("orderPermitIssued") is False
