@@ -1,5 +1,10 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
+import {mkdtemp,readFile,rm} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {FileAccountOrderLock} from "../lib/disdex-account-order-lock";
+import {FileH48ExecutionJournalStore} from "../lib/hype-h48-journal-store";
 import type { DirectPosition, DirectTradeResult, DirectOpenOrder } from "../lib/direct-trade-executor";
 import { createHypeH48TimeOnlyContract } from "../lib/hype-stable4-time-only-contract";
 import {
@@ -152,6 +157,25 @@ test("an owned venue STOP8 fill clears journal exposure only with signed flat pr
     {...evidence,venue:snapshot(E+30_100,1)},
     {...evidence,now:E+61_200},
   ]) assert.throws(()=>reconcileH48ResidentStopFill(open,proof),/STOP_FILL_OWNERSHIP_OR_FLAT_UNVERIFIED/);
+});
+
+test("a second bootstrap cannot reset an H48 journal or start from venue exposure",async()=>{
+  const root=await mkdtemp(join(tmpdir(),"h48-native-bootstrap-test-"));
+  try{
+    const file=join(root,"journal.json"), lock=new FileAccountOrderLock(join(root,"account.lock"),120_000);
+    const lease=await lock.acquire("H48_TEST","ASTER_FUTURES");
+    assert.ok(lease);
+    try{
+      const store=new FileH48ExecutionJournalStore(file,SHA);
+      const now=Date.now();
+      await assert.rejects(store.initialize({lease,venue:snapshot(now,1),now}),/VENUE_NOT_SIGNED_FLAT/);
+      await assert.rejects(readFile(file),{code:"ENOENT"});
+      await store.initialize({lease,venue:snapshot(now),now});
+      const original=await readFile(file);
+      await assert.rejects(store.initialize({lease,venue:snapshot(now),now}),/ALREADY_EXISTS/);
+      assert.deepEqual(await readFile(file),original);
+    }finally{await lease.release();}
+  }finally{await rm(root,{recursive:true,force:true});}
 });
 
 test("stale, forged or unmanaged venue inventory never confirms execution",()=>{

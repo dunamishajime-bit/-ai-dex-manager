@@ -107,7 +107,7 @@
     "lib/hype-h48-live-sizing-evidence.ts": "e41fb871db89a9d4519ce938fc65bb5eca8e969cdd947a2bc51b32ace381e82b",
     "lib/hype-h48-native-stop8-coordinator.ts": "360fbd48490b8417fea9299fc9c66a7b5a97c84baa7ede026efdcab2ed9f9321",
     "lib/hype-h48-shadow-market.ts": "6f082d515111c4ba6bddd737e4d7f1f852982b6cd48b1b2a48c1d0f0fa58d226",
-    "scripts/disdex-hype-h48-native-live.ts": "10a18c3f2c7ece910bf8ddb1d896b72b9633dcf73601d23a339e14e37f1f957f",
+    "scripts/disdex-hype-h48-native-live.ts": "9d3c830df44eb4327529c1b8c2b886ec693762343f77845ff8230d037772fbf3",
     "lib/v12-v4-hype-native-peer.ts": "0a6db3f6ec6930410bf097e0b3c18d680ee2c710bd42a509f269e1ef25a2c94c",
     "lib/v12-v4-peer-state-owners.ts": "46e392679b1e37c41d5a1ea902259a06fd4fb6268d4172a78655fe684a008d46"
   },

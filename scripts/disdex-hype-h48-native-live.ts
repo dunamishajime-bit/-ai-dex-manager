@@ -1,13 +1,15 @@
 import "dotenv/config";
+import {execFile} from "node:child_process";
 import {createHash} from "node:crypto";
-import {realpath} from "node:fs/promises";
+import {readdir,realpath} from "node:fs/promises";
+import {promisify} from "node:util";
 import {AsterV3Client} from "../lib/aster-v3-client";
 import {AsterDirectTradeExecutor} from "../lib/direct-trade-executor";
 import {FileAccountOrderLock,type AccountLockHandle} from "../lib/disdex-account-order-lock";
 import {h48FuturesUsdtReadOnlyExecutor,readAuthenticatedH48Inventory} from "../lib/hype-h48-authenticated-readback";
 import {inspectH48LiveAllRunnerGrossAndRisk} from "../lib/hype-h48-allrunner-risk-precheck";
 import {FileH48ExecutionJournalStore} from "../lib/hype-h48-journal-store";
-import {H48LiveSizingEvidence,readH48LiveRiskObservation} from "../lib/hype-h48-live-sizing-evidence";
+import {H48LiveSizingEvidence,h48FuturesUsdtEquity,readH48LiveRiskObservation} from "../lib/hype-h48-live-sizing-evidence";
 import {H48NativeOrderExecutor} from "../lib/hype-h48-native-order-executor";
 import {H48NativeStop8Coordinator} from "../lib/hype-h48-native-stop8-coordinator";
 import {checkpointH48ResearchGrid} from "../lib/hype-h48-execution-journal";
@@ -17,7 +19,8 @@ import {FileH48Stop8Store} from "../lib/hype-h48-stop8-journal-store";
 import {H48Stop8NativeHandoff} from "../lib/hype-h48-stop8-native-handoff";
 import {H48Stop8NativeRetirementHandoff} from "../lib/hype-h48-stop8-native-retirement-handoff";
 import {FileH48Stop8RetirementStore} from "../lib/hype-h48-stop8-retirement-store";
-import {checkH48Stop8RootAuthorizationEvidence,FileH48Stop8RootAuthority} from "../lib/hype-h48-stop8-root-authority";
+import {checkH48Stop8RootAuthorizationEvidence,checkH48Stop8ScopedCertificateEvidence,
+  FileH48Stop8RootAuthority} from "../lib/hype-h48-stop8-root-authority";
 import {createInterruptibleDelay} from "../lib/interruptible-delay";
 import {readCurrentStable4DdAdmission} from "../lib/stable4-live-preorder-dd";
 import {writeRunnerTickHeartbeat} from "../lib/disdex-runner-tick-heartbeat";
@@ -103,6 +106,9 @@ function bindNativeCycle(identity:{sourceSha:string;planSha256:string},client:As
 }
 
 async function main(){
+  const args=process.argv.slice(2);
+  const initialize=args.length===1&&args[0]==="--initialize-journal";
+  if(args.length&&!initialize)fail("INVALID_ARGUMENTS");
   const sourceSha=process.env.DISDEX_H48_RUNTIME_SHA??"";
   const planSha256=process.env.DISDEX_H48_PLAN_SHA256??"";
   const release="/home/deploy/disdex-trading/releases/"+sourceSha;
@@ -114,19 +120,43 @@ async function main(){
      (process.env.DISDEX_ACCOUNT_LOCK_PATH||SHARED_LOCK)!==SHARED_LOCK||
      await realpath(process.cwd())!==release||await realpath(process.argv[1])!==release+"/scripts/disdex-hype-h48-native-live.ts")
     fail("IMMUTABLE_SYSTEMD_CONTRACT_REQUIRED");
+  const client=new AsterV3Client({
+    baseUrl:ASTER_PRODUCTION,userAddress:process.env.ASTER_USER_ADDRESS,
+    privateKey:process.env.ASTER_API_PRIVATE_KEY as `0x${string}`|undefined,
+    userAgent:"DisDex-H48-NATIVE/"+sourceSha.slice(0,12),
+    ...(initialize?{fetchImpl:async(url,init)=>{
+      if((init?.method??"GET").toUpperCase()!=="GET")fail("JOURNAL_BOOTSTRAP_GET_ONLY");
+      return fetch(url,init);
+    }}:{}),
+  });
+  if(!client.hasTradingCredentials())fail("FUTURES_CREDENTIALS_REQUIRED");
   const store=new FileH48ExecutionJournalStore("/var/lib/disdex/hype-h48/live/"+sourceSha+"/journal.json",sourceSha);
+  const orderLock=new FileAccountOrderLock(SHARED_LOCK,120_000);
+  if(initialize){
+    const proof=await checkH48Stop8ScopedCertificateEvidence(sourceSha,planSha256);
+    const unitStatus=await promisify(execFile)("/usr/bin/systemctl",
+      ["show",serviceUnit,"-p","MainPID","--value"],{timeout:5000});
+    if(unitStatus.stdout.trim()!=="0")fail("JOURNAL_BOOTSTRAP_RUNTIME_ALREADY_ACTIVE");
+    const lease=await orderLock.acquire("HYPE_H48_JOURNAL_INIT:"+sourceSha,"ASTER_FUTURES");
+    if(!lease)return fail("JOURNAL_BOOTSTRAP_SINGLE_WRITER_LOCK_BUSY");
+    try{
+      for(const root of ["stop8","stop8-retirement"]){
+        const entries=await readIfPresent(()=>readdir("/var/lib/disdex/hype-h48/"+root+"/"+sourceSha));
+        if(entries?.length)fail("JOURNAL_BOOTSTRAP_EXISTING_PROTECTION_HISTORY");
+      }
+      const venue=await readAuthenticatedH48Inventory({executor:h48FuturesUsdtReadOnlyExecutor(client),lease});
+      h48FuturesUsdtEquity(venue);
+      await store.initialize({lease,venue,now:Date.now()});
+      console.log(JSON.stringify({event:"h48-native-live-journal-initialized",sourceSha,planSha256,
+        certificateSha256:proof.certificateSha256,ordersEnabled:false,ordersSent:0,cancelsSent:0,positionChangesSent:0}));
+      return;
+    }finally{await lease.release();}
+  }
   const initial=await store.load();
   if(initial.mode==="FLAT"){
     const authorization=await checkH48Stop8RootAuthorizationEvidence(sourceSha,planSha256);
     if(!authorization.killSwitchSha256)fail("EXACT_SCOPED_HOLD_PERMIT_REQUIRED");
   }
-  const client=new AsterV3Client({
-    baseUrl:ASTER_PRODUCTION,userAddress:process.env.ASTER_USER_ADDRESS,
-    privateKey:process.env.ASTER_API_PRIVATE_KEY as `0x${string}`|undefined,
-    userAgent:"DisDex-H48-NATIVE/"+sourceSha.slice(0,12),
-  });
-  if(!client.hasTradingCredentials())fail("FUTURES_CREDENTIALS_REQUIRED");
-  const orderLock=new FileAccountOrderLock(SHARED_LOCK,120_000);
   const delay=createInterruptibleDelay();
   let stopping=false;
   const stop=()=>{stopping=true;delay.interrupt()};
