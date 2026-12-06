@@ -17,6 +17,9 @@ REQUIRED_TOKENS = {
     "lib/pengu-adopted-p91.ts": ["validatePrefetchedP91","P91_EXACT_SOURCE_EXIT_CERT_REQUIRED"],
     "lib/v12-v4-production-lifecycle.ts": ["INTEGRATED_PRODUCTION_RISK_POLICY.v12DynamicAggregateGrossCap","R21_SINGLE_SLOT_OCCUPIED"],
     "lib/v12-v4-certified-gates.ts": ["R21_EXACT_NEW_ROUTE_ORDER_CERT_REQUIRED","V4_REDUCE_ONLY_OWNER_OR_QUANTITY_MISMATCH"],
+    "lib/v12-v4-scoped-hold-evidence.ts": ["assertV4ScopedHoldBytes","assertV4ScopedHoldPermit"],
+    "deploy/v4-staged-overlay/files/scripts/ops/root/disdex-v4-dynamic-evidence-refresh.ts.src": [
+        "SCOPED_REFRESH_LEASE_SCHEMA","readV4ScopedHoldBytes","validateV4RefreshCommit"],
     "scripts/v12-v4-production-runner.ts": ["r21NativeSource.attach","r21NativeSource.observe"],
     "lib/v12-v4-r21-public-decision.ts": ["createV4R21PublicDecisionSource","attachAdoptedR21CandidateBatch"],
     "lib/stable4-r21-public-observation-feed.ts": ["loadR21PublicObservationBundle","rawHourly"],
