@@ -25,6 +25,19 @@ async function readTick(){
 
 export async function attestV4NativeHypePeer(path:string):Promise<V4PeerSource>{
   const identity=await observeCurrentV4PeerService("HYPE_LONG");
+  return attestSelectedPeer(path,identity);
+}
+
+export async function attestV4NativeHypePeerIfSelected():Promise<V4PeerSource|null>{
+  const identity=await observeCurrentV4PeerService("HYPE_LONG");
+  const fields=(await readFile("/proc/"+identity.service.mainPid+"/environ","utf8")).split("\0");
+  const modes=fields.filter(value=>value.startsWith("DISDEX_H48_MODE="));
+  if(modes.length===0)return null;
+  if(modes.length!==1||modes[0]!=="DISDEX_H48_MODE=LIVE")return fail("UNRECOGNIZED_H48_SERVICE_MODE");
+  return attestSelectedPeer(LIVE+identity.sha+"/journal.json",identity);
+}
+
+async function attestSelectedPeer(path:string,identity:Awaited<ReturnType<typeof observeCurrentV4PeerService>>):Promise<V4PeerSource>{
   const {sha,service}=identity;
   if(path!==LIVE+sha+"/journal.json")return fail("JOURNAL_RELEASE_MISMATCH");
   const env=(await readFile("/proc/"+service.mainPid+"/environ","utf8")).split("\0");

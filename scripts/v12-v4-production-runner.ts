@@ -20,7 +20,8 @@ import {readV4TimeStopApproval,approvedV4TimeStopQuote} from "../lib/v12-v4-time
 import {attachV4NativeCoreCandidates} from "../lib/v12-v4-core-candidate";
 import {liveV4PeerLineageMode,type V4PeerKind,type V4PeerSource,type V4PeerLineageMode} from "../lib/v12-v4-peer-state-owners";
 import {observeV4PeerService,observeCurrentV4PeerService} from "../lib/v12-v4-peer-service-attestation";
-import {attestV4NativeHypePeer} from "../lib/v12-v4-hype-native-peer";
+import {attestV4NativeHypePeer,attestV4NativeHypePeerIfSelected} from "../lib/v12-v4-hype-native-peer";
+import {attestV4HypeShadowHandoff,LEGACY_HYPE_HTTP_502_REVIEW,LEGACY_HYPE_LIVE_STATE} from "../lib/v12-v4-hype-shadow-peer";
 import {assertV4EntrySafety} from "../lib/v12-v4-entry-safety";
 import {classifyAsterRateBudgetFailure,nextAsterRateBudgetRetryMs} from "../lib/disdex-aster-rate-budget-policy";
 import {writeRunnerTickHeartbeat} from "../lib/disdex-runner-tick-heartbeat";
@@ -271,6 +272,11 @@ async function loadPeers(releaseSha:string,lineageMode:V4PeerLineageMode="UNIFIE
   if(kind==="HYPE_LONG"&&lineageMode==="ATTEST_EACH_PEER"&&path.startsWith("/var/lib/disdex/hype-h48/live/"))
    return attestV4NativeHypePeer(path);
   const raw=await safeJson(path);
+  if(kind==="HYPE_LONG"&&lineageMode==="ATTEST_EACH_PEER"&&path===LEGACY_HYPE_LIVE_STATE&&
+     raw.manualReview===LEGACY_HYPE_HTTP_502_REVIEW){
+   const native=await attestV4NativeHypePeerIfSelected();
+   return native??await attestV4HypeShadowHandoff(releaseSha);
+  }
   let programSha=String(raw.runtimeCommitSha??raw.runtimeSha??"").toLowerCase();
   let programShaSource:"STATE"|"SYSTEMD"="STATE";
   let service;

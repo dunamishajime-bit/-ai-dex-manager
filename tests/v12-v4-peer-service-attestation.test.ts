@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {v4PeerOwners,liveV4PeerLineageMode,type V4PeerKind,type V4PeerSource} from "../lib/v12-v4-peer-state-owners";
 import {parseV4SystemdShow} from "../lib/v12-v4-peer-service-attestation";
+import {validateV4HypeShadowEnvironment} from "../lib/v12-v4-hype-shadow-peer";
 const sha="a".repeat(40),oldSha="b".repeat(40),now=Date.now();
 const kinds:V4PeerKind[]=["V12","PENGU","Q102","V52","FET","HYPE_LONG","IDLE","RESIDUAL"];
 function sources():V4PeerSource[]{
@@ -24,6 +25,27 @@ function sources():V4PeerSource[]{
   }};
  });
 }
+test("a fresh HYPE SHADOW peer requires an attested handoff and flat state",()=>{
+ const v=sources(),hype=v.find(row=>row.kind==="HYPE_LONG")!;
+ Object.assign(hype.raw,{mode:"SHADOW",updatedAt:now,positions:[]});
+ assert.throws(()=>v4PeerOwners(v,sha,now,"ATTEST_EACH_PEER"),/HYPE_SHADOW_PEER_INVALID/);
+ Object.assign(hype.service!,{hypeShadow:true,unit:`disdex-hype-long@${sha}.service`});
+ assert.deepEqual(v4PeerOwners(v,sha,now,"ATTEST_EACH_PEER"),[]);
+ for(const change of [{positions:[{}]},{manualReview:"pending"},{pending:{}},{updatedAt:now-120001}]){
+  const prior=hype.raw;hype.raw={...prior,...change};
+  assert.throws(()=>v4PeerOwners(v,sha,now,"ATTEST_EACH_PEER"),/HYPE_SHADOW_PEER_INVALID/);
+  hype.raw=prior;
+ }
+});
+test("HYPE SHADOW service attestation rejects an armed action or a different journal",()=>{
+ const path=`/var/lib/disdex/stable4-dd30-monitor/${sha}/hype/runner.json`;
+ const env=["DISDEX_HYPE_ZEC_MODE=SHADOW","DISDEX_HYPE_ZEC_LIVE_EXECUTION_ENABLED=false",
+  "DISDEX_HYPE_ZEC_PRODUCTION_CONFIG_LIVE_ENABLED=false","DISDEX_HYPE_ZEC_OPERATOR_ARMED=false",
+  "DISDEX_HYPE_ZEC_RUNTIME_SHA="+sha,"DISDEX_HYPE_ZEC_STATE_PATH="+path].join("\0");
+ validateV4HypeShadowEnvironment(Buffer.from(env),sha,path);
+ for(const invalid of [env.replace("ARMED=false","ARMED=true"),env.replace(path,"/tmp/other.json"),env+"\0DISDEX_HYPE_ZEC_MODE=LIVE"])
+  assert.throws(()=>validateV4HypeShadowEnvironment(Buffer.from(invalid),sha,path),/V4_HYPE_SHADOW_ENVIRONMENT_INVALID/);
+});
 test("stale flat peer state is accepted only alongside current release-bound live systemd observation",()=>{
  const v=sources();
  assert.deepEqual(v4PeerOwners(v,sha,now),[]);

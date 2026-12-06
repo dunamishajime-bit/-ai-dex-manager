@@ -453,7 +453,9 @@ export class PenguDualLsV2PortfolioRunner {
 
     private async sharedRiskStatus(): Promise<{ reason: string; flattenExisting: boolean } | undefined> {
         if (this.dependencies.config.mode !== "LIVE") return undefined;
-        const killSwitch = await readDisDexV96KillSwitch(this.dependencies.config.killSwitchPath);
+        const killSwitch = await readDisDexV96KillSwitch(this.dependencies.config.killSwitchPath, {
+            acceptStable4GlobalHold: /^[a-f0-9]{40}$/.test(process.env.DISDEX_RUNNER_ORDER_SOURCE_SHA || ""),
+        });
         if (killSwitch) {
             return {
                 reason: `Shared Kill Switch: ${killSwitch.reason}`,
