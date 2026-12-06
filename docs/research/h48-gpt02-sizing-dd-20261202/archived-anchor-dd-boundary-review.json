@@ -1,0 +1,73 @@
+{
+  "audit": {
+    "betweenArchivedSnapshots": {
+      "capturedEconomicEvents": 89,
+      "capturedEventsBetweenEitherClockPair": 0,
+      "capturedFillRows": 30,
+      "completeHistoryVerified": false,
+      "costBasisVerified": false,
+      "endingObservedNonzeroPositions": 2,
+      "endingVenueClockDifferenceMs": 2235,
+      "endingWalletVerified": false,
+      "exactEndingNonzeroSymbolQuantityMatches": 2,
+      "fillSymbols": 9,
+      "fromObservedAtUtc": "2026-10-09T09:35:46.708000+00:00",
+      "openingObservedNonzeroPositions": 0,
+      "toObservedAtUtc": "2026-10-24T00:30:55.418000+00:00",
+      "usesHistoricalInceptionPositionAssumption": false
+    },
+    "capturedEconomicEvents": 470,
+    "classification": "ARCHIVED_OBSERVATION_CORROBORATION_ONLY",
+    "conditionalMinutePoints": 109895,
+    "ddCalculated": false,
+    "financialInheritanceVerified": false,
+    "formalDdAdmissible": false,
+    "formalRunnerCumulativeMtm": {
+      "FET": null,
+      "HYPE": null,
+      "IDLE": null,
+      "PENGU": null,
+      "Q102": null,
+      "V4": null,
+      "V52": null
+    },
+    "historicalModeVerified": false,
+    "historicalOpeningStateVerified": false,
+    "inputs": {
+      "conditionalMtmSha256": "f29f065a001b66eef45a14317cc7ed30adfde3478c349b4f3681acc21cc579a7",
+      "oct09Commit": "b984965b7e2ed88a7aeeb8ef8b000203dfaadb99",
+      "oct09GitBlob": "334e11db7227e008c63a67f9d0f06b79b6882a19",
+      "oct09Path": "docs/ops/v12-v4-cert-20261009/resume-signed-account.json",
+      "oct09Sha256": "0d04069d6996293e857a4b1b59303a21cb92becef85492f3bb6089058e76d332",
+      "oct24PositionSha256": "46804abf72947800e439ee1a826b48d5e293a0ddfc328d7536b7920d5e80d597",
+      "relativeEventsSha256": "e2f61d3d78f417bfe1f0dfc82aa30f9852f41aa49389402f2d0c20d9b5ae3deb"
+    },
+    "limitations": [
+      "Both observations are archived normalized diagnostics, not retained raw signed API pages or independent account identity proof.",
+      "The quantity bridge starts at the archived flat snapshot; it does not require a zero-position assumption at historical inception.",
+      "Matching endpoint quantities cannot prove absent missing round trips, complete cash flows, cost basis, historical position mode or continuous mark-to-market.",
+      "The Oct24 position-only observation cannot verify an ending wallet balance or non-USDT valuation.",
+      "No Runner ownership, old financial-state inheritance, cumulative peak/DD or reset authority is established."
+    ],
+    "newDdInitializationAnchorAdmissible": false,
+    "oct09": {
+      "bothClocksInsideSameMinute": true,
+      "bracketPoints": 2,
+      "capturedEventsInsideBracket": 0,
+      "conditionalPrefixNonzeroPositions": 0,
+      "decimalTokensPreserved": true,
+      "flatMatches": 2,
+      "observedAtUtc": "2026-10-09T09:35:46.708000+00:00",
+      "venueClockDifferenceMs": 59,
+      "walletCurrencySource": "ARCHIVED_USDT_BALANCE_FIELD",
+      "walletExactMatches": 2,
+      "zeroUnrealizedMatches": 2
+    },
+    "orderAuthority": false,
+    "ownerCertified": false,
+    "peerSourceCommit": "6fb6ac7ee9cfc1340f600b284bd5e3023d23e517",
+    "resetAllowed": false,
+    "schema": "h48-gpt02-archived-anchor-dd-boundary/v1"
+  },
+  "fixtureTestsPassed": 21
+}
