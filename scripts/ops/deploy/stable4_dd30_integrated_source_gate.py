@@ -64,6 +64,8 @@ REQUIRED_TOKENS = {
     "lib/hype-h48-native-stop8-coordinator.ts": ["prepareH48Stop8TimeExit", "reconcileResidentStopFill"],
     "lib/hype-h48-shadow-market.ts": ["replayMissedH48ResearchGrids", "observeH48ShadowMarket"],
     "scripts/disdex-hype-h48-native-live.ts": ["FileH48Stop8RootAuthority", "assertProtectedReduceOnlyExitAllowed"],
+    "lib/v12-v4-hype-native-peer.ts": ["checkH48Stop8ScopedCertificateEvidence", "verifyV4NativeHypePeerStop"],
+    "lib/v12-v4-peer-state-owners.ts": ["HYPE_NATIVE_PEER_UNATTESTED", "validateH48ExecutionJournal"],
     "lib/stable4-live-accounting.ts": ["reconcileStable4LiveMark","ACCOUNT_RECONCILIATION_FAILED"],
     "lib/stable4-live-dd-writer.ts": ["Stable4LiveDdWriter","committedLedger","UNRECONCILED"],
     "lib/idle-r26-operational-certificate.ts": ["disdex-idle-r26-operational-entry-certificate/v3","NOT_CERTIFIED"],

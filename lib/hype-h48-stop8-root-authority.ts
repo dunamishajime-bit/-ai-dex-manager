@@ -315,6 +315,13 @@ async function readH48Stop8RootEvidence(sourceSha:string,planSha256:string,now:n
   });
   return {...certificate,killSwitchSha256:validatedPlan.killSwitchSha256};
 }
+/** Independent ownership verification for peers and existing protection. */
+export async function checkH48Stop8ScopedCertificateEvidence(sourceSha:string,planSha256:string,now=Date.now()){
+  const certificate=await readH48Stop8RootEvidence(sourceSha,planSha256,now);
+  if(!certificate.killSwitchSha256)return fail("SCOPED_CERTIFICATE_REQUIRED");
+  return {sourceSha,planSha256,certificateSha256:certificate.certificateSha256,
+    expiresAt:certificate.bundle.expiresAt,orderAuthority:false as const};
+}
 export async function checkH48Stop8RootAuthorizationEvidence(sourceSha:string,planSha256:string,now=Date.now()){
   const certificate=await readH48Stop8RootEvidence(sourceSha,planSha256,now);
   const raw=await rootImmutable(H48_STOP8_ROOT_DIR+"/"+sourceSha+".order-enable.json");

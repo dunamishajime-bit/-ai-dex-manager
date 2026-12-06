@@ -2,6 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {createProductionState} from "../lib/v12-v4-production-lifecycle";
 import {verifyV4ResidentStops} from "../lib/v12-v4-resident-stop-owners";
+import {verifyV4NativeHypePeerStop} from "../lib/v12-v4-hype-native-peer";
+import type {V4PeerSource} from "../lib/v12-v4-peer-state-owners";
+import {makeH48Stop8Intent} from "../lib/hype-h48-resident-stop8";
 test("two overlapping same-symbol virtual legs each own exact venue STOP quantity",()=>{
  const state=createProductionState({equityUsd:1000,foreign:[],holdProtected:false}) as any;
  state.legs={
@@ -34,4 +37,22 @@ test("two overlapping same-symbol virtual legs each own exact venue STOP quantit
  }
  assert.throws(()=>verifyV4ResidentStops(state,
   {...intents,cid2:{...intents.cid2,command:undefined}},orders),/STOP_TRIGGER_MISMATCH/);
+});
+
+test("native HYPE peer owns exactly the signed STOP8 with current quantity and trigger",()=>{
+ const sourceSha="a".repeat(40),planSha256="b".repeat(64),now=Date.UTC(2026,10,24);
+ const stop={...makeH48Stop8Intent({sourceSha,planSha256,positionId:"H48|HYPEUSDT|"+now,
+   entryClientOrderId:"h48e-"+"3".repeat(30),entryPrice:10,quantity:2,tickSize:.01,now}),
+   stage:"CONFIRMED" as const,submittedAt:now+1,confirmedAt:now+2};
+ const peer:V4PeerSource={kind:"HYPE_LONG",programSha:sourceSha,raw:{},
+   nativeHype:{planSha256,tickCompletedAt:now+3,stop}};
+ const order={symbol:"HYPEUSDT",clientOrderId:stop.stopClientOrderId,status:"NEW",type:"STOP_MARKET",
+   reduceOnly:true,side:"SELL" as const,origQty:"2",executedQty:"0",stopPrice:String(stop.stopPrice)};
+ assert.doesNotThrow(()=>verifyV4NativeHypePeerStop([peer],[order]));
+ for(const orders of [[],[order,order],[{...order,origQty:"1"}],
+   [{...order,stopPrice:"8"}],[{...order,reduceOnly:false}]]){
+  assert.throws(()=>verifyV4NativeHypePeerStop([peer],orders),/SIGNED_RESIDENT_STOP_MISMATCH/);
+ }
+ assert.throws(()=>verifyV4NativeHypePeerStop(
+   [{...peer,nativeHype:{...peer.nativeHype!,stop:null}}],[order]),/ORPHANED_NATIVE_STOP/);
 });

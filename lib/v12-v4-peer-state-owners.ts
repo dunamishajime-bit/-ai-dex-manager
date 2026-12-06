@@ -1,8 +1,11 @@
 import type {ForeignExposure} from "./v12-v4-production-lifecycle";
 export type V4PeerKind="V12"|"PENGU"|"Q102"|"V52"|"FET"|"HYPE_LONG"|"IDLE"|"RESIDUAL";
 import type {V4ServiceObservation} from "./v12-v4-peer-service-attestation";
+import {validateH48ExecutionJournal} from "./hype-h48-execution-journal";
+import type {H48Stop8Intent} from "./hype-h48-resident-stop8";
 export type V4PeerSource={kind:V4PeerKind;programSha:string;raw:Record<string,any>;
- programShaSource?:"STATE"|"SYSTEMD";service?:V4ServiceObservation};
+ programShaSource?:"STATE"|"SYSTEMD";service?:V4ServiceObservation;
+ nativeHype?:{planSha256:string;tickCompletedAt:number;stop:H48Stop8Intent|null}};
 export type V4PeerLineageMode="UNIFIED_RELEASE"|"ATTEST_EACH_PEER";
 /** The V4 execution release can differ from existing peer runner releases.
  * Both LIVE modes require signed per-peer systemd SHA and durable state
@@ -79,6 +82,17 @@ export function v4PeerOwners(sources:V4PeerSource[],expectedSha:string,now:numbe
    obs.unit.endsWith("@"+attestedSha+".service");
   const retiredObservation=retired&&obs?.observedAt!==undefined&&
    obs.observedAt<=now&&now-obs.observedAt<=15000;
+  if(s.kind==="HYPE_LONG"&&s.nativeHype){
+   const journal=validateH48ExecutionJournal(r,attestedSha);
+   if(lineageMode!=="ATTEST_EACH_PEER"||!liveObservation||
+      !Number.isSafeInteger(s.nativeHype.tickCompletedAt)||s.nativeHype.tickCompletedAt>now||
+      now-s.nativeHype.tickCompletedAt>120000||
+      (journal.mode!=="FLAT"&&journal.mode!=="OPEN")||
+      (journal.mode==="OPEN"&&(!s.nativeHype.stop||!journal.position)))
+    throw Error("HYPE_NATIVE_PEER_UNATTESTED");
+   if(journal.position)add(s.kind,"HYPEUSDT","LONG",journal.position.quantity);
+   continue;
+  }
   const age=now-r.updatedAt;
   const durableFlatResidual=s.kind==="RESIDUAL"&&liveObservation&&
    r.schema==="disdex-idle-residual-long-state/v1"&&
