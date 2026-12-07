@@ -27,7 +27,7 @@ on:
       mode:
         description: V4 certificate or no-order monitor operation
         type: choice
-        options: [preflight, retire-superseded-refresh, publish, arm-refresh, bind-dd, prepare-monitor]
+        options: [preflight, retire-superseded-refresh, publish, arm-refresh, bind-dd, prepare-monitor, scoped-preflight, scoped-retire, scoped-publish, scoped-arm-refresh]
         default: preflight
 
 permissions:
@@ -72,6 +72,16 @@ jobs:
           ref: ${{ inputs.candidate_sha }}
           path: owner-plan-candidate
           persist-credentials: false
+      - name: Checkout exact V4-only issuer
+        if: startsWith(inputs.mode, 'scoped-')
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 37c8df22e03d225b364b368ab7a596615f7689cd
+          path: trusted-v4-issuer
+          persist-credentials: false
+      - name: Install packaging dependencies
+        if: startsWith(inputs.mode, 'scoped-')
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Claim and verify the certificate-only transaction
         env:
           V4_CERT_CANDIDATE_SHA: ${{ inputs.candidate_sha }}
