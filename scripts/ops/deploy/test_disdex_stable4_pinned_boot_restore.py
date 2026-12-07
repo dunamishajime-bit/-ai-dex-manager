@@ -38,6 +38,14 @@ class RecoveryTests(unittest.TestCase):
                     patch.object(restore, "now", return_value=200):
                 self.assertIsNone(restore.tick_at(row, 50, 150))
 
+    def test_shared_hold_uses_the_existing_owner_contract_and_keeps_exact_digest(self):
+        plan = self.plan()
+        with patch.object(restore, "_read_hold", return_value=({}, b"", "0"*64)) as check, \
+                patch.object(restore, "_validate_shared_safety") as shared:
+            with self.assertRaisesRegex(RuntimeError, "GLOBAL_HOLD_MISMATCH"):
+                restore.verify_shared(plan)
+        check.assert_called_once()
+        shared.assert_not_called()
     def test_wrong_runner_instance_is_rejected(self):
         plan = self.plan()
         pins = {r["scope"]: {"sha": r["pin"][0], "serviceUnit": r["pin"][1]} for r in plan["runners"]}
