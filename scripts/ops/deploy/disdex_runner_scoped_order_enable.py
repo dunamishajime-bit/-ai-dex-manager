@@ -2722,11 +2722,17 @@ def _build_bundle_activation(states: list[dict[str, Any]], permits: list[dict[st
     }
 
 
-def _publish_bundle_activation(path: Path, raw: bytes) -> None:
+def _publish_bundle_activation(path: Path, raw: bytes, *, plan_sha256: str | None = None) -> None:
     # The hard link is the single visibility/commit point. Readers never see a
     # partially written marker; an existing activation cannot be overwritten.
     import secrets
-    require(path == _bundle_activation_path(), "BUNDLE_ACTIVATION_PATH_INVALID")
+    if plan_sha256 is None:
+        expected = _bundle_activation_path()
+    else:
+        require(SHA256_RE.fullmatch(plan_sha256) is not None, "BUNDLE_ACTIVATION_PLAN_INVALID")
+        expected = PERMIT_ROOT / "bundles" / (plan_sha256 + ".active.json")
+        require(json.loads(raw).get("executionPlanSha256") == plan_sha256, "BUNDLE_ACTIVATION_PLAN_INVALID")
+    require(path == expected, "BUNDLE_ACTIVATION_PATH_INVALID")
     if path.parent.exists():
         trusted_dir(path.parent)
     else:
