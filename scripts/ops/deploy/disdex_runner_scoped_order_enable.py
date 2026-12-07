@@ -753,7 +753,8 @@ def _normalize_bundle_v52_bridge_metadata(release: Path) -> None:
 
 
 def _live_runtime_contract(*, runner: str, source_sha: str, unit: str,
-                           v52_bridge_sha256: str | None = None) -> tuple[list[str], str]:
+                           v52_bridge_sha256: str | None = None,
+                           gross_environment: dict[str, str] | None = None) -> tuple[list[str], str]:
     """Return the SHA-pinned LIVE environment and entrypoint for one Runner.
 
     The monitor cutover installs a later systemd drop-in whose ``ExecStart``
@@ -900,6 +901,12 @@ def _live_runtime_contract(*, runner: str, source_sha: str, unit: str,
         command = f"{release}/node_modules/.bin/tsx scripts/disdex-idle-priority-short-live-runner.ts --daemon"
     else:  # pragma: no cover - guarded by the explicit runner set above
         raise ValueError("RUNNER_LIVE_CONTRACT_NOT_SUPPORTED")
+    if gross_environment:
+        require(runner == "V12_V4" and all(
+            re.fullmatch(r"[A-Z][A-Z0-9_]*", key) and re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", value)
+            for key, value in gross_environment.items()), "INVALID_V4_GROSS_START_CONTRACT")
+        env = [line for line in env if line.removeprefix("Environment=").partition("=")[0] not in gross_environment]
+        env.extend(f"Environment={key}={value}" for key, value in gross_environment.items())
     # Force the candidate lineage at process launch so stale base-unit
     # EnvironmentFile values cannot make a valid permit fail closed.
     command = _shell_export_live_command(
@@ -917,11 +924,13 @@ def _live_runtime_contract(*, runner: str, source_sha: str, unit: str,
 
 
 def build_dropin(*, unit: str, runner: str, source_sha: str,
-                 overlay_source: Path, base_target: Path, env_file: Path) -> bytes:
+                 overlay_source: Path, base_target: Path, env_file: Path,
+                 gross_environment: dict[str, str] | None = None) -> bytes:
     require(unit.endswith(".service"), "UNIT_INVALID")
     bridge_sha256 = _verified_v52_bridge_sha256(RELEASE_ROOT / source_sha) if runner == "V52" else None
     env_lines, command = _live_runtime_contract(
         runner=runner, source_sha=source_sha, unit=unit, v52_bridge_sha256=bridge_sha256,
+        gross_environment=gross_environment,
     )
     state_wiring = ("ReadWritePaths=/var/lib/disdex/pengu-dual-ls-v2\n"
                     if runner == "PENGU_V8" else "")
@@ -993,6 +1002,34 @@ def install_exact(path: Path, raw: bytes, mode: int = 0o444) -> None:
         os.close(fd)
     root_immutable(path, mode=mode)
     require(path.read_bytes() == raw, "INSTALLED_FILE_MISMATCH:" + str(path))
+
+
+H48_PRIVATE_EVIDENCE_ROOT = Path("/var/lib/disdex/unified-deploy")
+H48_RUNTIME_EVIDENCE_ROOT = Path("/etc/disdex/stable4/h48-stop8/runtime-public-evidence")
+
+
+def prepare_h48_runtime_evidence(source_sha: str | None = None) -> Path:
+    """Expose only the public verifier key and exact H48 receipts in a private service mount."""
+    require(source_sha is None or SHA_RE.fullmatch(source_sha), "H48_PUBLIC_EVIDENCE_SOURCE_INVALID")
+    require(os.geteuid() == 0, "H48_PUBLIC_EVIDENCE_ROOT_REQUIRED")
+    trusted_dir(H48_RUNTIME_EVIDENCE_ROOT.parent)
+    for folder in (H48_RUNTIME_EVIDENCE_ROOT, H48_RUNTIME_EVIDENCE_ROOT / "h48-stop8-issuance"):
+        folder.mkdir(mode=0o755, exist_ok=True)
+        trusted_dir(folder, mode=0o755)
+    paths = [Path("owner-approval-public.pem")]
+    if source_sha is not None:
+        paths.append(Path("h48-stop8-issuance") / f"{source_sha}.json")
+    for relative in paths:
+        source = H48_PRIVATE_EVIDENCE_ROOT / relative
+        target = H48_RUNTIME_EVIDENCE_ROOT / relative
+        meta = root_immutable(source, mode=0o444)
+        require(0 < meta.st_size <= 16_384, "H48_PUBLIC_EVIDENCE_SIZE_INVALID")
+        content = source.read_bytes()
+        if not target.exists() and not target.is_symlink():
+            install_exact(target, content)
+        root_immutable(target, mode=0o444)
+        require(target.read_bytes() == content, "H48_PUBLIC_EVIDENCE_CHANGED")
+    return H48_RUNTIME_EVIDENCE_ROOT
 
 
 def systemctl(*args: str) -> str:
