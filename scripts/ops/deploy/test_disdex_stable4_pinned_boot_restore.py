@@ -46,6 +46,19 @@ class RecoveryTests(unittest.TestCase):
                 restore.verify_shared(plan)
         check.assert_called_once()
         shared.assert_not_called()
+    def test_hour_boundary_runners_keep_their_live_cadence(self):
+        self.assertEqual({scope for scope, count in restore.MINIMUM_TICKS.items() if count == 1},
+                         {"PENGU_V8", "QUALITY102_CAUSAL_V1"})
+        self.assertEqual(restore.TICK_MAX_AGE_MS["PENGU_V8"], 3_900_000)
+        self.assertEqual(restore.TICK_MAX_AGE_MS["QUALITY102_CAUSAL_V1"], 3_900_000)
+        self.assertEqual(restore.MINIMUM_TICKS["V12_V4"], 3)
+
+    def test_active_runner_reuses_its_actual_start_clock(self):
+        state = {"ActiveState":"active", "ExecMainStartTimestampMonotonic":"9000000"}
+        with patch.object(restore.time, "monotonic_ns", return_value=10_000_000_000), \
+                patch.object(restore, "now", return_value=20_000):
+            self.assertEqual(restore.process_start_floor(state, 19_000), 18_000)
+            self.assertEqual(restore.process_start_floor({"ActiveState":"inactive"}, 19000), 19000)
     def test_wrong_runner_instance_is_rejected(self):
         plan = self.plan()
         pins = {r["scope"]: {"sha": r["pin"][0], "serviceUnit": r["pin"][1]} for r in plan["runners"]}
