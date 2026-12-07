@@ -58,7 +58,7 @@ The adapter validates content instead of substituting a controller/master SHA fo
 
 Candidate tests cover history retention/freshness/partial fills and current native evidence, including stale or foreign identities and H48 native contract handling.
 
-`scripts/ops/disdex_hp_data_link_source_guard.py` compares complete Git trees against the deployed HP baseline. It rejects all changes outside the explicit backend/test/document/CI allowlist, and requires clean exact-SHA checkouts. Thus frontend, auth source, trading source, dependency manifests, and other production workflows must remain identical.
+`scripts/ops/disdex_hp_data_link_source_guard.py` compares complete Git trees against the deployed HP baseline. It rejects all changes outside the explicit backend/test/document/CI allowlist, and requires clean exact-SHA checkouts. Hidden Git index flags and unexpected ignored build inputs are rejected. The ignored Next-generated `next-env.d.ts` is accepted only when its entire content matches the unchanged dependency's known declaration generator; its hash is recorded separately. Thus frontend, auth source, trading source, dependency manifests, and other production workflows must remain identical.
 
 `.github/workflows/disdex-hp-vps-data-link-ci.yml` runs the tests, existing UI regression guard and existing approval selftest, builds the exact candidate, rechecks source cleanliness, and publishes a standalone review artifact plus a source manifest. It also checks out the exact deployed history-worker source, overlays only the two approved library files, tests that worker, builds its separate bundle and publishes an overlay/transport manifest. It does not deploy.
 
@@ -67,6 +67,10 @@ The read-only observer can be built with esbuild from:
 It emits runtime lineage and bounded history metadata only. No signed exchange requests are made by this observer.
 
 The complete reader candidate was replayed again at **2026-12-07 13:02:54 JST** as the UI user, including history readers. The canonical file was readable; snapshot, history API and analytics each returned 0 official fills and the identical acquisition timestamp `2026-12-07T03:47:51.592Z`. The 15-minute freshness test correctly returned false at this observation. HYPE's then-pinned old service still reported stopped. No successful native activation or recovered historical rows was inferred.
+
+At **13:19:03 JST**, a fresh service inventory found native HYPE `a8808a1f5b9295ca4bbb00d3fb16c4faefe89084` active while the registry still pinned the stopped `faa64802...` unit. The adapter therefore distinguishes an active sibling/pin mismatch from a stopped Runner, without promoting the sibling to a certified pin or mutating the registry. At **13:23:19 JST**, an explicitly labeled candidate-source diagnostic read the native source/journal/tick as the UI user and matched the actual native process, `FLAT` journal and Runner-reported `newOrdersAllowed=true`. The same diagnostic separately recorded `registeredPinMatchesCandidate=false`; it is not proof that the public registry or HP was switched.
+
+The integrated replay at **13:30:25 JST** confirmed the public-reader shape reports HYPE as `processActive=true`, `runtimeSha=a8808a1f...`, `expectedSha=faa64802...`, `safetyState=PIN_MISMATCH`, `matchesCurrent=false`, and `liveEnabled=false`. It no longer describes the active sibling as a stopped Runner. The final local integrated suite passed **73/73**, and the source-guard suite passed **8/8**.
 
 ## Required production integration after the Codex transition
 

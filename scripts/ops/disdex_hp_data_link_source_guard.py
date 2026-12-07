@@ -6,6 +6,7 @@ import argparse
 import hashlib
 import json
 import re
+import stat
 import subprocess
 from pathlib import Path
 
@@ -35,6 +36,41 @@ OWNER_ROUTES = (
     "app/api/system/operation-summary/route.ts",
     "app/api/system/trade-history/route.ts",
 )
+
+
+def validate_generated_next_types(repo: Path) -> str | None:
+    """Accept only the pinned Next generator's declarations, never arbitrary imports."""
+    path = repo / "next-env.d.ts"
+    if not path.exists() and not path.is_symlink():
+        return None
+    metadata = path.lstat()
+    if not stat.S_ISREG(metadata.st_mode) or metadata.st_size > 4096:
+        raise ValueError("HP_DATA_GENERATED_TYPES_UNTRUSTED")
+    raw = path.read_bytes()
+    content = raw.decode("utf-8").replace("\r\n", "\n")
+    allowed = set()
+    # node_modules/next/dist/lib/typescript/writeAppTypeDeclarations.js from
+    # the unchanged dependency lock. distDir is the unchanged default .next.
+    for images in (False, True):
+        for pages in (False, True):
+            for strict in (False, True):
+                for typed_routes in (False, True):
+                    lines = ['/// <reference types="next" />']
+                    if images:
+                        lines.append('/// <reference types="next/image-types/global" />')
+                    if pages:
+                        lines.append('/// <reference types="next/navigation-types/compat/navigation" />')
+                    lines.append('import "./.next/types/routes.d.ts";')
+                    if strict:
+                        lines += ['import "./.next/types/cache-life.d.ts";', 'import "./.next/types/validator.ts";']
+                        if typed_routes:
+                            lines.append('import "./.next/types/link.d.ts";')
+                    lines += ['', '// NOTE: This file should not be edited',
+                              '// see https://nextjs.org/docs/app/api-reference/config/typescript for more information.']
+                    allowed.add("\n".join(lines) + "\n")
+    if content not in allowed:
+        raise ValueError("HP_DATA_GENERATED_TYPES_CHANGED")
+    return hashlib.sha256(raw).hexdigest()
 
 
 def owner_guard_signature(source: str) -> tuple:
@@ -75,12 +111,14 @@ def tree(repo: Path, expected_sha: str) -> dict[str, str]:
     ).strip()
     if dirty:
         raise ValueError("HP_DATA_CHECKOUT_NOT_CLEAN")
+    validate_generated_next_types(repo)
     ignored = subprocess.check_output([
         "git", "-C", str(repo), "ls-files", "--others", "--ignored", "--exclude-standard", "--",
-        ".", ":(exclude)node_modules", ":(exclude).next", ":(exclude)*.tsbuildinfo",
+        ".", ":(exclude)node_modules", ":(exclude).next", ":(exclude)*.tsbuildinfo", ":(exclude)next-env.d.ts",
     ]).strip()
     if ignored:
-        raise ValueError("HP_DATA_UNTRACKED_IGNORED_BUILD_INPUT")
+        names = ignored.decode("utf-8", errors="replace").splitlines()
+        raise ValueError("HP_DATA_UNTRACKED_IGNORED_BUILD_INPUT:" + ",".join(names[:24]))
     raw = subprocess.check_output(["git", "-C", str(repo), "ls-tree", "-rz", "HEAD"])
     result = {}
     for row in raw.split(b"\0"):
@@ -115,6 +153,7 @@ def create_manifest(baseline: Path, candidate: Path, previous_sha: str, target_s
         "ownerSessionGuardsUnchanged": True,
         "tradingSourceUnchanged": True,
         "protectedSourceSha256": digest,
+        "generatedNextTypeDeclarationsSha256": validate_generated_next_types(candidate),
     }
 
 

@@ -51,6 +51,22 @@ class HpDataSourceGuardTest(unittest.TestCase):
                 guard.owner_guard_signature(changed)
         self.assertNotEqual(signature, guard.owner_guard_signature(source + '\nexport const POST = GET;\n'))
 
+    def test_generated_next_types_accept_only_the_known_declarations(self):
+        source = ('/// <reference types="next" />\n'
+                  '/// <reference types="next/image-types/global" />\n'
+                  'import "./.next/types/routes.d.ts";\n\n'
+                  '// NOTE: This file should not be edited\n'
+                  '// see https://nextjs.org/docs/app/api-reference/config/typescript for more information.\n')
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            self.assertIsNone(guard.validate_generated_next_types(repo))
+            path = repo / "next-env.d.ts"
+            path.write_text(source, encoding="utf-8")
+            self.assertEqual(len(guard.validate_generated_next_types(repo)), 64)
+            path.write_text(source + 'import "./app/page.tsx";\n', encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "GENERATED_TYPES_CHANGED"):
+                guard.validate_generated_next_types(repo)
+
     def test_checkout_sha_and_dirty_build_inputs_are_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             repo = Path(directory)

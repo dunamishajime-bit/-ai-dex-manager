@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { nativeDisplayPaths, validateNativeDisplayEvidence } from "../lib/server/pinned-native-runtime-display";
+import { observeInactiveHypeSibling } from "../lib/server/pinned-runtime-display";
 import { RUNNER_PIN_PREFIX, type RunnerPin, type RunnerPinId } from "../lib/server/runner-pin-manifest";
 
 type Obj = Record<string, unknown>;
@@ -156,4 +157,106 @@ test("V52 market-closed is current evidence without proving LIVE permission", ()
   const withMode = check(id, t, state(id, { mode: "LIVE" }));
   assert.equal(withMode.mode, "LIVE");
   assert.equal(withMode.liveEnabled, false);
+});
+
+function siblingFixture(options: {
+  list?: string; finalList?: string; before?: Record<string, string>; after?: Record<string, string>;
+  cwd?: string; marker?: string; members?: string; failList?: boolean;
+} = {}) {
+  const p = pin("HYPE_TREND_LONG"), actual = "b".repeat(40);
+  const unit = "disdex-hype-long@" + actual + ".service";
+  const root = "/home/deploy/disdex-trading/releases/" + actual;
+  const cg = "/system.slice/system-disdex\\x2dhype\\x2dlong.slice/" + unit;
+  const row = unit + " loaded active running HYPE Native\n";
+  const props = { Id: unit, ActiveState: "active", SubState: "running", MainPID: "200",
+    WorkingDirectory: root, ControlGroup: cg, ...options.before };
+  let lists = 0, shows = 0;
+  const calls: string[][] = [];
+  const reads = {
+    async systemctl(args: string[], maxBuffer: number) {
+      calls.push([...args]);
+      if (args[0] === "list-units") {
+        assert.equal(maxBuffer, 8192);
+        assert.deepEqual(args, ["list-units", "--type=service", "--state=active", "--plain", "--no-legend", "--no-pager", "disdex-hype-long@*.service"]);
+        if (options.failList) throw new Error("discovery unavailable");
+        return ++lists === 1 ? options.list ?? row : options.finalList ?? options.list ?? row;
+      }
+      assert.equal(args[0], "show");
+      assert.equal(maxBuffer, 16384);
+      assert.ok(args[1] === unit || args[1] === p.serviceUnit);
+      const found = args[1] === p.serviceUnit
+        ? { ...props, Id: p.serviceUnit, ActiveState: "inactive", SubState: "dead", MainPID: "0", ...options.after }
+        : ++shows === 1 ? props : { ...props, ...options.after };
+      return Object.entries(found).map(([key, value]) => key + "=" + value).join("\n") + "\n";
+    },
+    async cwd(observedPid: number) { assert.equal(observedPid, 200); return options.cwd ?? root; },
+    async text(path: string) {
+      if (path === root + "/.disdex-release-sha") return options.marker ?? actual + "\n";
+      assert.equal(path, "/sys/fs/cgroup" + cg + "/cgroup.procs");
+      return options.members ?? "200\n201\n";
+    },
+  };
+  return { p, actual, unit, row, calls, observe: () => observeInactiveHypeSibling(p, reads) };
+}
+
+test("inactive HYPE pin reports a single proven sibling as PIN_MISMATCH without adopting it", async () => {
+  const f = siblingFixture(), result = await f.observe();
+  assert.equal(result.processActive, true);
+  assert.equal(result.runtimeSha, f.actual);
+  assert.equal(result.expectedSha, f.p.sha);
+  assert.equal(result.mainPid, 200);
+  assert.equal(result.safetyState, "PIN_MISMATCH");
+  assert.equal(result.mode, "UNKNOWN");
+  assert.equal(result.matchesCurrent, false);
+  assert.equal(result.liveEnabled, false);
+  assert.equal(result.monitorOnly, false);
+  assert.deepEqual(result.env, {});
+  assert.equal(result.nativeEvidenceChecked, true);
+  assert.equal(f.calls.filter(args => args[0] === "list-units").length, 2);
+});
+
+test("HYPE STOPPED requires a successful empty list and a still inactive pin", async () => {
+  assert.equal((await siblingFixture({ list: "" }).observe()).safetyState, "STOPPED");
+  for (const options of [
+    { failList: true }, { list: "permission denied\n" }, { list: "x".repeat(8193) },
+    { list: "", after: { ActiveState: "active", SubState: "running", MainPID: "200" } },
+    { list: "", finalList: siblingFixture().row },
+  ]) {
+    const result = await siblingFixture(options).observe();
+    assert.equal(result.safetyState, "UNKNOWN");
+    assert.equal(result.processActive, false);
+    assert.equal(result.liveEnabled, false);
+  }
+});
+
+test("HYPE multiple, unrecognized, or changed candidates remain ambiguous", async () => {
+  const f = siblingFixture();
+  for (const options of [
+    { list: f.row + f.row.replace("b".repeat(40), "c".repeat(40)) },
+    { list: f.row.replace("disdex-hype-long@", "disdex-other@") },
+    { list: f.row.replace("running", "exited") },
+    { list: f.p.serviceUnit + " loaded active running HYPE\n" },
+    { finalList: "" }, { finalList: f.row + f.row },
+  ]) {
+    const result = await siblingFixture(options).observe();
+    assert.equal(result.safetyState, "UNKNOWN");
+    assert.equal(result.processActive, false);
+    assert.equal(result.runtimeSha, undefined);
+  }
+});
+
+test("HYPE sibling proof rejects unit/PID/cwd/cgroup/marker mismatch and process races", async () => {
+  const cases: NonNullable<Parameters<typeof siblingFixture>[0]>[] = [
+    { before: { Id: "other.service" } }, { before: { MainPID: "0" } },
+    { before: { WorkingDirectory: "/other" } }, { before: { ControlGroup: "/other" } },
+    { cwd: "/other" }, { marker: sha }, { members: "201\n" },
+    { after: { MainPID: "201" } }, { after: { ActiveState: "inactive" } },
+  ];
+  for (const options of cases) {
+    const result = await siblingFixture(options).observe();
+    assert.equal(result.safetyState, "UNKNOWN");
+    assert.equal(result.processActive, false);
+    assert.equal(result.matchesCurrent, false);
+    assert.equal(result.liveEnabled, false);
+  }
 });
