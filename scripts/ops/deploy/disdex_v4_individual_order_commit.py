@@ -383,18 +383,18 @@ def commit_warmed_order(ready, activation, locations, unit, plan, members, contr
             and ready_proof.get("campaignSha") == campaign_sha
             and ready_proof.get("bundlePlanSha256") == plan["bundlePlanSha256"], "V4_WARMUP_IDENTITY_MISMATCH")
     expected = ready_proof.get("artifacts")
-    observed = {key: digest(read_trusted(locations[key], 262_144)) for key in WARMUP_ARTIFACTS}
-    require(observed == expected, "V4_WARMUP_ARTIFACTS_CHANGED")
+    artifact_hashes = {key: digest(read_trusted(locations[key], 262_144)) for key in WARMUP_ARTIFACTS}
+    require(artifact_hashes == expected, "V4_WARMUP_ARTIFACTS_CHANGED")
     snapshot = gate._service_runtime_snapshot(unit)
-    observed = ready_proof.get("observedAt")
+    observed_at = ready_proof.get("observedAt")
     now = gate._now_ms()
-    require(type(observed) is int and 0 < observed <= now, "V4_WARMUP_PROOF_INVALID")
-    expired = now - observed > 300_000
-    validate_warmed_process(ready_proof, snapshot, run, observed if expired else now)
+    require(type(observed_at) is int and 0 < observed_at <= now, "V4_WARMUP_PROOF_INVALID")
+    expired = now - observed_at > 300_000
+    validate_warmed_process(ready_proof, snapshot, run, observed_at if expired else now)
     pid = ready_proof["pid"]
     monitor.verify_running_gross_env(unit, RUNNER)
     validate_running_hold_path(pid)
-    require(gate._namespace_hash(pid, locations["overlay_source"]) == observed["overlay_source"],
+    require(gate._namespace_hash(pid, locations["overlay_source"]) == artifact_hashes["overlay_source"],
             "V4_ORDER_OVERLAY_NOT_ACTIVE")
     state = {"unit": unit, "sourceSha": RUNTIME, "runner": RUNNER, "locations": locations,
              "postActivationPid": pid, "postActivationNRestarts": ready_proof["nRestarts"],
@@ -413,7 +413,7 @@ def commit_warmed_order(ready, activation, locations, unit, plan, members, contr
         started_at = now - (time.monotonic_ns() // 1000 - int(current_start)) // 1000
         cycles = revalidate_warmed_cycles(ready_proof, gate._service_runtime_snapshot(unit), run, now, tick, started_at)
     permit = json.loads(read_trusted(locations["permit"], 32_768))
-    require(digest(gate.canonical(permit)) == observed["permit"], "V4_WARMUP_PERMIT_CHANGED")
+    require(digest(gate.canonical(permit)) == artifact_hashes["permit"], "V4_WARMUP_PERMIT_CHANGED")
     return publish_activation(activation, state, plan, members, permit, control, campaign_sha, run, signed, cycles)
 
 
