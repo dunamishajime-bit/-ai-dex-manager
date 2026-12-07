@@ -31,6 +31,34 @@ DATA_FILES = {
     "tests/test_disdex_hp_data_link_source_guard.py",
     "docs/ops/HP_VPS_DATA_LINK_20261207.md",
 }
+OWNER_ROUTES = (
+    "app/api/system/operation-summary/route.ts",
+    "app/api/system/trade-history/route.ts",
+)
+
+
+def owner_guard_signature(source: str) -> tuple:
+    source = source.replace("\r\n", "\n")
+    imports = tuple(re.findall(r'^import[^\n]*from [\"\x27]@/lib/server/session-auth[\"\x27];?$', source, re.M))
+    exports = tuple(re.findall(r'^export[^\n]*', source, re.M))
+    match = re.search(r'^export async function GET\(req: NextRequest\) \{\n', source, re.M)
+    if not match or len(imports) != 1:
+        raise ValueError("HP_DATA_OWNER_GUARD_UNRECOGNIZED")
+    end = source.find("  try {", match.end())
+    gate = source[match.end():end] if end >= 0 else ""
+    if "if (!requestHasSignedOwnerSession(req))" not in gate or not re.search(r'status\s*:\s*401', gate):
+        raise ValueError("HP_DATA_OWNER_GUARD_MISSING")
+    if source.count("requestHasSignedOwnerSession") != 2:
+        raise ValueError("HP_DATA_OWNER_GUARD_REBOUND")
+    return imports, exports, gate
+
+
+def validate_owner_guards(baseline: Path, candidate: Path) -> None:
+    for name in OWNER_ROUTES:
+        before = owner_guard_signature((baseline / name).read_text(encoding="utf-8"))
+        after = owner_guard_signature((candidate / name).read_text(encoding="utf-8"))
+        if before != after:
+            raise ValueError("HP_DATA_OWNER_GUARD_CHANGED:" + name)
 
 
 def tree(repo: Path, expected_sha: str) -> dict[str, str]:
@@ -39,11 +67,20 @@ def tree(repo: Path, expected_sha: str) -> dict[str, str]:
     actual = subprocess.check_output(["git", "-C", str(repo), "rev-parse", "HEAD"], text=True).strip()
     if actual != expected_sha:
         raise ValueError("HP_DATA_CHECKOUT_SHA_MISMATCH")
+    flags = subprocess.check_output(["git", "-C", str(repo), "ls-files", "-v", "-z"])
+    if any(row and not row.startswith(b"H ") for row in flags.split(b"\0")):
+        raise ValueError("HP_DATA_HIDDEN_INDEX_FLAG")
     dirty = subprocess.check_output(
         ["git", "-C", str(repo), "status", "--porcelain=v1", "--untracked-files=all"], text=True,
     ).strip()
     if dirty:
         raise ValueError("HP_DATA_CHECKOUT_NOT_CLEAN")
+    ignored = subprocess.check_output([
+        "git", "-C", str(repo), "ls-files", "--others", "--ignored", "--exclude-standard", "--",
+        ".", ":(exclude)node_modules", ":(exclude).next", ":(exclude)*.tsbuildinfo",
+    ]).strip()
+    if ignored:
+        raise ValueError("HP_DATA_UNTRACKED_IGNORED_BUILD_INPUT")
     raw = subprocess.check_output(["git", "-C", str(repo), "ls-tree", "-rz", "HEAD"])
     result = {}
     for row in raw.split(b"\0"):
@@ -65,6 +102,7 @@ def validate_changes(before: dict[str, str], after: dict[str, str]) -> list[str]
 def create_manifest(baseline: Path, candidate: Path, previous_sha: str, target_sha: str) -> dict:
     before, after = tree(baseline, previous_sha), tree(candidate, target_sha)
     changed = validate_changes(before, after)
+    validate_owner_guards(baseline, candidate)
     protected = {name: value for name, value in before.items() if name not in changed}
     digest = hashlib.sha256(json.dumps(protected, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
     return {
@@ -74,6 +112,7 @@ def create_manifest(baseline: Path, candidate: Path, previous_sha: str, target_s
         "changedPaths": changed,
         "frontendUnchanged": True,
         "authenticationSourceUnchanged": True,
+        "ownerSessionGuardsUnchanged": True,
         "tradingSourceUnchanged": True,
         "protectedSourceSha256": digest,
     }

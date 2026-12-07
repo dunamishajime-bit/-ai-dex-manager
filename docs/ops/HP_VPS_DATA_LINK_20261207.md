@@ -60,11 +60,13 @@ Candidate tests cover history retention/freshness/partial fills and current nati
 
 `scripts/ops/disdex_hp_data_link_source_guard.py` compares complete Git trees against the deployed HP baseline. It rejects all changes outside the explicit backend/test/document/CI allowlist, and requires clean exact-SHA checkouts. Thus frontend, auth source, trading source, dependency manifests, and other production workflows must remain identical.
 
-`.github/workflows/disdex-hp-vps-data-link-ci.yml` runs the tests, existing UI regression guard and existing approval selftest, builds the exact candidate, rechecks source cleanliness, and publishes a standalone review artifact plus a source manifest. It does not deploy.
+`.github/workflows/disdex-hp-vps-data-link-ci.yml` runs the tests, existing UI regression guard and existing approval selftest, builds the exact candidate, rechecks source cleanliness, and publishes a standalone review artifact plus a source manifest. It also checks out the exact deployed history-worker source, overlays only the two approved library files, tests that worker, builds its separate bundle and publishes an overlay/transport manifest. It does not deploy.
 
 The read-only observer can be built with esbuild from:
 `scripts/ops/disdex-hp-vps-data-observer.ts`.
 It emits runtime lineage and bounded history metadata only. No signed exchange requests are made by this observer.
+
+The complete reader candidate was replayed again at **2026-12-07 13:02:54 JST** as the UI user, including history readers. The canonical file was readable; snapshot, history API and analytics each returned 0 official fills and the identical acquisition timestamp `2026-12-07T03:47:51.592Z`. The 15-minute freshness test correctly returned false at this observation. HYPE's then-pinned old service still reported stopped. No successful native activation or recovered historical rows was inferred.
 
 ## Required production integration after the Codex transition
 

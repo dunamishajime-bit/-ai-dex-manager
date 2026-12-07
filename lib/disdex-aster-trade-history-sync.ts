@@ -93,7 +93,7 @@ export async function writeAsterTradeHistoryPreservedStatus(
 
 export async function syncAsterTradeHistorySnapshot(input: AsterTradeHistorySyncInput) {
   const now = input.now || Date.now;
-  const checkedAt = new Date(now()).toISOString();
+  const acquisitionStartedAt = new Date(now()).toISOString();
   const symbols = [...new Set(input.symbols.map(normalizeSymbol).filter(Boolean))].sort();
   if (!symbols.length) throw new Error("ASTER_HISTORY_SYMBOLS_REQUIRED");
 
@@ -122,10 +122,13 @@ export async function syncAsterTradeHistorySnapshot(input: AsterTradeHistorySync
 
   // A successful empty response or a recent API window does not erase old fills.
   // Only signed fills already in this snapshot are retained; no legacy ledger is imported.
+  // Completion is the successful refresh time; retain the acquisition span separately.
+  const checkedAt = new Date(now()).toISOString();
   const snapshot = {
     ...(previous || {}),
     schemaVersion: 2,
     generatedAt: checkedAt,
+    acquisitionStartedAt,
     source: ASTER_OFFICIAL_HISTORY_SOURCE,
     venue: "AsterDEX",
     readOnly: true as const,
@@ -146,6 +149,7 @@ export async function syncAsterTradeHistorySnapshot(input: AsterTradeHistorySync
   await atomicJson(input.statusPath, {
     status: "ok",
     ...statusBase(checkedAt),
+    acquisitionStartedAt,
     entryCount: rows.length,
     observedEntryCount: observed.length,
     previousEntryCount: previous?.entries.length || 0,

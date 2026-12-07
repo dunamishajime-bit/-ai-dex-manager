@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 
 import { loadOfficialHistorySnapshot, historyTimestampIsFresh, type OfficialHistoryObservation } from "@/lib/aster-official-history-snapshot";
+import { historyEntriesFromSnapshot } from "@/lib/server/aster-trade-history";
 import { HISTORICAL_FILL_LINEAGE_BY_ORDER_ID } from "@/lib/server/historical-fill-lineage";
 import type { TradeHistoryEntry } from "@/lib/server/trade-history-db";
 
@@ -393,6 +394,12 @@ export async function loadLivePerformanceAnalytics(paths: LivePerformancePaths =
     if (orderId) fillByOrderId.set(orderId, mergeFillEvent(fillByOrderId.get(orderId), event));
   }
 
+  // Reuse the existing FIFO interpretation of these same saved fills.
+  // Breakeven exits still count as exits even when the fill spool has no event.
+  const eventTypes = new Map<string, string>();
+  if (historyObservation.snapshot) for (const entry of historyEntriesFromSnapshot(historyObservation.snapshot)) {
+    eventTypes.set(entry.id, liveTradeFromOfficialHistoryEntry(entry).eventType);
+  }
   const entries = Array.isArray(history?.entries) ? history!.entries! : [];
   const snapshotTrades = entries.map((row, index): LivePerformanceTrade => {
     const orderId = row.orderId == null ? "" : String(row.orderId);
@@ -400,7 +407,8 @@ export async function loadLivePerformanceAnalytics(paths: LivePerformancePaths =
     const fill = candidate?.symbol && candidate.symbol !== row.symbol ? undefined : candidate;
     const classified = classifyStrategy(fill);
     const realizedPnlUsd = finite(row.realizedPnl);
-    const commissionUsd = Math.max(0, finite(row.commission));
+    const commissionUsd = STABLE_COMMISSION_ASSETS.has(String(row.commissionAsset || "").toUpperCase())
+      ? Math.max(0, finite(row.commission)) : 0;
     const executedAt = isoFrom(row);
     return {
       id: String(row.id || `${orderId || "trade"}-${index}`),
@@ -415,7 +423,8 @@ export async function loadLivePerformanceAnalytics(paths: LivePerformancePaths =
       logicLabel: logicLabel(classified.logic),
       variant: classified.variant,
       strategyId: classified.strategyId,
-      eventType: String(fill?.eventType || (Math.abs(realizedPnlUsd) > 0 ? "EXIT_FILL" : "FILL")),
+      eventType: String(fill?.eventType || (Math.abs(realizedPnlUsd) > 0 ? "EXIT_FILL"
+        : eventTypes.get(`aster:${row.symbol}:${row.id}`) || "FILL")),
       reason: String(fill?.reason || "Aster公式約定"),
       clientOrderId: fill?.clientOrderId ? String(fill.clientOrderId) : null,
       attributed: Boolean(fill) && classified.logic !== "UNATTRIBUTED",

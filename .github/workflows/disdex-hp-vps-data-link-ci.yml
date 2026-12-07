@@ -31,13 +31,18 @@ concurrency:
 
 jobs:
   candidate:
-    if: github.repository == 'dunamishajime-bit/-ai-dex-manager'
+    if: >-
+      github.repository == 'dunamishajime-bit/-ai-dex-manager' &&
+      (startsWith(github.head_ref, 'fix/hp-vps-data-link-') ||
+       startsWith(github.ref, 'refs/heads/fix/hp-vps-data-link-'))
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
       HP_BASELINE_SHA: 6bd90fcf897b9b5d37b68626624a5a31afc73bb9
       HP_CANDIDATE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      HISTORY_TRANSPORT_SHA: 7688ed7c93a1918d8b44837339b7da5584a868f5
       NEXT_TELEMETRY_DISABLED: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -54,6 +59,11 @@ jobs:
           node-version: '20'
           cache: npm
           cache-dependency-path: candidate/package-lock.json
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.HISTORY_TRANSPORT_SHA }}
+          path: history-worker
+          persist-credentials: false
       - name: Prove deployed UI, authentication and trading sources are unchanged
         shell: bash
         run: |
@@ -83,6 +93,61 @@ jobs:
       - name: Build existing HP without a deployment
         working-directory: candidate
         run: npm run build
+      - name: Build history worker with the unchanged deployed transport
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          [[ "$(git -C history-worker rev-parse HEAD)" == "$HISTORY_TRANSPORT_SHA" ]]
+          [[ -z "$(git -C history-worker status --porcelain=v1 --untracked-files=all)" ]]
+          cp candidate/lib/disdex-aster-trade-history-sync.ts history-worker/lib/
+          cp candidate/lib/aster-official-history-snapshot.ts history-worker/lib/
+          cd history-worker
+          npm ci --ignore-scripts --no-audit --no-fund
+          cp ../candidate/tests/aster_trade_history_sync_contract.test.ts tests/hp-history-worker-contract.test.ts
+          trap 'rm -f tests/hp-history-worker-contract.test.ts' EXIT
+          node node_modules/tsx/dist/cli.mjs --test tests/hp-history-worker-contract.test.ts
+          rm tests/hp-history-worker-contract.test.ts
+          trap - EXIT
+          node node_modules/esbuild/bin/esbuild scripts/disdex-aster-trade-history-git-sync.ts \
+            --bundle --platform=node --format=cjs --target=node20 \
+            --outfile="$RUNNER_TEMP/history-sync.cjs"
+          node --check "$RUNNER_TEMP/history-sync.cjs"
+          cd ..
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, subprocess
+          worker = pathlib.Path('history-worker')
+          candidate = pathlib.Path('candidate')
+          files = {'lib/disdex-aster-trade-history-sync.ts', 'lib/aster-official-history-snapshot.ts'}
+          flags = subprocess.check_output(['git', '-C', str(worker), 'ls-files', '-v', '-z'])
+          if any(row and not row.startswith(b'H ') for row in flags.split(b'\0')):
+              raise SystemExit('HP_HISTORY_WORKER_HIDDEN_INDEX_FLAG')
+          ignored = subprocess.check_output(['git', '-C', str(worker), 'ls-files', '--others', '--ignored', '--exclude-standard', '--', '.', ':(exclude)node_modules', ':(exclude)*.tsbuildinfo']).strip()
+          if ignored:
+              raise SystemExit('HP_HISTORY_WORKER_UNTRACKED_IGNORED_BUILD_INPUT')
+          changed = set(subprocess.check_output(['git', '-C', str(worker), 'diff', '--name-only', 'HEAD'], text=True).splitlines())
+          changed.update(subprocess.check_output(['git', '-C', str(worker), 'ls-files', '--others', '--exclude-standard'], text=True).splitlines())
+          if changed != files:
+              raise SystemExit('HP_HISTORY_WORKER_OUT_OF_SCOPE_CHANGE')
+          overlays = []
+          for name in sorted(files):
+              a, b = (candidate / name).read_bytes(), (worker / name).read_bytes()
+              if a != b:
+                  raise SystemExit('HP_HISTORY_WORKER_OVERLAY_MISMATCH')
+              overlays.append({'path': name, 'sha256': hashlib.sha256(a).hexdigest()})
+          bundle = pathlib.Path(os.environ['RUNNER_TEMP']) / 'history-sync.cjs'
+          manifest = {
+              'schema': 'disdex-hp-history-worker/v1',
+              'transportBaseSha': os.environ['HISTORY_TRANSPORT_SHA'],
+              'candidateSha': os.environ['HP_CANDIDATE_SHA'],
+              'overlays': overlays,
+              'transportSourceUnchanged': True,
+              'dependencyManifestsUnchanged': True,
+              'bundleSha256': hashlib.sha256(bundle.read_bytes()).hexdigest(),
+              'executedAgainstVenue': False,
+          }
+          (bundle.parent / 'history-worker-manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
+          print(json.dumps(manifest))
+          PY
       - name: Recheck build inputs and assemble review artifact
         shell: bash
         run: |
@@ -109,5 +174,7 @@ jobs:
             ${{ runner.temp }}/hp-data-runtime.tgz
             ${{ runner.temp }}/hp-data-runtime.sha256
             ${{ runner.temp }}/hp-data-link-manifest.json
+            ${{ runner.temp }}/history-sync.cjs
+            ${{ runner.temp }}/history-worker-manifest.json
           if-no-files-found: error
           retention-days: 14

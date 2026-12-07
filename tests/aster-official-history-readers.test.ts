@@ -188,3 +188,47 @@ test("same order ID from a different symbol does not transfer explicit strategy 
   assert.notEqual(entries[0].strategyId, "HYPE");
   assert.notEqual(entries[0].attribution?.evidence, "explicit");
 });
+
+
+test("breakeven exits keep exit count and win-rate without spool attribution", async () => {
+  for (const positionSide of ["LONG", "SHORT", "BOTH"]) {
+    await withFiles(async paths => {
+      const entrySide = positionSide === "SHORT" ? "SELL" : "BUY";
+      const exitSide = entrySide === "BUY" ? "SELL" : "BUY";
+      const rows = [
+        { side: entrySide, price: 100, pnl: 0 },
+        { side: exitSide, price: 100, pnl: 0 },
+        { side: entrySide, price: 100, pnl: 0 },
+        { side: exitSide, price: positionSide === "SHORT" ? 90 : 110, pnl: 10 },
+      ].map((row, index) => fill(String(index + 1), {
+        orderId: String(8_000_000 + index), positionSide, side: row.side,
+        price: row.price, quoteQuantity: row.price, realizedPnl: row.pnl,
+        time: NOW - 5000 + index * 1000, executedAt: new Date(NOW - 5000 + index * 1000).toISOString(),
+      }));
+      writeFileSync(paths.historyPath, JSON.stringify(snapshot(rows)));
+      const analytics = await loadLivePerformanceAnalytics({ ...paths, now: NOW });
+      assert.equal(analytics.totals.exitCount, 2, positionSide);
+      assert.equal(analytics.totals.wins, 1, positionSide);
+      assert.equal(analytics.totals.winRatePct, 50, positionSide);
+      assert.equal(analytics.trades.find(row => row.id === "2")?.eventType, "EXIT_FILL", positionSide);
+      assert.equal(analytics.trades.find(row => row.id === "1")?.eventType, "ENTRY_FILL", positionSide);
+      assert.ok(analytics.trades.every(row => row.attributed === false && row.logic === "UNATTRIBUTED"), positionSide);
+    });
+  }
+});
+
+test("non-stable commission is not treated as an equal USD amount", async () => {
+  await withFiles(async paths => {
+    writeFileSync(paths.historyPath, JSON.stringify(snapshot([
+      fill("1", { commissionAsset: "BNB", commission: 0.25 }),
+      fill("2", { orderId: "12", commissionAsset: "USDT", commission: 0.1,
+        side: "SELL", realizedPnl: 10, price: 110, quoteQuantity: 110,
+        time: NOW - 1500, executedAt: new Date(NOW - 1500).toISOString() }),
+    ])));
+    const analytics = await loadLivePerformanceAnalytics({ ...paths, now: NOW });
+    assert.equal(analytics.trades.find(row => row.id === "1")?.commissionUsd, 0);
+    assert.equal(analytics.totals.commissionUsd, 0.1);
+    assert.equal(analytics.totals.netPnlUsd, 9.9);
+    assert.equal(analytics.sourceIncomplete, true);
+  });
+});

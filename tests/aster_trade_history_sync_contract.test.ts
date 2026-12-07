@@ -185,3 +185,25 @@ test("wrong-symbol and future-time responses cannot publish a new snapshot", asy
     }
   });
 });
+
+
+test("successful acquisition uses completion time even when sequential reads exceed one minute", async () => {
+  await withSyncFixture(async ({ mod, targetPath, statusPath }) => {
+    let clock = 1000;
+    await mod.syncAsterTradeHistorySnapshot({
+      client: { getUserTrades: async (symbol: string) => {
+        clock += 31_000;
+        return [{ ...rawFill(1, symbol), time: clock }];
+      } },
+      symbols: ["BTCUSDT", "HYPEUSDT"], targetPath, statusPath, now: () => clock,
+    });
+    const saved = JSON.parse(readFileSync(targetPath, "utf8"));
+    const status = JSON.parse(readFileSync(statusPath, "utf8"));
+    assert.equal(saved.acquisitionStartedAt, new Date(1000).toISOString());
+    assert.equal(saved.generatedAt, new Date(63_000).toISOString());
+    assert.equal(status.checkedAt, saved.generatedAt);
+    assert.equal(status.acquisitionStartedAt, saved.acquisitionStartedAt);
+    assert.equal(saved.entries.length, 2);
+    assert.equal(Math.max(...saved.entries.map((row: { time: number }) => row.time)), 63_000);
+  });
+});
