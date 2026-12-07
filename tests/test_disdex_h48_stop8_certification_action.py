@@ -16,6 +16,18 @@ GOAL = "e5d30409-7420-4347-bdbc-95ba4bb5a790"
 
 
 class H48Stop8CertificateTransportTests(unittest.TestCase):
+    def test_preactivation_binds_fixed_v4_retry_release_and_its_ci(self):
+        with patch.object(transport, "verify_runtime_ci") as ci, \
+             patch.object(transport, "verified_source_digest", return_value="a" * 64) as files:
+            proof = transport.read_companion_v4_proof("github", "12345")
+        self.assertEqual(proof["sourceSha"], "c23a63e8e89c9869869c42de1df0a90d9261b23b")
+        ci.assert_called_once_with("github", "12345", proof["sourceSha"])
+        self.assertEqual(set(proof["files"]), set(transport.V4_FILES))
+        self.assertIn("lib/v12-v4-hype-shadow-peer.ts", proof["files"])
+        self.assertTrue(all(call.args[1] == proof["sourceSha"] for call in files.call_args_list))
+        with self.assertRaisesRegex(ValueError, "H48_COMPATIBLE_V4_CI_REQUIRED"):
+            transport.read_companion_v4_proof("github", "")
+
     def test_metadata_normalization_uses_exact_git_blob_bytes(self):
         path = "scripts/disdex-hype-h48-native-live.ts"
         raw = b"approved source\n"

@@ -30,6 +30,9 @@ on:
       runtime_ci_run_id:
         description: Successful Owner Goal Candidate CI for the staged runtime
         required: true
+      v4_companion_ci_run_id:
+        description: Successful Candidate CI for the exact V4 companion, required for preactivate
+        required: false
       mode:
         description: Root proof operation without order activation
         type: choice
@@ -84,6 +87,7 @@ jobs:
           H48_GOAL_ID: ${{ inputs.goal_id }}
           H48_CONTROL_CI: ${{ inputs.ci_run_id }}
           H48_RUNTIME_CI: ${{ inputs.runtime_ci_run_id }}
+          H48_V4_COMPANION_CI: ${{ inputs.v4_companion_ci_run_id }}
           H48_MODE: ${{ inputs.mode }}
           H48_GITHUB_TOKEN: ${{ github.token }}
           H48_OWNER_BRIDGE: ${{ secrets.DISDEX_HP_APPROVAL_BRIDGE_SECRET }}

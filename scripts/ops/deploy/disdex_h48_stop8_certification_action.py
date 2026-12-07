@@ -20,6 +20,7 @@ from disdex_h48_stop8_preactivation import V4_FILES
 SCOPE = "HYPE_TREND_LONG"
 OPERATION = "HYPE_STABLE4_H48_STOP8_LIVE"
 POLICY = "H48_R4_RESIDENT_STOP8"
+V4_COMPANION_SHA = "c23a63e8e89c9869869c42de1df0a90d9261b23b"
 STAGING = "/var/lib/disdex/unified-deploy/h48-stop8-certificate-staging"
 SHA = r"[a-f0-9]{40}"
 DIGEST = r"[a-f0-9]{64}"
@@ -84,6 +85,13 @@ def verified_source_digest(token, runtime, path):
     return digest(source)
 
 
+def read_companion_v4_proof(token, ci_run):
+    run = check(ci_run, RUN, "H48_COMPATIBLE_V4_CI_REQUIRED")
+    verify_runtime_ci(token, run, V4_COMPANION_SHA)
+    return {"sourceSha": V4_COMPANION_SHA,
+            "files": {path: verified_source_digest(token, V4_COMPANION_SHA, path) for path in V4_FILES}}
+
+
 def load_campaign(root, control, goal_id):
     actual = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
     require(actual == control, "H48_STOP8_CONTROL_SHA_MISMATCH")
@@ -128,7 +136,7 @@ def main(env):
         for path in ("scripts/disdex-hype-h48-stop8-issue-certificate.ts",
                      "scripts/disdex-hype-h48-native-live.ts")
     ] if mode == "publish" else []
-    v4_files = ({path: verified_source_digest(env["H48_GITHUB_TOKEN"], runtime, path) for path in V4_FILES}
+    v4_proof = (read_companion_v4_proof(env["H48_GITHUB_TOKEN"], env.get("H48_V4_COMPANION_CI"))
                 if mode == "preactivate" else {})
     installer = Path(__file__).with_name("disdex_h48_stop8_native_unit.py").read_text(encoding="utf-8")
 
@@ -223,7 +231,7 @@ def main(env):
                 script = PREACTIVATION_FILES[0] if preactivation else SHADOW_RECOVERY
                 result = json.loads(remote([
                     "python3", "-B", stage + "/" + script,
-                    runtime, plan_hash, json.dumps(v4_files) if preactivation else run,
+                    runtime, plan_hash, json.dumps(v4_proof) if preactivation else run,
                 ], capture=True, timeout=360).stdout)
                 times = result.get("completedCycleTimestamps")
                 expected = "H48_STOP8_NATIVE_PREACTIVATION_PASS" if preactivation else "HYPE_SHADOW_READ_TIMEOUT_RECOVERY_PASS"

@@ -36,6 +36,13 @@ class H48PreactivationTest(unittest.TestCase):
                 stage.preactivate(SHA, PLAN, {})
             systemctl.assert_not_called()
 
+    def test_active_predecessor_v4_cannot_satisfy_repaired_release_pin(self):
+        with patch.object(stage, "active_units", return_value={f"disdex-v12-v4@{OLD}.service"}), \
+             patch.object(stage, "running_snapshot") as running:
+            with self.assertRaisesRegex(ValueError, "H48_COMPATIBLE_V4_SHA_MISMATCH"):
+                stage.check_readiness(SHA, PLAN, {"sourceSha": SHA})
+            running.assert_not_called()
+
     def test_three_actual_cycles_leave_native_active_and_grant_absent(self):
         with patch.object(stage, "check_readiness", return_value="d" * 64), \
              patch.object(stage, "verify_hype_units"), patch.object(stage, "initialize_journal"), \
