@@ -51,6 +51,18 @@ class V4IndividualCommitTest(unittest.TestCase):
             self.assertIn(f"{key}={value}", launch)
         self.assertIn("V12_V4_ORDERS_ENABLED=true", launch)
         self.assertIn(f"BindReadOnlyPaths={commit.gate.H48_RUNTIME_EVIDENCE_ROOT}:{commit.gate.H48_PRIVATE_EVIDENCE_ROOT}", raw)
+        self.assertIn("DISDEX_SHARED_KILL_SWITCH_FILE=/var/lib/disdex/shared/kill-switch.json", launch)
+
+    def test_staged_v4_hold_uses_the_exact_error_handled_before_entry(self):
+        base = b"""export class SharedKillSwitchActiveError extends Error {}
+export async function assertSharedKillSwitchAllowsNewEntry(env: NodeJS.ProcessEnv = process.env) {
+  return await readSharedKillSwitch(env);
+}
+"""
+        overlay = commit.gate.build_common_kill_switch_overlay(
+            base, runner=commit.RUNNER, permit_module_path="/etc/disdex/verified-permit.ts").decode()
+        self.assertIn("if (state.active && !scopedPermit) throw new SharedKillSwitchActiveError", overlay)
+        self.assertIn("await hasValidRunnerOrderPermit", overlay)
 
     def test_root_requires_the_active_exact_claim_during_order_commit(self):
         now = 1_800_000_000_000
