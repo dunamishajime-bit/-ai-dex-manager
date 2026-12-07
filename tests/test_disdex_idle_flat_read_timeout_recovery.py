@@ -1,12 +1,18 @@
 import unittest
 from pathlib import Path
 import sys
+from urllib.error import HTTPError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/ops/deploy"))
 import disdex_idle_flat_read_timeout_recovery as repair
+import disdex_idle_flat_read_timeout_recovery_action as transport
 
 
 class IdleFlatReadRecoveryTest(unittest.TestCase):
+    def test_transport_failure_does_not_echo_the_private_url_or_response(self):
+        error = HTTPError("https://example.test/private", 503, "private response", {}, None)
+        self.assertEqual(transport.safe_error(error), "IDLE_RECOVERY_HTTP_503")
+
     def setUp(self):
         self.state = {
             "schema": "disdex-idle-priority-state/v2", "runtimeSha": repair.RUNTIME,

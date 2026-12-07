@@ -8,6 +8,7 @@ import shlex
 import subprocess
 import sys
 import tempfile
+from urllib.error import HTTPError, URLError
 
 from disdex_idle_flat_read_timeout_recovery import STAGING, load_plan
 from disdex_q102_flat_pending_recovery_action import GOAL, STAGE
@@ -19,6 +20,19 @@ from disdex_v4_scoped_certification_action import (
 ROOT_FILES = ("disdex_idle_flat_read_timeout_recovery.py", "disdex_runner_scoped_order_enable.py",
               "disdex_stable4_dd30_monitor_cutover.py", "disdex_v4_companion_dd.py",
               "disdex_stable4_live_dd_prepare.py", "disdex_owner_approval.py", "disdex_deployment_contract.py")
+
+
+def safe_error(error):
+    if isinstance(error, HTTPError):
+        return f"IDLE_RECOVERY_HTTP_{error.code}"
+    if isinstance(error, (TimeoutError, subprocess.TimeoutExpired)):
+        return "IDLE_RECOVERY_TRANSPORT_TIMEOUT"
+    if isinstance(error, URLError):
+        return "IDLE_RECOVERY_NETWORK_FAILURE"
+    if isinstance(error, subprocess.CalledProcessError):
+        return f"IDLE_RECOVERY_SUBPROCESS_EXIT_{error.returncode}"
+    message = str(error)
+    return message if re.fullmatch(r"[A-Z][A-Z_0-9]{3,110}", message) else "IDLE_TIMEOUT_RECOVERY_ACTION_BLOCKED"
 
 
 def main(env):
@@ -42,6 +56,7 @@ def main(env):
     require(is_monitor_binding_goal("bind-dd", goal) and goal.get("executionPlanSha256") == plan_hash
             and goal.get("runtimeSourceSha") == plan["runtimeSha"], "IDLE_RECOVERY_PURPOSE_MISMATCH")
     verify_runtime_ci(env["GITHUB_TOKEN"], ci, candidate)
+    print("IDLE_RECOVERY_EXACT_CANDIDATE_VERIFIED", flush=True)
 
     def bridge(action, **body):
         result = api_json(f"https://{HOST}/api/system/deploy-approval", env["DISDEX_OWNER_BRIDGE"],
@@ -52,6 +67,7 @@ def main(env):
     record = bridge("get_goal_status")["approval"]
     require(record.get("status") == "APPROVED" and not record.get("goalActiveClaim")
             and is_monitor_binding_goal("bind-dd", record.get("goal", {})), "IDLE_RECOVERY_OWNER_GOAL_NOT_READY")
+    print("IDLE_RECOVERY_OWNER_GOAL_READY", flush=True)
     ident = hash_bytes(f"idle-timeout:{run}:{attempt}".encode())[:32]
     packet = str(STAGING / ident)
     with tempfile.TemporaryDirectory(prefix="idle-recovery-") as folder:
@@ -70,6 +86,7 @@ def main(env):
         payload["plan.json"] = plan_raw
         remote(["python3", "-c", STAGE, packet],
                json.dumps({name: base64.b64encode(raw).decode("ascii") for name, raw in payload.items()}).encode())
+        print("IDLE_RECOVERY_ROOT_PACKET_STAGED", flush=True)
         claimed = succeeded = False
         try:
             try:
@@ -83,6 +100,7 @@ def main(env):
                 raise
             require(claim.get("candidateSha") == candidate and claim.get("signedPlanSha256") == plan_hash
                     and claim.get("runId") == run and claim.get("ordersEnabled") is False, "IDLE_RECOVERY_CLAIM_MISMATCH")
+            print("IDLE_RECOVERY_EXACT_OWNER_CLAIM_ACTIVE", flush=True)
             token = check(claim.get("token"), r"[A-Za-z0-9+/]{1,16382}={0,2}", "IDLE_RECOVERY_TOKEN_INVALID")
             result = json.loads(remote(["python3", "-B", packet + "/" + ROOT_FILES[0], ident, candidate, mode],
                                        token.encode("ascii"), timeout=335, capture=True).stdout)
@@ -108,5 +126,4 @@ if __name__ == "__main__":
     try:
         main(os.environ)
     except Exception as error:
-        message = str(error)
-        sys.exit(message if re.fullmatch(r"[A-Z][A-Z_0-9]{3,110}", message) else "IDLE_TIMEOUT_RECOVERY_ACTION_BLOCKED")
+        sys.exit(safe_error(error))
