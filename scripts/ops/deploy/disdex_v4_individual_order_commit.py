@@ -70,15 +70,23 @@ def plan_from_packet(packet):
 
 def claim(control, campaign_sha, run, active):
     value = json.loads(read_trusted(OWNER_STORE, 8_000_000, owners=(0, 1000)))
-    row = next((row for row in value if row.get("id") == GOAL), {})
+    rows = [row for row in value if row.get("id") == GOAL]
+    require(len(rows) == 1, "V4_ORDER_OWNER_GOAL_NOT_UNIQUE")
+    row = rows[0]
     goal = row.get("goal") or {}
-    require(row.get("status") == "APPROVED" and goal.get("kind") == "RESTORE_RUNNER_LIVE"
+    status = "DISPATCHED" if active else "APPROVED"
+    require(row.get("status") == status and goal.get("kind") == "RESTORE_RUNNER_LIVE"
             and goal.get("operation") == OPERATION and goal.get("scope") == goal.get("subject") == RUNNER
             and goal.get("ordersEnabled") is True, "V4_ORDER_OWNER_GOAL_NOT_APPROVED")
     if active:
         lease = row.get("goalActiveClaim") or {}
+        claimed_at = lease.get("claimedAt")
         require(lease.get("candidateSha") == control and lease.get("planSha256") == campaign_sha
-                and lease.get("runId") == run and lease.get("ordersEnabled") is True, "V4_ORDER_OWNER_CLAIM_CHANGED")
+                and lease.get("runId") == run and lease.get("ordersEnabled") is True
+                and type(claimed_at) is int and 0 <= gate._now_ms() - claimed_at <= 300_000,
+                "V4_ORDER_OWNER_CLAIM_CHANGED")
+    else:
+        require(not row.get("goalActiveClaim"), "V4_ORDER_OWNER_CLAIM_CHANGED")
 
 
 def current_authority(plan, bundle):
