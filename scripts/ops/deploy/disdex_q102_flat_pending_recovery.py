@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import time
 
 import disdex_runner_scoped_order_enable as gate
 import disdex_stable4_dd30_monitor_cutover as monitor
@@ -114,6 +115,19 @@ def existing_authority(target, unit, expected_hold):
     return digest(permit_raw), digest(activation_raw)
 
 
+def quiesce_failed_unit(unit, plan):
+    deadline = time.monotonic() + 45
+    while True:
+        require_pending(read_trusted(STATE, 2_000_000, owners=(0, 1000)), plan)
+        state = monitor.unit_state(unit)
+        if (state[0] in ("failed", "inactive") or state == ("activating", "auto-restart")) \
+                and monitor.unit_property(unit, "MainPID") == "0":
+            monitor.stop_unit(unit)
+            return
+        require(time.monotonic() < deadline, "Q102_REPAIR_DAEMON_DID_NOT_QUIESCE")
+        time.sleep(1)
+
+
 def recover(stage, control, token, apply):
     plan_raw = read_trusted(stage / "plan.json", 32_768)
     plan = load_plan(plan_raw)
@@ -133,8 +147,7 @@ def recover(stage, control, token, apply):
     if apply:
         # Stop only the affected unit to keep its preflight from racing the state backup.
         # A failed proof keeps the unit stopped with its original order authority intact.
-        require(monitor.unit_property(unit, "MainPID") == "0", "Q102_REPAIR_DAEMON_ALREADY_RUNNING")
-        monitor.stop_unit(unit)
+        quiesce_failed_unit(unit, plan)
         require_pending(read_trusted(STATE, 2_000_000, owners=(0, 1000)), plan)
         require(existing_authority(target, unit, hold) == authority, "Q102_REPAIR_EXISTING_AUTHORITY_CHANGED")
         evidence(stage, release, target, True)
