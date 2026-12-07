@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import re
+import stat
 import subprocess
 import sys
 import time
@@ -47,6 +48,37 @@ def require_pending(raw, plan):
             and pending.get("side") == "SELL"
             and pending.get("lastError") == "Q102_RECONCILED_RESULT_IDENTITY_MISMATCH",
             "Q102_REPAIR_INCIDENT_NOT_CURRENT")
+
+
+def require_recovered_state(raw, archived, plan):
+    require_pending(archived, plan)
+    prior = json.loads(archived)
+    pending = prior.pop("pending")
+    current = json.loads(raw)
+    completion = current.get("lastReconciledAt")
+    updated = current.get("updatedAt")
+    require(type(completion) is int and type(updated) is int
+            and type(pending.get("createdAt")) is int and type(pending.get("referenceTs")) is int
+            and pending["createdAt"] <= completion <= updated <= gate._now_ms()
+            and isinstance(pending.get("idempotencyKey"), str) and pending["idempotencyKey"],
+            "Q102_REPAIR_COMPLETION_TIMESTAMPS_INVALID")
+    prior.update(lastCompletedIdempotencyKey=pending["idempotencyKey"],
+                 lastProcessedReferenceTs=max(prior.get("lastProcessedReferenceTs") or 0, pending["referenceTs"]),
+                 lastReconciledAt=completion, updatedAt=updated)
+    require(prior == current, "Q102_REPAIR_RECOVERED_STATE_MISMATCH")
+
+
+def archived_pending(plan):
+    directory = STATE.parent / "recovery-archive"
+    meta = directory.lstat()
+    require(stat.S_ISDIR(meta.st_mode) and meta.st_uid in (0, 1000) and not meta.st_mode & 0o077,
+            "Q102_REPAIR_ARCHIVE_UNTRUSTED")
+    pattern = "*-" + plan["runtimeSha"][:12] + "-pending-recovery.json"
+    for path in sorted(directory.glob(pattern), reverse=True)[:32]:
+        raw = read_trusted(path, 2_000_000)
+        if digest(raw) == plan["pendingStateSha256"]:
+            return raw
+    raise ValueError("Q102_REPAIR_ORIGINAL_ARCHIVE_NOT_FOUND")
 
 
 def validate_receipt(value, applied):
@@ -115,6 +147,18 @@ def existing_authority(target, unit, expected_hold):
     return digest(permit_raw), digest(activation_raw)
 
 
+def authority_after_recovery(target, unit, hold):
+    # The signed DD observer may publish one unreconciled mark during Aster
+    # contention. Wait briefly for a new reconciled mark, retaining all gates.
+    for attempt in range(13):
+        try:
+            return existing_authority(target, unit, hold)
+        except ValueError as error:
+            if str(error) != "LIVE_DD_LEDGER_NOT_RECONCILED" or attempt == 12:
+                raise
+            time.sleep(2)
+
+
 def quiesce_failed_unit(unit, plan):
     deadline = time.monotonic() + 45
     while True:
@@ -135,32 +179,47 @@ def recover(stage, control, token, apply):
     unit = gate.RUNNER_SPECS[RUNNER]["unit_template"].format(sha=target)
     hold = plan["killSwitchSha256"]
     read_trusted(OWNER_KEY, 16_384)
-    verify(token, OWNER_KEY, gate.REPO, control, "FULL_PROJECT", gate.OWNER, digest(plan_raw),
-           nonce_dir=ROOT / "nonces" if apply else None, orders_enabled=False)
+    authorization = verify(token, OWNER_KEY, gate.REPO, control, "FULL_PROJECT", gate.OWNER, digest(plan_raw),
+                           nonce_dir=ROOT / "nonces" if apply else None, orders_enabled=False)
     gate._validate_candidate_source(target)
     release = gate.RELEASE_ROOT / target
     require(release.resolve() == release and monitor.unit_property(unit, "WorkingDirectory") == str(release),
             "Q102_REPAIR_RELEASE_MISMATCH")
-    require_pending(read_trusted(STATE, 2_000_000, owners=(0, 1000)), plan)
-    authority = existing_authority(target, unit, hold)
-    evidence(stage, release, target, False)
-    if apply:
+    raw = read_trusted(STATE, 2_000_000, owners=(0, 1000))
+    resumed = apply and not json.loads(raw).get("pending")
+    authority = authority_after_recovery(target, unit, hold) if resumed else existing_authority(target, unit, hold)
+    if resumed:
+        require_recovered_state(raw, archived_pending(plan), plan)
+        require(monitor.unit_property(unit, "MainPID") == "0"
+                and monitor.unit_property(unit, "ActiveState") in ("inactive", "failed"),
+                "Q102_REPAIR_RESUME_UNIT_NOT_STOPPED")
+        for _ in range(3):
+            gate._safe_flat_get(release)
+        require(read_trusted(STATE, 2_000_000, owners=(0, 1000)) == raw, "Q102_REPAIR_STATE_CHANGED")
+    else:
+        require_pending(raw, plan)
+        evidence(stage, release, target, False)
+    if apply and not resumed:
         # Stop only the affected unit to keep its preflight from racing the state backup.
         # A failed proof keeps the unit stopped with its original order authority intact.
         quiesce_failed_unit(unit, plan)
         require_pending(read_trusted(STATE, 2_000_000, owners=(0, 1000)), plan)
         require(existing_authority(target, unit, hold) == authority, "Q102_REPAIR_EXISTING_AUTHORITY_CHANGED")
         evidence(stage, release, target, True)
-        require(existing_authority(target, unit, hold) == authority, "Q102_REPAIR_EXISTING_AUTHORITY_CHANGED")
+    if apply:
+        require(authority_after_recovery(target, unit, hold) == authority, "Q102_REPAIR_EXISTING_AUTHORITY_CHANGED")
+        require(not monitor.run(SYSTEMCTL, "list-units", "--type=service", "--state=active,activating",
+                                "--plain", "--no-legend", "disdex-quality102-causal-v1@*.service"),
+                "Q102_REPAIR_OTHER_WRITER_ACTIVE")
+        require(gate._now_ms() < authorization["expiresAt"] * 1000, "Q102_REPAIR_TOKEN_EXPIRED_BEFORE_START")
         monitor.run(SYSTEMCTL, "start", "--no-block", unit, timeout=30)
     return {"status": "Q102_FLAT_PENDING_REPAIR_STARTED" if apply else "Q102_FLAT_PENDING_REPAIR_PREFLIGHT_PASS",
-            "sourceSha": target, "ordersEnabled": False, "existingAuthorityPreserved": True,
+            "sourceSha": target, "ordersEnabled": False, "existingAuthorityPreserved": True, "resumedAfterRecovery": resumed,
             **dict.fromkeys(COUNTERS, 0)}
 
 
 if __name__ == "__main__":
     import fcntl
-    import stat
 
     try:
         packet, control, mode = sys.argv[1:]
