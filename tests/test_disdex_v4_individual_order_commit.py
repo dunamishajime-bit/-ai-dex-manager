@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import sys
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/ops/deploy"))
 import disdex_v4_individual_order_commit as commit
@@ -37,3 +38,26 @@ class V4IndividualCommitTest(unittest.TestCase):
         self.assertTrue(commit.valid_ready_tick({"status": "no-change", "reason": "V4_NO_SIGNAL"}))
         for status in ("manual-review", "locked", "blocked", "failed"):
             self.assertFalse(commit.valid_ready_tick({"status": status, "reason": "SOME_BLOCKER"}))
+
+    def test_root_requires_the_active_exact_claim_during_order_commit(self):
+        now = 1_800_000_000_000
+        goal = {"kind": "RESTORE_RUNNER_LIVE", "operation": commit.OPERATION,
+                "scope": commit.RUNNER, "subject": commit.RUNNER, "ordersEnabled": True}
+        lease = {"candidateSha": "a" * 40, "planSha256": "b" * 64,
+                 "runId": "123", "ordersEnabled": True, "claimedAt": now - 2_000}
+        row = {"id": commit.GOAL, "goal": goal, "status": "DISPATCHED", "goalActiveClaim": lease}
+
+        with patch.object(commit, "read_trusted") as read, patch.object(commit.gate, "_now_ms", return_value=now):
+            read.return_value = json.dumps([row]).encode()
+            commit.claim("a" * 40, "b" * 64, "123", True)
+            with self.assertRaisesRegex(ValueError, "V4_ORDER_OWNER_GOAL_NOT_APPROVED"):
+                commit.claim("a" * 40, "b" * 64, "123", False)
+            for change in ({"runId": "124"}, {"ordersEnabled": False}, {"claimedAt": now - 300_001}):
+                read.return_value = json.dumps([{**row, "goalActiveClaim": {**lease, **change}}]).encode()
+                with self.assertRaisesRegex(ValueError, "V4_ORDER_OWNER_CLAIM_CHANGED"):
+                    commit.claim("a" * 40, "b" * 64, "123", True)
+
+            read.return_value = json.dumps([{**row, "status": "APPROVED", "goalActiveClaim": None}]).encode()
+            commit.claim("a" * 40, "b" * 64, "123", False)
+            with self.assertRaisesRegex(ValueError, "V4_ORDER_OWNER_GOAL_NOT_APPROVED"):
+                commit.claim("a" * 40, "b" * 64, "123", True)
