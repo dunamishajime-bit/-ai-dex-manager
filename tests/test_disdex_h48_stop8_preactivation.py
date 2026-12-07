@@ -1,4 +1,5 @@
 import unittest
+from types import SimpleNamespace
 from unittest.mock import call, patch
 
 from scripts.ops.deploy import disdex_h48_stop8_preactivation as stage
@@ -10,6 +11,14 @@ PLAN = "c" * 64
 
 
 class H48PreactivationTest(unittest.TestCase):
+    def test_journal_bootstrap_keeps_root_filesystem_readonly_and_gives_tsx_private_tmp(self):
+        with patch.object(stage, "native_dropin", return_value=["/usr/bin/node"]), \
+             patch.object(stage.subprocess, "run", return_value=SimpleNamespace(returncode=1)) as run:
+            with self.assertRaisesRegex(ValueError, "H48_SIGNED_JOURNAL_INITIALIZATION_FAILED"):
+                stage.initialize_journal(SHA, PLAN)
+        self.assertIn("--property=ProtectSystem=strict", run.call_args.args[0])
+        self.assertIn("--property=PrivateTmp=yes", run.call_args.args[0])
+
     def test_native_tick_requires_current_process_and_completed_native_cycle(self):
         unit = f"disdex-hype-long@{SHA}.service"
         tick = {

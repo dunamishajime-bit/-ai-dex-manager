@@ -159,7 +159,7 @@ def initialize_journal(source, plan):
             "/usr/bin/systemd-run", "--quiet", "--wait", "--pipe", "--collect",
             f"--unit=disdex-h48-journal-init-{source}", "--uid=deploy", "--gid=deploy",
             f"--working-directory={release}", "--property=RuntimeMaxSec=55s",
-            "--property=ProtectSystem=strict", "--property=NoNewPrivileges=true",
+            "--property=ProtectSystem=strict", "--property=NoNewPrivileges=true", "--property=PrivateTmp=yes",
             f"--property=ReadWritePaths={journal.parent} /var/lib/disdex/shared",
             *[f"--property=EnvironmentFile={path}" for path in env_files],
             "--", *command, "--initialize-journal",

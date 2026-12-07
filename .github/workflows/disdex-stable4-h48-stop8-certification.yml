@@ -1,4 +1,4 @@
-name: DisDex HYPE H48 STOP8 certificate-only Root gates
+name: DisDex HYPE H48 STOP8 scoped Root gates
 
 on:
   pull_request:
@@ -7,12 +7,15 @@ on:
       - 'scripts/ops/deploy/disdex_h48_stop8_certification_action.py'
       - 'scripts/ops/deploy/disdex_h48_stop8_native_unit.py'
       - 'scripts/ops/deploy/disdex_h48_stop8_preactivation.py'
+      - 'scripts/ops/deploy/disdex_h48_stop8_permit*'
+      - 'scripts/ops/deploy/build-h48-stop8-permit.sh'
       - 'scripts/ops/deploy/disdex_hype_shadow_timeout_recovery.py'
       - 'scripts/ops/deploy/disdex_runner_scoped_order_enable.py'
       - 'scripts/ops/deploy/disdex_stable4_live_dd_prepare.py'
       - 'tests/test_disdex_h48_stop8_certification_action.py'
       - 'tests/test_disdex_h48_stop8_native_unit.py'
       - 'tests/test_disdex_h48_stop8_preactivation.py'
+      - 'tests/test_disdex_h48_stop8_permit_commit.py'
       - 'tests/test_disdex_hype_shadow_timeout_recovery.py'
       - 'scripts/disdex-hype-h48-stop8-issue-certificate.ts'
       - 'lib/hype-h48-stop8-certificate-*.ts'
@@ -31,12 +34,12 @@ on:
         description: Successful Owner Goal Candidate CI for the staged runtime
         required: true
       v4_companion_ci_run_id:
-        description: Successful Candidate CI for the exact V4 companion, required for preactivate
+        description: Successful Candidate CI for the exact V4 companion, required for preactivate and permit-activate
         required: false
       mode:
-        description: Root proof operation without order activation
+        description: Root proof operation or separately signed scoped HYPE permit activation
         type: choice
-        options: [preflight, publish, permit-preflight, prepare-unit, bind-dd, preactivate, recover-shadow-timeout]
+        options: [preflight, publish, permit-preflight, prepare-unit, bind-dd, preactivate, permit-activate, recover-shadow-timeout]
         default: preflight
 
 permissions:
@@ -59,7 +62,16 @@ jobs:
           python3 -B -m unittest discover -s tests -p test_disdex_h48_stop8_certification_action.py -v
           python3 -B -m unittest discover -s tests -p test_disdex_h48_stop8_native_unit.py -v
           python3 -B -m unittest discover -s tests -p test_disdex_h48_stop8_preactivation.py -v
+          python3 -B -m unittest discover -s tests -p test_disdex_h48_stop8_permit_commit.py -v
           python3 -B -m unittest discover -s tests -p test_disdex_hype_shadow_timeout_recovery.py -v
+      - name: Checkout pinned HYPE permit verifier source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 83e0e60b73f7722e5956d24ddc28f75c512f6ab5
+          path: h48-verified-source
+          persist-credentials: false
+      - name: Build the permit verifier and test exact source contract
+        run: bash scripts/ops/deploy/build-h48-stop8-permit.sh test
   certificate-only:
     if: >-
       github.event_name == 'workflow_dispatch' &&
@@ -81,7 +93,17 @@ jobs:
           ref: ${{ inputs.candidate_sha }}
           path: owner-plan-candidate
           persist-credentials: false
-      - name: Run the signed H48 STOP8 issuer or permit preflight
+      - name: Checkout pinned HYPE permit verifier source
+        if: inputs.mode == 'permit-activate'
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 83e0e60b73f7722e5956d24ddc28f75c512f6ab5
+          path: h48-verified-source
+          persist-credentials: false
+      - name: Build the exact permit verifier before loading production credentials
+        if: inputs.mode == 'permit-activate'
+        run: bash scripts/ops/deploy/build-h48-stop8-permit.sh
+      - name: Run the signed H48 STOP8 Root transaction
         env:
           H48_CONTROL_SHA: ${{ inputs.candidate_sha }}
           H48_GOAL_ID: ${{ inputs.goal_id }}
