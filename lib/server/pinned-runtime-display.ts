@@ -8,6 +8,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { loadReadOnlyRunnerPins } from "@/lib/server/read-only-runner-pin-telemetry";
 import type { RunnerPin, RunnerPinId } from "@/lib/server/runner-pin-manifest";
+import { nativeDisplayPaths, validateNativeDisplayEvidence } from "@/lib/server/pinned-native-runtime-display";
 
 const exec = promisify(execFile);
 type Obj = Record<string, unknown>;
@@ -26,6 +27,7 @@ const MODE_KEYS = [
   "DISDEX_V52_MONITOR_ONLY","DISDEX_HYPE_ZEC_MODE","DISDEX_IDLE_PRIORITY_MODE",
   "PENGU_DUAL_LS_V2_MONITOR_TICK_PATH","FET_BRK48_SHADOW_STATE_PATH",
   "DISDEX_Q102_RUNTIME_SHA","DISDEX_HYPE_ZEC_STATE_PATH","DISDEX_IDLE_PRIORITY_STATE_PATH",
+  "DISDEX_H48_MODE","DISDEX_H48_RUNTIME_SHA",
 ];
 const ALLOW = new Set([...NUMERIC,...MODE_KEYS]);
 export function displayEnvironment(raw: Buffer): Record<string,string> {
@@ -47,6 +49,8 @@ export type PinnedDisplayObservation = {
   safetyState?: string; healthReason?: string; error?: string;
   monitorOnly: boolean; processActive: boolean;
   env: Record<string,string>; monitorState?: Obj;
+  // Internal routing only; never part of the public runtime-lineage contract.
+  nativeEvidenceChecked?: boolean;
 };
 
 export function monitorEvidencePath(id: RunnerPinId, pin: RunnerPin, env: Record<string,string>): string | undefined {
@@ -112,24 +116,60 @@ export async function observePinnedDisplay(id: RunnerPinId, pin: RunnerPin, now=
     if(props.ActiveState!=="active" || props.SubState!=="running" || !Number.isInteger(pid) || pid<=0) return {...base,safetyState:"STOPPED",healthReason:"Runner停止中（発注可否は未認証）"};
     if(props.WorkingDirectory!==pin.releaseRoot || await readlink("/proc/"+pid+"/cwd")!==pin.releaseRoot) throw new Error("PINNED_DISPLAY_PROCESS_MISMATCH");
     const env=displayEnvironment(await readFile("/proc/"+pid+"/environ"));
-    const processBase={...base,runtimeSha:pin.sha,mainPid:pid,processActive:true,env};
+    const nativePaths=nativeDisplayPaths(id);
+    const processBase={...base,runtimeSha:pin.sha,mainPid:pid,processActive:true,env,
+      ...(nativePaths ? {nativeEvidenceChecked:true} : {})};
+    // TSX ticks name their Node child. Membership and cwd must be checked
+    // against this exact running unit, rather than trusting a supplied PID.
+    async function membersFor(raw: Obj) {
+      if (!Number.isSafeInteger(raw.mainPid) || raw.mainPid===pid) return [pid];
+      const cg=props.ControlGroup;
+      if (!cg?.startsWith("/system.slice/") || !cg.endsWith("/"+pin.serviceUnit) || cg.split("/").includes("..")) throw new Error("PINNED_CGROUP_INVALID");
+      const pids=(await readFile("/sys/fs/cgroup"+cg+"/cgroup.procs","utf8")).trim().split(/\s+/).map(Number);
+      if (!pids.includes(pid) || !pids.includes(Number(raw.mainPid)) || await readlink("/proc/"+Number(raw.mainPid)+"/cwd")!==pin.releaseRoot) throw new Error("PINNED_CHILD_PID_MISMATCH");
+      return pids;
+    }
+    async function requireSameProcess() {
+      const after=await exec("systemctl",["show",pin.serviceUnit,"--property=MainPID","--value"],{timeout:4000,maxBuffer:1024});
+      if(Number(after.stdout.trim())!==pid || await readlink("/proc/"+pid+"/cwd")!==pin.releaseRoot) throw new Error("PINNED_PID_CHANGED");
+    }
+    if (nativePaths) {
+      let tick: Obj | undefined;
+      try { tick=await readObject(nativePaths.tick); }
+      catch (error) {
+        // Only a genuinely absent native tick may use the explicit monitor
+        // path below. Unreadable/malformed evidence is not monitor proof.
+        if ((error as NodeJS.ErrnoException).code!=="ENOENT") return {...processBase,
+          safetyState:"STALE",error:"PINNED_NATIVE_TICK_UNAVAILABLE",healthReason:"現行Runnerの判定証跡を照合できません。"};
+      }
+      if (tick && tick.mode!=="MONITOR_ONLY") {
+        try {
+          const members=await membersFor(tick);
+          const [state,heartbeat]=await Promise.all([
+            readObject(nativePaths.state).catch(()=>undefined),
+            readObject(nativePaths.heartbeat).catch(()=>undefined),
+          ]);
+          const evidence=validateNativeDisplayEvidence(id,pin,pid,tick,state,heartbeat,now,members);
+          await requireSameProcess();
+          return {...processBase,...evidence};
+        } catch (error) {
+          const code=error instanceof Error && /^PINNED_NATIVE_[A-Z_]+$/.test(error.message)
+            ? error.message : "PINNED_NATIVE_EVIDENCE_UNVERIFIED";
+          return {...processBase,safetyState:"STALE",error:code,
+            healthReason:"現行Runnerの判定・状態・稼働時刻が未取得または不一致。"};
+        }
+      }
+    }
+    // Routing only: the H48 observer independently verifies its actual
+    // entrypoint, source contract, journal and tick before reporting LIVE.
+    if (id==="HYPE_TREND_LONG" && env.DISDEX_H48_MODE==="LIVE" && env.DISDEX_H48_RUNTIME_SHA===pin.sha) return processBase;
     const path=monitorEvidencePath(id,pin,env);
     if (!path) return processBase;
     try {
       const raw=await readObject(path);
-      // TSX starts a child Node process; a runner-owned tick can truthfully
-      // name that child rather than systemd MainPID. Prove cgroup membership.
-      let members=[pid];
-      if (Number.isInteger(raw.mainPid) && raw.mainPid!==pid) {
-        const cg=props.ControlGroup;
-        if (!cg?.startsWith("/system.slice/") || !cg.endsWith("/"+pin.serviceUnit) || cg.split("/").includes("..")) throw new Error("PINNED_CGROUP_INVALID");
-        const pids=(await readFile("/sys/fs/cgroup"+cg+"/cgroup.procs","utf8")).trim().split(/\s+/).map(Number);
-        if (!pids.includes(pid) || !pids.includes(Number(raw.mainPid)) || await readlink("/proc/"+Number(raw.mainPid)+"/cwd")!==pin.releaseRoot) throw new Error("PINNED_CHILD_PID_MISMATCH");
-        members=pids;
-      }
+      const members=await membersFor(raw);
       const updatedAt=validateMonitorEvidence(id,pin,pid,raw,now,members);
-      const after=await exec("systemctl",["show",pin.serviceUnit,"--property=MainPID","--value"],{timeout:4000,maxBuffer:1024});
-      if(Number(after.stdout.trim())!==pid) throw new Error("PINNED_PID_CHANGED");
+      await requireSameProcess();
       return {...processBase,monitorOnly:true,mode:"MONITOR_ONLY",matchesCurrent:true,updatedAt,
         monitorState:raw,safetyState:"MONITOR_ONLY",healthReason:"現行pin・実プロセス・監視データ一致。新規注文は未許可。"};
     } catch {

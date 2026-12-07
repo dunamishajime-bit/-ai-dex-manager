@@ -1,0 +1,113 @@
+name: DisDex HP VPS Data Link Candidate CI
+
+on:
+  pull_request:
+    paths:
+      - 'app/api/system/operation-summary/route.ts'
+      - 'app/api/system/trade-history/route.ts'
+      - 'lib/aster-official-history-snapshot.ts'
+      - 'lib/disdex-aster-trade-history-sync.ts'
+      - 'lib/server/aster-trade-history.ts'
+      - 'lib/server/live-performance-analytics.ts'
+      - 'lib/server/current-production-runtime.ts'
+      - 'lib/server/pinned-runtime-display.ts'
+      - 'lib/server/pinned-native-runtime-display.ts'
+      - 'lib/server/hype-pinned-tick-observability.ts'
+      - 'scripts/ops/disdex-hp-vps-data-observer.ts'
+      - 'scripts/ops/disdex_hp_data_link_source_guard.py'
+      - 'tests/*history*'
+      - 'tests/hp-*'
+      - 'tests/test_disdex_hp_data_link_source_guard.py'
+      - '.github/workflows/disdex-hp-vps-data-link-ci.yml'
+  push:
+    branches: ['fix/hp-vps-data-link-*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hp-data-candidate-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  candidate:
+    if: github.repository == 'dunamishajime-bit/-ai-dex-manager'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      HP_BASELINE_SHA: 6bd90fcf897b9b5d37b68626624a5a31afc73bb9
+      HP_CANDIDATE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.HP_CANDIDATE_SHA }}
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.HP_BASELINE_SHA }}
+          path: deployed-hp-source
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: candidate/package-lock.json
+      - name: Prove deployed UI, authentication and trading sources are unchanged
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 candidate/scripts/ops/disdex_hp_data_link_source_guard.py \
+            --baseline deployed-hp-source --candidate candidate \
+            --previous-sha "$HP_BASELINE_SHA" --target-sha "$HP_CANDIDATE_SHA" \
+            --output "$RUNNER_TEMP/hp-data-link-manifest.json"
+          python3 -B -m unittest discover -s candidate/tests -p test_disdex_hp_data_link_source_guard.py -v
+      - name: Install candidate dependencies
+        working-directory: candidate
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify data adapters and existing HP contracts
+        working-directory: candidate
+        run: |
+          node node_modules/tsx/dist/cli.mjs --test \
+            tests/aster_trade_history_sync_contract.test.ts \
+            tests/aster-official-history-readers.test.ts \
+            tests/trade-history-fill-dedup.test.ts \
+            tests/hp-navy-operation-flow.test.ts \
+            tests/hp-pinned-runtime-display.test.ts \
+            tests/hp-pinned-native-runtime-display.test.ts \
+            tests/hype-pinned-tick-observability.test.ts \
+            tests/hp-h48-native-observability.test.ts
+          node scripts/ops/disdex-hp-ui-regression-guard.mjs
+          npm run deploy:hp-approval:selftest
+      - name: Build existing HP without a deployment
+        working-directory: candidate
+        run: npm run build
+      - name: Recheck build inputs and assemble review artifact
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 candidate/scripts/ops/disdex_hp_data_link_source_guard.py \
+            --baseline deployed-hp-source --candidate candidate \
+            --previous-sha "$HP_BASELINE_SHA" --target-sha "$HP_CANDIDATE_SHA" \
+            --output "$RUNNER_TEMP/hp-data-link-manifest.json"
+          runtime="$RUNNER_TEMP/hp-data-runtime"
+          install -d -m 0755 "$runtime"
+          cp -a candidate/.next/standalone/. "$runtime/"
+          rm -rf "$runtime/.next/static" "$runtime/public"
+          cp -a candidate/.next/static "$runtime/.next/static"
+          cp -a candidate/public "$runtime/public"
+          printf '%s\n' "$HP_CANDIDATE_SHA" > "$runtime/.disdex-release-sha"
+          cp "$RUNNER_TEMP/hp-data-link-manifest.json" "$runtime/"
+          node --check "$runtime/server.js"
+          tar -C "$runtime" -czf "$RUNNER_TEMP/hp-data-runtime.tgz" .
+          sha256sum "$RUNNER_TEMP/hp-data-runtime.tgz" > "$RUNNER_TEMP/hp-data-runtime.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hp-data-candidate-${{ env.HP_CANDIDATE_SHA }}
+          path: |
+            ${{ runner.temp }}/hp-data-runtime.tgz
+            ${{ runner.temp }}/hp-data-runtime.sha256
+            ${{ runner.temp }}/hp-data-link-manifest.json
+          if-no-files-found: error
+          retention-days: 14

@@ -1,0 +1,63 @@
+import importlib.util
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+MODULE = ROOT / "scripts/ops/disdex_hp_data_link_source_guard.py"
+if not MODULE.exists():
+    MODULE = Path(__file__).with_name("disdex_hp_data_link_source_guard.py")
+spec = importlib.util.spec_from_file_location("hp_source_guard", MODULE)
+guard = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(guard)
+
+
+class HpDataSourceGuardTest(unittest.TestCase):
+    def test_accepts_only_declared_backend_changes(self):
+        before = {"app/page.tsx": "ui", "lib/server/pinned-runtime-display.ts": "old"}
+        after = {**before, "lib/server/pinned-runtime-display.ts": "new",
+                 "lib/aster-official-history-snapshot.ts": "new"}
+        self.assertEqual(guard.validate_changes(before, after),
+                         ["lib/aster-official-history-snapshot.ts", "lib/server/pinned-runtime-display.ts"])
+
+    def test_rejects_frontend_auth_trading_workflows_and_arbitrary_tests(self):
+        for path in ("app/page.tsx", "components/Header.tsx", "app/globals.css", "public/logo.svg",
+                     "lib/server/session-auth.ts", "lib/aster-v3-client.ts", "lib/aster-shared-nonce.ts",
+                     "package-lock.json", ".github/workflows/disdex-hp-approval-ui-production-deploy.yml",
+                     "tests/unrelated.test.ts"):
+            with self.subTest(path=path), self.assertRaisesRegex(ValueError, "OUT_OF_SCOPE"):
+                guard.validate_changes({path: "before"}, {path: "after"})
+
+    def test_rejects_deletions_and_mode_changes_outside_scope(self):
+        with self.assertRaisesRegex(ValueError, "OUT_OF_SCOPE"):
+            guard.validate_changes({"public/logo.svg": "100644 blob abc"}, {})
+        with self.assertRaisesRegex(ValueError, "OUT_OF_SCOPE"):
+            guard.validate_changes({"app/page.tsx": "100644 blob abc"}, {"app/page.tsx": "120000 blob abc"})
+
+    def test_checkout_sha_and_dirty_build_inputs_are_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            def git(*args):
+                return subprocess.check_output(["git", "-C", str(repo), *args], text=True,
+                                               stderr=subprocess.DEVNULL).strip()
+            git("init")
+            (repo / "page.txt").write_text("original", encoding="utf-8")
+            git("add", "page.txt")
+            git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-m", "fixture")
+            sha = git("rev-parse", "HEAD")
+            self.assertEqual(set(guard.tree(repo, sha)), {"page.txt"})
+            with self.assertRaisesRegex(ValueError, "SHA_MISMATCH"):
+                guard.tree(repo, "a" * 40)
+            (repo / "extra.txt").write_text("untracked input", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "NOT_CLEAN"):
+                guard.tree(repo, sha)
+            (repo / "extra.txt").unlink()
+            (repo / "page.txt").write_text("modified input", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "NOT_CLEAN"):
+                guard.tree(repo, sha)
+
+
+if __name__ == "__main__":
+    unittest.main()

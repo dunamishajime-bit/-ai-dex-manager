@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 
-import { loadAsterTradeHistory } from "@/lib/server/aster-trade-history";
+import { loadOfficialHistorySnapshot, historyTimestampIsFresh, type OfficialHistoryObservation } from "@/lib/aster-official-history-snapshot";
 import { HISTORICAL_FILL_LINEAGE_BY_ORDER_ID } from "@/lib/server/historical-fill-lineage";
 import type { TradeHistoryEntry } from "@/lib/server/trade-history-db";
 
@@ -112,6 +112,11 @@ export type LiveLogicSummary = {
 export type LivePerformanceAnalytics = {
   generatedAt: string | null;
   source: "ASTER_OFFICIAL_USER_TRADES";
+  sourceAvailable: boolean;
+  checkedAt: string;
+  historyFresh: boolean;
+  historyComplete: false;
+  sourceIncomplete: boolean;
   attribution: {
     matched: number;
     total: number;
@@ -148,14 +153,14 @@ export type LivePerformanceAnalytics = {
 };
 
 export type LivePerformancePaths = {
+  historyObservation?: OfficialHistoryObservation;
+  now?: number;
   historyPath?: string;
   fillSpoolPath?: string;
   marginGuardPath?: string;
   equityHistoryPath?: string;
 };
 
-const DEFAULT_HISTORY_PATH = process.env.DISDEX_GIT_HISTORY_SNAPSHOT_PATH?.trim()
-  || "/home/deploy/ai-dex-manager/data/trade-history-git.json";
 const DEFAULT_FILL_SPOOL = process.env.DISDEX_TRADE_FILL_NOTIFICATION_SPOOL_PATH?.trim()
   || "/var/lib/disdex/shared/trade-fill-notifications/inbox.jsonl";
 const DEFAULT_MARGIN_GUARD = process.env.DISDEX_MARGIN_GUARD_STATE_PATH?.trim()
@@ -364,18 +369,20 @@ function normalizeEquityHistory(raw: unknown): EquityPoint[] {
 }
 
 export async function loadLivePerformanceAnalytics(paths: LivePerformancePaths = {}): Promise<LivePerformanceAnalytics> {
-  const historyPath = paths.historyPath || DEFAULT_HISTORY_PATH;
+  const now = paths.now ?? Date.now();
   const fillSpoolPath = paths.fillSpoolPath || DEFAULT_FILL_SPOOL;
   const marginGuardPath = paths.marginGuardPath || DEFAULT_MARGIN_GUARD;
   const equityHistoryPath = paths.equityHistoryPath || DEFAULT_EQUITY_HISTORY;
 
-  const [officialHistory, history, fills, marginGuard, equityRaw] = await Promise.all([
-    paths.historyPath ? Promise.resolve(null) : loadAsterTradeHistory(),
-    readJson<HistorySnapshot>(historyPath),
+  const [historyObservation, fills, marginGuard, equityRaw] = await Promise.all([
+    paths.historyObservation ? Promise.resolve(paths.historyObservation)
+      : loadOfficialHistorySnapshot({ path: paths.historyPath, now }),
     readFillEvents(fillSpoolPath),
     readJson<MarginGuardSnapshot>(marginGuardPath),
     readJson<unknown>(equityHistoryPath),
   ]);
+
+  const history = historyObservation.snapshot as HistorySnapshot | null;
 
   const fillByOrderId = new Map<string, FillEvent>();
   for (const [orderId, raw] of Object.entries(HISTORICAL_FILL_LINEAGE_BY_ORDER_ID)) {
@@ -389,7 +396,8 @@ export async function loadLivePerformanceAnalytics(paths: LivePerformancePaths =
   const entries = Array.isArray(history?.entries) ? history!.entries! : [];
   const snapshotTrades = entries.map((row, index): LivePerformanceTrade => {
     const orderId = row.orderId == null ? "" : String(row.orderId);
-    const fill = orderId ? fillByOrderId.get(orderId) : undefined;
+    const candidate = orderId ? fillByOrderId.get(orderId) : undefined;
+    const fill = candidate?.symbol && candidate.symbol !== row.symbol ? undefined : candidate;
     const classified = classifyStrategy(fill);
     const realizedPnlUsd = finite(row.realizedPnl);
     const commissionUsd = Math.max(0, finite(row.commission));
@@ -410,25 +418,10 @@ export async function loadLivePerformanceAnalytics(paths: LivePerformancePaths =
       eventType: String(fill?.eventType || (Math.abs(realizedPnlUsd) > 0 ? "EXIT_FILL" : "FILL")),
       reason: String(fill?.reason || "Aster公式約定"),
       clientOrderId: fill?.clientOrderId ? String(fill.clientOrderId) : null,
-      attributed: Boolean(fill),
+      attributed: Boolean(fill) && classified.logic !== "UNATTRIBUTED",
     };
   });
-  // Use explicit order-ID evidence from persisted fill spool when official fills lack attribution.
-  // Never attribute historical sidecar orders by symbol alone.
-  const officialTrades = officialHistory?.entries?.map((entry) => {
-    const trade = liveTradeFromOfficialHistoryEntry(entry);
-    if (trade.attributed || !entry.orderId) return trade;
-    const fill = fillByOrderId.get(String(entry.orderId));
-    if (!fill) return trade;
-    const classified = classifyStrategy(fill);
-    if (classified.logic === "UNATTRIBUTED") return trade;
-    return { ...trade, logic: classified.logic, logicLabel: logicLabel(classified.logic),
-      variant: classified.variant, strategyId: classified.strategyId,
-      clientOrderId: fill.clientOrderId ? String(fill.clientOrderId) : trade.clientOrderId,
-      attributed: true };
-  }) || [];
-  const trades = (officialTrades.length ? officialTrades : snapshotTrades)
-    .sort((a, b) => Date.parse(a.executedAt) - Date.parse(b.executedAt));
+  const trades = snapshotTrades.sort((a, b) => Date.parse(a.executedAt) - Date.parse(b.executedAt));
 
   const fundingRows = Array.isArray(history?.fundingIncome) ? history!.fundingIncome! : [];
   const fundingEvents = fundingRows.map((row) => ({
@@ -498,15 +491,17 @@ export async function loadLivePerformanceAnalytics(paths: LivePerformancePaths =
   const snapshotAvailable = finite(history?.account?.availableBalance, Number.NaN);
   const guardBalance = finite(marginGuard?.totalMarginBalanceUsd, Number.NaN);
   const guardAvailable = finite(marginGuard?.availableBalanceUsd, Number.NaN);
-  const currentAssetUsd = Number.isFinite(snapshotWallet) ? snapshotWallet : Number.isFinite(guardBalance) ? guardBalance : null;
-  const availableBalanceUsd = Number.isFinite(snapshotAvailable) ? snapshotAvailable : Number.isFinite(guardAvailable) ? guardAvailable : null;
-  const balanceSource = Number.isFinite(snapshotWallet)
-    ? "ASTER_BALANCE_SNAPSHOT"
-    : Number.isFinite(guardBalance)
-      ? "MARGIN_GUARD"
-      : "UNAVAILABLE";
-  const balanceObservedAt = history?.account?.observedAt
-    || (marginGuard?.checkedAt ? new Date(marginGuard.checkedAt).toISOString() : null);
+  // Balance freshness belongs to the balance observation, not the history read time.
+  const accountFresh = historyTimestampIsFresh(history?.account?.observedAt, now);
+  const guardFresh = historyTimestampIsFresh(marginGuard?.checkedAt, now);
+  const balanceSource = accountFresh && Number.isFinite(snapshotWallet)
+    ? "ASTER_BALANCE_SNAPSHOT" : guardFresh && Number.isFinite(guardBalance) ? "MARGIN_GUARD" : "UNAVAILABLE";
+  const currentAssetUsd = balanceSource === "ASTER_BALANCE_SNAPSHOT" ? snapshotWallet
+    : balanceSource === "MARGIN_GUARD" ? guardBalance : null;
+  const availableBalanceUsd = balanceSource === "ASTER_BALANCE_SNAPSHOT" && Number.isFinite(snapshotAvailable) ? snapshotAvailable
+    : balanceSource === "MARGIN_GUARD" && Number.isFinite(guardAvailable) ? guardAvailable : null;
+  const balanceObservedAt = balanceSource === "ASTER_BALANCE_SNAPSHOT" ? history!.account!.observedAt!
+    : balanceSource === "MARGIN_GUARD" ? new Date(marginGuard!.checkedAt!).toISOString() : null;
 
   const equityHistory = normalizeEquityHistory(equityRaw);
   let assetSeriesBasis: LivePerformanceAnalytics["assetSeriesBasis"];
@@ -539,7 +534,12 @@ export async function loadLivePerformanceAnalytics(paths: LivePerformancePaths =
   }
 
   return {
-    generatedAt: officialHistory?.refreshedAt || history?.generatedAt || null,
+    generatedAt: history?.generatedAt || null,
+    checkedAt: historyObservation.checkedAt,
+    sourceAvailable: Boolean(history),
+    historyFresh: historyObservation.historyFresh,
+    historyComplete: false,
+    sourceIncomplete: true,
     source: "ASTER_OFFICIAL_USER_TRADES",
     attribution: {
       matched,
