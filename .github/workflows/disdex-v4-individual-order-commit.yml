@@ -21,7 +21,7 @@ on:
       mode:
         description: Read-only preflight, cancelled warmup reconciliation, or signed V4-only rollout
         type: choice
-        options: [preflight, reconcile, execute, warmup, commit]
+        options: [preflight, reconcile, recover-lease, execute, warmup, commit]
         default: preflight
       cancelled_run_id:
         description: Cancelled V4 warmup run ID (reconcile only)

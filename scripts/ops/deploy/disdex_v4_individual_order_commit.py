@@ -121,7 +121,7 @@ def current_authority(plan, bundle):
     return members, authority, hold, hold_raw
 
 
-def validate_certificate(plan):
+def validate_certificate_binding(plan):
     raw = read_trusted(CERTIFICATE, 262_144)
     require(digest(raw) == plan["certificateSha256"], "V4_ORDER_CERTIFICATE_CHANGED")
     certificate = json.loads(raw)
@@ -130,6 +130,10 @@ def validate_certificate(plan):
             and certificate.get("scopedHold") == {key: plan[key] for key in
                                                 ("bundlePlanSha256", "runnerPlanSha256", "killSwitchSha256")},
             "V4_ORDER_CERTIFICATE_BINDING_MISMATCH")
+
+
+def validate_certificate(plan):
+    validate_certificate_binding(plan)
     gate._validate_v4_live_evidence(gate.RELEASE_ROOT / RUNTIME, RUNTIME)
 
 
@@ -210,18 +214,22 @@ def activate(packet, control, campaign_sha, run, mode, token):
     gate._validate_common_wiring(unit, RUNNER)
     gate._validate_shared_safety()
     gate._validate_live_dd_observer(RUNTIME, "V4")
-    validate_certificate(plan)
+    validate_certificate_binding(plan)
     members, previous, hold, hold_raw = current_authority(plan, bundle)
     venue = gate._safe_flat_get(release)
     locations = gate._permit_locations(RUNNER, RUNTIME)
     activation = gate.PERMIT_ROOT / "bundles" / (plan["bundlePlanSha256"] + ".active.json")
     ready = TRANSACTIONS / (plan["bundlePlanSha256"] + ".ready.json")
     if mode == "commit":
+        validate_certificate(plan)
         return commit_warmed_order(ready, activation, locations, unit, plan, members, control, campaign_sha, run, signed)
     require(not ready.exists() and not ready.is_symlink(), "V4_ORDER_ALREADY_WARMED")
     for path in (activation, *(locations[key] for key in
                   ("overlay_source", "v96_overlay", "permit_module", "env", "dropin", "permit", "receipt"))):
         require(not path.exists() and not path.is_symlink(), "V4_ORDER_TARGET_AUTHORITY_ALREADY_PRESENT")
+    if mode == "recover-lease":
+        return restore_monitor_after_lease_recovery(plan, release, unit, run, signed)
+    validate_certificate(plan)
     if not execute:
         return {"status": "V4_INDIVIDUAL_ORDER_PREFLIGHT_PASS", "sourceSha": RUNTIME,
                 "ordersEnabled": False, **dict.fromkeys(COUNTERS, 0)}
@@ -255,6 +263,19 @@ def verify_cancelled_warmup_rollback(plan, control, campaign_sha, run):
             "ordersEnabled": False, **dict.fromkeys(COUNTERS, 0)}
 
 
+def restore_monitor_after_lease_recovery(plan, release, unit, run, signed):
+    require(gate._now_ms() < signed["expiresAt"] * 1000, "V4_ORDER_TOKEN_EXPIRED_BEFORE_RECOVERY")
+    try:
+        require(recover_previous_v4_lock(release, unit, run), "V4_EXPIRED_LOCK_RECOVERY_NOT_PROVEN")
+    finally:
+        if not monitor.unit_active(unit):
+            gate.systemctl("start", unit)
+    gate._validate_service_before(unit, release)
+    require(gate._read_hold_for_source(RUNTIME)[2] == plan["killSwitchSha256"], "V4_ORDER_HOLD_CHANGED")
+    return {"status": "V4_EXPIRED_LEASE_RECOVERED_NO_AUTHORITY", "sourceSha": RUNTIME,
+            "ordersEnabled": False, **dict.fromkeys(COUNTERS, 0)}
+
+
 def is_expired_v4_lock(value, now):
     expiry = value.get("expiresAt")
     return (value.get("schema") == "disdex-account-lock/v1" and value.get("accountScope") == "ASTER_FUTURES"
@@ -266,14 +287,15 @@ def recover_previous_v4_lock(release, unit, run):
     try:
         raw = read_trusted(monitor.ACCOUNT_LOCK, 262_144, owners=(0, 1000))
     except FileNotFoundError:
-        return
+        return False
     if not is_expired_v4_lock(json.loads(raw), gate._now_ms()):
-        return
+        return False
     _, baseline = monitor.signed_get()
     require(monitor.recover_expired_account_lock(release, run, old_v4_unit=unit,
                                                 baseline_inventory=baseline),
             "V4_EXPIRED_LOCK_RECOVERY_NOT_PROVEN")
     print("V4_EXPIRED_LEASE_ARCHIVED_AFTER_THREE_SIGNED_GETS", file=sys.stderr, flush=True)
+    return True
 
 
 def build_activation_dropin(unit, locations):
@@ -441,14 +463,15 @@ if __name__ == "__main__":
         key, control, campaign_sha, run, mode = sys.argv[1:]
         require(os.geteuid() == 0 and re.fullmatch(r"[a-f0-9]{32}", key)
                 and gate.SHA_RE.fullmatch(control) and gate.SHA256_RE.fullmatch(campaign_sha)
-                and gate.RUN_ID_RE.fullmatch(run) and mode in ("preflight", "reconcile", "execute", "warmup", "commit"),
+                and gate.RUN_ID_RE.fullmatch(run)
+                and mode in ("preflight", "reconcile", "recover-lease", "execute", "warmup", "commit"),
                 "V4_ORDER_ROOT_ARGS_INVALID")
         packet = TRANSACTIONS / key
         metadata = packet.lstat()
         require(packet.resolve() == packet and stat.S_ISDIR(metadata.st_mode) and metadata.st_uid == 0
                 and stat.S_IMODE(metadata.st_mode) == 0o700, "V4_ORDER_PACKET_UNTRUSTED")
         token = sys.stdin.buffer.read(16_385).decode("ascii")
-        require((0 < len(token) <= 16_384) if mode in ("execute", "warmup", "commit") else not token, "V4_ORDER_TOKEN_LENGTH")
+        require((0 < len(token) <= 16_384) if mode not in ("preflight", "reconcile") else not token, "V4_ORDER_TOKEN_LENGTH")
         def interrupted(_signal, _frame):
             raise RuntimeError("V4_ORDER_INTERRUPTED")
         for name in (signal.SIGHUP, signal.SIGINT, signal.SIGTERM):

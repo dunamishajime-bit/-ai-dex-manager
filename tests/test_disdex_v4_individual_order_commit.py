@@ -61,6 +61,27 @@ class V4IndividualCommitTest(unittest.TestCase):
             with self.subTest(change=change):
                 self.assertFalse(commit.is_expired_v4_lock({**lock, **change}, 1001))
 
+    def test_signed_lease_recovery_returns_to_monitor_even_when_reconciliation_fails(self):
+        plan = {"killSwitchSha256": "e" * 64}
+        release, unit = Path("/v4-release"), "v4.service"
+        signed = {"expiresAt": 2}
+        with (patch.object(commit.gate, "_now_ms", return_value=1001),
+              patch.object(commit.monitor, "unit_active", return_value=False),
+              patch.object(commit, "recover_previous_v4_lock", return_value=True) as recover,
+              patch.object(commit.gate, "systemctl") as systemctl,
+              patch.object(commit.gate, "_validate_service_before"),
+              patch.object(commit.gate, "_read_hold_for_source", return_value=({}, b"", "e" * 64))):
+            result = commit.restore_monitor_after_lease_recovery(plan, release, unit, "123", signed)
+            self.assertEqual(result["status"], "V4_EXPIRED_LEASE_RECOVERED_NO_AUTHORITY")
+            self.assertFalse(result["ordersEnabled"])
+            recover.assert_called_once_with(release, unit, "123")
+            systemctl.assert_called_once_with("start", unit)
+            systemctl.reset_mock()
+            recover.side_effect = ValueError("SIGNED_GET_FAILED")
+            with self.assertRaisesRegex(ValueError, "SIGNED_GET_FAILED"):
+                commit.restore_monitor_after_lease_recovery(plan, release, unit, "123", signed)
+            systemctl.assert_called_once_with("start", unit)
+
     def test_cancelled_attempt_cannot_be_released_with_staged_or_active_authority(self):
         plan = {"bundlePlanSha256": "b" * 64, "killSwitchSha256": "e" * 64}
         root = Path("/v4-reconcile-fixture")
