@@ -4,10 +4,12 @@ import Link from "next/link";
 import { Activity, RefreshCw, ShieldCheck } from "lucide-react";
 
 import { useV12V4HpStatus } from "@/hooks/useV12V4HpStatus";
+import { useOperationSummary } from "@/hooks/useOperationSummary";
 import { buildV12V4HpPresentation } from "@/lib/v12-v4-hp-ui";
+import { runnerDecisionLabel } from "@/lib/hp-order-availability";
 
 function statusClass(status: ReturnType<typeof buildV12V4HpPresentation>["runtimeStatus"]) {
-  if (status === "LIVE_VERIFIED") return "border-emerald-400/30 bg-emerald-500/10 text-emerald-100";
+  if (status === "LIVE_VERIFIED" || status === "RUNNING_OBSERVED") return "border-emerald-400/30 bg-emerald-500/10 text-emerald-100";
   if (status === "MONITOR_ONLY" || status === "STAGED_NOT_LIVE" || status === "SHADOW" || status === "STALE") return "border-amber-400/30 bg-amber-500/10 text-amber-100";
   return "border-rose-400/30 bg-rose-500/10 text-rose-100";
 }
@@ -18,15 +20,20 @@ function timestamp(value: number | null | undefined) {
 
 export function V12V4RuntimePanel({ compact = false }: { compact?: boolean }) {
   const { snapshot, loading, error, refresh } = useV12V4HpStatus();
-  const view = buildV12V4HpPresentation(snapshot, { loading, error });
+  const summary = useOperationSummary();
+  const observation = summary?.orderAvailability?.runners.find(row => row.name === "V4");
+  const view = buildV12V4HpPresentation(snapshot, { loading, error, observation });
+  const observed = view.observation;
   const actual = snapshot?.actual;
+  const runnerSha = observed?.sourceSha ?? actual?.activeRunnerSha;
+  const heartbeatMatches = !observed || actual?.heartbeatSha === observed.sourceSha;
 
   if (compact) {
     return (
       <span className="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-3 py-1 text-[10px] font-semibold text-white/75" aria-live="polite" data-testid="v12-v4-runtime-badge">
         <span>V12 V4</span>
         <span className={`rounded-full border px-2 py-0.5 ${statusClass(view.runtimeStatus)}`}>{view.runtimeLabel}</span>
-        {actual?.activeRunnerSha ? <span className="text-white/45">{actual.activeRunnerSha.slice(0, 8)}</span> : null}
+        {runnerSha ? <span className="text-white/45">{runnerSha.slice(0, 8)}</span> : null}
       </span>
     );
   }
@@ -56,10 +63,10 @@ export function V12V4RuntimePanel({ compact = false }: { compact?: boolean }) {
           <div className="text-sm font-bold text-white">実runtime（read-only）</div>
           <div className="mt-2 break-words text-xs leading-5 text-white/80">{view.actualSummary}</div>
           <div className="mt-2 grid gap-1 text-[11px] leading-5 text-white/60">
-            <div>current release SHA: {actual?.currentReleaseSha ?? "未取得"}</div>
-            <div>heartbeat: {timestamp(snapshot?.timestamps.heartbeatUpdatedAt)} / {snapshot?.freshness.heartbeat ? "fresh" : "未確認・stale"}</div>
-            <div>decision: {timestamp(snapshot?.timestamps.decisionTs)} / {snapshot?.freshness.decision ? "fresh" : "未確認・stale"}</div>
-            <div>orderEnabled: {actual?.orderEnabled === null || actual?.orderEnabled === undefined ? "未取得" : actual.orderEnabled ? "true" : "false"} / tradingMutation=0</div>
+            <div>V4実行SHA {runnerSha ?? "未取得"}</div>
+            <div>heartbeat {timestamp(heartbeatMatches ? snapshot?.timestamps.heartbeatUpdatedAt : null)} / {heartbeatMatches && snapshot?.freshness.heartbeat ? "fresh" : "未確認・stale"}</div>
+            <div>{observed ? "完了判定 " + timestamp(observed.tickAt) : "候補データ " + timestamp(snapshot?.timestamps.decisionTs) + (snapshot?.freshness.decision ? " / fresh" : " / 未確認・stale")}</div>
+            <div>直近の判定 {observed ? runnerDecisionLabel(observed) : "未照合"} / tradingMutation=0</div>
           </div>
         </div>
       </div>

@@ -1,14 +1,18 @@
 import { V12_V4_HP_TARGET, type V12V4HpDisplayStatus, type V12V4HpSnapshot } from "@/lib/v12-v4-hp-contract";
+import { hasCurrentScopedPermit, type RunnerOrderObservation } from "@/lib/hp-order-availability";
 
 export type V12V4HpPresentation = {
   target: typeof V12_V4_HP_TARGET;
-  runtimeStatus: V12V4HpDisplayStatus;
+  runtimeStatus: V12V4HpDisplayStatus | "RUNNING_OBSERVED";
   runtimeLabel: string;
   isLiveVerified: boolean;
   actualSummary: string;
+  observation?: RunnerOrderObservation;
 };
 
-export type V12V4HpPresentationOptions = { loading?: boolean; error?: string | null };
+export type V12V4HpPresentationOptions = {
+  loading?: boolean; error?: string | null; observation?: RunnerOrderObservation; now?: number;
+};
 
 export type V12V4LiveStatus = "MONITOR_ONLY" | "LIVE" | "STALE" | "UNAVAILABLE";
 
@@ -67,6 +71,18 @@ export function buildV12V4HpPresentation(
   snapshot: V12V4HpSnapshot | null,
   options: V12V4HpPresentationOptions = {},
 ): V12V4HpPresentation {
+  const row = options.observation;
+  if (row?.name === "V4" && row.process === "RUNNING" && row.sourceSha && SHA_RE.test(row.sourceSha)) {
+    const permission = hasCurrentScopedPermit(row, options.now) ? "個別許可確認" : "個別許可未確認";
+    return {
+      target: V12_V4_HP_TARGET,
+      runtimeStatus: "RUNNING_OBSERVED",
+      runtimeLabel: `稼働確認 / ${permission}`,
+      isLiveVerified: !!snapshot && exactLiveEvidence(snapshot) && snapshot.actual.activeRunnerSha === row.sourceSha,
+      actualSummary: `現行V4実プロセス稼働 / ${row.sourceSha.slice(0, 12)}`,
+      observation: row,
+    };
+  }
   let runtimeStatus: V12V4HpDisplayStatus;
   if (!snapshot) runtimeStatus = options.loading ? "UNAVAILABLE" : options.error ? "SOURCE_ERROR" : "UNAVAILABLE";
   else if (snapshot.displayStatus === "LIVE_VERIFIED" && !exactLiveEvidence(snapshot)) runtimeStatus = "SHA_MISMATCH";
