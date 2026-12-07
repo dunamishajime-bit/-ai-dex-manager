@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {classifyV4RateBudgetDefer,classifyV4DaemonRateBudgetOutcome,classifyV4DaemonTimeStopApprovalBlock,retryV4FlatBootstrapRateBudget,retryV4StartupExchangeInfo,classifyV4StartupExchangeInfoFailure,classifyV4HealthSafetyState} from "../scripts/v12-v4-production-runner";
+import {classifyV4RateBudgetDefer,classifyV4DaemonRateBudgetOutcome,classifyV4DaemonTimeStopApprovalBlock,retryV4FlatBootstrapRateBudget,retryV4StartupExchangeInfo,classifyV4StartupExchangeInfoFailure,classifyV4HealthSafetyState,classifyV4RecoverableSafetyFailure} from "../scripts/v12-v4-production-runner";
 import type {V4ExecutionDocument} from "../lib/v12-v4-execution-store";
 
 function doc(overrides:Record<string,unknown>={}):V4ExecutionDocument{
@@ -11,6 +11,31 @@ function doc(overrides:Record<string,unknown>={}):V4ExecutionDocument{
   ...overrides,
  } as V4ExecutionDocument;
 }
+
+test("a flat V4 stays running with entries blocked while the HYPE peer observation recovers",()=>{
+ for(const reason of ["HYPE_SHADOW_PEER_INVALID","V4_HYPE_NATIVE_PEER_COMPLETED_TICK_NOT_ATTESTED"]){
+  const result=classifyV4RecoverableSafetyFailure(new Error(reason),1000,doc());
+  assert.deepEqual(result,{
+   status:"blocked",reason:"V4_PEER_ATTESTATION_RETRY_REQUIRED:"+reason,
+   eventTs:1000,candidateCount:0,orderEnabled:false,
+  });
+ }
+});
+
+test("HYPE observation retry requires a reconciled flat local state",()=>{
+ const reason=new Error("HYPE_SHADOW_PEER_INVALID");
+ for(const execution of [
+  undefined,
+  doc({intents:{cid:{stage:"UNKNOWN"}}}),
+  doc({state:{legs:{leg:{qty:1,status:"OPEN"}}}}),
+  doc({protections:{leg:{phase:"STOP_CONFIRMED"}}}),
+ ]){
+  assert.equal(classifyV4RecoverableSafetyFailure(reason,1000,execution),undefined);
+ }
+ for(const failure of ["V4_HYPE_NATIVE_PEER_SIGNED_RESIDENT_STOP_MISMATCH","V4_HYPE_LEGACY_REVIEW_OR_LINEAGE_CHANGED"]){
+  assert.equal(classifyV4RecoverableSafetyFailure(new Error(failure),1000,doc()),undefined);
+ }
+});
 
 test("flat V4 defers local Aster rate-budget saturation without enabling orders",()=>{
  const result=classifyV4RateBudgetDefer(new Error("ASTER_GLOBAL_RATE_BUDGET_SATURATED:5005"),doc());
@@ -145,10 +170,13 @@ test("daemon flat budget contention remains observing, non-budget exceptions rem
 
 test("daemon blocked budget branch is wired to status-dependent BLOCKED health, with no order path",()=>{
  const src=require("node:fs").readFileSync("scripts/v12-v4-production-runner.ts","utf8");
- assert.match(src,/classifyV4DaemonRateBudgetOutcome\(error,store\.read\(\)/);
+ assert.match(src,/const durable=store\.read\(\);\s*const budget=classifyV4DaemonRateBudgetOutcome\(error,durable\)/);
+ assert.match(src,/classifyV4RecoverableSafetyFailure\(error,Date\.now\(\),durable\)/);
  assert.match(src,/result=\{status:budget\.status,reason:budget\.reason,eventTs:Date\.now\(\),candidateCount:0,orderEnabled:false\}/);
- assert.match(src,/const failed=result\.status==="blocked"\|\|result\.status\.toLowerCase\(\)==="failed"/);
- assert.match(src,/safetyState:failed\?"BLOCKED"/);
+ const unresolved=doc({intents:{cid:{stage:"UNKNOWN"}}});
+ const outcome=classifyV4DaemonRateBudgetOutcome(new Error("ASTER_GLOBAL_RATE_BUDGET_SATURATED:6500"),unresolved);
+ assert.ok(outcome);
+ assert.equal(classifyV4HealthSafetyState(outcome),"BLOCKED");
 });
 
 test("missing or foreign TIME37 SHA leaves flat V4 alive but BLOCKED, never order-enabled",()=>{

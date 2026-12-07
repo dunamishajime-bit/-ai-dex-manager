@@ -39,15 +39,17 @@ export async function waitForV4Daemon(ms:number,signal:AbortSignal):Promise<void
  }
 }
 export type V4RateBudgetDefer={reason:string;waitMs:number};
+function hasV4ExecutionToReconcile(doc:V4ExecutionDocument):boolean{
+ return Object.values(doc.intents).some(intent=>intent.stage!=="TERMINAL")
+  ||Object.values(doc.state.legs).some(leg=>leg.qty>0||leg.status==="PENDING_ENTRY"||leg.status==="OPEN")
+  ||Object.values(doc.protections).some(protection=>protection.phase!=="CLOSED");
+}
 export function classifyV4RateBudgetDefer(error:unknown,doc:V4ExecutionDocument):V4RateBudgetDefer|undefined{
  const rate=classifyAsterRateBudgetFailure(error);
  if(!rate)return;
- const activeIntent=Object.values(doc.intents).some(intent=>intent.stage!=="TERMINAL");
- const activeLeg=Object.values(doc.state.legs).some(leg=>leg.qty>0||leg.status==="PENDING_ENTRY"||leg.status==="OPEN");
- const activeProtection=Object.values(doc.protections).some(protection=>protection.phase!=="CLOSED");
  // A rate slot is reserved before HTTP transmission. It is safe to defer only
  // while the durable execution store proves there is nothing to reconcile.
- if(activeIntent||activeLeg||activeProtection)return;
+ if(hasV4ExecutionToReconcile(doc))return;
  const waitMs=nextAsterRateBudgetRetryMs(0,1000,15000,rate.waitMs??0,()=>0.5);
  return {reason:"V4_RATE_BUDGET_DEFERRED:"+rate.reason,waitMs};
 }
@@ -58,10 +60,7 @@ export function classifyV4DaemonTimeStopApprovalBlock(error:unknown,doc:V4Execut
  const message=error instanceof Error?error.message:String(error);
  const missing=error instanceof Error&&"code" in error&&error.code==="ENOENT";
  if(message!=="V4_TIME_STOP_OPERATOR_APPROVAL_REQUIRED"&&!missing)return;
- const activeIntent=Object.values(doc.intents).some(intent=>intent.stage!=="TERMINAL");
- const activeLeg=Object.values(doc.state.legs).some(leg=>leg.qty>0||leg.status==="PENDING_ENTRY"||leg.status==="OPEN");
- const activeProtection=Object.values(doc.protections).some(protection=>protection.phase!=="CLOSED");
- if(activeIntent||activeLeg||activeProtection)return;
+ if(hasV4ExecutionToReconcile(doc))return;
  return {status:"blocked",reason:"V4_TIME37_APPROVAL_SHA_MISSING_OR_MISMATCH",waitMs:60000};
 }
 export async function retryV4FlatBootstrapRateBudget<T>(input:{
@@ -132,11 +131,18 @@ export function classifyV4HealthSafetyState(result:{status:string;reason:string}
 // Only explicitly classified read-only safety failures can retry in place.
 // Generic transport errors may follow an order submission and must not be
 // reclassified as safe without pending-order reconciliation.
-export function classifyV4RecoverableSafetyFailure(error:unknown,eventTs=Date.now()):V4TickResult|undefined{
+export function classifyV4RecoverableSafetyFailure(
+ error:unknown,eventTs=Date.now(),doc?:V4ExecutionDocument,
+):V4TickResult|undefined{
  const reason=error instanceof Error?error.message:String(error);
  const stale=/^V4_EVIDENCE_STALE:(?:establishedAsterOrders|signedAsterAccount|sharedRiskAndPeers)$/.test(reason)
   ||reason==='V4_REFRESH_LEASE_EXPIRED'||reason==='V4_REFRESH_COMMIT_STALE';
- const peer=/^V4_PEER_UNIT_NOT_RUNNING_OR_WRONG_SHA:/.test(reason);
+ // An unavailable HYPE observation blocks entries until the real peer check
+ // succeeds. Never defer owned exposure, live protection or uncertain sends.
+ const hypeObservation=reason==="HYPE_SHADOW_PEER_INVALID"
+  ||reason==="V4_HYPE_NATIVE_PEER_COMPLETED_TICK_NOT_ATTESTED";
+ const peer=/^V4_PEER_UNIT_NOT_RUNNING_OR_WRONG_SHA:/.test(reason)
+  ||(hypeObservation&&doc!==undefined&&!hasV4ExecutionToReconcile(doc));
  const ledger=reason==='FRESH_SHARED_ACCOUNT_LEDGER_REQUIRED'||reason==='V4_SIGNED_ACCOUNT_READ_WINDOW_STALE';
  if(!stale&&!peer&&!ledger)return;
  return {status:"blocked",reason:`${ledger?"V4_SHARED_ACCOUNT_REFRESH_REQUIRED":peer?"V4_PEER_ATTESTATION_RETRY_REQUIRED":"V4_EVIDENCE_REFRESH_REQUIRED"}:${reason}`,
@@ -542,8 +548,9 @@ async function main(){
     result=recoverableExitGap;
     deferredWaitMs=Math.max(15000,Number(process.env.V12_V4_TICK_INTERVAL_MS||60000));
     }else{
-    const budget=classifyV4DaemonRateBudgetOutcome(error,store.read());
-    const recoverable=classifyV4RecoverableSafetyFailure(error,Date.now());
+    const durable=store.read();
+    const budget=classifyV4DaemonRateBudgetOutcome(error,durable);
+    const recoverable=classifyV4RecoverableSafetyFailure(error,Date.now(),durable);
     if(recoverable){result=recoverable;deferredWaitMs=60000;}
     else if(budget){
      deferredWaitMs=budget.waitMs;
