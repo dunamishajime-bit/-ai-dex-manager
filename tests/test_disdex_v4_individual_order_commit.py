@@ -65,6 +65,23 @@ class V4IndividualCommitTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "V4_WARMUP_PROOF_INVALID"):
                     commit.validate_warmed_process({**receipt, **change}, process, "13", now)
 
+    def test_expired_proof_requires_a_new_actual_cycle_and_same_continuous_process(self):
+        now = 1_800_000_000_000
+        process = {"activeState": "active", "subState": "running", "pid": 321, "nRestarts": 0}
+        prior = [{"lastTickAt": now - offset} for offset in (990_000, 760_000, 540_000)]
+        receipt = {"pid": 321, "nRestarts": 0, "runId": "12", "startedAt": now - 1_100_000,
+                   "observedAt": now - 530_000, "cycles": prior}
+        fresh = {"lastTickAt": now - 24_000}
+        started = now - 1_020_000
+        cycles = commit.revalidate_warmed_cycles(receipt, process, "13", now, fresh, started)
+        self.assertEqual(cycles, prior[-2:] + [fresh])
+        for tick, timestamp in ((prior[-1], started), ({"lastTickAt": now - 150_001}, started),
+                                (fresh, now - 42_000)):
+            with self.assertRaisesRegex(ValueError, "V4_WARMUP_NEW_CYCLE_NOT_PROVEN"):
+                commit.revalidate_warmed_cycles(receipt, process, "13", now, tick, timestamp)
+        with self.assertRaisesRegex(ValueError, "V4_WARMUP_PROOF_INVALID"):
+            commit.revalidate_warmed_cycles(receipt, {**process, "nRestarts": 1}, "13", now, fresh, started)
+
     def test_only_the_expired_v4_futures_lock_without_reservations_can_be_recovered(self):
         lock = {"schema": "disdex-account-lock/v1", "accountScope": "ASTER_FUTURES",
                 "ownerId": "V12_V4_RUNNER", "expiresAt": 1000, "reservations": []}

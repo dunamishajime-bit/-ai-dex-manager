@@ -337,6 +337,21 @@ def validate_warmed_process(receipt, snapshot, run, now):
             "V4_WARMUP_PROOF_INVALID")
 
 
+def revalidate_warmed_cycles(receipt, snapshot, run, now, tick, process_started_at):
+    # The original Root proof still attests three actual cycles. Reuse only
+    # the two newest cycles after independently proving one newer cycle from
+    # the same continuously running unit. Never renew proof by age alone.
+    validate_warmed_process(receipt, snapshot, run, receipt["observedAt"])
+    previous = receipt["cycles"]
+    newest = tick["lastTickAt"]
+    require(receipt["startedAt"] - 1500 <= process_started_at <= previous[0]["lastTickAt"]
+            and previous[-1]["lastTickAt"] < newest <= now and now - newest <= 150_000,
+            "V4_WARMUP_NEW_CYCLE_NOT_PROVEN")
+    refreshed = {**receipt, "observedAt": now, "cycles": previous[-2:] + [tick]}
+    validate_warmed_process(refreshed, snapshot, run, now)
+    return refreshed["cycles"]
+
+
 def publish_activation(activation, state, plan, members, permit, control, campaign_sha, run, signed, ticks):
     claim(control, campaign_sha, run, True)
     now = gate._now_ms()
@@ -370,7 +385,12 @@ def commit_warmed_order(ready, activation, locations, unit, plan, members, contr
     expected = ready_proof.get("artifacts")
     observed = {key: digest(read_trusted(locations[key], 262_144)) for key in WARMUP_ARTIFACTS}
     require(observed == expected, "V4_WARMUP_ARTIFACTS_CHANGED")
-    validate_warmed_process(ready_proof, gate._service_runtime_snapshot(unit), run, gate._now_ms())
+    snapshot = gate._service_runtime_snapshot(unit)
+    observed = ready_proof.get("observedAt")
+    now = gate._now_ms()
+    require(type(observed) is int and 0 < observed <= now, "V4_WARMUP_PROOF_INVALID")
+    expired = now - observed > 300_000
+    validate_warmed_process(ready_proof, snapshot, run, observed if expired else now)
     pid = ready_proof["pid"]
     monitor.verify_running_gross_env(unit, RUNNER)
     validate_running_hold_path(pid)
@@ -380,14 +400,21 @@ def commit_warmed_order(ready, activation, locations, unit, plan, members, contr
              "postActivationPid": pid, "postActivationNRestarts": ready_proof["nRestarts"],
              "liveStartRequestedAt": ready_proof["startedAt"]}
     tick = gate._read_bundle_live_tick(state)
+    raw_tick = monitor.read_json(monitor.evidence_paths(RUNTIME)[RUNNER])
+    now = gate._now_ms()
     require(tick is not None and tick["lastTickAt"] >= ready_proof["cycles"][-1]["lastTickAt"]
-            and gate._now_ms() - tick["lastTickAt"] <= 150_000
-            and valid_ready_tick(monitor.read_json(monitor.evidence_paths(RUNTIME)[RUNNER])),
+            and 0 <= now - tick["lastTickAt"] <= 150_000 and raw_tick.get("tickCompletedAt") == tick["lastTickAt"]
+            and raw_tick.get("newOrdersAllowed") is False and valid_ready_tick(raw_tick),
             "V4_WARMUP_CURRENT_TICK_NOT_PROVEN")
+    cycles = ready_proof["cycles"]
+    if expired:
+        current_start = gate._service_property(unit, "ExecMainStartTimestampMonotonic")
+        require(re.fullmatch(r"[1-9][0-9]{0,19}", current_start), "V4_WARMUP_PROCESS_START_UNATTESTED")
+        started_at = now - (time.monotonic_ns() // 1000 - int(current_start)) // 1000
+        cycles = revalidate_warmed_cycles(ready_proof, gate._service_runtime_snapshot(unit), run, now, tick, started_at)
     permit = json.loads(read_trusted(locations["permit"], 32_768))
     require(digest(gate.canonical(permit)) == observed["permit"], "V4_WARMUP_PERMIT_CHANGED")
-    return publish_activation(activation, state, plan, members, permit, control, campaign_sha, run,
-                              signed, ready_proof["cycles"])
+    return publish_activation(activation, state, plan, members, permit, control, campaign_sha, run, signed, cycles)
 
 
 def install_order_authority(plan, bundle, members, previous, hold, hold_raw, venue, release_raw, locations,
