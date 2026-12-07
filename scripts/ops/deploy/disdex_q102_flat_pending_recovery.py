@@ -147,6 +147,18 @@ def existing_authority(target, unit, expected_hold):
     return digest(permit_raw), digest(activation_raw)
 
 
+def authority_after_recovery(target, unit, hold):
+    # The signed DD observer may publish one unreconciled mark during Aster
+    # contention. Wait briefly for a new reconciled mark, retaining all gates.
+    for attempt in range(13):
+        try:
+            return existing_authority(target, unit, hold)
+        except ValueError as error:
+            if str(error) != "LIVE_DD_LEDGER_NOT_RECONCILED" or attempt == 12:
+                raise
+            time.sleep(2)
+
+
 def quiesce_failed_unit(unit, plan):
     deadline = time.monotonic() + 45
     while True:
@@ -174,8 +186,8 @@ def recover(stage, control, token, apply):
     require(release.resolve() == release and monitor.unit_property(unit, "WorkingDirectory") == str(release),
             "Q102_REPAIR_RELEASE_MISMATCH")
     raw = read_trusted(STATE, 2_000_000, owners=(0, 1000))
-    authority = existing_authority(target, unit, hold)
     resumed = apply and not json.loads(raw).get("pending")
+    authority = authority_after_recovery(target, unit, hold) if resumed else existing_authority(target, unit, hold)
     if resumed:
         require_recovered_state(raw, archived_pending(plan), plan)
         require(monitor.unit_property(unit, "MainPID") == "0"
@@ -195,7 +207,7 @@ def recover(stage, control, token, apply):
         require(existing_authority(target, unit, hold) == authority, "Q102_REPAIR_EXISTING_AUTHORITY_CHANGED")
         evidence(stage, release, target, True)
     if apply:
-        require(existing_authority(target, unit, hold) == authority, "Q102_REPAIR_EXISTING_AUTHORITY_CHANGED")
+        require(authority_after_recovery(target, unit, hold) == authority, "Q102_REPAIR_EXISTING_AUTHORITY_CHANGED")
         require(not monitor.run(SYSTEMCTL, "list-units", "--type=service", "--state=active,activating",
                                 "--plain", "--no-legend", "disdex-quality102-causal-v1@*.service"),
                 "Q102_REPAIR_OTHER_WRITER_ACTIVE")

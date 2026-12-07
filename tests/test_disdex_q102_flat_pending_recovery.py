@@ -82,3 +82,16 @@ class Q102FlatPendingRecoveryTest(unittest.TestCase):
                 recovery.require_recovered_state(json.dumps({**recovered, **change}).encode(), archive, plan)
         with self.assertRaisesRegex(ValueError, "STATE_CHANGED"):
             recovery.require_recovered_state(raw, archive + b" ", plan)
+
+    def test_resume_waits_for_a_real_reconciled_mark_but_never_retries_changed_hold(self):
+        with (patch.object(recovery, "existing_authority",
+                           side_effect=[ValueError("LIVE_DD_LEDGER_NOT_RECONCILED"), ("permit", "bundle")]) as check,
+              patch.object(recovery.time, "sleep") as delay):
+            self.assertEqual(recovery.authority_after_recovery(self.runtime, "unit", "hold"), ("permit", "bundle"))
+            self.assertEqual(check.call_count, 2)
+            delay.assert_called_once_with(2)
+            delay.reset_mock()
+            check.side_effect = ValueError("Q102_REPAIR_HOLD_CHANGED")
+            with self.assertRaisesRegex(ValueError, "Q102_REPAIR_HOLD_CHANGED"):
+                recovery.authority_after_recovery(self.runtime, "unit", "hold")
+            delay.assert_not_called()
