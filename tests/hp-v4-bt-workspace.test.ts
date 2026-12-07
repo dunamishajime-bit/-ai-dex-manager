@@ -23,6 +23,14 @@ test("14 synthetic markets have independent reproducible OHLC and cover a full t
   assert.equal(run.equity[0].value, params.initialJpy);
 });
 
+test("six and twelve calendar months generate all hourly candles", () => {
+  for (const months of [6, 12] as const) {
+    const run = createSyntheticV4Run({ ...params, months }, "long-v4");
+    assert.ok(run.symbols.every(pair => run.candles[pair].length === (run.endAt - run.startAt) / 3_600_000));
+    assert.equal(run.equity.at(-1)?.at, run.endAt);
+  }
+});
+
 test("a symbol-filtered journal never reveals future results or counts a rejected entry as a loss", () => {
   const run = create();
   const trade = run.trades.find(r => r.netJpy !== null && r.netJpy < 0);

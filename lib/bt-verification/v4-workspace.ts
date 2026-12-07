@@ -125,7 +125,7 @@ function allowed(row: Record<string, unknown>, keys: string[]) {
   if (Object.keys(row).some(key => !keys.includes(key))) throw new Error("実行JSONに余分な項目があります。");
 }
 
-function validParams(v: Record<string, unknown> | V4Params): v is V4Params {
+function validParams<T extends Record<string, unknown> | V4Params>(v: T): v is T & V4Params {
   return str(v.endDate, 10) && (v.months === 3 || v.months === 6 || v.months === 12)
     && number(v.seed) && Number.isSafeInteger(v.seed) && v.seed > 0 && v.seed < 2 ** 32
     && (v.scenario === "trend" || v.scenario === "down" || v.scenario === "range" || v.scenario === "volatile")
