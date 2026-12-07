@@ -19,9 +19,9 @@ on:
         description: Successful Owner Goal Candidate CI for the immutable V4 runtime
         required: true
       mode:
-        description: Read-only preflight or signed V4-only activation
+        description: Read-only preflight, signed warmup, or signed V4-only activation
         type: choice
-        options: [preflight, execute]
+        options: [preflight, execute, warmup, commit]
         default: preflight
 
 permissions:
@@ -52,7 +52,7 @@ jobs:
       github.ref == 'refs/heads/master' &&
       github.actor == 'dunamishajime-bit'
     runs-on: ubuntu-24.04
-    timeout-minutes: 13
+    timeout-minutes: 25
     environment:
       name: disdex-production
     steps:
