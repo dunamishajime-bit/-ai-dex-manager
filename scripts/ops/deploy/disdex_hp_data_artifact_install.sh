@@ -18,8 +18,8 @@ case "$mode" in
         readonly previous_sha=6bd90fcf897b9b5d37b68626624a5a31afc73bb9
         ;;
     order-display-preflight|order-display-apply)
-        readonly source_sha=adb3c36ae9c5ae60604a2ebe3b0f8a29082676d8
-        readonly previous_sha=e0068ebc13261512f5178c09f6055648e03f2735
+        readonly source_sha=09d330a789bf70619528fad91d41f5041864cfbe
+        readonly previous_sha=adb3c36ae9c5ae60604a2ebe3b0f8a29082676d8
         order_display=true
         ;;
     *) exit 1 ;;
@@ -134,6 +134,11 @@ for _ in $(seq 1 35); do
     sleep 1
 done
 [[ "$ready" == true && $(systemctl show "$service" -p WorkingDirectory --value) == "$release" ]]
+if [[ "$order_display" == true ]]; then
+    clip_digest=$(curl -fsS --max-time 5 http://127.0.0.1:3001/audio/filter-pass-palace-fanfare.mp3 | sha256sum)
+    [[ "${clip_digest%% *}" == 4912af0fc748abc98b6db6959399a4989a1f6562db57cb3bb1285f768a79e706 ]]
+    echo HP_PALACE_FANFARE_ASSET_VERIFIED
+fi
 pid=$(systemctl show "$service" -p MainPID --value)
 grep -azFxq "DISDEX_UI_RELEASE_SHA=$source_sha" "/proc/$pid/environ"
 [[ $(readlink -f "$previous_trading") == "$trading_before" && $(sha256sum "$hold_path") == "$hold_before" ]]
