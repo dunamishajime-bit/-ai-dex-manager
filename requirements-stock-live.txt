@@ -1,2 +1,0 @@
-hyperliquid-python-sdk==0.23.0
-websocket-client==1.9.0
