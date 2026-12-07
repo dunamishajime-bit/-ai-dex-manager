@@ -27,6 +27,11 @@ case "$mode" in
         readonly previous_sha=09d330a789bf70619528fad91d41f5041864cfbe
         order_display=true
         ;;
+    v4-bt-preflight|v4-bt-apply)
+        readonly source_sha=88643202d6afabab22111be36efd7783ee9800ce
+        readonly previous_sha=dec568033fdf05122363589f6e774a394bb27811
+        order_display=true
+        ;;
     *) exit 1 ;;
 esac
 [[ $(id -u) == 0 && "$stage" =~ ^/var/lib/disdex/unified-deploy/hp-data-link/[0-9]+$ ]]
@@ -83,7 +88,7 @@ print(f"HP_ORDER_DISPLAY_LIVE_EVIDENCE_PASS running=7 scoped={count}")
 PY
 fi
 echo "HP_EXACT_DATA_ARTIFACT_PREFLIGHT_PASS source=$source_sha previous=$previous_sha"
-[[ "$mode" == apply || "$mode" == order-display-apply || "$mode" == history-detail-apply ]] || exit 0
+[[ "$mode" == apply || "$mode" == order-display-apply || "$mode" == history-detail-apply || "$mode" == v4-bt-apply ]] || exit 0
 
 release="$releases/ui-hp-data-${source_sha:0:12}-${stage##*/}"
 [[ ! -e "$release" && ! -L "$release" ]]
@@ -139,6 +144,10 @@ for _ in $(seq 1 35); do
     sleep 1
 done
 [[ "$ready" == true && $(systemctl show "$service" -p WorkingDirectory --value) == "$release" ]]
+if [[ "$mode" == v4-bt-apply ]]; then
+    [[ $(curl -sS -o /dev/null -w '%{http_code}' --max-time 8 http://127.0.0.1:3001/bt-verification) == 200 ]]
+    echo HP_V4_BT_ROUTE_READY
+fi
 if [[ "$order_display" == true ]]; then
     clip_digest=$(curl -fsS --max-time 5 http://127.0.0.1:3001/audio/filter-pass-palace-fanfare.mp3 | sha256sum)
     [[ "${clip_digest%% *}" == 4912af0fc748abc98b6db6959399a4989a1f6562db57cb3bb1285f768a79e706 ]]
