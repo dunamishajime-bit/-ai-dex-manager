@@ -5,8 +5,10 @@ on:
     paths:
       - '.github/workflows/disdex-stable4-v4-scoped-certification.yml'
       - 'scripts/ops/deploy/disdex_v4_companion_dd.py'
+      - 'scripts/ops/deploy/disdex_v4_companion_monitor.py'
       - 'scripts/ops/deploy/disdex_v4_scoped_certification_action.py'
       - 'tests/test_disdex_v4_companion_dd.py'
+      - 'tests/test_disdex_v4_companion_monitor.py'
       - 'tests/test_disdex_v4_scoped_certification_action.py'
   workflow_dispatch:
     inputs:
@@ -14,7 +16,7 @@ on:
         description: Exact control candidate containing the approved plan packet
         required: true
       goal_id:
-        description: Existing six-Runner Owner purpose approval
+        description: Eligible existing Owner purpose approval
         required: true
       ci_run_id:
         description: Successful Owner Goal Candidate CI run for the control candidate
@@ -23,9 +25,9 @@ on:
         description: Successful Owner Goal Candidate CI run for the installed V4 runtime
         required: true
       mode:
-        description: V4 certificate-only operation
+        description: V4 certificate or no-order monitor operation
         type: choice
-        options: [preflight, retire-superseded-refresh, publish, arm-refresh, bind-dd]
+        options: [preflight, retire-superseded-refresh, publish, arm-refresh, bind-dd, prepare-monitor]
         default: preflight
 
 permissions:
@@ -46,7 +48,9 @@ jobs:
           persist-credentials: false
       - run: |
           python3 -B -m unittest discover -s tests -p test_disdex_v4_companion_dd.py -v
+          python3 -B -m unittest discover -s tests -p test_disdex_v4_companion_monitor.py -v
           python3 -B -m unittest discover -s tests -p test_disdex_v4_scoped_certification_action.py -v
+          python3 -B -m unittest discover -s tests -p test_stable4_dd30_monitor_cutover.py -v
   issue:
     if: >-
       github.event_name == 'workflow_dispatch' &&
