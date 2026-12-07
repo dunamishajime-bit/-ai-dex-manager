@@ -215,7 +215,7 @@ async function main() {
   } finally { await lease.release(); }
 }
 
-if (process.argv[1]?.endsWith("disdex-v4-scoped-hold-preflight.ts")) main().catch(error => {
+if (/[/\\]disdex-v4-scoped-hold-preflight\.(?:ts|cjs)$/.test(process.argv[1] ?? "")) main().catch(error => {
   const message = error instanceof Error ? error.message : "";
   console.error(/^V4_[A-Z0-9_]{1,110}$/.test(message) ? message : "V4_SCOPED_ROOT_PREFLIGHT_BLOCKED");
   process.exitCode = 1;

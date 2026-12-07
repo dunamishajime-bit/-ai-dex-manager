@@ -74,6 +74,20 @@ test("publication requires predecessor digests under the exact signed v2 plan", 
     previousSha256:{...previousSha256,certificate:"f".repeat(64)}})}), /TOKEN/);
 });
 
+test("V4-only issuance requires its own exact no-order token and predecessor plan", () => {
+  const previousSha256 = Object.fromEntries(V4_SCOPED_PUBLICATION_KEYS.map(key => [key,null]));
+  const bytes = json({...plan,schema:"disdex-v4-scoped-hold-issuance-plan/v3",previousSha256});
+  const result = prepareV4ScopedHoldIssuance(input(bytes,{scope:"V12_V4"}));
+  assert.equal(result.ordersEnabled,false);
+  assert.equal(result.time37.approvedSha,sha);
+  assert.deepEqual(result.previousSha256,previousSha256);
+  for (const patch of [{scope:"FULL_PROJECT"},{scope:"STABLE4_SCOPED_RUNNERS"},{scope:"V12_V4",ordersEnabled:true}]) {
+    assert.throws(() => prepareV4ScopedHoldIssuance(input(bytes,patch)), /TOKEN/);
+  }
+  assert.throws(() => prepareV4ScopedHoldIssuance(input(json({...plan,
+    schema:"disdex-v4-scoped-hold-issuance-plan/v3",previousSha256:{certificate:null}}),{scope:"V12_V4"})), /PREDECESSORS/);
+});
+
 test("rejects changed plan bytes, HOLD, static facts, expiry, or authority", () => {
   const request = input();
   assert.throws(() => prepareV4ScopedHoldIssuance({...request,planBytes:Buffer.concat([request.planBytes,Buffer.from(" ")])}), /TOKEN/);

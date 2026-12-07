@@ -41,6 +41,7 @@ function decodeBase64(value: unknown): Buffer {
 
 function verifyPreparationToken(input: {
   ownerSignedToken: string; trustedOwnerPublicPem: string | Buffer; sourceSha: string; planSha256: string; now: number;
+  scope: "V12_V4" | "STABLE4_SCOPED_RUNNERS";
 }) {
   const raw = decodeBase64(input.ownerSignedToken);
   const token = exactRecord(parseJson(raw,"TOKEN_FORMAT"),["payload","signature"],"TOKEN_FORMAT");
@@ -50,7 +51,7 @@ function verifyPreparationToken(input: {
   const {nonce,issuedAt,expiresAt} = p;
   if (p.schema !== DEPLOY_APPROVAL_SCHEMA || p.repository !== DEPLOY_APPROVAL_REPOSITORY
       || p.deploymentTarget !== DEPLOY_APPROVAL_TARGET || p.operatorTarget !== DEPLOY_APPROVAL_OPERATOR_TARGET
-      || p.route !== DEPLOY_APPROVAL_ROUTE || p.scope !== "STABLE4_SCOPED_RUNNERS" || p.operator !== "dunamishajime-bit"
+      || p.route !== DEPLOY_APPROVAL_ROUTE || p.scope !== input.scope || p.operator !== "dunamishajime-bit"
       || p.sourceSha !== input.sourceSha || p.planSha256 !== input.planSha256 || p.ordersEnabled !== false
       || typeof nonce !== "string" || !/^[a-f0-9]{32}$/.test(nonce)
       || typeof issuedAt !== "number" || typeof expiresAt !== "number"
@@ -77,9 +78,11 @@ export function prepareV4ScopedHoldIssuance(input: {
   const planSha256 = digest(input.planBytes);
   // The exact workflow candidate may contain a plan for an already frozen
   // service release. Signing that candidate avoids a self-referencing SHA.
-  const token = verifyPreparationToken({...input,sourceSha:approvalSourceSha,planSha256});
   const rawPlan = parseJson(input.planBytes,"PLAN") as Record<string,unknown> | null;
-  const publish = rawPlan?.schema === "disdex-v4-scoped-hold-issuance-plan/v2";
+  const v4Only = rawPlan?.schema === "disdex-v4-scoped-hold-issuance-plan/v3";
+  const publish = v4Only || rawPlan?.schema === "disdex-v4-scoped-hold-issuance-plan/v2";
+  const scope = v4Only ? "V12_V4" : "STABLE4_SCOPED_RUNNERS";
+  const token = verifyPreparationToken({...input,sourceSha:approvalSourceSha,planSha256,scope});
   const fields = ["schema","sourceSha","ordersEnabled","scopedHold","time37Policy","time37Acknowledgement",
     "productionAcknowledgement","risksAcknowledged","staticEvidenceSha256","collectorSha256"];
   if (publish) fields.push("previousSha256");
