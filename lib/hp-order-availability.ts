@@ -1,0 +1,40 @@
+import type { RunnerLabel } from "./hp-operation-summary";
+
+export type RunnerOrderObservation = {
+  name: RunnerLabel;
+  process: "RUNNING" | "STOPPED" | "UNKNOWN";
+  sourceSha: string | null;
+  permitExpiresAt: number | null;
+  tickAt: number | null;
+  decision: "NO_SIGNAL" | "MARKET_CLOSED" | "BLOCKED" | "REPORTED" | "STALE" | "UNKNOWN";
+  runnerReportsNewOrdersAllowed: boolean | null;
+};
+
+export function summarizeOrderAvailability(runners: RunnerOrderObservation[], sharedHold: boolean | null) {
+  return { runners, sharedHold };
+}
+
+export type OrderAvailability = ReturnType<typeof summarizeOrderAvailability>;
+
+export function hasCurrentScopedPermit(runner: RunnerOrderObservation, now = Date.now()) {
+  return runner.process === "RUNNING" && runner.permitExpiresAt !== null && runner.permitExpiresAt > now;
+}
+
+export function orderAvailabilityLabel(observation: OrderAvailability | null | undefined, now = Date.now()) {
+  const count = observation?.runners.filter(runner => hasCurrentScopedPermit(runner, now)).length ?? 0;
+  if (count) return `個別許可 ${count}/7`;
+  if (observation?.sharedHold === true) return "共有保護中・個別未確認";
+  if (observation?.sharedHold === false) return "個別許可未確認";
+  return "未確認";
+}
+
+export function runnerDecisionLabel(row: RunnerOrderObservation) {
+  switch (row.decision) {
+    case "MARKET_CLOSED": return "市場時間外";
+    case "NO_SIGNAL": return "発火条件不成立";
+    case "BLOCKED": return "直近の判定で発注見送り";
+    case "REPORTED": return "実Runnerの完了判定を確認";
+    case "STALE": return "判定時刻の鮮度要確認";
+    default: return "完了判定未取得";
+  }
+}

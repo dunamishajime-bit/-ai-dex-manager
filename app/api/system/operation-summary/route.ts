@@ -6,6 +6,8 @@ import { loadCurrentProductionRuntime } from "@/lib/server/current-production-ru
 import { loadLivePerformanceAnalytics } from "@/lib/server/live-performance-analytics";
 import { requestHasSignedOwnerSession } from "@/lib/server/session-auth";
 import { RUNNERS, jstDay, runnerLabel, type OperationSummary, type FlowEvent, type RunnerHealth } from "@/lib/hp-operation-summary";
+import { loadHpRunnerOrderObservation } from "@/lib/server/hp-runner-order-observation";
+import { classifyCurrentRunnerDecision } from "@/lib/hp-runner-decision-coverage";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 const headers = { "Cache-Control": "private, no-store, max-age=0" };
@@ -14,13 +16,16 @@ let cached: { at: number; data: OperationSummary } | null = null;
 let pending: Promise<OperationSummary> | null = null;
 async function observe(): Promise<OperationSummary> {
   const historyPromise = loadOfficialHistorySnapshot();
-  const [rt, history, a] = await Promise.all([
+  const [rt, history, a, orderAvailability] = await Promise.all([
     loadCurrentProductionRuntime().catch(()=>null),
     historyPromise,
     historyPromise.then(historyObservation => loadLivePerformanceAnalytics({ historyObservation })).catch(()=>null),
+    loadHpRunnerOrderObservation().catch(()=>undefined),
   ]);
   const checkedAt = new Date().toISOString();
-  const coveragePromise=loadRunnerDecisionCoverage(rt);
+  const coveragePromise=orderAvailability
+    ? Promise.resolve(orderAvailability.runners.map(classifyCurrentRunnerDecision))
+    : loadRunnerDecisionCoverage(rt);
   const ownerData=await loadOperationOwners(rt).catch(()=>({owners:[],events:[],slots:RUNNERS.map(([,name])=>({name,used:null,max:null})),v4FillKeys:new Map<string,string[]>()}));
   const sourceValid = Boolean(history.snapshot && history.snapshot.generatedAt === a?.generatedAt);
   const signedTimes = new Map<string,string>();
@@ -48,11 +53,17 @@ async function observe(): Promise<OperationSummary> {
   events.push(...ownerData.events);
   const recent=[...new Map(events.map(e=>[e.id,e])).values()].sort((x,y)=>Date.parse(y.at)-Date.parse(x.at)).slice(0,40);
   const runners = RUNNERS.map(([key,name])=>{
+    const actual = orderAvailability?.runners.find(row => row.name === name);
+    if (actual) {
+      const status: RunnerHealth = actual.process === "RUNNING" ? "LIVE"
+        : actual.process === "STOPPED" ? "STOPPED" : "UNKNOWN";
+      return { name, status };
+    }
     const u=rt?.runtimeLineage.units[key];
     const status:RunnerHealth=!u?"UNKNOWN":u.processActive===false&&u.safetyState==="STOPPED"?"STOPPED":u.matchesCurrent && u.processActive===true && typeof u.updatedAt==="number" && Date.now()-u.updatedAt<=5*60_000 && u.updatedAt<=Date.now()+60_000 ? u.monitorOnly?"MONITOR":u.liveEnabled===true?"LIVE":"UNKNOWN":"UNKNOWN";
     return {name,status};
   });
-  return {ok:true,checkedAt,historyAt:historyUsable?historyAt:null,historyFresh,decisionCoverage:await coveragePromise,owners:ownerData.owners,sharedHold:rt?.sharedHoldActive??null,runners,
+  return {ok:true,checkedAt,historyAt:historyUsable?historyAt:null,historyFresh,decisionCoverage:await coveragePromise,owners:ownerData.owners,sharedHold:orderAvailability?orderAvailability.sharedHold:rt?.sharedHoldActive??null,orderAvailability,runners,
     grossLimit:rt?.capsEffectiveVerified===true?{total:rt.caps.totalGross,crypto:rt.caps.cryptoGross,stock:rt.caps.stockGross}:null,
     todayPnl:historyFresh?today.reduce((s,t)=>s+t.netPnlUsd,0):null,
     todayProfit:historyFresh?exitPnl.filter(x=>x>0).reduce((s,x)=>s+x,0):null,

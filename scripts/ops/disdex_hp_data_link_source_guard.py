@@ -36,6 +36,21 @@ OWNER_ROUTES = (
     "app/api/system/operation-summary/route.ts",
     "app/api/system/trade-history/route.ts",
 )
+ORDER_DISPLAY_COMPONENTS = {
+    "app/page.tsx",
+    "components/layout/TopBar.tsx",
+    "components/features/DecisionStatusPanel.tsx",
+}
+ORDER_DISPLAY_FILES = ORDER_DISPLAY_COMPONENTS | {
+    "app/api/system/decision-status/route.ts",
+    "lib/hp-operation-summary.ts",
+    "lib/hp-order-availability.ts",
+    "lib/hp-runner-decision-coverage.ts",
+    "lib/server/disdex-decision-status.ts",
+    "lib/server/hp-runner-order-observation.ts",
+    "scripts/ops/disdex-hp-order-display-observer.ts",
+    "tests/hp-order-availability.test.ts",
+}
 
 
 def validate_generated_next_types(repo: Path) -> str | None:
@@ -89,8 +104,9 @@ def owner_guard_signature(source: str) -> tuple:
     return imports, exports, gate
 
 
-def validate_owner_guards(baseline: Path, candidate: Path) -> None:
-    for name in OWNER_ROUTES:
+def validate_owner_guards(baseline: Path, candidate: Path, order_display: bool = False) -> None:
+    routes = OWNER_ROUTES + (("app/api/system/decision-status/route.ts",) if order_display else ())
+    for name in routes:
         before = owner_guard_signature((baseline / name).read_text(encoding="utf-8"))
         after = owner_guard_signature((candidate / name).read_text(encoding="utf-8"))
         if before != after:
@@ -129,26 +145,40 @@ def tree(repo: Path, expected_sha: str) -> dict[str, str]:
     return result
 
 
-def validate_changes(before: dict[str, str], after: dict[str, str]) -> list[str]:
+def validate_changes(before: dict[str, str], after: dict[str, str], order_display: bool = False) -> list[str]:
     changed = sorted(name for name in before.keys() | after.keys() if before.get(name) != after.get(name))
-    refused = [name for name in changed if name not in DATA_FILES]
+    allowed = DATA_FILES | ORDER_DISPLAY_FILES if order_display else DATA_FILES
+    refused = [name for name in changed if name not in allowed]
     if refused:
         raise ValueError("HP_DATA_OUT_OF_SCOPE_CHANGE:" + ",".join(refused))
     return changed
 
 
-def create_manifest(baseline: Path, candidate: Path, previous_sha: str, target_sha: str) -> dict:
+def create_manifest(baseline: Path, candidate: Path, previous_sha: str, target_sha: str, order_display: bool = False) -> dict:
     before, after = tree(baseline, previous_sha), tree(candidate, target_sha)
-    changed = validate_changes(before, after)
-    validate_owner_guards(baseline, candidate)
+    changed = validate_changes(before, after, order_display)
+    validate_owner_guards(baseline, candidate, order_display)
+    if order_display:
+        # The small presentation diff changes labels and the status type.
+        # Keep all three components' CSS classes and JSX element structure.
+        signatures = [
+            r'className=(?:"[^"]*"|\{[^\n]*?\})',
+            r'</?[A-Z][A-Za-z]*\b|</?(?:div|span|main|section|header|article|p|h[1-3])\b',
+        ]
+        for name in ORDER_DISPLAY_COMPONENTS:
+            old = (baseline / name).read_text(encoding="utf-8")
+            new = (candidate / name).read_text(encoding="utf-8")
+            if any(re.findall(pattern, old) != re.findall(pattern, new) for pattern in signatures):
+                raise ValueError("HP_ORDER_DISPLAY_LAYOUT_CHANGED:" + name)
     protected = {name: value for name, value in before.items() if name not in changed}
     digest = hashlib.sha256(json.dumps(protected, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
     return {
-        "schema": "disdex-hp-data-only-source/v1",
+        "schema": "disdex-hp-order-display-source/v1" if order_display else "disdex-hp-data-only-source/v1",
         "previousSha": previous_sha,
         "targetSha": target_sha,
         "changedPaths": changed,
-        "frontendUnchanged": True,
+        "frontendUnchanged": not order_display,
+        "layoutUnchanged": True,
         "authenticationSourceUnchanged": True,
         "ownerSessionGuardsUnchanged": True,
         "tradingSourceUnchanged": True,
@@ -164,8 +194,9 @@ def main() -> None:
     parser.add_argument("--previous-sha", required=True)
     parser.add_argument("--target-sha", required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--order-display", action="store_true")
     args = parser.parse_args()
-    manifest = create_manifest(args.baseline, args.candidate, args.previous_sha, args.target_sha)
+    manifest = create_manifest(args.baseline, args.candidate, args.previous_sha, args.target_sha, args.order_display)
     args.output.write_text(json.dumps(manifest, sort_keys=True, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(manifest))
 

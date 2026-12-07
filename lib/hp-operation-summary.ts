@@ -1,4 +1,5 @@
 import type { DecisionCoverage } from "./hp-runner-decision-coverage";
+import type { OrderAvailability } from "./hp-order-availability";
 export const RUNNERS = [
   ["v12", "V4"], ["v52", "V52"], ["pengu", "PENGU"], ["quality102", "Q102"],
   ["idle", "IDLE"], ["hype", "HYPE"], ["fet", "FET"],
@@ -13,6 +14,7 @@ export type OperationSummary = {
   decisionCoverage: DecisionCoverage[];
   owners: OwnerPosition[];
   sharedHold: boolean | null;
+  orderAvailability?: OrderAvailability;
   runners: { name: RunnerLabel; status: RunnerHealth }[];
   grossLimit: { total: number; crypto: number; stock: number } | null;
   todayPnl: number | null; todayProfit: number | null; todayLoss: number | null;

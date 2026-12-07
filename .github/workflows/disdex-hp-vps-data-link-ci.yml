@@ -38,7 +38,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      HP_BASELINE_SHA: 6bd90fcf897b9b5d37b68626624a5a31afc73bb9
+      ORDER_DISPLAY: ${{ startsWith(github.head_ref, 'fix/hp-vps-data-link-order-status-') || startsWith(github.ref, 'refs/heads/fix/hp-vps-data-link-order-status-') }}
+      HP_BASELINE_SHA: ${{ (startsWith(github.head_ref, 'fix/hp-vps-data-link-order-status-') || startsWith(github.ref, 'refs/heads/fix/hp-vps-data-link-order-status-')) && '3c9077d20b310eba64f775f56f330d1237f9dfee' || '6bd90fcf897b9b5d37b68626624a5a31afc73bb9' }}
       HP_CANDIDATE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
       HISTORY_TRANSPORT_SHA: 7688ed7c93a1918d8b44837339b7da5584a868f5
       NEXT_TELEMETRY_DISABLED: '1'
@@ -68,10 +69,12 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
+          options=()
+          if [[ "$ORDER_DISPLAY" == true ]]; then options+=(--order-display); fi
           python3 candidate/scripts/ops/disdex_hp_data_link_source_guard.py \
             --baseline deployed-hp-source --candidate candidate \
             --previous-sha "$HP_BASELINE_SHA" --target-sha "$HP_CANDIDATE_SHA" \
-            --output "$RUNNER_TEMP/hp-data-link-manifest.json"
+            --output "$RUNNER_TEMP/hp-data-link-manifest.json" "${options[@]}"
           python3 -B -m unittest discover -s candidate/tests -p test_disdex_hp_data_link_source_guard.py -v
       - name: Install candidate dependencies
         working-directory: candidate
@@ -90,10 +93,17 @@ jobs:
             tests/hp-h48-native-observability.test.ts
           node scripts/ops/disdex-hp-ui-regression-guard.mjs
           npm run deploy:hp-approval:selftest
+          if [[ "$ORDER_DISPLAY" == true ]]; then
+            node node_modules/tsx/dist/cli.mjs --test tests/hp-order-availability.test.ts
+            node node_modules/esbuild/bin/esbuild scripts/ops/disdex-hp-order-display-observer.ts \
+              --bundle --platform=node --format=cjs --target=node20 \
+              --outfile="$RUNNER_TEMP/hp-order-display-observer.cjs"
+          fi
       - name: Build existing HP without a deployment
         working-directory: candidate
         run: npm run build
       - name: Build history worker with the unchanged deployed transport
+        if: env.ORDER_DISPLAY != 'true'
         shell: bash
         run: |
           set -Eeuo pipefail
@@ -152,10 +162,16 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
+          options=()
+          if [[ "$ORDER_DISPLAY" == true ]]; then options+=(--order-display); fi
           python3 candidate/scripts/ops/disdex_hp_data_link_source_guard.py \
             --baseline deployed-hp-source --candidate candidate \
             --previous-sha "$HP_BASELINE_SHA" --target-sha "$HP_CANDIDATE_SHA" \
-            --output "$RUNNER_TEMP/hp-data-link-manifest.json"
+            --output "$RUNNER_TEMP/hp-data-link-manifest.json" "${options[@]}"
+          if [[ "$ORDER_DISPLAY" == true ]]; then
+            node --check "$RUNNER_TEMP/hp-order-display-observer.cjs"
+            sha256sum "$RUNNER_TEMP/hp-order-display-observer.cjs" | cut -d ' ' -f 1 > "$RUNNER_TEMP/hp-order-display-observer.sha256"
+          fi
           runtime="$RUNNER_TEMP/hp-data-runtime"
           install -d -m 0755 "$runtime"
           cp -a candidate/.next/standalone/. "$runtime/"
@@ -176,5 +192,7 @@ jobs:
             ${{ runner.temp }}/hp-data-link-manifest.json
             ${{ runner.temp }}/history-sync.cjs
             ${{ runner.temp }}/history-worker-manifest.json
+            ${{ runner.temp }}/hp-order-display-observer.cjs
+            ${{ runner.temp }}/hp-order-display-observer.sha256
           if-no-files-found: error
           retention-days: 14

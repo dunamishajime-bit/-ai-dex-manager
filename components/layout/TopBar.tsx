@@ -8,6 +8,7 @@ import { useSimulation } from "@/context/SimulationContext";
 import { cn } from "@/lib/utils";
 import { SITE_BRAND_NAME } from "@/lib/site-access";
 import { useOperationSummary } from "@/hooks/useOperationSummary";
+import { orderAvailabilityLabel } from "@/lib/hp-order-availability";
 
 
 const PAGE_TITLES: Record<string, string> = {
@@ -28,7 +29,7 @@ export function TopBar() {
   const { riskStatus } = useSimulation();
   const summary=useOperationSummary();
   const title=PAGE_TITLES[pathname||"/"]||SITE_BRAND_NAME;
-  const riskLabel=summary?.sharedHold===true?"共有停止中":summary?.sharedHold!==false?"未確認":riskStatus==="CRITICAL"?"警戒":riskStatus==="CAUTION"?"注意":"共有停止なし";
+  const riskLabel=summary?.sharedHold===true?"共有保護中":summary?.sharedHold!==false?"未確認":riskStatus==="CRITICAL"?"警戒":riskStatus==="CAUTION"?"注意":"共有保護なし";
   const liveCount=summary?.runners.filter(r=>r.status==="LIVE").length;
   const monitorCount=summary?.runners.filter(r=>r.status==="MONITOR").length;
   const liveLabel=summary?`${liveCount} 稼働 / ${monitorCount} 監視`:"未確認";
@@ -76,7 +77,7 @@ export function TopBar() {
             <Bell className="mr-1 inline h-3.5 w-3.5" />
             通知
           </button>
-          <span title="Runnerの観測状態。注文許可とは別です。" className={cn("rounded-full border px-3 py-2 text-xs font-semibold", liveClass)}>発注: {summary?.sharedHold===true?"共有停止中":summary?.sharedHold===false?"個別確認":"未確認"}</span>
+          <span title="有効なRunner個別許可。実際の発注には各Runnerの判定と保護条件が必要です。" className={cn("rounded-full border px-3 py-2 text-xs font-semibold", liveClass)}>発注: {orderAvailabilityLabel(summary?.orderAvailability)}</span>
           <button
             type="button"
             className="rounded-full border border-gold-400/20 bg-[linear-gradient(90deg,rgba(56,189,248,0.14),rgba(37,99,235,0.08))] px-3 py-2 text-xs font-semibold text-white"
