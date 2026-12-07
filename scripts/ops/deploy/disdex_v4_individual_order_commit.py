@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shlex
 import signal
 import stat
 import subprocess
@@ -209,7 +210,7 @@ def activate(packet, control, campaign_sha, run, mode, token):
             and pin.get("releaseRoot") == str(release), "V4_ORDER_MONITOR_PIN_CHANGED")
     release_raw = gate._validate_candidate_source(RUNTIME)
     pid = gate._validate_service_before(unit, release)
-    monitor.verify_environment(unit, RUNNER)
+    validate_service_phase(unit, mode)
     monitor.verify_running_gross_env(unit, RUNNER)
     gate._validate_common_wiring(unit, RUNNER)
     gate._validate_shared_safety()
@@ -245,6 +246,16 @@ def activate(packet, control, campaign_sha, run, mode, token):
         if mode == "warmup" and not activation.exists() and not activation.is_symlink() and not monitor.unit_active(unit):
             gate.systemctl("start", unit)
         raise
+
+
+def validate_service_phase(unit, mode):
+    if mode != "commit":
+        monitor.verify_environment(unit, RUNNER)
+        return
+    settings = shlex.split(gate._service_property(unit, "Environment"))
+    for key, value in (("V12_V4_OPERATION_MODE", "CERTIFIED"), ("V12_V4_ORDERS_ENABLED", "true")):
+        require([item for item in settings if item.startswith(key + "=")] == [f"{key}={value}"],
+                "V4_COMMIT_STAGED_ENVIRONMENT_MISMATCH")
 
 
 def verify_cancelled_warmup_rollback(plan, control, campaign_sha, run):

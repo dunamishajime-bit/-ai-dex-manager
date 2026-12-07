@@ -39,6 +39,18 @@ class V4IndividualCommitTest(unittest.TestCase):
         for status in ("manual-review", "locked", "blocked", "failed"):
             self.assertFalse(commit.valid_ready_tick({"status": status, "reason": "SOME_BLOCKER"}))
 
+    def test_commit_checks_the_staged_environment_instead_of_the_monitor_entrypoint(self):
+        certified = "V12_V4_OPERATION_MODE=CERTIFIED V12_V4_ORDERS_ENABLED=true"
+        with (patch.object(commit.gate, "_service_property", return_value=certified) as systemd,
+              patch.object(commit.monitor, "verify_environment") as monitor):
+            commit.validate_service_phase("v4.service", "commit")
+            monitor.assert_not_called()
+            commit.validate_service_phase("v4.service", "warmup")
+            monitor.assert_called_once_with("v4.service", commit.RUNNER)
+            systemd.return_value = "V12_V4_OPERATION_MODE=MONITOR_ONLY V12_V4_ORDERS_ENABLED=false"
+            with self.assertRaisesRegex(ValueError, "V4_COMMIT_STAGED_ENVIRONMENT_MISMATCH"):
+                commit.validate_service_phase("v4.service", "commit")
+
     def test_commit_requires_distinct_fresh_cycles_from_same_writer(self):
         now = 1_800_000_000_000
         process = {"activeState": "active", "subState": "running", "pid": 321, "nRestarts": 0}
