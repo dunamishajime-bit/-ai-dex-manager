@@ -36,7 +36,7 @@ export type DecisionStatusSnapshot = {
     units: Array<{
       id: string;
       label: string;
-      status: "MONITOR_ONLY" | "LIVE" | "STALE" | "STOPPED" | "UNAVAILABLE" | "UNCONFIRMED";
+      status: "MONITOR_ONLY" | "RUNNING" | "LIVE" | "STALE" | "STOPPED" | "UNAVAILABLE" | "UNCONFIRMED";
       releaseSha: string;
       venue: string;
       timeframe: string;

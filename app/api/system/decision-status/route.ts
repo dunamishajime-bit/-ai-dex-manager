@@ -7,6 +7,8 @@ import { loadPenguRuntimeObservability } from "@/lib/server/pengu-runtime-observ
 import { loadQuality102RuntimeObservability } from "@/lib/server/quality102-runtime-observability";
 import { loadFetRuntimeObservability } from "@/lib/server/fet-runtime-observability";
 import { requestHasSignedOwnerSession } from "@/lib/server/session-auth";
+import { loadHpRunnerOrderObservation } from "@/lib/server/hp-runner-order-observation";
+import { hasCurrentScopedPermit, runnerDecisionLabel, type RunnerOrderObservation } from "@/lib/hp-order-availability";
 export const dynamic = "force-dynamic";
 export async function GET(req: NextRequest) {
   if (!requestHasSignedOwnerSession(req)) return NextResponse.json({ ok: false, readOnly: true, error: "ログインが必要です。" }, { status: 401 });
@@ -48,10 +50,25 @@ export async function GET(req: NextRequest) {
     const v12UpdatedAt = v12Observability.runnerState?.updatedAt;
     const v12Fresh = v12Observability.wiring.runnerStateConfigured && v12UpdatedAt !== undefined && Date.now() - v12UpdatedAt <= 3 * 60 * 60 * 1000 && v12Observability.runnerState?.mode?.toLowerCase() === "live" && v12Observability.runnerState.killSwitch?.active !== true;
     const v12Status = !v12Observability.wiring.runnerStateConfigured ? "UNAVAILABLE" : v12Fresh ? "LIVE" : "STALE";
-    const current=await loadCurrentProductionRuntime().catch(()=>null);
+    const [current, orderAvailability] = await Promise.all([
+      loadCurrentProductionRuntime().catch(()=>null),
+      loadHpRunnerOrderObservation().catch(()=>null),
+    ]);
+    const titles: Record<string, RunnerOrderObservation["name"]> = {
+      V12_V4: "V4", PENGU_DUAL_LS_V2_FINAL: "PENGU", QUALITY102_CAUSAL_V1: "Q102",
+      FET_BRK48_RESIDUAL: "FET", HYPE_TREND_LONG: "HYPE", IDLE_PRIORITY_SHORT: "IDLE",
+      DISDEX_V52_V11EQ_V50_ASTER_ONLY_PLUS_CRYPTO_V96: "V52",
+    };
     const runtime = {
       ...snapshot.runtime,
       units: snapshot.runtime.units.map((unit) => {
+        const actual = orderAvailability?.runners.find(row => row.name === titles[unit.id]);
+        if (actual?.process === "RUNNING") return {
+          ...unit, releaseSha: actual.sourceSha ?? unit.releaseSha, status: "RUNNING" as const,
+          updatedAt: actual.tickAt ?? undefined,
+          reason: `${runnerDecisionLabel(actual)}。個別注文許可${hasCurrentScopedPermit(actual) ? "を確認" : "は未確認"}。`,
+        };
+        if (actual?.process === "STOPPED") return { ...unit, status: "STOPPED" as const, reason: "対象Runnerの実プロセス停止を確認。" };
         const key = unit.id==="V12_X1.00_ALL" || unit.id==="V12_V4" ? "v12"
           : unit.id==="PENGU_DUAL_LS_V2_FINAL" ? "pengu"
           : unit.id==="QUALITY102_CAUSAL_V1" ? "quality102"

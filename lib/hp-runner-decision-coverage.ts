@@ -1,7 +1,17 @@
 import type { RunnerLabel } from "./hp-operation-summary";
+import { runnerDecisionLabel, type RunnerOrderObservation } from "./hp-order-availability";
 export type DecisionCoverageStatus = "NO_SIGNAL"|"CANDIDATE"|"BLOCKED_CANDIDATE"|"PRECHECK_ONLY"|"BLOCKED_PRECHECK"|"STALE"|"LIVE_EVENT_FEED"|"UNAVAILABLE";
 export type DecisionCoverage = { name:RunnerLabel; status:DecisionCoverageStatus; at:string|null; note:string; newOrdersAllowed:false|null };
 export type MonitorDecisionEvidence = { matchesCurrent:boolean; monitorOnly:boolean; processActive:boolean; updatedAt?:number; monitorState?:Record<string,unknown>; };
+export function classifyCurrentRunnerDecision(row: RunnerOrderObservation): DecisionCoverage {
+  const status: DecisionCoverageStatus = row.decision === "NO_SIGNAL" ? "NO_SIGNAL"
+    : row.decision === "MARKET_CLOSED" ? "PRECHECK_ONLY"
+    : row.decision === "BLOCKED" ? "BLOCKED_PRECHECK"
+    : row.decision === "STALE" ? "STALE"
+    : row.decision === "REPORTED" ? "LIVE_EVENT_FEED" : "UNAVAILABLE";
+  return { name: row.name, status, note: runnerDecisionLabel(row),
+    at: row.tickAt === null ? null : new Date(row.tickAt).toISOString(), newOrdersAllowed: null };
+}
 const record=(x:unknown):Record<string,unknown>|null=>x&&typeof x==="object"&&!Array.isArray(x)?x as Record<string,unknown>:null;
 export function classifyMonitorDecision(name:RunnerLabel,obs:MonitorDecisionEvidence|null,now=Date.now()):DecisionCoverage{
  const base={name,at:null,newOrdersAllowed:obs?.monitorOnly?false as const:null};
