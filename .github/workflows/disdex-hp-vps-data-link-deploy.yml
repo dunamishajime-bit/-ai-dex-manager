@@ -5,12 +5,13 @@ on:
     paths:
       - '.github/workflows/disdex-hp-vps-data-link-deploy.yml'
       - 'scripts/ops/deploy/disdex_hp_data_artifact_install.sh'
+      - 'scripts/ops/deploy/disdex_hp_history_artifact_install.sh'
   workflow_dispatch:
     inputs:
       mode:
         description: Inspect or install the exact reviewed PR 831 artifact
         type: choice
-        options: [preflight, apply]
+        options: [preflight, apply, history-preflight, history-apply]
         required: true
 
 permissions:
@@ -29,7 +30,9 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - run: bash -n scripts/ops/deploy/disdex_hp_data_artifact_install.sh
+      - run: |
+          bash -n scripts/ops/deploy/disdex_hp_data_artifact_install.sh
+          bash -n scripts/ops/deploy/disdex_hp_history_artifact_install.sh
 
   deploy:
     if: >-
@@ -59,9 +62,12 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          [[ "$MODE" == preflight || "$MODE" == apply ]]
+          case "$MODE" in
+            preflight|apply) component=hp ;;
+            history-preflight|history-apply) component=history ;;
+            *) exit 1 ;;
+          esac
           [[ "$GITHUB_RUN_ID" =~ ^[0-9]+$ && "$SSH_HOST" == professional-dismanager.net ]]
-          bash -n scripts/ops/deploy/disdex_hp_data_artifact_install.sh
           work=$(mktemp -d "$RUNNER_TEMP/hp-data.XXXXXXXX")
           mkdir "$work/artifact"
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ARTIFACT_RUN" \
@@ -84,5 +90,12 @@ jobs:
           host="root@$SSH_HOST"
           stage="/var/lib/disdex/unified-deploy/hp-data-link/$GITHUB_RUN_ID"
           ssh -T "${ssh_opts[@]}" -p "$port" "$host" "install -d -o root -g root -m 0700 '$stage'"
-          scp "${ssh_opts[@]}" -P "$port" "$work/artifact/"hp-data-{runtime.tgz,runtime.sha256,link-manifest.json} "$host:$stage/"
-          ssh -T "${ssh_opts[@]}" -p "$port" "$host" "bash -s -- '$stage' '$MODE'" < scripts/ops/deploy/disdex_hp_data_artifact_install.sh
+          if [[ "$component" == hp ]]; then
+            scp "${ssh_opts[@]}" -P "$port" "$work/artifact/"hp-data-{runtime.tgz,runtime.sha256,link-manifest.json} "$host:$stage/"
+            installer=scripts/ops/deploy/disdex_hp_data_artifact_install.sh
+          else
+            scp "${ssh_opts[@]}" -P "$port" "$work/artifact/"history-{sync.cjs,worker-manifest.json} "$host:$stage/"
+            installer=scripts/ops/deploy/disdex_hp_history_artifact_install.sh
+          fi
+          bash -n "$installer"
+          ssh -T "${ssh_opts[@]}" -p "$port" "$host" "bash -s -- '$stage' '$MODE'" < "$installer"

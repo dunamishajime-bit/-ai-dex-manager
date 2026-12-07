@@ -48,11 +48,16 @@ PY
 echo "HP_EXACT_DATA_ARTIFACT_PREFLIGHT_PASS source=$source_sha previous=$previous_sha"
 [[ "$mode" == apply ]] || exit 0
 
-release="$releases/ui-hp-data-${source_sha:0:12}"
+release="$releases/ui-hp-data-${source_sha:0:12}-${stage##*/}"
 [[ ! -e "$release" && ! -L "$release" ]]
 install -d -o deploy -g deploy -m 0755 "$release"
 tar --no-same-owner -xzf "$stage/hp-data-runtime.tgz" -C "$release"
 [[ $(tr -d '[:space:]' < "$release/.disdex-release-sha") == "$source_sha" ]]
+if [[ -d "$release/data" && ! -L "$release/data" ]]; then
+    # Next's trace may package read data. Keep it as artifact evidence and
+    # attach the existing shared live data exactly as the old release does.
+    mv -- "$release/data" "$stage/artifact-data"
+fi
 [[ ! -e "$release/data" && ! -L "$release/data" ]]
 ln -s "$shared_data" "$release/data"
 chown -R deploy:deploy "$release"
