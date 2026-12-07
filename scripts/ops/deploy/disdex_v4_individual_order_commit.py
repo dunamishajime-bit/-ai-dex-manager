@@ -70,15 +70,23 @@ def plan_from_packet(packet):
 
 def claim(control, campaign_sha, run, active):
     value = json.loads(read_trusted(OWNER_STORE, 8_000_000, owners=(0, 1000)))
-    row = next((row for row in value if row.get("id") == GOAL), {})
+    rows = [row for row in value if row.get("id") == GOAL]
+    require(len(rows) == 1, "V4_ORDER_OWNER_GOAL_NOT_UNIQUE")
+    row = rows[0]
     goal = row.get("goal") or {}
-    require(row.get("status") == "APPROVED" and goal.get("kind") == "RESTORE_RUNNER_LIVE"
+    status = "DISPATCHED" if active else "APPROVED"
+    require(row.get("status") == status and goal.get("kind") == "RESTORE_RUNNER_LIVE"
             and goal.get("operation") == OPERATION and goal.get("scope") == goal.get("subject") == RUNNER
             and goal.get("ordersEnabled") is True, "V4_ORDER_OWNER_GOAL_NOT_APPROVED")
     if active:
         lease = row.get("goalActiveClaim") or {}
+        claimed_at = lease.get("claimedAt")
         require(lease.get("candidateSha") == control and lease.get("planSha256") == campaign_sha
-                and lease.get("runId") == run and lease.get("ordersEnabled") is True, "V4_ORDER_OWNER_CLAIM_CHANGED")
+                and lease.get("runId") == run and lease.get("ordersEnabled") is True
+                and type(claimed_at) is int and 0 <= gate._now_ms() - claimed_at <= 300_000,
+                "V4_ORDER_OWNER_CLAIM_CHANGED")
+    else:
+        require(not row.get("goalActiveClaim"), "V4_ORDER_OWNER_CLAIM_CHANGED")
 
 
 def current_authority(plan, bundle):
@@ -210,8 +218,17 @@ def activate(packet, control, campaign_sha, run, mode, token):
                                    activation, unit, old_unit, pid, control, campaign_sha, run, signed)
 
 
+def build_activation_dropin(unit, locations):
+    dropin = gate.build_dropin(unit=unit, runner=RUNNER, source_sha=RUNTIME,
+                               overlay_source=locations["overlay_source"], base_target=locations["common"],
+                               env_file=locations["env"], gross_environment=monitor.adopted_gross_env(RUNNER))
+    mount = f"BindReadOnlyPaths={gate.H48_RUNTIME_EVIDENCE_ROOT}:{gate.H48_PRIVATE_EVIDENCE_ROOT}\n"
+    return dropin + mount.encode("ascii")
+
+
 def install_order_authority(plan, bundle, members, previous, hold, hold_raw, venue, release_raw, locations,
                             activation, unit, old_unit, pid, control, campaign_sha, run, signed):
+    gate.prepare_h48_runtime_evidence()
     lineage = gate._migrate_v4_execution_lineage_if_needed(source_sha=RUNTIME, venue=venue)
     issued_at = gate._now_ms()
     permit = gate.build_runner_permit(
@@ -226,9 +243,7 @@ def install_order_authority(plan, bundle, members, previous, hold, hold_raw, ven
     gate.root_immutable(module)
     env = gate.build_env(runner=RUNNER, source_sha=RUNTIME, plan_sha256=plan["runnerPlanSha256"],
                          approval_id=GOAL, permit=locations["permit"])
-    dropin = gate.build_dropin(unit=unit, runner=RUNNER, source_sha=RUNTIME,
-                               overlay_source=locations["overlay_source"], base_target=locations["common"],
-                               env_file=locations["env"])
+    dropin = build_activation_dropin(unit, locations)
     for directory in (locations["overlay_dir"], locations["dropin_dir"], locations["receipt"].parent):
         if not directory.exists():
             directory.mkdir(mode=0o755, parents=True)
@@ -249,6 +264,10 @@ def install_order_authority(plan, bundle, members, previous, hold, hold_raw, ven
         state["postActivationPid"] = gate._restart_service_and_wait(unit, pid)
         state["postActivationNRestarts"] = gate._service_runtime_snapshot(unit)["nRestarts"]
         monitor.verify_running_gross_env(unit, RUNNER)
+        public_key = "owner-approval-public.pem"
+        mounted_key = Path(f"/proc/{state['postActivationPid']}/root") / str(gate.H48_PRIVATE_EVIDENCE_ROOT).lstrip("/") / public_key
+        require(mounted_key.read_bytes() == (gate.H48_RUNTIME_EVIDENCE_ROOT / public_key).read_bytes(),
+                "V4_H48_PUBLIC_EVIDENCE_MOUNT_MISMATCH")
         require(gate._namespace_hash(state["postActivationPid"], locations["overlay_source"]) == digest(overlay),
                 "V4_ORDER_OVERLAY_NOT_ACTIVE")
         deadline = signed["expiresAt"] * 1000
