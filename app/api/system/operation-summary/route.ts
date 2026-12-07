@@ -1,5 +1,5 @@
 import {loadRunnerDecisionCoverage} from "@/lib/server/hp-runner-decision-coverage";
-import { readFile, lstat } from "node:fs/promises";
+import { historyTimestampIsFresh, loadOfficialHistorySnapshot } from "@/lib/aster-official-history-snapshot";
 import { loadOperationOwners } from "@/lib/server/hp-operation-owners";
 import { NextRequest, NextResponse } from "next/server";
 import { loadCurrentProductionRuntime } from "@/lib/server/current-production-runtime";
@@ -9,34 +9,24 @@ import { RUNNERS, jstDay, runnerLabel, type OperationSummary, type FlowEvent, ty
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 const headers = { "Cache-Control": "private, no-store, max-age=0" };
-const historyPath = process.env.DISDEX_GIT_HISTORY_SNAPSHOT_PATH?.trim() || "/home/deploy/ai-dex-manager/data/trade-history-git.json";
 // Use the existing synchronized history snapshot, never trigger exchange requests from this route.
 let cached: { at: number; data: OperationSummary } | null = null;
 let pending: Promise<OperationSummary> | null = null;
 async function observe(): Promise<OperationSummary> {
-  const [rt, a] = await Promise.all([
+  const historyPromise = loadOfficialHistorySnapshot();
+  const [rt, history, a] = await Promise.all([
     loadCurrentProductionRuntime().catch(()=>null),
-    loadLivePerformanceAnalytics({ historyPath }).catch(()=>null),
+    historyPromise,
+    historyPromise.then(historyObservation => loadLivePerformanceAnalytics({ historyObservation })).catch(()=>null),
   ]);
   const checkedAt = new Date().toISOString();
   const coveragePromise=loadRunnerDecisionCoverage(rt);
   const ownerData=await loadOperationOwners(rt).catch(()=>({owners:[],events:[],slots:RUNNERS.map(([,name])=>({name,used:null,max:null})),v4FillKeys:new Map<string,string[]>()}));
-  let sourceValid=false;
-  const signedTimes=new Map<string,string>();
-  try {
-    const st=await lstat(historyPath);
-    if(st.isFile()&&!st.isSymbolicLink()&&st.size<=32*1024*1024){
-      const h=JSON.parse(await readFile(historyPath,"utf8"));
-      sourceValid=h.source==="aster-official-userTrades"&&h.readOnly===true&&h.tradingMutation===0&&Array.isArray(h.entries)&&h.generatedAt===a?.generatedAt;
-      if(sourceValid)for(const t of h.entries){
-        if(typeof t.symbol==="string"&&t.id!=null&&typeof t.executedAt==="string"&&Number.isFinite(Date.parse(t.executedAt))&&Date.parse(t.executedAt)<=Date.now()+60_000){
-          const k=t.symbol+":"+String(t.id);
-          if(signedTimes.has(k)&&signedTimes.get(k)!==t.executedAt)signedTimes.set(k,"");
-          else signedTimes.set(k,t.executedAt);
-        }
-      }
-    }
-  } catch {}
+  const sourceValid = Boolean(history.snapshot && history.snapshot.generatedAt === a?.generatedAt);
+  const signedTimes = new Map<string,string>();
+  if (sourceValid) for (const row of history.snapshot!.entries) {
+    signedTimes.set(row.symbol + ":" + row.id, row.executedAt);
+  }
 
   for(const p of ownerData.owners){
     const keys=ownerData.v4FillKeys.get(p.symbol+":"+p.side);
@@ -44,7 +34,7 @@ async function observe(): Promise<OperationSummary> {
   }
   const historyAt = a?.generatedAt && Number.isFinite(Date.parse(a.generatedAt)) ? a.generatedAt : null;
   const historyUsable = sourceValid && Boolean(historyAt);
-  const historyFresh=historyUsable && Date.now()-Date.parse(historyAt!)<=15*60_000 && Date.parse(historyAt!)<=Date.now()+60_000;
+  const historyFresh=historyUsable && history.historyFresh;
   const rows = historyUsable ? a!.trades.filter(t=>Number.isFinite(Date.parse(t.executedAt))) : [];
   const today = rows.filter(t=>jstDay(t.executedAt)===jstDay(checkedAt));
   const exits = today.filter(t=>t.eventType==="EXIT_FILL");
@@ -78,7 +68,8 @@ async function observe(): Promise<OperationSummary> {
 export async function GET(req: NextRequest) {
   if (!requestHasSignedOwnerSession(req)) return NextResponse.json({ok:false},{status:401,headers});
   try {
-    if (!cached || Date.now()-cached.at>=25_000) {
+    if (!cached || Date.now()-cached.at>=25_000
+        || (cached.data.historyFresh && !historyTimestampIsFresh(cached.data.historyAt))) {
       pending ??= observe().then(data=>{cached={at:Date.now(),data};return data;}).finally(()=>{pending=null;});
       await pending;
     }

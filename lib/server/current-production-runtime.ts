@@ -173,9 +173,11 @@ async function loadRuntimeLineage(
   for (const [unit, path] of Object.entries(heartbeatPaths) as Array<[RuntimeUnitKey, string]>) {
     try {
       const observation = observations[unit];
-      if (observation.monitorOnly || !observation.processActive) {
+      if (observation.nativeEvidenceChecked || observation.monitorOnly || !observation.processActive) {
         // Never export env or raw state; those are internal telemetry inputs.
-        const {env: _env, monitorState: _state, ...safe} = observation;
+        // Native evidence failures must not fall back to an older supervisor's
+        // mode or PID. A fresh supervisor is only a separate liveness input.
+        const {env: _env, monitorState: _state, nativeEvidenceChecked: _native, ...safe} = observation;
         units[unit] = safe;
         continue;
       }

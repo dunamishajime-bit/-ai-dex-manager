@@ -1,4 +1,4 @@
-﻿import test from "node:test";
+import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -21,7 +21,12 @@ test("history sync preserves the last good snapshot on partial failure", async (
   const dir = mkdtempSync(join(tmpdir(), "disdex-history-sync-"));
   const targetPath = join(dir, "snapshot.json");
   const statusPath = join(dir, "status.json");
-  writeFileSync(targetPath, "LAST_GOOD\n", "utf8");
+  const lastGood = JSON.stringify({
+    schemaVersion: 2, generatedAt: new Date(1000).toISOString(),
+    source: "aster-official-userTrades", venue: "AsterDEX", readOnly: true, tradingMutation: 0,
+    symbols: ["BTCUSDT"], entries: [],
+  });
+  writeFileSync(targetPath, lastGood, "utf8");
   const client = {
     async getUserTrades(symbol: string) {
       if (symbol === "FAILUSDT") throw new Error("PARTIAL_HISTORY_FAILURE");
@@ -33,7 +38,7 @@ test("history sync preserves the last good snapshot on partial failure", async (
       () => mod.syncAsterTradeHistorySnapshot({ client, symbols: ["BTCUSDT", "FAILUSDT"], targetPath, statusPath, now: () => 2000 }),
       /PARTIAL_HISTORY_FAILURE/,
     );
-    assert.equal(readFileSync(targetPath, "utf8"), "LAST_GOOD\n");
+    assert.equal(readFileSync(targetPath, "utf8"), lastGood);
     const status = JSON.parse(readFileSync(statusPath, "utf8"));
     assert.equal(status.status, "preserved");
     assert.equal(status.readOnly, true);
@@ -47,7 +52,7 @@ test("managed history symbols cover all live sleeves", async () => {
   assert.equal(existsSync(syncPath), true, "history sync module must exist");
   const mod = await import(pathToFileURL(syncPath).href);
   const symbols: string[] = mod.managedAsterHistorySymbols({ QUALITY102_CAUSAL_V1_SYMBOLS: "SUIUSDT,OPUSDT" });
-  for (const symbol of ["BTCUSDT", "PENGUUSDT", "AAVEUSDT", "SUIUSDT", "METAUSDT"]) assert.ok(symbols.includes(symbol), symbol);
+  for (const symbol of ["BTCUSDT", "PENGUUSDT", "AAVEUSDT", "SUIUSDT", "METAUSDT", "HYPEUSDT", "TAOUSDT", "TIAUSDT", "JUPUSDT", "DOTUSDT", "RENDERUSDT"]) assert.ok(symbols.includes(symbol), symbol);
 });
 
 test("history sync atomically publishes a complete read-only snapshot", async () => {
@@ -77,4 +82,128 @@ test("history sync atomically publishes a complete read-only snapshot", async ()
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+function rawFill(id = 1, symbol = "BTCUSDT") {
+  return { symbol, id, orderId: 10, side: "BUY" as const, positionSide: "LONG" as const,
+    price: "100", qty: "1", quoteQty: "100", realizedPnl: "0", commission: "0.1",
+    commissionAsset: "USDT", time: 1000 };
+}
+
+async function withSyncFixture(run: (ctx: {
+  mod: typeof import("../lib/disdex-aster-trade-history-sync"); targetPath: string; statusPath: string;
+}) => Promise<void>) {
+  const mod = await import(pathToFileURL(syncPath).href);
+  const dir = mkdtempSync(join(tmpdir(), "disdex-history-merge-"));
+  try {
+    await run({ mod, targetPath: join(dir, "snapshot.json"), statusPath: join(dir, "status.json") });
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+
+test("successful empty observation retains old official fills and reports incomplete history", async () => {
+  await withSyncFixture(async ({ mod, targetPath, statusPath }) => {
+    await mod.syncAsterTradeHistorySnapshot({ client: { getUserTrades: async () => [rawFill()] },
+      symbols: ["BTCUSDT"], targetPath, statusPath, now: () => 2000 });
+    const oldRows = JSON.parse(readFileSync(targetPath, "utf8")).entries;
+    const result = await mod.syncAsterTradeHistorySnapshot({ client: { getUserTrades: async () => [] },
+      symbols: ["BTCUSDT"], targetPath, statusPath, now: () => 3000 });
+    const saved = JSON.parse(readFileSync(targetPath, "utf8"));
+    assert.deepEqual(saved.entries, oldRows);
+    assert.equal(saved.generatedAt, new Date(3000).toISOString());
+    assert.equal(saved.historyComplete, false);
+    assert.equal(result.entryCount, 1);
+    assert.equal(JSON.parse(readFileSync(statusPath, "utf8")).observedEntryCount, 0);
+  });
+});
+
+test("1000-fill recent window is retained without deleting older fills or inflating a repeat", async () => {
+  await withSyncFixture(async ({ mod, targetPath, statusPath }) => {
+    await mod.syncAsterTradeHistorySnapshot({ client: { getUserTrades: async () => [rawFill()] },
+      symbols: ["BTCUSDT"], targetPath, statusPath, now: () => 2000 });
+    const page = Array.from({ length: 1000 }, (_, index) => rawFill(index + 2));
+    for (const at of [3000, 4000]) {
+      const result = await mod.syncAsterTradeHistorySnapshot({ client: { getUserTrades: async () => page },
+        symbols: ["BTCUSDT"], targetPath, statusPath, now: () => at });
+      const saved = JSON.parse(readFileSync(targetPath, "utf8"));
+      assert.equal(result.entryCount, 1001);
+      assert.equal(saved.entries.filter((row: { id: string }) => row.id === "1").length, 1);
+      assert.deepEqual(result.cappedSymbols, ["BTCUSDT"]);
+      assert.equal(result.historyComplete, false);
+    }
+  });
+});
+
+test("same order partial fills and same IDs on different symbols remain separate", async () => {
+  await withSyncFixture(async ({ mod, targetPath, statusPath }) => {
+    const result = await mod.syncAsterTradeHistorySnapshot({
+      client: { getUserTrades: async (symbol: string) => [rawFill(1, symbol), rawFill(2, symbol), rawFill(2, symbol)] },
+      symbols: ["BTCUSDT", "HYPEUSDT"], targetPath, statusPath, now: () => 2000,
+    });
+    assert.equal(result.entryCount, 4);
+    assert.equal(new Set(JSON.parse(readFileSync(targetPath, "utf8")).entries.map(
+      (row: { symbol: string; id: string }) => row.symbol + ":" + row.id)).size, 4);
+  });
+});
+
+test("conflicting fill evidence preserves the exact prior snapshot", async () => {
+  await withSyncFixture(async ({ mod, targetPath, statusPath }) => {
+    await mod.syncAsterTradeHistorySnapshot({ client: { getUserTrades: async () => [rawFill()] },
+      symbols: ["BTCUSDT"], targetPath, statusPath, now: () => 2000 });
+    const old = readFileSync(targetPath, "utf8");
+    await assert.rejects(() => mod.syncAsterTradeHistorySnapshot({
+      client: { getUserTrades: async () => [{ ...rawFill(), price: "101" }] },
+      symbols: ["BTCUSDT"], targetPath, statusPath, now: () => 3000,
+    }), /CONFLICTING_FILL/);
+    assert.equal(readFileSync(targetPath, "utf8"), old);
+    assert.equal(JSON.parse(readFileSync(statusPath, "utf8")).status, "preserved");
+  });
+});
+
+test("an invalid or legacy existing file is preserved rather than certified", async () => {
+  await withSyncFixture(async ({ mod, targetPath, statusPath }) => {
+    const legacy = '{"schemaVersion":1,"source":"runtime-trade-ledger","entries":[]}';
+    writeFileSync(targetPath, legacy);
+    let calls = 0;
+    await assert.rejects(() => mod.syncAsterTradeHistorySnapshot({
+      client: { getUserTrades: async () => { calls += 1; return []; } },
+      symbols: ["BTCUSDT"], targetPath, statusPath, now: () => 2000,
+    }), /INVALID_SOURCE/);
+    assert.equal(calls, 0);
+    assert.equal(readFileSync(targetPath, "utf8"), legacy);
+  });
+});
+
+test("wrong-symbol and future-time responses cannot publish a new snapshot", async () => {
+  await withSyncFixture(async ({ mod, targetPath, statusPath }) => {
+    for (const row of [rawFill(1, "HYPEUSDT"), { ...rawFill(), time: 100_000 }]) {
+      await assert.rejects(() => mod.syncAsterTradeHistorySnapshot({
+        client: { getUserTrades: async () => [row] },
+        symbols: ["BTCUSDT"], targetPath, statusPath, now: () => 2000,
+      }), /ASTER_HISTORY_/);
+      assert.equal(existsSync(targetPath), false);
+      assert.equal(JSON.parse(readFileSync(statusPath, "utf8")).status, "preserved");
+    }
+  });
+});
+
+
+test("successful acquisition uses completion time even when sequential reads exceed one minute", async () => {
+  await withSyncFixture(async ({ mod, targetPath, statusPath }) => {
+    let clock = 1000;
+    await mod.syncAsterTradeHistorySnapshot({
+      client: { getUserTrades: async (symbol: string) => {
+        clock += 31_000;
+        return [{ ...rawFill(1, symbol), time: clock }];
+      } },
+      symbols: ["BTCUSDT", "HYPEUSDT"], targetPath, statusPath, now: () => clock,
+    });
+    const saved = JSON.parse(readFileSync(targetPath, "utf8"));
+    const status = JSON.parse(readFileSync(statusPath, "utf8"));
+    assert.equal(saved.acquisitionStartedAt, new Date(1000).toISOString());
+    assert.equal(saved.generatedAt, new Date(63_000).toISOString());
+    assert.equal(status.checkedAt, saved.generatedAt);
+    assert.equal(status.acquisitionStartedAt, saved.acquisitionStartedAt);
+    assert.equal(saved.entries.length, 2);
+    assert.equal(Math.max(...saved.entries.map((row: { time: number }) => row.time)), 63_000);
+  });
 });
