@@ -2,8 +2,6 @@
 set -Eeuo pipefail
 umask 077
 
-readonly source_sha=3c9077d20b310eba64f775f56f330d1237f9dfee
-readonly previous_sha=6bd90fcf897b9b5d37b68626624a5a31afc73bb9
 readonly service=ai-dex-manager-ui.service
 readonly releases=/home/deploy/disdex-trading/ui-releases
 readonly selector=/etc/systemd/system/ai-dex-manager-ui.service.d/90-current-ui-release.conf
@@ -13,8 +11,20 @@ readonly hold_path=/var/lib/disdex/shared/kill-switch.json
 readonly previous_trading=/home/deploy/disdex-trading/current
 readonly stage="${1:?Root-owned staging directory required}"
 readonly mode="${2:?preflight or apply required}"
+order_display=false
+case "$mode" in
+    preflight|apply)
+        readonly source_sha=3c9077d20b310eba64f775f56f330d1237f9dfee
+        readonly previous_sha=6bd90fcf897b9b5d37b68626624a5a31afc73bb9
+        ;;
+    order-display-preflight|order-display-apply)
+        readonly source_sha=e0068ebc13261512f5178c09f6055648e03f2735
+        readonly previous_sha=3c9077d20b310eba64f775f56f330d1237f9dfee
+        order_display=true
+        ;;
+    *) exit 1 ;;
+esac
 [[ $(id -u) == 0 && "$stage" =~ ^/var/lib/disdex/unified-deploy/hp-data-link/[0-9]+$ ]]
-[[ "$mode" == preflight || "$mode" == apply ]]
 [[ -d "$stage" && ! -L "$stage" && $(stat -c '%u:%a' "$stage") == 0:700 ]]
 exec 9<"$deployment_lock"
 flock -n 9 || { echo HP_COMMON_DEPLOYMENT_LOCK_BUSY >&2; exit 1; }
@@ -28,16 +38,23 @@ current=$(systemctl show "$service" -p WorkingDirectory --value)
 trading_before=$(readlink -f "$previous_trading")
 hold_before=$(sha256sum "$hold_path")
 
-python3 - "$stage" "$source_sha" "$previous_sha" "$selector" "$current" <<'PY'
+python3 - "$stage" "$source_sha" "$previous_sha" "$selector" "$current" "$order_display" <<'PY'
 import hashlib
 import json
 from pathlib import Path
 import sys
 
-root, source, previous, selector, current = sys.argv[1:]
+root, source, previous, selector, current, order_display = sys.argv[1:]
 root = Path(root)
 manifest = json.loads((root / "hp-data-link-manifest.json").read_bytes())
-assert manifest["schema"] == "disdex-hp-data-only-source/v1"
+if order_display == "true":
+    assert manifest["schema"] == "disdex-hp-order-display-source/v1"
+    for field in ("layoutUnchanged", "authenticationSourceUnchanged", "ownerSessionGuardsUnchanged", "tradingSourceUnchanged"):
+        assert manifest[field] is True
+    probe = root / "hp-order-display-observer.cjs"
+    assert hashlib.sha256(probe.read_bytes()).hexdigest() == (root / "hp-order-display-observer.sha256").read_text().strip()
+else:
+    assert manifest["schema"] == "disdex-hp-data-only-source/v1"
 assert manifest["targetSha"] == source and manifest["previousSha"] == previous
 digest = (root / "hp-data-runtime.sha256").read_text().split()[0]
 assert hashlib.sha256((root / "hp-data-runtime.tgz").read_bytes()).hexdigest() == digest
@@ -45,8 +62,23 @@ lines = Path(selector).read_text().splitlines()
 assert lines.count("WorkingDirectory=" + current) == 1
 assert sum("DISDEX_UI_RELEASE_SHA=" + previous in line for line in lines) == 1
 PY
+if [[ "$order_display" == true ]]; then
+    # The same production UID runs the artifact without writing any runtime state.
+    runuser -u deploy -- /usr/bin/node < "$stage/hp-order-display-observer.cjs" > "$stage/order-display-observation.json"
+    python3 - "$stage/order-display-observation.json" <<'PY'
+import json, re, sys, time
+from pathlib import Path
+value = json.loads(Path(sys.argv[1]).read_bytes())
+assert {r["name"] for r in value["runners"]} == {"V4", "V52", "PENGU", "Q102", "IDLE", "HYPE", "FET"}
+assert all(r["process"] == "RUNNING" and re.fullmatch("[a-f0-9]{40}", r["sourceSha"]) for r in value["runners"])
+assert value["sharedHold"] is True
+count = sum(isinstance(r["permitExpiresAt"], int) and r["permitExpiresAt"] > time.time() * 1000 for r in value["runners"])
+assert count > 0 and value["label"] == f"個別許可 {count}/7"
+print(f"HP_ORDER_DISPLAY_LIVE_EVIDENCE_PASS running=7 scoped={count}")
+PY
+fi
 echo "HP_EXACT_DATA_ARTIFACT_PREFLIGHT_PASS source=$source_sha previous=$previous_sha"
-[[ "$mode" == apply ]] || exit 0
+[[ "$mode" == apply || "$mode" == order-display-apply ]] || exit 0
 
 release="$releases/ui-hp-data-${source_sha:0:12}-${stage##*/}"
 [[ ! -e "$release" && ! -L "$release" ]]
