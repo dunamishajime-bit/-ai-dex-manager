@@ -66,6 +66,16 @@ class ScopedCertificationWorkflowTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "EXACT_RUNTIME_CI_REQUIRED"):
                 MOD.verify_runtime_ci("test", "123", RUNTIME)
 
+    def test_v4_only_goal_is_never_used_for_legacy_or_monitor_modes(self):
+        owner = {"kind": "RESTORE_RUNNER_LIVE", "scope": "V12_V4", "subject": "V12_V4",
+                 "operation": "V12_V4_SCOPED_ORDER_ENABLE", "ordersEnabled": True}
+        for mode in MOD.V4_SCOPED_MODES:
+            self.assertTrue(MOD.is_v4_individual_goal(mode, owner, True))
+            self.assertFalse(MOD.is_v4_individual_goal(mode, owner, False))
+            self.assertFalse(MOD.is_v4_individual_goal(mode, {**owner, "scope": MOD.SCOPE}, True))
+        for mode in ("bind-dd", "publish", "prepare-monitor"):
+            self.assertFalse(MOD.is_v4_individual_goal(mode, owner, True))
+
     def test_no_production_claim_from_a_non_master_workflow(self):
         with self.assertRaisesRegex(ValueError, "PROTECTED_WORKFLOW_REQUIRED"):
             MOD.main({"GITHUB_REF": "refs/heads/draft"})

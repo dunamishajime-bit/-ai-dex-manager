@@ -18,6 +18,12 @@ REPO = "dunamishajime-bit/-ai-dex-manager"
 HOST = "professional-dismanager.net"
 SCOPE = "STABLE4_SCOPED_RUNNERS"
 OPERATION = "STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE"
+V4_OPERATION = "V12_V4_SCOPED_ORDER_ENABLE"
+V4_ISSUER_SHA = "37c8df22e03d225b364b368ab7a596615f7689cd"
+V4_ISSUER_CI = "47735361248"
+V4_ISSUER_PACKAGE = "disdex-v4-scoped-hold-preflight.cjs"
+V4_SCOPED_MODES = {"scoped-preflight": "preflight", "scoped-publish": "publish",
+                   "scoped-retire": "retire-superseded-refresh", "scoped-arm-refresh": "arm-refresh"}
 ROOT_TX = "/var/lib/disdex/unified-deploy/v4-scoped-hold/transactions"
 CANDIDATE_WORKFLOW = ".github/workflows/disdex-owner-goal-candidate-ci.yml"
 PROOF_FILES = ("plan.json", "bundle-plan.json", "route-source-parity.json", "v4-execution-tests.json")
@@ -54,6 +60,12 @@ def is_monitor_binding_goal(mode, goal):
             and goal.get("ordersEnabled") is False)
 
 
+def is_v4_individual_goal(mode, goal, orders_enabled):
+    return (mode in V4_SCOPED_MODES and goal.get("kind") == "RESTORE_RUNNER_LIVE"
+            and goal.get("operation") == V4_OPERATION and goal.get("scope") == goal.get("subject") == "V12_V4"
+            and goal.get("ordersEnabled") is orders_enabled)
+
+
 def load_campaign(candidate, control_sha, goal_id, mode):
     head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=candidate, text=True).strip()
     require(head == control_sha, "CONTROL_CANDIDATE_SHA_MISMATCH")
@@ -63,7 +75,9 @@ def load_campaign(candidate, control_sha, goal_id, mode):
     plan = json.loads(files["plan.json"])
     runtime = check(plan.get("sourceSha"), r"[a-f0-9]{40}", "RUNTIME_SHA_INVALID")
     require(plan.get("ordersEnabled") is False and plan.get("schema") in (
-        "disdex-v4-scoped-hold-issuance-plan/v1", "disdex-v4-scoped-hold-issuance-plan/v2"), "NOT_A_CERTIFICATE_ONLY_PLAN")
+        "disdex-v4-scoped-hold-issuance-plan/v1", "disdex-v4-scoped-hold-issuance-plan/v2",
+        "disdex-v4-scoped-hold-issuance-plan/v3"), "NOT_A_CERTIFICATE_ONLY_PLAN")
+    require((mode in V4_SCOPED_MODES) == plan["schema"].endswith("/v3"), "V4_ISSUER_PLAN_SCOPE_MISMATCH")
     require(mode != "publish" or plan["schema"].endswith("/v2"), "SIGNED_PREDECESSORS_REQUIRED")
     require((mode == "prepare-monitor") == ("monitorPreparation" in plan), "V4_MONITOR_PLAN_MODE_MISMATCH")
     binding = plan.get("scopedHold", {})
@@ -74,10 +88,12 @@ def load_campaign(candidate, control_sha, goal_id, mode):
     goal = json.loads(goal_bytes)
     execution_digest = hash_bytes(files["plan.json"])
     require(goal.get("ordersEnabled") is False
-            and ((mode != "prepare-monitor" and goal.get("operation") == OPERATION and goal.get("scope") == SCOPE)
-                 or is_monitor_binding_goal(mode, goal))
+            and ((mode not in V4_SCOPED_MODES and mode != "prepare-monitor"
+                  and goal.get("operation") == OPERATION and goal.get("scope") == SCOPE)
+                 or is_monitor_binding_goal(mode, goal) or is_v4_individual_goal(mode, goal, False))
             and goal.get("executionPlanSha256") == execution_digest, "OWNER_GOAL_PLAN_MISMATCH")
-    require(mode not in ("bind-dd", "prepare-monitor") or goal.get("runtimeSourceSha") == runtime,
+    require((mode not in ("bind-dd", "prepare-monitor") and mode not in V4_SCOPED_MODES)
+            or goal.get("runtimeSourceSha") == runtime,
             "V4_DD_CAMPAIGN_SHA_MISMATCH")
     return runtime, hash_bytes(goal_bytes), execution_digest, files
 
@@ -119,7 +135,7 @@ files = json.load(sys.stdin)
 proofs = {'plan.json','bundle-plan.json','route-source-parity.json','v4-execution-tests.json'}
 binder = {'disdex_v4_companion_dd.py','disdex_stable4_live_dd_prepare.py','disdex_owner_approval.py','disdex_deployment_contract.py'}
 monitor = binder | {'disdex_v4_companion_monitor.py','disdex_stable4_dd30_monitor_cutover.py','disdex_runner_scoped_order_enable.py'}
-if set(files) not in (proofs, proofs | binder, proofs | monitor):
+if set(files) not in (proofs, proofs | binder, proofs | monitor, proofs | {'disdex-v4-scoped-hold-preflight.cjs'}):
     raise SystemExit('ROOT_PACKET_INVALID')
 for name, encoded in files.items():
     with os.fdopen(os.open(packet / name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600), 'wb') as f:
@@ -128,7 +144,7 @@ for name, encoded in files.items():
 
 RUN_REMOTE = """import os, sys
 from pathlib import Path
-packet, runtime, candidate, request_id, mode = sys.argv[1:]
+packet, runtime, candidate, request_id, mode, issuer = sys.argv[1:]
 path = Path(packet) / 'owner.token'
 with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600), 'wb') as f:
     data = sys.stdin.buffer.read(16385)
@@ -137,6 +153,12 @@ with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLO
     f.write(data)
 release = '/home/deploy/disdex-trading/releases/' + runtime
 os.chdir(release)
+if issuer == 'V4_ONLY':
+    os.environ['NODE_PATH'] = release + '/node_modules'
+    os.execv('/usr/bin/node', ['/usr/bin/node', '--import', release + '/node_modules/tsx/dist/loader.mjs',
+        packet + '/disdex-v4-scoped-hold-preflight.cjs', mode, runtime, candidate, request_id])
+if issuer != 'RUNTIME':
+    raise SystemExit('V4_ISSUER_MODE_INVALID')
 os.execv('/usr/bin/node', ['/usr/bin/node', './node_modules/tsx/dist/cli.mjs',
     'scripts/ops/root/disdex-v4-scoped-hold-preflight.ts', mode, runtime, candidate, request_id])
 """
@@ -157,12 +179,20 @@ def main(env):
     runtime_ci = check(env.get("V4_CERT_RUNTIME_CI_RUN_ID"), r"[0-9]{1,20}", "RUNTIME_CI_ID_INVALID")
     run = check(env.get("GITHUB_RUN_ID"), r"[0-9]{1,20}", "RUN_ID_INVALID")
     attempt = check(env.get("GITHUB_RUN_ATTEMPT"), r"[0-9]{1,8}", "RUN_ATTEMPT_INVALID")
-    mode = check(env.get("V4_CERT_MODE"), r"preflight|retire-superseded-refresh|publish|arm-refresh|bind-dd|prepare-monitor",
+    modes = ("preflight", "retire-superseded-refresh", "publish", "arm-refresh", "bind-dd", "prepare-monitor",
+             *V4_SCOPED_MODES)
+    mode = check(env.get("V4_CERT_MODE"), "|".join(modes),
                  "CERTIFICATE_MODE_INVALID")
     port = check(env.get("V4_CERT_VPS_PORT") or "22", r"[0-9]{1,5}", "VPS_PORT_INVALID")
     require(int(port) in range(1, 65536) and env.get("V4_CERT_VPS_HOST") == HOST, "VPS_IDENTITY_MISMATCH")
     runtime, goal_hash, execution_hash, files = load_campaign(Path.cwd() / "owner-plan-candidate", control, goal_id, mode)
     verify_runtime_ci(env["V4_CERT_GITHUB_TOKEN"], runtime_ci, runtime)
+    individual = mode in V4_SCOPED_MODES
+    if individual:
+        verify_runtime_ci(env["V4_CERT_GITHUB_TOKEN"], V4_ISSUER_CI, V4_ISSUER_SHA)
+        issuer = Path.cwd() / "trusted-v4-issuer"
+        issuer_head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=issuer, text=True).strip()
+        require(issuer_head == V4_ISSUER_SHA, "V4_ISSUER_SHA_MISMATCH")
     packet_id = hash_bytes(f"{REPO}:{run}:{attempt}".encode())[:32]
     packet = f"{ROOT_TX}/{packet_id}"
 
@@ -174,9 +204,9 @@ def main(env):
 
     goal_record = bridge("get_goal_status")["approval"]
     goal = goal_record.get("goal", {})
-    require(((mode != "prepare-monitor" and goal.get("operation") == OPERATION
+    require(((not individual and mode != "prepare-monitor" and goal.get("operation") == OPERATION
               and goal.get("scope") == SCOPE and goal.get("ordersEnabled") is True)
-             or is_monitor_binding_goal(mode, goal))
+             or is_monitor_binding_goal(mode, goal) or is_v4_individual_goal(mode, goal, True))
             and goal_record.get("status") in ("APPROVED", "DISPATCHED", "REDEEMED"), "OWNER_PURPOSE_NOT_APPROVED")
     require(not goal_record.get("goalActiveClaim"), "OWNER_PURPOSE_HAS_ACTIVE_CLAIM")
 
@@ -193,6 +223,14 @@ def main(env):
 
         executable_files = MONITOR_FILES if mode == "prepare-monitor" else BIND_FILES if mode == "bind-dd" else ()
         files.update((name, Path(__file__).with_name(name).read_bytes()) for name in executable_files)
+        if individual:
+            package = Path(work) / V4_ISSUER_PACKAGE
+            subprocess.run(["node", "node_modules/esbuild/bin/esbuild",
+                            str(issuer / "scripts/ops/root/disdex-v4-scoped-hold-preflight.ts"),
+                            "--bundle", "--platform=node", "--format=cjs", "--packages=external",
+                            "--outfile=" + str(package)], check=True, timeout=30)
+            files[V4_ISSUER_PACKAGE] = read_regular(package)
+            executable_files += (V4_ISSUER_PACKAGE,)
         remote(["python3", "-c", STAGE_REMOTE, packet], json.dumps({name: base64.b64encode(data).decode()
                for name, data in files.items()}).encode())
         print("V4_SCOPED_CERTIFICATE_PLAN_STAGED", flush=True)
@@ -233,24 +271,26 @@ def main(env):
                 print(f"V4_DD_SOURCE_READY runtime={runtime} ordersEnabled=false", flush=True)
                 finished = True
                 return
-            root_mode = "--publish-certificates" if mode == "publish" else "--preflight-readonly"
-            reply = remote(["python3", "-c", RUN_REMOTE, packet, runtime, control, packet_id, root_mode],
+            execution_mode = V4_SCOPED_MODES.get(mode, mode)
+            root_mode = "--publish-certificates" if execution_mode == "publish" else "--preflight-readonly"
+            reply = remote(["python3", "-c", RUN_REMOTE, packet, runtime, control, packet_id, root_mode,
+                            "V4_ONLY" if individual else "RUNTIME"],
                            token.encode("ascii"), capture=True)
             result = json.loads(reply.stdout)
-            expected = "V4_SCOPED_HOLD_CERTIFICATES_PUBLISHED" if mode == "publish" else "V4_SCOPED_HOLD_ISSUANCE_PREFLIGHT_PASS"
+            expected = "V4_SCOPED_HOLD_CERTIFICATES_PUBLISHED" if execution_mode == "publish" else "V4_SCOPED_HOLD_ISSUANCE_PREFLIGHT_PASS"
             require(result.get("status") == expected and result.get("sourceSha") == runtime
                     and result.get("approvalSourceSha") == control and result.get("ordersEnabled") is False
                     and all(type(result.get(k)) is int and result[k] == 0 for k in ("ordersSent", "cancelsSent", "positionChangesSent")),
                     "ROOT_CERTIFICATE_RECEIPT_MISMATCH")
             print(f"{expected} runtime={runtime} control={control} ordersEnabled=false", flush=True)
-            if mode in ("arm-refresh", "retire-superseded-refresh"):
+            if execution_mode in ("arm-refresh", "retire-superseded-refresh"):
                 scheduler = Path(__file__).with_name("disdex_v4_scoped_refresh_schedule.py").read_text(encoding="utf-8")
                 args = ["python3", "-c", scheduler, packet, runtime]
-                if mode == "retire-superseded-refresh":
-                    args.append(mode)
+                if execution_mode == "retire-superseded-refresh":
+                    args.append(execution_mode)
                 scheduled = remote(args, capture=True)
                 receipt = json.loads(scheduled.stdout)
-                expected_status = ("V4_SUPERSEDED_REFRESH_RETIRED" if mode == "retire-superseded-refresh"
+                expected_status = ("V4_SUPERSEDED_REFRESH_RETIRED" if execution_mode == "retire-superseded-refresh"
                                    else "V4_SCOPED_REFRESH_SCHEDULE_ACTIVE")
                 require(receipt.get("status") == expected_status and receipt.get("sourceSha") == runtime
                         and receipt.get("ordersEnabled") is False
