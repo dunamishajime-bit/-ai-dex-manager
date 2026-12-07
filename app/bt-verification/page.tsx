@@ -6,6 +6,7 @@ import { BTWorkspaceShell, type BTWorkspaceTab } from "@/components/bt-verificat
 import { BtcCandlestickChart } from "@/components/bt-verification/BtcCandlestickChart";
 import { EquityTimelineChart } from "@/components/bt-verification/EquityTimelineChart";
 import { GrossAllocationPanel } from "@/components/bt-verification/GrossAllocationPanel";
+import { V4BacktestWorkspace } from "@/components/bt-verification/V4BacktestWorkspace";
 import { createPreviewReplay, type DemoScenario, DEMO_BASE_JPY } from "@/lib/bt-verification/demo";
 import { grossForFrame, validateReplay, type Replay, type ReplayFrame } from "@/lib/bt-verification/replay";
 
@@ -42,6 +43,12 @@ const tile = "rounded-xl border border-[#29475b] bg-[linear-gradient(145deg,#132
 const button = "inline-flex items-center justify-center gap-2 rounded-lg border border-cyan-600/50 bg-[#17485c] px-4 py-2.5 text-sm font-semibold text-cyan-50 transition-colors hover:bg-[#1b6074] disabled:opacity-40";
 
 export default function BTVerification() {
+  const [legacy, setLegacy] = useState(false);
+  return legacy ? <LegacyBTVerification openV4={() => setLegacy(false)} /> :
+    <V4BacktestWorkspace openLegacy={() => setLegacy(true)} />;
+}
+
+function LegacyBTVerification({ openV4 }: { openV4: () => void }) {
   const [tab, setTab] = useState<BTWorkspaceTab>("config");
   const [scenario, setScenario] = useState<DemoScenario>("trend");
   const [seed, setSeed] = useState(123456);
@@ -99,6 +106,7 @@ export default function BTVerification() {
   const display = (content: ReactNode) => <div className="space-y-5">{content}</div>;
   return (
     <BTWorkspaceShell activeTab={tab} onTabChange={setTab} sourceStatus={sourceLabel}>
+      <button type="button" onClick={openV4} className={button + " mb-3"}>V4 バックテストへ戻る</button>
       <div className="mb-5 flex items-start gap-3 rounded-xl border border-[#486071] bg-[#12263a] p-3 text-xs leading-6 text-[#bed1e0]">
         <ShieldCheck className="mt-1 h-4 w-4 shrink-0 text-cyan-300" />
         <span>{sourceWarning} LIVEの注文・STOP・Runner・GLOBAL HOLD・Shared Riskは一切操作しません。</span>

@@ -97,6 +97,17 @@ HISTORY_DETAIL_FILES = HISTORY_DETAIL_COMPONENTS | {
     "tests/aster_trade_history_sync_contract.test.ts",
     "tests/hp-current-detail-status.test.ts",
 }
+V4_BT_BASELINE = "dec568033fdf05122363589f6e774a394bb27811"
+V4_BT_FILES = {
+    "app/bt-verification/page.tsx",
+    "components/bt-verification/V4BacktestWorkspace.tsx",
+    "components/bt-verification/V4ChartGrid.tsx",
+    "lib/bt-verification/v4-workspace.ts",
+    "lib/bt-verification/v4-storage.ts",
+    "tests/hp-v4-bt-workspace.test.ts",
+    "scripts/ops/disdex_hp_data_link_source_guard.py",
+    ".github/workflows/disdex-hp-vps-data-link-ci.yml",
+}
 
 
 def validate_generated_next_types(repo: Path) -> str | None:
@@ -205,7 +216,12 @@ def create_manifest(baseline: Path, candidate: Path, previous_sha: str, target_s
     decision_display = order_display and previous_sha == DECISION_DISPLAY_BASELINE
     fanfare_display = order_display and previous_sha == FANFARE_BASELINE
     history_detail = order_display and previous_sha == HISTORY_DETAIL_BASELINE
-    if history_detail:
+    v4_bt = order_display and previous_sha == V4_BT_BASELINE
+    if v4_bt:
+        changed = sorted(name for name in before.keys() | after.keys() if before.get(name) != after.get(name))
+        if set(changed) != V4_BT_FILES:
+            raise ValueError("HP_V4_BT_OUT_OF_SCOPE_CHANGE:" + ",".join(changed))
+    elif history_detail:
         changed = sorted(name for name in before.keys() | after.keys() if before.get(name) != after.get(name))
         if set(changed) != HISTORY_DETAIL_FILES:
             raise ValueError("HP_HISTORY_DETAIL_OUT_OF_SCOPE_CHANGE:" + ",".join(changed))
@@ -235,7 +251,7 @@ def create_manifest(baseline: Path, candidate: Path, previous_sha: str, target_s
             r'className=(?:"[^"]*"|\{[^\n]*?\})',
             r'</?[A-Z][A-Za-z]*\b|</?(?:div|span|main|section|header|article|p|h[1-3])\b',
         ]
-        components = HISTORY_DETAIL_COMPONENTS if history_detail else {"components/layout/TopBar.tsx"} if fanfare_display else (
+        components = set() if v4_bt else HISTORY_DETAIL_COMPONENTS if history_detail else {"components/layout/TopBar.tsx"} if fanfare_display else (
             DECISION_DISPLAY_COMPONENTS if decision_display else ORDER_DISPLAY_COMPONENTS
         )
         for name in components:
