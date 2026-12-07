@@ -70,7 +70,7 @@ def plan_from_packet(packet):
     return plan_raw, plan, json.loads(bundle_raw)
 
 
-def claim(control, campaign_sha, run, active):
+def claim(control, campaign_sha, run, active, *, expired=False):
     value = json.loads(read_trusted(OWNER_STORE, 8_000_000, owners=(0, 1000)))
     rows = [row for row in value if row.get("id") == GOAL]
     require(len(rows) == 1, "V4_ORDER_OWNER_GOAL_NOT_UNIQUE")
@@ -83,9 +83,10 @@ def claim(control, campaign_sha, run, active):
     if active:
         lease = row.get("goalActiveClaim") or {}
         claimed_at = lease.get("claimedAt")
+        age = gate._now_ms() - claimed_at if type(claimed_at) is int else -1
         require(lease.get("candidateSha") == control and lease.get("planSha256") == campaign_sha
                 and lease.get("runId") == run and lease.get("ordersEnabled") is True
-                and type(claimed_at) is int and 0 <= gate._now_ms() - claimed_at <= 300_000,
+                and (age > 300_000 if expired else 0 <= age <= 300_000),
                 "V4_ORDER_OWNER_CLAIM_CHANGED")
     else:
         require(not row.get("goalActiveClaim"), "V4_ORDER_OWNER_CLAIM_CHANGED")
@@ -186,6 +187,8 @@ main().catch(() => process.exitCode=1);
 
 def activate(packet, control, campaign_sha, run, mode, token):
     plan_raw, plan, bundle = plan_from_packet(packet)
+    if mode == "reconcile":
+        return verify_cancelled_warmup_rollback(plan, control, campaign_sha, run)
     execute = mode != "preflight"
     if execute:
         read_trusted(OWNER_KEY, 16_384)
@@ -222,9 +225,55 @@ def activate(packet, control, campaign_sha, run, mode, token):
     if not execute:
         return {"status": "V4_INDIVIDUAL_ORDER_PREFLIGHT_PASS", "sourceSha": RUNTIME,
                 "ordersEnabled": False, **dict.fromkeys(COUNTERS, 0)}
-    return install_order_authority(plan, bundle, members, previous, hold, hold_raw, venue, release_raw, locations,
-                                   activation, unit, old_unit, pid, control, campaign_sha, run, signed,
-                                   ready=ready if mode == "warmup" else None)
+    try:
+        if mode == "warmup":
+            recover_previous_v4_lock(release, unit, run)
+        return install_order_authority(plan, bundle, members, previous, hold, hold_raw, venue, release_raw, locations,
+                                       activation, unit, old_unit, pid, control, campaign_sha, run, signed,
+                                       ready=ready if mode == "warmup" else None)
+    except Exception:
+        # If reconciliation could not finish after stopping V4, restore the
+        # unchanged monitor entrypoint. Never restart after a marker exists.
+        if mode == "warmup" and not activation.exists() and not activation.is_symlink() and not monitor.unit_active(unit):
+            gate.systemctl("start", unit)
+        raise
+
+
+def verify_cancelled_warmup_rollback(plan, control, campaign_sha, run):
+    claim(control, campaign_sha, run, True, expired=True)
+    locations = gate._permit_locations(RUNNER, RUNTIME)
+    activation = gate.PERMIT_ROOT / "bundles" / (plan["bundlePlanSha256"] + ".active.json")
+    ready = TRANSACTIONS / (plan["bundlePlanSha256"] + ".ready.json")
+    paths = (activation, ready, locations["receipt"], locations["v96_overlay"],
+             *(locations[key] for key in WARMUP_ARTIFACTS))
+    require(all(not path.exists() and not path.is_symlink() for path in paths),
+            "V4_CANCELLED_WARMUP_ROLLBACK_NOT_PROVEN")
+    unit = str(locations["unit"])
+    gate._validate_service_before(unit, locations["release"])
+    require(gate._read_hold_for_source(RUNTIME)[2] == plan["killSwitchSha256"], "V4_ORDER_HOLD_CHANGED")
+    return {"status": "V4_CANCELLED_WARMUP_ROLLED_BACK", "sourceSha": RUNTIME,
+            "ordersEnabled": False, **dict.fromkeys(COUNTERS, 0)}
+
+
+def is_expired_v4_lock(value, now):
+    expiry = value.get("expiresAt")
+    return (value.get("schema") == "disdex-account-lock/v1" and value.get("accountScope") == "ASTER_FUTURES"
+            and value.get("ownerId") == "V12_V4_RUNNER" and type(expiry) is int and 0 < expiry <= now
+            and value.get("reservations") == [])
+
+
+def recover_previous_v4_lock(release, unit, run):
+    try:
+        raw = read_trusted(monitor.ACCOUNT_LOCK, 262_144, owners=(0, 1000))
+    except FileNotFoundError:
+        return
+    if not is_expired_v4_lock(json.loads(raw), gate._now_ms()):
+        return
+    _, baseline = monitor.signed_get()
+    require(monitor.recover_expired_account_lock(release, run, old_v4_unit=unit,
+                                                baseline_inventory=baseline),
+            "V4_EXPIRED_LOCK_RECOVERY_NOT_PROVEN")
+    print("V4_EXPIRED_LEASE_ARCHIVED_AFTER_THREE_SIGNED_GETS", file=sys.stderr, flush=True)
 
 
 def build_activation_dropin(unit, locations):
@@ -392,14 +441,14 @@ if __name__ == "__main__":
         key, control, campaign_sha, run, mode = sys.argv[1:]
         require(os.geteuid() == 0 and re.fullmatch(r"[a-f0-9]{32}", key)
                 and gate.SHA_RE.fullmatch(control) and gate.SHA256_RE.fullmatch(campaign_sha)
-                and gate.RUN_ID_RE.fullmatch(run) and mode in ("preflight", "execute", "warmup", "commit"),
+                and gate.RUN_ID_RE.fullmatch(run) and mode in ("preflight", "reconcile", "execute", "warmup", "commit"),
                 "V4_ORDER_ROOT_ARGS_INVALID")
         packet = TRANSACTIONS / key
         metadata = packet.lstat()
         require(packet.resolve() == packet and stat.S_ISDIR(metadata.st_mode) and metadata.st_uid == 0
                 and stat.S_IMODE(metadata.st_mode) == 0o700, "V4_ORDER_PACKET_UNTRUSTED")
         token = sys.stdin.buffer.read(16_385).decode("ascii")
-        require((0 < len(token) <= 16_384) if mode != "preflight" else not token, "V4_ORDER_TOKEN_LENGTH")
+        require((0 < len(token) <= 16_384) if mode in ("execute", "warmup", "commit") else not token, "V4_ORDER_TOKEN_LENGTH")
         def interrupted(_signal, _frame):
             raise RuntimeError("V4_ORDER_INTERRUPTED")
         for name in (signal.SIGHUP, signal.SIGINT, signal.SIGTERM):
