@@ -28,7 +28,7 @@ case "$mode" in
         order_display=true
         ;;
     v4-native-bt-preflight|v4-native-bt-apply)
-        readonly source_sha=9db0a2a4a86544bca80c40866efa2d122865f5cb
+        readonly source_sha=4fd1c0db9d63db6a00f9969688912541da1a47aa
         readonly previous_sha=88643202d6afabab22111be36efd7783ee9800ce
         order_display=true
         ;;

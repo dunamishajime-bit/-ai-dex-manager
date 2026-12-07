@@ -87,7 +87,7 @@ jobs:
             if [[ "$MODE" == history-detail-* ]]; then
               SOURCE_SHA=dec568033fdf05122363589f6e774a394bb27811
             elif [[ "$MODE" == v4-native-bt-* ]]; then
-              SOURCE_SHA=9db0a2a4a86544bca80c40866efa2d122865f5cb
+              SOURCE_SHA=4fd1c0db9d63db6a00f9969688912541da1a47aa
             elif [[ "$MODE" == v4-bt-* ]]; then
               SOURCE_SHA=88643202d6afabab22111be36efd7783ee9800ce
             fi
