@@ -41,6 +41,7 @@ jobs:
         with:
           persist-credentials: false
       - run: |
+          npm ci --ignore-scripts --no-audit --no-fund
           python3 -B -m unittest discover -s tests -p 'test_disdex_v4_*.py' -v
           python3 -B -m unittest scripts/ops/test_disdex_runner_scoped_order_enable.py scripts/ops/test_disdex_stable4_runner_bundle.py
 
