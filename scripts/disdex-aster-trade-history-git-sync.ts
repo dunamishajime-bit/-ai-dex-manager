@@ -18,6 +18,11 @@ function numberEnv(name: string, fallback: number): number {
 }
 
 async function main() {
+  const [mode, from, ...extra] = process.argv.slice(2);
+  if (mode !== undefined && (mode !== "--backfill-from" || !from || !/^\d{4}-\d{2}-\d{2}$/.test(from) || extra.length)) {
+    throw new Error("ASTER_HISTORY_INVALID_ARGUMENT");
+  }
+  const backfillFrom = from === undefined ? undefined : Date.parse(from + "T00:00:00Z");
   const client = new AsterV3Client({
     baseUrl: process.env.ASTER_FUTURES_BASE_URL,
     userAddress: process.env.ASTER_USER_ADDRESS,
@@ -33,6 +38,7 @@ async function main() {
     symbols: managedAsterHistorySymbols(process.env),
     targetPath,
     statusPath,
+    backfillFrom,
   });
   console.log(JSON.stringify(result));
 }

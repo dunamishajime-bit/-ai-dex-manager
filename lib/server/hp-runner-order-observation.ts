@@ -116,7 +116,9 @@ function completeTick(row: RunnerOrderObservation, tick: Json | null, scope: str
     ].includes(String(tick.reason)) ? "NO_SIGNAL"
     : ["blocked", "held", "locked", "failed", "manual-review", "HOLD_PROTECTED"].includes(tick.status) ? "BLOCKED"
     : "REPORTED";
-  return { ...row, tickAt: at, decision,
+  const decisionReason = typeof tick.reason === "string" && /^[A-Z][A-Z0-9_]{1,100}$/.test(tick.reason)
+    ? tick.reason : undefined;
+  return { ...row, tickAt: at, decision, decisionReason,
     runnerReportsNewOrdersAllowed: typeof tick.newOrdersAllowed === "boolean" ? tick.newOrdersAllowed : null };
 }
 

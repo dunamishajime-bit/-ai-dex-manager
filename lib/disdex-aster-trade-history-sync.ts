@@ -16,7 +16,7 @@ import {
 export { ASTER_OFFICIAL_HISTORY_SOURCE } from "./aster-official-history-snapshot";
 
 export interface AsterTradeHistoryReadOnlyClient {
-  getUserTrades(symbol: string, input?: { limit?: number }): Promise<AsterUserTradeRow[]>;
+  getUserTrades(symbol: string, input?: { limit?: number; startTime?: number; endTime?: number }): Promise<AsterUserTradeRow[]>;
 }
 
 export interface AsterTradeHistorySyncInput {
@@ -25,6 +25,7 @@ export interface AsterTradeHistorySyncInput {
   targetPath: string;
   statusPath: string;
   now?: () => number;
+  backfillFrom?: number;
 }
 
 function normalizeSymbol(value: string): string {
@@ -70,6 +71,39 @@ function normalizeTrade(row: AsterUserTradeRow, expectedSymbol: string): Officia
   });
 }
 
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+const PAGE_LIMIT = 1000;
+
+export async function fetchAsterHistoryWindow(
+  client: AsterTradeHistoryReadOnlyClient, symbol: string, startTime: number, endTime: number,
+): Promise<OfficialHistoryFill[]> {
+  if (!Number.isSafeInteger(startTime) || !Number.isSafeInteger(endTime) || startTime <= 0
+      || endTime < startTime || endTime - startTime >= 366 * 24 * 60 * 60 * 1000) {
+    throw new Error("ASTER_HISTORY_INVALID_BACKFILL_WINDOW");
+  }
+  const rows: OfficialHistoryFill[] = [];
+  async function readRange(start: number, end: number) {
+    const page = await client.getUserTrades(symbol, { startTime: start, endTime: end, limit: PAGE_LIMIT });
+    if (!Array.isArray(page)) throw new Error("ASTER_HISTORY_INVALID_RESPONSE");
+    if (page.length >= PAGE_LIMIT) {
+      if (start === end) throw new Error("ASTER_HISTORY_UNRESOLVED_PAGE_CAP");
+      const middle = start + Math.floor((end - start) / 2);
+      await readRange(start, middle);
+      await readRange(middle + 1, end);
+      return;
+    }
+    for (const raw of page) {
+      const fill = normalizeTrade(raw, symbol);
+      if (fill.time < start || fill.time > end) throw new Error("ASTER_HISTORY_FILL_OUTSIDE_WINDOW");
+      rows.push(fill);
+    }
+  }
+  for (let start = startTime; start <= endTime; start += WEEK_MS) {
+    await readRange(start, Math.min(endTime, start + WEEK_MS - 1));
+  }
+  return rows;
+}
+
 function statusBase(checkedAt: string) {
   return {
     checkedAt,
@@ -93,7 +127,8 @@ export async function writeAsterTradeHistoryPreservedStatus(
 
 export async function syncAsterTradeHistorySnapshot(input: AsterTradeHistorySyncInput) {
   const now = input.now || Date.now;
-  const acquisitionStartedAt = new Date(now()).toISOString();
+  const startedAt = now();
+  const acquisitionStartedAt = new Date(startedAt).toISOString();
   const symbols = [...new Set(input.symbols.map(normalizeSymbol).filter(Boolean))].sort();
   if (!symbols.length) throw new Error("ASTER_HISTORY_SYMBOLS_REQUIRED");
 
@@ -109,6 +144,12 @@ export async function syncAsterTradeHistorySnapshot(input: AsterTradeHistorySync
       if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
     }
     for (const symbol of symbols) {
+      if (input.backfillFrom !== undefined) {
+        for (const row of await fetchAsterHistoryWindow(input.client, symbol, input.backfillFrom, startedAt)) {
+          observed.push(row);
+        }
+        continue;
+      }
       const trades = await input.client.getUserTrades(symbol, { limit: 1000 });
       if (!Array.isArray(trades)) throw new Error("ASTER_HISTORY_INVALID_RESPONSE");
       if (trades.length >= 1000) cappedSymbols.push(symbol);
@@ -124,6 +165,9 @@ export async function syncAsterTradeHistorySnapshot(input: AsterTradeHistorySync
   // Only signed fills already in this snapshot are retained; no legacy ledger is imported.
   // Completion is the successful refresh time; retain the acquisition span separately.
   const checkedAt = new Date(now()).toISOString();
+  const backfill = input.backfillFrom === undefined ? previous?.backfill : {
+    startTime: input.backfillFrom, endTime: startedAt, symbols,
+  };
   const snapshot = {
     ...(previous || {}),
     schemaVersion: 2,
@@ -137,6 +181,7 @@ export async function syncAsterTradeHistorySnapshot(input: AsterTradeHistorySync
     maximumPerSymbol: 1000,
     historyComplete: false as const,
     coverage: { queriedSymbols: symbols, cappedSymbols, historyComplete: false as const },
+    ...(backfill === undefined ? {} : { backfill }),
     entries: rows,
   };
   try {

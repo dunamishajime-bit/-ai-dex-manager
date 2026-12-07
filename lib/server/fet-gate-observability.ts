@@ -3,6 +3,40 @@ import { createHash } from 'node:crypto';
 import { evaluateFet, fetObservationExpiry, FET_POLICY, type Gate } from '@/lib/realtime-ranking';
 import { loadCurrentProductionRuntime } from './current-production-runtime';
 import { loadFetRuntimeObservability } from './fet-runtime-observability';
+import { hasCurrentScopedPermit, runnerDecisionLabel, type RunnerOrderObservation } from '@/lib/hp-order-availability';
+import { loadHpRunnerOrderObservation } from './hp-runner-order-observation';
+
+export function buildFetRunnerGate(row?: RunnerOrderObservation): Gate {
+ const completed = row?.process === 'RUNNING' && row.tickAt !== null;
+ const noEntry = row?.decision === 'NO_SIGNAL' || row?.decision === 'BLOCKED';
+ return {
+  key:'runner-decision',label:'実Runnerの直近判定',kind:'signal',
+  state:completed && noEntry ? 'NO' : 'UNKNOWN',
+  actual:completed ? row.decisionReason : undefined,
+  detail:row?.process==='STOPPED' ? '実Runnerの停止を確認' :
+    row ? runnerDecisionLabel(row) : '実Runnerの判定記録を取得できません',
+ };
+}
+
+export async function loadFetLiveDetail() {
+ const observed=await loadHpRunnerOrderObservation();
+ const row=observed.runners.find(r=>r.name==='FET');
+ const now=Date.now();
+ const decision=buildFetRunnerGate(row);
+ const permitted=row && hasCurrentScopedPermit(row,now);
+ const gates:Gate[]=[decision,
+  {key:'runtime',label:'Runtime SHA・稼働状態',state:row?.process==='RUNNING'?'OK':row?.process==='STOPPED'?'NO':'UNKNOWN',
+    actual:row?.sourceSha?.slice(0,12),detail:row?.process==='RUNNING'?'systemd・実プロセス・実行SHAを照合':'実Runnerの稼働証跡を確認',kind:'execution'},
+  {key:'scope',label:'FET 個別注文許可',state:permitted?'OK':'UNKNOWN',
+    detail:permitted?'現行SHAの個別許可を確認':'現行SHAの個別許可証跡を未取得',kind:'execution'},
+  {key:'shared-hold',label:'共有保護',state:observed.sharedHold===null?'UNKNOWN':'OK',
+    actual:observed.sharedHold===null?undefined:observed.sharedHold?'有効':'無効',
+    detail:'共有保護と個別注文許可を照合',kind:'execution'},
+ ];
+ return {ok:true,readOnly:true,tradingMutation:0,checkedAt:now,
+  fresh:row?.process==='RUNNING'&&row.tickAt!==null,tickAt:row?.tickAt??null,
+  reason:decision.detail,gates};
+}
 
 const CONFIG_SHA='59a3b754b7041387a4e3c783877fd9aa948cbe285554fb87e6e2955c27b07d51';
 const SIGNAL_SHA='73a1aa519b7db69ac8f4771f422530a6d40d2ec712116be806fdebc58911f30f';

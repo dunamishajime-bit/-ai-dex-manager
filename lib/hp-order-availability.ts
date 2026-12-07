@@ -7,6 +7,7 @@ export type RunnerOrderObservation = {
   permitExpiresAt: number | null;
   tickAt: number | null;
   decision: "NO_SIGNAL" | "MARKET_CLOSED" | "BLOCKED" | "REPORTED" | "STALE" | "UNKNOWN";
+  decisionReason?: string;
   runnerReportsNewOrdersAllowed: boolean | null;
 };
 

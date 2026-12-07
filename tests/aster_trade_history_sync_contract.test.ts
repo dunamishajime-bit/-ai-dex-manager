@@ -90,6 +90,35 @@ function rawFill(id = 1, symbol = "BTCUSDT") {
     commissionAsset: "USDT", time: 1000 };
 }
 
+test("backfill requests inclusive seven-day slices and splits capped responses", async () => {
+  const mod = await import(pathToFileURL(syncPath).href);
+  const startTime = Date.parse("2026-04-05T00:00:00Z");
+  const week = 7 * 24 * 60 * 60 * 1000;
+  const ranges: Array<[number, number]> = [];
+  const entries = await mod.fetchAsterHistoryWindow({
+    async getUserTrades(symbol: string, input?: { startTime?: number; endTime?: number }) {
+      const start = input?.startTime ?? 0, end = input?.endTime ?? 0;
+      ranges.push([start, end]);
+      const count = end - start + 1 === week ? 1000 : 1;
+      return Array.from({ length: count }, (_, i) => ({ ...rawFill(start + i, symbol), time: start }));
+    },
+  }, "BTCUSDT", startTime, startTime + week);
+  assert.deepEqual(ranges, [
+    [startTime, startTime + week - 1],
+    [startTime, startTime + week / 2 - 1],
+    [startTime + week / 2, startTime + week - 1],
+    [startTime + week, startTime + week],
+  ]);
+  assert.equal(entries.length, 3);
+});
+
+test("backfill refuses out-of-window fills", async () => {
+  const mod = await import(pathToFileURL(syncPath).href);
+  await assert.rejects(() => mod.fetchAsterHistoryWindow({
+    async getUserTrades() { return [rawFill()]; },
+  }, "BTCUSDT", 2000, 3000), /ASTER_HISTORY_FILL_OUTSIDE_WINDOW/);
+});
+
 async function withSyncFixture(run: (ctx: {
   mod: typeof import("../lib/disdex-aster-trade-history-sync"); targetPath: string; statusPath: string;
 }) => Promise<void>) {
