@@ -110,6 +110,20 @@ V4_BT_FILES = {
 }
 
 
+V4_NATIVE_BT_BASELINE = "88643202d6afabab22111be36efd7783ee9800ce"
+V4_NATIVE_BT_FILES = {
+    ".github/workflows/disdex-hp-vps-data-link-ci.yml",
+    "app/api/bt-verification/v4/route.ts",
+    "components/bt-verification/BTWorkspaceShell.tsx",
+    "components/bt-verification/V4BacktestWorkspace.tsx",
+    "lib/bt-verification/v4-native-market.ts",
+    "lib/bt-verification/v4-native-replay.ts",
+    "lib/bt-verification/v4-storage.ts",
+    "lib/bt-verification/v4-workspace.ts",
+    "scripts/ops/disdex_hp_data_link_source_guard.py",
+    "tests/hp-v4-native-backtest.test.ts",
+}
+
 def validate_generated_next_types(repo: Path) -> str | None:
     """Accept only the pinned Next generator's declarations, never arbitrary imports."""
     path = repo / "next-env.d.ts"
@@ -217,7 +231,12 @@ def create_manifest(baseline: Path, candidate: Path, previous_sha: str, target_s
     fanfare_display = order_display and previous_sha == FANFARE_BASELINE
     history_detail = order_display and previous_sha == HISTORY_DETAIL_BASELINE
     v4_bt = order_display and previous_sha == V4_BT_BASELINE
-    if v4_bt:
+    v4_native_bt = order_display and previous_sha == V4_NATIVE_BT_BASELINE
+    if v4_native_bt:
+        changed = sorted(name for name in before.keys() | after.keys() if before.get(name) != after.get(name))
+        if set(changed) != V4_NATIVE_BT_FILES:
+            raise ValueError("HP_V4_NATIVE_BT_OUT_OF_SCOPE_CHANGE:" + ",".join(changed))
+    elif v4_bt:
         changed = sorted(name for name in before.keys() | after.keys() if before.get(name) != after.get(name))
         if set(changed) != V4_BT_FILES:
             raise ValueError("HP_V4_BT_OUT_OF_SCOPE_CHANGE:" + ",".join(changed))
@@ -251,7 +270,7 @@ def create_manifest(baseline: Path, candidate: Path, previous_sha: str, target_s
             r'className=(?:"[^"]*"|\{[^\n]*?\})',
             r'</?[A-Z][A-Za-z]*\b|</?(?:div|span|main|section|header|article|p|h[1-3])\b',
         ]
-        components = set() if v4_bt else HISTORY_DETAIL_COMPONENTS if history_detail else {"components/layout/TopBar.tsx"} if fanfare_display else (
+        components = set() if v4_bt or v4_native_bt else HISTORY_DETAIL_COMPONENTS if history_detail else {"components/layout/TopBar.tsx"} if fanfare_display else (
             DECISION_DISPLAY_COMPONENTS if decision_display else ORDER_DISPLAY_COMPONENTS
         )
         for name in components:

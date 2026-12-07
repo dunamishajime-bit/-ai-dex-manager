@@ -21,7 +21,7 @@ export function v4ExportFiles(folder: string, inputs: V4Run[]): V4Files {
   return {
     "manifest.json": JSON.stringify({ schema: "disdex-v4-bt-archive/v1", folder, currency: "JPY", timezone: "UTC",
       runs: runs.map(r => ({ id: r.id, path: path(r), source: r.source, version: r.version, configDigest: r.configDigest,
-        dataRef: r.dataRef, seed: r.seed, months: r.months, startAt: v4Time(r.startAt), endAt: v4Time(r.endAt) })) }, null, 2),
+        dataRef: r.dataRef, engine: r.engine, seed: r.seed, months: r.months, startAt: v4Time(r.startAt), endAt: v4Time(r.endAt) })) }, null, 2),
     "summary.csv": csv([["run_id", "logic", "source", "version", "start_utc", "end_exclusive_utc", "initial_jpy",
       "fee_bps", "slippage_bps", "closed", "wins", "losses", "draws", "net_pnl_jpy", "fees_jpy", "max_dd_pct",
       "missing_h1", "shared_account_parity"],
