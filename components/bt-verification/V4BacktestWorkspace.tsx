@@ -7,14 +7,15 @@ import { V4ChartGrid, type GridMode } from "./V4ChartGrid";
 import { EquityTimelineChart } from "./EquityTimelineChart";
 import { addV4Run, listV4Runs, packV4Zip, v4Download, v4ExportFiles, v4FolderPicker, writeV4RunDirectory, V4_FILE_LIMIT,
   type StoredV4Run } from "@/lib/bt-verification/v4-storage";
-import { createSyntheticV4Run, HOUR, parseV4Run, resolveV4Window, v4JournalAt, v4Label, v4Summary,
+import { createSyntheticV4Run, HOUR, parseV4Run, resolveV4Window, v4JournalAt, v4Label, v4Summary, mixedV4Regimes, V4_NATIVE_MODEL,
   type V4Filter, type V4Months, type V4Params, type V4Run, type V4Scenario } from "@/lib/bt-verification/v4-workspace";
 
 const panel = "min-w-0 rounded-xl border border-sky-900/75 bg-[#0e2034] p-4 sm:p-5";
 const input = "min-w-0 rounded-lg border border-[#38566d] bg-[#081728] px-3 py-2 text-sm text-sky-50 focus-visible:outline-2 focus-visible:outline-sky-300";
 const btn = "inline-flex items-center justify-center gap-2 rounded-lg border border-sky-600/70 bg-[#153c58] px-3 py-2 text-sm font-semibold text-sky-100 hover:bg-sky-700/35 disabled:opacity-45";
 const outcomes = { win: "勝ち", loss: "負け", draw: "引き分け", pending: "決済前", skipped: "見送り", all: "すべて" };
-const formats = { synthetic: "模擬相場", historical: "持込・過去データ" };
+const formats = { synthetic: "模擬相場", historical: "過去の市場データ" };
+const regimeNames = { range: "レンジ", trend: "上昇", down: "下落", volatile: "高ボラティリティ" };
 const jpy = new Intl.NumberFormat("ja-JP", { style: "currency", currency: "JPY", maximumFractionDigits: 2 });
 const initial = (): V4Params => ({ endDate: new Date(Date.now() - 86_400_000).toISOString().slice(0, 10), months: 3,
   scenario: "range", seed: 123456, initialJpy: 10000, feeBps: 10, slippageBps: 0 });
@@ -37,7 +38,7 @@ function timeline(run: V4Run) {
 export function V4BacktestWorkspace({ openLegacy }: { openLegacy: () => void }) {
   const [tab, setTab] = useState<BTWorkspaceTab>("config");
   const [params, setParams] = useState<V4Params>(initial);
-  const [source, setSource] = useState<V4Run["source"]>("synthetic");
+  const [source, setSource] = useState<V4Run["source"]>("historical");
   const [currentSha, setCurrentSha] = useState<string | null>(null);
   const [run, setRun] = useState<V4Run | null>(null);
   const [cursor, setCursor] = useState(0);
@@ -52,6 +53,9 @@ export function V4BacktestWorkspace({ openLegacy }: { openLegacy: () => void }) 
   const [notice, setNotice] = useState("");
   const [canPickFolder, setCanPickFolder] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+  const task = useRef<AbortController | null>(null);
+  const [running, setRunning] = useState(false);
+  useEffect(() => () => task.current?.abort(), []);
   const points = useMemo(() => run ? timeline(run) : [], [run]);
   const at = points[cursor] ?? 0;
   const last = Math.max(0, points.length - 1);
@@ -112,17 +116,42 @@ export function V4BacktestWorkspace({ openLegacy }: { openLegacy: () => void }) 
     setTab("playback");
   }
 
-  function runSynthetic(event: FormEvent) {
+  async function startBacktest(event: FormEvent) {
     event.preventDefault();
-    if (source !== "synthetic") return;
+    if (task.current) return;
+    const controller = new AbortController();
+    task.current = controller;
+    const signal = controller.signal;
+    setRunning(true);
+    setNotice("本番V4の稼働版を照合しています。");
     try {
-      load(createSyntheticV4Run(params, crypto.randomUUID()));
-      setNotice("");
+      const submit = await fetch("/api/bt-verification/v4", {method: "POST", signal,
+        headers: {"Content-Type": "application/json"}, body: JSON.stringify({source, params})});
+      const requested = await submit.json();
+      if (!submit.ok || typeof requested.id !== "string") throw Error(requested.error ?? "BTを開始できませんでした。");
+      while (!signal.aborted) {
+        await new Promise<void>(resolve => window.setTimeout(resolve, 1700));
+        if (signal.aborted) break;
+        const response = await fetch("/api/bt-verification/v4?id=" + encodeURIComponent(requested.id), {signal,cache:"no-store"});
+        const result = await response.json();
+        if (!response.ok || result.status === "failed") throw Error(result.error ?? "BTを実行できませんでした。");
+        if (result.status === "complete") {
+          load(parseV4Run(result.run));
+          setNotice("V4のバックテストが完了しました。");
+          break;
+        }
+        if (result.progress) {
+          const {stage,done,total}=result.progress;
+          setNotice(stage === "market" ? `確定市場データを準備中 ${done} / ${total} 通貨` : `V4を時系列で実行中 ${done} / ${total} 時間`);
+        }
+      }
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "模擬相場を生成できませんでした。");
+      if (!signal.aborted) setNotice(error instanceof Error ? error.message : "BTを実行できませんでした。");
+    } finally {
+      task.current = null;
+      if (!signal.aborted) setRunning(false);
     }
   }
-
   async function importFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.currentTarget.files?.[0];
     event.currentTarget.value = "";
@@ -180,18 +209,18 @@ export function V4BacktestWorkspace({ openLegacy }: { openLegacy: () => void }) 
 
   return <BTWorkspaceShell activeTab={tab} onTabChange={onTabChange} sourceStatus={run ? formats[run.source] : "V4 バックテスト"}>
     <div className="mb-3 flex flex-wrap justify-between gap-3 text-xs text-slate-300">
-      <span>{run?.source === "historical" ? "保存された過去BTの再生・共有口座の再現は未認証" : "模擬相場とサンプル判定・共通リスクの再現なし"}</span>
+      <span>{run?.engine === V4_NATIVE_MODEL ? "本番V4の判定コードで実行した記録・モデル約定" : run ? "保存されたBT記録の再生" : "V4単体のバックテスト"}</span>
       <button className="inline-flex items-center gap-1.5 text-sky-300 hover:underline" type="button" onClick={openLegacy}><History size={14} /> 従来のBT再生</button>
     </div>
     <input ref={fileInput} type="file" accept=".json,application/json" aria-label="V4実行JSONを選択" className="sr-only" onChange={importFile} />
     {notice && <p role="status" className="mb-3 rounded-lg bg-sky-950/75 px-3 py-2 text-sm text-sky-100">{notice}</p>}
     {tab === "config" && <section className={panel}>
       <h2 className="text-xl font-bold text-white">V4 バックテスト条件</h2>
-      <form onSubmit={runSynthetic} className="mt-4 grid gap-4">
+      <form onSubmit={startBacktest} className="mt-4 grid gap-4">
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <Field label="ロジック"><select className={input}><option>V4</option></select></Field>
           <Field label="データ"><select className={input} value={source} onChange={e => setSource(e.target.value as V4Run["source"])}>
-            <option value="synthetic">模擬相場</option><option value="historical">過去データ（実行JSON）</option>
+            <option value="synthetic">模擬相場</option><option value="historical">Asterの過去市場データ</option>
           </select></Field>
           <Field label="期間"><select className={input} value={params.months} onChange={e => setParams({ ...params, months: Number(e.target.value) as V4Months })}>
             {[3, 6, 12].map(n => <option key={n} value={n}>{n}か月</option>)}
@@ -203,23 +232,32 @@ export function V4BacktestWorkspace({ openLegacy }: { openLegacy: () => void }) 
         </p>
         <div className="rounded-lg border border-sky-900 bg-sky-950/40 p-3 text-xs leading-6 text-slate-300">
           現行V4 Runner SHA <span className="break-all font-mono text-sky-200">{currentSha ?? "照合待ち"}</span><br />
-          {source === "synthetic" ? "模擬は14通貨の確定1時間足を別々に生成し、期間前60本をウォームアップに使います。判定は模擬専用です。" :
-            "保存済みのV4実行JSONに記録された不変の版・期間・コストを使用します。現行版の過去BTをこの画面で新規計算する機能は未接続です。"}
+          {source === "synthetic" ? "14通貨の模擬足を生成し、照合済みの本番V4判定コードに渡します。" :
+            "Aster先物の確定足を取得し、照合済みの本番V4判定コードで新規実行します。必要な足が欠けている場合は停止します。"}
+          <br />約定は足を使ったモデルです。V4単体、1 USDT = 150円、最小注文5 USDTで計算し、過去市場データでは公開Fundingを使います。他Runnerとの競合、実板や部分約定は含みません。
         </div>
-        {source === "synthetic" && <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-          <Field label="相場"><select className={input} value={params.scenario} onChange={e => setParams({ ...params, scenario: e.target.value as V4Scenario })}>
-            <option value="range">レンジ</option><option value="trend">上昇</option><option value="down">下落</option><option value="volatile">高ボラティリティ</option>
-          </select></Field>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+          {source === "synthetic" && <Field label="相場"><select className={input} value={params.scenario} onChange={e => setParams({ ...params, scenario: e.target.value as V4Scenario })}>
+            <option value="range">レンジ</option><option value="trend">上昇</option><option value="down">下落</option><option value="volatile">高ボラティリティ</option><option value="mixed">混合（レンジ・上昇・下落・高ボラ）</option>
+          </select></Field>}
           {([["seed", "乱数シード", 1, 4294967295, 1], ["initialJpy", "初期資金（円）", 1, 1e12, 1],
             ["feeBps", "手数料（片道bps）", 0, 999, .1], ["slippageBps", "スリッページ（片道bps）", 0, 999, .1]] as const)
-            .map(([key, name, min, max, step]) => <Field label={name} key={key}>
+            .filter(([key]) => key !== "seed" || source === "synthetic").map(([key, name, min, max, step]) => <Field label={name} key={key}>
               <input className={input} type="number" required min={min} max={max} step={step} value={params[key]}
                 onChange={e => setParams({ ...params, [key]: Number(e.target.value) })} />
             </Field>)}
-        </div>}
+        </div>
+        {source === "synthetic" && params.scenario === "mixed" && period &&
+          <ul className="grid gap-1 text-xs text-slate-300 sm:grid-cols-2 lg:grid-cols-4">
+            {mixedV4Regimes(period.startAt,period.endAt).map(phase => <li key={phase.scenario}>
+              {regimeNames[phase.scenario]} · {v4Label(phase.startAt).slice(0, 16)} UTC から
+            </li>)}
+          </ul>}
         <div className="flex flex-wrap gap-2.5">
-          {source === "synthetic" ? <button type="submit" className={btn} disabled={!period}><Play size={16} /> 模擬検証を実行</button> :
-            <button type="button" className={btn} onClick={() => fileInput.current?.click()}><Archive size={16} /> 過去BTの実行JSONを選ぶ</button>}
+          <button type="submit" className={btn} disabled={!period || running}><Play size={16} />
+            {source === "synthetic" ? "模擬検証を実行" : "過去市場データで実行"}
+          </button>
+          <button type="button" className={btn} onClick={() => fileInput.current?.click()}><Archive size={16} /> BT実行JSONを読み込む</button>
           {run && <button type="button" className={btn} onClick={() => setTab("playback")}>直前の再生を開く</button>}
         </div>
       </form>
@@ -328,10 +366,11 @@ export function V4BacktestWorkspace({ openLegacy }: { openLegacy: () => void }) 
         className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#28435a] bg-[#0a1b2c] px-3 py-2 text-sm text-sky-100">
         <span>{formats[saved.source]} · {saved.months}か月 · {saved.endDate} · {saved.id.slice(0, 8)}</span>
         <button type="button" className={btn} onClick={() => load(saved)}>結果を再生</button>
-        {saved.source === "synthetic" && <button type="button" className={btn} onClick={() => {
+        {saved.source === "synthetic" && saved.engine !== V4_NATIVE_MODEL && <button type="button" className={btn} onClick={() => {
           const { endDate, months, seed, scenario, initialJpy, feeBps, slippageBps } = saved;
           load(createSyntheticV4Run({ endDate, months, seed, scenario, initialJpy, feeBps, slippageBps }, crypto.randomUUID()));
-        }}>同じ条件で再実行</button>}
+        }}>以前の模擬ルールで再実行</button>}
+        {saved.engine === V4_NATIVE_MODEL && <button type="button" className={btn} onClick={() => { load(saved); setTab("config"); }}>実行条件を使う</button>}
       </div>)}
       {!folderRuns.length && <p className="text-sm text-slate-400">このフォルダに保存された実行はありません。</p>}</div>
     </section>}

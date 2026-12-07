@@ -67,7 +67,7 @@ export function BTWorkspaceShell({
               <h1 className="text-xl font-bold tracking-tight text-white sm:text-[27px]"><FlaskConical className="mr-2 inline h-6 w-6 align-[-4px] text-cyan-300"/>BT検証ページ</h1>
               <span className="rounded-full border border-cyan-400/50 bg-[#0d403f]/35 px-3 py-1 text-[10px] font-semibold text-cyan-200">{sourceStatus}</span>
             </div>
-            <p className="pl-0 text-xs leading-5 text-[#91a7bd] sm:pl-9">ロジックと資金の動きを時系列で検証する専用ワークスペース。デモは模擬値で、最新ロジックによる新規BT実行ではありません。</p>
+            <p className="pl-0 text-xs leading-5 text-[#91a7bd] sm:pl-9">ロジックと資金の動きを時系列で検証する専用ワークスペース。過去の市場データや模擬相場でV4を検証できます。</p>
           </div>
           <nav className="mb-5 flex min-w-0 gap-1 overflow-x-auto border-b border-[#2b455a] pb-px [scrollbar-width:none]" aria-label="BT画面タブ">
             {BT_WORKSPACE_TABS.map(({id,label,short,Icon})=>

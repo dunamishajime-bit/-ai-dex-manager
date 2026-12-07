@@ -42,6 +42,7 @@ jobs:
       HISTORY_DETAIL: ${{ startsWith(github.head_ref, 'fix/hp-vps-data-link-order-status-history-runner-') || startsWith(github.ref, 'refs/heads/fix/hp-vps-data-link-order-status-history-runner-') }}
       V4_BT: ${{ startsWith(github.head_ref, 'fix/hp-vps-data-link-order-status-v4-bt-') || startsWith(github.ref, 'refs/heads/fix/hp-vps-data-link-order-status-v4-bt-') }}
       HP_BASELINE_SHA: ${{
+        (startsWith(github.head_ref, 'fix/hp-vps-data-link-order-status-v4-bt-native-') || startsWith(github.ref, 'refs/heads/fix/hp-vps-data-link-order-status-v4-bt-native-')) && '88643202d6afabab22111be36efd7783ee9800ce' ||
         (startsWith(github.head_ref, 'fix/hp-vps-data-link-order-status-v4-bt-') || startsWith(github.ref, 'refs/heads/fix/hp-vps-data-link-order-status-v4-bt-')) && 'dec568033fdf05122363589f6e774a394bb27811' ||
         (startsWith(github.head_ref, 'fix/hp-vps-data-link-order-status-history-runner-') || startsWith(github.ref, 'refs/heads/fix/hp-vps-data-link-order-status-history-runner-')) && '09d330a789bf70619528fad91d41f5041864cfbe' ||
         (startsWith(github.head_ref, 'fix/hp-vps-data-link-order-status-fanfare-') || startsWith(github.ref, 'refs/heads/fix/hp-vps-data-link-order-status-fanfare-')) && 'adb3c36ae9c5ae60604a2ebe3b0f8a29082676d8' ||
@@ -105,6 +106,9 @@ jobs:
             node node_modules/tsx/dist/cli.mjs --test tests/hp-order-availability.test.ts
             if [[ "$V4_BT" == true ]]; then
               node node_modules/tsx/dist/cli.mjs --test tests/hp-v4-bt-workspace.test.ts tests/bt-hp-viewer-replay.test.ts
+              if [[ "$HP_BASELINE_SHA" == 88643202d6afabab22111be36efd7783ee9800ce ]]; then
+                node node_modules/tsx/dist/cli.mjs --test tests/hp-v4-native-backtest.test.ts
+              fi
             fi
             if [[ "$HISTORY_DETAIL" == true ]]; then
               node node_modules/tsx/dist/cli.mjs --test tests/hp-current-detail-status.test.ts

@@ -7,7 +7,7 @@ const WARMUP = 60;
 const DEMO_VERSION = "v4-ui-synthetic-h1/1";
 
 export type V4Months = 3 | 6 | 12;
-export type V4Scenario = "trend" | "down" | "range" | "volatile";
+export type V4Scenario = "trend" | "down" | "range" | "volatile" | "mixed";
 export type V4Params = { endDate: string; months: V4Months; seed: number; scenario: V4Scenario;
   initialJpy: number; feeBps: number; slippageBps: number };
 export type V4Candle = { at: number; open: number; high: number; low: number; close: number };
@@ -16,7 +16,9 @@ export type V4Trade = {
   reason: string; exitReason: string | null; side: "LONG" | "SHORT";
   feeJpy: number | null; netJpy: number | null;
 };
+export const V4_NATIVE_MODEL = "production-v4-rules/1";
 export type V4Run = V4Params & {
+  engine?: typeof V4_NATIVE_MODEL;
   schema: "disdex-v4-bt-run/v1"; id: string; source: "synthetic" | "historical"; version: string;
   dataRef: string; configDigest: string | null; startAt: number; endAt: number;
   symbols: string[]; candles: Record<string, V4Candle[]>; trades: V4Trade[];
@@ -44,28 +46,37 @@ function randomGenerator(seed: number) {
   return () => ((state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 4_294_967_296);
 }
 
-function generateMarket(params: V4Params, initial: number, index: number, startAt: number, endAt: number) {
+export function mixedV4Regimes(startAt: number, endAt: number) {
+  const scenarios = ["range", "trend", "down", "volatile"] as const;
+  const boundary = (i: number) => startAt + Math.floor((endAt - startAt) / HOUR * i / 4) * HOUR;
+  return scenarios.map((scenario, i) => ({ scenario, startAt: boundary(i), endAt: boundary(i + 1) }));
+}
+
+export function generateV4MarketHours(params: V4Params, index: number, firstAt: number, lastAt: number,
+  period: { startAt: number; endAt: number }) {
+  const initial = modelPrices[index];
   const random = randomGenerator(params.seed ^ Math.imul(index + 1, 0x9e3779b9));
+  const regimes = params.scenario === "mixed" ? mixedV4Regimes(period.startAt, period.endAt) : [];
   const rows: V4Candle[] = [];
   let close = initial;
-  for (let at = startAt - (WARMUP - 1) * HOUR; at <= endAt; at += HOUR) {
+  for (let at = firstAt; at <= lastAt; at += HOUR) {
+    const scenario = regimes.length ? regimes.find(phase => at < phase.endAt)?.scenario ?? "volatile" : params.scenario;
     const open = close;
-    const sigma = params.scenario === "volatile" ? .022 : .009;
-    const drift = params.scenario === "range" ? -.045 * Math.log(open / initial) : params.scenario === "trend" ? .0004 : params.scenario === "down" ? -.0004 : 0;
+    const sigma = scenario === "volatile" ? .022 : .009;
+    const drift = scenario === "range" ? -.045 * Math.log(open / initial) : scenario === "trend" ? .0004 : scenario === "down" ? -.0004 : 0;
     close = open * Math.exp(drift + (random() - .5) * sigma);
     rows.push({ at, open, close, high: Math.max(open, close) * (1 + random() * sigma * .5),
       low: Math.min(open, close) * (1 - random() * sigma * .5) });
   }
   return rows;
 }
-
 type Position = { fillPrice: number; quantity: number; entrySlot: number; entryFee: number; trade: V4Trade };
 const modelPrices = [100000, 3500, 640, 140, 19, 37, .18, 18, 2.2, .64, 100, 6, 180, 4];
 
 export function createSyntheticV4Run(params: V4Params, id: string): V4Run {
-  if (!validParams(params) || !validId(id)) throw new Error("初期資金・コスト・シードの範囲を確認してください。");
+  if (!validV4Params(params) || !validId(id)) throw new Error("初期資金・コスト・シードの範囲を確認してください。");
   const period = resolveV4Window(params.endDate, params.months);
-  const markets = V4_SYMBOLS.map((_, i) => generateMarket(params, modelPrices[i], i, period.startAt, period.endAt));
+  const markets = V4_SYMBOLS.map((_, i) => generateV4MarketHours(params, i, period.startAt - (WARMUP - 1) * HOUR, period.endAt, period));
   const active: Array<Position | undefined> = Array(V4_SYMBOLS.length);
   const trades: V4Trade[] = [];
   const equity = [{ at: period.startAt, value: params.initialJpy }];
@@ -125,10 +136,10 @@ function allowed(row: Record<string, unknown>, keys: string[]) {
   if (Object.keys(row).some(key => !keys.includes(key))) throw new Error("実行JSONに余分な項目があります。");
 }
 
-function validParams<T extends Record<string, unknown> | V4Params>(v: T): v is T & V4Params {
+export function validV4Params<T extends Record<string, unknown> | V4Params>(v: T): v is T & V4Params {
   return str(v.endDate, 10) && (v.months === 3 || v.months === 6 || v.months === 12)
     && number(v.seed) && Number.isSafeInteger(v.seed) && v.seed > 0 && v.seed < 2 ** 32
-    && (v.scenario === "trend" || v.scenario === "down" || v.scenario === "range" || v.scenario === "volatile")
+    && (v.scenario === "trend" || v.scenario === "down" || v.scenario === "range" || v.scenario === "volatile" || v.scenario === "mixed")
     && number(v.initialJpy) && v.initialJpy > 0 && v.initialJpy <= 1e12
     && number(v.feeBps) && v.feeBps >= 0 && v.feeBps <= 999
     && number(v.slippageBps) && v.slippageBps >= 0 && v.slippageBps <= 999;
@@ -138,8 +149,8 @@ export function parseV4Run(value: unknown): V4Run {
   const fail = (): never => { throw new Error("V4実行JSONのデータ形式・時刻・銘柄を確認してください。"); };
   if (!record(value)) return fail();
   allowed(value, [...paramsKeys, "schema", "id", "source", "version", "dataRef", "configDigest", "startAt", "endAt",
-    "symbols", "candles", "trades", "equity"]);
-  if (!validParams(value) || value.schema !== "disdex-v4-bt-run/v1" || !validId(value.id) ||
+    "symbols", "candles", "trades", "equity", "engine"]);
+  if (!validV4Params(value) || value.schema !== "disdex-v4-bt-run/v1" || !validId(value.id) ||
       !str(value.version, 64) || !str(value.dataRef, 160) || !time(value.startAt) || !time(value.endAt) ||
       !Array.isArray(value.symbols) || !value.symbols.length || value.symbols.length > 30 ||
       !record(value.candles) || !Array.isArray(value.trades) || value.trades.length > 50_000 ||
@@ -148,7 +159,8 @@ export function parseV4Run(value: unknown): V4Run {
   if (bounds.startAt !== value.startAt || bounds.endAt !== value.endAt ||
       new Set(value.symbols).size !== value.symbols.length ||
       !value.symbols.every(s => typeof s === "string" && /^[A-Z0-9]{2,25}USDT$/.test(s))) return fail();
-  if (value.source === "historical") {
+  if (value.engine !== undefined && value.engine !== V4_NATIVE_MODEL) return fail();
+  if (value.source === "historical" || (value.source === "synthetic" && value.engine === V4_NATIVE_MODEL)) {
     if (!/^[a-f0-9]{40}$/.test(value.version) || typeof value.configDigest !== "string" || !sha256.test(value.configDigest)) return fail();
   } else if (value.source !== "synthetic" || value.version !== DEMO_VERSION || value.configDigest !== null) return fail();
   allowed(value.candles, value.symbols);
