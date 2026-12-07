@@ -222,9 +222,39 @@ def activate(packet, control, campaign_sha, run, mode, token):
     if not execute:
         return {"status": "V4_INDIVIDUAL_ORDER_PREFLIGHT_PASS", "sourceSha": RUNTIME,
                 "ordersEnabled": False, **dict.fromkeys(COUNTERS, 0)}
-    return install_order_authority(plan, bundle, members, previous, hold, hold_raw, venue, release_raw, locations,
-                                   activation, unit, old_unit, pid, control, campaign_sha, run, signed,
-                                   ready=ready if mode == "warmup" else None)
+    try:
+        if mode == "warmup":
+            recover_previous_v4_lock(release, unit, run)
+        return install_order_authority(plan, bundle, members, previous, hold, hold_raw, venue, release_raw, locations,
+                                       activation, unit, old_unit, pid, control, campaign_sha, run, signed,
+                                       ready=ready if mode == "warmup" else None)
+    except Exception:
+        # If reconciliation could not finish after stopping V4, restore the
+        # unchanged monitor entrypoint. Never restart after a marker exists.
+        if mode == "warmup" and not activation.exists() and not activation.is_symlink() and not monitor.unit_active(unit):
+            gate.systemctl("start", unit)
+        raise
+
+
+def is_expired_v4_lock(value, now):
+    expiry = value.get("expiresAt")
+    return (value.get("schema") == "disdex-account-lock/v1" and value.get("accountScope") == "ASTER_FUTURES"
+            and value.get("ownerId") == "V12_V4_RUNNER" and type(expiry) is int and 0 < expiry <= now
+            and value.get("reservations") == [])
+
+
+def recover_previous_v4_lock(release, unit, run):
+    try:
+        raw = read_trusted(monitor.ACCOUNT_LOCK, 262_144, owners=(0, 1000))
+    except FileNotFoundError:
+        return
+    if not is_expired_v4_lock(json.loads(raw), gate._now_ms()):
+        return
+    _, baseline = monitor.signed_get()
+    require(monitor.recover_expired_account_lock(release, run, old_v4_unit=unit,
+                                                baseline_inventory=baseline),
+            "V4_EXPIRED_LOCK_RECOVERY_NOT_PROVEN")
+    print("V4_EXPIRED_LEASE_ARCHIVED_AFTER_THREE_SIGNED_GETS", file=sys.stderr, flush=True)
 
 
 def build_activation_dropin(unit, locations):

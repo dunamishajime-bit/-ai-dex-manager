@@ -53,6 +53,14 @@ class V4IndividualCommitTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "V4_WARMUP_PROOF_INVALID"):
                     commit.validate_warmed_process({**receipt, **change}, process, "13", now)
 
+    def test_only_the_expired_v4_futures_lock_without_reservations_can_be_recovered(self):
+        lock = {"schema": "disdex-account-lock/v1", "accountScope": "ASTER_FUTURES",
+                "ownerId": "V12_V4_RUNNER", "expiresAt": 1000, "reservations": []}
+        self.assertTrue(commit.is_expired_v4_lock(lock, 1001))
+        for change in ({"expiresAt": 1200}, {"ownerId": "OTHER"}, {"reservations": [{}]}, {"accountScope": "ASTER_SPOT"}):
+            with self.subTest(change=change):
+                self.assertFalse(commit.is_expired_v4_lock({**lock, **change}, 1001))
+
     def test_order_launcher_reapplies_the_complete_adopted_gross_contract(self):
         locations = {"overlay_source": Path("/overlay/common.ts"), "common": Path("/live/common.ts"),
                      "env": Path("/live/v4.env")}
