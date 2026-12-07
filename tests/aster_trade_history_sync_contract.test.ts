@@ -119,6 +119,29 @@ test("backfill refuses out-of-window fills", async () => {
   }, "BTCUSDT", 2000, 3000), /ASTER_HISTORY_FILL_OUTSIDE_WINDOW/);
 });
 
+test("backfill reuses the same query after a shared budget lock deferral", async () => {
+  const mod = await import(pathToFileURL(syncPath).href);
+  const attempts: unknown[] = [];
+  const fills = await mod.fetchAsterHistoryWindow({
+    async getUserTrades(symbol, input) {
+      attempts.push(input);
+      if (attempts.length === 1) throw new Error("ASTER_GLOBAL_RATE_BUDGET_LOCK_TIMEOUT");
+      return [rawFill(1, symbol)];
+    },
+  }, "BTCUSDT", 1000, 2000);
+  assert.deepEqual(attempts, [attempts[1], attempts[1]]);
+  assert.equal(fills.length, 1);
+});
+
+test("backfill does not retry a permanent venue error", async () => {
+  const mod = await import(pathToFileURL(syncPath).href);
+  let calls = 0;
+  await assert.rejects(() => mod.fetchAsterHistoryWindow({
+    async getUserTrades() { calls += 1; throw new Error("PERMISSION_DENIED"); },
+  }, "BTCUSDT", 1000, 2000), /PERMISSION_DENIED/);
+  assert.equal(calls, 1);
+});
+
 async function withSyncFixture(run: (ctx: {
   mod: typeof import("../lib/disdex-aster-trade-history-sync"); targetPath: string; statusPath: string;
 }) => Promise<void>) {

@@ -1,5 +1,6 @@
 import { mkdir, rename, unlink, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 
 import { DISDEX_V50_CONFIG } from "../config/disdexStockRouterV13DV11EqRuntime";
 import { QUALITY102_CAUSAL_V4_S34_MODEL } from "../config/disdexQuality102CausalV4Model";
@@ -8,6 +9,7 @@ import { V12_X1_ALL } from "../config/v12X1AllRuntime";
 import { HYPE_TREND_LONG_POLICY } from "../config/hypeTrendLongPolicy";
 import { IDLE_PRIORITY_SHORT_POLICY } from "../config/idlePriorityShortPolicy";
 import type { AsterUserTradeRow } from "./aster-v3-client";
+import { classifyAsterRateBudgetFailure, nextAsterRateBudgetRetryMs } from "./disdex-aster-rate-budget-policy";
 
 import {
   ASTER_OFFICIAL_HISTORY_SOURCE, mergeOfficialHistoryFills, normalizeOfficialHistoryFill,
@@ -82,8 +84,19 @@ export async function fetchAsterHistoryWindow(
     throw new Error("ASTER_HISTORY_INVALID_BACKFILL_WINDOW");
   }
   const rows: OfficialHistoryFill[] = [];
+  async function requestPage(start: number, end: number) {
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        return await client.getUserTrades(symbol, { startTime: start, endTime: end, limit: PAGE_LIMIT });
+      } catch (error) {
+        const deferred = classifyAsterRateBudgetFailure(error);
+        if (!deferred || attempt >= 5) throw error;
+        await delay(nextAsterRateBudgetRetryMs(attempt, 300, 5_000, deferred.waitMs));
+      }
+    }
+  }
   async function readRange(start: number, end: number) {
-    const page = await client.getUserTrades(symbol, { startTime: start, endTime: end, limit: PAGE_LIMIT });
+    const page = await requestPage(start, end);
     if (!Array.isArray(page)) throw new Error("ASTER_HISTORY_INVALID_RESPONSE");
     if (page.length >= PAGE_LIMIT) {
       if (start === end) throw new Error("ASTER_HISTORY_UNRESOLVED_PAGE_CAP");
