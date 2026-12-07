@@ -38,3 +38,12 @@ export function runnerDecisionLabel(row: RunnerOrderObservation) {
     default: return "完了判定未取得";
   }
 }
+
+export function summarizeRunnerProcesses(statuses: readonly string[]) {
+  const count = statuses.filter(status => status === "RUNNING" || status === "LIVE" || status === "MONITOR_ONLY").length;
+  return {
+    count,
+    allRunning: count > 0 && count === statuses.length,
+    label: count > 0 ? `${count}/${statuses.length} Runner稼働確認` : "稼働未確認",
+  };
+}
