@@ -63,3 +63,22 @@ class Q102FlatPendingRecoveryTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Q102_REPAIR_STATE_CHANGED"):
                 recovery.quiesce_failed_unit("test.service", self.plan)
         stop.assert_not_called()
+
+    def test_can_resume_only_after_the_bound_archive_and_exact_recovery_transition(self):
+        archived_state = {**self.state, "lastProcessedReferenceTs": 800, "updatedAt": 1000,
+                          "pending": {**self.state["pending"], "createdAt": 1000,
+                                      "referenceTs": 950, "idempotencyKey": "original-entry"}}
+        archive = json.dumps(archived_state).encode()
+        plan = {**self.plan, "pendingStateSha256": recovery.digest(archive)}
+        recovered = {key: value for key, value in archived_state.items() if key != "pending"}
+        recovered.update(lastCompletedIdempotencyKey="original-entry", lastProcessedReferenceTs=950,
+                         lastReconciledAt=1050, updatedAt=1050)
+        raw = json.dumps(recovered).encode()
+        recovery.require_recovered_state(raw, archive, plan)
+        for change in ({"pending": archived_state["pending"]}, {"position": {"quantity": 1}},
+                       {"lastCompletedIdempotencyKey": "other"}, {"lastProcessedReferenceTs": 960},
+                       {"runtimeCommitSha": "f" * 40}):
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, "RECOVERED_STATE_MISMATCH"):
+                recovery.require_recovered_state(json.dumps({**recovered, **change}).encode(), archive, plan)
+        with self.assertRaisesRegex(ValueError, "STATE_CHANGED"):
+            recovery.require_recovered_state(raw, archive + b" ", plan)
