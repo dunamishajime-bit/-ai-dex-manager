@@ -8,9 +8,11 @@ on:
       - 'scripts/ops/deploy/disdex_v4_companion_monitor.py'
       - 'scripts/ops/deploy/disdex_v4_scoped_certification_action.py'
       - 'scripts/ops/deploy/disdex_v4_scoped_refresh_schedule.py'
+      - 'scripts/ops/deploy/disdex_v4_release_metadata.py'
       - 'tests/test_disdex_v4_companion_dd.py'
       - 'tests/test_disdex_v4_companion_monitor.py'
       - 'tests/test_disdex_v4_scoped_certification_action.py'
+      - 'tests/test_disdex_v4_release_metadata.py'
   workflow_dispatch:
     inputs:
       candidate_sha:
@@ -28,7 +30,7 @@ on:
       mode:
         description: V4 certificate or no-order monitor operation
         type: choice
-        options: [preflight, retire-superseded-refresh, publish, arm-refresh, bind-dd, prepare-monitor, scoped-preflight, scoped-retire, scoped-publish, scoped-arm-refresh]
+        options: [preflight, retire-superseded-refresh, publish, arm-refresh, bind-dd, prepare-monitor, scoped-preflight, scoped-retire, scoped-publish, scoped-arm-refresh, scoped-normalize]
         default: preflight
 
 permissions:
@@ -51,6 +53,7 @@ jobs:
           python3 -B -m unittest discover -s tests -p test_disdex_v4_companion_dd.py -v
           python3 -B -m unittest discover -s tests -p test_disdex_v4_companion_monitor.py -v
           python3 -B -m unittest discover -s tests -p test_disdex_v4_scoped_certification_action.py -v
+          python3 -B -m unittest discover -s tests -p test_disdex_v4_release_metadata.py -v
           python3 -B -m unittest discover -s tests -p test_stable4_dd30_monitor_cutover.py -v
   issue:
     if: >-
@@ -74,14 +77,14 @@ jobs:
           path: owner-plan-candidate
           persist-credentials: false
       - name: Checkout exact V4-only issuer
-        if: startsWith(inputs.mode, 'scoped-')
+        if: startsWith(inputs.mode, 'scoped-') && inputs.mode != 'scoped-normalize'
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: 37c8df22e03d225b364b368ab7a596615f7689cd
           path: trusted-v4-issuer
           persist-credentials: false
       - name: Install packaging dependencies
-        if: startsWith(inputs.mode, 'scoped-')
+        if: startsWith(inputs.mode, 'scoped-') && inputs.mode != 'scoped-normalize'
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Claim and verify the certificate-only transaction
         env:

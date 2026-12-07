@@ -23,7 +23,8 @@ V4_ISSUER_SHA = "37c8df22e03d225b364b368ab7a596615f7689cd"
 V4_ISSUER_CI = "47735361248"
 V4_ISSUER_PACKAGE = "disdex-v4-scoped-hold-preflight.cjs"
 V4_SCOPED_MODES = {"scoped-preflight": "preflight", "scoped-publish": "publish",
-                   "scoped-retire": "retire-superseded-refresh", "scoped-arm-refresh": "arm-refresh"}
+                   "scoped-retire": "retire-superseded-refresh", "scoped-arm-refresh": "arm-refresh",
+                   "scoped-normalize": "normalize"}
 ROOT_TX = "/var/lib/disdex/unified-deploy/v4-scoped-hold/transactions"
 CANDIDATE_WORKFLOW = ".github/workflows/disdex-owner-goal-candidate-ci.yml"
 PROOF_FILES = ("plan.json", "bundle-plan.json", "route-source-parity.json", "v4-execution-tests.json")
@@ -31,6 +32,7 @@ BIND_FILES = ("disdex_v4_companion_dd.py", "disdex_stable4_live_dd_prepare.py",
               "disdex_owner_approval.py", "disdex_deployment_contract.py")
 MONITOR_FILES = BIND_FILES + ("disdex_v4_companion_monitor.py", "disdex_stable4_dd30_monitor_cutover.py",
                              "disdex_runner_scoped_order_enable.py")
+METADATA_FILES = BIND_FILES + ("disdex_v4_release_metadata.py", "disdex_stable4_dd30_monitor_cutover.py")
 
 
 def require(condition, reason):
@@ -70,6 +72,15 @@ def load_campaign(candidate, control_sha, goal_id, mode):
     head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=candidate, text=True).strip()
     require(head == control_sha, "CONTROL_CANDIDATE_SHA_MISMATCH")
     goal_bytes = read_regular(candidate / "docs" / "implementation" / "goal-campaigns" / (goal_id + ".json"))
+    if mode == "scoped-normalize":
+        from disdex_v4_release_metadata import load_plan
+        raw = read_regular(candidate / "docs" / "implementation" / "v4-release-metadata" / (goal_id + ".json"))
+        plan = load_plan(raw)
+        goal = json.loads(goal_bytes)
+        execution_digest = hash_bytes(raw)
+        require(is_v4_individual_goal(mode, goal, False) and goal.get("executionPlanSha256") == execution_digest
+                and goal.get("runtimeSourceSha") == plan["sourceSha"], "V4_METADATA_CAMPAIGN_MISMATCH")
+        return plan["sourceSha"], hash_bytes(goal_bytes), execution_digest, {"plan.json": raw}
     directory = candidate / "docs" / "implementation" / "v4-scoped-certification" / goal_id
     files = {name: read_regular(directory / name) for name in PROOF_FILES}
     plan = json.loads(files["plan.json"])
@@ -135,7 +146,8 @@ files = json.load(sys.stdin)
 proofs = {'plan.json','bundle-plan.json','route-source-parity.json','v4-execution-tests.json'}
 binder = {'disdex_v4_companion_dd.py','disdex_stable4_live_dd_prepare.py','disdex_owner_approval.py','disdex_deployment_contract.py'}
 monitor = binder | {'disdex_v4_companion_monitor.py','disdex_stable4_dd30_monitor_cutover.py','disdex_runner_scoped_order_enable.py'}
-if set(files) not in (proofs, proofs | binder, proofs | monitor, proofs | {'disdex-v4-scoped-hold-preflight.cjs'}):
+metadata = {'plan.json','disdex_v4_release_metadata.py','disdex_stable4_dd30_monitor_cutover.py'} | binder
+if set(files) not in (proofs, proofs | binder, proofs | monitor, proofs | {'disdex-v4-scoped-hold-preflight.cjs'}, metadata):
     raise SystemExit('ROOT_PACKET_INVALID')
 for name, encoded in files.items():
     with os.fdopen(os.open(packet / name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600), 'wb') as f:
@@ -188,7 +200,8 @@ def main(env):
     runtime, goal_hash, execution_hash, files = load_campaign(Path.cwd() / "owner-plan-candidate", control, goal_id, mode)
     verify_runtime_ci(env["V4_CERT_GITHUB_TOKEN"], runtime_ci, runtime)
     individual = mode in V4_SCOPED_MODES
-    if individual:
+    metadata_only = mode == "scoped-normalize"
+    if individual and not metadata_only:
         verify_runtime_ci(env["V4_CERT_GITHUB_TOKEN"], V4_ISSUER_CI, V4_ISSUER_SHA)
         issuer = Path.cwd() / "trusted-v4-issuer"
         issuer_head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=issuer, text=True).strip()
@@ -221,9 +234,10 @@ def main(env):
             return subprocess.run(ssh + [shlex.join(argv)], input=data, check=True, timeout=timeout,
                                   stdout=subprocess.PIPE if capture else None)
 
-        executable_files = MONITOR_FILES if mode == "prepare-monitor" else BIND_FILES if mode == "bind-dd" else ()
+        executable_files = METADATA_FILES if metadata_only else (
+            MONITOR_FILES if mode == "prepare-monitor" else BIND_FILES if mode == "bind-dd" else ())
         files.update((name, Path(__file__).with_name(name).read_bytes()) for name in executable_files)
-        if individual:
+        if individual and not metadata_only:
             package = Path(work) / V4_ISSUER_PACKAGE
             subprocess.run(["node", "node_modules/esbuild/bin/esbuild",
                             str(issuer / "scripts/ops/root/disdex-v4-scoped-hold-preflight.ts"),
@@ -248,6 +262,18 @@ def main(env):
             require(result.get("candidateSha") == control and result.get("signedPlanSha256") == execution_hash
                     and result.get("ordersEnabled") is False and result.get("runId") == run, "NO_ORDER_OWNER_CLAIM_MISMATCH")
             token = check(result.get("token"), r"[A-Za-z0-9+/]{1,16382}={0,2}", "OWNER_TOKEN_INVALID")
+            if metadata_only:
+                response = remote(["python3", "-B", packet + "/disdex_v4_release_metadata.py", packet_id, control],
+                                  token.encode("ascii"), capture=True)
+                receipt = json.loads(response.stdout)
+                require(receipt.get("status") == "V4_RELEASE_ROOT_METADATA_READY" and receipt.get("sourceSha") == runtime
+                        and receipt.get("ordersEnabled") is False
+                        and all(type(receipt.get(k)) is int and receipt[k] == 0
+                                for k in ("ordersSent", "cancelsSent", "positionChangesSent")),
+                        "V4_METADATA_ROOT_RECEIPT_MISMATCH")
+                print(json.dumps(receipt, sort_keys=True), flush=True)
+                finished = True
+                return
             if mode == "prepare-monitor":
                 response = remote(["python3", "-B", packet + "/disdex_v4_companion_monitor.py",
                                    packet_id, runtime, control], token.encode("ascii"), capture=True, timeout=720)
