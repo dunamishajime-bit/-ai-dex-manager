@@ -84,7 +84,7 @@ jobs:
             ARTIFACT_RUN="$ORDER_DISPLAY_CI_RUN"
             SOURCE_SHA=09d330a789bf70619528fad91d41f5041864cfbe
             if [[ "$MODE" == history-detail-* ]]; then
-              SOURCE_SHA=b88bb6a2a91a3857a04c96282469c25c09b20e35
+              SOURCE_SHA=dec568033fdf05122363589f6e774a394bb27811
             fi
             relation=$(gh api "repos/$GITHUB_REPOSITORY/compare/$SOURCE_SHA...$GITHUB_SHA" --jq .status)
             [[ "$relation" == ahead || "$relation" == identical ]]
