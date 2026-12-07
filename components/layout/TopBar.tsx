@@ -8,6 +8,7 @@ import { useSimulation } from "@/context/SimulationContext";
 import { cn } from "@/lib/utils";
 import { SITE_BRAND_NAME } from "@/lib/site-access";
 import { useOperationSummary } from "@/hooks/useOperationSummary";
+import { useFilterPassFanfare } from "@/hooks/useFilterPassFanfare";
 import { orderAvailabilityLabel } from "@/lib/hp-order-availability";
 
 
@@ -28,6 +29,10 @@ export function TopBar() {
   const { currency, symbol } = useCurrency();
   const { riskStatus } = useSimulation();
   const summary=useOperationSummary();
+  const fanfare = useFilterPassFanfare(summary);
+  const notificationText = fanfare.state === "on" ? "通知音オン"
+    : fanfare.state === "loading" ? "通知音を準備中"
+    : fanfare.state === "retry" ? "通知音を再開" : "通知";
   const title=PAGE_TITLES[pathname||"/"]||SITE_BRAND_NAME;
   const riskLabel=summary?.sharedHold===true?"共有保護中":summary?.sharedHold!==false?"未確認":riskStatus==="CRITICAL"?"警戒":riskStatus==="CAUTION"?"注意":"共有保護なし";
   const liveCount=summary?.runners.filter(r=>r.status==="LIVE").length;
@@ -72,10 +77,13 @@ export function TopBar() {
         <div className="flex items-center gap-2">
           <button
             type="button"
+            onClick={() => void fanfare.toggle()}
+            aria-pressed={fanfare.state === "on"}
+            title={fanfare.state === "on" ? "フィルター通過の通知音をオフにする" : "フィルター通過の通知音をオンにして試聴する"}
             className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-2 text-xs font-semibold text-white/80"
           >
             <Bell className="mr-1 inline h-3.5 w-3.5" />
-            通知
+            {notificationText}
           </button>
           <span title="有効なRunner個別許可。実際の発注には各Runnerの判定と保護条件が必要です。" className={cn("rounded-full border px-3 py-2 text-xs font-semibold", liveClass)}>発注: {orderAvailabilityLabel(summary?.orderAvailability)}</span>
           <button

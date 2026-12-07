@@ -63,6 +63,18 @@ DECISION_DISPLAY_FILES = DECISION_DISPLAY_COMPONENTS | {
     ".github/workflows/disdex-hp-vps-data-link-ci.yml",
 }
 DECISION_DISPLAY_BASELINE = "e0068ebc13261512f5178c09f6055648e03f2735"
+FANFARE_BASELINE = "adb3c36ae9c5ae60604a2ebe3b0f8a29082676d8"
+FANFARE_ASSET = "public/audio/filter-pass-palace-fanfare.mp3"
+FANFARE_ASSET_SHA256 = "4912af0fc748abc98b6db6959399a4989a1f6562db57cb3bb1285f768a79e706"
+FANFARE_FILES = {
+    FANFARE_ASSET,
+    "components/layout/TopBar.tsx",
+    "hooks/useFilterPassFanfare.ts",
+    "lib/hp-filter-fanfare.ts",
+    "tests/hp-filter-fanfare.test.ts",
+    "scripts/ops/disdex_hp_data_link_source_guard.py",
+    ".github/workflows/disdex-hp-vps-data-link-ci.yml",
+}
 
 
 def validate_generated_next_types(repo: Path) -> str | None:
@@ -169,7 +181,14 @@ def validate_changes(before: dict[str, str], after: dict[str, str], order_displa
 def create_manifest(baseline: Path, candidate: Path, previous_sha: str, target_sha: str, order_display: bool = False) -> dict:
     before, after = tree(baseline, previous_sha), tree(candidate, target_sha)
     decision_display = order_display and previous_sha == DECISION_DISPLAY_BASELINE
-    if decision_display:
+    fanfare_display = order_display and previous_sha == FANFARE_BASELINE
+    if fanfare_display:
+        changed = sorted(name for name in before.keys() | after.keys() if before.get(name) != after.get(name))
+        if set(changed) != FANFARE_FILES:
+            raise ValueError("HP_FANFARE_OUT_OF_SCOPE_CHANGE:" + ",".join(changed))
+        if hashlib.sha256((candidate / FANFARE_ASSET).read_bytes()).hexdigest() != FANFARE_ASSET_SHA256:
+            raise ValueError("HP_FANFARE_ASSET_MISMATCH")
+    elif decision_display:
         changed = sorted(name for name in before.keys() | after.keys() if before.get(name) != after.get(name))
         if any(name not in DECISION_DISPLAY_FILES for name in changed):
             raise ValueError("HP_DECISION_DISPLAY_OUT_OF_SCOPE_CHANGE:" + ",".join(changed))
@@ -183,7 +202,10 @@ def create_manifest(baseline: Path, candidate: Path, previous_sha: str, target_s
             r'className=(?:"[^"]*"|\{[^\n]*?\})',
             r'</?[A-Z][A-Za-z]*\b|</?(?:div|span|main|section|header|article|p|h[1-3])\b',
         ]
-        for name in DECISION_DISPLAY_COMPONENTS if decision_display else ORDER_DISPLAY_COMPONENTS:
+        components = {"components/layout/TopBar.tsx"} if fanfare_display else (
+            DECISION_DISPLAY_COMPONENTS if decision_display else ORDER_DISPLAY_COMPONENTS
+        )
+        for name in components:
             old = (baseline / name).read_text(encoding="utf-8")
             new = (candidate / name).read_text(encoding="utf-8")
             if any(re.findall(pattern, old) != re.findall(pattern, new) for pattern in signatures):

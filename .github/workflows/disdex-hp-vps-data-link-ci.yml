@@ -39,7 +39,11 @@ jobs:
     timeout-minutes: 30
     env:
       ORDER_DISPLAY: ${{ startsWith(github.head_ref, 'fix/hp-vps-data-link-order-status-') || startsWith(github.ref, 'refs/heads/fix/hp-vps-data-link-order-status-') }}
-      HP_BASELINE_SHA: ${{ (startsWith(github.head_ref, 'fix/hp-vps-data-link-order-status-decision-') || startsWith(github.ref, 'refs/heads/fix/hp-vps-data-link-order-status-decision-')) && 'e0068ebc13261512f5178c09f6055648e03f2735' || ((startsWith(github.head_ref, 'fix/hp-vps-data-link-order-status-') || startsWith(github.ref, 'refs/heads/fix/hp-vps-data-link-order-status-')) && '3c9077d20b310eba64f775f56f330d1237f9dfee' || '6bd90fcf897b9b5d37b68626624a5a31afc73bb9') }}
+      HP_BASELINE_SHA: ${{
+        (startsWith(github.head_ref, 'fix/hp-vps-data-link-order-status-fanfare-') || startsWith(github.ref, 'refs/heads/fix/hp-vps-data-link-order-status-fanfare-')) && 'adb3c36ae9c5ae60604a2ebe3b0f8a29082676d8' ||
+        (startsWith(github.head_ref, 'fix/hp-vps-data-link-order-status-decision-') || startsWith(github.ref, 'refs/heads/fix/hp-vps-data-link-order-status-decision-')) && 'e0068ebc13261512f5178c09f6055648e03f2735' ||
+        (startsWith(github.head_ref, 'fix/hp-vps-data-link-order-status-') || startsWith(github.ref, 'refs/heads/fix/hp-vps-data-link-order-status-')) && '3c9077d20b310eba64f775f56f330d1237f9dfee' ||
+        '6bd90fcf897b9b5d37b68626624a5a31afc73bb9' }}
       HP_CANDIDATE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
       HISTORY_TRANSPORT_SHA: 7688ed7c93a1918d8b44837339b7da5584a868f5
       NEXT_TELEMETRY_DISABLED: '1'
@@ -97,6 +101,9 @@ jobs:
             node node_modules/tsx/dist/cli.mjs --test tests/hp-order-availability.test.ts
             if [[ -f tests/hp-decision-runtime-display.test.ts ]]; then
               node node_modules/tsx/dist/cli.mjs --test tests/hp-decision-runtime-display.test.ts tests/v12-v4-hp-failclosed.test.ts
+            fi
+            if [[ -f tests/hp-filter-fanfare.test.ts ]]; then
+              node node_modules/tsx/dist/cli.mjs --test tests/hp-filter-fanfare.test.ts
             fi
             node node_modules/esbuild/bin/esbuild scripts/ops/disdex-hp-order-display-observer.ts \
               --bundle --platform=node --format=cjs --target=node20 \
