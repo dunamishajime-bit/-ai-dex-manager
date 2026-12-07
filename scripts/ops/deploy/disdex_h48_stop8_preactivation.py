@@ -23,6 +23,7 @@ STATE = Path("/var/lib/disdex/hype-h48")
 V4_FILES = (
     "scripts/v12-v4-production-runner.ts",
     "lib/v12-v4-hype-native-peer.ts",
+    "lib/v12-v4-hype-shadow-peer.ts",
     "lib/v12-v4-peer-state-owners.ts",
     "lib/v12-v4-runner-engine.ts",
 )
@@ -69,7 +70,7 @@ def current_hold_digest(source):
     return digest
 
 
-def check_readiness(source, plan_hash, v4_files, expected_hold=None):
+def check_readiness(source, plan_hash, v4_proof, expected_hold=None):
     gate.require(gate.SHA_RE.fullmatch(source) and gate.SHA256_RE.fullmatch(plan_hash),
                  "H48_PREACTIVATION_IDENTITY_INVALID")
     units = active_units("disdex-v12-v4@*.service")
@@ -78,10 +79,12 @@ def check_readiness(source, plan_hash, v4_files, expected_hold=None):
     match = re.fullmatch(r"disdex-v12-v4@([a-f0-9]{40})\.service", v4_unit)
     gate.require(match is not None, "H48_COMPATIBLE_V4_NOT_RUNNING")
     v4_source = match[1]
+    gate.require(v4_source == v4_proof.get("sourceSha"), "H48_COMPATIBLE_V4_SHA_MISMATCH")
     v4_process = running_snapshot(v4_unit, v4_source)
     v4_release = gate.RELEASE_ROOT / v4_source
     gate._validate_candidate_source(v4_source)
-    gate.require(set(v4_files) == set(V4_FILES), "H48_COMPATIBLE_V4_CODE_PROOF_INVALID")
+    v4_files = v4_proof.get("files")
+    gate.require(isinstance(v4_files, dict) and set(v4_files) == set(V4_FILES), "H48_COMPATIBLE_V4_CODE_PROOF_INVALID")
     for relative in V4_FILES:
         path = v4_release / relative
         gate.require(path.is_file(), "H48_COMPATIBLE_V4_CODE_PROOF_MISSING")
@@ -227,8 +230,8 @@ def wait_cycles(source, start, hold):
     raise ValueError("H48_NATIVE_CYCLES_TIMEOUT")
 
 
-def preactivate(source, plan, v4_files):
-    hold = check_readiness(source, plan, v4_files)
+def preactivate(source, plan, v4_proof):
+    hold = check_readiness(source, plan, v4_proof)
     verify_hype_units(source, plan)
     initialize_journal(source, plan)
     previous, candidate = shadow_unit(), hype_unit(source)
@@ -239,7 +242,7 @@ def preactivate(source, plan, v4_files):
         started = gate._now_ms()
         gate.systemctl("start", candidate)
         cycles = wait_cycles(source, started, hold)
-        check_readiness(source, plan, v4_files, hold)
+        check_readiness(source, plan, v4_proof, hold)
         require_no_permit(source)
     except Exception:
         require_no_permit(source)
@@ -257,12 +260,12 @@ if __name__ == "__main__":
     import fcntl
 
     try:
-        source, plan, files = sys.argv[1:]
+        source, plan, proof = sys.argv[1:]
         gate.require(os.geteuid() == 0, "H48_NATIVE_ROOT_REQUIRED")
         fd = os.open(gate.EXECUTION_LOCK, os.O_RDONLY | os.O_NOFOLLOW)
         try:
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            print(json.dumps(preactivate(source, plan, json.loads(files))))
+            print(json.dumps(preactivate(source, plan, json.loads(proof))))
         finally:
             os.close(fd)
     except Exception as exc:
