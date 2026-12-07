@@ -123,7 +123,7 @@ test("backfill reuses the same query after a shared budget lock deferral", async
   const mod = await import(pathToFileURL(syncPath).href);
   const attempts: unknown[] = [];
   const fills = await mod.fetchAsterHistoryWindow({
-    async getUserTrades(symbol, input) {
+    async getUserTrades(symbol: string, input?: { limit?: number; startTime?: number; endTime?: number }) {
       attempts.push(input);
       if (attempts.length === 1) throw new Error("ASTER_GLOBAL_RATE_BUDGET_LOCK_TIMEOUT");
       return [rawFill(1, symbol)];
