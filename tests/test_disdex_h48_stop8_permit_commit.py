@@ -1,0 +1,54 @@
+import unittest
+from unittest.mock import patch
+
+from scripts.ops.deploy import disdex_h48_stop8_permit_commit as commit
+
+
+SHA = "a" * 40
+PLAN = "b" * 64
+HOLD = "c" * 64
+GOAL = "11111111-2222-3333-4444-555555555555"
+
+
+class H48PermitCommitTest(unittest.TestCase):
+    def setUp(self):
+        self.calls = []
+        stubs = {
+            "check_readiness": HOLD,
+            "verify_native_process": (321, 0),
+            "check_flat_journal": None,
+            "wait_cycles": [10, 20, 30],
+            "require_no_permit": None,
+        }
+        for name, value in stubs.items():
+            mock = self.enterContext(patch.object(commit, name, return_value=value))
+            self.calls.append((name, mock))
+        self.by_name = dict(self.calls)
+        self.publish = self.enterContext(patch.object(commit, "publish", return_value={"permitSha256": "d" * 64}))
+
+    def test_commit_waits_for_cycles_and_rechecks_readiness_and_process(self):
+        result = commit.commit(SHA, PLAN, {}, GOAL, "42", b"token")
+        self.assertEqual(result["completedCycleTimestamps"], [10, 20, 30])
+        self.assertEqual(result["killSwitchSha256"], HOLD)
+        self.assertEqual(self.by_name["verify_native_process"].call_count, 2)
+        self.assertEqual(self.by_name["check_readiness"].call_count, 2)
+        self.assertEqual(self.by_name["check_flat_journal"].call_count, 2)
+        self.publish.assert_called_once_with(SHA, PLAN, GOAL, "42", HOLD, b"token")
+
+    def test_process_restart_blocks_commit(self):
+        self.by_name["verify_native_process"].side_effect = [(321, 0), (322, 1)]
+        with self.assertRaisesRegex(ValueError, "H48_NATIVE_PROCESS_RESTARTED"):
+            commit.commit(SHA, PLAN, {}, GOAL, "42", b"token")
+        self.publish.assert_not_called()
+
+    def test_invalid_venue_or_stop_attestation_blocks_publish(self):
+        self.by_name["check_readiness"].side_effect = [HOLD, ValueError("SIGNED_ACCOUNT_CHANGED")]
+        with self.assertRaisesRegex(ValueError, "SIGNED_ACCOUNT_CHANGED"):
+            commit.commit(SHA, PLAN, {}, GOAL, "42", b"token")
+        self.publish.assert_not_called()
+
+    def test_existing_permit_cannot_be_replaced(self):
+        self.by_name["require_no_permit"].side_effect = ValueError("H48_PERMIT_ALREADY_PRESENT")
+        with self.assertRaisesRegex(ValueError, "H48_PERMIT_ALREADY_PRESENT"):
+            commit.commit(SHA, PLAN, {}, GOAL, "42", b"token")
+        self.publish.assert_not_called()

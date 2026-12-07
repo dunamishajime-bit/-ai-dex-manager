@@ -51,6 +51,7 @@ async function fixture(options:{
   const store=new FileH48Stop8RetirementStore(join(folder,"retire.json"),SHA,PLAN);
   const lock=lease();
   let cancelCount=0,readCount=0,authorized=0,canceled=false;
+  let observationElapsedMs=0;
   const dep={
     sourceSha:SHA,planSha256:PLAN,
     stopJournal:{load:async()=>journal},
@@ -61,8 +62,10 @@ async function fixture(options:{
     }},
     readSignedVenue:async()=>{
       readCount++;
-      return signed(journal,{open:canceled&&!options.afterStillOpen?false:options.open,
+      const observation=signed(journal,{open:canceled&&!options.afterStillOpen?false:options.open,
         position:options.position,wrongOrder:options.wrongOrder,dup:options.dup});
+      if(options.open===false) observationElapsedMs=5;
+      return observation;
     },
     venue:{cancelOrder:async(_symbol:string,clientOrderId:string)=>{
       cancelCount++;
@@ -73,7 +76,7 @@ async function fixture(options:{
       if(options.unknown)throw Error("CANCEL_HTTP_TIMEOUT");
       return {status:"CANCELED"};
     }} as Pick<AsterV3Client,"cancelOrder">,
-    now,
+    now:()=>now()+observationElapsedMs,
   };
   const coordinator=new H48Stop8RetirementCoordinator(dep);
   return {folder,journal,store,coordinator,

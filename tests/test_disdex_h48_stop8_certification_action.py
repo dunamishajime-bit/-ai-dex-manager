@@ -84,11 +84,13 @@ class H48Stop8CertificateTransportTests(unittest.TestCase):
                 transport.main({"GITHUB_REF": "refs/heads/draft"})
             bridge.assert_not_called()
 
-    def test_workflow_contains_only_certificate_and_non_authorizing_permit_preflight(self):
+    def test_workflow_keeps_the_scoped_commit_as_a_separate_protected_mode(self):
         workflow = (ROOT / ".github/workflows/disdex-stable4-h48-stop8-certification.yml").read_text()
         self.assertIn("name: disdex-production", workflow)
         self.assertIn("github.actor == 'dunamishajime-bit'", workflow)
-        self.assertIn("options: [preflight, publish, permit-preflight, prepare-unit, bind-dd, preactivate, recover-shadow-timeout]", workflow)
+        self.assertIn("options: [preflight, publish, permit-preflight, prepare-unit, bind-dd, preactivate, permit-activate, recover-shadow-timeout]", workflow)
+        self.assertIn("if: inputs.mode == 'permit-activate'", workflow)
+        self.assertIn(f"ref: {transport.PERMIT_RUNTIME_SHA}", workflow)
         self.assertIn('bind_live_dd_source(sys.argv[1], "HYPE", sys.argv[2])',
                       Path(transport.__file__).read_text(encoding="utf-8"))
         self.assertNotIn("options: [preflight, execute", workflow)
