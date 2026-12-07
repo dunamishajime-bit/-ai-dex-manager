@@ -79,7 +79,7 @@ jobs:
           if [[ "$component" == order-display ]]; then
             [[ "$ORDER_DISPLAY_CI_RUN" =~ ^[0-9]+$ ]]
             ARTIFACT_RUN="$ORDER_DISPLAY_CI_RUN"
-            SOURCE_SHA=adb3c36ae9c5ae60604a2ebe3b0f8a29082676d8
+            SOURCE_SHA=09d330a789bf70619528fad91d41f5041864cfbe
             relation=$(gh api "repos/$GITHUB_REPOSITORY/compare/$SOURCE_SHA...$GITHUB_SHA" --jq .status)
             [[ "$relation" == ahead || "$relation" == identical ]]
             gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ARTIFACT_RUN/artifacts?per_page=100" \
