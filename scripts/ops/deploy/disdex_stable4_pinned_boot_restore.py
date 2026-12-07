@@ -14,17 +14,15 @@ import subprocess
 import sys
 import time
 
-from disdex_runner_scoped_order_enable import _safe_flat_get, _validate_shared_safety
+from disdex_runner_scoped_order_enable import _read_hold, _safe_flat_get, _validate_shared_safety
 
 OPS = Path("/var/lib/disdex/unified-deploy")
-SHARED = Path("/var/lib/disdex/shared")
 RELEASES = Path("/home/deploy/disdex-trading/releases")
 TRADING = RELEASES.parent
 INSTALL = OPS / "stable4-pinned-boot-restore"
 BOOT_UNIT = "disdex-stable4-pinned-boot-restore.service"
 PINS = Path("/etc/disdex/runner-pins.json")
 TICKS = Path("/var/lib/disdex/runner-health/ticks")
-HOLD = SHARED / "kill-switch.json"
 TAGS = {
     "V12_V4": "v12-v4", "V52": "v52", "PENGU_V8": "pengu-v8",
     "QUALITY102_CAUSAL_V1": "quality102-causal-v1", "FET_BRK48_RESIDUAL": "fet-brk48-residual",
@@ -80,10 +78,10 @@ def load_plan(path):
     return plan
 
 def verify_shared(plan):
-    trusted(HOLD)
-    hold = read_obj(HOLD)
-    require(hold.get("active") is True and hold.get("scope") == "GLOBAL"
-            and hold.get("action") == "HOLD_PROTECTED" and digest(HOLD) == plan["holdSha256"], "GLOBAL_HOLD_MISMATCH")
+    # The canonical hold is allowed to be deploy-owned mode 0600 by the
+    # existing Root contract. Bind its validated bytes to the current plan.
+    _, _, hold_digest = _read_hold()
+    require(hold_digest == plan["holdSha256"], "GLOBAL_HOLD_MISMATCH")
     for key in ("current", "previous"):
         require(str((TRADING / key).resolve()) == plan["trading" + key.title()], "TRADING_SELECTOR_CHANGED")
     _validate_shared_safety()
