@@ -41,7 +41,7 @@ def execute(env):
     runtime_ci = check(env.get("V4_ORDER_RUNTIME_CI_RUN_ID"), r"[0-9]{1,20}", "V4_ORDER_RUNTIME_CI_INVALID")
     run = check(env.get("GITHUB_RUN_ID"), r"[0-9]{1,20}", "V4_ORDER_RUN_ID_INVALID")
     attempt = check(env.get("GITHUB_RUN_ATTEMPT"), r"[0-9]{1,8}", "V4_ORDER_ATTEMPT_INVALID")
-    mode = check(env.get("V4_ORDER_MODE"), r"preflight|reconcile|execute|warmup|commit", "V4_ORDER_MODE_INVALID")
+    mode = check(env.get("V4_ORDER_MODE"), r"preflight|reconcile|recover-lease|execute|warmup|commit", "V4_ORDER_MODE_INVALID")
     cancelled_run = env.get("V4_ORDER_CANCELLED_RUN_ID") or ""
     if mode == "reconcile":
         check(cancelled_run, r"[0-9]{1,20}", "V4_ORDER_CANCELLED_RUN_ID_INVALID")
@@ -133,6 +133,7 @@ def execute(env):
             granting = mode in ("execute", "commit")
             expected = ("V4_INDIVIDUAL_ORDER_COMMITTED" if granting else
                         "V4_INDIVIDUAL_ORDER_WARMED_NO_AUTHORITY" if mode == "warmup" else
+                        "V4_EXPIRED_LEASE_RECOVERED_NO_AUTHORITY" if mode == "recover-lease" else
                         "V4_INDIVIDUAL_ORDER_PREFLIGHT_PASS")
             print(json.dumps(receipt, sort_keys=True), flush=True)
             require(receipt.get("status") == expected and receipt.get("sourceSha") == RUNTIME
