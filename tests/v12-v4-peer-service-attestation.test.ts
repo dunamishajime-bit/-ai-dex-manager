@@ -2,7 +2,19 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {v4PeerOwners,liveV4PeerLineageMode,type V4PeerKind,type V4PeerSource} from "../lib/v12-v4-peer-state-owners";
 import {parseV4SystemdShow} from "../lib/v12-v4-peer-service-attestation";
-import {validateV4HypeShadowEnvironment} from "../lib/v12-v4-hype-shadow-peer";
+import {validateV4HypeShadowEnvironment,validateV4HypeShadowPin} from "../lib/v12-v4-hype-shadow-peer";
+
+test("a different HYPE shadow release needs the exact Root monitor pin",()=>{
+ const sha="b".repeat(40);
+ const pin={sha,serviceUnit:`disdex-hype-long@${sha}.service`,
+  releaseRoot:`/home/deploy/disdex-trading/releases/${sha}`,monitorOnly:true};
+ validateV4HypeShadowPin({runners:{HYPE_TREND_LONG:pin}},sha);
+ for(const invalid of [{...pin,monitorOnly:false},{...pin,sha:"c".repeat(40)},
+  {...pin,serviceUnit:"disdex-hype-other.service"},{...pin,releaseRoot:"/home/deploy/disdex-trading/current"}]){
+  assert.throws(()=>validateV4HypeShadowPin({runners:{HYPE_TREND_LONG:invalid}},sha),/V4_HYPE_SHADOW_RELEASE_NOT_PINNED/);
+ }
+ assert.throws(()=>validateV4HypeShadowPin({runners:{}},sha),/V4_HYPE_SHADOW_RELEASE_NOT_PINNED/);
+});
 const sha="a".repeat(40),oldSha="b".repeat(40),now=Date.now();
 const kinds:V4PeerKind[]=["V12","PENGU","Q102","V52","FET","HYPE_LONG","IDLE","RESIDUAL"];
 function sources():V4PeerSource[]{
