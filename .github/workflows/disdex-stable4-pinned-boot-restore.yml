@@ -1,0 +1,83 @@
+name: DisDex restore exact pinned STABLE4 Runner units
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/disdex-stable4-pinned-boot-restore.yml'
+      - 'scripts/ops/deploy/*pinned*restore*'
+      - 'scripts/ops/deploy/stable4-pinned-restart-20261208.json'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Read-only VPS preflight or restore existing runners and enable their boot check
+        type: choice
+        options: [preflight, execute]
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: disdex-unified-production
+  cancel-in-progress: false
+
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Verify exact pins, stale data rejection and the read-only preflight
+        run: |
+          python3 -B scripts/ops/deploy/test_disdex_stable4_pinned_boot_restore.py
+          git diff --check HEAD^ HEAD
+
+  restore:
+    needs: contract
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == 'refs/heads/master' &&
+      github.repository == 'dunamishajime-bit/-ai-dex-manager' &&
+      github.actor == 'dunamishajime-bit'
+    environment: disdex-production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Restore only the existing authorized units on the verified production host
+        shell: bash
+        env:
+          MODE: ${{ inputs.mode }}
+          SSH_HOST: ${{ secrets.DISDEX_VPS_SSH_HOST }}
+          SSH_KEY: ${{ secrets.DISDEX_VPS_ROOT_PRIVATE_KEY }}
+          SSH_KNOWN: ${{ secrets.DISDEX_VPS_KNOWN_HOSTS }}
+          SSH_PORT: ${{ vars.DISDEX_VPS_SSH_PORT }}
+        run: |
+          set -Eeuo pipefail
+          [[ "$MODE" == preflight || "$MODE" == execute ]]
+          [[ "$GITHUB_RUN_ID" =~ ^[0-9]+$ && "$SSH_HOST" == professional-dismanager.net ]]
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          umask 077
+          work="$(mktemp -d "$RUNNER_TEMP/pinned-restore.XXXXXXXX")"
+          trap 'rm -f -- "$work/key" "$work/known_hosts"' EXIT
+          printf '%s\n' "$SSH_KEY" | tr -d '\r' > "$work/key"
+          printf '%s\n' "$SSH_KNOWN" | tr -d '\r' > "$work/known_hosts"
+          port=${SSH_PORT:-22}
+          opts=(-i "$work/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$work/known_hosts" -o ConnectTimeout=12)
+          host="root@$SSH_HOST"
+          stage="/var/lib/disdex/unified-deploy/stable4-pinned-restore-$GITHUB_RUN_ID"
+          src=scripts/ops/deploy
+          files=(disdex_stable4_pinned_boot_restore.py disdex_runner_scoped_order_enable.py stable4-pinned-restart-20261208.json disdex-stable4-pinned-boot-restore.service)
+          (cd "$src"; sha256sum "${files[@]}") > "$work/sha256sums"
+          ssh -T "${opts[@]}" -p "$port" "$host" "install -d -o root -g root -m 0700 '$stage'"
+          for f in "${files[@]}"; do
+            scp "${opts[@]}" -P "$port" "$src/$f" "$host:$stage/"
+          done
+          scp "${opts[@]}" -P "$port" "$work/sha256sums" "$host:$stage/"
+          ssh -T "${opts[@]}" -p "$port" "$host" "cd '$stage' && sha256sum -c sha256sums && exec /usr/bin/python3 -B disdex_stable4_pinned_boot_restore.py --mode '$MODE' --plan stable4-pinned-restart-20261208.json"

@@ -1,0 +1,14 @@
+[Unit]
+Description=DisDex STABLE4 verified restart of existing pinned Runner units
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+UMask=0077
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/python3 /var/lib/disdex/unified-deploy/stable4-pinned-boot-restore/restore.py --mode boot --plan /var/lib/disdex/unified-deploy/stable4-pinned-boot-restore/plan.json
+TimeoutStartSec=660
+
+[Install]
+WantedBy=multi-user.target

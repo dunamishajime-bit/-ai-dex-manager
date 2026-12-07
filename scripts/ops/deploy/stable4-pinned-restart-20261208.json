@@ -1,0 +1,269 @@
+{
+  "schema": "disdex-pinned-boot-restore/v1",
+  "holdSha256": "928a1c83b08c6445211639631ed69ccf7ea935741cb21786c41fc63e294322cf",
+  "tradingCurrent": "/home/deploy/disdex-trading/releases/7688ed7c93a1918d8b44837339b7da5584a868f5",
+  "tradingPrevious": "/home/deploy/disdex-trading/releases/efb66b124b2327685b6c35a87a6e448809407580",
+  "runners": [
+    {
+      "scope": "V52",
+      "sha": "faa64802b343fb8815f99293f9b4084c12cc9233",
+      "unit": "disdex-v52-aster-only@faa64802b343fb8815f99293f9b4084c12cc9233.service",
+      "pin": [
+        "faa64802b343fb8815f99293f9b4084c12cc9233",
+        "disdex-v52-aster-only@faa64802b343fb8815f99293f9b4084c12cc9233.service"
+      ],
+      "artifacts": [
+        [
+          "/etc/disdex/runner-order-enable/V52/faa64802b343fb8815f99293f9b4084c12cc9233.order-enable.json",
+          "256e510fe6219b6de6b3bdeabb9558f1a7a895bff1b446ba642eaf2f3d99d9a0"
+        ],
+        [
+          "/etc/systemd/system/disdex-v52-aster-only@faa64802b343fb8815f99293f9b4084c12cc9233.service",
+          "d9cad2a727b4d7e5f54410be327e4e46ff5b8cca96633d4f660927a50bfa1005"
+        ],
+        [
+          "/etc/systemd/system/disdex-v52-aster-only@.service.d/10-state-write-access.conf",
+          "39366b182da688d57d264c73e7dd0d2751c802b14b24ce75d0aa5c7a97fd84ad"
+        ],
+        [
+          "/etc/systemd/system/disdex-v52-aster-only@.service.d/90-trade-fill-notification.conf",
+          "523970e49b2b65cb0086ca19fe5cbceb318aa3976dd2c0fb094947560f19f447"
+        ],
+        [
+          "/etc/systemd/system/disdex-v52-aster-only@faa64802b343fb8815f99293f9b4084c12cc9233.service.d/zz-stable4-dd30-monitor-only.conf",
+          "21cf9e5291ef298deafeb5fea892b169bda65f5f08bd4742d9b296c9faa0ee94"
+        ],
+        [
+          "/etc/systemd/system/disdex-v52-aster-only@.service.d/zzzz-v52-formal-approval.conf",
+          "d305bbc78328b32e6c917411371ee8187d81c8499ab2fa3d4ecbc08dd7582b7d"
+        ],
+        [
+          "/etc/systemd/system/disdex-v52-aster-only@faa64802b343fb8815f99293f9b4084c12cc9233.service.d/zzzzzzzzzz-runner-scoped-order-enable.conf",
+          "0fd9fbb09215fd1ab0edef2a80937e92c93e0b01b11a11143ebe5b4a50fa421b"
+        ],
+        [
+          "/etc/disdex/runner-order-enable/bundles/8b113f277bbbac6977b80befa7bbd5f5691bfa649e8e3172a36eea6b656f3c59.active.json",
+          "d3f6a0d5f016aad08ee7f606dbfabde8b3affba8e4f34825f0fd3b030278dce8"
+        ]
+      ]
+    },
+    {
+      "scope": "PENGU_V8",
+      "sha": "faa64802b343fb8815f99293f9b4084c12cc9233",
+      "unit": "disdex-pengu-dual-ls-v2@faa64802b343fb8815f99293f9b4084c12cc9233.service",
+      "pin": [
+        "faa64802b343fb8815f99293f9b4084c12cc9233",
+        "disdex-pengu-dual-ls-v2@faa64802b343fb8815f99293f9b4084c12cc9233.service"
+      ],
+      "artifacts": [
+        [
+          "/etc/disdex/runner-order-enable/PENGU_V8/faa64802b343fb8815f99293f9b4084c12cc9233.order-enable.json",
+          "75ee96f1aa4d70e90ae311efa94f8ebdd46406e2ebfa9e92e5c82902dddaa7cb"
+        ],
+        [
+          "/etc/systemd/system/disdex-pengu-dual-ls-v2@faa64802b343fb8815f99293f9b4084c12cc9233.service",
+          "fb4e774606d81a39e7093ccd01ddba2a85936671c3471ee046b5975203819fa8"
+        ],
+        [
+          "/etc/systemd/system/disdex-pengu-dual-ls-v2@.service.d/90-trade-fill-notification.conf",
+          "80e569aa29de69733e7716641453a4383f329726ba006d9ee82cc4d8c3056c3e"
+        ],
+        [
+          "/etc/systemd/system/disdex-pengu-dual-ls-v2@faa64802b343fb8815f99293f9b4084c12cc9233.service.d/zz-stable4-dd30-monitor-only.conf",
+          "3d7443cf3d10d1d0d0b8f13cb3d6697896d0ea0be44cfa4e72638c9d39f3fbde"
+        ],
+        [
+          "/etc/systemd/system/disdex-pengu-dual-ls-v2@faa64802b343fb8815f99293f9b4084c12cc9233.service.d/zzzzzzzzzz-runner-scoped-order-enable.conf",
+          "b70436a2b1df7d61f56aca404d60b5b94d9f57f32a0a5e195bc0701a4b63aba1"
+        ],
+        [
+          "/etc/disdex/runner-order-enable/bundles/8b113f277bbbac6977b80befa7bbd5f5691bfa649e8e3172a36eea6b656f3c59.active.json",
+          "d3f6a0d5f016aad08ee7f606dbfabde8b3affba8e4f34825f0fd3b030278dce8"
+        ]
+      ]
+    },
+    {
+      "scope": "QUALITY102_CAUSAL_V1",
+      "sha": "faa64802b343fb8815f99293f9b4084c12cc9233",
+      "unit": "disdex-quality102-causal-v1@faa64802b343fb8815f99293f9b4084c12cc9233.service",
+      "pin": [
+        "faa64802b343fb8815f99293f9b4084c12cc9233",
+        "disdex-quality102-causal-v1@faa64802b343fb8815f99293f9b4084c12cc9233.service"
+      ],
+      "artifacts": [
+        [
+          "/etc/disdex/runner-order-enable/QUALITY102_CAUSAL_V1/faa64802b343fb8815f99293f9b4084c12cc9233.order-enable.json",
+          "7b24599d2de284a73c7ed268d5ca80896a479e587e009de6ada22c127e7d6923"
+        ],
+        [
+          "/etc/systemd/system/disdex-quality102-causal-v1@.service",
+          "f48542c9a6622d3aebdafc4e63c52ae19b78dcd9071d070cd526b9cd83cbcc48"
+        ],
+        [
+          "/etc/systemd/system/disdex-quality102-causal-v1@.service.d/90-trade-fill-notification.conf",
+          "aed82fac0acb0be46ded697a8fc8ae3992c8fc8042e4997497539b509c7bdeff"
+        ],
+        [
+          "/etc/systemd/system/disdex-quality102-causal-v1@.service.d/95-recovery-archive-ownership.conf",
+          "33e577c97ac1f14156fc300ecaee505ad589a17e68270398354ac31437296755"
+        ],
+        [
+          "/etc/systemd/system/disdex-quality102-causal-v1@faa64802b343fb8815f99293f9b4084c12cc9233.service.d/zz-stable4-dd30-monitor-only.conf",
+          "635f21956a2ed5661310e48d14ed11168d856e1d1a96046c37b19f383aaae0a3"
+        ],
+        [
+          "/etc/systemd/system/disdex-quality102-causal-v1@faa64802b343fb8815f99293f9b4084c12cc9233.service.d/zzzzzzzzzz-runner-scoped-order-enable.conf",
+          "8384dc241f044363f1f17ac7009a53b57814ef1fb062d5a922c0c98f7d67cfd5"
+        ],
+        [
+          "/etc/disdex/runner-order-enable/bundles/8b113f277bbbac6977b80befa7bbd5f5691bfa649e8e3172a36eea6b656f3c59.active.json",
+          "d3f6a0d5f016aad08ee7f606dbfabde8b3affba8e4f34825f0fd3b030278dce8"
+        ]
+      ]
+    },
+    {
+      "scope": "FET_BRK48_RESIDUAL",
+      "sha": "faa64802b343fb8815f99293f9b4084c12cc9233",
+      "unit": "disdex-fet-brk48@faa64802b343fb8815f99293f9b4084c12cc9233.service",
+      "pin": [
+        "faa64802b343fb8815f99293f9b4084c12cc9233",
+        "disdex-fet-brk48@faa64802b343fb8815f99293f9b4084c12cc9233.service"
+      ],
+      "artifacts": [
+        [
+          "/etc/disdex/runner-order-enable/FET_BRK48_RESIDUAL/faa64802b343fb8815f99293f9b4084c12cc9233.order-enable.json",
+          "bfffe9e75eeae6b0165cbcba8cc28d2c05470cbee51b195c83126bdc48664bb0"
+        ],
+        [
+          "/etc/systemd/system/disdex-fet-brk48@.service",
+          "8ec21eae30489a9a44e569a7b06e3f07edcfd90599751edf277ef646a1aa4bfc"
+        ],
+        [
+          "/etc/systemd/system/disdex-fet-brk48@faa64802b343fb8815f99293f9b4084c12cc9233.service.d/zz-stable4-dd30-monitor-only.conf",
+          "690e1e6d6e879fe47c960b15fa5b5220fd7bd0800b12bb50b1b0e64b0c34b521"
+        ],
+        [
+          "/etc/systemd/system/disdex-fet-brk48@faa64802b343fb8815f99293f9b4084c12cc9233.service.d/zzzzzzzzzz-runner-scoped-order-enable.conf",
+          "1fbc8c8d719d6194556dc9f6a7e507218a7e44190e87186dbcbdcb37cc323e5d"
+        ],
+        [
+          "/etc/disdex/runner-order-enable/bundles/8b113f277bbbac6977b80befa7bbd5f5691bfa649e8e3172a36eea6b656f3c59.active.json",
+          "d3f6a0d5f016aad08ee7f606dbfabde8b3affba8e4f34825f0fd3b030278dce8"
+        ]
+      ]
+    },
+    {
+      "scope": "IDLE_PRIORITY_SHORT",
+      "sha": "faa64802b343fb8815f99293f9b4084c12cc9233",
+      "unit": "disdex-idle-priority-short@faa64802b343fb8815f99293f9b4084c12cc9233.service",
+      "pin": [
+        "faa64802b343fb8815f99293f9b4084c12cc9233",
+        "disdex-idle-priority-short@faa64802b343fb8815f99293f9b4084c12cc9233.service"
+      ],
+      "artifacts": [
+        [
+          "/etc/disdex/runner-order-enable/IDLE_PRIORITY_SHORT/faa64802b343fb8815f99293f9b4084c12cc9233.order-enable.json",
+          "c67575f8f4b6b1cbedf92fed69a1466639fa7d02092990ce221ca607d6cbd004"
+        ],
+        [
+          "/etc/systemd/system/disdex-idle-priority-short@.service",
+          "9a4055711f405faf91b9bc3c57f8ec843a819d2357567225a7dc13241f0be5f1"
+        ],
+        [
+          "/etc/systemd/system/disdex-idle-priority-short@faa64802b343fb8815f99293f9b4084c12cc9233.service.d/zz-stable4-dd30-monitor-only.conf",
+          "a6f6b54d741d84b2605fb76b564b2b841263fc6944a30c11075bfd5f18dc33e9"
+        ],
+        [
+          "/etc/systemd/system/disdex-idle-priority-short@faa64802b343fb8815f99293f9b4084c12cc9233.service.d/zzzzzzzzzz-runner-scoped-order-enable.conf",
+          "5f82608b1273f52397708f79679dde9f5ebb9cb3634eff8099b104bbf35d8fb5"
+        ],
+        [
+          "/etc/disdex/runner-order-enable/bundles/8b113f277bbbac6977b80befa7bbd5f5691bfa649e8e3172a36eea6b656f3c59.active.json",
+          "d3f6a0d5f016aad08ee7f606dbfabde8b3affba8e4f34825f0fd3b030278dce8"
+        ]
+      ]
+    },
+    {
+      "scope": "HYPE_TREND_LONG",
+      "sha": "a8808a1f5b9295ca4bbb00d3fb16c4faefe89084",
+      "unit": "disdex-hype-long@a8808a1f5b9295ca4bbb00d3fb16c4faefe89084.service",
+      "pin": [
+        "faa64802b343fb8815f99293f9b4084c12cc9233",
+        "disdex-hype-long@faa64802b343fb8815f99293f9b4084c12cc9233.service"
+      ],
+      "artifacts": [
+        [
+          "/etc/disdex/stable4/h48-stop8/a8808a1f5b9295ca4bbb00d3fb16c4faefe89084.order-enable.json",
+          "0bcc0182c628c3f1a1e0a9ee7c704ef6aac290c55d8cd10749c45f1690b6466e"
+        ],
+        [
+          "/etc/systemd/system/disdex-hype-long@.service",
+          "9d0506d22b1668dbc37628d9a3a14c1c18a2f268e5798da2126a4b75e7309ba8"
+        ],
+        [
+          "/etc/systemd/system/disdex-hype-long@a8808a1f5b9295ca4bbb00d3fb16c4faefe89084.service.d/~~~~disdex-h48-native-preactivation.conf",
+          "d7a30f12690aa2cb6676f8748d2736156ef785c80999c551f8d22b89add847e6"
+        ],
+        [
+          "/etc/disdex/stable4/h48-stop8/a8808a1f5b9295ca4bbb00d3fb16c4faefe89084.json",
+          "86eb4a0d7ac55f3731c22c833d12c62261c29fed66e5ec7966929c542615a891"
+        ],
+        [
+          "/var/lib/disdex/unified-deploy/h48-stop8-issuance/a8808a1f5b9295ca4bbb00d3fb16c4faefe89084.json",
+          "36de1e96407c4052b2ce11fab83325374a34cb1bdf85ea7ef8baae540fe0b4f6"
+        ],
+        [
+          "/var/lib/disdex/unified-deploy/owner-approval-public.pem",
+          "4301d5ea0f0289821ff70717de19c3b7800e53239dfbd44869050826fa94ac44"
+        ]
+      ]
+    },
+    {
+      "scope": "V12_V4",
+      "sha": "c23a63e8e89c9869869c42de1df0a90d9261b23b",
+      "unit": "disdex-v12-v4@c23a63e8e89c9869869c42de1df0a90d9261b23b.service",
+      "pin": [
+        "c23a63e8e89c9869869c42de1df0a90d9261b23b",
+        "disdex-v12-v4@c23a63e8e89c9869869c42de1df0a90d9261b23b.service"
+      ],
+      "artifacts": [
+        [
+          "/etc/disdex/runner-order-enable/V12_V4/c23a63e8e89c9869869c42de1df0a90d9261b23b.order-enable.json",
+          "eeaecd0a2a8a9c8b3ce7bb4c1ca23691b425f4f7bc3e66eaa850c5f595950401"
+        ],
+        [
+          "/etc/systemd/system/disdex-v12-v4@.service",
+          "70baa312c4291433cf3455a2389fd0a22fa8fb418fe733b816ef78214fe7b39c"
+        ],
+        [
+          "/etc/systemd/system/disdex-v12-v4@c23a63e8e89c9869869c42de1df0a90d9261b23b.service.d/zz-stable4-dd30-monitor-only.conf",
+          "d7456bffb8a3c72c4b3257a8fc539c0c3a22d06fd3cf6d85b80ab28fd83e0b44"
+        ],
+        [
+          "/etc/systemd/system/disdex-v12-v4@c23a63e8e89c9869869c42de1df0a90d9261b23b.service.d/zzzzzzzzzz-runner-scoped-order-enable.conf",
+          "7f3582df92629a617d473c3763679702fa260435afba5ac62e19b016a0cb40b1"
+        ],
+        [
+          "/etc/disdex/runner-order-enable/bundles/b365ea8758ae43b75b1df93b41fad505bebc40464099254500a8aca7978a1886.active.json",
+          "c478c8ffc6f2ed263d37a8a33e75e5e84bf25f1134824570ce5cb40d8a3886b2"
+        ],
+        [
+          "/etc/disdex/v12-v4-time-stop-approvals/c23a63e8e89c9869869c42de1df0a90d9261b23b.json",
+          "50ca38c024b8819b6d1fccd346b7bbe8d4d71e259786468b7de3535dd66537b5"
+        ]
+      ]
+    }
+  ],
+  "safety": [
+    {
+      "scope": "SHARED_CRYPTO_RISK",
+      "sha": "2737c30e1f6d014d24a2c6d025e7f91332bf7962",
+      "unit": "disdex-shared-crypto-risk@2737c30e1f6d014d24a2c6d025e7f91332bf7962.service"
+    },
+    {
+      "scope": "MARGIN_GUARD",
+      "sha": "7688ed7c93a1918d8b44837339b7da5584a868f5",
+      "unit": "disdex-v12-v52-margin-guard@7688ed7c93a1918d8b44837339b7da5584a868f5.service"
+    }
+  ]
+}
