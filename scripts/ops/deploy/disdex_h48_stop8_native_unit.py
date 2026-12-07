@@ -50,6 +50,7 @@ def h48_native_dropin(source_sha: str, plan_sha256: str) -> bytes:
         # no-order preactivation mode, or common lock/DD path.
         f"ExecStart=/usr/bin/env {assignments} /usr/bin/node "
         f"{release}/node_modules/tsx/dist/cli.mjs scripts/disdex-hype-h48-native-live.ts",
+        "BindReadOnlyPaths=/etc/disdex/stable4/h48-stop8/runtime-public-evidence:/var/lib/disdex/unified-deploy",
         "ReadWritePaths=",
         f"ReadWritePaths={writable}",
         "",

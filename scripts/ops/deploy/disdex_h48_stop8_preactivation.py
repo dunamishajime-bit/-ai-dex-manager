@@ -160,6 +160,7 @@ def initialize_journal(source, plan):
             f"--unit=disdex-h48-journal-init-{source}", "--uid=deploy", "--gid=deploy",
             f"--working-directory={release}", "--property=RuntimeMaxSec=55s",
             "--property=ProtectSystem=strict", "--property=NoNewPrivileges=true", "--property=PrivateTmp=yes",
+            f"--property=BindReadOnlyPaths={gate.H48_RUNTIME_EVIDENCE_ROOT}:{gate.H48_PRIVATE_EVIDENCE_ROOT}",
             f"--property=ReadWritePaths={journal.parent} /var/lib/disdex/shared",
             *[f"--property=EnvironmentFile={path}" for path in env_files],
             "--", *command, "--initialize-journal",
@@ -233,6 +234,7 @@ def wait_cycles(source, start, hold):
 def preactivate(source, plan, v4_proof):
     hold = check_readiness(source, plan, v4_proof)
     verify_hype_units(source, plan)
+    gate.prepare_h48_runtime_evidence(source)
     initialize_journal(source, plan)
     previous, candidate = shadow_unit(), hype_unit(source)
     try:

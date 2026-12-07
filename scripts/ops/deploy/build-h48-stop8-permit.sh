@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-runtime_sha=83e0e60b73f7722e5956d24ddc28f75c512f6ab5
+runtime_sha=a8808a1f5b9295ca4bbb00d3fb16c4faefe89084
 controller="$PWD"
 cd h48-verified-source
 test "$(git rev-parse HEAD)" = "$runtime_sha"

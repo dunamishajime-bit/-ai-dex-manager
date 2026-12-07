@@ -67,7 +67,7 @@ jobs:
       - name: Checkout pinned HYPE permit verifier source
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 83e0e60b73f7722e5956d24ddc28f75c512f6ab5
+          ref: a8808a1f5b9295ca4bbb00d3fb16c4faefe89084
           path: h48-verified-source
           persist-credentials: false
       - name: Build the permit verifier and test exact source contract
@@ -97,7 +97,7 @@ jobs:
         if: inputs.mode == 'permit-activate'
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 83e0e60b73f7722e5956d24ddc28f75c512f6ab5
+          ref: a8808a1f5b9295ca4bbb00d3fb16c4faefe89084
           path: h48-verified-source
           persist-credentials: false
       - name: Build the exact permit verifier before loading production credentials
