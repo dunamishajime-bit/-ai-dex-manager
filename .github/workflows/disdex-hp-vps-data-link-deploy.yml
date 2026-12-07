@@ -12,7 +12,7 @@ on:
       mode:
         description: Inspect or install the exact reviewed PR 831 artifact
         type: choice
-        options: [preflight, apply, history-preflight, history-apply, order-display-preflight, order-display-apply, history-detail-preflight, history-detail-apply, v4-bt-preflight, v4-bt-apply]
+        options: [preflight, apply, history-preflight, history-apply, order-display-preflight, order-display-apply, history-detail-preflight, history-detail-apply, v4-bt-preflight, v4-bt-apply, v4-native-bt-preflight, v4-native-bt-apply]
         required: true
       order_display_ci_run:
         description: Exact successful candidate build run for order-display modes
@@ -74,7 +74,7 @@ jobs:
             history-preflight|history-apply) component=history ;;
             order-display-preflight|order-display-apply) component=order-display ;;
             history-detail-preflight|history-detail-apply) component=order-display ;;
-            v4-bt-preflight|v4-bt-apply) component=order-display ;;
+            v4-bt-preflight|v4-bt-apply|v4-native-bt-preflight|v4-native-bt-apply) component=order-display ;;
             *) exit 1 ;;
           esac
           [[ "$GITHUB_RUN_ID" =~ ^[0-9]+$ && "$SSH_HOST" == professional-dismanager.net ]]
@@ -86,6 +86,8 @@ jobs:
             SOURCE_SHA=09d330a789bf70619528fad91d41f5041864cfbe
             if [[ "$MODE" == history-detail-* ]]; then
               SOURCE_SHA=dec568033fdf05122363589f6e774a394bb27811
+            elif [[ "$MODE" == v4-native-bt-* ]]; then
+              SOURCE_SHA=9db0a2a4a86544bca80c40866efa2d122865f5cb
             elif [[ "$MODE" == v4-bt-* ]]; then
               SOURCE_SHA=88643202d6afabab22111be36efd7783ee9800ce
             fi
