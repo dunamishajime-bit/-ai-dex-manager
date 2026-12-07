@@ -61,6 +61,30 @@ class V4IndividualCommitTest(unittest.TestCase):
             with self.subTest(change=change):
                 self.assertFalse(commit.is_expired_v4_lock({**lock, **change}, 1001))
 
+    def test_cancelled_attempt_cannot_be_released_with_staged_or_active_authority(self):
+        plan = {"bundlePlanSha256": "b" * 64, "killSwitchSha256": "e" * 64}
+        root = Path("/v4-reconcile-fixture")
+        keys = ("receipt", "v96_overlay", *commit.WARMUP_ARTIFACTS)
+        locations = {key: root / key for key in keys}
+        locations.update(unit="v4.service", release=root)
+        staged = set()
+        with (patch.object(commit, "TRANSACTIONS", root), patch.object(commit.gate, "PERMIT_ROOT", root),
+              patch.object(commit.gate, "_permit_locations", return_value=locations),
+              patch.object(commit, "claim") as claim,
+              patch.object(commit.gate, "_validate_service_before"),
+              patch.object(commit.gate, "_read_hold_for_source", return_value=({}, b"", "e" * 64)),
+              patch.object(Path, "exists", lambda path: path in staged)):
+            result = commit.verify_cancelled_warmup_rollback(plan, "source", "campaign", "123")
+            self.assertEqual(result["status"], "V4_CANCELLED_WARMUP_ROLLED_BACK")
+            self.assertFalse(result["ordersEnabled"])
+            claim.assert_called_with("source", "campaign", "123", True, expired=True)
+            marker = root / "bundles" / (plan["bundlePlanSha256"] + ".active.json")
+            for path in (locations["permit"], locations["dropin"], marker):
+                staged.add(path)
+                with self.assertRaisesRegex(ValueError, "V4_CANCELLED_WARMUP_ROLLBACK_NOT_PROVEN"):
+                    commit.verify_cancelled_warmup_rollback(plan, "source", "campaign", "123")
+                staged.remove(path)
+
     def test_order_launcher_reapplies_the_complete_adopted_gross_contract(self):
         locations = {"overlay_source": Path("/overlay/common.ts"), "common": Path("/live/common.ts"),
                      "env": Path("/live/v4.env")}
@@ -97,6 +121,12 @@ export async function assertSharedKillSwitchAllowsNewEntry(env: NodeJS.ProcessEn
         with patch.object(commit, "read_trusted") as read, patch.object(commit.gate, "_now_ms", return_value=now):
             read.return_value = json.dumps([row]).encode()
             commit.claim("a" * 40, "b" * 64, "123", True)
+            with self.assertRaisesRegex(ValueError, "V4_ORDER_OWNER_CLAIM_CHANGED"):
+                commit.claim("a" * 40, "b" * 64, "123", True, expired=True)
+            expired = {**lease, "claimedAt": now - 300_001}
+            read.return_value = json.dumps([{**row, "goalActiveClaim": expired}]).encode()
+            commit.claim("a" * 40, "b" * 64, "123", True, expired=True)
+            read.return_value = json.dumps([row]).encode()
             with self.assertRaisesRegex(ValueError, "V4_ORDER_OWNER_GOAL_NOT_APPROVED"):
                 commit.claim("a" * 40, "b" * 64, "123", False)
             for change in ({"runId": "124"}, {"ordersEnabled": False}, {"claimedAt": now - 300_001}):

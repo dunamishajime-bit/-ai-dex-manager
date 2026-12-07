@@ -19,10 +19,13 @@ on:
         description: Successful Owner Goal Candidate CI for the immutable V4 runtime
         required: true
       mode:
-        description: Read-only preflight, signed warmup, or signed V4-only activation
+        description: Read-only preflight, cancelled warmup reconciliation, or signed V4-only rollout
         type: choice
-        options: [preflight, execute, warmup, commit]
+        options: [preflight, reconcile, execute, warmup, commit]
         default: preflight
+      cancelled_run_id:
+        description: Cancelled V4 warmup run ID (reconcile only)
+        required: false
 
 permissions:
   contents: read
@@ -70,6 +73,7 @@ jobs:
           V4_ORDER_CI_RUN_ID: ${{ inputs.ci_run_id }}
           V4_ORDER_RUNTIME_CI_RUN_ID: ${{ inputs.runtime_ci_run_id }}
           V4_ORDER_MODE: ${{ inputs.mode }}
+          V4_ORDER_CANCELLED_RUN_ID: ${{ inputs.cancelled_run_id }}
           GITHUB_TOKEN: ${{ github.token }}
           DISDEX_OWNER_BRIDGE: ${{ secrets.DISDEX_HP_APPROVAL_BRIDGE_SECRET }}
           DISDEX_VPS_HOST: ${{ secrets.DISDEX_VPS_SSH_HOST }}

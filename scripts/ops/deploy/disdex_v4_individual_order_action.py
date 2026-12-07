@@ -19,6 +19,18 @@ ROOT_FILES = ("disdex_v4_individual_order_commit.py", "disdex_runner_scoped_orde
               "disdex_stable4_dd30_monitor_cutover.py", "disdex_v4_scoped_refresh_schedule.py",
               "disdex_v4_companion_dd.py", "disdex_stable4_live_dd_prepare.py",
               "disdex_owner_approval.py", "disdex_deployment_contract.py")
+WORKFLOW = ".github/workflows/disdex-v4-individual-order-commit.yml"
+
+
+def verify_cancelled_run(token, run_id):
+    root = f"https://api.github.com/repos/{REPO}"
+    run = api_json(f"{root}/actions/runs/{run_id}", token)
+    require(str(run.get("id")) == run_id and run.get("path") == WORKFLOW
+            and run.get("repository", {}).get("full_name") == REPO
+            and run.get("actor", {}).get("login") == "dunamishajime-bit"
+            and run.get("head_branch") == "master" and run.get("event") == "workflow_dispatch"
+            and run.get("status") == "completed" and run.get("conclusion") == "cancelled",
+            "V4_ORDER_PREVIOUS_RUN_NOT_CANCELLED")
 
 
 def execute(env):
@@ -29,7 +41,14 @@ def execute(env):
     runtime_ci = check(env.get("V4_ORDER_RUNTIME_CI_RUN_ID"), r"[0-9]{1,20}", "V4_ORDER_RUNTIME_CI_INVALID")
     run = check(env.get("GITHUB_RUN_ID"), r"[0-9]{1,20}", "V4_ORDER_RUN_ID_INVALID")
     attempt = check(env.get("GITHUB_RUN_ATTEMPT"), r"[0-9]{1,8}", "V4_ORDER_ATTEMPT_INVALID")
-    mode = check(env.get("V4_ORDER_MODE"), r"preflight|execute|warmup|commit", "V4_ORDER_MODE_INVALID")
+    mode = check(env.get("V4_ORDER_MODE"), r"preflight|reconcile|execute|warmup|commit", "V4_ORDER_MODE_INVALID")
+    cancelled_run = env.get("V4_ORDER_CANCELLED_RUN_ID") or ""
+    if mode == "reconcile":
+        check(cancelled_run, r"[0-9]{1,20}", "V4_ORDER_CANCELLED_RUN_ID_INVALID")
+        require(cancelled_run != run, "V4_ORDER_CANCELLED_RUN_ID_INVALID")
+        verify_cancelled_run(env["GITHUB_TOKEN"], cancelled_run)
+    else:
+        require(not cancelled_run, "V4_ORDER_CANCELLED_RUN_ID_UNEXPECTED")
     port = check(env.get("DISDEX_VPS_PORT") or "22", r"[0-9]{1,5}", "V4_ORDER_PORT_INVALID")
     require(0 < int(port) < 65536 and env.get("DISDEX_VPS_HOST") == HOST, "VPS_IDENTITY_MISMATCH")
     checkout = Path.cwd() / "owner-plan-candidate"
@@ -57,9 +76,13 @@ def execute(env):
         return result
 
     approved = bridge("get_goal_status")["approval"]
-    require(approved.get("status") == "APPROVED" and not approved.get("goalActiveClaim")
-            and approved.get("goal", {}).get("fingerprint") == goal.get("goalFingerprint"),
-            "V4_ORDER_OWNER_GOAL_NOT_READY")
+    require(approved.get("goal", {}).get("fingerprint") == goal.get("goalFingerprint"), "V4_ORDER_OWNER_GOAL_MISMATCH")
+    active = approved.get("goalActiveClaim") or {}
+    if mode == "reconcile":
+        require(approved.get("status") == "DISPATCHED" and active.get("runId") == cancelled_run,
+                "V4_ORDER_CANCELLED_RUN_CLAIM_MISMATCH")
+    else:
+        require(approved.get("status") == "APPROVED" and not active, "V4_ORDER_OWNER_GOAL_NOT_READY")
     packet_id = hash_bytes(f"v4-individual:{run}:{attempt}".encode())[:32]
     stage = str(TRANSACTIONS / packet_id)
     with tempfile.TemporaryDirectory(prefix="v4-order-") as directory:
@@ -79,6 +102,16 @@ def execute(env):
                                                            for key, raw in proof.items()}).encode())
         claimed = finished = False
         try:
+            if mode == "reconcile":
+                response = remote(["python3", "-B", stage + "/" + ROOT_FILES[0], packet_id, candidate, campaign_sha,
+                                   cancelled_run, "reconcile"], b"", timeout=45, capture=True)
+                require(json.loads(response.stdout) == {"status": "V4_CANCELLED_WARMUP_ROLLED_BACK",
+                        "sourceSha": RUNTIME, "ordersEnabled": False, **dict.fromkeys(COUNTERS, 0)},
+                        "V4_ORDER_CANCELLED_RUN_ROOT_PROOF_INVALID")
+                result = bridge("finish_goal_release", run_id=cancelled_run, outcome="failure", final=False)
+                require(result.get("status") == "APPROVED", "V4_ORDER_OWNER_PURPOSE_NOT_RELEASED")
+                print("V4_CANCELLED_WARMUP_CLAIM_RETURNED", flush=True)
+                return
             token = ""
             if mode != "preflight":
                 try:
