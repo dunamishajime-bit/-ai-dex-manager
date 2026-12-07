@@ -18,8 +18,8 @@ case "$mode" in
         readonly previous_sha=6bd90fcf897b9b5d37b68626624a5a31afc73bb9
         ;;
     order-display-preflight|order-display-apply)
-        readonly source_sha=e0068ebc13261512f5178c09f6055648e03f2735
-        readonly previous_sha=3c9077d20b310eba64f775f56f330d1237f9dfee
+        readonly source_sha=adb3c36ae9c5ae60604a2ebe3b0f8a29082676d8
+        readonly previous_sha=e0068ebc13261512f5178c09f6055648e03f2735
         order_display=true
         ;;
     *) exit 1 ;;
