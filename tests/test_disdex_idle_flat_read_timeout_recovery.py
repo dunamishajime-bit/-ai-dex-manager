@@ -25,6 +25,14 @@ class IdleFlatReadRecoveryTest(unittest.TestCase):
         self.assertEqual(repair.recoverable_state(self.state), {**self.state, "manualReview": None})
         self.assertEqual(self.state["manualReview"], repair.REVIEW)
 
+    def test_expected_sigterm_failure_is_stopped_only_with_no_writer(self):
+        self.assertTrue(repair.writer_quiesced({"activeState": "failed", "pid": 0}, "143", "0", []))
+        self.assertTrue(repair.writer_quiesced({"activeState": "inactive", "pid": 0}, "0", "0", []))
+        self.assertFalse(repair.writer_quiesced({"activeState": "failed", "pid": 56}, "143", "0", []))
+        self.assertFalse(repair.writer_quiesced({"activeState": "failed", "pid": 0}, "143", "0", ["56"]))
+        self.assertFalse(repair.writer_quiesced({"activeState": "failed", "pid": 0}, "2", "0", []))
+        self.assertFalse(repair.writer_quiesced({"activeState": "activating", "pid": 0}, "143", "0", []))
+
     def test_unresolved_execution_or_any_owned_exposure_blocks_recovery(self):
         for change in ({"positions": [{}]}, {"pending": {}}, {"runtimeSha": "x" * 40},
                        {"manualReview": "IDLE_EXIT_UNKNOWN"}, {"manualReview": None}):

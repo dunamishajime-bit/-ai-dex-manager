@@ -108,6 +108,33 @@ def replace_state(plan, backup_id):
         temporary.unlink(missing_ok=True)
 
 
+def writer_quiesced(snapshot, exit_status, control_pid, processes):
+    terminal = snapshot["activeState"] == "inactive" or (
+        snapshot["activeState"] == "failed" and exit_status == "143"
+    )
+    return terminal and snapshot["pid"] == 0 and control_pid == "0" and not processes
+
+
+def stop_and_verify_writer(release):
+    snapshot = gate._service_runtime_snapshot(UNIT)
+    if snapshot["activeState"] == "active":
+        gate._validate_service_before(UNIT, release)
+        gate.systemctl("stop", UNIT)
+        snapshot = gate._service_runtime_snapshot(UNIT)
+    exit_status = monitor.unit_property(UNIT, "ExecMainStatus")
+    control_pid = monitor.unit_property(UNIT, "ControlPID")
+    group = monitor.unit_property(UNIT, "ControlGroup")
+    processes = []
+    if group:
+        relative = Path(group.lstrip("/"))
+        require(relative.parts[0] == "system.slice" and relative.name == UNIT and ".." not in relative.parts,
+                "IDLE_RECOVERY_CGROUP_IDENTITY_INVALID")
+        events = Path("/sys/fs/cgroup") / relative / "cgroup.events"
+        if events.exists() and "populated 0" not in events.read_text(encoding="ascii").splitlines():
+            processes = ["populated"]
+    require(writer_quiesced(snapshot, exit_status, control_pid, processes), "IDLE_RECOVERY_WRITER_STILL_RUNNING")
+
+
 def recover(packet, control, mode, token):
     plan_raw = read_trusted(packet / "plan.json", 32_768)
     plan = load_plan(plan_raw)
@@ -121,10 +148,7 @@ def recover(packet, control, mode, token):
     read_flat_state(plan)
     gate._safe_flat_get(release)
     if execute:
-        gate._validate_service_before(UNIT, release)
-        gate.systemctl("stop", UNIT)
-        unit = gate._service_runtime_snapshot(UNIT)
-        require(unit["activeState"] == "inactive" and unit["pid"] == 0, "IDLE_RECOVERY_WRITER_STILL_RUNNING")
+        stop_and_verify_writer(release)
         require(existing_authority(plan, release) == authority, "IDLE_RECOVERY_EXISTING_AUTHORITY_CHANGED")
         gate._safe_flat_get(release)
         replace_state(plan, packet.name)
