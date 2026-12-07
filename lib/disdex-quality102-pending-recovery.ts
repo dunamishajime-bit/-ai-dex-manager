@@ -52,6 +52,7 @@ export interface Q102PendingRecoveryInput {
   backupPath?: string;
   rounds?: number;
   minAgeMs?: number;
+  recoverSellReconciliationMismatch?: boolean;
   now?: () => number;
   apply?: boolean;
   ack?: string;
@@ -72,9 +73,8 @@ export type Q102PendingRecoveryResult = {
 const SHA = /^[0-9a-f]{40}$/i;
 const DEFAULT_ACK = "I_ACK_Q102_NO_EXPOSURE_PENDING_RECOVERY_AFTER_THREE_READONLY_ROUNDS";
 
-function numberValue(value: unknown): number {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : 0;
+function evidenceNumber(value: unknown): number {
+  return typeof value === "number" || (typeof value === "string" && value.trim()) ? Number(value) : NaN;
 }
 
 function pendingIdentity(pending: Quality102CausalV1PendingOrder): string {
@@ -120,7 +120,15 @@ function assertStaticState(state: Quality102CausalV1State, input: Q102PendingRec
   if (state.runtimeCommitSha !== input.expectedRuntimeSha) throw new Error("Q102_PENDING_RECOVERY_RUNTIME_SHA_MISMATCH");
   if (state.position) throw new Error("Q102_PENDING_RECOVERY_LOCAL_POSITION_PRESENT");
   const pending = state.pending;
-  if (!pending || pending.phase !== "planned" || pending.reduceOnly) throw new Error("Q102_PENDING_RECOVERY_PLANNED_ENTRY_REQUIRED");
+  const mismatchedSell = input.recoverSellReconciliationMismatch === true
+    && pending?.phase === "manual_review" && pending.side === "SELL"
+    && pending.lastError === "Q102_RECONCILED_RESULT_IDENTITY_MISMATCH";
+  if (!pending || pending.reduceOnly !== false || (pending.phase !== "planned" && !mismatchedSell)) {
+    throw new Error("Q102_PENDING_RECOVERY_PLANNED_ENTRY_REQUIRED");
+  }
+  if (!/^[A-Z0-9]+USDT$/.test(pending.symbol) || !Number.isFinite(pending.quantity) || pending.quantity <= 0) {
+    throw new Error("Q102_PENDING_RECOVERY_ENTRY_FIELDS_INVALID");
+  }
   if (pending.idempotencyKey !== input.expectedIdempotencyKey || pending.clientOrderId !== input.expectedClientOrderId) {
     throw new Error("Q102_PENDING_RECOVERY_PENDING_IDENTITY_MISMATCH");
   }
@@ -146,11 +154,19 @@ async function proveRound(input: Q102PendingRecoveryInput, pending: Quality102Ca
     input.readonlyDeps.getPositions(),
     input.readonlyDeps.getOpenOrders(),
   ]);
-  if (!tradeRead.complete) throw new Error("Q102_PENDING_RECOVERY_USER_TRADES_INCOMPLETE");
-  const relevantTrades = tradeRead.rows.filter((row) => numberValue(row.time) >= pending.createdAt - 60_000);
-  if (relevantTrades.length) throw new Error("Q102_PENDING_RECOVERY_MATCHING_TRADE_PRESENT");
-  const nonFlatPositions = positions.filter((row) => Math.abs(numberValue(row.positionAmt)) > 1e-12);
-  if (nonFlatPositions.length) throw new Error("Q102_PENDING_RECOVERY_ACCOUNT_POSITION_PRESENT");
+  if (tradeRead.complete !== true) throw new Error("Q102_PENDING_RECOVERY_USER_TRADES_INCOMPLETE");
+  const tradeTimes = tradeRead.rows.map((row) => evidenceNumber(row.time));
+  if (tradeTimes.some((time) => !Number.isSafeInteger(time) || time <= 0)) {
+    throw new Error("Q102_PENDING_RECOVERY_TRADE_TIME_INVALID");
+  }
+  if (tradeTimes.some((time) => time >= pending.createdAt - 60_000)) {
+    throw new Error("Q102_PENDING_RECOVERY_MATCHING_TRADE_PRESENT");
+  }
+  const quantities = positions.map((row) => evidenceNumber(row.positionAmt));
+  if (quantities.some((quantity) => !Number.isFinite(quantity))) {
+    throw new Error("Q102_PENDING_RECOVERY_POSITION_QUANTITY_INVALID");
+  }
+  if (quantities.some((quantity) => quantity !== 0)) throw new Error("Q102_PENDING_RECOVERY_ACCOUNT_POSITION_PRESENT");
   if (openOrders.length) throw new Error("Q102_PENDING_RECOVERY_OPEN_ORDER_PRESENT");
 }
 

@@ -65,6 +65,48 @@ test("rejects an ambiguous order lookup without writing", async () => {
   assert.equal(JSON.stringify(await input.stateStore.load()), before);
 });
 
+test("permits reviewed SELL absence checks only for the exact reconciliation incident", async () => {
+  const review = { ...pending, phase: "manual_review" as const, side: "SELL" as const,
+    lastError: "Q102_RECONCILED_RESULT_IDENTITY_MISMATCH" };
+  const input = { ...base(), stateStore: new MemoryQuality102CausalV1StateStore({ ...makeState(), pending: review }) };
+  await assert.rejects(() => reconcilePlannedQ102Pending(input), /PLANNED_ENTRY_REQUIRED/);
+  let signedReads = 0;
+  const verified = await reconcilePlannedQ102Pending({
+    ...input, recoverSellReconciliationMismatch: true, readonlyDeps: deps({
+      getOrder: async () => { signedReads++; throw Object.assign(new Error("Order does not exist."), { code: -2013 }); },
+    }),
+  });
+  assert.equal(signedReads, 3);
+  assert.equal(verified.status, "VERIFY_ONLY_PASS");
+  assert.deepEqual((await input.stateStore.load()).pending, review);
+  for (const other of [{ ...review, reduceOnly: true }, { ...review, lastError: "Q102_ORDER_EXECUTION_UNKNOWN" }]) {
+    const stateStore = new MemoryQuality102CausalV1StateStore({ ...makeState(), pending: other });
+    await assert.rejects(() => reconcilePlannedQ102Pending({ ...input, stateStore, recoverSellReconciliationMismatch: true }));
+  }
+  for (const readonlyDeps of [
+    deps({ getPositions: async () => [{ symbol: "AVAXUSDT" }] }),
+    deps({ getUserTrades: async () => ({ rows: [{ symbol: "AVAXUSDT", time: "INVALID" }], complete: true }) }),
+    deps({ getOrder: async () => ({ status: "FILLED" }) }),
+  ]) {
+    await assert.rejects(() => reconcilePlannedQ102Pending({ ...input, readonlyDeps, recoverSellReconciliationMismatch: true }));
+    assert.deepEqual((await input.stateStore.load()).pending, review);
+  }
+  await assert.rejects(() => reconcilePlannedQ102Pending({
+    ...input, recoverSellReconciliationMismatch: true, apply: true,
+  }), /ACK_REQUIRED/);
+  let backedUp = false;
+  const recovered = await reconcilePlannedQ102Pending({
+    ...input, recoverSellReconciliationMismatch: true, apply: true, ack: Q102_PENDING_RECOVERY_ACK,
+    statePath: "state.json", backupPath: "backup.json", backup: async () => {
+      assert.deepEqual((await input.stateStore.load()).pending, review);
+      backedUp = true;
+    },
+  });
+  assert.equal(recovered.status, "NO_EXPOSURE_PENDING_RECOVERED");
+  assert.equal(backedUp, true);
+  assert.equal((await input.stateStore.load()).pending, undefined);
+});
+
 test("rejects matching trades, positions, open orders, races, and incomplete history", async () => {
   for (const override of [
     { getUserTrades: async () => ({ rows: [{ symbol: "AVAXUSDT", time: 99_999 }], complete: true }) },

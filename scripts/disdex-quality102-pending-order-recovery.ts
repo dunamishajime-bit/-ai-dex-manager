@@ -83,6 +83,7 @@ async function main() {
       expectedRuntimeSha: sha,
       expectedIdempotencyKey: before.pending.idempotencyKey,
       expectedClientOrderId: before.pending.clientOrderId,
+      recoverSellReconciliationMismatch: process.argv.includes("--recover-sell-reconciliation-mismatch"),
       statePath,
       ...(apply ? { apply: true, ack: arg("--ack"), requiredAck: Q102_PENDING_RECOVERY_ACK, backupPath } : {}),
     });
