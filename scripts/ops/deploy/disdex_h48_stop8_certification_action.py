@@ -11,6 +11,7 @@ import shlex
 import subprocess
 import sys
 import tempfile
+from urllib.error import HTTPError, URLError
 
 from disdex_v4_scoped_certification_action import (
     HOST, REPO, api_json, check, private_write, read_regular, require, verify_runtime_ci,
@@ -75,6 +76,21 @@ with os.fdopen(os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o444
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
+
+
+def safe_error(error):
+    if isinstance(error, HTTPError):
+        return f"H48_STOP8_HTTP_{error.code}"
+    if isinstance(error, (TimeoutError, subprocess.TimeoutExpired)):
+        return "H48_STOP8_TRANSPORT_TIMEOUT"
+    if isinstance(error, URLError):
+        return "H48_STOP8_NETWORK_FAILURE"
+    if isinstance(error, subprocess.CalledProcessError):
+        return f"H48_STOP8_SUBPROCESS_EXIT_{error.returncode}"
+    if isinstance(error, OSError) and isinstance(error.errno, int):
+        return f"H48_STOP8_TRANSPORT_ERRNO_{error.errno}"
+    message = str(error)
+    return message if re.fullmatch(r"[A-Z][A-Z_0-9]{3,100}", message) else "H48_STOP8_CERTIFICATION_ACTION_BLOCKED"
 
 
 def verified_source_digest(token, runtime, path):
@@ -143,6 +159,7 @@ def main(env):
     ] if mode == "publish" else []
     v4_proof = (read_companion_v4_proof(env["H48_GITHUB_TOKEN"], env.get("H48_V4_COMPANION_CI"))
                 if mode in ("preactivate", "permit-activate") else {})
+    print("H48_STOP8_EXACT_CANDIDATE_VERIFIED", flush=True)
     installer = Path(__file__).with_name("disdex_h48_stop8_native_unit.py").read_text(encoding="utf-8")
 
     def bridge(action, **body):
@@ -158,6 +175,7 @@ def main(env):
             and charter.get("scope") == charter.get("subject") == SCOPE and charter.get("strategyId") == POLICY
             and charter.get("ordersEnabled") is True and charter.get("target") == HOST,
             "H48_STOP8_EXACT_OWNER_GOAL_REQUIRED")
+    print("H48_STOP8_OWNER_GOAL_READY", flush=True)
 
     with tempfile.TemporaryDirectory(prefix="disdex-h48-stop8-") as work:
         private_write(Path(work) / "key", env["H48_VPS_KEY"])
@@ -184,6 +202,7 @@ def main(env):
                 for name in code:
                     staged.append(stage + "/" + name)
                     remote(["python3", "-c", STAGE_CODE, staged[-1]], Path(__file__).with_name(name).read_bytes())
+            print("H48_STOP8_ROOT_PACKET_STAGED", flush=True)
             try:
                 reply = bridge("claim_goal_release", ci_run_id=ci_run, target_sha=control, plan_sha256=goal_hash,
                                execution_plan_sha256=plan_hash, run_id=run, orders_enabled=True)
@@ -194,6 +213,7 @@ def main(env):
                 raise
             require(reply.get("candidateSha") == control and reply.get("signedPlanSha256") == plan_hash
                     and reply.get("ordersEnabled") is True and reply.get("runId") == run, "H48_STOP8_CLAIM_IDENTITY_MISMATCH")
+            print("H48_STOP8_EXACT_OWNER_CLAIM_ACTIVE", flush=True)
             token = check(reply.get("token"), r"[A-Za-z0-9+/]{1,16382}={0,2}", "H48_STOP8_TOKEN_INVALID")
             if mode == "publish":
                 metadata = json.loads(remote(["python3", "-c", installer, "normalize-release-group",
@@ -287,7 +307,5 @@ if __name__ == "__main__":
     try:
         main(os.environ)
     except Exception as error:
-        message = str(error)
-        print(message if re.fullmatch(r"[A-Z][A-Z_0-9]{3,100}", message) else "H48_STOP8_CERTIFICATION_ACTION_BLOCKED",
-              file=sys.stderr)
+        print(safe_error(error), file=sys.stderr)
         sys.exit(1)

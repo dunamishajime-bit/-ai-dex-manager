@@ -5,6 +5,7 @@ import sys
 import tempfile
 import unittest
 from unittest.mock import patch
+from urllib.error import HTTPError
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts" / "ops" / "deploy"))
@@ -16,6 +17,12 @@ GOAL = "e5d30409-7420-4347-bdbc-95ba4bb5a790"
 
 
 class H48Stop8CertificateTransportTests(unittest.TestCase):
+    def test_transport_error_reports_http_status_without_echoing_url_or_body(self):
+        failure = HTTPError("https://example.test/private", 504, "secret response body", {}, None)
+        self.assertEqual(transport.safe_error(failure), "H48_STOP8_HTTP_504")
+        self.assertEqual(transport.safe_error(ValueError("H48_STOP8_PLAN_INVALID")), "H48_STOP8_PLAN_INVALID")
+        self.assertEqual(transport.safe_error(ValueError("secret payload")), "H48_STOP8_CERTIFICATION_ACTION_BLOCKED")
+
     def test_preactivation_binds_fixed_v4_retry_release_and_its_ci(self):
         with patch.object(transport, "verify_runtime_ci") as ci, \
              patch.object(transport, "verified_source_digest", return_value="a" * 64) as files:
