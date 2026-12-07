@@ -29,7 +29,7 @@ def execute(env):
     runtime_ci = check(env.get("V4_ORDER_RUNTIME_CI_RUN_ID"), r"[0-9]{1,20}", "V4_ORDER_RUNTIME_CI_INVALID")
     run = check(env.get("GITHUB_RUN_ID"), r"[0-9]{1,20}", "V4_ORDER_RUN_ID_INVALID")
     attempt = check(env.get("GITHUB_RUN_ATTEMPT"), r"[0-9]{1,8}", "V4_ORDER_ATTEMPT_INVALID")
-    mode = check(env.get("V4_ORDER_MODE"), r"preflight|execute", "V4_ORDER_MODE_INVALID")
+    mode = check(env.get("V4_ORDER_MODE"), r"preflight|execute|warmup|commit", "V4_ORDER_MODE_INVALID")
     port = check(env.get("DISDEX_VPS_PORT") or "22", r"[0-9]{1,5}", "V4_ORDER_PORT_INVALID")
     require(0 < int(port) < 65536 and env.get("DISDEX_VPS_HOST") == HOST, "VPS_IDENTITY_MISMATCH")
     checkout = Path.cwd() / "owner-plan-candidate"
@@ -80,7 +80,7 @@ def execute(env):
         claimed = finished = False
         try:
             token = ""
-            if mode == "execute":
+            if mode != "preflight":
                 try:
                     approval = bridge("claim_goal_release", ci_run_id=ci, target_sha=candidate,
                                       plan_sha256=campaign_sha, execution_plan_sha256=plan_sha, run_id=run,
@@ -95,12 +95,15 @@ def execute(env):
                         "V4_ORDER_CLAIM_MISMATCH")
                 token = check(approval.get("token"), r"[A-Za-z0-9+/]{1,16382}={0,2}", "V4_ORDER_TOKEN_INVALID")
             response = remote(["python3", "-B", stage + "/" + ROOT_FILES[0], packet_id, candidate, campaign_sha, run, mode],
-                              token.encode("ascii"), timeout=400, capture=True)
+                              token.encode("ascii"), timeout=1_150 if mode == "warmup" else 400, capture=True)
             receipt = json.loads(response.stdout)
-            expected = "V4_INDIVIDUAL_ORDER_COMMITTED" if mode == "execute" else "V4_INDIVIDUAL_ORDER_PREFLIGHT_PASS"
+            granting = mode in ("execute", "commit")
+            expected = ("V4_INDIVIDUAL_ORDER_COMMITTED" if granting else
+                        "V4_INDIVIDUAL_ORDER_WARMED_NO_AUTHORITY" if mode == "warmup" else
+                        "V4_INDIVIDUAL_ORDER_PREFLIGHT_PASS")
             print(json.dumps(receipt, sort_keys=True), flush=True)
             require(receipt.get("status") == expected and receipt.get("sourceSha") == RUNTIME
-                    and receipt.get("ordersEnabled") is (mode == "execute")
+                    and receipt.get("ordersEnabled") is granting
                     and all(type(receipt.get(key)) is int and receipt[key] == 0 for key in COUNTERS),
                     "V4_ORDER_ROOT_RECEIPT_MISMATCH")
             finished = True
@@ -109,9 +112,10 @@ def execute(env):
                 remote(["/usr/bin/rm", "-f", "--", *(stage + "/" + name for name in ROOT_FILES)])
             finally:
                 if claimed:
+                    complete = finished and mode in ("execute", "commit")
                     result = bridge("finish_goal_release", run_id=run, outcome="success" if finished else "failure",
-                                    final=finished)
-                    require(result.get("status") == ("COMPLETED" if finished else "APPROVED"),
+                                    final=complete)
+                    require(result.get("status") == ("COMPLETED" if complete else "APPROVED"),
                             "V4_ORDER_OWNER_PURPOSE_NOT_RELEASED")
 
 

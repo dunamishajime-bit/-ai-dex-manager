@@ -26,6 +26,8 @@ OWNER_STORE = Path("/home/deploy/disdex-ui/shared/data/deploy-approvals.json")
 CERTIFICATE = Path("/etc/disdex/v12-v4-production-certification.json")
 SCHEMA = "disdex-v4-individual-order-commit/v1"
 COUNTERS = ("ordersSent", "cancelsSent", "positionChangesSent")
+WARMUP_ARTIFACTS = ("overlay_source", "permit_module", "env", "dropin", "permit")
+WARMUP_LIMIT_MS = 16 * 60_000
 
 
 def bound_members(bundle, existing, plan):
@@ -130,10 +132,12 @@ def validate_certificate(plan):
     gate._validate_v4_live_evidence(gate.RELEASE_ROOT / RUNTIME, RUNTIME)
 
 
-def wait_for_ready(state, token_deadline):
+def wait_for_ready(state, token_deadline, hold_sha=None):
     last = 0
     ticks = []
     while gate._now_ms() < token_deadline - 15_000:
+        if hold_sha:
+            require(gate._read_hold_for_source(RUNTIME)[2] == hold_sha, "V4_ORDER_EXISTING_GRANTS_OR_HOLD_CHANGED")
         current = gate._service_runtime_snapshot(state["unit"])
         require(current["activeState"] == "active" and current["subState"] == "running"
                 and current["pid"] == state["postActivationPid"]
@@ -182,7 +186,7 @@ main().catch(() => process.exitCode=1);
 
 def activate(packet, control, campaign_sha, run, mode, token):
     plan_raw, plan, bundle = plan_from_packet(packet)
-    execute = mode == "execute"
+    execute = mode != "preflight"
     if execute:
         read_trusted(OWNER_KEY, 16_384)
         signed = verify(token, OWNER_KEY, gate.REPO, control, RUNNER, gate.OWNER, digest(plan_raw),
@@ -208,6 +212,10 @@ def activate(packet, control, campaign_sha, run, mode, token):
     venue = gate._safe_flat_get(release)
     locations = gate._permit_locations(RUNNER, RUNTIME)
     activation = gate.PERMIT_ROOT / "bundles" / (plan["bundlePlanSha256"] + ".active.json")
+    ready = TRANSACTIONS / (plan["bundlePlanSha256"] + ".ready.json")
+    if mode == "commit":
+        return commit_warmed_order(ready, activation, locations, unit, plan, members, control, campaign_sha, run, signed)
+    require(not ready.exists() and not ready.is_symlink(), "V4_ORDER_ALREADY_WARMED")
     for path in (activation, *(locations[key] for key in
                   ("overlay_source", "v96_overlay", "permit_module", "env", "dropin", "permit", "receipt"))):
         require(not path.exists() and not path.is_symlink(), "V4_ORDER_TARGET_AUTHORITY_ALREADY_PRESENT")
@@ -215,7 +223,8 @@ def activate(packet, control, campaign_sha, run, mode, token):
         return {"status": "V4_INDIVIDUAL_ORDER_PREFLIGHT_PASS", "sourceSha": RUNTIME,
                 "ordersEnabled": False, **dict.fromkeys(COUNTERS, 0)}
     return install_order_authority(plan, bundle, members, previous, hold, hold_raw, venue, release_raw, locations,
-                                   activation, unit, old_unit, pid, control, campaign_sha, run, signed)
+                                   activation, unit, old_unit, pid, control, campaign_sha, run, signed,
+                                   ready=ready if mode == "warmup" else None)
 
 
 def build_activation_dropin(unit, locations):
@@ -233,8 +242,75 @@ def validate_running_hold_path(pid):
             "V4_CANONICAL_HOLD_PATH_NOT_ACTIVE")
 
 
+def validate_warmed_process(receipt, snapshot, run, now):
+    cycles = receipt.get("cycles")
+    started, observed = receipt.get("startedAt"), receipt.get("observedAt")
+    require(type(started) is int and type(observed) is int and 0 <= now - observed <= 300_000
+            and snapshot.get("activeState") == "active" and snapshot.get("subState") == "running"
+            and type(receipt.get("pid")) is int and receipt["pid"] > 0 and receipt["pid"] == snapshot["pid"]
+            and receipt.get("nRestarts") == snapshot["nRestarts"] and receipt.get("runId") != run
+            and isinstance(cycles, list) and len(cycles) == 3, "V4_WARMUP_PROOF_INVALID")
+    stamps = [cycle.get("lastTickAt") for cycle in cycles]
+    require(all(type(stamp) is int for stamp in stamps) and started <= stamps[0] < stamps[1] < stamps[2] <= observed,
+            "V4_WARMUP_PROOF_INVALID")
+
+
+def publish_activation(activation, state, plan, members, permit, control, campaign_sha, run, signed, ticks):
+    claim(control, campaign_sha, run, True)
+    now = gate._now_ms()
+    require(now < signed["expiresAt"] * 1000, "V4_ORDER_TOKEN_EXPIRED_BEFORE_COMMIT")
+    raw = gate.canonical({"schema": "disdex-runner-bundle-activation/v1",
+        "operator": "disdex-runner-bundle-order-enable", "scope": gate.BUNDLE_SCOPE,
+        "executionPlanSha256": plan["bundlePlanSha256"], "approvalId": GOAL,
+        "killSwitchSha256": plan["killSwitchSha256"], "active": True, "issuedAt": now,
+        "expiresAt": permit["expiresAt"], "runners": members})
+    try:
+        # Existing siblings keep resolving to the previous bundle.
+        gate._publish_bundle_activation(activation, raw, plan_sha256=plan["bundlePlanSha256"])
+        verify_installed_runtime(state, plan)
+    except Exception:
+        if not activation.is_file() or activation.read_bytes() != raw:
+            raise
+        return {"status": "V4_ORDER_COMMITTED_REQUIRES_AUDIT", "sourceSha": RUNTIME,
+                "ordersEnabled": True, **dict.fromkeys(COUNTERS, 0)}
+    return {"status": "V4_INDIVIDUAL_ORDER_COMMITTED", "sourceSha": RUNTIME, "ordersEnabled": True,
+            "activationSha256": digest(raw), "pid": state["postActivationPid"],
+            "processingCycles": ticks, **dict.fromkeys(COUNTERS, 0)}
+
+
+def commit_warmed_order(ready, activation, locations, unit, plan, members, control, campaign_sha, run, signed):
+    require(not activation.exists() and not activation.is_symlink(), "V4_ORDER_TARGET_AUTHORITY_ALREADY_PRESENT")
+    ready_proof = json.loads(read_trusted(ready, 16_384))
+    require(ready_proof.get("schema") == "disdex-v4-preactivation-evidence/v1"
+            and ready_proof.get("sourceSha") == RUNTIME and ready_proof.get("control") == control
+            and ready_proof.get("campaignSha") == campaign_sha
+            and ready_proof.get("bundlePlanSha256") == plan["bundlePlanSha256"], "V4_WARMUP_IDENTITY_MISMATCH")
+    expected = ready_proof.get("artifacts")
+    observed = {key: digest(read_trusted(locations[key], 262_144)) for key in WARMUP_ARTIFACTS}
+    require(observed == expected, "V4_WARMUP_ARTIFACTS_CHANGED")
+    validate_warmed_process(ready_proof, gate._service_runtime_snapshot(unit), run, gate._now_ms())
+    pid = ready_proof["pid"]
+    monitor.verify_running_gross_env(unit, RUNNER)
+    validate_running_hold_path(pid)
+    require(gate._namespace_hash(pid, locations["overlay_source"]) == observed["overlay_source"],
+            "V4_ORDER_OVERLAY_NOT_ACTIVE")
+    state = {"unit": unit, "sourceSha": RUNTIME, "runner": RUNNER, "locations": locations,
+             "postActivationPid": pid, "postActivationNRestarts": ready_proof["nRestarts"],
+             "liveStartRequestedAt": ready_proof["startedAt"]}
+    tick = gate._read_bundle_live_tick(state)
+    require(tick is not None and tick["lastTickAt"] >= ready_proof["cycles"][-1]["lastTickAt"]
+            and gate._now_ms() - tick["lastTickAt"] <= 150_000
+            and valid_ready_tick(monitor.read_json(monitor.evidence_paths(RUNTIME)[RUNNER])),
+            "V4_WARMUP_CURRENT_TICK_NOT_PROVEN")
+    permit = json.loads(read_trusted(locations["permit"], 32_768))
+    require(digest(gate.canonical(permit)) == observed["permit"], "V4_WARMUP_PERMIT_CHANGED")
+    return publish_activation(activation, state, plan, members, permit, control, campaign_sha, run,
+                              signed, ready_proof["cycles"])
+
+
 def install_order_authority(plan, bundle, members, previous, hold, hold_raw, venue, release_raw, locations,
-                            activation, unit, old_unit, pid, control, campaign_sha, run, signed):
+                            activation, unit, old_unit, pid, control, campaign_sha, run, signed, *, ready=None):
+    require(gate._now_ms() < signed["expiresAt"] * 1000, "V4_ORDER_TOKEN_EXPIRED_BEFORE_STAGE")
     gate.prepare_h48_runtime_evidence()
     lineage = gate._migrate_v4_execution_lineage_if_needed(source_sha=RUNTIME, venue=venue)
     issued_at = gate._now_ms()
@@ -258,7 +334,6 @@ def install_order_authority(plan, bundle, members, previous, hold, hold_raw, ven
     paths = {"overlay_source": overlay, "permit_module": module.read_bytes(), "env": env,
              "dropin": dropin, "permit": gate.canonical(permit)}
     installed = []
-    activation_raw = None
     restarted = False
     state = {"unit": unit, "sourceSha": RUNTIME, "runner": RUNNER, "locations": locations}
     try:
@@ -279,28 +354,29 @@ def install_order_authority(plan, bundle, members, previous, hold, hold_raw, ven
         require(gate._namespace_hash(state["postActivationPid"], locations["overlay_source"]) == digest(overlay),
                 "V4_ORDER_OVERLAY_NOT_ACTIVE")
         deadline = signed["expiresAt"] * 1000
-        ticks = wait_for_ready(state, deadline)
+        # The permit and process are staged while signed authority is fresh.
+        # Waiting past expiry only observes a process whose active marker is absent.
+        ticks = wait_for_ready(state, gate._now_ms() + WARMUP_LIMIT_MS if ready else deadline,
+                               plan["killSwitchSha256"])
         refresh.assert_root_mask(old_unit)
         validate_certificate(plan)
         gate._validate_live_dd_observer(RUNTIME, "V4")
         _, unchanged, _, current_hold = current_authority(plan, bundle)
         require(unchanged == previous and hold_raw == current_hold, "V4_ORDER_EXISTING_GRANTS_OR_HOLD_CHANGED")
-        claim(control, campaign_sha, run, True)
-        now = gate._now_ms()
-        require(now < deadline, "V4_ORDER_TOKEN_EXPIRED_BEFORE_COMMIT")
-        activation_raw = gate.canonical({"schema": "disdex-runner-bundle-activation/v1",
-            "operator": "disdex-runner-bundle-order-enable", "scope": gate.BUNDLE_SCOPE,
-            "executionPlanSha256": plan["bundlePlanSha256"], "approvalId": GOAL,
-            "killSwitchSha256": plan["killSwitchSha256"], "active": True, "issuedAt": now,
-            "expiresAt": permit["expiresAt"], "runners": members})
-        # Publish only this new bundle marker. Existing sibling permits still
-        # resolve to the previous bundle and cannot use the new marker.
-        gate._publish_bundle_activation(activation, activation_raw, plan_sha256=plan["bundlePlanSha256"])
-        verify_installed_runtime(state, plan)
+        if ready:
+            require(not activation.exists() and not activation.is_symlink(), "V4_ORDER_TARGET_AUTHORITY_ALREADY_PRESENT")
+            record = {"schema": "disdex-v4-preactivation-evidence/v1", "sourceSha": RUNTIME,
+                      "control": control, "campaignSha": campaign_sha, "bundlePlanSha256": plan["bundlePlanSha256"],
+                      "pid": state["postActivationPid"], "nRestarts": state["postActivationNRestarts"],
+                      "startedAt": state["liveStartRequestedAt"], "observedAt": gate._now_ms(), "runId": run,
+                      "cycles": ticks, "artifacts": {key: digest(raw) for key, raw in paths.items()}}
+            gate.install_exact(ready, gate.canonical(record))
+            return {"status": "V4_INDIVIDUAL_ORDER_WARMED_NO_AUTHORITY", "sourceSha": RUNTIME,
+                    "ordersEnabled": False, "processingCycles": ticks, "pid": record["pid"], **dict.fromkeys(COUNTERS, 0)}
+        result = publish_activation(activation, state, plan, members, permit, control, campaign_sha, run, signed, ticks)
+        return {**result, "lineage": lineage}
     except Exception:
-        if activation_raw is not None and activation.is_file() and activation.read_bytes() == activation_raw:
-            return {"status": "V4_ORDER_COMMITTED_REQUIRES_AUDIT", "sourceSha": RUNTIME,
-                    "ordersEnabled": True, **dict.fromkeys(COUNTERS, 0)}
+        require(not activation.exists() and not activation.is_symlink(), "V4_ORDER_ACTIVATION_REQUIRES_AUDIT")
         for path in reversed(installed):
             gate._remove_exact(path)
         if restarted:
@@ -308,10 +384,6 @@ def install_order_authority(plan, bundle, members, previous, hold, hold_raw, ven
             current_pid = gate._service_runtime_snapshot(unit)["pid"]
             gate._restart_service_and_wait(unit, current_pid, timeout=90)
         raise
-    return {"status": "V4_INDIVIDUAL_ORDER_COMMITTED", "sourceSha": RUNTIME, "ordersEnabled": True,
-            "activationSha256": digest(activation_raw), "pid": state["postActivationPid"],
-            "processingCycles": ticks, "lineage": lineage, **dict.fromkeys(COUNTERS, 0)}
-
 
 if __name__ == "__main__":
     import fcntl
@@ -320,13 +392,14 @@ if __name__ == "__main__":
         key, control, campaign_sha, run, mode = sys.argv[1:]
         require(os.geteuid() == 0 and re.fullmatch(r"[a-f0-9]{32}", key)
                 and gate.SHA_RE.fullmatch(control) and gate.SHA256_RE.fullmatch(campaign_sha)
-                and gate.RUN_ID_RE.fullmatch(run) and mode in ("preflight", "execute"), "V4_ORDER_ROOT_ARGS_INVALID")
+                and gate.RUN_ID_RE.fullmatch(run) and mode in ("preflight", "execute", "warmup", "commit"),
+                "V4_ORDER_ROOT_ARGS_INVALID")
         packet = TRANSACTIONS / key
         metadata = packet.lstat()
         require(packet.resolve() == packet and stat.S_ISDIR(metadata.st_mode) and metadata.st_uid == 0
                 and stat.S_IMODE(metadata.st_mode) == 0o700, "V4_ORDER_PACKET_UNTRUSTED")
         token = sys.stdin.buffer.read(16_385).decode("ascii")
-        require((0 < len(token) <= 16_384) if mode == "execute" else not token, "V4_ORDER_TOKEN_LENGTH")
+        require((0 < len(token) <= 16_384) if mode != "preflight" else not token, "V4_ORDER_TOKEN_LENGTH")
         def interrupted(_signal, _frame):
             raise RuntimeError("V4_ORDER_INTERRUPTED")
         for name in (signal.SIGHUP, signal.SIGINT, signal.SIGTERM):

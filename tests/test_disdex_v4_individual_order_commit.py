@@ -39,6 +39,20 @@ class V4IndividualCommitTest(unittest.TestCase):
         for status in ("manual-review", "locked", "blocked", "failed"):
             self.assertFalse(commit.valid_ready_tick({"status": status, "reason": "SOME_BLOCKER"}))
 
+    def test_commit_requires_distinct_fresh_cycles_from_same_writer(self):
+        now = 1_800_000_000_000
+        process = {"activeState": "active", "subState": "running", "pid": 321, "nRestarts": 0}
+        receipt = {"pid": 321, "nRestarts": 0, "startedAt": now-180_000,
+                   "observedAt": now-500, "runId": "12", "cycles": [
+                       {"lastTickAt": now-145_000}, {"lastTickAt": now-75_000}, {"lastTickAt": now-2_000},
+                   ]}
+        commit.validate_warmed_process(receipt, process, "13", now)
+        for change in ({"runId": "13"}, {"pid": 322}, {"observedAt": now-300_001},
+                       {"cycles": receipt["cycles"][:2]}, {"cycles": [receipt["cycles"][0]] * 3}):
+            with self.subTest(change=change):
+                with self.assertRaisesRegex(ValueError, "V4_WARMUP_PROOF_INVALID"):
+                    commit.validate_warmed_process({**receipt, **change}, process, "13", now)
+
     def test_order_launcher_reapplies_the_complete_adopted_gross_contract(self):
         locations = {"overlay_source": Path("/overlay/common.ts"), "common": Path("/live/common.ts"),
                      "env": Path("/live/v4.env")}
