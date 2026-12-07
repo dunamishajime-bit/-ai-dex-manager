@@ -13,6 +13,8 @@ import disdex_stable4_dd30_monitor_cutover as monitor
 
 RUNTIME = "c23a63e8e89c9869869c42de1df0a90d9261b23b"
 SCHEMA = "disdex-v4-root-metadata-plan/v1"
+DIRECTORY_SCHEMA = "disdex-v4-root-metadata-plan/v2"
+RELEASE_DIRECTORY_MODE = 0o2555
 FILES = (
     ".disdex-release-sha", "lib/runner-order-permit.ts", "scripts/v12-v4-production-runner.ts",
     "lib/v12-v4-hype-native-peer.ts", "lib/v12-v4-hype-shadow-peer.ts",
@@ -22,8 +24,12 @@ FILES = (
 
 def load_plan(raw):
     plan = json.loads(raw)
-    require(set(plan) == {"schema", "sourceSha", "ordersEnabled", "killSwitchSha256", "fileSha256"}
-            and plan.get("schema") == SCHEMA and plan.get("sourceSha") == RUNTIME and plan.get("ordersEnabled") is False
+    fields = {"schema", "sourceSha", "ordersEnabled", "killSwitchSha256", "fileSha256"}
+    if plan.get("schema") == DIRECTORY_SCHEMA:
+        fields.add("releaseDirectoryMode")
+        require(plan.get("releaseDirectoryMode") == "02555", "V4_METADATA_DIRECTORY_MODE_INVALID")
+    require(set(plan) == fields and plan.get("schema") in (SCHEMA, DIRECTORY_SCHEMA)
+            and plan.get("sourceSha") == RUNTIME and plan.get("ordersEnabled") is False
             and set(plan.get("fileSha256", {})) == set(FILES)
             and all(re.fullmatch(r"[a-f0-9]{64}", str(value)) for value in
                     (plan["killSwitchSha256"], *plan["fileSha256"].values())), "V4_METADATA_PLAN_INVALID")
@@ -44,6 +50,14 @@ def check_file(path, stream, digest):
     return meta
 
 
+def check_release_directory(path, fd):
+    current = os.fstat(fd)
+    require(stat.S_ISDIR(current.st_mode) and current.st_uid == 0 and current.st_gid in (0, 1000)
+            and stat.S_IMODE(current.st_mode) == RELEASE_DIRECTORY_MODE
+            and identity(path.lstat()) == identity(current), "V4_METADATA_RELEASE_DIRECTORY_NOT_IMMUTABLE")
+    return current
+
+
 def normalize(raw, control, token):
     plan = load_plan(raw)
     read_trusted(OWNER_KEY, 16_384)
@@ -58,6 +72,12 @@ def normalize(raw, control, token):
             "V4_METADATA_MONITOR_PIN_CHANGED")
     monitor.verify_environment(unit, "V12_V4")
     with ExitStack() as handles:
+        directory_fd = None
+        directory_before = None
+        if plan["schema"] == DIRECTORY_SCHEMA:
+            directory_fd = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+            handles.callback(os.close, directory_fd)
+            directory_before = check_release_directory(root, directory_fd)
         originals = {}
         for relative in FILES:
             path = root / relative
@@ -70,13 +90,24 @@ def normalize(raw, control, token):
             for relative, (path, stream, original) in originals.items():
                 if original.st_gid != 0:
                     os.fchown(stream.fileno(), 0, 0)
-                    changed.append((stream, original.st_gid))
+                    changed.append((stream.fileno(), original.st_gid, stat.S_IMODE(original.st_mode)))
                 now = check_file(path, stream, plan["fileSha256"][relative])
                 require(now.st_gid == 0 and identity(now) == identity(original), "V4_METADATA_READBACK_CHANGED")
+            if directory_before is not None:
+                if directory_before.st_gid != 0:
+                    os.fchown(directory_fd, 0, 0)
+                    changed.append((directory_fd, directory_before.st_gid, RELEASE_DIRECTORY_MODE))
+                    if stat.S_IMODE(os.fstat(directory_fd).st_mode) != RELEASE_DIRECTORY_MODE:
+                        os.fchmod(directory_fd, RELEASE_DIRECTORY_MODE)
+                directory_now = check_release_directory(root, directory_fd)
+                require(directory_now.st_gid == 0 and identity(directory_now) == identity(directory_before),
+                        "V4_METADATA_DIRECTORY_READBACK_CHANGED")
             require(read_current_hold_digest() == plan["killSwitchSha256"], "V4_METADATA_HOLD_CHANGED")
         except BaseException:
-            for stream, previous_gid in reversed(changed):
-                os.fchown(stream.fileno(), 0, previous_gid)
+            for fd, previous_gid, previous_mode in reversed(changed):
+                os.fchown(fd, 0, previous_gid)
+                if stat.S_IMODE(os.fstat(fd).st_mode) != previous_mode:
+                    os.fchmod(fd, previous_mode)
             raise
     return {"status": "V4_RELEASE_ROOT_METADATA_READY", "sourceSha": RUNTIME, "normalized": len(changed),
             "ordersEnabled": False, "ordersSent": 0, "cancelsSent": 0, "positionChangesSent": 0}

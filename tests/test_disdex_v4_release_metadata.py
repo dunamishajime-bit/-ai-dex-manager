@@ -18,3 +18,7 @@ class V4ReleaseMetadataTest(unittest.TestCase):
         for change in changes:
             with self.assertRaisesRegex(ValueError, "V4_METADATA_PLAN_INVALID"):
                 metadata.load_plan(json.dumps({**plan, **change}))
+        directory = {**plan, "schema": metadata.DIRECTORY_SCHEMA, "releaseDirectoryMode": "02555"}
+        self.assertEqual(metadata.load_plan(json.dumps(directory)), directory)
+        with self.assertRaisesRegex(ValueError, "V4_METADATA_DIRECTORY_MODE_INVALID"):
+            metadata.load_plan(json.dumps({**directory, "releaseDirectoryMode": "02775"}))
