@@ -47,7 +47,7 @@ jobs:
       github.actor == 'dunamishajime-bit' && github.ref == 'refs/heads/master'
     environment: disdex-production
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 22
     env:
       GH_TOKEN: ${{ github.token }}
       ARTIFACT_ID: '16030186760'
@@ -84,7 +84,7 @@ jobs:
             ARTIFACT_RUN="$ORDER_DISPLAY_CI_RUN"
             SOURCE_SHA=09d330a789bf70619528fad91d41f5041864cfbe
             if [[ "$MODE" == history-detail-* ]]; then
-              SOURCE_SHA=eee804b22a9aa444ca649732f189aa24f6d7d5a4
+              SOURCE_SHA=b88bb6a2a91a3857a04c96282469c25c09b20e35
             fi
             relation=$(gh api "repos/$GITHUB_REPOSITORY/compare/$SOURCE_SHA...$GITHUB_SHA" --jq .status)
             [[ "$relation" == ahead || "$relation" == identical ]]

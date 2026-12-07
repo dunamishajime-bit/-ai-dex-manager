@@ -23,7 +23,7 @@ case "$mode" in
         order_display=true
         ;;
     history-detail-preflight|history-detail-apply)
-        readonly source_sha=eee804b22a9aa444ca649732f189aa24f6d7d5a4
+        readonly source_sha=b88bb6a2a91a3857a04c96282469c25c09b20e35
         readonly previous_sha=09d330a789bf70619528fad91d41f5041864cfbe
         order_display=true
         ;;

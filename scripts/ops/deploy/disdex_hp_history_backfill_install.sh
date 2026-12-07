@@ -70,7 +70,7 @@ cp -a -- "$sync_status" "$stage/before-${sync_status##*/}"
 archived=true
 unit="disdex-hp-history-backfill-${stage##*/}.service"
 if ! systemd-run --quiet --wait --pipe --collect --unit="$unit" \
-    --property=Type=oneshot --property=TimeoutStartSec=10min \
+    --property=Type=oneshot --property=TimeoutStartSec=16min \
     --property=User=deploy --property=Group=deploy --property=UMask=0022 \
     --property="WorkingDirectory=$transport" \
     --property="EnvironmentFile=$env_ui" --property="EnvironmentFile=$env_aster" --property="EnvironmentFile=$env_q102" \
