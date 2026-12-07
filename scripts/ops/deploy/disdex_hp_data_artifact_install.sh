@@ -22,6 +22,11 @@ case "$mode" in
         readonly previous_sha=adb3c36ae9c5ae60604a2ebe3b0f8a29082676d8
         order_display=true
         ;;
+    history-detail-preflight|history-detail-apply)
+        readonly source_sha=eee804b22a9aa444ca649732f189aa24f6d7d5a4
+        readonly previous_sha=09d330a789bf70619528fad91d41f5041864cfbe
+        order_display=true
+        ;;
     *) exit 1 ;;
 esac
 [[ $(id -u) == 0 && "$stage" =~ ^/var/lib/disdex/unified-deploy/hp-data-link/[0-9]+$ ]]
@@ -78,7 +83,7 @@ print(f"HP_ORDER_DISPLAY_LIVE_EVIDENCE_PASS running=7 scoped={count}")
 PY
 fi
 echo "HP_EXACT_DATA_ARTIFACT_PREFLIGHT_PASS source=$source_sha previous=$previous_sha"
-[[ "$mode" == apply || "$mode" == order-display-apply ]] || exit 0
+[[ "$mode" == apply || "$mode" == order-display-apply || "$mode" == history-detail-apply ]] || exit 0
 
 release="$releases/ui-hp-data-${source_sha:0:12}-${stage##*/}"
 [[ ! -e "$release" && ! -L "$release" ]]

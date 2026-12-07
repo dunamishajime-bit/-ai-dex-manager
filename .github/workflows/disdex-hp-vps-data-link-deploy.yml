@@ -6,12 +6,13 @@ on:
       - '.github/workflows/disdex-hp-vps-data-link-deploy.yml'
       - 'scripts/ops/deploy/disdex_hp_data_artifact_install.sh'
       - 'scripts/ops/deploy/disdex_hp_history_artifact_install.sh'
+      - 'scripts/ops/deploy/disdex_hp_history_backfill_install.sh'
   workflow_dispatch:
     inputs:
       mode:
         description: Inspect or install the exact reviewed PR 831 artifact
         type: choice
-        options: [preflight, apply, history-preflight, history-apply, order-display-preflight, order-display-apply]
+        options: [preflight, apply, history-preflight, history-apply, order-display-preflight, order-display-apply, history-detail-preflight, history-detail-apply]
         required: true
       order_display_ci_run:
         description: Exact successful candidate build run for order-display modes
@@ -37,6 +38,7 @@ jobs:
       - run: |
           bash -n scripts/ops/deploy/disdex_hp_data_artifact_install.sh
           bash -n scripts/ops/deploy/disdex_hp_history_artifact_install.sh
+          bash -n scripts/ops/deploy/disdex_hp_history_backfill_install.sh
 
   deploy:
     if: >-
@@ -71,6 +73,7 @@ jobs:
             preflight|apply) component=hp ;;
             history-preflight|history-apply) component=history ;;
             order-display-preflight|order-display-apply) component=order-display ;;
+            history-detail-preflight|history-detail-apply) component=order-display ;;
             *) exit 1 ;;
           esac
           [[ "$GITHUB_RUN_ID" =~ ^[0-9]+$ && "$SSH_HOST" == professional-dismanager.net ]]
@@ -80,6 +83,9 @@ jobs:
             [[ "$ORDER_DISPLAY_CI_RUN" =~ ^[0-9]+$ ]]
             ARTIFACT_RUN="$ORDER_DISPLAY_CI_RUN"
             SOURCE_SHA=09d330a789bf70619528fad91d41f5041864cfbe
+            if [[ "$MODE" == history-detail-* ]]; then
+              SOURCE_SHA=eee804b22a9aa444ca649732f189aa24f6d7d5a4
+            fi
             relation=$(gh api "repos/$GITHUB_REPOSITORY/compare/$SOURCE_SHA...$GITHUB_SHA" --jq .status)
             [[ "$relation" == ahead || "$relation" == identical ]]
             gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ARTIFACT_RUN/artifacts?per_page=100" \
@@ -114,6 +120,13 @@ jobs:
             installer=scripts/ops/deploy/disdex_hp_data_artifact_install.sh
             if [[ "$component" == order-display ]]; then
               scp "${ssh_opts[@]}" -P "$port" "$work/artifact/"hp-order-display-observer.{cjs,sha256} "$host:$stage/"
+            fi
+            if [[ "$MODE" == history-detail-* ]]; then
+              scp "${ssh_opts[@]}" -P "$port" "$work/artifact/"history-backfill.{cjs,sha256} "$host:$stage/"
+              backfill=scripts/ops/deploy/disdex_hp_history_backfill_install.sh
+              bash -n "$backfill"
+              ssh -T "${ssh_opts[@]}" -p "$port" "$host" "bash -s -- '$stage' 'history-detail-preflight'" < "$installer"
+              ssh -T "${ssh_opts[@]}" -p "$port" "$host" "bash -s -- '$stage' '$MODE'" < "$backfill"
             fi
           else
             scp "${ssh_opts[@]}" -P "$port" "$work/artifact/"history-{sync.cjs,worker-manifest.json} "$host:$stage/"
