@@ -53,6 +53,10 @@ jobs:
           python3 -B -m unittest scripts/ops/test_disdex_runner_scoped_order_enable.py scripts/ops/test_disdex_stable4_runner_bundle.py scripts/ops/test_disdex_stable4_runner_bundle_workflow.py scripts/ops/test_disdex_bundle_signed_inventory.py scripts/ops/test_disdex_v52_bundle_bridge_metadata.py tests/test_disdex_v4_scoped_certification_action.py -v
           node --import tsx --test tests/stable4-runner-bundle.test.ts tests/stable4-runner-bundle-approval.test.mjs tests/deploy-approval-operation-separation.test.mjs
 
+      - name: H48 operational goal certificate and inactive Native contracts (offline fixtures only)
+        run: |
+          python3 -B -m unittest -v tests/test_disdex_h48_stop8_certification_action.py tests/test_disdex_h48_stop8_native_unit.py tests/test_disdex_h48_stop8_preactivation.py tests/test_disdex_v4_companion_dd.py
+
       - name: DD writer carry and shared signer nonce fixtures (no production access)
         run: |
           python3 -B -m unittest -v tests/test_stable4_live_dd_carry.py tests/test_stable4_dd_writer_service_identity.py tests/test_stable4_accounting_workflow.py
@@ -181,7 +185,7 @@ jobs:
           assert o['notificationReview']['attestedOwnerRows']==0 and o['formalDdAdmissible'] is False and o['ownerCertified'] is False and o['orderAuthority'] is False
           PY
           node --import tsx --test scripts/research/gpt02-h48-shadow-sizing-boundary-20261204.ts
-          node --import tsx --test tests/hype-h48-*.test.ts tests/hype-h48-gpt04-hp-route-offline.test.mjs tests/production-approval-cancel-reissue.test.mjs tests/deploy-approval-store-concurrency.test.ts tests/owner-goal-store-concurrency.test.ts tests/stable4-runner-bundle.test.ts tests/v12-v4-production-lifecycle.test.ts
+          node --import tsx --test tests/hype-h48-*.test.ts tests/hype-h48-gpt04-hp-route-offline.test.mjs tests/hype-h48-gpt05-owner-goal-route.test.mjs tests/production-approval-cancel-reissue.test.mjs tests/deploy-approval-store-concurrency.test.ts tests/owner-goal-store-concurrency.test.ts tests/stable4-runner-bundle.test.ts tests/v12-v4-production-lifecycle.test.ts
   offline-only:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -195,7 +199,7 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: HP route mocks and temporary certificate fixtures only
         run: |
-          node --import tsx --test tests/hype-h48-gpt04-hp-route-offline.test.mjs tests/production-approval-cancel-reissue.test.mjs tests/hype-h48-stop8-certificate-preparation.test.ts tests/stable4-h48-owner-approval-policy.test.ts tests/hype-h48-gpt04-root-layout.test.ts
+          node --import tsx --test tests/hype-h48-gpt04-hp-route-offline.test.mjs tests/hype-h48-gpt05-owner-goal-route.test.mjs tests/production-approval-cancel-reissue.test.mjs tests/hype-h48-stop8-certificate-preparation.test.ts tests/stable4-h48-owner-approval-policy.test.ts tests/hype-h48-gpt04-root-layout.test.ts
           python3 -B -m unittest discover -s tests -p test_h48_stop8_certificate_preflight.py
           python3 -B -m unittest discover -s tests -p test_h48_gpt05_mtm_peer_interface.py
           python3 -B -m unittest discover -s tests -p test_h48_gpt05_minute_envelope_interface.py

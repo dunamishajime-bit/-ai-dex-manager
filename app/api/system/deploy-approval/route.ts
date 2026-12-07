@@ -9,6 +9,7 @@ import {
 } from "@/lib/server/deploy-approval-store";
 import {
   DEPLOY_APPROVAL_OPERATION_POLICY,
+  HYPE_STOP8_GOAL_OPERATION,
   isExactStable4H48OwnerApprovalRequest,
   H48_STOP8_APPROVAL_OPERATION,
   isExactH48Stop8ApprovalIdentity,
@@ -68,6 +69,7 @@ function authorize(request: NextRequest) {
 
 function resolveOperation(value: unknown, legacyScope?: unknown): DeploymentApprovalOperation | null {
   const operation = String(value || "").trim();
+  if (operation === HYPE_STOP8_GOAL_OPERATION) return null;
   if (operation in DEPLOY_APPROVAL_OPERATION_POLICY) {
     return operation as DeploymentApprovalOperation;
   }

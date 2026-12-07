@@ -79,6 +79,54 @@ class ScopedCertificationWorkflowTests(unittest.TestCase):
         self.assertIn(b"ProtectSystem=strict\n", updated)
         self.assertNotIn(b"CAP_DAC_OVERRIDE", updated)
 
+    def test_retire_only_the_superseded_inactive_runner_refresh_timer(self):
+        old = "c" * 40
+        unit = f"disdex-v12-v4@{old}.service"
+        next_unit = f"disdex-v12-v4@{RUNTIME}.service"
+        timer = f"disdex-v4-dynamic-evidence-refresh@{old}.timer"
+        hold = b'{"scope":"GLOBAL","action":"HOLD_PROTECTED","active":true}'
+        binding = {"bundlePlanSha256": "a" * 64, "killSwitchSha256": SCHEDULE.sha(hold)}
+        plan = {"sourceSha": RUNTIME, "ordersEnabled": False, "scopedHold": binding}
+        certificate = {"approvedSha": old, "scopedHold": binding,
+                       "schema": "disdex-v12-v4-production-certification/v5"}
+        old_pids = iter(("7", "0"))
+
+        def ctl(*args):
+            if args[0] == "disable":
+                self.assertEqual(args, ("disable", "--now", timer))
+                return ""
+            name, prop = args[1], args[3]
+            if prop == "MainPID":
+                return next(old_pids) if name == unit else "123"
+            if name == next_unit and prop == "WorkingDirectory":
+                return f"/home/deploy/disdex-trading/releases/{RUNTIME}"
+            if prop == "FragmentPath":
+                return str(SCHEDULE.SYSTEMD / name)
+            return "inactive" if prop == "ActiveState" else ""
+
+        env = b"V12_V4_OPERATION_MODE=MONITOR_ONLY\0V12_V4_ORDERS_ENABLED=false\0"
+        def read_file(path, allowed_uids=(0,)):
+            if path == SCHEDULE.HOLD:
+                self.assertEqual(allowed_uids, (0, 1000))
+                return hold
+            self.assertEqual(allowed_uids, (0,))
+            return b"unit"
+
+        with patch.object(SCHEDULE, "ctl", side_effect=ctl) as systemctl, \
+             patch.object(SCHEDULE, "root_file", side_effect=read_file), \
+             patch.object(SCHEDULE, "timer_bytes", return_value=b"unit"), \
+             patch.object(SCHEDULE, "service_unit_bytes", return_value=b"unit"), \
+             patch.object(Path, "exists", return_value=False), patch.object(Path, "is_symlink", return_value=False), \
+             patch.object(Path, "read_bytes", return_value=env), patch("builtins.print") as printed:
+            with self.assertRaisesRegex(ValueError, "OLD_RUNNER_STILL_ACTIVE"):
+                SCHEDULE.retire_superseded_refresh(RUNTIME, plan, certificate)
+            self.assertFalse(any(call.args[0] == "disable" for call in systemctl.call_args_list))
+            SCHEDULE.retire_superseded_refresh(RUNTIME, plan, certificate)
+            receipt = json.loads(printed.call_args.args[0])
+            self.assertEqual(receipt["retiredSourceSha"], old)
+            self.assertFalse(receipt["ordersEnabled"])
+            self.assertEqual(receipt["ordersSent"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()

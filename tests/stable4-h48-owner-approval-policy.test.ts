@@ -9,6 +9,7 @@ import {
   isExactH48Stop8ApprovalIdentity,
   isExactH48Stop8ApprovalRequest,
 } from "../lib/deploy-approval-token";
+import { makeOwnerGoal, assertSameOwnerGoal } from "../lib/owner-goal-approval";
 
 const p = STABLE4_H48_TIME_ONLY_APPROVAL;
 const valid = {
@@ -76,10 +77,57 @@ test("STOP8 operation is distinct and refuses every unregistered plan", () => {
     assert.equal(isExactH48Stop8ApprovalIdentity(input), false);
   }
 });
-test("STOP8 exact pins are independently checked before publish, sign, and redeem", () => {
-  const system = readFileSync("app/api/system/deploy-approval/route.ts","utf8");
-  const admin = readFileSync("app/api/admin/deploy-approval/route.ts","utf8");
-  assert.ok(system.indexOf("!isExactH48Stop8ApprovalRequest({") < system.indexOf("const record = await createPendingDeploymentApproval({",system.indexOf('body?.action === "publish"')));
-  assert.ok(system.includes("!isExactH48Stop8ApprovalIdentity({targetSha,planSha256,actor:record.requestActor})"));
-  assert.ok(admin.includes("!isExactH48Stop8ApprovalIdentity({targetSha:current.targetSha,planSha256:current.planSha256,actor:current.requestActor})"));
+test("canonical STOP8 Owner goal is not a legacy exact-plan approval", () => {
+  const goal = makeOwnerGoal({
+    kind: "SWITCH_STRATEGY_LOGIC",
+    operation: H48_STOP8_APPROVAL_OPERATION,
+    subject: "HYPE_TREND_LONG",
+    strategyId: "H48_R4_RESIDENT_STOP8",
+  });
+  assert.doesNotThrow(() => assertSameOwnerGoal(goal));
+  assert.equal(goal.operation, H48_STOP8_APPROVAL_OPERATION);
+  assert.equal(goal.ordersEnabled, true);
+  const goalIdentity = {
+    targetSha: "0".repeat(40),
+    planSha256: goal.fingerprint,
+    actor: "dunamishajime-bit",
+    h48Policy: "H48_R4_RESIDENT_STOP8",
+  };
+  assert.equal(isExactH48Stop8ApprovalRequest(goalIdentity), false);
+  assert.equal(isExactH48Stop8ApprovalIdentity(goalIdentity), false);
+});
+
+// Admin goal validation, OTP binding, both CAS boundaries and zero signing are
+// exercised through the real route in hype-h48-gpt05-owner-goal-route.test.mjs.
+test("STOP8 legacy resolver and exact guards precede publish and redeem effects", () => {
+  const system = readFileSync("app/api/system/deploy-approval/route.ts", "utf8");
+  const resolverStart = system.indexOf("function resolveOperation(");
+  const resolverEnd = system.indexOf("function recordOperation(", resolverStart);
+  assert.ok(resolverStart >= 0, "operation resolver must exist");
+  assert.ok(resolverEnd > resolverStart, "operation resolver boundary must exist");
+  assert.match(system.slice(resolverStart, resolverEnd),
+    /if\s*\(operation\s*===\s*HYPE_STOP8_GOAL_OPERATION\)\s*return null;/);
+
+  const publishStart = system.indexOf('if (body?.action === "publish")');
+  const redeemStart = system.indexOf('if (body?.action === "redeem")');
+  assert.ok(publishStart >= 0, "publish branch must exist");
+  assert.ok(redeemStart > publishStart, "redeem branch must follow publish");
+  const publish = system.slice(publishStart, redeemStart);
+  const redeem = system.slice(redeemStart);
+  const assertBefore = (source: string, guard: string, action: string) => {
+    const guardAt = source.indexOf(guard);
+    const actionAt = source.indexOf(action);
+    assert.ok(guardAt >= 0, "missing guard: " + guard);
+    assert.ok(actionAt >= 0, "missing guarded action: " + action);
+    assert.ok(guardAt < actionAt, "guard must precede the guarded action");
+  };
+  assertBefore(publish, "const operation = resolveOperation(",
+    "const record = await createPendingDeploymentApproval({");
+  assertBefore(publish, "!isExactH48Stop8ApprovalRequest({",
+    "const record = await createPendingDeploymentApproval({");
+  assertBefore(redeem, "const requestedOperation = resolveOperation(",
+    "mutateDeploymentApprovalAtomic(approvalId,");
+  assertBefore(redeem,
+    "!isExactH48Stop8ApprovalIdentity({targetSha,planSha256,actor:record.requestActor})",
+    "const issueTransportToken = () => issueDeploymentApprovalToken({");
 });

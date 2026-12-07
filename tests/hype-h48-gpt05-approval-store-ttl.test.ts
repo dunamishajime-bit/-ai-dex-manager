@@ -5,7 +5,7 @@ import path from "node:path";
 import test from "node:test";
 import { DEPLOY_APPROVAL_OPERATION_POLICY, H48_STOP8_APPROVAL_OPERATION, isExactH48Stop8ApprovalIdentity, type DeploymentApprovalOperation } from "../lib/deploy-approval-token";
 
-test("GPT05 real file store: existing LIVE request TTL and certificate-only default stay independent", async () => {
+test("GPT05 real file store: LIVE goal request TTL is 24h while monitor requests remain 30min", async () => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "h48-gpt05-ttl-fixture-"));
   const vars = ["DISDEX_DEPLOY_APPROVAL_STORE_PATH", "KV_REST_API_URL", "KV_REST_API_TOKEN", "UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN"] as const;
   const saved = vars.map(k => [k, process.env[k]] as const);
@@ -28,7 +28,7 @@ test("GPT05 real file store: existing LIVE request TTL and certificate-only defa
     };
     for (let i=0;i<live.length;i++) {const row=await create(live[i],i+1); assert.equal(row.requestExpiresAt-row.createdAt,86_400_000,live[i]);}
     const monitor=await create("ALL_RUNNERS_MONITOR_REFRESH",50); assert.equal(monitor.requestExpiresAt-monitor.createdAt,1_800_000);
-    const stop=await create(H48_STOP8_APPROVAL_OPERATION,51); assert.equal(stop.requestExpiresAt-stop.createdAt,1_800_000);
+    const stop=await create(H48_STOP8_APPROVAL_OPERATION,51); assert.equal(stop.requestExpiresAt-stop.createdAt,86_400_000);
     assert.equal(isExactH48Stop8ApprovalIdentity({targetSha:stop.targetSha,planSha256:stop.planSha256,actor:stop.requestActor}),false);
     assert.notEqual(stop.id,monitor.id);
     const first = (await store.getDeploymentApprovalInbox()).pending.find(r=>r.operation===live[0]);

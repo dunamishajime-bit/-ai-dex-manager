@@ -6,6 +6,7 @@ export const DEPLOY_APPROVAL_REPOSITORY = "dunamishajime-bit/-ai-dex-manager";
 export const DEPLOY_APPROVAL_TARGET = "professional-dismanager.net";
 export const DEPLOY_APPROVAL_OPERATOR_TARGET = "DD1296_FINAL_ALLIN_10BPS";
 export const DEPLOY_APPROVAL_ROUTE = "GITHUB_ACTIONS";
+export const HYPE_STOP8_GOAL_OPERATION = "HYPE_STABLE4_H48_STOP8_LIVE";
 
 /** Exact-scope STABLE4 H48 production policy; not a generic SHA restoration. */
 export const STABLE4_H48_TIME_ONLY_APPROVAL = Object.freeze({
@@ -31,10 +32,9 @@ export function isExactStable4H48OwnerApprovalRequest(input: {
     input.actor === "dunamishajime-bit";
 }
 
-/** STOP8 is independent of the old TIME_ONLY operation. No candidate is
- * registered until its native runtime, exact immutable plan and Owner limits
- * have been reviewed. Do not derive these pins from master or request data. */
-export const H48_STOP8_APPROVAL_OPERATION = "HYPE_STABLE4_H48_STOP8_LIVE" as const;
+/** Legacy exact-candidate STOP8 identity remains separate from Owner goal
+ * charters. These pins are not inferred from a goal, master, or request data. */
+export const H48_STOP8_APPROVAL_OPERATION = HYPE_STOP8_GOAL_OPERATION;
 const H48_STOP8_REVIEWED_PINS: ReadonlyArray<Readonly<{targetSha:string;planSha256:string}>> = Object.freeze([]);
 export function isExactH48Stop8ApprovalIdentity(input: {
   targetSha: unknown; planSha256: unknown; actor: unknown;
@@ -72,7 +72,7 @@ export const DEPLOY_APPROVAL_OPERATIONS = [
   "IDLE_FLAT_STALE_REPAIR",
   "HYPE_TREND_LONG_SHA_RESTORE",
   "HYPE_STABLE4_H48_TIME_ONLY_LIVE",
-  H48_STOP8_APPROVAL_OPERATION,
+  HYPE_STOP8_GOAL_OPERATION,
   "V4_HYPE_PEER_PIN_CONTINUITY",
   "ALL_RUNNERS_LIVE_RESTORE",
   "ALL_RUNNERS_ORDER_ENABLE_PREP",
@@ -158,11 +158,10 @@ export const DEPLOY_APPROVAL_OPERATION_POLICY: Record<
     ordersEnabled: true,
     label: "STABLE4 HYPE H48時間決済（常駐STOP・TPなし／Crypto3.0x・Stock4.0x・Total4.25x・HYPE1.5x）",
   },
-  HYPE_STABLE4_H48_STOP8_LIVE: {
+  [HYPE_STOP8_GOAL_OPERATION]: {
     scope: "HYPE_TREND_LONG",
-    // Existing v2 signed token contract; certificate/receipt do not grant orders.
     ordersEnabled: true,
-    label: "HYPE H48 常駐STOP8 証明書専用（注文許可は別途必要）",
+    label: "STABLE4 HYPE H48＋STOP8（先物USDT、目標Gross 1.50x）",
   },
   V4_HYPE_PEER_PIN_CONTINUITY: {
     scope: "V12_V4",

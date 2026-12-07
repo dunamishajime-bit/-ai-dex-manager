@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import {
   canonicalJson,
   DEPLOY_APPROVAL_OPERATION_POLICY,
+  HYPE_STOP8_GOAL_OPERATION,
   type DeploymentApprovalOperation,
   type DeploymentApprovalScope,
 } from "@/lib/deploy-approval-token";
@@ -45,6 +46,7 @@ const SWITCH_OPERATIONS = new Set<DeploymentApprovalOperation>([
   "V52_SCOPED_ORDER_ENABLE", "FET_BRK48_RESIDUAL_SCOPED_ORDER_ENABLE",
   "IDLE_PRIORITY_SHORT_SCOPED_ORDER_ENABLE",
   "STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE",
+  HYPE_STOP8_GOAL_OPERATION,
 ]);
 const SHA_RE = /^[0-9a-f]{40}$/;
 const HASH_RE = /^[0-9a-f]{64}$/;
@@ -71,6 +73,9 @@ export function makeOwnerGoal(input: {
   if (!SUBJECT_RE.test(input.subject)) throw new Error("GOAL_SUBJECT_INVALID");
   if (input.subject !== policy.scope) throw new Error("GOAL_SCOPE_MISMATCH");
   const strategyId = String(input.strategyId || "").trim();
+  if (operation === HYPE_STOP8_GOAL_OPERATION && strategyId !== "H48_R4_RESIDENT_STOP8") {
+    throw new Error("GOAL_HYPE_STOP8_STRATEGY_MISMATCH");
+  }
   if (kind === "SWITCH_STRATEGY_LOGIC" && !STRATEGY_RE.test(strategyId)) {
     throw new Error("GOAL_STRATEGY_REQUIRED");
   }

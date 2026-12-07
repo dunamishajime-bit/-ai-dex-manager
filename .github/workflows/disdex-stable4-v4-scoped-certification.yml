@@ -1,6 +1,13 @@
 name: DisDex V4 scoped HOLD certificate issuance
 
 on:
+  pull_request:
+    paths:
+      - '.github/workflows/disdex-stable4-v4-scoped-certification.yml'
+      - 'scripts/ops/deploy/disdex_v4_companion_dd.py'
+      - 'scripts/ops/deploy/disdex_v4_scoped_certification_action.py'
+      - 'tests/test_disdex_v4_companion_dd.py'
+      - 'tests/test_disdex_v4_scoped_certification_action.py'
   workflow_dispatch:
     inputs:
       candidate_sha:
@@ -18,7 +25,7 @@ on:
       mode:
         description: V4 certificate-only operation
         type: choice
-        options: [preflight, publish, arm-refresh]
+        options: [preflight, retire-superseded-refresh, publish, arm-refresh, bind-dd]
         default: preflight
 
 permissions:
@@ -26,12 +33,23 @@ permissions:
   actions: read
 
 concurrency:
-  group: disdex-unified-production
+  group: ${{ github.event_name == 'pull_request' && format('disdex-v4-scoped-cert-ci-{0}', github.event.pull_request.number) || 'disdex-unified-production' }}
   cancel-in-progress: false
 
 jobs:
+  contract:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -B -m unittest discover -s tests -p test_disdex_v4_companion_dd.py -v
+          python3 -B -m unittest discover -s tests -p test_disdex_v4_scoped_certification_action.py -v
   issue:
     if: >-
+      github.event_name == 'workflow_dispatch' &&
       github.repository == 'dunamishajime-bit/-ai-dex-manager' &&
       github.ref == 'refs/heads/master' &&
       github.actor == 'dunamishajime-bit'

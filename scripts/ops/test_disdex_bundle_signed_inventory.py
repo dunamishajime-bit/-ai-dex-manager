@@ -8,6 +8,23 @@ from scripts.ops.deploy import disdex_runner_scoped_order_enable as gate
 
 
 class SignedInventoryTests(TestCase):
+    def test_live_tick_must_belong_to_new_generation_with_no_order_permission(self):
+        sha = gate.BUNDLE_SOURCE_SHA
+        unit = f"disdex-pengu-dual-ls-v2@{sha}.service"
+        state = {"runner": "PENGU_V8", "sourceSha": sha, "unit": unit, "liveStartRequestedAt": 1000}
+        value = {"schema": "disdex-runner-tick/v1", "runnerId": "PENGU_V8", "runtimeSha": sha,
+                 "expectedSha": sha, "serviceUnit": unit, "workingDirectory": str(gate.RELEASE_ROOT / sha),
+                 "mainPid": 44, "tickStartedAt": 1001, "tickCompletedAt": 1020,
+                 "status": "no-signal", "newOrdersAllowed": False}
+        self.assertEqual(gate._validate_bundle_live_tick(value,state,1050),
+                         {"lastTickAt":1020,"tickPid":44,"status":"no-signal"})
+        for delta in ({"tickStartedAt":999}, {"tickStartedAt":None}, {"status":"locked"}):
+            self.assertIsNone(gate._validate_bundle_live_tick({**value,**delta},state,1050))
+        for delta in ({"schema":"disdex-runner-heartbeat/v1"}, {"mainPid":0}, {"tickCompletedAt":1100},
+                      {"newOrdersAllowed":True}, {"ordersSent":1}, {"runtimeSha":"f"*40}):
+            with self.subTest(delta=delta),self.assertRaisesRegex(ValueError,"BUNDLE_LIVE_TICK_"):
+                gate._validate_bundle_live_tick({**value,**delta},state,1050)
+
     def test_bundle_readiness_checks_v4_evidence_before_any_approval_redemption(self):
         with mock.patch.object(gate.os, "geteuid", return_value=0, create=True), \
              mock.patch.object(gate, "_read_hold_for_source"), \
@@ -92,6 +109,19 @@ class SignedInventoryTests(TestCase):
             record["positions"] = [{}]
             with self.assertRaisesRegex(ValueError, "IDLE_STATE_LINEAGE_NOT_FLAT"):
                 gate._read_idle_flat_lineage(gate.BUNDLE_SOURCE_SHA)
+
+    def test_flat_residual_uses_its_own_schema_and_preserves_history(self):
+        record = {"schema": "disdex-idle-residual-long-state/v1", "runtimeSha": gate.IDLE_PREVIOUS_RUNTIME_SHA,
+                  "updatedAt":10,"position":None,"pending":None,"manualReview":None,"failures":[],
+                  "lastDecision":{"reason":"NO_IDLE_RESIDUAL_LONG_SIGNAL"}}
+        gate._validate_idle_flat_lineage(record, gate.IDLE_PREVIOUS_RUNTIME_SHA, residual=True)
+        for change in ({"position":{}},{"positions":[{}]},{"pending":{}},{"manualReview":"HOLD"}):
+            with self.assertRaisesRegex(ValueError,"IDLE_STATE_LINEAGE_NOT_FLAT"):
+                gate._validate_idle_flat_lineage({**record,**change}, gate.IDLE_PREVIOUS_RUNTIME_SHA, residual=True)
+        after = {**record,"runtimeSha":gate.BUNDLE_SOURCE_SHA,"updatedAt":11}
+        gate._validate_idle_lineage_readback(record,after,gate.BUNDLE_SOURCE_SHA,residual=True)
+        with self.assertRaisesRegex(ValueError,"IDLE_STATE_LINEAGE_HISTORY_CHANGED"):
+            gate._validate_idle_lineage_readback(record,{**after,"lastDecision":None},gate.BUNDLE_SOURCE_SHA,residual=True)
 
     def test_activation_waits_for_the_real_dd_writer_without_accepting_unreconciled_mark(self):
         with mock.patch.object(gate,"_validate_live_dd_observer",side_effect=[

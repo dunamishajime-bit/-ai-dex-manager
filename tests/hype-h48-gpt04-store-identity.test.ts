@@ -5,7 +5,7 @@ import path from "node:path";
 import test from "node:test";
 import { DEPLOY_APPROVAL_OPERATION_POLICY, H48_STOP8_APPROVAL_OPERATION, isExactH48Stop8ApprovalIdentity, type DeploymentApprovalOperation } from "../lib/deploy-approval-token";
 
-test("GPT04 isolated real file store: same-millisecond STOP8 request identity and independent TTL", async () => {
+test("GPT04 isolated real file store: same-millisecond STOP8 identity, 24h goal request and independent monitor TTL", async () => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "h48-gpt04-store-fixture-"));
   const vars = ["DISDEX_DEPLOY_APPROVAL_STORE_PATH", "KV_REST_API_URL", "KV_REST_API_TOKEN", "UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN"] as const;
   const saved = vars.map(k => [k, process.env[k]] as const);
@@ -29,7 +29,7 @@ test("GPT04 isolated real file store: same-millisecond STOP8 request identity an
     await store.saveDeploymentApproval({...a,lastError:"fixture-only old row update"});
     assert.equal((await store.getLatestDeploymentApproval())?.id,b.id,"updating older tied row must not reorder it");
     assert.equal((await store.createPendingDeploymentApproval(input(H48_STOP8_APPROVAL_OPERATION,2))).id,b.id,"exact pending retry must reuse latest ID");
-    assert.equal(b.requestExpiresAt-b.createdAt,1_800_000);
+    assert.equal(b.requestExpiresAt-b.createdAt,86_400_000);
     assert.equal(isExactH48Stop8ApprovalIdentity({targetSha:b.targetSha,planSha256:b.planSha256,actor:b.requestActor}),false);
     clock=b.requestExpiresAt-1;
     assert.equal((await store.createPendingDeploymentApproval(input(H48_STOP8_APPROVAL_OPERATION,2))).id,b.id);

@@ -4,6 +4,7 @@ import { sendEmail } from "@/lib/mail-service";
 import {
   getDeploymentApproval,
   mutateDeploymentApprovalAtomic,
+  type DeploymentApprovalRecord,
 } from "@/lib/server/deploy-approval-store";
 import {
   DEPLOY_APPROVAL_OPERATION_POLICY,
@@ -72,6 +73,27 @@ function setChallengeCookie(response: NextResponse, challengeId: string) {
   });
 }
 
+function checkedH48GoalFingerprint(record: DeploymentApprovalRecord): string | undefined {
+  if (record.operation !== H48_STOP8_APPROVAL_OPERATION &&
+      record.goal?.operation !== H48_STOP8_APPROVAL_OPERATION) return undefined;
+  if (!record.goal) {
+    if (!isExactH48Stop8ApprovalIdentity({
+      targetSha: record.targetSha, planSha256: record.planSha256, actor: record.requestActor,
+    })) throw new Error("H48_STOP8_REVIEWED_EXACT_PLAN_REQUIRED");
+    // H48 execution approval now uses a goal charter; a legacy record cannot
+    // become an executable approval merely by acquiring a reviewed source pin.
+    throw new Error("H48_STOP8_OWNER_GOAL_REQUIRED");
+  }
+  assertSameOwnerGoal(record.goal);
+  if (record.goal.operation !== H48_STOP8_APPROVAL_OPERATION ||
+      record.operation !== record.goal.operation || record.scope !== record.goal.scope ||
+      record.ordersEnabled !== record.goal.ordersEnabled || record.requestActor !== OPERATOR ||
+      record.targetSha !== "0".repeat(40) || record.planSha256 !== record.goal.fingerprint) {
+    throw new Error("H48_STOP8_OWNER_GOAL_CONTEXT_INVALID");
+  }
+  return record.goal.fingerprint;
+}
+
 export async function POST(request: NextRequest) {
   try {
     requireSameOriginMutation(request);
@@ -110,9 +132,14 @@ export async function POST(request: NextRequest) {
     return redirectToAdmin(request, { message: "目的単位の承認を取り消しました" });
   }
 
-  if (record.operation === H48_STOP8_APPROVAL_OPERATION &&
-      !isExactH48Stop8ApprovalIdentity({targetSha:record.targetSha,planSha256:record.planSha256,actor:record.requestActor})) {
-    return redirectToAdmin(request, { error: "H48_STOP8_REVIEWED_EXACT_PLAN_REQUIRED" });
+  let h48GoalFingerprint: string | undefined;
+  try {
+    h48GoalFingerprint = checkedH48GoalFingerprint(record);
+  } catch (error) {
+    const reason = error instanceof Error &&
+      error.message === "H48_STOP8_REVIEWED_EXACT_PLAN_REQUIRED"
+      ? error.message : "H48_STOP8_OWNER_GOAL_CONTEXT_INVALID";
+    return redirectToAdmin(request, { error: reason });
   }
   if (intent === "request-otp") {
     if (!ADMIN_2FA_RECEIVER || !OTP_PEPPER) {
@@ -145,7 +172,7 @@ export async function POST(request: NextRequest) {
       return redirectToAdmin(request, { error: "実メールによる承認コード送信を確認できませんでした" });
     }
 
-    const subject = "admin-deploy:" + record.id;
+    const subject = "admin-deploy:" + record.id + (h48GoalFingerprint ? ":" + h48GoalFingerprint : "");
     const challenge = await createOtpChallenge({
       purpose: "DEPLOY_APPROVAL",
       subject,
@@ -157,6 +184,9 @@ export async function POST(request: NextRequest) {
     await mutateDeploymentApprovalAtomic(record.id, (current) => {
       if (!current || !["PENDING", "OTP_SENT"].includes(current.status)) {
         throw new Error("APPROVAL_NOT_OTP_ELIGIBLE");
+      }
+      if (checkedH48GoalFingerprint(current) !== h48GoalFingerprint) {
+        throw new Error("H48_STOP8_OWNER_GOAL_CHANGED");
       }
       return {
         next: {
@@ -185,7 +215,7 @@ export async function POST(request: NextRequest) {
       response.cookies.delete(DEPLOY_OTP_COOKIE);
       return response;
     }
-    const subject = "admin-deploy:" + record.id;
+    const subject = "admin-deploy:" + record.id + (h48GoalFingerprint ? ":" + h48GoalFingerprint : "");
     const consumed = await consumeOtpChallenge({
       id: challengeId,
       codeHash: otpHash(subject, code),
@@ -213,9 +243,8 @@ export async function POST(request: NextRequest) {
         if (current.scope !== policy.scope || current.ordersEnabled !== policy.ordersEnabled) {
           throw new Error("APPROVAL_OPERATION_POLICY_MISMATCH");
         }
-        if (operation === H48_STOP8_APPROVAL_OPERATION &&
-            !isExactH48Stop8ApprovalIdentity({targetSha:current.targetSha,planSha256:current.planSha256,actor:current.requestActor})) {
-          throw new Error("H48_STOP8_REVIEWED_EXACT_PLAN_REQUIRED");
+        if (checkedH48GoalFingerprint(current) !== h48GoalFingerprint) {
+          throw new Error("H48_STOP8_OWNER_GOAL_CHANGED");
         }
         // The charter is not an executable release. Sign only CI-attested
         // exact candidates through claim_goal_release.

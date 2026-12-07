@@ -48,6 +48,38 @@ def hold():
 
 
 class Stable4RunnerBundleTests(unittest.TestCase):
+    def test_idle_residual_accepts_only_unchanged_state_from_the_attested_f7_migration(self):
+        backup = {"schema": "disdex-idle-residual-long-state/v1",
+                  "runtimeSha": gate.IDLE_PREVIOUS_RUNTIME_SHA, "position": None,
+                  "pending": None, "manualReview": None, "updatedAt": NOW - 1000,
+                  "failures": [{"code": "previous"}]}
+        prior_raw = json.dumps(backup).encode()
+        migrated = {**backup, "runtimeSha": gate.IDLE_RECENT_MONITOR_LINEAGE_SHA, "updatedAt": NOW}
+        meta = SimpleNamespace(st_mode=stat.S_IFREG | 0o600, st_uid=0, st_size=len(prior_raw))
+        stored = Path("/var/lib/disdex/idle-priority/residual-long-state.json")
+        archive = stored.with_name(stored.name + ".before-" + gate.IDLE_RECENT_MONITOR_LINEAGE_SHA)
+        for current, archive_digest, expected_error in (
+            (migrated, hashlib.sha256(prior_raw).hexdigest(), None),
+            ({**migrated, "failures": []}, hashlib.sha256(prior_raw).hexdigest(), "IDLE_STATE_LINEAGE_HISTORY_CHANGED"),
+            (migrated, "f" * 64, "IDLE_RESIDUAL_PREDECESSOR_ARCHIVE_MISMATCH"),
+        ):
+            with (
+                self.subTest(reason=expected_error),
+                mock.patch.object(gate, "IDLE_RESIDUAL_LIVE_STATE_PATH", stored),
+                mock.patch.object(gate, "IDLE_RESIDUAL_F7_ARCHIVE_SHA256", archive_digest, create=True),
+                mock.patch.object(Path, "exists", return_value=True),
+                mock.patch.object(Path, "lstat", return_value=meta),
+                mock.patch.object(gate, "read_json",
+                                  side_effect=lambda path: (backup, prior_raw) if path == archive
+                                  else (current, json.dumps(current).encode())),
+            ):
+                if expected_error:
+                    with self.assertRaisesRegex(ValueError, expected_error):
+                        gate._read_idle_flat_lineage(gate.BUNDLE_SOURCE_SHA, residual=True)
+                else:
+                    actual, _ = gate._read_idle_flat_lineage(gate.BUNDLE_SOURCE_SHA, residual=True)
+                    self.assertEqual(actual, current)
+
     def test_bundle_v4_evidence_probe_binds_the_bundle_and_child(self):
         with mock.patch.object(gate, "_validate_tsx_runtime_for_release", return_value=Path("tsx")), \
              mock.patch.object(gate.subprocess, "run", return_value=SimpleNamespace(
@@ -110,12 +142,12 @@ class Stable4RunnerBundleTests(unittest.TestCase):
         self.assertNotIn("HYPE_TREND_LONG", [entry["runner"] for entry in gate.BUNDLE_ENTRIES])
         self.assertTrue(all(entry["operation"] == entry["runner"] + "_SCOPED_ORDER_ENABLE"
                             for entry in gate.BUNDLE_ENTRIES))
-        self.assertEqual(gate.BUNDLE_SOURCE_SHA, "11aae8ed3f5bad555dd71cb997c27a28b51b8fc3")
+        self.assertEqual(gate.BUNDLE_SOURCE_SHA, "faa64802b343fb8815f99293f9b4084c12cc9233")
         self.assertEqual(gate.BUNDLE_PLAN_SHA256,
-                         "4b526bba0ac059e9e4d7cd07fb90654f6bb37ff79cbacd5a852cf79d41f9f0b6")
+                         "8b113f277bbbac6977b80befa7bbd5f5691bfa649e8e3172a36eea6b656f3c59")
         self.assertTrue(all(entry["sourceSha"] == gate.BUNDLE_SOURCE_SHA for entry in gate.BUNDLE_ENTRIES))
         self.assertTrue(all(entry["planSha256"] ==
-                            "3a186316c0c0fae82c516488599c6f1ef128a685513c781ff6c6e8bd656f4eab"
+                            "86e3aa7f3e3867647b4dd16a73afc7d1f92cb162004627e759ccfb725d1e7042"
                             for entry in gate.BUNDLE_ENTRIES))
 
     def test_idle_monitor_publishes_sha_bound_tick_from_real_cycle(self):
@@ -373,7 +405,7 @@ class Stable4RunnerBundleTests(unittest.TestCase):
 
 
     def test_runner_heartbeat_validation_accepts_fresh_sha_bound_record(self):
-        unit = "disdex-pengu-dual-ls-v2@11aae8ed3f5bad555dd71cb997c27a28b51b8fc3.service"
+        unit = "disdex-pengu-dual-ls-v2@faa64802b343fb8815f99293f9b4084c12cc9233.service"
         value = {
             "schema": "disdex-runner-heartbeat/v1",
             "runnerId": "PENGU_V8",
@@ -397,7 +429,7 @@ class Stable4RunnerBundleTests(unittest.TestCase):
         self.assertEqual(result["heartbeatAt"], NOW - 1_000)
 
     def test_v52_monitor_heartbeat_contract_accepts_native_readonly_schema(self):
-        unit = "disdex-v52-aster-only@11aae8ed3f5bad555dd71cb997c27a28b51b8fc3.service"
+        unit = "disdex-v52-aster-only@faa64802b343fb8815f99293f9b4084c12cc9233.service"
         value = {
             "schema": "disdex-v52-monitor-heartbeat/v1",
             "runnerId": "V52_MONITOR",
@@ -427,7 +459,7 @@ class Stable4RunnerBundleTests(unittest.TestCase):
 
 
     def test_runner_heartbeat_validation_rejects_stale_record(self):
-        unit = "disdex-pengu-dual-ls-v2@11aae8ed3f5bad555dd71cb997c27a28b51b8fc3.service"
+        unit = "disdex-pengu-dual-ls-v2@faa64802b343fb8815f99293f9b4084c12cc9233.service"
         value = {
             "schema": "disdex-runner-heartbeat/v1",
             "runnerId": "PENGU_V8",
@@ -448,7 +480,7 @@ class Stable4RunnerBundleTests(unittest.TestCase):
             )
 
     def test_runner_heartbeat_validation_rejects_stale_last_tick(self):
-        unit = "disdex-idle-priority-short@11aae8ed3f5bad555dd71cb997c27a28b51b8fc3.service"
+        unit = "disdex-idle-priority-short@faa64802b343fb8815f99293f9b4084c12cc9233.service"
         value = {
             "schema": "disdex-runner-heartbeat/v1",
             "runnerId": "IDLE_PRIORITY_SHORT",
@@ -481,7 +513,7 @@ class Stable4RunnerBundleTests(unittest.TestCase):
              mock.patch.object(gate, "validate_runner_heartbeat"), \
              mock.patch.object(gate, "_now_ms", return_value=NOW):
             result = gate.validate_service_runtime_stability(
-                unit="disdex-pengu-dual-ls-v2@11aae8ed3f5bad555dd71cb997c27a28b51b8fc3.service",
+                unit="disdex-pengu-dual-ls-v2@faa64802b343fb8815f99293f9b4084c12cc9233.service",
                 runner="PENGU_V8", source_sha=gate.BUNDLE_SOURCE_SHA,
                 expected_pid=1234, expected_nrestarts=2,
                 sample_count=3, interval_seconds=0, sleep_fn=lambda _seconds: None,
@@ -503,7 +535,7 @@ class Stable4RunnerBundleTests(unittest.TestCase):
              mock.patch.object(gate, "_now_ms", return_value=NOW):
             with self.assertRaisesRegex(ValueError, "RUNNER_RESTART_COUNT_CHANGED"):
                 gate.validate_service_runtime_stability(
-                    unit="disdex-pengu-dual-ls-v2@11aae8ed3f5bad555dd71cb997c27a28b51b8fc3.service",
+                    unit="disdex-pengu-dual-ls-v2@faa64802b343fb8815f99293f9b4084c12cc9233.service",
                     runner="PENGU_V8", source_sha=gate.BUNDLE_SOURCE_SHA,
                     expected_pid=1234, expected_nrestarts=2,
                     sample_count=3, interval_seconds=0, sleep_fn=lambda _seconds: None,
@@ -513,7 +545,7 @@ class Stable4RunnerBundleTests(unittest.TestCase):
     def test_pengu_live_launch_exports_adopted_gross_over_stale_envfile(self):
         _env, command = gate._live_runtime_contract(
             runner="PENGU_V8", source_sha=gate.BUNDLE_SOURCE_SHA,
-            unit="disdex-pengu-dual-ls-v2@11aae8ed3f5bad555dd71cb997c27a28b51b8fc3.service",
+            unit="disdex-pengu-dual-ls-v2@faa64802b343fb8815f99293f9b4084c12cc9233.service",
         )
         self.assertIn("PENGU_DUAL_LS_V2_MAX_GROSS=1.0", command)
         self.assertIn("PENGU_GROSS_CAP=1.0", command)
@@ -710,7 +742,7 @@ class Stable4RunnerBundleTests(unittest.TestCase):
                                capture_output=True, text=True, check=True)
 
 
-    def test_pengu_dropin_grants_only_exact_live_state_directory(self):
+    def test_dropin_grants_only_live_tick_and_named_pengu_state_directories(self):
         for entry in gate.BUNDLE_ENTRIES:
             with self.subTest(runner=entry["runner"]):
                 text = gate.build_dropin(
@@ -719,8 +751,10 @@ class Stable4RunnerBundleTests(unittest.TestCase):
                     overlay_source=Path("/overlay"), base_target=Path("/base"),
                     env_file=Path("/permit.env")).decode()
                 paths = [line for line in text.splitlines() if line.startswith("ReadWritePaths=")]
-                self.assertEqual(paths, ["ReadWritePaths=/var/lib/disdex/pengu-dual-ls-v2"]
-                                 if entry["runner"] == "PENGU_V8" else [])
+                expected = ["ReadWritePaths=/var/lib/disdex/runner-health/ticks"]
+                if entry["runner"] == "PENGU_V8":
+                    expected.insert(0, "ReadWritePaths=/var/lib/disdex/pengu-dual-ls-v2")
+                self.assertEqual(paths, expected)
                 self.assertNotIn("ProtectSystem=false", text)
                 self.assertNotIn("ReadWritePaths=/var/lib/disdex\\n", text)
 

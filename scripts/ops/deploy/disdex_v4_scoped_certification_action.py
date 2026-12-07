@@ -21,6 +21,8 @@ OPERATION = "STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE"
 ROOT_TX = "/var/lib/disdex/unified-deploy/v4-scoped-hold/transactions"
 CANDIDATE_WORKFLOW = ".github/workflows/disdex-owner-goal-candidate-ci.yml"
 PROOF_FILES = ("plan.json", "bundle-plan.json", "route-source-parity.json", "v4-execution-tests.json")
+BIND_FILES = ("disdex_v4_companion_dd.py", "disdex_stable4_live_dd_prepare.py",
+              "disdex_owner_approval.py", "disdex_deployment_contract.py")
 
 
 def require(condition, reason):
@@ -63,6 +65,7 @@ def load_campaign(candidate, control_sha, goal_id, mode):
     execution_digest = hash_bytes(files["plan.json"])
     require(goal.get("ordersEnabled") is False and goal.get("operation") == OPERATION and goal.get("scope") == SCOPE
             and goal.get("executionPlanSha256") == execution_digest, "OWNER_GOAL_PLAN_MISMATCH")
+    require(mode != "bind-dd" or goal.get("runtimeSourceSha") == runtime, "V4_DD_CAMPAIGN_SHA_MISMATCH")
     return runtime, hash_bytes(goal_bytes), execution_digest, files
 
 
@@ -100,7 +103,9 @@ for directory in (packet.parent.parent, packet.parent):
         raise SystemExit('ROOT_PACKET_DIRECTORY_UNTRUSTED')
 packet.mkdir(mode=0o700)
 files = json.load(sys.stdin)
-if set(files) != {'plan.json','bundle-plan.json','route-source-parity.json','v4-execution-tests.json'}:
+proofs = {'plan.json','bundle-plan.json','route-source-parity.json','v4-execution-tests.json'}
+binder = {'disdex_v4_companion_dd.py','disdex_stable4_live_dd_prepare.py','disdex_owner_approval.py','disdex_deployment_contract.py'}
+if set(files) not in (proofs, proofs | binder):
     raise SystemExit('ROOT_PACKET_INVALID')
 for name, encoded in files.items():
     with os.fdopen(os.open(packet / name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600), 'wb') as f:
@@ -138,7 +143,8 @@ def main(env):
     runtime_ci = check(env.get("V4_CERT_RUNTIME_CI_RUN_ID"), r"[0-9]{1,20}", "RUNTIME_CI_ID_INVALID")
     run = check(env.get("GITHUB_RUN_ID"), r"[0-9]{1,20}", "RUN_ID_INVALID")
     attempt = check(env.get("GITHUB_RUN_ATTEMPT"), r"[0-9]{1,8}", "RUN_ATTEMPT_INVALID")
-    mode = check(env.get("V4_CERT_MODE"), r"preflight|publish|arm-refresh", "CERTIFICATE_MODE_INVALID")
+    mode = check(env.get("V4_CERT_MODE"), r"preflight|retire-superseded-refresh|publish|arm-refresh|bind-dd",
+                 "CERTIFICATE_MODE_INVALID")
     port = check(env.get("V4_CERT_VPS_PORT") or "22", r"[0-9]{1,5}", "VPS_PORT_INVALID")
     require(int(port) in range(1, 65536) and env.get("V4_CERT_VPS_HOST") == HOST, "VPS_IDENTITY_MISMATCH")
     runtime, goal_hash, execution_hash, files = load_campaign(Path.cwd() / "owner-plan-candidate", control, goal_id, mode)
@@ -169,6 +175,8 @@ def main(env):
             return subprocess.run(ssh + [shlex.join(argv)], input=data, check=True, timeout=150,
                                   stdout=subprocess.PIPE if capture else None)
 
+        if mode == "bind-dd":
+            files.update((name, Path(__file__).with_name(name).read_bytes()) for name in BIND_FILES)
         remote(["python3", "-c", STAGE_REMOTE, packet], json.dumps({name: base64.b64encode(data).decode()
                for name, data in files.items()}).encode())
         print("V4_SCOPED_CERTIFICATE_PLAN_STAGED", flush=True)
@@ -186,6 +194,17 @@ def main(env):
             require(result.get("candidateSha") == control and result.get("signedPlanSha256") == execution_hash
                     and result.get("ordersEnabled") is False and result.get("runId") == run, "NO_ORDER_OWNER_CLAIM_MISMATCH")
             token = check(result.get("token"), r"[A-Za-z0-9+/]{1,16382}={0,2}", "OWNER_TOKEN_INVALID")
+            if mode == "bind-dd":
+                response = remote(["python3", "-B", packet + "/" + BIND_FILES[0],
+                                   packet_id, runtime, control, goal_id], token.encode("ascii"), capture=True)
+                bound = json.loads(response.stdout)
+                require(bound.get("status") in ("DD_SOURCE_BINDING_CREATED", "EXISTING_DD_BINDING_PRESERVED")
+                        and bound.get("orderAuthority") is False and bound.get("resetsAccounting") is False
+                        and bound.get("runtimeSha", runtime) == runtime and bound.get("runner", "V4") == "V4",
+                        "V4_DD_BINDING_RECEIPT_INVALID")
+                print(f"V4_DD_SOURCE_READY runtime={runtime} ordersEnabled=false", flush=True)
+                finished = True
+                return
             root_mode = "--publish-certificates" if mode == "publish" else "--preflight-readonly"
             reply = remote(["python3", "-c", RUN_REMOTE, packet, runtime, control, packet_id, root_mode],
                            token.encode("ascii"), capture=True)
@@ -196,19 +215,25 @@ def main(env):
                     and all(type(result.get(k)) is int and result[k] == 0 for k in ("ordersSent", "cancelsSent", "positionChangesSent")),
                     "ROOT_CERTIFICATE_RECEIPT_MISMATCH")
             print(f"{expected} runtime={runtime} control={control} ordersEnabled=false", flush=True)
-            if mode == "arm-refresh":
+            if mode in ("arm-refresh", "retire-superseded-refresh"):
                 scheduler = Path(__file__).with_name("disdex_v4_scoped_refresh_schedule.py").read_text(encoding="utf-8")
-                scheduled = remote(["python3", "-c", scheduler, packet, runtime], capture=True)
+                args = ["python3", "-c", scheduler, packet, runtime]
+                if mode == "retire-superseded-refresh":
+                    args.append(mode)
+                scheduled = remote(args, capture=True)
                 receipt = json.loads(scheduled.stdout)
-                require(receipt.get("status") == "V4_SCOPED_REFRESH_SCHEDULE_ACTIVE" and receipt.get("sourceSha") == runtime
+                expected_status = ("V4_SUPERSEDED_REFRESH_RETIRED" if mode == "retire-superseded-refresh"
+                                   else "V4_SCOPED_REFRESH_SCHEDULE_ACTIVE")
+                require(receipt.get("status") == expected_status and receipt.get("sourceSha") == runtime
                         and receipt.get("ordersEnabled") is False
                         and all(type(receipt.get(k)) is int and receipt[k] == 0 for k in ("ordersSent", "cancelsSent", "positionChangesSent")),
                         "V4_REFRESH_SCHEDULER_RECEIPT_MISMATCH")
-                print(f"V4_SCOPED_REFRESH_SCHEDULE_ACTIVE runtime={runtime} ordersEnabled=false", flush=True)
+                print(f"{expected_status} runtime={runtime} ordersEnabled=false", flush=True)
             finished = True
         finally:
             try:
-                remote(["/usr/bin/rm", "-f", "--", packet + "/owner.token"])
+                remote(["/usr/bin/rm", "-f", "--", packet + "/owner.token",
+                        *([packet + "/" + name for name in BIND_FILES] if mode == "bind-dd" else [])])
             finally:
                 if claimed:
                     final = bridge("finish_goal_release", run_id=run, outcome="success" if finished else "failure", final=False)
