@@ -1,6 +1,6 @@
 import copy
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import sys
 import unittest
 from unittest.mock import patch
@@ -38,6 +38,19 @@ class V4IndividualCommitTest(unittest.TestCase):
         self.assertTrue(commit.valid_ready_tick({"status": "no-change", "reason": "V4_NO_SIGNAL"}))
         for status in ("manual-review", "locked", "blocked", "failed"):
             self.assertFalse(commit.valid_ready_tick({"status": status, "reason": "SOME_BLOCKER"}))
+
+    def test_order_launcher_reapplies_the_complete_adopted_gross_contract(self):
+        locations = {"overlay_source": Path("/overlay/common.ts"), "common": Path("/live/common.ts"),
+                     "env": Path("/live/v4.env")}
+        service = f"disdex-v12-v4@{commit.RUNTIME}.service"
+        expected = commit.monitor.adopted_gross_env(commit.RUNNER)
+        with patch.object(commit.gate, "RELEASE_ROOT", PurePosixPath("/home/deploy/disdex-trading/releases")):
+            raw = commit.build_activation_dropin(service, locations).decode()
+        launch = next(line for line in raw.splitlines() if line.startswith("ExecStart=/bin/sh "))
+        for key, value in expected.items():
+            self.assertIn(f"{key}={value}", launch)
+        self.assertIn("V12_V4_ORDERS_ENABLED=true", launch)
+        self.assertIn(f"BindReadOnlyPaths={commit.gate.H48_RUNTIME_EVIDENCE_ROOT}:{commit.gate.H48_PRIVATE_EVIDENCE_ROOT}", raw)
 
     def test_root_requires_the_active_exact_claim_during_order_commit(self):
         now = 1_800_000_000_000
