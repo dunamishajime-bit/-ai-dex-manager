@@ -28,6 +28,8 @@ test("venue reader keeps closed exact bars and refuses gaps or duplicate rows",a
   const valid=async()=>[row(startAt),row(startAt+HOUR)];
   assert.equal((await loadV4Klines(valid,"BTCUSDT","1h",startAt,startAt+2*HOUR)).length,2);
   await assert.rejects(loadV4Klines(async()=>[row(startAt+HOUR)],"BTCUSDT","1h",startAt,startAt+2*HOUR),/BTCUSDT/);
+  const sparse=await loadV4Klines(async()=>[row(startAt+HOUR)],"BTCUSDT","1h",startAt,startAt+2*HOUR,true);
+  assert.deepEqual(sparse.map(bar=>bar.openTs),[startAt+HOUR]);
   await assert.rejects(loadV4Klines(async()=>[row(startAt),row(startAt)],"BTCUSDT","1h",startAt,startAt+2*HOUR),/BTCUSDT/);
 });
 

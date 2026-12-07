@@ -108,23 +108,24 @@ export async function runNativeV4Backtest(params: V4Params, source: V4Run["sourc
   }
 
   async function closeHour(at:number) {
-    const from=at-HOUR, feeds=new Map<string,{trades:V4VenueH1Bar[]; marks:V4VenueH1Bar[]; funding:V4Funding[]}>();
+    const from=at-HOUR, feeds=new Map<string,{trades:V4VenueH1Bar[]; marks:Map<number,V4VenueH1Bar>; funding:V4Funding[]}>();
     for(const id of openTrades.keys()) {
       const symbol=state.legs[id].candidate.symbol;
       if(feeds.has(symbol)) continue;
       const bars=await market.minutes(symbol,from,at);
       const prices=await market.marks(symbol,from,at);
       const funding=(await market.funding(symbol)).filter(row=>row.at>from&&row.at<=at);
-      if([bars,prices].some(rows=>rows.length!==12||rows.some((bar,i)=>bar.openTs!==from+i*V4_M5))) {
+      if(bars.length!==12||bars.some((bar,i)=>bar.openTs!==from+i*V4_M5)) {
         throw Error(`M5の保護決済に必要なデータ欠損 ${symbol} ${new Date(from).toISOString()}`);
       }
       marketHash.update(JSON.stringify([symbol,bars,prices,funding]));
-      feeds.set(symbol,{trades:bars,marks:prices,funding});
+      feeds.set(symbol,{trades:bars,marks:new Map(prices.map(bar=>[bar.openTs,bar])),funding});
     }
     for(let offset=0;offset<12;offset++){
       for(const id of openTrades.keys()) {
         const leg=state.legs[id], feed=feeds.get(leg.candidate.symbol)!;
-        const bar=feed.trades[offset], trigger=feed.marks[offset];
+        const bar=feed.trades[offset], trigger=feed.marks.get(bar.openTs);
+        if(!trigger) throw Error(`市場データ欠損 ${leg.candidate.symbol} 5分マーク価格 ${new Date(bar.openTs).toISOString()}`);
         const long=leg.candidate.effectiveSide==="LONG", stop=residentStop(leg);
         const observedAt=bar.openTs+V4_M5;
         for(const row of feed.funding) {

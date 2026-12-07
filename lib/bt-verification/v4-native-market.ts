@@ -20,7 +20,7 @@ export type V4History = {
   dataRef: string;
 };
 
-export async function loadV4Klines(get: Page, symbol: string, interval: Interval, from: number, to: number) {
+export async function loadV4Klines(get: Page, symbol: string, interval: Interval, from: number, to: number, allowGaps = false) {
   const width = interval === "1h" ? HOUR : V4_M5;
   const bars: MarketBar[] = [];
   for (let begin = from; begin < to;) {
@@ -34,17 +34,20 @@ export async function loadV4Klines(get: Page, symbol: string, interval: Interval
       const code = error instanceof Error && /^[A-Z][A-Z0-9_]{3,90}$/.test(error.message) ? error.message : "PUBLIC_READ_FAILED";
       throw Error(`市場データ取得不可 ${symbol} ${interval} ${new Date(begin).toISOString()} (${code})`);
     }
-    if (!Array.isArray(rows) || rows.length !== (end - begin) / width) {
+    if (!Array.isArray(rows) || (!allowGaps && rows.length !== (end - begin) / width)) {
       throw Error(`市場データ欠損 ${symbol} ${interval} ${new Date(begin).toISOString()}`);
     }
-    for (const [index, raw] of rows.entries()) {
+    let previous=begin-width;
+    for (const raw of rows) {
       const bar = Array.isArray(raw) && raw.length >= 8 ? raw.slice(0, 8).map(Number) : [];
       const [openTs, open, high, low, close, volume, closeTs, quoteVolume] = bar;
-      if (bar.length !== 8 || bar.some(n => !Number.isFinite(n)) || openTs !== begin + index * width ||
+      if (bar.length !== 8 || bar.some(n => !Number.isFinite(n)) || openTs<=previous || openTs<begin || openTs>=end || openTs%width!==0 ||
+          (!allowGaps && openTs!==previous+width) ||
           closeTs !== openTs + width - 1 || low <= 0 || low > Math.min(open, close) ||
           high < Math.max(open, close) || volume < 0 || quoteVolume < 0) {
-        throw Error(`市場データ不整合 ${symbol} ${interval} ${new Date(begin + index * width).toISOString()}`);
+        throw Error(`市場データ不整合 ${symbol} ${interval} ${new Date(begin).toISOString()}`);
       }
+      previous=openTs;
       bars.push({openTs, open, high, low, close, volume, quoteVolume});
     }
     begin = end;
@@ -94,22 +97,27 @@ export function publicV4History(startAt: number, endAt: number, signal: AbortSig
   }
 
   // Retain one M5 window per symbol per feed, fetching only while a leg is open.
-  function cachedMinutes(get:Page): V4History["minutes"] {
+  function cachedMinutes(get:Page,allowGaps=false): V4History["minutes"] {
     const blocks=new Map<string,{start:number;end:number;rows:MarketBar[]}>();
     return async(symbol,from,to)=>{
       let block=blocks.get(symbol);
       if(!block||from<block.start||to>block.end) {
         const end=Math.min(endAt,from+24*HOUR);
-        block={start:from,end,rows:await loadV4Klines(get,symbol,"5m",from,end)};
+        try {
+          block={start:from,end,rows:await loadV4Klines(get,symbol,"5m",from,end,allowGaps)};
+        } catch(error) {
+          if(allowGaps||end===to||!(error instanceof Error)||!/(市場データ欠損|PUBLIC_CLOSED_RANGE_GAP)/.test(error.message)) throw error;
+          block={start:from,end:to,rows:await loadV4Klines(get,symbol,"5m",from,to)};
+        }
         blocks.set(symbol,block);
       }
-      return block.rows.slice((from-block.start)/V4_M5,(to-block.start)/V4_M5);
+      return block.rows.filter(bar=>bar.openTs>=from&&bar.openTs<to);
     };
   }
   const minutes=cachedMinutes(getPage);
   const marks=cachedMinutes((symbol,interval,from,to)=>auxiliary("markPriceKlines",{
     symbol,interval,startTime:String(from),endTime:String(to-1),limit:String((to-from)/V4_M5),
-  },2));
+  },2),true);
 
   const fundingCache=new Map<string,V4Funding[]>();
   async function funding(symbol:string) {
