@@ -226,6 +226,13 @@ def build_activation_dropin(unit, locations):
     return dropin + mount.encode("ascii")
 
 
+def validate_running_hold_path(pid):
+    fields = (Path("/proc") / str(pid) / "environ").read_bytes().split(b"\0")
+    require(all([part for part in fields if part.startswith((key + "=").encode("ascii"))]
+                == [f"{key}={gate.HOLD_PATH.as_posix()}".encode("ascii")] for key in gate.V4_HOLD_PATH_ENV),
+            "V4_CANONICAL_HOLD_PATH_NOT_ACTIVE")
+
+
 def install_order_authority(plan, bundle, members, previous, hold, hold_raw, venue, release_raw, locations,
                             activation, unit, old_unit, pid, control, campaign_sha, run, signed):
     gate.prepare_h48_runtime_evidence()
@@ -264,6 +271,7 @@ def install_order_authority(plan, bundle, members, previous, hold, hold_raw, ven
         state["postActivationPid"] = gate._restart_service_and_wait(unit, pid)
         state["postActivationNRestarts"] = gate._service_runtime_snapshot(unit)["nRestarts"]
         monitor.verify_running_gross_env(unit, RUNNER)
+        validate_running_hold_path(state["postActivationPid"])
         public_key = "owner-approval-public.pem"
         mounted_key = Path(f"/proc/{state['postActivationPid']}/root") / str(gate.H48_PRIVATE_EVIDENCE_ROOT).lstrip("/") / public_key
         require(mounted_key.read_bytes() == (gate.H48_RUNTIME_EVIDENCE_ROOT / public_key).read_bytes(),

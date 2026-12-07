@@ -39,6 +39,13 @@ HOLD_OPERATOR = "disdex-stable4-formal-owner-hold"
 HOLD_STRATEGY = "STABLE4_H48_CUTOVER"
 HOLD_REASON = "STABLE4_RESEARCH_ROLLOUT:e0e4f1d8f22b62e9410188ef6e590a20e31f760f"
 HOLD_PATH = Path("/var/lib/disdex/shared/kill-switch.json")
+V4_HOLD_PATH_ENV = (
+    "DISDEX_SHARED_KILL_SWITCH_FILE",
+    "DISDEX_V13D_V11EQ_V96_KILL_SWITCH_FILE",
+    "DISDEX_V52_ASTER_ONLY_KILL_SWITCH_FILE",
+    "DISDEX_V96_KILL_SWITCH_FILE",
+    "PENGU_DUAL_LS_V2_KILL_SWITCH_FILE",
+)
 PERMIT_ROOT = Path("/etc/disdex/runner-order-enable")
 RELEASE_ROOT = Path("/home/deploy/disdex-trading/releases")
 COMMON_MODULE = "lib/disdex-shared-kill-switch.ts"
@@ -448,6 +455,9 @@ def build_common_kill_switch_overlay(base: bytes, *, runner: str, permit_module_
         if has_options else ""
     )
     allow_expression = "!scopedV52Hold && !scopedPermit" if has_options else "!scopedPermit"
+    blocked = 'new Error(`SHARED_KILL_SWITCH_ACTIVE:${state.reason || "UNSPECIFIED"}`)'
+    if runner == "V12_V4" and "export class SharedKillSwitchActiveError extends Error" in text:
+        blocked = 'new SharedKillSwitchActiveError(state.reason || "UNSPECIFIED")'
     replacement = (
         f"{signature} {{\n"
         "  const state = await readSharedKillSwitch(env);\n"
@@ -463,7 +473,7 @@ def build_common_kill_switch_overlay(base: bytes, *, runner: str, permit_module_
         "    now: Date.now(),\n"
         "  });\n"
         f"{scoped_v52}"
-        f'  if (state.active && {allow_expression}) throw new Error(`SHARED_KILL_SWITCH_ACTIVE:${{state.reason || "UNSPECIFIED"}}`);\n'
+        f"  if (state.active && {allow_expression}) throw {blocked};\n"
         "  return state;\n"
         "}"
     )
@@ -805,6 +815,7 @@ def _live_runtime_contract(*, runner: str, source_sha: str, unit: str,
             "Environment=V12_DYNAMIC_GROSS_CAP=2.0",
             "Environment=V12_GROSS_CAP=2.0",
             "Environment=PENGU_GROSS_CAP=1.0",
+            *(f"Environment={key}={HOLD_PATH.as_posix()}" for key in V4_HOLD_PATH_ENV),
         ]
         command = f"{release}/node_modules/.bin/tsx scripts/v12-v4-production-runner.ts --daemon"
     elif runner == "PENGU_V8":
