@@ -79,12 +79,13 @@ export class H48Stop8RetirementCoordinator {
       sourceSha:d.sourceSha,planSha256:d.planSha256,
       positionId:stop.positionId,lease:d.lease,now:now(),
     });
+    const preparedAt=now();
     const before=await d.readSignedVenue(),time=now();
     const orderState=checkFlatOwnedStop(stop,before,time);
     const original:H48Stop8Retirement={
       schema:RETIRE_SCHEMA,sourceSha:d.sourceSha,planSha256:d.planSha256,
       positionId:stop.positionId,stopClientOrderId:stop.stopClientOrderId,
-      phase:"PREPARED",preparedAt:time,submittedAt:null,confirmedAt:null,
+      phase:"PREPARED",preparedAt,submittedAt:null,confirmedAt:null,
     };
     // New journal wx-only. A previous PREPARED/SUBMITTED attempt cannot
     // be reset or silently retried by calling retireOnce again.
