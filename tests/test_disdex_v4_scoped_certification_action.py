@@ -148,6 +148,41 @@ class ScopedCertificationWorkflowTests(unittest.TestCase):
             self.assertFalse(receipt["ordersEnabled"])
             self.assertEqual(receipt["ordersSent"], 0)
 
+    def test_masked_predecessor_can_keep_the_existing_bundle_and_permit(self):
+        old = "c" * 40
+        bundle = "a" * 64
+        child = "b" * 64
+        hold = "d" * 64
+        approval = "8f987580-4c83-4838-b18f-92c4c2f256bf"
+        binding = {"bundlePlanSha256": bundle, "runnerPlanSha256": child, "killSwitchSha256": hold}
+        plan = {"schema": "disdex-v4-scoped-hold-issuance-plan/v3"}
+        permit = SCHEDULE.PERMIT_ROOT / "V12_V4" / (old + ".order-enable.json")
+        activation = SCHEDULE.PERMIT_ROOT / "bundles" / (bundle + ".active.json")
+        old_unit = f"disdex-v12-v4@{old}.service"
+        records = {
+            permit: json.dumps({"schema": "disdex-runner-scoped-order-permit/v2", "approvedSha": old,
+                                "runner": "V12_V4", "scope": "V12_V4", "planSha256": child,
+                                "approvalId": approval, "bundleActivationPlanSha256": bundle,
+                                "killSwitchSha256": hold, "ordersEnabled": True}).encode(),
+            activation: json.dumps({"schema": "disdex-runner-bundle-activation/v1", "executionPlanSha256": bundle,
+                                    "killSwitchSha256": hold, "approvalId": approval, "active": True,
+                                    "runners": [{"runner": "V12_V4", "sourceSha": old, "planSha256": child},
+                                                {"runner": "PENGU_V8", "sourceSha": old, "planSha256": child}]}).encode(),
+        }
+        def unit_property(*args):
+            return {"MainPID": "0", "UnitFileState": "masked", "LoadState": "masked"}[args[3]]
+        with patch.object(Path, "exists", lambda path: path in records), \
+             patch.object(Path, "is_symlink", return_value=False), \
+             patch.object(SCHEDULE, "root_file", side_effect=records.__getitem__), \
+             patch.object(SCHEDULE, "ctl", side_effect=unit_property), \
+             patch.object(SCHEDULE, "assert_root_mask") as verify_mask:
+            self.assertEqual(SCHEDULE.retiring_authority(old, old_unit, binding, plan), records)
+            verify_mask.assert_called_once_with(old_unit)
+            with self.assertRaisesRegex(ValueError, "ORDER_AUTHORITY_PRESENT"):
+                SCHEDULE.retiring_authority(old, old_unit, binding, {})
+            with self.assertRaisesRegex(ValueError, "OLD_AUTHORITY_MISMATCH"):
+                SCHEDULE.retiring_authority(old, old_unit, {**binding, "runnerPlanSha256": "e" * 64}, plan)
+
 
 if __name__ == "__main__":
     unittest.main()

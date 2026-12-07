@@ -18,6 +18,7 @@ HOLD = Path("/var/lib/disdex/shared/kill-switch.json")
 EVIDENCE = Path("/etc/disdex/v12-v4-evidence")
 CERTIFICATE = Path("/etc/disdex/v12-v4-production-certification.json")
 SYSTEMD = Path("/etc/systemd/system")
+PERMIT_ROOT = Path("/etc/disdex/runner-order-enable")
 
 
 def require(condition, reason):
@@ -63,6 +64,50 @@ def ctl(*args):
     return subprocess.check_output(["/usr/bin/systemctl", *args], text=True, timeout=100, stderr=subprocess.PIPE).strip()
 
 
+def assert_root_mask(unit):
+    path = SYSTEMD / unit
+    metadata = path.lstat()
+    require(stat.S_ISLNK(metadata.st_mode) and metadata.st_uid == 0 and os.readlink(path) == "/dev/null"
+            and ctl("show", unit, "-p", "LoadState", "--value") == "masked"
+            and ctl("show", unit, "-p", "UnitFileState", "--value") == "masked"
+            and ctl("show", unit, "-p", "MainPID", "--value") == "0",
+            "V4_RETIRE_REFRESH_OLD_RUNNER_NOT_ROOT_MASKED")
+
+
+def authority_paths(source, binding):
+    bundle = binding.get("bundlePlanSha256", "")
+    require(re.fullmatch(r"[a-f0-9]{64}", bundle), "V4_RETIRE_REFRESH_BUNDLE_INVALID")
+    return (PERMIT_ROOT / "V12_V4" / (source + ".order-enable.json"),
+            PERMIT_ROOT / "bundles" / (bundle + ".active.json"))
+
+
+def retiring_authority(source, unit, binding, plan):
+    permit_path, bundle_path = authority_paths(source, binding)
+    if not any(path.exists() or path.is_symlink() for path in (permit_path, bundle_path)):
+        return {}
+    # The previous activation is still used by the other five Runners. Only
+    # retire this timer when Root has already made the old V4 unit unstartable.
+    require(plan.get("schema") == "disdex-v4-scoped-hold-issuance-plan/v3",
+            "V4_RETIRE_REFRESH_ORDER_AUTHORITY_PRESENT")
+    assert_root_mask(unit)
+    saved = {path: root_file(path) for path in (permit_path, bundle_path)}
+    permit, activation = (json.loads(saved[path]) for path in (permit_path, bundle_path))
+    child = binding.get("runnerPlanSha256")
+    bundle = binding["bundlePlanSha256"]
+    hold = binding["killSwitchSha256"]
+    require(permit.get("schema") == "disdex-runner-scoped-order-permit/v2"
+            and permit.get("approvedSha") == source and permit.get("runner") == permit.get("scope") == "V12_V4"
+            and permit.get("ordersEnabled") is True and permit.get("planSha256") == child
+            and permit.get("bundleActivationPlanSha256") == bundle
+            and activation.get("schema") == "disdex-runner-bundle-activation/v1"
+            and activation.get("active") is True and activation.get("executionPlanSha256") == bundle
+            and permit.get("killSwitchSha256") == activation.get("killSwitchSha256") == hold
+            and isinstance(permit.get("approvalId"), str) and permit["approvalId"] == activation.get("approvalId")
+            and {"runner": "V12_V4", "sourceSha": source, "planSha256": child} in activation.get("runners", []),
+            "V4_RETIRE_REFRESH_OLD_AUTHORITY_MISMATCH")
+    return saved
+
+
 def retire_superseded_refresh(runtime, plan, certificate):
     """Drain the retired monitor's evidence writer before signing new predecessor bytes."""
     old = certificate.get("approvedSha")
@@ -79,15 +124,11 @@ def retire_superseded_refresh(runtime, plan, certificate):
             and hold.get("active") is True
             and sha(hold_raw) == prior_binding.get("killSwitchSha256") == next_binding.get("killSwitchSha256"),
             "V4_RETIRE_REFRESH_SOURCE_OR_HOLD_MISMATCH")
-    permit_root = Path("/etc/disdex/runner-order-enable")
-    for source, binding in ((old, prior_binding), (runtime, next_binding)):
-        bundle = binding.get("bundlePlanSha256", "")
-        require(re.fullmatch(r"[a-f0-9]{64}", bundle), "V4_RETIRE_REFRESH_BUNDLE_INVALID")
-        paths = (permit_root / "V12_V4" / (source + ".order-enable.json"),
-                 permit_root / "bundles" / (bundle + ".active.json"))
-        require(not any(p.exists() or p.is_symlink() for p in paths), "V4_RETIRE_REFRESH_ORDER_AUTHORITY_PRESENT")
+    require(not any(path.exists() or path.is_symlink() for path in authority_paths(runtime, next_binding)),
+            "V4_RETIRE_REFRESH_ORDER_AUTHORITY_PRESENT")
     old_runner = f"disdex-v12-v4@{old}.service"
     new_runner = f"disdex-v12-v4@{runtime}.service"
+    old_authority = retiring_authority(old, old_runner, prior_binding, plan)
     require(ctl("show", old_runner, "-p", "MainPID", "--value") == "0",
             "V4_RETIRE_REFRESH_OLD_RUNNER_STILL_ACTIVE")
     pid = ctl("show", new_runner, "-p", "MainPID", "--value")
@@ -109,7 +150,8 @@ def retire_superseded_refresh(runtime, plan, certificate):
                 and not ctl("show", unit, "-p", "DropInPaths", "--value")
                 and root_file(SYSTEMD / unit) == installed_bytes(root_file(original / template)),
                 "V4_RETIRE_REFRESH_EFFECTIVE_UNIT_UNTRUSTED")
-    require(ctl("show", new_runner, "-p", "MainPID", "--value") == pid and root_file(HOLD, (0, 1000)) == hold_raw,
+    require(ctl("show", new_runner, "-p", "MainPID", "--value") == pid and root_file(HOLD, (0, 1000)) == hold_raw
+            and retiring_authority(old, old_runner, prior_binding, plan) == old_authority,
             "V4_RETIRE_REFRESH_TARGET_CHANGED")
     ctl("disable", "--now", timer)
     deadline = time.monotonic() + 55
@@ -117,7 +159,9 @@ def retire_superseded_refresh(runtime, plan, certificate):
         require(time.monotonic() < deadline, "V4_RETIRE_REFRESH_DRAIN_TIMEOUT")
         time.sleep(1)
     require(ctl("show", timer, "-p", "ActiveState", "--value") == "inactive"
-            and root_file(HOLD, (0, 1000)) == hold_raw, "V4_RETIRE_REFRESH_READBACK_FAILED")
+            and root_file(HOLD, (0, 1000)) == hold_raw
+            and retiring_authority(old, old_runner, prior_binding, plan) == old_authority,
+            "V4_RETIRE_REFRESH_READBACK_FAILED")
     print(json.dumps({"status":"V4_SUPERSEDED_REFRESH_RETIRED","sourceSha":runtime,"retiredSourceSha":old,
                       "ordersEnabled":False,"ordersSent":0,"cancelsSent":0,"positionChangesSent":0}))
 
