@@ -1,0 +1,77 @@
+name: DisDex mixed Runner observation
+
+on:
+  pull_request:
+    paths: &observation_paths
+      - '.github/workflows/disdex-mixed-runner-observation.yml'
+      - 'scripts/ops/root/disdex-mixed-runner-observation.py'
+      - 'scripts/ops/deploy/disdex_mixed_observation_install.sh'
+      - 'tests/test_disdex_mixed_runner_observation.py'
+  push:
+    branches: [master]
+    paths: *observation_paths
+  workflow_dispatch:
+    inputs:
+      mode:
+        required: true
+        type: choice
+        options: [preflight, apply]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.event_name == 'workflow_dispatch' && 'disdex-unified-production' || format('mixed-observation-check-{0}', github.ref) }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -B -m unittest discover -s tests -p test_disdex_mixed_runner_observation.py -v
+          bash -n scripts/ops/deploy/disdex_mixed_observation_install.sh
+
+  deploy:
+    needs: check
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'dunamishajime-bit/-ai-dex-manager' &&
+      github.actor == 'dunamishajime-bit' && github.ref == 'refs/heads/master'
+    environment: disdex-production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Apply the monitored-service scope
+        shell: bash
+        env:
+          MODE: ${{ inputs.mode }}
+          SSH_HOST: ${{ secrets.DISDEX_VPS_SSH_HOST }}
+          SSH_ROOT_KEY: ${{ secrets.DISDEX_VPS_ROOT_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.DISDEX_VPS_KNOWN_HOSTS }}
+          SSH_PORT: ${{ vars.DISDEX_VPS_SSH_PORT }}
+        run: |
+          set -Eeuo pipefail
+          [[ "$MODE" == preflight || "$MODE" == apply ]]
+          [[ "$GITHUB_RUN_ID" =~ ^[0-9]+$ && "$SSH_HOST" == professional-dismanager.net ]]
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          work=$(mktemp -d "$RUNNER_TEMP/mixed-observation.XXXXXXXX")
+          umask 077
+          printf '%s\n' "$SSH_ROOT_KEY" | tr -d '\r' > "$work/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" | tr -d '\r' > "$work/known_hosts"
+          port=${SSH_PORT:-22}
+          ssh_opts=(-i "$work/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$work/known_hosts" -o ConnectTimeout=12)
+          host="root@$SSH_HOST"
+          stage="/var/lib/disdex/unified-deploy/mixed-observation/$GITHUB_RUN_ID"
+          program=scripts/ops/root/disdex-mixed-runner-observation.py
+          digest=$(sha256sum "$program" | cut -d ' ' -f 1)
+          ssh -T "${ssh_opts[@]}" -p "$port" "$host" "install -d -o root -g root -m 0700 '$stage'"
+          scp "${ssh_opts[@]}" -P "$port" "$program" "$host:$stage/"
+          ssh -T "${ssh_opts[@]}" -p "$port" "$host" "bash -s -- '$stage' '$GITHUB_SHA' '$digest' '$MODE'" \
+            < scripts/ops/deploy/disdex_mixed_observation_install.sh
