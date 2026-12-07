@@ -23,6 +23,8 @@ CANDIDATE_WORKFLOW = ".github/workflows/disdex-owner-goal-candidate-ci.yml"
 PROOF_FILES = ("plan.json", "bundle-plan.json", "route-source-parity.json", "v4-execution-tests.json")
 BIND_FILES = ("disdex_v4_companion_dd.py", "disdex_stable4_live_dd_prepare.py",
               "disdex_owner_approval.py", "disdex_deployment_contract.py")
+MONITOR_FILES = BIND_FILES + ("disdex_v4_companion_monitor.py", "disdex_stable4_dd30_monitor_cutover.py",
+                             "disdex_runner_scoped_order_enable.py")
 
 
 def require(condition, reason):
@@ -46,7 +48,7 @@ def read_regular(path):
 
 
 def is_monitor_binding_goal(mode, goal):
-    return (mode == "bind-dd" and goal.get("kind") == "RESTORE_RUNNER_LIVE"
+    return (mode in ("bind-dd", "prepare-monitor") and goal.get("kind") == "RESTORE_RUNNER_LIVE"
             and goal.get("operation") == "ALL_RUNNERS_LIVE_RESTORE"
             and goal.get("scope") == goal.get("subject") == "FULL_PROJECT"
             and goal.get("ordersEnabled") is False)
@@ -63,6 +65,7 @@ def load_campaign(candidate, control_sha, goal_id, mode):
     require(plan.get("ordersEnabled") is False and plan.get("schema") in (
         "disdex-v4-scoped-hold-issuance-plan/v1", "disdex-v4-scoped-hold-issuance-plan/v2"), "NOT_A_CERTIFICATE_ONLY_PLAN")
     require(mode != "publish" or plan["schema"].endswith("/v2"), "SIGNED_PREDECESSORS_REQUIRED")
+    require((mode == "prepare-monitor") == ("monitorPreparation" in plan), "V4_MONITOR_PLAN_MODE_MISMATCH")
     binding = plan.get("scopedHold", {})
     require(binding.get("bundlePlanSha256") == hash_bytes(files["bundle-plan.json"]), "BUNDLE_CONTENT_DIGEST_MISMATCH")
     static = plan.get("staticEvidenceSha256", {})
@@ -71,10 +74,11 @@ def load_campaign(candidate, control_sha, goal_id, mode):
     goal = json.loads(goal_bytes)
     execution_digest = hash_bytes(files["plan.json"])
     require(goal.get("ordersEnabled") is False
-            and ((goal.get("operation") == OPERATION and goal.get("scope") == SCOPE)
+            and ((mode != "prepare-monitor" and goal.get("operation") == OPERATION and goal.get("scope") == SCOPE)
                  or is_monitor_binding_goal(mode, goal))
             and goal.get("executionPlanSha256") == execution_digest, "OWNER_GOAL_PLAN_MISMATCH")
-    require(mode != "bind-dd" or goal.get("runtimeSourceSha") == runtime, "V4_DD_CAMPAIGN_SHA_MISMATCH")
+    require(mode not in ("bind-dd", "prepare-monitor") or goal.get("runtimeSourceSha") == runtime,
+            "V4_DD_CAMPAIGN_SHA_MISMATCH")
     return runtime, hash_bytes(goal_bytes), execution_digest, files
 
 
@@ -114,7 +118,8 @@ packet.mkdir(mode=0o700)
 files = json.load(sys.stdin)
 proofs = {'plan.json','bundle-plan.json','route-source-parity.json','v4-execution-tests.json'}
 binder = {'disdex_v4_companion_dd.py','disdex_stable4_live_dd_prepare.py','disdex_owner_approval.py','disdex_deployment_contract.py'}
-if set(files) not in (proofs, proofs | binder):
+monitor = binder | {'disdex_v4_companion_monitor.py','disdex_stable4_dd30_monitor_cutover.py','disdex_runner_scoped_order_enable.py'}
+if set(files) not in (proofs, proofs | binder, proofs | monitor):
     raise SystemExit('ROOT_PACKET_INVALID')
 for name, encoded in files.items():
     with os.fdopen(os.open(packet / name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600), 'wb') as f:
@@ -152,7 +157,7 @@ def main(env):
     runtime_ci = check(env.get("V4_CERT_RUNTIME_CI_RUN_ID"), r"[0-9]{1,20}", "RUNTIME_CI_ID_INVALID")
     run = check(env.get("GITHUB_RUN_ID"), r"[0-9]{1,20}", "RUN_ID_INVALID")
     attempt = check(env.get("GITHUB_RUN_ATTEMPT"), r"[0-9]{1,8}", "RUN_ATTEMPT_INVALID")
-    mode = check(env.get("V4_CERT_MODE"), r"preflight|retire-superseded-refresh|publish|arm-refresh|bind-dd",
+    mode = check(env.get("V4_CERT_MODE"), r"preflight|retire-superseded-refresh|publish|arm-refresh|bind-dd|prepare-monitor",
                  "CERTIFICATE_MODE_INVALID")
     port = check(env.get("V4_CERT_VPS_PORT") or "22", r"[0-9]{1,5}", "VPS_PORT_INVALID")
     require(int(port) in range(1, 65536) and env.get("V4_CERT_VPS_HOST") == HOST, "VPS_IDENTITY_MISMATCH")
@@ -169,7 +174,8 @@ def main(env):
 
     goal_record = bridge("get_goal_status")["approval"]
     goal = goal_record.get("goal", {})
-    require(((goal.get("operation") == OPERATION and goal.get("scope") == SCOPE and goal.get("ordersEnabled") is True)
+    require(((mode != "prepare-monitor" and goal.get("operation") == OPERATION
+              and goal.get("scope") == SCOPE and goal.get("ordersEnabled") is True)
              or is_monitor_binding_goal(mode, goal))
             and goal_record.get("status") in ("APPROVED", "DISPATCHED", "REDEEMED"), "OWNER_PURPOSE_NOT_APPROVED")
     require(not goal_record.get("goalActiveClaim"), "OWNER_PURPOSE_HAS_ACTIVE_CLAIM")
@@ -181,12 +187,12 @@ def main(env):
                "-o", "StrictHostKeyChecking=yes", "-o", "UserKnownHostsFile=" + work + "/known_hosts",
                "-o", "ConnectTimeout=12", "-p", port, "root@" + HOST]
 
-        def remote(argv, data=None, capture=False):
-            return subprocess.run(ssh + [shlex.join(argv)], input=data, check=True, timeout=150,
+        def remote(argv, data=None, capture=False, timeout=150):
+            return subprocess.run(ssh + [shlex.join(argv)], input=data, check=True, timeout=timeout,
                                   stdout=subprocess.PIPE if capture else None)
 
-        if mode == "bind-dd":
-            files.update((name, Path(__file__).with_name(name).read_bytes()) for name in BIND_FILES)
+        executable_files = MONITOR_FILES if mode == "prepare-monitor" else BIND_FILES if mode == "bind-dd" else ()
+        files.update((name, Path(__file__).with_name(name).read_bytes()) for name in executable_files)
         remote(["python3", "-c", STAGE_REMOTE, packet], json.dumps({name: base64.b64encode(data).decode()
                for name, data in files.items()}).encode())
         print("V4_SCOPED_CERTIFICATE_PLAN_STAGED", flush=True)
@@ -204,6 +210,18 @@ def main(env):
             require(result.get("candidateSha") == control and result.get("signedPlanSha256") == execution_hash
                     and result.get("ordersEnabled") is False and result.get("runId") == run, "NO_ORDER_OWNER_CLAIM_MISMATCH")
             token = check(result.get("token"), r"[A-Za-z0-9+/]{1,16382}={0,2}", "OWNER_TOKEN_INVALID")
+            if mode == "prepare-monitor":
+                response = remote(["python3", "-B", packet + "/disdex_v4_companion_monitor.py",
+                                   packet_id, runtime, control], token.encode("ascii"), capture=True, timeout=720)
+                receipt = json.loads(response.stdout)
+                require(receipt.get("status") == "V4_COMPANION_MONITOR_ACTIVE" and receipt.get("sourceSha") == runtime
+                        and receipt.get("ordersEnabled") is False and receipt.get("monitorCycles") == 3
+                        and all(type(receipt.get(k)) is int and receipt[k] == 0
+                                for k in ("ordersSent", "cancelsSent", "positionChangesSent")),
+                        "V4_COMPANION_MONITOR_RECEIPT_INVALID")
+                print(f"V4_COMPANION_MONITOR_ACTIVE runtime={runtime} cycles=3 ordersEnabled=false", flush=True)
+                finished = True
+                return
             if mode == "bind-dd":
                 response = remote(["python3", "-B", packet + "/" + BIND_FILES[0],
                                    packet_id, runtime, control, goal_id, goal["scope"]], token.encode("ascii"), capture=True)
@@ -243,7 +261,7 @@ def main(env):
         finally:
             try:
                 remote(["/usr/bin/rm", "-f", "--", packet + "/owner.token",
-                        *([packet + "/" + name for name in BIND_FILES] if mode == "bind-dd" else [])])
+                        *[packet + "/" + name for name in executable_files]])
             finally:
                 if claimed:
                     final = bridge("finish_goal_release", run_id=run, outcome="success" if finished else "failure", final=False)

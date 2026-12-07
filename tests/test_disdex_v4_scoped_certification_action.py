@@ -23,6 +23,8 @@ class ScopedCertificationWorkflowTests(unittest.TestCase):
         goal = {"kind": "RESTORE_RUNNER_LIVE", "operation": "ALL_RUNNERS_LIVE_RESTORE",
                 "scope": "FULL_PROJECT", "subject": "FULL_PROJECT", "ordersEnabled": False}
         self.assertTrue(MOD.is_monitor_binding_goal("bind-dd", goal))
+        self.assertTrue(MOD.is_monitor_binding_goal("prepare-monitor", goal))
+        self.assertFalse(MOD.is_monitor_binding_goal("prepare-monitor", {**goal, "ordersEnabled": True}))
         for mode in ("publish", "preflight", "arm-refresh"):
             self.assertFalse(MOD.is_monitor_binding_goal(mode, goal))
         self.assertFalse(MOD.is_monitor_binding_goal("bind-dd", {**goal, "ordersEnabled": True}))
