@@ -1,0 +1,39 @@
+import copy
+import json
+from pathlib import Path
+import sys
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/ops/deploy"))
+import disdex_v4_individual_order_commit as commit
+
+
+class V4IndividualCommitTest(unittest.TestCase):
+    def setUp(self):
+        self.old = [{"runner": row["runner"], "sourceSha": row["sourceSha"], "planSha256": row["planSha256"]}
+                    for row in commit.gate.BUNDLE_ENTRIES]
+        self.new = [{**row, "sourceSha": commit.RUNTIME, "planSha256": "d" * 64}
+                    if row["runner"] == commit.RUNNER else row.copy() for row in self.old]
+        self.bundle = {"scope": "STABLE4_SCOPED_RUNNERS", "sourceSha": commit.RUNTIME,
+                       "ordersEnabled": True, "schema": "STABLE4_RUNNER_BUNDLE_MANIFEST_V1",
+                       "operation": "STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE",
+                       "safety": {"globalHold": "must_remain_active", "residentStop": "preserve",
+                                  "h48": "separate_exact_scope"}, "runners": self.new}
+
+    def test_activation_commits_one_changed_runner(self):
+        plan = {"bundlePlanSha256": "b" * 64, "runnerPlanSha256": "d" * 64,
+                "killSwitchSha256": "e" * 64}
+        before = copy.deepcopy(self.old)
+        members = commit.bound_members(self.bundle, self.old, plan)
+        self.assertEqual(members, self.new)
+        self.assertEqual(self.old, before)
+        for name in ("QUALITY102_CAUSAL_V1", "FET_BRK48_RESIDUAL", "V12_V4"):
+            changed = copy.deepcopy(self.bundle)
+            next(row for row in changed["runners"] if row["runner"] == name)["sourceSha"] = "f" * 40
+            with self.assertRaisesRegex(ValueError, "V4_ORDER_BUNDLE_MEMBER_MISMATCH"):
+                commit.bound_members(changed, self.old, plan)
+
+    def test_v4_needs_a_real_healthy_cycle_before_commit(self):
+        self.assertTrue(commit.valid_ready_tick({"status": "no-change", "reason": "V4_NO_SIGNAL"}))
+        for status in ("manual-review", "locked", "blocked", "failed"):
+            self.assertFalse(commit.valid_ready_tick({"status": status, "reason": "SOME_BLOCKER"}))

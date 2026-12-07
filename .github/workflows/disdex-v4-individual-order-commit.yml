@@ -1,0 +1,79 @@
+name: DisDex V4 individual order permission
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/disdex-v4-individual-order-commit.yml'
+      - 'scripts/ops/deploy/disdex_v4_individual_order_*.py'
+      - 'scripts/ops/deploy/disdex_runner_scoped_order_enable.py'
+      - 'tests/test_disdex_v4_individual_order_commit.py'
+  workflow_dispatch:
+    inputs:
+      candidate_sha:
+        description: Exact V4-only order plan candidate
+        required: true
+      ci_run_id:
+        description: Successful Owner Goal Candidate CI for the plan
+        required: true
+      runtime_ci_run_id:
+        description: Successful Owner Goal Candidate CI for the immutable V4 runtime
+        required: true
+      mode:
+        description: Read-only preflight or signed V4-only activation
+        type: choice
+        options: [preflight, execute]
+        default: preflight
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('disdex-v4-order-contract-{0}', github.event.pull_request.number) || 'disdex-unified-production' }}
+  cancel-in-progress: false
+
+jobs:
+  contract:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          python3 -B -m unittest discover -s tests -p 'test_disdex_v4_*.py' -v
+          python3 -B -m unittest scripts/ops/test_disdex_runner_scoped_order_enable.py scripts/ops/test_disdex_stable4_runner_bundle.py
+
+  v4:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'dunamishajime-bit/-ai-dex-manager' &&
+      github.ref == 'refs/heads/master' &&
+      github.actor == 'dunamishajime-bit'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 13
+    environment:
+      name: disdex-production
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ inputs.candidate_sha }}
+          path: owner-plan-candidate
+          persist-credentials: false
+      - name: Validate the exact V4-only plan and Owner authority
+        env:
+          V4_ORDER_CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+          V4_ORDER_CI_RUN_ID: ${{ inputs.ci_run_id }}
+          V4_ORDER_RUNTIME_CI_RUN_ID: ${{ inputs.runtime_ci_run_id }}
+          V4_ORDER_MODE: ${{ inputs.mode }}
+          GITHUB_TOKEN: ${{ github.token }}
+          DISDEX_OWNER_BRIDGE: ${{ secrets.DISDEX_HP_APPROVAL_BRIDGE_SECRET }}
+          DISDEX_VPS_HOST: ${{ secrets.DISDEX_VPS_SSH_HOST }}
+          DISDEX_VPS_KEY: ${{ secrets.DISDEX_VPS_ROOT_PRIVATE_KEY }}
+          DISDEX_VPS_KNOWN_HOSTS: ${{ secrets.DISDEX_VPS_KNOWN_HOSTS }}
+          DISDEX_VPS_PORT: ${{ vars.DISDEX_VPS_SSH_PORT }}
+        run: python3 -B scripts/ops/deploy/disdex_v4_individual_order_action.py
