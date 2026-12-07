@@ -1,0 +1,88 @@
+name: DisDex HP VPS data link deploy
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/disdex-hp-vps-data-link-deploy.yml'
+      - 'scripts/ops/deploy/disdex_hp_data_artifact_install.sh'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Inspect or install the exact reviewed PR 831 artifact
+        type: choice
+        options: [preflight, apply]
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('disdex-hp-data-link-check-{0}', github.event.pull_request.number) || 'disdex-unified-production' }}
+  cancel-in-progress: false
+
+jobs:
+  contract:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: bash -n scripts/ops/deploy/disdex_hp_data_artifact_install.sh
+
+  deploy:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'dunamishajime-bit/-ai-dex-manager' &&
+      github.actor == 'dunamishajime-bit' && github.ref == 'refs/heads/master'
+    environment: disdex-production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ARTIFACT_ID: '16030186760'
+      ARTIFACT_RUN: '47750000118'
+      SOURCE_SHA: 3c9077d20b310eba64f775f56f330d1237f9dfee
+      ARTIFACT_SHA256: aae5bf6a240fe3d896bb45c9148d684e6e775b23ae7ba77475243b71db869c56
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Validate and install the exact data-only release
+        env:
+          MODE: ${{ inputs.mode }}
+          SSH_HOST: ${{ secrets.DISDEX_VPS_SSH_HOST }}
+          SSH_ROOT_KEY: ${{ secrets.DISDEX_VPS_ROOT_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.DISDEX_VPS_KNOWN_HOSTS }}
+          SSH_PORT: ${{ vars.DISDEX_VPS_SSH_PORT }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          [[ "$MODE" == preflight || "$MODE" == apply ]]
+          [[ "$GITHUB_RUN_ID" =~ ^[0-9]+$ && "$SSH_HOST" == professional-dismanager.net ]]
+          bash -n scripts/ops/deploy/disdex_hp_data_artifact_install.sh
+          work=$(mktemp -d "$RUNNER_TEMP/hp-data.XXXXXXXX")
+          mkdir "$work/artifact"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ARTIFACT_RUN" \
+            --jq '[.head_sha,.status,.conclusion,.path]|@tsv' > "$work/run"
+          IFS=$'\t' read -r head status result workflow < "$work/run"
+          [[ "$head" == "$SOURCE_SHA" && "$status" == completed && "$result" == success ]]
+          [[ "$workflow" == .github/workflows/disdex-hp-vps-data-link-ci.yml ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID" \
+            --jq '[.workflow_run.id,.workflow_run.head_sha,.digest,.expired]|@tsv' > "$work/meta"
+          IFS=$'\t' read -r run sha digest expired < "$work/meta"
+          [[ "$run" == "$ARTIFACT_RUN" && "$sha" == "$SOURCE_SHA" && "$digest" == "sha256:$ARTIFACT_SHA256" && "$expired" == false ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip" > "$work/artifact.zip"
+          (cd "$work"; printf '%s  artifact.zip\n' "$ARTIFACT_SHA256" | sha256sum -c -)
+          unzip -q "$work/artifact.zip" -d "$work/artifact"
+          umask 077
+          printf '%s\n' "$SSH_ROOT_KEY" | tr -d '\r' > "$work/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" | tr -d '\r' > "$work/known_hosts"
+          port=${SSH_PORT:-22}
+          ssh_opts=(-i "$work/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$work/known_hosts" -o ConnectTimeout=12)
+          host="root@$SSH_HOST"
+          stage="/var/lib/disdex/unified-deploy/hp-data-link/$GITHUB_RUN_ID"
+          ssh -T "${ssh_opts[@]}" -p "$port" "$host" "install -d -o root -g root -m 0700 '$stage'"
+          scp "${ssh_opts[@]}" -P "$port" "$work/artifact/"hp-data-{runtime.tgz,runtime.sha256,link-manifest.json} "$host:$stage/"
+          ssh -T "${ssh_opts[@]}" -p "$port" "$host" "bash -s -- '$stage' '$MODE'" < scripts/ops/deploy/disdex_hp_data_artifact_install.sh
