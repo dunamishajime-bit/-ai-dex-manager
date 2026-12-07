@@ -77,6 +77,28 @@ FANFARE_FILES = {
 }
 
 
+HISTORY_DETAIL_BASELINE = "09d330a789bf70619528fad91d41f5041864cfbe"
+HISTORY_DETAIL_COMPONENTS = {
+    "app/decision-status/hype/page.tsx",
+    "components/features/FetGatePanel.tsx",
+    "components/features/HypeDecisionPanel.tsx",
+}
+HISTORY_DETAIL_FILES = HISTORY_DETAIL_COMPONENTS | {
+    "app/api/system/fet-gates/route.ts",
+    "app/api/system/hype-status/route.ts",
+    "lib/disdex-aster-trade-history-sync.ts",
+    "lib/hp-order-availability.ts",
+    "lib/server/fet-gate-observability.ts",
+    "lib/server/hp-runner-order-observation.ts",
+    "lib/server/hype-runtime-observability.ts",
+    "scripts/disdex-aster-trade-history-git-sync.ts",
+    "scripts/ops/disdex_hp_data_link_source_guard.py",
+    ".github/workflows/disdex-hp-vps-data-link-ci.yml",
+    "tests/aster_trade_history_sync_contract.test.ts",
+    "tests/hp-current-detail-status.test.ts",
+}
+
+
 def validate_generated_next_types(repo: Path) -> str | None:
     """Accept only the pinned Next generator's declarations, never arbitrary imports."""
     path = repo / "next-env.d.ts"
@@ -182,7 +204,18 @@ def create_manifest(baseline: Path, candidate: Path, previous_sha: str, target_s
     before, after = tree(baseline, previous_sha), tree(candidate, target_sha)
     decision_display = order_display and previous_sha == DECISION_DISPLAY_BASELINE
     fanfare_display = order_display and previous_sha == FANFARE_BASELINE
-    if fanfare_display:
+    history_detail = order_display and previous_sha == HISTORY_DETAIL_BASELINE
+    if history_detail:
+        changed = sorted(name for name in before.keys() | after.keys() if before.get(name) != after.get(name))
+        if set(changed) != HISTORY_DETAIL_FILES:
+            raise ValueError("HP_HISTORY_DETAIL_OUT_OF_SCOPE_CHANGE:" + ",".join(changed))
+        for name in ("app/api/system/fet-gates/route.ts", "app/api/system/hype-status/route.ts"):
+            gate = re.compile(r"if\s*\(!requestHasSignedOwnerSession\(req\)\)[\s\S]+?status:\s*401")
+            old_gate = gate.search((baseline / name).read_text(encoding="utf-8"))
+            new_gate = gate.search((candidate / name).read_text(encoding="utf-8"))
+            if not old_gate or not new_gate or old_gate.group() != new_gate.group():
+                raise ValueError("HP_HISTORY_DETAIL_OWNER_GUARD_CHANGED:" + name)
+    elif fanfare_display:
         changed = sorted(name for name in before.keys() | after.keys() if before.get(name) != after.get(name))
         if set(changed) != FANFARE_FILES:
             raise ValueError("HP_FANFARE_OUT_OF_SCOPE_CHANGE:" + ",".join(changed))
@@ -202,7 +235,7 @@ def create_manifest(baseline: Path, candidate: Path, previous_sha: str, target_s
             r'className=(?:"[^"]*"|\{[^\n]*?\})',
             r'</?[A-Z][A-Za-z]*\b|</?(?:div|span|main|section|header|article|p|h[1-3])\b',
         ]
-        components = {"components/layout/TopBar.tsx"} if fanfare_display else (
+        components = HISTORY_DETAIL_COMPONENTS if history_detail else {"components/layout/TopBar.tsx"} if fanfare_display else (
             DECISION_DISPLAY_COMPONENTS if decision_display else ORDER_DISPLAY_COMPONENTS
         )
         for name in components:

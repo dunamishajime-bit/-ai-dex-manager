@@ -39,7 +39,9 @@ jobs:
     timeout-minutes: 30
     env:
       ORDER_DISPLAY: ${{ startsWith(github.head_ref, 'fix/hp-vps-data-link-order-status-') || startsWith(github.ref, 'refs/heads/fix/hp-vps-data-link-order-status-') }}
+      HISTORY_DETAIL: ${{ startsWith(github.head_ref, 'fix/hp-vps-data-link-order-status-history-runner-') || startsWith(github.ref, 'refs/heads/fix/hp-vps-data-link-order-status-history-runner-') }}
       HP_BASELINE_SHA: ${{
+        (startsWith(github.head_ref, 'fix/hp-vps-data-link-order-status-history-runner-') || startsWith(github.ref, 'refs/heads/fix/hp-vps-data-link-order-status-history-runner-')) && '09d330a789bf70619528fad91d41f5041864cfbe' ||
         (startsWith(github.head_ref, 'fix/hp-vps-data-link-order-status-fanfare-') || startsWith(github.ref, 'refs/heads/fix/hp-vps-data-link-order-status-fanfare-')) && 'adb3c36ae9c5ae60604a2ebe3b0f8a29082676d8' ||
         (startsWith(github.head_ref, 'fix/hp-vps-data-link-order-status-decision-') || startsWith(github.ref, 'refs/heads/fix/hp-vps-data-link-order-status-decision-')) && 'e0068ebc13261512f5178c09f6055648e03f2735' ||
         (startsWith(github.head_ref, 'fix/hp-vps-data-link-order-status-') || startsWith(github.ref, 'refs/heads/fix/hp-vps-data-link-order-status-')) && '3c9077d20b310eba64f775f56f330d1237f9dfee' ||
@@ -99,6 +101,14 @@ jobs:
           npm run deploy:hp-approval:selftest
           if [[ "$ORDER_DISPLAY" == true ]]; then
             node node_modules/tsx/dist/cli.mjs --test tests/hp-order-availability.test.ts
+            if [[ "$HISTORY_DETAIL" == true ]]; then
+              node node_modules/tsx/dist/cli.mjs --test tests/hp-current-detail-status.test.ts
+              node node_modules/esbuild/bin/esbuild scripts/disdex-aster-trade-history-git-sync.ts \
+                --bundle --platform=node --format=cjs --target=node20 \
+                --outfile="$RUNNER_TEMP/history-backfill.cjs"
+              node --check "$RUNNER_TEMP/history-backfill.cjs"
+              sha256sum "$RUNNER_TEMP/history-backfill.cjs" | cut -d ' ' -f 1 > "$RUNNER_TEMP/history-backfill.sha256"
+            fi
             if [[ -f tests/hp-decision-runtime-display.test.ts ]]; then
               node node_modules/tsx/dist/cli.mjs --test tests/hp-decision-runtime-display.test.ts tests/v12-v4-hp-failclosed.test.ts
             fi
@@ -204,5 +214,7 @@ jobs:
             ${{ runner.temp }}/history-worker-manifest.json
             ${{ runner.temp }}/hp-order-display-observer.cjs
             ${{ runner.temp }}/hp-order-display-observer.sha256
+            ${{ runner.temp }}/history-backfill.cjs
+            ${{ runner.temp }}/history-backfill.sha256
           if-no-files-found: error
           retention-days: 14
