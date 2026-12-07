@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 import sys
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/ops/deploy"))
 import disdex_q102_flat_pending_recovery as recovery
@@ -43,3 +44,22 @@ class Q102FlatPendingRecoveryTest(unittest.TestCase):
                         {"status": "NO_EXPOSURE_PENDING_RECOVERED"}):
             with self.assertRaisesRegex(ValueError, "Q102_REPAIR_RECEIPT_INVALID"):
                 recovery.validate_receipt({**proof, **updates}, False)
+
+    def test_waits_for_transient_failed_daemon_before_suppressing_restart(self):
+        unit = "disdex-quality102-causal-v1@" + self.runtime + ".service"
+        with (patch.object(recovery, "read_trusted", return_value=self.raw),
+              patch.object(recovery.monitor, "unit_state",
+                           side_effect=[("active", "running"), ("activating", "auto-restart")]),
+              patch.object(recovery.monitor, "unit_property", return_value="0"),
+              patch.object(recovery.monitor, "stop_unit") as stop,
+              patch.object(recovery.time, "sleep") as delay):
+            recovery.quiesce_failed_unit(unit, self.plan)
+        delay.assert_called_once()
+        stop.assert_called_once_with(unit)
+
+    def test_never_quiesces_after_local_state_changes(self):
+        with (patch.object(recovery, "read_trusted", return_value=b"changed"),
+              patch.object(recovery.monitor, "stop_unit") as stop):
+            with self.assertRaisesRegex(ValueError, "Q102_REPAIR_STATE_CHANGED"):
+                recovery.quiesce_failed_unit("test.service", self.plan)
+        stop.assert_not_called()
