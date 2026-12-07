@@ -82,6 +82,49 @@ class V4IndividualCommitTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "V4_WARMUP_PROOF_INVALID"):
             commit.revalidate_warmed_cycles(receipt, {**process, "nRestarts": 1}, "13", now, fresh, started)
 
+    def test_commit_revalidates_then_publishes_only_the_matching_permit(self):
+        now = 1_800_000_000_000
+        root = Path("/v4-staged-commit-fixture")
+        ready, activation = root / "ready.json", root / "active.json"
+        locations = {key: root / key for key in commit.WARMUP_ARTIFACTS}
+        permit = {"sourceSha": commit.RUNTIME, "ordersEnabled": True}
+        raws = {path: key.encode() for key, path in locations.items()}
+        raws[locations["permit"]] = commit.gate.canonical(permit)
+        hashes = {key: commit.digest(raws[path]) for key, path in locations.items()}
+        old_cycles = [{"lastTickAt": now - offset} for offset in (990_000, 760_000, 540_000)]
+        ready_proof = {"schema": "disdex-v4-preactivation-evidence/v1", "sourceSha": commit.RUNTIME,
+                       "pid": 321, "nRestarts": 0, "runId": "12", "startedAt": now - 1_100_000,
+                       "observedAt": now - 530_000, "cycles": old_cycles, "artifacts": hashes,
+                       "control": "source", "campaignSha": "campaign", "bundlePlanSha256": "b" * 64}
+        raws[ready] = json.dumps(ready_proof).encode()
+        snapshot = {"activeState": "active", "subState": "running", "pid": 321, "nRestarts": 0}
+        tick = {"lastTickAt": now - 24_000}
+        raw_tick = {"status": "observing", "reason": "NO_NATIVE_ENTRY_CANDIDATES",
+                    "newOrdersAllowed": False, "tickCompletedAt": tick["lastTickAt"]}
+        plan = {"bundlePlanSha256": "b" * 64}
+        with (patch.object(commit, "read_trusted", side_effect=lambda path, _limit: raws[path]),
+              patch.object(commit.gate, "_service_runtime_snapshot", return_value=snapshot),
+              patch.object(commit.gate, "_now_ms", return_value=now),
+              patch.object(commit.monitor, "verify_running_gross_env"),
+              patch.object(commit, "validate_running_hold_path"),
+              patch.object(commit.gate, "_namespace_hash", return_value=hashes["overlay_source"]),
+              patch.object(commit.gate, "_read_bundle_live_tick", return_value=tick),
+              patch.object(commit.monitor, "read_json", return_value=raw_tick),
+              patch.object(commit.gate, "_service_property", return_value="980000000"),
+              patch.object(commit.time, "monotonic_ns", return_value=2_000_000_000_000),
+              patch.object(commit, "publish_activation", return_value={"ordersEnabled": True}) as publish):
+            result = commit.commit_warmed_order(ready, activation, locations, "v4.service", plan, self.new,
+                                                "source", "campaign", "13", {})
+            self.assertTrue(result["ordersEnabled"])
+            self.assertEqual(publish.call_args.args[4], permit)
+            self.assertEqual(publish.call_args.args[-1], old_cycles[-2:] + [tick])
+            raw_tick["newOrdersAllowed"] = True
+            publish.reset_mock()
+            with self.assertRaisesRegex(ValueError, "V4_WARMUP_CURRENT_TICK_NOT_PROVEN"):
+                commit.commit_warmed_order(ready, activation, locations, "v4.service", plan, self.new,
+                                           "source", "campaign", "13", {})
+            publish.assert_not_called()
+
     def test_only_the_expired_v4_futures_lock_without_reservations_can_be_recovered(self):
         lock = {"schema": "disdex-account-lock/v1", "accountScope": "ASTER_FUTURES",
                 "ownerId": "V12_V4_RUNNER", "expiresAt": 1000, "reservations": []}
