@@ -28,6 +28,15 @@ TAGS = {
     "QUALITY102_CAUSAL_V1": "quality102-causal-v1", "FET_BRK48_RESIDUAL": "fet-brk48-residual",
     "IDLE_PRIORITY_SHORT": "idle-priority-short", "HYPE_TREND_LONG": "hype-trend-long",
 }
+# Match the approved HP observer's live decision cadence. In particular these
+# hourly runners deliberately sleep until the next completed H1 boundary.
+HOUR_BOUNDARY_RUNNERS = frozenset({"PENGU_V8", "QUALITY102_CAUSAL_V1"})
+TICK_MAX_AGE_MS = {
+    "V12_V4": 180_000, "V52": 300_000, "PENGU_V8": 3_900_000,
+    "QUALITY102_CAUSAL_V1": 3_900_000, "FET_BRK48_RESIDUAL": 300_000,
+    "IDLE_PRIORITY_SHORT": 600_000, "HYPE_TREND_LONG": 300_000,
+}
+MINIMUM_TICKS = {scope: 1 if scope in HOUR_BOUNDARY_RUNNERS else 3 for scope in TAGS}
 SHA = re.compile(r"[a-f0-9]{40}")
 UNIT = re.compile(r"disdex-[a-z0-9-]+@[a-f0-9]{40}\.service")
 DIGEST = re.compile(r"[a-f0-9]{64}")
@@ -62,7 +71,7 @@ def sysctl(*args):
 
 def run_state(unit):
     keys = ("ActiveState", "SubState", "MainPID", "WorkingDirectory", "NRestarts",
-            "NeedDaemonReload", "LoadState", "FragmentPath", "DropInPaths")
+            "NeedDaemonReload", "LoadState", "FragmentPath", "DropInPaths", "ExecMainStartTimestampMonotonic")
     return dict(line.split("=", 1) for line in sysctl("show", unit, "-p", ",".join(keys)).splitlines() if "=" in line)
 
 def load_plan(path):
@@ -138,7 +147,7 @@ def tick_at(row, pid, started):
         begin = tick.get("tickStartedAt")
         if type(at) is not int or type(begin) is not int or not started <= begin <= at <= now():
             return None
-        if now() - at > 150_000 or tick.get("status") in ("failed", "error", "manual-review", "locked"):
+        if now() - at > TICK_MAX_AGE_MS[row["scope"]] or tick.get("status") in ("failed", "error", "manual-review", "locked"):
             return None
         child = tick.get("mainPid")
         if type(child) is not int or child <= 0:
@@ -155,7 +164,16 @@ def tick_at(row, pid, started):
     except FileNotFoundError:
         return None
 
-def verify_cycles(plan, started, timeout=420):
+def process_start_floor(state, action_start):
+    if state["ActiveState"] != "active":
+        return action_start
+    pid_start = int(state["ExecMainStartTimestampMonotonic"])
+    elapsed = time.monotonic_ns() // 1_000 - pid_start
+    require(pid_start > 0 and elapsed >= 0, "RUNNER_MAIN_START_CLOCK_INVALID")
+    return now() - elapsed // 1_000 - 1_000
+
+
+def verify_cycles(plan, start_floors, timeout=600):
     deadline = time.monotonic() + timeout
     observed = {}
     while time.monotonic() < deadline:
@@ -172,15 +190,15 @@ def verify_cycles(plan, started, timeout=420):
                 continue
             prev_pid, restarts, last, count = observed.get(scope, (pid, current["NRestarts"], 0, 0))
             require(pid == prev_pid and current["NRestarts"] == restarts, "RUNNER_RESTART_DURING_RECOVERY:" + scope)
-            at = tick_at(row, pid, started)
+            at = tick_at(row, pid, start_floors[scope])
             if at and at > last:
                 observed[scope] = (pid, restarts, at, count+1)
-        if all(observed.get(r["scope"], (0, 0, 0, 0))[3] >= 3 for r in plan["runners"]):
+        if all(observed.get(scope, (0, 0, 0, 0))[3] >= needed for scope, needed in MINIMUM_TICKS.items()):
             verify_units(plan)
             return {scope: {"pid": values[0], "lastTickAt": values[2], "cycles": values[3]}
                     for scope, values in observed.items()}
         time.sleep(3)
-    raise RuntimeError("THREE_NEW_TICKS_NOT_OBSERVED")
+    raise RuntimeError("RECOVERY_TICKS_NOT_OBSERVED")
 
 def install_boot_check(plan_path):
     root = Path(__file__).resolve().parent
@@ -240,7 +258,8 @@ def main():
         stopped = [row["unit"] for row in plan["runners"] if states[row["scope"]]["ActiveState"] != "active"]
         if stopped:
             sysctl("start", "--no-block", *stopped)
-        proof = verify_cycles(plan, start)
+        floors = {scope: process_start_floor(state, start) for scope, state in states.items()}
+        proof = verify_cycles(plan, floors)
         if args.mode == "execute":
             install_boot_check(args.plan)
         print(json.dumps({"phase": "RESTORE_PASS", "mode": args.mode, "bootRecoveryEnabled": True,
