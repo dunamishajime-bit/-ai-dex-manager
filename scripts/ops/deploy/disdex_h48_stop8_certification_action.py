@@ -29,6 +29,10 @@ COMPANION_BY_HYPE_RUNTIME = {
     CAPACITY_RUNTIME_SHA: "63e4c01df16e127647a73c8f11e20a4729bfd39c",
 }
 PERMIT_COMMIT = "disdex_h48_stop8_permit_commit.py"
+PERMIT_RENEWAL = "disdex_h48_stop8_permit_renewal.py"
+RENEWAL_FILES = (PERMIT_RENEWAL, "disdex_aster_capacity_account_lease.py",
+                 "disdex_aster_capacity_config_packet.py", "disdex_aster_capacity_recovery_files.py",
+                 "disdex_stable4_pinned_boot_restore.py")
 STAGING = "/var/lib/disdex/unified-deploy/h48-stop8-certificate-staging"
 SHA = r"[a-f0-9]{40}"
 DIGEST = r"[a-f0-9]{64}"
@@ -150,15 +154,16 @@ def main(env):
     ci_run = check(env.get("H48_CONTROL_CI"), RUN, "H48_STOP8_CONTROL_CI_INVALID")
     runtime_ci = check(env.get("H48_RUNTIME_CI"), RUN, "H48_STOP8_RUNTIME_CI_INVALID")
     run = check(env.get("GITHUB_RUN_ID"), RUN, "H48_STOP8_RUN_INVALID")
-    mode = check(env.get("H48_MODE"), r"preflight|publish|permit-preflight|permit-activate|permit-prepare-private|prepare-unit|bind-dd|preactivate|recover-shadow-timeout",
+    mode = check(env.get("H48_MODE"), r"preflight|publish|permit-preflight|permit-activate|permit-prepare-private|permit-renew-capacity|prepare-unit|bind-dd|preactivate|recover-shadow-timeout",
                  "H48_STOP8_MODE_INVALID")
     private_permit = mode == "permit-prepare-private"
-    build_permit = private_permit or mode == "permit-activate"
+    renewing = mode == "permit-renew-capacity"
+    build_permit = private_permit or renewing or mode == "permit-activate"
     port = check(env.get("H48_VPS_PORT") or "22", r"[0-9]{1,5}", "H48_STOP8_PORT_INVALID")
     require(int(port) in range(1, 65536) and env.get("H48_VPS_HOST") == HOST, "H48_STOP8_VPS_IDENTITY_MISMATCH")
     runtime, goal_hash, plan_hash, plan = load_campaign(Path.cwd() / "owner-plan-candidate", control, goal_id)
     verify_runtime_ci(env["H48_GITHUB_TOKEN"], runtime_ci, runtime)
-    require(not private_permit or runtime == CAPACITY_RUNTIME_SHA, "H48_CAPACITY_PAIR_INVALID")
+    require(not (private_permit or renewing) or runtime == CAPACITY_RUNTIME_SHA, "H48_CAPACITY_PAIR_INVALID")
     if build_permit:
         checked = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd="h48-verified-source", text=True).strip()
         require(runtime in COMPANION_BY_HYPE_RUNTIME and runtime == checked, "H48_PERMIT_BUILD_RUNTIME_MISMATCH")
@@ -210,6 +215,8 @@ def main(env):
                     code += (PERMIT_COMMIT,)
                     staged.append(stage + "/permit-preparation.mjs")
                     remote(["python3", "-c", STAGE_CODE, staged[-1]], preparation)
+                if renewing:
+                    code += RENEWAL_FILES
                 for name in code:
                     staged.append(stage + "/" + name)
                     remote(["python3", "-c", STAGE_CODE, staged[-1]], Path(__file__).with_name(name).read_bytes())
@@ -317,6 +324,21 @@ def main(env):
                         and all(type(result.get(k)) is int and result[k] == 0
                                 for k in ("ordersSent", "cancelsSent", "positionChangesSent")),
                         "H48_STOP8_SCOPED_PERMIT_RECEIPT_INVALID")
+                print(json.dumps(result, sort_keys=True), flush=True)
+            if renewing:
+                result = json.loads(remote([
+                    "python3", "-B", stage + "/" + PERMIT_RENEWAL, runtime, plan_hash, goal_id, run, json.dumps(v4_proof),
+                ], data=token.encode("ascii"), capture=True, timeout=285).stdout)
+                require(result.get("status") == "H48_STOP8_SCOPED_PERMIT_RENEWED"
+                        and result.get("sourceSha") == runtime and result.get("planSha256") == plan_hash
+                        and result.get("killSwitchSha256") == json.loads(plan)["killSwitchSha256"]
+                        and re.fullmatch(DIGEST, result.get("permitSha256", ""))
+                        and re.fullmatch(DIGEST, result.get("bootPlanSha256", ""))
+                        and type(result.get("permitExpiresAt")) is int
+                        and type(result.get("pid")) is int and result["pid"] > 0
+                        and all(type(result.get(k)) is int and result[k] == 0
+                                for k in ("ordersSent", "cancelsSent", "positionChangesSent")),
+                        "H48_RENEWAL_RECEIPT_INVALID")
                 print(json.dumps(result, sort_keys=True), flush=True)
             finished = True
         finally:

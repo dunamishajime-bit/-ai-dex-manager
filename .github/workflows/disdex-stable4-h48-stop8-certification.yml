@@ -16,6 +16,7 @@ on:
       - 'tests/test_disdex_h48_stop8_native_unit.py'
       - 'tests/test_disdex_h48_stop8_preactivation.py'
       - 'tests/test_disdex_h48_stop8_permit_commit.py'
+      - 'tests/test_disdex_h48_stop8_permit_renewal.py'
       - 'tests/test_disdex_hype_shadow_timeout_recovery.py'
       - 'scripts/disdex-hype-h48-stop8-issue-certificate.ts'
       - 'lib/hype-h48-stop8-certificate-*.ts'
@@ -44,7 +45,7 @@ on:
       mode:
         description: Root proof operation or separately signed scoped HYPE permit activation
         type: choice
-        options: [preflight, publish, permit-preflight, prepare-unit, bind-dd, preactivate, permit-activate, permit-prepare-private, recover-shadow-timeout]
+        options: [preflight, publish, permit-preflight, prepare-unit, bind-dd, preactivate, permit-activate, permit-prepare-private, permit-renew-capacity, recover-shadow-timeout]
         default: preflight
 
 permissions:
@@ -68,6 +69,7 @@ jobs:
           python3 -B -m unittest discover -s tests -p test_disdex_h48_stop8_native_unit.py -v
           python3 -B -m unittest discover -s tests -p test_disdex_h48_stop8_preactivation.py -v
           python3 -B -m unittest discover -s tests -p test_disdex_h48_stop8_permit_commit.py -v
+          python3 -B -m unittest discover -s tests -p test_disdex_h48_stop8_permit_renewal.py -v
           python3 -B -m unittest discover -s tests -p test_disdex_hype_shadow_timeout_recovery.py -v
       - name: Checkout pinned HYPE permit verifier source
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -116,14 +118,14 @@ jobs:
           path: h48-verified-source
           persist-credentials: false
       - name: Checkout the ASTER capacity HYPE permit verifier source
-        if: (inputs.mode == 'permit-activate' || inputs.mode == 'permit-prepare-private') && inputs.permit_runtime == 'aster-capacity'
+        if: (inputs.mode == 'permit-activate' || inputs.mode == 'permit-prepare-private' || inputs.mode == 'permit-renew-capacity') && inputs.permit_runtime == 'aster-capacity'
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: 6d10d5f20fa0c0f1c018d2157cea6543be016506
           path: h48-verified-source
           persist-credentials: false
       - name: Build the exact permit verifier before loading production credentials
-        if: inputs.mode == 'permit-activate' || inputs.mode == 'permit-prepare-private'
+        if: inputs.mode == 'permit-activate' || inputs.mode == 'permit-prepare-private' || inputs.mode == 'permit-renew-capacity'
         env:
           H48_PERMIT_BUILD_SHA: ${{ inputs.permit_runtime == 'aster-capacity' && '6d10d5f20fa0c0f1c018d2157cea6543be016506' || 'a8808a1f5b9295ca4bbb00d3fb16c4faefe89084' }}
         run: bash scripts/ops/deploy/build-h48-stop8-permit.sh
