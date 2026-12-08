@@ -9,8 +9,10 @@ import subprocess
 import sys
 import tempfile
 import time
+from urllib.error import HTTPError
 
 from disdex_aster_capacity_joint_approval import BUNDLE_GOAL, CHARTERS
+from disdex_aster_capacity_root_action import bridge_failure_reason
 from disdex_v4_budget_repair_live import COUNTERS, SOURCE
 from disdex_v4_scoped_certification_action import HOST, REPO, api_json, check, hash_bytes, private_write, read_regular, require, verify_runtime_ci
 
@@ -109,8 +111,12 @@ def execute(env):
     deploy = Path.cwd() / "scripts/ops/deploy"
 
     def bridge(action, **body):
-        value = api_json(f"https://{HOST}/api/system/deploy-approval", env["DISDEX_OWNER_BRIDGE"],
-                         {"action": action, "goal_id": BUNDLE_GOAL, **body})
+        try:
+            value = api_json(f"https://{HOST}/api/system/deploy-approval", env["DISDEX_OWNER_BRIDGE"],
+                             {"action": action, "goal_id": BUNDLE_GOAL, **body})
+        except HTTPError as error:
+            reason = bridge_failure_reason(error).removeprefix("CAPACITY_")
+            raise ValueError("V4_REPAIR_" + reason) from None
         require(value.get("ok") is True, "V4_REPAIR_OWNER_BRIDGE_FAILED")
         return value
 
