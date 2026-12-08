@@ -212,6 +212,9 @@ class Transition:
         emit("SUCCESSOR_CONFIGURATION_INSTALLED", ordersEnabled=False)
 
     def verify_cycles(self):
+        # Capture immediately after all new services start. Refresh preparation
+        # must not discard a genuine new hourly decision completed meanwhile.
+        self.capture_started_units()
         # V4 must first publish its own fresh process-bound evidence. The old
         # refresh has been stopped before any new evidence was installed.
         service, timer = refresh.refresh_units_for_release(gate.RELEASE_ROOT / V4)
@@ -235,11 +238,15 @@ class Transition:
             acquire_deployment_lock(self.deployment_fd)
             self.deployment_exclusive = True
 
+    def capture_started_units(self):
+        self.initial = {row["scope"]: boot.run_state(row["unit"])
+                        for row in json.loads(self.successor)["runners"]}
+        self.start_floors = {scope: boot.process_start_floor(state, gate._now_ms())
+                             for scope, state in self.initial.items()}
+
     def observe_cycles(self):
-        start = gate._now_ms()
         observed = {}
         deadline = time.monotonic() + 3900
-        initial = {row["scope"]: boot.run_state(row["unit"]) for row in json.loads(self.successor)["runners"]}
         while time.monotonic() < deadline:
             boot.verify_shared(self.previous)
             gate.require(self.no_authority(), "CAPACITY_WARMUP_AUTHORITY_VISIBLE")
@@ -248,9 +255,9 @@ class Transition:
                 scope = row["scope"]
                 state = boot.run_state(row["unit"])
                 gate.require((state["MainPID"], state["NRestarts"]) ==
-                             (initial[scope]["MainPID"], initial[scope]["NRestarts"]),
+                             (self.initial[scope]["MainPID"], self.initial[scope]["NRestarts"]),
                              "CAPACITY_SUCCESSOR_RESTARTED:" + scope)
-                at = boot.tick_at(row, int(state["MainPID"]), start)
+                at = boot.tick_at(row, int(state["MainPID"]), self.start_floors[scope])
                 if at and at > observed.get(scope, [0])[-1]:
                     observed.setdefault(scope, []).append(at)
             if all(len(observed.get(scope, [])) >= count for scope, count in boot.MINIMUM_TICKS.items()):
