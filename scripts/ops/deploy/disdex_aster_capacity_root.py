@@ -137,6 +137,9 @@ class Transition:
         return not any(path.exists() or path.is_symlink() for path in (self.marker_path, self.hype_path))
 
     def capture(self):
+        self.timer_enabled = gate._service_property(self.old_refresh + ".timer", "UnitFileState") == "enabled"
+        gate.systemctl("stop", self.old_refresh + ".timer")
+        gate.systemctl("stop", self.old_refresh + ".service")
         paths = {boot.PINS, *v4_public_paths(V4).values()}
         for root in STATE_ROOTS:
             if root.exists():
@@ -158,9 +161,6 @@ class Transition:
         gate.systemctl("daemon-reload")
         for row in self.previous["runners"]:
             gate.require(boot.run_state(row["unit"])["LoadState"] == "masked", "CAPACITY_PREDECESSOR_NOT_MASKED")
-        self.timer_enabled = gate._service_property(self.old_refresh + ".timer", "UnitFileState") == "enabled"
-        gate.systemctl("stop", self.old_refresh + ".timer")
-        gate.systemctl("stop", self.old_refresh + ".service")
         emit("PREDECESSORS_QUIESCED", snapshotSha256=self.snapshot_digest)
 
     def install(self, path, raw):
