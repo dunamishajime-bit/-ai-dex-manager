@@ -105,5 +105,40 @@ class V4BudgetRepairTests(unittest.TestCase):
         install.assert_called_once_with(path, b"root-only service")
         self.assertEqual(obj.installed, {path: b"root-only service"})
 
+    def test_lineage_retries_only_exact_lock_or_budget_contention_with_fresh_read(self):
+        errors = [
+            ValueError("V4_EXECUTION_LINEAGE_MIGRATION_FAILED:V4_ACTIVE_REBIND_ACCOUNT_LOCK_BUSY"),
+            ValueError("V4_EXECUTION_LINEAGE_MIGRATION_FAILED:ASTER_GLOBAL_RATE_BUDGET_SATURATED:5201"),
+            {"status": "V4_EXECUTION_LINEAGE_MIGRATED"},
+        ]
+        flat = Mock(side_effect=[{"observedAt": i} for i in range(3)])
+        with (patch.object(mod, "quiescent", return_value=True),
+              patch.object(mod, "read_known_file", return_value=({}, b"same lineage")),
+              patch.object(mod.gate, "_migrate_v4_execution_lineage_if_needed", side_effect=errors) as migrate,
+              patch.object(mod.time, "sleep") as wait):
+            self.assertEqual(mod.migrate_lineage(flat), errors[-1])
+        self.assertEqual(flat.call_count, 3)
+        self.assertEqual(migrate.call_count, 3)
+        self.assertEqual([c.args for c in wait.call_args_list], [(2,), (4,)])
+
+    def test_lineage_mismatch_and_partial_write_are_never_retried(self):
+        busy = "V4_EXECUTION_LINEAGE_MIGRATION_FAILED:V4_ACTIVE_REBIND_ACCOUNT_LOCK_BUSY"
+        mismatch = "V4_EXECUTION_LINEAGE_MIGRATION_FAILED:V4_ACTIVE_REBIND_POSITION_MISMATCH:a"
+        for reason, states, expected in (
+            (mismatch, [({}, b"old"), ({}, b"old")], "V4_ACTIVE_REBIND_POSITION_MISMATCH"),
+            (busy, [({}, b"old"), ({}, b"old"), ({}, b"changed")], "V4_REPAIR_LINEAGE_STATE_CHANGED"),
+        ):
+            with (self.subTest(reason=reason),
+                patch.object(mod, "quiescent", return_value=True),
+                patch.object(mod, "read_known_file", side_effect=states),
+                patch.object(mod.gate, "_migrate_v4_execution_lineage_if_needed",
+                             side_effect=ValueError(reason)) as migrate,
+                patch.object(mod.time, "sleep") as wait,
+            ):
+                with self.assertRaisesRegex(ValueError, expected):
+                    mod.migrate_lineage(Mock())
+                migrate.assert_called_once()
+                wait.assert_not_called()
+
 if __name__ == "__main__":
     unittest.main()
