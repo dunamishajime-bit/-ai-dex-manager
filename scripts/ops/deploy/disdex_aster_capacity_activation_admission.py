@@ -8,11 +8,10 @@ import json
 import os
 from pathlib import Path
 import re
-import stat
 import sys
 
 import disdex_aster_capacity_cutover_preflight as capacity
-from disdex_aster_capacity_config_packet import publish_config_packet
+from disdex_aster_capacity_config_packet import immutable_bytes, publish_config_packet
 import disdex_aster_capacity_permits as six
 from disdex_aster_capacity_unit_plan import build_next_pins, render_unit_layout
 from disdex_h48_stop8_permit_commit import PRIVATE_CAPACITY_PERMITS
@@ -32,17 +31,6 @@ V4_FILES = {"certificate", "establishedAsterOrders", "refreshCommit", "refreshLe
             "sharedRiskAndPeers", "signedAsterAccount", "time37", "v4ExecutionTests"}
 COUNTERS = ("ordersSent", "cancelsSent", "positionChangesSent")
 LIVE_PROOF_MAX_AGE_MS = 15 * 60_000
-
-
-def immutable_bytes(path, mode=None):
-    gate.root_immutable(path, mode=mode)
-    gate.require(path.resolve() == path, "CAPACITY_ADMISSION_ARTIFACT_PATH_INVALID")
-    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as stream:
-        info = os.fstat(stream.fileno())
-        gate.require(stat.S_ISREG(info.st_mode) and info.st_uid == info.st_gid == 0
-                     and (info.st_mode & 0o222) == 0 and 0 < info.st_size <= 1_048_576,
-                     "CAPACITY_ADMISSION_ARTIFACT_UNTRUSTED")
-        return stream.read()
 
 
 def packet_directory(root, identifier):

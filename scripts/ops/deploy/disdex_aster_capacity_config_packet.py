@@ -2,6 +2,7 @@
 import os
 from pathlib import Path
 import shutil
+import stat
 import tempfile
 
 import disdex_runner_scoped_order_enable as gate
@@ -9,6 +10,18 @@ import disdex_runner_scoped_order_enable as gate
 
 SYSTEMD = Path("/etc/systemd/system")
 PRIVATE_ROOT = Path("/var/lib/disdex/unified-deploy/aster-capacity-config-packets")
+
+
+def immutable_bytes(path, mode=None):
+    gate.root_immutable(path, mode=mode)
+    gate.require(path.resolve() == path, "CAPACITY_ADMISSION_ARTIFACT_PATH_INVALID")
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as stream:
+        info = os.fstat(stream.fileno())
+        gate.require(stat.S_ISREG(info.st_mode) and info.st_uid == info.st_gid == 0
+                     and (info.st_mode & 0o222) == 0 and 0 < info.st_size <= 1_048_576
+                     and (mode is None or stat.S_IMODE(info.st_mode) == mode),
+                     "CAPACITY_ADMISSION_ARTIFACT_UNTRUSTED")
+        return stream.read()
 
 
 def validate_absent_targets(paths):
@@ -34,6 +47,28 @@ def build_config_packet(rendered, pins_before, pins_after, boot_before, timer, t
                 "filesSha256": {name: gate.sha256(raw) for name, raw in files.items()},
                 "activationPerformed": False}
     return files, manifest
+
+
+def verify_config_packet(identifier, manifest_digest, files, manifest):
+    """Read only the exact packet reconstructed from the reviewed configuration."""
+    layout_hash, run = manifest["scopeEvidenceSha256"], manifest["runId"]
+    gate.require(gate.SHA256_RE.fullmatch(layout_hash) and gate.RUN_ID_RE.fullmatch(run)
+                 and identifier == layout_hash + "-" + run, "CAPACITY_CONFIG_PACKET_IDENTITY_INVALID")
+    directory = PRIVATE_ROOT / identifier
+    gate.trusted_dir(PRIVATE_ROOT, 0o700)
+    gate.trusted_dir(directory, 0o700)
+    gate.require(directory.resolve() == directory, "CAPACITY_PACKET_DIRECTORY_INVALID")
+    content = immutable_bytes(directory / "manifest.json", 0o400)
+    gate.require(gate.sha256(content) == manifest_digest and content == gate.canonical(manifest),
+                 "CAPACITY_CONFIG_PACKET_MANIFEST_MISMATCH")
+    gate.require({path.name for path in directory.iterdir()} == files.keys() | {"manifest.json"},
+                 "CAPACITY_CONFIG_PACKET_FILES_MISMATCH")
+    verified = {}
+    for name, expected in files.items():
+        raw = immutable_bytes(directory / name, 0o400)
+        gate.require(raw == expected, "CAPACITY_CONFIG_PACKET_CONTENT_MISMATCH:" + name)
+        verified[name] = raw
+    return verified
 
 
 def sync_directory(path):
@@ -65,4 +100,6 @@ def publish_config_packet(rendered, pins_before, pins_after, boot_before, timer,
     finally:
         if temporary.exists():
             shutil.rmtree(temporary)
-    return {"configurationPacket": destination.name, "configurationPacketManifestSha256": gate.sha256(content)}
+    manifest_digest = gate.sha256(content)
+    verify_config_packet(destination.name, manifest_digest, files, manifest)
+    return {"configurationPacket": destination.name, "configurationPacketManifestSha256": manifest_digest}
