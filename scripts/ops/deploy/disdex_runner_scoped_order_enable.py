@@ -1515,7 +1515,8 @@ def _validate_tsx_runtime_for_release(*, release: Path, tsx: Path,
 
 
 def _migrate_flat_fet_state_if_needed(*, source_sha: str,
-                                      venue: dict[str, Any]) -> dict[str, Any]:
+                                      venue: dict[str, Any],
+                                      backup_path: Path | None = None) -> dict[str, Any]:
     """Migrate a flat FET lineage through the candidate release's signed tool.
 
     This is deliberately executed only after the bundle's signed read-only venue
@@ -1528,7 +1529,7 @@ def _migrate_flat_fet_state_if_needed(*, source_sha: str,
     if not FET_STATE_PATH.exists():
         return {"status": "FET_STATE_LINEAGE_ABSENT", "ordersSent": 0,
                 "cancelsSent": 0, "positionChangesSent": 0}
-    state, _ = read_json(FET_STATE_PATH)
+    state, before_raw = read_json(FET_STATE_PATH)
     from_sha = str(state.get("runtimeCommitSha", "")).strip().lower()
     if from_sha == source_sha:
         return {"status": "FET_STATE_LINEAGE_ALREADY_CURRENT", "sourceSha": source_sha,
@@ -1538,11 +1539,15 @@ def _migrate_flat_fet_state_if_needed(*, source_sha: str,
     tsx = release / "node_modules" / ".bin" / "tsx"
     migrator = release / "scripts" / "disdex-flat-state-sha-migrate.ts"
     resolved_tsx = _validate_tsx_runtime_for_release(release=release, tsx=tsx)
-    result = subprocess.run(
-        [str(resolved_tsx), str(migrator), "--strategy", "FET", "--state-path", str(FET_STATE_PATH),
-         "--from-sha", from_sha, "--to-sha", source_sha],
-        cwd=str(release), capture_output=True, text=True, timeout=45,
-    )
+    argv = [str(resolved_tsx), str(migrator), "--strategy", "FET", "--state-path", str(FET_STATE_PATH),
+            "--from-sha", from_sha, "--to-sha", source_sha]
+    if backup_path is not None:
+        trusted_dir(backup_path.parent, mode=0o700)
+        require(backup_path.parent.resolve() == backup_path.parent
+                and not backup_path.exists() and not backup_path.is_symlink(),
+                "FET_STATE_LINEAGE_BACKUP_UNTRUSTED")
+        argv.extend(["--backup-path", str(backup_path)])
+    result = subprocess.run(argv, cwd=str(release), capture_output=True, text=True, timeout=45)
     require(result.returncode == 0,
             "FET_STATE_LINEAGE_MIGRATION_FAILED:" + (result.stderr or result.stdout)[-240:])
     try:
@@ -1553,6 +1558,11 @@ def _migrate_flat_fet_state_if_needed(*, source_sha: str,
             "FET_STATE_LINEAGE_MIGRATION_NOT_CONFIRMED")
     require(migration.get("fromSha") == from_sha and migration.get("toSha") == source_sha,
             "FET_STATE_LINEAGE_MIGRATION_IDENTITY_INVALID")
+    if backup_path is not None:
+        require(migration.get("backupPath") == str(backup_path)
+                and read_json(backup_path)[1] == before_raw
+                and all(migration.get(key) == 0 for key in ("ordersSent", "cancelsSent", "positionChangesSent")),
+                "FET_STATE_LINEAGE_BACKUP_OR_PROOF_INVALID")
     after, _ = read_json(FET_STATE_PATH)
     _validate_flat_fet_state_for_lineage(
         after, from_sha=source_sha, to_sha=source_sha, require_change=False,
@@ -1638,7 +1648,8 @@ def _read_idle_flat_lineage(source_sha: str, *, residual: bool = False) -> tuple
 
 
 def _migrate_idle_execution_lineage(*, source_sha: str, venue: dict[str, Any],
-                                    residual: bool = False) -> dict[str, Any]:
+                                    residual: bool = False,
+                                    backup_path: Path | None = None) -> dict[str, Any]:
     require(source_sha in (BUNDLE_SOURCE_SHA, CAPACITY_V52_SOURCE_SHA)
             and venue.get("positions") == venue.get("orders") == 0
             and type(venue.get("observedAt")) is int and 0 <= _now_ms() - venue["observedAt"] <= 120_000,
@@ -1658,7 +1669,10 @@ def _migrate_idle_execution_lineage(*, source_sha: str, venue: dict[str, Any],
     require(sha256(script.read_bytes().replace(b"\r\n", b"\n")) == script_digest,
             "IDLE_STATE_LINEAGE_MIGRATOR_DIGEST_MISMATCH")
     tsx = _validate_tsx_runtime_for_release(release=release, tsx=release / "node_modules/.bin/tsx")
-    backup = path.with_name(path.name + ".before-" + source_sha)
+    backup = backup_path or path.with_name(path.name + ".before-" + source_sha)
+    if backup_path is not None:
+        trusted_dir(backup.parent, mode=0o700)
+        require(backup.parent.resolve() == backup.parent, "IDLE_STATE_LINEAGE_BACKUP_UNTRUSTED")
     require(not backup.exists() and not backup.is_symlink() and path.read_bytes() == before_raw,
             "IDLE_STATE_LINEAGE_SOURCE_OR_BACKUP_CHANGED")
     result = subprocess.run([str(tsx), str(script), "--state-path", str(path),

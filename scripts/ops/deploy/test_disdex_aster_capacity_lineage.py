@@ -6,6 +6,27 @@ import disdex_aster_capacity_lineage as lineage
 
 
 class LineageTests(unittest.TestCase):
+    def test_rolled_back_attempt_uses_distinct_backup_paths_on_retry(self):
+        current = lineage.gate.BUNDLE_SOURCE_SHA
+        target = lineage.gate.CAPACITY_V52_SOURCE_SHA
+        venue = {"positions": 0, "orders": 0, "observedAt": 1_000}
+        proof = {"status": "PASS"}
+        with (patch.object(lineage, "verify_shared_predecessors",
+                           return_value=({"QUALITY102_CAUSAL_V1": current}, target, target)),
+              patch.object(lineage.gate, "_now_ms", return_value=1_001),
+              patch.object(lineage.gate, "_migrate_v4_execution_lineage_if_needed", return_value=proof),
+              patch.object(lineage.gate, "_migrate_flat_fet_state_if_needed", return_value=proof) as fet,
+              patch.object(lineage.gate, "_migrate_idle_execution_lineage", return_value=proof) as idle,
+              patch.object(lineage, "migrate_q102", return_value=proof) as q102):
+            roots = [Path("/private/attempt-1"), Path("/private/attempt-2")]
+            for root in roots:
+                lineage.migrate_shared_lineage({}, {}, root, lambda: venue)
+        self.assertEqual([c.kwargs["backup_path"] for c in fet.call_args_list],
+                         [root / "fet-before.json" for root in roots])
+        self.assertEqual([c.kwargs["backup_path"] for c in idle.call_args_list],
+                         [root / name for root in roots for name in ("idle-before.json", "idle-residual-before.json")])
+        self.assertEqual([c.args[2] for c in q102.call_args_list], [root / "quality102-before.json" for root in roots])
+
     def test_q102_uses_the_pinned_live_state_migrator_with_exact_shas(self):
         target = lineage.gate.CAPACITY_V52_SOURCE_SHA
         current = lineage.gate.BUNDLE_SOURCE_SHA

@@ -88,9 +88,12 @@ def migrate_shared_lineage(previous, targets, private_directory, signed_flat):
     proofs = [gate._migrate_v4_execution_lineage_if_needed(source_sha=next_v4, venue=venue)]
     venue = signed_flat()
     proofs.extend([
-        gate._migrate_flat_fet_state_if_needed(source_sha=next_peer, venue=venue),
-        gate._migrate_idle_execution_lineage(source_sha=next_peer, venue=venue),
-        gate._migrate_idle_execution_lineage(source_sha=next_peer, venue=venue, residual=True),
+        gate._migrate_flat_fet_state_if_needed(source_sha=next_peer, venue=venue,
+                                              backup_path=private_directory / "fet-before.json"),
+        gate._migrate_idle_execution_lineage(source_sha=next_peer, venue=venue,
+                                             backup_path=private_directory / "idle-before.json"),
+        gate._migrate_idle_execution_lineage(source_sha=next_peer, venue=venue, residual=True,
+                                             backup_path=private_directory / "idle-residual-before.json"),
         migrate_q102(old["QUALITY102_CAUSAL_V1"], next_peer, private_directory / "quality102-before.json"),
     ])
     return [row["status"] for row in proofs]
