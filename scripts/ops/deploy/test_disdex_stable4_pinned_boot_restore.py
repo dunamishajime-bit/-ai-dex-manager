@@ -76,6 +76,29 @@ class RecoveryTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "ORDER_AUTHORITY_NOT_CURRENT:HYPE_TREND_LONG"):
                 restore.verify_units(self.plan())
 
+    def test_single_v4_recovery_checks_its_permit_and_starts_only_its_exact_unit(self):
+        plan = self.plan()
+        row = next(row for row in plan["runners"] if row["scope"] == "V12_V4")
+        active = {"ActiveState": "active", "SubState": "running", "OrderPermitCurrent": True, "MainPID": "123"}
+        states = {scope: active.copy() for scope in restore.TAGS}
+        states["HYPE_TREND_LONG"]["OrderPermitCurrent"] = False
+        states["V12_V4"].update(ActiveState="failed", SubState="failed", MainPID="0")
+        with (patch.object(restore, "trusted"), patch.object(restore, "digest", return_value="same"),
+              patch.object(restore, "inspect_units", side_effect=[states, states, {**states, "V12_V4": active}]),
+              patch.object(restore, "verify_shared"), patch.object(restore, "_safe_flat_get", return_value={}),
+              patch.object(restore, "sysctl") as ctl):
+            result = restore.restore_existing_v4(plan, Path("plan.json"))
+        ctl.assert_called_once_with("start", row["unit"])
+        self.assertEqual(result["sourceSha"], row["sha"])
+
+        states["V12_V4"]["OrderPermitCurrent"] = False
+        with (patch.object(restore, "trusted"), patch.object(restore, "digest", return_value="same"),
+              patch.object(restore, "inspect_units", return_value=states),
+              patch.object(restore, "sysctl") as ctl):
+            with self.assertRaisesRegex(RuntimeError, "ORDER_AUTHORITY_NOT_CURRENT:V12_V4"):
+                restore.restore_existing_v4(plan, Path("plan.json"))
+        ctl.assert_not_called()
+
     def test_preflight_declares_only_flat_read_and_no_systemd_start(self):
         with tempfile.TemporaryDirectory() as d:
             lock = Path(d) / "deployment-execution.lock"

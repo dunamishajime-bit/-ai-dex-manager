@@ -146,6 +146,34 @@ def verify_units(plan):
         require(state["OrderPermitCurrent"], "ORDER_AUTHORITY_NOT_CURRENT:" + scope)
     return states
 
+
+def restore_existing_v4(plan, plan_path):
+    """Recover the stopped V4 instance using its existing, current authority."""
+    installed = INSTALL / "plan.json"
+    trusted(installed)
+    require(digest(plan_path) == digest(installed), "V4_RESTORE_INSTALLED_PLAN_CHANGED")
+    states = inspect_units(plan)
+    state = states["V12_V4"]
+    require(state["OrderPermitCurrent"], "ORDER_AUTHORITY_NOT_CURRENT:V12_V4")
+    require(all(s["ActiveState"] == "active" and s["SubState"] == "running"
+                for scope, s in states.items() if scope != "V12_V4"),
+            "V4_RESTORE_OTHER_RUNNER_NOT_READY")
+    verify_shared(plan)
+    row = next(r for r in plan["runners"] if r["scope"] == "V12_V4")
+    venue = _safe_flat_get(RELEASES / row["sha"])
+    if state["ActiveState"] != "active":
+        require(state["MainPID"] == "0" and state["ActiveState"] in ("failed", "inactive"),
+                "V4_RESTORE_STATE_UNSTABLE")
+        require(inspect_units(plan)["V12_V4"] == state, "V4_RESTORE_STATE_CHANGED")
+        sysctl("start", row["unit"])
+    observed = inspect_units(plan)["V12_V4"]
+    require(observed["OrderPermitCurrent"] and observed["ActiveState"] == "active"
+            and observed["SubState"] == "running" and int(observed["MainPID"]) > 0,
+            "V4_RESTORE_NOT_RUNNING")
+    verify_shared(plan)
+    return {"phase": "V4_EXISTING_AUTHORITY_RESTORE_PASS", "sourceSha": row["sha"],
+            "pid": int(observed["MainPID"]), "flatReadOnly": venue, "holdSha256": plan["holdSha256"]}
+
 def tick_at(row, pid, started):
     try:
         tick = read_obj(TICKS / (TAGS[row["scope"]] + ".json"))
@@ -234,7 +262,7 @@ def install_boot_check(plan_path):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--mode", choices=("preflight", "execute", "boot"), required=True)
+    parser.add_argument("--mode", choices=("preflight", "execute", "boot", "recover-v4"), required=True)
     parser.add_argument("--plan", type=Path, required=True)
     args = parser.parse_args()
     require(os.geteuid() == 0, "ROOT_REQUIRED")
@@ -246,6 +274,9 @@ def main():
     trusted(lock_path)
     with lock_path.open("rb") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if args.mode == "recover-v4":
+            print(json.dumps(restore_existing_v4(plan, args.plan)), flush=True)
+            return
         while True:
             try:
                 states = verify_units(plan)
