@@ -3,7 +3,7 @@ import {execFileSync} from "node:child_process";
 import {createHash,randomUUID} from "node:crypto";
 import {constants} from "node:fs";
 import {lstat,mkdir,mkdtemp,open,readFile,realpath,rename,rm,unlink} from "node:fs/promises";
-import {dirname,join,resolve} from "node:path";
+import {basename,dirname,join,resolve} from "node:path";
 import {pathToFileURL} from "node:url";
 import {AsterV3Client} from "../../../lib/aster-v3-client";
 import {FileAccountOrderLock} from "../../../lib/disdex-account-order-lock";
@@ -315,7 +315,8 @@ async function main() {
   } finally { await lease.release(); }
 }
 
-if (process.argv[1]?.endsWith("disdex-v4-scoped-hold-preflight.ts")) main().catch(error => {
+const entry = basename(process.argv[1] ?? "");
+if (entry === "disdex-v4-scoped-hold-preflight.ts" || entry === "disdex-v4-scoped-hold-preflight.cjs") main().catch(error => {
   const message = error instanceof Error ? error.message : "";
   console.error(/^V4_[A-Z0-9_]{1,110}$/.test(message) ? message : "V4_SCOPED_ROOT_PREFLIGHT_BLOCKED");
   process.exitCode = 1;
