@@ -12,6 +12,7 @@ import stat
 import sys
 
 import disdex_aster_capacity_cutover_preflight as capacity
+from disdex_aster_capacity_config_packet import publish_config_packet
 import disdex_aster_capacity_permits as six
 from disdex_aster_capacity_unit_plan import build_next_pins, render_unit_layout
 from disdex_h48_stop8_permit_commit import PRIVATE_CAPACITY_PERMITS
@@ -160,7 +161,7 @@ def verify_hype(run, source, v4_source, hold_hash, now):
     return permit_hash
 
 
-def admit(inputs_raw, bundle_raw, six_run, v4_proof, hype_run):
+def admit(inputs_raw, bundle_raw, six_run, v4_proof, hype_run, stage_config_run=None):
     inputs = json.loads(inputs_raw)
     current = capacity.read_current(inputs)
     bundle = six.check_plan(bundle_raw, inputs_raw, current)
@@ -184,13 +185,23 @@ def admit(inputs_raw, bundle_raw, six_run, v4_proof, hype_run):
               "previousPinsSha256": gate.sha256(pins_before), "successorPinsSha256": gate.sha256(pins_after),
               "previousBootPlanSha256": inputs["previousBootPlanSha256"],
               "historyTimerDropInSha256": gate.sha256(inputs["historyTimer"]["content"].encode("ascii"))}
+    layout_hash = gate.sha256(gate.canonical(layout))
+    packet = {}
+    if stage_config_run:
+        boot_before = (capacity.boot.INSTALL / "plan.json").read_bytes()
+        gate.require(gate.sha256(boot_before) == inputs["previousBootPlanSha256"]
+                     and capacity.boot.PINS.read_bytes() == pins_before
+                     and gate._read_hold_for_source(bundle["sourceSha"])[1] == hold_raw,
+                     "CAPACITY_ROLLBACK_PREDECESSOR_CHANGED")
+        packet = publish_config_packet(rendered, pins_before, pins_after, boot_before, Path(capacity.HISTORY_PHASE_PATH),
+                                       capacity.HISTORY_PHASE_CONTENT.encode("ascii"), layout_hash, stage_config_run)
     return {"status": "CAPACITY_SEVEN_RUNNER_READONLY_ADMISSION", "runners": runtime["currentScopes"],
             "v4Proof": v4_proof, "bundlePlanSha256": bundle_hash, "sixPermitHashes": six_hashes,
             "hypePermitHash": hype_hash, "v4EvidenceHashes": v4_hashes, "hypeSourceSha": hype_source,
-            "unitLayoutSha256": gate.sha256(gate.canonical(layout)), "targetUnits": targets,
+            "unitLayoutSha256": layout_hash, "targetUnits": targets,
             "previousPinsSha256": layout["previousPinsSha256"], "successorPinsSha256": layout["successorPinsSha256"],
             "historyTimer": runtime["historyTimer"], "config": inputs["config"], "venueRead": runtime["venueReadOnly"],
-            "globalHoldSha256": hold_hash, "activationPerformed": False, "ordersEnabledByAdmission": False}
+            "globalHoldSha256": hold_hash, "activationPerformed": False, "ordersEnabledByAdmission": False, **packet}
 
 
 def main():
@@ -200,6 +211,7 @@ def main():
     parser.add_argument("--six-run", required=True)
     parser.add_argument("--v4-proof", required=True)
     parser.add_argument("--hype-run", required=True)
+    parser.add_argument("--stage-config-run")
     args = parser.parse_args()
     gate.require(os.geteuid() == 0, "ROOT_REQUIRED")
     gate.require(gate.RUN_ID_RE.fullmatch(args.six_run) and gate.RUN_ID_RE.fullmatch(args.hype_run)
@@ -208,7 +220,7 @@ def main():
     with os.fdopen(os.open(gate.EXECUTION_LOCK, os.O_RDONLY | os.O_NOFOLLOW), "rb") as lock:
         fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
         result = admit(immutable_bytes(args.inputs, 0o444), immutable_bytes(args.bundle, 0o444),
-                       args.six_run, args.v4_proof, args.hype_run)
+                       args.six_run, args.v4_proof, args.hype_run, args.stage_config_run)
         print(json.dumps(result, sort_keys=True), flush=True)
 
 
