@@ -120,7 +120,7 @@ def switch_runner_cohort(units, open_lease, *, signed_flat, capture, prepare, ve
             lease.assert_held()
             capture()
         except BaseException:
-            recover(lease, restore_files=False)
+            recover(lease, restore_files=True)
             raise
         lease.release()
 
