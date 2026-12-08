@@ -3,6 +3,7 @@ import hashlib
 import sys
 import unittest
 from pathlib import Path
+from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/ops/deploy"))
 import disdex_h48_stop8_permit_renewal as renewal
@@ -38,6 +39,35 @@ class H48PermitRenewalTests(unittest.TestCase):
         self.assertEqual(boot["runners"][1]["artifacts"][0][1], prior_digest)
         with self.assertRaises(ValueError):
             renewal.rebind_boot(boot, path, next_digest, prior_digest)
+
+    def test_releases_lease_after_success_and_settled_failure(self):
+        for error in (None, ValueError("preflight"), renewal.RenewalUnsettled("rollback unknown")):
+            with self.subTest(error=error), patch.object(renewal, "account_lease") as open_lease:
+                lease = MagicMock()
+                open_lease.return_value.__enter__.return_value = lease
+                try:
+                    with renewal.renewal_lease("87"):
+                        if error is not None:
+                            raise error
+                except BaseException as observed:
+                    self.assertIs(observed, error)
+                if isinstance(error, renewal.RenewalUnsettled):
+                    lease.release.assert_not_called()
+                else:
+                    lease.release.assert_called_once_with()
+
+    def test_recovers_only_exact_expired_empty_orphan(self):
+        lock = {"schema": "disdex-account-lock/v1", "accountScope": "ASTER_FUTURES",
+                "ownerId": "STABLE4_ASTER_CAPACITY:" + renewal.ORPHAN_RUN,
+                "reservations": [], "expiresAt": 1234}
+        raw = json.dumps(lock).encode()
+        with patch.object(renewal, "ORPHAN_DIGEST", hashlib.sha256(raw).hexdigest()):
+            renewal.verify_orphan_lock(raw, 1235)
+            with self.assertRaises(ValueError):
+                renewal.verify_orphan_lock(raw, 1233)
+            for field in ({"reservations": ["pending"]}, {"ownerId": "V12_V4_RUNNER"}):
+                with self.assertRaises(ValueError):
+                    renewal.verify_orphan_lock(json.dumps({**lock, **field}).encode(), 1235)
 
 
 if __name__ == "__main__":

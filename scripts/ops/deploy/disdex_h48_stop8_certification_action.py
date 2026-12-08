@@ -154,16 +154,23 @@ def main(env):
     ci_run = check(env.get("H48_CONTROL_CI"), RUN, "H48_STOP8_CONTROL_CI_INVALID")
     runtime_ci = check(env.get("H48_RUNTIME_CI"), RUN, "H48_STOP8_RUNTIME_CI_INVALID")
     run = check(env.get("GITHUB_RUN_ID"), RUN, "H48_STOP8_RUN_INVALID")
-    mode = check(env.get("H48_MODE"), r"preflight|publish|permit-preflight|permit-activate|permit-prepare-private|permit-renew-capacity|prepare-unit|bind-dd|preactivate|recover-shadow-timeout",
+    mode = check(env.get("H48_MODE"), r"preflight|publish|permit-preflight|permit-activate|permit-prepare-private|permit-renew-capacity|permit-recover-capacity-lease|prepare-unit|bind-dd|preactivate|recover-shadow-timeout",
                  "H48_STOP8_MODE_INVALID")
     private_permit = mode == "permit-prepare-private"
     renewing = mode == "permit-renew-capacity"
-    build_permit = private_permit or renewing or mode == "permit-activate"
+    recovering_lease = mode == "permit-recover-capacity-lease"
+    build_permit = private_permit or renewing or recovering_lease or mode == "permit-activate"
     port = check(env.get("H48_VPS_PORT") or "22", r"[0-9]{1,5}", "H48_STOP8_PORT_INVALID")
     require(int(port) in range(1, 65536) and env.get("H48_VPS_HOST") == HOST, "H48_STOP8_VPS_IDENTITY_MISMATCH")
     runtime, goal_hash, plan_hash, plan = load_campaign(Path.cwd() / "owner-plan-candidate", control, goal_id)
     verify_runtime_ci(env["H48_GITHUB_TOKEN"], runtime_ci, runtime)
-    require(not (private_permit or renewing) or runtime == CAPACITY_RUNTIME_SHA, "H48_CAPACITY_PAIR_INVALID")
+    require(not (private_permit or renewing or recovering_lease) or runtime == CAPACITY_RUNTIME_SHA, "H48_CAPACITY_PAIR_INVALID")
+    if recovering_lease:
+        origin = api_json(f"https://api.github.com/repos/{REPO}/actions/runs/48150674983", env["H48_GITHUB_TOKEN"])
+        require(origin.get("head_sha") == "50d285118c8e81027882b74b2c86c863ba06f185"
+                and origin.get("status") == "completed" and origin.get("conclusion") == "success"
+                and origin.get("path") == ".github/workflows/disdex-stable4-h48-stop8-certification.yml",
+                "H48_RENEWAL_ORPHAN_ORIGIN_NOT_COMPLETE")
     if build_permit:
         checked = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd="h48-verified-source", text=True).strip()
         require(runtime in COMPANION_BY_HYPE_RUNTIME and runtime == checked, "H48_PERMIT_BUILD_RUNTIME_MISMATCH")
@@ -215,7 +222,7 @@ def main(env):
                     code += (PERMIT_COMMIT,)
                     staged.append(stage + "/permit-preparation.mjs")
                     remote(["python3", "-c", STAGE_CODE, staged[-1]], preparation)
-                if renewing:
+                if renewing or recovering_lease:
                     code += RENEWAL_FILES
                 for name in code:
                     staged.append(stage + "/" + name)
@@ -339,6 +346,19 @@ def main(env):
                         and all(type(result.get(k)) is int and result[k] == 0
                                 for k in ("ordersSent", "cancelsSent", "positionChangesSent")),
                         "H48_RENEWAL_RECEIPT_INVALID")
+                print(json.dumps(result, sort_keys=True), flush=True)
+            if recovering_lease:
+                result = json.loads(remote([
+                    "python3", "-B", stage + "/" + PERMIT_RENEWAL, "--recover-committed-lease",
+                    runtime, plan_hash, goal_id, run, json.dumps(v4_proof),
+                ], data=token.encode("ascii"), capture=True, timeout=250).stdout)
+                require(result.get("status") == "H48_RENEWAL_ORPHAN_LEASE_ARCHIVED"
+                        and result.get("sourceSha") == runtime and result.get("signedReads") == 3
+                        and result.get("recoveredRun") == "48150674983"
+                        and result.get("killSwitchSha256") == json.loads(plan)["killSwitchSha256"]
+                        and all(type(result.get(k)) is int and result[k] == 0
+                                for k in ("ordersSent", "cancelsSent", "positionChangesSent")),
+                        "H48_RENEWAL_ORPHAN_RECEIPT_INVALID")
                 print(json.dumps(result, sort_keys=True), flush=True)
             finished = True
         finally:
