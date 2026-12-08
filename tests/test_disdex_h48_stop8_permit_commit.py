@@ -1,3 +1,5 @@
+import stat
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -68,3 +70,19 @@ class H48PermitCommitTest(unittest.TestCase):
         store.assert_called_once_with(SHA, "42", b"sealed", receipt)
         systemctl.assert_not_called()
         self.publish.assert_not_called()
+
+    def test_capacity_inspection_accepts_only_read_only_staging_metadata_and_exact_bytes(self):
+        payload = b"trusted"
+        staged = SimpleNamespace(st_uid=0, st_gid=1000, st_mode=stat.S_IFREG | 0o444)
+        with patch.object(commit.Path, "lstat", return_value=staged), \
+             patch.object(commit.Path, "resolve", autospec=True, side_effect=lambda pending: pending), \
+             patch.object(commit.Path, "read_bytes", return_value=payload), \
+             patch.object(commit.gate, "_validate_candidate_source_for_readiness") as readiness:
+            proof = {"sourceSha": commit.CAPACITY_V4, "files": {
+                path: commit.gate.sha256(payload) for path in commit.V4_FILES
+            }}
+            commit.inspect_capacity_sources(commit.CAPACITY_HYPE, proof)
+            self.assertEqual(readiness.call_count, 2)
+            staged.st_mode |= 0o020
+            with self.assertRaisesRegex(ValueError, "H48_CAPACITY_V4_SOURCE_UNTRUSTED"):
+                commit.inspect_capacity_sources(commit.CAPACITY_HYPE, proof)
