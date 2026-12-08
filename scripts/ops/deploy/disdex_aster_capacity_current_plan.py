@@ -18,6 +18,7 @@ from disdex_aster_capacity_recovery_files import read_known_file, restore_one
 PREDECESSOR = "b66df3a57f5a590f66bc55149c1ca16bedce979118d1a9816c606c253cece359"
 SUCCESSOR_BOOT = "2e2768b8f5cdbf046e6475a55e453730fecb5e580d1cc3369127f9b12f5a0548"
 SUCCESSOR_PINS = "78ef0b2823a0b22b3424b23d7bb7c69934efc56084101972d91717cdb07a7d71"
+ORIGINAL_HYPE_PERMIT = "ad7b3cda71e56fdba952e98c73a8592e51f949ccd84b6e02c09007bd2667091d"
 CURRENT_PLAN = boot.OPS / "current-plan.json"
 REFRESH_COMMIT = Path("/etc/disdex/v12-v4-evidence/refresh-commit.json")
 
@@ -45,9 +46,25 @@ def verify_recovery_states(states):
 def committed_boot(plan_path):
     boot.trusted(plan_path)
     boot.trusted(boot.PINS)
-    boot.require(boot.digest(plan_path) == SUCCESSOR_BOOT and boot.digest(boot.PINS) == SUCCESSOR_PINS,
+    raw = plan_path.read_bytes()
+    boot.require(committed_boot_identity(raw) and boot.digest(boot.PINS) == SUCCESSOR_PINS,
                  "CAPACITY_CURRENT_PLAN_COMMITTED_IDENTITY_CHANGED")
     return boot.load_plan(plan_path)
+
+
+def committed_boot_identity(raw):
+    if gate.sha256(raw) == SUCCESSOR_BOOT:
+        return True
+    # The formal HYPE renewal rebinds only its permit digest. Require every
+    # other byte-equivalent field to match the original committed plan. The
+    # running units and actual renewed permit are checked by verify_units.
+    obj = json.loads(raw)
+    slots = [artifact for row in obj["runners"] if row["scope"] == "HYPE_TREND_LONG"
+             for artifact in row["artifacts"] if artifact[0].endswith(".order-enable.json")]
+    if len(slots) != 1 or not boot.DIGEST.fullmatch(slots[0][1]):
+        return False
+    slots[0][1] = ORIGINAL_HYPE_PERMIT
+    return gate.sha256(gate.canonical(obj)) == SUCCESSOR_BOOT
 
 
 def verified_current_runners(plan_path):
