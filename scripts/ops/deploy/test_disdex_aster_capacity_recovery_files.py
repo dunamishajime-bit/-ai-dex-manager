@@ -59,7 +59,10 @@ class RecoveryFileTests(unittest.TestCase):
         digest = self.capture()
         self.state.write_bytes(b"candidate")
         current = recovery.fingerprints(self.paths, os.getuid())
-        (self.inventory / "000.bin").write_bytes(b"not the snapshot")
+        replacement = self.inventory / "replacement.bin"
+        replacement.write_bytes(b"not the snapshot")
+        replacement.chmod(0o400)
+        replacement.replace(self.inventory / "000.bin")
         with self.assertRaisesRegex(ValueError, "CAPACITY_RECOVERY_SNAPSHOT_CHANGED"):
             recovery.restore_known_files(self.inventory, self.paths, digest, current, os.getuid())
         self.assertEqual(self.state.read_bytes(), b"candidate")

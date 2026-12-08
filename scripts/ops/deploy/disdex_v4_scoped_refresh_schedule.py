@@ -19,6 +19,12 @@ EVIDENCE = Path("/etc/disdex/v12-v4-evidence")
 CERTIFICATE = Path("/etc/disdex/v12-v4-production-certification.json")
 SYSTEMD = Path("/etc/systemd/system")
 PERMIT_ROOT = Path("/etc/disdex/runner-order-enable")
+CAPACITY_V4 = "63e4c01df16e127647a73c8f11e20a4729bfd39c"
+CAPACITY_REFRESH_ENTRY = "969d8621b6d054216dd90c63905e78b1d664b0369e2eb4f3f8d6ba882e4b46f5"
+CAPACITY_REFRESH_FILES = {
+    "lib/disdex-aster-global-rate-budget.ts": "935d1f81b2f0aa14509da51ddd482e68e4dd97f67e9d9a41f723a01fd48ab019",
+    "lib/disdex-aster-rate-budget-policy.ts": "e74d9e051a03070e512992795166cebf0e68dc1ba570c4aaef0b3fefe815b383",
+}
 
 
 def require(condition, reason):
@@ -58,6 +64,25 @@ def service_unit_bytes(original):
                    b"-/var/lib/disdex/shared/account-order.lock\n")
     return original.replace(baseline, baseline.rstrip(b"\n") + b" /var/lib/disdex/shared\n" + protections).replace(
         capability, b"CapabilityBoundingSet=CAP_DAC_READ_SEARCH CAP_CHOWN CAP_FOWNER\n")
+
+
+def refresh_units_for_release(release):
+    names = ("disdex-v4-dynamic-evidence-refresh@.service", "disdex-v4-dynamic-evidence-refresh@.timer")
+    original_service, original_timer = (root_file(release / "ops/systemd" / name) for name in names)
+    service, timer = service_unit_bytes(original_service), timer_bytes(original_timer)
+    if release.name != CAPACITY_V4:
+        return service, timer
+    require(sha(root_file(release / "scripts/ops/root/disdex-v4-dynamic-evidence-refresh.ts"))
+            == CAPACITY_REFRESH_ENTRY, "V4_REFRESH_CAPACITY_ENTRY_CHANGED")
+    staged = release / "deploy/v4-staged-overlay/files"
+    mounts = []
+    for relative, checksum in CAPACITY_REFRESH_FILES.items():
+        source = staged / (relative + ".src")
+        require(sha(root_file(source)) == checksum, "V4_REFRESH_CAPACITY_OVERLAY_CHANGED")
+        mounts.append(f"BindReadOnlyPaths={source.as_posix()}:{(release / relative).as_posix()}\n")
+    require(service.count(b"[Service]\n") == 1, "V4_REFRESH_SERVICE_DIRECTIVES_UNEXPECTED")
+    service = service.replace(b"[Service]\n", b"[Service]\n" + "".join(mounts).encode("ascii"))
+    return service, timer
 
 
 def ctl(*args):
@@ -141,14 +166,11 @@ def retire_superseded_refresh(runtime, plan, certificate):
                 "V4_RETIRE_REFRESH_TARGET_ORDER_MODE_INVALID")
     timer = f"disdex-v4-dynamic-evidence-refresh@{old}.timer"
     service = f"disdex-v4-dynamic-evidence-refresh@{old}.service"
-    original = Path("/home/deploy/disdex-trading/releases") / old / "ops/systemd"
-    for unit, template, installed_bytes in (
-        (timer, "disdex-v4-dynamic-evidence-refresh@.timer", timer_bytes),
-        (service, "disdex-v4-dynamic-evidence-refresh@.service", service_unit_bytes),
-    ):
+    old_service, old_timer = refresh_units_for_release(Path("/home/deploy/disdex-trading/releases") / old)
+    for unit, installed_bytes in ((timer, old_timer), (service, old_service)):
         require(ctl("show", unit, "-p", "FragmentPath", "--value") == str(SYSTEMD / unit)
                 and not ctl("show", unit, "-p", "DropInPaths", "--value")
-                and root_file(SYSTEMD / unit) == installed_bytes(root_file(original / template)),
+                and root_file(SYSTEMD / unit) == installed_bytes,
                 "V4_RETIRE_REFRESH_EFFECTIVE_UNIT_UNTRUSTED")
     require(ctl("show", new_runner, "-p", "MainPID", "--value") == pid and root_file(HOLD, (0, 1000)) == hold_raw
             and retiring_authority(old, old_runner, prior_binding, plan) == old_authority,
@@ -195,11 +217,10 @@ def main(packet_text, runtime, mode="arm-refresh"):
     evidence_meta = EVIDENCE.lstat()
     require(stat.S_ISDIR(evidence_meta.st_mode) and evidence_meta.st_uid == 0
             and not evidence_meta.st_mode & 0o027, "V4_REFRESH_EVIDENCE_DIRECTORY_INSECURE")
-    directory = Path("/home/deploy/disdex-trading/releases") / runtime / "ops/systemd"
+    release = Path("/home/deploy/disdex-trading/releases") / runtime
     service = f"disdex-v4-dynamic-evidence-refresh@{runtime}.service"
     timer = f"disdex-v4-dynamic-evidence-refresh@{runtime}.timer"
-    service_bytes = service_unit_bytes(root_file(directory / "disdex-v4-dynamic-evidence-refresh@.service"))
-    timer_content = timer_bytes(root_file(directory / "disdex-v4-dynamic-evidence-refresh@.timer"))
+    service_bytes, timer_content = refresh_units_for_release(release)
     require(ctl("is-active", f"disdex-v4-rate-budget-broker@{runtime}.service") == "active", "V4_REFRESH_BROKER_INACTIVE")
     require(not ctl("list-units", "--state=active,activating", "--plain", "--no-legend", "disdex-v4-dynamic-evidence-refresh@*.timer"),
             "V4_REFRESH_TIMER_ALREADY_ACTIVE")
