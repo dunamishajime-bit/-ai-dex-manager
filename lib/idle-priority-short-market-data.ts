@@ -1,4 +1,5 @@
 import type { AsterKline, AsterV3Client } from "./aster-v3-client";
+import { recentAsterClosedRange } from "./disdex-aster-shared-reads";
 import { IDLE_PRIORITY_SHORT_POLICY, type IdlePrioritySymbol } from "../config/idlePriorityShortPolicy";
 import { IDLE_RESIDUAL_LONG_POLICY, type IdleResidualLongSymbol } from "../config/idleResidualLongPolicy";
 import type { IdleH1Candle } from "./idle-priority-short-signal";
@@ -107,9 +108,10 @@ export class IdlePriorityAsterMarketDataProvider {
     const symbols = Object.keys(IDLE_PRIORITY_SHORT_POLICY.routes) as IdlePrioritySymbol[];
     const residualSymbols = Object.keys(IDLE_RESIDUAL_LONG_POLICY.routes) as IdleResidualLongSymbol[];
     const requested = ["BTCUSDT", ...symbols, ...residualSymbols];
+    const range = recentAsterClosedRange("1h", limit, now);
     const result: AsterKline[][] = [];
     for (const symbol of requested) {
-      result.push(await this.cache.load(symbol, limit, now, () => this.client.getKlines(symbol, "1h", limit)));
+      result.push(await this.cache.load(symbol, limit, now, () => this.client.getKlines(symbol, "1h", limit, range)));
       await sleep(this.requestSpacingMs);
     }
     let btc;

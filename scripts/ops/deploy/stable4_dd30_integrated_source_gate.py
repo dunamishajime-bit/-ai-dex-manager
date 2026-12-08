@@ -86,6 +86,11 @@ REQUIRED_TOKENS = {
     "lib/v12-v4-shared-reservations.ts": [
         "V12_V4_MAXIMUM_DRAWDOWN", "V4_SHARED_RESERVATION_HOLD"],
     "lib/aster-v3-client.ts": ["AsterUserTradeRow", "AsterIncomeRow", "getUserTrades"],
+    "lib/disdex-aster-shared-reads.ts": ["shareAsterClosedKlines", "ASTER_CLOSED_KLINES_INCOMPLETE"],
+    "lib/disdex-aster-global-rate-budget.ts": ["ASTER_SAFETY_RESERVATION_SWITCH", "planAsterRateSlot"],
+    "lib/disdex-aster-rate-budget-policy.ts": ["ASTER_LEGACY_QUEUE_FRACTION", "RESERVED_QUEUE_FRACTION"],
+    "scripts/disdex_aster_shared_capacity.py": ["disdex-aster-rate-budget/v1", "record_venue_cooldown"],
+    "deploy/systemd/aster-trade-history-git-sync.timer.d/50-aster-background-phase.conf": ["OnCalendar=*-*-* *:03/5:17 UTC", "Persistent=false"],
     "lib/aster-shared-nonce.ts": ["nextAsterSignerNonce", "fcntl.flock", "os.fsync"],
     "lib/direct-trade-executor.ts": ["requireVenueMargin5xCross", "prepareVenueMargin5xCross"],
     "lib/disdex-v96-live-risk-controls.ts": ["formalStable4Hold", "oldV96Flatten"],

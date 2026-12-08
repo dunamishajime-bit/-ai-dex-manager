@@ -64,6 +64,11 @@ jobs:
           echo 'SHARED_RISK_SINGLE_WRITER_GUARD=PASS'
           echo 'LIVE_ORDER_PERMIT=FALSE'
 
+      - name: Verify ASTER sharing, priority rollback and the fixed-load replay
+        run: |
+          node --import tsx --test tests/aster-shared-capacity.test.ts tests/aster-global-rate-budget.test.ts tests/aster-rate-budget-policy.test.ts
+          python3 -B -m unittest -v tests/test_aster_shared_capacity.py
+          node --import tsx scripts/disdex-aster-shared-capacity-replay.ts
       - name: Type-check combined master UI and DD30 Runner source
         run: npx tsc --noEmit --pretty false
 
