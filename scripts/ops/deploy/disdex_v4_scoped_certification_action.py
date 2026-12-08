@@ -21,8 +21,8 @@ OPERATION = "STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE"
 V4_OPERATION = "V12_V4_SCOPED_ORDER_ENABLE"
 V4_ISSUER_SHA = "37c8df22e03d225b364b368ab7a596615f7689cd"
 V4_ISSUER_CI = "47735361248"
-ISOLATED_ISSUER_SHA = "e5c9acaa594ec3c8461bc45d9361b28b1ff907f1"
-ISOLATED_ISSUER_CI = "47987013390"
+ISOLATED_ISSUER_SHA = "f241b7ddcc2a83b0d8a27a24a34c34952a419958"
+ISOLATED_ISSUER_CI = "47987776750"
 V4_ISSUER_PACKAGE = "disdex-v4-scoped-hold-preflight.cjs"
 V4_SCOPED_MODES = {"scoped-preflight": "preflight", "scoped-publish": "publish",
                    "scoped-retire": "retire-superseded-refresh", "scoped-arm-refresh": "arm-refresh",
@@ -257,6 +257,12 @@ def main(env):
                             str(issuer / "scripts/ops/root/disdex-v4-scoped-hold-preflight.ts"),
                             "--bundle", "--platform=node", "--format=cjs", "--packages=external",
                             "--outfile=" + str(package)], check=True, timeout=30)
+            if isolated:
+                probe = subprocess.run(["node", str(package)], timeout=15, capture_output=True,
+                                       env={**os.environ, "NODE_PATH": str(Path.cwd() / "node_modules")})
+                require(probe.returncode == 1 and not probe.stdout
+                        and probe.stderr.strip() == b"V4_SCOPED_ROOT_PREFLIGHT_ROOT_AND_EXACT_ARGS_REQUIRED",
+                        "V4_ISOLATED_ISSUER_ENTRY_NOT_VALIDATED")
             files[V4_ISSUER_PACKAGE] = read_regular(package)
             executable_files += (V4_ISSUER_PACKAGE,)
         remote(["python3", "-c", STAGE_REMOTE, packet], json.dumps({name: base64.b64encode(data).decode()
