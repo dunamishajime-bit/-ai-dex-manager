@@ -1,3 +1,4 @@
+import hashlib
 import json
 from pathlib import Path
 import sys
@@ -8,6 +9,7 @@ from unittest.mock import patch
 deploy = Path(__file__).resolve().parent
 sys.path.insert(0, str(deploy))
 import disdex_stable4_pinned_boot_restore as restore
+import disdex_aster_capacity_cutover_preflight as capacity
 
 
 class RecoveryTests(unittest.TestCase):
@@ -81,6 +83,49 @@ class RecoveryTests(unittest.TestCase):
                     patch.object(sys, "argv", ["restore", "--mode", "preflight", "--plan", "plan.json"]):
                 restore.main()
             systemctl.assert_not_called()
+
+    def test_rotation_refuses_a_different_installed_plan(self):
+        with tempfile.TemporaryDirectory() as directory, patch.object(restore, "INSTALL", Path(directory)), \
+                patch.object(restore, "trusted"), patch.object(restore, "verify_units") as units:
+            current = Path(directory) / "plan.json"
+            current.write_bytes(b"previous")
+            with self.assertRaisesRegex(RuntimeError, "BOOT_PLAN_PREDECESSOR_CHANGED"):
+                capacity.rotate_boot_plan(b"candidate", expected_previous="0" * 64)
+            self.assertEqual(current.read_bytes(), b"previous")
+            units.assert_not_called()
+
+    def test_rotation_keeps_old_plan_when_authority_validation_fails(self):
+        with tempfile.TemporaryDirectory() as directory, patch.object(restore, "INSTALL", Path(directory)), \
+                patch.object(restore, "trusted"), patch.object(restore, "verify_shared"), \
+                patch.object(restore, "verify_units", side_effect=RuntimeError("ORDER_AUTHORITY_NOT_CURRENT")):
+            current = Path(directory) / "plan.json"
+            current.write_bytes(b"previous")
+            with self.assertRaisesRegex(RuntimeError, "ORDER_AUTHORITY_NOT_CURRENT"):
+                capacity.rotate_boot_plan(json.dumps(self.plan()).encode(),
+                                          expected_previous=hashlib.sha256(b"previous").hexdigest())
+            self.assertEqual(current.read_bytes(), b"previous")
+
+    def test_rotation_publishes_only_after_live_and_authority_validation(self):
+        with tempfile.TemporaryDirectory() as directory, patch.object(restore, "INSTALL", Path(directory)), \
+                patch.object(restore, "trusted"), patch.object(restore, "verify_shared"), \
+                patch.object(restore, "sysctl", return_value="enabled"), \
+                patch.object(restore, "verify_units") as units, \
+                patch.object(capacity, "fsync_directory"):
+            current = Path(directory) / "plan.json"
+            current.write_bytes(b"previous")
+            units.return_value = {
+                scope: {"ActiveState": "active", "SubState": "running", "MainPID": "10"}
+                for scope in restore.TAGS
+            }
+            raw = json.dumps(self.plan()).encode()
+            before = hashlib.sha256(b"previous").hexdigest()
+            with patch.object(restore, "tick_at", return_value=200), \
+                    patch.object(restore, "process_start_floor", return_value=150):
+                capacity.rotate_boot_plan(raw, expected_previous=before)
+                capacity.rotate_boot_plan(raw, expected_previous=before)
+            self.assertEqual(current.read_bytes(), raw)
+            self.assertEqual(units.call_count, 2)
+            self.assertEqual(sorted(p.name for p in Path(directory).iterdir()), ["plan.json"])
 
 
 if __name__ == "__main__":

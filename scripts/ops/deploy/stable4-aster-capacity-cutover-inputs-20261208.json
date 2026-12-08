@@ -1,0 +1,89 @@
+{
+  "schema": "disdex-aster-capacity-cutover-inputs/v1",
+  "previousBootPlanSha256": "a51d6a3c9b01ad063e100c3c92f4317b3d2f93b074f0dac3026b5ce0f24d3727",
+  "globalHoldSha256": "928a1c83b08c6445211639631ed69ccf7ea935741cb21786c41fc63e294322cf",
+  "config": {
+    "sharedClosedBars": true,
+    "v4SignedAccountMaxAgeMs": 180000,
+    "reserveSafetyCapacity": false,
+    "sharedClosedBarsDir": "/var/lib/disdex/shared/aster-confirmed-klines-v1"
+  },
+  "releases": {
+    "v4": {
+      "sha": "63e4c01df16e127647a73c8f11e20a4729bfd39c",
+      "previous": "c23a63e8e89c9869869c42de1df0a90d9261b23b",
+      "ci": "47963528088",
+      "scopes": [
+        "V12_V4"
+      ],
+      "files": {
+        "deploy/v4-staged-overlay/files/lib/disdex-aster-global-rate-budget.ts.src": "935d1f81b2f0aa14509da51ddd482e68e4dd97f67e9d9a41f723a01fd48ab019",
+        "deploy/v4-staged-overlay/files/lib/disdex-aster-rate-budget-policy.ts.src": "e74d9e051a03070e512992795166cebf0e68dc1ba570c4aaef0b3fefe815b383",
+        "deploy/v4-staged-overlay/manifest.json": "7a54a68b941314c01ba9a4b37492f334b5b5804edae9af88722e07939e004eb3",
+        "lib/aster-v3-client.ts": "008a119adcabdaf49f5bbd828b053b651e3dc40cfe26327e749be6f81eb37ce8",
+        "lib/disdex-aster-global-rate-budget.ts": "725080debe67cf1e950fff5bdd41ccf52a871e98df9a8f080c3056e2db69eb78",
+        "lib/disdex-aster-rate-budget-policy.ts": "e74d9e051a03070e512992795166cebf0e68dc1ba570c4aaef0b3fefe815b383",
+        "lib/disdex-aster-shared-reads.ts": "fe564757e60cae4576648294cb39b45bcbf2058878eaccbd6fe422d8423dec44",
+        "lib/fet-brk48-live-runner.ts": "9f733765de07c3572c8790cdc5af77118a29bd2fcd7b607bf0552f33b84204a1",
+        "lib/idle-priority-short-market-data.ts": "0301adfca2621d5577547c4c6cf6dcb904388b7204cd63b9c6279e033a075178",
+        "lib/pengu-dual-ls-v2-market-data-provider.ts": "693aa9f0485e4ac50e89f8c57fe52c935be2d827c940fc3e9027c7f5380f5e80",
+        "lib/stable4-public-get-resilience.ts": "5db19eb4f1164b795653a9a16889cf8374f4b5ffac97d9e82426d09ddd91f0dd",
+        "lib/v12-v4-account-freshness.ts": "2a8f69f2f89f156cfd8520fe3505083b00b2959baa4824407bde734cfd0cfb79",
+        "lib/v12-v4-live-candidate-builder.ts": "483fe42c875dbcd71ff6960f48cae01af7fe94df0934d1c26f4bbb4e493c8c07",
+        "lib/v12-v4-runner-engine.ts": "3bfa4d8f9d6c596e539299ab898c5cf7bc2629fe76d49adb54f15cbae698b14a",
+        "lib/v12-v4-shared-reservations.ts": "790877ac4482e6a39c62bb626d0a089d95490f2ad6d3dc2b19461e2ef79b3bb7",
+        "scripts/disdex_aster_shared_capacity.py": "bbe9bc2768befabab2e8790118be5ed5417fb9404321886d120b5a0a395d776b",
+        "scripts/disdex_v13d_v11eq_stock_live_engine.py": "3853055c258128382757f95cf5252c6d485f50c3af81ced72f93fdd1d82e0317"
+      }
+    },
+    "peers": {
+      "sha": "6d3fbf99077bddbf7b427c148140cde431217889",
+      "previous": "faa64802b343fb8815f99293f9b4084c12cc9233",
+      "ci": "47967176857",
+      "scopes": [
+        "V52",
+        "PENGU_V8",
+        "QUALITY102_CAUSAL_V1",
+        "FET_BRK48_RESIDUAL",
+        "IDLE_PRIORITY_SHORT"
+      ],
+      "files": {
+        "lib/aster-v3-client.ts": "008a119adcabdaf49f5bbd828b053b651e3dc40cfe26327e749be6f81eb37ce8",
+        "lib/disdex-aster-global-rate-budget.ts": "725080debe67cf1e950fff5bdd41ccf52a871e98df9a8f080c3056e2db69eb78",
+        "lib/disdex-aster-rate-budget-policy.ts": "e74d9e051a03070e512992795166cebf0e68dc1ba570c4aaef0b3fefe815b383",
+        "lib/disdex-aster-shared-reads.ts": "fe564757e60cae4576648294cb39b45bcbf2058878eaccbd6fe422d8423dec44",
+        "lib/fet-brk48-live-runner.ts": "9f733765de07c3572c8790cdc5af77118a29bd2fcd7b607bf0552f33b84204a1",
+        "lib/idle-priority-short-market-data.ts": "0301adfca2621d5577547c4c6cf6dcb904388b7204cd63b9c6279e033a075178",
+        "lib/pengu-dual-ls-v2-market-data-provider.ts": "693aa9f0485e4ac50e89f8c57fe52c935be2d827c940fc3e9027c7f5380f5e80",
+        "lib/stable4-public-get-resilience.ts": "5db19eb4f1164b795653a9a16889cf8374f4b5ffac97d9e82426d09ddd91f0dd",
+        "scripts/disdex_aster_shared_capacity.py": "bbe9bc2768befabab2e8790118be5ed5417fb9404321886d120b5a0a395d776b",
+        "scripts/disdex_v13d_v11eq_stock_live_engine.py": "3853055c258128382757f95cf5252c6d485f50c3af81ced72f93fdd1d82e0317"
+      }
+    },
+    "hype": {
+      "sha": "6d10d5f20fa0c0f1c018d2157cea6543be016506",
+      "previous": "a8808a1f5b9295ca4bbb00d3fb16c4faefe89084",
+      "ci": "47970244321",
+      "scopes": [
+        "HYPE_TREND_LONG"
+      ],
+      "files": {
+        "lib/aster-v3-client.ts": "008a119adcabdaf49f5bbd828b053b651e3dc40cfe26327e749be6f81eb37ce8",
+        "lib/disdex-aster-global-rate-budget.ts": "725080debe67cf1e950fff5bdd41ccf52a871e98df9a8f080c3056e2db69eb78",
+        "lib/disdex-aster-rate-budget-policy.ts": "e74d9e051a03070e512992795166cebf0e68dc1ba570c4aaef0b3fefe815b383",
+        "lib/disdex-aster-shared-reads.ts": "fe564757e60cae4576648294cb39b45bcbf2058878eaccbd6fe422d8423dec44",
+        "lib/hype-h48-shadow-market.ts": "2371a800b4187b9afc3891016412abd0ede4e3dfada0e46bc3a06e17b96cbc30",
+        "scripts/disdex-hype-h48-native-live.ts": "948531661aa5f932cf40634c8f5d04e9b0db211c40fe7c17cb29de83727ca4bf"
+      }
+    }
+  },
+  "historyTimer": {
+    "sourceSha": "7688ed7c93a1918d8b44837339b7da5584a868f5",
+    "before": {
+      "/etc/systemd/system/aster-trade-history-git-sync.timer": "5e327ec6d187d66a74f8df353a87e7033f1118ad28eaa87f396d2b2ff9d39600",
+      "/etc/systemd/system/aster-trade-history-git-sync.timer.d/~~~~hp-data-link-interval.conf": "fbffe75405035e9dfada10b424d5c882618e16787440d4e4a9e10e32ead7c22d"
+    },
+    "file": "/etc/systemd/system/aster-trade-history-git-sync.timer.d/~~~~zz-aster-background-phase.conf",
+    "content": "[Timer]\nOnBootSec=\nOnUnitActiveSec=\nOnCalendar=\nOnCalendar=*-*-* *:03/5:17 UTC\nAccuracySec=1s\nRandomizedDelaySec=10s\nPersistent=false\n"
+  }
+}
