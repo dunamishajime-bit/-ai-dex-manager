@@ -144,6 +144,37 @@ def enable_observed_writer(target,pid):
             "DD_WRITER_BOOT_ENABLE_FAILED")
 
 
+def restore_existing_live_accounting(target,goal_id):
+    """Resume only the established GET-only accounting generation."""
+    require(read_current_writer_unit()==writer_unit(target).encode(),"DD_RESTORE_UNIT_MISMATCH")
+    baseline_path=Path("/etc/disdex/stable4-live-dd-baseline.json")
+    before=_trusted_source(baseline_path)
+    baseline=json.loads(before)
+    require(baseline.get("schema")=="stable4-live-baseline/v1" and baseline.get("releaseSha")==target
+            and baseline.get("ownerGoalId")==goal_id and type(baseline.get("atMs")) is int,
+            "DD_RESTORE_BASELINE_MISMATCH")
+    ledger_path=STATE/"dd-ledger.json"
+    metadata=ledger_path.lstat()
+    require(stat.S_ISREG(metadata.st_mode) and metadata.st_uid in (0,1000) and not metadata.st_mode&0o007
+            and 0<metadata.st_size<8_000_000,"DD_BINDING_LEDGER_UNTRUSTED")
+    ledger=json.loads(ledger_path.read_bytes())
+    require(ledger.get("schema")=="stable4-cumulative-dd-ledger/v1"
+            and ledger.get("state",{}).get("releaseSha")==target
+            and ledger.get("liveEvidence",{}).get("baselineAt")==baseline["atMs"],
+            "DD_RESTORE_LEDGER_MISMATCH")
+    require(run("/usr/bin/systemctl","show",UNIT,"--property=WorkingDirectory","--value").strip()==str(BASE/target)
+            and not run("/usr/bin/systemctl","show",UNIT,"--property=DropInPaths","--value").strip(),
+            "DD_WRITER_BOOT_IDENTITY_CHANGED")
+    run("/usr/bin/systemctl","start",UNIT)
+    pid=int(run("/usr/bin/systemctl","show",UNIT,"--property=MainPID","--value").strip())
+    restarts,stamps=observe_writer(target,pid)
+    require(_trusted_source(baseline_path)==before,"DD_RESTORE_BASELINE_CHANGED")
+    enable_observed_writer(target,pid)
+    return {"status":"STABLE4_EXISTING_DD_ACCOUNTING_RESTORED","targetSha":target,"writerPid":pid,
+            "nRestarts":restarts,"processingTimes":stamps,"bootEnabled":True,"ordersEnabled":False,
+            "ordersSent":0,"cancelsSent":0,"positionChangesSent":0}
+
+
 def prepare_live_accounting(target,goal_id,hold_digest):
     require(os.geteuid()==0,"DD_PREPARATION_ROOT_REQUIRED")
     require(re.fullmatch(r"[a-f0-9]{40}",target) and re.fullmatch(r"[a-f0-9-]{36}",goal_id)

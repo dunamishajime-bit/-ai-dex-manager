@@ -45,5 +45,16 @@ class WriterIdentityTests(unittest.TestCase):
      mod.enable_observed_writer(sha,110)
    self.assertFalse(any("enable" in c.args for c in command.call_args_list))
 
+ def test_restore_refuses_to_create_or_move_the_existing_baseline(self):
+  sha="a"*40
+  different={"schema":"stable4-live-baseline/v1","releaseSha":"b"*40,
+             "ownerGoalId":"goal","atMs":100}
+  with patch.object(mod,"read_current_writer_unit",return_value=mod.writer_unit(sha).encode()), \
+       patch.object(mod,"_trusted_source",return_value=mod.json.dumps(different).encode()), \
+       patch.object(mod,"run") as command:
+   with self.assertRaisesRegex(RuntimeError,"DD_RESTORE_BASELINE_MISMATCH"):
+    mod.restore_existing_live_accounting(sha,"goal")
+  command.assert_not_called()
+
 if __name__=="__main__":
  unittest.main()
