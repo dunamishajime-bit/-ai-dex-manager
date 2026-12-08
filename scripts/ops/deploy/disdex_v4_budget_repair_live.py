@@ -216,9 +216,13 @@ class Repair:
         self.masked = False
         self.committed = False
         self.snapshot = None
-        self.confirm_safety()
+        self.confirm_safety(wait_for_dd=True)
 
-    def confirm_safety(self):
+    def confirm_safety(self, *, wait_for_dd=False):
+        if wait_for_dd:
+            # No venue account lease is held on these paths. Wait only for
+            # the real signed writer; still recheck all safety gates below.
+            gate._wait_for_live_dd_observer(SOURCE, "V4")
         gate.require(immutable_bytes(BOOT_PATH, 0o444) == self.boot_raw, "V4_REPAIR_BOOT_BASE_CHANGED")
         boot.verify_shared(self.boot)
         admission.capacity.verify_reservation_off()
@@ -302,7 +306,7 @@ class Repair:
         gate.normalize_release_marker_permissions(RELEASE / ".disdex-release-sha")
         gate.normalize_common_module_permissions(RELEASE / gate.COMMON_MODULE)
         candidate_authority_source(SOURCE, gate.COMMON_MODULE)
-        self.confirm_safety()
+        self.confirm_safety(wait_for_dd=True)
         now = gate._now_ms()
         expiry = min(self.predecessor["expiresAt"], self.authority["expiresAt"], now + 30 * 86_400_000)
         gate.require(expiry - now > 600_000, "V4_REPAIR_PRIOR_GRANT_TOO_CLOSE_TO_EXPIRY")
@@ -365,7 +369,7 @@ class Repair:
         acquire_deployment_lock(lock_fd, shared=True)
         try:
             while time.monotonic() < deadline:
-                self.confirm_safety()
+                self.confirm_safety(wait_for_dd=True)
                 gate.require(not MARKER.exists() and not MARKER.is_symlink() and quiescent(OLD_UNIT)
                              and stable_identity(boot.run_state(UNIT)) == stable_identity(self.runtime),
                              "V4_REPAIR_TARGET_CHANGED")

@@ -140,5 +140,28 @@ class V4BudgetRepairTests(unittest.TestCase):
                 migrate.assert_called_once()
                 wait.assert_not_called()
 
+    def test_dd_wait_keeps_the_current_dd_check_and_shared_safety(self):
+        obj = object.__new__(mod.Repair)
+        obj.boot_raw = b"prior boot"
+        obj.boot = {}
+        obj.peers = {}
+        obj.states = {}
+        with (patch.object(mod, "immutable_bytes", return_value=obj.boot_raw),
+              patch.object(mod.boot, "verify_shared") as shared,
+              patch.object(mod.boot, "verify_units", return_value={}),
+              patch.object(mod.admission.capacity, "verify_reservation_off"),
+              patch.object(mod.gate, "_wait_for_live_dd_observer") as wait,
+              patch.object(mod.gate, "_validate_live_dd_observer",
+                           side_effect=ValueError("LIVE_DD_LEDGER_NOT_RECONCILED")) as validate):
+            with self.assertRaisesRegex(ValueError, "LIVE_DD_LEDGER_NOT_RECONCILED"):
+                obj.confirm_safety(wait_for_dd=True)
+            wait.assert_called_once_with(mod.SOURCE, "V4")
+            validate.assert_called_once_with(mod.SOURCE, "V4")
+            shared.assert_called_once_with(obj.boot)
+            wait.reset_mock()
+            with self.assertRaisesRegex(ValueError, "LIVE_DD_LEDGER_NOT_RECONCILED"):
+                obj.confirm_safety()
+            wait.assert_not_called()
+
 if __name__ == "__main__":
     unittest.main()
