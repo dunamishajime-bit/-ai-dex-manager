@@ -7,7 +7,7 @@ export function readIsolatedRenewalToken(input:Readable, timeoutMs=60_000):Promi
     const finish=(error?:Error,token?:string)=>{
       if(settled)return;settled=true;clearTimeout(timer);
       input.removeListener("data",data);input.removeListener("end",ended);input.removeListener("error",errored);
-      input.pause();error?reject(error):resolve(token!);
+      input.destroy();error?reject(error):resolve(token!);
     };
     const ended=()=>finish(Error("V4_SCOPED_ROOT_PREFLIGHT_RENEWAL_CLOSED"));
     const errored=()=>finish(Error("V4_SCOPED_ROOT_PREFLIGHT_RENEWAL_TRANSPORT"));
