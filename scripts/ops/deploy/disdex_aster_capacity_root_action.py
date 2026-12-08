@@ -32,7 +32,7 @@ def bridge_failure_reason(error):
     except (ValueError, OSError):
         return fallback
     code = payload.get("error") if isinstance(payload, dict) else None
-    if isinstance(code, str) and re.fullmatch(r"GOAL_[A-Z0-9_]{1,90}", code):
+    if isinstance(code, str) and re.fullmatch(r"(?:GOAL|APPROVAL_STORE)_[A-Z0-9_]{1,90}", code):
         return "CAPACITY_BRIDGE_" + code
     return fallback
 
