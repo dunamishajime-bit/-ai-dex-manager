@@ -21,6 +21,12 @@ class IsolatedCertificationSessionTests(unittest.TestCase):
         self.assertIn("ReadWritePaths=/var/lib/disdex/shared/aster-signer-nonces", text)
         self.assertNotIn("/var/lib/disdex/runner-health/ticks", text)
         self.assertIn("scripts/v12-v4-monitor-only-runner.ts --daemon", text)
+        self.assertIn(f"/usr/bin/node --import /home/deploy/disdex-trading/releases/{sha}/node_modules/tsx/dist/loader.mjs", text)
+        for module, source in session.BUDGET_OVERLAY.items():
+            release = f"/home/deploy/disdex-trading/releases/{sha}"
+            self.assertIn(f"{release}/deploy/v4-staged-overlay/files/lib/{module}.src:{release}/lib/{module}", text)
+        self.assertFalse(any("/var/lib/disdex/shared " in line for line in text.splitlines()
+                             if line.startswith("ReadWritePaths=")))
 
     def test_sandbox_start_checks_match_the_private_writable_directory(self):
         _, root, raw = session.monitor_dropin("a" * 40)

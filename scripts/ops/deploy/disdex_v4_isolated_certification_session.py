@@ -26,6 +26,15 @@ STATE_ROOT = Path("/var/lib/disdex/v12-v4/monitor")
 NONCE_STATE = Path("/var/lib/disdex/shared/aster-signer-nonces")
 MONITOR_TEMPLATE = "b41731c022f936dce1f4b51def50c0997a071bd3fd4d0721a2ecf5302622d350"
 BROKER_TEMPLATE = "b78b0a6eee05bfdfd93e7a5414f2dc17ff8d4d7d6f61b1f3a66f9487ddfde1a3"
+BUDGET_OVERLAY = {
+    "disdex-aster-global-rate-budget.ts": "935d1f81b2f0aa14509da51ddd482e68e4dd97f67e9d9a41f723a01fd48ab019",
+    "disdex-aster-rate-budget-policy.ts": "e74d9e051a03070e512992795166cebf0e68dc1ba570c4aaef0b3fefe815b383",
+}
+
+
+def budget_overlays(release):
+    for name, digest in BUDGET_OVERLAY.items():
+        yield release / "deploy/v4-staged-overlay/files/lib" / (name + ".src"), release / "lib" / name, digest
 
 
 def require(ok, reason):
@@ -50,13 +59,16 @@ def monitor_dropin(runtime):
         "DISDEX_ASTER_NONCE_STATE_DIR=" + NONCE_STATE.as_posix(),
         "DISDEX_ASTER_GLOBAL_RATE_BUDGET_PATH=/var/lib/disdex/shared/aster-rate-budget.json",
         f"DISDEX_ASTER_RATE_BUDGET_PROXY_SOCKET=/run/disdex-v4-budget-{runtime}/budget.sock",
-        "/usr/bin/node", (release / "node_modules/tsx/dist/cli.mjs").as_posix(),
+        "/usr/bin/node", "--import", (release / "node_modules/tsx/dist/loader.mjs").as_posix(),
         "scripts/v12-v4-monitor-only-runner.ts", "--daemon",
     ))
     # Preserve the pinned template's release checks. Its shared heartbeat
     # directory is outside this service's writable namespace.
+    budget_files = "".join(f"BindReadOnlyPaths={source.as_posix()}:{destination.as_posix()}\n"
+                           for source, destination, _ in budget_overlays(release))
     return unit, root, ("[Service]\nRestart=no\nRuntimeMaxSec=6min\nStateDirectory=\nReadWritePaths=\n"
                         f"ReadWritePaths={NONCE_STATE.as_posix()} {root.as_posix()}\n"
+                        f"{budget_files}"
                         "ExecStartPre=\n"
                         "ExecStartPre=/usr/bin/test -f /home/deploy/disdex-trading/releases/%i/.disdex-release-sha\n"
                         "ExecStartPre=/usr/bin/grep -Fxq %i /home/deploy/disdex-trading/releases/%i/.disdex-release-sha\n"
@@ -132,6 +144,9 @@ def run_session(packet, target, control, token):
     root_dir(release)
     require(root_file(release / ".disdex-release-sha", limit=128).strip() == target.encode(),
             "V4_ISOLATED_RELEASE_MISMATCH")
+    for source, destination, expected in budget_overlays(release):
+        require(sha(root_file(source)) == expected, "V4_ISOLATED_BUDGET_OVERLAY_CHANGED")
+        root_file(destination)
     root_file(packet / "disdex-v4-scoped-hold-preflight.cjs")
     unit, state, dropin = monitor_dropin(target)
     broker = f"disdex-v4-rate-budget-broker@{target}.service"
