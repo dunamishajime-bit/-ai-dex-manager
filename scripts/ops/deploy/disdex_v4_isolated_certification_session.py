@@ -43,6 +43,21 @@ def require(ok, reason):
         raise ValueError(reason)
 
 
+def safe_failure_reason(error):
+    message = str(error)
+    if re.fullmatch(r"V4_[A-Z0-9_]{1,110}", message):
+        return message
+    line = 0
+    trace = error.__traceback__
+    while trace is not None:
+        if Path(trace.tb_frame.f_code.co_filename).resolve() == Path(__file__).resolve():
+            line = trace.tb_lineno
+        trace = trace.tb_next
+    kind = type(error).__name__.upper()
+    kind = kind if re.fullmatch(r"[A-Z]{1,40}", kind) else "ERROR"
+    return "V4_ISOLATED_SESSION_FAILED_" + kind + "_L" + str(line)
+
+
 def sha(raw):
     return hashlib.sha256(raw).hexdigest()
 
@@ -287,5 +302,4 @@ if __name__ == "__main__":
             fcntl.flock(f.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
             print(json.dumps(run_session(packet,target,control,token),sort_keys=True),flush=True)
     except (ValueError, OSError, RuntimeError, subprocess.SubprocessError, KeyError) as exc:
-        message = str(exc)
-        sys.exit(message if re.fullmatch(r"V4_[A-Z0-9_]{1,110}",message) else "V4_ISOLATED_SESSION_FAILED")
+        sys.exit(safe_failure_reason(exc))

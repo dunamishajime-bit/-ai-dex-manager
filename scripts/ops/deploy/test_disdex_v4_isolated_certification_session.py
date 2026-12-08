@@ -8,6 +8,17 @@ import disdex_v4_isolated_certification_session as session
 
 
 class IsolatedCertificationSessionTests(unittest.TestCase):
+    def test_unexpected_failure_reports_only_class_and_code_location(self):
+        try:
+            raise PermissionError('PRIVATE /secret/path token=value')
+        except PermissionError as error:
+            reason = session.safe_failure_reason(error)
+        self.assertRegex(reason, r'^V4_ISOLATED_SESSION_FAILED_PERMISSIONERROR_L[0-9]+$')
+        self.assertNotIn('PRIVATE', reason)
+        self.assertNotIn('secret', reason)
+        self.assertEqual(session.safe_failure_reason(ValueError('V4_ISOLATED_HOLD_CHANGED')),
+                         'V4_ISOLATED_HOLD_CHANGED')
+
     def test_the_dropin_disables_trading_and_bounds_the_proof_session(self):
         sha = "a" * 40
         unit, root, raw = session.monitor_dropin(sha)
