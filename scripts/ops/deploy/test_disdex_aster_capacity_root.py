@@ -11,6 +11,24 @@ import disdex_aster_capacity_root as root
 
 
 class RootTransitionTests(unittest.TestCase):
+    def test_initial_signed_refresh_retries_after_budget_contention_and_checks_new_bytes(self):
+        unit = "disdex-v4-dynamic-evidence-refresh@" + root.V4 + ".service"
+        error = ValueError("SYSTEMD_FAILED:start:" + unit + ":")
+        record = root.gate.canonical({"sha": root.V4, "planSha256": root.admission.V4_PLAN,
+                                      "ordersEnabled": False, "authorizesTrading": False})
+        with (patch.object(root.refresh, "root_file", side_effect=[b"old", record]),
+              patch.object(root.gate, "wait_for_aster_rate_budget_quiet") as quiet,
+              patch.object(root.gate, "systemctl", side_effect=[error, ""]) as ctl,
+              patch.object(root.time, "sleep") as sleep, patch.object(root, "emit")):
+            root.start_signed_refresh(unit)
+        self.assertEqual(quiet.call_count, 2)
+        self.assertEqual([call.args for call in ctl.call_args_list], [("start", unit), ("start", unit)])
+        sleep.assert_called_once_with(4)
+        with (patch.object(root.refresh, "root_file", return_value=record),
+              patch.object(root.gate, "wait_for_aster_rate_budget_quiet"),
+              patch.object(root.gate, "systemctl"),
+              self.assertRaisesRegex(ValueError, "CAPACITY_V4_REFRESH_NOT_CURRENT")):
+            root.start_signed_refresh(unit)
     def test_commit_revalidates_prior_completed_tick_only_for_this_lease_wait(self):
         scope = "PENGU_V8"
         row = {"scope": scope, "unit": "example.service", "sha": "a" * 40}
@@ -162,7 +180,7 @@ class RootTransitionTests(unittest.TestCase):
             transition.observe_cycles = Mock(side_effect=ValueError('warmup') if fail else None)
             transition.capture_started_units = Mock()
             with (patch.object(root.refresh, 'refresh_units_for_release', return_value=(b'service', b'timer')),
-                  patch.object(root.refresh, 'root_file', return_value=root.gate.canonical({'sha': root.V4})),
+                  patch.object(root, 'start_signed_refresh'),
                   patch.object(root.gate, 'systemctl'), patch.object(root, 'acquire_deployment_lock') as lock):
                 if fail:
                     with self.assertRaisesRegex(ValueError, 'warmup'):
@@ -187,7 +205,7 @@ class RootTransitionTests(unittest.TestCase):
         transition.install, transition.deployment_fd, transition.deployment_exclusive = Mock(), 17, True
         transition.capture_started_units = Mock()
         with (patch.object(root.refresh, 'refresh_units_for_release', return_value=(b'service', b'timer')),
-              patch.object(root.refresh, 'root_file', return_value=root.gate.canonical({'sha': root.V4})),
+              patch.object(root, 'start_signed_refresh'),
               patch.object(root.gate, 'systemctl'),
               patch.object(root, 'acquire_deployment_lock', side_effect=TimeoutError('busy'))):
             with self.assertRaisesRegex(TimeoutError, 'busy'):
