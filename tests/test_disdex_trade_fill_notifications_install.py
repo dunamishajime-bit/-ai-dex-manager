@@ -1,0 +1,177 @@
+"""Offline production-boundary tests; no network, mail, systemd, or trading calls."""
+import contextlib
+import importlib.util
+import io
+import json
+from pathlib import Path
+import tarfile
+import tempfile
+import unittest
+from unittest.mock import patch
+
+MODULE = Path(__file__).resolve().parents[1] / "scripts/ops/deploy/disdex_trade_fill_notifications_install.py"
+spec = importlib.util.spec_from_file_location("notification_install", MODULE)
+install = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(install)
+
+
+def archive(additions=(), omit=()):
+    buffer = io.BytesIO()
+    with tarfile.open(fileobj=buffer, mode="w") as output:
+        for name in sorted(install.REQUIRED - set(omit)):
+            member = tarfile.TarInfo(name)
+            member.size = 2
+            output.addfile(member, io.BytesIO(b"{}"))
+        for member in additions:
+            output.addfile(member, io.BytesIO(b"x" * member.size) if member.isreg() else None)
+    buffer.seek(0)
+    return tarfile.open(fileobj=buffer, mode="r")
+
+
+class ArchiveBoundary(unittest.TestCase):
+    def test_complete_regular_bundle_is_accepted(self):
+        with archive() as bundle:
+            self.assertEqual(len(install.validate_members(bundle)), len(install.REQUIRED))
+
+    def test_traversal_absolute_duplicate_and_unexpected_files_are_rejected(self):
+        for name in ("../outside", "/tmp/outside", "lib/../../outside", "lib\\outside", "package.json", "scripts/orders.py"):
+            with self.subTest(name=name), archive([tarfile.TarInfo(name)]) as bundle:
+                with self.assertRaisesRegex(RuntimeError, "NOTIFICATION_ARCHIVE_(PATH|SCOPE)"):
+                    install.validate_members(bundle)
+
+    def test_symlink_hardlink_device_rejected(self):
+        for kind in (tarfile.SYMTYPE, tarfile.LNKTYPE, tarfile.CHRTYPE):
+            member = tarfile.TarInfo("lib/unsafe")
+            member.type, member.linkname = kind, "/etc/disdex"
+            with self.subTest(kind=kind), archive([member]) as bundle:
+                with self.assertRaisesRegex(RuntimeError, "ARCHIVE_LINK_OR_DEVICE"):
+                    install.validate_members(bundle)
+
+    def test_missing_production_entrypoint_rejected(self):
+        with archive(omit=["scripts/ops/root/disdex-trade-fill-recovery.ts"]) as bundle:
+            with self.assertRaisesRegex(RuntimeError, "ARCHIVE_REQUIRED_FILE"):
+                install.validate_members(bundle)
+
+    def test_declared_archive_size_is_bounded_before_extract(self):
+        member = tarfile.TarInfo("lib/big.ts")
+        member.size = 101 * 1024 * 1024
+        class FakeArchive:
+            def getmembers(self):
+                return [member]
+        with self.assertRaisesRegex(RuntimeError, "ARCHIVE_LIMIT"):
+            install.validate_members(FakeArchive())
+
+
+class RecoveryRollback(unittest.TestCase):
+    def test_collector_failure_keeps_compatible_consumer_and_never_rewinds_queue(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            override, service, timer, spool = [root / name for name in ("notifier.conf", "recovery.service", "recovery.timer", "inbox.jsonl")]
+            for p in (override, service, timer):
+                p.write_bytes(b"configuration")
+            spool.write_bytes(b'{"orderStatus":"CANCELED"}\n')
+            with patch.object(install, "OVERRIDE", override), patch.object(install, "systemctl") as sysctl, patch.object(install, "wait_inactive"):
+                result = install.rollback([override, service, timer], True)
+            self.assertEqual(result, "COMPATIBLE_CONSUMER_RETAINED")
+            self.assertTrue(override.exists())
+            self.assertFalse(service.exists())
+            self.assertFalse(timer.exists())
+            self.assertEqual(spool.read_bytes(), b'{"orderStatus":"CANCELED"}\n')
+            self.assertEqual([c.args for c in sysctl.call_args_list], [
+                ("disable", "--now", install.RECOVERY + ".timer"), ("daemon-reload",),
+                ("start", install.NOTIFIER + ".timer")])
+
+    def test_before_collector_start_all_new_notification_config_can_be_removed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            paths = [Path(directory) / name for name in ("notifier.conf", "recovery.service", "recovery.timer")]
+            for p in paths:
+                p.write_bytes(b"new")
+            with patch.object(install, "OVERRIDE", paths[0]), patch.object(install, "systemctl") as sysctl, patch.object(install, "wait_inactive") as wait:
+                self.assertEqual(install.rollback(paths, False), "NOTIFICATION_CONFIG_RESTORED")
+            self.assertTrue(all(not p.exists() for p in paths))
+            wait.assert_not_called()
+            self.assertEqual([c.args for c in sysctl.call_args_list], [("daemon-reload",), ("start", install.NOTIFIER + ".timer")])
+
+    def test_busy_notifier_is_not_killed_to_force_a_cutover(self):
+        with patch.object(install, "properties", return_value={"ActiveState": "active"}), \
+             patch.object(install.time, "monotonic", side_effect=[0, 61]), patch.object(install, "systemctl") as sysctl:
+            with self.assertRaisesRegex(RuntimeError, "NOTIFICATION_SERVICE_BUSY"):
+                install.wait_inactive(install.NOTIFIER + ".service")
+        sysctl.assert_not_called()
+
+
+class PreflightBoundary(unittest.TestCase):
+    def test_snapshot_accepts_the_installed_plan_artifact_pairs_and_tracks_all_seven_pids(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            boot, shared, trading = (root / name for name in ("boot", "shared", "trading"))
+            for p in (boot, shared, trading):
+                p.mkdir()
+            pins = root / "pins.json"
+            pins.write_bytes(b"{}")
+            (shared / "kill-switch.json").write_bytes(b"{}")
+            release = trading / "releases" / ("a" * 40)
+            release.mkdir(parents=True)
+            (trading / "current").symlink_to(release)
+            (trading / "previous").symlink_to(release)
+            rows, states = [], {}
+            for i in range(7):
+                unit = "runner-%d.service" % i
+                artifact = root / unit
+                artifact.write_bytes(b"owned config")
+                rows.append({"unit": unit, "sha": "a" * 40,
+                             "artifacts": [[str(artifact), install.digest(artifact)]]})
+                states[unit] = {"ActiveState": "active", "SubState": "running", "MainPID": str(100 + i),
+                                "NeedDaemonReload": "no", "WorkingDirectory": str(release),
+                                "DropInPaths": "", "FragmentPath": str(artifact)}
+            plan = boot / "plan.json"
+            plan.write_text(json.dumps({"runners": rows}))
+            with patch.object(install, "BOOT", boot), patch.object(install, "SHARED", shared), \
+                 patch.object(install, "TRADING", trading), patch.object(install, "PINS", pins), \
+                 patch.object(install, "BOOT_PLAN_HASH", install.digest(plan)), patch.object(install, "protected"), \
+                 patch.object(install, "properties", side_effect=lambda unit, _: states[unit]):
+                result = install.snapshot()
+            self.assertEqual(len(result["units"]), 7)
+            self.assertEqual({row["MainPID"] for row in result["units"].values()}, {str(100 + i) for i in range(7)})
+            self.assertTrue(all(row["artifacts"][0][0] in result["artifacts"] for row in rows))
+
+    def run_preflight(self, snapshots):
+        with tempfile.TemporaryDirectory() as directory:
+            ops = Path(directory)
+            (ops / "deployment-execution.lock").write_bytes(b"existing lock")
+            original = {p.name: p.read_bytes() for p in ops.iterdir()}
+            with patch.object(install, "OPS", ops), patch.object(install.os, "geteuid", return_value=0), \
+                 patch.object(install, "snapshot", side_effect=snapshots), patch.object(install, "protected"), \
+                 patch.object(install, "properties", side_effect=lambda unit, _: {"ActiveState": "active" if unit == install.NOTIFIER + ".timer" else "inactive"}), \
+                 patch.object(install, "signed_preflight") as signed, \
+                 patch.object(install, "dependency_runtime", return_value=(Path("/usr/bin/node"), Path("/dependencies"))), \
+                 patch.object(install, "apply_release") as apply, \
+                 patch("sys.argv", [str(MODULE), "--mode", "preflight", "--source-sha", "a" * 40]), \
+                 contextlib.redirect_stdout(io.StringIO()):
+                try:
+                    install.main()
+                finally:
+                    apply.assert_not_called()
+                    signed.assert_called_once_with()
+                    self.assertEqual({p.name: p.read_bytes() for p in ops.iterdir()}, original)
+
+    def test_preflight_reads_only_and_uses_the_existing_signed_preflight(self):
+        before = {"units": {"owned.service": {"MainPID": "42"}}}
+        self.run_preflight([before, before])
+
+    def test_change_between_signed_preflight_and_lock_is_rejected(self):
+        with self.assertRaisesRegex(RuntimeError, "PREFLIGHT_RACE"):
+            self.run_preflight([{"units": {}}, {"units": {"changed": {}}}])
+
+    def test_modified_boot_helper_is_rejected_before_execution(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "restore.py").write_text("print('not trusted')\n")
+            with patch.object(install, "BOOT", root), patch.object(install, "protected"), patch.object(install, "command") as command:
+                with self.assertRaisesRegex(RuntimeError, "BOOT_PREFLIGHT_SOURCE_CHANGED"):
+                    install.signed_preflight()
+            command.assert_not_called()
+
+
+if __name__ == "__main__":
+    unittest.main()

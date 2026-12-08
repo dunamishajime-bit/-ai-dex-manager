@@ -1,0 +1,18 @@
+{
+  "schema": "disdex-trade-fill-recovery-config/v1",
+  "baselineAt": 1796694996000,
+  "statePath": "/var/lib/disdex/shared/trade-fill-notifications/recovery-state.json",
+  "spoolPath": "/var/lib/disdex/shared/trade-fill-notifications/inbox.jsonl",
+  "maxQueriesPerCycle": 6,
+  "pollIntervalMs": 30000,
+  "hype": {
+    "sourceSha": "a8808a1f5b9295ca4bbb00d3fb16c4faefe89084",
+    "planSha256": "8d25348586e2259333ded9777ef30017f3941a170b944952e9218e849acca010",
+    "journalPath": "/var/lib/disdex/hype-h48/live/a8808a1f5b9295ca4bbb00d3fb16c4faefe89084/journal.json",
+    "stopIntentDirectory": "/var/lib/disdex/hype-h48/stop8/a8808a1f5b9295ca4bbb00d3fb16c4faefe89084"
+  },
+  "v4": {
+    "sourceSha": "c23a63e8e89c9869869c42de1df0a90d9261b23b",
+    "executionPath": "/var/lib/disdex/v12-v4/orders.json"
+  }
+}

@@ -1,0 +1,191 @@
+import { createHash, randomUUID } from "node:crypto";
+import { lstat, mkdir, open, readFile, readdir, rename, rm } from "node:fs/promises";
+import { dirname, join, posix } from "node:path";
+import { collectHypeRecoveryCandidates, collectV4RecoveryCandidates, buildRecoveredTradeFillEvent,
+  type RecoveryOrderCandidate } from "./trade-fill-recovery";
+import { enqueueTradeFillNotification, tradeFillNotificationKey, type TradeFillNotificationEvent } from "./trade-fill-notification";
+
+export const RECOVERY_SCHEMA = "disdex-trade-fill-recovery-state/v1";
+export type RecoveryConfig = {
+  schema: "disdex-trade-fill-recovery-config/v1";
+  baselineAt: number;
+  statePath: string;
+  spoolPath: string;
+  maxQueriesPerCycle: number;
+  pollIntervalMs: number;
+  hype: { sourceSha: string; planSha256: string; journalPath: string; stopIntentDirectory: string };
+  v4: { sourceSha: string; executionPath: string };
+};
+type OrderCheckpoint = { checkedAt: number; nextCheckAt: number; terminal: boolean; fingerprint: string;
+  lastQueuedKey?: string; status?: string; errors?: number; reason?: string };
+export type RecoveryState = { schema: typeof RECOVERY_SCHEMA; baselineAt: number; sourceIdentity: string;
+  orders: Record<string, OrderCheckpoint>; updatedAt: number };
+export type RecoveryInputs = { candidates: RecoveryOrderCandidate[]; issues: Array<{runner: string; reason: string}>;
+  revisions: Record<string, string> };
+export type RecoveryDependencies = {
+  now?: () => number;
+  getOrder: (symbol: string, clientOrderId: string) => Promise<unknown>;
+  enqueue?: (event: TradeFillNotificationEvent) => Promise<void>;
+  persist?: (state: RecoveryState) => Promise<void>;
+};
+const digest = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
+function requireValue(ok: unknown, code: string): asserts ok { if (!ok) throw Error("FILL_RECOVERY_" + code); }
+function identity(config: RecoveryConfig) { return digest([config.hype, config.v4, config.spoolPath, config.baselineAt]); }
+export function assertRecoveryReadOnlyRequest(input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]): void {
+  const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
+  requireValue(init?.method === "GET" && url.origin === "https://fapi.asterdex.com" &&
+    url.pathname === "/fapi/v3/order" && !url.username && !url.password, "NON_READONLY_REQUEST_FORBIDDEN");
+}
+export function validateRecoveryConfig(value: unknown, nowMs = Date.now()): RecoveryConfig {
+  const c = value as RecoveryConfig;
+  requireValue(c && c.schema === "disdex-trade-fill-recovery-config/v1", "CONFIG_SCHEMA");
+  requireValue(Number.isSafeInteger(c.baselineAt) && c.baselineAt > 0 && c.baselineAt <= nowMs, "CONFIG_BASELINE");
+  requireValue(Number.isInteger(c.maxQueriesPerCycle) && c.maxQueriesPerCycle >= 1 && c.maxQueriesPerCycle <= 12, "CONFIG_QUERY_LIMIT");
+  requireValue(Number.isInteger(c.pollIntervalMs) && c.pollIntervalMs >= 15_000 && c.pollIntervalMs <= 300_000, "CONFIG_INTERVAL");
+  requireValue(c.hype && /^[a-f0-9]{40}$/.test(c.hype.sourceSha) && /^[a-f0-9]{64}$/.test(c.hype.planSha256), "CONFIG_HYPE_IDENTITY");
+  requireValue(c.v4 && /^[a-f0-9]{40}$/.test(c.v4.sourceSha), "CONFIG_V4_IDENTITY");
+  for (const p of [c.statePath, c.spoolPath, c.hype.journalPath, c.hype.stopIntentDirectory, c.v4.executionPath]) {
+    requireValue(typeof p === "string" && p.startsWith("/var/lib/disdex/") && posix.resolve(p) === p, "CONFIG_PATH");
+  }
+  requireValue(c.statePath === "/var/lib/disdex/shared/trade-fill-notifications/recovery-state.json" &&
+    c.spoolPath === "/var/lib/disdex/shared/trade-fill-notifications/inbox.jsonl", "CONFIG_WRITE_SCOPE");
+  requireValue(c.hype.journalPath === `/var/lib/disdex/hype-h48/live/${c.hype.sourceSha}/journal.json` &&
+    c.hype.stopIntentDirectory === `/var/lib/disdex/hype-h48/stop8/${c.hype.sourceSha}` &&
+    c.v4.executionPath === "/var/lib/disdex/v12-v4/orders.json", "CONFIG_SOURCE_SCOPE");
+  return c;
+}
+export async function readBoundedJson(path: string, maximumBytes = 32 * 1024 * 1024): Promise<unknown> {
+  const metadata = await lstat(path);
+  requireValue(metadata.isFile() && !metadata.isSymbolicLink() && metadata.size <= maximumBytes, "INPUT_FILE");
+  const value = await readFile(path, "utf8");
+  requireValue(Buffer.byteLength(value) <= maximumBytes, "INPUT_SIZE");
+  return JSON.parse(value);
+}
+export async function readRecoveryInputs(config: RecoveryConfig, nowMs: number): Promise<RecoveryInputs> {
+  const [journal, execution] = await Promise.all([
+    readBoundedJson(config.hype.journalPath, 2 * 1024 * 1024), readBoundedJson(config.v4.executionPath),
+  ]);
+  const stops: unknown[] = [];
+  let entries: string[] = [];
+  try {
+    const dir = await lstat(config.hype.stopIntentDirectory);
+    requireValue(dir.isDirectory() && !dir.isSymbolicLink(), "STOP_DIRECTORY");
+    entries = await readdir(config.hype.stopIntentDirectory);
+  } catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
+  requireValue(entries.length <= 1024, "STOP_FILE_LIMIT");
+  for (const name of entries.sort()) {
+    if (!name.endsWith(".json")) continue;
+    requireValue(/^[a-f0-9]{40}\.json$/.test(name), "STOP_FILENAME");
+    const item = await readBoundedJson(join(config.hype.stopIntentDirectory, name), 128 * 1024) as Record<string, unknown>;
+    requireValue(typeof item.positionId === "string" &&
+      createHash("sha256").update(encodeURIComponent(item.positionId)).digest("hex").slice(0, 40) + ".json" === name,
+      "STOP_FILENAME_IDENTITY");
+    stops.push(item);
+  }
+  const h = collectHypeRecoveryCandidates({ ...config.hype, journal, stopIntents: stops, baselineAt: config.baselineAt, nowMs });
+  const v = collectV4RecoveryCandidates({ sourceSha: config.v4.sourceSha, execution, baselineAt: config.baselineAt, nowMs });
+  return { candidates: [...h.candidates, ...v.candidates], issues: [...h.issues, ...v.issues],
+    revisions: { HYPE: String((journal as {revision?: unknown}).revision), V4: String((execution as {revision?: unknown}).revision) } };
+}
+export function initialRecoveryState(config: RecoveryConfig): RecoveryState {
+  return { schema: RECOVERY_SCHEMA, baselineAt: config.baselineAt, sourceIdentity: identity(config), orders: {}, updatedAt: 0 };
+}
+export async function readRecoveryState(config: RecoveryConfig): Promise<RecoveryState> {
+  let state: RecoveryState;
+  try { state = await readBoundedJson(config.statePath) as RecoveryState; }
+  catch (error) { if ((error as NodeJS.ErrnoException).code === "ENOENT") return initialRecoveryState(config); throw error; }
+  requireValue(state.schema === RECOVERY_SCHEMA && state.baselineAt === config.baselineAt &&
+    state.sourceIdentity === identity(config) && state.orders && typeof state.orders === "object" && !Array.isArray(state.orders), "STATE_IDENTITY");
+  requireValue(Object.keys(state.orders).length <= 50_000, "STATE_LIMIT");
+  for (const [key, row] of Object.entries(state.orders)) {
+    requireValue(/^[a-f0-9]{64}$/.test(key) && row && Number.isFinite(row.checkedAt) && Number.isFinite(row.nextCheckAt) &&
+      typeof row.terminal === "boolean" && typeof row.fingerprint === "string", "STATE_CHECKPOINT");
+  }
+  return state;
+}
+export async function persistRecoveryState(path: string, state: RecoveryState): Promise<void> {
+  await mkdir(dirname(path), { recursive: true, mode: 0o700 });
+  try { requireValue(!(await lstat(path)).isSymbolicLink(), "STATE_SYMLINK"); }
+  catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
+  const temp = join(dirname(path), `.fill-recovery-${randomUUID()}.tmp`);
+  const handle = await open(temp, "wx", 0o600);
+  try { await handle.writeFile(JSON.stringify(state) + "\n", "utf8"); await handle.sync(); }
+  finally { await handle.close(); }
+  try {
+    await rename(temp, path);
+    if (process.platform !== "win32") { const dir = await open(dirname(path), "r"); try { await dir.sync(); } finally { await dir.close(); } }
+  } finally { await rm(temp, { force: true }); }
+}
+async function durableEnqueue(config: RecoveryConfig, event: TradeFillNotificationEvent): Promise<void> {
+  const result = await enqueueTradeFillNotification(event, { ...process.env, DISDEX_TRADE_FILL_NOTIFICATION_ENABLED: "true",
+    DISDEX_TRADE_FILL_NOTIFICATION_MODE: "live", DISDEX_TRADE_FILL_NOTIFICATION_SPOOL_PATH: config.spoolPath });
+  requireValue(result.queued, "ENQUEUE_REJECTED");
+  const handle = await open(config.spoolPath, "r+");
+  try { await handle.sync(); } finally { await handle.close(); }
+}
+export async function runRecoveryCycle(config: RecoveryConfig, inputs: RecoveryInputs, state: RecoveryState, deps: RecoveryDependencies) {
+  const now = deps.now ?? Date.now;
+  const startedAt = now();
+  const persist = deps.persist ?? ((s: RecoveryState) => persistRecoveryState(config.statePath, s));
+  const enqueue = deps.enqueue ?? ((event: TradeFillNotificationEvent) => durableEnqueue(config, event));
+  const stats = { candidates: inputs.candidates.length, queried: 0, queued: 0, skipped: 0, errors: inputs.issues.length,
+    reasons: [...new Set(inputs.issues.map(x => x.reason))], pendingCandidates: 0 };
+  const prepared = inputs.candidates.map(candidate => {
+    const key = digest([candidate.sourceSha, candidate.symbol, candidate.clientOrderId]);
+    const fingerprint = digest(candidate);
+    return { candidate, key, fingerprint, row: state.orders[key] };
+  }).filter(x => x.candidate.notBefore <= startedAt &&
+    !(x.row?.terminal && x.row.fingerprint === x.fingerprint) &&
+    (!x.row || x.row.nextCheckAt <= startedAt || x.row.fingerprint !== x.fingerprint))
+    .sort((a, b) => (a.row?.checkedAt ?? 0) - (b.row?.checkedAt ?? 0) || b.candidate.notBefore - a.candidate.notBefore);
+  for (const item of prepared.slice(0, config.maxQueriesPerCycle)) {
+    if (now() - startedAt > 35_000) break;
+    const { candidate, key, fingerprint } = item;
+    const previous = state.orders[key];
+    let row: OrderCheckpoint = { ...previous, checkedAt: now(), nextCheckAt: now() + config.pollIntervalMs, terminal: false, fingerprint };
+    stats.queried += 1;
+    try {
+      const order = await deps.getOrder(candidate.symbol, candidate.clientOrderId);
+      const result = buildRecoveredTradeFillEvent(candidate, order, { baselineAt: config.baselineAt, nowMs: now() });
+      if (result.kind === "error") {
+        row.reason = result.reason; row.errors = (previous?.errors ?? 0) + 1;
+        stats.errors += 1; stats.reasons.push(result.reason);
+      } else {
+        row.terminal = result.terminal; row.status = String((order as {status?: unknown}).status ?? "");
+        row.errors = 0; row.reason = result.kind === "skip" ? result.reason : undefined;
+        if (result.kind === "event") {
+          const event = result.event as TradeFillNotificationEvent;
+          const eventKey = tradeFillNotificationKey(event);
+          if (previous?.lastQueuedKey !== eventKey) { await enqueue(event); row.lastQueuedKey = eventKey; stats.queued += 1; }
+          else stats.skipped += 1;
+        } else stats.skipped += 1;
+      }
+    } catch (error) {
+      row.terminal = false;
+      const e = error as {code?: unknown; status?: unknown};
+      row.errors = (previous?.errors ?? 0) + 1;
+      row.reason = e.code === -2013 ? "ORDER_NOT_YET_VISIBLE" : "ORDER_READ_OR_QUEUE_FAILED";
+      row.nextCheckAt = now() + Math.min(300_000, config.pollIntervalMs * Math.max(1, row.errors));
+      // STOP8 can close H48 before its scheduled exit, so its derived EXIT CID
+      // may never be submitted. Keep it recoverable without polling archived
+      // positions every few minutes. A journal-evidenced EXIT is always urgent;
+      // a change of ownership evidence bypasses this backoff on the next cycle.
+      if (e.code === -2013 && candidate.runner === "HYPE" && candidate.action === "EXIT" &&
+        candidate.evidence.every(value => value === "HYPE_STOP8_INTENT")) {
+        row.nextCheckAt = now() + Math.min(21_600_000, config.pollIntervalMs * 2 ** Math.min(10, row.errors - 1));
+      }
+      stats.errors += 1; stats.reasons.push(row.reason);
+      if (e.status === 418 || e.status === 429) row.reason = "VENUE_RATE_LIMIT_DEFERRED";
+    }
+    state.orders[key] = row; state.updatedAt = now();
+    requireValue(Object.keys(state.orders).length <= 50_000, "STATE_LIMIT");
+    await persist(state);
+    if (row.reason === "VENUE_RATE_LIMIT_DEFERRED") break;
+  }
+  stats.pendingCandidates = inputs.candidates.filter(c => {
+    const row = state.orders[digest([c.sourceSha, c.symbol, c.clientOrderId])];
+    return !row?.terminal || row.fingerprint !== digest(c);
+  }).length;
+  stats.reasons = [...new Set(stats.reasons)].slice(0, 20);
+  return stats;
+}

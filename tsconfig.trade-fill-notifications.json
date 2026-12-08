@@ -1,0 +1,18 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "incremental": false,
+    "noEmit": true
+  },
+  "include": [
+    "lib/trade-fill-notification.ts",
+    "lib/trade-fill-recovery.ts",
+    "lib/trade-fill-recovery-worker.ts",
+    "scripts/ops/root/disdex-trade-fill-notifier.ts",
+    "scripts/ops/root/disdex-trade-fill-recovery.ts",
+    "tests/trade_fill_notification.test.ts",
+    "tests/trade-fill-recovery.test.ts",
+    "tests/trade-fill-recovery-worker.test.ts"
+  ],
+  "exclude": ["node_modules"]
+}

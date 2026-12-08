@@ -126,7 +126,10 @@ function validClientOrderId(value: unknown): string {
 export function isConfirmedTradeFill(input: TradeFillResultLike | TradeFillNotificationEvent): boolean {
     const status = normalizedStatus(input.status);
     return (
-        (status === "FILLED" || status === "PARTIALLY_FILLED")
+        // Cancellation/expiry does not undo a quantity already executed.
+        // Preserve that terminal status in the notification instead of
+        // representing a partially executed order as fully filled.
+        (status === "FILLED" || status === "PARTIALLY_FILLED" || status === "CANCELED" || status === "EXPIRED")
         && finite(input.executedQuantity) > 0
         && Boolean(String(input.symbol || "").trim())
         && Boolean(String(input.clientOrderId || "").trim())
@@ -201,6 +204,41 @@ export function tradeFillNotificationKey(event: TradeFillNotificationEvent): str
     return createHash("sha256").update(stable).digest("hex");
 }
 
+function isFetLongStopNotification(event: TradeFillNotificationEvent): boolean {
+    // fet-brk48-live-runner deterministicId("stop", seed) reserves this
+    // exact namespace: sha256("FET_BRK48_RESIDUAL|stop|" + seed)[0:22].
+    return event.symbol === "FETUSDT" && event.side === "SELL" && event.reduceOnly
+        && event.eventType === "EXIT_FILL" && /^fet-stop-[0-9a-f]{22}$/.test(event.clientOrderId);
+}
+
+function deliveryIdentity(raw: TradeFillNotificationEvent): { event: TradeFillNotificationEvent; keys: string[] } {
+    // Only the known V12 adapter protection callback mislabels this FET STOP.
+    // A FET symbol or a loose CID prefix alone is not sufficient attribution.
+    const event = raw.strategyId === "V12_X1.00_ALL" && raw.reason === "V12_PROTECTION_FILL_RECONCILED"
+        && isFetLongStopNotification(raw) ? { ...raw, strategyId: "FET_BRK48_RESIDUAL" } : raw;
+    const keys = new Set([tradeFillNotificationKey(raw), tradeFillNotificationKey(event)]);
+    if (event.strategyId === "FET_BRK48_RESIDUAL" && isFetLongStopNotification(event)) {
+        // Recovery can append an already correctly labelled event after the
+        // old mislabelled line is behind the checkpoint. Check that legacy
+        // identity as well; the v1 hash deliberately excludes reason/time.
+        keys.add(tradeFillNotificationKey({ ...event, strategyId: "V12_X1.00_ALL" }));
+    }
+    return { event, keys: [...keys] };
+}
+
+function rememberSentIdentities(
+    state: TradeFillNotificationState,
+    keys: string[],
+    receipt: TradeFillNotificationState["sent"][string],
+): void {
+    // Keep the original receipt and its sentAt when migrating a legacy key.
+    for (const key of keys) if (!state.sent[key]) state.sent[key] = receipt;
+    const sentKeys = Object.keys(state.sent);
+    if (sentKeys.length > 2000) {
+        for (const oldKey of sentKeys.slice(0, sentKeys.length - 2000)) delete state.sent[oldKey];
+    }
+}
+
 export function notificationPaths(env: NodeJS.ProcessEnv = process.env) {
     return {
         spoolPath: String(env.DISDEX_TRADE_FILL_NOTIFICATION_SPOOL_PATH || DEFAULT_TRADE_FILL_NOTIFICATION_SPOOL_PATH),
@@ -230,6 +268,8 @@ function japaneseTimestamp(value: string): string {
 
 export function renderTradeFillEmail(event: TradeFillNotificationEvent): TradeFillEmailPayload {
     const action = event.eventType === "EXIT_FILL" || event.reduceOnly ? "決済" : "新規";
+    const status = event.status === "CANCELED" ? `${event.status}（取消までの部分約定）`
+        : event.status === "EXPIRED" ? `${event.status}（失効までの部分約定）` : event.status;
     const timestamp = japaneseTimestamp(event.executedAt);
     const price = event.averagePrice > 0 ? event.averagePrice.toLocaleString("ja-JP", { maximumFractionDigits: 12 }) : "未取得";
     const quantity = event.executedQuantity.toLocaleString("ja-JP", { maximumFractionDigits: 12 });
@@ -241,7 +281,7 @@ export function renderTradeFillEmail(event: TradeFillNotificationEvent): TradeFi
         `区分: ${action}`,
         `通貨: ${event.symbol}`,
         `売買: ${event.side}`,
-        `状態: ${event.status}`,
+        `状態: ${status}`,
         `約定数量: ${quantity}`,
         `平均約定価格: ${price}`,
         `約定金額: ${quote}`,
@@ -255,7 +295,7 @@ export function renderTradeFillEmail(event: TradeFillNotificationEvent): TradeFi
         ["区分", action],
         ["通貨", event.symbol],
         ["売買", event.side],
-        ["状態", event.status],
+        ["状態", status],
         ["約定数量", quantity],
         ["平均約定価格", price],
         ["約定金額", quote],
@@ -432,20 +472,25 @@ export async function processTradeFillNotificationSpool(options: TradeFillNotifi
             // units, so the checkpoint must use the same unit rather than
             // UTF-8 byte length (the events contain Japanese text).
             const recordLength = line.length + 1;
-            const event = parseEvent(line);
-            const key = tradeFillNotificationKey(event);
-            if (state.sent[key]) {
+            const { event, keys } = deliveryIdentity(parseEvent(line));
+            const previousReceipt = keys.map((key) => state.sent[key]).find((receipt) => Boolean(receipt));
+            if (previousReceipt) {
+                // Alias-only work must not evict a different old receipt: a
+                // later replay in this spool could still need its sole key.
+                // Looking up the legacy identity remains sufficient at capacity.
+                const missingKeys = keys.filter((key) => !state.sent[key]);
+                if (Object.keys(state.sent).length + missingKeys.length <= 2000) {
+                    rememberSentIdentities(state, keys, previousReceipt);
+                }
                 offset += recordLength;
                 skippedCount += 1;
                 state.offset = offset;
                 continue;
             }
             await send(event);
-            state.sent[key] = { sentAt: new Date().toISOString(), strategyId: event.strategyId, eventType: event.eventType, symbol: event.symbol };
-            const sentKeys = Object.keys(state.sent);
-            if (sentKeys.length > 2000) {
-                for (const oldKey of sentKeys.slice(0, sentKeys.length - 2000)) delete state.sent[oldKey];
-            }
+            // Only acknowledge either identity after the provider accepts it.
+            // A thrown delivery leaves the original offset and keys pending.
+            rememberSentIdentities(state, keys, { sentAt: new Date().toISOString(), strategyId: event.strategyId, eventType: event.eventType, symbol: event.symbol });
             offset += recordLength;
             state.offset = offset;
             await writeState(statePath, state);
