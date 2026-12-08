@@ -13,6 +13,14 @@ from disdex_aster_capacity_activation_admission import verify_packet, verify_v4_
 
 
 class AdmissionTests(unittest.TestCase):
+    def test_workflow_uses_the_proven_production_host_key_secret(self):
+        workflows = HERE.parents[2] / ".github/workflows"
+        trusted = (workflows / "disdex-stable4-v4-scoped-certification.yml").read_text(encoding="utf8")
+        admission = (workflows / "disdex-aster-capacity-activation-admission.yml").read_text(encoding="utf8")
+        for workflow in (trusted, admission):
+            self.assertIn("secrets.DISDEX_VPS_KNOWN_HOSTS", workflow)
+            self.assertNotIn("secrets.DISDEX_VPS_SSH_KNOWN_HOSTS", workflow)
+
     def test_all_sealed_artifacts_must_match_the_receipt(self):
         receipt = {"files": {"permit": hashlib.sha256(b"approved").hexdigest()}}
         verify_packet(receipt["files"], {"permit": b"approved"}, {"permit"}, "V4")
