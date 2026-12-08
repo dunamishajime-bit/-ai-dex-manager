@@ -52,3 +52,19 @@ class H48PermitCommitTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "H48_PERMIT_ALREADY_PRESENT"):
             commit.commit(SHA, PLAN, {}, GOAL, "42", b"token")
         self.publish.assert_not_called()
+
+    def test_private_preparation_does_not_publish_or_start_a_runner(self):
+        with patch.object(commit, "inspect_capacity_stage", return_value=HOLD) as inspect, \
+             patch.object(commit, "prepare", return_value=(b"sealed", "d" * 64, 1234)), \
+             patch.object(commit, "current_hold_digest", return_value=HOLD), \
+             patch.object(commit, "store_private_capacity_packet") as store, \
+             patch.object(commit.gate, "systemctl") as systemctl:
+            receipt = commit.prepare_capacity_packet(SHA, PLAN, {"sourceSha": "e" * 40}, GOAL, "42", b"token")
+        self.assertFalse(receipt["ordersEnabled"])
+        self.assertFalse(receipt["orderPermitIssued"])
+        self.assertEqual(receipt["permitSha256"], "d" * 64)
+        self.assertEqual(receipt["companionV4Sha"], "e" * 40)
+        inspect.assert_called_once()
+        store.assert_called_once_with(SHA, "42", b"sealed", receipt)
+        systemctl.assert_not_called()
+        self.publish.assert_not_called()

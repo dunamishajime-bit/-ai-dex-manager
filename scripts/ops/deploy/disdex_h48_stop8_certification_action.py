@@ -150,13 +150,16 @@ def main(env):
     ci_run = check(env.get("H48_CONTROL_CI"), RUN, "H48_STOP8_CONTROL_CI_INVALID")
     runtime_ci = check(env.get("H48_RUNTIME_CI"), RUN, "H48_STOP8_RUNTIME_CI_INVALID")
     run = check(env.get("GITHUB_RUN_ID"), RUN, "H48_STOP8_RUN_INVALID")
-    mode = check(env.get("H48_MODE"), r"preflight|publish|permit-preflight|permit-activate|prepare-unit|bind-dd|preactivate|recover-shadow-timeout",
+    mode = check(env.get("H48_MODE"), r"preflight|publish|permit-preflight|permit-activate|permit-prepare-private|prepare-unit|bind-dd|preactivate|recover-shadow-timeout",
                  "H48_STOP8_MODE_INVALID")
+    private_permit = mode == "permit-prepare-private"
+    build_permit = private_permit or mode == "permit-activate"
     port = check(env.get("H48_VPS_PORT") or "22", r"[0-9]{1,5}", "H48_STOP8_PORT_INVALID")
     require(int(port) in range(1, 65536) and env.get("H48_VPS_HOST") == HOST, "H48_STOP8_VPS_IDENTITY_MISMATCH")
     runtime, goal_hash, plan_hash, plan = load_campaign(Path.cwd() / "owner-plan-candidate", control, goal_id)
     verify_runtime_ci(env["H48_GITHUB_TOKEN"], runtime_ci, runtime)
-    if mode == "permit-activate":
+    require(not private_permit or runtime == CAPACITY_RUNTIME_SHA, "H48_CAPACITY_PAIR_INVALID")
+    if build_permit:
         checked = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd="h48-verified-source", text=True).strip()
         require(runtime in COMPANION_BY_HYPE_RUNTIME and runtime == checked, "H48_PERMIT_BUILD_RUNTIME_MISMATCH")
         preparation = read_regular(Path.cwd() / ".h48-permit-preparation.mjs")
@@ -166,7 +169,7 @@ def main(env):
                      "scripts/disdex-hype-h48-native-live.ts")
     ] if mode == "publish" else []
     v4_proof = (read_companion_v4_proof(env["H48_GITHUB_TOKEN"], env.get("H48_V4_COMPANION_CI"), runtime)
-                if mode in ("preactivate", "permit-activate") else {})
+                if mode == "preactivate" or build_permit else {})
     print("H48_STOP8_EXACT_CANDIDATE_VERIFIED", flush=True)
     installer = Path(__file__).with_name("disdex_h48_stop8_native_unit.py").read_text(encoding="utf-8")
 
@@ -201,9 +204,9 @@ def main(env):
         staged = [stage + "/plan.json"]
         claimed = finished = False
         try:
-            if mode in ("preactivate", "recover-shadow-timeout", "permit-activate"):
+            if mode in ("preactivate", "recover-shadow-timeout") or build_permit:
                 code = (*PREACTIVATION_FILES, SHADOW_RECOVERY) if mode == "recover-shadow-timeout" else PREACTIVATION_FILES
-                if mode == "permit-activate":
+                if build_permit:
                     code += (PERMIT_COMMIT,)
                     staged.append(stage + "/permit-preparation.mjs")
                     remote(["python3", "-c", STAGE_CODE, staged[-1]], preparation)
@@ -231,7 +234,7 @@ def main(env):
                         and all(type(metadata.get(k)) is int and metadata[k] == 0
                                 for k in ("ordersSent", "cancelsSent", "positionChangesSent")),
                         "H48_STOP8_IMMUTABLE_RECEIPT_INVALID")
-            root_mode = "permit-preflight" if mode in ("prepare-unit", "bind-dd", "preactivate", "recover-shadow-timeout", "permit-activate") else mode
+            root_mode = "permit-preflight" if mode in ("prepare-unit", "bind-dd", "preactivate", "recover-shadow-timeout") or build_permit else mode
             response = remote(["python3", "-c", RUN_ROOT, "--" + root_mode, runtime, plan_hash, goal_id, run],
                               token.encode("ascii"), capture=True)
             receipt = json.loads(response.stdout)
@@ -281,6 +284,21 @@ def main(env):
                         and all(type(result.get(k)) is int and result[k] == 0
                                 for k in ("ordersSent", "cancelsSent", "positionChangesSent")),
                         "H48_STOP8_NATIVE_PREACTIVATION_RECEIPT_INVALID")
+                print(json.dumps(result, sort_keys=True), flush=True)
+            if private_permit:
+                result = json.loads(remote([
+                    "python3", "-B", stage + "/" + PERMIT_COMMIT, "--private-capacity",
+                    runtime, plan_hash, goal_id, run, json.dumps(v4_proof),
+                ], data=token.encode("ascii"), capture=True, timeout=160).stdout)
+                require(result.get("status") == "H48_CAPACITY_PERMIT_PREPARED_WITHOUT_ACTIVATION"
+                        and result.get("sourceSha") == runtime and result.get("companionV4Sha") == v4_proof["sourceSha"]
+                        and result.get("planSha256") == plan_hash and result.get("approvalId") == goal_id
+                        and result.get("runId") == run and result.get("ordersEnabled") is False
+                        and result.get("orderPermitIssued") is False
+                        and re.fullmatch(DIGEST, result.get("permitSha256", ""))
+                        and all(type(result.get(k)) is int and result[k] == 0
+                                for k in ("ordersSent", "cancelsSent", "positionChangesSent")),
+                        "H48_CAPACITY_PRIVATE_PERMIT_RECEIPT_INVALID")
                 print(json.dumps(result, sort_keys=True), flush=True)
             if mode == "permit-activate":
                 result = json.loads(remote([
