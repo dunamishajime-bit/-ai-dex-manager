@@ -43,7 +43,7 @@ class CurrentPlanTests(unittest.TestCase):
 
     def test_hype_renewal_can_change_only_its_bound_permit_digest(self):
         obj = {"holdSha256": "a" * 64, "runners": [
-            {"scope": "HYPE_TREND_LONG", "artifacts": [["/exact/order-enable.json", repair.ORIGINAL_HYPE_PERMIT]]},
+            {"scope": "HYPE_TREND_LONG", "artifacts": [["/exact/hype.order-enable.json", repair.ORIGINAL_HYPE_PERMIT]]},
         ]}
         original = repair.gate.canonical(obj)
         with patch.object(repair, "SUCCESSOR_BOOT", repair.gate.sha256(original)):
