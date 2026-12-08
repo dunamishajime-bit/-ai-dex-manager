@@ -35,7 +35,12 @@ export function assessV4ProofTick(raw:unknown, anchor:ReturnType<typeof bindV4Is
   const {tickStartedAt:begin,tickCompletedAt:end} = tick;
   if (typeof begin !== "number" || typeof end !== "number" || !Number.isSafeInteger(begin) || !Number.isSafeInteger(end)
       || begin < processStarted || end < begin || end <= previous || end > now || now-end > 150_000) return null;
-  if (tick.status !== "observing" && !(tick.status === "blocked" && typeof tick.reason === "string"
-      && tick.reason.startsWith("SHARED_KILL_SWITCH_ACTIVE:"))) return null;
+  if (tick.status === "observing" && tick.reason === "V4_MONITOR_ONLY_READONLY_CYCLE") return end;
+  const prefix = "V4_MONITOR_ENTRY_SAFETY_BLOCKED:";
+  if (tick.status !== "blocked" || typeof tick.reason !== "string" || !tick.reason.startsWith(prefix)) return null;
+  const reasons = tick.reason.slice(prefix.length).split("|");
+  if (!reasons.includes("V4_KILL_SWITCH_ACTIVE") || !reasons.every(reason=>
+    reason === "V4_KILL_SWITCH_ACTIVE" || reason === "V4_PENDING_FRESHNESS_PROVEN_READONLY"
+    || /^SHARED_KILL_SWITCH_ACTIVE:[A-Z0-9_:.a-f-]+$/.test(reason))) return null;
   return end;
 }

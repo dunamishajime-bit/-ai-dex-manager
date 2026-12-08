@@ -33,12 +33,14 @@ test("certification observes fresh exact-SHA process ticks with explicit zero tr
   const tick = {
     schema:"disdex-runner-tick/v1", runnerId:"V12_V4_MONITOR", runtimeSha:next, expectedSha:next,
     serviceUnit:unit, workingDirectory:root, mainPid:123, tickStartedAt:1000, tickCompletedAt:2000,
-    status:"blocked", reason:"SHARED_KILL_SWITCH_ACTIVE:current", newOrdersAllowed:false,
+    status:"blocked", reason:"V4_MONITOR_ENTRY_SAFETY_BLOCKED:SHARED_KILL_SWITCH_ACTIVE:STABLE4_RESEARCH_ROLLOUT:e0e4f1d8f22b62e9410188ef6e590a20e31f760f|V4_KILL_SWITCH_ACTIVE",
+    newOrdersAllowed:false,
     ordersSent:0, cancelsSent:0, positionChangesSent:0,
   };
   assert.equal(assessV4ProofTick(tick,anchor,900,0,2500),2000);
   assert.equal(assessV4ProofTick(tick,anchor,900,2000,2500),null);
   assert.equal(assessV4ProofTick({...tick,mainPid:124},anchor,900,0,2500),null);
   assert.equal(assessV4ProofTick({...tick,cancelsSent:1},anchor,900,0,2500),null);
+  assert.equal(assessV4ProofTick({...tick,reason:tick.reason+"|V4_MARGIN_GUARD_BLOCKED"},anchor,900,0,2500),null);
   assert.equal(assessV4ProofTick({...tick,status:"blocked",reason:"ASTER_SIGNED_GET_FAILED"},anchor,900,0,2500),null);
 });
