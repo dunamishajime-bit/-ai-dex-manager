@@ -47,6 +47,30 @@ class RootTransitionTests(unittest.TestCase):
             root.gate._wait_for_live_dd_observer(root.gate.CAPACITY_V52_SOURCE_SHA, "IDLE")
         observer.assert_called_once_with(root.gate.CAPACITY_V52_SOURCE_SHA, "IDLE")
 
+    def test_capture_disables_old_refresh_before_snapshot_so_reboot_cannot_reactivate_it(self):
+        transition = root.Transition.__new__(root.Transition)
+        transition.old_refresh = 'old-refresh'
+        with (patch.object(root.gate, '_service_property', return_value='enabled'),
+              patch.object(root.gate, 'systemctl', side_effect=[None, RuntimeError('stop-test')]) as ctl):
+            with self.assertRaisesRegex(RuntimeError, 'stop-test'):
+                transition.capture()
+        self.assertTrue(transition.timer_enabled)
+        self.assertEqual(ctl.call_args_list[0].args, ('disable', '--now', 'old-refresh.timer'))
+
+    def test_failed_cutover_restores_previous_timer_enablement(self):
+        for was_enabled in (True, False):
+            transition = root.Transition.__new__(root.Transition)
+            transition.no_authority = Mock(return_value=True)
+            transition.old_refresh, transition.new_refresh = 'old-refresh', 'new-refresh'
+            transition.installed, transition.masks, transition.snapshot_digest = [], {}, None
+            transition.timer_enabled = was_enabled
+            with (patch.object(root.Path, 'exists', return_value=False),
+                  patch.object(root.gate, '_service_property', return_value='not-found'),
+                  patch.object(root.gate, 'systemctl') as ctl, patch.object(root, 'emit')):
+                transition.restore()
+            enable_calls = [c.args for c in ctl.call_args_list if c.args[0] == 'enable']
+            self.assertEqual(enable_calls, [('enable', '--now', 'old-refresh.timer')] if was_enabled else [])
+
 
 if __name__ == "__main__":
     unittest.main()

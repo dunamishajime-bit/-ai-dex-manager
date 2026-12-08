@@ -139,7 +139,7 @@ class Transition:
 
     def capture(self):
         self.timer_enabled = gate._service_property(self.old_refresh + ".timer", "UnitFileState") == "enabled"
-        gate.systemctl("stop", self.old_refresh + ".timer")
+        gate.systemctl("disable", "--now", self.old_refresh + ".timer")
         gate.systemctl("stop", self.old_refresh + ".service")
         paths = {boot.PINS, *v4_public_paths(V4).values()}
         for root in STATE_ROOTS:
@@ -270,7 +270,7 @@ class Transition:
         gate.systemctl("daemon-reload")
         gate.systemctl("restart", capacity.HISTORY_TIMER_UNIT)
         if self.timer_enabled:
-            gate.systemctl("start", self.old_refresh + ".timer")
+            gate.systemctl("enable", "--now", self.old_refresh + ".timer")
         emit("PREDECESSOR_CONFIGURATION_RESTORED", ordersSent=0, cancelsSent=0, positionChangesSent=0)
 
     def publish(self, lease, authorize):
