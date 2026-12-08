@@ -717,6 +717,8 @@ def _shell_export_live_command(*, source_sha: str, release: str, command: str, i
 V52_PREORDER_BRIDGE = "scripts/disdex-stable4-python-order-preflight.ts"
 V52_INTEGRATED_MANIFEST = "docs/production/STABLE4_DD30_INTEGRATED_SOURCE_MANIFEST_20261123.json"
 BUNDLE_V52_MANIFEST_SHA256 = "31196a0809a9f67a1261dae4d2dc8a0809ab7078e672a75a7c364de02ec46f65"
+CAPACITY_V52_SOURCE_SHA = "6d3fbf99077bddbf7b427c148140cde431217889"
+CAPACITY_V52_MANIFEST_SHA256 = "52e09eb9cae395bc93ade3ecae24ddd6c5b55fdcd5c25fd179a3881304e1584d"
 BUNDLE_IDLE_ISSUER = "scripts/disdex-idle-r26-operational-issue.ts"
 BUNDLE_IDLE_ISSUER_SHA256 = "6367e45f660425d6b0466221edc3012b38664297848505a866b2d9bf41c87261"
 BUNDLE_IDLE_CONTROL_ISSUER = "disdex_idle_r26_operational_control_issuer.mjs"
@@ -734,8 +736,9 @@ def _bundle_file_metadata(path: Path, *, allow_bundle_gid_normalization: bool) -
 
 def _verified_v52_bridge_sha256(release: Path, *, allow_bundle_gid_normalization: bool = False) -> str:
     """Bind the V52 Python launcher to the validated Node pre-order contract."""
-    is_bundle_source = release.name == BUNDLE_SOURCE_SHA
-    require(not allow_bundle_gid_normalization or is_bundle_source, "V52_BUNDLE_SOURCE_INVALID")
+    pinned_manifest = {BUNDLE_SOURCE_SHA: BUNDLE_V52_MANIFEST_SHA256,
+                       CAPACITY_V52_SOURCE_SHA: CAPACITY_V52_MANIFEST_SHA256}.get(release.name)
+    require(not allow_bundle_gid_normalization or pinned_manifest is not None, "V52_BUNDLE_SOURCE_INVALID")
     manifest_path = release / V52_INTEGRATED_MANIFEST
     bridge_path = release / V52_PREORDER_BRIDGE
     manifest_meta = _bundle_file_metadata(manifest_path, allow_bundle_gid_normalization=allow_bundle_gid_normalization)
@@ -743,8 +746,8 @@ def _verified_v52_bridge_sha256(release: Path, *, allow_bundle_gid_normalization
     require(0 < manifest_meta.st_size <= 256_000, "V52_BRIDGE_MANIFEST_SIZE_INVALID")
     require(0 < bridge_meta.st_size <= 64_000, "V52_BRIDGE_SOURCE_INVALID")
     manifest, manifest_raw = read_json(manifest_path)
-    if is_bundle_source:
-        require(sha256(manifest_raw) == BUNDLE_V52_MANIFEST_SHA256, "V52_BUNDLE_MANIFEST_DIGEST_MISMATCH")
+    if pinned_manifest is not None:
+        require(sha256(manifest_raw) == pinned_manifest, "V52_BUNDLE_MANIFEST_DIGEST_MISMATCH")
     expected = (manifest.get("sourceSha256") or {}).get(V52_PREORDER_BRIDGE)
     raw = bridge_path.read_bytes()
     require(SHA256_RE.fullmatch(str(expected)) is not None

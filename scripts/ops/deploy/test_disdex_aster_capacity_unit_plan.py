@@ -1,6 +1,7 @@
 import json
 from pathlib import Path, PurePosixPath
 import sys
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -48,6 +49,21 @@ class UnitPlanTests(unittest.TestCase):
         self.assertIn(f"disdex-v4-rate-budget-broker@{sha}.service", v4)
         self.assertIn("disdex-aster-global-rate-budget.ts.src:", v4)
         self.assertIn("runtime-public-evidence:/var/lib/disdex/unified-deploy", v4)
+
+    def test_candidate_v52_bridge_requires_the_reviewed_manifest_even_before_root_gid_normalization(self):
+        source = "6d3fbf99077bddbf7b427c148140cde431217889"
+        installed = b"bridge\r\n"
+        manifest = {"sourceSha256": {gate.V52_PREORDER_BRIDGE: gate.sha256(b"bridge\n")}}
+        raw = gate.canonical(manifest)
+        with patch.object(gate, "CAPACITY_V52_MANIFEST_SHA256", gate.sha256(raw)), \
+             patch.object(gate, "_bundle_file_metadata", return_value=SimpleNamespace(st_size=100)), \
+             patch.object(Path, "read_bytes", return_value=installed), \
+             patch.object(gate, "read_json", return_value=(manifest, raw)) as read:
+            actual = gate._verified_v52_bridge_sha256(Path(source), allow_bundle_gid_normalization=True)
+            self.assertEqual(actual, gate.sha256(installed))
+            read.return_value = (manifest, raw + b" ")
+            with self.assertRaisesRegex(ValueError, "V52_BUNDLE_MANIFEST_DIGEST_MISMATCH"):
+                gate._verified_v52_bridge_sha256(Path(source), allow_bundle_gid_normalization=True)
 
     def test_pin_transition_updates_exactly_seven_runners_and_preserves_the_rollback_bytes(self):
         current = json.loads((HERE / "stable4-pinned-restart-20261208.json").read_bytes())
