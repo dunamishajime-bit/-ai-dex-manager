@@ -15,10 +15,13 @@ class ConfigPacketTests(unittest.TestCase):
         new = systemd / ("disdex-v12-v4@" + "a" * 40 + ".service.d") / "candidate.conf"
         history = systemd / "aster-trade-history-git-sync.timer.d" / "candidate.conf"
         files, manifest = build_config_packet({new: b"new"}, b"previous\n", b"next\n", b"old boot\n",
-                                              history, b"[Timer]\n", "b" * 64, "42")
+                                              history, b"[Timer]\n", "b" * 64, "42",
+                                              successor_boot=b"new boot\n")
         self.assertEqual(files["rollback-pins.json"], b"previous\n")
         self.assertEqual(files["rollback-boot.json"], b"old boot\n")
         self.assertEqual(files["successor-pins.json"], b"next\n")
+        self.assertEqual(files["successor-boot.json"], b"new boot\n")
+        self.assertEqual(manifest["filesSha256"]["successor-boot.json"], packet.gate.sha256(b"new boot\n"))
         self.assertEqual({item["target"] for item in manifest["newFiles"]}, {new.as_posix(), history.as_posix()})
         self.assertEqual(manifest["scopeEvidenceSha256"], "b" * 64)
         self.assertFalse(manifest["activationPerformed"])

@@ -29,11 +29,14 @@ def validate_absent_targets(paths):
         gate.require(not path.exists() and not path.is_symlink(), "CAPACITY_TARGET_ALREADY_CONFIGURED")
 
 
-def build_config_packet(rendered, pins_before, pins_after, boot_before, timer, timer_bytes, layout_hash, run):
+def build_config_packet(rendered, pins_before, pins_after, boot_before, timer, timer_bytes, layout_hash, run,
+                        *, successor_boot=None):
     gate.require(gate.SHA256_RE.fullmatch(layout_hash) and gate.RUN_ID_RE.fullmatch(run),
                  "CAPACITY_CONFIG_PACKET_IDENTITY_INVALID")
     gate.require(timer not in rendered, "CAPACITY_CONFIG_PACKET_DUPLICATE_TIMER")
     files = {"rollback-pins.json": pins_before, "successor-pins.json": pins_after, "rollback-boot.json": boot_before}
+    if successor_boot is not None:
+        files["successor-boot.json"] = successor_boot
     proposed = {**rendered, timer: timer_bytes}
     inventory = []
     for index, (path, raw) in enumerate(sorted(proposed.items()), 1):
@@ -79,9 +82,10 @@ def sync_directory(path):
         os.close(fd)
 
 
-def publish_config_packet(rendered, pins_before, pins_after, boot_before, timer, timer_bytes, layout_hash, run):
+def publish_config_packet(rendered, pins_before, pins_after, boot_before, timer, timer_bytes, layout_hash, run,
+                          *, successor_boot=None):
     files, manifest = build_config_packet(rendered, pins_before, pins_after, boot_before, timer,
-                                          timer_bytes, layout_hash, run)
+                                          timer_bytes, layout_hash, run, successor_boot=successor_boot)
     validate_absent_targets([*rendered, timer])
     gate.trusted_dir(PRIVATE_ROOT.parent)
     PRIVATE_ROOT.mkdir(mode=0o700, exist_ok=True)

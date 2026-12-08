@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 import sys
 
+import disdex_aster_capacity_boot_plan as recovery
 import disdex_aster_capacity_cutover_preflight as capacity
 from disdex_aster_capacity_config_packet import immutable_bytes, publish_config_packet
 import disdex_aster_capacity_permits as six
@@ -89,7 +90,7 @@ def verify_six(root, run, bundle, bundle_hash, hold, now):
             kill_switch_sha256=bundle["globalHoldSha256"], now_ms=now, bundle_plan_sha256=bundle_hash,
         )
         gate.require(permit["expiresAt"] <= old_expiries[name], "CAPACITY_PERMIT_EXCEEDS_PREDECESSOR:" + name)
-    return hashes
+    return hashes, files
 
 
 def verify_v4(identifier, bundle, bundle_hash, now):
@@ -149,6 +150,29 @@ def verify_hype(run, source, v4_source, hold_hash, now):
     return permit_hash
 
 
+def render_successor_boot(current, targets, rendered, preserved, bundle, bundle_hash, six_files,
+                          v4_hashes, hype_hash, now):
+    marker, documents = recovery.render_six_authorities(bundle, bundle_hash, six_files, now)
+    authorities = {
+        scope: {path: gate.sha256(content) for path, content in files.items()}
+        for scope, files in documents.items()
+    }
+    marker_path = gate.PERMIT_ROOT / "bundles" / (bundle_hash + ".active.json")
+    marker_hash = gate.sha256(marker)
+    for files in authorities.values():
+        files[marker_path] = marker_hash
+    v4_source = targets[six.V4][0]
+    time37 = Path("/etc/disdex/v12-v4-time-stop-approvals") / (v4_source + ".json")
+    authorities[six.V4][time37] = v4_hashes["time37"]
+    hype_source = targets[capacity.HYPE][0]
+    hype_paths = recovery.expected_authorities(capacity.HYPE, hype_source, bundle_hash)
+    hype_permit_path = HYPE_AUTHORITY / (hype_source + ".order-enable.json")
+    authorities[capacity.HYPE] = {path: gate.sha256(immutable_bytes(path)) for path in hype_paths - {hype_permit_path}}
+    authorities[capacity.HYPE][hype_permit_path] = hype_hash
+    units = {**preserved, **{path: gate.sha256(content) for path, content in rendered.items()}}
+    return gate.canonical(recovery.build_successor_boot_plan(current, targets, units, authorities, bundle_hash))
+
+
 def admit(inputs_raw, bundle_raw, six_run, v4_proof, hype_run, stage_config_run=None):
     inputs = json.loads(inputs_raw)
     current = capacity.read_current(inputs)
@@ -157,7 +181,7 @@ def admit(inputs_raw, bundle_raw, six_run, v4_proof, hype_run, stage_config_run=
     hold, hold_raw, hold_hash = gate._read_hold_for_source(bundle["sourceSha"])
     gate.require(hold_hash == bundle["globalHoldSha256"], "CAPACITY_ADMISSION_HOLD_CHANGED")
     now = gate._now_ms()
-    six_hashes = verify_six(six.PREPARED_ROOT, six_run, bundle, bundle_hash, hold, now)
+    six_hashes, six_files = verify_six(six.PREPARED_ROOT, six_run, bundle, bundle_hash, hold, now)
     v4_hashes = verify_v4(v4_proof, bundle, bundle_hash, now)
     hype_source = inputs["releases"]["hype"]["sha"]
     hype_hash = verify_hype(hype_run, hype_source, bundle["sourceSha"], hold_hash, now)
@@ -181,8 +205,12 @@ def admit(inputs_raw, bundle_raw, six_run, v4_proof, hype_run, stage_config_run=
                      and capacity.boot.PINS.read_bytes() == pins_before
                      and gate._read_hold_for_source(bundle["sourceSha"])[1] == hold_raw,
                      "CAPACITY_ROLLBACK_PREDECESSOR_CHANGED")
+        successor_boot = render_successor_boot(current, targets, rendered, preserved, bundle, bundle_hash, six_files,
+                                               v4_hashes, hype_hash, now)
         packet = publish_config_packet(rendered, pins_before, pins_after, boot_before, Path(capacity.HISTORY_PHASE_PATH),
-                                       capacity.HISTORY_PHASE_CONTENT.encode("ascii"), layout_hash, stage_config_run)
+                                       capacity.HISTORY_PHASE_CONTENT.encode("ascii"), layout_hash, stage_config_run,
+                                       successor_boot=successor_boot)
+        packet["successorBootPlanSha256"] = gate.sha256(successor_boot)
     return {"status": "CAPACITY_SEVEN_RUNNER_READONLY_ADMISSION", "runners": runtime["currentScopes"],
             "v4Proof": v4_proof, "bundlePlanSha256": bundle_hash, "sixPermitHashes": six_hashes,
             "hypePermitHash": hype_hash, "v4EvidenceHashes": v4_hashes, "hypeSourceSha": hype_source,

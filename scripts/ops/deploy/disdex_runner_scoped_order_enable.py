@@ -2757,7 +2757,11 @@ def _bundle_activation_path() -> Path:
 
 
 def _build_bundle_activation(states: list[dict[str, Any]], permits: list[dict[str, Any]], *,
-                             approval_id: str, hold_digest: str, now_ms: int) -> dict[str, Any]:
+                             approval_id: str, hold_digest: str, now_ms: int,
+                             plan_sha256: str | None = None) -> dict[str, Any]:
+    if plan_sha256 is None:
+        plan_sha256 = BUNDLE_PLAN_SHA256
+    require(SHA256_RE.fullmatch(plan_sha256) is not None, "BUNDLE_ACTIVATION_PLAN_INVALID")
     expected = {entry["runner"] for entry in BUNDLE_ENTRIES}
     require(len(states) == len(permits) == 6
             and {row["runner"] for row in states} == expected
@@ -2766,7 +2770,7 @@ def _build_bundle_activation(states: list[dict[str, Any]], permits: list[dict[st
     for permit in permits:
         state = by_runner[permit["runner"]]
         require(permit.get("schema") == BUNDLE_PERMIT_SCHEMA
-                and permit.get("bundleActivationPlanSha256") == BUNDLE_PLAN_SHA256
+                and permit.get("bundleActivationPlanSha256") == plan_sha256
                 and permit.get("approvalId") == approval_id
                 and permit.get("killSwitchSha256") == hold_digest
                 and permit.get("approvedSha") == state["sourceSha"]
@@ -2776,7 +2780,7 @@ def _build_bundle_activation(states: list[dict[str, Any]], permits: list[dict[st
     return {
         "schema": "disdex-runner-bundle-activation/v1",
         "operator": "disdex-runner-bundle-order-enable",
-        "scope": BUNDLE_SCOPE, "executionPlanSha256": BUNDLE_PLAN_SHA256,
+        "scope": BUNDLE_SCOPE, "executionPlanSha256": plan_sha256,
         "approvalId": approval_id, "killSwitchSha256": hold_digest, "active": True,
         "issuedAt": now_ms, "expiresAt": min(row["expiresAt"] for row in permits),
         "runners": [{"runner": row["runner"], "sourceSha": row["sourceSha"],
