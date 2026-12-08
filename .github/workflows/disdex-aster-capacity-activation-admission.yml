@@ -1,0 +1,124 @@
+name: DisDex ASTER capacity seven-runner cutover admission
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/disdex-aster-capacity-activation-admission.yml'
+      - 'scripts/ops/deploy/*aster_capacity_activation_admission*'
+      - 'scripts/ops/deploy/disdex_aster_capacity_cutover_preflight.py'
+      - 'scripts/ops/deploy/disdex_aster_capacity_permits.py'
+      - 'scripts/ops/deploy/disdex_runner_scoped_order_enable.py'
+  workflow_dispatch:
+    inputs:
+      six_run:
+        description: Protected run that prepared the six scoped permits
+        required: true
+      v4_proof:
+        description: Root isolated V4 proof packet identifier
+        required: true
+      hype_run:
+        description: Protected HYPE private permit preparation run
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('disdex-aster-admission-ci-{0}', github.event.pull_request.number) || 'disdex-unified-production' }}
+  cancel-in-progress: false
+
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -B scripts/ops/deploy/test_disdex_aster_capacity_activation_admission.py
+          python3 -B scripts/ops/deploy/test_disdex_aster_capacity_permits.py
+          python3 -B scripts/ops/deploy/test_disdex_aster_capacity_cutover_preflight.py
+
+  admit:
+    needs: contract
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'dunamishajime-bit/-ai-dex-manager' &&
+      github.ref == 'refs/heads/master' &&
+      github.actor == 'dunamishajime-bit'
+    environment: disdex-production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify all seven authorities and signed flat Aster state
+        shell: bash
+        env:
+          SIX_RUN: ${{ inputs.six_run }}
+          V4_PROOF: ${{ inputs.v4_proof }}
+          HYPE_RUN: ${{ inputs.hype_run }}
+          HOST: ${{ secrets.DISDEX_VPS_SSH_HOST }}
+          KEY: ${{ secrets.DISDEX_VPS_ROOT_PRIVATE_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DISDEX_VPS_SSH_KNOWN_HOSTS }}
+          PORT: ${{ vars.DISDEX_VPS_SSH_PORT }}
+        run: |
+          set -euo pipefail
+          [[ "$SIX_RUN" =~ ^[0-9]{1,20}$ && "$HYPE_RUN" =~ ^[0-9]{1,20}$ && "$V4_PROOF" =~ ^[a-f0-9]{32}$ ]]
+          work="$(mktemp -d "$RUNNER_TEMP/aster-seven-admission.XXXXXXXX")"
+          trap 'rm -f -- "$work/key" "$work/hosts"; rmdir -- "$work"' EXIT
+          chmod 0700 "$work"
+          printf '%s\n' "$KEY" > "$work/key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$work/hosts"
+          chmod 0600 "$work/key" "$work/hosts"
+          unset KEY KNOWN_HOSTS
+          export work
+          python3 -B - <<'PY'
+          import json, os, pathlib, re, shlex, subprocess
+
+          env = os.environ
+          work = pathlib.Path(env["work"])
+          port = env.get("PORT") or "22"
+          target = "root@" + env["HOST"]
+          options = ["-i", str(work / "key"), "-o", "IdentitiesOnly=yes", "-o", "BatchMode=yes",
+                     "-o", "StrictHostKeyChecking=yes", "-o", "UserKnownHostsFile=" + str(work / "hosts"),
+                     "-o", "ConnectTimeout=10"]
+          ssh, scp = ["ssh", "-T", "-p", port, *options, target], ["scp", "-q", "-P", port, *options]
+
+          def remote(*args, **kwargs):
+              return subprocess.run([*ssh, shlex.join(args)], timeout=200, **kwargs)
+
+          deploy = pathlib.Path("scripts/ops/deploy")
+          files = [deploy / name for name in (
+              "disdex_aster_capacity_activation_admission.py", "disdex_aster_capacity_cutover_preflight.py",
+              "disdex_aster_capacity_permits.py", "disdex_stable4_pinned_boot_restore.py",
+              "disdex_runner_scoped_order_enable.py", "disdex_deployment_contract.py", "disdex_owner_approval.py",
+              "disdex_h48_stop8_permit_commit.py", "disdex_h48_stop8_preactivation.py",
+              "disdex_h48_stop8_native_unit.py", "stable4-aster-capacity-cutover-inputs-20261208.json",
+          )] + [pathlib.Path("docs/implementation/aster-capacity-permits-v1.json")]
+          directory = remote("mktemp", "-d", "/tmp/disdex-seven-admission.XXXXXXXX",
+                             check=True, text=True, capture_output=True).stdout.strip()
+          if not re.fullmatch(r"/tmp/disdex-seven-admission\.[a-zA-Z0-9]{8}", directory):
+              raise SystemExit("CAPACITY_ADMISSION_STAGING_PATH_INVALID")
+          paths = [directory + "/" + item.name for item in files]
+          try:
+              subprocess.run([*scp, *map(str, files), target + ":" + directory + "/"], check=True, timeout=60)
+              remote("chmod", "0444", *paths, check=True)
+              result = remote("python3", "-B", paths[0], "--inputs", paths[-2], "--bundle", paths[-1],
+                              "--six-run", env["SIX_RUN"], "--v4-proof", env["V4_PROOF"], "--hype-run", env["HYPE_RUN"],
+                              text=True, capture_output=True)
+              if result.returncode:
+                  message = result.stderr.strip()
+                  if re.fullmatch(r"CAPACITY_ADMISSION_BLOCKED:[A-Za-z0-9_.:@/-]{1,180}", message):
+                      raise SystemExit(message)
+                  raise SystemExit("CAPACITY_ADMISSION_ROOT_FAILED")
+              report = json.loads(result.stdout)
+              if report.get("status") != "CAPACITY_SEVEN_RUNNER_READONLY_ADMISSION" or report.get("activationPerformed") is not False:
+                  raise SystemExit("CAPACITY_ADMISSION_RECEIPT_INVALID")
+              print(json.dumps(report, sort_keys=True))
+          finally:
+              remote("rm", "-f", "--", *paths, check=True)
+              remote("rmdir", "--", directory, check=True)
+          PY
