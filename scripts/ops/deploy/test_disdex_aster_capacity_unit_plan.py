@@ -1,4 +1,5 @@
 import json
+import stat
 from pathlib import Path, PurePosixPath
 import sys
 from types import SimpleNamespace
@@ -13,6 +14,50 @@ import disdex_runner_scoped_order_enable as gate
 
 
 class UnitPlanTests(unittest.TestCase):
+    def test_namespace_inventory_resolves_shared_template_instance_and_optional_paths(self):
+        sha = 'a' * 40
+        unit = 'disdex-fet-brk48@' + sha + '.service'
+        shared = unit_plan.SYSTEMD / 'disdex-fet-brk48@.service'
+        raw = b'[Service]\nReadWritePaths=/var/lib/disdex/stable4-dd30-monitor/%i/fet -/optional\nBindReadOnlyPaths=/planned/overlay:/release/module\n'
+        with patch.object(Path, 'read_bytes', return_value=raw):
+            paths = unit_plan.namespace_sources({'FET': (sha, unit)}, {}, {shared: 'digest'})
+        self.assertEqual(paths, {Path('/var/lib/disdex/stable4-dd30-monitor') / sha / 'fet', Path('/planned/overlay')})
+
+    def test_missing_namespace_paths_must_be_explicitly_prepared_and_present_before_start(self):
+        missing = Path('/planned/overlay')
+        with (patch.object(unit_plan, 'namespace_sources', return_value={missing}),
+              patch.object(Path, 'exists', return_value=False)):
+            unit_plan.verify_namespace_sources({}, {}, {}, planned_files={missing})
+            with self.assertRaisesRegex(ValueError, 'CAPACITY_NAMESPACE_SOURCE_MISSING'):
+                unit_plan.verify_namespace_sources({}, {}, {})
+
+    def test_namespace_directories_are_only_the_three_exact_peer_sandboxes(self):
+        inputs = {'releases': {'peers': {'sha': gate.CAPACITY_V52_SOURCE_SHA}}}
+        paths = unit_plan.runtime_namespace_directories(inputs)
+        self.assertEqual({p.name for p in paths}, {'fet', 'pengu', 'idle'})
+        self.assertEqual({p.parent.name for p in paths}, {gate.CAPACITY_V52_SOURCE_SHA})
+
+    def test_existing_namespace_paths_are_checked_without_reownership_or_reset(self):
+        inputs = {'releases': {'peers': {'sha': gate.CAPACITY_V52_SOURCE_SHA}}}
+        def metadata(path):
+            owner, mode = (0, 0o755) if path.name == gate.CAPACITY_V52_SOURCE_SHA else (1000, 0o700)
+            return SimpleNamespace(st_uid=owner, st_gid=owner, st_mode=stat.S_IFDIR | mode)
+        with (patch.object(gate, 'trusted_dir'), patch.object(Path, 'exists', return_value=True),
+              patch.object(Path, 'is_symlink', return_value=False),
+              patch.object(Path, 'resolve', autospec=True, side_effect=lambda p: p),
+              patch.object(Path, 'lstat', autospec=True, side_effect=metadata),
+              patch.object(Path, 'mkdir') as mkdir):
+            unit_plan.prepare_runtime_namespace_directories(inputs)
+            mkdir.assert_not_called()
+        with (patch.object(gate, 'trusted_dir'), patch.object(Path, 'exists', return_value=False),
+              patch.object(Path, 'is_symlink', return_value=True),
+              patch.object(Path, 'lstat', return_value=metadata(Path('fet'))),
+              patch.object(Path, 'resolve', autospec=True, side_effect=lambda p: p),
+              patch.object(Path, 'mkdir') as mkdir):
+            with self.assertRaisesRegex(ValueError, 'CAPACITY_NAMESPACE_DIRECTORY_UNTRUSTED'):
+                unit_plan.prepare_runtime_namespace_directories(inputs)
+            mkdir.assert_not_called()
+
     def test_preserved_root_configuration_accepts_0644_without_changing_it(self):
         path = unit_plan.SYSTEMD / 'disdex-v12-v4@.service'
         raw = b'[Service]\nType=simple\n'

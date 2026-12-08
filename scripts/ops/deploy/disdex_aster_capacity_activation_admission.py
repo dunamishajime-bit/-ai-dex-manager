@@ -17,7 +17,8 @@ from disdex_aster_capacity_joint_approval import BUNDLE_GOAL, HYPE_GOAL
 from disdex_aster_capacity_lineage import verify_shared_predecessors
 import disdex_aster_capacity_permits as six
 from disdex_aster_capacity_native_transition import verify_v4_destination_parents
-from disdex_aster_capacity_unit_plan import build_next_pins, render_unit_layout
+from disdex_aster_capacity_unit_plan import (build_next_pins, render_unit_layout,
+    prepare_runtime_namespace_directories, runtime_namespace_directories, verify_namespace_sources)
 from disdex_h48_stop8_permit_commit import PRIVATE_CAPACITY_PERMITS
 import disdex_runner_scoped_order_enable as gate
 
@@ -191,6 +192,11 @@ def admit(inputs_raw, bundle_raw, six_run, v4_proof, hype_run, stage_config_run=
     gate.require(gate._read_hold_for_source(bundle["sourceSha"])[1] == hold_raw
                  and set(runtime["stagedSource"].values()) == {"VERIFIED"}, "CAPACITY_ADMISSION_CHANGED")
     targets, rendered, preserved = render_unit_layout(inputs, current, bundle, HYPE_PLAN)
+    prepare_runtime_namespace_directories(inputs)
+    _, prepared_documents = recovery.render_six_authorities(bundle, bundle_hash, six_files, now)
+    verify_namespace_sources(targets, rendered, preserved,
+        planned_files=set(rendered) | {path for files in prepared_documents.values() for path in files},
+        planned_dirs=runtime_namespace_directories(inputs) | {Path(capacity.CACHE_DIR)})
     verify_shared_predecessors(current, targets)
     capacity.boot.trusted(capacity.boot.PINS)
     _, pins_before = gate.read_json(capacity.boot.PINS)
