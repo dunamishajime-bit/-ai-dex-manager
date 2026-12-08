@@ -17,9 +17,6 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - uses: actions/setup-node@1e60f620b9541dca1515407b7a2edb0755d8a72a
-        with:
-          node-version: 22
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: >-
           node --import tsx --test tests/v12-v4-isolated-proof-renewal.test.ts
