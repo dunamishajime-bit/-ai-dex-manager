@@ -13,6 +13,7 @@ import sys
 import disdex_aster_capacity_boot_plan as recovery
 import disdex_aster_capacity_cutover_preflight as capacity
 from disdex_aster_capacity_config_packet import immutable_bytes, publish_config_packet
+from disdex_aster_capacity_joint_approval import BUNDLE_GOAL, HYPE_GOAL
 import disdex_aster_capacity_permits as six
 from disdex_aster_capacity_unit_plan import build_next_pins, render_unit_layout
 from disdex_h48_stop8_permit_commit import PRIVATE_CAPACITY_PERMITS
@@ -23,8 +24,6 @@ OPS = capacity.boot.OPS
 V4_PROOFS = OPS / "v4-scoped-hold/prepared-proofs"
 HYPE_AUTHORITY = Path("/etc/disdex/stable4/h48-stop8")
 HYPE_ISSUANCE = OPS / "h48-stop8-issuance"
-BUNDLE_GOAL = "5b5c4f17-c6ea-4d3d-9c66-69c4986b6a89"
-HYPE_GOAL = "fad5580d-30b1-454d-a750-57cc61d1622b"
 V4_PLAN = "36502361beaf736c8dc6dff93ae0cd36c56df449b381a9acd7d9de1e45bced36"
 V4_CONTROL = "3de3274508752d9de830f77fb838d7a70005fad0"
 HYPE_PLAN = "9c73ba2c407d42a69aaf8909074285e44373ccc417008a644ad935f4f4d6af5a"
