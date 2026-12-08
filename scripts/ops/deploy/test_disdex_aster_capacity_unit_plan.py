@@ -1,3 +1,4 @@
+import json
 from pathlib import Path, PurePosixPath
 import sys
 import unittest
@@ -5,7 +6,7 @@ from unittest.mock import patch
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from disdex_aster_capacity_unit_plan import CACHE, render_hype_cache, render_v4_cache, rebase_unit_file
+from disdex_aster_capacity_unit_plan import CACHE, build_next_pins, render_hype_cache, render_v4_cache, rebase_unit_file
 import disdex_runner_scoped_order_enable as gate
 
 
@@ -47,6 +48,28 @@ class UnitPlanTests(unittest.TestCase):
         self.assertIn(f"disdex-v4-rate-budget-broker@{sha}.service", v4)
         self.assertIn("disdex-aster-global-rate-budget.ts.src:", v4)
         self.assertIn("runtime-public-evidence:/var/lib/disdex/unified-deploy", v4)
+
+    def test_pin_transition_updates_exactly_seven_runners_and_preserves_the_rollback_bytes(self):
+        current = json.loads((HERE / "stable4-pinned-restart-20261208.json").read_bytes())
+        pins = {"schema": "disdex-runner-pins/v1", "target": "professional-dismanager.net", "runners": {
+            row["scope"]: {"sha": row["pin"][0], "serviceUnit": row["pin"][1], "stopOwner": "original",
+                           "h48TimeOnly": True} for row in current["runners"]
+        }}
+        pins["runners"]["MARGIN_GUARD"] = {"sha": "c" * 40, "serviceUnit": "margin.service"}
+        targets = {row["scope"]: ("a" * 40, row["unit"].replace(row["sha"], "a" * 40))
+                   for row in current["runners"]}
+        prior = gate.canonical(pins)
+        result = json.loads(build_next_pins(prior, current, targets))
+        self.assertEqual(result["runners"]["MARGIN_GUARD"], pins["runners"]["MARGIN_GUARD"])
+        self.assertEqual(result["runners"]["HYPE_TREND_LONG"]["h48TimeOnly"], False)
+        self.assertEqual(pins["runners"]["HYPE_TREND_LONG"]["h48TimeOnly"], True)
+        for scope, (sha, service) in targets.items():
+            row = result["runners"][scope]
+            self.assertEqual([row["sha"], row["serviceUnit"]], [sha, service])
+            self.assertEqual(row["stopOwner"], "original")
+        del targets["V52"]
+        with self.assertRaisesRegex(ValueError, "CAPACITY_TARGET_PIN_SCOPE_INVALID"):
+            build_next_pins(prior, current, targets)
 
 
 if __name__ == "__main__":
