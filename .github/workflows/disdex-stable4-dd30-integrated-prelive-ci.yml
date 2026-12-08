@@ -63,6 +63,12 @@ jobs:
           echo 'SHARED_RISK_SINGLE_WRITER_GUARD=PASS'
           echo 'LIVE_ORDER_PERMIT=FALSE'
 
+      - name: Verify the shared Aster lease and paired authority rollback (no trading)
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest discover -v -s scripts/ops/deploy -p 'test_disdex_aster_capacity_account_lease.py'
+          python3 -B -m unittest discover -v -s scripts/ops/deploy -p 'test_disdex_aster_capacity_publication.py'
+
       - name: Type-check combined master UI and DD30 Runner source
         run: npx tsc --noEmit --pretty false
 

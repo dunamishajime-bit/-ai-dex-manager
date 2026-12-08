@@ -722,7 +722,7 @@ CAPACITY_V52_MANIFEST_SHA256 = "52e09eb9cae395bc93ade3ecae24ddd6c5b55fdcd5c25fd1
 BUNDLE_IDLE_ISSUER = "scripts/disdex-idle-r26-operational-issue.ts"
 BUNDLE_IDLE_ISSUER_SHA256 = "6367e45f660425d6b0466221edc3012b38664297848505a866b2d9bf41c87261"
 BUNDLE_IDLE_CONTROL_ISSUER = "disdex_idle_r26_operational_control_issuer.mjs"
-BUNDLE_IDLE_CONTROL_ISSUER_SHA256 = "b2e2b58daca69dec5747eca2fd021ead66b6c7f49ec5b2f7d94b0dc89b605ee2"
+BUNDLE_IDLE_CONTROL_ISSUER_SHA256 = "47f8e6e3f7f9449e1880c566516839a0f605b2c496cf2fa0614da4ec1d9100d4"
 
 
 def _bundle_file_metadata(path: Path, *, allow_bundle_gid_normalization: bool) -> os.stat_result:
@@ -1600,7 +1600,7 @@ def _validate_idle_lineage_readback(before: dict[str, Any], after: dict[str, Any
 
 
 def _read_idle_flat_lineage(source_sha: str, *, residual: bool = False) -> tuple[dict[str, Any] | None, bytes]:
-    require(source_sha == BUNDLE_SOURCE_SHA, "IDLE_STATE_LINEAGE_TARGET_INVALID")
+    require(source_sha in (BUNDLE_SOURCE_SHA, CAPACITY_V52_SOURCE_SHA), "IDLE_STATE_LINEAGE_TARGET_INVALID")
     path = IDLE_RESIDUAL_LIVE_STATE_PATH if residual else IDLE_LIVE_STATE_PATH
     if not path.exists() and not path.is_symlink():
         require(not residual, "IDLE_RESIDUAL_STATE_LINEAGE_ABSENT")
@@ -1611,6 +1611,10 @@ def _read_idle_flat_lineage(source_sha: str, *, residual: bool = False) -> tuple
             "IDLE_STATE_LINEAGE_FILE_UNSAFE")
     before, before_raw = read_json(path)
     from_sha = before.get("runtimeSha")
+    if source_sha == CAPACITY_V52_SOURCE_SHA:
+        require(from_sha in (BUNDLE_SOURCE_SHA, CAPACITY_V52_SOURCE_SHA), "IDLE_STATE_LINEAGE_IDENTITY_INVALID")
+        _validate_idle_flat_lineage(before, from_sha, residual=residual)
+        return before, before_raw
     if residual and from_sha == IDLE_RECENT_MONITOR_LINEAGE_SHA:
         # The prior bundle migrated the flat residual journal before its
         # process rollback. Prove that only its runtime identity changed.
@@ -1635,7 +1639,8 @@ def _read_idle_flat_lineage(source_sha: str, *, residual: bool = False) -> tuple
 
 def _migrate_idle_execution_lineage(*, source_sha: str, venue: dict[str, Any],
                                     residual: bool = False) -> dict[str, Any]:
-    require(source_sha == BUNDLE_SOURCE_SHA and venue.get("positions") == venue.get("orders") == 0
+    require(source_sha in (BUNDLE_SOURCE_SHA, CAPACITY_V52_SOURCE_SHA)
+            and venue.get("positions") == venue.get("orders") == 0
             and type(venue.get("observedAt")) is int and 0 <= _now_ms() - venue["observedAt"] <= 120_000,
             "IDLE_STATE_LINEAGE_REQUIRES_FRESH_SIGNED_FLAT")
     path = IDLE_RESIDUAL_LIVE_STATE_PATH if residual else IDLE_LIVE_STATE_PATH
@@ -2757,7 +2762,11 @@ def _bundle_activation_path() -> Path:
 
 
 def _build_bundle_activation(states: list[dict[str, Any]], permits: list[dict[str, Any]], *,
-                             approval_id: str, hold_digest: str, now_ms: int) -> dict[str, Any]:
+                             approval_id: str, hold_digest: str, now_ms: int,
+                             plan_sha256: str | None = None) -> dict[str, Any]:
+    if plan_sha256 is None:
+        plan_sha256 = BUNDLE_PLAN_SHA256
+    require(SHA256_RE.fullmatch(plan_sha256) is not None, "BUNDLE_ACTIVATION_PLAN_INVALID")
     expected = {entry["runner"] for entry in BUNDLE_ENTRIES}
     require(len(states) == len(permits) == 6
             and {row["runner"] for row in states} == expected
@@ -2766,7 +2775,7 @@ def _build_bundle_activation(states: list[dict[str, Any]], permits: list[dict[st
     for permit in permits:
         state = by_runner[permit["runner"]]
         require(permit.get("schema") == BUNDLE_PERMIT_SCHEMA
-                and permit.get("bundleActivationPlanSha256") == BUNDLE_PLAN_SHA256
+                and permit.get("bundleActivationPlanSha256") == plan_sha256
                 and permit.get("approvalId") == approval_id
                 and permit.get("killSwitchSha256") == hold_digest
                 and permit.get("approvedSha") == state["sourceSha"]
@@ -2776,7 +2785,7 @@ def _build_bundle_activation(states: list[dict[str, Any]], permits: list[dict[st
     return {
         "schema": "disdex-runner-bundle-activation/v1",
         "operator": "disdex-runner-bundle-order-enable",
-        "scope": BUNDLE_SCOPE, "executionPlanSha256": BUNDLE_PLAN_SHA256,
+        "scope": BUNDLE_SCOPE, "executionPlanSha256": plan_sha256,
         "approvalId": approval_id, "killSwitchSha256": hold_digest, "active": True,
         "issuedAt": now_ms, "expiresAt": min(row["expiresAt"] for row in permits),
         "runners": [{"runner": row["runner"], "sourceSha": row["sourceSha"],

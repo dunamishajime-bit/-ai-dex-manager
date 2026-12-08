@@ -5,6 +5,9 @@ import {pathToFileURL} from "node:url";
 
 const RUNTIME_SHA="faa64802b343fb8815f99293f9b4084c12cc9233";
 const MANIFEST_SHA256="31196a0809a9f67a1261dae4d2dc8a0809ab7078e672a75a7c364de02ec46f65";
+const ASTER_CAPACITY_RUNTIME_SHA="6d3fbf99077bddbf7b427c148140cde431217889";
+const ASTER_CAPACITY_MANIFEST_SHA256="52e09eb9cae395bc93ade3ecae24ddd6c5b55fdcd5c25fd179a3881304e1584d";
+const MANIFESTS=new Map([[RUNTIME_SHA,MANIFEST_SHA256],[ASTER_CAPACITY_RUNTIME_SHA,ASTER_CAPACITY_MANIFEST_SHA256]]);
 const READINESS_SHA256="27b7f882cfeed40fa5b5c23a2987099a7641b7b470d63fcd70fa0110b9ce09cc";
 const SUPPLEMENT=Object.freeze({
   "config/idlePriorityShortPolicy.ts": "6e08ee22503bc44da771cad89320f9d53ac75682881a5efd6eeaf6286e7d7aa8",
@@ -21,8 +24,8 @@ const REQUIRED=Object.freeze([
 ]);
 const digest=(raw)=>createHash("sha256").update(raw).digest("hex");
 
-export async function verifyIdleSourceManifest(manifestBytes, readSource){
- if(digest(manifestBytes)!==MANIFEST_SHA256)throw Error("ROOT_ISSUER_SOURCE_MANIFEST_UNTRUSTED");
+export async function verifyIdleSourceManifest(manifestBytes, readSource, runtimeSha=RUNTIME_SHA){
+ if(digest(manifestBytes)!==MANIFESTS.get(runtimeSha))throw Error("ROOT_ISSUER_SOURCE_MANIFEST_UNTRUSTED");
  const manifest=JSON.parse(manifestBytes.toString("utf8")).sourceSha256;
  const digests={};
  for(const path of REQUIRED){
@@ -75,7 +78,7 @@ async function main(){
  if(process.platform!=="linux"||process.getuid?.()!==0)throw Error("ROOT_ISSUER_REQUIRED");
  let text="";for await(const chunk of process.stdin){text+=chunk;if(text.length>100000)throw Error("ROOT_ISSUER_INPUT_TOO_LARGE");}
  const input=JSON.parse(text);
- if(input.runtimeSha!==RUNTIME_SHA||!/^[a-f0-9]{64}$/.test(input.planSha256))throw Error("ROOT_ISSUER_INPUT_INVALID");
+ if(!MANIFESTS.has(input.runtimeSha)||!/^[a-f0-9]{64}$/.test(input.planSha256))throw Error("ROOT_ISSUER_INPUT_INVALID");
  const release="/home/deploy/disdex-trading/releases/"+input.runtimeSha;
  if(await realpath(process.cwd())!==release)throw Error("ROOT_ISSUER_CWD_MISMATCH");
  const rows=await approvalStore(),matches=rows.filter(r=>r?.id===input.goalId);
@@ -86,7 +89,7 @@ async function main(){
   ||!claim||claim.runId!==input.rootRunId||claim.ordersEnabled!==true||!/^[a-f0-9]{40}$/.test(claim.candidateSha)
   ||!/^[0-9]{1,20}$/.test(claim.ciRunId))throw Error("ROOT_ISSUER_APPROVED_ACTIVE_GOAL_REQUIRED");
  const readSource=(relative)=>rootBytes(release+"/"+relative,true);
- const digests=await verifyIdleSourceManifest(await readSource("docs/production/STABLE4_DD30_INTEGRATED_SOURCE_MANIFEST_20261123.json"),readSource);
+ const digests=await verifyIdleSourceManifest(await readSource("docs/production/STABLE4_DD30_INTEGRATED_SOURCE_MANIFEST_20261123.json"),readSource,input.runtimeSha);
  const readinessRaw=await readSource("docs/production/current-implementation-readiness.json");
  if(digest(readinessRaw)!==READINESS_SHA256)throw Error("ROOT_ISSUER_IMPLEMENTATION_PROOF_UNTRUSTED");
  const readiness=JSON.parse(readinessRaw.toString("utf8"));

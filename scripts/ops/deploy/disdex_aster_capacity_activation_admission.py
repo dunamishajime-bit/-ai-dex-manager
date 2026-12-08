@@ -8,11 +8,12 @@ import json
 import os
 from pathlib import Path
 import re
-import stat
 import sys
 
+import disdex_aster_capacity_boot_plan as recovery
 import disdex_aster_capacity_cutover_preflight as capacity
-from disdex_aster_capacity_config_packet import publish_config_packet
+from disdex_aster_capacity_config_packet import immutable_bytes, publish_config_packet
+from disdex_aster_capacity_joint_approval import BUNDLE_GOAL, HYPE_GOAL
 import disdex_aster_capacity_permits as six
 from disdex_aster_capacity_unit_plan import build_next_pins, render_unit_layout
 from disdex_h48_stop8_permit_commit import PRIVATE_CAPACITY_PERMITS
@@ -23,8 +24,6 @@ OPS = capacity.boot.OPS
 V4_PROOFS = OPS / "v4-scoped-hold/prepared-proofs"
 HYPE_AUTHORITY = Path("/etc/disdex/stable4/h48-stop8")
 HYPE_ISSUANCE = OPS / "h48-stop8-issuance"
-BUNDLE_GOAL = "5b5c4f17-c6ea-4d3d-9c66-69c4986b6a89"
-HYPE_GOAL = "fad5580d-30b1-454d-a750-57cc61d1622b"
 V4_PLAN = "36502361beaf736c8dc6dff93ae0cd36c56df449b381a9acd7d9de1e45bced36"
 V4_CONTROL = "3de3274508752d9de830f77fb838d7a70005fad0"
 HYPE_PLAN = "9c73ba2c407d42a69aaf8909074285e44373ccc417008a644ad935f4f4d6af5a"
@@ -32,17 +31,6 @@ V4_FILES = {"certificate", "establishedAsterOrders", "refreshCommit", "refreshLe
             "sharedRiskAndPeers", "signedAsterAccount", "time37", "v4ExecutionTests"}
 COUNTERS = ("ordersSent", "cancelsSent", "positionChangesSent")
 LIVE_PROOF_MAX_AGE_MS = 15 * 60_000
-
-
-def immutable_bytes(path, mode=None):
-    gate.root_immutable(path, mode=mode)
-    gate.require(path.resolve() == path, "CAPACITY_ADMISSION_ARTIFACT_PATH_INVALID")
-    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as stream:
-        info = os.fstat(stream.fileno())
-        gate.require(stat.S_ISREG(info.st_mode) and info.st_uid == info.st_gid == 0
-                     and (info.st_mode & 0o222) == 0 and 0 < info.st_size <= 1_048_576,
-                     "CAPACITY_ADMISSION_ARTIFACT_UNTRUSTED")
-        return stream.read()
 
 
 def packet_directory(root, identifier):
@@ -101,7 +89,7 @@ def verify_six(root, run, bundle, bundle_hash, hold, now):
             kill_switch_sha256=bundle["globalHoldSha256"], now_ms=now, bundle_plan_sha256=bundle_hash,
         )
         gate.require(permit["expiresAt"] <= old_expiries[name], "CAPACITY_PERMIT_EXCEEDS_PREDECESSOR:" + name)
-    return hashes
+    return hashes, files
 
 
 def verify_v4(identifier, bundle, bundle_hash, now):
@@ -161,6 +149,29 @@ def verify_hype(run, source, v4_source, hold_hash, now):
     return permit_hash
 
 
+def render_successor_boot(current, targets, rendered, preserved, bundle, bundle_hash, six_files,
+                          v4_hashes, hype_hash, now):
+    marker, documents = recovery.render_six_authorities(bundle, bundle_hash, six_files, now)
+    authorities = {
+        scope: {path: gate.sha256(content) for path, content in files.items()}
+        for scope, files in documents.items()
+    }
+    marker_path = gate.PERMIT_ROOT / "bundles" / (bundle_hash + ".active.json")
+    marker_hash = gate.sha256(marker)
+    for files in authorities.values():
+        files[marker_path] = marker_hash
+    v4_source = targets[six.V4][0]
+    time37 = Path("/etc/disdex/v12-v4-time-stop-approvals") / (v4_source + ".json")
+    authorities[six.V4][time37] = v4_hashes["time37"]
+    hype_source = targets[capacity.HYPE][0]
+    hype_paths = recovery.expected_authorities(capacity.HYPE, hype_source, bundle_hash)
+    hype_permit_path = HYPE_AUTHORITY / (hype_source + ".order-enable.json")
+    authorities[capacity.HYPE] = {path: gate.sha256(immutable_bytes(path)) for path in hype_paths - {hype_permit_path}}
+    authorities[capacity.HYPE][hype_permit_path] = hype_hash
+    units = {**preserved, **{path: gate.sha256(content) for path, content in rendered.items()}}
+    return gate.canonical(recovery.build_successor_boot_plan(current, targets, units, authorities, bundle_hash))
+
+
 def admit(inputs_raw, bundle_raw, six_run, v4_proof, hype_run, stage_config_run=None):
     inputs = json.loads(inputs_raw)
     current = capacity.read_current(inputs)
@@ -169,7 +180,7 @@ def admit(inputs_raw, bundle_raw, six_run, v4_proof, hype_run, stage_config_run=
     hold, hold_raw, hold_hash = gate._read_hold_for_source(bundle["sourceSha"])
     gate.require(hold_hash == bundle["globalHoldSha256"], "CAPACITY_ADMISSION_HOLD_CHANGED")
     now = gate._now_ms()
-    six_hashes = verify_six(six.PREPARED_ROOT, six_run, bundle, bundle_hash, hold, now)
+    six_hashes, six_files = verify_six(six.PREPARED_ROOT, six_run, bundle, bundle_hash, hold, now)
     v4_hashes = verify_v4(v4_proof, bundle, bundle_hash, now)
     hype_source = inputs["releases"]["hype"]["sha"]
     hype_hash = verify_hype(hype_run, hype_source, bundle["sourceSha"], hold_hash, now)
@@ -193,8 +204,12 @@ def admit(inputs_raw, bundle_raw, six_run, v4_proof, hype_run, stage_config_run=
                      and capacity.boot.PINS.read_bytes() == pins_before
                      and gate._read_hold_for_source(bundle["sourceSha"])[1] == hold_raw,
                      "CAPACITY_ROLLBACK_PREDECESSOR_CHANGED")
+        successor_boot = render_successor_boot(current, targets, rendered, preserved, bundle, bundle_hash, six_files,
+                                               v4_hashes, hype_hash, now)
         packet = publish_config_packet(rendered, pins_before, pins_after, boot_before, Path(capacity.HISTORY_PHASE_PATH),
-                                       capacity.HISTORY_PHASE_CONTENT.encode("ascii"), layout_hash, stage_config_run)
+                                       capacity.HISTORY_PHASE_CONTENT.encode("ascii"), layout_hash, stage_config_run,
+                                       successor_boot=successor_boot)
+        packet["successorBootPlanSha256"] = gate.sha256(successor_boot)
     return {"status": "CAPACITY_SEVEN_RUNNER_READONLY_ADMISSION", "runners": runtime["currentScopes"],
             "v4Proof": v4_proof, "bundlePlanSha256": bundle_hash, "sixPermitHashes": six_hashes,
             "hypePermitHash": hype_hash, "v4EvidenceHashes": v4_hashes, "hypeSourceSha": hype_source,
