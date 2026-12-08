@@ -25,6 +25,7 @@ from disdex_aster_capacity_recovery_files import (
 )
 from disdex_aster_capacity_runner_swap import RunnerCohort, switch_runner_cohort
 import disdex_v4_scoped_refresh_schedule as refresh
+from disdex_stable4_live_dd_prepare import bind_live_dd_source
 import disdex_runner_scoped_order_enable as gate
 
 
@@ -191,6 +192,12 @@ class Transition:
         for path, digest in self.preserved.items():
             gate.require(gate.sha256(immutable_bytes(path)) == digest, "CAPACITY_PRESERVED_CONFIG_CHANGED")
         gate.prepare_h48_runtime_evidence(HYPE)
+        for scope, name in (("V12_V4", "V4"), ("PENGU_V8", "PENGU"), ("QUALITY102_CAUSAL_V1", "Q102"),
+                            ("V52", "V52"), ("FET_BRK48_RESIDUAL", "FET"), ("IDLE_PRIORITY_SHORT", "IDLE"),
+                            ("HYPE_TREND_LONG", "HYPE")):
+            goal = admission.HYPE_GOAL if name == "HYPE" else admission.BUNDLE_GOAL
+            bind_live_dd_source(self.targets[scope][0], name, goal)
+            gate._validate_live_dd_observer(self.targets[scope][0], name)
         migrate_shared_lineage(self.previous, self.targets, self.directory, self.safe)
         migrate_hype_journal()
         idle = next(row for row in self.bundle["runners"] if row["runner"] == "IDLE_PRIORITY_SHORT")

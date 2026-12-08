@@ -42,6 +42,11 @@ class RootTransitionTests(unittest.TestCase):
                 transition.restore()
         systemctl.assert_not_called()
 
+    def test_idle_dd_readiness_checks_only_the_idle_scope_of_a_split_sha_release(self):
+        with patch.object(root.gate, "_validate_live_dd_observer") as observer:
+            root.gate._wait_for_live_dd_observer(root.gate.CAPACITY_V52_SOURCE_SHA, "IDLE")
+        observer.assert_called_once_with(root.gate.CAPACITY_V52_SOURCE_SHA, "IDLE")
+
 
 if __name__ == "__main__":
     unittest.main()
