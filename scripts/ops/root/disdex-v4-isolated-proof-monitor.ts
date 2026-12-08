@@ -5,6 +5,7 @@ const fail = (reason:string):never => { throw Error(`V4_SCOPED_ROOT_PREFLIGHT_${
 
 export function bindV4IsolatedMonitor(input:{
   current:string;next:string;active:readonly string[];pid:string;oldPid:string;cmdline:readonly string[];
+  oldState?:string;oldResult?:string;oldExitStatus?:string;
   env:Readonly<Record<string,string|undefined>>;
 }) {
   const {current,next,active,pid,oldPid,cmdline,env} = input;
@@ -13,8 +14,12 @@ export function bindV4IsolatedMonitor(input:{
   const oldUnit = `disdex-v12-v4@${current}.service`;
   const root = `/var/lib/disdex/v12-v4/monitor/certificate-proof-${next}`;
   const release = `/home/deploy/disdex-trading/releases/${next}`;
-  if (active.length !== 2 || !active.includes(unit) || !active.includes(oldUnit)
-      || !pidPattern.test(pid) || !pidPattern.test(oldPid) || pid === oldPid) fail("ISOLATED_PROCESS_SET");
+  const running = (input.oldState ?? "active") === "active" && active.length === 2
+    && active.includes(oldUnit) && pidPattern.test(oldPid) && pid !== oldPid;
+  const stoppedBudgetPredecessor = current === "63e4c01df16e127647a73c8f11e20a4729bfd39c"
+    && next === "5cfbf0fbc28879b6d53b8c3b51e5d8b8276bda0f" && active.length === 1
+    && oldPid === "0" && input.oldState === "failed" && input.oldResult === "exit-code" && input.oldExitStatus === "2";
+  if (!active.includes(unit) || !pidPattern.test(pid) || !(running || stoppedBudgetPredecessor)) fail("ISOLATED_PROCESS_SET");
   if (cmdline.length !== 5 || cmdline[0] !== "/usr/bin/node" || cmdline[1] !== "--import"
       || cmdline[2] !== release+"/node_modules/tsx/dist/loader.mjs"
       || cmdline[3] !== "scripts/v12-v4-monitor-only-runner.ts" || cmdline[4] !== "--daemon"

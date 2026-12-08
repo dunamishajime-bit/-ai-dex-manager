@@ -32,6 +32,22 @@ test("only the isolated read-only proof monitor can coexist with the exact activ
   ]}), /ISOLATED_MONITOR_CONTRACT/);
 });
 
+test("the fixed budget candidate may be proved only alongside an active or safely stopped exact predecessor", () => {
+  const previous = "63e4c01df16e127647a73c8f11e20a4729bfd39c";
+  const candidate = "5cfbf0fbc28879b6d53b8c3b51e5d8b8276bda0f";
+  const stopped = {
+    ...identity, current: previous, next: candidate, oldPid: "0", oldState: "failed", oldResult: "exit-code",
+    oldExitStatus: "2", active: [`disdex-v12-v4-monitor@${candidate}.service`],
+    cmdline: identity.cmdline.map(arg => arg.replace(next, candidate)),
+    env: Object.fromEntries(Object.entries(identity.env).map(([key, value]) => [key, value.replace(next, candidate)])),
+  };
+  assert.equal(bindV4IsolatedMonitor(stopped).oldPid, "0");
+  for (const change of [{oldPid:"456"},{oldState:"inactive"},{oldExitStatus:"3"},{current:"a".repeat(40)},
+    {active:[...stopped.active, `disdex-v12-v4@${previous}.service`]}]) {
+    assert.throws(() => bindV4IsolatedMonitor({...stopped,...change}), /ISOLATED_PROCESS_SET/);
+  }
+});
+
 test("certification observes fresh exact-SHA process ticks with explicit zero trading", () => {
   const anchor = bindV4IsolatedMonitor(identity);
   const tick = {

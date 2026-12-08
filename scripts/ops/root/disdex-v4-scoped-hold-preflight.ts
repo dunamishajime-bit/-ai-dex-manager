@@ -75,13 +75,17 @@ async function isolatedMonitorIdentity(sha:string,release:string,previous:string
   const active=systemctl("list-units","--type=service","--state=active,activating,reloading",
     "--plain","--no-legend","disdex-v12-v4*.service").split(/\r?\n/).filter(Boolean).map(row=>row.split(/\s+/)[0]);
   if (systemctl("show",unit,"--property=ActiveState","--value") !== "active"
-      || systemctl("show",old,"--property=ActiveState","--value") !== "active"
       || systemctl("show",unit,"--property=WorkingDirectory","--value") !== release
       || systemctl("show",old,"--property=WorkingDirectory","--value") !== `/home/deploy/disdex-trading/releases/${previous}`)
     return fail("ISOLATED_MONITOR_UNIT_IDENTITY");
   const pid=systemctl("show",unit,"--property=MainPID","--value");
   const oldPid=systemctl("show",old,"--property=MainPID","--value");
-  if (![pid,oldPid].every(value=>/^[1-9][0-9]*$/.test(value))) return fail("ISOLATED_PROCESS_SET");
+  if (!/^[1-9][0-9]*$/.test(pid)) return fail("ISOLATED_PROCESS_SET");
+  const oldState=systemctl("show",old,"--property=ActiveState","--value");
+  const stopped = oldState === "failed" ? {
+    oldResult: systemctl("show",old,"--property=Result","--value"),
+    oldExitStatus: systemctl("show",old,"--property=ExecMainStatus","--value"),
+  } : {};
   const cmdline=(await readFile(`/proc/${pid}/cmdline`,"utf8")).split("\0").filter(Boolean);
   const env=Object.fromEntries((await readFile(`/proc/${pid}/environ`,"utf8")).split("\0").filter(row=>row.includes("="))
     .map(row=>[row.slice(0,row.indexOf("=")),row.slice(row.indexOf("=")+1)]));
@@ -89,7 +93,7 @@ async function isolatedMonitorIdentity(sha:string,release:string,previous:string
   const gid=Number(status.match(/^Gid:\s+\d+\s+(\d+)/m)?.[1]);
   const uid=Number(status.match(/^Uid:\s+\d+\s+(\d+)/m)?.[1]);
   if (!Number.isSafeInteger(gid) || gid <= 0 || !Number.isSafeInteger(uid) || uid <= 0) return fail("ISOLATED_MONITOR_USER");
-  return {...bindV4IsolatedMonitor({current:previous,next:sha,active,pid,oldPid,cmdline,env}),gid,uid,env};
+  return {...bindV4IsolatedMonitor({current:previous,next:sha,active,pid,oldPid,oldState,...stopped,cmdline,env}),gid,uid,env};
 }
 
 async function collectIsolatedMonitorProof(anchor:Awaited<ReturnType<typeof isolatedMonitorIdentity>>,
