@@ -45,6 +45,8 @@ PEER_LOCK_REASONS = {
     "IDLE_PRIORITY_SHORT": "IDLE_PRIORITY_SHORT_ACCOUNT_LOCK_BUSY",
 }
 COUNTERS = dict.fromkeys(("ordersSent", "cancelsSent", "positionChangesSent"), 0)
+WARMUP_IDLE_SECONDS = 390
+WARMUP_TOTAL_SECONDS = 900
 OLD_UNIT = f"disdex-v12-v4@{OLD}.service"
 UNIT = f"disdex-v12-v4@{SOURCE}.service"
 BROKER = f"disdex-v4-rate-budget-broker@{SOURCE}.service"
@@ -366,10 +368,12 @@ class Repair:
         self.cycles = []
         row = {"scope": SCOPE, "sha": SOURCE, "unit": UNIT}
         self.peer_ticks = {}
-        deadline = time.monotonic() + 390
+        started = time.monotonic()
+        progress_deadline = started + WARMUP_IDLE_SECONDS
+        total_deadline = started + WARMUP_TOTAL_SECONDS
         acquire_deployment_lock(lock_fd, shared=True)
         try:
-            while time.monotonic() < deadline:
+            while time.monotonic() < min(progress_deadline, total_deadline):
                 self.confirm_safety(wait_for_dd=True)
                 gate.require(not MARKER.exists() and not MARKER.is_symlink() and quiescent(OLD_UNIT)
                              and stable_identity(boot.run_state(UNIT)) == stable_identity(self.runtime),
@@ -377,6 +381,7 @@ class Repair:
                 observed = boot.tick_at(row, pid, begin)
                 if observed and observed > (self.cycles[-1] if self.cycles else 0):
                     self.cycles.append(observed)
+                    progress_deadline = time.monotonic() + WARMUP_IDLE_SECONDS
                 if len(self.cycles) >= 3:
                     for peer in self.peers["runners"]:
                         now = boot.run_state(peer["unit"])
