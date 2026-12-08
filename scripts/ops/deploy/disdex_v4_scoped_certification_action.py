@@ -21,8 +21,8 @@ OPERATION = "STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE"
 V4_OPERATION = "V12_V4_SCOPED_ORDER_ENABLE"
 V4_ISSUER_SHA = "37c8df22e03d225b364b368ab7a596615f7689cd"
 V4_ISSUER_CI = "47735361248"
-ISOLATED_ISSUER_SHA = "57632703c8264d429b6ca859cf0a2cc5ea2aa916"
-ISOLATED_ISSUER_CI = "47977813286"
+ISOLATED_ISSUER_SHA = "e5c9acaa594ec3c8461bc45d9361b28b1ff907f1"
+ISOLATED_ISSUER_CI = "47987013390"
 V4_ISSUER_PACKAGE = "disdex-v4-scoped-hold-preflight.cjs"
 V4_SCOPED_MODES = {"scoped-preflight": "preflight", "scoped-publish": "publish",
                    "scoped-retire": "retire-superseded-refresh", "scoped-arm-refresh": "arm-refresh",
