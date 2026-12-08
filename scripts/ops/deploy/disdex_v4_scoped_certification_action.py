@@ -7,10 +7,12 @@ import json
 import os
 from pathlib import Path
 import re
+import selectors
 import shlex
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.request
 
 
@@ -21,8 +23,8 @@ OPERATION = "STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE"
 V4_OPERATION = "V12_V4_SCOPED_ORDER_ENABLE"
 V4_ISSUER_SHA = "37c8df22e03d225b364b368ab7a596615f7689cd"
 V4_ISSUER_CI = "47735361248"
-ISOLATED_ISSUER_SHA = "2d73a6b685fb556f8504c9c0ba6ec42150213be5"
-ISOLATED_ISSUER_CI = "47993912637"
+ISOLATED_ISSUER_SHA = "580f8781283f2474e60c9ddb882750d2f57e99ff"
+ISOLATED_ISSUER_CI = "48044455438"
 V4_ISSUER_PACKAGE = "disdex-v4-scoped-hold-preflight.cjs"
 V4_SCOPED_MODES = {"scoped-preflight": "preflight", "scoped-publish": "publish",
                    "scoped-retire": "retire-superseded-refresh", "scoped-arm-refresh": "arm-refresh",
@@ -193,6 +195,51 @@ def private_write(path, text):
         stream.write(text.rstrip() + "\n")
 
 
+def run_isolated_remote(argv, token, renew, timeout=600):
+    """Renew only after the authenticated Root observed three real ticks."""
+    process = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+    receipt, renewed = None, False
+    try:
+        process.stdin.write(token.encode("ascii") + b"\n")
+        process.stdin.flush()
+        deadline = time.monotonic() + timeout
+        with selectors.DefaultSelector() as selector:
+            selector.register(process.stdout, selectors.EVENT_READ)
+            while time.monotonic() < deadline:
+                if not selector.select(1):
+                    continue
+                raw = process.stdout.readline(32769)
+                if not raw:
+                    break
+                require(len(raw) <= 32768, "V4_ISOLATED_REMOTE_OUTPUT_INVALID")
+                value = json.loads(raw)
+                require(isinstance(value, dict), "V4_ISOLATED_REMOTE_OUTPUT_INVALID")
+                if value.get("status") == "V4_ISOLATED_READY_FOR_FRESH_SIGNATURE":
+                    require(not renewed and set(value) == {"status"} and receipt is None,
+                            "V4_ISOLATED_REMOTE_SEQUENCE_INVALID")
+                    fresh = check(renew(), r"[A-Za-z0-9+/]{1,16382}={0,2}", "OWNER_TOKEN_INVALID")
+                    require(fresh != token, "V4_ISOLATED_RENEWAL_NOT_FRESH")
+                    process.stdin.write(fresh.encode("ascii") + b"\n")
+                    process.stdin.flush()
+                    renewed = True
+                else:
+                    require(renewed and receipt is None and value.get("status") ==
+                            "V4_ISOLATED_TIME37_CERTIFICATES_PREPARED", "V4_ISOLATED_REMOTE_OUTPUT_INVALID")
+                    receipt = value
+        if process.poll() is None and time.monotonic() >= deadline:
+            raise ValueError("V4_ISOLATED_REMOTE_TIMEOUT")
+        require(process.wait(timeout=120) == 0 and receipt is not None, "V4_ISOLATED_REMOTE_FAILED")
+        return receipt
+    finally:
+        if process.poll() is None:
+            process.stdin.close()
+            try:
+                process.wait(timeout=120)
+            except subprocess.TimeoutExpired:
+                process.terminate()
+                process.wait(timeout=30)
+
+
 def main(env):
     require((env.get("GITHUB_REPOSITORY"), env.get("GITHUB_REF"), env.get("GITHUB_ACTOR"), env.get("GITHUB_EVENT_NAME")) ==
             (REPO, "refs/heads/master", "dunamishajime-bit", "workflow_dispatch"), "PROTECTED_WORKFLOW_REQUIRED")
@@ -283,9 +330,17 @@ def main(env):
                     and result.get("ordersEnabled") is False and result.get("runId") == run, "NO_ORDER_OWNER_CLAIM_MISMATCH")
             token = check(result.get("token"), r"[A-Za-z0-9+/]{1,16382}={0,2}", "OWNER_TOKEN_INVALID")
             if isolated:
-                response = remote(["python3", "-B", packet + "/disdex_v4_isolated_certification_session.py",
-                                   packet_id, runtime, control], token.encode("ascii"), capture=True, timeout=480)
-                receipt = json.loads(response.stdout)
+                def renew():
+                    fresh = bridge("claim_goal_release", ci_run_id=ci_run, target_sha=control,
+                                   plan_sha256=goal_hash, execution_plan_sha256=execution_hash,
+                                   run_id=run, orders_enabled=False)
+                    require(fresh.get("candidateSha") == control and fresh.get("signedPlanSha256") == execution_hash
+                            and fresh.get("ordersEnabled") is False and fresh.get("runId") == run,
+                            "NO_ORDER_OWNER_CLAIM_MISMATCH")
+                    return fresh.get("token")
+                command = ["python3", "-B", packet + "/disdex_v4_isolated_certification_session.py",
+                           packet_id, runtime, control]
+                receipt = run_isolated_remote(ssh + [shlex.join(command)], token, renew)
                 require(receipt.get("status") == "V4_ISOLATED_TIME37_CERTIFICATES_PREPARED"
                         and receipt.get("sourceSha") == runtime and receipt.get("approvalSourceSha") == control
                         and receipt.get("issuancePlanSha256") == execution_hash and receipt.get("timeRoutes") == 37

@@ -26,7 +26,7 @@ class IsolatedCertificationSessionTests(unittest.TestCase):
         self.assertEqual(unit, "disdex-v12-v4-monitor@" + sha + ".service")
         self.assertIn("V12_V4_ORDERS_ENABLED=false", text)
         self.assertIn("V12_V4_OPERATION_MODE=MONITOR_ONLY", text)
-        self.assertIn("RuntimeMaxSec=6min", text)
+        self.assertIn("RuntimeMaxSec=9min", text)
         self.assertIn("Restart=no", text)
         self.assertIn(f"DISDEX_RUNNER_TICK_HEARTBEAT_ROOT={root.as_posix()}", text)
         self.assertIn("DISDEX_ASTER_SHARED_CLOSED_BARS=true", text)
