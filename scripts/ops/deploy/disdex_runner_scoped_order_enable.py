@@ -2541,11 +2541,11 @@ def _validate_live_dd_observer(source_sha: str, runner: str | None = None) -> No
     require(evidence.get("status") == "RECONCILED", "LIVE_DD_LEDGER_NOT_RECONCILED")
 
 
-def _wait_for_live_dd_observer(source_sha: str) -> None:
+def _wait_for_live_dd_observer(source_sha: str, runner: str | None = None) -> None:
     """Wait briefly for the same verified writer to publish a real signed mark."""
     for attempt in range(16):
         try:
-            _validate_live_dd_observer(source_sha)
+            _validate_live_dd_observer(source_sha, runner)
             return
         except ValueError as error:
             # Authorize only a successful fresh read of the same signed
@@ -2717,7 +2717,7 @@ def _issue_idle_r26_operational(state: dict[str, Any], approval: dict[str, Any],
             "IDLE_OPERATIONAL_CONTROL_ISSUER_DIGEST_MISMATCH")
     samples = [_safe_flat_get(release) for _ in range(3)]
     _validate_shared_safety()
-    _wait_for_live_dd_observer(state["sourceSha"])
+    _wait_for_live_dd_observer(state["sourceSha"], "IDLE")
     _, raw, digest = _read_hold_for_source(state["sourceSha"])
     require(raw == state["holdRaw"] and digest == state["killSwitchSha256"], "IDLE_OPERATIONAL_HOLD_CHANGED")
     request = {"runtimeSha": state["sourceSha"], "goalId": approval["id"],
