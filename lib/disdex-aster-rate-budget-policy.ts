@@ -1,5 +1,30 @@
 export type AsterRatePriority = "PROTECTIVE" | "RECONCILIATION" | "RISK_READ" | "MARKET_DATA" | "NEW_EXPOSURE";
 
+export const ASTER_LEGACY_QUEUE_FRACTION: Record<AsterRatePriority, number> = {
+  PROTECTIVE: 1, RECONCILIATION: 0.8, RISK_READ: 0.7, MARKET_DATA: 0.6, NEW_EXPOSURE: 0.8,
+};
+
+const RESERVED_QUEUE_FRACTION: Record<AsterRatePriority, number> = {
+  PROTECTIVE: 1, RECONCILIATION: 0.7, RISK_READ: 0.7, MARKET_DATA: 0.2, NEW_EXPOSURE: 0.25,
+};
+
+export function asterQueueHorizonMs(maxQueueMs: number, minimumRequestMs: number,
+  priority: AsterRatePriority, reserved: boolean): number {
+  const fraction = reserved ? RESERVED_QUEUE_FRACTION[priority] : ASTER_LEGACY_QUEUE_FRACTION[priority];
+  // Idle capacity still accepts one supported request. The global weighted
+  // pacing cursor and the previous maximum queue for this priority are fixed.
+  const legacy = Math.max(1, Math.floor(maxQueueMs * ASTER_LEGACY_QUEUE_FRACTION[priority]));
+  return Math.min(legacy, Math.max(1, Math.floor(maxQueueMs * fraction), reserved ? minimumRequestMs : 0));
+}
+
+export function planAsterRateSlot(now: number, cursor: number, costMs: number, horizonMs: number) {
+  const permitAt = Math.max(now, cursor);
+  const waitMs = permitAt - now;
+  const projectedMs = waitMs + costMs;
+  if (projectedMs > horizonMs) throw new Error(`ASTER_GLOBAL_RATE_BUDGET_SATURATED:${projectedMs}`);
+  return { permitAt, waitMs, nextAllowedAt: permitAt + costMs };
+}
+
 export type AsterRateBudgetDeferred = {
   kind: "RATE_BUDGET_DEFERRED";
   reason: string;

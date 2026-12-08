@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { FET_BRK48_RESIDUAL } from "@/config/fetBrk48Runtime";
 import { INTEGRATED_PRODUCTION_RISK_POLICY } from "@/config/integratedProductionRiskPolicy";
 import type { AsterKline, AsterV3Client } from "@/lib/aster-v3-client";
+import { recentAsterClosedRange } from "./disdex-aster-shared-reads";
 import { classifyAsterSymbol } from "@/lib/disdex-aster-portfolio-classifier";
 import { FileAccountOrderLock } from "@/lib/disdex-account-order-lock";
 import {
@@ -602,7 +603,7 @@ export class FetBrk48LiveRunner {
     const boundaryTs = Math.floor(now/3_600_000)*3_600_000;
     let heldReturnTelemetry: {value:number|undefined;boundaryTs:number}|undefined;
     if (preState.position && preState.lastEvaluationReturn72hObservedTs !== boundaryTs) {
-      try { const rows = normalizeFetH1(await this.deps.client.getKlines("FETUSDT", "1h", 120), now); heldReturnTelemetry = {value:fetCompletedReturn72h(rows,boundaryTs),boundaryTs}; }
+      try { const rows = normalizeFetH1(await this.deps.client.getKlines("FETUSDT", "1h", 120, recentAsterClosedRange("1h", 120, now)), now); heldReturnTelemetry = {value:fetCompletedReturn72h(rows,boundaryTs),boundaryTs}; }
       catch { heldReturnTelemetry = {value:undefined,boundaryTs}; }
     }
     if (!preState.position && !preState.pending && !preState.manualReview) {
@@ -619,7 +620,7 @@ export class FetBrk48LiveRunner {
       const venueFlat = prePositionRows.every((row) => Math.abs(finite(row.positionAmt)) <= EPS)
         && preOpenOrders.length === 0;
       if (venueFlat && now >= (preState.cooldownUntilTs || 0)) {
-        const preKlines = await this.deps.client.getKlines("FETUSDT", "1h", 120);
+        const preKlines = await this.deps.client.getKlines("FETUSDT", "1h", 120, recentAsterClosedRange("1h", 120, now));
         const preDecisionTs = Math.floor(now / 3_600_000) * 3_600_000;
         const preSignal = buildFetBrk48Signal(normalizeFetH1(preKlines, now), now);
         if (!preSignal) {
@@ -781,7 +782,7 @@ export class FetBrk48LiveRunner {
         state.lastEvaluationDecisionTs=Math.floor(now/3_600_000)*3_600_000;state.lastEvaluationCandidate=false;state.lastEvaluationReason="FET_POST_EXIT_COOLDOWN_24H";
         await writeFetBrk48State(this.deps.statePath,state);return {status:"held",message:"FET_POST_EXIT_COOLDOWN_24H",ordersSent:0};
       }
-      const klines = await this.deps.client.getKlines("FETUSDT", "1h", 120);
+      const klines = await this.deps.client.getKlines("FETUSDT", "1h", 120, recentAsterClosedRange("1h", 120, now));
       const evaluationDecisionTs = Math.floor(now / 3_600_000) * 3_600_000;
       const signal = now < (state.cooldownUntilTs||0) ? undefined : buildFetBrk48Signal(normalizeFetH1(klines, now), now);
       state.lastEvaluationReason=now < (state.cooldownUntilTs||0)?"FET_POST_EXIT_COOLDOWN_24H":signal?"FET_BRK48_R72_SIGNAL":"FET_NO_BRK48_R72_SIGNAL";

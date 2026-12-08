@@ -152,6 +152,10 @@ def http_json(
     headers: Optional[Dict[str, str]] = None,
     timeout: float = 10.0,
 ) -> Any:
+    budget = budget_for(url)
+    if budget:
+        priority, weight = request_class(method.upper(), url, params or {})
+        wait_for_capacity(budget, priority, weight)
     encoded = None
     target = url
     if params:
@@ -171,6 +175,8 @@ def http_json(
             text = response.read().decode()
             return json.loads(text) if text else {}
     except urllib.error.HTTPError as error:
+        if budget and error.code in (418, 429):
+            record_venue_cooldown(budget, error.code, error.headers.get("Retry-After"))
         body = error.read().decode(errors="replace")
         raise RuntimeError(f"HTTP {error.code} {target}: {body[:500]}") from error
 
@@ -324,6 +330,7 @@ class FileLock:
 
 
 from disdex_stable4_preorder_bridge import prepare_signed_order as prepare_stable4_signed_order
+from disdex_aster_shared_capacity import budget_for, record_venue_cooldown, request_class, wait_for_capacity
 from disdex_aster_shared_nonce import next_signer_nonce as next_aster_signer_nonce
 
 

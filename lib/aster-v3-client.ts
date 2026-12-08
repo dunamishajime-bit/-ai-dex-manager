@@ -3,6 +3,7 @@ import {parseVenueJson} from "./aster-venue-json";
 import { nextAsterSignerNonce } from "./aster-shared-nonce";
 import { privateKeyToAccount } from "viem/accounts";
 import { deferAsterGlobalRateBudget, waitForAsterGlobalRateSlot } from "./disdex-aster-global-rate-budget";
+import { shareAsterClosedKlines } from "./disdex-aster-shared-reads";
 import type {AsterRatePriority} from "./disdex-aster-rate-budget-policy";
 
 export type AsterHttpMethod = "GET" | "POST" | "PUT" | "DELETE";
@@ -344,9 +345,10 @@ export class AsterV3Client {
         let retries = 0;
         let nonceRetries = 0;
         while (true) {
+            let budgetPath: string | undefined;
             try {
-                await waitForAsterGlobalRateSlot(asterFuturesRequestWeight(method, input.path, params),
-                    input.ratePriority ?? (input.orderMutation===true?"NEW_EXPOSURE":"RISK_READ"));
+                budgetPath = await waitForAsterGlobalRateSlot(asterFuturesRequestWeight(method, input.path, params),
+                    input.ratePriority ?? (input.orderMutation === true ? "NEW_EXPOSURE" : "RISK_READ"));
                 const abort = new AbortController();
                 const timeout = setTimeout(() => abort.abort(), this.timeoutMs);
                 try {
@@ -364,7 +366,6 @@ export class AsterV3Client {
                     if (!response.ok) {
                         const executionUnknown = response.status === 503 && input.orderMutation === true;
                         const retryAfterMs = retryAfterFromHeaders(response.headers);
-                        const budgetPath = String(process.env.DISDEX_ASTER_GLOBAL_RATE_BUDGET_PATH || "").trim();
                         if (budgetPath && (response.status === 429 || response.status === 418)) {
                             const minimumCooldownMs = response.status === 418 ? 120_000 : 60_000;
                             await deferAsterGlobalRateBudget({ path: budgetPath, cooldownMs: Math.max(minimumCooldownMs, retryAfterMs ?? 0), status: response.status });
@@ -385,7 +386,7 @@ export class AsterV3Client {
                     continue;
                 }
                 const canRetry = input.orderMutation !== true
-                    && !String(process.env.DISDEX_ASTER_GLOBAL_RATE_BUDGET_PATH || "").trim()
+                    && !budgetPath
                     && retries < this.readOnlyRateLimitMaxRetries
                     && error instanceof AsterApiError
                     && isReadOnlyRateLimitError(error);
@@ -410,12 +411,12 @@ export class AsterV3Client {
     getBookTickers(symbol?: string) { return this.request<AsterBookTicker | AsterBookTicker[]>({ method: "GET", path: "/fapi/v3/ticker/bookTicker", params: symbol ? { symbol } : undefined, ratePriority:"MARKET_DATA" }); }
     get24hTickers(symbol?: string) { return this.request<Aster24hTicker | Aster24hTicker[]>({ method: "GET", path: "/fapi/v3/ticker/24hr", params: symbol ? { symbol } : undefined, ratePriority:"MARKET_DATA" }); }
     getKlines(symbol: string, interval: string, limit = 200, range: AsterKlineRange = {}) {
-        return this.request<AsterKline[]>({
+        return shareAsterClosedKlines({ baseUrl: this.baseUrl, symbol, interval, limit, ...range }, () => this.request<AsterKline[]>({
             method: "GET",
             path: "/fapi/v3/klines",
             params: { symbol, interval, limit, startTime: range.startTime, endTime: range.endTime },
             ratePriority: "MARKET_DATA",
-        });
+        }));
     }
     getBalances() { return this.request<AsterBalanceRow[]>({ method: "GET", path: "/fapi/v3/balance", signed: true, ratePriority:"RISK_READ" }); }
     getPositionMode() { return this.request<{ dualSidePosition: boolean }>({ method: "GET", path: "/fapi/v3/positionSide/dual", signed: true, ratePriority:"RISK_READ" }); }
