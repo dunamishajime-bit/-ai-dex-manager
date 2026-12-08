@@ -23,7 +23,7 @@ from disdex_aster_capacity_unit_plan import FINAL, SYSTEMD, V4_CACHE, read_broke
 from disdex_h48_stop8_preactivation import V4_FILES as HYPE_PEER_FILES
 from disdex_h48_stop8_permit_renewal import RenewalUnsettled, renewal_lease
 from disdex_owner_approval import acquire_deployment_lock, verify
-from disdex_stable4_dd30_monitor_cutover import CURRENT_PLAN, verify_running_gross_env
+from disdex_stable4_dd30_monitor_cutover import CURRENT_PLAN, adopted_gross_env, verify_running_gross_env
 from disdex_v4_companion_dd import read_trusted
 
 
@@ -162,7 +162,8 @@ def read_configs(old, locations):
     config[locations["dropin_dir"] / V4_CACHE] = render_v4_cache(SOURCE)
     config[locations["dropin_dir"] / FINAL] = gate.build_dropin(
         unit=UNIT, runner=SCOPE, source_sha=SOURCE, overlay_source=locations["overlay_source"],
-        base_target=locations["common"], env_file=locations["env"], confirmed_bars_cache=True, staging=True)
+        base_target=locations["common"], env_file=locations["env"], gross_environment=adopted_gross_env(SCOPE),
+        confirmed_bars_cache=True, staging=True)
     return config
 
 

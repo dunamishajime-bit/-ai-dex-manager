@@ -1,6 +1,7 @@
 import copy
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
+import shlex
 import sys
 import unittest
 from unittest.mock import Mock, patch
@@ -8,9 +9,23 @@ from unittest.mock import Mock, patch
 DEPLOY = Path(__file__).resolve().parents[1] / "scripts/ops/deploy"
 sys.path.insert(0, str(DEPLOY))
 import disdex_v4_budget_repair_live as mod
+from disdex_stable4_dd30_monitor_cutover import check_running_gross_env
 
 
 class V4BudgetRepairTests(unittest.TestCase):
+    def test_launch_overrides_all_inherited_gross_inputs(self):
+        locations = {key: Path("/test") / key for key in ("dropin_dir", "overlay_source", "common", "env")}
+        with (patch.object(mod, "read_broker_template", return_value=b"broker"),
+              patch.object(mod.gate, "RELEASE_ROOT", PurePosixPath("/home/deploy/disdex-trading/releases"))):
+            config = mod.read_configs({"artifacts": []}, locations)
+        lines = config[locations["dropin_dir"] / mod.FINAL].decode().splitlines()
+        start = next(line for line in lines if line.startswith("ExecStart=/bin/sh -ec "))
+        script = shlex.split(start.removeprefix("ExecStart="))[2]
+        inherited = dict.fromkeys(mod.adopted_gross_env(mod.SCOPE), "0.5")
+        inherited.update(item.split("=", 1) for item in shlex.split(script.split(";", 1)[0])[1:])
+        current = b"\0".join(f"{key}={value}".encode() for key, value in inherited.items())
+        check_running_gross_env(current, mod.SCOPE)
+
     def test_single_v4_selected_other_six_boot_rows_unchanged(self):
         rows = [{"scope": scope, "sha": mod.OLD if scope == mod.SCOPE else "1" * 40,
                  "unit": mod.OLD_UNIT if scope == mod.SCOPE else scope,
