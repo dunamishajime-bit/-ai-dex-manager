@@ -110,6 +110,77 @@ export async function listV4Runs(): Promise<StoredV4Run[]> {
   } finally { db.close(); }
 }
 
+
+export async function removeV4SavedRun(id: string, folder: string) {
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) throw new Error("実行IDが不正です。");
+  const db = await openV4Library();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction("runs", "readwrite"), store = tx.objectStore("runs");
+      let failure: Error | undefined;
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(failure ?? tx.error ?? new Error("削除できませんでした。"));
+      tx.onerror = () => reject(tx.error);
+      const read = store.get(id);
+      read.onsuccess = () => {
+        const item = read.result as StoredV4Run | undefined;
+        if (!item || item.id !== id || item.run.id !== id || item.folder !== folder) {
+          failure = new Error("選択したレポートは既に移動または削除されています。");
+          tx.abort();
+          return;
+        }
+        store.delete(id);
+      };
+    });
+  } finally { db.close(); }
+}
+
+const runDirectoryPattern = /^(\d{4}-\d{2}-\d{2})_(過去|模擬)_(3|6|12)か月_([A-Za-z0-9_-]{1,80})$/;
+const exportNames = new Set(["summary.csv", "trades.csv", "run.json"]);
+const directoryEntries = (handle: FileSystemDirectoryHandle) =>
+  (handle as FileSystemDirectoryHandle & { entries(): AsyncIterable<[string, FileSystemHandle]> }).entries();
+
+function runDirectoryName(run: V4Run) {
+  return run.endDate + "_" + (run.source === "historical" ? "過去" : "模擬") + "_" + run.months + "か月_" + run.id;
+}
+
+export type V4RunDirectory = { name: string; date: string; source: string; months: string; id: string };
+
+export async function listV4RunDirectories(root: FileSystemDirectoryHandle): Promise<V4RunDirectory[]> {
+  let strategy: FileSystemDirectoryHandle;
+  try { strategy = await root.getDirectoryHandle("V4"); }
+  catch (error) {
+    if (error instanceof DOMException && error.name === "NotFoundError") return [];
+    throw error;
+  }
+  const result: V4RunDirectory[] = [];
+  for await (const [name, handle] of directoryEntries(strategy)) {
+    const m = runDirectoryPattern.exec(name);
+    if (handle.kind === "directory" && m) result.push({ name, date: m[1], source: m[2], months: m[3], id: m[4] });
+  }
+  return result.sort((a,b) => b.name.localeCompare(a.name));
+}
+
+export async function removeV4RunDirectory(root: FileSystemDirectoryHandle, name: string) {
+  if (!runDirectoryPattern.test(name)) throw new Error("V4の保存レポートではありません。");
+  const strategy = await root.getDirectoryHandle("V4"), dir = await strategy.getDirectoryHandle(name);
+  const file = await (await dir.getFileHandle("run.json")).getFile();
+  if (file.size > V4_FILE_LIMIT) throw new Error("実行JSONが32MBを超えるため、V4レポートか確認できません。");
+  const run = parseV4Run(JSON.parse(await file.text()));
+  if (runDirectoryName(run) !== name) throw new Error("フォルダ名と実行JSONが一致しません。");
+  const files = new Set<string>();
+  for await (const [entry, handle] of directoryEntries(dir)) {
+    if (handle.kind !== "file" || !exportNames.has(entry)) throw new Error("追加ファイルがあるため削除しませんでした。");
+    files.add(entry);
+  }
+  // Never recursively delete. Keep the identity document until the end so a
+  // partial I/O failure can be retried without selecting another report.
+  for (const entry of ["summary.csv", "trades.csv", "run.json"]) {
+    if (files.has(entry)) await dir.removeEntry(entry);
+  }
+  await strategy.removeEntry(name);
+}
+
 export function v4FolderPicker() {
   const host = window as Window & { showDirectoryPicker?: (options: { mode: "readwrite" }) => Promise<FileSystemDirectoryHandle> };
   return typeof host.showDirectoryPicker === "function" ? host.showDirectoryPicker.bind(host) : null;
@@ -118,7 +189,7 @@ export function v4FolderPicker() {
 export async function writeV4RunDirectory(root: FileSystemDirectoryHandle, folder: string, run: V4Run) {
   const files = v4ExportFiles(folder, [run]);
   const strategy = await root.getDirectoryHandle("V4", { create: true });
-  const release = run.endDate + "_" + (run.source === "historical" ? "過去" : "模擬") + "_" + run.months + "か月_" + run.id;
+  const release = runDirectoryName(run);
   try {
     await strategy.getDirectoryHandle(release);
     throw new Error("この実行のフォルダは保存済みです。");
