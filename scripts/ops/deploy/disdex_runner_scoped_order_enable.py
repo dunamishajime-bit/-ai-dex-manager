@@ -47,6 +47,7 @@ V4_HOLD_PATH_ENV = (
     "PENGU_DUAL_LS_V2_KILL_SWITCH_FILE",
 )
 PERMIT_ROOT = Path("/etc/disdex/runner-order-enable")
+ASTER_CONFIRMED_CACHE = "/var/lib/disdex/shared/aster-confirmed-klines-v1"
 RELEASE_ROOT = Path("/home/deploy/disdex-trading/releases")
 COMMON_MODULE = "lib/disdex-shared-kill-switch.ts"
 RUNNER_PERMIT_MODULE_NAME = "runner-order-permit.ts"
@@ -766,7 +767,8 @@ def _normalize_bundle_v52_bridge_metadata(release: Path) -> None:
 
 def _live_runtime_contract(*, runner: str, source_sha: str, unit: str,
                            v52_bridge_sha256: str | None = None,
-                           gross_environment: dict[str, str] | None = None) -> tuple[list[str], str]:
+                           gross_environment: dict[str, str] | None = None,
+                           confirmed_bars_cache: bool = False) -> tuple[list[str], str]:
     """Return the SHA-pinned LIVE environment and entrypoint for one Runner.
 
     The monitor cutover installs a later systemd drop-in whose ``ExecStart``
@@ -920,6 +922,9 @@ def _live_runtime_contract(*, runner: str, source_sha: str, unit: str,
             for key, value in gross_environment.items()), "INVALID_V4_GROSS_START_CONTRACT")
         env = [line for line in env if line.removeprefix("Environment=").partition("=")[0] not in gross_environment]
         env.extend(f"Environment={key}={value}" for key, value in gross_environment.items())
+    if confirmed_bars_cache:
+        env.extend(("Environment=DISDEX_ASTER_SHARED_CLOSED_BARS=true",
+                    f"Environment=DISDEX_ASTER_SHARED_CLOSED_BARS_DIR={ASTER_CONFIRMED_CACHE}"))
     # Force the candidate lineage at process launch so stale base-unit
     # EnvironmentFile values cannot make a valid permit fail closed.
     command = _shell_export_live_command(
@@ -938,15 +943,19 @@ def _live_runtime_contract(*, runner: str, source_sha: str, unit: str,
 
 def build_dropin(*, unit: str, runner: str, source_sha: str,
                  overlay_source: Path, base_target: Path, env_file: Path,
-                 gross_environment: dict[str, str] | None = None) -> bytes:
+                 gross_environment: dict[str, str] | None = None,
+                 confirmed_bars_cache: bool = False, staging: bool = False) -> bytes:
     require(unit.endswith(".service"), "UNIT_INVALID")
-    bridge_sha256 = _verified_v52_bridge_sha256(RELEASE_ROOT / source_sha) if runner == "V52" else None
+    bridge_sha256 = (_verified_v52_bridge_sha256(RELEASE_ROOT / source_sha, allow_bundle_gid_normalization=staging)
+                     if runner == "V52" else None)
     env_lines, command = _live_runtime_contract(
         runner=runner, source_sha=source_sha, unit=unit, v52_bridge_sha256=bridge_sha256,
-        gross_environment=gross_environment,
+        gross_environment=gross_environment, confirmed_bars_cache=confirmed_bars_cache,
     )
     state_wiring = ("ReadWritePaths=/var/lib/disdex/pengu-dual-ls-v2\n"
                     if runner == "PENGU_V8" else "")
+    if confirmed_bars_cache:
+        state_wiring += f"ReadWritePaths={ASTER_CONFIRMED_CACHE}\n"
     v96_wiring = (
         f"BindReadOnlyPaths={overlay_source.parent / Path(V96_RISK_MODULE).name}:"
         f"{RELEASE_ROOT / source_sha / V96_RISK_MODULE}\n"
