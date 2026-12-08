@@ -24,6 +24,7 @@ from disdex_aster_capacity_recovery_files import (
     capture_known_files, fingerprints, read_known_file, restore_known_files, restore_one,
 )
 from disdex_aster_capacity_runner_swap import RunnerCohort, switch_runner_cohort
+from disdex_aster_capacity_unit_plan import verify_preserved_unit_artifacts
 import disdex_v4_scoped_refresh_schedule as refresh
 from disdex_owner_approval import acquire_deployment_lock
 from disdex_stable4_live_dd_prepare import bind_live_dd_source
@@ -197,8 +198,7 @@ class Transition:
         for path, raw in self.rendered.items():
             self.install(path, raw)
         self.install(Path(capacity.HISTORY_PHASE_PATH), capacity.HISTORY_PHASE_CONTENT.encode("ascii"))
-        for path, digest in self.preserved.items():
-            gate.require(gate.sha256(immutable_bytes(path)) == digest, "CAPACITY_PRESERVED_CONFIG_CHANGED")
+        verify_preserved_unit_artifacts(self.preserved)
         gate.prepare_h48_runtime_evidence(HYPE)
         for scope, name in (("V12_V4", "V4"), ("PENGU_V8", "PENGU"), ("QUALITY102_CAUSAL_V1", "Q102"),
                             ("V52", "V52"), ("FET_BRK48_RESIDUAL", "FET"), ("IDLE_PRIORITY_SHORT", "IDLE"),

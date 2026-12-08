@@ -5,6 +5,7 @@ import stat
 
 import disdex_runner_scoped_order_enable as gate
 from disdex_h48_stop8_native_unit import h48_native_dropin
+from disdex_aster_capacity_recovery_files import read_known_file
 
 
 SYSTEMD = Path("/etc/systemd/system")
@@ -61,6 +62,17 @@ def read_broker_template(path):
     raw = path.read_bytes()
     gate.require(gate.sha256(raw) == V4_BROKER, "CAPACITY_V4_BROKER_TEMPLATE_CHANGED")
     return raw
+
+
+def verify_preserved_unit_artifacts(preserved):
+    """Keep root-managed systemd configuration byte-exact, including 0644 files."""
+    for path, digest in preserved.items():
+        gate.require(path.is_relative_to(SYSTEMD), "CAPACITY_PRESERVED_CONFIG_OUTSIDE_SYSTEMD")
+        metadata, raw = read_known_file(path, 1000)
+        gate.require(metadata is not None and raw is not None
+                     and metadata['uid'] == metadata['gid'] == 0 and not metadata['mode'] & 0o022
+                     and len(raw) <= 1_048_576 and gate.sha256(raw) == digest,
+                     "CAPACITY_PRESERVED_CONFIG_CHANGED")
 
 
 def build_next_pins(previous_raw, current, targets):
@@ -124,4 +136,5 @@ def render_unit_layout(inputs, current, bundle, hype_plan):
             broker_src = release / "ops/systemd/disdex-v4-rate-budget-broker@.service"
             rendered[SYSTEMD / f"disdex-v4-rate-budget-broker@{source}.service"] = read_broker_template(broker_src)
             rendered[dropin / V4_CACHE] = render_v4_cache(source)
+    verify_preserved_unit_artifacts(preserved)
     return targets, rendered, preserved
