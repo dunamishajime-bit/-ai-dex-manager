@@ -454,8 +454,20 @@ async function protectionRecoveryHarness(
   get positionQty(){return positionQty},set positionQty(v:number){positionQty=v}};
 }
 
-test("V4 refreshes a 149-second-old signed ledger before building and dispatching the entry",async()=>{
- const h=await protectionRecoveryHarness("PARTIAL_GROWTH",{beforeSizingMs:149_321,refreshedBalance:800});
+test("V4 admits a signed account mark exactly 180 seconds old",async()=>{
+ const h=await protectionRecoveryHarness("PARTIAL_GROWTH",{beforeSizingMs:180_000,refreshedBalance:800});
+ try{
+  const result=await h.engine.tick();
+  assert.equal(result.status,"submitted",result.reason);
+  assert.equal(h.signedBalanceReads,2);
+  assert.equal(h.store.read().state.equityUsd,1000);
+  assert.equal(h.entrySends,1);
+  assert.equal(h.stopSends,1);
+ }finally{rmSync(h.dir,{recursive:true,force:true});}
+});
+
+test("V4 refreshes a signed ledger older than 180 seconds before building and dispatching the entry",async()=>{
+ const h=await protectionRecoveryHarness("PARTIAL_GROWTH",{beforeSizingMs:180_001,refreshedBalance:800});
  try{
   const result=await h.engine.tick();
   assert.equal(result.status,"submitted",result.reason);
@@ -471,7 +483,7 @@ test("V4 refreshes a 149-second-old signed ledger before building and dispatchin
 });
 
 test("V4 rechecks the DD limit against the fresh ledger before any entry intent or order",async()=>{
- const h=await protectionRecoveryHarness("PARTIAL_GROWTH",{beforeSizingMs:151_622,refreshedBalance:650});
+ const h=await protectionRecoveryHarness("PARTIAL_GROWTH",{beforeSizingMs:189_321,refreshedBalance:650});
  try{
   const result=await h.engine.tick();
   assert.equal(result.status,"blocked");
@@ -486,7 +498,7 @@ test("V4 rechecks the DD limit against the fresh ledger before any entry intent 
 
 test("V4 never creates an entry intent if the signed refresh fails",async()=>{
  const h=await protectionRecoveryHarness("PARTIAL_GROWTH",{
-  beforeSizingMs:140_037,refreshedBalance:800,refreshError:new Error("signed account read failed"),
+  beforeSizingMs:180_001,refreshedBalance:800,refreshError:new Error("signed account read failed"),
  });
  try{
   await assert.rejects(h.engine.tick(),/signed account read failed/);

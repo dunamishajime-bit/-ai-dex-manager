@@ -78,6 +78,7 @@ REQUIRED_TOKENS = {
     "lib/stable4-cumulative-dd-ledger.ts": ["Stable4CumulativeDdLedger","rotateRelease"],
     "lib/disdex-runner-cumulative-dd.ts": ["evaluateRunnerDdEntry","maximumDd"],
     "config/v12V4AdoptionRiskPolicy.ts": ["V12_V4_MAXIMUM_DRAWDOWN = 0.30"],
+    "lib/v12-v4-account-freshness.ts": ["V4_SIGNED_ACCOUNT_MAX_AGE_MS"],
     "config/integratedProductionRiskPolicy.ts": ["cryptoGrossCap: 3.0", "totalGrossCap: 4.25"],
     "config/v52V50Runtime.json": ['"stockAggregateGross": 4.0', '"slotGross": 2.0'],
     "config/hypeTrendLongPolicy.ts": ["maximumGross: 1.5"],
