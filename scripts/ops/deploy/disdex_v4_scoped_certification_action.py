@@ -23,8 +23,8 @@ OPERATION = "STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE"
 V4_OPERATION = "V12_V4_SCOPED_ORDER_ENABLE"
 V4_ISSUER_SHA = "37c8df22e03d225b364b368ab7a596615f7689cd"
 V4_ISSUER_CI = "47735361248"
-ISOLATED_ISSUER_SHA = "580f8781283f2474e60c9ddb882750d2f57e99ff"
-ISOLATED_ISSUER_CI = "48044455438"
+ISOLATED_ISSUER_SHA = "2d914ec356ced479667a86753360b9206a8f82d5"
+ISOLATED_ISSUER_CI = "48047259110"
 V4_ISSUER_PACKAGE = "disdex-v4-scoped-hold-preflight.cjs"
 V4_SCOPED_MODES = {"scoped-preflight": "preflight", "scoped-publish": "publish",
                    "scoped-retire": "retire-superseded-refresh", "scoped-arm-refresh": "arm-refresh",
@@ -221,6 +221,7 @@ def run_isolated_remote(argv, token, renew, timeout=600):
                     require(fresh != token, "V4_ISOLATED_RENEWAL_NOT_FRESH")
                     process.stdin.write(fresh.encode("ascii") + b"\n")
                     process.stdin.flush()
+                    process.stdin.close()
                     renewed = True
                 else:
                     require(renewed and receipt is None and value.get("status") ==
@@ -232,12 +233,16 @@ def run_isolated_remote(argv, token, renew, timeout=600):
         return receipt
     finally:
         if process.poll() is None:
-            process.stdin.close()
+            if not process.stdin.closed:
+                process.stdin.close()
             try:
                 process.wait(timeout=120)
             except subprocess.TimeoutExpired:
                 process.terminate()
                 process.wait(timeout=30)
+        if not process.stdin.closed:
+            process.stdin.close()
+        process.stdout.close()
 
 
 def main(env):

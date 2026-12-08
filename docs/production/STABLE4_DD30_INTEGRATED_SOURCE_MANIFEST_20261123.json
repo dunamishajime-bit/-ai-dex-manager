@@ -45,7 +45,7 @@
     "scripts/disdex_v12_v52_margin_guard_runtime.py": "606159e0ca28bacab5b221841fb1292ea69ba9dec7a9bfc5836f9fd25458296e",
     "scripts/disdex_v52_aster_only_legacy_engine.py": "df0adba284c1aa3af26e6f8e06e4349c3155326831902abd4e6a469b1937fe9c",
     "scripts/disdex_v96_v52_margin_guard_runtime.py": "3396aa15a0ee9041dc1029d612124e8891fdaa09565e1703e4e2c176a40a5b43",
-    "scripts/ops/deploy/disdex_owner_approval.py": "cdb7c79ee8585f2b8b72976cf507e90fed1afbf37952f43824a174883ae5f58b",
+    "scripts/ops/deploy/disdex_owner_approval.py": "51ec2f24f1b38f4b74c284628d05428f7a0528d3e867fbc90b1f8621e947c145",
     "scripts/ops/root/disdex-v4-resident-stop-crosscheck.py": "8ce9bd4a482b45121909ad2d5e267d13440dfe94777eec6376ba58cb3f941c63",
     "lib/aster-shared-nonce.ts": "28db324138dbdf1e5d7a680afe0abbe7e9b34f8e51ec2d1c623c58d0e8cc244a"
   },

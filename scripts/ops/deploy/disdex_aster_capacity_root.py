@@ -25,6 +25,7 @@ from disdex_aster_capacity_recovery_files import (
 )
 from disdex_aster_capacity_runner_swap import RunnerCohort, switch_runner_cohort
 import disdex_v4_scoped_refresh_schedule as refresh
+from disdex_owner_approval import acquire_deployment_lock
 from disdex_stable4_live_dd_prepare import bind_live_dd_source
 import disdex_runner_scoped_order_enable as gate
 
@@ -126,6 +127,7 @@ class Transition:
         self.timer_enabled = False
         self.paths, self.snapshot_digest = [], None
         self.cycles = {}
+        self.deployment_exclusive = True
 
     def safe(self):
         boot.verify_shared(self.previous)
@@ -223,6 +225,17 @@ class Transition:
         for scope, files in self.documents.items():
             permit_path = gate.permit_path(scope, self.targets[scope][0])
             self.install(permit_path, files[permit_path])
+        # The approved pending maintenance takes LOCK_SH. Keep other Root
+        # mutations excluded while allowing its signed GET-only safety work.
+        self.deployment_exclusive = False
+        acquire_deployment_lock(self.deployment_fd, shared=True)
+        try:
+            self.observe_cycles()
+        finally:
+            acquire_deployment_lock(self.deployment_fd)
+            self.deployment_exclusive = True
+
+    def observe_cycles(self):
         start = gate._now_ms()
         observed = {}
         deadline = time.monotonic() + 3900
@@ -253,6 +266,7 @@ class Transition:
         # This is called only after signed flat reconciliation under the held
         # account lease and after all successor services have stopped.
         gate.require(self.no_authority(), "CAPACITY_ROLLBACK_ENTRY_AUTHORITY_PRESENT")
+        gate.require(self.deployment_exclusive, "CAPACITY_ROLLBACK_DEPLOYMENT_LOCK_REQUIRED")
         if (SYSTEMD / (self.new_refresh + ".timer")).exists():
             gate.systemctl("disable", "--now", self.new_refresh + ".timer")
         if gate._service_property(self.new_refresh + ".service", "LoadState") != "not-found":
@@ -274,6 +288,7 @@ class Transition:
         emit("PREDECESSOR_CONFIGURATION_RESTORED", ordersSent=0, cancelsSent=0, positionChangesSent=0)
 
     def publish(self, lease, authorize):
+        gate.require(self.deployment_exclusive, "CAPACITY_PUBLISH_DEPLOYMENT_LOCK_REQUIRED")
         self.units.successor_is_active()
         emit("READY_FOR_FRESH_JOINT_SIGNATURES")
         final_tokens = input_tokens()
@@ -301,7 +316,7 @@ def main():
     authenticate(plan_raw, args, initial_tokens)
     boot.trusted(gate.EXECUTION_LOCK)
     with os.fdopen(os.open(gate.EXECUTION_LOCK, os.O_RDONLY | os.O_NOFOLLOW), "rb") as lock:
-        fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        acquire_deployment_lock(lock.fileno())
         inputs_raw, bundle_raw = (immutable_bytes(root / name, 0o444) for name in (args.inputs, args.bundle))
         report = admission.admit(inputs_raw, bundle_raw, args.six_run, args.v4_proof, args.hype_run)
         emit("JOINT_ROOT_PREFLIGHT_PASS", **report)
@@ -309,6 +324,7 @@ def main():
             return
         authenticate(plan_raw, args, initial_tokens, consume=True)
         transition = Transition(args, report, inputs_raw, bundle_raw)
+        transition.deployment_fd = lock.fileno()
         result = switch_runner_cohort(
             transition.units, lambda: account_lease(transition.previous_v4, args.run),
             signed_flat=transition.safe, capture=transition.capture, prepare=transition.prepare,

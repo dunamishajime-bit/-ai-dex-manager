@@ -30,6 +30,24 @@ FIELDS = {
     "sourceSha", "scope", "operator", "nonce", "issuedAt", "expiresAt",
     "planSha256", "ordersEnabled",
 }
+
+
+def acquire_deployment_lock(fd, *, shared=False, timeout=120):
+    """Wait for the existing kernel lock; never remove or replace its owner."""
+    import fcntl
+    if not 0 < timeout <= 120:
+        raise ValueError("DISDEX_DEPLOYMENT_LOCK_WAIT_INVALID")
+    deadline = time.monotonic() + timeout
+    mode = fcntl.LOCK_SH if shared else fcntl.LOCK_EX
+    while True:
+        try:
+            fcntl.flock(fd, mode | fcntl.LOCK_NB)
+            return
+        except BlockingIOError:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError("DISDEX_DEPLOYMENT_LOCK_BUSY") from None
+            time.sleep(min(0.2, remaining))
 SHA = re.compile(r"[0-9a-f]{40}\Z")
 LOGIN = re.compile(r"[A-Za-z0-9-]{1,39}\Z")
 NONCE = re.compile(r"[0-9a-f]{32}\Z")

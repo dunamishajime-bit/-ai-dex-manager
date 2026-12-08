@@ -16,7 +16,7 @@ import sys
 import time
 import tempfile
 
-from disdex_owner_approval import verify
+from disdex_owner_approval import verify, acquire_deployment_lock
 
 
 ROOT = Path("/var/lib/disdex/unified-deploy")
@@ -106,6 +106,7 @@ def run_isolated_issuer(argv, *, cwd, env, stdin, emit, timeout=450):
                 except subprocess.TimeoutExpired:
                     process.kill()
                     process.wait(timeout=10)
+            process.stdout.close()
 
 
 def sha(raw):
@@ -342,7 +343,10 @@ if __name__ == "__main__":
             info = os.fstat(f.fileno())
             require(stat.S_ISREG(info.st_mode) and info.st_uid == 0 and not info.st_mode & 0o022,
                     "V4_ISOLATED_DEPLOYMENT_LOCK_INVALID")
-            fcntl.flock(f.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            try:
+                acquire_deployment_lock(f.fileno(), shared=True)
+            except TimeoutError:
+                raise ValueError("V4_ISOLATED_DEPLOYMENT_LOCK_BUSY") from None
             print(json.dumps(run_session(packet,target,control,token),sort_keys=True),flush=True)
     except (ValueError, OSError, RuntimeError, subprocess.SubprocessError, KeyError) as exc:
         sys.exit(safe_failure_reason(exc))
