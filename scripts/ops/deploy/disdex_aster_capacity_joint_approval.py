@@ -8,7 +8,7 @@ import disdex_runner_scoped_order_enable as gate
 BUNDLE_GOAL = "5b5c4f17-c6ea-4d3d-9c66-69c4986b6a89"
 HYPE_GOAL = "fad5580d-30b1-454d-a750-57cc61d1622b"
 PUBLIC_KEY = Path("/var/lib/disdex/unified-deploy/owner-approval-public.pem")
-NONCES = Path("/var/lib/unified-deploy/nonces")
+NONCES = Path("/var/lib/disdex/unified-deploy/nonces")
 
 
 def _charter(kind, operation, scope, *, strategy=None):
