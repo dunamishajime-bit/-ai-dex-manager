@@ -11,6 +11,35 @@ import disdex_aster_capacity_root as root
 
 
 class RootTransitionTests(unittest.TestCase):
+    def test_commit_revalidates_prior_completed_tick_only_for_this_lease_wait(self):
+        scope = "PENGU_V8"
+        row = {"scope": scope, "unit": "example.service", "sha": "a" * 40}
+        runtime = {"MainPID": "17", "NRestarts": "0"}
+        completed = {"schema": "disdex-runner-tick/v1", "runnerId": scope, "runtimeSha": row["sha"],
+                     "expectedSha": row["sha"], "serviceUnit": row["unit"], "mode": "LIVE",
+                     "workingDirectory": str(root.boot.RELEASES / row["sha"]),
+                     "mainPid": 17, "tickStartedAt": 10, "tickCompletedAt": 20, "status": "held"}
+        waiting = {**completed, "tickStartedAt": 31, "tickCompletedAt": 32, "status": "locked",
+                   "reason": root.COMMIT_LOCK_REASONS[scope], "newOrdersAllowed": False}
+        t = root.Transition.__new__(root.Transition)
+        t.initial = {scope: runtime}
+        t.verified_ticks = {scope: completed}
+        with (patch.object(root.boot, "read_obj", return_value=waiting) as read,
+              patch.object(root.boot, "now", return_value=40) as clock,
+              patch.object(root.boot.Path, "read_bytes", return_value=b"0::/system.slice/example.service")):
+            self.assertEqual(t.confirm_commit_tick(row, runtime, 5, 30), 20)
+            self.assertIsNone(t.confirm_commit_tick(row, runtime, 5, 33))
+            for changes in ({"status": "error"}, {"reason": "unrecognized"}, {"newOrdersAllowed": True}):
+                read.return_value = {**waiting, **changes}
+                self.assertIsNone(t.confirm_commit_tick(row, runtime, 5, 30))
+            read.return_value = {**waiting, "runtimeSha": "b" * 40}
+            with self.assertRaisesRegex(RuntimeError, "NEW_TICK_SCOPE_MISMATCH"):
+                t.confirm_commit_tick(row, runtime, 5, 30)
+            with self.assertRaisesRegex(ValueError, "CAPACITY_SUCCESSOR_RESTARTED"):
+                t.confirm_commit_tick(row, {**runtime, "NRestarts": "1"}, 5, 30)
+            clock.return_value = root.boot.TICK_MAX_AGE_MS[scope] + 21
+            read.return_value = waiting
+            self.assertIsNone(t.confirm_commit_tick(row, runtime, 5, 30))
     def test_dependency_recovery_refuses_to_stop_broker_used_by_a_successor(self):
         with (patch.object(root.boot, 'run_state', return_value={'MainPID': '17', 'ActiveState': 'active'}),
               patch.object(root.gate, 'systemctl') as ctl):
@@ -174,7 +203,7 @@ class RootTransitionTests(unittest.TestCase):
         transition.units, transition.safe = Mock(), Mock()
         transition.no_authority = Mock(return_value=True)
         counts = dict.fromkeys(root.boot.TAGS, 0)
-        def tick(row, pid, floor):
+        def tick(row, pid, floor, *, capture):
             self.assertEqual(pid, 17)
             self.assertEqual(floor, 1000)
             counts[row['scope']] += 1

@@ -53,10 +53,10 @@ class PairedAuthorityTests(unittest.TestCase):
         ):
             self.enterContext(patch.object(module, name, value))
 
-    def commit(self, *, authorize=None):
+    def commit(self, *, authorize=None, confirm_tick=None):
         return publication.publish_joint_authority(
             self.lease, self.plan, self.source, self.documents[self.marker], self.documents[self.hype],
-            self.before, self.next, authorize=authorize or Mock(), recheck_safety=Mock(),
+            self.before, self.next, authorize=authorize or Mock(), recheck_safety=Mock(), confirm_tick=confirm_tick,
         )
 
     def test_both_authorities_visible_before_boot_commit_and_lease_still_held(self):
@@ -70,6 +70,20 @@ class PairedAuthorityTests(unittest.TestCase):
         with patch.object(publication.capacity, "rotate_boot_plan", side_effect=rotated):
             self.assertEqual(self.commit()["status"], "CAPACITY_JOINT_AUTHORITY_COMMITTED")
         self.assertEqual(self.boot.read_bytes(), self.next)
+        self.lease.release.assert_not_called()
+
+    def test_missing_commit_tick_restores_both_authorities_without_releasing_lease(self):
+        verify = Mock(return_value=None)
+        def rotate(raw, *, expected_previous, confirm_tick):
+            self.assertTrue(all(path.is_file() for path in self.documents))
+            self.lease.assert_held.assert_called()
+            self.assertIsNone(confirm_tick({}, {}, 1))
+            raise RuntimeError("BOOT_PLAN_RUNTIME_TICK_MISSING:PENGU_V8")
+        with (patch.object(publication.capacity, "rotate_boot_plan", side_effect=rotate),
+              self.assertRaisesRegex(RuntimeError, "BOOT_PLAN_RUNTIME_TICK_MISSING:PENGU_V8")):
+            self.commit(confirm_tick=verify)
+        self.assertEqual(self.boot.read_bytes(), self.before)
+        self.assertTrue(all(not path.exists() for path in self.documents))
         self.lease.release.assert_not_called()
 
     def test_failure_before_release_removes_partial_authority_under_the_lease(self):

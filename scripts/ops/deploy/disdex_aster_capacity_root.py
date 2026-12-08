@@ -40,6 +40,11 @@ STATE_ROOTS = tuple(Path("/var/lib/disdex") / name for name in (
     "v12-v4", "fet-brk48-residual", "idle-priority", "quality102-causal-v1",
     "pengu-dual-ls-v2", "v52-aster-only", "hype-h48/live/" + OLD_HYPE, "hype-h48/live/" + HYPE,
 ))
+COMMIT_LOCK_REASONS = {
+    "PENGU_V8": "Another PENGU Dual LS tick owns the account lock.",
+    "QUALITY102_CAUSAL_V1": "Q102 shared account lock is busy or requires review.",
+    "IDLE_PRIORITY_SHORT": "IDLE_PRIORITY_SHORT_ACCOUNT_LOCK_BUSY",
+}
 
 
 def emit(phase, **report):
@@ -48,6 +53,8 @@ def emit(phase, **report):
 
 def safe_error_code(error):
     message = str(error)
+    if message.startswith("BOOT_PLAN_RUNTIME_TICK_MISSING:") and message.split(":", 1)[1] in boot.TAGS:
+        return message
     prefix = message.split(":", 1)[0]
     return prefix if admission.re.fullmatch(r"[A-Z][A-Z0-9_]+", prefix) else type(error).__name__
 
@@ -305,6 +312,7 @@ class Transition:
 
     def observe_cycles(self):
         observed = {}
+        self.verified_ticks = {}
         deadline = time.monotonic() + 3900
         while time.monotonic() < deadline:
             boot.verify_shared(self.previous)
@@ -316,7 +324,7 @@ class Transition:
                 gate.require((state["MainPID"], state["NRestarts"]) ==
                              (self.initial[scope]["MainPID"], self.initial[scope]["NRestarts"]),
                              "CAPACITY_SUCCESSOR_RESTARTED:" + scope)
-                at = boot.tick_at(row, int(state["MainPID"]), self.start_floors[scope])
+                at = boot.tick_at(row, int(state["MainPID"]), self.start_floors[scope], capture=self.verified_ticks)
                 if at and at > observed.get(scope, [0])[-1]:
                     observed.setdefault(scope, []).append(at)
             if all(len(observed.get(scope, [])) >= count for scope, count in boot.MINIMUM_TICKS.items()):
@@ -327,6 +335,30 @@ class Transition:
         self.cycles = observed
         self.safe()
         emit("SEVEN_RUNNER_WARMUP_VERIFIED", cycles={scope: len(v) for scope, v in observed.items()})
+
+    def confirm_commit_tick(self, row, runtime, started, lock_floor):
+        scope = row["scope"]
+        initial = self.initial[scope]
+        gate.require((runtime["MainPID"], runtime["NRestarts"]) == (initial["MainPID"], initial["NRestarts"]),
+                     "CAPACITY_SUCCESSOR_RESTARTED:" + scope)
+        pid = int(runtime["MainPID"])
+        current = boot.read_obj(boot.TICKS / (boot.TAGS[scope] + ".json"))
+        completed = boot.verified_completed_tick(row, pid, started, current)
+        if completed is not None:
+            return completed
+        # During this transaction's held account lease, these exact peers can
+        # replace a completed tick with a no-order lock wait. Never count that
+        # wait as a cycle. Revalidate the actual observed warmup record instead.
+        if (scope not in COMMIT_LOCK_REASONS or current.get("status") != "locked"
+                or current.get("reason") != COMMIT_LOCK_REASONS[scope]
+                or current.get("newOrdersAllowed") is not False):
+            return None
+        waiting = boot.tick_identity_at(row, pid, max(started, lock_floor), current)
+        previous = self.verified_ticks.get(scope)
+        if waiting is None or previous is None:
+            return None
+        completed = boot.verified_completed_tick(row, pid, started, previous)
+        return completed if completed is not None and completed < waiting else None
 
     def restore(self):
         # This is called only after signed flat reconciliation under the held
@@ -357,12 +389,17 @@ class Transition:
     def publish(self, lease, authorize):
         gate.require(self.deployment_exclusive, "CAPACITY_PUBLISH_DEPLOYMENT_LOCK_REQUIRED")
         self.units.successor_is_active()
+        lease.assert_held()
+        lock_floor = lease.acquired_at_ms
+        def confirm_tick(row, runtime, started):
+            lease.assert_held()
+            return self.confirm_commit_tick(row, runtime, started, lock_floor)
         emit("READY_FOR_FRESH_JOINT_SIGNATURES")
         final_tokens = input_tokens()
         result = publish_joint_authority(
             lease, self.report["bundlePlanSha256"], HYPE, self.marker, self.hype_permit,
             self.boot_before, self.successor, authorize=lambda: authorize(final_tokens, consume=True),
-            recheck_safety=self.safe)
+            recheck_safety=self.safe, confirm_tick=confirm_tick)
         if result["status"] == "CAPACITY_JOINT_AUTHORITY_COMMITTED":
             gate.systemctl("restart", capacity.HISTORY_TIMER_UNIT)
         return {**result, "processingEvidence": self.cycles, "targetUnits": self.targets}
