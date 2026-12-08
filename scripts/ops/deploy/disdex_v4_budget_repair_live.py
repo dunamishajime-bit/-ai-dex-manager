@@ -34,6 +34,7 @@ BUNDLE = "fd3268d23283605bfd799e84c0c16539bd02344d68fcb99a82e31d7f52db2be4"
 CHILD_PLAN = "99fc1a8bb408882c7683e110429e16e71cc7d74856d3532df43f9a2ad35dcc03"
 HOLD = "928a1c83b08c6445211639631ed69ccf7ea935741cb21786c41fc63e294322cf"
 PROXY = "b5cbda5c0be8ef035e25405bc87ec914ad40e940434b57ada5b9aac548263a89"
+FAILED_REFRESH_UNIT_SHA256 = "3883355867c9e25802804113b622fdb4d37b1c75828407dc486de1b7d1453768"
 ORDER_STORE = Path("/home/deploy/disdex-ui/shared/data/deploy-approvals.json")
 BOOT_PATH = boot.INSTALL / "plan.json"
 STATE = Path("/var/lib/disdex/v12-v4/orders.json")
@@ -245,16 +246,21 @@ class Repair:
         absent = {self.mask, MARKER, self.locations["permit"], self.locations["env"], self.locations["overlay_source"],
                   self.locations["permit_module"], self.public["time37"], self.public["refreshLease"],
                   SYSTEMD / (REFRESH + ".service"), SYSTEMD / (REFRESH + ".timer")}
+        self.refresh_units = refresh.refresh_units_for_release(RELEASE)
+        residue_path = SYSTEMD / (REFRESH + ".service")
+        self.residue = inspected_refresh_residue(residue_path, self.refresh_units[0])
+        if self.residue is not None:
+            absent.remove(residue_path)
         absent.update(path for path in self.units if path.name != "disdex-v12-v4@.service")
         gate.require(all(not p.exists() and not p.is_symlink() for p in absent), "V4_REPAIR_DESTINATION_EXISTS")
 
-    def install(self, path, raw, *, mode=0o444):
+    def install(self, path, raw):
         if not path.parent.exists():
             gate.trusted_dir(path.parent.parent)
             path.parent.mkdir(mode=0o755)
         gate.trusted_dir(path.parent)
         gate.require(path.parent.resolve() == path.parent, "V4_REPAIR_DESTINATION_UNTRUSTED")
-        gate.install_exact(path, raw, mode=mode)
+        gate.install_exact(path, raw)
         self.installed[path] = raw
 
     def signed_flat(self):
@@ -277,6 +283,14 @@ class Repair:
         snapshot = directory / "before"
         self.snapshot_digest = capture_known_files(snapshot, self.write_paths, 1000)
         self.snapshot = snapshot
+        if self.residue is not None:
+            residue_path = SYSTEMD / (REFRESH + ".service")
+            gate.install_exact(directory / "previous-unpublished-refresh.service", self.residue, mode=0o400)
+            gate.require(inspected_refresh_residue(residue_path, self.refresh_units[0]) == self.residue,
+                         "V4_REPAIR_REFRESH_RESIDUE_CHANGED")
+            lease.assert_held()
+            residue_path.unlink()
+            sync_directory(residue_path.parent)
         self.mask.symlink_to("/dev/null")
         self.masked = True
         sync_directory(SYSTEMD)
@@ -312,9 +326,8 @@ class Repair:
                 gate.require(path.read_bytes() == raw, "V4_REPAIR_UNIT_TEMPLATE_CHANGED")
             else:
                 self.install(path, raw)
-        service, timer = refresh.refresh_units_for_release(RELEASE)
-        for suffix, raw in ((".service", service), (".timer", timer)):
-            self.install(SYSTEMD / (REFRESH + suffix), raw, mode=0o644)
+        for suffix, raw in zip((".service", ".timer"), self.refresh_units, strict=True):
+            self.install(SYSTEMD / (REFRESH + suffix), raw)
         self.pins["runners"][SCOPE].update(sha=SOURCE, serviceUnit=UNIT, releaseRoot=RELEASE.as_posix())
         self.current["runners"][SCOPE] = SOURCE
         restore_one(boot.PINS, gate.canonical(self.pins), self.pin_meta)
@@ -462,6 +475,16 @@ class Repair:
             gate.systemctl("enable", "--now", OLD_REFRESH + ".timer")
         self.confirm_safety()
         emit("V4_REPAIR_ROLLED_BACK", sourceSha=OLD, **COUNTERS)
+
+
+def inspected_refresh_residue(path, expected):
+    metadata, raw = read_known_file(path, 0)
+    if metadata is None:
+        return None
+    gate.require(metadata == {"uid": 0, "gid": 0, "mode": 0o644, "sha256": FAILED_REFRESH_UNIT_SHA256}
+                 and raw == expected and quiescent(REFRESH + ".service"),
+                 "V4_REPAIR_REFRESH_RESIDUE_UNRECOGNIZED")
+    return raw
 
 
 def verify_runtime_permit():

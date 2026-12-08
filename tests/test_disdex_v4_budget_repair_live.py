@@ -74,11 +74,36 @@ class V4BudgetRepairTests(unittest.TestCase):
               patch.object(mod, "immutable_bytes", return_value=b"source"),
               patch.object(mod, "read_known_file", return_value=({"mode": 0o444, "gid": 1000}, b"source")),
               patch.object(mod, "quiescent", return_value=True),
+              patch.object(mod.refresh, "refresh_units_for_release", return_value=(b"service", b"timer")),
+              patch.object(mod, "inspected_refresh_residue", return_value=None),
               patch.object(mod.boot, "sysctl", side_effect=["enabled", "active"]),
               patch.object(Path, "exists", exists), patch.object(Path, "is_symlink", return_value=False)):
             with self.assertRaisesRegex(ValueError, "V4_REPAIR_DESTINATION_EXISTS"):
                 obj.confirm_release()
 
+
+    def test_exact_inactive_refresh_residue_is_the_only_allowed_previous_file(self):
+        path = Path("/etc/systemd/system") / (mod.REFRESH + ".service")
+        raw = b"rendered service"
+        exact = {"uid": 0, "gid": 0, "mode": 0o644, "sha256": mod.gate.sha256(raw)}
+        with (patch.object(mod, "FAILED_REFRESH_UNIT_SHA256", exact["sha256"]),
+              patch.object(mod, "read_known_file", return_value=(exact, raw)),
+              patch.object(mod, "quiescent", return_value=True)):
+            self.assertEqual(mod.inspected_refresh_residue(path, raw), raw)
+            with self.assertRaisesRegex(ValueError, "V4_REPAIR_REFRESH_RESIDUE_UNRECOGNIZED"):
+                mod.inspected_refresh_residue(path, b"different layout")
+
+    def test_repair_installs_unit_with_existing_immutable_default(self):
+        obj = object.__new__(mod.Repair)
+        obj.installed = {}
+        path = mod.SYSTEMD / (mod.REFRESH + ".service")
+        with (patch.object(Path, "exists", return_value=True),
+              patch.object(Path, "resolve", lambda self: self),
+              patch.object(mod.gate, "trusted_dir"),
+              patch.object(mod.gate, "install_exact") as install):
+            obj.install(path, b"root-only service")
+        install.assert_called_once_with(path, b"root-only service")
+        self.assertEqual(obj.installed, {path: b"root-only service"})
 
 if __name__ == "__main__":
     unittest.main()
