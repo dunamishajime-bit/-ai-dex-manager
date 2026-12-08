@@ -7,7 +7,7 @@ import type {AsterV3Client,AsterBalanceRow,AsterPositionRiskRow,AsterOrderRespon
 import type {AccountLockHandle,FileAccountOrderLock} from "./disdex-account-order-lock";
 import {readPendingExposureRegistry,type PendingExposureRegistry} from "./disdex-pending-exposure-registry";
 import {V4ExecutionStore,advanceV4Protection,advanceV4Intent,type V4ExecutionDocument,type V4OrderIntent,type V4ProtectionPhase} from "./v12-v4-execution-store";
-import {V4SharedReservations,bindV4SharedDispatchGuards,hasFreshV4SharedAccountLedger} from "./v12-v4-shared-reservations";
+import {V4SharedReservations,bindV4SharedDispatchGuards,hasFreshV4SharedAccountLedger,v4SharedReservationHeld} from "./v12-v4-shared-reservations";
 import {V4_SIGNED_ACCOUNT_MAX_AGE_MS} from "./v12-v4-account-freshness";
 import {V4DurableOrderDispatcher,createV4AsterOrderGateway,type V4DurableOrderCommand} from "./v12-v4-durable-orders";
 import type {V12AsterLiveAdapter} from "./v12-aster-live-adapter";
@@ -323,7 +323,7 @@ export class V4RunnerEngine{
    }
   }
  }
- private async refreshSignedAccountLedger():Promise<void>{
+ private async refreshSignedAccountLedger(retireCompletedStops=true):Promise<boolean>{
   const d=this.deps;
   let captured:number[]=[];
   const signed=async<T>(read:()=>Promise<T>):Promise<T>=>{
@@ -343,6 +343,7 @@ export class V4RunnerEngine{
   const toRetire=planV4RetiredStops({state:d.store.read().state,
    intents:d.store.read().intents,openOrders,positions});
   if(toRetire.length){
+   if(!retireCompletedStops)return false;
    for(const cid of toRetire)await d.adapter.cancel(cid);
    const refreshed=await readAccount();
    [positions,openOrders,balances,peers,registry]=refreshed;
@@ -382,6 +383,7 @@ export class V4RunnerEngine{
   // Each virtual leg must own exactly one signed Aster resident STOP. Merely
   // finding one symbol-level aggregate STOP misses unprotected sub-legs.
   verifyV4ResidentStops(current.state,current.intents,openOrders);
+  return true;
  }
  private async underLease(lease:AccountLockHandle,prepared?:V4PreparedDecision):Promise<V4TickResult>{
   const at=this.now(), d=this.deps;
@@ -542,13 +544,17 @@ export class V4RunnerEngine{
   const d=this.deps,now=this.now();
   // Existing positions are reconciled and exited before this point. These
   // global controls gate new ENTRY only and therefore never strand protection.
-  try{
-   await d.assertEntrySafety();
-  }catch(error){
-   if(!(error instanceof SharedKillSwitchActiveError))throw error;
-   return {status:"blocked",reason:error.message,eventTs:this.now(),
-    candidateCount:decision.candidateCount,orderEnabled:false};
-  }
+  const blocked=(reason:string):V4TickResult=>({status:"blocked",reason,eventTs:this.now(),
+   candidateCount:decision.candidateCount,orderEnabled:false});
+  const checkEntrySafety=async()=>{
+   try{await d.assertEntrySafety();}
+   catch(error){
+    if(!(error instanceof SharedKillSwitchActiveError))throw error;
+    return blocked(error.message);
+   }
+  };
+  const safetyBlock=await checkEntrySafety();
+  if(safetyBlock)return safetyBlock;
   // The selected R21 source can enter the normal decision pipeline for
   // qualification, but the old 41-route certificate or canary cannot
   // grant it order authority. Keep both new and legacy entries closed
@@ -581,9 +587,23 @@ export class V4RunnerEngine{
    if(!Number.isFinite(stop)||!(stop>0)||
     (candidate.effectiveSide==="LONG"?stop>=price:stop<=price))
     throw Error("V4_RESIDENT_STOP_BLUEPRINT_INVALID");
+   // Preparing prices/protection can outlive the signed mark. Renew the
+   // existing lease and read the venue once before using equity for sizing.
+   // STOP retirement belongs to the normal reconciliation path.
+   if(!hasFreshV4SharedAccountLedger(d.store.read(),this.now())){
+    await cycle.reservations.assertAccountLease();
+    if(!await this.refreshSignedAccountLedger(false))return blocked("V4_ENTRY_RECONCILIATION_REQUIRED");
+    const refreshedSafetyBlock=await checkEntrySafety();
+    if(refreshedSafetyBlock)return refreshedSafetyBlock;
+    if(!hasFreshV4SharedAccountLedger(d.store.read(),this.now()))
+     return blocked("V4_ENTRY_ACCOUNT_LEDGER_REFRESH_REQUIRED");
+   }
+   const observedAtMs=this.now();
+   if(candidate.eligibleEntryTs>observedAtMs||observedAtMs-candidate.eligibleEntryTs>15*60000)continue;
    const state=d.store.read().state;
+   if(v4SharedReservationHeld(state))return blocked("V4_ENTRY_ADMISSION_HOLD:V4_SHARED_RESERVATION_HOLD");
    const baseInput={ts:candidate.eligibleEntryTs,
-    observedAtMs:this.now(),eventId:"reserve-live:"+legId,referencePrice:price,
+    observedAtMs,eventId:"reserve-live:"+legId,referencePrice:price,
     minimumOrderNotionalUsd:min,entryAtr:atr14,
     nativeExitEvidence:nativeEvidenceForProductionRoute(candidate.route),
     quantityNormalizer:d.quantityNormalizer};
@@ -616,8 +636,7 @@ export class V4RunnerEngine{
     quantity:plan.leg.requestedQty,price,signalTs:candidate.eligibleEntryTs};
    await d.assertAuthority(command);
    if(!hasFreshV4SharedAccountLedger(d.store.read(),this.now()))
-    return {status:"blocked",reason:"V4_ENTRY_ACCOUNT_LEDGER_REFRESH_REQUIRED",
-     eventTs:this.now(),candidateCount:decision.candidateCount,orderEnabled:false};
+    return blocked("V4_ENTRY_ACCOUNT_LEDGER_REFRESH_REQUIRED");
    this.commitEvent(plan);
    this.commitProtection(plan.leg.id,"ENTRY_PREPARED",0);
    const cid=dispatcher.prepare(command,this.now());
