@@ -1,0 +1,201 @@
+"""Bind the seven prepared authorities into one read-only cutover admission."""
+from __future__ import annotations
+
+import argparse
+from datetime import datetime
+import fcntl
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import sys
+
+import disdex_aster_capacity_cutover_preflight as capacity
+import disdex_aster_capacity_permits as six
+from disdex_h48_stop8_permit_commit import PRIVATE_CAPACITY_PERMITS
+import disdex_runner_scoped_order_enable as gate
+
+
+OPS = capacity.boot.OPS
+V4_PROOFS = OPS / "v4-scoped-hold/prepared-proofs"
+HYPE_AUTHORITY = Path("/etc/disdex/stable4/h48-stop8")
+HYPE_ISSUANCE = OPS / "h48-stop8-issuance"
+BUNDLE_GOAL = "5b5c4f17-c6ea-4d3d-9c66-69c4986b6a89"
+HYPE_GOAL = "fad5580d-30b1-454d-a750-57cc61d1622b"
+V4_PLAN = "36502361beaf736c8dc6dff93ae0cd36c56df449b381a9acd7d9de1e45bced36"
+V4_CONTROL = "3de3274508752d9de830f77fb838d7a70005fad0"
+HYPE_PLAN = "9c73ba2c407d42a69aaf8909074285e44373ccc417008a644ad935f4f4d6af5a"
+V4_FILES = {"certificate", "establishedAsterOrders", "refreshCommit", "refreshLease", "routeSourceParity",
+            "sharedRiskAndPeers", "signedAsterAccount", "time37", "v4ExecutionTests"}
+COUNTERS = ("ordersSent", "cancelsSent", "positionChangesSent")
+LIVE_PROOF_MAX_AGE_MS = 15 * 60_000
+
+
+def immutable_bytes(path, mode=None):
+    gate.root_immutable(path, mode=mode)
+    gate.require(path.resolve() == path, "CAPACITY_ADMISSION_ARTIFACT_PATH_INVALID")
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as stream:
+        info = os.fstat(stream.fileno())
+        gate.require(stat.S_ISREG(info.st_mode) and info.st_uid == info.st_gid == 0
+                     and (info.st_mode & 0o222) == 0 and 0 < info.st_size <= 1_048_576,
+                     "CAPACITY_ADMISSION_ARTIFACT_UNTRUSTED")
+        return stream.read()
+
+
+def packet_directory(root, identifier):
+    path = root / identifier
+    gate.trusted_dir(root, 0o700)
+    gate.trusted_dir(path, 0o700)
+    gate.require(path.resolve() == path and path.parent == root, "CAPACITY_PACKET_DIRECTORY_INVALID")
+    return path
+
+
+def packet_files(directory, names):
+    return {name: immutable_bytes(directory / (name + ".json"), 0o400) for name in names}
+
+
+def verify_packet(expected, contents, names, label):
+    gate.require(isinstance(expected, dict) and names == expected.keys() == contents.keys(),
+                 "CAPACITY_PACKET_FILES_MISMATCH:" + label)
+    gate.require(all(gate.sha256(contents[name]) == expected[name] for name in names),
+                 "CAPACITY_PACKET_CONTENT_MISMATCH:" + label)
+
+
+def verify_receipt(record, identity):
+    gate.require(all(record.get(key) == value for key, value in identity.items())
+                 and record.get("ordersEnabled") is False
+                 and all(type(record.get(name)) is int and record[name] == 0 for name in COUNTERS),
+                 "CAPACITY_RECEIPT_MISMATCH:" + identity["status"])
+
+
+def verify_v4_window(times, commit, source, now):
+    gate.require(isinstance(times, list) and len(times) == 3 and all(type(t) is int for t in times)
+                 and now - LIVE_PROOF_MAX_AGE_MS <= times[0] < times[1] < times[2] <= now,
+                 "CAPACITY_V4_MONITOR_PROOF_INVALID")
+    observed = datetime.fromisoformat(commit["capturedAt"]).timestamp() * 1_000
+    gate.require(commit.get("sha") == source and commit.get("ordersEnabled") is False
+                 and commit.get("authorizesTrading") is False and times[-1] <= observed <= now
+                 and now - observed <= LIVE_PROOF_MAX_AGE_MS, "CAPACITY_V4_SIGNED_READ_STALE")
+
+
+def verify_six(root, run, bundle, bundle_hash, hold, now):
+    names = {row["runner"] for row in bundle["runners"]}
+    directory = packet_directory(root, f"{bundle_hash}-{run}")
+    files = packet_files(directory, names | {"receipt"})
+    receipt = json.loads(files.pop("receipt"))
+    verify_receipt(receipt, {"status": "ASTER_CAPACITY_PERMITS_PREPARED_WITHOUT_ACTIVATION",
+                            "bundlePlanSha256": bundle_hash, "approvalId": BUNDLE_GOAL, "runId": run,
+                            "globalHoldSha256": bundle["globalHoldSha256"], "livePermitsPublished": False})
+    hashes = receipt["documentsSha256"]
+    verify_packet(hashes, {name + ".json": raw for name, raw in files.items()},
+                  {name + ".json" for name in names}, "SIX")
+    old_expiries = six.prior_permission_expiry(bundle, now)
+    for row in bundle["runners"]:
+        name = row["runner"]
+        permit = gate.validate_runner_permit(
+            json.loads(files[name]), runner=name, source_sha=row["sourceSha"], plan_sha256=row["planSha256"],
+            scope=row["scope"], operation=row["operation"], approval_id=BUNDLE_GOAL, kill_switch=hold,
+            kill_switch_sha256=bundle["globalHoldSha256"], now_ms=now, bundle_plan_sha256=bundle_hash,
+        )
+        gate.require(permit["expiresAt"] <= old_expiries[name], "CAPACITY_PERMIT_EXCEEDS_PREDECESSOR:" + name)
+    return hashes
+
+
+def verify_v4(identifier, bundle, bundle_hash, now):
+    row = next(row for row in bundle["runners"] if row["runner"] == six.V4)
+    directory = packet_directory(V4_PROOFS, f"{row['sourceSha']}-{identifier}")
+    files = packet_files(directory, V4_FILES | {"receipt"})
+    receipt = json.loads(files.pop("receipt"))
+    binding = {"killSwitchSha256": bundle["globalHoldSha256"],
+               "bundlePlanSha256": bundle_hash, "runnerPlanSha256": row["planSha256"]}
+    verify_receipt(receipt, {"status": "V4_ISOLATED_TIME37_CERTIFICATES_PREPARED", "sourceSha": row["sourceSha"],
+                            "previousSourceSha": row["previousSourceSha"], "approvalSourceSha": V4_CONTROL,
+                            "issuancePlanSha256": V4_PLAN, "timeRoutes": 37, "scopedHold": binding,
+                            "liveCertificatePublished": False})
+    verify_packet(receipt["files"], files, V4_FILES, "V4")
+    commit, lease, certificate, time37 = (json.loads(files[name]) for name in ("refreshCommit", "refreshLease",
+                                                                              "certificate", "time37"))
+    verify_v4_window(receipt["monitorTimes"], commit, row["sourceSha"], now)
+    gate.require(certificate.get("approvedSha") == time37.get("approvedSha") == lease.get("approvedSha") == row["sourceSha"]
+                 and certificate.get("scopedHold") == lease.get("scopedHold") == binding
+                 and commit.get("planSha256") == lease.get("planSha256") == V4_PLAN
+                 and commit.get("leaseId") == lease.get("leaseId") and lease.get("signatureVerified") is True
+                 and lease.get("ordersEnabled") is False and lease["expiresAt"] * 1_000 > now
+                 and time37.get("routeCount") == 37, "CAPACITY_V4_AUTHORITY_BINDING_INVALID")
+    return receipt["files"]
+
+
+def verify_hype(run, source, v4_source, hold_hash, now):
+    directory = packet_directory(PRIVATE_CAPACITY_PERMITS, f"{source}-{run}")
+    files = packet_files(directory, {"hype-permit", "receipt"})
+    receipt, permit = (json.loads(files[key]) for key in ("receipt", "hype-permit"))
+    verify_receipt(receipt, {"status": "H48_CAPACITY_PERMIT_PREPARED_WITHOUT_ACTIVATION",
+                            "sourceSha": source, "companionV4Sha": v4_source, "planSha256": HYPE_PLAN,
+                            "approvalId": HYPE_GOAL, "runId": run, "killSwitchSha256": hold_hash,
+                            "orderPermitIssued": False})
+    permit_hash = gate.sha256(files["hype-permit"])
+    for suffix in (".plan.json", ".json"):
+        immutable_bytes(HYPE_AUTHORITY / (source + suffix), 0o444)
+    cert_hash = gate.sha256(immutable_bytes(HYPE_AUTHORITY / (source + ".json"), 0o444))
+    issuer = json.loads(immutable_bytes(HYPE_ISSUANCE / (source + ".json"), 0o444))
+    gate.require(permit_hash == receipt["permitSha256"] and issuer.get("certificateSha256") == cert_hash
+                 and permit.get("certificateSha256") == cert_hash and permit.get("approvedSha") == source
+                 and permit.get("planSha256") == HYPE_PLAN and permit.get("approvalId") == HYPE_GOAL
+                 and permit.get("schema") == "disdex-h48-stop8-scoped-order-permit/v1"
+                 and permit.get("scope") == "HYPE_TREND_LONG" and permit.get("operation") == "HYPE_STABLE4_H48_STOP8_LIVE"
+                 and permit.get("policy") == "H48_R4_RESIDENT_STOP8" and permit.get("killSwitchSha256") == hold_hash
+                 and permit.get("ordersEnabled") is True and permit["expiresAt"] == receipt["permitExpiresAt"]
+                 and permit["issuedAt"] <= now < permit["expiresAt"] <= permit["issuedAt"] + 86_400_000,
+                 "CAPACITY_HYPE_PERMIT_BINDING_INVALID")
+    return permit_hash
+
+
+def admit(inputs_raw, bundle_raw, six_run, v4_proof, hype_run):
+    inputs = json.loads(inputs_raw)
+    current = capacity.read_current(inputs)
+    bundle = six.check_plan(bundle_raw, inputs_raw, current)
+    bundle_hash = gate.sha256(bundle_raw)
+    hold, hold_raw, hold_hash = gate._read_hold_for_source(bundle["sourceSha"])
+    gate.require(hold_hash == bundle["globalHoldSha256"], "CAPACITY_ADMISSION_HOLD_CHANGED")
+    now = gate._now_ms()
+    six_hashes = verify_six(six.PREPARED_ROOT, six_run, bundle, bundle_hash, hold, now)
+    v4_hashes = verify_v4(v4_proof, bundle, bundle_hash, now)
+    hype_source = inputs["releases"]["hype"]["sha"]
+    hype_hash = verify_hype(hype_run, hype_source, bundle["sourceSha"], hold_hash, now)
+    runtime = capacity.preflight(inputs)
+    gate.require(gate._read_hold_for_source(bundle["sourceSha"])[1] == hold_raw
+                 and set(runtime["stagedSource"].values()) == {"VERIFIED"}, "CAPACITY_ADMISSION_CHANGED")
+    return {"status": "CAPACITY_SEVEN_RUNNER_READONLY_ADMISSION", "runners": runtime["currentScopes"],
+            "v4Proof": v4_proof, "bundlePlanSha256": bundle_hash, "sixPermitHashes": six_hashes,
+            "hypePermitHash": hype_hash, "v4EvidenceHashes": v4_hashes, "hypeSourceSha": hype_source,
+            "historyTimer": runtime["historyTimer"], "config": inputs["config"], "venueRead": runtime["venueReadOnly"],
+            "globalHoldSha256": hold_hash, "activationPerformed": False, "ordersEnabledByAdmission": False}
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--inputs", required=True, type=Path)
+    parser.add_argument("--bundle", required=True, type=Path)
+    parser.add_argument("--six-run", required=True)
+    parser.add_argument("--v4-proof", required=True)
+    parser.add_argument("--hype-run", required=True)
+    args = parser.parse_args()
+    gate.require(os.geteuid() == 0, "ROOT_REQUIRED")
+    gate.require(gate.RUN_ID_RE.fullmatch(args.six_run) and gate.RUN_ID_RE.fullmatch(args.hype_run)
+                 and re.fullmatch(r"[a-f0-9]{32}", args.v4_proof), "CAPACITY_ADMISSION_IDS_INVALID")
+    capacity.boot.trusted(gate.EXECUTION_LOCK)
+    with os.fdopen(os.open(gate.EXECUTION_LOCK, os.O_RDONLY | os.O_NOFOLLOW), "rb") as lock:
+        fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        result = admit(immutable_bytes(args.inputs, 0o444), immutable_bytes(args.bundle, 0o444),
+                       args.six_run, args.v4_proof, args.hype_run)
+        print(json.dumps(result, sort_keys=True), flush=True)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, RuntimeError, ValueError, TypeError, KeyError) as exc:
+        message = str(exc)
+        why = message if re.fullmatch(r"[A-Z][A-Z0-9_]+(?::[A-Za-z0-9_.@-]+)?", message) else type(exc).__name__
+        sys.exit("CAPACITY_ADMISSION_BLOCKED:" + why)

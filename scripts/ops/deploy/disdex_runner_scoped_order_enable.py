@@ -374,6 +374,7 @@ def validate_runner_permit(
     kill_switch: dict[str, Any],
     kill_switch_sha256: str,
     now_ms: int,
+    bundle_plan_sha256: str = BUNDLE_PLAN_SHA256,
 ) -> dict[str, Any]:
     spec = _runner_spec(runner)
     require(isinstance(value, dict), "PERMIT_NOT_OBJECT")
@@ -385,7 +386,8 @@ def validate_runner_permit(
     bundle = value.get("schema") == "disdex-runner-scoped-order-permit/v2"
     if bundle:
         fields.add("bundleActivationPlanSha256")
-        require(value.get("bundleActivationPlanSha256") == BUNDLE_PLAN_SHA256,
+        require(SHA256_RE.fullmatch(bundle_plan_sha256) is not None
+                and value.get("bundleActivationPlanSha256") == bundle_plan_sha256,
                 "PERMIT_BUNDLE_PLAN_INVALID")
     require(set(value) == fields, "PERMIT_FIELDS_INVALID")
     require(value.get("schema") in (PERMIT_SCHEMA, "disdex-runner-scoped-order-permit/v2")
