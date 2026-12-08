@@ -248,7 +248,8 @@ class Transition:
         gate.require(self.no_authority(), "CAPACITY_ROLLBACK_ENTRY_AUTHORITY_PRESENT")
         if (SYSTEMD / (self.new_refresh + ".timer")).exists():
             gate.systemctl("disable", "--now", self.new_refresh + ".timer")
-        gate.systemctl("stop", self.new_refresh + ".service")
+        if gate._service_property(self.new_refresh + ".service", "LoadState") != "not-found":
+            gate.systemctl("stop", self.new_refresh + ".service")
         for path, raw in reversed(self.installed):
             gate.require(immutable_bytes(path) == raw, "CAPACITY_ROLLBACK_CONFIG_CHANGED")
             path.unlink()
