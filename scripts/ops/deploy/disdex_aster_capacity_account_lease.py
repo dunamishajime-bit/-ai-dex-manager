@@ -15,7 +15,7 @@ LOCK_SHA256 = "210818dec8806f20770c5047e8205a626a10218b9f158ba206857fe3da169135"
 
 
 def lease_program(path, *, maximum_wait_ms=2500):
-    gate.require(type(maximum_wait_ms) is int and 2500 <= maximum_wait_ms <= 120000,
+    gate.require(type(maximum_wait_ms) is int and 2500 <= maximum_wait_ms <= 210000,
                  "CAPACITY_ACCOUNT_LEASE_WAIT_INVALID")
     return (
         r"""
@@ -121,5 +121,5 @@ def account_lease(predecessor_v4, run):
     immutable_bytes(release / LOCK_MODULE, 0o444, release_digest=LOCK_SHA256)
     tsx = gate._validate_tsx_runtime_for_release(release=release, tsx=release / "node_modules/.bin/tsx")
     return LeaseSession(["/usr/sbin/runuser", "--user", "deploy", "--", str(tsx),
-                         "--eval", lease_program(SHARED_LOCK, maximum_wait_ms=120000), run],
-                        cwd=release, acquire_timeout=125)
+                         "--eval", lease_program(SHARED_LOCK, maximum_wait_ms=210000), run],
+                        cwd=release, acquire_timeout=215)
