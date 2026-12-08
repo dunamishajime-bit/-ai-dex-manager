@@ -14,6 +14,7 @@ import disdex_aster_capacity_boot_plan as recovery
 import disdex_aster_capacity_cutover_preflight as capacity
 from disdex_aster_capacity_config_packet import immutable_bytes, publish_config_packet
 from disdex_aster_capacity_joint_approval import BUNDLE_GOAL, HYPE_GOAL
+from disdex_aster_capacity_lineage import verify_shared_predecessors
 import disdex_aster_capacity_permits as six
 from disdex_aster_capacity_unit_plan import build_next_pins, render_unit_layout
 from disdex_h48_stop8_permit_commit import PRIVATE_CAPACITY_PERMITS
@@ -188,6 +189,7 @@ def admit(inputs_raw, bundle_raw, six_run, v4_proof, hype_run, stage_config_run=
     gate.require(gate._read_hold_for_source(bundle["sourceSha"])[1] == hold_raw
                  and set(runtime["stagedSource"].values()) == {"VERIFIED"}, "CAPACITY_ADMISSION_CHANGED")
     targets, rendered, preserved = render_unit_layout(inputs, current, bundle, HYPE_PLAN)
+    verify_shared_predecessors(current, targets)
     capacity.boot.trusted(capacity.boot.PINS)
     _, pins_before = gate.read_json(capacity.boot.PINS)
     pins_after = build_next_pins(pins_before, current, targets)
@@ -214,6 +216,7 @@ def admit(inputs_raw, bundle_raw, six_run, v4_proof, hype_run, stage_config_run=
             "v4Proof": v4_proof, "bundlePlanSha256": bundle_hash, "sixPermitHashes": six_hashes,
             "hypePermitHash": hype_hash, "v4EvidenceHashes": v4_hashes, "hypeSourceSha": hype_source,
             "unitLayoutSha256": layout_hash, "targetUnits": targets,
+            "stateLineagePreflight": "V4_FET_IDLE_Q102_VERIFIED_WITHOUT_MIGRATION",
             "previousPinsSha256": layout["previousPinsSha256"], "successorPinsSha256": layout["successorPinsSha256"],
             "historyTimer": runtime["historyTimer"], "config": inputs["config"], "venueRead": runtime["venueReadOnly"],
             "globalHoldSha256": hold_hash, "activationPerformed": False, "ordersEnabledByAdmission": False, **packet}
