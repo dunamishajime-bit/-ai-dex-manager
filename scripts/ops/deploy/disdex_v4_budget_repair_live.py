@@ -313,7 +313,7 @@ class Repair:
             issued_at=now, expires_at=expiry)
         self.permit.update(schema=gate.BUNDLE_PERMIT_SCHEMA, bundleActivationPlanSha256=BUNDLE)
         publish_v4_documents(proof, v4_hashes, source=SOURCE)
-        gate._migrate_v4_execution_lineage_if_needed(source_sha=SOURCE, venue=self.signed_flat())
+        migrate_lineage(self.signed_flat)
         self.install(self.locations["permit_module"],
                      candidate_authority_source(SOURCE, "lib/runner-order-permit.ts"))
         self.install(self.locations["overlay_source"],
@@ -475,6 +475,32 @@ class Repair:
             gate.systemctl("enable", "--now", OLD_REFRESH + ".timer")
         self.confirm_safety()
         emit("V4_REPAIR_ROLLED_BACK", sourceSha=OLD, **COUNTERS)
+
+
+def migrate_lineage(signed_flat):
+    """Retry only a proven pre-write contention while V4 is quiescent."""
+    original = read_known_file(STATE, 1000)
+    for attempt in range(4):
+        gate.require(quiescent(OLD_UNIT) and quiescent(UNIT) and read_known_file(STATE, 1000) == original,
+                     "V4_REPAIR_LINEAGE_STATE_CHANGED")
+        venue = signed_flat()
+        try:
+            return gate._migrate_v4_execution_lineage_if_needed(source_sha=SOURCE, venue=venue)
+        except ValueError as error:
+            message = str(error).strip()
+            prefix = "V4_EXECUTION_LINEAGE_MIGRATION_FAILED:"
+            if not message.startswith(prefix):
+                raise
+            reason = message.removeprefix(prefix).strip()
+            transient = re.fullmatch(r"V4_ACTIVE_REBIND_ACCOUNT_LOCK_BUSY|ASTER_GLOBAL_RATE_BUDGET_LOCK_TIMEOUT|"
+                                     r"ASTER_GLOBAL_RATE_BUDGET_SATURATED:[0-9]{1,9}", reason)
+            if not transient or attempt == 3:
+                code = reason.split(":")[0]
+                if re.fullmatch(r"(?:V4_ACTIVE_REBIND|ASTER_GLOBAL_RATE_BUDGET)_[A-Z0-9_]{1,85}", code):
+                    raise ValueError(code) from None
+                raise
+            gate.require(read_known_file(STATE, 1000) == original, "V4_REPAIR_LINEAGE_STATE_CHANGED")
+            time.sleep(2 * (attempt + 1))
 
 
 def inspected_refresh_residue(path, expected):
