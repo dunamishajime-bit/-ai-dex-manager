@@ -47,8 +47,9 @@ class CutoverPreflightTests(unittest.TestCase):
     def test_staging_cannot_produce_a_live_enable_receipt(self):
         with patch.object(cutover, "read_current", return_value=self.previous), \
                 patch.object(cutover.boot, "verify_shared"), \
-                patch.object(cutover.boot, "verify_units", return_value={
-                    scope: {"ActiveState": "active", "SubState": "running", "MainPID": "7"}
+                patch.object(cutover.boot, "inspect_units", return_value={
+                    scope: {"ActiveState": "active", "SubState": "running", "MainPID": "7",
+                            "OrderPermitCurrent": scope != "HYPE_TREND_LONG"}
                     for scope in cutover.boot.TAGS
                 }), patch.object(cutover, "stage_status", return_value="VERIFIED"), \
                 patch.object(cutover, "verify_reservation_off"), patch.object(cutover, "verify_current_history"), \
@@ -58,8 +59,20 @@ class CutoverPreflightTests(unittest.TestCase):
         self.assertEqual(result["status"], "CAPACITY_READONLY_ASSESSMENT")
         self.assertEqual(result["nextReleasePermissions"], "NOT_VERIFIED")
         self.assertFalse(result["activationPerformed"])
+        self.assertFalse(result["existingHypePermitCurrent"])
         self.assertEqual(result["historyTimer"], "EXISTING_SOURCE_AND_TIMER_VERIFIED")
         cycles.assert_not_called()
+
+    def test_six_predecessor_permissions_must_be_current_to_prepare_replacements(self):
+        with patch.object(cutover, "read_current", return_value=self.previous), \
+                patch.object(cutover.boot, "verify_shared"), \
+                patch.object(cutover.boot, "inspect_units", return_value={
+                    scope: {"ActiveState": "active", "SubState": "running", "MainPID": "7",
+                            "OrderPermitCurrent": scope != "V52"}
+                    for scope in cutover.boot.TAGS
+                }):
+            with self.assertRaisesRegex(RuntimeError, "ORDER_AUTHORITY_NOT_CURRENT:V52"):
+                cutover.preflight(self.plan)
 
 
 if __name__ == "__main__":

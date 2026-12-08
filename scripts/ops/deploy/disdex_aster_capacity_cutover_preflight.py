@@ -35,6 +35,7 @@ HISTORY_PHASE_CONTENT = (
     "[Timer]\nOnBootSec=\nOnUnitActiveSec=\nOnCalendar=\nOnCalendar=*-*-* *:03/5:17 UTC\n"
     "AccuracySec=1s\nRandomizedDelaySec=10s\nPersistent=false\n"
 )
+HYPE = "HYPE_TREND_LONG"
 require = boot.require
 
 
@@ -132,9 +133,14 @@ def preflight(plan):
     current = read_current(plan)
     validate(plan, current)
     boot.verify_shared(current)
-    states = boot.verify_units(current)
+    states = boot.inspect_units(current)
     require(all(row["ActiveState"] == "active" and row["SubState"] == "running" and int(row["MainPID"]) > 0
                 for row in states.values()), "CAPACITY_CURRENT_RUNNER_NOT_ACTIVE")
+    # Only six predecessor permits back this private preparation. An expired
+    # HYPE permit remains visible here and still fails the strict boot/commit gate.
+    for scope, state in states.items():
+        if scope != HYPE:
+            require(state["OrderPermitCurrent"], "ORDER_AUTHORITY_NOT_CURRENT:" + scope)
     verify_reservation_off()
     verify_current_history(plan["historyTimer"])
     status = {name: stage_status(row) for name, row in plan["releases"].items()}
@@ -144,7 +150,8 @@ def preflight(plan):
         "status": "CAPACITY_READONLY_ASSESSMENT", "activationPerformed": False,
         "currentScopes": sorted(states), "stagedSource": status, "venueReadOnly": venue,
         "historyTimer": "EXISTING_SOURCE_AND_TIMER_VERIFIED",
-        "nextReleasePermissions": "NOT_VERIFIED", "globalHoldSha256": current["holdSha256"],
+        "nextReleasePermissions": "NOT_VERIFIED", "existingHypePermitCurrent": states[HYPE]["OrderPermitCurrent"],
+        "globalHoldSha256": current["holdSha256"],
     }
 
 

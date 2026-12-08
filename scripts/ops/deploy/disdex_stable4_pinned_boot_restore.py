@@ -100,7 +100,7 @@ def verify_shared(plan):
                 and int(unit["MainPID"]) > 0 and unit["WorkingDirectory"] == str(RELEASES / peer["sha"]),
                 "BOOT_SAFETY_PEER_NOT_READY")
 
-def verify_units(plan):
+def inspect_units(plan):
     trusted(PINS)
     pins = read_obj(PINS)["runners"]
     rows = plan["runners"]
@@ -134,10 +134,16 @@ def verify_units(plan):
         permit = read_obj(Path(permit_name))
         require(permit.get("approvedSha") == sha and permit.get("scope") == scope
                 and permit.get("ordersEnabled") is True and permit.get("killSwitchSha256") == plan["holdSha256"]
-                and isinstance(permit.get("expiresAt"), int) and permit["expiresAt"] > now() + 120_000,
-                "ORDER_AUTHORITY_NOT_CURRENT:" + scope)
+                and type(permit.get("expiresAt")) is int and permit["expiresAt"] > 0,
+                "ORDER_AUTHORITY_INVALID:" + scope)
         require(state["ActiveState"] in ("inactive", "active", "failed"), "SYSTEMD_STATE_UNSTABLE:" + scope)
-        states[scope] = state
+        states[scope] = {**state, "OrderPermitCurrent": permit["expiresAt"] > now() + 120_000}
+    return states
+
+def verify_units(plan):
+    states = inspect_units(plan)
+    for scope, state in states.items():
+        require(state["OrderPermitCurrent"], "ORDER_AUTHORITY_NOT_CURRENT:" + scope)
     return states
 
 def tick_at(row, pid, started):
