@@ -82,6 +82,20 @@ class IsolatedCertificationSessionTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "V4_ISOLATED_PROCESSES_STILL_ACTIVE"):
                 session.stop_temporary_units("isolated.service", "proof-broker.service")
 
+    def test_only_the_exact_budget_repair_accepts_a_failed_closed_predecessor(self):
+        current = "63e4c01df16e127647a73c8f11e20a4729bfd39c"
+        target = "5cfbf0fbc28879b6d53b8c3b51e5d8b8276bda0f"
+        unit = f"disdex-v12-v4@{current}.service"
+        values = {"ActiveState": "failed", "MainPID": "0", "Result": "exit-code", "ExecMainStatus": "2",
+                  "WorkingDirectory": str(session.RELEASES / current)}
+        with patch.object(session, "prop", side_effect=lambda _, key: values[key]):
+            self.assertEqual(session.predecessor_state(unit, current, target), ("failed", "0"))
+            with self.assertRaisesRegex(ValueError, "V4_ISOLATED_CURRENT_UNIT_MISMATCH"):
+                session.predecessor_state(unit, current, "c" * 40)
+            values["MainPID"] = "17"
+            with self.assertRaisesRegex(ValueError, "V4_ISOLATED_CURRENT_UNIT_MISMATCH"):
+                session.predecessor_state(unit, current, target)
+
     def test_recovery_does_not_stop_an_unrecognized_unit(self):
         path = Path("candidate.service.d") / "90-aster-isolated-certificate.conf"
         with patch.object(session.Path, "exists", return_value=True), \
