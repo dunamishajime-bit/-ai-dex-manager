@@ -1,0 +1,111 @@
+name: DisDex trade fill notifications
+
+on:
+  pull_request:
+    paths: &notification_paths
+      - '.github/workflows/disdex-trade-fill-notifications.yml'
+      - 'lib/trade-fill-notification.ts'
+      - 'lib/trade-fill-recovery*.ts'
+      - 'scripts/trade-fill-notification-consumer-selftest.mjs'
+      - 'scripts/ops/root/disdex-trade-fill-*.ts'
+      - 'scripts/ops/deploy/disdex_trade_fill_notifications_install.py'
+      - 'tests/*trade*fill*'
+      - 'config/trade-fill-recovery.production.json'
+      - 'tsconfig.trade-fill-notifications.json'
+  push:
+    branches: [master]
+    paths: *notification_paths
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Inspect production or apply the tested notification-only release
+        required: true
+        type: choice
+        options: [preflight, apply]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.event_name == 'workflow_dispatch' && 'disdex-unified-production' || format('trade-fill-notifications-check-{0}', github.ref) }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        node: ['20', '24']
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify standalone consumer cases
+        if: matrix.node == '24'
+        run: node --experimental-strip-types --test scripts/trade-fill-notification-consumer-selftest.mjs
+      - name: Verify notification behavior and production boundary
+        run: |
+          npx tsx --test tests/trade_fill_notification.test.ts tests/trade-fill-recovery.test.ts tests/trade-fill-recovery-worker.test.ts
+          npx tsc --noEmit -p tsconfig.trade-fill-notifications.json
+          python3 -B -m unittest discover -s tests -p test_disdex_trade_fill_notifications_install.py -v
+          git diff --check HEAD^ HEAD
+
+  deploy:
+    needs: check
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'dunamishajime-bit/-ai-dex-manager' &&
+      github.actor == 'dunamishajime-bit' && github.ref == 'refs/heads/master'
+    environment: disdex-production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Apply only the exact tested notification source
+        shell: bash
+        env:
+          MODE: ${{ inputs.mode }}
+          SSH_HOST: ${{ secrets.DISDEX_VPS_SSH_HOST }}
+          SSH_ROOT_KEY: ${{ secrets.DISDEX_VPS_ROOT_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.DISDEX_VPS_KNOWN_HOSTS }}
+          SSH_PORT: ${{ vars.DISDEX_VPS_SSH_PORT }}
+        run: |
+          set -Eeuo pipefail
+          [[ "$MODE" == preflight || "$MODE" == apply ]]
+          [[ "$GITHUB_RUN_ID" =~ ^[0-9]+$ && "$SSH_HOST" == professional-dismanager.net ]]
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          umask 077
+          work=$(mktemp -d "$RUNNER_TEMP/trade-fill-notifications.XXXXXXXX")
+          trap 'rm -f -- "$work/key" "$work/known_hosts"' EXIT
+          printf '%s\n' "$SSH_ROOT_KEY" | tr -d '\r' > "$work/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" | tr -d '\r' > "$work/known_hosts"
+          port=${SSH_PORT:-22}
+          [[ "$port" =~ ^[0-9]{1,5}$ ]]
+          ssh_opts=(-i "$work/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$work/known_hosts" -o ConnectTimeout=12 -o ServerAliveInterval=15 -o ServerAliveCountMax=3)
+          host="root@$SSH_HOST"
+          installer=scripts/ops/deploy/disdex_trade_fill_notifications_install.py
+          if [[ "$MODE" == preflight ]]; then
+            ssh -T "${ssh_opts[@]}" -p "$port" "$host" \
+              "/usr/bin/python3 -B - --mode preflight --source-sha '$GITHUB_SHA'" < "$installer"
+            exit 0
+          fi
+          git archive --format=tar.gz --output="$work/runtime.tgz" "$GITHUB_SHA" \
+            lib package.json package-lock.json tsconfig.json tsconfig.trade-fill-notifications.json \
+            config/trade-fill-recovery.production.json scripts/ops/root/disdex-trade-fill-notifier.ts \
+            scripts/ops/root/disdex-trade-fill-recovery.ts "$installer"
+          archive_digest=$(sha256sum "$work/runtime.tgz" | cut -d ' ' -f 1)
+          stage="/var/lib/disdex/unified-deploy/trade-fill-notifications/$GITHUB_RUN_ID"
+          ssh -T "${ssh_opts[@]}" -p "$port" "$host" \
+            "test ! -e '$stage' && install -d -o root -g root -m 0700 '$stage'"
+          scp "${ssh_opts[@]}" -P "$port" "$work/runtime.tgz" "$host:$stage/runtime.tgz"
+          ssh -T "${ssh_opts[@]}" -p "$port" "$host" \
+            "/usr/bin/python3 -B - --mode apply --source-sha '$GITHUB_SHA' --stage '$stage' --archive-sha256 '$archive_digest'" < "$installer"
