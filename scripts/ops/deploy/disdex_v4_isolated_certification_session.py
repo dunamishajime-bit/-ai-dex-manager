@@ -108,7 +108,43 @@ def is_quiescent(unit):
             and prop(unit, "MainPID") == "0" and not prop(unit, "DropInPaths"))
 
 
+def stop_temporary_units(unit, broker):
+    ctl("stop", unit, broker, timeout=90)
+    require(all(prop(name, "MainPID") == "0" and prop(name, "ActiveState") in {"inactive", "failed"}
+                for name in (unit, broker)), "V4_ISOLATED_PROCESSES_STILL_ACTIVE")
+
+
+def remove_private_state(state, deploy_uid):
+    info = state.lstat()
+    require(state.resolve() == state and stat.S_ISDIR(info.st_mode)
+            and info.st_uid == deploy_uid and not info.st_mode & 0o022, "V4_ISOLATED_STATE_CHANGED")
+    shutil.rmtree(state)
+
+
+def recover_temporary_session(unit, broker, state, path, dropin, templates, deploy_uid):
+    """Remove only the complete, exact residue of the previous isolated run."""
+    candidates = [state, path.parent, *templates]
+    if not any(candidate.exists() or candidate.is_symlink() for candidate in candidates):
+        return
+    root_dir(path.parent)
+    require(set(path.parent.iterdir()) == {path} and root_file(path) == dropin
+            and all(root_file(template) == raw for template, raw in templates.items()),
+            "V4_ISOLATED_UNRECOGNIZED_RESIDUE")
+    require(all(prop(name, "FragmentPath") == str(UNIT_RUNTIME / name) for name in (unit, broker))
+            and prop(unit, "DropInPaths") == str(path) and not prop(broker, "DropInPaths"),
+            "V4_ISOLATED_RESIDUE_UNIT_MISMATCH")
+    stop_temporary_units(unit, broker)
+    remove_private_state(state, deploy_uid)
+    for template in templates:
+        template.unlink()
+    path.unlink()
+    path.parent.rmdir()
+    ctl("daemon-reload")
+
+
 def run_session(packet, target, control, token):
+    import pwd
+
     plan_raw = root_file(packet / "plan.json")
     plan = json.loads(plan_raw)
     bundle_raw = root_file(packet / "bundle-plan.json")
@@ -152,7 +188,6 @@ def run_session(packet, target, control, token):
     root_file(packet / "disdex-v4-scoped-hold-preflight.cjs")
     unit, state, dropin = monitor_dropin(target)
     broker = f"disdex-v4-rate-budget-broker@{target}.service"
-    require(all(is_quiescent(name) for name in (unit, broker)), "V4_ISOLATED_UNIT_ALREADY_ACTIVE")
     templates = {
         UNIT_RUNTIME / unit: root_file(release / "deploy/systemd/disdex-v12-v4-monitor@.service"),
         UNIT_RUNTIME / broker: root_file(release / "ops/systemd/disdex-v4-rate-budget-broker@.service"),
@@ -160,20 +195,19 @@ def run_session(packet, target, control, token):
     require(sha(templates[UNIT_RUNTIME / unit]) == MONITOR_TEMPLATE
             and sha(templates[UNIT_RUNTIME / broker]) == BROKER_TEMPLATE, "V4_ISOLATED_TEMPLATE_CHANGED")
     root_dir(UNIT_RUNTIME)
-    require(not state.exists() and not state.is_symlink() and STATE_ROOT.resolve() == STATE_ROOT,
-            "V4_ISOLATED_STATE_ALREADY_EXISTS")
+    require(STATE_ROOT.resolve() == STATE_ROOT, "V4_ISOLATED_STATE_CHANGED")
+    deploy = pwd.getpwnam("deploy")
     dropdir = UNIT_RUNTIME / (unit + ".d")
-    dropdir.mkdir(mode=0o755)
     path = dropdir / "90-aster-isolated-certificate.conf"
+    recover_temporary_session(unit, broker, state, path, dropin, templates, deploy.pw_uid)
+    require(all(is_quiescent(name) for name in (unit, broker)), "V4_ISOLATED_UNIT_ALREADY_ACTIVE")
+    dropdir.mkdir(mode=0o755)
     token_path = packet / "owner.token"
     started = False
     state_created = False
     token_created = False
     installed = []
     try:
-        import pwd
-
-        deploy = pwd.getpwnam("deploy")
         with os.fdopen(os.open(token_path, os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_WRONLY, 0o600), "wb") as f:
             token_created = True
             f.write(token)
@@ -213,8 +247,7 @@ def run_session(packet, target, control, token):
         if token_created:
             token_path.unlink()
         if started:
-            ctl("stop", unit)
-            ctl("stop", broker)
+            stop_temporary_units(unit, broker)
         for template in installed:
             require(root_file(template) == templates[template], "V4_ISOLATED_TEMPLATE_CHANGED")
             template.unlink()
@@ -222,8 +255,7 @@ def run_session(packet, target, control, token):
         dropdir.rmdir()
         ctl("daemon-reload")
         if state_created:
-            require(state.resolve() == state, "V4_ISOLATED_STATE_CHANGED")
-            shutil.rmtree(state)
+            remove_private_state(state, deploy.pw_uid)
     require(prop(old,"MainPID") == pid and root_file(old_permit) == permit_raw and root_file(OLD_CERT) == cert_raw
             and root_file(HOLD,(0,1000)) == hold_raw, "V4_ISOLATED_CURRENT_AUTHORITY_CHANGED")
     return receipt

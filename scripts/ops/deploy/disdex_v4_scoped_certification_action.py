@@ -284,7 +284,7 @@ def main(env):
             token = check(result.get("token"), r"[A-Za-z0-9+/]{1,16382}={0,2}", "OWNER_TOKEN_INVALID")
             if isolated:
                 response = remote(["python3", "-B", packet + "/disdex_v4_isolated_certification_session.py",
-                                   packet_id, runtime, control], token.encode("ascii"), capture=True, timeout=375)
+                                   packet_id, runtime, control], token.encode("ascii"), capture=True, timeout=480)
                 receipt = json.loads(response.stdout)
                 require(receipt.get("status") == "V4_ISOLATED_TIME37_CERTIFICATES_PREPARED"
                         and receipt.get("sourceSha") == runtime and receipt.get("approvalSourceSha") == control

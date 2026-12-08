@@ -59,6 +59,28 @@ class IsolatedCertificationSessionTests(unittest.TestCase):
                 with patch.object(session, "prop", side_effect=lambda _unit, key: props[key]):
                     self.assertEqual(session.is_quiescent(unit), expected)
 
+    def test_cleanup_waits_past_systemd_stop_timeout_and_checks_both_pids(self):
+        with patch.object(session, "ctl") as ctl, \
+             patch.object(session, "prop", side_effect=lambda _unit, key:
+                          "0" if key == "MainPID" else "failed"):
+            session.stop_temporary_units("isolated.service", "proof-broker.service")
+        ctl.assert_called_once_with("stop", "isolated.service", "proof-broker.service", timeout=90)
+
+    def test_cleanup_refuses_to_remove_files_when_any_process_remains(self):
+        with patch.object(session, "ctl"), patch.object(session, "prop", return_value="313"):
+            with self.assertRaisesRegex(ValueError, "V4_ISOLATED_PROCESSES_STILL_ACTIVE"):
+                session.stop_temporary_units("isolated.service", "proof-broker.service")
+
+    def test_recovery_does_not_stop_an_unrecognized_unit(self):
+        path = Path("candidate.service.d") / "90-aster-isolated-certificate.conf"
+        with patch.object(session.Path, "exists", return_value=True), \
+             patch.object(session.Path, "iterdir", return_value=iter([path, path.with_suffix(".unexpected")])), \
+             patch.object(session, "root_dir"), patch.object(session, "stop_temporary_units") as stop:
+            with self.assertRaisesRegex(ValueError, "V4_ISOLATED_UNRECOGNIZED_RESIDUE"):
+                session.recover_temporary_session("isolated.service", "broker.service",
+                                                  Path("sandbox"), path, b"reviewed", {}, 1000)
+        stop.assert_not_called()
+
     def test_no_runtime_path_override_from_the_plan(self):
         for invalid in ["c"*39, "c"*40+"\n", "c"*39+"/", "C"*40]:
             with self.assertRaisesRegex(ValueError, "V4_ISOLATED_SHA_INVALID"):
