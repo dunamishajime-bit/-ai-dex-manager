@@ -23,6 +23,10 @@ export function hasFreshV4SharedAccountLedger(doc:V4ExecutionDocument,now:number
  return typeof capturedAt==="number"&&Number.isFinite(capturedAt)&&capturedAt>0&&
   capturedAt<=mark.ts&&capturedAt<=now&&now-capturedAt<=V4_SIGNED_ACCOUNT_MAX_AGE_MS;
 }
+export function v4SharedReservationHeld(state:V4ExecutionDocument["state"]):boolean{
+ return Boolean(state.initial.holdProtected||state.executionReview||
+  state.maxDrawdown>V12_V4_MAXIMUM_DRAWDOWN+1e-12);
+}
 const active=(x:PendingExposureEntry)=>x.status!=="RELEASED";
 function bucket(symbol:string,side:string,crypto:boolean){return [symbol,side,crypto?"CRYPTO":"STOCK"].join("|");}
 // One complete registry read/write transaction at a time for a held account lease.
@@ -71,7 +75,7 @@ export class V4SharedReservations{
     leg.status!=="PENDING_ENTRY"||leg.qty!==0||command.symbol!==leg.candidate.symbol||command.positionSide!==leg.candidate.effectiveSide||
     Math.abs(command.quantity-leg.requestedQty)>1e-12||command.signalTs!==leg.entryTs)throw Error("V4_SHARED_RESERVATION_COMMAND_CONFLICT");
   if(!hasFreshV4SharedAccountLedger(doc,now))throw Error("FRESH_SHARED_ACCOUNT_LEDGER_REQUIRED");
-  if(doc.state.initial.holdProtected||doc.state.executionReview||doc.state.maxDrawdown>V12_V4_MAXIMUM_DRAWDOWN+1e-12)throw Error("V4_SHARED_RESERVATION_HOLD");
+  if(v4SharedReservationHeld(doc.state))throw Error("V4_SHARED_RESERVATION_HOLD");
   const registry=await readPendingExposureRegistry(this.path);
   if(registry.accountScope!=="ASTER_FUTURES")throw Error("V4_SHARED_ACCOUNT_SCOPE_CONFLICT");
   const peers=new Map<string,number>(),covered=new Map<string,number>();

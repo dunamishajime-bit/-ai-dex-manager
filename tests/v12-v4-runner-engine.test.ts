@@ -373,7 +373,10 @@ test("mock Aster dispatch reaches signed entry fill, STOP, and shared reservatio
  }finally{rmSync(dir,{recursive:true,force:true});}
 });
 
-async function protectionRecoveryHarness(mode:"UNKNOWN_STOP_ACK"|"PARTIAL_GROWTH"){
+async function protectionRecoveryHarness(
+ mode:"UNKNOWN_STOP_ACK"|"PARTIAL_GROWTH",
+ ledgerDelay?:{beforeSizingMs:number; refreshedBalance:number;refreshError?:Error},
+){
  const fixture=(await import("./fixtures/v12-v4-native-route-20261009.json")).default;
  const {adaptProductionCandidates}=await import("../lib/v12-v4-production-features");
  const candidate=adaptProductionCandidates({...fixture,source:{...fixture.source,side:"SHORT",sourceEngine:"buildV12Signals"}}).candidates[0];
@@ -384,6 +387,7 @@ async function protectionRecoveryHarness(mode:"UNKNOWN_STOP_ACK"|"PARTIAL_GROWTH
  const lock=new FileAccountOrderLock(join(dir,"account.lock"),120000,join(dir,"pending.json"));
  const orders=new Map<string,any>(),fills:any[]=[];
  let entrySends=0,stopSends=0,cancels=0,positionQty=0,firstStop=true,decisionFailure:Error|undefined;
+ let balance=1000,signedBalanceReads=0,delayed=false;
  const adapter:any={
   client:{getOrder:async(_s:string,cid:string)=>orders.get(cid)},
   executor:{},
@@ -410,7 +414,11 @@ async function protectionRecoveryHarness(mode:"UNKNOWN_STOP_ACK"|"PARTIAL_GROWTH
   executeExit:async()=>{throw Error("UNEXPECTED_EXIT")},
  };
  const client:any={
-  getBalances:async()=>[{asset:"USDT",balance:"1000",availableBalance:"1000"}],
+  getBalances:async()=>{
+   signedBalanceReads++;
+   if(delayed&&ledgerDelay?.refreshError)throw ledgerDelay.refreshError;
+   return [{asset:"USDT",balance:String(balance),availableBalance:String(balance)}];
+  },
   getPositions:async()=>positionQty?[{symbol:candidate.symbol,positionAmt:String(positionQty),markPrice:"100",unRealizedProfit:"0"}]:[],
   getOpenOrders:async()=>[...orders.values()].filter(o=>o.status==="NEW"),
   getUserTrades:async()=>fills,
@@ -428,14 +436,89 @@ async function protectionRecoveryHarness(mode:"UNKNOWN_STOP_ACK"|"PARTIAL_GROWTH
   assertAuthority:async()=>{},assertEntrySafety:async()=>{},assertSourceParity:async()=>{},
   requiredResidentStop:async({entryPrice}:any)=>candidate.effectiveSide==="LONG"?entryPrice*.92:entryPrice*1.08,
   quantityNormalizer:{normalizeMarketQuantity:async(_s:string,q:number,p:number)=>({quantity:q,notional:q*p})} as any,
-  referencePrice:async()=>100,minimumVenueOrderNotional:async()=>5,now:()=>time,
+  referencePrice:async()=>{
+   if(ledgerDelay&&!delayed){
+    delayed=true;
+    time+=ledgerDelay.beforeSizingMs;
+    balance=ledgerDelay.refreshedBalance;
+   }
+   return 100;
+  },
+  minimumVenueOrderNotional:async()=>5,now:()=>time,
  });
  return {dir,store,engine,orders,fills,candidate,
   get time(){return time},set time(v:number){time=v},
   failDecision(error:Error){decisionFailure=error},
   get entrySends(){return entrySends},get stopSends(){return stopSends},get cancels(){return cancels},
+  get signedBalanceReads(){return signedBalanceReads},
   get positionQty(){return positionQty},set positionQty(v:number){positionQty=v}};
 }
+
+test("V4 admits a signed account mark exactly 180 seconds old",async()=>{
+ const h=await protectionRecoveryHarness("PARTIAL_GROWTH",{beforeSizingMs:180_000,refreshedBalance:800});
+ try{
+  const result=await h.engine.tick();
+  assert.equal(result.status,"submitted",result.reason);
+  assert.equal(h.signedBalanceReads,2);
+  assert.equal(h.store.read().state.equityUsd,1000);
+  assert.equal(h.entrySends,1);
+  assert.equal(h.stopSends,1);
+ }finally{rmSync(h.dir,{recursive:true,force:true});}
+});
+
+test("V4 refreshes a signed ledger older than 180 seconds before building and dispatching the entry",async()=>{
+ const h=await protectionRecoveryHarness("PARTIAL_GROWTH",{beforeSizingMs:180_001,refreshedBalance:800});
+ try{
+  const result=await h.engine.tick();
+  assert.equal(result.status,"submitted",result.reason);
+  const doc=h.store.read();
+  const entry=Object.values(doc.intents).find(i=>i.action==="ENTRY");
+  assert.equal(h.entrySends,1);
+  assert.equal(h.stopSends,1);
+  assert.ok(h.signedBalanceReads>=2);
+  assert.equal(doc.state.equityUsd,800);
+  assert.ok(entry);
+  assert.equal(Number(h.orders.get(entry.clientOrderId)?.origQty),800*h.candidate.requestedGross/100);
+ }finally{rmSync(h.dir,{recursive:true,force:true});}
+});
+
+test("V4 rechecks the DD limit against the fresh ledger before any entry intent or order",async()=>{
+ const h=await protectionRecoveryHarness("PARTIAL_GROWTH",{beforeSizingMs:189_321,refreshedBalance:650});
+ try{
+  const result=await h.engine.tick();
+  assert.equal(result.status,"blocked");
+  assert.equal(result.reason,"V4_ENTRY_ADMISSION_HOLD:V4_SHARED_RESERVATION_HOLD");
+  assert.equal(h.store.read().state.equityUsd,650);
+  assert.ok(h.store.read().state.maxDrawdown>0.30);
+  assert.equal(h.entrySends,0);
+  assert.equal(h.stopSends,0);
+  assert.deepEqual(h.store.read().intents,{});
+ }finally{rmSync(h.dir,{recursive:true,force:true});}
+});
+
+test("V4 never creates an entry intent if the signed refresh fails",async()=>{
+ const h=await protectionRecoveryHarness("PARTIAL_GROWTH",{
+  beforeSizingMs:180_001,refreshedBalance:800,refreshError:new Error("signed account read failed"),
+ });
+ try{
+  await assert.rejects(h.engine.tick(),/signed account read failed/);
+  assert.equal(h.entrySends,0);
+  assert.equal(h.stopSends,0);
+  assert.equal(h.cancels,0);
+  assert.deepEqual(h.store.read().intents,{});
+ }finally{rmSync(h.dir,{recursive:true,force:true});}
+});
+
+test("V4 skips an expired signal after refreshing the signed ledger",async()=>{
+ const h=await protectionRecoveryHarness("PARTIAL_GROWTH",{beforeSizingMs:15*60_000,refreshedBalance:800});
+ try{
+  const result=await h.engine.tick();
+  assert.equal(result.reason,"NO_FRESH_NON_DUPLICATE_CANDIDATE");
+  assert.equal(h.entrySends,0);
+  assert.equal(h.stopSends,0);
+  assert.deepEqual(h.store.read().intents,{});
+ }finally{rmSync(h.dir,{recursive:true,force:true});}
+});
 
 test("in-lease decision read keeps a protected non-flat store BLOCKED on rate saturation",async()=>{
  const h=await protectionRecoveryHarness("PARTIAL_GROWTH");
