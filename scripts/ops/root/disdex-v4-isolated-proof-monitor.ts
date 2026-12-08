@@ -1,0 +1,41 @@
+/** Identity and freshness checks for a read-only V4 certificate rehearsal. */
+const shaPattern = /^[a-f0-9]{40}$/;
+const pidPattern = /^[1-9][0-9]*$/;
+const fail = (reason:string):never => { throw Error(`V4_SCOPED_ROOT_PREFLIGHT_${reason}`); };
+
+export function bindV4IsolatedMonitor(input:{
+  current:string;next:string;active:readonly string[];pid:string;oldPid:string;cmdline:readonly string[];
+  env:Readonly<Record<string,string|undefined>>;
+}) {
+  const {current,next,active,pid,oldPid,cmdline,env} = input;
+  if (!shaPattern.test(current) || !shaPattern.test(next) || current === next) fail("ISOLATED_MONITOR_SHA");
+  const unit = `disdex-v12-v4-monitor@${next}.service`;
+  const oldUnit = `disdex-v12-v4@${current}.service`;
+  const root = `/var/lib/disdex/v12-v4/monitor/certificate-proof-${next}`;
+  const release = `/home/deploy/disdex-trading/releases/${next}`;
+  if (active.length !== 2 || !active.includes(unit) || !active.includes(oldUnit)
+      || !pidPattern.test(pid) || !pidPattern.test(oldPid) || pid === oldPid) fail("ISOLATED_PROCESS_SET");
+  if (cmdline.length !== 4 || cmdline[0] !== "/usr/bin/node" || !cmdline[1].endsWith("/tsx/dist/cli.mjs")
+      || cmdline[2] !== "scripts/v12-v4-monitor-only-runner.ts" || cmdline[3] !== "--daemon"
+      || env.V12_V4_ORDERS_ENABLED !== "false" || env.V12_V4_OPERATION_MODE !== "MONITOR_ONLY"
+      || env.DISDEX_RELEASE_SHA !== next || env.DISDEX_RUNTIME_COMMIT_SHA !== next || env.DISDEX_RELEASE_ROOT !== release
+      || env.DISDEX_RUNNER_TICK_HEARTBEAT_ROOT !== root || env.V12_V4_MONITOR_HEALTH_STATE_PATH !== root+"/heartbeat.json")
+    fail("ISOLATED_MONITOR_CONTRACT");
+  return {unit,oldUnit,root,release,runtimeSha:next,pid,oldPid,tickPath:root+"/ticks/v12-v4-monitor.json"};
+}
+
+export function assessV4ProofTick(raw:unknown, anchor:ReturnType<typeof bindV4IsolatedMonitor>,
+  processStarted:number, previous:number, now:number):number|null {
+  const tick = raw as Record<string,unknown> | null;
+  if (!tick || tick.schema !== "disdex-runner-tick/v1" || tick.runnerId !== "V12_V4_MONITOR"
+      || tick.runtimeSha !== anchor.runtimeSha || tick.expectedSha !== anchor.runtimeSha
+      || tick.serviceUnit !== anchor.unit || tick.workingDirectory !== anchor.release || String(tick.mainPid) !== anchor.pid
+      || tick.newOrdersAllowed !== false || tick.ordersSent !== 0 || tick.cancelsSent !== 0 || tick.positionChangesSent !== 0)
+    return null;
+  const {tickStartedAt:begin,tickCompletedAt:end} = tick;
+  if (typeof begin !== "number" || typeof end !== "number" || !Number.isSafeInteger(begin) || !Number.isSafeInteger(end)
+      || begin < processStarted || end < begin || end <= previous || end > now || now-end > 150_000) return null;
+  if (tick.status !== "observing" && !(tick.status === "blocked" && typeof tick.reason === "string"
+      && tick.reason.startsWith("SHARED_KILL_SWITCH_ACTIVE:"))) return null;
+  return end;
+}

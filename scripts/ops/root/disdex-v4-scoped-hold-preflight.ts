@@ -2,7 +2,7 @@
 import {execFileSync} from "node:child_process";
 import {createHash,randomUUID} from "node:crypto";
 import {constants} from "node:fs";
-import {lstat,open,readFile,realpath,rename,unlink} from "node:fs/promises";
+import {lstat,mkdir,mkdtemp,open,readFile,realpath,rename,rm,unlink} from "node:fs/promises";
 import {dirname,join,resolve} from "node:path";
 import {pathToFileURL} from "node:url";
 import {AsterV3Client} from "../../../lib/aster-v3-client";
@@ -15,6 +15,7 @@ import {V4_REFRESH_COMMIT_PATH} from "../../../lib/v12-v4-refresh-commit";
 import {readV4TimeStopApproval,v4TimeStopApprovalPathForSha} from "../../../lib/v12-v4-time-stop-approval";
 import {runnerOrderPermitPath,RUNNER_ORDER_PERMIT_ROOT} from "../../../lib/runner-order-permit";
 import {commitV4ScopedProofs,V4_SCOPED_PUBLICATION_KEYS,type V4ScopedPublicationKey} from "../../../lib/v12-v4-scoped-hold-publication";
+import {assessV4ProofTick,bindV4IsolatedMonitor} from "./disdex-v4-isolated-proof-monitor";
 
 const TRANSACTIONS = "/var/lib/disdex/unified-deploy/v4-scoped-hold/transactions";
 const OWNER_KEY = "/var/lib/disdex/unified-deploy/owner-approval-public.pem";
@@ -67,6 +68,51 @@ async function monitorIdentity(sha:string,release:string) {
   return {unit,pid,gid,env};
 }
 
+async function isolatedMonitorIdentity(sha:string,release:string,previous:string) {
+  if (!/^[a-f0-9]{40}$/.test(previous) || previous === sha) return fail("ISOLATED_MONITOR_SHA");
+  const unit=`disdex-v12-v4-monitor@${sha}.service`, old=`disdex-v12-v4@${previous}.service`;
+  const active=systemctl("list-units","--type=service","--state=active,activating,reloading",
+    "--plain","--no-legend","disdex-v12-v4*.service").split(/\r?\n/).filter(Boolean).map(row=>row.split(/\s+/)[0]);
+  if (systemctl("show",unit,"--property=ActiveState","--value") !== "active"
+      || systemctl("show",old,"--property=ActiveState","--value") !== "active"
+      || systemctl("show",unit,"--property=WorkingDirectory","--value") !== release
+      || systemctl("show",old,"--property=WorkingDirectory","--value") !== `/home/deploy/disdex-trading/releases/${previous}`)
+    return fail("ISOLATED_MONITOR_UNIT_IDENTITY");
+  const pid=systemctl("show",unit,"--property=MainPID","--value");
+  const oldPid=systemctl("show",old,"--property=MainPID","--value");
+  if (![pid,oldPid].every(value=>/^[1-9][0-9]*$/.test(value))) return fail("ISOLATED_PROCESS_SET");
+  const cmdline=(await readFile(`/proc/${pid}/cmdline`,"utf8")).split("\0").filter(Boolean);
+  const env=Object.fromEntries((await readFile(`/proc/${pid}/environ`,"utf8")).split("\0").filter(row=>row.includes("="))
+    .map(row=>[row.slice(0,row.indexOf("=")),row.slice(row.indexOf("=")+1)]));
+  const status=await readFile(`/proc/${pid}/status`,"utf8");
+  const gid=Number(status.match(/^Gid:\s+\d+\s+(\d+)/m)?.[1]);
+  const uid=Number(status.match(/^Uid:\s+\d+\s+(\d+)/m)?.[1]);
+  if (!Number.isSafeInteger(gid) || gid <= 0 || !Number.isSafeInteger(uid) || uid <= 0) return fail("ISOLATED_MONITOR_USER");
+  return {...bindV4IsolatedMonitor({current:previous,next:sha,active,pid,oldPid,cmdline,env}),gid,uid,env};
+}
+
+async function collectIsolatedMonitorProof(anchor:Awaited<ReturnType<typeof isolatedMonitorIdentity>>,
+  current:()=>Promise<void>, deadline:number) {
+  const started=Date.now(), times:number[]=[];
+  while (Date.now()+15_000 < deadline) {
+    await current();
+    try {
+      if (await realpath(anchor.tickPath) !== anchor.tickPath) return fail("ISOLATED_TICK_PATH");
+      const handle=await open(anchor.tickPath,constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK);
+      try {
+        const info=await handle.stat();
+        if (!info.isFile() || info.uid !== anchor.uid || (info.mode & 0o022) !== 0 || info.size < 1 || info.size > 32768)
+          return fail("ISOLATED_TICK_FILE");
+        const tick=assessV4ProofTick(JSON.parse(await handle.readFile("utf8")),anchor,started,times.at(-1)??0,Date.now());
+        if (tick !== null) times.push(tick);
+      } finally { await handle.close(); }
+    } catch(error) { if (!missing(error)) throw error; }
+    if (times.length === 3) return times;
+    await new Promise<void>(done=>setTimeout(done,3000));
+  }
+  return fail("ISOLATED_MONITOR_THREE_TICKS_REQUIRED");
+}
+
 async function syncDirectory(path:string) {
   const directory = await open(path,constants.O_RDONLY|constants.O_DIRECTORY);
   try { await directory.sync(); } finally { await directory.close(); }
@@ -96,7 +142,8 @@ async function main() {
   if (process.getuid?.() !== 0 || process.argv.length !== 6) fail("ROOT_AND_EXACT_ARGS_REQUIRED");
   const [mode,sourceSha,approvalSourceSha,requestId] = process.argv.slice(2);
   const publish = mode === "--publish-certificates";
-  if (!publish && mode !== "--preflight-readonly") fail("MODE");
+  const isolated = mode === "--prepare-isolated-certificates";
+  if (!publish && !isolated && mode !== "--preflight-readonly") fail("MODE");
   if (![sourceSha,approvalSourceSha].every(sha => /^[a-f0-9]{40}$/.test(sha))
       || !/^[a-f0-9]{32}$/.test(requestId)) fail("IDENTITY");
   const packet = join(TRANSACTIONS,requestId);
@@ -126,7 +173,21 @@ async function main() {
   for (const [name,path] of Object.entries(RUNTIME_PATHS)) {
     if (process.env[name] && process.env[name] !== path) fail("SHARED_RUNTIME_PATH");
   }
-  const monitor = await monitorIdentity(sourceSha,release);
+  const bundle=JSON.parse(bundleBytes.toString("utf8"));
+  const previous=bundle.runners.find((row:{runner:string})=>row.runner==="V12_V4").previousSourceSha as string;
+  if (isolated && (bundle.preparationOnly !== true || !issuance.previousSha256
+      || Object.values(issuance.previousSha256).some(digest=>digest !== null))) fail("ISOLATED_PLAN_REQUIRED");
+  const anchor=isolated ? await isolatedMonitorIdentity(sourceSha,release,previous) : undefined;
+  const monitor=anchor ?? await monitorIdentity(sourceSha,release);
+  const assertMonitorCurrent = async () => {
+    if (anchor) {
+      const observed=await isolatedMonitorIdentity(sourceSha,release,previous);
+      if (observed.pid !== anchor.pid || observed.oldPid !== anchor.oldPid) fail("ISOLATED_PROCESS_CHANGED");
+      if (Date.now() >= issuance.lease.approvalExpiresAt*1000) fail("TOKEN_EXPIRED");
+      await readV4ScopedHoldBytes(binding);
+    }
+  };
+  const times=anchor ? await collectIsolatedMonitorProof(anchor,assertMonitorCurrent,issuance.lease.approvalExpiresAt*1000) : [];
   const {env} = monitor;
   refresh.assertV4RefreshRateBudget(env.DISDEX_ASTER_GLOBAL_RATE_BUDGET_PATH,env.DISDEX_ASTER_RATE_BUDGET_PROXY_SOCKET,sourceSha);
   // Aster's shared rate budget reads these two service settings from the process.
@@ -151,6 +212,45 @@ async function main() {
       leaseId:issuance.lease.leaseId,planSha256:issuance.lease.planSha256,leaseApprovedAt:issuance.lease.approvedAt,
       leaseExpiresAt:issuance.lease.expiresAt,evidenceSha256,evidencePayloads};
     const certificate = issuance.buildCertificate(commit,await readV4ScopedHoldBytes(binding),Date.now());
+    if (anchor) {
+      await assertMonitorCurrent();
+      const permit=runnerOrderPermitPath(sourceSha,"V12_V4");
+      const activation=join(RUNNER_ORDER_PERMIT_ROOT,"bundles",`${binding.bundlePlanSha256}.active.json`);
+      if (!(await absent(permit)) || !(await absent(activation))) return fail("ORDER_AUTHORITY_ALREADY_EXISTS");
+      const privateRoot=join(dirname(TRANSACTIONS),"prepared-proofs");
+      await assertRootDirectory(dirname(TRANSACTIONS));
+      await mkdir(privateRoot,{mode:0o700}).catch(error=>{if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;});
+      await assertRootDirectory(privateRoot);
+      if ((await lstat(privateRoot)).mode & 0o077) return fail("ISOLATED_PROOF_PRIVATE_ROOT");
+      const destination=join(privateRoot,`${sourceSha}-${requestId}`);
+      if (!(await absent(destination))) return fail("ISOLATED_PROOF_ALREADY_PREPARED");
+      const temporary=await mkdtemp(join(privateRoot,".proof-"));
+      const documents:Record<V4ScopedPublicationKey,Buffer>={
+        routeSourceParity,v4ExecutionTests,establishedAsterOrders:jsonBytes(evidencePayloads.establishedAsterOrders),
+        signedAsterAccount:jsonBytes(evidencePayloads.signedAsterAccount),sharedRiskAndPeers:jsonBytes(evidencePayloads.sharedRiskAndPeers),
+        refreshCommit:jsonBytes(commit),refreshLease:jsonBytes(issuance.lease),time37:jsonBytes(issuance.time37),
+        certificate:jsonBytes(certificate),
+      };
+      try {
+        for (const key of V4_SCOPED_PUBLICATION_KEYS) await newFile(join(temporary,key+".json"),documents[key],0,0o400);
+        const receipt={status:"V4_ISOLATED_TIME37_CERTIFICATES_PREPARED",sourceSha,approvalSourceSha,
+          issuancePlanSha256:sha256(planBytes),previousSourceSha:previous,scopedHold:binding,monitorTimes:times,
+          timeRoutes:issuance.time37.routeCount,ordersEnabled:false,liveCertificatePublished:false,
+          ordersSent:0,cancelsSent:0,positionChangesSent:0,
+          files:Object.fromEntries(V4_SCOPED_PUBLICATION_KEYS.map(key=>[key,sha256(documents[key])]))};
+        await newFile(join(temporary,"receipt.json"),jsonBytes(receipt),0,0o400);
+        await assertMonitorCurrent();
+        if ((await lease.document()).expiresAt <= Date.now()) return fail("ACCOUNT_LOCK_EXPIRED");
+        const noncePath=join(dirname(TRANSACTIONS),`nonce-${issuance.lease.approvalNonceDigest}`);
+        await newFile(noncePath,jsonBytes({sourceSha,approvalSourceSha,requestId,planSha256:issuance.lease.planSha256}),0,0o600);
+        await syncDirectory(dirname(TRANSACTIONS));
+        await syncDirectory(temporary);
+        await rename(temporary,destination);
+        await syncDirectory(privateRoot);
+        console.log(JSON.stringify(receipt));
+      } finally { await rm(temporary,{recursive:true,force:true}); }
+      return;
+    }
     if (publish && issuance.previousSha256) {
       const permit = runnerOrderPermitPath(sourceSha,"V12_V4");
       const activation = join(RUNNER_ORDER_PERMIT_ROOT,"bundles",`${binding.bundlePlanSha256}.active.json`);
