@@ -13,6 +13,38 @@ from disdex_stable4_dd30_monitor_cutover import check_running_gross_env
 
 
 class V4BudgetRepairTests(unittest.TestCase):
+    def test_warmup_waits_for_real_progress_without_accepting_old_ticks(self):
+        for timings, expected_error in [((), True), ((202, 462, 723), False), ((202,), True)]:
+            with self.subTest(timings=timings):
+                obj = object.__new__(mod.Repair)
+                obj.runtime = dict(ActiveState="active", SubState="running", MainPID="800", NRestarts="0",
+                                   WorkingDirectory="/release")
+                obj.peers = {"runners": []}
+                obj.confirm_safety = Mock()
+                clock = [0]
+
+                def sleep(seconds):
+                    clock[0] += seconds
+
+                def tick_at(*args):
+                    return max((tick for tick in timings if tick <= clock[0]), default=None)
+
+                with (patch.object(mod.time, "monotonic", side_effect=lambda: clock[0]),
+                      patch.object(mod.time, "sleep", side_effect=sleep),
+                      patch.object(mod.boot, "process_start_floor", return_value=1),
+                      patch.object(mod.boot, "run_state", return_value=obj.runtime),
+                      patch.object(mod.boot, "tick_at", side_effect=tick_at),
+                      patch.object(mod, "quiescent", return_value=True),
+                      patch.object(mod, "acquire_deployment_lock"),
+                      patch.object(Path, "exists", return_value=False),
+                      patch.object(Path, "is_symlink", return_value=False)):
+                    if expected_error:
+                        with self.assertRaisesRegex(ValueError, "V4_REPAIR_THREE_TICKS_NOT_PROVED"):
+                            obj.warm(1)
+                    else:
+                        obj.warm(1)
+                    self.assertEqual(obj.cycles, list(timings))
+
     def test_launch_overrides_all_inherited_gross_inputs(self):
         locations = {key: Path("/test") / key for key in ("dropin_dir", "overlay_source", "common", "env")}
         with (patch.object(mod, "read_broker_template", return_value=b"broker"),
