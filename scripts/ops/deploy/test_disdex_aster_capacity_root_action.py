@@ -14,6 +14,11 @@ class BridgeFailureTests(unittest.TestCase):
         self.assertEqual(bridge_failure_reason(error),
                          'CAPACITY_BRIDGE_GOAL_GITHUB_ATTESTATION_UNAVAILABLE')
 
+    def test_records_approval_store_contention(self):
+        error = self.error(409, b'{"error":"APPROVAL_STORE_BUSY_FAIL_CLOSED"}')
+        self.assertEqual(bridge_failure_reason(error),
+                         'CAPACITY_BRIDGE_APPROVAL_STORE_BUSY_FAIL_CLOSED')
+
     def test_arbitrary_messages_and_non_json_are_reduced_to_status(self):
         for body in (b'{"error":"secret text with token"}', b'<html>private</html>',
                      b'{"error":"PRIVATE_TOKEN_VALUE"}', b'[]'):
