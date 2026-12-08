@@ -36,6 +36,11 @@ on:
       v4_companion_ci_run_id:
         description: Successful Candidate CI for the exact V4 companion, required for preactivate and permit-activate
         required: false
+      permit_runtime:
+        description: Exact checked HYPE permit build for permit-activate
+        type: choice
+        options: [legacy, aster-capacity]
+        default: legacy
       mode:
         description: Root proof operation or separately signed scoped HYPE permit activation
         type: choice
@@ -72,6 +77,16 @@ jobs:
           persist-credentials: false
       - name: Build the permit verifier and test exact source contract
         run: bash scripts/ops/deploy/build-h48-stop8-permit.sh test
+      - name: Checkout and test the ASTER capacity HYPE permit verifier source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 6d10d5f20fa0c0f1c018d2157cea6543be016506
+          path: h48-verified-source
+          persist-credentials: false
+      - name: Build the ASTER capacity HYPE verifier
+        env:
+          H48_PERMIT_BUILD_SHA: 6d10d5f20fa0c0f1c018d2157cea6543be016506
+        run: bash scripts/ops/deploy/build-h48-stop8-permit.sh test
   certificate-only:
     if: >-
       github.event_name == 'workflow_dispatch' &&
@@ -94,14 +109,23 @@ jobs:
           path: owner-plan-candidate
           persist-credentials: false
       - name: Checkout pinned HYPE permit verifier source
-        if: inputs.mode == 'permit-activate'
+        if: inputs.mode == 'permit-activate' && inputs.permit_runtime == 'legacy'
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: a8808a1f5b9295ca4bbb00d3fb16c4faefe89084
           path: h48-verified-source
           persist-credentials: false
+      - name: Checkout the ASTER capacity HYPE permit verifier source
+        if: inputs.mode == 'permit-activate' && inputs.permit_runtime == 'aster-capacity'
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 6d10d5f20fa0c0f1c018d2157cea6543be016506
+          path: h48-verified-source
+          persist-credentials: false
       - name: Build the exact permit verifier before loading production credentials
         if: inputs.mode == 'permit-activate'
+        env:
+          H48_PERMIT_BUILD_SHA: ${{ inputs.permit_runtime == 'aster-capacity' && '6d10d5f20fa0c0f1c018d2157cea6543be016506' || 'a8808a1f5b9295ca4bbb00d3fb16c4faefe89084' }}
         run: bash scripts/ops/deploy/build-h48-stop8-permit.sh
       - name: Run the signed H48 STOP8 Root transaction
         env:

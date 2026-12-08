@@ -1,0 +1,224 @@
+"""Root-only temporary read-only monitor for isolated V4 TIME37 preparation."""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shlex
+import shutil
+import signal
+import stat
+import subprocess
+import sys
+
+from disdex_owner_approval import verify
+
+
+ROOT = Path("/var/lib/disdex/unified-deploy")
+TRANSACTIONS = ROOT / "v4-scoped-hold/transactions"
+RELEASES = Path("/home/deploy/disdex-trading/releases")
+HOLD = Path("/var/lib/disdex/shared/kill-switch.json")
+OLD_CERT = Path("/etc/disdex/v12-v4-production-certification.json")
+UNIT_RUNTIME = Path("/run/systemd/system")
+STATE_ROOT = Path("/var/lib/disdex/v12-v4/monitor")
+NONCE_STATE = Path("/var/lib/disdex/shared/aster-signer-nonces")
+MONITOR_TEMPLATE = "b41731c022f936dce1f4b51def50c0997a071bd3fd4d0721a2ecf5302622d350"
+BROKER_TEMPLATE = "b78b0a6eee05bfdfd93e7a5414f2dc17ff8d4d7d6f61b1f3a66f9487ddfde1a3"
+
+
+def require(ok, reason):
+    if not ok:
+        raise ValueError(reason)
+
+
+def sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def monitor_dropin(runtime):
+    require(re.fullmatch(r"[a-f0-9]{40}", runtime), "V4_ISOLATED_SHA_INVALID")
+    unit = f"disdex-v12-v4-monitor@{runtime}.service"
+    root = STATE_ROOT / ("certificate-proof-" + runtime)
+    release = RELEASES / runtime
+    command = shlex.join((
+        "/usr/bin/env", "V12_V4_ORDERS_ENABLED=false", "V12_V4_OPERATION_MODE=MONITOR_ONLY",
+        "DISDEX_RELEASE_SHA=" + runtime, "DISDEX_RUNTIME_COMMIT_SHA=" + runtime,
+        "DISDEX_RELEASE_ROOT=" + release.as_posix(), "DISDEX_RUNNER_TICK_HEARTBEAT_ROOT=" + root.as_posix(),
+        "V12_V4_MONITOR_HEALTH_STATE_PATH=" + (root / "heartbeat.json").as_posix(),
+        "DISDEX_ASTER_NONCE_STATE_DIR=" + NONCE_STATE.as_posix(),
+        "DISDEX_ASTER_GLOBAL_RATE_BUDGET_PATH=/var/lib/disdex/shared/aster-rate-budget.json",
+        f"DISDEX_ASTER_RATE_BUDGET_PROXY_SOCKET=/run/disdex-v4-budget-{runtime}/budget.sock",
+        "/usr/bin/node", (release / "node_modules/tsx/dist/cli.mjs").as_posix(),
+        "scripts/v12-v4-monitor-only-runner.ts", "--daemon",
+    ))
+    return unit, root, ("[Service]\nRestart=no\nRuntimeMaxSec=6min\nReadWritePaths=\n"
+                        f"ReadWritePaths={NONCE_STATE.as_posix()} {root.as_posix()}\n"
+                        f"ExecStart=\nExecStart={command}\n").encode("ascii")
+
+
+def root_file(path, owners=(0,), limit=262144):
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as f:
+        st = os.fstat(f.fileno())
+        require(path.resolve() == path and stat.S_ISREG(st.st_mode) and st.st_uid in owners
+                and not st.st_mode & 0o022 and 0 < st.st_size <= limit, "V4_ISOLATED_ROOT_FILE_INVALID")
+        return f.read()
+
+
+def root_dir(path):
+    info = path.lstat()
+    require(path.resolve() == path and stat.S_ISDIR(info.st_mode) and info.st_uid == 0
+            and not info.st_mode & 0o022, "V4_ISOLATED_ROOT_DIR_INVALID")
+
+
+def ctl(*args, timeout=30):
+    return subprocess.check_output(["/usr/bin/systemctl", *args], text=True, timeout=timeout,
+                                   stderr=subprocess.PIPE).strip()
+
+
+def prop(unit, key):
+    return ctl("show", unit, "-p", key, "--value")
+
+
+def run_session(packet, target, control, token):
+    plan_raw = root_file(packet / "plan.json")
+    plan = json.loads(plan_raw)
+    bundle_raw = root_file(packet / "bundle-plan.json")
+    bundle = json.loads(bundle_raw)
+    binding = plan["scopedHold"]
+    require(plan.get("sourceSha") == target and plan.get("ordersEnabled") is False
+            and plan.get("schema") == "disdex-v4-scoped-hold-issuance-plan/v2"
+            and bundle.get("preparationOnly") is True and bundle.get("sourceSha") == target
+            and sha(bundle_raw) == binding.get("bundlePlanSha256"),
+            "V4_ISOLATED_SIGNED_PLAN_MISMATCH")
+    key = ROOT / "owner-approval-public.pem"
+    root_file(key)
+    verify(token.decode("ascii"), key, "dunamishajime-bit/-ai-dex-manager", control, "STABLE4_SCOPED_RUNNERS",
+           "dunamishajime-bit", sha(plan_raw), orders_enabled=False)
+    hold_raw = root_file(HOLD, (0, 1000))
+    hold = json.loads(hold_raw)
+    require(sha(hold_raw) == binding["killSwitchSha256"] and hold.get("active") is True
+            and hold.get("action") == "HOLD_PROTECTED" and hold.get("scope") == "GLOBAL", "V4_ISOLATED_HOLD_CHANGED")
+    members = [row for row in bundle["runners"] if row.get("runner") == "V12_V4"]
+    require(len(members) == 1, "V4_ISOLATED_MEMBER_MISMATCH")
+    row = members[0]
+    before = row["previousSourceSha"]
+    require(re.fullmatch(r"[a-f0-9]{40}", before) and before != target and row["sourceSha"] == target
+            and row["planSha256"] == binding["runnerPlanSha256"], "V4_ISOLATED_MEMBER_MISMATCH")
+    old = f"disdex-v12-v4@{before}.service"
+    old_permit = Path("/etc/disdex/runner-order-enable/V12_V4") / (before + ".order-enable.json")
+    permit_raw = root_file(old_permit)
+    cert_raw = root_file(OLD_CERT)
+    require(sha(permit_raw) == row["previousPermitSha256"] and json.loads(permit_raw).get("ordersEnabled") is True
+            and json.loads(cert_raw).get("approvedSha") == before, "V4_ISOLATED_CURRENT_AUTHORITY_MISMATCH")
+    pid = prop(old, "MainPID")
+    require(prop(old, "ActiveState") == "active" and re.fullmatch(r"[1-9][0-9]*",pid)
+            and prop(old, "WorkingDirectory") == str(RELEASES / before), "V4_ISOLATED_CURRENT_UNIT_MISMATCH")
+    release = RELEASES / target
+    root_dir(release)
+    require(root_file(release / ".disdex-release-sha", limit=128).strip() == target.encode(),
+            "V4_ISOLATED_RELEASE_MISMATCH")
+    root_file(packet / "disdex-v4-scoped-hold-preflight.cjs")
+    unit, state, dropin = monitor_dropin(target)
+    broker = f"disdex-v4-rate-budget-broker@{target}.service"
+    require(all(prop(name, "ActiveState") == "inactive" and prop(name, "MainPID") == "0"
+                and not prop(name, "DropInPaths") for name in (unit,broker)), "V4_ISOLATED_UNIT_ALREADY_ACTIVE")
+    templates = {
+        UNIT_RUNTIME / unit: root_file(release / "deploy/systemd/disdex-v12-v4-monitor@.service"),
+        UNIT_RUNTIME / broker: root_file(release / "ops/systemd/disdex-v4-rate-budget-broker@.service"),
+    }
+    require(sha(templates[UNIT_RUNTIME / unit]) == MONITOR_TEMPLATE
+            and sha(templates[UNIT_RUNTIME / broker]) == BROKER_TEMPLATE, "V4_ISOLATED_TEMPLATE_CHANGED")
+    root_dir(UNIT_RUNTIME)
+    require(not state.exists() and not state.is_symlink() and STATE_ROOT.resolve() == STATE_ROOT,
+            "V4_ISOLATED_STATE_ALREADY_EXISTS")
+    dropdir = UNIT_RUNTIME / (unit + ".d")
+    dropdir.mkdir(mode=0o755)
+    path = dropdir / "90-aster-isolated-certificate.conf"
+    token_path = packet / "owner.token"
+    started = False
+    state_created = False
+    token_created = False
+    installed = []
+    try:
+        import pwd
+
+        deploy = pwd.getpwnam("deploy")
+        with os.fdopen(os.open(token_path, os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_WRONLY, 0o600), "wb") as f:
+            token_created = True
+            f.write(token)
+        state.mkdir(mode=0o750)
+        state_created = True
+        os.chown(state, deploy.pw_uid, deploy.pw_gid, follow_symlinks=False)
+        with os.fdopen(os.open(path, os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_WRONLY, 0o444), "wb") as f:
+            f.write(dropin)
+        for template, raw in templates.items():
+            with os.fdopen(os.open(template, os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_WRONLY, 0o444), "wb") as f:
+                installed.append(template)
+                f.write(raw)
+        ctl("daemon-reload")
+        require(all(prop(name, "FragmentPath") == str(UNIT_RUNTIME / name) for name in (unit,broker))
+                and prop(unit,"DropInPaths") == str(path) and not prop(broker,"DropInPaths"),
+                "V4_ISOLATED_TEMPLATE_NOT_EFFECTIVE")
+        started = True
+        ctl("start", unit)
+        result = subprocess.run(
+            ["/usr/bin/node", "--import", str(release / "node_modules/tsx/dist/loader.mjs"),
+             str(packet / "disdex-v4-scoped-hold-preflight.cjs"), "--prepare-isolated-certificates",
+             target, control, packet.name],
+            cwd=release, env={**os.environ, "NODE_PATH": str(release / "node_modules")},
+            capture_output=True, text=True, timeout=300, check=False,
+        )
+        if result.returncode:
+            last = result.stderr.strip().splitlines()[-1:] or ["V4_ISOLATED_ISSUER_FAILED"]
+            raise ValueError(last[0] if re.fullmatch(r"V4_[A-Z0-9_]{1,110}",last[0]) else "V4_ISOLATED_ISSUER_FAILED")
+        receipt = json.loads(result.stdout)
+        require(receipt.get("status") == "V4_ISOLATED_TIME37_CERTIFICATES_PREPARED"
+                and receipt.get("sourceSha") == target and receipt.get("liveCertificatePublished") is False,
+                "V4_ISOLATED_RECEIPT_INVALID")
+    finally:
+        if token_created:
+            token_path.unlink()
+        if started:
+            ctl("stop", unit)
+            ctl("stop", broker)
+        for template in installed:
+            require(root_file(template) == templates[template], "V4_ISOLATED_TEMPLATE_CHANGED")
+            template.unlink()
+        path.unlink(missing_ok=True)
+        dropdir.rmdir()
+        ctl("daemon-reload")
+        if state_created:
+            require(state.resolve() == state, "V4_ISOLATED_STATE_CHANGED")
+            shutil.rmtree(state)
+    require(prop(old,"MainPID") == pid and root_file(old_permit) == permit_raw and root_file(OLD_CERT) == cert_raw
+            and root_file(HOLD,(0,1000)) == hold_raw, "V4_ISOLATED_CURRENT_AUTHORITY_CHANGED")
+    return receipt
+
+
+if __name__ == "__main__":
+    import fcntl
+
+    try:
+        packet_id,target,control = sys.argv[1:]
+        require(os.geteuid() == 0 and re.fullmatch(r"[a-f0-9]{32}",packet_id)
+                and all(re.fullmatch(r"[a-f0-9]{40}",s) for s in (target,control)), "V4_ISOLATED_ROOT_REQUIRED")
+        packet = TRANSACTIONS / packet_id
+        root_dir(packet)
+        token = sys.stdin.buffer.read(16385).strip()
+        require(0 < len(token) <= 16384, "V4_ISOLATED_TOKEN_INVALID")
+        def interrupted(_signum,_frame):
+            raise RuntimeError("V4_ISOLATED_INTERRUPTED")
+        for sig in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
+            signal.signal(sig, interrupted)
+        lock = ROOT / "deployment-execution.lock"
+        with os.fdopen(os.open(lock, os.O_RDONLY | os.O_NOFOLLOW), "rb") as f:
+            info = os.fstat(f.fileno())
+            require(stat.S_ISREG(info.st_mode) and info.st_uid == 0 and not info.st_mode & 0o022,
+                    "V4_ISOLATED_DEPLOYMENT_LOCK_INVALID")
+            fcntl.flock(f.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            print(json.dumps(run_session(packet,target,control,token),sort_keys=True),flush=True)
+    except (ValueError, OSError, RuntimeError, subprocess.SubprocessError, KeyError) as exc:
+        message = str(exc)
+        sys.exit(message if re.fullmatch(r"V4_[A-Z0-9_]{1,110}",message) else "V4_ISOLATED_SESSION_FAILED")

@@ -6,6 +6,7 @@ on:
       - '.github/workflows/disdex-stable4-v4-scoped-certification.yml'
       - 'scripts/ops/deploy/disdex_v4_companion_dd.py'
       - 'scripts/ops/deploy/disdex_v4_companion_monitor.py'
+      - 'scripts/ops/deploy/*v4_isolated_certification_session*'
       - 'scripts/ops/deploy/disdex_v4_scoped_certification_action.py'
       - 'scripts/ops/deploy/disdex_v4_scoped_refresh_schedule.py'
       - 'scripts/ops/deploy/disdex_v4_release_metadata.py'
@@ -30,7 +31,7 @@ on:
       mode:
         description: V4 certificate or no-order monitor operation
         type: choice
-        options: [preflight, retire-superseded-refresh, publish, arm-refresh, bind-dd, prepare-monitor, scoped-preflight, scoped-retire, scoped-publish, scoped-arm-refresh, scoped-normalize]
+        options: [preflight, retire-superseded-refresh, publish, arm-refresh, bind-dd, prepare-monitor, isolated-prepare, scoped-preflight, scoped-retire, scoped-publish, scoped-arm-refresh, scoped-normalize]
         default: preflight
 
 permissions:
@@ -55,6 +56,7 @@ jobs:
           python3 -B -m unittest discover -s tests -p test_disdex_v4_scoped_certification_action.py -v
           python3 -B -m unittest discover -s tests -p test_disdex_v4_release_metadata.py -v
           python3 -B -m unittest discover -s tests -p test_stable4_dd30_monitor_cutover.py -v
+          python3 -B scripts/ops/deploy/test_disdex_v4_isolated_certification_session.py
   issue:
     if: >-
       github.event_name == 'workflow_dispatch' &&
@@ -84,8 +86,15 @@ jobs:
           path: trusted-v4-issuer
           persist-credentials: false
       - name: Install packaging dependencies
-        if: startsWith(inputs.mode, 'scoped-') && inputs.mode != 'scoped-normalize'
+        if: (startsWith(inputs.mode, 'scoped-') && inputs.mode != 'scoped-normalize') || inputs.mode == 'isolated-prepare'
         run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Checkout exact isolated V4 issuer
+        if: inputs.mode == 'isolated-prepare'
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 57632703c8264d429b6ca859cf0a2cc5ea2aa916
+          path: trusted-v4-issuer
+          persist-credentials: false
       - name: Claim and verify the certificate-only transaction
         env:
           V4_CERT_CANDIDATE_SHA: ${{ inputs.candidate_sha }}

@@ -47,6 +47,17 @@ class H48Stop8CertificateTransportTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "H48_STOP8_IMMUTABLE_SOURCE_INVALID"):
                 transport.verified_source_digest("test", RUNTIME, path)
 
+    def test_capacity_hype_binds_only_the_capacity_v4_companion(self):
+        capacity_hype = "6d10d5f20fa0c0f1c018d2157cea6543be016506"
+        capacity_v4 = "63e4c01df16e127647a73c8f11e20a4729bfd39c"
+        with patch.object(transport,"verify_runtime_ci") as ci, \
+             patch.object(transport,"verified_source_digest",return_value="a"*64):
+            proof = transport.read_companion_v4_proof("github","47963528088",capacity_hype)
+        self.assertEqual(proof["sourceSha"],capacity_v4)
+        ci.assert_called_once_with("github","47963528088",capacity_v4)
+        with self.assertRaisesRegex(ValueError,"H48_UNREVIEWED_COMPANION_PAIR"):
+            transport.read_companion_v4_proof("github","47963528088","b"*40)
+
     def test_legacy_and_wrong_collateral_cannot_build_an_issuer_campaign(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary).resolve()
