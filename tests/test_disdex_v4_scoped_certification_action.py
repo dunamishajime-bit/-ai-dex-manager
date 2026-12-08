@@ -100,6 +100,31 @@ class ScopedCertificationWorkflowTests(unittest.TestCase):
         self.assertIn(b"ProtectSystem=strict\n", updated)
         self.assertNotIn(b"CAP_DAC_OVERRIDE", updated)
 
+    def test_capacity_refresh_checks_the_installed_entry_and_matches_the_broker_overlay(self):
+        runtime = "63e4c01df16e127647a73c8f11e20a4729bfd39c"
+        release = Path("/home/deploy/disdex-trading/releases") / runtime
+        stage = release / "deploy/v4-staged-overlay/files"
+        timer = b"OnUnitActiveSec=15min\nRandomizedDelaySec=30s\n"
+        service = (b"[Service]\nReadWritePaths=/run/disdex-v4-evidence-refresh /etc/disdex/v12-v4-evidence "
+                   b"/var/lib/disdex/unified-deploy/v4-evidence\nCapabilityBoundingSet=CAP_DAC_READ_SEARCH\n")
+        script = "scripts/ops/root/disdex-v4-dynamic-evidence-refresh.ts"
+        budget = "lib/disdex-aster-global-rate-budget.ts"
+        files = {release / "ops/systemd/disdex-v4-dynamic-evidence-refresh@.timer": timer,
+                 release / "ops/systemd/disdex-v4-dynamic-evidence-refresh@.service": service,
+                 release / script: b"reviewed script", stage / (budget + ".src"): b"reviewed budget"}
+        with patch.object(SCHEDULE, "root_file", side_effect=lambda path: files[path]), \
+             patch.object(SCHEDULE, "SERVICE_SHA256", SCHEDULE.sha(service)), \
+             patch.object(SCHEDULE, "TIMER_SHA256", SCHEDULE.sha(timer)), \
+             patch.object(SCHEDULE, "CAPACITY_REFRESH_ENTRY", SCHEDULE.sha(b"reviewed script")), \
+             patch.object(SCHEDULE, "CAPACITY_REFRESH_FILES", {budget: SCHEDULE.sha(b"reviewed budget")}):
+            new_service, new_timer = SCHEDULE.refresh_units_for_release(release)
+            self.assertIn(f"BindReadOnlyPaths={stage.as_posix()}/{budget}.src:{release.as_posix()}/{budget}\n".encode(),
+                          new_service)
+            self.assertIn(b"OnUnitActiveSec=5min\n", new_timer)
+            files[stage / (budget + ".src")] = b"changed budget"
+            with self.assertRaisesRegex(ValueError, "V4_REFRESH_CAPACITY_OVERLAY_CHANGED"):
+                SCHEDULE.refresh_units_for_release(release)
+
     def test_retire_only_the_superseded_inactive_runner_refresh_timer(self):
         old = "c" * 40
         unit = f"disdex-v12-v4@{old}.service"

@@ -18,12 +18,17 @@ def lease_program(path):
     return (
         r"""
 import { createInterface } from 'node:readline';
+import { setTimeout as wait } from 'node:timers/promises';
 import { FileAccountOrderLock } from './lib/disdex-account-order-lock.ts';
 async function main() {
     const run = process.argv[1];
     if (!/^[0-9]{1,20}$/.test(run)) throw Error("LEASE_RUN_INVALID");
     const lock = new FileAccountOrderLock(""" + json.dumps(path.as_posix()) + r""", 120000);
-    const lease = await lock.acquire("STABLE4_ASTER_CAPACITY:" + run, "ASTER_FUTURES");
+    let lease = null;
+    for (let attempt = 0; attempt < 8 && lease === null; attempt += 1) {
+        if (attempt !== 0) await wait(350);
+        lease = await lock.acquire("STABLE4_ASTER_CAPACITY:" + run, "ASTER_FUTURES");
+    }
     if (!lease) {
         process.stdout.write("BUSY\n");
         return;

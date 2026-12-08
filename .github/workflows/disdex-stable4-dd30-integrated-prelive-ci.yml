@@ -68,6 +68,10 @@ jobs:
           set -euo pipefail
           python3 -B -m unittest discover -v -s scripts/ops/deploy -p 'test_disdex_aster_capacity_account_lease.py'
           python3 -B -m unittest discover -v -s scripts/ops/deploy -p 'test_disdex_aster_capacity_publication.py'
+          python3 -B -m unittest discover -v -s scripts/ops/deploy -p 'test_disdex_aster_capacity_runner_swap.py'
+          python3 -B -m unittest discover -v -s scripts/ops/deploy -p 'test_disdex_aster_capacity_recovery_files.py'
+          python3 -B -m unittest discover -v -s scripts/ops/deploy -p 'test_disdex_aster_capacity_lineage.py'
+          node --import tsx --test tests/disdex-quality102-flat-state-sha-migrate.test.ts
 
       - name: Type-check combined master UI and DD30 Runner source
         run: npx tsc --noEmit --pretty false

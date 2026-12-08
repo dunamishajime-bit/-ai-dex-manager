@@ -8,6 +8,8 @@ on:
       - 'scripts/ops/deploy/*aster_capacity_boot_plan*'
       - 'scripts/ops/deploy/*aster_capacity_config_packet*'
       - 'scripts/ops/deploy/*aster_capacity_joint_approval*'
+      - 'scripts/ops/deploy/*aster_capacity_lineage*'
+      - 'scripts/ops/deploy/*aster_capacity_recovery_files*'
       - 'scripts/ops/deploy/*aster_capacity_unit_plan*'
       - 'scripts/ops/deploy/disdex_aster_capacity_cutover_preflight.py'
       - 'scripts/ops/deploy/disdex_aster_capacity_permits.py'
@@ -48,6 +50,8 @@ jobs:
           python3 -B scripts/ops/deploy/test_disdex_aster_capacity_boot_plan.py
           python3 -B scripts/ops/deploy/test_disdex_aster_capacity_config_packet.py
           python3 -B scripts/ops/deploy/test_disdex_aster_capacity_joint_approval.py
+          python3 -B scripts/ops/deploy/test_disdex_aster_capacity_lineage.py
+          python3 -B scripts/ops/deploy/test_disdex_aster_capacity_recovery_files.py
           python3 -B scripts/ops/deploy/test_disdex_aster_capacity_unit_plan.py
           python3 -B scripts/ops/deploy/test_disdex_aster_capacity_permits.py
           python3 -B scripts/ops/deploy/test_disdex_aster_capacity_cutover_preflight.py
@@ -108,7 +112,8 @@ jobs:
           files = [deploy / name for name in (
               "disdex_aster_capacity_activation_admission.py", "disdex_aster_capacity_cutover_preflight.py",
               "disdex_aster_capacity_unit_plan.py", "disdex_aster_capacity_config_packet.py", "disdex_aster_capacity_boot_plan.py",
-              "disdex_aster_capacity_joint_approval.py", "disdex_aster_capacity_permits.py", "disdex_stable4_pinned_boot_restore.py",
+              "disdex_aster_capacity_joint_approval.py", "disdex_aster_capacity_lineage.py", "disdex_aster_capacity_recovery_files.py",
+              "disdex_aster_capacity_permits.py", "disdex_stable4_pinned_boot_restore.py",
               "disdex_runner_scoped_order_enable.py", "disdex_deployment_contract.py", "disdex_owner_approval.py",
               "disdex_h48_stop8_permit_commit.py", "disdex_h48_stop8_preactivation.py",
               "disdex_h48_stop8_native_unit.py", "stable4-aster-capacity-cutover-inputs-20261208.json",
