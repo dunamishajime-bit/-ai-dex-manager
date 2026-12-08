@@ -1,6 +1,7 @@
 import hashlib
 import json
 import unittest
+from unittest.mock import patch
 
 import disdex_aster_capacity_current_plan as repair
 
@@ -39,6 +40,18 @@ class CurrentPlanTests(unittest.TestCase):
                        {"V12_V4": {**stopped, "MainPID": "99"}, "V52": running}):
             with self.subTest(states=states), self.assertRaises(RuntimeError):
                 repair.verify_recovery_states(states)
+
+    def test_hype_renewal_can_change_only_its_bound_permit_digest(self):
+        obj = {"holdSha256": "a" * 64, "runners": [
+            {"scope": "HYPE_TREND_LONG", "artifacts": [["/exact/hype.order-enable.json", repair.ORIGINAL_HYPE_PERMIT]]},
+        ]}
+        original = repair.gate.canonical(obj)
+        with patch.object(repair, "SUCCESSOR_BOOT", repair.gate.sha256(original)):
+            self.assertTrue(repair.committed_boot_identity(original))
+            obj["runners"][0]["artifacts"][0][1] = "b" * 64
+            self.assertTrue(repair.committed_boot_identity(repair.gate.canonical(obj)))
+            obj["holdSha256"] = "c" * 64
+            self.assertFalse(repair.committed_boot_identity(repair.gate.canonical(obj)))
 
 
 if __name__ == "__main__":
