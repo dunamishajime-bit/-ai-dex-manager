@@ -1,6 +1,8 @@
 """Render exact replacement service files without changing installed units."""
 import json
+import os
 from pathlib import Path
+import shlex
 import stat
 
 import disdex_runner_scoped_order_enable as gate
@@ -16,6 +18,69 @@ HYPE_CACHE = "~~~~zz-aster-capacity-live.conf"
 V4_CACHE = "zzzzzzzzzzz-aster-capacity-v4.conf"
 V4_OVERLAY = ("disdex-aster-global-rate-budget.ts", "disdex-aster-rate-budget-policy.ts")
 V4_BROKER = "b78b0a6eee05bfdfd93e7a5414f2dc17ff8d4d7d6f61b1f3a66f9487ddfde1a3"
+MONITOR_ROOT = Path('/var/lib/disdex/stable4-dd30-monitor')
+
+
+def runtime_namespace_directories(inputs):
+    source = inputs['releases']['peers']['sha']
+    gate.require(source == gate.CAPACITY_V52_SOURCE_SHA, 'CAPACITY_NAMESPACE_SOURCE_NOT_APPROVED')
+    return {MONITOR_ROOT / source / name for name in ('fet', 'pengu', 'idle')}
+
+
+def prepare_runtime_namespace_directories(inputs, *, create=False):
+    """Provision only empty, isolated sandbox paths; never copy or reset state."""
+    gate.trusted_dir(MONITOR_ROOT)
+    directories = runtime_namespace_directories(inputs)
+    parent = next(iter(directories)).parent
+    for path, uid, gid, mode in [(parent, 0, 0, 0o755),
+                                 *((p, 1000, 1000, 0o700) for p in sorted(directories))]:
+        if not path.exists() and not path.is_symlink():
+            if not create:
+                continue
+            gate.require(os.geteuid() == 0, 'CAPACITY_NAMESPACE_ROOT_REQUIRED')
+            path.mkdir(mode=mode)
+            fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+            try:
+                os.fchown(fd, uid, gid)
+                os.fchmod(fd, mode)
+                os.fsync(fd)
+            finally:
+                os.close(fd)
+        meta = path.lstat()
+        gate.require(path.resolve() == path and not path.is_symlink() and stat.S_ISDIR(meta.st_mode)
+                     and meta.st_uid == uid and meta.st_gid == gid and stat.S_IMODE(meta.st_mode) == mode,
+                     'CAPACITY_NAMESPACE_DIRECTORY_UNTRUSTED')
+
+
+def namespace_sources(targets, rendered, preserved):
+    required = set()
+    for source, unit in targets.values():
+        template = unit.split('@', 1)[0] + '@.service'
+        names = {unit, template}
+        def belongs(path):
+            return path.name in names or path.parent.name in {n + '.d' for n in names}
+        files = {path: raw for path, raw in rendered.items() if belongs(path)}
+        files.update({path: path.read_bytes() for path in preserved if belongs(path)})
+        for raw in files.values():
+            for line in raw.decode('utf8').splitlines():
+                key, _, value = line.partition('=')
+                if key not in {'ReadWritePaths', 'ReadOnlyPaths', 'BindReadOnlyPaths', 'BindPaths'}:
+                    continue
+                for token in shlex.split(value.replace('%i', source)):
+                    if token.startswith('-'):
+                        continue  # Explicit existing systemd optional-path semantics.
+                    path = token.lstrip('+').split(':', 1)[0]
+                    gate.require(path.startswith('/') and '%' not in path, 'CAPACITY_NAMESPACE_PATH_INVALID')
+                    required.add(Path(path))
+    return required
+
+
+def verify_namespace_sources(targets, rendered, preserved, *, planned_files=(), planned_dirs=()):
+    planned = set(planned_files) | set(planned_dirs)
+    for path in tuple(planned):
+        planned.update(path.parents)
+    for path in namespace_sources(targets, rendered, preserved):
+        gate.require(path.exists() or path in planned, 'CAPACITY_NAMESPACE_SOURCE_MISSING')
 
 
 def rebase_unit_file(path, raw, before, after):

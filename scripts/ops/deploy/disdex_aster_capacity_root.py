@@ -24,7 +24,8 @@ from disdex_aster_capacity_recovery_files import (
     capture_known_files, fingerprints, read_known_file, restore_known_files, restore_one,
 )
 from disdex_aster_capacity_runner_swap import RunnerCohort, switch_runner_cohort
-from disdex_aster_capacity_unit_plan import verify_preserved_unit_artifacts
+from disdex_aster_capacity_unit_plan import (verify_preserved_unit_artifacts,
+    prepare_runtime_namespace_directories, verify_namespace_sources)
 import disdex_v4_scoped_refresh_schedule as refresh
 from disdex_owner_approval import acquire_deployment_lock
 from disdex_stable4_live_dd_prepare import bind_live_dd_source
@@ -179,6 +180,7 @@ class Transition:
 
     def prepare(self):
         self.safe()
+        prepare_runtime_namespace_directories(self.inputs, create=True)
         cache = Path(capacity.CACHE_DIR)
         if not cache.exists():
             cache.mkdir(mode=0o750)
@@ -214,6 +216,7 @@ class Transition:
              "killSwitchSha256": self.report["globalHoldSha256"]},
             next(row for row in owner_rows() if row["id"] == admission.BUNDLE_GOAL), self.args.run)
         restore_one(boot.PINS, self.next_pins, {"uid": 0, "gid": 0, "mode": 0o444})
+        verify_namespace_sources(self.targets, self.rendered, self.preserved)
         gate.systemctl("daemon-reload")
         emit("SUCCESSOR_CONFIGURATION_INSTALLED", ordersEnabled=False)
 
