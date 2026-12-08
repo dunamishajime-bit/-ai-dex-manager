@@ -94,7 +94,7 @@ jobs:
         if: inputs.mode == 'isolated-prepare'
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 2d914ec356ced479667a86753360b9206a8f82d5
+          ref: 4d6981f098524dd1494a607eb5956ef5ec1f4116
           path: trusted-v4-issuer
           persist-credentials: false
       - name: Claim and verify the certificate-only transaction

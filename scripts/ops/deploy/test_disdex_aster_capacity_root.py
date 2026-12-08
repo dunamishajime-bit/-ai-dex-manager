@@ -79,6 +79,7 @@ class RootTransitionTests(unittest.TestCase):
             transition.install, transition.deployment_fd = Mock(), 17
             transition.deployment_exclusive = True
             transition.observe_cycles = Mock(side_effect=ValueError('warmup') if fail else None)
+            transition.capture_started_units = Mock()
             with (patch.object(root.refresh, 'refresh_units_for_release', return_value=(b'service', b'timer')),
                   patch.object(root.refresh, 'root_file', return_value=root.gate.canonical({'sha': root.V4})),
                   patch.object(root.gate, 'systemctl'), patch.object(root, 'acquire_deployment_lock') as lock):
@@ -103,6 +104,7 @@ class RootTransitionTests(unittest.TestCase):
         transition = root.Transition.__new__(root.Transition)
         transition.new_refresh, transition.documents = 'new-refresh', {}
         transition.install, transition.deployment_fd, transition.deployment_exclusive = Mock(), 17, True
+        transition.capture_started_units = Mock()
         with (patch.object(root.refresh, 'refresh_units_for_release', return_value=(b'service', b'timer')),
               patch.object(root.refresh, 'root_file', return_value=root.gate.canonical({'sha': root.V4})),
               patch.object(root.gate, 'systemctl'),
@@ -110,6 +112,28 @@ class RootTransitionTests(unittest.TestCase):
             with self.assertRaisesRegex(TimeoutError, 'busy'):
                 transition.verify_cycles()
         self.assertFalse(transition.deployment_exclusive)
+
+    def test_warmup_counts_genuine_new_pid_ticks_before_the_refresh_observer_started(self):
+        transition = root.Transition.__new__(root.Transition)
+        rows = [{'scope': scope, 'unit': scope + '.service'} for scope in root.boot.TAGS]
+        transition.successor, transition.previous = root.gate.canonical({'runners': rows}), {}
+        transition.initial = {scope: {'MainPID': '17', 'NRestarts': '0'} for scope in root.boot.TAGS}
+        transition.start_floors = dict.fromkeys(root.boot.TAGS, 1000)
+        transition.units, transition.safe = Mock(), Mock()
+        transition.no_authority = Mock(return_value=True)
+        counts = dict.fromkeys(root.boot.TAGS, 0)
+        def tick(row, pid, floor):
+            self.assertEqual(pid, 17)
+            self.assertEqual(floor, 1000)
+            counts[row['scope']] += 1
+            return 1500 + counts[row['scope']]
+        with (patch.object(root.gate, '_now_ms', return_value=2000),
+              patch.object(root.boot, 'verify_shared'),
+              patch.object(root.boot, 'run_state', return_value={'MainPID': '17', 'NRestarts': '0'}),
+              patch.object(root.boot, 'tick_at', side_effect=tick),
+              patch.object(root.time, 'sleep'), patch.object(root, 'emit')):
+            transition.observe_cycles()
+        self.assertTrue(all(len(transition.cycles[s]) >= n for s, n in root.boot.MINIMUM_TICKS.items()))
 
 
 if __name__ == "__main__":
