@@ -11,13 +11,14 @@ import disdex_runner_scoped_order_enable as gate
 
 
 V4 = "63e4c01df16e127647a73c8f11e20a4729bfd39c"
+V4_BUDGET_REPAIR = "5cfbf0fbc28879b6d53b8c3b51e5d8b8276bda0f"
 HYPE = "6d10d5f20fa0c0f1c018d2157cea6543be016506"
 OLD_HYPE = "a8808a1f5b9295ca4bbb00d3fb16c4faefe89084"
 EVIDENCE = Path("/etc/disdex/v12-v4-evidence")
 
 
 def v4_public_paths(source):
-    gate.require(source == V4, "CAPACITY_V4_AUTHORITY_SOURCE_INVALID")
+    gate.require(source in {V4, V4_BUDGET_REPAIR}, "CAPACITY_V4_AUTHORITY_SOURCE_INVALID")
     return {
         "routeSourceParity": EVIDENCE / "route-source-parity.json",
         "v4ExecutionTests": EVIDENCE / "v4-execution-tests.json",
@@ -43,19 +44,19 @@ def verify_v4_destination_parent(path):
                  "CAPACITY_V4_EVIDENCE_DIRECTORY_UNTRUSTED")
 
 
-def verify_v4_destination_parents():
-    for parent in {path.parent for path in v4_public_paths(V4).values()}:
+def verify_v4_destination_parents(source=V4):
+    for parent in {path.parent for path in v4_public_paths(source).values()}:
         verify_v4_destination_parent(parent)
 
 
-def publish_v4_documents(directory, hashes):
+def publish_v4_documents(directory, hashes, *, source=V4):
     """The caller has quiesced the predecessor and sealed the original files."""
-    paths = v4_public_paths(V4)
+    paths = v4_public_paths(source)
     gate.require(paths.keys() == hashes.keys(), "CAPACITY_V4_AUTHORITY_SET_CHANGED")
     docs = {name: immutable_bytes(directory / (name + ".json"), 0o400) for name in paths}
     gate.require(all(gate.sha256(raw) == hashes[name] for name, raw in docs.items()),
                  "CAPACITY_V4_AUTHORITY_HASH_CHANGED")
-    verify_v4_destination_parents()
+    verify_v4_destination_parents(source)
     for name, destination in paths.items():
         metadata = {"uid": 0, "gid": 0 if name in {"certificate", "time37", "refreshLease"} else 1000,
                     "mode": 0o600 if name == "refreshLease" else 0o644 if name in {"certificate", "time37"} else 0o640}

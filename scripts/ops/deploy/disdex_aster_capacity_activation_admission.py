@@ -95,17 +95,17 @@ def verify_six(root, run, bundle, bundle_hash, hold, now):
     return hashes, files
 
 
-def verify_v4(identifier, bundle, bundle_hash, now):
-    verify_v4_destination_parents()
+def verify_v4(identifier, bundle, bundle_hash, now, *, control=V4_CONTROL, plan=V4_PLAN):
     row = next(row for row in bundle["runners"] if row["runner"] == six.V4)
+    verify_v4_destination_parents(row["sourceSha"])
     directory = packet_directory(V4_PROOFS, f"{row['sourceSha']}-{identifier}")
     files = packet_files(directory, V4_FILES | {"receipt"})
     receipt = json.loads(files.pop("receipt"))
     binding = {"killSwitchSha256": bundle["globalHoldSha256"],
                "bundlePlanSha256": bundle_hash, "runnerPlanSha256": row["planSha256"]}
     verify_receipt(receipt, {"status": "V4_ISOLATED_TIME37_CERTIFICATES_PREPARED", "sourceSha": row["sourceSha"],
-                            "previousSourceSha": row["previousSourceSha"], "approvalSourceSha": V4_CONTROL,
-                            "issuancePlanSha256": V4_PLAN, "timeRoutes": 37, "scopedHold": binding,
+                            "previousSourceSha": row["previousSourceSha"], "approvalSourceSha": control,
+                            "issuancePlanSha256": plan, "timeRoutes": 37, "scopedHold": binding,
                             "liveCertificatePublished": False})
     verify_packet(receipt["files"], files, V4_FILES, "V4")
     commit, lease, certificate, time37 = (json.loads(files[name]) for name in ("refreshCommit", "refreshLease",
@@ -113,7 +113,7 @@ def verify_v4(identifier, bundle, bundle_hash, now):
     verify_v4_window(receipt["monitorTimes"], commit, row["sourceSha"], now)
     gate.require(certificate.get("approvedSha") == time37.get("approvedSha") == lease.get("approvedSha") == row["sourceSha"]
                  and certificate.get("scopedHold") == lease.get("scopedHold") == binding
-                 and commit.get("planSha256") == lease.get("planSha256") == V4_PLAN
+                 and commit.get("planSha256") == lease.get("planSha256") == plan
                  and commit.get("leaseId") == lease.get("leaseId") and lease.get("signatureVerified") is True
                  and lease.get("ordersEnabled") is False and lease["expiresAt"] * 1_000 > now
                  and time37.get("routeCount") == 37, "CAPACITY_V4_AUTHORITY_BINDING_INVALID")
