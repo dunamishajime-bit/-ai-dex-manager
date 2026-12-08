@@ -24,7 +24,7 @@ V4_OPERATION = "V12_V4_SCOPED_ORDER_ENABLE"
 V4_ISSUER_SHA = "37c8df22e03d225b364b368ab7a596615f7689cd"
 V4_ISSUER_CI = "47735361248"
 ISOLATED_ISSUER_SHA = "08d620f6c9c772baba44797d6d6113a0489d48e8"
-ISOLATED_ISSUER_CI = "48052513918"
+ISOLATED_ISSUER_CI = "48158430079"
 V4_ISSUER_PACKAGE = "disdex-v4-scoped-hold-preflight.cjs"
 V4_SCOPED_MODES = {"scoped-preflight": "preflight", "scoped-publish": "publish",
                    "scoped-retire": "retire-superseded-refresh", "scoped-arm-refresh": "arm-refresh",
