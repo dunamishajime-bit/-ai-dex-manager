@@ -101,7 +101,12 @@ class ScopedCertificationWorkflowTests(unittest.TestCase):
         self.assertNotIn(b"CAP_DAC_OVERRIDE", updated)
 
     def test_capacity_refresh_checks_the_installed_entry_and_matches_the_broker_overlay(self):
-        runtime = "63e4c01df16e127647a73c8f11e20a4729bfd39c"
+        for runtime in ("63e4c01df16e127647a73c8f11e20a4729bfd39c",
+                        "5cfbf0fbc28879b6d53b8c3b51e5d8b8276bda0f"):
+            with self.subTest(runtime=runtime):
+                self.assert_reviewed_capacity_refresh(runtime)
+
+    def assert_reviewed_capacity_refresh(self, runtime):
         release = Path("/home/deploy/disdex-trading/releases") / runtime
         stage = release / "deploy/v4-staged-overlay/files"
         timer = b"OnUnitActiveSec=15min\nRandomizedDelaySec=30s\n"
