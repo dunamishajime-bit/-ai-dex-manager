@@ -160,7 +160,8 @@ def prepare(plan_raw, inputs_raw, approval, run_id, token):
         "status": "ASTER_CAPACITY_PERMITS_PREPARED_WITHOUT_ACTIVATION", "ordersEnabled": False,
         "livePermitsPublished": False, "bundlePlanSha256": plan_hash, "approvalId": approval,
         "controlSha": signature["sourceSha"], "runId": run_id, "preparedAt": now,
-        "globalHoldSha256": hold_hash, "documentsSha256": {name: gate.sha256(raw) for name, raw in documents.items()},
+        "globalHoldSha256": hold_hash, "existingHypePermitCurrent": audit["existingHypePermitCurrent"],
+        "documentsSha256": {name: gate.sha256(raw) for name, raw in documents.items()},
         **COUNTERS,
     }
     publish_preparation(dest, documents, receipt)

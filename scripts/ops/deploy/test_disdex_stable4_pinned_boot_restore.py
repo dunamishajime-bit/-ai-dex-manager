@@ -69,6 +69,13 @@ class RecoveryTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "CONFLICTING_RUNNER_INSTANCE"):
                 restore.verify_units(plan)
 
+    def test_boot_restore_still_rejects_an_expired_hype_permit(self):
+        with patch.object(restore, "inspect_units", return_value={
+            "HYPE_TREND_LONG": {"OrderPermitCurrent": False},
+        }):
+            with self.assertRaisesRegex(RuntimeError, "ORDER_AUTHORITY_NOT_CURRENT:HYPE_TREND_LONG"):
+                restore.verify_units(self.plan())
+
     def test_preflight_declares_only_flat_read_and_no_systemd_start(self):
         with tempfile.TemporaryDirectory() as d:
             lock = Path(d) / "deployment-execution.lock"
