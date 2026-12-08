@@ -15,7 +15,7 @@ import {V4_REFRESH_COMMIT_PATH} from "../../../lib/v12-v4-refresh-commit";
 import {readV4TimeStopApproval,v4TimeStopApprovalPathForSha} from "../../../lib/v12-v4-time-stop-approval";
 import {runnerOrderPermitPath,RUNNER_ORDER_PERMIT_ROOT} from "../../../lib/runner-order-permit";
 import {commitV4ScopedProofs,V4_SCOPED_PUBLICATION_KEYS,type V4ScopedPublicationKey} from "../../../lib/v12-v4-scoped-hold-publication";
-import {assessV4ProofTick,bindV4IsolatedMonitor} from "./disdex-v4-isolated-proof-monitor";
+import {assessV4ProofTick,bindV4IsolatedMonitor,waitForIsolatedAccountLock} from "./disdex-v4-isolated-proof-monitor";
 
 const TRANSACTIONS = "/var/lib/disdex/unified-deploy/v4-scoped-hold/transactions";
 const OWNER_KEY = "/var/lib/disdex/unified-deploy/owner-approval-public.pem";
@@ -197,7 +197,10 @@ async function main() {
     privateKey:env.ASTER_API_PRIVATE_KEY as `0x${string}` | undefined,requestTimeoutMs:10000,
     readOnlyRateLimitMaxRetries:0,fetchImpl:createV4EvidenceFetch(fetch)});
   const lock = new FileAccountOrderLock(join(RUNTIME_DIR,"account-order.lock"),120000,join(RUNTIME_DIR,"pending-exposure.json"));
-  const lease = await lock.acquire("V4_SCOPED_CERTIFICATE_PREFLIGHT","ASTER_FUTURES");
+  const acquire = () => lock.acquire("V4_SCOPED_CERTIFICATE_PREFLIGHT","ASTER_FUTURES");
+  const lease = anchor
+    ? await waitForIsolatedAccountLock(acquire,assertMonitorCurrent,issuance.lease.approvalExpiresAt*1000)
+    : await acquire();
   if (!lease) return fail("ACCOUNT_LOCK_BUSY");
   try {
     const now = Date.now();

@@ -45,3 +45,17 @@ export function assessV4ProofTick(raw:unknown, anchor:ReturnType<typeof bindV4Is
     || /^SHARED_KILL_SWITCH_ACTIVE:[A-Z0-9_:.a-f-]+$/.test(reason))) return null;
   return end;
 }
+
+export async function waitForIsolatedAccountLock<T>(acquire:()=>Promise<T|null>,
+  verifyMonitor:()=>Promise<void>, approvalExpiresAt:number, now:()=>number = Date.now,
+  delay:(ms:number)=>Promise<void> = ms => new Promise(resolve => setTimeout(resolve, ms))) {
+  const deadline = Math.min(approvalExpiresAt - 60_000, now() + 75_000);
+  while (now() < deadline) {
+    await verifyMonitor();
+    if (now() >= deadline) break;
+    const lock = await acquire();
+    if (lock) return lock;
+    await delay(Math.min(1_000, Math.max(0, deadline - now())));
+  }
+  return null;
+}

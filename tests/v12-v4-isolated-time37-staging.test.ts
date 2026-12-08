@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { bindV4IsolatedMonitor, assessV4ProofTick } from "../scripts/ops/root/disdex-v4-isolated-proof-monitor";
+import { bindV4IsolatedMonitor, assessV4ProofTick, waitForIsolatedAccountLock } from "../scripts/ops/root/disdex-v4-isolated-proof-monitor";
 
 const current = "a".repeat(40), next = "b".repeat(40);
 const unit = `disdex-v12-v4-monitor@${next}.service`;
@@ -47,4 +47,20 @@ test("certification observes fresh exact-SHA process ticks with explicit zero tr
   assert.equal(assessV4ProofTick({...tick,cancelsSent:1},anchor,900,0,2500),null);
   assert.equal(assessV4ProofTick({...tick,reason:tick.reason+"|V4_MARGIN_GUARD_BLOCKED"},anchor,900,0,2500),null);
   assert.equal(assessV4ProofTick({...tick,status:"blocked",reason:"ASTER_SIGNED_GET_FAILED"},anchor,900,0,2500),null);
+});
+
+test("the isolated issuer can wait for the production account lock under the same unexpired claim", async () => {
+  let now = 0;
+  let attempts = 0;
+  let verified = 0;
+  const lease = { release: async () => {} };
+  const wait = async (ms:number) => { now += ms; };
+  const acquired = await waitForIsolatedAccountLock(async () => ++attempts === 2 ? lease : null,
+    async () => { verified++; }, 300_000, () => now, wait);
+  assert.equal(acquired, lease);
+  assert.equal(verified, 2);
+  assert.equal(now, 1000);
+  assert.equal(await waitForIsolatedAccountLock(async () => null, async () => {}, now + 30_000,
+    () => now, wait), null);
+  assert.equal(now, 1000);
 });
