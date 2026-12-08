@@ -15,7 +15,8 @@ const env = {
 };
 const identity = {
   current, next, active: [oldUnit,unit], pid: "123", oldPid: "456",
-  cmdline: ["/usr/bin/node", "./node_modules/tsx/dist/cli.mjs","scripts/v12-v4-monitor-only-runner.ts","--daemon"], env,
+  cmdline: ["/usr/bin/node", "--import", root + "/node_modules/tsx/dist/loader.mjs",
+    "scripts/v12-v4-monitor-only-runner.ts", "--daemon"], env,
 };
 
 test("only the isolated read-only proof monitor can coexist with the exact active V4", () => {
@@ -26,6 +27,9 @@ test("only the isolated read-only proof monitor can coexist with the exact activ
   assert.throws(() => bindV4IsolatedMonitor({...identity,env:{...env,V12_V4_ORDERS_ENABLED:"true"}}), /ISOLATED_MONITOR_CONTRACT/);
   assert.throws(() => bindV4IsolatedMonitor({...identity,env:{...env,DISDEX_RUNNER_TICK_HEARTBEAT_ROOT:"/var/lib/disdex/runner-health"}}),
     /ISOLATED_MONITOR_CONTRACT/);
+  assert.throws(() => bindV4IsolatedMonitor({...identity,cmdline:[
+    "/usr/bin/node", root + "/node_modules/tsx/dist/cli.mjs", "scripts/v12-v4-monitor-only-runner.ts", "--daemon",
+  ]}), /ISOLATED_MONITOR_CONTRACT/);
 });
 
 test("certification observes fresh exact-SHA process ticks with explicit zero trading", () => {

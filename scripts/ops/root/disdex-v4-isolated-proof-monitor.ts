@@ -15,8 +15,9 @@ export function bindV4IsolatedMonitor(input:{
   const release = `/home/deploy/disdex-trading/releases/${next}`;
   if (active.length !== 2 || !active.includes(unit) || !active.includes(oldUnit)
       || !pidPattern.test(pid) || !pidPattern.test(oldPid) || pid === oldPid) fail("ISOLATED_PROCESS_SET");
-  if (cmdline.length !== 4 || cmdline[0] !== "/usr/bin/node" || !cmdline[1].endsWith("/tsx/dist/cli.mjs")
-      || cmdline[2] !== "scripts/v12-v4-monitor-only-runner.ts" || cmdline[3] !== "--daemon"
+  if (cmdline.length !== 5 || cmdline[0] !== "/usr/bin/node" || cmdline[1] !== "--import"
+      || cmdline[2] !== release+"/node_modules/tsx/dist/loader.mjs"
+      || cmdline[3] !== "scripts/v12-v4-monitor-only-runner.ts" || cmdline[4] !== "--daemon"
       || env.V12_V4_ORDERS_ENABLED !== "false" || env.V12_V4_OPERATION_MODE !== "MONITOR_ONLY"
       || env.DISDEX_RELEASE_SHA !== next || env.DISDEX_RUNTIME_COMMIT_SHA !== next || env.DISDEX_RELEASE_ROOT !== release
       || env.DISDEX_RUNNER_TICK_HEARTBEAT_ROOT !== root || env.V12_V4_MONITOR_HEALTH_STATE_PATH !== root+"/heartbeat.json")
