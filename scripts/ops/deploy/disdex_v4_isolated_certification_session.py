@@ -170,6 +170,22 @@ def prop(unit, key):
     return ctl("show", unit, "-p", key, "--value")
 
 
+def predecessor_state(unit, source, target):
+    state, pid = (prop(unit, key) for key in ("ActiveState", "MainPID"))
+    # The specific reviewed budget repair can be assessed in an independent
+    # no-order sandbox even if the previous V4 daemon failed closed. The old
+    # permit and certificate are still checked byte-exactly by run_session.
+    stopped_budget_predecessor = (
+        source == "63e4c01df16e127647a73c8f11e20a4729bfd39c"
+        and target == "5cfbf0fbc28879b6d53b8c3b51e5d8b8276bda0f"
+        and (state, pid) == ("failed", "0")
+        and prop(unit, "Result") == "exit-code" and prop(unit, "ExecMainStatus") == "2"
+    )
+    require((state == "active" and re.fullmatch(r"[1-9][0-9]*", pid) or stopped_budget_predecessor)
+            and prop(unit, "WorkingDirectory") == str(RELEASES / source), "V4_ISOLATED_CURRENT_UNIT_MISMATCH")
+    return state, pid
+
+
 def is_quiescent(unit):
     return (prop(unit, "ActiveState") in {"inactive", "failed"}
             and prop(unit, "MainPID") == "0" and not prop(unit, "DropInPaths"))
@@ -242,9 +258,7 @@ def run_session(packet, target, control, token):
     cert_raw = root_file(OLD_CERT)
     require(sha(permit_raw) == row["previousPermitSha256"] and json.loads(permit_raw).get("ordersEnabled") is True
             and json.loads(cert_raw).get("approvedSha") == before, "V4_ISOLATED_CURRENT_AUTHORITY_MISMATCH")
-    pid = prop(old, "MainPID")
-    require(prop(old, "ActiveState") == "active" and re.fullmatch(r"[1-9][0-9]*",pid)
-            and prop(old, "WorkingDirectory") == str(RELEASES / before), "V4_ISOLATED_CURRENT_UNIT_MISMATCH")
+    prior_runtime = predecessor_state(old, before, target)
     release = RELEASES / target
     root_dir(release)
     require(root_file(release / ".disdex-release-sha", limit=128).strip() == target.encode(),
@@ -318,7 +332,8 @@ def run_session(packet, target, control, token):
         ctl("daemon-reload")
         if state_created:
             remove_private_state(state, deploy.pw_uid)
-    require(prop(old,"MainPID") == pid and root_file(old_permit) == permit_raw and root_file(OLD_CERT) == cert_raw
+    require(predecessor_state(old, before, target) == prior_runtime
+            and root_file(old_permit) == permit_raw and root_file(OLD_CERT) == cert_raw
             and root_file(HOLD,(0,1000)) == hold_raw, "V4_ISOLATED_CURRENT_AUTHORITY_CHANGED")
     return receipt
 
