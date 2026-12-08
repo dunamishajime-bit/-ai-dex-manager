@@ -71,7 +71,12 @@ test("client rejects malformed broker replies instead of bypassing the shared bu
 test("broker handles concurrent read reservations and rejects unsupported operations", async () => {
   let reservations=0;
   const server=createV4BudgetBrokerServer({
-    reserve:async()=>{reservations+=1;return {waitMs:0};},
+    reserve:async(weight)=>{
+      if (weight===7) throw new Error("ASTER_GLOBAL_RATE_BUDGET_SATURATED:4062");
+      if (weight===8) throw new Error("UNRECOGNIZED_BROKER_FAILURE");
+      reservations+=1;
+      return {waitMs:0};
+    },
     defer:async()=>({cooldownUntil:Date.now()+60000}),
   });
   await new Promise<void>((resolve,reject)=>{server.once("error",reject);server.listen(0,"127.0.0.1",resolve);});
@@ -89,6 +94,17 @@ test("broker handles concurrent read reservations and rejects unsupported operat
     assert.equal(reservations,80);
     assert.ok(replies.every(reply=>reply.ok===true&&reply.waitMs===0));
     assert.deepEqual(await request({schema,operation:"cancelOrder"}),{ok:false});
+    const saturated={schema,operation:"reserve",weight:7,priority:"RISK_READ"} as const;
+    const boundedRejection=await request(saturated);
+    assert.deepEqual(boundedRejection,{ok:false,reason:"ASTER_GLOBAL_RATE_BUDGET_SATURATED:4062"});
+    assert.throws(()=>validateV4BudgetProxyResponse(saturated,boundedRejection),
+      /^Error: ASTER_GLOBAL_RATE_BUDGET_SATURATED:4062$/);
+    for (const bad of [{ok:false,reason:"ASTER_GLOBAL_RATE_BUDGET_SATURATED:99999999999"},
+      {ok:false,reason:"ASTER_GLOBAL_RATE_BUDGET_SATURATED:4062",waitMs:0},
+      {ok:false,reason:"UNRECOGNIZED_BROKER_FAILURE"}]) {
+      assert.throws(()=>validateV4BudgetProxyResponse(saturated,bad),/RESPONSE_INVALID/);
+    }
+    assert.deepEqual(await request({...saturated,weight:8}),{ok:false});
     assert.equal(reservations,80);
   } finally { await new Promise<void>(resolve=>server.close(()=>resolve())); }
 });
