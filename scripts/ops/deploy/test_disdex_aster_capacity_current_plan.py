@@ -31,6 +31,15 @@ class CurrentPlanTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             repair.rebind(raw, self.target, hashlib.sha256(raw).hexdigest())
 
+    def test_allows_a_safely_stopped_v4_to_repair_its_pending_dependency(self):
+        running = {"ActiveState": "active", "SubState": "running", "MainPID": "42"}
+        stopped = {"ActiveState": "failed", "SubState": "failed", "MainPID": "0"}
+        repair.verify_recovery_states({"V12_V4": stopped, "V52": running})
+        for states in ({"V12_V4": running, "V52": stopped},
+                       {"V12_V4": {**stopped, "MainPID": "99"}, "V52": running}):
+            with self.subTest(states=states), self.assertRaises(RuntimeError):
+                repair.verify_recovery_states(states)
+
 
 if __name__ == "__main__":
     unittest.main()
