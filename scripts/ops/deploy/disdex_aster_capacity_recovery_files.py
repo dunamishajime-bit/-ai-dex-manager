@@ -22,7 +22,7 @@ def read_known_file(path, deploy_uid):
     with os.fdopen(fd, "rb") as stream:
         meta = os.fstat(stream.fileno())
         gate.require(stat.S_ISREG(meta.st_mode) and meta.st_uid in (0, deploy_uid)
-                     and not meta.st_mode & 0o022 and 0 < meta.st_size <= MAX_BYTES,
+                     and not meta.st_mode & 0o022 and 0 <= meta.st_size <= MAX_BYTES,
                      "CAPACITY_RECOVERY_TARGET_UNTRUSTED")
         raw = stream.read(MAX_BYTES + 1)
     gate.require(len(raw) == meta.st_size, "CAPACITY_RECOVERY_TARGET_CHANGED")
@@ -96,7 +96,7 @@ def restore_known_files(snapshot, paths, manifest_digest, expected_current, depl
         if previous is not None:
             backup = snapshot / f"{index:03d}.bin"
             gate.root_immutable(backup, mode=0o400)
-            gate.require(0 < backup.stat().st_size <= MAX_BYTES, "CAPACITY_RECOVERY_SNAPSHOT_CHANGED")
+            gate.require(0 <= backup.stat().st_size <= MAX_BYTES, "CAPACITY_RECOVERY_SNAPSHOT_CHANGED")
             raw = backup.read_bytes()
             gate.require(gate.sha256(raw) == previous["sha256"], "CAPACITY_RECOVERY_SNAPSHOT_CHANGED")
         originals[path] = previous, raw

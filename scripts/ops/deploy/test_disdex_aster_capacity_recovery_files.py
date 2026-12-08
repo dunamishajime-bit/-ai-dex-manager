@@ -45,6 +45,14 @@ class RecoveryFileTests(unittest.TestCase):
         self.assertEqual(self.state.stat().st_mode & 0o777, 0o640)
         self.assertFalse(self.absent.exists())
 
+    def test_empty_archived_audit_is_restored_byte_exactly(self):
+        self.state.write_bytes(b"")
+        digest = self.capture()
+        self.state.write_bytes(b"changed")
+        current = recovery.fingerprints(self.paths, os.getuid())
+        recovery.restore_known_files(self.inventory, self.paths, digest, current, os.getuid())
+        self.assertEqual(self.state.read_bytes(), b"")
+
     def test_no_restore_when_a_file_changes_after_inspection(self):
         digest = self.capture()
         self.state.write_bytes(b"candidate")
