@@ -19,7 +19,10 @@ EVIDENCE = Path("/etc/disdex/v12-v4-evidence")
 CERTIFICATE = Path("/etc/disdex/v12-v4-production-certification.json")
 SYSTEMD = Path("/etc/systemd/system")
 PERMIT_ROOT = Path("/etc/disdex/runner-order-enable")
-CAPACITY_V4 = "63e4c01df16e127647a73c8f11e20a4729bfd39c"
+CAPACITY_V4_RELEASES = {
+    "63e4c01df16e127647a73c8f11e20a4729bfd39c",
+    "5cfbf0fbc28879b6d53b8c3b51e5d8b8276bda0f",
+}
 CAPACITY_REFRESH_ENTRY = "969d8621b6d054216dd90c63905e78b1d664b0369e2eb4f3f8d6ba882e4b46f5"
 CAPACITY_REFRESH_FILES = {
     "lib/disdex-aster-global-rate-budget.ts": "935d1f81b2f0aa14509da51ddd482e68e4dd97f67e9d9a41f723a01fd48ab019",
@@ -70,7 +73,7 @@ def refresh_units_for_release(release):
     names = ("disdex-v4-dynamic-evidence-refresh@.service", "disdex-v4-dynamic-evidence-refresh@.timer")
     original_service, original_timer = (root_file(release / "ops/systemd" / name) for name in names)
     service, timer = service_unit_bytes(original_service), timer_bytes(original_timer)
-    if release.name != CAPACITY_V4:
+    if release.name not in CAPACITY_V4_RELEASES:
         return service, timer
     require(sha(root_file(release / "scripts/ops/root/disdex-v4-dynamic-evidence-refresh.ts"))
             == CAPACITY_REFRESH_ENTRY, "V4_REFRESH_CAPACITY_ENTRY_CHANGED")
