@@ -1,0 +1,28 @@
+name: V4 isolated proof renewal safety (NO ORDERS)
+on:
+  push:
+    paths:
+      - 'scripts/ops/root/disdex-v4-isolated-proof-*.ts'
+      - 'scripts/ops/root/disdex-v4-scoped-hold-preflight.ts'
+      - 'tests/v12-v4-isolated-*.test.*'
+      - '.github/workflows/disdex-v4-isolated-proof-renewal-ci.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@1e60f620b9541dca1515407b7a2edb0755d8a72a
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: >-
+          node --import tsx --test tests/v12-v4-isolated-proof-renewal.test.ts
+          tests/v12-v4-isolated-time37-staging.test.ts
+          tests/v12-v4-scoped-hold-issuance.test.ts
+      - run: node --test tests/v12-v4-isolated-bundled-entry.test.mjs

@@ -16,6 +16,7 @@ import {readV4TimeStopApproval,v4TimeStopApprovalPathForSha} from "../../../lib/
 import {runnerOrderPermitPath,RUNNER_ORDER_PERMIT_ROOT} from "../../../lib/runner-order-permit";
 import {commitV4ScopedProofs,V4_SCOPED_PUBLICATION_KEYS,type V4ScopedPublicationKey} from "../../../lib/v12-v4-scoped-hold-publication";
 import {assessV4ProofTick,bindV4IsolatedMonitor,isolatedSessionStart,waitForIsolatedAccountLock} from "./disdex-v4-isolated-proof-monitor";
+import {readIsolatedRenewalToken} from "./disdex-v4-isolated-proof-renewal";
 
 const TRANSACTIONS = "/var/lib/disdex/unified-deploy/v4-scoped-hold/transactions";
 const OWNER_KEY = "/var/lib/disdex/unified-deploy/owner-approval-public.pem";
@@ -161,9 +162,10 @@ async function main() {
   const plannedBinding = validateV4ScopedHoldBinding(JSON.parse(planBytes.toString("utf8")).scopedHold);
   const holdBytes = await readV4ScopedHoldBytes(plannedBinding);
   const binding = bindV4ScopedBundle(bundleBytes,holdBytes,sourceSha);
-  const issuance = prepareV4ScopedHoldIssuance({planBytes,sourceSha,approvalSourceSha,now:Date.now(),ownerSignedToken:token.toString("ascii").trim(),
+  const prepare = (ownerSignedToken:string) => prepareV4ScopedHoldIssuance({planBytes,sourceSha,approvalSourceSha,now:Date.now(),ownerSignedToken,
     trustedOwnerPublicPem:publicPem,holdBytes,staticEvidence:{routeSourceParity,v4ExecutionTests},bundleBinding:binding,
     collectorSha256:sha256(collectorBytes)});
+  let issuance = prepare(token.toString("ascii").trim());
   if (publish && !issuance.previousSha256) fail("PUBLISH_PLAN_REQUIRED");
   // The existing immutable overlay producer owns the API budget, signed GET and
   // runtime reconciliations. Confirm its bytes against the plan packet before import.
@@ -190,6 +192,15 @@ async function main() {
   const times=anchor ? await collectIsolatedMonitorProof(anchor,assertMonitorCurrent,
     isolatedSessionStart(process.env.DISDEX_V4_ISOLATED_PROOF_STARTED_AT_MS,issuance.lease.approvalIssuedAt,Date.now()),
     issuance.lease.approvalExpiresAt*1000) : [];
+  if(anchor){
+    await assertMonitorCurrent();
+    console.log(JSON.stringify({status:"V4_ISOLATED_READY_FOR_FRESH_SIGNATURE"}));
+    const renewed=prepare(await readIsolatedRenewalToken(process.stdin));
+    if(renewed.lease.approvalNonceDigest===issuance.lease.approvalNonceDigest)fail("RENEWAL_NOT_FRESH");
+    issuance=renewed;
+    refresh.validateV4RefreshLease({lease:issuance.lease,sha:sourceSha});
+    await assertMonitorCurrent();
+  }
   const {env} = monitor;
   refresh.assertV4RefreshRateBudget(env.DISDEX_ASTER_GLOBAL_RATE_BUDGET_PATH,env.DISDEX_ASTER_RATE_BUDGET_PROXY_SOCKET,sourceSha);
   // Aster's shared rate budget reads these two service settings from the process.

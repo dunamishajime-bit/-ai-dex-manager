@@ -71,3 +71,14 @@ test("the first fresh tick can start after Root requests the monitor and before 
   assert.throws(() => isolatedSessionStart("12001", 10, 12000), /ISOLATED_SESSION_START/);
   assert.throws(() => isolatedSessionStart(undefined, 10, 12000), /ISOLATED_SESSION_START/);
 });
+
+test("a fresh claim waits past the observed 75 second contention without bypassing the expiry reserve", async()=>{
+  let now=0;const lease={release:async()=>{}};
+  const result=await waitForIsolatedAccountLock(async()=>now>=80_000?lease:null,async()=>{},
+    300_000,()=>now,async ms=>{now+=ms;});
+  assert.equal(result,lease);assert.equal(now,80_000);
+  now=0;
+  assert.equal(await waitForIsolatedAccountLock(async()=>null,async()=>{},90_000,
+    ()=>now,async ms=>{now+=ms;}),null);
+  assert.equal(now,30_000);
+});
