@@ -4,8 +4,10 @@ import importlib.util
 import io
 import json
 from pathlib import Path
+import sys
 import tarfile
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -60,6 +62,50 @@ class ArchiveBoundary(unittest.TestCase):
                 return [member]
         with self.assertRaisesRegex(RuntimeError, "ARCHIVE_LIMIT"):
             install.validate_members(FakeArchive())
+
+
+class ReleaseWorkingDirectory(unittest.TestCase):
+    def test_command_pins_child_working_directory_without_changing_parent(self):
+        before = Path.cwd()
+        with tempfile.TemporaryDirectory() as directory:
+            release = Path(directory)
+            actual = install.command([sys.executable, "-c", "import os; print(os.getcwd())"], cwd=release)
+            self.assertEqual(Path(actual), release.resolve())
+        self.assertEqual(Path.cwd(), before)
+
+    def test_apply_inspects_from_release_before_any_service_cutover(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            stage, trading, deps = (root / name for name in ("stage", "trading", "dependencies"))
+            for path in (stage, trading, deps):
+                path.mkdir()
+            archive_path = stage / "runtime.tgz"
+            with tarfile.open(archive_path, "w:gz") as bundle:
+                for name in sorted(install.REQUIRED):
+                    payload = json.dumps({"baselineAt": install.BASELINE}).encode() if name == install.CONFIG else b"{}"
+                    member = tarfile.TarInfo(name)
+                    member.size = len(payload)
+                    bundle.addfile(member, io.BytesIO(payload))
+            args = SimpleNamespace(stage=str(stage), archive_sha256=install.digest(archive_path), source_sha="a" * 40)
+            release = trading / "notification-releases" / args.source_sha
+            real_fullmatch = install.re.fullmatch
+            def fixture_stage_match(pattern, value):
+                if pattern == r"/var/lib/disdex/unified-deploy/trade-fill-notifications/[0-9]+" and value == str(stage):
+                    return True
+                return real_fullmatch(pattern, value)
+            with patch.object(install, "TRADING", trading), patch.object(install, "protected"), \
+                 patch.object(install.re, "fullmatch", side_effect=fixture_stage_match), \
+                 patch.object(install, "service_files", return_value={root / "new-service": b"new"}), \
+                 patch.object(install, "properties", return_value={"LoadState": "not-found"}), \
+                 patch.object(install, "command", side_effect=RuntimeError("INSPECT_REACHED")) as command, \
+                 patch.object(install, "systemctl") as systemctl:
+                with self.assertRaisesRegex(RuntimeError, "INSPECT_REACHED"):
+                    install.apply_release(args, {}, Path("/usr/bin/node"), deps, 0)
+            command.assert_called_once()
+            self.assertIn("--inspect-only", command.call_args.args[0])
+            self.assertEqual(command.call_args.kwargs["cwd"], release)
+            systemctl.assert_not_called()
+            self.assertFalse((stage / "notification-backup").exists())
 
 
 class RecoveryRollback(unittest.TestCase):

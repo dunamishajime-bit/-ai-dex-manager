@@ -52,8 +52,8 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def command(args, timeout=35):
-    result = subprocess.run(args, capture_output=True, text=True, timeout=timeout)
+def command(args, timeout=35, cwd=None):
+    result = subprocess.run(args, capture_output=True, text=True, timeout=timeout, cwd=cwd)
     require(result.returncode == 0, "COMMAND_FAILED")
     return result.stdout.strip()
 
@@ -254,7 +254,7 @@ def apply_release(args, before, node, deps, fresh_at):
     require(config.get("baselineAt") == BASELINE, "BASELINE_CHANGED")
     tsx = release / "node_modules/tsx/dist/cli.mjs"
     command(["/usr/sbin/runuser", "-u", "deploy", "--", str(node), str(tsx),
-             str(release / "scripts/ops/root/disdex-trade-fill-recovery.ts"), "--config", str(release / CONFIG), "--once", "--inspect-only"])
+             str(release / "scripts/ops/root/disdex-trade-fill-recovery.ts"), "--config", str(release / CONFIG), "--once", "--inspect-only"], cwd=release)
     backup = stage / "notification-backup"
     backup.mkdir(mode=0o700)
     atomic_write(backup / "before.json", json.dumps(before).encode(), 0o600)
