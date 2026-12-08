@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -104,17 +105,24 @@ def publish(source, plan, goal, run, hold, token):
     return {"permitSha256": digest, "permitExpiresAt": expires}
 
 
-def inspect_capacity_stage(source, plan, v4_proof):
-    # Inspect immutable candidate files without starting either of the new runtimes.
+def inspect_capacity_sources(source, v4_proof):
     gate.require(source == CAPACITY_HYPE and v4_proof.get("sourceSha") == CAPACITY_V4
                  and set(v4_proof.get("files", {})) == set(V4_FILES), "H48_CAPACITY_PAIR_INVALID")
-    gate._validate_candidate_source(source)
-    gate._validate_candidate_source(CAPACITY_V4)
+    # Staged releases can retain the deploy group. The exact digest and
+    # non-writable Root ownership are checked here before any activation.
+    gate._validate_candidate_source_for_readiness(source)
+    gate._validate_candidate_source_for_readiness(CAPACITY_V4)
     for relative, expected in v4_proof["files"].items():
         file = gate.RELEASE_ROOT / CAPACITY_V4 / relative
-        gate.root_immutable(file)
-        gate.require(file.resolve() == file and gate.sha256(file.read_bytes()) == expected,
+        meta = file.lstat()
+        gate.require(stat.S_ISREG(meta.st_mode) and meta.st_uid == 0 and meta.st_gid in (0, 1000)
+                     and not meta.st_mode & 0o222 and file.resolve() == file, "H48_CAPACITY_V4_SOURCE_UNTRUSTED")
+        gate.require(gate.sha256(file.read_bytes()) == expected,
                      "H48_COMPATIBLE_V4_CODE_PROOF_MISMATCH")
+
+
+def inspect_capacity_stage(source, plan, v4_proof):
+    inspect_capacity_sources(source, v4_proof)
     predecessor = hype_unit(CAPACITY_PREDECESSOR)
     gate.require(active_units("disdex-hype-long@*.service") == {predecessor}, "H48_CAPACITY_PREDECESSOR_CHANGED")
     process = running_snapshot(predecessor, CAPACITY_PREDECESSOR)
