@@ -6,7 +6,7 @@ import { BTWorkspaceShell, type BTWorkspaceTab } from "./BTWorkspaceShell";
 import { V4ChartGrid, type GridMode } from "./V4ChartGrid";
 import { EquityTimelineChart } from "./EquityTimelineChart";
 import { addV4Run, listV4Runs, packV4Zip, v4Download, v4ExportFiles, v4FolderPicker, writeV4RunDirectory, V4_FILE_LIMIT,
-  type StoredV4Run } from "@/lib/bt-verification/v4-storage";
+  removeV4SavedRun, listV4RunDirectories, removeV4RunDirectory, type V4RunDirectory, type StoredV4Run } from "@/lib/bt-verification/v4-storage";
 import { createSyntheticV4Run, HOUR, parseV4Run, resolveV4Window, v4JournalAt, v4Label, v4Summary, mixedV4Regimes, V4_NATIVE_MODEL,
   type V4Filter, type V4Months, type V4Params, type V4Run, type V4Scenario } from "@/lib/bt-verification/v4-workspace";
 
@@ -52,6 +52,9 @@ export function V4BacktestWorkspace({ openLegacy }: { openLegacy: () => void }) 
   const [library, setLibrary] = useState<StoredV4Run[]>([]);
   const [notice, setNotice] = useState("");
   const [canPickFolder, setCanPickFolder] = useState(false);
+  const [deviceRoot, setDeviceRoot] = useState<FileSystemDirectoryHandle | null>(null);
+  const [deviceRuns, setDeviceRuns] = useState<V4RunDirectory[]>([]);
+  const [deleting, setDeleting] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const task = useRef<AbortController | null>(null);
   const [running, setRunning] = useState(false);
@@ -199,6 +202,48 @@ export function V4BacktestWorkspace({ openLegacy }: { openLegacy: () => void }) 
       if (error instanceof DOMException && error.name === "AbortError") return;
       setNotice(error instanceof Error ? error.message : "選択したフォルダに保存できませんでした。");
     }
+  }
+
+
+  async function deleteSaved(item: StoredV4Run) {
+    if (deleting || !window.confirm("ブラウザの「" + item.folder + "」から、このレポート1件を削除しますか？\n" +
+      item.run.endDate + "・" + item.run.months + "か月・" + item.id.slice(0,8))) return;
+    setDeleting(true);
+    try {
+      await removeV4SavedRun(item.id, item.folder);
+      setLibrary(old => old.filter(row => row.id !== item.id));
+      setNotice("ブラウザの保存レポートを1件削除しました。端末に書き出したファイルは残っています。");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "保存レポートを削除できませんでした。");
+    } finally { setDeleting(false); }
+  }
+
+  async function chooseDeviceReports() {
+    const pick = v4FolderPicker();
+    if (!pick || deleting) return;
+    try {
+      const root = await pick({ mode: "readwrite" });
+      const rows = await listV4RunDirectories(root);
+      setDeviceRoot(root);
+      setDeviceRuns(rows);
+      setNotice(rows.length ? "選んだ端末フォルダの V4 レポートを表示しています。" :
+        "このフォルダの V4 配下に保存レポートはありません。保存時に選んだ親フォルダを指定してください。");
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === "AbortError")) setNotice("端末フォルダのレポートを読み出せませんでした。");
+    }
+  }
+
+  async function deleteDevice(item: V4RunDirectory) {
+    if (!deviceRoot || deleting || !window.confirm("端末のフォルダから、このレポート1件を削除しますか？\n" +
+      item.name + "\nこの操作は元に戻せません。")) return;
+    setDeleting(true);
+    try {
+      await removeV4RunDirectory(deviceRoot, item.name);
+      setDeviceRuns(old => old.filter(row => row.name !== item.name));
+      setNotice("端末の保存レポートを1件削除しました。ブラウザ内の保存データは変更していません。");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "端末のレポートを削除できませんでした。");
+    } finally { setDeleting(false); }
   }
 
   const onTabChange = (next: BTWorkspaceTab) => {
@@ -362,17 +407,33 @@ export function V4BacktestWorkspace({ openLegacy }: { openLegacy: () => void }) 
         <button type="button" className={btn} disabled={!run} onClick={() => run && v4Download("run.json", JSON.stringify(run), "application/json")}>実行JSONを保存</button>
         <button type="button" className={btn} disabled={!folderRuns.length} onClick={downloadZip}><Download size={15} /> {folderRuns.length}件を一括ZIPで保存</button>
       </div>
-      <div className="mt-4 grid gap-2">{folderRuns.map(({ run: saved }) => <div key={saved.id}
+      <div className="mt-4 grid gap-2">{folderRuns.map(({ run: saved, folder: savedFolder }) => <div key={saved.id}
         className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#28435a] bg-[#0a1b2c] px-3 py-2 text-sm text-sky-100">
         <span>{formats[saved.source]} · {saved.months}か月 · {saved.endDate} · {saved.id.slice(0, 8)}</span>
         <button type="button" className={btn} onClick={() => load(saved)}>結果を再生</button>
+        <button type="button" className={btn + " border-red-700 text-red-200"} disabled={deleting}
+          onClick={() => deleteSaved({ id: saved.id, folder: savedFolder, run: saved })}>保存データを削除</button>
         {saved.source === "synthetic" && saved.engine !== V4_NATIVE_MODEL && <button type="button" className={btn} onClick={() => {
           const { endDate, months, seed, scenario, initialJpy, feeBps, slippageBps } = saved;
           load(createSyntheticV4Run({ endDate, months, seed, scenario, initialJpy, feeBps, slippageBps }, crypto.randomUUID()));
         }}>以前の模擬ルールで再実行</button>}
         {saved.engine === V4_NATIVE_MODEL && <button type="button" className={btn} onClick={() => { load(saved); setTab("config"); }}>実行条件を使う</button>}
       </div>)}
-      {!folderRuns.length && <p className="text-sm text-slate-400">このフォルダに保存された実行はありません。</p>}</div>
+      {!folderRuns.length && <p className="text-sm text-slate-400">このフォルダに保存された実行はありません。</p>}
+      {canPickFolder && <div className="mt-5 rounded-lg border border-slate-700 p-3">
+        <h3 className="mb-2 text-sm font-semibold text-white">端末に保存したレポート</h3>
+        <button type="button" className={btn} disabled={deleting} onClick={chooseDeviceReports}>保存先の親フォルダを選ぶ</button>
+        {deviceRoot && <div className="mt-3 grid gap-2">
+          <p className="text-xs text-slate-400">{deviceRoot.name} / V4</p>
+          {deviceRuns.map(item => <div key={item.name} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <span>{item.source} · {item.months}か月 · {item.date} · {item.id.slice(0,8)}</span>
+            <button type="button" className={btn + " border-red-700 text-red-200"} disabled={deleting}
+              onClick={() => deleteDevice(item)}>端末から削除</button>
+          </div>)}
+          {!deviceRuns.length && <p className="text-xs text-slate-400">保存レポートはありません。</p>}
+        </div>}
+      </div>}
+</div>
     </section>}
   </BTWorkspaceShell>;
 }

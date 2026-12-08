@@ -124,6 +124,15 @@ V4_NATIVE_BT_FILES = {
     "tests/hp-v4-native-backtest.test.ts",
 }
 
+V4_DELETE_BT_BASELINE = "4fd1c0db9d63db6a00f9969688912541da1a47aa"
+V4_DELETE_BT_FILES = {
+    ".github/workflows/disdex-hp-vps-data-link-ci.yml",
+    "components/bt-verification/V4BacktestWorkspace.tsx",
+    "lib/bt-verification/v4-storage.ts",
+    "scripts/ops/disdex_hp_data_link_source_guard.py",
+    "tests/hp-v4-bt-delete.test.ts",
+}
+
 def validate_generated_next_types(repo: Path) -> str | None:
     """Accept only the pinned Next generator's declarations, never arbitrary imports."""
     path = repo / "next-env.d.ts"
@@ -232,7 +241,12 @@ def create_manifest(baseline: Path, candidate: Path, previous_sha: str, target_s
     history_detail = order_display and previous_sha == HISTORY_DETAIL_BASELINE
     v4_bt = order_display and previous_sha == V4_BT_BASELINE
     v4_native_bt = order_display and previous_sha == V4_NATIVE_BT_BASELINE
-    if v4_native_bt:
+    v4_delete_bt = order_display and previous_sha == V4_DELETE_BT_BASELINE
+    if v4_delete_bt:
+        changed = sorted(name for name in before.keys() | after.keys() if before.get(name) != after.get(name))
+        if set(changed) != V4_DELETE_BT_FILES:
+            raise ValueError("HP_V4_DELETE_BT_OUT_OF_SCOPE_CHANGE:" + ",".join(changed))
+    elif v4_native_bt:
         changed = sorted(name for name in before.keys() | after.keys() if before.get(name) != after.get(name))
         if set(changed) != V4_NATIVE_BT_FILES:
             raise ValueError("HP_V4_NATIVE_BT_OUT_OF_SCOPE_CHANGE:" + ",".join(changed))
@@ -270,7 +284,7 @@ def create_manifest(baseline: Path, candidate: Path, previous_sha: str, target_s
             r'className=(?:"[^"]*"|\{[^\n]*?\})',
             r'</?[A-Z][A-Za-z]*\b|</?(?:div|span|main|section|header|article|p|h[1-3])\b',
         ]
-        components = set() if v4_bt or v4_native_bt else HISTORY_DETAIL_COMPONENTS if history_detail else {"components/layout/TopBar.tsx"} if fanfare_display else (
+        components = set() if v4_bt or v4_native_bt or v4_delete_bt else HISTORY_DETAIL_COMPONENTS if history_detail else {"components/layout/TopBar.tsx"} if fanfare_display else (
             DECISION_DISPLAY_COMPONENTS if decision_display else ORDER_DISPLAY_COMPONENTS
         )
         for name in components:
