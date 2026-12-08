@@ -37,10 +37,23 @@ export type V4BudgetBackend = {
   defer: (status: 418 | 429, cooldownMs: number) => Promise<{cooldownUntil: number}>;
 };
 
+function reserveSaturationReason(error: unknown): string | undefined {
+  const reason = error instanceof Error ? error.message : error;
+  return typeof reason === "string" && /^ASTER_GLOBAL_RATE_BUDGET_SATURATED:[0-9]{1,9}$/.test(reason)
+    ? reason : undefined;
+}
+
 export async function executeV4BudgetProxyRequest(value: unknown, backend: V4BudgetBackend) {
   const request = validateV4BudgetProxyRequest(value);
   if (request.operation === "reserve") {
-    const slot = await backend.reserve(request.weight, request.priority);
+    let slot: {waitMs: number};
+    try {
+      slot = await backend.reserve(request.weight, request.priority);
+    } catch (error) {
+      const reason = reserveSaturationReason(error);
+      if (!reason) throw error;
+      return {ok:false as const, reason};
+    }
     if (!Number.isSafeInteger(slot.waitMs) || slot.waitMs < 0 || slot.waitMs > 30_000) throw new Error("V4_BUDGET_PROXY_RESPONSE_INVALID");
     return {ok:true as const, waitMs:slot.waitMs};
   }
@@ -54,6 +67,10 @@ export function validateV4BudgetProxyResponse(request: V4BudgetRequest, value: u
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("V4_BUDGET_PROXY_RESPONSE_INVALID");
   const row = value as Record<string, unknown>;
   const keys = Object.keys(row).sort().join(",");
+  if (request.operation === "reserve" && row.ok === false && keys === "ok,reason") {
+    const reason = reserveSaturationReason(row.reason);
+    if (reason) throw new Error(reason);
+  }
   if (row.ok !== true) throw new Error("V4_BUDGET_PROXY_RESPONSE_INVALID");
   if (request.operation === "reserve" && keys === "ok,waitMs" && typeof row.waitMs === "number"
       && Number.isSafeInteger(row.waitMs) && row.waitMs >= 0 && row.waitMs <= 30_000) return row;
@@ -88,7 +105,9 @@ export async function requestV4BudgetProxy(sha: string, path: string, request: V
         if (buffer.slice(newline + 1).trim()) return finish(new Error("V4_BUDGET_PROXY_RESPONSE_INVALID"));
         const response = validateV4BudgetProxyResponse(request, JSON.parse(buffer.slice(0, newline)));
         finish(undefined, response);
-      } catch { finish(new Error("V4_BUDGET_PROXY_RESPONSE_INVALID")); }
+      } catch (error) {
+        finish(new Error(reserveSaturationReason(error) ?? "V4_BUDGET_PROXY_RESPONSE_INVALID"));
+      }
     });
     socket.on("end", () => { if (!done) finish(new Error("V4_BUDGET_PROXY_RESPONSE_INVALID")); });
   });
