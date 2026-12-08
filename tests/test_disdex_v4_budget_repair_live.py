@@ -19,14 +19,20 @@ class V4BudgetRepairTests(unittest.TestCase):
                 obj = object.__new__(mod.Repair)
                 obj.runtime = dict(ActiveState="active", SubState="running", MainPID="800", NRestarts="0",
                                    WorkingDirectory="/release")
-                obj.peers = {"runners": []}
-                obj.confirm_safety = Mock()
+                idle = "IDLE_PRIORITY_SHORT"
+                obj.peers = {"runners": [{"scope": idle}]}
+                obj.confirm_safety = Mock(return_value={idle: {"MainPID": "801"}})
                 clock = [0]
 
                 def sleep(seconds):
                     clock[0] += seconds
 
-                def tick_at(*args):
+                def tick_at(row, pid, floor, *, capture=None):
+                    if row["scope"] == idle:
+                        if 480 <= clock[0] <= 483:
+                            capture[idle] = {"tickCompletedAt": 480, "mainPid": pid, "status": "no-change"}
+                            return 480
+                        return None
                     return max((tick for tick in timings if tick <= clock[0]), default=None)
 
                 with (patch.object(mod.time, "monotonic", side_effect=lambda: clock[0]),
@@ -43,6 +49,7 @@ class V4BudgetRepairTests(unittest.TestCase):
                             obj.warm(1)
                     else:
                         obj.warm(1)
+                        self.assertEqual(obj.peer_ticks[idle], {"tickCompletedAt": 480, "mainPid": 801, "status": "no-change"})
                     self.assertEqual(obj.cycles, list(timings))
 
     def test_launch_overrides_all_inherited_gross_inputs(self):
