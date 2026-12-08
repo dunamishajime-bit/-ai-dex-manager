@@ -59,3 +59,10 @@ export async function waitForIsolatedAccountLock<T>(acquire:()=>Promise<T|null>,
   }
   return null;
 }
+
+export function isolatedSessionStart(raw:string|undefined, claimIssuedAtSeconds:number, now:number) {
+  const started = raw && /^\d{1,16}$/.test(raw) ? Number(raw) : NaN;
+  if (!Number.isSafeInteger(started) || started < claimIssuedAtSeconds * 1_000 || started > now)
+    return fail("ISOLATED_SESSION_START");
+  return started;
+}

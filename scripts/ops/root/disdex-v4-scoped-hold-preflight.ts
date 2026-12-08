@@ -15,7 +15,7 @@ import {V4_REFRESH_COMMIT_PATH} from "../../../lib/v12-v4-refresh-commit";
 import {readV4TimeStopApproval,v4TimeStopApprovalPathForSha} from "../../../lib/v12-v4-time-stop-approval";
 import {runnerOrderPermitPath,RUNNER_ORDER_PERMIT_ROOT} from "../../../lib/runner-order-permit";
 import {commitV4ScopedProofs,V4_SCOPED_PUBLICATION_KEYS,type V4ScopedPublicationKey} from "../../../lib/v12-v4-scoped-hold-publication";
-import {assessV4ProofTick,bindV4IsolatedMonitor,waitForIsolatedAccountLock} from "./disdex-v4-isolated-proof-monitor";
+import {assessV4ProofTick,bindV4IsolatedMonitor,isolatedSessionStart,waitForIsolatedAccountLock} from "./disdex-v4-isolated-proof-monitor";
 
 const TRANSACTIONS = "/var/lib/disdex/unified-deploy/v4-scoped-hold/transactions";
 const OWNER_KEY = "/var/lib/disdex/unified-deploy/owner-approval-public.pem";
@@ -92,8 +92,8 @@ async function isolatedMonitorIdentity(sha:string,release:string,previous:string
 }
 
 async function collectIsolatedMonitorProof(anchor:Awaited<ReturnType<typeof isolatedMonitorIdentity>>,
-  current:()=>Promise<void>, deadline:number) {
-  const started=Date.now(), times:number[]=[];
+  current:()=>Promise<void>, started:number, deadline:number) {
+  const times:number[]=[];
   while (Date.now()+15_000 < deadline) {
     await current();
     try {
@@ -187,7 +187,9 @@ async function main() {
       await readV4ScopedHoldBytes(binding);
     }
   };
-  const times=anchor ? await collectIsolatedMonitorProof(anchor,assertMonitorCurrent,issuance.lease.approvalExpiresAt*1000) : [];
+  const times=anchor ? await collectIsolatedMonitorProof(anchor,assertMonitorCurrent,
+    isolatedSessionStart(process.env.DISDEX_V4_ISOLATED_PROOF_STARTED_AT_MS,issuance.lease.approvalIssuedAt,Date.now()),
+    issuance.lease.approvalExpiresAt*1000) : [];
   const {env} = monitor;
   refresh.assertV4RefreshRateBudget(env.DISDEX_ASTER_GLOBAL_RATE_BUDGET_PATH,env.DISDEX_ASTER_RATE_BUDGET_PROXY_SOCKET,sourceSha);
   // Aster's shared rate budget reads these two service settings from the process.

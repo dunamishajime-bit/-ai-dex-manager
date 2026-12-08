@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { bindV4IsolatedMonitor, assessV4ProofTick, waitForIsolatedAccountLock } from "../scripts/ops/root/disdex-v4-isolated-proof-monitor";
+import { bindV4IsolatedMonitor, assessV4ProofTick, isolatedSessionStart, waitForIsolatedAccountLock } from "../scripts/ops/root/disdex-v4-isolated-proof-monitor";
 
 const current = "a".repeat(40), next = "b".repeat(40);
 const unit = `disdex-v12-v4-monitor@${next}.service`;
@@ -63,4 +63,11 @@ test("the isolated issuer can wait for the production account lock under the sam
   assert.equal(await waitForIsolatedAccountLock(async () => null, async () => {}, now + 30_000,
     () => now, wait), null);
   assert.equal(now, 1000);
+});
+
+test("the first fresh tick can start after Root requests the monitor and before issuer imports finish", () => {
+  assert.equal(isolatedSessionStart("10042", 10, 12000), 10042);
+  assert.throws(() => isolatedSessionStart("9999", 10, 12000), /ISOLATED_SESSION_START/);
+  assert.throws(() => isolatedSessionStart("12001", 10, 12000), /ISOLATED_SESSION_START/);
+  assert.throws(() => isolatedSessionStart(undefined, 10, 12000), /ISOLATED_SESSION_START/);
 });
