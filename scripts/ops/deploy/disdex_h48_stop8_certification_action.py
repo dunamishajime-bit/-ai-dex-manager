@@ -23,6 +23,11 @@ OPERATION = "HYPE_STABLE4_H48_STOP8_LIVE"
 POLICY = "H48_R4_RESIDENT_STOP8"
 V4_COMPANION_SHA = "c23a63e8e89c9869869c42de1df0a90d9261b23b"
 PERMIT_RUNTIME_SHA = "a8808a1f5b9295ca4bbb00d3fb16c4faefe89084"
+CAPACITY_RUNTIME_SHA = "6d10d5f20fa0c0f1c018d2157cea6543be016506"
+COMPANION_BY_HYPE_RUNTIME = {
+    PERMIT_RUNTIME_SHA: V4_COMPANION_SHA,
+    CAPACITY_RUNTIME_SHA: "63e4c01df16e127647a73c8f11e20a4729bfd39c",
+}
 PERMIT_COMMIT = "disdex_h48_stop8_permit_commit.py"
 STAGING = "/var/lib/disdex/unified-deploy/h48-stop8-certificate-staging"
 SHA = r"[a-f0-9]{40}"
@@ -103,11 +108,13 @@ def verified_source_digest(token, runtime, path):
     return digest(source)
 
 
-def read_companion_v4_proof(token, ci_run):
+def read_companion_v4_proof(token, ci_run, hype_runtime=PERMIT_RUNTIME_SHA):
     run = check(ci_run, RUN, "H48_COMPATIBLE_V4_CI_REQUIRED")
-    verify_runtime_ci(token, run, V4_COMPANION_SHA)
-    return {"sourceSha": V4_COMPANION_SHA,
-            "files": {path: verified_source_digest(token, V4_COMPANION_SHA, path) for path in V4_FILES}}
+    source = COMPANION_BY_HYPE_RUNTIME.get(hype_runtime)
+    require(source is not None, "H48_UNREVIEWED_COMPANION_PAIR")
+    verify_runtime_ci(token, run, source)
+    return {"sourceSha": source,
+            "files": {path: verified_source_digest(token, source, path) for path in V4_FILES}}
 
 
 def load_campaign(root, control, goal_id):
@@ -150,14 +157,15 @@ def main(env):
     runtime, goal_hash, plan_hash, plan = load_campaign(Path.cwd() / "owner-plan-candidate", control, goal_id)
     verify_runtime_ci(env["H48_GITHUB_TOKEN"], runtime_ci, runtime)
     if mode == "permit-activate":
-        require(runtime == PERMIT_RUNTIME_SHA, "H48_PERMIT_BUILD_RUNTIME_MISMATCH")
+        checked = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd="h48-verified-source", text=True).strip()
+        require(runtime in COMPANION_BY_HYPE_RUNTIME and runtime == checked, "H48_PERMIT_BUILD_RUNTIME_MISMATCH")
         preparation = read_regular(Path.cwd() / ".h48-permit-preparation.mjs")
     runtime_digests = [
         verified_source_digest(env["H48_GITHUB_TOKEN"], runtime, path)
         for path in ("scripts/disdex-hype-h48-stop8-issue-certificate.ts",
                      "scripts/disdex-hype-h48-native-live.ts")
     ] if mode == "publish" else []
-    v4_proof = (read_companion_v4_proof(env["H48_GITHUB_TOKEN"], env.get("H48_V4_COMPANION_CI"))
+    v4_proof = (read_companion_v4_proof(env["H48_GITHUB_TOKEN"], env.get("H48_V4_COMPANION_CI"), runtime)
                 if mode in ("preactivate", "permit-activate") else {})
     print("H48_STOP8_EXACT_CANDIDATE_VERIFIED", flush=True)
     installer = Path(__file__).with_name("disdex_h48_stop8_native_unit.py").read_text(encoding="utf-8")
