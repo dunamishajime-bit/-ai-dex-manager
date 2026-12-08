@@ -9,7 +9,7 @@ sys.path.insert(0, str(HERE))
 import disdex_aster_capacity_cutover_preflight as capacity
 import disdex_aster_capacity_permits as permits
 
-from disdex_aster_capacity_activation_admission import verify_packet, verify_v4_window
+from disdex_aster_capacity_activation_admission import HYPE_GOAL, HYPE_PLAN, verify_hype_permit, verify_packet, verify_v4_window
 
 
 class AdmissionTests(unittest.TestCase):
@@ -27,6 +27,20 @@ class AdmissionTests(unittest.TestCase):
         for files in ({"permit": b"changed"}, {}, {"permit": b"approved", "other": b"extra"}):
             with self.assertRaisesRegex(ValueError, "CAPACITY_PACKET_(CONTENT|FILES)_MISMATCH:V4"):
                 verify_packet(receipt["files"], files, {"permit"}, "V4")
+
+    def test_exact_hype_v2_permit_binds_resident_stop_and_unchanged_hold(self):
+        sha, cert, hold = "a" * 40, "b" * 64, "c" * 64
+        now, expires = 1796708400000, 1796710000000
+        permit = {"schema": "disdex-h48-stop8-scoped-order-permit/v2", "approvedSha": sha,
+                  "certificateSha256": cert, "planSha256": HYPE_PLAN, "approvalId": HYPE_GOAL,
+                  "scope": "HYPE_TREND_LONG", "operation": "HYPE_STABLE4_H48_STOP8_LIVE",
+                  "policy": "H48_R4_RESIDENT_STOP8", "killSwitchSha256": hold, "ordersEnabled": True,
+                  "issuedAt": now - 1000, "expiresAt": expires}
+        verify_hype_permit(permit, sha, cert, hold, now, expires)
+        for overrides in ({"schema": "disdex-h48-stop8-scoped-order-permit/v1"},
+                          {"killSwitchSha256": "d" * 64}, {"policy": "H48_TIME_ONLY"}):
+            with self.assertRaisesRegex(ValueError, "CAPACITY_HYPE_PERMIT_BINDING_INVALID"):
+                verify_hype_permit({**permit, **overrides}, sha, cert, hold, now, expires)
 
     def test_v4_proof_requires_three_fresh_increasing_ticks_and_fresh_signed_read(self):
         now = 1796708400000
