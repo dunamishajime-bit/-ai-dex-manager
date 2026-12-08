@@ -15,7 +15,7 @@ on:
       mode:
         description: Read-only VPS assessment or restore existing runners and enable their boot check
         type: choice
-        options: [preflight, execute, capacity-preflight]
+        options: [preflight, execute, capacity-preflight, recover-v4]
         required: true
 
 permissions:
@@ -66,7 +66,7 @@ jobs:
           SSH_PORT: ${{ vars.DISDEX_VPS_SSH_PORT }}
         run: |
           set -Eeuo pipefail
-          [[ "$MODE" == preflight || "$MODE" == execute || "$MODE" == capacity-preflight ]]
+          [[ "$MODE" == preflight || "$MODE" == execute || "$MODE" == capacity-preflight || "$MODE" == recover-v4 ]]
           [[ "$GITHUB_RUN_ID" =~ ^[0-9]+$ && "$SSH_HOST" == professional-dismanager.net ]]
           [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
           umask 077

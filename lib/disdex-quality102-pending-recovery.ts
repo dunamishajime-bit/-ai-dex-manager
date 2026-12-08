@@ -145,15 +145,11 @@ async function proveRound(input: Q102PendingRecoveryInput, pending: Quality102Ca
     if (!notFoundError(error)) throw error;
   }
 
-  const [tradeRead, positions, openOrders] = await Promise.all([
-    input.readonlyDeps.getUserTrades(pending.symbol, {
-      startTime: Math.max(0, pending.createdAt - 60_000),
-      endTime: now + 1_000,
-      limit: 1_000,
-    }),
-    input.readonlyDeps.getPositions(),
-    input.readonlyDeps.getOpenOrders(),
-  ]);
+  const tradeRead = await input.readonlyDeps.getUserTrades(pending.symbol, {
+    startTime: Math.max(0, pending.createdAt - 60_000),
+    endTime: now + 1_000,
+    limit: 1_000,
+  });
   if (tradeRead.complete !== true) throw new Error("Q102_PENDING_RECOVERY_USER_TRADES_INCOMPLETE");
   const tradeTimes = tradeRead.rows.map((row) => evidenceNumber(row.time));
   if (tradeTimes.some((time) => !Number.isSafeInteger(time) || time <= 0)) {
@@ -162,12 +158,15 @@ async function proveRound(input: Q102PendingRecoveryInput, pending: Quality102Ca
   if (tradeTimes.some((time) => time >= pending.createdAt - 60_000)) {
     throw new Error("Q102_PENDING_RECOVERY_MATCHING_TRADE_PRESENT");
   }
+  // Signed reads share the same local budget as the live runners. Submitting
+  // all three together can saturate the queue before any verification finishes.
+  const positions = await input.readonlyDeps.getPositions();
   const quantities = positions.map((row) => evidenceNumber(row.positionAmt));
   if (quantities.some((quantity) => !Number.isFinite(quantity))) {
     throw new Error("Q102_PENDING_RECOVERY_POSITION_QUANTITY_INVALID");
   }
   if (quantities.some((quantity) => quantity !== 0)) throw new Error("Q102_PENDING_RECOVERY_ACCOUNT_POSITION_PRESENT");
-  if (openOrders.length) throw new Error("Q102_PENDING_RECOVERY_OPEN_ORDER_PRESENT");
+  if ((await input.readonlyDeps.getOpenOrders()).length) throw new Error("Q102_PENDING_RECOVERY_OPEN_ORDER_PRESENT");
 }
 
 async function defaultBackup(statePath: string, backupPath: string) {

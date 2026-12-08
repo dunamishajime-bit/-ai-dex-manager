@@ -48,6 +48,30 @@ test("requires three stable read-only rounds and never mutates in verify-only mo
   assert.ok((await input.stateStore.load()).pending);
 });
 
+test("recovery does not fill the shared budget by overlapping its signed reads", async () => {
+  let inFlight = false;
+  const reads: string[] = [];
+  const oneAtATime = <T>(name: string, result: T) => async () => {
+    assert.equal(inFlight, false, "a previous signed read still occupies the shared budget");
+    inFlight = true;
+    reads.push(name);
+    await Promise.resolve();
+    inFlight = false;
+    return result;
+  };
+  const result = await reconcilePlannedQ102Pending({
+    ...base(),
+    readonlyDeps: {
+      ...deps(),
+      getUserTrades: oneAtATime("trades", { rows: [], complete: true }),
+      getPositions: oneAtATime("positions", []),
+      getOpenOrders: oneAtATime("orders", []),
+    },
+  });
+  assert.equal(result.rounds, 3);
+  assert.deepEqual(reads, ["trades", "positions", "orders", "trades", "positions", "orders", "trades", "positions", "orders"]);
+});
+
 test("applies only the exact proven no-exposure pending transition after backup", async () => {
   const input = { ...base(), apply: true, ack: Q102_PENDING_RECOVERY_ACK, statePath: "state.json", backupPath: "backup.json", backup: async () => undefined };
   const result = await reconcilePlannedQ102Pending(input);
