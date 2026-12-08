@@ -143,8 +143,14 @@ jobs:
               assert reply.get("ordersEnabled") is True and reply.get("runId") == run
               token = reply["token"].encode("ascii")
               assert 0 < len(token) <= 16384
-              report = remote("python3", "-B", paths[0], "--prepare", "--inputs", paths[-2], "--plan", paths[-1],
-                              "--approval-id", goal, "--run-id", run, input=token, capture_output=True)
+              try:
+                  report = remote("python3", "-B", paths[0], "--prepare", "--inputs", paths[-2], "--plan", paths[-1],
+                                  "--approval-id", goal, "--run-id", run, input=token, capture_output=True)
+              except subprocess.CalledProcessError as error:
+                  message = error.stderr.decode("ascii", errors="replace").strip()
+                  if re.fullmatch(r"CAPACITY_PERMIT_PREPARATION_BLOCKED:[A-Za-z0-9_.:@/-]{1,180}", message):
+                      raise SystemExit(message) from None
+                  raise SystemExit("CAPACITY_PERMIT_ROOT_COMMAND_FAILED") from None
               receipt = json.loads(report.stdout)
               assert receipt["status"] == "ASTER_CAPACITY_PERMITS_PREPARED_WITHOUT_ACTIVATION"
               assert receipt["bundlePlanSha256"] == plan_hash and receipt["livePermitsPublished"] is False

@@ -53,8 +53,16 @@ def monitor_dropin(runtime):
         "/usr/bin/node", (release / "node_modules/tsx/dist/cli.mjs").as_posix(),
         "scripts/v12-v4-monitor-only-runner.ts", "--daemon",
     ))
-    return unit, root, ("[Service]\nRestart=no\nRuntimeMaxSec=6min\nReadWritePaths=\n"
+    # Preserve the pinned template's release checks. Its shared heartbeat
+    # directory is outside this service's writable namespace.
+    return unit, root, ("[Service]\nRestart=no\nRuntimeMaxSec=6min\nStateDirectory=\nReadWritePaths=\n"
                         f"ReadWritePaths={NONCE_STATE.as_posix()} {root.as_posix()}\n"
+                        "ExecStartPre=\n"
+                        "ExecStartPre=/usr/bin/test -f /home/deploy/disdex-trading/releases/%i/.disdex-release-sha\n"
+                        "ExecStartPre=/usr/bin/grep -Fxq %i /home/deploy/disdex-trading/releases/%i/.disdex-release-sha\n"
+                        "ExecStartPre=/usr/bin/test -f /home/deploy/disdex-trading/releases/%i/node_modules/tsx/dist/cli.mjs\n"
+                        "ExecStartPre=/usr/bin/test ! -L /home/deploy/disdex-trading/releases/%i/node_modules/tsx\n"
+                        f"ExecStartPre=/usr/bin/test -w {root.as_posix()}\n"
                         f"ExecStart=\nExecStart={command}\n").encode("ascii")
 
 
@@ -79,6 +87,11 @@ def ctl(*args, timeout=30):
 
 def prop(unit, key):
     return ctl("show", unit, "-p", key, "--value")
+
+
+def is_quiescent(unit):
+    return (prop(unit, "ActiveState") in {"inactive", "failed"}
+            and prop(unit, "MainPID") == "0" and not prop(unit, "DropInPaths"))
 
 
 def run_session(packet, target, control, token):
@@ -122,8 +135,7 @@ def run_session(packet, target, control, token):
     root_file(packet / "disdex-v4-scoped-hold-preflight.cjs")
     unit, state, dropin = monitor_dropin(target)
     broker = f"disdex-v4-rate-budget-broker@{target}.service"
-    require(all(prop(name, "ActiveState") == "inactive" and prop(name, "MainPID") == "0"
-                and not prop(name, "DropInPaths") for name in (unit,broker)), "V4_ISOLATED_UNIT_ALREADY_ACTIVE")
+    require(all(is_quiescent(name) for name in (unit, broker)), "V4_ISOLATED_UNIT_ALREADY_ACTIVE")
     templates = {
         UNIT_RUNTIME / unit: root_file(release / "deploy/systemd/disdex-v12-v4-monitor@.service"),
         UNIT_RUNTIME / broker: root_file(release / "ops/systemd/disdex-v4-rate-budget-broker@.service"),
