@@ -31,7 +31,7 @@
     "config/q102FamilySideGross.json": "954159f85bd6dbd9dbb9bdf4a26715b67c2c0617c5ed0d128412afaf09a1256f",
     "config/v12V4AdoptionRiskPolicy.ts": "97ddd1beef1e75f1a38b2f62b436a45b8e59c6b95d0e936f720b854e9260f672",
     "config/v52V50Runtime.json": "e6f15b394f33b1e37329f5998844e8839059425e16cc3d25d4a227dc4cec559b",
-    "lib/aster-v3-client.ts": "677d6ee1b842836fa38a051b51ac51f4e8faaa2f70bc3b7fcc0f86fe87ab1bd7",
+    "lib/aster-v3-client.ts": "008a119adcabdaf49f5bbd828b053b651e3dc40cfe26327e749be6f81eb37ce8",
     "lib/direct-trade-executor.ts": "117041134997357ce8a9d98d19e390732703c93691c72ab4f2dbdee268b06c51",
     "lib/disdex-quality102-causal-v1-runner.ts": "902a40904c69ee15789aac16648b697330fed6ab088a9a7952bf29d241d4986d",
     "lib/disdex-v96-live-risk-controls.ts": "00a516fca1b247b57c04507f98f680995d275f24338697cb8c70f21e9686fe47",
