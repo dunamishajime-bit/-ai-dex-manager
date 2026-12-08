@@ -99,6 +99,18 @@ class RootTransitionTests(unittest.TestCase):
                 transition.restore()
         ctl.assert_not_called()
 
+    def test_failed_lock_conversion_does_not_claim_exclusive_ownership(self):
+        transition = root.Transition.__new__(root.Transition)
+        transition.new_refresh, transition.documents = 'new-refresh', {}
+        transition.install, transition.deployment_fd, transition.deployment_exclusive = Mock(), 17, True
+        with (patch.object(root.refresh, 'refresh_units_for_release', return_value=(b'service', b'timer')),
+              patch.object(root.refresh, 'root_file', return_value=root.gate.canonical({'sha': root.V4})),
+              patch.object(root.gate, 'systemctl'),
+              patch.object(root, 'acquire_deployment_lock', side_effect=TimeoutError('busy'))):
+            with self.assertRaisesRegex(TimeoutError, 'busy'):
+                transition.verify_cycles()
+        self.assertFalse(transition.deployment_exclusive)
+
 
 if __name__ == "__main__":
     unittest.main()

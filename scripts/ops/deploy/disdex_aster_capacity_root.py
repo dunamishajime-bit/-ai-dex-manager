@@ -227,8 +227,8 @@ class Transition:
             self.install(permit_path, files[permit_path])
         # The approved pending maintenance takes LOCK_SH. Keep other Root
         # mutations excluded while allowing its signed GET-only safety work.
-        acquire_deployment_lock(self.deployment_fd, shared=True)
         self.deployment_exclusive = False
+        acquire_deployment_lock(self.deployment_fd, shared=True)
         try:
             self.observe_cycles()
         finally:
