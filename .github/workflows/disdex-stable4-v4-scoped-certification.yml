@@ -57,6 +57,7 @@ jobs:
           python3 -B -m unittest discover -s tests -p test_disdex_v4_release_metadata.py -v
           python3 -B -m unittest discover -s tests -p test_stable4_dd30_monitor_cutover.py -v
           python3 -B scripts/ops/deploy/test_disdex_v4_isolated_certification_session.py
+          python3 -B -m unittest discover -s tests -p test_disdex_v4_isolated_renewal_transport.py -v
   issue:
     if: >-
       github.event_name == 'workflow_dispatch' &&
@@ -92,7 +93,7 @@ jobs:
         if: inputs.mode == 'isolated-prepare'
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 2d73a6b685fb556f8504c9c0ba6ec42150213be5
+          ref: 580f8781283f2474e60c9ddb882750d2f57e99ff
           path: trusted-v4-issuer
           persist-credentials: false
       - name: Claim and verify the certificate-only transaction

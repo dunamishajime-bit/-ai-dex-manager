@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import re
+import selectors
 import shlex
 import shutil
 import signal
@@ -13,6 +14,7 @@ import stat
 import subprocess
 import sys
 import time
+import tempfile
 
 from disdex_owner_approval import verify
 
@@ -58,6 +60,54 @@ def safe_failure_reason(error):
     return "V4_ISOLATED_SESSION_FAILED_" + kind + "_L" + str(line)
 
 
+def run_isolated_issuer(argv, *, cwd, env, stdin, emit, timeout=450):
+    """Forward one renewal request; keep both signed tokens off stdout."""
+    with tempfile.TemporaryFile() as errors:
+        process = subprocess.Popen(argv, cwd=cwd, env=env, stdin=stdin,
+                                   stdout=subprocess.PIPE, stderr=errors)
+        receipt, renewed = None, False
+        try:
+            deadline = time.monotonic() + timeout
+            with selectors.DefaultSelector() as selector:
+                selector.register(process.stdout, selectors.EVENT_READ)
+                while time.monotonic() < deadline:
+                    if not selector.select(1):
+                        continue
+                    raw = process.stdout.readline(32769)
+                    if not raw:
+                        break
+                    require(len(raw) <= 32768, "V4_ISOLATED_ISSUER_OUTPUT_INVALID")
+                    value = json.loads(raw)
+                    require(isinstance(value, dict), "V4_ISOLATED_ISSUER_OUTPUT_INVALID")
+                    if value.get("status") == "V4_ISOLATED_READY_FOR_FRESH_SIGNATURE":
+                        require(not renewed and set(value) == {"status"} and receipt is None,
+                                "V4_ISOLATED_RENEWAL_SEQUENCE_INVALID")
+                        renewed = True
+                        emit(value)
+                    else:
+                        require(renewed and receipt is None and value.get("status") ==
+                                "V4_ISOLATED_TIME37_CERTIFICATES_PREPARED", "V4_ISOLATED_ISSUER_OUTPUT_INVALID")
+                        receipt = value
+            if process.poll() is None and time.monotonic() >= deadline:
+                raise ValueError("V4_ISOLATED_ISSUER_TIMEOUT")
+            result = process.wait(timeout=10)
+            if result:
+                errors.seek(0)
+                last = errors.read(16384).decode("utf8", errors="replace").strip().splitlines()[-1:]
+                raise ValueError(last[0] if last and re.fullmatch(r"V4_[A-Z0-9_]{1,110}", last[0])
+                                 else "V4_ISOLATED_ISSUER_FAILED")
+            require(receipt is not None, "V4_ISOLATED_RECEIPT_INVALID")
+            return receipt
+        finally:
+            if process.poll() is None:
+                process.terminate()
+                try:
+                    process.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait(timeout=10)
+
+
 def sha(raw):
     return hashlib.sha256(raw).hexdigest()
 
@@ -84,7 +134,7 @@ def monitor_dropin(runtime):
     # directory is outside this service's writable namespace.
     budget_files = "".join(f"BindReadOnlyPaths={source.as_posix()}:{destination.as_posix()}\n"
                            for source, destination, _ in budget_overlays(release))
-    return unit, root, ("[Service]\nRestart=no\nRuntimeMaxSec=6min\nStateDirectory=\nReadWritePaths=\n"
+    return unit, root, ("[Service]\nRestart=no\nRuntimeMaxSec=9min\nStateDirectory=\nReadWritePaths=\n"
                         f"ReadWritePaths={NONCE_STATE.as_posix()} {root.as_posix()}\n"
                         f"{budget_files}"
                         "ExecStartPre=\n"
@@ -243,21 +293,14 @@ def run_session(packet, target, control, token):
         proof_started_at = time.time_ns() // 1_000_000
         started = True
         ctl("start", unit)
-        result = subprocess.run(
+        receipt = run_isolated_issuer(
             ["/usr/bin/node", "--import", str(release / "node_modules/tsx/dist/loader.mjs"),
              str(packet / "disdex-v4-scoped-hold-preflight.cjs"), "--prepare-isolated-certificates",
              target, control, packet.name],
             cwd=release, env={**os.environ, "NODE_PATH": str(release / "node_modules"),
                               "DISDEX_V4_ISOLATED_PROOF_STARTED_AT_MS": str(proof_started_at)},
-            capture_output=True, text=True, timeout=300, check=False,
+            stdin=sys.stdin.buffer, emit=lambda value: print(json.dumps(value), flush=True),
         )
-        if result.returncode:
-            last = result.stderr.strip().splitlines()[-1:] or ["V4_ISOLATED_ISSUER_FAILED"]
-            raise ValueError(last[0] if re.fullmatch(r"V4_[A-Z0-9_]{1,110}",last[0]) else "V4_ISOLATED_ISSUER_FAILED")
-        try:
-            receipt = json.loads(result.stdout)
-        except ValueError as exc:
-            raise ValueError("V4_ISOLATED_RECEIPT_INVALID") from exc
         require(receipt.get("status") == "V4_ISOLATED_TIME37_CERTIFICATES_PREPARED"
                 and receipt.get("sourceSha") == target and receipt.get("liveCertificatePublished") is False,
                 "V4_ISOLATED_RECEIPT_INVALID")
@@ -288,7 +331,7 @@ if __name__ == "__main__":
                 and all(re.fullmatch(r"[a-f0-9]{40}",s) for s in (target,control)), "V4_ISOLATED_ROOT_REQUIRED")
         packet = TRANSACTIONS / packet_id
         root_dir(packet)
-        token = sys.stdin.buffer.read(16385).strip()
+        token = sys.stdin.buffer.readline(16385).strip()
         require(0 < len(token) <= 16384, "V4_ISOLATED_TOKEN_INVALID")
         def interrupted(_signum,_frame):
             raise RuntimeError("V4_ISOLATED_INTERRUPTED")
