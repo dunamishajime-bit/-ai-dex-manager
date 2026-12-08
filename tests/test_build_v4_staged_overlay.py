@@ -39,6 +39,11 @@ class V4StagedOverlayBuildTest(unittest.TestCase):
         self.assertNotIn("lib/v12-v4-runner-engine.ts",targets)
         self.assertNotIn("config/integratedProductionRiskPolicy.ts",targets)
         self.assertIn("scripts/ops/root/disdex-pending-exposure-readonly-reconcile.ts",targets)
+        self.assertIn("lib/disdex-aster-rate-budget-policy.ts",targets)
+        self.assertEqual(
+            (repo/"deploy/v4-staged-overlay/files/lib/disdex-aster-rate-budget-policy.ts.src").read_text(),
+            (repo/"lib/disdex-aster-rate-budget-policy.ts").read_text(),
+        )
 
     def test_materialized_candidate_preserves_core_engine_and_only_overlays_declared_targets(self):
         repo=Path(__file__).parents[1]

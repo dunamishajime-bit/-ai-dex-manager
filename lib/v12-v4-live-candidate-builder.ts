@@ -5,6 +5,7 @@
  */
 import {createHash} from "node:crypto";
 import type {AsterV3Client,AsterKline} from "./aster-v3-client";
+import {recentAsterClosedRange} from "./disdex-aster-shared-reads";
 import {V12_X1_ALL} from "../config/v12X1AllRuntime";
 import {resampleV12H1ToH2,computeV12Regime,buildV12DecisionObservation,type V12Bar} from "./v12-x1-all";
 import {computeNativeV4Sources} from "./v12-v4-native-source";
@@ -45,7 +46,7 @@ export async function loadV4ClosedCandles(client:Pick<AsterV3Client,"getKlines">
  const out:Record<string,V4VenueH1Bar[]>={};
  for(const symbol of V12_X1_ALL.universe){
   if(spacingMs>0)await new Promise<void>(r=>setTimeout(r,spacingMs));
-  const rows=await client.getKlines(symbol+"USDT","1h",500);
+  const rows=await client.getKlines(symbol+"USDT","1h",500,recentAsterClosedRange("1h",500,capturedAtMs));
   const bars=parseH1(rows,capturedAtMs);
   if(bars.length<245)throw Error("V4_H1_WARMUP_INSUFFICIENT:"+symbol);
   out[symbol]=bars;

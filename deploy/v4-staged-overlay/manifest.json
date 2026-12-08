@@ -7,6 +7,10 @@
       "target": "lib/disdex-aster-global-rate-budget.ts"
     },
     {
+      "source": "files/lib/disdex-aster-rate-budget-policy.ts.src",
+      "target": "lib/disdex-aster-rate-budget-policy.ts"
+    },
+    {
       "source": "files/lib/disdex-v4-rate-budget-proxy.ts.src",
       "target": "lib/disdex-v4-rate-budget-proxy.ts"
     },

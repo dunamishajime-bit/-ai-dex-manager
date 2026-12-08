@@ -1,5 +1,6 @@
 import {waitForAsterGlobalRateSlot,deferAsterGlobalRateBudget} from "./disdex-aster-global-rate-budget";
 import {asterFuturesRequestWeight} from "./aster-v3-client";
+import {shareAsterClosedKlines} from "./disdex-aster-shared-reads";
 /** Public-market GET resilience. Never uses a different venue or stale interval as fallback. */
 import {closedRows,type Raw} from "./stable4-public-market-reconstruction";
 import type {GetBars,PublicVenue} from "./stable4-p91-public-observation-feed";
@@ -38,10 +39,9 @@ export function createResilientPublicGet(options:Options={}):GetBars{
     if(wait)await sleep(wait);
     const left=deadline-now();if(left<=0)throw Error(venue+"_PUBLIC_DEADLINE");
     try{
-     if(venue==="ASTER")await waitForAsterGlobalRateSlot(asterFuturesRequestWeight("GET","/fapi/v3/klines",{limit}),"MARKET_DATA");
+     const shared=venue==="ASTER"?await waitForAsterGlobalRateSlot(asterFuturesRequestWeight("GET","/fapi/v3/klines",{limit}),"MARKET_DATA"):undefined;
      const r=await fetcher(u,{method:"GET",redirect:"error",cache:"no-store",signal:AbortSignal.timeout(Math.max(1,Math.min(timeout,left)))});
      if(!r.ok){
-      const shared=venue==="ASTER"?String(process.env.DISDEX_ASTER_GLOBAL_RATE_BUDGET_PATH||"").trim():"";
       const retryable=r.status===408||r.status===425||r.status===429&&!shared||r.status>=500;
       const delay=retryAfter(r.headers.get("retry-after"),now());
       if(r.status===429||r.status===418)cooldown.set(venue,Math.max(cooldown.get(venue)??0,now()+Math.max(delay,r.status===418?120000:2000)));
@@ -70,7 +70,9 @@ export function createResilientPublicGet(options:Options={}):GetBars{
    throw Error("PUBLIC_RETRY_EXHAUSTED");
   };
   const prior=tails.get(venue)??Promise.resolve();
-  const p=prior.catch(()=>{}).then(job);
+  const p=prior.catch(()=>{}).then(()=>venue==="ASTER"
+   ? shareAsterClosedKlines({baseUrl:"https://fapi.asterdex.com",symbol,interval,startTime:start,endTime:end-1,limit},job)
+   : job());
   tails.set(venue,p);inflight.set(key,p);
   try{return copy(await p);}finally{
    inflight.delete(key);if(tails.get(venue)===p)tails.delete(venue);

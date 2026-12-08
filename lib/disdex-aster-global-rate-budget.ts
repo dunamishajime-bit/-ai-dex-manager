@@ -1,7 +1,7 @@
-import { chmod, chown, mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { chmod, chown, lstat, mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { dirname, join, resolve } from "node:path";
-import type { AsterRatePriority } from "./disdex-aster-rate-budget-policy";
+import { asterQueueHorizonMs, planAsterRateSlot, type AsterRatePriority } from "./disdex-aster-rate-budget-policy";
 
 export const ASTER_GLOBAL_RATE_BUDGET_SCHEMA = "disdex-aster-rate-budget/v1";
 
@@ -12,6 +12,7 @@ export type AsterGlobalRateSlotOptions = {
   weight?: number;
   nowMs?: number;
   priority?: AsterRatePriority;
+  reserveSafetyCapacity?: boolean;
 };
 
 type BudgetState = {
@@ -29,17 +30,6 @@ const errorCode = (error: unknown) => error && typeof error === "object" && "cod
 const transientLockRace = (error: unknown) => ["ENOENT", "ENOTEMPTY", "EPERM", "EBUSY"].includes(errorCode(error));
 const LOCK_OWNER_SCHEMA = "disdex-aster-rate-budget-lock/v1";
 const LOCK_RECOVERY_GRACE_MS = 5_000;
-const PRIORITY_QUEUE_FRACTION: Record<AsterRatePriority, number> = {
-  PROTECTIVE: 1,
-  RECONCILIATION: 0.8,
-  RISK_READ: 0.7,
-  MARKET_DATA: 0.6,
-  NEW_EXPOSURE: 0.8,
-};
-function priorityQueueMs(maxQueueMs:number,priority:AsterRatePriority){
-  return Math.max(1,Math.floor(maxQueueMs*PRIORITY_QUEUE_FRACTION[priority]));
-}
-
 type BudgetLockOwner = {
   schema: typeof LOCK_OWNER_SCHEMA;
   pid: number;
@@ -289,6 +279,30 @@ async function releaseBudgetLock(lockPath: string, owner: BudgetLockOwner) {
   await rm(releasedPath, { recursive: true, force: true });
 }
 
+// A root-owned, read-through switch gives direct clients and the V4 broker
+// the same decision without restarting any runner. Missing means legacy mode.
+export const ASTER_SAFETY_RESERVATION_SWITCH = "/etc/disdex/aster-reserve-safety-capacity";
+
+export async function asterSafetyCapacityReserved(): Promise<boolean> {
+  try {
+    const mode = await lstat(ASTER_SAFETY_RESERVATION_SWITCH);
+    return mode.isFile() && mode.uid === 0 && (mode.mode & 0o022) === 0 && mode.size <= 16
+      && (await readFile(ASTER_SAFETY_RESERVATION_SWITCH, "utf8")).trim() === "enabled";
+  } catch {
+    return false;
+  }
+}
+
+export async function withAsterFileLock<T>(filePath: string, timeoutMs: number, run: () => Promise<T>): Promise<T> {
+  const lockPath = resolve(filePath) + ".lock";
+  const owner = await acquireBudgetLock(lockPath, timeoutMs);
+  try {
+    return await run();
+  } finally {
+    await releaseBudgetLock(lockPath, owner);
+  }
+}
+
 export async function reserveAsterGlobalRateSlot(options: AsterGlobalRateSlotOptions) {
   const path = resolve(options.path);
   const lockPath = `${path}.lock`;
@@ -303,7 +317,8 @@ export async function reserveAsterGlobalRateSlot(options: AsterGlobalRateSlotOpt
   const priority:AsterRatePriority = options.priority ?? "RISK_READ";
   if (!(["PROTECTIVE","RECONCILIATION","RISK_READ","MARKET_DATA","NEW_EXPOSURE"] as string[]).includes(priority))
     throw new Error("ASTER_GLOBAL_RATE_BUDGET_CONFIG_INVALID");
-  const queueMs=priorityQueueMs(maxQueueMs,priority);
+  const reserved = options.reserveSafetyCapacity ?? await asterSafetyCapacityReserved();
+  const queueMs = asterQueueHorizonMs(maxQueueMs, minIntervalMs * weight, priority, reserved);
   await mkdir(dirname(path), { recursive: true, mode: 0o700 });
   const owner = await acquireBudgetLock(lockPath, queueMs);
   try {
@@ -314,20 +329,16 @@ export async function reserveAsterGlobalRateSlot(options: AsterGlobalRateSlotOpt
     const now = Number.isFinite(options.nowMs) ? Number(options.nowMs) : Date.now();
     const nextAllowedAt = Number(current.nextAllowedAt || 0);
     if (!Number.isFinite(nextAllowedAt) || nextAllowedAt < 0) throw new Error("ASTER_GLOBAL_RATE_BUDGET_MALFORMED");
-    const permitAt = Math.max(now, nextAllowedAt);
-    const waitMs = permitAt - now;
-    const serviceMs = minIntervalMs * weight;
-    const projectedMs = waitMs + serviceMs;
-    if (projectedMs > queueMs) throw new Error(`ASTER_GLOBAL_RATE_BUDGET_SATURATED:${projectedMs}`);
+    const slot = planAsterRateSlot(now, nextAllowedAt, minIntervalMs * weight, queueMs);
     const state: BudgetState = {
       schema: ASTER_GLOBAL_RATE_BUDGET_SCHEMA,
-      nextAllowedAt: permitAt + (minIntervalMs * weight),
+      nextAllowedAt: slot.nextAllowedAt,
       updatedAt: now,
       pid: process.pid,
       lastPriority: priority,
     };
     await atomicWriteBudget(path, state);
-    return { permitAt, waitMs, nextAllowedAt: state.nextAllowedAt };
+    return slot;
   } finally {
     await releaseBudgetLock(lockPath, owner);
   }
@@ -350,10 +361,18 @@ export async function deferAsterGlobalRateBudget(options: { path: string; cooldo
 }
 
 export async function waitForAsterGlobalRateSlot(weight = 1, priority:AsterRatePriority="RISK_READ") {
-  const path = String(process.env.DISDEX_ASTER_GLOBAL_RATE_BUDGET_PATH || "").trim();
+  const reserved = await asterSafetyCapacityReserved();
+  const configured = process.env.DISDEX_ASTER_GLOBAL_RATE_BUDGET_PATH?.trim();
+  const path = configured || (reserved && process.env.DISDEX_ASTER_SAFETY_BUDGET_MEMBER === "true"
+    ? "/var/lib/disdex/shared/aster-rate-budget.json" : undefined);
   if (!path) return;
   const minIntervalMs = Number(process.env.DISDEX_ASTER_GLOBAL_MIN_INTERVAL_MS || 50);
   const maxQueueMs = Number(process.env.DISDEX_ASTER_GLOBAL_MAX_QUEUE_MS || 5_000);
-  const slot = await reserveAsterGlobalRateSlot({ path, minIntervalMs, maxQueueMs, weight, priority });
+  const effectivePriority = reserved && priority === "RECONCILIATION"
+    && process.env.DISDEX_ASTER_BACKGROUND_HISTORY === "true" ? "MARKET_DATA" : priority;
+  const slot = await reserveAsterGlobalRateSlot({
+    path, minIntervalMs, maxQueueMs, weight, priority: effectivePriority, reserveSafetyCapacity: reserved,
+  });
   if (slot.waitMs > 0) await sleep(slot.waitMs);
+  return path;
 }

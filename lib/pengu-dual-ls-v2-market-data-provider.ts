@@ -1,4 +1,5 @@
 import { AsterV3Client, type AsterKline } from "@/lib/aster-v3-client";
+import { recentAsterClosedRange } from "./disdex-aster-shared-reads";
 import type { DisDexV35Candle } from "@/lib/disdex-v35-signal-engine";
 import type { PenguDualLsV2History } from "@/lib/pengu-dual-ls-v2";
 import type { ConfirmedFiveMinuteBar } from "@/lib/disdex-exit-overlay-contract";
@@ -83,9 +84,10 @@ export class PenguDualLsV2AsterMarketDataProvider {
     async load(force = false): Promise<PenguDualLsV2History> {
         const now = this.now();
         if (!force && this.cached && this.cached.expiresAt > now) return this.cached.history;
+        const range = recentAsterClosedRange("1h", this.hourlyLimit, now);
         const [btcRows, penguRows] = await Promise.all([
-            this.client.getKlines("BTCUSDT", "1h", this.hourlyLimit),
-            this.client.getKlines("PENGUUSDT", "1h", this.hourlyLimit),
+            this.client.getKlines("BTCUSDT", "1h", this.hourlyLimit, range),
+            this.client.getKlines("PENGUUSDT", "1h", this.hourlyLimit, range),
         ]);
         const completedBtc = completed(btcRows, now);
         const completedPengu = completed(penguRows, now);

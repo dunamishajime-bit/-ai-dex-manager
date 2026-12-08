@@ -20,18 +20,20 @@ MANIFEST = json.loads((
 class IntegratedStable4Dd30GuardTests(unittest.TestCase):
     def test_all_critical_sources_and_master_goal_are_verified(self):
         out = MOD.verify(ROOT)
-        self.assertEqual(out["integratedFilesVerified"], 91)
+        self.assertEqual(out["integratedFilesVerified"], 97)
         self.assertEqual(out["v4Dd30EntryHold"], "PASS")
         self.assertEqual(out["ownerGoalApprovalCode"], "PRESERVED")
         self.assertFalse(out["productionInstalled"])
         self.assertFalse(out["liveOrderAuthorization"])
         self.assertEqual(out["oldC731Cutover"], "BLOCKED_REQUIRES_NEW_EXACT_SHA_GOAL_PLAN")
 
-    def test_change_in_critical_venue_or_stop_api_rejected(self):
-        data = copy.deepcopy(MANIFEST)
-        data["sourceSha256"]["lib/v12-v4-runner-engine.ts"] = "0" * 64
-        with self.assertRaisesRegex(AssertionError, "INTEGRATED_SOURCE_SHA_MISMATCH"):
-            MOD.verify(ROOT, data)
+    def test_change_in_critical_entry_or_stop_source_rejected(self):
+        for path in ("lib/v12-v4-runner-engine.ts", "lib/v12-v4-account-freshness.ts"):
+            with self.subTest(path=path):
+                data = copy.deepcopy(MANIFEST)
+                data["sourceSha256"][path] = "0" * 64
+                with self.assertRaisesRegex(AssertionError, "INTEGRATED_SOURCE_SHA_MISMATCH"):
+                    MOD.verify(ROOT, data)
 
     def test_wrong_dd21_or_dd30_hard_limit_claim_rejected(self):
         for patch in (
