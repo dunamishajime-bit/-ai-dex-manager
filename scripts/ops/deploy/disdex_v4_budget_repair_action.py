@@ -1,0 +1,179 @@
+"""Protected transport for the exact V4 budget repair."""
+import json
+import os
+from pathlib import Path
+import re
+import selectors
+import shlex
+import subprocess
+import sys
+import tempfile
+import time
+
+from disdex_aster_capacity_joint_approval import BUNDLE_GOAL, CHARTERS
+from disdex_v4_budget_repair_live import COUNTERS, SOURCE
+from disdex_v4_scoped_certification_action import HOST, REPO, api_json, check, hash_bytes, private_write, read_regular, require, verify_runtime_ci
+
+
+EXECUTOR = "disdex_v4_budget_repair_live.py"
+ROOT_PLAN = Path("docs/implementation/v4-budget-repair-live")
+RECEIPTS = {"preflight": "V4_REPAIR_PREFLIGHT_PASS", "execute": "V4_REPAIR_COMMITTED"}
+
+
+def run_root(argv, mode, sign):
+    record = None
+    with subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0) as process:
+        try:
+            if mode == "execute":
+                process.stdin.write(sign().encode("ascii") + b"\n")
+            pending = b""
+            renewed = False
+            deadline = time.monotonic() + 1120
+            with selectors.DefaultSelector() as selector:
+                selector.register(process.stdout, selectors.EVENT_READ)
+                while time.monotonic() < deadline:
+                    if not selector.select(4):
+                        continue
+                    part = os.read(process.stdout.fileno(), 16384)
+                    if not part:
+                        break
+                    pending += part
+                    require(len(pending) < 65536, "V4_REPAIR_RESPONSE_TOO_LARGE")
+                    while b"\n" in pending:
+                        line, pending = pending.split(b"\n", 1)
+                        received = json.loads(line)
+                        require(isinstance(received, dict), "V4_REPAIR_RESPONSE_INVALID")
+                        status = received["status"]
+                        require(status in {*RECEIPTS.values(), "V4_REPAIR_READY_FOR_FRESH_SIGNATURE",
+                                           "V4_REPAIR_ROLLED_BACK"}, "V4_REPAIR_RESPONSE_INVALID")
+                        print(json.dumps(received, sort_keys=True), flush=True)
+                        if status == "V4_REPAIR_READY_FOR_FRESH_SIGNATURE":
+                            require(mode == "execute" and not renewed and record is None,
+                                    "V4_REPAIR_SIGNATURE_SEQUENCE_INVALID")
+                            process.stdin.write(sign().encode("ascii") + b"\n")
+                            renewed = True
+                        elif status == RECEIPTS[mode]:
+                            require(record is None, "V4_REPAIR_DUPLICATE_RECEIPT")
+                            record = received
+            result = process.wait(timeout=15)
+            require(result == 0 and not pending and isinstance(record, dict)
+                    and record.get("sourceSha") == SOURCE and record.get("ordersEnabled") is (mode == "execute")
+                    and all(type(record.get(key)) is int and record[key] == 0 for key in COUNTERS),
+                    "V4_REPAIR_ROOT_TRANSACTION_FAILED")
+            if mode == "execute":
+                cycles = record.get("cycles") or []
+                require(renewed and len(cycles) >= 3 and cycles == sorted(set(cycles))
+                        and type(record.get("pid")) is int and record["pid"] > 0,
+                        "V4_REPAIR_PROCESSING_RECEIPT_INVALID")
+            return record
+        finally:
+            if process.poll() is None:
+                # Closing stdin rejects an outstanding signature before the
+                # SSH session exits. Root retains its sealed rollback packet.
+                process.stdin.close()
+                try:
+                    process.wait(timeout=120)
+                except subprocess.TimeoutExpired:
+                    process.terminate()
+                    process.wait(timeout=15)
+
+
+def execute(env):
+    require((env["GITHUB_REPOSITORY"], env["GITHUB_REF"], env["GITHUB_ACTOR"], env["GITHUB_EVENT_NAME"])
+            == (REPO, "refs/heads/master", "dunamishajime-bit", "workflow_dispatch"),
+            "V4_REPAIR_PROTECTED_ENVIRONMENT_REQUIRED")
+    candidate = check(env["V4_REPAIR_CANDIDATE"], r"[a-f0-9]{40}", "V4_REPAIR_CANDIDATE_INVALID")
+    identifier = check(env["V4_REPAIR_PROOF"], r"[a-f0-9]{32}", "V4_REPAIR_PROOF_INVALID")
+    run = check(env["GITHUB_RUN_ID"], r"[0-9]{1,20}", "V4_REPAIR_RUN_INVALID")
+    ci = check(env["V4_REPAIR_CI"], r"[0-9]{1,20}", "V4_REPAIR_CI_INVALID")
+    runtime_ci = check(env["V4_REPAIR_RUNTIME_CI"], r"[0-9]{1,20}", "V4_REPAIR_CI_INVALID")
+    mode = check(env["V4_REPAIR_MODE"], r"preflight|execute", "V4_REPAIR_MODE_INVALID")
+    auth = env["GITHUB_TOKEN"]
+    checkout = Path.cwd() / "owner-plan-candidate"
+    require(subprocess.check_output(["git", "rev-parse", "HEAD"], text=True, cwd=checkout).strip() == candidate,
+            "V4_REPAIR_CONTROL_SHA_MISMATCH")
+    raw = read_regular(checkout / ROOT_PLAN / "plan.json")
+    plan = json.loads(raw)
+    bundle = read_regular(checkout / ROOT_PLAN / "bundle-plan.json")
+    campaign_bytes = read_regular(checkout / "docs/implementation/goal-campaigns" / (BUNDLE_GOAL + ".json"))
+    campaign, charter = json.loads(campaign_bytes), CHARTERS[BUNDLE_GOAL]
+    plan_digest, campaign_digest = hash_bytes(raw), hash_bytes(campaign_bytes)
+    require(all(campaign.get(k) == charter[k] for k in ("kind", "scope", "subject", "operation", "ordersEnabled"))
+            and campaign.get("runtimeSourceSha") == SOURCE and campaign.get("goalFingerprint") == charter["fingerprint"]
+            and campaign.get("executionPlanSha256") == plan_digest and hash_bytes(bundle) == plan["bundlePlanSha256"],
+            "V4_REPAIR_CAMPAIGN_MISMATCH")
+    verify_runtime_ci(auth, ci, candidate)
+    verify_runtime_ci(auth, runtime_ci, SOURCE)
+    require(EXECUTOR in plan["executorsSha256"] and len(plan["executorsSha256"]) <= 40,
+            "V4_REPAIR_EXECUTOR_MANIFEST_INVALID")
+    deploy = Path.cwd() / "scripts/ops/deploy"
+
+    def bridge(action, **body):
+        value = api_json(f"https://{HOST}/api/system/deploy-approval", env["DISDEX_OWNER_BRIDGE"],
+                         {"action": action, "goal_id": BUNDLE_GOAL, **body})
+        require(value.get("ok") is True, "V4_REPAIR_OWNER_BRIDGE_FAILED")
+        return value
+
+    approved = bridge("get_goal_status")["approval"]
+    require(approved.get("status") == "APPROVED" and not approved.get("goalActiveClaim")
+            and approved.get("goal") == charter, "V4_REPAIR_OWNER_GOAL_NOT_READY")
+    claimed = False
+
+    def sign():
+        nonlocal claimed
+        try:
+            result = bridge("claim_goal_release", ci_run_id=ci, target_sha=candidate,
+                            plan_sha256=campaign_digest, execution_plan_sha256=plan_digest, run_id=run,
+                            orders_enabled=True)
+            claimed = True
+        except Exception:
+            active = bridge("get_goal_status")["approval"].get("goalActiveClaim") or {}
+            claimed = active.get("runId") == run
+            raise
+        require(result.get("candidateSha") == candidate and result.get("signedPlanSha256") == plan_digest
+                and result.get("runId") == run and result.get("ordersEnabled") is True,
+                "V4_REPAIR_OWNER_SIGNATURE_IDENTITY_MISMATCH")
+        return check(result.get("token"), r"[A-Za-z0-9+/]{1,16382}={0,2}", "V4_REPAIR_OWNER_TOKEN_INVALID")
+
+    with tempfile.TemporaryDirectory(prefix="disdex-v4-repair-") as temporary:
+        work = Path(temporary)
+        private_write(work / "key", env["DISDEX_VPS_KEY"])
+        private_write(work / "hosts", env["DISDEX_VPS_KNOWN_HOSTS"])
+        port = check(env.get("DISDEX_VPS_PORT") or "22", r"[0-9]{1,5}", "V4_REPAIR_SSH_PORT_INVALID")
+        require(0 < int(port) < 65536 and env["DISDEX_VPS_HOST"] == HOST, "V4_REPAIR_HOST_MISMATCH")
+        options = ["-i", str(work / "key"), "-o", "IdentitiesOnly=yes", "-o", "BatchMode=yes",
+                   "-o", "StrictHostKeyChecking=yes", "-o", "UserKnownHostsFile=" + str(work / "hosts"),
+                   "-o", "ConnectTimeout=12"]
+        destination = "root@" + HOST
+        ssh = ["ssh", "-T", "-p", port, *options, destination]
+        files = [checkout / ROOT_PLAN / name for name in ("plan.json", "bundle-plan.json")]
+        for name, digest in plan["executorsSha256"].items():
+            check(name, r"disdex_[a-z0-9_]+\.py", "V4_REPAIR_EXECUTOR_FILENAME_INVALID")
+            require(hash_bytes(read_regular(deploy / name)) == digest, "V4_REPAIR_EXECUTOR_CONTENT_CHANGED")
+            files.append(deploy / name)
+        stage = subprocess.check_output([*ssh, "mktemp -d /tmp/disdex-v4-repair.XXXXXXXX"], text=True).strip()
+        check(stage, r"/tmp/disdex-v4-repair\.[A-Za-z0-9]{8}", "V4_REPAIR_ROOT_PATH_INVALID")
+        remote_paths = [stage + "/" + file.name for file in files]
+        done = False
+        try:
+            subprocess.run(["scp", "-q", "-P", port, *options, *map(str, files), destination + ":" + stage + "/"],
+                           check=True, timeout=65)
+            subprocess.run([*ssh, shlex.join(["chmod", "0400", *remote_paths])], check=True, timeout=30)
+            run_root([*ssh, shlex.join(["python3", "-B", stage + "/" + EXECUTOR,
+                                      candidate, run, ci, campaign_digest, mode, identifier])], mode, sign)
+            done = True
+        finally:
+            if claimed:
+                result = bridge("finish_goal_release", run_id=run, outcome="success" if done else "failure", final=False)
+                require(result.get("status") == "APPROVED", "V4_REPAIR_OWNER_PURPOSE_NOT_RELEASED")
+            if done:
+                subprocess.run([*ssh, shlex.join(["rm", "-f", "--", *remote_paths])], check=True, timeout=30)
+                subprocess.run([*ssh, shlex.join(["rmdir", "--", stage])], check=True, timeout=30)
+
+
+if __name__ == "__main__":
+    try:
+        execute(os.environ)
+    except Exception as exc:
+        reason = str(exc)
+        sys.exit(reason if re.fullmatch(r"[A-Z][A-Z_0-9]{3,125}", reason) else "V4_REPAIR_PROTECTED_ACTION_FAILED")

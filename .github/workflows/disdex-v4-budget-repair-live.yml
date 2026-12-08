@@ -1,0 +1,81 @@
+name: DisDex V4 budget repair cutover
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/disdex-v4-budget-repair-live.yml'
+      - 'scripts/ops/deploy/disdex_v4_budget_repair*.py'
+      - 'scripts/ops/deploy/disdex_aster_capacity_*.py'
+      - 'tests/test_disdex_v4_budget_repair_live.py'
+  workflow_dispatch:
+    inputs:
+      candidate_sha:
+        description: Exact V4 repair control plan SHA
+        required: true
+      ci_run_id:
+        description: Successful Owner Goal Candidate CI run for the plan
+        required: true
+      runtime_ci_run_id:
+        description: Successful Owner Goal Candidate CI run for the immutable V4 runtime
+        required: true
+      proof_id:
+        description: Identifier of the fresh private V4 TIME37 evidence
+        required: true
+      mode:
+        description: Root preflight or exact V4-only order recovery
+        type: choice
+        options: [preflight, execute]
+        default: preflight
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('disdex-v4-budget-repair-{0}', github.event.pull_request.number) || 'disdex-unified-production' }}
+  cancel-in-progress: false
+
+jobs:
+  contract:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -B -m unittest discover -s tests -p test_disdex_v4_budget_repair_live.py
+          python3 -B -m unittest discover -s scripts/ops/deploy -p 'test_disdex_aster_capacity_*.py'
+  cutover:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'dunamishajime-bit/-ai-dex-manager' &&
+      github.ref == 'refs/heads/master' &&
+      github.actor == 'dunamishajime-bit'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    environment:
+      name: disdex-production
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ inputs.candidate_sha }}
+          path: owner-plan-candidate
+          persist-credentials: false
+      - name: Apply the authorized V4 repair
+        env:
+          V4_REPAIR_CANDIDATE: ${{ inputs.candidate_sha }}
+          V4_REPAIR_CI: ${{ inputs.ci_run_id }}
+          V4_REPAIR_RUNTIME_CI: ${{ inputs.runtime_ci_run_id }}
+          V4_REPAIR_PROOF: ${{ inputs.proof_id }}
+          V4_REPAIR_MODE: ${{ inputs.mode }}
+          GITHUB_TOKEN: ${{ github.token }}
+          DISDEX_OWNER_BRIDGE: ${{ secrets.DISDEX_HP_APPROVAL_BRIDGE_SECRET }}
+          DISDEX_VPS_HOST: ${{ secrets.DISDEX_VPS_SSH_HOST }}
+          DISDEX_VPS_KEY: ${{ secrets.DISDEX_VPS_ROOT_PRIVATE_KEY }}
+          DISDEX_VPS_KNOWN_HOSTS: ${{ secrets.DISDEX_VPS_KNOWN_HOSTS }}
+          DISDEX_VPS_PORT: ${{ vars.DISDEX_VPS_SSH_PORT }}
+        run: python3 -B scripts/ops/deploy/disdex_v4_budget_repair_action.py
