@@ -1,0 +1,81 @@
+name: DisDex seven-runner ASTER capacity Root cutover
+
+on:
+  pull_request:
+    paths:
+      - 'scripts/ops/deploy/*aster_capacity_root*'
+      - 'scripts/ops/deploy/*aster_capacity_native_transition*'
+      - 'docs/implementation/aster-capacity-joint-cutover-v1.json'
+      - '.github/workflows/disdex-aster-capacity-root-cutover.yml'
+  workflow_dispatch:
+    inputs:
+      candidate_sha:
+        description: Exact merged control SHA with the two purpose campaign manifests
+        required: true
+      ci_run_id:
+        description: Successful exact-SHA Owner Goal Candidate CI
+        required: true
+      six_run:
+        description: Root-private six permit receipt run
+        required: true
+      hype_run:
+        description: Root-private H48 STOP8 permit receipt run
+        required: true
+      v4_proof:
+        description: Fresh exact V4 TIME37 private proof ID
+        required: true
+      mode:
+        type: choice
+        options: [preflight, execute]
+        default: preflight
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('disdex-capacity-root-ci-{0}', github.event.pull_request.number) || 'disdex-unified-production' }}
+  cancel-in-progress: false
+
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -B scripts/ops/deploy/test_disdex_aster_capacity_root.py
+          python3 -B scripts/ops/deploy/test_disdex_aster_capacity_native_transition.py
+          python3 -B scripts/ops/deploy/test_disdex_aster_capacity_runner_swap.py
+          python3 -B scripts/ops/deploy/test_disdex_aster_capacity_publication.py
+          python3 -B scripts/ops/deploy/test_disdex_aster_capacity_recovery_files.py
+  cutover:
+    needs: contract
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'dunamishajime-bit/-ai-dex-manager' &&
+      github.ref == 'refs/heads/master' &&
+      github.actor == 'dunamishajime-bit'
+    environment: disdex-production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ inputs.candidate_sha }}
+          persist-credentials: false
+      - name: Execute the approved joint Root transaction
+        env:
+          CANDIDATE: ${{ inputs.candidate_sha }}
+          CI_RUN: ${{ inputs.ci_run_id }}
+          SIX_RUN: ${{ inputs.six_run }}
+          HYPE_RUN: ${{ inputs.hype_run }}
+          V4_PROOF: ${{ inputs.v4_proof }}
+          MODE: ${{ inputs.mode }}
+          BRIDGE: ${{ secrets.DISDEX_HP_APPROVAL_BRIDGE_SECRET }}
+          HOST: ${{ secrets.DISDEX_VPS_SSH_HOST }}
+          KEY: ${{ secrets.DISDEX_VPS_ROOT_PRIVATE_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DISDEX_VPS_KNOWN_HOSTS }}
+          PORT: ${{ vars.DISDEX_VPS_SSH_PORT }}
+        run: python3 -B scripts/ops/deploy/disdex_aster_capacity_root_action.py

@@ -1,0 +1,89 @@
+"""Transfer the certified V4 artifacts and the flat H48 research state."""
+import copy
+import json
+from pathlib import Path
+import subprocess
+
+from disdex_aster_capacity_config_packet import immutable_bytes
+from disdex_aster_capacity_recovery_files import read_known_file, restore_one
+import disdex_runner_scoped_order_enable as gate
+
+
+V4 = "63e4c01df16e127647a73c8f11e20a4729bfd39c"
+HYPE = "6d10d5f20fa0c0f1c018d2157cea6543be016506"
+OLD_HYPE = "a8808a1f5b9295ca4bbb00d3fb16c4faefe89084"
+EVIDENCE = Path("/etc/disdex/v12-v4-evidence")
+
+
+def v4_public_paths(source):
+    gate.require(source == V4, "CAPACITY_V4_AUTHORITY_SOURCE_INVALID")
+    return {
+        "routeSourceParity": EVIDENCE / "route-source-parity.json",
+        "v4ExecutionTests": EVIDENCE / "v4-execution-tests.json",
+        "establishedAsterOrders": EVIDENCE / "established-aster-orders.json",
+        "signedAsterAccount": EVIDENCE / "signed-aster-account.json",
+        "sharedRiskAndPeers": EVIDENCE / "shared-risk-and-peers.json",
+        "refreshCommit": EVIDENCE / "refresh-commit.json",
+        "refreshLease": Path("/var/lib/disdex/unified-deploy/refresh-leases/v4") / (source + ".json"),
+        "time37": Path("/etc/disdex/v12-v4-time-stop-approvals") / (source + ".json"),
+        "certificate": Path("/etc/disdex/v12-v4-production-certification.json"),
+    }
+
+
+def publish_v4_documents(directory, hashes):
+    """The caller has quiesced the predecessor and sealed the original files."""
+    paths = v4_public_paths(V4)
+    gate.require(paths.keys() == hashes.keys(), "CAPACITY_V4_AUTHORITY_SET_CHANGED")
+    docs = {name: immutable_bytes(directory / (name + ".json"), 0o400) for name in paths}
+    gate.require(all(gate.sha256(raw) == hashes[name] for name, raw in docs.items()),
+                 "CAPACITY_V4_AUTHORITY_HASH_CHANGED")
+    for name, destination in paths.items():
+        gate.trusted_dir(destination.parent)
+        metadata = {"uid": 0, "gid": 0 if name in {"certificate", "time37", "refreshLease"} else 1000,
+                    "mode": 0o600 if name == "refreshLease" else 0o644 if name in {"certificate", "time37"} else 0o640}
+        restore_one(destination, docs[name], metadata)
+        observed, raw = read_known_file(destination, 1000)
+        gate.require(raw == docs[name] and all(observed[k] == v for k, v in metadata.items()),
+                     "CAPACITY_V4_AUTHORITY_READBACK_FAILED")
+
+
+def rebind_hype_journal(value, previous, target):
+    gate.require(previous == OLD_HYPE and target == HYPE, "CAPACITY_HYPE_LINEAGE_NOT_APPROVED")
+    keys = {"schema", "sourceSha", "revision", "mode", "research", "pending", "position", "reviewReason"}
+    gate.require(isinstance(value, dict) and value.keys() == keys
+                 and value.get("schema") == "disdex-h48-native-execution-journal/v1"
+                 and value.get("sourceSha") == previous and value.get("mode") == "FLAT"
+                 and all(value.get(k) is None for k in ("pending", "position", "reviewReason"))
+                 and type(value.get("revision")) is int and value["revision"] >= 0,
+                 "CAPACITY_HYPE_JOURNAL_NOT_FLAT")
+    research = value.get("research")
+    gate.require(isinstance(research, dict) and research.get("sourceSha") == previous,
+                 "CAPACITY_HYPE_RESEARCH_LINEAGE_INVALID")
+    target_state = copy.deepcopy(value)
+    target_state["sourceSha"] = target
+    target_state["research"]["sourceSha"] = target
+    return target_state
+
+
+def migrate_hype_journal():
+    state = Path("/var/lib/disdex/hype-h48/live")
+    before_meta, original = read_known_file(state / OLD_HYPE / "journal.json", 1000)
+    gate.require(original is not None, "CAPACITY_HYPE_JOURNAL_MISSING")
+    expected = rebind_hype_journal(json.loads(original), OLD_HYPE, HYPE)
+    target = state / HYPE / "journal.json"
+    gate.require(not target.exists() and not target.is_symlink(), "CAPACITY_HYPE_TARGET_JOURNAL_EXISTS")
+    release = gate.RELEASE_ROOT / HYPE
+    tsx = gate._validate_tsx_runtime_for_release(release=release, tsx=release / "node_modules/.bin/tsx")
+    program = (
+        "import { validateH48ExecutionJournal } from './lib/hype-h48-execution-journal.ts';"
+        "async function main(){let s='';for await(const c of process.stdin)s+=c;"
+        "validateH48ExecutionJournal(JSON.parse(s),'" + HYPE + "');console.log('H48_JOURNAL_VALID');}main();"
+    )
+    checked = subprocess.run([str(tsx), "--eval", program], input=gate.canonical(expected), cwd=release,
+                             capture_output=True, timeout=20)
+    gate.require(checked.returncode == 0 and checked.stdout.strip() == b"H48_JOURNAL_VALID",
+                 "CAPACITY_HYPE_NATIVE_JOURNAL_INVALID")
+    gate.require(target.parent.is_dir() and not target.parent.is_symlink(), "CAPACITY_HYPE_STATE_DIRECTORY_INVALID")
+    restore_one(target, gate.canonical(expected), {k: before_meta[k] for k in ("uid", "gid", "mode")})
+    gate.require(read_known_file(target, 1000)[1] == gate.canonical(expected),
+                 "CAPACITY_HYPE_JOURNAL_READBACK_FAILED")
