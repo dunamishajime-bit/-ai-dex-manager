@@ -163,7 +163,7 @@ def fsync_directory(path):
         os.close(fd)
 
 
-def rotate_boot_plan(raw, *, expected_previous):
+def rotate_boot_plan(raw, *, expected_previous, confirm_tick=None):
     """Commit a signed cutover's replacement boot plan under its deployment lock."""
     destination = boot.INSTALL / "plan.json"
     boot.trusted(destination)
@@ -193,7 +193,8 @@ def rotate_boot_plan(raw, *, expected_previous):
             require(runtime["ActiveState"] == "active" and runtime["SubState"] == "running" and pid > 0,
                     "BOOT_PLAN_RUNTIME_NOT_ACTIVE:" + scope)
             started = boot.process_start_floor(runtime, boot.now())
-            require(boot.tick_at(row, pid, started) is not None, "BOOT_PLAN_RUNTIME_TICK_MISSING:" + scope)
+            tick = boot.tick_at(row, pid, started) if confirm_tick is None else confirm_tick(row, runtime, started)
+            require(tick is not None, "BOOT_PLAN_RUNTIME_TICK_MISSING:" + scope)
         if before != raw:
             require(destination.read_bytes() == before, "BOOT_PLAN_PREDECESSOR_CHANGED")
             boot.verify_shared(plan)

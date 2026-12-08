@@ -174,26 +174,39 @@ def restore_existing_v4(plan, plan_path):
     return {"phase": "V4_EXISTING_AUTHORITY_RESTORE_PASS", "sourceSha": row["sha"],
             "pid": int(observed["MainPID"]), "flatReadOnly": venue, "holdSha256": plan["holdSha256"]}
 
-def tick_at(row, pid, started):
+def tick_identity_at(row, pid, started, tick):
+    at = tick.get("tickCompletedAt")
+    begin = tick.get("tickStartedAt")
+    if type(at) is not int or type(begin) is not int or not started <= begin <= at <= now():
+        return None
+    if now() - at > TICK_MAX_AGE_MS[row["scope"]]:
+        return None
+    child = tick.get("mainPid")
+    if type(child) is not int or child <= 0:
+        return None
+    require(tick.get("schema") == "disdex-runner-tick/v1" and tick.get("runnerId") == row["scope"]
+            and tick.get("runtimeSha") == tick.get("expectedSha") == row["sha"]
+            and tick.get("serviceUnit") == row["unit"] and tick.get("mode") != "MONITOR_ONLY"
+            and tick.get("workingDirectory") == str(RELEASES / row["sha"]), "NEW_TICK_SCOPE_MISMATCH:" + row["scope"])
+    def cgroup(n):
+        return (Path("/proc") / str(n) / "cgroup").read_bytes()
+    require(cgroup(child) == cgroup(pid) and ("/" + row["unit"]).encode() in cgroup(pid),
+            "NEW_TICK_PROCESS_MISMATCH:" + row["scope"])
+    return at
+
+
+def verified_completed_tick(row, pid, started, tick):
+    if tick.get("status") in ("failed", "error", "manual-review", "locked"):
+        return None
+    return tick_identity_at(row, pid, started, tick)
+
+
+def tick_at(row, pid, started, *, capture=None):
     try:
         tick = read_obj(TICKS / (TAGS[row["scope"]] + ".json"))
-        at = tick.get("tickCompletedAt")
-        begin = tick.get("tickStartedAt")
-        if type(at) is not int or type(begin) is not int or not started <= begin <= at <= now():
-            return None
-        if now() - at > TICK_MAX_AGE_MS[row["scope"]] or tick.get("status") in ("failed", "error", "manual-review", "locked"):
-            return None
-        child = tick.get("mainPid")
-        if type(child) is not int or child <= 0:
-            return None
-        require(tick.get("schema") == "disdex-runner-tick/v1" and tick.get("runnerId") == row["scope"]
-                and tick.get("runtimeSha") == tick.get("expectedSha") == row["sha"]
-                and tick.get("serviceUnit") == row["unit"] and tick.get("mode") != "MONITOR_ONLY"
-                and tick.get("workingDirectory") == str(RELEASES / row["sha"]), "NEW_TICK_SCOPE_MISMATCH:" + row["scope"])
-        def cgroup(n):
-            return (Path("/proc") / str(n) / "cgroup").read_bytes()
-        require(cgroup(child) == cgroup(pid) and ("/" + row["unit"]).encode() in cgroup(pid),
-                "NEW_TICK_PROCESS_MISMATCH:" + row["scope"])
+        at = verified_completed_tick(row, pid, started, tick)
+        if at is not None and capture is not None:
+            capture[row["scope"]] = tick
         return at
     except FileNotFoundError:
         return None

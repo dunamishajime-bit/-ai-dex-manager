@@ -55,7 +55,7 @@ def checked_authorities(bundle_digest, hype_source, marker_raw, hype_raw, boot_r
 
 
 def publish_joint_authority(lease, bundle_digest, hype_source, marker, hype_permit, before, successor,
-                            *, authorize, recheck_safety):
+                            *, authorize, recheck_safety, confirm_tick=None):
     """The caller owns the deployment lock and must explicitly release the account lease.
 
     `authorize` checks and consumes both signatures over the exact whole cutover plan.
@@ -78,7 +78,8 @@ def publish_joint_authority(lease, bundle_digest, hype_source, marker, hype_perm
             publish_exact(path, raw)
         recheck_safety()
         lease.assert_held()
-        boot_digest = capacity.rotate_boot_plan(successor, expected_previous=gate.sha256(before))
+        tick_check = {} if confirm_tick is None else {"confirm_tick": confirm_tick}
+        boot_digest = capacity.rotate_boot_plan(successor, expected_previous=gate.sha256(before), **tick_check)
         gate.require(boot_digest == gate.sha256(successor), "CAPACITY_COMMIT_BOOT_PROOF_INVALID")
         lease.assert_held()
     except BaseException:

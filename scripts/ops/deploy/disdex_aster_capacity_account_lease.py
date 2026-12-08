@@ -4,6 +4,7 @@ import json
 import os
 import selectors
 import subprocess
+import time
 
 from disdex_aster_capacity_config_packet import immutable_bytes
 import disdex_runner_scoped_order_enable as gate
@@ -83,6 +84,7 @@ class LeaseSession:
         except BaseException:
             self._close()
             raise
+        self.acquired_at_ms = time.time_ns() // 1_000_000
         return self
 
     def _send(self, command, response):
