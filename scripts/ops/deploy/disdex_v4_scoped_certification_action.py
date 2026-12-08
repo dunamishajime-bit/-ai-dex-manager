@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from urllib.error import HTTPError
 import urllib.request
 
 
@@ -275,8 +276,13 @@ def main(env):
     packet = f"{ROOT_TX}/{packet_id}"
 
     def bridge(action, **body):
-        result = api_json(f"https://{HOST}/api/system/deploy-approval", env["V4_CERT_OWNER_BRIDGE"],
-                          {"action": action, "goal_id": goal_id, **body})
+        try:
+            result = api_json(f"https://{HOST}/api/system/deploy-approval", env["V4_CERT_OWNER_BRIDGE"],
+                              {"action": action, "goal_id": goal_id, **body})
+        except HTTPError as error:
+            from disdex_aster_capacity_root_action import bridge_failure_reason
+
+            raise ValueError(bridge_failure_reason(error).removeprefix("CAPACITY_")) from None
         require(result.get("ok") is True, "OWNER_GOAL_BRIDGE_FAILED")
         return result
 
