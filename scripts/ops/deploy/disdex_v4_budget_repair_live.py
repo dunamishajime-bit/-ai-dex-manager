@@ -233,6 +233,7 @@ class Repair:
         gate.require(all(active(state) and stable_identity(state) == stable_identity(self.states[name])
                          for name, state in verify.items()), "V4_REPAIR_PEER_RUNTIME_CHANGED")
         gate._validate_live_dd_observer(SOURCE, "V4")
+        return verify
 
     def confirm_release(self):
         gate._validate_candidate_source_for_readiness(SOURCE)
@@ -374,19 +375,23 @@ class Repair:
         acquire_deployment_lock(lock_fd, shared=True)
         try:
             while time.monotonic() < min(progress_deadline, total_deadline):
-                self.confirm_safety(wait_for_dd=True)
+                peer_states = self.confirm_safety(wait_for_dd=True)
                 gate.require(not MARKER.exists() and not MARKER.is_symlink() and quiescent(OLD_UNIT)
                              and stable_identity(boot.run_state(UNIT)) == stable_identity(self.runtime),
                              "V4_REPAIR_TARGET_CHANGED")
+                # Preserve the last verified proof if a peer's next cycle
+                # reports lock contention. Final validation still checks PID,
+                # SHA, freshness and that the lock wait is within our lease.
+                for peer in self.peers["runners"]:
+                    if peer["scope"] in PEER_LOCK_REASONS:
+                        current = peer_states[peer["scope"]]
+                        boot.tick_at(peer, int(current["MainPID"]), boot.process_start_floor(current, gate._now_ms()),
+                                     capture=self.peer_ticks)
                 observed = boot.tick_at(row, pid, begin)
                 if observed and observed > (self.cycles[-1] if self.cycles else 0):
                     self.cycles.append(observed)
                     progress_deadline = time.monotonic() + WARMUP_IDLE_SECONDS
                 if len(self.cycles) >= 3:
-                    for peer in self.peers["runners"]:
-                        now = boot.run_state(peer["unit"])
-                        boot.tick_at(peer, int(now["MainPID"]), boot.process_start_floor(now, gate._now_ms()),
-                                     capture=self.peer_ticks)
                     return
                 time.sleep(3)
         finally:
@@ -613,5 +618,7 @@ if __name__ == "__main__":
     try:
         main()
     except (OSError, ValueError, RuntimeError, TypeError, KeyError, subprocess.SubprocessError) as exc:
-        reason = str(exc).split(":")[0]
+        reason, _, scope = str(exc).partition(":")
+        if reason == "BOOT_PLAN_RUNTIME_TICK_MISSING" and scope in boot.TAGS:
+            reason += "_" + scope
         sys.exit(reason if re.fullmatch(r"[A-Z][A-Z0-9_]{3,125}", reason) else "V4_REPAIR_ROOT_BLOCKED_" + type(exc).__name__.upper())
