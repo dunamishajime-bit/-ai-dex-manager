@@ -1,4 +1,5 @@
 """Renew only the committed H48 STOP8 authority with a fresh signed claim."""
+from contextlib import contextmanager
 from copy import deepcopy
 import fcntl
 import json
@@ -8,13 +9,37 @@ import re
 import stat
 import sys
 
-from disdex_aster_capacity_account_lease import account_lease
+from disdex_aster_capacity_account_lease import account_lease, SHARED_LOCK
+from disdex_aster_capacity_config_packet import sync_directory
 from disdex_aster_capacity_recovery_files import read_known_file, restore_one
 from disdex_h48_stop8_permit_commit import (
     AUTHORITY, CAPACITY_HYPE, CAPACITY_V4, STATE, ZERO_MUTATIONS,
     current_hold_digest, gate, inspect_capacity_sources, prepare,
 )
 import disdex_stable4_pinned_boot_restore as boot
+
+ORPHAN_RUN = "48150674983"
+ORPHAN_DIGEST = "4179bdada8c462b34fd00c54cdd97b38ec567b0436d1413f4b2a4592a1c1fb2a"
+PENDING = Path("/var/lib/disdex/shared/pending-exposure.json")
+RENEWALS = boot.OPS / "h48-stop8-permit-renewals"
+
+
+class RenewalUnsettled(RuntimeError):
+    """An unverified rollback must preserve the account lock for reconciliation."""
+
+
+@contextmanager
+def renewal_lease(run):
+    with account_lease(CAPACITY_V4, run) as lease:
+        try:
+            yield lease
+        except RenewalUnsettled:
+            raise
+        except BaseException:
+            lease.release()
+            raise
+        else:
+            lease.release()
 
 
 def validate_extension(previous, successor, now):
@@ -37,19 +62,21 @@ def rebind_boot(plan, permit_path, previous_digest, successor_digest):
     return result
 
 
-def verify_flat_state(source):
+def verify_flat_state(source, *, require_fresh=True):
     journal, _ = gate.read_json(STATE / "live" / source / "journal.json")
     gate.require(journal.get("sourceSha") == source and journal.get("mode") == "FLAT"
                  and journal.get("position") is None and journal.get("pending") is None,
                  "H48_RENEWAL_LOCAL_POSITION_OR_PENDING")
-    pending, _ = gate.read_json(Path("/var/lib/disdex/shared/pending-exposure.json"))
+    pending, raw = gate.read_json(PENDING)
     updated = pending.get("updatedAt")
     gate.require(pending.get("schema") == "disdex-pending-exposure/v1"
                  and pending.get("accountScope") == "ASTER_FUTURES"
-                 and type(updated) is int and -1000 <= gate._now_ms() - updated <= 900_000
+                 and type(updated) is int and updated > 0 and updated <= gate._now_ms() + 1000
+                 and (not require_fresh or gate._now_ms() - updated <= 900_000)
                  and isinstance(pending.get("entries"), list)
                  and all(row.get("status") == "RELEASED" for row in pending["entries"]),
                  "H48_RENEWAL_PENDING_EXPOSURE_NOT_PROVED_FLAT")
+    return gate.sha256(raw)
 
 
 def renew(source, plan_hash, goal, run, v4_proof, token):
@@ -70,7 +97,7 @@ def renew(source, plan_hash, goal, run, v4_proof, token):
                  and all(meta["gid"] == 0 and meta["mode"] == 0o444 for meta in (permit_meta, boot_meta))
                  and json.loads(boot_before) == boot_plan and boot_plan["holdSha256"] == hold,
                  "H48_RENEWAL_COMMITTED_FILES_UNTRUSTED")
-    with account_lease(CAPACITY_V4, run) as lease:
+    with renewal_lease(run) as lease:
         verify_flat_state(source)
         signed = gate._safe_flat_get(gate.RELEASE_ROOT / source)
         verify_flat_state(source)
@@ -78,7 +105,7 @@ def renew(source, plan_hash, goal, run, v4_proof, token):
         validate_extension(json.loads(permit_before), json.loads(body), gate._now_ms())
         successor = rebind_boot(boot_plan, str(permit_path), permit_meta["sha256"], digest)
         boot_next = gate.canonical(successor)
-        receipts = boot.OPS / "h48-stop8-permit-renewals"
+        receipts = RENEWALS
         receipts.mkdir(mode=0o700, exist_ok=True)
         gate.trusted_dir(receipts, 0o700)
         report = receipts / run
@@ -99,22 +126,90 @@ def renew(source, plan_hash, goal, run, v4_proof, token):
             boot.verify_shared(successor)
             lease.assert_held()
         except BaseException:
-            lease.assert_held()
-            for path, previous, replacement, meta in ((boot_path, boot_before, boot_next, boot_meta),
-                                                        (permit_path, permit_before, body, permit_meta)):
-                current = path.read_bytes()
-                gate.require(current in (previous, replacement), "H48_RENEWAL_ROLLBACK_CONFLICT")
-                if current == replacement:
-                    restore_one(path, previous, meta)
+            try:
+                lease.assert_held()
+                for path, previous, replacement, meta in ((boot_path, boot_before, boot_next, boot_meta),
+                                                            (permit_path, permit_before, body, permit_meta)):
+                    current = path.read_bytes()
+                    gate.require(current in (previous, replacement), "H48_RENEWAL_ROLLBACK_CONFLICT")
+                    if current == replacement:
+                        restore_one(path, previous, meta)
+                    gate.require(read_known_file(path, 0) == (meta, previous), "H48_RENEWAL_ROLLBACK_READBACK_INVALID")
+            except BaseException as error:
+                raise RenewalUnsettled("H48_RENEWAL_ROLLBACK_NEEDS_RECONCILIATION") from error
             raise
     return {"status": "H48_STOP8_SCOPED_PERMIT_RENEWED", "sourceSha": source, "planSha256": plan_hash,
             "permitSha256": digest, "permitExpiresAt": expiry, "bootPlanSha256": gate.sha256(boot_next),
             "killSwitchSha256": hold, "pid": int(hype["MainPID"]), "signedFlat": signed, **ZERO_MUTATIONS}
 
 
+def verify_orphan_lock(raw, now):
+    value = json.loads(raw)
+    gate.require(gate.sha256(raw) == ORPHAN_DIGEST and value.get("schema") == "disdex-account-lock/v1"
+                 and value.get("accountScope") == "ASTER_FUTURES"
+                 and value.get("ownerId") == "STABLE4_ASTER_CAPACITY:" + ORPHAN_RUN
+                 and value.get("reservations") == [] and type(value.get("expiresAt")) is int
+                 and 0 < value["expiresAt"] < now, "H48_RENEWAL_ORPHAN_IDENTITY_MISMATCH")
+
+
+def verify_orphan_process_absent():
+    for p in Path("/proc").glob("[0-9]*/cmdline"):
+        try:
+            args = p.read_bytes().split(b"\0")
+        except (FileNotFoundError, ProcessLookupError):
+            continue
+        if ORPHAN_RUN.encode("ascii") in args:
+            gate.require(not any(b"STABLE4_ASTER_CAPACITY:" in arg for arg in args),
+                         "H48_RENEWAL_ORPHAN_OWNER_STILL_RUNNING")
+
+
+def recover_committed_lease(source, plan_hash, goal, run, v4_proof, token):
+    inspect_capacity_sources(source, v4_proof)
+    hold = current_hold_digest(source)
+    # Verify a fresh formal claim with the existing certificate verifier. The
+    # resulting in-memory permit is discarded, preserving the committed grant.
+    prepare(source, plan_hash, goal, run, hold, token)
+    boot_path = boot.INSTALL / "plan.json"
+    plan = boot.load_plan(boot_path)
+    permit_path = AUTHORITY / f"{source}.order-enable.json"
+    previous = RENEWALS / ORPHAN_RUN
+    gate.trusted_dir(previous, 0o700)
+    for name, target in (("boot.next.json", boot_path), ("permit.next.json", permit_path)):
+        evidence = previous / name
+        gate.root_immutable(evidence, mode=0o400)
+        gate.require(evidence.read_bytes() == target.read_bytes(), "H48_RENEWAL_ORPHAN_COMMIT_EVIDENCE_CHANGED")
+    meta, raw = read_known_file(SHARED_LOCK, 1000)
+    gate.require(meta is not None and (meta["uid"], meta["gid"], meta["mode"]) == (1000, 1000, 0o600),
+                 "H48_RENEWAL_ORPHAN_LOCK_UNTRUSTED")
+    verify_orphan_lock(raw, gate._now_ms())
+    verify_orphan_process_absent()
+    boot.verify_shared(plan)
+    boot.verify_units(plan)
+    pending_hash = verify_flat_state(source, require_fresh=False)
+    signed = [gate._safe_flat_get(gate.RELEASE_ROOT / source) for _ in range(3)]
+    gate.require(len({proof["observedAt"] for proof in signed}) == 3
+                 and verify_flat_state(source, require_fresh=False) == pending_hash
+                 and read_known_file(SHARED_LOCK, 1000) == (meta, raw)
+                 and current_hold_digest(source) == hold, "H48_RENEWAL_ORPHAN_RECONCILIATION_CHANGED")
+    verify_orphan_process_absent()
+    prepare(source, plan_hash, goal, run, hold, token)
+    gate.require(read_known_file(SHARED_LOCK, 1000) == (meta, raw), "H48_RENEWAL_ORPHAN_LOCK_CHANGED")
+    archive = previous / f"account-lease-recovered-{run}.json"
+    gate.require(not archive.exists() and not archive.is_symlink(), "H48_RENEWAL_ORPHAN_ARCHIVE_EXISTS")
+    os.rename(SHARED_LOCK, archive)
+    os.chown(archive, 0, 0)
+    sync_directory(previous)
+    sync_directory(SHARED_LOCK.parent)
+    gate.require(archive.read_bytes() == raw, "H48_RENEWAL_ORPHAN_ARCHIVE_READBACK_FAILED")
+    return {"status": "H48_RENEWAL_ORPHAN_LEASE_ARCHIVED", "sourceSha": source, "signedReads": len(signed),
+            "recoveredRun": ORPHAN_RUN, "killSwitchSha256": hold, **ZERO_MUTATIONS}
+
+
 if __name__ == "__main__":
     try:
-        source, plan, goal, run, proof = sys.argv[1:]
+        args = sys.argv[1:]
+        recovery = args[:1] == ["--recover-committed-lease"]
+        source, plan, goal, run, proof = args[1:] if recovery else args
         gate.require(os.geteuid() == 0 and re.fullmatch(r"[0-9]{1,20}", run)
                      and Path(__file__).parent == boot.OPS / "h48-stop8-certificate-staging" / run,
                      "H48_RENEWAL_INVOCATION_INVALID")
@@ -123,7 +218,8 @@ if __name__ == "__main__":
         boot.trusted(gate.EXECUTION_LOCK)
         with os.fdopen(os.open(gate.EXECUTION_LOCK, os.O_RDONLY | os.O_NOFOLLOW), "rb") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            print(json.dumps(renew(source, plan, goal, run, json.loads(proof), token)), flush=True)
+            action = recover_committed_lease if recovery else renew
+            print(json.dumps(action(source, plan, goal, run, json.loads(proof), token)), flush=True)
     except Exception as exc:
         reason = str(exc)
         sys.exit(reason if re.fullmatch(r"[A-Z][A-Z_0-9:]{3,130}", reason) else "H48_RENEWAL_TRANSACTION_BLOCKED")
