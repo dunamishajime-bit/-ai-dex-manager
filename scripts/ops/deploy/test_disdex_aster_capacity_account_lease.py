@@ -2,6 +2,7 @@ import json
 import os
 from pathlib import Path
 import tempfile
+import threading
 import unittest
 
 from disdex_aster_capacity_account_lease import LeaseSession, lease_program
@@ -54,6 +55,19 @@ class AccountLeaseTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "CAPACITY_ACCOUNT_LEASE_LOST"):
                 lease.release()
         self.assertEqual(json.loads(self.path.read_bytes()), replacement)
+
+    def test_waits_for_a_normal_long_running_owner_to_release(self):
+        with self.open("96") as incumbent:
+            release = threading.Timer(3.2, incumbent.release)
+            release.start()
+            try:
+                command = [str(TSX), "--eval", lease_program(self.path, maximum_wait_ms=6000), "97"]
+                with LeaseSession(command, cwd=ROOT, acquire_timeout=8) as next_owner:
+                    next_owner.assert_held()
+                    next_owner.release()
+            finally:
+                release.join()
+        self.assertFalse(self.path.exists())
 
 
 if __name__ == "__main__":

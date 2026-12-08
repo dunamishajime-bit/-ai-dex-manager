@@ -14,7 +14,9 @@ LOCK_MODULE = "lib/disdex-account-order-lock.ts"
 LOCK_SHA256 = "210818dec8806f20770c5047e8205a626a10218b9f158ba206857fe3da169135"
 
 
-def lease_program(path):
+def lease_program(path, *, maximum_wait_ms=2500):
+    gate.require(type(maximum_wait_ms) is int and 2500 <= maximum_wait_ms <= 120000,
+                 "CAPACITY_ACCOUNT_LEASE_WAIT_INVALID")
     return (
         r"""
 import { createInterface } from 'node:readline';
@@ -25,7 +27,8 @@ async function main() {
     if (!/^[0-9]{1,20}$/.test(run)) throw Error("LEASE_RUN_INVALID");
     const lock = new FileAccountOrderLock(""" + json.dumps(path.as_posix()) + r""", 120000);
     let lease = null;
-    for (let attempt = 0; attempt < 8 && lease === null; attempt += 1) {
+    const deadline = Date.now() + """ + str(maximum_wait_ms) + r""";
+    for (let attempt = 0; Date.now() < deadline && lease === null; attempt += 1) {
         if (attempt !== 0) await wait(350);
         lease = await lock.acquire("STABLE4_ASTER_CAPACITY:" + run, "ASTER_FUTURES");
     }
@@ -58,14 +61,15 @@ main().catch(() => { process.stdout.write("LOST\n"); process.exitCode = 1; });
 
 
 class LeaseSession:
-    def __init__(self, command, *, cwd):
+    def __init__(self, command, *, cwd, acquire_timeout=15):
+        self.acquire_timeout = acquire_timeout
         self.proc = subprocess.Popen(command, cwd=cwd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                      stderr=subprocess.DEVNULL, bufsize=0)
 
-    def _expect(self, expected):
+    def _expect(self, expected, timeout=15):
         with selectors.DefaultSelector() as selector:
             selector.register(self.proc.stdout, selectors.EVENT_READ)
-            if not selector.select(15):
+            if not selector.select(timeout):
                 raise RuntimeError("CAPACITY_ACCOUNT_LEASE_TIMEOUT")
             response = os.read(self.proc.stdout.fileno(), 128)
         if response == b"BUSY\n":
@@ -75,7 +79,7 @@ class LeaseSession:
 
     def __enter__(self):
         try:
-            self._expect(b"ACQUIRED\n")
+            self._expect(b"ACQUIRED\n", self.acquire_timeout)
         except BaseException:
             self._close()
             raise
@@ -117,4 +121,5 @@ def account_lease(predecessor_v4, run):
     immutable_bytes(release / LOCK_MODULE, 0o444, release_digest=LOCK_SHA256)
     tsx = gate._validate_tsx_runtime_for_release(release=release, tsx=release / "node_modules/.bin/tsx")
     return LeaseSession(["/usr/sbin/runuser", "--user", "deploy", "--", str(tsx),
-                         "--eval", lease_program(SHARED_LOCK), run], cwd=release)
+                         "--eval", lease_program(SHARED_LOCK, maximum_wait_ms=120000), run],
+                        cwd=release, acquire_timeout=125)
