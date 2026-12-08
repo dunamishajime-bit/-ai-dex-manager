@@ -30,6 +30,35 @@ def archive(additions=(), omit=()):
     return tarfile.open(fileobj=buffer, mode="r")
 
 
+@contextlib.contextmanager
+def predecessor_fixture():
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        trading, systemd = root / "trading", root / "systemd"
+        release = trading / "notification-releases" / install.UPGRADE_FROM
+        release.mkdir(parents=True)
+        marker = release / ".disdex-release-sha"
+        marker.write_text(install.UPGRADE_FROM + "\n")
+        override = systemd / (install.NOTIFIER + ".service.d/~~~~trade-fill-recovery.conf")
+        with patch.object(install, "TRADING", trading), patch.object(install, "SYSTEMD", systemd), \
+             patch.object(install, "OVERRIDE", override), patch.object(install, "protected"):
+            expected = install.service_files(release, Path("/usr/bin/node"))
+            for path, content in expected.items():
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(content)
+                path.chmod(0o644)
+            states = {
+                install.RECOVERY + suffix: {"LoadState": "loaded", "FragmentPath": str(systemd / (install.RECOVERY + suffix)),
+                    "DropInPaths": "", "NeedDaemonReload": "no", "ActiveState": "active", "UnitFileState": "enabled"}
+                for suffix in (".service", ".timer")
+            }
+            states[install.NOTIFIER + ".timer"] = {"ActiveState": "active", "UnitFileState": "enabled"}
+            states[install.NOTIFIER + ".service"] = {"WorkingDirectory": str(release), "DropInPaths": str(override), "NeedDaemonReload": "no"}
+            with patch.object(install, "properties", side_effect=lambda unit, fields: states[unit]):
+                yield SimpleNamespace(root=root, systemd=systemd, marker=marker, expected=expected,
+                                      states=states, override=override)
+
+
 class ArchiveBoundary(unittest.TestCase):
     def test_complete_regular_bundle_is_accepted(self):
         with archive() as bundle:
@@ -144,6 +173,70 @@ class RecoveryRollback(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "NOTIFICATION_SERVICE_BUSY"):
                 install.wait_inactive(install.NOTIFIER + ".service")
         sysctl.assert_not_called()
+
+
+class NotificationUpgrade(unittest.TestCase):
+    def test_exact_known_predecessor_is_accepted(self):
+        with predecessor_fixture() as fixture:
+            self.assertEqual(install.notification_predecessor(Path("/usr/bin/node")), fixture.expected)
+
+    def test_partial_installation_is_rejected(self):
+        with predecessor_fixture() as fixture:
+            next(iter(fixture.expected)).unlink()
+            with self.assertRaisesRegex(RuntimeError, "PARTIAL_NOTIFICATION_INSTALL"):
+                install.notification_predecessor(Path("/usr/bin/node"))
+
+    def test_changed_config_and_different_release_marker_are_rejected(self):
+        with predecessor_fixture() as fixture:
+            fixture.override.write_bytes(fixture.expected[fixture.override] + b"# changed\n")
+            with self.assertRaisesRegex(RuntimeError, "PREDECESSOR_CONFIG_CHANGED"):
+                install.notification_predecessor(Path("/usr/bin/node"))
+        with predecessor_fixture() as fixture:
+            fixture.marker.write_text("f" * 40 + "\n")
+            with self.assertRaisesRegex(RuntimeError, "PREDECESSOR_MARKER_CHANGED"):
+                install.notification_predecessor(Path("/usr/bin/node"))
+
+    def test_recovery_dropins_are_rejected(self):
+        with predecessor_fixture() as fixture:
+            directory = fixture.systemd / (install.RECOVERY + ".service.d")
+            directory.mkdir()
+            (directory / "override.conf").write_text("[Service]\n")
+            with self.assertRaisesRegex(RuntimeError, "RECOVERY_DROPINS"):
+                install.notification_predecessor(Path("/usr/bin/node"))
+
+    def test_both_predecessor_timers_must_be_enabled_and_active(self):
+        for unit in (install.RECOVERY + ".timer", install.NOTIFIER + ".timer"):
+            for key, value in (("ActiveState", "inactive"), ("UnitFileState", "disabled")):
+                with self.subTest(unit=unit, key=key), predecessor_fixture() as fixture:
+                    fixture.states[unit][key] = value
+                    with self.assertRaisesRegex(RuntimeError, "PREDECESSOR_TIMER_CHANGED"):
+                        install.notification_predecessor(Path("/usr/bin/node"))
+
+    def test_effective_consumer_override_must_still_be_the_known_last_dropin(self):
+        with predecessor_fixture() as fixture:
+            fixture.states[install.NOTIFIER + ".service"]["DropInPaths"] += " /unapproved.conf"
+            with self.assertRaisesRegex(RuntimeError, "PREDECESSOR_CONSUMER_CHANGED"):
+                install.notification_predecessor(Path("/usr/bin/node"))
+
+    def test_upgrade_rollback_restores_old_recovery_and_timers(self):
+        for collector_started in (False, True):
+            with self.subTest(collector_started=collector_started), predecessor_fixture() as fixture:
+                for path in fixture.expected:
+                    path.write_bytes(b"new configuration")
+                spool = fixture.root / "inbox.jsonl"
+                spool.write_bytes(b"unaltered notification queue\n")
+                with patch.object(install, "systemctl") as sysctl, patch.object(install, "wait_inactive") as wait:
+                    result = install.rollback(list(fixture.expected), collector_started, fixture.expected)
+                for path, old in fixture.expected.items():
+                    self.assertEqual(path.read_bytes(), b"new configuration" if collector_started and path == fixture.override else old)
+                self.assertEqual(spool.read_bytes(), b"unaltered notification queue\n")
+                expected_calls = [("stop", install.RECOVERY + ".timer")]
+                if not collector_started:
+                    expected_calls.append(("stop", install.NOTIFIER + ".timer"))
+                expected_calls.extend([("daemon-reload",), ("start", install.NOTIFIER + ".timer"), ("start", install.RECOVERY + ".timer")])
+                self.assertEqual([c.args for c in sysctl.call_args_list], expected_calls)
+                self.assertIn(((install.RECOVERY + ".service",), {}), [(c.args, c.kwargs) for c in wait.call_args_list])
+                self.assertEqual(result, "PREDECESSOR_RECOVERY_RESTORED_CONSUMER_RETAINED" if collector_started else "PREDECESSOR_RESTORED")
 
 
 class PreflightBoundary(unittest.TestCase):

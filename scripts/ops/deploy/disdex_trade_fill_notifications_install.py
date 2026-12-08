@@ -29,6 +29,7 @@ OVERRIDE = SYSTEMD / (NOTIFIER + ".service.d/~~~~trade-fill-recovery.conf")
 BOOT_BLOB = "937bdb9c9043061d22a43a6d16c03c1374b38e21"
 BOOT_PLAN_HASH = "a51d6a3c9b01ad063e100c3c92f4317b3d2f93b074f0dac3026b5ce0f24d3727"
 BASELINE = 1796694996000
+UPGRADE_FROM = "d471e703d6b51e62dbe554ebedfded93545f35cc"
 CONFIG = "config/trade-fill-recovery.production.json"
 REQUIRED = frozenset((CONFIG, "package.json", "package-lock.json", "tsconfig.json",
     "lib/trade-fill-notification.ts", "lib/trade-fill-recovery.ts", "lib/trade-fill-recovery-worker.ts",
@@ -210,16 +211,61 @@ def wait_inactive(unit, seconds=60):
         time.sleep(0.5)
 
 
-def rollback(config_paths, collector_started):
+def notification_predecessor(node):
+    """Accept either a clean first install or the one verified deployed release."""
+    release = TRADING / "notification-releases" / UPGRADE_FROM
+    expected = service_files(release, node)
+    present = [p.exists() or p.is_symlink() for p in expected]
+    if not any(present):
+        require(properties(RECOVERY + ".service", ("LoadState",))["LoadState"] == "not-found", "RECOVERY_UNIT_EXISTS")
+        return {}
+    require(all(present), "PARTIAL_NOTIFICATION_INSTALL")
+    protected(release, directory=True)
+    marker = release / ".disdex-release-sha"
+    protected(marker)
+    require(marker.read_text().strip() == UPGRADE_FROM, "PREDECESSOR_MARKER_CHANGED")
+    for path, contents in expected.items():
+        protected(path)
+        require(path.read_bytes() == contents and stat.S_IMODE(path.lstat().st_mode) == 0o644, "PREDECESSOR_CONFIG_CHANGED")
+    for suffix in (".service", ".timer"):
+        unit = RECOVERY + suffix
+        dropins = SYSTEMD / (unit + ".d")
+        require(not dropins.is_symlink() and not any(dropins.glob("*.conf")), "RECOVERY_DROPINS")
+        state = properties(unit, ("LoadState", "FragmentPath", "DropInPaths", "NeedDaemonReload"))
+        require(state["LoadState"] == "loaded" and state["FragmentPath"] == str(SYSTEMD / unit)
+                and state["DropInPaths"] == "" and state["NeedDaemonReload"] == "no", "PREDECESSOR_UNIT_CHANGED")
+    for unit in (NOTIFIER + ".timer", RECOVERY + ".timer"):
+        state = properties(unit, ("ActiveState", "UnitFileState"))
+        require(state["ActiveState"] == "active" and state["UnitFileState"] == "enabled", "PREDECESSOR_TIMER_CHANGED")
+    state = properties(NOTIFIER + ".service", ("WorkingDirectory", "DropInPaths", "NeedDaemonReload"))
+    require(state["WorkingDirectory"] == str(release) and state["NeedDaemonReload"] == "no"
+            and state["DropInPaths"].split()[-1:] == [str(OVERRIDE)], "PREDECESSOR_CONSUMER_CHANGED")
+    return expected
+
+
+def rollback(config_paths, collector_started, predecessor=None):
+    predecessor = predecessor or {}
     # New terminal-partial records need the upgraded consumer even on collector failure.
-    if collector_started:
+    if predecessor:
+        systemctl("stop", RECOVERY + ".timer")
+        wait_inactive(RECOVERY + ".service")
+        if not collector_started:
+            systemctl("stop", NOTIFIER + ".timer")
+            wait_inactive(NOTIFIER + ".service")
+    elif collector_started:
         systemctl("disable", "--now", RECOVERY + ".timer")
         wait_inactive(RECOVERY + ".service")
     for path in config_paths:
         if not (collector_started and path == OVERRIDE):
-            path.unlink(missing_ok=True)
+            if path in predecessor:
+                atomic_write(path, predecessor[path])
+            else:
+                path.unlink(missing_ok=True)
     systemctl("daemon-reload")
     systemctl("start", NOTIFIER + ".timer")
+    if predecessor:
+        systemctl("start", RECOVERY + ".timer")
+        return "PREDECESSOR_RECOVERY_RESTORED_CONSUMER_RETAINED" if collector_started else "PREDECESSOR_RESTORED"
     return "COMPATIBLE_CONSUMER_RETAINED" if collector_started else "NOTIFICATION_CONFIG_RESTORED"
 
 
@@ -233,8 +279,7 @@ def apply_release(args, before, node, deps, fresh_at):
     release = TRADING / "notification-releases" / args.source_sha
     config_paths = service_files(release, node)
     require(not release.exists() and not release.is_symlink(), "RELEASE_EXISTS")
-    require(all(not p.exists() and not p.is_symlink() for p in config_paths), "NOTIFICATION_OVERRIDE_EXISTS")
-    require(properties(RECOVERY + ".service", ("LoadState",))["LoadState"] == "not-found", "RECOVERY_UNIT_EXISTS")
+    predecessor = notification_predecessor(node)
     with tarfile.open(archive_path, "r:gz") as archive:
         members = validate_members(archive)
         release.parent.mkdir(mode=0o755, exist_ok=True)
@@ -258,11 +303,19 @@ def apply_release(args, before, node, deps, fresh_at):
     backup = stage / "notification-backup"
     backup.mkdir(mode=0o700)
     atomic_write(backup / "before.json", json.dumps(before).encode(), 0o600)
-    written, collector_started = [], False
+    for path, contents in predecessor.items():
+        atomic_write(backup / ("notifier.conf" if path == OVERRIDE else path.name), contents, 0o600)
+    written, collector_started, cutover_started = [], False, False
     try:
         require(time.monotonic() - fresh_at < 90 and snapshot() == before, "PREFLIGHT_STALE_OR_CHANGED")
+        require(notification_predecessor(node) == predecessor, "PREDECESSOR_CHANGED")
+        cutover_started = True
+        if predecessor:
+            systemctl("stop", RECOVERY + ".timer")
+            wait_inactive(RECOVERY + ".service")
         systemctl("stop", NOTIFIER + ".timer")
         wait_inactive(NOTIFIER + ".service")
+        require(time.monotonic() - fresh_at < 90 and snapshot() == before, "PREFLIGHT_STALE_OR_CHANGED")
         for name in ("state.json", "inbox.jsonl"):
             p = QUEUE / name
             require(p.is_file() and not p.is_symlink(), "QUEUE_PATH")
@@ -286,10 +339,12 @@ def apply_release(args, before, node, deps, fresh_at):
             require(properties(unit, ("ActiveState",))["ActiveState"] == "active", "TIMER_NOT_ACTIVE")
         require(snapshot() == before, "TRADING_BASELINE_CHANGED")
         atomic_write(stage / "applied.json", json.dumps({"sourceSha": args.source_sha, "baselineAt": BASELINE,
+                     "previousNotificationSha": UPGRADE_FROM if predecessor else None,
                      "appliedAt": int(time.time() * 1000), "tradingUnchanged": True}).encode(), 0o600)
     except Exception:
-        result = rollback(written, collector_started)
-        print(json.dumps({"phase": "NOTIFICATION_ROLLBACK", "result": result}), flush=True)
+        if cutover_started:
+            result = rollback(written, collector_started, predecessor)
+            print(json.dumps({"phase": "NOTIFICATION_ROLLBACK", "result": result}), flush=True)
         raise
 
 

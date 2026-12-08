@@ -459,11 +459,56 @@ test("local clock allowance never shifts the requested notification baseline", (
   }), CLOCK).kind, "event");
 });
 
-test("provided order creation time cannot follow its update or lie in the future", () => {
+test("venue creation time allows only bounded ordering skew and never a future timestamp", () => {
   const candidate = v4Candidate("EXIT");
-  for (const time of [FILL_TIME + 1, NOW + 1]) {
+  for (const time of [FILL_TIME + 23, FILL_TIME + 2_000]) {
+    const result = buildRecoveredTradeFillEvent(candidate, signedOrder(candidate, { time }), CLOCK);
+    assert.equal(result.kind, "event");
+    if (result.kind === "event") assert.equal(result.event.executedAt, new Date(FILL_TIME).toISOString());
+  }
+  for (const time of [FILL_TIME + 2_001, NOW + 1]) {
     assertError(buildRecoveredTradeFillEvent(candidate, signedOrder(candidate, { time }), CLOCK));
   }
+  assertError(buildRecoveredTradeFillEvent(candidate,
+    signedOrder(candidate, { updateTime: NOW, time: NOW + 1 }), CLOCK));
+});
+
+test("actual venue timestamps 23 ms out of order preserve a confirmed historical fill", () => {
+  // Actual observed fill facts; the deterministic owner identity is synthetic.
+  const f = v4Fixture("ENTRY");
+  f.intent.createdAt = 1_794_729_824_471;
+  f.intent.updatedAt = 1_794_729_886_480;
+  f.intent.command.signalTs = Math.floor(f.intent.createdAt / HOUR) * HOUR;
+  f.leg.entryTs = f.intent.command.signalTs;
+  f.intent.command.quantity = 0.855;
+  f.intent.command.price = 44.68;
+  const historicalClock = { ...CLOCK, baselineAt: 1 };
+  const candidate = pick(collectV4RecoveryCandidates({ sourceSha: V4_SHA,
+    execution: f.execution, ...historicalClock }), "ENTRY");
+  const result = buildRecoveredTradeFillEvent(candidate, signedOrder(candidate, {
+    origQty: "0.855", executedQty: "0.855", avgPrice: "44.68", cumQuote: "38.2014",
+    time: 1_794_729_860_673, updateTime: 1_794_729_860_650,
+  }), historicalClock);
+  assert.equal(result.kind, "event");
+  if (result.kind === "event") {
+    assert.equal(result.event.executedAt, new Date(1_794_729_860_650).toISOString());
+    assert.equal(result.event.executedQuantity, 0.855);
+    assert.equal(result.event.averagePrice, 44.68);
+    assert.equal(result.event.quoteQuantity, 38.2014);
+  }
+});
+
+test("venue time ordering allowance never moves a fill across the baseline", () => {
+  const candidate = v4Candidate("EXIT");
+  const before = buildRecoveredTradeFillEvent(candidate, signedOrder(candidate, {
+    updateTime: BASELINE - 1, time: BASELINE + 22,
+  }), CLOCK);
+  assert.deepEqual(before, { kind: "skip", reason: "BEFORE_BASELINE", terminal: true });
+  const boundary = buildRecoveredTradeFillEvent(candidate, signedOrder(candidate, {
+    updateTime: BASELINE, time: BASELINE + 23,
+  }), CLOCK);
+  assert.equal(boundary.kind, "event");
+  if (boundary.kind === "event") assert.equal(boundary.event.executedAt, new Date(BASELINE).toISOString());
 });
 
 test("partial then completed fills preserve their cumulative facts without inventing a new order", () => {

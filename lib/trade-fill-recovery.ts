@@ -99,6 +99,7 @@ const HASH = /^[0-9a-f]{64}$/;
 const SYMBOL = /^[A-Z0-9]+$/;
 const HOUR = 3_600_000;
 const LOCAL_ORDER_CLOCK_SKEW_MS = 2_000;
+const VENUE_ORDER_TIME_SKEW_MS = 2_000;
 const ACTIONS: readonly RecoveryAction[] = ["ENTRY", "EXIT", "STOP", "TAKE_PROFIT"];
 
 class EvidenceError extends Error {
@@ -447,7 +448,11 @@ export function buildRecoveredTradeFillEvent(candidate: RecoveryOrderCandidate,
     requireEvidence(updatedAt <= input.nowMs, "SIGNED_ORDER_TIME_IN_FUTURE", true);
     if (o.time !== undefined) {
       const createdAt = numeric(o.time, "SIGNED_ORDER_TIME_INVALID");
-      requireEvidence(timestamp(createdAt) && createdAt <= updatedAt && createdAt <= input.nowMs,
+      // Venue creation/update fields can cross by milliseconds. Allow only a
+      // bounded ordering skew; neither timestamp may lie in the future, and
+      // updateTime remains the exact fill timestamp and baseline reference.
+      requireEvidence(timestamp(createdAt) && createdAt <= updatedAt + VENUE_ORDER_TIME_SKEW_MS
+        && createdAt <= input.nowMs,
         "SIGNED_ORDER_TIME_INVALID", true);
     }
     requireEvidence(typeof o.status === "string", "SIGNED_ORDER_STATUS_INVALID", true);
