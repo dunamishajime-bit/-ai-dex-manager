@@ -10,6 +10,7 @@ import subprocess
 import tempfile
 import time
 import urllib.request
+import urllib.error
 
 
 REPO = "dunamishajime-bit/-ai-dex-manager"
@@ -21,6 +22,19 @@ PLAN = "aster-capacity-joint-cutover-v1.json"
 def require(condition, reason):
     if not condition:
         raise ValueError(reason)
+
+
+def bridge_failure_reason(error):
+    """Keep fixed server diagnostic codes; never expose a response or token."""
+    fallback = "CAPACITY_BRIDGE_HTTP_" + str(error.code)
+    try:
+        payload = json.loads(error.read(8192))
+    except (ValueError, OSError):
+        return fallback
+    code = payload.get("error") if isinstance(payload, dict) else None
+    if isinstance(code, str) and re.fullmatch(r"GOAL_[A-Z0-9_]{1,90}", code):
+        return "CAPACITY_BRIDGE_" + code
+    return fallback
 
 
 def main():
@@ -52,8 +66,11 @@ def main():
         request = urllib.request.Request("https://" + HOST + "/api/system/deploy-approval",
             data=json.dumps({"action": action, "goal_id": goal, **body}).encode(),
             headers={"Content-Type": "application/json", "Authorization": "Bearer " + env["BRIDGE"]}, method="POST")
-        with urllib.request.urlopen(request, timeout=60) as response:
-            value = json.load(response)
+        try:
+            with urllib.request.urlopen(request, timeout=60) as response:
+                value = json.load(response)
+        except urllib.error.HTTPError as error:
+            raise ValueError(bridge_failure_reason(error)) from None
         require(value.get("ok") is True, "CAPACITY_APPROVAL_BRIDGE_FAILED")
         return value
 
