@@ -56,6 +56,8 @@ def monitor_dropin(runtime):
         "DISDEX_RELEASE_SHA=" + runtime, "DISDEX_RUNTIME_COMMIT_SHA=" + runtime,
         "DISDEX_RELEASE_ROOT=" + release.as_posix(), "DISDEX_RUNNER_TICK_HEARTBEAT_ROOT=" + root.as_posix(),
         "V12_V4_MONITOR_HEALTH_STATE_PATH=" + (root / "heartbeat.json").as_posix(),
+        "DISDEX_ASTER_SHARED_CLOSED_BARS=true",
+        "DISDEX_ASTER_SHARED_CLOSED_BARS_DIR=" + (root / "aster-confirmed-klines-v1").as_posix(),
         "DISDEX_ASTER_NONCE_STATE_DIR=" + NONCE_STATE.as_posix(),
         "DISDEX_ASTER_GLOBAL_RATE_BUDGET_PATH=/var/lib/disdex/shared/aster-rate-budget.json",
         f"DISDEX_ASTER_RATE_BUDGET_PROXY_SOCKET=/run/disdex-v4-budget-{runtime}/budget.sock",
