@@ -126,6 +126,24 @@ def preserve_running_writer(existing, target, goal_id, pid):
             "cancelsSent":0, "positionChangesSent":0}
 
 
+def read_current_writer_unit():
+    st=UNIT_FILE.lstat()
+    require(stat.S_ISREG(st.st_mode) and st.st_uid==0 and not st.st_mode&0o022,
+            "DD_WRITER_RELEASE_MIGRATION_REQUIRED")
+    return UNIT_FILE.read_bytes()
+
+
+def enable_observed_writer(target,pid):
+    """Persist the proven read-only observer without starting another process."""
+    require(pid>0 and read_current_writer_unit()==writer_unit(target).encode()
+            and run("/usr/bin/systemctl","show",UNIT,"--property=MainPID","--value").strip()==str(pid)
+            and not run("/usr/bin/systemctl","show",UNIT,"--property=DropInPaths","--value").strip(),
+            "DD_WRITER_BOOT_IDENTITY_CHANGED")
+    run("/usr/bin/systemctl","enable",UNIT)
+    require(run("/usr/bin/systemctl","is-enabled",UNIT).strip()=="enabled",
+            "DD_WRITER_BOOT_ENABLE_FAILED")
+
+
 def prepare_live_accounting(target,goal_id,hold_digest):
     require(os.geteuid()==0,"DD_PREPARATION_ROOT_REQUIRED")
     require(re.fullmatch(r"[a-f0-9]{40}",target) and re.fullmatch(r"[a-f0-9-]{36}",goal_id)
@@ -141,10 +159,7 @@ def prepare_live_accounting(target,goal_id,hold_digest):
     content=writer_unit(target).encode()
     previous_unit = None
     if UNIT_FILE.exists() or UNIT_FILE.is_symlink():
-        st=UNIT_FILE.lstat()
-        require(stat.S_ISREG(st.st_mode) and st.st_uid==0 and not st.st_mode&0o022,
-                "DD_WRITER_RELEASE_MIGRATION_REQUIRED")
-        existing = UNIT_FILE.read_bytes()
+        existing = read_current_writer_unit()
         if existing != content:
             active = run("/usr/bin/systemctl","show",UNIT,"--property=ActiveState","--value").strip()
             pid = int(run("/usr/bin/systemctl","show",UNIT,"--property=MainPID","--value").strip())
@@ -187,8 +202,6 @@ def prepare_live_accounting(target,goal_id,hold_digest):
         run("/usr/bin/systemctl","start",UNIT)
         pid=int(run("/usr/bin/systemctl","show",UNIT,"--property=MainPID","--value").strip() or "0")
         restarts, stamps = observe_writer(target, pid)
-        return {"status":"STABLE4_LIVE_DD_ACCOUNTING_PREPARED_NOT_ORDER_AUTHORITY","targetSha":target,
-            "writerPid":pid,"nRestarts":restarts,"processingTimes":stamps,"ordersEnabled":False,"ordersSent":0,"cancelsSent":0,"positionChangesSent":0}
     except Exception:
         if created or migrated:
             run("/usr/bin/systemctl","stop",UNIT)
@@ -197,6 +210,10 @@ def prepare_live_accounting(target,goal_id,hold_digest):
             run("/usr/bin/systemctl","daemon-reload")
         # Preserve every baseline/book/peak. A retry never resets accounting.
         raise
+    enable_observed_writer(target,pid)
+    return {"status":"STABLE4_LIVE_DD_ACCOUNTING_PREPARED_NOT_ORDER_AUTHORITY","targetSha":target,
+        "writerPid":pid,"nRestarts":restarts,"processingTimes":stamps,"bootEnabled":True,
+        "ordersEnabled":False,"ordersSent":0,"cancelsSent":0,"positionChangesSent":0}
 
 DD_RUNNERS = frozenset({"V4","Q102","PENGU","FET","IDLE","HYPE","V52"})
 DD_BINDING_ROOT = Path("/etc/disdex/stable4-live-dd-bindings")

@@ -8,6 +8,8 @@ on:
       - 'scripts/ops/deploy/stable4-pinned-restart-20261208.json'
       - 'scripts/ops/deploy/*aster_capacity_cutover_preflight*'
       - 'scripts/ops/deploy/stable4-aster-capacity-cutover-inputs-20261208.json'
+      - 'scripts/ops/deploy/disdex_stable4_live_dd_prepare.py'
+      - 'tests/test_stable4_dd_writer_service_identity.py'
   workflow_dispatch:
     inputs:
       mode:
@@ -36,6 +38,7 @@ jobs:
         run: |
           python3 -B scripts/ops/deploy/test_disdex_stable4_pinned_boot_restore.py
           python3 -B scripts/ops/deploy/test_disdex_aster_capacity_cutover_preflight.py
+          python3 -B -m unittest tests.test_stable4_dd_writer_service_identity tests.test_stable4_live_dd_carry
           git diff --check HEAD^ HEAD
 
   restore:
