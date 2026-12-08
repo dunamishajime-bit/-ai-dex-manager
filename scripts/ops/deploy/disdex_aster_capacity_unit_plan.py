@@ -1,0 +1,98 @@
+"""Render exact replacement service files without changing installed units."""
+from pathlib import Path
+
+import disdex_runner_scoped_order_enable as gate
+from disdex_h48_stop8_native_unit import h48_native_dropin
+
+
+SYSTEMD = Path("/etc/systemd/system")
+CACHE = gate.ASTER_CONFIRMED_CACHE
+FINAL = "zzzzzzzzzz-runner-scoped-order-enable.conf"
+HYPE_NATIVE = "~~~~disdex-h48-native-preactivation.conf"
+HYPE_CACHE = "~~~~zz-aster-capacity-live.conf"
+V4_CACHE = "zzzzzzzzzzz-aster-capacity-v4.conf"
+V4_OVERLAY = ("disdex-aster-global-rate-budget.ts", "disdex-aster-rate-budget-policy.ts")
+V4_BROKER = "b78b0a6eee05bfdfd93e7a5414f2dc17ff8d4d7d6f61b1f3a66f9487ddfde1a3"
+
+
+def rebase_unit_file(path, raw, before, after):
+    gate.require(path.is_relative_to(SYSTEMD), "CAPACITY_UNIT_ARTIFACT_OUTSIDE_SYSTEMD")
+    current, target = (name.split("@", 1)[1].split(".", 1)[0] for name in (before, after))
+    gate.require(gate.SHA_RE.fullmatch(current) and gate.SHA_RE.fullmatch(target)
+                 and before.split("@", 1)[0] == after.split("@", 1)[0], "CAPACITY_UNIT_IDENTITY_INVALID")
+    if path == SYSTEMD / before:
+        destination = SYSTEMD / after
+    elif path.parent == SYSTEMD / (before + ".d"):
+        destination = SYSTEMD / (after + ".d") / path.name
+    else:
+        gate.require(path == SYSTEMD / (before.split("@", 1)[0] + "@.service")
+                     or path.parent == SYSTEMD / (before.split("@", 1)[0] + "@.service.d"),
+                     "CAPACITY_UNKNOWN_SHARED_UNIT_ARTIFACT")
+        return path, raw
+    return destination, raw.replace(current.encode("ascii"), target.encode("ascii"))
+
+
+def render_hype_cache(source, plan):
+    baseline = h48_native_dropin(source, plan)
+    assignments = f"DISDEX_ASTER_SHARED_CLOSED_BARS=true DISDEX_ASTER_SHARED_CLOSED_BARS_DIR={CACHE}"
+    tag = b"ExecStart=/usr/bin/env "
+    gate.require(baseline.count(tag) == 1, "CAPACITY_HYPE_COMMAND_INVALID")
+    return baseline.replace(tag, tag + assignments.encode("ascii") + b" ") + f"ReadWritePaths={CACHE}\n".encode("ascii")
+
+
+def render_v4_cache(source):
+    gate.require(gate.SHA_RE.fullmatch(source), "CAPACITY_UNIT_IDENTITY_INVALID")
+    release = (gate.RELEASE_ROOT / source).as_posix()
+    broker = f"disdex-v4-rate-budget-broker@{source}.service"
+    mounts = "".join(f"BindReadOnlyPaths={release}/deploy/v4-staged-overlay/files/lib/{name}.src:{release}/lib/{name}\n"
+                     for name in V4_OVERLAY)
+    public_evidence = (f"BindReadOnlyPaths={gate.H48_RUNTIME_EVIDENCE_ROOT.as_posix()}:"
+                       f"{gate.H48_PRIVATE_EVIDENCE_ROOT.as_posix()}\n")
+    return (f"[Unit]\nRequires={broker}\nAfter={broker}\n\n[Service]\n" + mounts + public_evidence).encode("ascii")
+
+
+def render_unit_layout(inputs, current, bundle, hype_plan):
+    old_rows = {row["scope"]: row for row in current["runners"]}
+    targets = {row["runner"]: (row["sourceSha"], row["unitTemplate"].format(sha=row["sourceSha"]))
+               for row in bundle["runners"]}
+    source = inputs["releases"]["hype"]["sha"]
+    targets["HYPE_TREND_LONG"] = (source, f"disdex-hype-long@{source}.service")
+    rendered = {}
+    preserved = {}
+    for scope, (source, target) in targets.items():
+        old = old_rows[scope]
+        for name, checksum in old["artifacts"]:
+            path = Path(name)
+            if not path.is_relative_to(SYSTEMD) or path.name in (FINAL, HYPE_NATIVE):
+                continue
+            gate.root_immutable(path)
+            raw = path.read_bytes()
+            gate.require(path.resolve() == path and gate.sha256(raw) == checksum, "CAPACITY_UNIT_ARTIFACT_CHANGED")
+            destination, data = rebase_unit_file(path, raw, old["unit"], target)
+            if destination == path:
+                preserved[path] = checksum
+            else:
+                rendered[destination] = data
+        dropin = SYSTEMD / (target + ".d")
+        if scope == "HYPE_TREND_LONG":
+            installed = dropin / HYPE_NATIVE
+            gate.root_immutable(installed, mode=0o444)
+            gate.require(installed.read_bytes() == h48_native_dropin(source, hype_plan),
+                         "CAPACITY_HYPE_NATIVE_DROPIN_CHANGED")
+            preserved[installed] = gate.sha256(installed.read_bytes())
+            rendered[dropin / HYPE_CACHE] = render_hype_cache(source, hype_plan)
+        else:
+            paths = gate._permit_locations(scope, source)
+            rendered[dropin / FINAL] = gate.build_dropin(unit=target, runner=scope, source_sha=source,
+                overlay_source=paths["overlay_source"], base_target=paths["common"], env_file=paths["env"],
+                confirmed_bars_cache=True, staging=True)
+        if scope == "V12_V4":
+            release = gate.RELEASE_ROOT / source
+            broker = release / "ops/systemd/disdex-v4-rate-budget-broker@.service"
+            gate.root_immutable(broker, mode=0o444)
+            broker_raw = broker.read_bytes()
+            gate.require(broker.resolve() == broker and gate.sha256(broker_raw) == V4_BROKER,
+                         "CAPACITY_V4_BROKER_TEMPLATE_CHANGED")
+            rendered[SYSTEMD / f"disdex-v4-rate-budget-broker@{source}.service"] = broker_raw
+            rendered[dropin / V4_CACHE] = render_v4_cache(source)
+    return targets, rendered, preserved

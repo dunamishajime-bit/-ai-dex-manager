@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/disdex-aster-capacity-activation-admission.yml'
       - 'scripts/ops/deploy/*aster_capacity_activation_admission*'
+      - 'scripts/ops/deploy/*aster_capacity_unit_plan*'
       - 'scripts/ops/deploy/disdex_aster_capacity_cutover_preflight.py'
       - 'scripts/ops/deploy/disdex_aster_capacity_permits.py'
       - 'scripts/ops/deploy/disdex_runner_scoped_order_enable.py'
@@ -37,6 +38,7 @@ jobs:
           persist-credentials: false
       - run: |
           python3 -B scripts/ops/deploy/test_disdex_aster_capacity_activation_admission.py
+          python3 -B scripts/ops/deploy/test_disdex_aster_capacity_unit_plan.py
           python3 -B scripts/ops/deploy/test_disdex_aster_capacity_permits.py
           python3 -B scripts/ops/deploy/test_disdex_aster_capacity_cutover_preflight.py
 
@@ -93,6 +95,7 @@ jobs:
           deploy = pathlib.Path("scripts/ops/deploy")
           files = [deploy / name for name in (
               "disdex_aster_capacity_activation_admission.py", "disdex_aster_capacity_cutover_preflight.py",
+              "disdex_aster_capacity_unit_plan.py",
               "disdex_aster_capacity_permits.py", "disdex_stable4_pinned_boot_restore.py",
               "disdex_runner_scoped_order_enable.py", "disdex_deployment_contract.py", "disdex_owner_approval.py",
               "disdex_h48_stop8_permit_commit.py", "disdex_h48_stop8_preactivation.py",

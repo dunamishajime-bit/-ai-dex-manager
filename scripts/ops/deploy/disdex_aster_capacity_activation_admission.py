@@ -13,6 +13,7 @@ import sys
 
 import disdex_aster_capacity_cutover_preflight as capacity
 import disdex_aster_capacity_permits as six
+from disdex_aster_capacity_unit_plan import render_unit_layout
 from disdex_h48_stop8_permit_commit import PRIVATE_CAPACITY_PERMITS
 import disdex_runner_scoped_order_enable as gate
 
@@ -166,9 +167,13 @@ def admit(inputs_raw, bundle_raw, six_run, v4_proof, hype_run):
     runtime = capacity.preflight(inputs)
     gate.require(gate._read_hold_for_source(bundle["sourceSha"])[1] == hold_raw
                  and set(runtime["stagedSource"].values()) == {"VERIFIED"}, "CAPACITY_ADMISSION_CHANGED")
+    targets, rendered, preserved = render_unit_layout(inputs, current, bundle, HYPE_PLAN)
+    layout = {"targets": targets, "newFiles": {path.as_posix(): gate.sha256(data) for path, data in rendered.items()},
+              "preservedFiles": {path.as_posix(): checksum for path, checksum in preserved.items()}}
     return {"status": "CAPACITY_SEVEN_RUNNER_READONLY_ADMISSION", "runners": runtime["currentScopes"],
             "v4Proof": v4_proof, "bundlePlanSha256": bundle_hash, "sixPermitHashes": six_hashes,
             "hypePermitHash": hype_hash, "v4EvidenceHashes": v4_hashes, "hypeSourceSha": hype_source,
+            "unitLayoutSha256": gate.sha256(gate.canonical(layout)), "targetUnits": targets,
             "historyTimer": runtime["historyTimer"], "config": inputs["config"], "venueRead": runtime["venueReadOnly"],
             "globalHoldSha256": hold_hash, "activationPerformed": False, "ordersEnabledByAdmission": False}
 
