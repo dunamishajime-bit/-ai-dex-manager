@@ -107,9 +107,9 @@ def account_lease(predecessor_v4, run):
     gate.require(os.geteuid() == 0 and gate.SHA_RE.fullmatch(predecessor_v4)
                  and gate.RUN_ID_RE.fullmatch(run), "CAPACITY_ACCOUNT_LEASE_IDENTITY_INVALID")
     release = gate.RELEASE_ROOT / predecessor_v4
-    gate.require(immutable_bytes(release / ".disdex-release-sha").decode("ascii").strip() == predecessor_v4
-                 and gate.sha256(immutable_bytes(release / LOCK_MODULE)) == LOCK_SHA256,
+    gate.require(immutable_bytes(release / ".disdex-release-sha").decode("ascii").strip() == predecessor_v4,
                  "CAPACITY_ACCOUNT_LEASE_SOURCE_CHANGED")
+    immutable_bytes(release / LOCK_MODULE, 0o444, release_digest=LOCK_SHA256)
     tsx = gate._validate_tsx_runtime_for_release(release=release, tsx=release / "node_modules/.bin/tsx")
     return LeaseSession(["/usr/sbin/runuser", "--user", "deploy", "--", str(tsx),
                          "--eval", lease_program(SHARED_LOCK), run], cwd=release)

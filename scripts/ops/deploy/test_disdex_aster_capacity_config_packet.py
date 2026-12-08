@@ -1,7 +1,9 @@
 from pathlib import Path
+import stat
 import sys
+from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import mock_open, patch
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -58,6 +60,20 @@ class ConfigPacketTests(unittest.TestCase):
             stored[directory / "rollback-boot.json"] = b"wrong boot plan"
             with self.assertRaisesRegex(ValueError, "CAPACITY_CONFIG_PACKET_CONTENT_MISMATCH:rollback-boot.json"):
                 packet.verify_config_packet(identity, expected, files, manifest)
+
+    def test_read_only_release_group_requires_exact_candidate_bytes(self):
+        path = Path(__file__).resolve()
+        content = b"reviewed immutable source"
+        meta = SimpleNamespace(st_mode=stat.S_IFREG | 0o444, st_uid=0, st_gid=1000, st_size=len(content))
+        with (patch.object(packet.gate, "_bundle_file_metadata"),
+              patch.object(packet.os, "O_NOFOLLOW", 0, create=True),
+              patch.object(packet.os, "O_NONBLOCK", 0, create=True),
+              patch.object(packet.os, "open", return_value=123),
+              patch.object(packet.os, "fdopen", mock_open(read_data=content)),
+              patch.object(packet.os, "fstat", return_value=meta)):
+            self.assertEqual(packet.immutable_bytes(path, 0o444, release_digest=packet.gate.sha256(content)), content)
+            with self.assertRaisesRegex(ValueError, "CAPACITY_ADMISSION_RELEASE_ARTIFACT_CHANGED"):
+                packet.immutable_bytes(path, 0o444, release_digest="0" * 64)
 
 
 if __name__ == "__main__":

@@ -1,9 +1,8 @@
 """Render the original boot verifier's exact authority manifest for all seven candidates."""
 import json
-import os
 from pathlib import Path
-import stat
 
+from disdex_aster_capacity_config_packet import immutable_bytes
 import disdex_runner_scoped_order_enable as gate
 
 
@@ -22,15 +21,7 @@ SOURCE_HASHES = {
 def candidate_authority_source(source, relative):
     gate.require(gate.SHA_RE.fullmatch(source), "CAPACITY_BOOT_AUTHORITY_IDENTITY_INVALID")
     path = gate.RELEASE_ROOT / source / relative
-    gate.require(path.resolve() == path, "CAPACITY_BOOT_AUTHORITY_SOURCE_UNTRUSTED")
-    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as stream:
-        meta = os.fstat(stream.fileno())
-        gate.require(stat.S_ISREG(meta.st_mode) and meta.st_uid == 0 and meta.st_gid in (0, 1000)
-                     and not meta.st_mode & 0o222 and 0 < meta.st_size <= 2_000_000,
-                     "CAPACITY_BOOT_AUTHORITY_SOURCE_UNTRUSTED")
-        raw = stream.read()
-    gate.require(gate.sha256(raw) == SOURCE_HASHES[relative], "CAPACITY_BOOT_AUTHORITY_SOURCE_CHANGED")
-    return raw
+    return immutable_bytes(path, release_digest=SOURCE_HASHES[relative])
 
 
 def render_six_authorities(bundle, bundle_digest, documents, now):

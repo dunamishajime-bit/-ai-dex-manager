@@ -12,16 +12,23 @@ SYSTEMD = Path("/etc/systemd/system")
 PRIVATE_ROOT = Path("/var/lib/disdex/unified-deploy/aster-capacity-config-packets")
 
 
-def immutable_bytes(path, mode=None):
-    gate.root_immutable(path, mode=mode)
+def immutable_bytes(path, mode=None, *, release_digest=None):
+    if release_digest is None:
+        gate.root_immutable(path, mode=mode)
+    else:
+        gate._bundle_file_metadata(path, allow_bundle_gid_normalization=True)
     gate.require(path.resolve() == path, "CAPACITY_ADMISSION_ARTIFACT_PATH_INVALID")
     with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as stream:
         info = os.fstat(stream.fileno())
-        gate.require(stat.S_ISREG(info.st_mode) and info.st_uid == info.st_gid == 0
+        groups = (0,) if release_digest is None else (0, 1000)
+        gate.require(stat.S_ISREG(info.st_mode) and info.st_uid == 0 and info.st_gid in groups
                      and (info.st_mode & 0o222) == 0 and 0 < info.st_size <= 1_048_576
                      and (mode is None or stat.S_IMODE(info.st_mode) == mode),
                      "CAPACITY_ADMISSION_ARTIFACT_UNTRUSTED")
-        return stream.read()
+        raw = stream.read()
+    gate.require(release_digest is None or gate.sha256(raw) == release_digest,
+                 "CAPACITY_ADMISSION_RELEASE_ARTIFACT_CHANGED")
+    return raw
 
 
 def validate_absent_targets(paths):

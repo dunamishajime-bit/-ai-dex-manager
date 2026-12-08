@@ -84,6 +84,22 @@ class BootPlanTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "CAPACITY_BOOT_UNIT_FILE_UNBOUND"):
             self.build()
 
+    def test_idle_capacity_rebind_requires_the_approved_predecessor(self):
+        target = gate.CAPACITY_V52_SOURCE_SHA
+        good = {"schema": "disdex-idle-priority-state/v2", "runtimeSha": gate.BUNDLE_SOURCE_SHA,
+                "positions": [], "pending": None, "manualReview": None,
+                "lastAcceptedBySymbol": {}, "failures": [], "updatedAt": 123_000}
+        with (patch.object(gate, "IDLE_LIVE_STATE_PATH") as path,
+              patch.object(gate, "read_json", return_value=(good, gate.canonical(good)))):
+            path.exists.return_value = True
+            path.lstat.return_value.st_mode = 0o100644
+            path.lstat.return_value.st_uid = 1000
+            path.lstat.return_value.st_size = 512
+            self.assertEqual(gate._read_idle_flat_lineage(target)[0], good)
+            good["runtimeSha"] = "9" * 40
+            with self.assertRaisesRegex(ValueError, "IDLE_STATE_LINEAGE_IDENTITY_INVALID"):
+                gate._read_idle_flat_lineage(target)
+
     def test_prepared_six_marker_and_environments_match_the_new_plan(self):
         permits = {}
         for row in BUNDLE["runners"]:
