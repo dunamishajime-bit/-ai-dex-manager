@@ -74,9 +74,9 @@ test("the first fresh tick can start after Root requests the monitor and before 
 
 test("a fresh claim waits past the observed 75 second contention without bypassing the expiry reserve", async()=>{
   let now=0;const lease={release:async()=>{}};
-  const result=await waitForIsolatedAccountLock(async()=>now>=80_000?lease:null,async()=>{},
+  const result=await waitForIsolatedAccountLock(async()=>now>=140_000?lease:null,async()=>{},
     300_000,()=>now,async ms=>{now+=ms;});
-  assert.equal(result,lease);assert.equal(now,80_000);
+  assert.equal(result,lease);assert.equal(now,140_000);
   now=0;
   assert.equal(await waitForIsolatedAccountLock(async()=>null,async()=>{},90_000,
     ()=>now,async ms=>{now+=ms;}),null);

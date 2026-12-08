@@ -49,7 +49,9 @@ export function assessV4ProofTick(raw:unknown, anchor:ReturnType<typeof bindV4Is
 export async function waitForIsolatedAccountLock<T>(acquire:()=>Promise<T|null>,
   verifyMonitor:()=>Promise<void>, approvalExpiresAt:number, now:()=>number = Date.now,
   delay:(ms:number)=>Promise<void> = ms => new Promise(resolve => setTimeout(resolve, ms))) {
-  const deadline = Math.min(approvalExpiresAt - 60_000, now() + 120_000);
+  // Observed incumbent cycles can exceed two minutes. Keep the original
+  // signature reserve and allow natural release without expiring its lease.
+  const deadline = Math.min(approvalExpiresAt - 60_000, now() + 210_000);
   while (now() < deadline) {
     await verifyMonitor();
     if (now() >= deadline) break;
