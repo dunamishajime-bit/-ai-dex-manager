@@ -127,6 +127,18 @@ def verify_v4(identifier, bundle, bundle_hash, now):
     return receipt["files"]
 
 
+def verify_hype_permit(permit, source, cert_hash, hold_hash, now, expiry):
+    gate.require(permit.get("certificateSha256") == cert_hash and permit.get("approvedSha") == source
+                 and permit.get("planSha256") == HYPE_PLAN and permit.get("approvalId") == HYPE_GOAL
+                 and permit.get("schema") == "disdex-h48-stop8-scoped-order-permit/v2"
+                 and permit.get("scope") == "HYPE_TREND_LONG" and permit.get("operation") == "HYPE_STABLE4_H48_STOP8_LIVE"
+                 and permit.get("policy") == "H48_R4_RESIDENT_STOP8" and permit.get("killSwitchSha256") == hold_hash
+                 and permit.get("ordersEnabled") is True and permit.get("expiresAt") == expiry
+                 and type(permit.get("issuedAt")) is type(permit.get("expiresAt")) is int
+                 and permit["issuedAt"] <= now < permit["expiresAt"] <= permit["issuedAt"] + 86_400_000,
+                 "CAPACITY_HYPE_PERMIT_BINDING_INVALID")
+
+
 def verify_hype(run, source, v4_source, hold_hash, now):
     directory = packet_directory(PRIVATE_CAPACITY_PERMITS, f"{source}-{run}")
     files = packet_files(directory, {"hype-permit", "receipt"})
@@ -136,19 +148,15 @@ def verify_hype(run, source, v4_source, hold_hash, now):
                             "approvalId": HYPE_GOAL, "runId": run, "killSwitchSha256": hold_hash,
                             "orderPermitIssued": False})
     permit_hash = gate.sha256(files["hype-permit"])
-    for suffix in (".plan.json", ".json"):
-        immutable_bytes(HYPE_AUTHORITY / (source + suffix), 0o444)
+    plan_hash = gate.sha256(immutable_bytes(HYPE_AUTHORITY / (source + ".plan.json"), 0o444))
     cert_hash = gate.sha256(immutable_bytes(HYPE_AUTHORITY / (source + ".json"), 0o444))
     issuer = json.loads(immutable_bytes(HYPE_ISSUANCE / (source + ".json"), 0o444))
-    gate.require(permit_hash == receipt["permitSha256"] and issuer.get("certificateSha256") == cert_hash
-                 and permit.get("certificateSha256") == cert_hash and permit.get("approvedSha") == source
-                 and permit.get("planSha256") == HYPE_PLAN and permit.get("approvalId") == HYPE_GOAL
-                 and permit.get("schema") == "disdex-h48-stop8-scoped-order-permit/v1"
-                 and permit.get("scope") == "HYPE_TREND_LONG" and permit.get("operation") == "HYPE_STABLE4_H48_STOP8_LIVE"
-                 and permit.get("policy") == "H48_R4_RESIDENT_STOP8" and permit.get("killSwitchSha256") == hold_hash
-                 and permit.get("ordersEnabled") is True and permit["expiresAt"] == receipt["permitExpiresAt"]
-                 and permit["issuedAt"] <= now < permit["expiresAt"] <= permit["issuedAt"] + 86_400_000,
-                 "CAPACITY_HYPE_PERMIT_BINDING_INVALID")
+    gate.require(plan_hash == HYPE_PLAN and permit_hash == receipt["permitSha256"]
+                 and issuer.get("certificateSha256") == cert_hash and issuer.get("approvedSha") == source
+                 and issuer.get("planSha256") == HYPE_PLAN and issuer.get("approvalId") == HYPE_GOAL
+                 and issuer.get("ordersEnabled") is False and issuer.get("orderPermitIssued") is False,
+                 "CAPACITY_HYPE_CERTIFICATE_BINDING_INVALID")
+    verify_hype_permit(permit, source, cert_hash, hold_hash, now, receipt["permitExpiresAt"])
     return permit_hash
 
 

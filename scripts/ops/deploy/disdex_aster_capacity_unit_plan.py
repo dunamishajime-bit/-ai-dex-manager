@@ -53,6 +53,16 @@ def render_v4_cache(source):
     return (f"[Unit]\nRequires={broker}\nAfter={broker}\n\n[Service]\n" + mounts + public_evidence).encode("ascii")
 
 
+def read_broker_template(path):
+    metadata = path.lstat()
+    gate.require(path.resolve() == path and stat.S_ISREG(metadata.st_mode) and metadata.st_uid == 0
+                 and metadata.st_gid in (0, 1000) and stat.S_IMODE(metadata.st_mode) == 0o444,
+                 "CAPACITY_V4_BROKER_TEMPLATE_UNTRUSTED")
+    raw = path.read_bytes()
+    gate.require(gate.sha256(raw) == V4_BROKER, "CAPACITY_V4_BROKER_TEMPLATE_CHANGED")
+    return raw
+
+
 def build_next_pins(previous_raw, current, targets):
     pins = json.loads(previous_raw)
     rows = {row["scope"]: row for row in current["runners"]}
@@ -111,11 +121,7 @@ def render_unit_layout(inputs, current, bundle, hype_plan):
                 confirmed_bars_cache=True, staging=True)
         if scope == "V12_V4":
             release = gate.RELEASE_ROOT / source
-            broker = release / "ops/systemd/disdex-v4-rate-budget-broker@.service"
-            gate.root_immutable(broker, mode=0o444)
-            broker_raw = broker.read_bytes()
-            gate.require(broker.resolve() == broker and gate.sha256(broker_raw) == V4_BROKER,
-                         "CAPACITY_V4_BROKER_TEMPLATE_CHANGED")
-            rendered[SYSTEMD / f"disdex-v4-rate-budget-broker@{source}.service"] = broker_raw
+            broker_src = release / "ops/systemd/disdex-v4-rate-budget-broker@.service"
+            rendered[SYSTEMD / f"disdex-v4-rate-budget-broker@{source}.service"] = read_broker_template(broker_src)
             rendered[dropin / V4_CACHE] = render_v4_cache(source)
     return targets, rendered, preserved

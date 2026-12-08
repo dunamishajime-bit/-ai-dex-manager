@@ -1,11 +1,13 @@
 import json
 from pathlib import Path, PurePosixPath
 import sys
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import disdex_aster_capacity_unit_plan as unit_plan
 from disdex_aster_capacity_unit_plan import CACHE, build_next_pins, render_hype_cache, render_v4_cache, rebase_unit_file
 import disdex_runner_scoped_order_enable as gate
 
@@ -48,6 +50,35 @@ class UnitPlanTests(unittest.TestCase):
         self.assertIn(f"disdex-v4-rate-budget-broker@{sha}.service", v4)
         self.assertIn("disdex-aster-global-rate-budget.ts.src:", v4)
         self.assertIn("runtime-public-evidence:/var/lib/disdex/unified-deploy", v4)
+
+    def test_candidate_v52_bridge_requires_the_reviewed_manifest_even_before_root_gid_normalization(self):
+        source = "6d3fbf99077bddbf7b427c148140cde431217889"
+        installed = b"bridge\r\n"
+        manifest = {"sourceSha256": {gate.V52_PREORDER_BRIDGE: gate.sha256(b"bridge\n")}}
+        raw = gate.canonical(manifest)
+        with patch.object(gate, "CAPACITY_V52_MANIFEST_SHA256", gate.sha256(raw)), \
+             patch.object(gate, "_bundle_file_metadata", return_value=SimpleNamespace(st_size=100)), \
+             patch.object(Path, "read_bytes", return_value=installed), \
+             patch.object(gate, "read_json", return_value=(manifest, raw)) as read:
+            actual = gate._verified_v52_bridge_sha256(Path(source), allow_bundle_gid_normalization=True)
+            self.assertEqual(actual, gate.sha256(installed))
+            read.return_value = (manifest, raw + b" ")
+            with self.assertRaisesRegex(ValueError, "V52_BUNDLE_MANIFEST_DIGEST_MISMATCH"):
+                gate._verified_v52_bridge_sha256(Path(source), allow_bundle_gid_normalization=True)
+
+    def test_broker_projection_checks_exact_digest_for_a_read_only_root_deploy_file(self):
+        from stat import S_IFREG
+
+        template = b"[Service]\n"
+        metadata = SimpleNamespace(st_mode=S_IFREG | 0o444, st_uid=0, st_gid=1000)
+        with patch.object(unit_plan, "V4_BROKER", gate.sha256(template)), \
+             patch.object(Path, "lstat", return_value=metadata), \
+             patch.object(Path, "resolve", autospec=True, side_effect=lambda p: p), \
+             patch.object(Path, "read_bytes", return_value=template) as read:
+            self.assertEqual(unit_plan.read_broker_template(Path("bounded.service")), template)
+            read.return_value = template + b"# unexpected"
+            with self.assertRaisesRegex(ValueError, "CAPACITY_V4_BROKER_TEMPLATE_CHANGED"):
+                unit_plan.read_broker_template(Path("bounded.service"))
 
     def test_pin_transition_updates_exactly_seven_runners_and_preserves_the_rollback_bytes(self):
         current = json.loads((HERE / "stable4-pinned-restart-20261208.json").read_bytes())
