@@ -253,7 +253,7 @@ test("queue-success/state-failure replay is safely deduped by the consumer", asy
     assert.equal(tradeFillNotificationKey(spool[0]), tradeFillNotificationKey(spool[1]));
     const delivered: TradeFillNotificationEvent[] = [];
     const result = await processTradeFillNotificationSpool({
-      env: {}, spoolPath: config.spoolPath, statePath: join(root, "consumer-state.json"), lockPath: join(root, "consumer.lock"),
+      env: { NODE_ENV: "test" }, spoolPath: config.spoolPath, statePath: join(root, "consumer-state.json"), lockPath: join(root, "consumer.lock"),
       send: async item => { delivered.push(item); },
     });
     assert.equal(result.sent, 1); assert.equal(result.skipped, 1); assert.equal(delivered.length, 1);
