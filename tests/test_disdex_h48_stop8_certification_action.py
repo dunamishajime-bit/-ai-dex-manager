@@ -106,8 +106,9 @@ class H48Stop8CertificateTransportTests(unittest.TestCase):
         workflow = (ROOT / ".github/workflows/disdex-stable4-h48-stop8-certification.yml").read_text()
         self.assertIn("name: disdex-production", workflow)
         self.assertIn("github.actor == 'dunamishajime-bit'", workflow)
-        self.assertIn("options: [preflight, publish, permit-preflight, prepare-unit, bind-dd, preactivate, permit-activate, recover-shadow-timeout]", workflow)
-        self.assertIn("if: inputs.mode == 'permit-activate'", workflow)
+        self.assertIn("options: [preflight, publish, permit-preflight, prepare-unit, bind-dd, preactivate, permit-activate, permit-prepare-private, recover-shadow-timeout]", workflow)
+        self.assertIn("if: inputs.mode == 'permit-activate' && inputs.permit_runtime == 'legacy'", workflow)
+        self.assertIn("if: (inputs.mode == 'permit-activate' || inputs.mode == 'permit-prepare-private') && inputs.permit_runtime == 'aster-capacity'", workflow)
         self.assertIn(f"ref: {transport.PERMIT_RUNTIME_SHA}", workflow)
         self.assertIn('bind_live_dd_source(sys.argv[1], "HYPE", sys.argv[2])',
                       Path(transport.__file__).read_text(encoding="utf-8"))

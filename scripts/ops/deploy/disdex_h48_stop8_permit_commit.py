@@ -7,22 +7,28 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
 
 try:
     from .disdex_h48_stop8_preactivation import (
-        AUTHORITY, STATE, ZERO_MUTATIONS, active_units, assert_inactive, check_readiness,
+        AUTHORITY, STATE, V4_FILES, ZERO_MUTATIONS, active_units, assert_inactive, check_readiness,
         current_hold_digest, gate, hype_unit, native_dropin, require_no_permit,
         running_snapshot, shadow_unit, wait_cycles,
     )
 except ImportError:
     from disdex_h48_stop8_preactivation import (
-        AUTHORITY, STATE, ZERO_MUTATIONS, active_units, assert_inactive, check_readiness,
+        AUTHORITY, STATE, V4_FILES, ZERO_MUTATIONS, active_units, assert_inactive, check_readiness,
         current_hold_digest, gate, hype_unit, native_dropin, require_no_permit,
         running_snapshot, shadow_unit, wait_cycles,
     )
+
+CAPACITY_HYPE = "6d10d5f20fa0c0f1c018d2157cea6543be016506"
+CAPACITY_V4 = "63e4c01df16e127647a73c8f11e20a4729bfd39c"
+CAPACITY_PREDECESSOR = "a8808a1f5b9295ca4bbb00d3fb16c4faefe89084"
+PRIVATE_CAPACITY_PERMITS = Path("/var/lib/disdex/unified-deploy/aster-capacity-prepared-hype-permits")
 
 
 def verify_native_process(source, plan):
@@ -43,7 +49,7 @@ def check_flat_journal(source):
         gate.require(not any((STATE / family / source).iterdir()), "H48_PRIOR_PROTECTION_HISTORY_PRESENT")
 
 
-def publish(source, plan, goal, run, hold, token):
+def prepare(source, plan, goal, run, hold, token):
     stage = Path(__file__).parent
     program = stage / "permit-preparation.mjs"
     gate.root_immutable(program, mode=0o444)
@@ -65,6 +71,11 @@ def publish(source, plan, goal, run, hold, token):
                  and type(permit.get("issuedAt")) is int and type(permit.get("expiresAt")) is int
                  and 0 <= now - permit["issuedAt"] < 15_000 and now < permit["expiresAt"],
                  "H48_SIGNED_PERMIT_OUTPUT_INVALID")
+    return content, digest, permit["expiresAt"]
+
+
+def publish(source, plan, goal, run, hold, token):
+    content, digest, expires = prepare(source, plan, goal, run, hold, token)
     gate.trusted_dir(AUTHORITY)
     path = AUTHORITY / f"{source}.order-enable.json"
     fd, filename = tempfile.mkstemp(prefix=f".{source}.permit-", dir=AUTHORITY)
@@ -90,7 +101,71 @@ def publish(source, plan, goal, run, hold, token):
                      "H48_COMMITTED_PERMIT_REQUIRES_AUDIT")
     finally:
         temporary.unlink()
-    return {"permitSha256": digest, "permitExpiresAt": permit["expiresAt"]}
+    return {"permitSha256": digest, "permitExpiresAt": expires}
+
+
+def inspect_capacity_stage(source, plan, v4_proof):
+    # Inspect immutable candidate files without starting either of the new runtimes.
+    gate.require(source == CAPACITY_HYPE and v4_proof.get("sourceSha") == CAPACITY_V4
+                 and set(v4_proof.get("files", {})) == set(V4_FILES), "H48_CAPACITY_PAIR_INVALID")
+    gate._validate_candidate_source(source)
+    gate._validate_candidate_source(CAPACITY_V4)
+    for relative, expected in v4_proof["files"].items():
+        file = gate.RELEASE_ROOT / CAPACITY_V4 / relative
+        gate.root_immutable(file)
+        gate.require(file.resolve() == file and gate.sha256(file.read_bytes()) == expected,
+                     "H48_COMPATIBLE_V4_CODE_PROOF_MISMATCH")
+    predecessor = hype_unit(CAPACITY_PREDECESSOR)
+    gate.require(active_units("disdex-hype-long@*.service") == {predecessor}, "H48_CAPACITY_PREDECESSOR_CHANGED")
+    process = running_snapshot(predecessor, CAPACITY_PREDECESSOR)
+    assert_inactive(hype_unit(source))
+    require_no_permit(source)
+    native_dropin(source, plan)
+    gate._validate_shared_safety()
+    gate._validate_live_dd_observer(source, "HYPE")
+    hold = current_hold_digest(source)
+    gate._safe_flat_get(gate.RELEASE_ROOT / source)
+    gate.require(current_hold_digest(source) == hold and running_snapshot(predecessor, CAPACITY_PREDECESSOR) == process,
+                 "H48_CAPACITY_PREDECESSOR_CHANGED")
+    return hold
+
+
+def store_private_capacity_packet(source, run, content, receipt):
+    root = PRIVATE_CAPACITY_PERMITS
+    gate.trusted_dir(root.parent)
+    root.mkdir(mode=0o700, exist_ok=True)
+    gate.trusted_dir(root, 0o700)
+    gate.require(root.resolve() == root, "H48_CAPACITY_PACKET_PATH_INVALID")
+    destination = root / f"{source}-{run}"
+    gate.require(not destination.exists() and not destination.is_symlink(), "H48_CAPACITY_PACKET_EXISTS")
+    temporary = Path(tempfile.mkdtemp(prefix=".permit-", dir=root))
+    try:
+        gate.install_exact(temporary / "hype-permit.json", content, mode=0o400)
+        gate.install_exact(temporary / "receipt.json", gate.canonical(receipt), mode=0o400)
+        for directory in (temporary, root):
+            fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+            try:
+                if directory == root:
+                    os.rename(temporary, destination)
+                os.fsync(fd)
+            finally:
+                os.close(fd)
+    finally:
+        if temporary.exists():
+            shutil.rmtree(temporary)
+
+
+def prepare_capacity_packet(source, plan, v4_proof, goal, run, token):
+    hold = inspect_capacity_stage(source, plan, v4_proof)
+    body, digest, expiry = prepare(source, plan, goal, run, hold, token)
+    gate.require(current_hold_digest(source) == hold, "H48_NATIVE_GLOBAL_HOLD_MISMATCH")
+    require_no_permit(source)
+    receipt = {"status": "H48_CAPACITY_PERMIT_PREPARED_WITHOUT_ACTIVATION", "sourceSha": source,
+               "planSha256": plan, "companionV4Sha": v4_proof["sourceSha"], "approvalId": goal, "runId": run,
+               "killSwitchSha256": hold, "permitSha256": digest, "permitExpiresAt": expiry,
+               "ordersEnabled": False, "orderPermitIssued": False, **ZERO_MUTATIONS}
+    store_private_capacity_packet(source, run, body, receipt)
+    return receipt
 
 
 def commit(source, plan, v4_proof, goal, run, token):
@@ -113,7 +188,9 @@ if __name__ == "__main__":
     import fcntl
 
     try:
-        source, plan, goal, run, proof = sys.argv[1:]
+        args = sys.argv[1:]
+        private = args[:1] == ["--private-capacity"]
+        source, plan, goal, run, proof = args[1:] if private else args
         gate.require(os.geteuid() == 0 and re.fullmatch(r"[a-f0-9-]{36}", goal)
                      and re.fullmatch(r"[0-9]{1,20}", run), "H48_COMMIT_INVOCATION_INVALID")
         gate.require(Path(__file__).parent ==
@@ -124,7 +201,8 @@ if __name__ == "__main__":
         fd = os.open(gate.EXECUTION_LOCK, os.O_RDONLY | os.O_NOFOLLOW)
         try:
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            print(json.dumps(commit(source, plan, json.loads(proof), goal, run, token)))
+            action = prepare_capacity_packet if private else commit
+            print(json.dumps(action(source, plan, json.loads(proof), goal, run, token)))
         finally:
             os.close(fd)
     except Exception as exc:
