@@ -1,5 +1,7 @@
 """Render exact replacement service files without changing installed units."""
+import json
 from pathlib import Path
+import stat
 
 import disdex_runner_scoped_order_enable as gate
 from disdex_h48_stop8_native_unit import h48_native_dropin
@@ -51,6 +53,25 @@ def render_v4_cache(source):
     return (f"[Unit]\nRequires={broker}\nAfter={broker}\n\n[Service]\n" + mounts + public_evidence).encode("ascii")
 
 
+def build_next_pins(previous_raw, current, targets):
+    pins = json.loads(previous_raw)
+    rows = {row["scope"]: row for row in current["runners"]}
+    gate.require(len(rows) == 7 and rows.keys() == targets.keys(),
+                 "CAPACITY_TARGET_PIN_SCOPE_INVALID")
+    for scope, (source, service) in targets.items():
+        prior = pins["runners"][scope]
+        expected = rows[scope]
+        gate.require([prior.get("sha"), prior.get("serviceUnit")] == expected["pin"],
+                     "CAPACITY_ROLLBACK_PIN_CHANGED:" + scope)
+        gate.require(gate.SHA_RE.fullmatch(source) and service == expected["unit"].replace(expected["sha"], source),
+                     "CAPACITY_TARGET_PIN_INVALID:" + scope)
+        prior.update(sha=source, serviceUnit=service, releaseRoot=(gate.RELEASE_ROOT / source).as_posix(),
+                     monitorOnly=False)
+        if scope == "HYPE_TREND_LONG":
+            prior["h48TimeOnly"] = False
+    return gate.canonical(pins)
+
+
 def render_unit_layout(inputs, current, bundle, hype_plan):
     old_rows = {row["scope"]: row for row in current["runners"]}
     targets = {row["runner"]: (row["sourceSha"], row["unitTemplate"].format(sha=row["sourceSha"]))
@@ -65,7 +86,9 @@ def render_unit_layout(inputs, current, bundle, hype_plan):
             path = Path(name)
             if not path.is_relative_to(SYSTEMD) or path.name in (FINAL, HYPE_NATIVE):
                 continue
-            gate.root_immutable(path)
+            metadata = path.lstat()
+            gate.require(stat.S_ISREG(metadata.st_mode) and metadata.st_uid == metadata.st_gid == 0
+                         and not metadata.st_mode & 0o022, "CAPACITY_UNIT_ARTIFACT_UNTRUSTED")
             raw = path.read_bytes()
             gate.require(path.resolve() == path and gate.sha256(raw) == checksum, "CAPACITY_UNIT_ARTIFACT_CHANGED")
             destination, data = rebase_unit_file(path, raw, old["unit"], target)
