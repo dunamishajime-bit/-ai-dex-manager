@@ -345,8 +345,9 @@ export class AsterV3Client {
         const params = input.params || {};
         let retries = 0;
         while (true) {
+            let budgetPath: string | undefined;
             try {
-                await waitForAsterGlobalRateSlot(asterFuturesRequestWeight(method, input.path, params),
+                budgetPath = await waitForAsterGlobalRateSlot(asterFuturesRequestWeight(method, input.path, params),
                     input.ratePriority ?? (input.orderMutation===true?"NEW_EXPOSURE":"RISK_READ"));
                 const abort = new AbortController();
                 const timeout = setTimeout(() => abort.abort(), this.timeoutMs);
@@ -365,7 +366,6 @@ export class AsterV3Client {
                     if (!response.ok) {
                         const executionUnknown = response.status === 503 && input.orderMutation === true;
                         const retryAfterMs = retryAfterFromHeaders(response.headers);
-                        const budgetPath = String(process.env.DISDEX_ASTER_GLOBAL_RATE_BUDGET_PATH || "").trim();
                         if (budgetPath && (response.status === 429 || response.status === 418)) {
                             const minimumCooldownMs = response.status === 418 ? 120_000 : 60_000;
                             await deferAsterGlobalRateBudget({ path: budgetPath, cooldownMs: Math.max(minimumCooldownMs, retryAfterMs ?? 0), status: response.status });
@@ -376,7 +376,7 @@ export class AsterV3Client {
                 } finally { clearTimeout(timeout); }
             } catch (error) {
                 const canRetry = input.orderMutation !== true
-                    && !String(process.env.DISDEX_ASTER_GLOBAL_RATE_BUDGET_PATH || "").trim()
+                    && !budgetPath
                     && retries < this.readOnlyRateLimitMaxRetries
                     && error instanceof AsterApiError
                     && isReadOnlyRateLimitError(error);
