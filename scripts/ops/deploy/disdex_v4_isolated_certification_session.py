@@ -12,6 +12,7 @@ import signal
 import stat
 import subprocess
 import sys
+import time
 
 from disdex_owner_approval import verify
 
@@ -224,13 +225,15 @@ def run_session(packet, target, control, token):
         require(all(prop(name, "FragmentPath") == str(UNIT_RUNTIME / name) for name in (unit,broker))
                 and prop(unit,"DropInPaths") == str(path) and not prop(broker,"DropInPaths"),
                 "V4_ISOLATED_TEMPLATE_NOT_EFFECTIVE")
+        proof_started_at = time.time_ns() // 1_000_000
         started = True
         ctl("start", unit)
         result = subprocess.run(
             ["/usr/bin/node", "--import", str(release / "node_modules/tsx/dist/loader.mjs"),
              str(packet / "disdex-v4-scoped-hold-preflight.cjs"), "--prepare-isolated-certificates",
              target, control, packet.name],
-            cwd=release, env={**os.environ, "NODE_PATH": str(release / "node_modules")},
+            cwd=release, env={**os.environ, "NODE_PATH": str(release / "node_modules"),
+                              "DISDEX_V4_ISOLATED_PROOF_STARTED_AT_MS": str(proof_started_at)},
             capture_output=True, text=True, timeout=300, check=False,
         )
         if result.returncode:
