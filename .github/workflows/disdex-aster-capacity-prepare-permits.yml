@@ -1,0 +1,164 @@
+name: DisDex ASTER capacity scoped permit preparation
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/disdex-aster-capacity-prepare-permits.yml'
+      - 'scripts/ops/deploy/*aster_capacity_permits*'
+      - 'scripts/ops/deploy/stable4-aster-capacity-cutover-inputs-20261208.json'
+      - 'docs/implementation/aster-capacity-permits-v1.json'
+  workflow_dispatch:
+    inputs:
+      candidate_sha:
+        description: Exact control commit containing the six-scope signed Root plan
+        required: true
+      goal_id:
+        description: Approved STABLE4 scoped order-enable Owner goal
+        required: true
+      ci_run_id:
+        description: Successful Owner Goal Candidate CI for the control commit
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('disdex-aster-permits-ci-{0}', github.event.pull_request.number) || 'disdex-unified-production' }}
+  cancel-in-progress: false
+
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -B scripts/ops/deploy/test_disdex_aster_capacity_permits.py
+      - name: Reproduce the split-SHA packet from the pinned input bytes
+        run: |
+          set -euo pipefail
+          base=scripts/ops/deploy
+          python3 -B "$base/disdex_aster_capacity_permits.py" --render \
+            --inputs "$base/stable4-aster-capacity-cutover-inputs-20261208.json" \
+            --boot-plan "$base/stable4-pinned-restart-20261208.json" > "$RUNNER_TEMP/permit-plan.json"
+          cmp "$RUNNER_TEMP/permit-plan.json" docs/implementation/aster-capacity-permits-v1.json
+
+  prepare:
+    needs: contract
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'dunamishajime-bit/-ai-dex-manager' &&
+      github.ref == 'refs/heads/master' &&
+      github.actor == 'dunamishajime-bit'
+    environment: disdex-production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ inputs.candidate_sha }}
+          path: owner-plan-candidate
+          persist-credentials: false
+      - name: Bind the exact approval and prepare Root-private permits
+        env:
+          CANDIDATE: ${{ inputs.candidate_sha }}
+          GOAL: ${{ inputs.goal_id }}
+          CI_RUN: ${{ inputs.ci_run_id }}
+          BRIDGE: ${{ secrets.DISDEX_HP_APPROVAL_BRIDGE_SECRET }}
+          HOST: ${{ secrets.DISDEX_VPS_SSH_HOST }}
+          KEY: ${{ secrets.DISDEX_VPS_ROOT_PRIVATE_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DISDEX_VPS_KNOWN_HOSTS }}
+          PORT: ${{ vars.DISDEX_VPS_SSH_PORT }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$CANDIDATE" =~ ^[0-9a-f]{40}$ && "$GOAL" =~ ^[0-9a-f-]{36}$ && "$CI_RUN" =~ ^[0-9]{1,20}$ ]]
+          [[ "$(git -C owner-plan-candidate rev-parse HEAD)" == "$CANDIDATE" ]]
+          [[ "$HOST" == professional-dismanager.net && -n "$KEY" && -n "$KNOWN_HOSTS" ]]
+          [[ "$GITHUB_RUN_ID" =~ ^[0-9]{1,20}$ ]]
+          port=${PORT:-22}
+          [[ "$port" =~ ^[0-9]{1,5}$ ]]
+          umask 077
+          work="$(mktemp -d "$RUNNER_TEMP/aster-capacity-permits.XXXXXXXX")"
+          export work
+          trap 'rm -f -- "$work/key" "$work/hosts"; rmdir "$work"' EXIT
+          printf '%s\n' "$KEY" > "$work/key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$work/hosts"
+          unset KEY KNOWN_HOSTS
+          python3 -B - <<'PY'
+          import hashlib, json, os, pathlib, re, shlex, subprocess, urllib.request
+
+          env = os.environ
+          goal, run, candidate = env["GOAL"], env["GITHUB_RUN_ID"], env["CANDIDATE"]
+          work = pathlib.Path(env["work"])
+          plan_root = pathlib.Path("owner-plan-candidate/docs/implementation")
+          campaign = plan_root / "goal-campaigns" / (goal + ".json")
+          plan = plan_root / "aster-capacity-permits-v1.json"
+          sha = lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
+          campaign_hash, plan_hash = sha(campaign), sha(plan)
+          assert json.loads(campaign.read_bytes())["executionPlanSha256"] == plan_hash
+          dest = "root@" + env["HOST"]
+          port = env.get("PORT") or "22"
+          opts = ["-i", str(work/"key"), "-o", "IdentitiesOnly=yes", "-o", "BatchMode=yes",
+                  "-o", "StrictHostKeyChecking=yes", "-o", "UserKnownHostsFile="+str(work/"hosts"),
+                  "-o", "ConnectTimeout=10"]
+          ssh = ["ssh", "-T", "-p", port, *opts, dest]
+          scp = ["scp", "-q", "-P", port, *opts]
+          def remote(*args, **kwargs):
+              return subprocess.run([*ssh, shlex.join(args)], check=True, timeout=120, **kwargs)
+          def bridge(action, **body):
+              req = urllib.request.Request(
+                  "https://professional-dismanager.net/api/system/deploy-approval",
+                  data=json.dumps({"action": action, "goal_id": goal, **body}).encode(),
+                  headers={"Authorization": "Bearer "+env["BRIDGE"], "Content-Type":"application/json"},
+                  method="POST")
+              with urllib.request.urlopen(req, timeout=45) as res:
+                  result = json.load(res)
+              assert result.get("ok") is True
+              return result
+          files = [
+              "disdex_aster_capacity_permits.py", "disdex_aster_capacity_cutover_preflight.py",
+              "disdex_stable4_pinned_boot_restore.py", "disdex_runner_scoped_order_enable.py",
+              "disdex_owner_approval.py", "disdex_deployment_contract.py",
+              "stable4-aster-capacity-cutover-inputs-20261208.json",
+          ]
+          directory = remote("mktemp", "-d", f"/tmp/disdex-aster-permits-{run}.XXXXXXXX", capture_output=True, text=True).stdout.strip()
+          assert re.fullmatch(r"/tmp/disdex-aster-permits-"+run+r"\.[a-zA-Z0-9]{8}", directory)
+          claimed = attempted = complete = False
+          paths = [directory+"/"+name for name in files] + [directory+"/plan.json"]
+          try:
+              src = pathlib.Path("scripts/ops/deploy")
+              subprocess.run([*scp, *(str(src/name) for name in files), dest+":"+directory+"/"], check=True, timeout=60)
+              subprocess.run([*scp, str(plan), dest+":"+paths[-1]], check=True, timeout=30)
+              remote("chmod", "0444", *paths)
+              attempted = True
+              reply = bridge("claim_goal_release", ci_run_id=env["CI_RUN"], target_sha=candidate,
+                             plan_sha256=campaign_hash, execution_plan_sha256=plan_hash, run_id=run, orders_enabled=True)
+              claimed = True
+              assert reply.get("candidateSha") == candidate and reply.get("signedPlanSha256") == plan_hash
+              assert reply.get("ordersEnabled") is True and reply.get("runId") == run
+              token = reply["token"].encode("ascii")
+              assert 0 < len(token) <= 16384
+              report = remote("python3", "-B", paths[0], "--prepare", "--inputs", paths[-2], "--plan", paths[-1],
+                              "--approval-id", goal, "--run-id", run, input=token, capture_output=True)
+              receipt = json.loads(report.stdout)
+              assert receipt["status"] == "ASTER_CAPACITY_PERMITS_PREPARED_WITHOUT_ACTIVATION"
+              assert receipt["bundlePlanSha256"] == plan_hash and receipt["livePermitsPublished"] is False
+              assert all(receipt[k] == 0 for k in ("ordersSent","cancelsSent","positionChangesSent"))
+              print(json.dumps(receipt, sort_keys=True))
+              complete = True
+          finally:
+              try:
+                  if attempted and not claimed:
+                      existing = bridge("get_goal_status")["approval"].get("goalActiveClaim") or {}
+                      claimed = existing.get("runId") == run
+                  if claimed:
+                      bridge("finish_goal_release", run_id=run, outcome="success" if complete else "failure", final=False)
+              finally:
+                  remote("rm", "-f", "--", *paths)
+                  remote("rmdir", "--", directory)
+          PY
