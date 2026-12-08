@@ -13,6 +13,18 @@ import disdex_runner_scoped_order_enable as gate
 
 
 class UnitPlanTests(unittest.TestCase):
+    def test_preserved_root_configuration_accepts_0644_without_changing_it(self):
+        path = unit_plan.SYSTEMD / 'disdex-v12-v4@.service'
+        raw = b'[Service]\nType=simple\n'
+        metadata = {'uid': 0, 'gid': 0, 'mode': 0o644}
+        with patch.object(unit_plan, 'read_known_file', return_value=(metadata, raw)):
+            unit_plan.verify_preserved_unit_artifacts({path: gate.sha256(raw)})
+        for overrides, body in (({'uid': 1000}, raw), ({'gid': 1000}, raw),
+                                ({'mode': 0o664}, raw), ({}, b'changed')):
+            with patch.object(unit_plan, 'read_known_file', return_value=({**metadata, **overrides}, body)):
+                with self.assertRaisesRegex(ValueError, 'CAPACITY_PRESERVED_CONFIG_CHANGED'):
+                    unit_plan.verify_preserved_unit_artifacts({path: gate.sha256(raw)})
+
     def test_pinned_instance_paths_are_rebased_without_changing_shared_templates(self):
         old, new = "a" * 40, "b" * 40
         systemd = Path("/etc/systemd/system")
