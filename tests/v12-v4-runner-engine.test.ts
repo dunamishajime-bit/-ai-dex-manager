@@ -465,7 +465,8 @@ test("V4 refreshes a 149-second-old signed ledger before building and dispatchin
   assert.equal(h.stopSends,1);
   assert.ok(h.signedBalanceReads>=2);
   assert.equal(doc.state.equityUsd,800);
-  assert.equal(entry?.command.quantity,800*h.candidate.requestedGross/100);
+  assert.ok(entry);
+  assert.equal(Number(h.orders.get(entry.clientOrderId)?.origQty),800*h.candidate.requestedGross/100);
  }finally{rmSync(h.dir,{recursive:true,force:true});}
 });
 
