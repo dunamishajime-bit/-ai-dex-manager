@@ -22,11 +22,11 @@ on:
         description: Root-private H48 STOP8 permit receipt run
         required: true
       v4_proof:
-        description: Fresh exact V4 TIME37 private proof ID
-        required: true
+        description: Fresh exact V4 TIME37 private proof ID (empty only for dependency recovery)
+        required: false
       mode:
         type: choice
-        options: [preflight, execute]
+        options: [preflight, execute, recover-dependency]
         default: preflight
 
 permissions:

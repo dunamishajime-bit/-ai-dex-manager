@@ -45,7 +45,9 @@ def main():
     candidate, run, ci = env["CANDIDATE"], env["GITHUB_RUN_ID"], env["CI_RUN"]
     require(re.fullmatch("[a-f0-9]{40}", candidate)
             and all(re.fullmatch("[0-9]{1,20}", v) for v in (run, ci, env["SIX_RUN"], env["HYPE_RUN"]))
-            and re.fullmatch("[a-f0-9]{32}", env["V4_PROOF"]) and env["MODE"] in ("preflight", "execute")
+            and env['MODE'] in ('preflight', 'execute', 'recover-dependency')
+            and (env['MODE'] == 'recover-dependency' and env['V4_PROOF'] == ''
+                 or env['MODE'] != 'recover-dependency' and re.fullmatch('[a-f0-9]{32}', env['V4_PROOF']))
             and env["HOST"] == HOST, "CAPACITY_WORKFLOW_IDENTITY_INVALID")
     require(subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip() == candidate,
             "CAPACITY_CONTROL_SHA_MISMATCH")
@@ -160,6 +162,8 @@ def main():
             require(process.wait(timeout=60) == 0, "CAPACITY_ROOT_TRANSACTION_FAILED")
             if env["MODE"] == "execute":
                 complete = result is not None and result["status"] == "CAPACITY_JOINT_AUTHORITY_COMMITTED"
+            if env['MODE'] == 'recover-dependency':
+                complete = result is not None and result['status'] == 'CAPACITY_UNUSED_DEPENDENCY_RECOVERED'
             require(complete, "CAPACITY_ROOT_NEEDS_RECONCILIATION")
         finally:
             if process is not None and process.poll() is None:

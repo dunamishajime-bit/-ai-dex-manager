@@ -52,6 +52,56 @@ def safe_error_code(error):
     return prefix if admission.re.fullmatch(r"[A-Z][A-Z0-9_]+", prefix) else type(error).__name__
 
 
+def successor_broker():
+    return 'disdex-v4-rate-budget-broker@' + V4 + '.service'
+
+
+def stop_unused_successor_broker():
+    for stem in ('disdex-v12-v4', 'disdex-v12-v4-monitor'):
+        state = boot.run_state(stem + '@' + V4 + '.service')
+        gate.require(state['MainPID'] == '0' and state['ActiveState'] in ('inactive', 'failed'),
+                     'CAPACITY_BROKER_CONSUMER_STILL_ACTIVE')
+    unit = successor_broker()
+    state = boot.run_state(unit)
+    if state['MainPID'] == '0' and state['ActiveState'] in ('inactive', 'failed'):
+        return
+    pid = int(state['MainPID'])
+    gate.require(pid > 0 and state['WorkingDirectory'] == str(gate.RELEASE_ROOT / V4)
+                 and (Path('/proc') / str(pid) / 'cwd').resolve() == gate.RELEASE_ROOT / V4
+                 and ('/' + unit).encode() in (Path('/proc') / str(pid) / 'cgroup').read_bytes(),
+                 'CAPACITY_BROKER_SOURCE_MISMATCH')
+    gate.systemctl('stop', unit)
+    after = boot.run_state(unit)
+    gate.require(after['MainPID'] == '0' and after['ActiveState'] in ('inactive', 'failed'),
+                 'CAPACITY_BROKER_STOP_NOT_CONFIRMED')
+
+
+def recover_dependency(args, inputs_raw, bundle_raw, plan_raw, tokens):
+    """Repair only an unused successor dependency; never activate a candidate."""
+    inputs = json.loads(inputs_raw)
+    current = capacity.read_current(inputs)
+    capacity.preflight(inputs)
+    admission.six.check_plan(bundle_raw, inputs_raw, current)
+    marker = gate.PERMIT_ROOT / 'bundles' / (gate.sha256(bundle_raw) + '.active.json')
+    hype = admission.HYPE_AUTHORITY / (HYPE + '.order-enable.json')
+    gate.require(all(not p.exists() and not p.is_symlink() for p in (marker, hype)),
+                 'CAPACITY_RECOVERY_AUTHORITY_PRESENT')
+    authenticate(plan_raw, args, tokens, consume=True)
+    with account_lease(inputs['releases']['v4']['previous'], args.run) as lease:
+        try:
+            lease.assert_held()
+            gate._safe_flat_get(gate.RELEASE_ROOT / inputs['releases']['v4']['previous'])
+            stop_unused_successor_broker()
+            boot.verify_shared(current)
+            boot.verify_units(current)
+            lease.assert_held()
+        finally:
+            lease.release()
+    emit('JOINT_ROOT_EXECUTION_RESULT', status='CAPACITY_UNUSED_DEPENDENCY_RECOVERED',
+         activationPerformed=False, ordersEnabledByRecovery=False,
+         ordersSent=0, cancelsSent=0, positionChangesSent=0)
+
+
 def input_tokens():
     gate.require(select.select([sys.stdin], [], [], 60)[0], "CAPACITY_OWNER_TOKEN_RESPONSE_TIMEOUT")
     line = sys.stdin.buffer.readline(40_001)
@@ -287,6 +337,7 @@ class Transition:
             gate.systemctl("disable", "--now", self.new_refresh + ".timer")
         if gate._service_property(self.new_refresh + ".service", "LoadState") != "not-found":
             gate.systemctl("stop", self.new_refresh + ".service")
+        stop_unused_successor_broker()
         for path, raw in reversed(self.installed):
             gate.require(immutable_bytes(path) == raw, "CAPACITY_ROLLBACK_CONFIG_CHANGED")
             path.unlink()
@@ -319,13 +370,15 @@ class Transition:
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--mode", choices=("preflight", "execute"), required=True)
+    parser.add_argument("--mode", choices=("preflight", "execute", "recover-dependency"), required=True)
     for name in ("candidate", "ci", "run", "six-run", "v4-proof", "hype-run", "inputs", "bundle", "plan"):
         parser.add_argument("--" + name, required=True)
     args = parser.parse_args()
     gate.require(os.geteuid() == 0 and gate.SHA_RE.fullmatch(args.candidate)
                  and all(gate.RUN_ID_RE.fullmatch(v) for v in (args.ci, args.run, args.six_run, args.hype_run))
-                 and admission.re.fullmatch("[a-f0-9]{32}", args.v4_proof), "CAPACITY_ROOT_INVOCATION_INVALID")
+                 and (args.mode == 'recover-dependency' and args.v4_proof == ''
+                      or args.mode != 'recover-dependency' and admission.re.fullmatch("[a-f0-9]{32}", args.v4_proof)),
+                 "CAPACITY_ROOT_INVOCATION_INVALID")
     root = Path(__file__).parent
     plan_raw = immutable_bytes(root / args.plan, 0o444)
     initial_tokens = input_tokens()
@@ -334,6 +387,9 @@ def main():
     with os.fdopen(os.open(gate.EXECUTION_LOCK, os.O_RDONLY | os.O_NOFOLLOW), "rb") as lock:
         acquire_deployment_lock(lock.fileno())
         inputs_raw, bundle_raw = (immutable_bytes(root / name, 0o444) for name in (args.inputs, args.bundle))
+        if args.mode == 'recover-dependency':
+            recover_dependency(args, inputs_raw, bundle_raw, plan_raw, initial_tokens)
+            return
         report = admission.admit(inputs_raw, bundle_raw, args.six_run, args.v4_proof, args.hype_run)
         emit("JOINT_ROOT_PREFLIGHT_PASS", **report)
         if args.mode == "preflight":

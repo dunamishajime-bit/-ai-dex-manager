@@ -11,6 +11,53 @@ import disdex_aster_capacity_root as root
 
 
 class RootTransitionTests(unittest.TestCase):
+    def test_dependency_recovery_refuses_to_stop_broker_used_by_a_successor(self):
+        with (patch.object(root.boot, 'run_state', return_value={'MainPID': '17', 'ActiveState': 'active'}),
+              patch.object(root.gate, 'systemctl') as ctl):
+            with self.assertRaisesRegex(ValueError, 'CAPACITY_BROKER_CONSUMER_STILL_ACTIVE'):
+                root.stop_unused_successor_broker()
+        ctl.assert_not_called()
+
+    def test_dependency_recovery_stops_only_the_exact_unused_source_bound_broker(self):
+        states = [dict(MainPID='0', ActiveState='failed'), dict(MainPID='0', ActiveState='inactive'),
+                  dict(MainPID='17', ActiveState='active', WorkingDirectory=str(root.gate.RELEASE_ROOT / root.V4)),
+                  dict(MainPID='0', ActiveState='inactive')]
+        with (patch.object(root.boot, 'run_state', side_effect=states),
+              patch.object(root.Path, 'resolve', return_value=root.gate.RELEASE_ROOT / root.V4),
+              patch.object(root.Path, 'read_bytes', return_value=('/' + root.successor_broker()).encode()),
+              patch.object(root.gate, 'systemctl') as ctl):
+            root.stop_unused_successor_broker()
+        ctl.assert_called_once_with('stop', root.successor_broker())
+
+    def test_dependency_recovery_requires_authentication_flat_venue_and_no_published_authority(self):
+        inputs = root.gate.canonical({'releases': {'v4': {'previous': 'a' * 40}}})
+        trace = Mock()
+        lease = Mock(spec=['assert_held', 'release'])
+        context = Mock()
+        context.__enter__ = Mock(return_value=lease)
+        context.__exit__ = Mock(return_value=False)
+        with (patch.object(root.capacity, 'read_current', return_value={}),
+              patch.object(root.capacity, 'preflight'), patch.object(root.admission.six, 'check_plan'),
+              patch.object(root.Path, 'exists', return_value=False),
+              patch.object(root.Path, 'is_symlink', return_value=False),
+              patch.object(root, 'authenticate') as auth,
+              patch.object(root, 'account_lease', return_value=context),
+              patch.object(root.gate, '_safe_flat_get') as flat,
+              patch.object(root, 'stop_unused_successor_broker') as stop,
+              patch.object(root.boot, 'verify_shared'), patch.object(root.boot, 'verify_units'),
+              patch.object(root, 'emit') as emit):
+            for name, mock in [('auth', auth), ('flat', flat), ('stop', stop)]:
+                trace.attach_mock(mock, name)
+            root.recover_dependency(types.SimpleNamespace(run='123'), inputs, b'bundle', b'plan', {})
+            self.assertEqual([call[0] for call in trace.mock_calls], ['auth', 'flat', 'stop'])
+            self.assertTrue(auth.call_args.kwargs['consume'])
+            self.assertFalse(emit.call_args.kwargs['activationPerformed'])
+            with patch.object(root.Path, 'exists', return_value=True):
+                with self.assertRaisesRegex(ValueError, 'CAPACITY_RECOVERY_AUTHORITY_PRESENT'):
+                    root.recover_dependency(types.SimpleNamespace(run='123'), inputs, b'bundle', b'plan', {})
+            self.assertEqual(stop.call_count, 1)
+        lease.release.assert_called_once()
+
     def test_error_reason_preserves_fixed_code_without_paths_or_body(self):
         self.assertEqual(root.safe_error_code(ValueError('ROOT_DIR_INVALID:/etc/private/path')), 'ROOT_DIR_INVALID')
         self.assertEqual(root.safe_error_code(ValueError('private body')), 'ValueError')
@@ -70,6 +117,7 @@ class RootTransitionTests(unittest.TestCase):
             transition.timer_enabled = was_enabled
             transition.deployment_exclusive = True
             with (patch.object(root.Path, 'exists', return_value=False),
+                  patch.object(root, 'stop_unused_successor_broker'),
                   patch.object(root.gate, '_service_property', return_value='not-found'),
                   patch.object(root.gate, 'systemctl') as ctl, patch.object(root, 'emit')):
                 transition.restore()
