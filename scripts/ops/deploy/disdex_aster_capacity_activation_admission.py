@@ -16,7 +16,7 @@ from disdex_aster_capacity_config_packet import immutable_bytes, publish_config_
 from disdex_aster_capacity_joint_approval import BUNDLE_GOAL, HYPE_GOAL
 from disdex_aster_capacity_lineage import verify_shared_predecessors
 import disdex_aster_capacity_permits as six
-from disdex_aster_capacity_native_transition import verify_v4_destination_parents
+from disdex_aster_capacity_native_transition import V4, verify_v4_destination_parents
 from disdex_aster_capacity_unit_plan import (build_next_pins, render_unit_layout,
     prepare_runtime_namespace_directories, runtime_namespace_directories, verify_namespace_sources)
 from disdex_h48_stop8_permit_commit import PRIVATE_CAPACITY_PERMITS
@@ -95,9 +95,10 @@ def verify_six(root, run, bundle, bundle_hash, hold, now):
     return hashes, files
 
 
-def verify_v4(identifier, bundle, bundle_hash, now, *, control=V4_CONTROL, plan=V4_PLAN):
+def verify_v4(identifier, bundle, bundle_hash, now, *, control=V4_CONTROL, plan=V4_PLAN, source=V4):
+    verify_v4_destination_parents(source)
     row = next(row for row in bundle["runners"] if row["runner"] == six.V4)
-    verify_v4_destination_parents(row["sourceSha"])
+    gate.require(row["sourceSha"] == source, "CAPACITY_V4_AUTHORITY_SOURCE_INVALID")
     directory = packet_directory(V4_PROOFS, f"{row['sourceSha']}-{identifier}")
     files = packet_files(directory, V4_FILES | {"receipt"})
     receipt = json.loads(files.pop("receipt"))

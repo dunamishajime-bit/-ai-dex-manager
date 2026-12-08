@@ -511,7 +511,7 @@ def main():
         acquire_deployment_lock(fd)
         repair = Repair(raw, immutable_bytes(stage / "bundle-plan.json", 0o400))
         repair.confirm_release()
-        hashes = admission.verify_v4(identifier, repair.bundle, BUNDLE, gate._now_ms(), control=CONTROL, plan=ISSUANCE)
+        hashes = admission.verify_v4(identifier, repair.bundle, BUNDLE, gate._now_ms(), control=CONTROL, plan=ISSUANCE, source=SOURCE)
         proof = admission.packet_directory(admission.V4_PROOFS, SOURCE + "-" + identifier)
         repair.signed_flat()
         if mode == "preflight":
