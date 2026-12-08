@@ -63,6 +63,31 @@ def successor_broker():
     return 'disdex-v4-rate-budget-broker@' + V4 + '.service'
 
 
+def start_signed_refresh(unit):
+    """Wait for the existing budget and require an actual new signed refresh."""
+    path = refresh.EVIDENCE / "refresh-commit.json"
+    before = refresh.root_file(path)
+    for attempt in range(3):
+        gate.wait_for_aster_rate_budget_quiet()
+        try:
+            gate.systemctl("start", unit)
+        except ValueError as error:
+            if attempt == 2 or not str(error).startswith("SYSTEMD_FAILED:start:" + unit + ":"):
+                raise
+            # The service is signed GET-only and remains outside any new-order
+            # authority. Let the current queue drain before its next start.
+            emit("V4_SIGNED_REFRESH_START_RETRY", attempt=attempt + 1)
+            time.sleep(4 * (attempt + 1))
+            continue
+        after = refresh.root_file(path)
+        commit = json.loads(after)
+        gate.require(after != before and commit.get("sha") == V4
+                     and commit.get("planSha256") == admission.V4_PLAN
+                     and commit.get("ordersEnabled") is False and commit.get("authorizesTrading") is False,
+                     "CAPACITY_V4_REFRESH_NOT_CURRENT")
+        return
+
+
 def stop_unused_successor_broker():
     for stem in ('disdex-v12-v4', 'disdex-v12-v4-monitor'):
         state = boot.run_state(stem + '@' + V4 + '.service')
@@ -287,9 +312,7 @@ class Transition:
         for suffix, raw in ((".service", service), (".timer", timer)):
             self.install(SYSTEMD / (self.new_refresh + suffix), raw)
         gate.systemctl("daemon-reload")
-        gate.systemctl("start", self.new_refresh + ".service")
-        gate.require(json.loads(refresh.root_file(refresh.EVIDENCE / "refresh-commit.json")).get("sha") == V4,
-                     "CAPACITY_V4_REFRESH_NOT_CURRENT")
+        start_signed_refresh(self.new_refresh + ".service")
         gate.systemctl("enable", "--now", self.new_refresh + ".timer")
         for scope, files in self.documents.items():
             permit_path = gate.permit_path(scope, self.targets[scope][0])
