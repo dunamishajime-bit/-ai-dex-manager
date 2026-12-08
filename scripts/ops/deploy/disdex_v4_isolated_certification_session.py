@@ -185,7 +185,10 @@ def run_session(packet, target, control, token):
         if result.returncode:
             last = result.stderr.strip().splitlines()[-1:] or ["V4_ISOLATED_ISSUER_FAILED"]
             raise ValueError(last[0] if re.fullmatch(r"V4_[A-Z0-9_]{1,110}",last[0]) else "V4_ISOLATED_ISSUER_FAILED")
-        receipt = json.loads(result.stdout)
+        try:
+            receipt = json.loads(result.stdout)
+        except ValueError as exc:
+            raise ValueError("V4_ISOLATED_RECEIPT_INVALID") from exc
         require(receipt.get("status") == "V4_ISOLATED_TIME37_CERTIFICATES_PREPARED"
                 and receipt.get("sourceSha") == target and receipt.get("liveCertificatePublished") is False,
                 "V4_ISOLATED_RECEIPT_INVALID")
