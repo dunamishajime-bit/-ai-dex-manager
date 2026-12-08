@@ -64,11 +64,12 @@ jobs:
           HYPE_RUN: ${{ inputs.hype_run }}
           HOST: ${{ secrets.DISDEX_VPS_SSH_HOST }}
           KEY: ${{ secrets.DISDEX_VPS_ROOT_PRIVATE_KEY }}
-          KNOWN_HOSTS: ${{ secrets.DISDEX_VPS_SSH_KNOWN_HOSTS }}
+          KNOWN_HOSTS: ${{ secrets.DISDEX_VPS_KNOWN_HOSTS }}
           PORT: ${{ vars.DISDEX_VPS_SSH_PORT }}
         run: |
           set -euo pipefail
           [[ "$SIX_RUN" =~ ^[0-9]{1,20}$ && "$HYPE_RUN" =~ ^[0-9]{1,20}$ && "$V4_PROOF" =~ ^[a-f0-9]{32}$ ]]
+          [[ -n "$HOST" && -n "$KEY" && -n "$KNOWN_HOSTS" ]]
           work="$(mktemp -d "$RUNNER_TEMP/aster-seven-admission.XXXXXXXX")"
           trap 'rm -f -- "$work/key" "$work/hosts"; rmdir -- "$work"' EXIT
           chmod 0700 "$work"
