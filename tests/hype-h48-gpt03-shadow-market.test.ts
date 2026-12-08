@@ -1,8 +1,8 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
-import type {AsterKline} from "../lib/aster-v3-client";
-import {observeH48ShadowMarket,replayMissedH48ResearchGrids} from "../lib/hype-h48-shadow-market";
+import type {AsterKline,AsterV3Client} from "../lib/aster-v3-client";
+import {observeH48ShadowMarket,readH48NativeMarket,replayMissedH48ResearchGrids} from "../lib/hype-h48-shadow-market";
 import {createH48ResearchSequence} from "../lib/hype-h48-research-sequence";
 import {evaluateH48R4WsigEntry,H48_RESEARCH_HOUR_MS as H} from "../lib/hype-h48-research-entry";
 const SHA="2f18e00f540c49173ab9330e1c69a6e7b32fe1f1";
@@ -55,6 +55,47 @@ test("H48 shadow uses only the exact due-hour open within its existing observati
   const missingBtc=observeH48ShadowMarket({hype,now:e+1000,lastEvaluatedEntryTs:null,dueTs:e});
   assert.equal(missingBtc.entry,undefined);
   assert.equal(missingBtc.exitBoundary?.open,r.entryOpen);
+});
+
+test("H48 native live reads share only complete history while keeping the exact exit open direct",async()=>{
+  const row=golden.rows[0],e=row.entryTs,now=e+1000;
+  const hype=bars(e,row.hypeCloses,row.entryOpen,99999);
+  const btc=bars(e,row.btcCloses,row.btcCloses[24],1).slice(0,-1);
+  const calls: Parameters<AsterV3Client["getKlines"]>[]=[];
+  const client:Pick<AsterV3Client,"getKlines">={getKlines:async(...args)=>{
+    calls.push(args);
+    return args[0]==="BTCUSDT"?btc:args[2]===1?hype.slice(-1):hype.slice(0,-1);
+  }};
+  const range={startTime:e-119*H,endTime:e-1};
+  const data=await readH48NativeMarket(client,now,range);
+  assert.deepEqual(calls,[
+    ["HYPEUSDT","1h",120,range],["BTCUSDT","1h",120,range],["HYPEUSDT","1h",1,{startTime:e}],
+  ]);
+  assert.equal(data.hype.status,"fulfilled");
+  assert.equal(data.btc.status,"fulfilled");
+  if(data.hype.status==="fulfilled"&&data.btc.status==="fulfilled"){
+    const observed=observeH48ShadowMarket({hype:data.hype.value,btc:data.btc.value,now,lastEvaluatedEntryTs:null,dueTs:e});
+    assert.equal(observed.entry?.open,row.entryOpen);
+    assert.equal(observed.exitBoundary?.open,row.entryOpen);
+    assert.equal(observed.hypeClosed?.at(-1)?.openTs,e-H);
+  }
+});
+
+test("H48 history failure blocks entry but an independent exact current open can still protect the exit",async()=>{
+  const row=golden.rows[0],e=row.entryTs,now=e+1000;
+  const opened=bars(e,row.hypeCloses,row.entryOpen,99999).slice(-1);
+  const client:Pick<AsterV3Client,"getKlines">={getKlines:async(_symbol,_interval,limit)=>{
+    if(limit===1)return opened;
+    throw Error("market history unavailable");
+  }};
+  const data=await readH48NativeMarket(client,now,{startTime:e-119*H,endTime:e-1});
+  assert.equal(data.btc.status,"rejected");
+  assert.equal(data.hype.status,"fulfilled");
+  if(data.hype.status==="fulfilled"){
+    const observed=observeH48ShadowMarket({hype:data.hype.value,now,lastEvaluatedEntryTs:null,dueTs:e});
+    assert.equal(observed.entry,undefined);
+    assert.equal(observed.exitBoundary?.open,row.entryOpen);
+  }
 });
 
 test("restart catch-up preserves the BASE occupancy while suppressing retrospective entries",()=>{

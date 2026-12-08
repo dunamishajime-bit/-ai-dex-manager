@@ -1,8 +1,36 @@
 /** Read-only ASTER H1 adapter. Never use the current hour's close as a signal. */
-import type {AsterKline} from "./aster-v3-client";
+import type {AsterKline,AsterV3Client} from "./aster-v3-client";
+import {recentAsterClosedRange} from "./disdex-aster-shared-reads";
 import {H48_RESEARCH_HOUR_MS as H,H48_RESEARCH_GRID_MS as GRID,H48_RESEARCH_OBSERVATION_WINDOW_MS as WINDOW} from "./hype-h48-research-entry";
 import {advanceH48ResearchSequence,type H48ResearchSequence} from "./hype-h48-research-sequence";
 const fail=(reason:string):never=>{throw Error("H48_NATIVE_SHADOW_"+reason)};
+
+export async function readH48NativeMarket(
+  client:Pick<AsterV3Client,"getKlines">,now:number,range=recentAsterClosedRange("1h",120,now),
+):Promise<{hype:PromiseSettledResult<AsterKline[]>;btc:PromiseSettledResult<AsterKline[]>}>{
+  if(range.startTime===undefined||range.endTime===undefined){
+    const [hype,btc]=await Promise.allSettled([
+      client.getKlines("HYPEUSDT","1h",120),client.getKlines("BTCUSDT","1h",120),
+    ]);
+    return {hype,btc};
+  }
+  const currentHour=Math.floor(now/H)*H;
+  const [hypeHistory,btc,current]=await Promise.allSettled([
+    client.getKlines("HYPEUSDT","1h",120,range),
+    client.getKlines("BTCUSDT","1h",120,range),
+    // No end time. Never join or cache the open candle request.
+    client.getKlines("HYPEUSDT","1h",1,{startTime:currentHour}),
+  ]);
+  const exactOpen=current.status==="fulfilled"?current.value.filter(row=>row[0]===currentHour):[];
+  if(hypeHistory.status==="rejected"){
+    // History failure cannot authorize entry. An independently retrieved due-hour
+    // open still reaches the existing exit path for an owned position.
+    return {hype:exactOpen.length?{status:"fulfilled",value:exactOpen}:hypeHistory,btc:hypeHistory};
+  }
+  if(current.status==="rejected")return {hype:hypeHistory,btc:current};
+  return {hype:{status:"fulfilled",value:[...hypeHistory.value,...exactOpen]},btc};
+}
+
 export function parseH48ShadowH1(symbol:string,rows:readonly AsterKline[],now:number){
   if(!Number.isSafeInteger(now)||now<=0)fail("H1_CLOCK_INVALID");
   const decimal=(v:unknown):v is string=>typeof v==="string"&&/^[0-9]+(?:\.[0-9]+)?$/.test(v);
