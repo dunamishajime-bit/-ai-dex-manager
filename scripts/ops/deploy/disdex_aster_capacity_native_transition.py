@@ -1,6 +1,7 @@
 """Transfer the certified V4 artifacts and the flat H48 research state."""
 import copy
 import json
+import stat
 from pathlib import Path
 import subprocess
 
@@ -30,6 +31,23 @@ def v4_public_paths(source):
     }
 
 
+def verify_v4_destination_parent(path):
+    """Preserve the established root-writer/deploy-reader evidence boundary."""
+    if path != EVIDENCE:
+        gate.trusted_dir(path)
+        return
+    meta = path.lstat()
+    gate.require(stat.S_ISDIR(meta.st_mode) and not path.is_symlink() and path.resolve() == path
+                 and meta.st_uid == 0 and meta.st_gid in (0, 1000)
+                 and stat.S_IMODE(meta.st_mode) == 0o750,
+                 "CAPACITY_V4_EVIDENCE_DIRECTORY_UNTRUSTED")
+
+
+def verify_v4_destination_parents():
+    for parent in {path.parent for path in v4_public_paths(V4).values()}:
+        verify_v4_destination_parent(parent)
+
+
 def publish_v4_documents(directory, hashes):
     """The caller has quiesced the predecessor and sealed the original files."""
     paths = v4_public_paths(V4)
@@ -37,8 +55,8 @@ def publish_v4_documents(directory, hashes):
     docs = {name: immutable_bytes(directory / (name + ".json"), 0o400) for name in paths}
     gate.require(all(gate.sha256(raw) == hashes[name] for name, raw in docs.items()),
                  "CAPACITY_V4_AUTHORITY_HASH_CHANGED")
+    verify_v4_destination_parents()
     for name, destination in paths.items():
-        gate.trusted_dir(destination.parent)
         metadata = {"uid": 0, "gid": 0 if name in {"certificate", "time37", "refreshLease"} else 1000,
                     "mode": 0o600 if name == "refreshLease" else 0o644 if name in {"certificate", "time37"} else 0o640}
         restore_one(destination, docs[name], metadata)
