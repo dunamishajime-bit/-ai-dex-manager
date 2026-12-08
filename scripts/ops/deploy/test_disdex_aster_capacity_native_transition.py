@@ -1,9 +1,48 @@
 import unittest
+import stat
+from types import SimpleNamespace
+from unittest.mock import patch
 
 import disdex_aster_capacity_native_transition as native
 
 
 class NativeTransitionTests(unittest.TestCase):
+    def test_public_evidence_accepts_only_root_owned_deploy_readonly_directory(self):
+        path = native.EVIDENCE
+        for uid, gid, mode, symlink, resolved, valid in (
+            (0, 1000, 0o750, False, path, True),
+            (1000, 1000, 0o750, False, path, False),
+            (0, 1001, 0o750, False, path, False),
+            (0, 1000, 0o770, False, path, False),
+            (0, 1000, 0o777, False, path, False),
+            (0, 1000, 0o750, True, path, False),
+            (0, 1000, 0o750, False, path / 'redirect', False),
+        ):
+            with self.subTest(uid=uid, gid=gid, mode=mode, symlink=symlink, resolved=resolved):
+                meta = SimpleNamespace(st_uid=uid, st_gid=gid, st_mode=stat.S_IFDIR | mode)
+                with (patch.object(native.Path, 'lstat', return_value=meta),
+                      patch.object(native.Path, 'is_symlink', return_value=symlink),
+                      patch.object(native.Path, 'resolve', return_value=resolved)):
+                    if valid:
+                        native.verify_v4_destination_parent(path)
+                    else:
+                        with self.assertRaisesRegex(ValueError, 'CAPACITY_V4_EVIDENCE_DIRECTORY_UNTRUSTED'):
+                            native.verify_v4_destination_parent(path)
+
+    def test_other_parents_keep_the_existing_root_group_requirement(self):
+        other = native.Path('/etc/disdex/v12-v4-time-stop-approvals')
+        with patch.object(native.gate, 'trusted_dir') as trusted:
+            native.verify_v4_destination_parent(other)
+        trusted.assert_called_once_with(other)
+
+    def test_preflight_checks_every_public_destination_without_publishing(self):
+        with (patch.object(native, 'verify_v4_destination_parent') as verify,
+              patch.object(native, 'restore_one') as write):
+            native.verify_v4_destination_parents()
+        self.assertEqual({c.args[0] for c in verify.call_args_list},
+                         {p.parent for p in native.v4_public_paths(native.V4).values()})
+        write.assert_not_called()
+
     def test_h48_flat_migration_keeps_the_research_clock(self):
         before = {
             "schema": "disdex-h48-native-execution-journal/v1", "sourceSha": native.OLD_HYPE,

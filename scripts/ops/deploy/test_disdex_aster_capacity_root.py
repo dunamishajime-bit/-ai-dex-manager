@@ -11,6 +11,10 @@ import disdex_aster_capacity_root as root
 
 
 class RootTransitionTests(unittest.TestCase):
+    def test_error_reason_preserves_fixed_code_without_paths_or_body(self):
+        self.assertEqual(root.safe_error_code(ValueError('ROOT_DIR_INVALID:/etc/private/path')), 'ROOT_DIR_INVALID')
+        self.assertEqual(root.safe_error_code(ValueError('private body')), 'ValueError')
+
     def test_authentication_binds_every_executor_and_both_campaigns_before_mutation(self):
         args = types.SimpleNamespace(inputs="inputs.json", bundle="bundle.json", candidate="a"*40, ci="123", run="456")
         inputs, bundle, executor = b"inputs", b"bundle", b"root code"

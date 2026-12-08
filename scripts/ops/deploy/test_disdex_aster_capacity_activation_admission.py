@@ -3,6 +3,8 @@ import json
 from pathlib import Path
 import sys
 import unittest
+from unittest.mock import patch
+import disdex_aster_capacity_activation_admission as admission
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -13,6 +15,14 @@ from disdex_aster_capacity_activation_admission import HYPE_GOAL, HYPE_PLAN, ver
 
 
 class AdmissionTests(unittest.TestCase):
+    def test_bad_public_evidence_parent_is_rejected_by_readonly_admission(self):
+        with (patch.object(admission, 'verify_v4_destination_parents',
+                           side_effect=ValueError('CAPACITY_V4_EVIDENCE_DIRECTORY_UNTRUSTED')),
+              patch.object(admission, 'packet_directory') as packet):
+            with self.assertRaisesRegex(ValueError, 'CAPACITY_V4_EVIDENCE_DIRECTORY_UNTRUSTED'):
+                admission.verify_v4('a' * 32, {}, '', 0)
+        packet.assert_not_called()
+
     def test_workflow_uses_the_proven_production_host_key_secret(self):
         workflows = HERE.parents[2] / ".github/workflows"
         trusted = (workflows / "disdex-stable4-v4-scoped-certification.yml").read_text(encoding="utf8")

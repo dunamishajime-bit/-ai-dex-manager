@@ -16,6 +16,7 @@ from disdex_aster_capacity_config_packet import immutable_bytes, publish_config_
 from disdex_aster_capacity_joint_approval import BUNDLE_GOAL, HYPE_GOAL
 from disdex_aster_capacity_lineage import verify_shared_predecessors
 import disdex_aster_capacity_permits as six
+from disdex_aster_capacity_native_transition import verify_v4_destination_parents
 from disdex_aster_capacity_unit_plan import build_next_pins, render_unit_layout
 from disdex_h48_stop8_permit_commit import PRIVATE_CAPACITY_PERMITS
 import disdex_runner_scoped_order_enable as gate
@@ -94,6 +95,7 @@ def verify_six(root, run, bundle, bundle_hash, hold, now):
 
 
 def verify_v4(identifier, bundle, bundle_hash, now):
+    verify_v4_destination_parents()
     row = next(row for row in bundle["runners"] if row["runner"] == six.V4)
     directory = packet_directory(V4_PROOFS, f"{row['sourceSha']}-{identifier}")
     files = packet_files(directory, V4_FILES | {"receipt"})

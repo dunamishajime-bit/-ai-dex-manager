@@ -44,6 +44,12 @@ def emit(phase, **report):
     print(json.dumps({"phase": phase, **report}, sort_keys=True), flush=True)
 
 
+def safe_error_code(error):
+    message = str(error)
+    prefix = message.split(":", 1)[0]
+    return prefix if admission.re.fullmatch(r"[A-Z][A-Z0-9_]+", prefix) else type(error).__name__
+
+
 def input_tokens():
     gate.require(select.select([sys.stdin], [], [], 60)[0], "CAPACITY_OWNER_TOKEN_RESPONSE_TIMEOUT")
     line = sys.stdin.buffer.readline(40_001)
@@ -350,7 +356,5 @@ if __name__ == "__main__":
     try:
         main()
     except BaseException as error:
-        code = str(error)
-        safe = code if admission.re.fullmatch(r"[A-Z][A-Z0-9_]+(?::[A-Za-z0-9_.@-]+)?", code) else type(error).__name__
-        emit("JOINT_ROOT_STOPPED", reason=safe)
+        emit("JOINT_ROOT_STOPPED", reason=safe_error_code(error))
         sys.exit(1)
