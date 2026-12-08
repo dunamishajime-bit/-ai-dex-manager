@@ -21,7 +21,7 @@ class IsolatedRenewalTransportTests(unittest.TestCase):
         native = (
             "import json,sys\n"
             "print(json.dumps({'status':" + repr(READY) + "}),flush=True)\n"
-            "if sys.stdin.buffer.readline().strip()!=b'nextToken':sys.exit(2)\n"
+            "if sys.stdin.buffer.read()!=b'nextToken\\n':sys.exit(2)\n"
             "print(json.dumps({'status':" + repr(DONE) + "}),flush=True)\n"
         )
         return (
