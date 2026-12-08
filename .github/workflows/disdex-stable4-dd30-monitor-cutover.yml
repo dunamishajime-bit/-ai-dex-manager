@@ -31,6 +31,7 @@ on:
           - preflight
           - repair
           - prepare-accounting
+          - restore-accounting
           - stage-release
           - execute
 
@@ -75,7 +76,7 @@ jobs:
           [[ "$GOAL_PLAN_SHA256" =~ ^[0-9a-f]{64}$ ]]
           [[ "$EXECUTION_PLAN_SHA256" =~ ^[0-9a-f]{64}$ ]]
           [[ "$CI_RUN_ID" =~ ^[0-9]{1,20}$ ]]
-          [[ "$MODE" == preflight || "$MODE" == repair || "$MODE" == execute || "$MODE" == prepare-accounting || "$MODE" == stage-release ]]
+          [[ "$MODE" == preflight || "$MODE" == repair || "$MODE" == execute || "$MODE" == prepare-accounting || "$MODE" == restore-accounting || "$MODE" == stage-release ]]
           git fetch --no-tags origin "$TARGET_SHA" --depth=1
           git cat-file -e "$TARGET_SHA^{commit}"
           mkdir -p "$RUNNER_TEMP/stable4-dd30-candidate"
@@ -201,7 +202,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/stable4-dd30-candidate-src"
           git archive "$TARGET_SHA" | tar -x -C "$RUNNER_TEMP/stable4-dd30-candidate-src"
           controller_root="$RUNNER_TEMP/stable4-dd30-candidate-src"
-          if [[ "${{ inputs.mode }}" == preflight || "${{ inputs.mode }}" == execute || "${{ inputs.mode }}" == stage-release ]]; then
+          if [[ "${{ inputs.mode }}" == preflight || "${{ inputs.mode }}" == execute || "${{ inputs.mode }}" == stage-release || "${{ inputs.mode }}" == restore-accounting ]]; then
             controller_root="$GITHUB_WORKSPACE"
           fi
           printf 'MONITOR_CONTROLLER_SHA256='
@@ -214,7 +215,7 @@ jobs:
             "$RUNNER_TEMP/stable4-dd30-candidate/root-plan.json" \
             "$RUNNER_TEMP/stable4-dd30-public.pem" \
             "root@$HOST:$remote/"
-          if [[ "${{ inputs.mode }}" == prepare-accounting ]]; then
+          if [[ "${{ inputs.mode }}" == prepare-accounting || "${{ inputs.mode }}" == restore-accounting ]]; then
             helper="$RUNNER_TEMP/stable4-dd30-candidate/disdex_stable4_live_dd_prepare.py"
             git show "$GITHUB_SHA:scripts/ops/deploy/disdex_stable4_live_dd_prepare.py" > "$helper"
             python3 -B -c 'import pathlib,sys; path=pathlib.Path(sys.argv[1]); compile(path.read_bytes(),str(path),"exec")' "$helper"
@@ -297,6 +298,8 @@ jobs:
             args=(--execute-approved --tar "$remote/stable4-dd30-candidate.tar.gz" --manifest "$remote/stable4-dd30-manifest.json")
           elif [[ "${{ inputs.mode }}" == prepare-accounting ]]; then
             args=(--prepare-live-accounting)
+          elif [[ "${{ inputs.mode }}" == restore-accounting ]]; then
+            args=(--restore-approved-accounting)
           elif [[ "${{ inputs.mode }}" == stage-release ]]; then
             args=(--stage-release-only --tar "$remote/stable4-dd30-candidate.tar.gz" --manifest "$remote/stable4-dd30-manifest.json")
           else

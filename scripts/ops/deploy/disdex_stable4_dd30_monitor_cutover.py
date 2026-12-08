@@ -1714,6 +1714,7 @@ def main() -> int:
     group.add_argument("--repair-shared-risk", action="store_true")
     group.add_argument("--execute-approved", action="store_true")
     group.add_argument("--stage-release-only", action="store_true")
+    group.add_argument("--restore-approved-accounting", action="store_true")
     parser.add_argument("--target-sha", required=True)
     parser.add_argument("--plan", type=Path, required=True)
     parser.add_argument("--execution-plan-sha256", required=True)
@@ -1732,6 +1733,24 @@ def main() -> int:
         validate_plan(plan, args.execution_plan_sha256)
         token = sys.stdin.read().strip()
         validate_token(token, args.public_key, args.target_sha, args.execution_plan_sha256, args.approval_id)
+        if args.restore_approved_accounting:
+            import fcntl
+            from disdex_stable4_live_dd_prepare import restore_existing_live_accounting
+
+            require(os.geteuid() == 0 and plan.get("ownerGoalId") == args.approval_id,
+                    "DD_RESTORE_OWNER_OR_ROOT_MISMATCH")
+            lock_path = CURRENT_PLAN.parent / "deployment-execution.lock"
+            fd = os.open(lock_path, os.O_RDONLY | os.O_NOFOLLOW)
+            with os.fdopen(fd, "rb") as lock:
+                meta = os.fstat(lock.fileno())
+                require(stat.S_ISREG(meta.st_mode) and meta.st_uid == 0 and not meta.st_mode & 0o022,
+                        "DD_RESTORE_DEPLOYMENT_LOCK_UNTRUSTED")
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                hold_snapshot()
+                receipt = restore_existing_live_accounting(args.target_sha, args.approval_id)
+                hold_snapshot()
+            print(json.dumps(receipt, sort_keys=True))
+            return 0
         if args.stage_release_only:
             require(args.tar is not None and args.manifest is not None, "CANDIDATE_ARCHIVE_AND_MANIFEST_REQUIRED")
             print(json.dumps(stage_release_only(args.tar, args.manifest, args.target_sha), sort_keys=True))

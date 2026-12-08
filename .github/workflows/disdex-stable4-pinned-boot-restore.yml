@@ -6,12 +6,16 @@ on:
       - '.github/workflows/disdex-stable4-pinned-boot-restore.yml'
       - 'scripts/ops/deploy/*pinned*restore*'
       - 'scripts/ops/deploy/stable4-pinned-restart-20261208.json'
+      - 'scripts/ops/deploy/*aster_capacity_cutover_preflight*'
+      - 'scripts/ops/deploy/stable4-aster-capacity-cutover-inputs-20261208.json'
+      - 'scripts/ops/deploy/disdex_stable4_live_dd_prepare.py'
+      - 'tests/test_stable4_dd_writer_service_identity.py'
   workflow_dispatch:
     inputs:
       mode:
-        description: Read-only VPS preflight or restore existing runners and enable their boot check
+        description: Read-only VPS assessment or restore existing runners and enable their boot check
         type: choice
-        options: [preflight, execute]
+        options: [preflight, execute, capacity-preflight]
         required: true
 
 permissions:
@@ -33,6 +37,8 @@ jobs:
       - name: Verify exact pins, stale data rejection and the read-only preflight
         run: |
           python3 -B scripts/ops/deploy/test_disdex_stable4_pinned_boot_restore.py
+          python3 -B scripts/ops/deploy/test_disdex_aster_capacity_cutover_preflight.py
+          python3 -B -m unittest tests.test_stable4_dd_writer_service_identity tests.test_stable4_live_dd_carry
           git diff --check HEAD^ HEAD
 
   restore:
@@ -60,7 +66,7 @@ jobs:
           SSH_PORT: ${{ vars.DISDEX_VPS_SSH_PORT }}
         run: |
           set -Eeuo pipefail
-          [[ "$MODE" == preflight || "$MODE" == execute ]]
+          [[ "$MODE" == preflight || "$MODE" == execute || "$MODE" == capacity-preflight ]]
           [[ "$GITHUB_RUN_ID" =~ ^[0-9]+$ && "$SSH_HOST" == professional-dismanager.net ]]
           [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
           umask 077
@@ -74,10 +80,17 @@ jobs:
           stage="/var/lib/disdex/unified-deploy/stable4-pinned-restore-$GITHUB_RUN_ID"
           src=scripts/ops/deploy
           files=(disdex_stable4_pinned_boot_restore.py disdex_runner_scoped_order_enable.py stable4-pinned-restart-20261208.json disdex-stable4-pinned-boot-restore.service)
+          if [[ "$MODE" == capacity-preflight ]]; then
+            files+=(disdex_aster_capacity_cutover_preflight.py stable4-aster-capacity-cutover-inputs-20261208.json)
+          fi
           (cd "$src"; sha256sum "${files[@]}") > "$work/sha256sums"
           ssh -T "${opts[@]}" -p "$port" "$host" "install -d -o root -g root -m 0700 '$stage'"
           for f in "${files[@]}"; do
             scp "${opts[@]}" -P "$port" "$src/$f" "$host:$stage/"
           done
           scp "${opts[@]}" -P "$port" "$work/sha256sums" "$host:$stage/"
-          ssh -T "${opts[@]}" -p "$port" "$host" "cd '$stage' && sha256sum -c sha256sums && exec /usr/bin/python3 -B disdex_stable4_pinned_boot_restore.py --mode '$MODE' --plan stable4-pinned-restart-20261208.json"
+          if [[ "$MODE" == capacity-preflight ]]; then
+            ssh -T "${opts[@]}" -p "$port" "$host" "cd '$stage' && sha256sum -c sha256sums && exec /usr/bin/python3 -B disdex_aster_capacity_cutover_preflight.py stable4-aster-capacity-cutover-inputs-20261208.json"
+          else
+            ssh -T "${opts[@]}" -p "$port" "$host" "cd '$stage' && sha256sum -c sha256sums && exec /usr/bin/python3 -B disdex_stable4_pinned_boot_restore.py --mode '$MODE' --plan stable4-pinned-restart-20261208.json"
+          fi
