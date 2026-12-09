@@ -459,7 +459,7 @@ test("V4 admits a signed account mark exactly 180 seconds old",async()=>{
  try{
   const result=await h.engine.tick();
   assert.equal(result.status,"submitted",result.reason);
-  assert.equal(h.signedBalanceReads,2);
+  assert.equal(h.signedBalanceReads,1);
   assert.equal(h.store.read().state.equityUsd,1000);
   assert.equal(h.entrySends,1);
   assert.equal(h.stopSends,1);
@@ -517,6 +517,87 @@ test("V4 skips an expired signal after refreshing the signed ledger",async()=>{
   assert.equal(h.entrySends,0);
   assert.equal(h.stopSends,0);
   assert.deepEqual(h.store.read().intents,{});
+ }finally{rmSync(h.dir,{recursive:true,force:true});}
+});
+
+test("a revision change after market preparation forbids submission from the old decision",async()=>{
+ const h=await protectionRecoveryHarness("PARTIAL_GROWTH");
+ try{
+  const prepared=await h.engine.prepareFlatMarketDecision();
+  const doc=h.store.read();
+  h.store.commit(doc.revision,doc);
+  const result=await h.engine.tick(prepared);
+  assert.equal(result.reason,"V4_ENTRY_STATE_CHANGED_REPREPARE");
+  assert.equal(h.signedBalanceReads,1,"the protective reconciliation still uses signed venue data");
+  assert.equal(h.entrySends,0);
+  assert.deepEqual(h.store.read().intents,{});
+ }finally{rmSync(h.dir,{recursive:true,force:true});}
+});
+
+test("a signed unowned open order on the entry symbol blocks before placing a new order",async()=>{
+ const h=await protectionRecoveryHarness("PARTIAL_GROWTH");
+ try{
+  h.orders.set("manual-entry",{symbol:h.candidate.symbol,clientOrderId:"manual-entry",status:"NEW"});
+  const result=await h.engine.tick();
+  assert.equal(result.reason,"V4_ENTRY_SIGNED_ORDER_OWNERSHIP_UNRESOLVED");
+  assert.equal(h.entrySends,0);
+  assert.deepEqual(h.store.read().intents,{});
+ }finally{rmSync(h.dir,{recursive:true,force:true});}
+});
+
+test("an entry that expires while revalidating the lease is retired locally without sending",async()=>{
+ const h=await protectionRecoveryHarness("PARTIAL_GROWTH");
+ try{
+  const lock=h.engine.deps.accountLock,acquire=lock.acquire.bind(lock);
+  let delayed=false;
+  lock.acquire=async(...args)=>{
+   const lease=await acquire(...args);
+   if(!lease)return lease;
+   const renew=lease.renew.bind(lease);
+   lease.renew=async()=>{
+    if(!delayed&&Object.values(h.store.read().intents).some(i=>i.stage==="SUBMITTING")){
+     delayed=true;
+     h.time+=15*60_000;
+    }
+    return renew();
+   };
+   return lease;
+  };
+  const result=await h.engine.tick();
+  assert.equal(result.reason,"V4_ENTRY_PRE_SUBMIT_REJECTED:V4_ENTRY_CANDIDATE_EXPIRED");
+  assert.equal(h.entrySends,0);
+  assert.equal(h.stopSends,0);
+  assert.equal(Object.values(h.store.read().intents)[0].stage,"TERMINAL");
+ }finally{rmSync(h.dir,{recursive:true,force:true});}
+});
+
+test("a live protected leg is reconciled before any subsequent market fetch, which runs outside the lease",async()=>{
+ const h=await protectionRecoveryHarness("UNKNOWN_STOP_ACK");
+ try{
+  await assert.rejects(h.engine.tick(),/simulated response loss after venue accept/);
+  h.time+=1000;
+  const fetch=h.engine.deps.fetchDecision;
+  h.engine.deps.fetchDecision=async()=>{
+   assert.equal(Object.values(h.store.read().protections)[0].phase,"STOP_CONFIRMED");
+   const peer=await h.engine.deps.accountLock.acquire("OFFLINE_PEER_PROBE");
+   assert.ok(peer,"market must not run under V4's shared lease");
+   await peer.release();
+   return fetch();
+  };
+  assert.equal((await h.engine.tick()).status,"observing");
+  assert.equal(h.entrySends,1);
+  assert.equal(h.stopSends,1);
+ }finally{rmSync(h.dir,{recursive:true,force:true});}
+});
+
+test("concurrent cycles cannot transmit the same prepared entry twice",async()=>{
+ const h=await protectionRecoveryHarness("PARTIAL_GROWTH");
+ try{
+  const prepared=await h.engine.prepareFlatMarketDecision();
+  const results=await Promise.all([h.engine.tick(prepared),h.engine.tick(prepared)]);
+  assert.equal(results.filter(r=>r.status==="submitted").length,1);
+  assert.equal(h.entrySends,1);
+  assert.equal(h.stopSends,1);
  }finally{rmSync(h.dir,{recursive:true,force:true});}
 });
 

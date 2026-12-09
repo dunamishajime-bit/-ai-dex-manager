@@ -8,6 +8,7 @@
 import {AsterApiError} from "./aster-v3-client";
 import type {V12AsterLiveAdapter} from "./v12-aster-live-adapter";
 import {V4ExecutionStore,v4OrderIdentity,advanceV4Intent,type V4OrderAction,type V4OrderIntent} from "./v12-v4-execution-store";
+import {rejectV4UnsentPreSubmitEntry} from "./v12-v4-local-entry-rejection";
 export type V4DurableOrderCommand={
  legId:string;action:V4OrderAction;sequence:number;symbol:string;positionSide:"LONG"|"SHORT";
  quantity:number;price:number;signalTs:number;
@@ -18,6 +19,8 @@ export type V4DispatchGuards={
  assertAccountLease:()=>Promise<void>;
  /** Must be idempotent by clientOrderId and persist in shared pending exposure registry. */
  reserveShared:(clientOrderId:string,command:V4DurableOrderCommand)=>Promise<void>;
+ /** Optional clock check immediately before ENTRY transmission. */
+ staleEntryAt?:(command:V4DurableOrderCommand)=>number|undefined;
 };
 function commandOf(intent:V4OrderIntent):V4DurableOrderCommand{
  if(!intent.command)throw Error("DURABLE_ORDER_COMMAND_MISSING");
@@ -54,6 +57,14 @@ export class V4DurableOrderDispatcher{
   doc=this.store.commit(doc.revision,advanceV4Intent(doc,cid,"SUBMITTING",ts));
   try{
    await this.guards.assertAccountLease();
+   if(command.action==="ENTRY"){
+    if(this.store.read().revision!==doc.revision)throw Error("V4_ENTRY_STATE_CHANGED_BEFORE_TRANSMISSION");
+    const rejectedAt=this.guards.staleEntryAt?.(command);
+    if(rejectedAt!==undefined){
+     doc=this.store.commit(doc.revision,rejectV4UnsentPreSubmitEntry(doc,cid,rejectedAt));
+     return {preSubmitRejected:true as const,reason:"V4_ENTRY_CANDIDATE_EXPIRED"};
+    }
+   }
    const common={symbol:command.symbol,quantity:command.quantity,clientOrderId:cid};
    let result;
    if(command.action==="ENTRY")result=await this.gateway.executeEntry({...common,side:command.positionSide,signalTs:command.signalTs,expectedPrice:command.price});

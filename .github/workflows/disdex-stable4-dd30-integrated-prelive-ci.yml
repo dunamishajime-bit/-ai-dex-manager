@@ -22,6 +22,45 @@ permissions:
   contents: read
 
 jobs:
+  pinned-v4-offline:
+    if: github.event_name == 'pull_request' && github.base_ref == 'candidate/v4-budget-saturation-20261209'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Test candidate V4 lifecycle and shared lock without production access
+        env:
+          CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+          npm exec tsc -- --noEmit
+          node --import tsx --test --test-concurrency=1 \
+            tests/v12-v4-execution-store.test.ts \
+            tests/v12-v4-lock-minimal-critical-section.test.ts \
+            tests/v12-v4-durable-orders.test.ts \
+            tests/v12-v4-runner-engine.test.ts \
+            tests/v12-v4-production-lifecycle.test.ts \
+            tests/v12-v4-idle-baseline-snapshot.test.ts \
+            tests/v12-v4-resident-stop-owners.test.ts \
+            tests/v12-v4-stop-fill-cycle.test.ts \
+            tests/v12-v4-shared-reservations.test.ts \
+            tests/v12-v4-entry-clock.test.ts \
+            tests/v12-v4-entry-safety.test.ts \
+            tests/v12-v4-rate-budget-resilience.test.ts \
+            tests/v12-v4-venue-exit.test.ts \
+            tests/v12-v4-stop-retirement.test.ts \
+            tests/v12-v4-completed-exit-stop.test.ts \
+            tests/v12-v4-recoverable-safety.test.ts \
+            tests/v12-v4-execution-foundation.test.ts
   integrated-offline:
     runs-on: ubuntu-24.04
     timeout-minutes: 24

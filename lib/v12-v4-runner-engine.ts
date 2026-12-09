@@ -5,8 +5,9 @@
  */
 import type {AsterV3Client,AsterBalanceRow,AsterPositionRiskRow,AsterOrderResponse} from "./aster-v3-client";
 import type {AccountLockHandle,FileAccountOrderLock} from "./disdex-account-order-lock";
-import {readPendingExposureRegistry,type PendingExposureRegistry} from "./disdex-pending-exposure-registry";
-import {V4ExecutionStore,advanceV4Protection,advanceV4Intent,type V4ExecutionDocument,type V4OrderIntent,type V4ProtectionPhase} from "./v12-v4-execution-store";
+import {lstat,readFile} from "node:fs/promises";
+import {normalizePendingExposureRegistry,readPendingExposureRegistry,type PendingExposureRegistry} from "./disdex-pending-exposure-registry";
+import {V4ExecutionStore,advanceV4Protection,advanceV4Intent,type V4ExecutionDocument,type V4ExecutionVersion,type V4OrderIntent,type V4ProtectionPhase} from "./v12-v4-execution-store";
 import {V4SharedReservations,bindV4SharedDispatchGuards,hasFreshV4SharedAccountLedger,v4SharedReservationHeld} from "./v12-v4-shared-reservations";
 import {V4_SIGNED_ACCOUNT_MAX_AGE_MS} from "./v12-v4-account-freshness";
 import {V4DurableOrderDispatcher,createV4AsterOrderGateway,type V4DurableOrderCommand} from "./v12-v4-durable-orders";
@@ -25,11 +26,36 @@ import type {V4LiveDecisionSnapshot} from "./v12-v4-live-candidate-builder";
 import {classifyAsterRateBudgetFailure} from "./disdex-aster-rate-budget-policy";
 import {SharedKillSwitchActiveError} from "./disdex-shared-kill-switch";
 export type V4PreparedDecision =
- | {kind:"READY";preparedAtMs:number;decision:V4LiveDecisionSnapshot}
+ | {kind:"READY";preparedAtMs:number;decision:V4LiveDecisionSnapshot;version?:V4ExecutionVersion}
  | {kind:"FAILED";preparedAtMs:number;reason:string};
 
 export type V4TickResult={status:"locked"|"observing"|"blocked"|"submitted"|"exited";reason:string;
  eventTs:number;candidateCount:number;orderEnabled:boolean;retryAfterMs?:number};
+type ReconciledAccount={version:V4ExecutionVersion;orders:AsterOrderResponse[]};
+type V4LeaseResult=V4TickResult|{prepareMarketFor:V4ExecutionVersion};
+const sameVersion=(a:V4ExecutionVersion|undefined,b:V4ExecutionVersion)=>
+ a?.revision===b.revision&&a.sha256===b.sha256;
+const h2Boundary=(ms:number)=>Math.floor(ms/7_200_000);
+const entryIsFresh=(entry:number,now:number)=>Number.isFinite(entry)&&entry<=now&&now-entry<=15*60_000;
+function decisionIsFresh(decision:V4LiveDecisionSnapshot,now:number){
+ return Number.isSafeInteger(decision.capturedAtMs)&&decision.capturedAtMs>0&&decision.capturedAtMs<=now&&now-decision.capturedAtMs<=135*60_000;
+}
+function idleResult(now:number):V4TickResult{
+ return {status:"observing",reason:"NO_NATIVE_ENTRY_CANDIDATES",eventTs:now,candidateCount:0,orderEnabled:false};
+}
+function entryBlocked(now:number,reason:string,candidateCount=0):V4TickResult{
+ return {status:"blocked",reason,eventTs:now,candidateCount,orderEnabled:false};
+}
+async function readStrictFlatRegistry(path:string,now:number){
+ const before=await lstat(path);
+ if(!before.isFile()||before.isSymbolicLink())return;
+ const bytes=await readFile(path,"utf8"),after=await lstat(path);
+ if(before.dev!==after.dev||before.ino!==after.ino||before.size!==after.size||
+    before.mtimeMs!==after.mtimeMs||before.ctimeMs!==after.ctimeMs)return;
+ const registry=normalizePendingExposureRegistry(JSON.parse(bytes));
+ if(registry.accountScope!=="ASTER_FUTURES"||registry.updatedAt>now||registry.entries.some(row=>row.status!=="RELEASED"))return;
+ return {registry,bytes,identity:[after.dev,after.ino,after.mtimeMs,after.ctimeMs].join(":")};
+}
 export type V4OperatorExitAuthorizationInput={
  legId:string;symbol:string;positionSide:"LONG"|"SHORT";quantity:number;plannedExit?:ExitDecision;
 };
@@ -52,6 +78,11 @@ function hasV4DurableRecoveryState(doc?:V4ExecutionDocument){
  return Object.values(doc.intents).some(intent=>intent.stage!=="TERMINAL")||
   Object.values(doc.state.legs).some(leg=>leg.qty>0||leg.status==="PENDING_ENTRY"||leg.status==="OPEN")||
   Object.values(doc.protections).some(protection=>protection.phase!=="CLOSED");
+}
+function canProveFlatV4(doc:V4ExecutionDocument){
+ return !hasV4DurableRecoveryState(doc)&&!doc.state.executionReview&&
+  Object.values(doc.state.legs).every(leg=>leg.qty===0&&leg.reservationUsd===0&&leg.exitRemainingQty===0&&
+   (leg.status==="CLOSED"||leg.status==="CANCELLED"));
 }
 export function classifyV4AccountLeaseRenewalFailure(error:unknown,eventTs=Date.now()):V4TickResult|undefined{
  const reason=safeDecisionFailureReason(error);
@@ -159,19 +190,98 @@ export class V4RunnerEngine{
    catch{return {...base,researchR21:observeR21(undefined,asof)};}
  }
  async prepareFlatMarketDecision():Promise<V4PreparedDecision|undefined>{
-  const local=this.deps.store.read();
-  if(Object.values(local.intents).some(intent=>intent.stage!=="TERMINAL")||
-    Object.values(local.state.legs).some(leg=>leg.qty>0||leg.status==="PENDING_ENTRY"))return;
+  const {document,version}=this.deps.store.readVersioned();
+  if(!canProveFlatV4(document))return;
+  return this.prepareMarketDecision(version);
+ }
+ private async prepareMarketDecision(version:V4ExecutionVersion):Promise<V4PreparedDecision>{
   const preparedAtMs=this.now();
   try{
-   return {kind:"READY",preparedAtMs,decision:await this.fetchDecisionWithObservation()};
+   return {kind:"READY",preparedAtMs,version,decision:await this.fetchDecisionWithObservation()};
   }catch(error){
    return {kind:"FAILED",preparedAtMs,
     reason:safeDecisionFailureReason(error)};
   }
  }
+ private async verifyNoWorkWithoutLease(prepared:V4PreparedDecision|undefined):Promise<boolean>{
+  if(prepared?.kind!=="READY")return false;
+  const {decision}=prepared, d=this.deps,started=this.now();
+  if(decision.candidateCount!==0||decision.candidates.length||decision.errors.length||
+     decision.orderEnabled!==false||decision.realOrderEnabledV4!==0||decision.tradingMutation!==0||
+     !/^[a-f0-9]{64}$/.test(decision.sourceFingerprint)||!decisionIsFresh(decision,started)||
+     prepared.preparedAtMs>started||h2Boundary(started)!==h2Boundary(prepared.preparedAtMs))return false;
+  const {document,version}=d.store.readVersioned();
+  if(!sameVersion(prepared.version,version)||!canProveFlatV4(document)||document.state.foreign.length||
+     Object.keys(document.state.prices).length||!document.state.journal.some(event=>event.type==="ACCOUNT_MARK"))return false;
+  // This branch does not write an account mark or authorize an order. A
+  // changed wallet balance goes through the regular mark/DD update under lease.
+  try{
+   const before=await readStrictFlatRegistry(d.pendingRegistryPath,started);
+   if(!before)return false;
+   const [positions,orders,balances]=await Promise.all([
+    d.client.getPositions(),d.client.getOpenOrders(),d.client.getBalances(),
+   ]);
+   const usdt=balances.filter(row=>row.asset==="USDT");
+   if(orders.length||positions.some(row=>typeof row.positionAmt!=="string"||!row.positionAmt.trim()||
+      !Number.isFinite(Number(row.positionAmt))||Number(row.positionAmt)!==0)||
+      usdt.length!==1||Number(usdt[0].balance)!==document.state.equityUsd||
+      !Number.isFinite(Number(usdt[0].availableBalance)))return false;
+   const peers=await d.fetchPeers();
+   const now=this.now(),after=await readStrictFlatRegistry(d.pendingRegistryPath,now);
+   if(!after||before.bytes!==after.bytes||before.identity!==after.identity||now<started||now-started>30_000||
+      h2Boundary(now)!==h2Boundary(prepared.preparedAtMs)||!decisionIsFresh(decision,now))return false;
+   verifyV4NativeHypePeerStop(peers,orders);
+   const mark=buildV4AccountMark({sources:peers,venue:{capturedAt:started,equityUsd:document.state.equityUsd,positions:[]},
+    registry:after.registry,state:document.state,expectedPeerSha:document.releaseSha,now,eventId:"flat-read-only",
+    peerLineageMode:d.peerLineageMode});
+   return mark.event.type==="ACCOUNT_MARK"&&mark.event.foreign?.length===0&&
+    sameVersion(version,d.store.readVersioned().version);
+  }catch{
+   return false;
+  }
+ }
  async tick(prepared?:V4PreparedDecision):Promise<V4TickResult>{
+  prepared??=await this.prepareFlatMarketDecision();
+  if(await this.verifyNoWorkWithoutLease(prepared))return idleResult(this.now());
+  const result=await this.runWithAccountLease(prepared);
+  if(!("prepareMarketFor" in result))return result;
+  // Existing exposure is protected first. Fetch signals after releasing the
+  // lease, then re-acquire and reconcile only if there is a possible entry.
+  const deferred=await this.prepareMarketDecision(result.prepareMarketFor);
+  const unavailable=this.unavailableDecision(deferred);
+  if(unavailable)return unavailable;
+  if(deferred.kind!=="READY")throw Error("V4_DECISION_PREPARATION_INVALID");
+  const {document,version}=this.deps.store.readVersioned();
+  const now=this.now(),count=deferred.decision.candidateCount;
+  if(!sameVersion(deferred.version,version))return entryBlocked(now,"V4_ENTRY_STATE_CHANGED_REPREPARE",count);
+  if(!deferred.decision.candidates.length)return idleResult(now);
+  if(!deferred.decision.candidates.some(candidate=>entryIsFresh(candidate.eligibleEntryTs,now)&&
+     !document.state.legs[[candidate.symbol,candidate.route,candidate.effectiveSide,candidate.eligibleEntryTs].join(":")]))
+   return {status:"observing",reason:"NO_FRESH_NON_DUPLICATE_CANDIDATE",eventTs:now,candidateCount:count,orderEnabled:false};
+  const retried=await this.runWithAccountLease(deferred);
+  if("prepareMarketFor" in retried)throw Error("V4_DECISION_PREPARATION_INVALID");
+  return retried;
+ }
+ private unavailableDecision(prepared:V4PreparedDecision):V4TickResult|undefined{
+  const now=this.now();
+  if(prepared.kind==="FAILED"){
+   const failure=classifyV4MarketDataReadFailure(new Error(prepared.reason),now,this.deps.store.read());
+   return failure??{status:"observing",reason:"V4_MARKET_DATA_UNAVAILABLE:"+prepared.reason,
+    eventTs:now,candidateCount:0,orderEnabled:false};
+  }
+  const {decision}=prepared;
+  if(decision.orderEnabled!==false||decision.tradingMutation!==0||decision.realOrderEnabledV4!==0)
+   throw Error("V4_CANDIDATE_SOURCE_UNTRUSTED");
+  const reason=decision.errors.length?safeDecisionFailureReason(new Error(decision.errors.slice(0,3).join(";"))):
+   !decisionIsFresh(decision,now)?"V4_DECISION_SNAPSHOT_STALE":undefined;
+  if(reason)return {status:"observing",reason:"V4_MARKET_DATA_UNAVAILABLE:"+reason,
+   eventTs:now,candidateCount:0,orderEnabled:false};
+ }
+ private async runWithAccountLease(prepared?:V4PreparedDecision):Promise<V4LeaseResult>{
   const at=this.now();
+  // Cold replay and corruption recovery may be expensive. Finish before
+  // acquiring the shared lease, then compare the verified version inside it.
+  this.deps.store.read();
   const lease=await this.deps.accountLock.acquire("V12_V4_RUNNER");
   if(!lease)return {status:"locked",reason:"SHARED_ACCOUNT_LOCK_BUSY",eventTs:at,candidateCount:0,orderEnabled:false};
    let renewalError=false;
@@ -323,8 +433,9 @@ export class V4RunnerEngine{
    }
   }
  }
- private async refreshSignedAccountLedger(retireCompletedStops=true):Promise<boolean>{
+ private async refreshSignedAccountLedger(retireCompletedStops=true):Promise<ReconciledAccount|null>{
   const d=this.deps;
+  const baseline=d.store.readVersioned();
   let captured:number[]=[];
   const signed=async<T>(read:()=>Promise<T>):Promise<T>=>{
    const value=await read();captured.push(this.now());return value;
@@ -340,10 +451,11 @@ export class V4RunnerEngine{
   // After a crash between signed EXIT fill and STOP cancellation, retire only
   // the proven CLOSED leg's reduce-only STOP while preserving all surviving
   // same-symbol virtual legs and their independently verified STOPs.
-  const toRetire=planV4RetiredStops({state:d.store.read().state,
-   intents:d.store.read().intents,openOrders,positions});
+  if(!sameVersion(baseline.version,d.store.readVersioned().version))throw Error("V4_SIGNED_ACCOUNT_STATE_CHANGED");
+  const toRetire=planV4RetiredStops({state:baseline.document.state,
+   intents:baseline.document.intents,openOrders,positions});
   if(toRetire.length){
-   if(!retireCompletedStops)return false;
+   if(!retireCompletedStops)return null;
    for(const cid of toRetire)await d.adapter.cancel(cid);
    const refreshed=await readAccount();
    [positions,openOrders,balances,peers,registry]=refreshed;
@@ -360,6 +472,8 @@ export class V4RunnerEngine{
   const usdt=balances.find(b=>b.asset==="USDT");
   const walletUsd=Number(usdt?.balance);
   let unrealizedUsd=0;
+  if(positions.some(p=>typeof p.positionAmt!=="string"||!p.positionAmt.trim()||!Number.isFinite(Number(p.positionAmt)))||
+     openOrders.some(o=>!o.symbol||!o.clientOrderId))throw Error("V4_SIGNED_ACCOUNT_INVENTORY_INVALID");
   for(const p of positions)if(Math.abs(Number(p.positionAmt))>1e-12){
    const pnl=p.unRealizedProfit??p.unrealizedProfit;
    if(pnl===undefined||!Number.isFinite(Number(pnl)))throw Error("V4_SIGNED_UNREALIZED_PNL_REQUIRED");
@@ -375,21 +489,29 @@ export class V4RunnerEngine{
    positions:positions.map(p=>({symbol:String(p.symbol).toUpperCase(),
     quantity:Number(p.positionAmt),markPrice:Number(p.markPrice)}))};
   verifyV4NativeHypePeerStop(peers,openOrders);
-  const base=d.store.read(),accountMark=buildV4AccountMark({sources:peers,venue:mark,
+  if(!sameVersion(baseline.version,d.store.readVersioned().version))throw Error("V4_SIGNED_ACCOUNT_STATE_CHANGED");
+  const base=baseline.document,accountMark=buildV4AccountMark({sources:peers,venue:mark,
    registry,state:base.state,expectedPeerSha:base.releaseSha,now:observedAt,
    eventId:"signed-account:"+observedAt,peerLineageMode:d.peerLineageMode});
-  this.commitEvent(Object.assign(accountMark.event,{signedCapturedAt}));
-  const current=d.store.read();
+  const state=applyProductionEvent(base.state,Object.assign(accountMark.event,{signedCapturedAt}));
+  if(state!==base.state)d.store.commit(base.revision,{...base,state});
+  const current=d.store.readVersioned();
   // Each virtual leg must own exactly one signed Aster resident STOP. Merely
   // finding one symbol-level aggregate STOP misses unprotected sub-legs.
-  verifyV4ResidentStops(current.state,current.intents,openOrders);
-  return true;
+  verifyV4ResidentStops(current.document.state,current.document.intents,openOrders);
+  return {version:current.version,orders:openOrders};
  }
- private async underLease(lease:AccountLockHandle,prepared?:V4PreparedDecision):Promise<V4TickResult>{
+ private async underLease(lease:AccountLockHandle,prepared?:V4PreparedDecision):Promise<V4LeaseResult>{
   const at=this.now(), d=this.deps;
+  const startingVersion=d.store.readVersioned().version;
   const reserv=new V4SharedReservations(d.store,lease,d.pendingRegistryPath,this.now);
-  const dispatcher=new V4DurableOrderDispatcher(d.store,createV4AsterOrderGateway(d.adapter),
-   bindV4SharedDispatchGuards(reserv,d.assertAuthority));
+  const dispatcher=new V4DurableOrderDispatcher(d.store,createV4AsterOrderGateway(d.adapter),{
+   ...bindV4SharedDispatchGuards(reserv,d.assertAuthority),
+   staleEntryAt:command=>{
+    const now=this.now();
+    return entryIsFresh(command.signalTs,now)?undefined:now;
+   },
+  });
   const cycle=new V4OrderCycle(d.store,dispatcher,reserv,d.client);
   // Protection recovery runs before ordinary account/market reads. A newly
   // reconciled ENTRY fill is never allowed to reach signal processing without
@@ -402,51 +524,29 @@ export class V4RunnerEngine{
   // A partial ENTRY may have accumulated additional fills while reduction
   // reconciliation was running. Re-evaluate exact STOP quantity/trigger.
   await this.reconcileEntriesAndProtection(dispatcher,cycle);
-  await this.refreshSignedAccountLedger();
+  const beforeSignedRead=d.store.readVersioned().version;
+  const account=await this.refreshSignedAccountLedger();
+  if(!account)throw Error("V4_SIGNED_ACCOUNT_RECONCILIATION_REQUIRED");
   const exit=await this.processExitBars(dispatcher,cycle);
   if(exit)return exit;
-  const afterExit=d.store.read();
+  const {document:afterExit,version:afterExitVersion}=d.store.readVersioned();
   if(hasUnresolvedV4EntryLifecycle(afterExit))
    return {status:"blocked",reason:"V4_ENTRY_RECONCILIATION_REQUIRED",eventTs:this.now(),candidateCount:0,orderEnabled:false};
-  // Recheck the actual H2 boundary after waiting and after all signed account
-  // and protective STOP reconciliation. Never carry a pre-lock candidate across
-  // an H2 boundary or a newly nonflat/unknown V4 state.
-  const boundary=(ms:number)=>Math.floor(ms/7_200_000);
-  const stillFlat=Object.values(d.store.read().intents).every(intent=>intent.stage==="TERMINAL")&&
-   Object.values(d.store.read().state.legs).every(leg=>leg.qty<=0&&leg.status!=="PENDING_ENTRY");
-  const reusable=Boolean(prepared&&stillFlat&&prepared.preparedAtMs<=this.now()&&
-   boundary(prepared.preparedAtMs)===boundary(this.now()));
-  if(reusable&&prepared?.kind==="FAILED"){
-   const readFailure=classifyV4MarketDataReadFailure(new Error(prepared.reason),this.now());
-   if(readFailure)return readFailure;
-   return {status:"observing",reason:"V4_MARKET_DATA_UNAVAILABLE:"+prepared.reason,
-    eventTs:this.now(),candidateCount:0,orderEnabled:false};
-  }
-  let decision:V4LiveDecisionSnapshot;
-  const preparedDecision=reusable&&prepared?.kind==="READY"?prepared.decision:undefined;
-  try{
-   decision=preparedDecision??await d.fetchDecision();
-  }catch(error){
-   const readFailure=classifyV4MarketDataReadFailure(error,this.now(),d.store.read());
-   if(readFailure)return readFailure;
-   throw error;
-  }
-  if(decision.orderEnabled!==false||decision.tradingMutation!==0||
-   decision.realOrderEnabledV4!==0)
-   throw Error("V4_CANDIDATE_SOURCE_UNTRUSTED");
-  if(decision.errors.length)return {status:"observing",
-   reason:"V4_MARKET_DATA_UNAVAILABLE:"+safeDecisionFailureReason(new Error(decision.errors.slice(0,3).join(";"))),
-   eventTs:this.now(),candidateCount:0,orderEnabled:false};
-  if(this.now()-decision.capturedAtMs>135*60000||decision.capturedAtMs>this.now())
-   return {status:"observing",reason:"V4_MARKET_DATA_UNAVAILABLE:V4_DECISION_SNAPSHOT_STALE",
-    eventTs:this.now(),candidateCount:0,orderEnabled:false};
+  if(!prepared)return {prepareMarketFor:afterExitVersion};
+  const unavailable=this.unavailableDecision(prepared);
+  if(unavailable)return unavailable;
+  if(prepared.kind!=="READY")throw Error("V4_DECISION_PREPARATION_INVALID");
+  const decision=prepared.decision;
+  const now=this.now();
+  if(prepared.preparedAtMs>now||h2Boundary(prepared.preparedAtMs)!==h2Boundary(now))
+   return {status:"observing",reason:"V4_MARKET_DATA_UNAVAILABLE:V4_PREPARED_DECISION_BOUNDARY_CHANGED",
+    eventTs:now,candidateCount:decision.candidateCount,orderEnabled:false};
   if(!decision.candidates.length)
-   return {status:"observing",reason:"NO_NATIVE_ENTRY_CANDIDATES",eventTs:this.now(),candidateCount:0,orderEnabled:false};
-  if(!preparedDecision||!hasFreshV4SharedAccountLedger(d.store.read(),this.now())){
-   await reserv.assertAccountLease();
-   await this.refreshSignedAccountLedger();
-  }
-  return await this.tryCandidate(decision,dispatcher,cycle);
+   return idleResult(now);
+  if(!sameVersion(prepared.version,startingVersion)||!sameVersion(startingVersion,beforeSignedRead)||
+     !sameVersion(account.version,afterExitVersion))
+   return entryBlocked(now,"V4_ENTRY_STATE_CHANGED_REPREPARE",decision.candidateCount);
+  return await this.tryCandidate(decision,account,dispatcher,cycle);
  }
  private async processExitBars(dispatcher:V4DurableOrderDispatcher,cycle:V4OrderCycle):Promise<V4TickResult|null>{
   const d=this.deps;
@@ -539,7 +639,7 @@ export class V4RunnerEngine{
   }
   return null;
  }
- private async tryCandidate(decision:V4LiveDecisionSnapshot,dispatcher:V4DurableOrderDispatcher,
+ private async tryCandidate(decision:V4LiveDecisionSnapshot,account:ReconciledAccount,dispatcher:V4DurableOrderDispatcher,
   cycle:V4OrderCycle):Promise<V4TickResult>{
   const d=this.deps,now=this.now();
   // Existing positions are reconciled and exited before this point. These
@@ -573,9 +673,11 @@ export class V4RunnerEngine{
   const ranked=[...decision.candidates].sort((a,b)=>a.rank-b.rank||
    a.eligibleEntryTs-b.eligibleEntryTs||a.symbol.localeCompare(b.symbol));
   for(const candidate of ranked){
-   if(candidate.eligibleEntryTs>now||now-candidate.eligibleEntryTs>15*60000)continue;
+   if(!entryIsFresh(candidate.eligibleEntryTs,now))continue;
    const legId=[candidate.symbol,candidate.route,candidate.effectiveSide,candidate.eligibleEntryTs].join(":");
-   if(d.store.read().state.legs[legId])continue;
+   const observed=d.store.readVersioned();
+   if(!sameVersion(account.version,observed.version))return blocked("V4_ENTRY_STATE_CHANGED_REPREPARE");
+   if(observed.document.state.legs[legId])continue;
    const key=[candidate.symbol,candidate.route,candidate.effectiveSide,candidate.eligibleEntryTs].join("|");
    const atr14=decision.entryAtrByCandidate[key];
    if(!(atr14>0)||!Number.isFinite(atr14))throw Error("V4_ENTRY_ATR_SOURCE_MISSING:"+key);
@@ -590,17 +692,34 @@ export class V4RunnerEngine{
    // Preparing prices/protection can outlive the signed mark. Renew the
    // existing lease and read the venue once before using equity for sizing.
    // STOP retirement belongs to the normal reconciliation path.
-   if(!hasFreshV4SharedAccountLedger(d.store.read(),this.now())){
+   const beforeSizing=d.store.readVersioned();
+   if(!sameVersion(account.version,beforeSizing.version))return blocked("V4_ENTRY_STATE_CHANGED_REPREPARE");
+   if(!hasFreshV4SharedAccountLedger(beforeSizing.document,this.now())){
     await cycle.reservations.assertAccountLease();
-    if(!await this.refreshSignedAccountLedger(false))return blocked("V4_ENTRY_RECONCILIATION_REQUIRED");
+    if(!sameVersion(account.version,d.store.readVersioned().version))return blocked("V4_ENTRY_STATE_CHANGED_REPREPARE");
+    const refreshed=await this.refreshSignedAccountLedger(false);
+    if(!refreshed)return blocked("V4_ENTRY_RECONCILIATION_REQUIRED");
+    account=refreshed;
     const refreshedSafetyBlock=await checkEntrySafety();
     if(refreshedSafetyBlock)return refreshedSafetyBlock;
     if(!hasFreshV4SharedAccountLedger(d.store.read(),this.now()))
      return blocked("V4_ENTRY_ACCOUNT_LEDGER_REFRESH_REQUIRED");
    }
    const observedAtMs=this.now();
-   if(candidate.eligibleEntryTs>observedAtMs||observedAtMs-candidate.eligibleEntryTs>15*60000)continue;
-   const state=d.store.read().state;
+   if(!entryIsFresh(candidate.eligibleEntryTs,observedAtMs))continue;
+   const sizing=d.store.readVersioned();
+   if(!sameVersion(account.version,sizing.version))return blocked("V4_ENTRY_STATE_CHANGED_REPREPARE");
+   const doc=sizing.document,state=doc.state;
+   // Existing V4 resident STOPs have already been verified by ID, side and
+   // quantity. An extra order on the entry symbol or an orphan V4 order is
+   // an unresolved ownership conflict, regardless of local position count.
+   if(account.orders.some(order=>{
+    const cid=order.clientOrderId;
+    if(!cid)return true;
+    if(order.symbol!==candidate.symbol&&!cid.startsWith("v12-v4-"))return false;
+    const intent=doc.intents[cid],leg=intent&&state.legs[intent.legId];
+    return !(intent?.action==="STOP"&&leg?.qty>0&&leg.candidate.symbol===order.symbol);
+   }))return blocked("V4_ENTRY_SIGNED_ORDER_OWNERSHIP_UNRESOLVED");
    if(v4SharedReservationHeld(state))return blocked("V4_ENTRY_ADMISSION_HOLD:V4_SHARED_RESERVATION_HOLD");
    const baseInput={ts:candidate.eligibleEntryTs,
     observedAtMs,eventId:"reserve-live:"+legId,referencePrice:price,
@@ -635,9 +754,13 @@ export class V4RunnerEngine{
     symbol:candidate.symbol,positionSide:candidate.effectiveSide,
     quantity:plan.leg.requestedQty,price,signalTs:candidate.eligibleEntryTs};
    await d.assertAuthority(command);
-   if(!hasFreshV4SharedAccountLedger(d.store.read(),this.now()))
+   const final=d.store.readVersioned(),sendAt=this.now();
+   if(!entryIsFresh(candidate.eligibleEntryTs,sendAt)||!decisionIsFresh(decision,sendAt))
+    return blocked("V4_ENTRY_CANDIDATE_EXPIRED");
+   if(!sameVersion(sizing.version,final.version))return blocked("V4_ENTRY_STATE_CHANGED_REPREPARE");
+   if(!hasFreshV4SharedAccountLedger(final.document,sendAt))
     return blocked("V4_ENTRY_ACCOUNT_LEDGER_REFRESH_REQUIRED");
-   this.commitEvent(plan);
+   d.store.commit(final.document.revision,{...final.document,state:applyProductionEvent(final.document.state,plan)});
    this.commitProtection(plan.leg.id,"ENTRY_PREPARED",0);
    const cid=dispatcher.prepare(command,this.now());
    const submission=await dispatcher.submit(cid,this.now());

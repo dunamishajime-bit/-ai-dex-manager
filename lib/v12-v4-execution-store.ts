@@ -23,6 +23,7 @@ export type V4ExecutionDocument={
  schema:2;releaseSha:string;legacyReleaseShas?:string[];revision:number;state:State;intents:Record<string,V4OrderIntent>;
  protections:Record<string,V4ProtectionRecord>;
 };
+export type V4ExecutionVersion={revision:number;sha256:string};
 export function v4OrderIdentity(releaseSha:string,legId:string,action:V4OrderAction,sequence:number):string{
  if(!/^[a-f0-9]{40}$/.test(releaseSha)||!legId||!["ENTRY","EXIT","STOP","TAKE_PROFIT"].includes(action)||!Number.isInteger(sequence)||sequence<0)throw Error("INVALID_ORDER_IDENTITY");
  return "v12-v4-"+createHash("sha256").update(JSON.stringify([releaseSha,legId,action,sequence])).digest("hex").slice(0,28);
@@ -62,12 +63,14 @@ export function advanceV4Protection(doc:V4ExecutionDocument,legId:string,phase:V
 function assertRegular(path:string){
  const st=lstatSync(path);if(st.isSymbolicLink()||!st.isFile())throw Error("UNSAFE_EXECUTION_FILE");
 }
-function validate(doc:V4ExecutionDocument,sha:string){
+function validate(doc:V4ExecutionDocument,sha:string,verifiedBase?:State){
  if(doc.schema!==2||doc.releaseSha!==sha)throw Error("EXECUTION_RELEASE_MISMATCH");
  const legacy=doc.legacyReleaseShas??[];
  if(!Array.isArray(legacy)||legacy.some(x=>!/^[a-f0-9]{40}$/.test(x))||new Set(legacy).size!==legacy.length||legacy.includes(sha))throw Error("INVALID_LEGACY_RELEASE_LINEAGE");
  if(!Number.isInteger(doc.revision)||doc.revision<0||!doc.state||!doc.intents||Array.isArray(doc.intents)||!doc.protections||Array.isArray(doc.protections))throw Error("INVALID_EXECUTION_DOCUMENT");
- const replay=replayProductionJournal(doc.state.initial,doc.state.journal);
+ const replay=verifiedBase
+  ? doc.state.journal.slice(verifiedBase.journal.length).reduce(applyProductionEvent,verifiedBase)
+  : replayProductionJournal(doc.state.initial,doc.state.journal);
  if(JSON.stringify(replay)!==JSON.stringify(doc.state))throw Error("SNAPSHOT_JOURNAL_MISMATCH");
  for(const [cid,x]of Object.entries(doc.intents)){
   const currentIdentity=v4OrderIdentity(sha,x.legId,x.action,x.sequence);
@@ -81,20 +84,53 @@ function validate(doc:V4ExecutionDocument,sha:string){
     (x.phase==="STOP_CONFIRMED"&&(!(x.protectedQty>0)||!x.stopClientOrderId)))throw Error("INVALID_PERSISTED_PROTECTION");
  }
 }
+function assertHistoryPrefix(current:V4ExecutionDocument,proposed:V4ExecutionDocument){
+ if(JSON.stringify(current.legacyReleaseShas??[])!==JSON.stringify(proposed.legacyReleaseShas??[]))throw Error("LEGACY_RELEASE_LINEAGE_IMMUTABLE");
+ if(JSON.stringify(current.state.initial)!==JSON.stringify(proposed.state.initial))throw Error("INITIAL_STATE_MUTATION");
+ if(JSON.stringify(proposed.state.journal.slice(0,current.state.journal.length))!==JSON.stringify(current.state.journal))throw Error("JOURNAL_HISTORY_MUTATION");
+}
+const documentDigest=(bytes:Buffer|string)=>createHash("sha256").update(bytes).digest("hex");
 /** Local writer lock is exclusive and never forcibly cleared after a crash. */
 export class V4ExecutionStore{
+ // In-memory only. A new process or unreadable/changed on-disk document
+ // requires the full replay. Cache-owned documents never escape this store.
+ private checkpoint?:{sha256:string;doc:V4ExecutionDocument};
+ private mustReplay=false;
  constructor(readonly path:string,readonly releaseSha:string){
   if(!/^[a-f0-9]{40}$/.test(releaseSha))throw Error("INVALID_RELEASE_SHA");
  }
  read():V4ExecutionDocument{
-  assertRegular(this.path);const doc=JSON.parse(readFileSync(this.path,"utf8")) as V4ExecutionDocument;
-  validate(doc,this.releaseSha);return doc;
+  return this.readVersioned().document;
+ }
+ readVersioned():{document:V4ExecutionDocument;version:V4ExecutionVersion}{
+  try{
+   assertRegular(this.path);
+   const bytes=readFileSync(this.path);
+   const sha256=documentDigest(bytes);
+   const document=JSON.parse(bytes.toString("utf8")) as V4ExecutionDocument;
+   const prior=this.checkpoint;
+   if(this.mustReplay||sha256!==prior?.sha256){
+    validate(document,this.releaseSha);
+    if(prior&&sha256!==prior.sha256){
+     if(document.revision<=prior.doc.revision)throw Error("EXECUTION_REVISION_CONTENT_CHANGED");
+     assertHistoryPrefix(prior.doc,document);
+    }
+    this.checkpoint={sha256,doc:structuredClone(document)};
+    this.mustReplay=false;
+   }
+   return {document,version:{revision:document.revision,sha256}};
+  }catch(error){
+   // Preserve the last known prefix so retrying a corrupt replacement cannot
+   // turn it into a new trusted checkpoint.
+   this.mustReplay=true;
+   throw error;
+  }
  }
  initialize(initial:InitialState):V4ExecutionDocument{
   mkdirSync(dirname(this.path),{recursive:true});
   const guard=openSync(this.path+".writer","wx",0o600);
   try{
-   try{const existing=this.read();return existing;}catch(e:any){if(e.code!=="ENOENT")throw e;}
+   try{const existing=this.read();return existing;}catch(e:any){if(e.code!=="ENOENT"||this.checkpoint)throw e;}
    const doc:V4ExecutionDocument={schema:2,releaseSha:this.releaseSha,revision:0,state:createProductionState(initial),intents:{},protections:{}};
    this.persist(doc);return doc;
   }finally{closeSync(guard);unlinkSync(this.path+".writer");}
@@ -104,9 +140,7 @@ export class V4ExecutionStore{
   try{
    const current=this.read();
    if(current.revision!==expectedRevision||proposed.revision!==expectedRevision)throw Error("STALE_EXECUTION_REVISION");
-   if(JSON.stringify(current.legacyReleaseShas??[])!==JSON.stringify(proposed.legacyReleaseShas??[]))throw Error("LEGACY_RELEASE_LINEAGE_IMMUTABLE");
-   if(JSON.stringify(current.state.initial)!==JSON.stringify(proposed.state.initial))throw Error("INITIAL_STATE_MUTATION");
-   if(JSON.stringify(proposed.state.journal.slice(0,current.state.journal.length))!==JSON.stringify(current.state.journal))throw Error("JOURNAL_HISTORY_MUTATION");
+   assertHistoryPrefix(current,proposed);
    for(const [cid,prior]of Object.entries(current.intents)){
     const next=proposed.intents[cid];
     if(!next||next.legId!==prior.legId||next.action!==prior.action||next.sequence!==prior.sequence||next.createdAt!==prior.createdAt||JSON.stringify(next.command)!==JSON.stringify(prior.command)||next.updatedAt<prior.updatedAt||
@@ -121,17 +155,20 @@ export class V4ExecutionStore{
       !protectionTransitions[prior.phase].includes(next.phase))throw Error("PROTECTION_HISTORY_MUTATION");
    }
    const doc={...structuredClone(proposed),revision:expectedRevision+1};
-   validate(doc,this.releaseSha);this.persist(doc);return doc;
+   validate(doc,this.releaseSha,current.state);this.persist(doc);return doc;
   }finally{closeSync(guard);unlinkSync(this.path+".writer");}
  }
  private persist(doc:V4ExecutionDocument){
   const temp=this.path+"."+randomUUID()+".tmp";
+  const bytes=JSON.stringify(doc)+"\n";
   const fd=openSync(temp,"wx",0o600);
-  try{writeFileSync(fd,JSON.stringify(doc)+"\n","utf8");fsyncSync(fd);}finally{closeSync(fd);}
+  try{writeFileSync(fd,bytes,"utf8");fsyncSync(fd);}finally{closeSync(fd);}
   renameSync(temp,this.path);
   if(process.platform!=="win32"){
    const directory=openSync(dirname(this.path),"r");
    try{fsyncSync(directory);}finally{closeSync(directory);}
   }
+  this.checkpoint={sha256:documentDigest(bytes),doc:structuredClone(doc)};
+  this.mustReplay=false;
  }
 }
