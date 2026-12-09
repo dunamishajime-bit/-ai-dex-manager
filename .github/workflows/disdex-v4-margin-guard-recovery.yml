@@ -1,0 +1,103 @@
+name: DisDex stopped V4 Margin Guard recovery
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/disdex-v4-margin-guard-recovery.yml'
+  workflow_dispatch:
+    inputs:
+      candidate_sha:
+        description: Exact Candidate-CI commit with the immutable V4 recovery plan
+        required: true
+      ci_run_id:
+        description: Successful Owner Goal Candidate CI for the pinned Root control release
+        required: true
+      proof_id:
+        description: Identifier of the fresh isolated TIME37 evidence for the pinned V4 release
+        required: true
+      mode:
+        description: Read-only Root preflight or approved V4-only cutover
+        type: choice
+        options: [preflight-active, execute-active]
+        default: preflight-active
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('disdex-v4-margin-recovery-{0}', github.event.pull_request.number) || 'disdex-unified-production' }}
+  cancel-in-progress: false
+
+env:
+  V4_CONTROL_SHA: 27fbfaa7b029b2891cf76e584d15c4cecbf86c7f
+  V4_RUNTIME_SHA: feb2a1de035ec3f504049398876c28ccef6136f4
+
+jobs:
+  contract:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.V4_CONTROL_SHA }}
+          persist-credentials: false
+      - name: Verify exact active predecessor, rollback, and executor bytes
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$V4_CONTROL_SHA"
+          python3 -B -m unittest discover -s tests -p 'test_disdex_v4_budget_repair_live.py'
+          python3 -B -m unittest discover -s scripts/ops/deploy -p 'test_disdex_aster_capacity_*.py'
+  companion:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.V4_RUNTIME_SHA }}
+          persist-credentials: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Exercise the V4 and HYPE protection paths with the lock changes
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$V4_RUNTIME_SHA"
+          node --import tsx --test \
+            tests/hype-h48-native-stop8-coordinator.test.ts \
+            tests/stable4-hype-priority-exit-contract.test.ts \
+            tests/v12-v4-lock-minimal-critical-section.test.ts \
+            tests/v12-v4-resident-stop-owners.test.ts \
+            tests/v12-v4-flat-lineage-migration.test.ts
+  cutover:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'dunamishajime-bit/-ai-dex-manager' &&
+      github.ref == 'refs/heads/master' &&
+      github.actor == 'dunamishajime-bit'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    environment:
+      name: disdex-production
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.V4_CONTROL_SHA }}
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ inputs.candidate_sha }}
+          path: owner-plan-candidate
+          persist-credentials: false
+      - name: Run the exact V4-only Root transaction
+        env:
+          V4_REPAIR_CANDIDATE: ${{ inputs.candidate_sha }}
+          V4_REPAIR_CI: ${{ inputs.ci_run_id }}
+          V4_REPAIR_RUNTIME_CI: '48302880204'
+          V4_REPAIR_PROOF: ${{ inputs.proof_id }}
+          V4_REPAIR_MODE: ${{ inputs.mode }}
+          GITHUB_TOKEN: ${{ github.token }}
+          DISDEX_OWNER_BRIDGE: ${{ secrets.DISDEX_HP_APPROVAL_BRIDGE_SECRET }}
+          DISDEX_VPS_HOST: ${{ secrets.DISDEX_VPS_SSH_HOST }}
+          DISDEX_VPS_KEY: ${{ secrets.DISDEX_VPS_ROOT_PRIVATE_KEY }}
+          DISDEX_VPS_KNOWN_HOSTS: ${{ secrets.DISDEX_VPS_KNOWN_HOSTS }}
+          DISDEX_VPS_PORT: ${{ vars.DISDEX_VPS_SSH_PORT }}
+        run: python3 -B scripts/ops/deploy/disdex_v4_budget_repair_action.py
