@@ -51,7 +51,8 @@ export function reconcileRetiredStop(
 
 async function main() {
     const mode = process.argv[2];
-    requireValue((mode === "preflight" || mode === "apply") && process.getuid?.() === 1000, "AAVE_RECONCILE_INVOCATION");
+    requireValue((mode === "preflight" || mode === "apply" || mode === "resume")
+        && process.getuid?.() === 1000, "AAVE_RECONCILE_INVOCATION");
     requireValue(process.env.DISDEX_ASTER_GLOBAL_RATE_BUDGET_PATH === ROOT + "/shared/aster-rate-budget.json", "AAVE_RECONCILE_RATE_BUDGET");
     const { AsterV3Client } = await import(RELEASE + "/lib/aster-v3-client.ts");
     const { FileAccountOrderLock } = await import(RELEASE + "/lib/disdex-account-order-lock.ts");
@@ -63,17 +64,22 @@ async function main() {
     try {
         const store = new V4ExecutionStore(STORE, SHA);
         const doc: V4ExecutionDocument = store.read();
-        requireValue(digest(readFileSync(STORE)) === BEFORE && digest(readFileSync(HOLD)) === HOLD_DIGEST
-            && doc.revision === 18568 && doc.state.legs[LEG]?.candidate.symbol === SYMBOL
-            && doc.state.legs[LEG]?.status === "OPEN" && doc.state.legs[LEG]?.qty === 0.4
-            && !doc.state.executionReview && doc.protections[LEG]?.phase === "STOP_CONFIRMED",
+        const backup = STORE + ".pre-aave-owner-close-" + CLOSE_AT + ".bak";
+        const stateDigest = digest(readFileSync(STORE));
+        const baseline: V4ExecutionDocument = mode === "resume" ? JSON.parse(readFileSync(backup, "utf8")) : doc;
+        requireValue(digest(readFileSync(mode === "resume" ? backup : STORE)) === BEFORE
+            && digest(readFileSync(HOLD)) === HOLD_DIGEST && baseline.revision === 18568
+            && baseline.state.legs[LEG]?.candidate.symbol === SYMBOL
+            && baseline.state.legs[LEG]?.status === "OPEN" && baseline.state.legs[LEG]?.qty === 0.4
+            && !baseline.state.executionReview && baseline.protections[LEG]?.phase === "STOP_CONFIRMED",
         "AAVE_RECONCILE_SOURCE_STATE_CHANGED");
-        const stopId = doc.protections[LEG].stopClientOrderId;
-        requireValue(stopId && doc.intents[stopId]?.stage === "TERMINAL", "AAVE_RECONCILE_STOP_NOT_TERMINAL");
+        const stopId = baseline.protections[LEG].stopClientOrderId;
+        requireValue(stopId && baseline.intents[stopId]?.stage === "TERMINAL", "AAVE_RECONCILE_STOP_NOT_TERMINAL");
         const pending = JSON.parse(readFileSync(PENDING, "utf8"));
         requireValue(pending?.schema === "disdex-pending-exposure/v1" && pending.accountScope === "ASTER_FUTURES"
             && Number.isSafeInteger(pending.updatedAt) && pending.updatedAt <= Date.now()
-            && pending.updatedAt >= CLOSE_AT && pending.entries.every((entry: { status: string }) => entry.status === "RELEASED"),
+            && pending.updatedAt >= CLOSE_AT && (mode !== "resume" || Date.now() - pending.updatedAt <= 900_000)
+            && pending.entries.every((entry: { status: string }) => entry.status === "RELEASED"),
         "AAVE_RECONCILE_PENDING_NOT_FLAT");
         const client = new AsterV3Client({
             baseUrl: process.env.ASTER_FUTURES_BASE_URL,
@@ -108,25 +114,37 @@ async function main() {
             && Number(close.commission) === 0.0147888 && Number(close.realizedPnl) === -0.72
             && stop.status === "EXPIRED" && funding.length === 0, "AAVE_RECONCILE_SIGNED_HISTORY_CHANGED");
         const observedAt = Date.now();
-        const next = reconcileRetiredStop(doc, stopId, { positions, openOrders, stop, trades, funding, pendingCount: 0, observedAt }, reconcileV4ExternalFlatClose);
+        const next = reconcileRetiredStop(baseline, stopId, { positions, openOrders, stop, trades, funding, pendingCount: 0, observedAt }, reconcileV4ExternalFlatClose);
         requireValue(next.state.legs[LEG]?.status === "CLOSED" && next.state.legs[LEG]?.qty === 0
             && Math.abs(next.state.legs[LEG].realizedUsd + 0.72) < 1e-10
             && Math.abs(next.state.legs[LEG].feesUsd - 0.0292896) < 1e-10
             && next.protections[LEG]?.phase === "CLOSED" && next.intents[stopId].stage === "TERMINAL",
         "AAVE_RECONCILE_CLOSED_STATE_MISMATCH");
         await lease.renew();
-        requireValue(digest(readFileSync(STORE)) === BEFORE && digest(readFileSync(HOLD)) === HOLD_DIGEST,
+        requireValue(digest(readFileSync(STORE)) === stateDigest && digest(readFileSync(HOLD)) === HOLD_DIGEST,
             "AAVE_RECONCILE_COMMIT_RACE");
         if (mode === "apply") {
-            const backup = STORE + ".pre-aave-owner-close-" + CLOSE_AT + ".bak";
             copyFileSync(STORE, backup, constants.COPYFILE_EXCL);
             chmodSync(backup, 0o600);
             requireValue(lstatSync(backup).isFile() && digest(readFileSync(backup)) === BEFORE, "AAVE_RECONCILE_BACKUP_MISMATCH");
             const committed: V4ExecutionDocument = store.commit(doc.revision, next);
             requireValue(committed.revision === 18569 && store.read().state.legs[LEG]?.status === "CLOSED", "AAVE_RECONCILE_READBACK");
         }
+        if (mode === "resume") {
+            const closingEvent = doc.state.journal.at(-1);
+            requireValue(doc.revision === 18569 && !doc.state.executionReview && doc.state.foreign.length === 0
+                && Object.values(doc.state.legs).every(leg => leg.status === "CLOSED" || leg.status === "CANCELLED")
+                && Object.values(doc.intents).every(intent => intent.stage === "TERMINAL")
+                && doc.protections[LEG]?.phase === "CLOSED" && doc.protections[LEG].protectedQty === 0
+                && closingEvent?.type === "EXIT_FILL" && closingEvent.actualFillTs === CLOSE_AT
+                && closingEvent.eventId === "venue-exit:" + SYMBOL + ":" + String(close.id)
+                && doc.state.legs[LEG].realizedUsd === next.state.legs[LEG].realizedUsd
+                && doc.state.legs[LEG].feesUsd === next.state.legs[LEG].feesUsd,
+            "AAVE_RECONCILE_RESUME_LEDGER_NOT_ATTESTED");
+        }
         console.log(JSON.stringify({
-            status: mode === "apply" ? "V4_AAVE_OWNER_CLOSE_RECONCILED" : "V4_AAVE_OWNER_CLOSE_PREFLIGHT_PASS",
+            status: { apply: "V4_AAVE_OWNER_CLOSE_RECONCILED", preflight: "V4_AAVE_OWNER_CLOSE_PREFLIGHT_PASS",
+                resume: "V4_AAVE_OWNER_CLOSE_RESUME_READY" }[mode],
             settlementSource: "MANUAL_ASTER_CLOSE", applied: mode === "apply", sourceSha: SHA, quantity: 0.4,
             fillTime: CLOSE_AT, fillPrice: 92.430, realizedBeforeFees: -0.72, positions: 0, openOrders: 0,
             residentStop: "EXPIRED", ordersSent: 0, cancelsSent: 0, positionChangesSent: 0,

@@ -9,9 +9,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Preview or commit the exact already-filled manual AAVE close
+        description: Preview or record the filled close, or resume the unchanged V4 service after reconciliation
         type: choice
-        options: [preflight, apply]
+        options: [preflight, apply, resume]
         required: true
 
 permissions:
@@ -56,7 +56,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           [[ "$HOST" == professional-dismanager.net && "${PORT:-22}" =~ ^[0-9]{1,5}$ && -n "$KEY" && -n "$HOST_KEYS" ]]
-          [[ "$GITHUB_RUN_ID" =~ ^[0-9]+$ && "$MODE" =~ ^(preflight|apply)$ && "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          [[ "$GITHUB_RUN_ID" =~ ^[0-9]+$ && "$MODE" =~ ^(preflight|apply|resume)$ && "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
           umask 077
           work=$(mktemp -d "$RUNNER_TEMP/v4-aave-close.XXXXXXXX")
           trap 'rm -f -- "$work/key" "$work/hosts"' EXIT

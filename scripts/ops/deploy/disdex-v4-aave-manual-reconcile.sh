@@ -4,7 +4,7 @@ fail() { printf '%s\n' "AAVE_RECONCILE_BLOCKED:$1" >&2; exit 1; }
 stage=$1
 mode=$2
 digest=$3
-[[ $(id -u) == 0 && "$stage" =~ ^/var/lib/disdex/unified-deploy/v4-aave-close/[0-9]+$ && "$mode" =~ ^(preflight|apply)$ && "$digest" =~ ^[a-f0-9]{64}$ ]] || fail INVALID_ARGUMENTS
+[[ $(id -u) == 0 && "$stage" =~ ^/var/lib/disdex/unified-deploy/v4-aave-close/[0-9]+$ && "$mode" =~ ^(preflight|apply|resume)$ && "$digest" =~ ^[a-f0-9]{64}$ ]] || fail INVALID_ARGUMENTS
 [[ -d "$stage" && ! -L "$stage" && $(stat -c "%u:%g:%a" "$stage") == 0:0:755 ]] || fail UNTRUSTED_STAGE
 tool="$stage/disdex-v4-aave-manual-reconcile.ts"
 [[ -f "$tool" && ! -L "$tool" && $(stat -c "%u:%g:%a" "$tool") == 0:0:444 ]] || fail UNTRUSTED_TOOL
@@ -44,3 +44,21 @@ cd "$release"
 runuser -u deploy --preserve-environment -- /usr/bin/node "$release/node_modules/tsx/dist/cli.mjs" "$tool" "$mode"
 [[ $(sha256sum "$boot" "$hold" "$permit") == "$baseline" &&
    $(systemctl show "$unit" -p MainPID --value) == 0 ]] || fail POST_MUTATION_SNAPSHOT
+if [[ "$mode" == resume ]]; then
+    python3 - "$source" "$permit" <<'PY'
+import datetime, json, sys, time
+from pathlib import Path
+sha, permit = sys.argv[1:]
+evidence = json.loads(Path("/etc/disdex/v12-v4-evidence/refresh-commit.json").read_bytes())
+grant = json.loads(Path(permit).read_bytes())
+now = time.time()
+captured = datetime.datetime.fromisoformat(evidence["capturedAt"].replace("Z", "+00:00")).timestamp()
+assert evidence["sha"] == sha and evidence["scope"] == "V4_EVIDENCE_REFRESH_ONLY"
+assert 0 <= now - captured <= 900 and grant["ordersEnabled"] is True and grant["expiresAt"] > now * 1000
+PY
+    systemctl start "$unit"
+    systemctl is-active --quiet "$unit"
+    [[ $(systemctl show "$unit" -p MainPID --value) =~ ^[1-9][0-9]*$ &&
+       $(sha256sum "$boot" "$hold" "$permit") == "$baseline" ]] || fail V4_RESUME_READBACK
+    echo V4_AAVE_OWNER_CLOSE_SERVICE_RESUMED
+fi
