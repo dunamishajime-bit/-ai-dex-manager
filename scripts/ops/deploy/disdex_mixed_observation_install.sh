@@ -26,8 +26,20 @@ health=/var/lib/disdex/runner-health/private
 hold=/var/lib/disdex/shared/kill-switch.json
 pins=/etc/disdex/runner-pins.json
 trading=/home/deploy/disdex-trading/current
-[[ ! -e "$watchdog_dropin" && ! -L "$watchdog_dropin" && ! -e "$audit_dropin" && ! -L "$audit_dropin" ]]
-systemctl show "$watchdog" -p ExecStart --value | grep -Fq '/disdex-runner-watchdog-current.mjs'
+boot=/var/lib/disdex/unified-deploy/stable4-pinned-boot-restore/plan.json
+[[ ! -L "$watchdog_dropin" && ! -L "$audit_dropin" ]]
+watchdog_start=$(systemctl show "$watchdog" -p ExecStart --value)
+if [[ -e "$watchdog_dropin" || -e "$audit_dropin" ]]; then
+    [[ -f "$watchdog_dropin" && -f "$audit_dropin" ]]
+    [[ $(stat -c '%u:%a' "$watchdog_dropin") == 0:644 && $(stat -c '%u:%a' "$audit_dropin") == 0:644 ]]
+    prior=$(grep -Eo '/etc/disdex/mixed-observation/[0-9a-f]{40}/observe\.py' "$watchdog_dropin")
+    [[ -n "$prior" && -f "$prior" && ! -L "$prior" && $(stat -c '%u:%a' "$prior") == 0:444 ]]
+    grep -Fq "$prior --publish" <<< "$watchdog_start"
+    grep -Fq "$prior" "$audit_dropin"
+    systemctl show "$audit" -p ExecStartPost --value | grep -Fq "$prior"
+else
+    grep -Fq '/disdex-runner-watchdog-current.mjs' <<< "$watchdog_start"
+fi
 systemctl is-active --quiet "$watchdog_timer"
 systemctl is-active --quiet "$audit_timer"
 [[ $(stat -c '%u:%a' "$health") == 0:700 ]]
@@ -51,11 +63,21 @@ PY
 
 hold_before=$(sha256sum "$hold")
 pins_before=$(sha256sum "$pins")
+boot_before=$(sha256sum "$boot")
 trading_before=$(readlink -f "$trading")
+if [[ -n ${prior:-} ]]; then
+    install -m 0600 "$watchdog_dropin" "$stage/watchdog.before"
+    install -m 0600 "$audit_dropin" "$stage/audit.before"
+fi
 rollback() {
     local rc=$?
     trap - ERR
-    rm -f -- "$watchdog_dropin" "$audit_dropin"
+    if [[ -n ${prior:-} ]]; then
+        install -m 0644 "$stage/watchdog.before" "$watchdog_dropin"
+        install -m 0644 "$stage/audit.before" "$audit_dropin"
+    else
+        rm -f -- "$watchdog_dropin" "$audit_dropin"
+    fi
     systemctl daemon-reload
     echo MIXED_OBSERVATION_CONFIG_ROLLED_BACK >&2
     exit "$rc"
@@ -103,7 +125,7 @@ for section in ("runners", "guards"):
 assert all(v == 0 for v in after["tradingEffects"].values())
 print(f"MIXED_OBSERVATION_SERVICES_VERIFIED runners=7 guards=2 alerts={after['alertCount']}")
 PY
-[[ $(sha256sum "$hold") == "$hold_before" && $(sha256sum "$pins") == "$pins_before" ]]
+[[ $(sha256sum "$hold") == "$hold_before" && $(sha256sum "$pins") == "$pins_before" && $(sha256sum "$boot") == "$boot_before" ]]
 [[ $(readlink -f "$trading") == "$trading_before" ]]
 trap - ERR
 echo "MIXED_OBSERVATION_DEPLOYED source=$source_sha"

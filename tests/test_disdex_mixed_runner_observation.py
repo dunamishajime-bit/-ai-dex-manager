@@ -1,4 +1,6 @@
+import hashlib
 import importlib.util
+import json
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -58,15 +60,55 @@ class MixedRunnerObservationTests(unittest.TestCase):
         self.assertIs(snapshot["runners"]["V12_V4"]["runnerReportsNewOrdersAllowed"], False)
         self.assertIs(snapshot["globalHold"]["active"], True)
 
-    def test_native_hype_requires_separate_exact_permit(self):
+    def test_native_hype_requires_the_boot_plan_and_separate_exact_permit(self):
         canonical = {"sha": "a" * 40}
+        native_sha = "b" * 40
+        hold = b'{"active":true,"scope":"GLOBAL"}'
+        hold_sha = hashlib.sha256(hold).hexdigest()
         permit = {"schema": "disdex-h48-stop8-scoped-order-permit/v2",
-                  "approvedSha": observation.HYPE_SHA, "scope": observation.HYPE}
-        with patch.object(observation, "trusted_json", return_value=permit):
-            self.assertEqual(observation.hype_pin(canonical)["sha"], observation.HYPE_SHA)
-        with patch.object(observation, "trusted_json", return_value={**permit, "approvedSha": canonical["sha"]}):
+                  "approvedSha": native_sha, "scope": observation.HYPE,
+                  "policy": "H48_R4_RESIDENT_STOP8", "killSwitchSha256": hold_sha}
+        raw = json.dumps(permit).encode()
+        path = observation.ETC / "stable4/h48-stop8" / f"{native_sha}.order-enable.json"
+        plan = {"schema": "disdex-pinned-boot-restore/v1", "holdSha256": hold_sha,
+                "runners": [{"scope": observation.HYPE, "sha": native_sha,
+                             "unit": f"disdex-hype-long@{native_sha}.service",
+                             "artifacts": [[str(path), hashlib.sha256(raw).hexdigest()]]}]}
+        with (patch.object(observation, "trusted_json", return_value=plan),
+              patch.object(observation, "trusted_bytes", return_value=raw),
+              patch.object(Path, "read_bytes", return_value=hold)):
+            self.assertEqual(observation.hype_pin(canonical)["sha"], native_sha)
+        with (patch.object(observation, "trusted_json", return_value=plan),
+              patch.object(observation, "trusted_bytes", return_value=b" " + raw),
+              patch.object(Path, "read_bytes", return_value=hold)):
             with self.assertRaisesRegex(ValueError, "HYPE_NATIVE_PIN_UNVERIFIED"):
                 observation.hype_pin(canonical)
+
+    def test_each_preorder_guard_reports_format_time_version_and_runtime_path(self):
+        now = 600_000
+        env = {observation.MARGIN_STATE_DIR: str(observation.LEGACY_MARGIN_DIR),
+               observation.MARGIN_PREORDER_ENABLED: "true"}
+        document = {"schemaVersion": 1, "strategyId": "DISDEX_V96_V52_SHARED_MARGIN_GUARD",
+                    "mode": "live", "ordersAllowed": True, "stage": "HEALTHY",
+                    "checkedAt": now - 20, "pollIntervalMs": 300_000}
+        raw = json.dumps(document).encode()
+        with patch.object(observation, "trusted_bytes", return_value=raw) as reader:
+            result = observation.observe_preorder_margin("PENGU_V8", env, now)
+            self.assertEqual(result["status"], "CURRENT")
+            self.assertEqual(result["ageMs"], 20)
+            reader.assert_called_once_with(observation.LEGACY_MARGIN_DIR / "guard-live.json", (0, 1000))
+        for payload, status in [
+            (raw + bytes([92, 110]), "GUARD_JSON_INVALID"),
+            (json.dumps({**document, "schemaVersion": 2}).encode(), "GUARD_SCHEMA_OR_IDENTITY_MISMATCH"),
+            (json.dumps({**document, "checkedAt": 1}).encode(), "GUARD_STALE"),
+            (json.dumps({**document, "checkedAt": now + 1}).encode(), "GUARD_TIME_INVALID"),
+            (json.dumps({**document, "ordersAllowed": False}).encode(), "GUARD_RESTRICTS_ENTRY"),
+        ]:
+            with self.subTest(status=status), patch.object(observation, "trusted_bytes", return_value=payload):
+                self.assertEqual(observation.observe_preorder_margin("PENGU_V8", env, now)["status"], status)
+        self.assertEqual(observation.observe_preorder_margin("V52", {
+            **env, observation.MARGIN_STATE_FILE: str(observation.SHARED_MARGIN_DIR / "guard-live.json"),
+        }, now)["status"], "GUARD_PATH_MISMATCH")
 
 
 if __name__ == "__main__":
