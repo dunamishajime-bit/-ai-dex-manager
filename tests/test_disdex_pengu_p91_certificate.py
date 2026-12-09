@@ -1,5 +1,6 @@
 import importlib
 import json
+import os
 from pathlib import Path
 import sys
 import types
@@ -34,6 +35,25 @@ class PenguP91CertificateTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "P91_CERTIFICATE_SOURCE_LIST_INCOMPLETE"):
                 issuer.verify_plan({**plan, "sourceSha256": {}}, ROOT)
             read.assert_not_called()
+
+    def test_protected_action_reads_pinned_plan_from_its_checkout(self):
+        candidate = "a" * 40
+        environment = {
+            "GITHUB_REPOSITORY": action.REPO, "GITHUB_REF": "refs/heads/master",
+            "GITHUB_ACTOR": "dunamishajime-bit", "GITHUB_EVENT_NAME": "workflow_dispatch",
+            "GITHUB_RUN_ID": "456", "GITHUB_TOKEN": "fixture",
+            "P91_CONTROL_SHA": candidate, "P91_CONTROL_CI": "123",
+            "P91_MODE": "preflight", "P91_VPS_HOST": action.HOST,
+        }
+        with (
+            patch.dict(os.environ, environment, clear=True),
+            patch.object(action.Path, "cwd", return_value=ROOT),
+            patch.object(action.subprocess, "check_output", return_value=candidate),
+            patch.object(action, "verify_runtime_ci", side_effect=RuntimeError("offline CI boundary")) as ci,
+        ):
+            with self.assertRaisesRegex(RuntimeError, "offline CI boundary"):
+                action.main()
+        ci.assert_called_once_with("fixture", "123", candidate)
 
     def test_safety_ci_must_test_exact_runtime_and_the_dedicated_job(self):
         run = {"head_sha": issuer.SOURCE, "status": "completed", "conclusion": "success",

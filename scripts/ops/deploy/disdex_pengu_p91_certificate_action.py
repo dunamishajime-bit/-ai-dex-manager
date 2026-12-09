@@ -36,8 +36,9 @@ def main():
     mode = check(env.get("P91_MODE"), r"preflight|publish", "P91_MODE_INVALID")
     require(subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip() == candidate
             and env.get("P91_VPS_HOST") == HOST, "P91_CONTROL_OR_HOST_MISMATCH")
-    plan_path = Path("docs/implementation/pengu-p91-certificate/plan.json")
-    charter_path = Path("docs/implementation/goal-campaigns") / (BUNDLE_GOAL + ".json")
+    checkout = Path.cwd()
+    plan_path = checkout / "docs/implementation/pengu-p91-certificate/plan.json"
+    charter_path = checkout / "docs/implementation/goal-campaigns" / (BUNDLE_GOAL + ".json")
     raw, charter_raw = read_regular(plan_path), read_regular(charter_path)
     plan, campaign = json.loads(raw), json.loads(charter_raw)
     plan_hash, campaign_hash = hash_bytes(raw), hash_bytes(charter_raw)
@@ -55,7 +56,7 @@ def main():
     files = [plan_path]
     for name, digest in plan["executorsSha256"].items():
         require(re.fullmatch(r"disdex_[a-z0-9_]+\.py", name) is not None, "P91_EXECUTOR_NAME_INVALID")
-        path = Path("scripts/ops/deploy") / name
+        path = checkout / "scripts/ops/deploy" / name
         require(hash_bytes(read_regular(path)) == digest, "P91_EXECUTOR_HASH_CHANGED")
         files.append(path)
 
