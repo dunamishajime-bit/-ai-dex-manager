@@ -46,6 +46,7 @@ jobs:
           raw = Path('docs/implementation/hype-native-guard-cutover/plan.json').read_bytes()
           plan = json.loads(raw)
           validate_plan(plan)
+          assert plan['scope'] == 'HYPE_TREND_LONG' and plan['ordersEnabled'] is True
           for name, digest in plan['executorsSha256'].items():
               assert re.fullmatch(r'disdex_[a-z0-9_]+\.py', name)
               assert hashlib.sha256((Path('scripts/ops/deploy') / name).read_bytes()).hexdigest() == digest, name
