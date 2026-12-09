@@ -6,6 +6,9 @@ on:
       - '.github/workflows/disdex-v4-xrp-unsent-reconcile.yml'
   workflow_dispatch:
     inputs:
+      candidate_sha:
+        description: Exact Candidate-CI commit containing the signed XRP evidence plan
+        required: true
       ci_run_id:
         description: Successful Owner Goal Candidate CI for the pinned reconciliation plan
         required: true
@@ -30,7 +33,7 @@ jobs:
         with:
           ref: ${{ env.V4_XRP_CONTROL_SHA }}
           persist-credentials: false
-      - name: Test the exact XRP reconciliation scope and executor digests
+      - name: Test the pinned XRP reconciliation scope and executor digests
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$V4_XRP_CONTROL_SHA"
@@ -60,12 +63,12 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ env.V4_XRP_CONTROL_SHA }}
+          ref: ${{ inputs.candidate_sha }}
           path: owner-plan-candidate
           persist-credentials: false
       - name: Prove venue absence and reconcile the single local XRP reservation without orders
         env:
-          V4_REPAIR_CANDIDATE: ${{ env.V4_XRP_CONTROL_SHA }}
+          V4_REPAIR_CANDIDATE: ${{ inputs.candidate_sha }}
           V4_REPAIR_MODE: reconcile-v4-xrp-unsent
           V4_REPAIR_CI: ${{ inputs.ci_run_id }}
           V4_REPAIR_RUNTIME_CI: '48213836846'
