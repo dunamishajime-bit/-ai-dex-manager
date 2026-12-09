@@ -16,10 +16,13 @@ export function bindV4IsolatedMonitor(input:{
   const release = `/home/deploy/disdex-trading/releases/${next}`;
   const running = (input.oldState ?? "active") === "active" && active.length === 2
     && active.includes(oldUnit) && pidPattern.test(oldPid) && pid !== oldPid;
-  const stoppedBudgetPredecessor = current === "63e4c01df16e127647a73c8f11e20a4729bfd39c"
-    && next === "5cfbf0fbc28879b6d53b8c3b51e5d8b8276bda0f" && active.length === 1
+  const approvedStoppedPair = (current === "63e4c01df16e127647a73c8f11e20a4729bfd39c"
+    && next === "5cfbf0fbc28879b6d53b8c3b51e5d8b8276bda0f")
+    || (current === "4c0da1a0705660d43028fbeb7575b1e9564dae6f"
+    && next === "feb2a1de035ec3f504049398876c28ccef6136f4");
+  const stopped = approvedStoppedPair && active.length === 1
     && oldPid === "0" && input.oldState === "failed" && input.oldResult === "exit-code" && input.oldExitStatus === "2";
-  if (!active.includes(unit) || !pidPattern.test(pid) || !(running || stoppedBudgetPredecessor)) fail("ISOLATED_PROCESS_SET");
+  if (!active.includes(unit) || !pidPattern.test(pid) || !(running || stopped)) fail("ISOLATED_PROCESS_SET");
   if (cmdline.length !== 5 || cmdline[0] !== "/usr/bin/node" || cmdline[1] !== "--import"
       || cmdline[2] !== release+"/node_modules/tsx/dist/loader.mjs"
       || cmdline[3] !== "scripts/v12-v4-monitor-only-runner.ts" || cmdline[4] !== "--daemon"
