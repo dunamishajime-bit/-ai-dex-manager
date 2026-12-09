@@ -257,6 +257,16 @@ export function assertH48JournalTransition(before:H48ExecutionJournal,after:H48E
   fail("TRANSITION_NOT_PERMITTED");
 }
 
+export function reconcileH48UnsentEntry(s:H48ExecutionJournal, venue:H48SignedVenueSnapshot, now:number):H48ExecutionJournal {
+  const current = validateH48ExecutionJournal(s, s.sourceSha);
+  const pending = current.pending;
+  if (current.mode !== "ENTRY_PENDING" || pending?.phase !== "ENTRY" || pending.stage !== "SUBMITTED"
+      || venue.observedAt < (pending.submittedAt ?? 0) || signedSnapshot(venue, now).length > 0) {
+    return fail("UNSENT_ENTRY_SIGNED_FLAT_REQUIRED");
+  }
+  return next(current, { mode: "FLAT", pending: null, position: null });
+}
+
 export function reconcileH48Attempt(s:H48ExecutionJournal,input:{
   result:DirectTradeResult;venue:H48SignedVenueSnapshot;now:number;
 }):H48ExecutionJournal{
