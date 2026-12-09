@@ -6,12 +6,18 @@ import disdex_runner_scoped_order_enable as gate
 
 
 class RunnerCohort:
-    def __init__(self, previous, successor):
-        self.before = {row["scope"]: row for row in previous["runners"]}
-        self.after = {row["scope"]: row for row in successor["runners"]}
+    def __init__(self, previous, successor, *, scopes=None):
+        before = {row["scope"]: row for row in previous["runners"]}
+        after = {row["scope"]: row for row in successor["runners"]}
+        selected = frozenset(boot.TAGS if scopes is None else scopes)
         gate.require(len(previous["runners"]) == len(successor["runners"]) == len(boot.TAGS)
-                     and self.before.keys() == self.after.keys() == boot.TAGS.keys(),
+                     and before.keys() == after.keys() == boot.TAGS.keys()
+                     and selected and selected <= before.keys(),
                      "CAPACITY_COHORT_SCOPE_MISMATCH")
+        gate.require(all(after[scope] == before[scope] for scope in before.keys() - selected),
+                     "CAPACITY_COHORT_UNRELATED_PEER_CHANGED")
+        self.before = {scope: row for scope, row in before.items() if scope in selected}
+        self.after = {scope: row for scope, row in after.items() if scope in selected}
         self.patterns = []
         for scope, prior in self.before.items():
             target = self.after[scope]
@@ -23,7 +29,7 @@ class RunnerCohort:
             gate.require(prior["sha"] != target["sha"] and target["unit"].split("@", 1)[0] == stem,
                          "CAPACITY_COHORT_TRANSITION_INVALID:" + scope)
             self.patterns.append(stem + "@*.service")
-        gate.require(len(set(self.patterns)) == len(boot.TAGS), "CAPACITY_COHORT_UNIT_DUPLICATE")
+        gate.require(len(set(self.patterns)) == len(selected), "CAPACITY_COHORT_UNIT_DUPLICATE")
 
     def _active(self):
         status = boot.sysctl("list-units", "--plain", "--no-legend",

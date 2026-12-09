@@ -100,12 +100,16 @@ def rebase_unit_file(path, raw, before, after):
     return destination, raw.replace(current.encode("ascii"), target.encode("ascii"))
 
 
-def render_hype_cache(source, plan):
+def render_hype_cache(source, plan, *, canonical_margin_guard=False):
     baseline = h48_native_dropin(source, plan)
     assignments = f"DISDEX_ASTER_SHARED_CLOSED_BARS=true DISDEX_ASTER_SHARED_CLOSED_BARS_DIR={CACHE}"
     tag = b"ExecStart=/usr/bin/env "
     gate.require(baseline.count(tag) == 1, "CAPACITY_HYPE_COMMAND_INVALID")
-    return baseline.replace(tag, tag + assignments.encode("ascii") + b" ") + f"ReadWritePaths={CACHE}\n".encode("ascii")
+    writable = [CACHE]
+    if canonical_margin_guard:
+        assignments += " " + " ".join(gate.CANONICAL_MARGIN_GUARD_ENV)
+        writable.append(gate.CANONICAL_MARGIN_GUARD_DIR)
+    return baseline.replace(tag, tag + assignments.encode("ascii") + b" ") + f"ReadWritePaths={' '.join(writable)}\n".encode("ascii")
 
 
 def render_v4_cache(source):
@@ -159,7 +163,7 @@ def build_next_pins(previous_raw, current, targets):
     return gate.canonical(pins)
 
 
-def render_unit_layout(inputs, current, bundle, hype_plan):
+def render_unit_layout(inputs, current, bundle, hype_plan, *, canonical_margin_guard=False):
     old_rows = {row["scope"]: row for row in current["runners"]}
     targets = {row["runner"]: (row["sourceSha"], row["unitTemplate"].format(sha=row["sourceSha"]))
                for row in bundle["runners"]}
@@ -190,12 +194,13 @@ def render_unit_layout(inputs, current, bundle, hype_plan):
             gate.require(installed.read_bytes() == h48_native_dropin(source, hype_plan),
                          "CAPACITY_HYPE_NATIVE_DROPIN_CHANGED")
             preserved[installed] = gate.sha256(installed.read_bytes())
-            rendered[dropin / HYPE_CACHE] = render_hype_cache(source, hype_plan)
+            rendered[dropin / HYPE_CACHE] = render_hype_cache(
+                source, hype_plan, canonical_margin_guard=canonical_margin_guard)
         else:
             paths = gate._permit_locations(scope, source)
             rendered[dropin / FINAL] = gate.build_dropin(unit=target, runner=scope, source_sha=source,
                 overlay_source=paths["overlay_source"], base_target=paths["common"], env_file=paths["env"],
-                confirmed_bars_cache=True, staging=True)
+                confirmed_bars_cache=True, staging=True, canonical_margin_guard=canonical_margin_guard)
         if scope == "V12_V4":
             release = gate.RELEASE_ROOT / source
             broker_src = release / "ops/systemd/disdex-v4-rate-budget-broker@.service"

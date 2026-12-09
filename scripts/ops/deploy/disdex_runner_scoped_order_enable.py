@@ -48,6 +48,11 @@ V4_HOLD_PATH_ENV = (
 )
 PERMIT_ROOT = Path("/etc/disdex/runner-order-enable")
 ASTER_CONFIRMED_CACHE = "/var/lib/disdex/shared/aster-confirmed-klines-v1"
+CANONICAL_MARGIN_GUARD_DIR = "/var/lib/disdex/shared/margin-risk"
+CANONICAL_MARGIN_GUARD_ENV = (
+    f"DISDEX_V96_V52_MARGIN_GUARD_STATE_DIR={CANONICAL_MARGIN_GUARD_DIR}",
+    f"DISDEX_V96_V52_MARGIN_GUARD_STATE_FILE={CANONICAL_MARGIN_GUARD_DIR}/guard-live.json",
+)
 RELEASE_ROOT = Path("/home/deploy/disdex-trading/releases")
 COMMON_MODULE = "lib/disdex-shared-kill-switch.ts"
 RUNNER_PERMIT_MODULE_NAME = "runner-order-permit.ts"
@@ -771,7 +776,7 @@ def _normalize_bundle_v52_bridge_metadata(release: Path) -> None:
 def _live_runtime_contract(*, runner: str, source_sha: str, unit: str,
                            v52_bridge_sha256: str | None = None,
                            gross_environment: dict[str, str] | None = None,
-                           confirmed_bars_cache: bool = False) -> tuple[list[str], str]:
+                           confirmed_bars_cache: bool = False, canonical_margin_guard: bool = False) -> tuple[list[str], str]:
     """Return the SHA-pinned LIVE environment and entrypoint for one Runner.
 
     The monitor cutover installs a later systemd drop-in whose ``ExecStart``
@@ -806,6 +811,8 @@ def _live_runtime_contract(*, runner: str, source_sha: str, unit: str,
         "Environment=TOTAL_GROSS_CAP=4.25",
         "Environment=DISDEX_SHARED_CRYPTO_MAX_DAILY_LOSS_PCT=7.5",
     ]
+    if canonical_margin_guard:
+        shared.extend(f"Environment={assignment}" for assignment in CANONICAL_MARGIN_GUARD_ENV)
     if runner == "V12_V4":
         env = shared + [
             # Preserve the monitor's verified shared budget + candidate broker.
@@ -947,18 +954,22 @@ def _live_runtime_contract(*, runner: str, source_sha: str, unit: str,
 def build_dropin(*, unit: str, runner: str, source_sha: str,
                  overlay_source: Path, base_target: Path, env_file: Path,
                  gross_environment: dict[str, str] | None = None,
-                 confirmed_bars_cache: bool = False, staging: bool = False) -> bytes:
+                 confirmed_bars_cache: bool = False, staging: bool = False,
+                 canonical_margin_guard: bool = False) -> bytes:
     require(unit.endswith(".service"), "UNIT_INVALID")
     bridge_sha256 = (_verified_v52_bridge_sha256(RELEASE_ROOT / source_sha, allow_bundle_gid_normalization=staging)
                      if runner == "V52" else None)
     env_lines, command = _live_runtime_contract(
         runner=runner, source_sha=source_sha, unit=unit, v52_bridge_sha256=bridge_sha256,
         gross_environment=gross_environment, confirmed_bars_cache=confirmed_bars_cache,
+        canonical_margin_guard=canonical_margin_guard,
     )
     state_wiring = ("ReadWritePaths=/var/lib/disdex/pengu-dual-ls-v2\n"
                     if runner == "PENGU_V8" else "")
     if confirmed_bars_cache:
         state_wiring += f"ReadWritePaths={ASTER_CONFIRMED_CACHE}\n"
+    if canonical_margin_guard:
+        state_wiring += f"ReadWritePaths={CANONICAL_MARGIN_GUARD_DIR}\n"
     v96_wiring = (
         f"BindReadOnlyPaths={overlay_source.parent / Path(V96_RISK_MODULE).name}:"
         f"{RELEASE_ROOT / source_sha / V96_RISK_MODULE}\n"

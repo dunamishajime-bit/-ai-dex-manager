@@ -75,18 +75,24 @@ def expected_authorities(scope, source, bundle_digest):
     return paths
 
 
-def build_successor_boot_plan(previous, targets, unit_files, authorities, bundle_digest):
-    """Use reviewed digests only. The Root verifier later checks the effective paths and bytes."""
+def build_successor_boot_plan(previous, targets, unit_files, authorities, bundle_digest, *, scoped=False):
+    """Use reviewed digests only, preserving exact artifact lists for peers outside a signed scoped swap."""
     active_rows = previous["runners"]
     scopes = set(gate.RUNNER_SPECS) | {HYPE}
+    changed = targets.keys()
     gate.require(previous.get("schema") == "disdex-pinned-boot-restore/v1"
                  and len(active_rows) == len(scopes)
-                 and {row["scope"] for row in active_rows} == scopes == targets.keys() == authorities.keys(),
+                 and {row["scope"] for row in active_rows} == scopes
+                 and changed == authorities.keys() and changed
+                 and (changed <= scopes if scoped else changed == scopes),
                  "CAPACITY_BOOT_SCOPE_MISMATCH")
     rows = []
     used = set()
     for old in active_rows:
         scope = old["scope"]
+        if scope not in changed:
+            rows.append(old)
+            continue
         source, unit = targets[scope]
         gate.require(gate.SHA_RE.fullmatch(source) and source != old["sha"]
                      and old["unit"].endswith("@" + old["sha"] + ".service")
@@ -108,6 +114,6 @@ def build_successor_boot_plan(previous, targets, unit_files, authorities, bundle
                          for digest in artifacts.values()), "CAPACITY_BOOT_DIGEST_INVALID:" + scope)
         rows.append({"scope": scope, "sha": source, "unit": unit, "pin": [source, unit],
                      "artifacts": [[path.as_posix(), digest] for path, digest in sorted(artifacts.items())]})
-    v4_broker = SYSTEMD / ("disdex-v4-rate-budget-broker@" + targets[V4][0] + ".service")
-    gate.require(unit_files.keys() - used <= {v4_broker}, "CAPACITY_BOOT_UNIT_FILE_UNBOUND")
+    dependencies = {SYSTEMD / ("disdex-v4-rate-budget-broker@" + targets[V4][0] + ".service")} if V4 in changed else set()
+    gate.require(unit_files.keys() - used <= dependencies, "CAPACITY_BOOT_UNIT_FILE_UNBOUND")
     return {**previous, "runners": rows}

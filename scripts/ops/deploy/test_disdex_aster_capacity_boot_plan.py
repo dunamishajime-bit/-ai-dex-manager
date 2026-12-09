@@ -63,6 +63,21 @@ class BootPlanTests(unittest.TestCase):
         active_hype = next(row for row in next_plan["runners"] if row["scope"] == "HYPE_TREND_LONG")
         self.assertEqual(active_hype["pin"][0], active_hype["sha"])
 
+    def test_scoped_successor_keeps_unselected_peer_rows_and_authority_unchanged(self):
+        scope = "V52"
+        _, name = self.units[scope]
+        files = {path: checksum for path, checksum in self.unit_files.items()
+                 if path.name == name or path.parent.name == name + ".d"}
+        result = successor.build_successor_boot_plan(
+            OLD, {scope: self.units[scope]}, files, {scope: self.artifacts[scope]},
+            self.bundle_hash, scoped=True,
+        )
+        old = {row["scope"]: row for row in OLD["runners"]}
+        current = {row["scope"]: row for row in result["runners"]}
+        self.assertEqual(current[scope]["unit"], name)
+        self.assertEqual({k: v for k, v in current.items() if k != scope},
+                         {k: v for k, v in old.items() if k != scope})
+
     def test_hype_requires_its_own_stop8_authority(self):
         self.artifacts["HYPE_TREND_LONG"] = self.artifacts["V12_V4"]
         with self.assertRaisesRegex(ValueError, "CAPACITY_BOOT_AUTHORITY_SCOPE_MISMATCH:HYPE_TREND_LONG"):

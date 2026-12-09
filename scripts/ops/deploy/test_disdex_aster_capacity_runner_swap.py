@@ -1,4 +1,6 @@
 from contextlib import contextmanager
+import json
+from pathlib import Path
 import unittest
 from unittest.mock import Mock
 
@@ -43,6 +45,17 @@ class RunnerSwapTests(unittest.TestCase):
             prepare=self.prepare, verify_cycles=self.audit, publish=self.commit,
             restore=self.restore, rollback_allowed=self.safe_to_revert,
         )
+
+    def test_scoped_swap_refuses_to_change_an_unrelated_runner(self):
+        before = json.loads(Path(__file__).with_name("stable4-pinned-restart-20261208.json").read_bytes())
+        scope = "V52"
+        after = {"runners": [{**row, "sha": "b" * 40, "unit": row["unit"].replace(row["sha"], "b" * 40)}
+                             if row["scope"] == scope else dict(row) for row in before["runners"]]}
+        cohort = swap.RunnerCohort(before, after, scopes=[scope])
+        self.assertEqual(set(cohort.before), {scope})
+        next(row for row in after["runners"] if row["scope"] != scope)["unrelated"] = True
+        with self.assertRaisesRegex(ValueError, "CAPACITY_COHORT_UNRELATED_PEER_CHANGED"):
+            swap.RunnerCohort(before, after, scopes=[scope])
 
     def test_exclusive_stop_start_and_commit(self):
         self.assertEqual(self.execute()["status"], "CAPACITY_JOINT_AUTHORITY_COMMITTED")
