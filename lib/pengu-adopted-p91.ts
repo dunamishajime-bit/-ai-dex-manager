@@ -1,8 +1,9 @@
-/** Adopted P91 entry bridge. It selects only shadow candidates and never mutates orders. */
+/** Adopted P91 candidate selection; this module never authorizes or executes orders. */
 import {H, M5, p91, type P91Input} from "./stable4-research-decision-observation";
 import type {PenguDualLsV2Signal} from "./pengu-dual-ls-v2";
+import {isVerifiedPenguP91ExitEvidence,type VerifiedPenguP91ExitEvidence} from "./pengu-p91-exit-certificate";
 export const P91_POLICY = Object.freeze({route: "P91_BINANCE_H1_ASTER_CLOSED_M5", symbol: "PENGUUSDT", gross: .75, maxAgeMs: 15 * 60_000, confirmationMs: M5, orderAuthority: false as const});
-export function selectAdoptedP91Candidate(base: PenguDualLsV2Signal, input: P91Input | undefined, asof: number, hasPosition: boolean, mode: "SHADOW" | "LIVE"): PenguDualLsV2Signal {
+export function selectAdoptedP91Candidate(base: PenguDualLsV2Signal, input: P91Input | undefined, asof: number, hasPosition: boolean, mode: "SHADOW" | "LIVE", proof?: VerifiedPenguP91ExitEvidence, proofNow = asof): PenguDualLsV2Signal {
   if (hasPosition || base.exit || base.updatedPosition) return base;
   const legacyShort = base.entryVersion === "SHORT_V20" || base.side === -1;
   const blocked = (reason: string): PenguDualLsV2Signal => ({ ...base, side: 0, targetGross: 0, entryTs: undefined, entryVersion: undefined, reason });
@@ -13,14 +14,14 @@ export function selectAdoptedP91Candidate(base: PenguDualLsV2Signal, input: P91I
   if (base.side === 1) return base;
   if (base.diagnostics.cooldownBlocked) return blocked("P91_COOLDOWN");
   if (!base.features || base.features.referenceTs !== input!.signalTs - H || base.referenceTs !== input!.signalTs - H) return blocked("P91_ASTER_NATIVE_EXIT_SEED_UNVERIFIED");
-  if (mode !== "SHADOW") return blocked("P91_EXACT_SOURCE_EXIT_CERT_REQUIRED");
+  if (mode === "LIVE" && !isVerifiedPenguP91ExitEvidence(proof, proofNow)) return blocked("P91_EXACT_SOURCE_EXIT_CERT_REQUIRED");
   return {
     ...base,
     side: -1,
     targetGross: decision.gross,
     entryTs: input!.signalTs + M5,
     entryVersion: "SHORT_V20",
-    reason: "P91_BINANCE_H1_ASTER_CLOSED_M5_SHADOW_CANDIDATE",
+    reason: mode === "LIVE" ? "P91_BINANCE_H1_ASTER_CLOSED_M5_CERTIFIED_CANDIDATE" : "P91_BINANCE_H1_ASTER_CLOSED_M5_SHADOW_CANDIDATE",
     diagnostics: { ...base.diagnostics, shortEligible: true, edgeTriggered: true },
   };
 }
