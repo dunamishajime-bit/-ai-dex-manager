@@ -259,3 +259,54 @@ test("open formal position short-circuits baseline snapshot clocks and refreshes
     assert.equal(stateStore.saved?.lastDecision?.reason, "BASELINE_OPEN_OR_PENDING");
     assert.equal(stateStore.saved?.lastDecision?.decisionTs, now);
 });
+
+test("an unavailable volume denominator holds entries and keeps owned exit processing", async (t) => {
+    const { mkdtemp, readFile, rm } = await import("node:fs/promises");
+    const root = await mkdtemp(join(process.cwd(), ".idle-volume-regression-"));
+    t.after(() => rm(root, { recursive: true, force: true }));
+    const HOUR = 3_600_000;
+    const decisionTs = Math.floor(now / HOUR) * HOUR;
+    const rows = (quoteVolume: number) => Array.from({ length: 80 }, (_, i) => ({
+        ts: decisionTs - (80 - i) * HOUR, open: 100, high: 101, low: 98, close: 100, quoteVolume,
+    }));
+    let exitChecks = 0;
+    let submitted = 0;
+    const details = join(root, "decision-details.json");
+    const { instance, stateStore } = runner({
+        marketData: {
+            async load() {
+                return { decisionTs, btc: rows(100), symbols: { TAOUSDT: rows(0), JUPUSDT: rows(100) }, residualSymbols: {} };
+            },
+        },
+        executor: {
+            async getAccountSnapshot() { return { walletBalance: 100 }; },
+            async getPositions() { return [{
+                symbol: "JUPUSDT", quantity: -1, positionSide: "BOTH",
+            }]; },
+            async getOpenOrders() { return ["stop-fixture", "tp-fixture"].map(clientOrderId => ({
+                symbol: "JUPUSDT", clientOrderId, quantity: 1, status: "NEW", reduceOnly: true,
+            })); },
+            async getMarketQuote() { exitChecks++; return { updatedAt: now, bidPrice: 98, askPrice: 100 }; },
+            async executeMarket() { submitted++; throw new Error("test fixture must not submit"); },
+        },
+        runtime: { runtimeSha: SHA, mode: "SHADOW", enabled: true, decisionDetailsPath: details,
+            pendingExposurePath: join(root, "pending.json") },
+        lock: { async acquire() { return { async release() {} }; } },
+    });
+    const state = emptyIdleState(SHA, now);
+    state.positions = [{
+        symbol: "JUPUSDT", route: "IDLE_JUP_RELATIVE_SHORT", side: "SHORT",
+        signalTs: decisionTs - HOUR, entryTs: decisionTs, exitTs: now + HOUR,
+        entryPrice: 100, quantity: 1, holdHours: 12, gross: 0.5,
+        stopPrice: 115, takeProfitPrice: 80, stopClientOrderId: "stop-fixture",
+        takeProfitClientOrderId: "tp-fixture", protectionVerified: true,
+    }];
+    await stateStore.save(state);
+    const result = await instance.tick();
+    assert.deepEqual([result.status, result.message], ["held", "IDLE_MARKET_VOLUME_UNAVAILABLE:TAOUSDT"]);
+    assert.equal(exitChecks, 1, "existing position still passes ownership and exit inspection");
+    assert.equal(submitted, 0);
+    assert.equal(stateStore.saved?.manualReview, null);
+    assert.equal(stateStore.saved?.positions[0].stopClientOrderId, "stop-fixture");
+    assert.deepEqual(JSON.parse(await readFile(details, "utf8")).volumeUnavailableSymbols, ["TAOUSDT"]);
+});

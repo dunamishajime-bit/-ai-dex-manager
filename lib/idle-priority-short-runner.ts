@@ -743,7 +743,17 @@ export class IdlePriorityShortRunner {
                     !state.pending&&!state.manualReview&&state.positions.length===0))
                     .then(market=>market??this.dependencies.marketData.load()),
             ]);
-            const diagnosticSymbols = (Object.keys(market.symbols) as IdlePrioritySymbol[]).map((symbol) => {
+            const volumeUnavailableSymbols = new Set<string>();
+            const observeVolumeFeatures = <T>(symbol: string, observe: () => T): T[] => {
+                try {
+                    return [observe()];
+                } catch (error) {
+                    if (!(error instanceof Error) || error.message !== "IDLE_VOLUME_MEDIAN_INVALID") throw error;
+                    volumeUnavailableSymbols.add(symbol);
+                    return [];
+                }
+            };
+            const diagnosticSymbols = (Object.keys(market.symbols) as IdlePrioritySymbol[]).flatMap(symbol => observeVolumeFeatures(symbol, () => {
                 const features = computeIdlePriorityFeatures(market.decisionTs, market.symbols[symbol], market.btc);
                 const generic = evaluateIdleGenericCandidate(features);
                 const routeDecision = evaluateIdlePriorityShort(symbol, features, generic);
@@ -758,8 +768,8 @@ export class IdlePriorityShortRunner {
                     cooldownAllowed,
                     lastLifecycleTs,
                 };
-            });
-            const diagnosticResidual = (Object.keys(market.residualSymbols) as Array<keyof typeof market.residualSymbols>).map((symbol) => {
+            }));
+            const diagnosticResidual = (Object.keys(market.residualSymbols) as Array<keyof typeof market.residualSymbols>).flatMap(symbol => observeVolumeFeatures(symbol, () => {
                 const decision = evaluateIdleResidualLong(symbol, market.decisionTs, market.residualSymbols[symbol], market.btc);
                 return {
                     symbol,
@@ -767,7 +777,7 @@ export class IdlePriorityShortRunner {
                     features: decision.features,
                     decision: { accepted: decision.accepted, side: decision.side, reason: decision.reason, holdHours: decision.holdHours, priority: decision.priority },
                 };
-            });
+            }));
             await writeIdleDecisionDetails(this.dependencies.runtime.decisionDetailsPath, {
                 schema: IDLE_DECISION_DETAILS_SCHEMA,
                 runtimeSha: this.dependencies.runtime.runtimeSha,
@@ -775,6 +785,7 @@ export class IdlePriorityShortRunner {
                 updatedAt: this.now(),
                 symbols: diagnosticSymbols,
                 residual: diagnosticResidual,
+                volumeUnavailableSymbols: [...volumeUnavailableSymbols].sort(),
                 finalReason: state.lastDecision?.reason,
             });
             // The six-hour hypothetical ledger is independent of real account
@@ -895,6 +906,12 @@ export class IdlePriorityShortRunner {
                 const exitReason = legacyAdverseExit ? "RENDER_LEGACY_NEGATIVE1_WATCH2H_MFE_LT_025" : trailExit ? "PROFIT_TRAIL_3_GIVEBACK_1P5" : quote.askPrice >= owned.stopPrice ? "HARD_STOP" : quote.bidPrice <= owned.takeProfitPrice ? "TAKE_PROFIT" : this.now() >= owned.exitTs ? "FIXED_HOLD_EXIT" : undefined;
                 if (exitReason && this.dependencies.runtime.mode === "LIVE") return await this.exitPosition(state, owned, actual, lock, exitReason);
                 if (exitReason) return { status: "shadow", message: `IDLE_SHADOW_EXIT:${owned.symbol}:${exitReason}`, symbol: owned.symbol, ordersSent: 0, cancelsSent: 0, positionChangesSent: 0 };
+            }
+            if (volumeUnavailableSymbols.size) {
+                const message = "IDLE_MARKET_VOLUME_UNAVAILABLE:" + [...volumeUnavailableSymbols].sort().join(",");
+                state.lastDecision = { decisionTs: market.decisionTs, accepted: false, reason: message };
+                await this.dependencies.stateStore.save(state);
+                return { status: "held", message, ordersSent: 0, cancelsSent: 0, positionChangesSent: 0 };
             }
             // LIVE cooldown is consumed by a filled SHORT entry, never by a
             // generic candidate or a route/risk/capacity rejection.
