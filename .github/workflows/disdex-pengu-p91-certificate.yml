@@ -1,0 +1,77 @@
+name: DisDex PENGU P91 exact-source certificate
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/disdex-pengu-p91-certificate.yml'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Read-only preflight or certificate-only publication
+        required: true
+        type: choice
+        options: [preflight, publish]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('disdex-p91-certificate-{0}', github.event.pull_request.number) || 'disdex-unified-production' }}
+  cancel-in-progress: false
+
+env:
+  CONTROL_SHA: ba50a238e54b757bc8f14b25f37cefc342a10caf
+
+jobs:
+  contract:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.CONTROL_SHA }}
+          persist-credentials: false
+      - name: Verify P91 exact source and certificate-only scope
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CONTROL_SHA"
+          python3 -B -m unittest discover -s tests -p 'test_disdex_pengu_p91_certificate.py' -v
+          python3 - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          path = Path("docs/implementation/pengu-p91-certificate/plan.json")
+          raw = path.read_bytes()
+          plan = json.loads(raw)
+          assert plan["ordersEnabled"] is False
+          for name, digest in plan["executorsSha256"].items():
+              assert Path(name).name == name
+              assert hashlib.sha256((Path("scripts/ops/deploy") / name).read_bytes()).hexdigest() == digest, name
+          campaign = json.loads(Path("docs/implementation/goal-campaigns/5b5c4f17-c6ea-4d3d-9c66-69c4986b6a89.json").read_bytes())
+          assert campaign["ordersEnabled"] is False and campaign["executionPlanSha256"] == hashlib.sha256(raw).hexdigest()
+          PY
+  certificate:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'dunamishajime-bit/-ai-dex-manager' &&
+      github.ref == 'refs/heads/master' && github.actor == 'dunamishajime-bit'
+    environment: disdex-production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.CONTROL_SHA }}
+          persist-credentials: false
+      - name: Verify or publish only the reviewed P91 protection certificate
+        env:
+          P91_CONTROL_SHA: ${{ env.CONTROL_SHA }}
+          P91_CONTROL_CI: '48333360671'
+          P91_MODE: ${{ inputs.mode }}
+          GITHUB_TOKEN: ${{ github.token }}
+          P91_OWNER_BRIDGE: ${{ secrets.DISDEX_HP_APPROVAL_BRIDGE_SECRET }}
+          P91_VPS_HOST: ${{ secrets.DISDEX_VPS_SSH_HOST }}
+          P91_VPS_KEY: ${{ secrets.DISDEX_VPS_ROOT_PRIVATE_KEY }}
+          P91_VPS_KNOWN_HOSTS: ${{ secrets.DISDEX_VPS_KNOWN_HOSTS }}
+          P91_VPS_PORT: ${{ vars.DISDEX_VPS_SSH_PORT }}
+        run: python3 -B scripts/ops/deploy/disdex_pengu_p91_certificate_action.py
