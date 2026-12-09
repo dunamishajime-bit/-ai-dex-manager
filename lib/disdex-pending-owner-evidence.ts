@@ -1,6 +1,6 @@
 import {constants} from 'node:fs';
 import {execFile} from 'node:child_process';
-import {lstat,open,readFile,readlink} from 'node:fs/promises';
+import {lstat,open,readFile,readlink,realpath} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {dirname} from 'node:path';
 import {promisify} from 'node:util';
@@ -57,20 +57,55 @@ export function pendingV4OwnerProofs(
  });
 }
 
-async function observeV4Runtime(sha:string):Promise<V4Runtime>{
+type RuntimeProcess={pid:number;parentPid:number;directory:string;uid:number;command:string;group:string;executable:string};
+export function pendingV4WorkerPid(input:{unit:string;cwd:string;uid:number;main:RuntimeProcess;worker?:RuntimeProcess;tsxDist?:string}):number {
+ const {unit,cwd,uid,main,worker,tsxDist}=input;
+ const fail=():never=>{throw Error('PENDING_OWNER_V4_RUNTIME_UNVERIFIED');};
+ const checked=(p:RuntimeProcess)=>p.directory===cwd&&p.uid===uid&&p.executable==='/usr/bin/node'&&
+  p.group.trim().split('\n').some(line=>line.endsWith('/'+unit));
+ const command=(args:string[])=>args.join('\0')+'\0';
+ const script='scripts/v12-v4-production-runner.ts';
+ if(!checked(main))return fail();
+ if(main.command===command(['/usr/bin/node','--import',cwd+'/node_modules/tsx/dist/loader.mjs',cwd+'/'+script,'--daemon']))
+  return worker&&worker.pid!==main.pid?fail():main.pid;
+ if(!worker||!tsxDist||!checked(worker)||worker.parentPid!==main.pid||worker.group!==main.group||
+    main.command!==command(['node',cwd+'/node_modules/.bin/tsx',script,'--daemon'])||
+    worker.command!==command(['/usr/bin/node','--require',tsxDist+'/preflight.cjs',
+      '--import',new URL(tsxDist+'/loader.mjs','file:///').href,script,'--daemon']))return fail();
+ return worker.pid;
+}
+
+async function runtimeProcess(pid:number):Promise<RuntimeProcess>{
+ const proc='/proc/'+pid;
+ const [directory,command,identity,status,group,executable]=await Promise.all([
+  readlink(proc+'/cwd'),readFile(proc+'/cmdline','utf8'),lstat(proc),readFile(proc+'/status','utf8'),
+  readFile(proc+'/cgroup','utf8'),readlink(proc+'/exe'),
+ ]);
+ return {pid,parentPid:Number(/^PPid:\s+(\d+)$/m.exec(status)?.[1]),directory,uid:identity.uid,command,group,executable};
+}
+
+async function observeV4Runtime(sha:string,heartbeatPid:unknown):Promise<V4Runtime>{
  const unit=`disdex-v12-v4@${sha}.service`,cwd=`/home/deploy/disdex-trading/releases/${sha}`;
  const {stdout}=await exec('/usr/bin/systemctl',['show',unit,'--no-pager',
   '--property=Id,ActiveState,SubState,MainPID,WorkingDirectory,ExecStart'],{timeout:5000});
- const {mainPid:pid}=parseV4SystemdShow(stdout,unit,Date.now());
- const proc=`/proc/${pid}`;
- const [dir,command,identity,mark]=await Promise.all([readlink(proc+'/cwd'),readFile(proc+'/cmdline','utf8'),
-  lstat(proc),lstat(cwd+'/.disdex-release-sha')]);
- const expected=['/usr/bin/node','--import',cwd+'/node_modules/tsx/dist/loader.mjs',
-  cwd+'/scripts/v12-v4-production-runner.ts','--daemon'];
- if(dir!==cwd||identity.uid!==process.getuid?.()||!mark.isFile()||mark.isSymbolicLink()||
-   mark.uid!==0||(mark.mode&0o222)!==0||command!==expected.join('\0')+'\0')
+ const {mainPid}=parseV4SystemdShow(stdout,unit,Date.now());
+ const [main,mark]=await Promise.all([runtimeProcess(mainPid),lstat(cwd+'/.disdex-release-sha')]);
+ const uid=process.getuid?.();
+ if(uid===undefined||!mark.isFile()||mark.isSymbolicLink()||mark.uid!==0||(mark.mode&0o222)!==0||
+    typeof heartbeatPid!=='number'||!Number.isSafeInteger(heartbeatPid)||heartbeatPid<1)
   throw Error('PENDING_OWNER_V4_RUNTIME_UNVERIFIED');
- return {unit,pid,cwd};
+ let worker,tsxDist;
+ if(heartbeatPid!==mainPid){
+  const cli=await realpath(cwd+'/node_modules/.bin/tsx');
+  if(!/^\/home\/deploy\/disdex-trading\/releases\/[a-f0-9]{40}\/node_modules\/tsx\/dist\/cli\.mjs$/.test(cli))
+   throw Error('PENDING_OWNER_V4_RUNTIME_UNVERIFIED');
+  tsxDist=dirname(cli);
+  const files=await Promise.all([cli,tsxDist+'/preflight.cjs',tsxDist+'/loader.mjs'].map(path=>lstat(path)));
+  if(files.some(file=>!file.isFile()||file.uid!==0||(file.mode&0o022)!==0))
+   throw Error('PENDING_OWNER_V4_RUNTIME_UNVERIFIED');
+  worker=await runtimeProcess(heartbeatPid);
+ }
+ return {unit,pid:pendingV4WorkerPid({unit,cwd,uid,main,worker,tsxDist}),cwd};
 }
 
 export function validatePendingPinMetadata(input:{uid:number;mode:number;regular:boolean;symlink:boolean;
@@ -118,7 +153,7 @@ export async function collectPendingOwnerEvidence(positions:Row[],orders:Row[],r
    records.V4_MARKER.raw??'',now,manifest.pins.V12);
  let v4Runtime:V4Runtime|undefined;
  if(v4Proofs.length===0&&orders.some(order=>/^v12-v4-[a-f0-9]{28}$/.test(order.clientOrderId??''))){
-  const runtime=await observeV4Runtime(manifest.pins.V12);
+  const runtime=await observeV4Runtime(manifest.pins.V12,records.V4_RUNNER_HEARTBEAT.value?.mainPid);
   v4Proofs=pendingV4OwnerProofs(orders,records.V4_LEDGER.value,records.V4_RUNNER_HEARTBEAT.value,
    records.V4_MARKER.raw??'',Date.now(),manifest.pins.V12,runtime);
   if(v4Proofs.length>0)v4Runtime=runtime;
@@ -139,7 +174,7 @@ export async function collectPendingOwnerEvidence(positions:Row[],orders:Row[],r
   const current=await canonicalManifest();
   if(hash(current.raw)!==hash(manifest.raw))throw Error('PENDING_OWNER_PIN_CHANGED_DURING_PROOF');
   if(v4Runtime){
-   const observed=await observeV4Runtime(manifest.pins.V12);
+   const observed=await observeV4Runtime(manifest.pins.V12,records.V4_RUNNER_HEARTBEAT.value?.mainPid);
    if(observed.pid!==v4Runtime.pid)throw Error('PENDING_OWNER_V4_RUNTIME_CHANGED_DURING_PROOF');
   }
   for(const key of required){
