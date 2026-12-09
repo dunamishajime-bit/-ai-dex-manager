@@ -28,7 +28,7 @@ import { evaluateIdleResidualLong } from "./idle-residual-long-signal";
 import { applyIdleProfitTrailBar, type ConfirmedFiveMinuteBar } from "./disdex-exit-overlay-contract";
 import { startLegacyRenderAdverse, advanceLegacyRenderAdverse, RENDER_M5_MS } from "./render-highwr-and-legacy-stop";
 import { RENDER_INDEPENDENT_ROUTE, RENDER_ENTRY_POLICY, type ClosedM5 } from "./render-highwr-and-legacy-stop";
-import { loadRenderShadow, saveRenderShadow, advanceRenderShadow, type RenderShadowDecision } from "./render-independent-six-hour-journal";
+import { readRenderShadowForObservation, saveRenderShadow, advanceRenderShadow, type RenderShadowDecision } from "./render-independent-six-hour-journal";
 import {isIndependentRenderRoute, independentRenderOrderId, independentRenderProtectionPlan, independentRenderExitAt} from "./render-independent-execution-contract";
 import {assertRenderLegacyAdverseCert} from "./render-legacy-adverse-cert";
 
@@ -783,7 +783,10 @@ export class IdlePriorityShortRunner {
             let renderShadowDecision: RenderShadowDecision | undefined;
             if (this.dependencies.marketData.loadRenderIndependentM5) {
                 try {
-                    const journal = await loadRenderShadow(this.dependencies.runtime.renderShadowPath, this.dependencies.runtime.runtimeSha);
+                    const {state:journal,path:shadowPath} = await readRenderShadowForObservation(
+                        this.dependencies.runtime.renderShadowPath, this.dependencies.runtime.runtimeSha,
+                        this.dependencies.runtime.renderIndependentLiveAuthorized,
+                    );
                     if (journal.lastDecisionTs !== market.decisionTs || this.dependencies.runtime.renderIndependentLiveAuthorized) {
                     const source = await this.dependencies.marketData.loadRenderIndependentM5(market.decisionTs);
                     const oldSignal = diagnosticSymbols.find(row => row.symbol === "RENDERUSDT");
@@ -798,7 +801,7 @@ export class IdlePriorityShortRunner {
                         cooldownUntil:Number(state.lastAcceptedBySymbol.RENDERUSDT||0)+RENDER_ENTRY_POLICY.newIndependentCooldownHours*3_600_000,
                         requireShadowQuality:false
                     });
-                    await saveRenderShadow(this.dependencies.runtime.renderShadowPath,result.state);
+                    await saveRenderShadow(shadowPath,result.state);
                     renderShadowDecision=result.decision;
                     this.log.info("RENDER_INDEPENDENT_FORWARD_SHADOW",{
                         decisionTs:renderShadowDecision.decisionTs,
