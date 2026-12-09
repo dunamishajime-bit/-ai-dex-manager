@@ -67,7 +67,7 @@ class Q102GuardCutoverTest(unittest.TestCase):
         rendered = {cutover.unit_plan.SYSTEMD / new_unit: b"reviewed unit"}
         hold = {"action": "HOLD_PROTECTED", "scope": "GLOBAL", "active": True,
                 "operator": gate.HOLD_OPERATOR, "strategyId": gate.HOLD_STRATEGY, "reason": gate.HOLD_REASON}
-        plan = {"childPlanSha256": "6" * 64, "currentPlanSha256": gate.sha256(old_runtime)}
+        plan = {"scope": SCOPE, "sourceSha": NEW, "childPlanSha256": "6" * 64, "currentPlanSha256": gate.sha256(old_runtime)}
         with (
             patch.object(cutover, "coherent_baseline", return_value=(current, boot, prior, {})),
             patch.object(cutover.boot, "read_obj", side_effect=[permit, marker]),
@@ -96,7 +96,7 @@ class Q102GuardCutoverTest(unittest.TestCase):
             patch.object(gate, "_safe_flat_get") as venue,
         ):
             with self.assertRaisesRegex(ValueError, "Q102_GUARD_TARGET_ALREADY_CONFIGURED"):
-                cutover.immutable_stage_for_q102({}, DIGEST)
+                cutover.immutable_stage_for_q102({"scope": SCOPE, "sourceSha": NEW}, DIGEST)
         venue.assert_not_called()
 
     def test_preflight_rejects_pending_or_owned_position_before_exchange_reads(self):
@@ -110,7 +110,7 @@ class Q102GuardCutoverTest(unittest.TestCase):
             patch.object(gate, "_safe_flat_get") as venue,
         ):
             with self.assertRaisesRegex(ValueError, "CAPACITY_Q102_PREDECESSOR_NOT_FLAT"):
-                cutover.immutable_stage_for_q102({}, DIGEST)
+                cutover.immutable_stage_for_q102({"scope": SCOPE, "sourceSha": NEW}, DIGEST)
         venue.assert_not_called()
 
 

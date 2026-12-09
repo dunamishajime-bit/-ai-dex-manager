@@ -14,6 +14,47 @@ Q102_MIGRATOR_SHA = "b8fbca24452eba0c63cfde67d33cb22a142794bf3028d069ab98a83168a
 V4_STATE = Path("/var/lib/disdex/v12-v4/orders.json")
 
 
+PENGU_STATE = Path("/var/lib/disdex/pengu-dual-ls-v2/runner-live.json")
+
+
+P91_PROTECTION_MODULE = "lib/pengu-p91-exit-certificate.ts"
+P91_PROTECTION_MODULE_SHA = "bce3bfd06661b8ec2c3104321e662f9bd30086a5894ca04cd0399cd33f6164a8"
+
+
+def verify_pengu_p91_protection(source, proof_sha):
+    gate.require(source == gate.P91_GUARD_RUNTIME and gate.SHA256_RE.fullmatch(proof_sha),
+                 "CAPACITY_P91_PROTECTION_IDENTITY_INVALID")
+    release = gate.RELEASE_ROOT / source
+    immutable_bytes(release / P91_PROTECTION_MODULE, release_digest=P91_PROTECTION_MODULE_SHA)
+    runner = gate._validate_tsx_runtime_for_release(release=release, tsx=release / "node_modules/.bin/tsx")
+    code = (
+        "import { readPenguP91ExitEvidence } from './lib/pengu-p91-exit-certificate.ts';"
+        "async function main(){"
+        "const proof=await readPenguP91ExitEvidence(process.argv[1]);"
+        "if(!proof||proof.proofSha256!==process.argv[2]||proof.expiresAt-Date.now()<=600000)"
+        "throw Error('P91_EVIDENCE_INVALID');"
+        "console.log('P91_EVIDENCE_PASS');} main();"
+    )
+    verified = subprocess.run([str(runner), "--eval", code, source, proof_sha], cwd=release,
+                              capture_output=True, timeout=25)
+    gate.require(verified.returncode == 0 and verified.stdout.strip() == b"P91_EVIDENCE_PASS",
+                 "CAPACITY_P91_NATIVE_PROTECTION_UNVERIFIED")
+
+
+def read_flat_pengu(previous):
+    metadata, raw = read_known_file(PENGU_STATE, 1000)
+    gate.require(raw is not None and metadata["uid"] == metadata["gid"] == 1000,
+                 "CAPACITY_PENGU_STATE_UNTRUSTED")
+    value = json.loads(raw)
+    expected_sources = previous if isinstance(previous, tuple) else (previous,)
+    gate.require(value.get("runtimeCommitSha") in expected_sources and value.get("mode") == "LIVE"
+                 and value.get("version") == 2 and value.get("strategyId") == "PENGU_DUAL_LS_V2_FINAL"
+                 and value.get("pending") is None and value.get("position") is None
+                 and isinstance(value.get("riskOverlay"), dict) and value["riskOverlay"],
+                 "CAPACITY_PENGU_PREDECESSOR_NOT_FLAT")
+    return value, raw
+
+
 def read_flat_q102(previous):
     _, raw = read_known_file(Q102_STATE, 1000)
     gate.require(raw is not None, "CAPACITY_Q102_STATE_MISSING")

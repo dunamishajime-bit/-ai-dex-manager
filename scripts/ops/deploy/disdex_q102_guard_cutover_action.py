@@ -10,13 +10,13 @@ import tempfile
 import time
 
 from disdex_aster_capacity_joint_approval import BUNDLE_GOAL, CHARTERS
-from disdex_q102_guard_cutover import SCOPE, SOURCE
+from disdex_q102_guard_cutover import PENGU_SCOPE, SCOPE, SOURCE, gate, validate_plan
 from disdex_v4_scoped_certification_action import (
     HOST, REPO, api_json, check, hash_bytes, private_write, read_regular, require, verify_runtime_ci,
 )
 
 
-def run_root(command, mode, sign):
+def run_root(command, mode, sign, *, scope=SCOPE, source=SOURCE):
     receipt = None
     signatures = 0
     with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0) as p:
@@ -40,7 +40,7 @@ def run_root(command, mode, sign):
                         first = "Q102_GUARD_READY_FOR_SIGNATURE"
                         fresh = "Q102_GUARD_READY_FOR_FRESH_SIGNATURE"
                         complete = "CAPACITY_JOINT_AUTHORITY_COMMITTED"
-                        require(row.get("scope") == SCOPE and row.get("sourceSha") == SOURCE
+                        require(row.get("scope") == scope and row.get("sourceSha") == source
                                 and status in (first, fresh, complete, "Q102_GUARD_PREFLIGHT_PASS"),
                                 "Q102_GUARD_ROOT_RECEIPT_UNEXPECTED")
                         print(json.dumps(row, sort_keys=True), flush=True)
@@ -87,19 +87,35 @@ def main():
     require(subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip() == candidate
             and env.get("Q102_VPS_HOST") == HOST, "Q102_GUARD_CONTROL_OR_HOST_MISMATCH")
     checkout = Path.cwd()
-    plan_path = checkout / "docs/implementation/q102-peer-guard/plan.json"
+    scope = env.get("GUARD_TARGET_SCOPE", SCOPE)
+    require(scope in (SCOPE, PENGU_SCOPE), "SCOPED_GUARD_RUNNER_INVALID")
+    identity = {
+        SCOPE: ("q102-peer-guard", SOURCE, "48329006258"),
+        PENGU_SCOPE: ("pengu-p91-peer-guard", gate.P91_GUARD_RUNTIME, "48329005615"),
+    }
+    directory, source, runtime_ci = identity[scope]
+    plan_path = checkout / "docs/implementation" / directory / "plan.json"
     campaign_path = checkout / "docs/implementation/goal-campaigns" / (BUNDLE_GOAL + ".json")
     raw, campaign_raw = read_regular(plan_path), read_regular(campaign_path)
     plan, campaign = json.loads(raw), json.loads(campaign_raw)
+    validate_plan(plan)
     plan_hash, campaign_hash = hash_bytes(raw), hash_bytes(campaign_raw)
     charter = CHARTERS[BUNDLE_GOAL]
-    require(plan["scope"] == SCOPE and plan["sourceSha"] == SOURCE and plan["ordersEnabled"] is True
-            and campaign["runtimeSourceSha"] == SOURCE and campaign["ordersEnabled"] is True
+    require(plan["scope"] == scope and plan["sourceSha"] == source and plan["ordersEnabled"] is True
+            and campaign["runtimeSourceSha"] == source and campaign["ordersEnabled"] is True
             and campaign["executionPlanSha256"] == plan_hash
             and all(campaign[k] == charter[k] for k in ("kind", "operation", "scope", "subject"))
             and campaign["goalFingerprint"] == charter["fingerprint"], "Q102_GUARD_EXACT_CAMPAIGN_REQUIRED")
     verify_runtime_ci(env["GITHUB_TOKEN"], ci, candidate)
-    verify_runtime_ci(env["GITHUB_TOKEN"], "48329006258", SOURCE)
+    verify_runtime_ci(env["GITHUB_TOKEN"], runtime_ci, source)
+    if scope == PENGU_SCOPE:
+        base = f"https://api.github.com/repos/{REPO}/actions/runs/48324615675"
+        ci_run = api_json(base, env["GITHUB_TOKEN"])
+        jobs = api_json(base + "/jobs", env["GITHUB_TOKEN"]).get("jobs", [])
+        require(ci_run.get("head_sha") == source and ci_run.get("status") == "completed"
+                and ci_run.get("conclusion") == "success"
+                and any(job.get("name") == "source-and-safety" and job.get("conclusion") == "success"
+                        for job in jobs), "PENGU_P91_SOURCE_AND_SAFETY_CI_REQUIRED")
     files = [plan_path]
     for name, digest in plan["executorsSha256"].items():
         require(re.fullmatch(r"disdex_[a-z0-9_]+\.py", name) is not None, "Q102_GUARD_EXECUTOR_NAME_INVALID")
@@ -153,7 +169,7 @@ def main():
                            check=True, timeout=70)
             subprocess.run([*ssh, shlex.join(["chmod", "0400", *staged])], check=True, timeout=20)
             args = ["python3", "-B", stage + "/disdex_q102_guard_cutover.py", candidate, run, ci, campaign_hash, mode]
-            run_root([*ssh, shlex.join(args)], mode, sign)
+            run_root([*ssh, shlex.join(args)], mode, sign, scope=scope, source=source)
             done = True
         finally:
             if claimed:

@@ -724,6 +724,7 @@ V52_INTEGRATED_MANIFEST = "docs/production/STABLE4_DD30_INTEGRATED_SOURCE_MANIFE
 BUNDLE_V52_MANIFEST_SHA256 = "31196a0809a9f67a1261dae4d2dc8a0809ab7078e672a75a7c364de02ec46f65"
 CAPACITY_V52_SOURCE_SHA = "6d3fbf99077bddbf7b427c148140cde431217889"
 CAPACITY_V52_MANIFEST_SHA256 = "52e09eb9cae395bc93ade3ecae24ddd6c5b55fdcd5c25fd179a3881304e1584d"
+P91_GUARD_RUNTIME = "090092c3db4f68b816b73f80384e89b0ef330752"
 GUARD_PEER_SOURCE_SHA = "b787a0a1e372cf3d1820bdd3d17d6c9c2caf51ba"
 GUARD_PEER_V52_MANIFEST_SHA256 = "c45ea5a870e0cefdf925f4c549d72ba96520bc500e079e5963e2638da649eb55"
 BUNDLE_IDLE_ISSUER = "scripts/disdex-idle-r26-operational-issue.ts"
@@ -847,6 +848,8 @@ def _live_runtime_contract(*, runner: str, source_sha: str, unit: str,
             "Environment=PENGU_DUAL_LS_V2_STATE_DIR=/var/lib/disdex/pengu-dual-ls-v2",
             "Environment=PENGU_DUAL_LS_V2_KILL_SWITCH_FILE=/var/lib/disdex/shared/kill-switch.json",
         ]
+        if source_sha == P91_GUARD_RUNTIME:
+            env.append("Environment=DISDEX_STABLE4_PENGU_ENTRY_POLICY=P91")
         command = f"{release}/node_modules/.bin/tsx scripts/disdex-pengu-dual-ls-v2-live-runner.ts --daemon"
     elif runner == "QUALITY102_CAUSAL_V1":
         env = shared + [
