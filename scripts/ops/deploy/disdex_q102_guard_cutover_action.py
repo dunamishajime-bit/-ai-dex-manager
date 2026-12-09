@@ -99,7 +99,7 @@ def main():
     directory, source, runtime_ci = identity[scope]
     if env.get("Q102_LEASE_REPAIR") == "true":
         require(scope == SCOPE, "Q102_ACCOUNT_LEASE_REPAIR_SCOPE_MISMATCH")
-        directory, source, runtime_ci = "q102-account-lease-repair", Q102_LEASE_REPAIR_RUNTIME, "48358494075"
+        directory, source, runtime_ci = "q102-account-lease-repair", Q102_LEASE_REPAIR_RUNTIME, "48362282093"
     goal_id = HYPE_GOAL if scope == hype.SCOPE else BUNDLE_GOAL
     plan_path = checkout / "docs/implementation" / directory / "plan.json"
     campaign_path = checkout / "docs/implementation/goal-campaigns" / (goal_id + ".json")

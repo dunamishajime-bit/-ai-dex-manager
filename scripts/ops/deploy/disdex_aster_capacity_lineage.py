@@ -11,7 +11,7 @@ import disdex_runner_scoped_order_enable as gate
 Q102_STATE = Path("/var/lib/disdex/quality102-causal-v1/state.json")
 Q102_MIGRATOR = "scripts/disdex-quality102-causal-v1-state-migrate.ts"
 Q102_MIGRATOR_SHA = "b8fbca24452eba0c63cfde67d33cb22a142794bf3028d069ab98a83168adae9f"
-Q102_LEASE_REPAIR_RUNTIME = "0b71910a7ea2b9180a4097667b610e78b4858241"
+Q102_LEASE_REPAIR_RUNTIME = "349be116c47c52291d01c77ad0eeaa9e97aa6558"
 V4_STATE = Path("/var/lib/disdex/v12-v4/orders.json")
 
 
