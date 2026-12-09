@@ -181,6 +181,7 @@ def install(plan, payload, original, before_cfg, before, run, bind_signature):
     configs, artifacts = render({p: original[p][1] for p in (V4_CONFIG, BROKER_CONFIG)}, directory, payload)
     cfg = new_boot(before_cfg, original[V4_CONFIG][1], {V4_CONFIG: configs[V4_CONFIG], **artifacts})
     file_changes = {**configs, BOOT_PATH: gate.canonical(cfg)}
+    paths = list(file_changes)
     expected_after = {p: {**original[p][0], "sha256": gate.sha256(raw)} for p, raw in file_changes.items()}
     changed = False
     try:
@@ -196,10 +197,13 @@ def install(plan, payload, original, before_cfg, before, run, bind_signature):
             snapshot_digest = capture_known_files(snapshot, paths, 0)
             ARTIFACTS.mkdir(mode=0o755, exist_ok=True)
             gate.trusted_dir(ARTIFACTS, 0o755)
-            directory.mkdir(mode=0o755)
+            directory.mkdir(mode=0o755, exist_ok=True)
             gate.trusted_dir(directory, 0o755)
             for path, raw in artifacts.items():
-                gate.install_exact(path, raw, mode=0o444)
+                if path.exists():
+                    gate.require(immutable_bytes(path, 0o444) == raw, "V4_BUDGET_PROTOCOL_PROJECTION_CHANGED")
+                else:
+                    gate.install_exact(path, raw, mode=0o444)
             lease.assert_held()
             changed = True
             boot.sysctl("stop", BROKER)

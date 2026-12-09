@@ -125,3 +125,79 @@ class BudgetProtocolRecovery(unittest.TestCase):
         command = shlex.split(prepared.call_args.args[0][-1])
         self.assertEqual(command[:3], ["python3", "-B", stage + "/" + mod.EXECUTOR])
         self.assertEqual(command[-1], mod.PREFLIGHT_MODE)
+
+    def exercise_install(self, *, fail_cycles=False):
+        from contextlib import nullcontext
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+
+        plan = {"patchSourceSha": "f" * 40}
+        cfg = {"holdSha256": mod.HOLD, "runners": [{"scope": mod.SCOPE, "artifacts": [
+            [str(mod.V4_CONFIG), mod.gate.sha256(self.configs[mod.V4_CONFIG])]]}]}
+        originals = {
+            path: ({"mode": 0o444, "uid": 0, "gid": 0, "sha256": mod.gate.sha256(raw)}, raw)
+            for path, raw in {**self.configs, mod.BOOT_PATH: mod.gate.canonical(cfg)}.items()
+        }
+        observed = dict(originals)
+        events = []
+
+        def write(path, raw, meta):
+            self.assertIn("signature", events)
+            observed[path] = ({**meta, "sha256": mod.gate.sha256(raw)}, raw)
+
+        def command(*args):
+            if args[0] in ("start", "stop") or args == ("daemon-reload",):
+                self.assertIn("signature", events)
+            events.append(args)
+
+        def cycles(*_):
+            if fail_cycles:
+                raise RuntimeError("THREE_CYCLES_MISSING")
+            return [1, 2, 3], 4321
+
+        def restore(snapshot, paths, digest, fingerprints, uid):
+            self.assertEqual(paths, [mod.V4_CONFIG, mod.BROKER_CONFIG, mod.BOOT_PATH])
+            self.assertEqual(set(fingerprints), set(originals))
+            self.assertEqual(digest, "snapshot-digest")
+            self.assertEqual(uid, 0)
+            observed.update(originals)
+
+        def capture(snapshot, paths, uid):
+            self.assertEqual(paths, [mod.V4_CONFIG, mod.BROKER_CONFIG, mod.BOOT_PATH])
+            self.assertEqual(uid, 0)
+            return "snapshot-digest"
+
+        broker = {"ActiveState": "active", "SubState": "running", "MainPID": "123", "NRestarts": "0"}
+        fake_boot = SimpleNamespace(
+            sysctl=command, verify_units=lambda *_: {mod.SCOPE: {"OrderPermitCurrent": True}},
+            now=lambda: 1000, run_state=lambda *_: broker,
+        )
+        receipt = Mock()
+        def no_existing_artifact(_):
+            return False
+
+        with patch.multiple(
+            mod, RELEASE=PurePosixPath(mod.RELEASE.as_posix()), boot=fake_boot,
+            read_known_file=lambda p, _: observed[p], restore_one=write, restore_known_files=restore,
+            start_proof=Mock(), renewal_lease=lambda *_: nullcontext(Mock(assert_held=Mock())), capture_known_files=capture,
+            quiescent=lambda *_: True, wait_broker=lambda *_: broker, observe_cycles=cycles,
+            verify_unchanged_peers=Mock(), verify_runtime_permit=Mock(), verify_shared_safety=Mock(), emit=receipt,
+        ), patch.object(Path, "mkdir"), patch.object(Path, "exists", no_existing_artifact), \
+                patch.object(mod.gate, "trusted_dir"), patch.object(mod.gate, "install_exact"):
+            if fail_cycles:
+                with self.assertRaisesRegex(RuntimeError, "THREE_CYCLES_MISSING"):
+                    mod.install(plan, self.data, originals, cfg, {}, "42", lambda: events.append("signature"))
+                self.assertEqual(observed, originals)
+                self.assertNotIn(("start", mod.UNIT), events[events.index(("stop", mod.UNIT)):])
+                receipt.assert_not_called()
+            else:
+                mod.install(plan, self.data, originals, cfg, {}, "42", lambda: events.append("signature"))
+                self.assertEqual(events.count(("start", mod.UNIT)), 1)
+                self.assertEqual(receipt.call_args.kwargs["cycles"], [1, 2, 3])
+                self.assertNotEqual(observed[mod.BOOT_PATH], originals[mod.BOOT_PATH])
+
+    def test_install_transaction_hands_off_only_after_root_authorization(self):
+        self.exercise_install()
+
+    def test_failure_after_launch_restores_exact_baseline_without_restarting_old_v4(self):
+        self.exercise_install(fail_cycles=True)
