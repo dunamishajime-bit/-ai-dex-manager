@@ -1,0 +1,74 @@
+name: DisDex active V4 scoped expiry renewal
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/disdex-v4-active-lock-renewal.yml'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Select read-only preflight or an expiry-only operation
+        type: choice
+        options: [renew-preflight-evidence, renew-preflight-permit, renew-evidence, renew-permit]
+        default: renew-preflight-evidence
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('disdex-v4-active-lock-renewal-{0}', github.event.pull_request.number) || 'disdex-unified-production' }}
+  cancel-in-progress: false
+
+env:
+  CONTROL_SHA: 213ec062478ee9d94aba4b0d14af9707f1c2d0c4
+  EVIDENCE_PLAN_SHA: 478cab51b85763a0645da539dad7ff61648beec1
+  PERMIT_PLAN_SHA: bd1aa1f8a6bb5c61d1549840a58c7338b232557e
+
+jobs:
+  contract:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.CONTROL_SHA }}
+          persist-credentials: false
+      - name: Test the expiry-only transition and rollback
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CONTROL_SHA"
+          python3 -B -m unittest discover -s tests -p 'test_disdex_v4_scoped_renewal.py'
+  renewal:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'dunamishajime-bit/-ai-dex-manager' &&
+      github.ref == 'refs/heads/master' &&
+      github.actor == 'dunamishajime-bit'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: disdex-production
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.CONTROL_SHA }}
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ endsWith(inputs.mode, 'permit') && env.PERMIT_PLAN_SHA || env.EVIDENCE_PLAN_SHA }}
+          path: owner-plan-candidate
+          persist-credentials: false
+      - name: Apply the approved expiry-only renewal for the running V4
+        env:
+          V4_REPAIR_CANDIDATE: ${{ endsWith(inputs.mode, 'permit') && env.PERMIT_PLAN_SHA || env.EVIDENCE_PLAN_SHA }}
+          V4_REPAIR_CI: ${{ endsWith(inputs.mode, 'permit') && '48248471978' || '48248467474' }}
+          V4_REPAIR_RUNTIME_CI: '48213836846'
+          V4_REPAIR_MODE: ${{ startsWith(inputs.mode, 'renew-preflight-') && 'renew-preflight' || inputs.mode }}
+          GITHUB_TOKEN: ${{ github.token }}
+          DISDEX_OWNER_BRIDGE: ${{ secrets.DISDEX_HP_APPROVAL_BRIDGE_SECRET }}
+          DISDEX_VPS_HOST: ${{ secrets.DISDEX_VPS_SSH_HOST }}
+          DISDEX_VPS_KEY: ${{ secrets.DISDEX_VPS_ROOT_PRIVATE_KEY }}
+          DISDEX_VPS_KNOWN_HOSTS: ${{ secrets.DISDEX_VPS_KNOWN_HOSTS }}
+          DISDEX_VPS_PORT: ${{ vars.DISDEX_VPS_SSH_PORT }}
+        run: python3 -B scripts/ops/deploy/disdex_v4_budget_repair_action.py
