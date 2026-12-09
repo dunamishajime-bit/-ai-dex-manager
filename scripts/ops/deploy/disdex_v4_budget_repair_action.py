@@ -15,7 +15,7 @@ from disdex_aster_capacity_joint_approval import BUNDLE_GOAL, CHARTERS
 from disdex_aster_capacity_root_action import bridge_failure_reason
 from disdex_v4_budget_repair_live import COUNTERS, SOURCE
 import disdex_v4_scoped_renewal as renewal
-import disdex_v52_orphan_lease_recovery as orphan
+import disdex_v52_staged_rollback as orphan
 from disdex_v4_scoped_certification_action import HOST, REPO, api_json, check, hash_bytes, private_write, read_regular, require, verify_runtime_ci
 
 
@@ -86,7 +86,7 @@ def run_root(argv, mode, sign, *, source=SOURCE):
                         "V4_REPAIR_PROCESSING_RECEIPT_INVALID")
             if mode == orphan.MODE:
                 require(renewed and record.get("positions") == record.get("openOrders") == 0
-                        and record.get("signedReads") == 3 and record.get("expiredRun") == orphan.FAILED_RUN,
+                        and record.get("signedReads") == 1 and record.get("expiredRun") == orphan.FAILED_RUN,
                         "V52_ORPHAN_LEASE_RECONCILE_RECEIPT_INVALID")
             if mode in renewal.MODES:
                 require(record.get("operation") == mode and renewed != not_due
@@ -116,7 +116,7 @@ def execute(env):
     run = check(env["GITHUB_RUN_ID"], r"[0-9]{1,20}", "V4_REPAIR_RUN_INVALID")
     ci = check(env["V4_REPAIR_CI"], r"[0-9]{1,20}", "V4_REPAIR_CI_INVALID")
     runtime_ci = check(env["V4_REPAIR_RUNTIME_CI"], r"[0-9]{1,20}", "V4_REPAIR_CI_INVALID")
-    mode = check(env["V4_REPAIR_MODE"], r"archive-v52-orphan-lease",
+    mode = check(env["V4_REPAIR_MODE"], r"restore-v52-staged-predecessor",
                  "V4_REPAIR_MODE_INVALID")
     renewing = mode in renewal.RECEIPTS
     reconciling = mode == orphan.MODE
