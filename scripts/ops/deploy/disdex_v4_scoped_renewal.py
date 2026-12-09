@@ -16,12 +16,28 @@ from disdex_aster_capacity_recovery_files import read_known_file, restore_one
 from disdex_h48_stop8_permit_renewal import PENDING, RenewalUnsettled, renewal_lease
 from disdex_owner_approval import acquire_deployment_lock
 from disdex_v4_budget_repair_live import (
-    BOOT_PATH, BUNDLE, BUNDLE_GOAL, CHILD_PLAN, COUNTERS, HOLD, MARKER, OLD_UNIT, REFRESH,
-    RELEASE, SCOPE, SOURCE, STATE, UNIT, active, admission, authorize, boot, emit, gate,
-    interrupted, quiescent, read_token, stable_identity, verify_running_gross_env, verify_runtime_permit,
+    BOOT_PATH, BUNDLE_GOAL, COUNTERS, HOLD, LOCK_SHORTENED_V4, SCOPE, SOURCE as PREDECESSOR,
+    STATE, V4Transition, active, admission, authorize, boot, emit, gate, interrupted, quiescent,
+    read_token, stable_identity, verify_running_gross_env, verify_runtime_permit as verify_transition_permit,
 )
 
 
+TRANSITION = V4Transition(
+    PREDECESSOR, LOCK_SHORTENED_V4,
+    "d7e757462283deb6620867fe6aeaa9f78ea0c70e710d2244447ffb9b489e0e23",
+    "4a333d0643e8802a244e0361828f0a6019dfcbd0e06973cb6ca57d8a37719821",
+    "28b98a3b7e5b315a9adb7a8d36b180f499b1e94c4f52fe026057ac2aafa830f1",
+    "edbdb60ee1212d490f4f1f15494bd77866409533",
+    active_predecessor=True,
+)
+SOURCE = TRANSITION.source
+BUNDLE = TRANSITION.bundle
+CHILD_PLAN = TRANSITION.child_plan
+OLD_UNIT = TRANSITION.old_unit
+UNIT = TRANSITION.unit
+RELEASE = TRANSITION.release
+REFRESH = TRANSITION.refresh
+MARKER = TRANSITION.marker
 PERMIT = gate.permit_path(SCOPE, SOURCE)
 PUBLIC = v4_public_paths(SOURCE)
 LEASE = PUBLIC["refreshLease"]
@@ -132,6 +148,10 @@ def root_document(path, mode, gid=0):
     gate.require(meta and meta["mode"] == mode and meta["gid"] == gid and raw,
                  "V4_RENEW_ARTIFACTS_NOT_ROOT_PROTECTED")
     return meta, raw
+
+
+def verify_runtime_permit():
+    verify_transition_permit(TRANSITION)
 
 
 def snapshot():
