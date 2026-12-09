@@ -1,0 +1,67 @@
+name: DisDex V4 read-only evidence budget retry
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/disdex-v4-refresh-bounded-budget-retry.yml'
+      - 'scripts/ops/deploy/*v4*evidence*budget*'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Inspect or install the bounded read-only evidence retry
+        type: choice
+        options: [preflight, apply]
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.event_name == 'workflow_dispatch' && 'disdex-unified-production' || format('v4-evidence-retry-{0}', github.ref) }}
+  cancel-in-progress: false
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          bash -n scripts/ops/deploy/disdex_v4_evidence_budget_retry_install.sh
+          python3 -B -m unittest discover -s scripts/ops/deploy -p test_disdex_v4_evidence_budget_retry.py
+  deploy:
+    needs: contract
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'dunamishajime-bit/-ai-dex-manager' &&
+      github.ref == 'refs/heads/master' && github.actor == 'dunamishajime-bit'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    environment: disdex-production
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Validate or install the exact read-only refresh wrapper
+        env:
+          MODE: ${{ inputs.mode }}
+          HOST: ${{ secrets.DISDEX_VPS_SSH_HOST }}
+          KEY: ${{ secrets.DISDEX_VPS_ROOT_PRIVATE_KEY }}
+          HOST_KEYS: ${{ secrets.DISDEX_VPS_KNOWN_HOSTS }}
+          PORT: ${{ vars.DISDEX_VPS_SSH_PORT }}
+        run: |
+          set -Eeuo pipefail
+          [[ "$HOST" == professional-dismanager.net && "${PORT:-22}" =~ ^[0-9]{1,5}$ ]]
+          [[ "$GITHUB_RUN_ID" =~ ^[0-9]+$ && "$MODE" =~ ^(preflight|apply)$ && "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          umask 077
+          work=$(mktemp -d "$RUNNER_TEMP/time37-retry.XXXXXXXX")
+          trap 'rm -f -- "$work/key" "$work/hosts"' EXIT
+          printf '%s\n' "$KEY" | tr -d '\r' >"$work/key"
+          printf '%s\n' "$HOST_KEYS" | tr -d '\r' >"$work/hosts"
+          account="root@$HOST"
+          opts=(-i "$work/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$work/hosts" -o ConnectTimeout=12)
+          stage="/var/lib/disdex/unified-deploy/v4-evidence-budget-retry/$GITHUB_RUN_ID"
+          file=scripts/ops/deploy/disdex_v4_evidence_budget_retry.py
+          digest=$(sha256sum "$file" | cut -d ' ' -f 1)
+          ssh -T "${opts[@]}" -p "${PORT:-22}" "$account" "umask 077; test ! -e '$stage' && install -d -o root -g root -m 0700 '$stage'"
+          scp "${opts[@]}" -P "${PORT:-22}" "$file" "$account:$stage/retry.py"
+          ssh -T "${opts[@]}" -p "${PORT:-22}" "$account" "chmod 0400 '$stage/retry.py' && bash -s -- '$stage' '$digest' '$MODE'" \
+            < scripts/ops/deploy/disdex_v4_evidence_budget_retry_install.sh
