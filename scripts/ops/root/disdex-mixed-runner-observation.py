@@ -161,6 +161,23 @@ def read_margin_environment(pid):
     return result
 
 
+def read_margin_bytes(path):
+    # The actual Margin Guard writer uses a private deploy directory and
+    # group-readable/writable 0660 JSON. Boot authority files still require
+    # the stricter root-owned check above.
+    parent = path.parent.lstat()
+    if (not stat.S_ISDIR(parent.st_mode) or parent.st_uid != 1000
+            or parent.st_gid != 1000 or stat.S_IMODE(parent.st_mode) != 0o700):
+        raise ValueError("MARGIN_GUARD_DIRECTORY_UNTRUSTED")
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, "rb") as stream:
+        meta = os.fstat(stream.fileno())
+        if (not stat.S_ISREG(meta.st_mode) or meta.st_uid != 1000 or meta.st_gid != 1000
+                or stat.S_IMODE(meta.st_mode) != 0o660 or not 0 < meta.st_size <= 65_536):
+            raise ValueError("MARGIN_GUARD_FILE_UNTRUSTED")
+        return stream.read(65_537)
+
+
 def observe_preorder_margin(scope, environment, now):
     configured_dir = environment.get(MARGIN_STATE_DIR)
     if not configured_dir:
@@ -173,7 +190,7 @@ def observe_preorder_margin(scope, environment, now):
     if expected_file and Path(expected_file) != path:
         return {**result, "status": "GUARD_PATH_MISMATCH"}
     try:
-        guard = json.loads(trusted_bytes(path, (0, 1000)))
+        guard = json.loads(read_margin_bytes(path))
     except FileNotFoundError:
         return {**result, "status": "GUARD_FILE_MISSING"}
     except (UnicodeError, json.JSONDecodeError):

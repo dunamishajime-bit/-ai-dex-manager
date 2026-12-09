@@ -14,7 +14,7 @@ SHA_RE=re.compile(r"^[0-9a-f]{40}$")
 BASE=Path("/var/lib/disdex")
 OBS=BASE/"shared/resident-stop-observation.json"
 LEDGER=BASE/"v12-v4/orders.json"
-HB=BASE/"runner-health/heartbeats/v12-v4.json"
+HB=BASE/"runner-health/ticks/v12-v4.json"
 OUT=BASE/"shared/resident-stop-v4-verification.json"
 
 
@@ -61,14 +61,24 @@ def run(now_ms=None,obs_path=OBS,ledger_path=LEDGER,hb_path=HB,
     hb=json.loads(Path(hb_path).read_text())
     require(obs.get("schema")=="resident-stop-observation/v1" and obs.get("ok") is True and obs.get("readOnly") is True,"VENUE_OBSERVATION_INCOMPLETE")
     require(0<=now_ms-int(obs.get("checkedAt",0))<180000,"VENUE_OBSERVATION_STALE")
-    require(ledger.get("releaseSha")==v4_sha,"V4_LEDGER_RELEASE_MISMATCH")
-    require(hb.get("runtimeSha")==v4_sha and hb.get("expectedSha")==v4_sha,"V4_HEARTBEAT_SHA_MISMATCH")
-    require(hb.get("serviceUnit")==unit and hb.get("mode")=="LIVE" and hb.get("safetyState")=="HEALTHY","V4_HEARTBEAT_NOT_LIVE")
-    tick=int(hb.get("lastTickAt") or 0)
-    require(0<=now_ms-tick<180000,"V4_HEARTBEAT_STALE")
+    require(ledger.get("releaseSha")==v4_sha and ledger.get("schema")==2,"V4_LEDGER_RELEASE_MISMATCH")
+    require(hb.get("schema")=="disdex-runner-tick/v1" and hb.get("runnerId")=="V12_V4"
+            and hb.get("runtimeSha")==v4_sha and hb.get("expectedSha")==v4_sha,"V4_HEARTBEAT_SHA_MISMATCH")
+    require(hb.get("serviceUnit")==unit and hb.get("workingDirectory")==release.as_posix(),"V4_TICK_UNIT_MISMATCH")
+    tick=hb.get("tickCompletedAt")
+    pid=hb.get("mainPid")
+    require(type(tick) is int and 0<=now_ms-tick<180000 and type(pid) is int and pid>0,"V4_TICK_STALE_OR_INVALID")
     if verify_service:
         require((release/".disdex-release-sha").read_text().strip()==v4_sha,"V4_SOURCE_NOT_PINNED")
-        require(subprocess.run(["systemctl","is-active","--quiet",unit],check=False,timeout=8).returncode==0,"V4_SERVICE_NOT_ACTIVE")
+        live=subprocess.check_output(["systemctl","show",unit,"-p","ActiveState,ControlGroup,WorkingDirectory"],
+                                     text=True,timeout=8)
+        props=dict(line.split("=",1) for line in live.splitlines() if "=" in line)
+        require(props.get("ActiveState")=="active" and props.get("WorkingDirectory")==str(release),
+                "V4_SERVICE_NOT_ACTIVE")
+        group=props.get("ControlGroup")
+        membership=(Path("/proc")/str(pid)/"cgroup").read_text().splitlines()
+        require(bool(group) and any(line.rsplit(":",1)[-1]==group for line in membership),
+                "V4_TICK_PROCESS_MISMATCH")
     legs=(ledger.get("state") or {}).get("legs") or {}
     protections=ledger.get("protections") or {}
     require(isinstance(legs,dict) and isinstance(protections,dict),"V4_LEDGER_INVALID")
@@ -129,6 +139,7 @@ def run(now_ms=None,obs_path=OBS,ledger_path=LEDGER,hb_path=HB,
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--out",default=str(OUT))
+    parser.add_argument("--inspect-only",action="store_true")
     args=parser.parse_args()
     try:result=run()
     except Exception as ex:
@@ -136,11 +147,12 @@ def main():
           "checkedAt":int(time.time()*1000),"reason":str(ex)[:160],
           "ordersSent":0,"cancelsSent":0,"positionChangesSent":0}
     # Atomic output, owner root, no credential content
-    path=Path(args.out)
-    tmp=path.with_name(path.name+".new."+str(os.getpid()))
-    tmp.write_text(json.dumps(result,ensure_ascii=False)+"\n")
-    tmp.chmod(0o640)
-    os.replace(tmp,path)
+    if not args.inspect_only:
+        path=Path(args.out)
+        tmp=path.with_name(path.name+".new."+str(os.getpid()))
+        tmp.write_text(json.dumps(result,ensure_ascii=False)+"\n")
+        tmp.chmod(0o640)
+        os.replace(tmp,path)
     print(json.dumps(result,ensure_ascii=False))
     return 0 if result["status"]=="HEALTHY" else 2
 

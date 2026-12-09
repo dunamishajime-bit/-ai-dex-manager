@@ -92,11 +92,11 @@ class MixedRunnerObservationTests(unittest.TestCase):
                     "mode": "live", "ordersAllowed": True, "stage": "HEALTHY",
                     "checkedAt": now - 20, "pollIntervalMs": 300_000}
         raw = json.dumps(document).encode()
-        with patch.object(observation, "trusted_bytes", return_value=raw) as reader:
+        with patch.object(observation, "read_margin_bytes", return_value=raw) as reader:
             result = observation.observe_preorder_margin("PENGU_V8", env, now)
             self.assertEqual(result["status"], "CURRENT")
             self.assertEqual(result["ageMs"], 20)
-            reader.assert_called_once_with(observation.LEGACY_MARGIN_DIR / "guard-live.json", (0, 1000))
+            reader.assert_called_once_with(observation.LEGACY_MARGIN_DIR / "guard-live.json")
         for payload, status in [
             (raw + bytes([92, 110]), "GUARD_JSON_INVALID"),
             (json.dumps({**document, "schemaVersion": 2}).encode(), "GUARD_SCHEMA_OR_IDENTITY_MISMATCH"),
@@ -104,7 +104,7 @@ class MixedRunnerObservationTests(unittest.TestCase):
             (json.dumps({**document, "checkedAt": now + 1}).encode(), "GUARD_TIME_INVALID"),
             (json.dumps({**document, "ordersAllowed": False}).encode(), "GUARD_RESTRICTS_ENTRY"),
         ]:
-            with self.subTest(status=status), patch.object(observation, "trusted_bytes", return_value=payload):
+            with self.subTest(status=status), patch.object(observation, "read_margin_bytes", return_value=payload):
                 self.assertEqual(observation.observe_preorder_margin("PENGU_V8", env, now)["status"], status)
         self.assertEqual(observation.observe_preorder_margin("V52", {
             **env, observation.MARGIN_STATE_FILE: str(observation.SHARED_MARGIN_DIR / "guard-live.json"),
