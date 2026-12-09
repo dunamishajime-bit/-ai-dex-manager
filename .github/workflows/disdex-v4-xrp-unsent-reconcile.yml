@@ -19,7 +19,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  V4_XRP_CONTROL_SHA: 856fe3b9b9c7356129c43754861316b98da5d357
+  V4_XRP_CONTROL_SHA: d38e0630961414a5442ec345d828c8b1f253856a
 
 jobs:
   contract:
