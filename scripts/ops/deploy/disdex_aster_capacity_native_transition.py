@@ -85,19 +85,19 @@ def rebind_hype_journal(value, previous, target):
     return target_state
 
 
-def migrate_hype_journal():
+def migrate_hype_journal(previous=OLD_HYPE, successor=HYPE):
     state = Path("/var/lib/disdex/hype-h48/live")
-    before_meta, original = read_known_file(state / OLD_HYPE / "journal.json", 1000)
+    before_meta, original = read_known_file(state / previous / "journal.json", 1000)
     gate.require(original is not None, "CAPACITY_HYPE_JOURNAL_MISSING")
-    expected = rebind_hype_journal(json.loads(original), OLD_HYPE, HYPE)
-    target = state / HYPE / "journal.json"
+    expected = rebind_hype_journal(json.loads(original), previous, successor)
+    target = state / successor / "journal.json"
     gate.require(not target.exists() and not target.is_symlink(), "CAPACITY_HYPE_TARGET_JOURNAL_EXISTS")
-    release = gate.RELEASE_ROOT / HYPE
+    release = gate.RELEASE_ROOT / successor
     tsx = gate._validate_tsx_runtime_for_release(release=release, tsx=release / "node_modules/.bin/tsx")
     program = (
         "import { validateH48ExecutionJournal } from './lib/hype-h48-execution-journal.ts';"
         "async function main(){let s='';for await(const c of process.stdin)s+=c;"
-        "validateH48ExecutionJournal(JSON.parse(s),'" + HYPE + "');console.log('H48_JOURNAL_VALID');}main();"
+        "validateH48ExecutionJournal(JSON.parse(s),'" + successor + "');console.log('H48_JOURNAL_VALID');}main();"
     )
     checked = subprocess.run([str(tsx), "--eval", program], input=gate.canonical(expected), cwd=release,
                              capture_output=True, timeout=20)

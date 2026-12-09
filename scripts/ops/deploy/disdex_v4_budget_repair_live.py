@@ -16,7 +16,7 @@ import disdex_v4_scoped_refresh_schedule as refresh
 from disdex_aster_capacity_boot_plan import candidate_authority_source, expected_authorities
 from disdex_aster_capacity_config_packet import immutable_bytes, sync_directory
 from disdex_aster_capacity_cutover_preflight import rotate_boot_plan
-from disdex_aster_capacity_joint_approval import BUNDLE_GOAL, CHARTERS, NONCES, PUBLIC_KEY
+from disdex_aster_capacity_joint_approval import BUNDLE_GOAL, CHARTERS, HYPE_GOAL, NONCES, PUBLIC_KEY
 from disdex_aster_capacity_native_transition import V4 as OLD, V4_BUDGET_REPAIR as SOURCE, publish_v4_documents, v4_public_paths
 from disdex_aster_capacity_recovery_files import capture_known_files, fingerprints, read_known_file, restore_known_files, restore_one
 from disdex_aster_capacity_unit_plan import FINAL, SYSTEMD, V4_CACHE, read_broker_template, rebase_unit_file, render_v4_cache
@@ -115,22 +115,24 @@ def validate_plan(raw):
     return plan
 
 
-def authorize(token, candidate, run, ci, campaign, plan, *, consume=False, orders_enabled=True):
+def authorize(token, candidate, run, ci, campaign, plan, *, consume=False, orders_enabled=True, goal_id=BUNDLE_GOAL):
+    gate.require(goal_id in (BUNDLE_GOAL, HYPE_GOAL), "V4_REPAIR_OWNER_GOAL_INVALID")
+    charter = CHARTERS[goal_id]
     now = gate._now_ms()
     rows = json.loads(read_trusted(ORDER_STORE, 8_000_000, owners=(0, 1000)))
-    records = [row for row in rows if row.get("id") == BUNDLE_GOAL]
+    records = [row for row in rows if row.get("id") == goal_id]
     gate.require(len(records) == 1, "V4_REPAIR_OWNER_GOAL_NOT_UNIQUE")
     row = records[0]
     claim = row.get("goalActiveClaim") or {}
     when = claim.get("claimedAt")
-    gate.require(row.get("goal") == CHARTERS[BUNDLE_GOAL] and row.get("status") == "DISPATCHED"
+    gate.require(row.get("goal") == charter and row.get("status") == "DISPATCHED"
                  and row.get("requestActor") == gate.OWNER and row.get("ordersEnabled") is True
                  and claim.get("candidateSha") == candidate and str(claim.get("runId")) == run
                  and str(claim.get("ciRunId")) == ci and claim.get("planSha256") == campaign
                  and claim.get("ordersEnabled") is orders_enabled and type(when) is int and 0 <= now - when <= 300_000,
                  "V4_REPAIR_OWNER_CLAIM_INVALID")
     gate.root_immutable(PUBLIC_KEY)
-    signed = verify(token, PUBLIC_KEY, gate.REPO, candidate, gate.BUNDLE_SCOPE, gate.OWNER, plan,
+    signed = verify(token, PUBLIC_KEY, gate.REPO, candidate, charter["scope"], gate.OWNER, plan,
                     now=now // 1000, orders_enabled=orders_enabled, nonce_dir=NONCES if consume else None)
     gate.require(signed["issuedAt"] >= when // 1000, "V4_REPAIR_OWNER_SIGNATURE_STALE")
     return signed

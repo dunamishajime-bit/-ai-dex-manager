@@ -9,7 +9,8 @@ import subprocess
 import tempfile
 import time
 
-from disdex_aster_capacity_joint_approval import BUNDLE_GOAL, CHARTERS
+from disdex_aster_capacity_joint_approval import BUNDLE_GOAL, CHARTERS, HYPE_GOAL
+import disdex_hype_guard_prepared_cutover as hype
 from disdex_q102_guard_cutover import PENGU_SCOPE, SCOPE, SOURCE, gate, validate_plan
 from disdex_v4_scoped_certification_action import (
     HOST, REPO, api_json, check, hash_bytes, private_write, read_regular, require, verify_runtime_ci,
@@ -88,19 +89,21 @@ def main():
             and env.get("Q102_VPS_HOST") == HOST, "Q102_GUARD_CONTROL_OR_HOST_MISMATCH")
     checkout = Path.cwd()
     scope = env.get("GUARD_TARGET_SCOPE", SCOPE)
-    require(scope in (SCOPE, PENGU_SCOPE), "SCOPED_GUARD_RUNNER_INVALID")
+    require(scope in (SCOPE, PENGU_SCOPE, hype.SCOPE), "SCOPED_GUARD_RUNNER_INVALID")
     identity = {
         SCOPE: ("q102-peer-guard", SOURCE, "48329006258"),
         PENGU_SCOPE: ("pengu-p91-peer-guard", gate.P91_GUARD_RUNTIME, "48329005615"),
+        hype.SCOPE: ("hype-native-guard-cutover", hype.SOURCE, "48329005450"),
     }
     directory, source, runtime_ci = identity[scope]
+    goal_id = HYPE_GOAL if scope == hype.SCOPE else BUNDLE_GOAL
     plan_path = checkout / "docs/implementation" / directory / "plan.json"
-    campaign_path = checkout / "docs/implementation/goal-campaigns" / (BUNDLE_GOAL + ".json")
+    campaign_path = checkout / "docs/implementation/goal-campaigns" / (goal_id + ".json")
     raw, campaign_raw = read_regular(plan_path), read_regular(campaign_path)
     plan, campaign = json.loads(raw), json.loads(campaign_raw)
     validate_plan(plan)
     plan_hash, campaign_hash = hash_bytes(raw), hash_bytes(campaign_raw)
-    charter = CHARTERS[BUNDLE_GOAL]
+    charter = CHARTERS[goal_id]
     require(plan["scope"] == scope and plan["sourceSha"] == source and plan["ordersEnabled"] is True
             and campaign["runtimeSourceSha"] == source and campaign["ordersEnabled"] is True
             and campaign["executionPlanSha256"] == plan_hash
@@ -108,6 +111,8 @@ def main():
             and campaign["goalFingerprint"] == charter["fingerprint"], "Q102_GUARD_EXACT_CAMPAIGN_REQUIRED")
     verify_runtime_ci(env["GITHUB_TOKEN"], ci, candidate)
     verify_runtime_ci(env["GITHUB_TOKEN"], runtime_ci, source)
+    if scope == hype.SCOPE:
+        verify_runtime_ci(env["GITHUB_TOKEN"], "48302880204", "feb2a1de035ec3f504049398876c28ccef6136f4")
     if scope == PENGU_SCOPE:
         base = f"https://api.github.com/repos/{REPO}/actions/runs/48324615675"
         ci_run = api_json(base, env["GITHUB_TOKEN"])
@@ -125,7 +130,7 @@ def main():
 
     def bridge(action, **body):
         result = api_json(f"https://{HOST}/api/system/deploy-approval", env["Q102_OWNER_BRIDGE"],
-                          {"action": action, "goal_id": BUNDLE_GOAL, **body})
+                          {"action": action, "goal_id": goal_id, **body})
         require(result.get("ok") is True, "Q102_GUARD_OWNER_BRIDGE_FAILED")
         return result
 

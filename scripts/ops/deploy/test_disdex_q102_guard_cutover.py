@@ -67,7 +67,7 @@ class Q102GuardCutoverTest(unittest.TestCase):
         rendered = {cutover.unit_plan.SYSTEMD / new_unit: b"reviewed unit"}
         hold = {"action": "HOLD_PROTECTED", "scope": "GLOBAL", "active": True,
                 "operator": gate.HOLD_OPERATOR, "strategyId": gate.HOLD_STRATEGY, "reason": gate.HOLD_REASON}
-        plan = {"scope": SCOPE, "sourceSha": NEW, "childPlanSha256": "6" * 64, "currentPlanSha256": gate.sha256(old_runtime)}
+        plan = {"scope": SCOPE, "sourceSha": NEW, "previousSourceSha": OLD, "childPlanSha256": "6" * 64, "currentPlanSha256": gate.sha256(old_runtime)}
         with (
             patch.object(cutover, "coherent_baseline", return_value=(current, boot, prior, {})),
             patch.object(cutover.boot, "read_obj", side_effect=[permit, marker]),

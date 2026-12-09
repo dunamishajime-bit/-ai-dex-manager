@@ -9,10 +9,13 @@ import disdex_aster_capacity_boot_plan as authority
 import disdex_aster_capacity_current_plan as current_plan
 import disdex_aster_capacity_lineage as lineage
 import disdex_aster_capacity_unit_plan as unit_plan
+import disdex_hype_guard_prepared_cutover as hype
+import disdex_h48_stop8_preactivation as hype_native
 import disdex_runner_scoped_order_enable as gate
 import disdex_stable4_pinned_boot_restore as boot
 from disdex_aster_capacity_account_lease import account_lease
-from disdex_aster_capacity_joint_approval import BUNDLE_GOAL
+from disdex_aster_capacity_joint_approval import BUNDLE_GOAL, HYPE_GOAL
+from disdex_aster_capacity_native_transition import migrate_hype_journal, rebind_hype_journal
 from disdex_aster_capacity_recovery_files import capture_known_files, fingerprints, read_known_file, restore_known_files, restore_one
 from disdex_aster_capacity_runner_swap import RunnerCohort, switch_runner_cohort
 from disdex_owner_approval import acquire_deployment_lock
@@ -43,14 +46,15 @@ def source_row(rows, scope):
 def validate_plan(plan):
     scope = plan.get("scope")
     variants = {
-        SCOPE: ("disdex-q102-peer-margin-guard/v1", SOURCE),
-        PENGU_SCOPE: ("disdex-pengu-p91-peer-margin-guard/v1", gate.P91_GUARD_RUNTIME),
+        SCOPE: ("disdex-q102-peer-margin-guard/v1", SOURCE, PREVIOUS),
+        PENGU_SCOPE: ("disdex-pengu-p91-peer-margin-guard/v1", gate.P91_GUARD_RUNTIME, PREVIOUS),
+        hype.SCOPE: ("disdex-hype-native-guard-cutover/v1", hype.SOURCE, hype.PREVIOUS),
     }
     gate.require(scope in variants, "SCOPED_GUARD_RUNNER_INVALID")
-    schema, source = variants[scope]
+    schema, source, previous = variants[scope]
     expected = {
         "schema": schema, "scope": scope,
-        "previousSourceSha": PREVIOUS, "sourceSha": source, "killSwitchSha256": HOLD,
+        "previousSourceSha": previous, "sourceSha": source, "killSwitchSha256": HOLD,
         "ordersEnabled": True,
     }
     required = {"bootSha256", "pinsSha256", "currentPlanSha256", "childPlanSha256", "executorsSha256"}
@@ -80,7 +84,7 @@ def coherent_baseline(plan):
     gate.require(before == json.loads(current[BOOT_PATH]) and before["holdSha256"] == HOLD,
                  "Q102_GUARD_BOOT_CHANGED")
     target = source_row(before["runners"], scope)
-    gate.require(target["sha"] == PREVIOUS and source_row(before["runners"], "V12_V4")["sha"] == V4,
+    gate.require(target["sha"] == plan["previousSourceSha"] and source_row(before["runners"], "V12_V4")["sha"] == V4,
                  "Q102_GUARD_PREDECESSOR_CHANGED")
     boot.verify_shared(before)
     states = boot.verify_units(before)
@@ -93,57 +97,67 @@ def compile_scope(plan, plan_hash, *, now, nonce_digest):
     """Compile the exact successor and preserve all six other boot entries."""
     current, before, prior, states = coherent_baseline(plan)
     scope, source = plan["scope"], plan["sourceSha"]
-    permit_path = artifact_paths(prior, ".order-enable.json")
-    marker_path = artifact_paths(prior, ".active.json")
-    prior_permit, prior_marker = map(boot.read_obj, (permit_path, marker_path))
-    gate.require(prior_permit["approvalId"] == prior_marker["approvalId"] == BUNDLE_GOAL
-                 and prior_permit["approvedSha"] == PREVIOUS and prior_permit["ordersEnabled"] is True
-                 and prior_permit["runner"] == prior_permit["scope"] == scope
-                 and prior_permit["bundleActivationPlanSha256"] == prior_marker["executionPlanSha256"]
-                 and min(prior_permit["expiresAt"], prior_marker["expiresAt"]) > now + 600_000,
-                 "Q102_GUARD_OLD_AUTHORITY_CHANGED")
-    spec = gate.RUNNER_SPECS[scope]
-    row = {"runner": scope, "sourceSha": source, "previousSourceSha": PREVIOUS,
-           "scope": scope, "operation": spec["operation"], "unitTemplate": spec["unit_template"],
-           "planSha256": plan["childPlanSha256"]}
-    permit = gate.build_runner_permit(
-        approval_record={"id": BUNDLE_GOAL, "ordersEnabled": True}, runner=scope, source_sha=source,
-        plan_sha256=row["planSha256"], scope=scope, operation=spec["operation"],
-        kill_switch=gate._read_hold_for_source(V4)[0], kill_switch_sha256=HOLD,
-        nonce_sha256=nonce_digest, issued_at=now,
-        expires_at=min(prior_permit["expiresAt"], prior_marker["expiresAt"], now + 30 * 86_400_000),
-    )
-    permit.update(schema=gate.BUNDLE_PERMIT_SCHEMA, bundleActivationPlanSha256=plan_hash)
-    marker = authority.render_scoped_activation(prior_marker, [row], {scope: permit}, plan_hash, now)
-    locations = gate._permit_locations(scope, source)
-    sibling_permit = str(locations["permit_module"])
-    artifacts = {
-        locations["permit"]: gate.canonical(permit),
-        locations["permit_module"]: authority.candidate_authority_source(source, "lib/runner-order-permit.ts"),
-        locations["env"]: gate.build_env(runner=scope, source_sha=source, plan_sha256=row["planSha256"],
-                                         approval_id=BUNDLE_GOAL, permit=locations["permit"]),
-        locations["overlay_source"]: gate.build_common_kill_switch_overlay(
-            authority.candidate_authority_source(source, gate.COMMON_MODULE),
-            runner=scope, permit_module_path=sibling_permit),
-        locations["v96_overlay"]: gate.build_v96_kill_switch_overlay(
-            authority.candidate_authority_source(source, gate.V96_RISK_MODULE),
-            runner=scope, permit_module_path=sibling_permit),
-    }
-    targets, units, retained = unit_plan.render_unit_layout(
-        {}, before, {"runners": [row]}, None, canonical_margin_guard=True, scopes=[scope])
-    activation = gate.PERMIT_ROOT / "bundles" / (plan_hash + ".active.json")
+    if scope == hype.SCOPE:
+        marker, artifact_hashes = hype.private_permit(v4=V4, hold=HOLD, now=now)
+        targets, units, retained = unit_plan.render_unit_layout(
+            {"releases": {"hype": {"sha": source}}}, before, {"runners": []}, hype.CERT_PLAN,
+            canonical_margin_guard=True, scopes=[scope])
+        activation = permit_path = hype.PERMIT_PATH
+        artifacts = {}
+    else:
+        prior_permit_path = artifact_paths(prior, ".order-enable.json")
+        marker_path = artifact_paths(prior, ".active.json")
+        prior_permit, prior_marker = map(boot.read_obj, (prior_permit_path, marker_path))
+        gate.require(prior_permit["approvalId"] == prior_marker["approvalId"] == BUNDLE_GOAL
+                     and prior_permit["approvedSha"] == PREVIOUS and prior_permit["ordersEnabled"] is True
+                     and prior_permit["runner"] == prior_permit["scope"] == scope
+                     and prior_permit["bundleActivationPlanSha256"] == prior_marker["executionPlanSha256"]
+                     and min(prior_permit["expiresAt"], prior_marker["expiresAt"]) > now + 600_000,
+                     "Q102_GUARD_OLD_AUTHORITY_CHANGED")
+        spec = gate.RUNNER_SPECS[scope]
+        row = {"runner": scope, "sourceSha": source, "previousSourceSha": PREVIOUS,
+               "scope": scope, "operation": spec["operation"], "unitTemplate": spec["unit_template"],
+               "planSha256": plan["childPlanSha256"]}
+        permit = gate.build_runner_permit(
+            approval_record={"id": BUNDLE_GOAL, "ordersEnabled": True}, runner=scope, source_sha=source,
+            plan_sha256=row["planSha256"], scope=scope, operation=spec["operation"],
+            kill_switch=gate._read_hold_for_source(V4)[0], kill_switch_sha256=HOLD,
+            nonce_sha256=nonce_digest, issued_at=now,
+            expires_at=min(prior_permit["expiresAt"], prior_marker["expiresAt"], now + 30 * 86_400_000),
+        )
+        permit.update(schema=gate.BUNDLE_PERMIT_SCHEMA, bundleActivationPlanSha256=plan_hash)
+        marker = authority.render_scoped_activation(prior_marker, [row], {scope: permit}, plan_hash, now)
+        locations = gate._permit_locations(scope, source)
+        sibling_permit = str(locations["permit_module"])
+        artifacts = {
+            locations["permit"]: gate.canonical(permit),
+            locations["permit_module"]: authority.candidate_authority_source(source, "lib/runner-order-permit.ts"),
+            locations["env"]: gate.build_env(runner=scope, source_sha=source, plan_sha256=row["planSha256"],
+                                             approval_id=BUNDLE_GOAL, permit=locations["permit"]),
+            locations["overlay_source"]: gate.build_common_kill_switch_overlay(
+                authority.candidate_authority_source(source, gate.COMMON_MODULE),
+                runner=scope, permit_module_path=sibling_permit),
+            locations["v96_overlay"]: gate.build_v96_kill_switch_overlay(
+                authority.candidate_authority_source(source, gate.V96_RISK_MODULE),
+                runner=scope, permit_module_path=sibling_permit),
+        }
+        targets, units, retained = unit_plan.render_unit_layout(
+            {}, before, {"runners": [row]}, None, canonical_margin_guard=True, scopes=[scope])
+        activation = gate.PERMIT_ROOT / "bundles" / (plan_hash + ".active.json")
+        permit_path = locations["permit"]
+        artifact_hashes = {p: gate.sha256(b) for p, b in {**artifacts, activation: marker}.items()}
     successor = authority.build_successor_boot_plan(
         before, targets, {**retained, **{p: gate.sha256(b) for p, b in units.items()}},
-        {scope: {p: gate.sha256(b) for p, b in {**artifacts, activation: marker}.items()}}, plan_hash, scoped=True)
+        {scope: artifact_hashes}, plan_hash, scoped=True)
     pins = unit_plan.build_next_pins(current[boot.PINS], before, targets, scoped=True)
     runtime_raw = current[current_plan.CURRENT_PLAN]
     runtime = json.loads(runtime_raw)
-    gate.require(runtime["runners"][scope] == PREVIOUS, "Q102_GUARD_CURRENT_PLAN_CHANGED")
+    gate.require(runtime["runners"][scope] == plan["previousSourceSha"], "Q102_GUARD_CURRENT_PLAN_CHANGED")
     expected = {row["scope"]: row["sha"] for row in before["runners"] + before["safety"]}
     gate.require(runtime["runners"] == expected, "Q102_GUARD_CURRENT_PLAN_PINS_MISMATCH")
     successor_runtime = current_plan.rebind(runtime_raw, {**expected, scope: source}, plan["currentPlanSha256"])
     return {"before": before, "after": successor, "states": states, "markerPath": activation,
-            "marker": marker, "units": units, "artifacts": artifacts, "permitPath": locations["permit"],
+            "marker": marker, "units": units, "targets": targets, "preserved": retained, "artifacts": artifacts, "permitPath": permit_path,
             "pins": pins, "runtime": successor_runtime, "current": current}
 
 
@@ -156,7 +170,19 @@ def immutable_stage_for_q102(plan, plan_hash):
     for path in paths:
         gate.require(not path.exists() and not path.is_symlink(), "Q102_GUARD_TARGET_ALREADY_CONFIGURED")
     gate._validate_candidate_source_for_readiness(source)
-    if scope == PENGU_SCOPE:
+    if scope == hype.SCOPE:
+        unit_plan.verify_namespace_sources(candidate["targets"], candidate["units"], candidate["preserved"])
+        hype.empty_successor_journal()
+        prior = hype.read_flat_journal(hype.PREVIOUS)
+        rebind_hype_journal(prior, hype.PREVIOUS, hype.SOURCE)
+        gate._wait_for_live_dd_observer(source, "HYPE")
+    elif scope == PENGU_SCOPE:
+        inputs = {"releases": {"peers": {"sha": source}}}
+        unit_plan.prepare_runtime_namespace_directories(inputs)
+        unit_plan.verify_namespace_sources(
+            candidate["targets"], candidate["units"], candidate["preserved"],
+            planned_files=candidate["artifacts"], planned_dirs=unit_plan.runtime_namespace_directories(inputs),
+        )
         lineage.read_flat_pengu(PREVIOUS)
         lineage.verify_pengu_p91_protection(source, P91_PROOF)
     else:
@@ -172,8 +198,9 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
     """Swap Q102 only. The new permit has no matching activation until post-warmup publication."""
     scope, source = plan["scope"], plan["sourceSha"]
     is_pengu = scope == PENGU_SCOPE
-    dd_runner = "PENGU" if is_pengu else "Q102"
-    state_path = lineage.PENGU_STATE if is_pengu else lineage.Q102_STATE
+    is_hype = scope == hype.SCOPE
+    dd_runner = {SCOPE: "Q102", PENGU_SCOPE: "PENGU", hype.SCOPE: "HYPE"}[scope]
+    state_path = {SCOPE: lineage.Q102_STATE, PENGU_SCOPE: lineage.PENGU_STATE, hype.SCOPE: hype.JOURNAL}[scope]
     config = compile_scope(plan, plan_hash, now=gate._now_ms(),
                            nonce_digest=gate.sha256(first["nonce"].encode("ascii")))
     before, after, states = config["before"], config["after"], config["states"]
@@ -182,7 +209,9 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
     peers = {**before, "runners": [r for r in before["runners"] if r["scope"] != scope]}
     cohort = RunnerCohort(before, after, scopes=[scope])
     marker = config["markerPath"]
-    directory = boot.OPS / ("pengu-p91-guard-cutover" if is_pengu else "q102-guard-cutover")
+    directories = {SCOPE: "q102-guard-cutover", PENGU_SCOPE: "pengu-p91-guard-cutover",
+                   hype.SCOPE: "hype-native-guard-cutover"}
+    directory = boot.OPS / directories[scope]
     directory.mkdir(mode=0o700, exist_ok=True)
     gate.trusted_dir(directory, 0o700)
     transaction = directory / run
@@ -238,13 +267,21 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
         for path, contents in {**config["units"], **config["artifacts"]}.items():
             install(path, contents)
         binding_exists = binding_path.exists()
-        bind_live_dd_source(source, dd_runner, BUNDLE_GOAL)
+        bind_live_dd_source(source, dd_runner, HYPE_GOAL if is_hype else BUNDLE_GOAL)
         if not binding_exists:
             created[binding_path] = binding_path.read_bytes()
         gate._wait_for_live_dd_observer(source, dd_runner)
         venue = safe()
         gate.require(0 <= gate._now_ms() - venue["observedAt"] <= 120_000, "Q102_GUARD_SIGNED_FLAT_STALE")
-        if is_pengu:
+        if is_hype:
+            unit_plan.verify_namespace_sources(config["targets"], config["units"], config["preserved"])
+            hype.empty_successor_journal()
+            gate.prepare_h48_runtime_evidence(source)
+            migrate_hype_journal(hype.PREVIOUS, hype.SOURCE)
+        elif is_pengu:
+            inputs = {"releases": {"peers": {"sha": source}}}
+            unit_plan.prepare_runtime_namespace_directories(inputs, create=True)
+            unit_plan.verify_namespace_sources(config["targets"], config["units"], config["preserved"])
             initial_pengu_state, _ = lineage.read_flat_pengu(PREVIOUS)
             lineage.verify_pengu_p91_protection(source, P91_PROOF)
         else:
@@ -275,10 +312,14 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
                 gate.require(current_status["MainPID"] == status["MainPID"]
                              and current_status["NRestarts"] == status["NRestarts"]
                              and no_new_authority(), "Q102_GUARD_SUCCESSOR_CHANGED")
-                stamp = boot.tick_at(row, pid, floor, capture=latest)
+                if is_hype:
+                    stamp = hype_native.read_tick(source, floor, pid)
+                else:
+                    stamp = boot.tick_at(row, pid, floor, capture=latest)
                 if stamp and (not cycles or stamp > cycles[-1]):
-                    tick = latest[scope]
-                    gate.require(tick.get("newOrdersAllowed") is False, "Q102_GUARD_WARMUP_ORDERS_ALLOWED")
+                    if not is_hype:
+                        tick = latest[scope]
+                        gate.require(tick.get("newOrdersAllowed") is False, "Q102_GUARD_WARMUP_ORDERS_ALLOWED")
                     cycles.append(stamp)
                 if len(cycles) < 3:
                     time.sleep(4)
@@ -320,7 +361,13 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
         predicted_states = boot.verify_units(staged_after)
         gate._wait_for_live_dd_observer(source, dd_runner)
         replace_known(BOOT_PATH, gate.canonical(after))
-        gate._publish_bundle_activation(marker, config["marker"], plan_sha256=plan_hash)
+        if is_hype:
+            hype.read_flat_journal(hype.SOURCE)
+            raw, _ = hype.private_permit(v4=V4, hold=HOLD, now=gate._now_ms())
+            gate.require(raw == config["marker"], "H48_GUARD_PRIVATE_PERMIT_CHANGED")
+            hype.install_prepared_permit(raw)
+        else:
+            gate._publish_bundle_activation(marker, config["marker"], plan_sha256=plan_hash)
         current_states = boot.verify_units(after)
         gate._wait_for_live_dd_observer(source, dd_runner)
         return {"status": "CAPACITY_JOINT_AUTHORITY_COMMITTED", "scope": scope, "sourceSha": source,
@@ -362,7 +409,8 @@ def main():
 
     def signature(status):
         emit(status, scope=plan["scope"], sourceSha=plan["sourceSha"])
-        return authorize(read_token(), candidate, run, ci, campaign, plan_hash, consume=True, orders_enabled=True)
+        return authorize(read_token(), candidate, run, ci, campaign, plan_hash, consume=True, orders_enabled=True,
+                         goal_id=HYPE_GOAL if plan["scope"] == hype.SCOPE else BUNDLE_GOAL)
 
     lock_path = boot.OPS / "deployment-execution.lock"
     boot.trusted(lock_path)
