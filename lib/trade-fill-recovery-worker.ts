@@ -6,6 +6,7 @@ import { collectHypeRecoveryCandidates, collectV4RecoveryCandidates, buildRecove
 import { enqueueTradeFillNotification, tradeFillNotificationKey, type TradeFillNotificationEvent } from "./trade-fill-notification";
 
 export const RECOVERY_SCHEMA = "disdex-trade-fill-recovery-state/v1";
+type HypeRecoverySource = { sourceSha: string; planSha256: string; journalPath: string; stopIntentDirectory: string };
 export type RecoveryConfig = {
   schema: "disdex-trade-fill-recovery-config/v1";
   baselineAt: number;
@@ -13,7 +14,8 @@ export type RecoveryConfig = {
   spoolPath: string;
   maxQueriesPerCycle: number;
   pollIntervalMs: number;
-  hype: { sourceSha: string; planSha256: string; journalPath: string; stopIntentDirectory: string };
+  hype: HypeRecoverySource;
+  hypeArchive?: HypeRecoverySource;
   v4: { sourceSha: string; executionPath: string };
 };
 type OrderCheckpoint = { checkedAt: number; nextCheckAt: number; terminal: boolean; fingerprint: string;
@@ -30,7 +32,11 @@ export type RecoveryDependencies = {
 };
 const digest = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 function requireValue(ok: unknown, code: string): asserts ok { if (!ok) throw Error("FILL_RECOVERY_" + code); }
-function identity(config: RecoveryConfig) { return digest([config.hype, config.v4, config.spoolPath, config.baselineAt]); }
+// Keep the established checkpoint identity across this HYPE cutover so the
+// archived orders and a rollback to the prior collector reuse the same state.
+function identity(config: RecoveryConfig) {
+  return digest([config.hypeArchive ?? config.hype, config.v4, config.spoolPath, config.baselineAt]);
+}
 export function assertRecoveryReadOnlyRequest(input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]): void {
   const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
   requireValue(init?.method === "GET" && url.origin === "https://fapi.asterdex.com" &&
@@ -43,6 +49,9 @@ export function validateRecoveryConfig(value: unknown, nowMs = Date.now()): Reco
   requireValue(Number.isInteger(c.maxQueriesPerCycle) && c.maxQueriesPerCycle >= 1 && c.maxQueriesPerCycle <= 12, "CONFIG_QUERY_LIMIT");
   requireValue(Number.isInteger(c.pollIntervalMs) && c.pollIntervalMs >= 15_000 && c.pollIntervalMs <= 300_000, "CONFIG_INTERVAL");
   requireValue(c.hype && /^[a-f0-9]{40}$/.test(c.hype.sourceSha) && /^[a-f0-9]{64}$/.test(c.hype.planSha256), "CONFIG_HYPE_IDENTITY");
+  requireValue(c.hypeArchive === undefined || (c.hypeArchive && c.hypeArchive.sourceSha !== c.hype.sourceSha &&
+    /^[a-f0-9]{40}$/.test(c.hypeArchive.sourceSha) && /^[a-f0-9]{64}$/.test(c.hypeArchive.planSha256)),
+    "CONFIG_HYPE_ARCHIVE_IDENTITY");
   requireValue(c.v4 && /^[a-f0-9]{40}$/.test(c.v4.sourceSha), "CONFIG_V4_IDENTITY");
   for (const p of [c.statePath, c.spoolPath, c.hype.journalPath, c.hype.stopIntentDirectory, c.v4.executionPath]) {
     requireValue(typeof p === "string" && p.startsWith("/var/lib/disdex/") && posix.resolve(p) === p, "CONFIG_PATH");
@@ -52,6 +61,10 @@ export function validateRecoveryConfig(value: unknown, nowMs = Date.now()): Reco
   requireValue(c.hype.journalPath === `/var/lib/disdex/hype-h48/live/${c.hype.sourceSha}/journal.json` &&
     c.hype.stopIntentDirectory === `/var/lib/disdex/hype-h48/stop8/${c.hype.sourceSha}` &&
     c.v4.executionPath === "/var/lib/disdex/v12-v4/orders.json", "CONFIG_SOURCE_SCOPE");
+  if (c.hypeArchive) {
+    requireValue(c.hypeArchive.journalPath === `/var/lib/disdex/hype-h48/live/${c.hypeArchive.sourceSha}/journal.json` &&
+      c.hypeArchive.stopIntentDirectory === `/var/lib/disdex/hype-h48/stop8/${c.hypeArchive.sourceSha}`, "CONFIG_ARCHIVE_SCOPE");
+  }
   return c;
 }
 export async function readBoundedJson(path: string, maximumBytes = 32 * 1024 * 1024): Promise<unknown> {
@@ -61,31 +74,40 @@ export async function readBoundedJson(path: string, maximumBytes = 32 * 1024 * 1
   requireValue(Buffer.byteLength(value) <= maximumBytes, "INPUT_SIZE");
   return JSON.parse(value);
 }
-export async function readRecoveryInputs(config: RecoveryConfig, nowMs: number): Promise<RecoveryInputs> {
-  const [journal, execution] = await Promise.all([
-    readBoundedJson(config.hype.journalPath, 2 * 1024 * 1024), readBoundedJson(config.v4.executionPath),
-  ]);
+async function readHypeRecoverySource(source: HypeRecoverySource, baselineAt: number, nowMs: number) {
+  const journal = await readBoundedJson(source.journalPath, 2 * 1024 * 1024);
   const stops: unknown[] = [];
   let entries: string[] = [];
   try {
-    const dir = await lstat(config.hype.stopIntentDirectory);
+    const dir = await lstat(source.stopIntentDirectory);
     requireValue(dir.isDirectory() && !dir.isSymbolicLink(), "STOP_DIRECTORY");
-    entries = await readdir(config.hype.stopIntentDirectory);
+    entries = await readdir(source.stopIntentDirectory);
   } catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
   requireValue(entries.length <= 1024, "STOP_FILE_LIMIT");
   for (const name of entries.sort()) {
     if (!name.endsWith(".json")) continue;
     requireValue(/^[a-f0-9]{40}\.json$/.test(name), "STOP_FILENAME");
-    const item = await readBoundedJson(join(config.hype.stopIntentDirectory, name), 128 * 1024) as Record<string, unknown>;
+    const item = await readBoundedJson(join(source.stopIntentDirectory, name), 128 * 1024) as Record<string, unknown>;
     requireValue(typeof item.positionId === "string" &&
       createHash("sha256").update(encodeURIComponent(item.positionId)).digest("hex").slice(0, 40) + ".json" === name,
       "STOP_FILENAME_IDENTITY");
     stops.push(item);
   }
-  const h = collectHypeRecoveryCandidates({ ...config.hype, journal, stopIntents: stops, baselineAt: config.baselineAt, nowMs });
+  return { ...collectHypeRecoveryCandidates({ ...source, journal, stopIntents: stops, baselineAt, nowMs }),
+    revision: String((journal as {revision?: unknown}).revision) };
+}
+
+export async function readRecoveryInputs(config: RecoveryConfig, nowMs: number): Promise<RecoveryInputs> {
+  const [h, archive, execution] = await Promise.all([
+    readHypeRecoverySource(config.hype, config.baselineAt, nowMs),
+    config.hypeArchive ? readHypeRecoverySource(config.hypeArchive, config.baselineAt, nowMs) : undefined,
+    readBoundedJson(config.v4.executionPath),
+  ]);
   const v = collectV4RecoveryCandidates({ sourceSha: config.v4.sourceSha, execution, baselineAt: config.baselineAt, nowMs });
-  return { candidates: [...h.candidates, ...v.candidates], issues: [...h.issues, ...v.issues],
-    revisions: { HYPE: String((journal as {revision?: unknown}).revision), V4: String((execution as {revision?: unknown}).revision) } };
+  return { candidates: [...h.candidates, ...(archive?.candidates ?? []), ...v.candidates],
+    issues: [...h.issues, ...(archive?.issues ?? []), ...v.issues],
+    revisions: { HYPE: h.revision, ...(archive ? { HYPE_ARCHIVE: archive.revision } : {}),
+      V4: String((execution as {revision?: unknown}).revision) } };
 }
 export function initialRecoveryState(config: RecoveryConfig): RecoveryState {
   return { schema: RECOVERY_SCHEMA, baselineAt: config.baselineAt, sourceIdentity: identity(config), orders: {}, updatedAt: 0 };

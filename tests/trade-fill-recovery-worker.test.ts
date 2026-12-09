@@ -152,6 +152,38 @@ test("valid ownership files produce candidates without any transport", async () 
   });
 });
 
+test("an HYPE replacement retains the archived ledger and its notification checkpoint", async () => {
+  await fixture(async ({ root, config }) => {
+    const state = initialRecoveryState(config);
+    state.orders["f".repeat(64)] = {
+      terminal: true, checkedAt: NOW, nextCheckAt: NOW, fingerprint: "existing", lastQueuedKey: "sent",
+    };
+    await persistRecoveryState(config.statePath, state);
+    const newSource = "e".repeat(40);
+    const next = {
+      ...config,
+      hypeArchive: config.hype,
+      hype: {
+        sourceSha: newSource, planSha256: PLAN,
+        journalPath: join(root, "new-hype", "journal.json"),
+        stopIntentDirectory: join(root, "new-hype", "stops"),
+      },
+    };
+    await json(next.hype.journalPath, {
+      schema: "disdex-h48-native-execution-journal/v1", sourceSha: newSource, revision: 2,
+      mode: "FLAT", pending: null, position: null,
+      research: { schema: "disdex-h48-r4-wsig-research-sequence/v1", sourceSha: newSource },
+    });
+    assert.deepEqual(await readRecoveryState(next), state);
+    const sources = await readRecoveryInputs(next, NOW);
+    assert.equal(sources.revisions.HYPE, "2");
+    assert.equal(sources.revisions.HYPE_ARCHIVE, "1");
+    assert.deepEqual(sources.issues, []);
+    await writeFile(config.hype.journalPath, "{corrupt", "utf8");
+    await assert.rejects(() => readRecoveryInputs(next, NOW), SyntaxError);
+  });
+});
+
 test("the real durable enqueue reaches the temp spool before its queued checkpoint is persisted", async () => {
   await fixture(async ({ config, readSpool }) => {
     const source = await readRecoveryInputs(config, NOW);
