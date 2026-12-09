@@ -24,7 +24,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  V4_BUDGET_CONTROL_SHA: ffbd443a999a79613ee7de0f4d14083fdf62ce30
+  V4_BUDGET_CONTROL_SHA: 8b05551c05d5efc9f98c01f54b4acbde77eeab78
   V4_BUDGET_PATCH_SHA: ea31c4f61415d671c157c15111edc793db9f54ba
 
 jobs:
