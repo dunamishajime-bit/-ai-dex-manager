@@ -1,0 +1,84 @@
+name: DisDex V52 canonical Margin Guard cutover
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/disdex-v52-peer-guard-cutover.yml'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Signed-GET preflight or scoped V52 Guard recovery
+        required: true
+        type: choice
+        options: [preflight, execute]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('disdex-v52-peer-guard-cutover-{0}', github.event.pull_request.number) || 'disdex-unified-production' }}
+  cancel-in-progress: false
+
+env:
+  CONTROL_SHA: f243f2384f1947fc374f89a50baa5f316b7088f2
+
+jobs:
+  contract:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.CONTROL_SHA }}
+          persist-credentials: false
+      - name: Test V52 Guard recovery state and rollback
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CONTROL_SHA"
+          export PYTHONPATH="$PWD/scripts/ops/deploy"
+          python3 -B -m unittest discover -s scripts/ops/deploy -p 'test_disdex_v52_guard_prepared_cutover.py' -v
+          python3 -B -m unittest discover -s scripts/ops/deploy -p 'test_disdex_stable4_pinned_boot_restore.py' -v
+          python3 -B -m unittest discover -s scripts/ops/deploy -p 'test_disdex_aster_capacity*.py' -v
+          python3 - <<'PY'
+          import hashlib, json, re
+          from pathlib import Path
+          from disdex_q102_guard_cutover import BUNDLE_GOAL, validate_plan
+          raw = Path('docs/implementation/v52-peer-guard/plan.json').read_bytes()
+          plan = json.loads(raw)
+          validate_plan(plan)
+          assert plan['schema'] == 'disdex-v52-peer-margin-guard/v1'
+          assert plan['scope'] == 'V52' and plan['ordersEnabled'] is True
+          for name, digest in plan['executorsSha256'].items():
+              assert re.fullmatch(r'disdex_[a-z0-9_]+\.py', name)
+              assert hashlib.sha256((Path('scripts/ops/deploy') / name).read_bytes()).hexdigest() == digest, name
+          campaign = json.loads((Path('docs/implementation/goal-campaigns') / (BUNDLE_GOAL + '.json')).read_bytes())
+          assert campaign['ordersEnabled'] is True and campaign['runtimeSourceSha'] == plan['sourceSha']
+          assert campaign['executionPlanSha256'] == hashlib.sha256(raw).hexdigest()
+          PY
+  cutover:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'dunamishajime-bit/-ai-dex-manager' &&
+      github.ref == 'refs/heads/master' && github.actor == 'dunamishajime-bit'
+    environment: disdex-production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 29
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.CONTROL_SHA }}
+          persist-credentials: false
+      - name: Run only the reviewed V52 canonical Guard recovery
+        env:
+          GUARD_TARGET_SCOPE: V52
+          Q102_CONTROL_SHA: ${{ env.CONTROL_SHA }}
+          Q102_CONTROL_CI: '48368328777'
+          Q102_MODE: ${{ inputs.mode }}
+          GITHUB_TOKEN: ${{ github.token }}
+          Q102_OWNER_BRIDGE: ${{ secrets.DISDEX_HP_APPROVAL_BRIDGE_SECRET }}
+          Q102_VPS_HOST: ${{ secrets.DISDEX_VPS_SSH_HOST }}
+          Q102_VPS_KEY: ${{ secrets.DISDEX_VPS_ROOT_PRIVATE_KEY }}
+          Q102_VPS_KNOWN_HOSTS: ${{ secrets.DISDEX_VPS_KNOWN_HOSTS }}
+          Q102_VPS_PORT: ${{ vars.DISDEX_VPS_SSH_PORT }}
+        run: python3 -B scripts/ops/deploy/disdex_q102_guard_cutover_action.py
