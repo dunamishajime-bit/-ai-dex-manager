@@ -2,15 +2,20 @@
 set -Eeuo pipefail
 umask 077
 
+fail() {
+    printf 'PINNED_READONLY_AUDITS_REJECTED %s\n' "$1" >&2
+    exit 1
+}
+
 stage=$1
 source=$2
 digest=$3
 mode=$4
-[[ $(id -u) == 0 && "$stage" =~ ^/var/lib/disdex/unified-deploy/pinned-readonly-audits/[0-9]+$ ]]
-[[ "$source" =~ ^[0-9a-f]{40}$ && "$digest" =~ ^[0-9a-f]{64}$ && "$mode" =~ ^(preflight|apply)$ ]]
-[[ -d "$stage" && ! -L "$stage" && $(stat -c '%u:%a' "$stage") == 0:700 ]]
+[[ $(id -u) == 0 && "$stage" =~ ^/var/lib/disdex/unified-deploy/pinned-readonly-audits/[0-9]+$ ]] || fail INVALID_STAGE_SCOPE
+[[ "$source" =~ ^[0-9a-f]{40}$ && "$digest" =~ ^[0-9a-f]{64}$ && "$mode" =~ ^(preflight|apply)$ ]] || fail INVALID_RUN_IDENTITY
+[[ -d "$stage" && ! -L "$stage" && $(stat -c '%u:%a' "$stage") == 0:700 ]] || fail UNTRUSTED_STAGE
 exec 9</var/lib/disdex/unified-deploy/deployment-execution.lock
-flock -n 9
+flock -w 15 9 || fail PRODUCTION_DEPLOYMENT_LOCK_BUSY
 
 files=(disdex-seven-runner-readonly-audit.py disdex-v4-resident-stop-crosscheck.py disdex-fet-preemption-readiness-guard.py)
 units=(disdex-seven-runner-readonly-audit.service disdex-v4-resident-stop-crosscheck.service disdex-fet-preemption-readiness-audit.service)
