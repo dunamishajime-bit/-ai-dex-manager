@@ -1,0 +1,74 @@
+name: DisDex retain V4 STOP and archive the expired IDLE coordinator lease
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/disdex-idle-aborted-lease-archive.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('disdex-idle-aborted-lease-{0}', github.event.pull_request.number) || 'disdex-unified-production' }}
+  cancel-in-progress: false
+
+env:
+  ORPHAN_IDLE_CONTROL_SHA: ea26c307e3687223eb9aca047cafd60757185b5d
+
+jobs:
+  contract:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.ORPHAN_IDLE_CONTROL_SHA }}
+          persist-credentials: false
+      - name: Test the exact expired lease and signed archive contract
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$ORPHAN_IDLE_CONTROL_SHA"
+          python3 -B -m unittest discover -s tests -p test_disdex_idle_aborted_lease_archive.py
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, json
+          data = Path("docs/implementation/idle-aborted-lease-archive/plan.json").read_bytes()
+          plan = json.loads(data)
+          for name, digest in plan["executorsSha256"].items():
+              assert hashlib.sha256((Path("scripts/ops/deploy") / name).read_bytes()).hexdigest() == digest, name
+          PY
+  reconcile:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'dunamishajime-bit/-ai-dex-manager' &&
+      github.ref == 'refs/heads/master' &&
+      github.actor == 'dunamishajime-bit'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    environment:
+      name: disdex-production
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.ORPHAN_IDLE_CONTROL_SHA }}
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.ORPHAN_IDLE_CONTROL_SHA }}
+          path: owner-plan-candidate
+          persist-credentials: false
+      - name: Verify three signed GETs and archive the orphaned IDLE coordinator lease only
+        env:
+          V4_REPAIR_CANDIDATE: ${{ env.ORPHAN_IDLE_CONTROL_SHA }}
+          V4_REPAIR_MODE: archive-idle-aborted-lease
+          V4_REPAIR_CI: '48394395802'
+          V4_REPAIR_RUNTIME_CI: '48302880204'
+          GITHUB_TOKEN: ${{ github.token }}
+          DISDEX_OWNER_BRIDGE: ${{ secrets.DISDEX_HP_APPROVAL_BRIDGE_SECRET }}
+          DISDEX_VPS_HOST: ${{ secrets.DISDEX_VPS_SSH_HOST }}
+          DISDEX_VPS_KEY: ${{ secrets.DISDEX_VPS_ROOT_PRIVATE_KEY }}
+          DISDEX_VPS_KNOWN_HOSTS: ${{ secrets.DISDEX_VPS_KNOWN_HOSTS }}
+          DISDEX_VPS_PORT: ${{ vars.DISDEX_VPS_SSH_PORT }}
+        run: python3 -B scripts/ops/deploy/disdex_idle_aborted_lease_action.py
