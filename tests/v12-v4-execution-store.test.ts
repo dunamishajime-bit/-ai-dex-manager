@@ -5,8 +5,46 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {V4ExecutionStore,v4OrderIdentity,advanceV4Intent} from "../lib/v12-v4-execution-store";
 import {rebindV4ActiveLineage} from "../lib/v12-v4-active-lineage-rebind";
+import {applyProductionEvent} from "../lib/v12-v4-production-lifecycle";
 const SHA="a".repeat(40);
 const initial={equityUsd:1000,foreign:[],holdProtected:false};
+const mark=(ts:number,equityUsd=1000)=>({type:"ACCOUNT_MARK" as const,eventId:"mark:"+ts,ts,equityUsd,prices:{},foreign:[]});
+
+test("a warm store rejects a consistent replacement at the same revision, including on repeated reads",()=>{
+ const dir=mkdtempSync(join(tmpdir(),"v4-checkpoint-"));
+ try{
+  const path=join(dir,"state.json"),store=new V4ExecutionStore(path,SHA);
+  const original=store.initialize(initial),saved=readFileSync(path,"utf8");
+  store.read();
+  writeFileSync(path,JSON.stringify({...original,state:applyProductionEvent(original.state,mark(1))}));
+  assert.throws(()=>store.read(),/EXECUTION_REVISION_CONTENT_CHANGED/);
+  assert.throws(()=>store.read(),/EXECUTION_REVISION_CONTENT_CHANGED/);
+  writeFileSync(path,saved);
+  assert.deepEqual(store.read(),original);
+ }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+test("history prefixes survive warm commits, divergent journals reject and restart performs full verification",()=>{
+ const dir=mkdtempSync(join(tmpdir(),"v4-checkpoint-"));
+ try{
+  const path=join(dir,"state.json"),store=new V4ExecutionStore(path,SHA);
+  const original=store.initialize(initial);
+  const first=store.commit(original.revision,{...original,state:applyProductionEvent(original.state,mark(1,900))});
+  const changed=applyProductionEvent(original.state,mark(1,850));
+  const second=applyProductionEvent(first.state,mark(2,800));
+  const committed=store.commit(first.revision,{...first,state:second});
+  assert.deepEqual(new V4ExecutionStore(path,SHA).read(),committed);
+  assert.throws(()=>store.commit(committed.revision,{...committed,
+   state:{...committed.state,journal:[...committed.state.journal,mark(2,800)]}}),/SNAPSHOT_JOURNAL_MISMATCH/);
+  const raw=readFileSync(path,"utf8");
+  writeFileSync(path,JSON.stringify({...committed,state:changed,revision:committed.revision+1}));
+  assert.throws(()=>store.read(),/JOURNAL_HISTORY_MUTATION/);
+  writeFileSync(path,raw.replace('"equityUsd":800','"equityUsd":801'));
+  assert.throws(()=>new V4ExecutionStore(path,SHA).read(),/SNAPSHOT_JOURNAL_MISMATCH/);
+  writeFileSync(path,raw);
+  assert.deepEqual(store.read(),committed);
+ }finally{rmSync(dir,{recursive:true,force:true});}
+});
 test("durable intent survives restart and SUBMITTING cannot return to PREPARED",()=>{
  const dir=mkdtempSync(join(tmpdir(),"v4-wal-"));
  try{
