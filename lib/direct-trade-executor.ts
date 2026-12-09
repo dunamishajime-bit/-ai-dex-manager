@@ -231,6 +231,13 @@ function venueMarginType(row: AsterPositionRiskRow): "cross" | "isolated" | "unk
     return "unknown";
 }
 
+export class FreshMarginGuardPreOrderRejection extends Error {
+    constructor(cause: unknown) {
+        super("Fresh V96/V52 pre-order Margin Guard blocked exposure increase", { cause });
+        this.name = "FreshMarginGuardPreOrderRejection";
+    }
+}
+
 async function runFreshMarginGuardBeforeExposureOrder(symbol: string) {
     if (!boolEnvironment("DISDEX_V96_V52_PREORDER_MARGIN_GUARD_ENABLED", false)) return;
     const python = process.env.DISDEX_PYTHON_BIN || "python3";
@@ -252,8 +259,7 @@ async function runFreshMarginGuardBeforeExposureOrder(symbol: string) {
             throw new Error("Margin Guard did not return a HEALTHY order-time result.");
         }
     } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        throw new Error(`Fresh V96/V52 pre-order Margin Guard blocked exposure increase: ${message}`);
+        throw new FreshMarginGuardPreOrderRejection(error);
     }
 }
 
