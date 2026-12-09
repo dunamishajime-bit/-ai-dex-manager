@@ -501,6 +501,42 @@ export class V4RunnerEngine{
   verifyV4ResidentStops(current.document.state,current.document.intents,openOrders);
   return {version:current.version,orders:openOrders};
  }
+ private async verifyOwnedExitWithoutPeerObservation():Promise<boolean>{
+  const d=this.deps,started=this.now(),{document,version}=d.store.readVersioned();
+  const legs=Object.values(document.state.legs).filter(leg=>leg.qty>0);
+  if(!legs.length||document.state.executionReview||document.state.foreign.length||
+     hasUnresolvedV4EntryLifecycle(document)||legs.some(leg=>leg.status!=="OPEN")||
+     Object.values(document.intents).some(intent=>intent.stage!=="TERMINAL"&&intent.action!=="STOP"))return false;
+  const before=await readStrictFlatRegistry(d.pendingRegistryPath,started);
+  if(!before)return false;
+  const [positions,orders]=await Promise.all([d.client.getPositions(),d.client.getOpenOrders()]);
+  const after=await readStrictFlatRegistry(d.pendingRegistryPath,this.now()),now=this.now();
+  if(!after||before.bytes!==after.bytes||before.identity!==after.identity||
+     now<started||now-started>30_000||!sameVersion(version,d.store.readVersioned().version))return false;
+  const expected=new Map<string,number>();
+  for(const leg of legs){
+   const {symbol,effectiveSide}=leg.candidate;
+   const quantity=leg.qty*(effectiveSide==="LONG"?1:-1),prior=expected.get(symbol)??0;
+   if(prior&&Math.sign(prior)!==Math.sign(quantity))return false;
+   expected.set(symbol,prior+quantity);
+  }
+  if(positions.some(position=>typeof position.positionAmt!=="string"||!position.positionAmt.trim()||
+     !Number.isFinite(Number(position.positionAmt))))return false;
+  const live=positions.filter(position=>Number(position.positionAmt)!==0);
+  if(live.length!==expected.size||new Set(live.map(position=>position.symbol)).size!==expected.size||
+     live.some(position=>{
+      const quantity=expected.get(position.symbol);
+      return position.positionSide!=="BOTH"||quantity===undefined||
+       Math.abs(Number(position.positionAmt)-quantity)>Math.max(1e-8,Math.abs(quantity)*1e-7);
+     })||orders.length!==legs.length)return false;
+  try{
+   verifyV4ResidentStops(document.state,document.intents,orders);
+  }catch{
+   return false;
+  }
+  return true;
+ }
+
  private async underLease(lease:AccountLockHandle,prepared?:V4PreparedDecision):Promise<V4LeaseResult>{
   const at=this.now(), d=this.deps;
   const startingVersion=d.store.readVersioned().version;
@@ -525,7 +561,23 @@ export class V4RunnerEngine{
   // reconciliation was running. Re-evaluate exact STOP quantity/trigger.
   await this.reconcileEntriesAndProtection(dispatcher,cycle);
   const beforeSignedRead=d.store.readVersioned().version;
-  const account=await this.refreshSignedAccountLedger();
+  let account:ReconciledAccount|null;
+  try{
+   account=await this.refreshSignedAccountLedger();
+  }catch(error){
+   const reason=error instanceof Error?error.message:"";
+   if(reason!=="V4_HYPE_NATIVE_PEER_COMPLETED_TICK_NOT_ATTESTED"&&
+      !/^PEER_PENDING_OR_MANUAL_REVIEW:(?:Q102|IDLE)$/.test(reason))throw error;
+   // Missing peer evidence always blocks new ENTRY. An independently signed
+   // witness may still authorize the existing V4-owned protective path.
+   if(await this.verifyOwnedExitWithoutPeerObservation()){
+    await reserv.assertAccountLease();
+    const exit=await this.processExitBars(dispatcher,cycle);
+    if(exit)return {...exit,orderEnabled:false};
+    return entryBlocked(this.now(),"V4_ENTRY_PEER_UNAVAILABLE_OWNED_PROTECTION_CHECKED:"+reason);
+   }
+   return entryBlocked(this.now(),"V4_ENTRY_PEER_UNAVAILABLE_OWNERSHIP_UNCONFIRMED:"+reason);
+  }
   if(!account)throw Error("V4_SIGNED_ACCOUNT_RECONCILIATION_REQUIRED");
   const exit=await this.processExitBars(dispatcher,cycle);
   if(exit)return exit;

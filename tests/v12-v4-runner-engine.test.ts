@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {mkdtempSync,rmSync} from "node:fs";
+import {mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {FileAccountOrderLock} from "../lib/disdex-account-order-lock";
@@ -421,7 +421,7 @@ async function protectionRecoveryHarness(
    if(delayed&&ledgerDelay?.refreshError)throw ledgerDelay.refreshError;
    return [{asset:"USDT",balance:String(balance),availableBalance:String(balance)}];
   },
-  getPositions:async()=>positionQty?[{symbol:candidate.symbol,positionAmt:String(positionQty),markPrice:"100",unRealizedProfit:"0"}]:[],
+  getPositions:async()=>positionQty?[{symbol:candidate.symbol,positionAmt:String(positionQty),positionSide:"BOTH",markPrice:"100",unRealizedProfit:"0"}]:[],
   getOpenOrders:async()=>[...orders.values()].filter(o=>o.status==="NEW"),
   getUserTrades:async()=>fills,
   getIncomeHistory:async()=>[],
@@ -615,6 +615,36 @@ test("a live protected leg is reconciled before any subsequent market fetch, whi
   assert.equal(h.entrySends,1);
   assert.equal(h.stopSends,1);
  }finally{rmSync(h.dir,{recursive:true,force:true});}
+});
+
+test("an unavailable HYPE tick still protects V4's signed owned position and denies new entries",async()=>{
+ for(const wrongQuantity of [false,true]){
+  const h=await protectionRecoveryHarness("UNKNOWN_STOP_ACK");
+  try{
+   await assert.rejects(h.engine.tick(),/simulated response loss after venue accept/);
+   h.time+=1000;
+   assert.equal((await h.engine.tick()).status,"observing");
+   assert.equal(Object.values(h.store.read().protections)[0].phase,"STOP_CONFIRMED");
+   if(wrongQuantity)h.positionQty-=0.001;
+   h.time+=1000;
+   const registryPath=h.engine.deps.pendingRegistryPath;
+   const registry=await readPendingExposureRegistry(registryPath);
+   // The fixture operates on historical market time while the disk helper
+   // uses the wall clock. Keep its synthetic registry in the same time domain.
+   writeFileSync(registryPath,JSON.stringify({...registry,updatedAt:h.time}));
+   h.engine.deps.fetchPeers=async()=>{throw Error("V4_HYPE_NATIVE_PEER_COMPLETED_TICK_NOT_ATTESTED")};
+   let exitReads=0;
+   h.engine.deps.fetchExitFeed=async()=>{exitReads++;return {closed:[]}};
+   h.engine.deps.fetchDecision=async()=>{throw Error("UNEXPECTED_ENTRY_DECISION")};
+   const result=await h.engine.tick();
+   assert.equal(result.status,"blocked");
+   assert.equal(result.orderEnabled,false);
+   assert.equal(exitReads,wrongQuantity?0:1,result.reason);
+   assert.equal(h.entrySends,1);
+   assert.equal(h.stopSends,1);
+   assert.equal(h.cancels,0);
+  }finally{rmSync(h.dir,{recursive:true,force:true});}
+ }
 });
 
 test("concurrent cycles cannot transmit the same prepared entry twice",async()=>{
