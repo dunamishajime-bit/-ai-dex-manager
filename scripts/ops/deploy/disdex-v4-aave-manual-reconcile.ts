@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { chmodSync, copyFileSync, lstatSync, readFileSync, constants } from "node:fs";
+import type { AccountLockHandle } from "../../../lib/disdex-account-order-lock";
 import type { V4ExecutionDocument } from "../../../lib/v12-v4-execution-store";
 import type { reconcileV4ExternalFlatClose } from "../../../lib/v12-v4-venue-exit";
 type FlatCloseProof = Parameters<typeof reconcileV4ExternalFlatClose>[1];
@@ -50,6 +51,18 @@ export function reconcileRetiredStop(
     return { ...next, intents: { ...next.intents, [stopId]: terminal } };
 }
 
+export async function waitForReconciliationLease<T>(
+    acquire: () => Promise<T | null>,
+    pause = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms)),
+): Promise<T | null> {
+    for (let attempt = 0; attempt < 30; attempt++) {
+        const lease = await acquire();
+        if (lease) return lease;
+        if (attempt < 29) await pause(1_200);
+    }
+    return null;
+}
+
 async function main() {
     const mode = process.argv[2];
     requireValue((mode === "preflight" || mode === "apply" || mode === "resume")
@@ -60,8 +73,9 @@ async function main() {
     const { V4ExecutionStore } = await import(RELEASE + "/lib/v12-v4-execution-store.ts");
     const { reconcileV4ExternalFlatClose } = await import(RELEASE + "/lib/v12-v4-venue-exit.ts");
     const lock = new FileAccountOrderLock(ROOT + "/shared/account-order.lock", 90_000, PENDING);
-    const lease = await lock.acquire("V4_AAVE_OWNER_CLOSE_RECONCILE");
-    requireValue(lease, "AAVE_RECONCILE_ACCOUNT_LOCK_BUSY");
+    const acquired = await waitForReconciliationLease<AccountLockHandle>(() => lock.acquire("V4_AAVE_OWNER_CLOSE_RECONCILE"));
+    requireValue(acquired, "AAVE_RECONCILE_ACCOUNT_LOCK_BUSY");
+    const lease: AccountLockHandle = acquired;
     try {
         const store = new V4ExecutionStore(STORE, SHA);
         const doc: V4ExecutionDocument = store.read();
