@@ -37,7 +37,7 @@
     "lib/disdex-v96-live-risk-controls.ts": "00a516fca1b247b57c04507f98f680995d275f24338697cb8c70f21e9686fe47",
     "lib/disdex-v96-operator-override-audit.ts": "0d889d32e1d8156670c73d514e2886f9708fdf59b4e1ca13d788f92092a8f4dc",
     "lib/owner-goal-approval.ts": "e9b1cdd0b5128ccdc757a85cbbe3fb15d1ce8566916b309d58352b75033f55aa",
-    "lib/pengu-dual-ls-v2-portfolio-runner.ts": "efb790eec6b44be68537e2222c7962a1291c97be32d2de3b16e0db0f72360520",
+    "lib/pengu-dual-ls-v2-portfolio-runner.ts": "b6bc34a428b80e05286ca6c75506370414fd58e7a2fc286541b978652a9bf40c",
     "lib/server/owner-goal-attestation.ts": "f2811a1b341c4e3939f21ea0f48da917ac93b300d60c490e35c7eabf0b4fe300",
     "lib/v12-v4-runner-engine.ts": "b217deffbb2002f4ed3cf052dd91b06f9e84d1a845e1b400d49ec1f0e83847d0",
     "lib/v12-v4-shared-reservations.ts": "20d2856af6cbe952cb85ef41c67feb3d916248de3d367245db9e1dc8767d0711",
