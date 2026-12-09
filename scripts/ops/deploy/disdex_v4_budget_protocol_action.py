@@ -174,7 +174,7 @@ def execute(env):
             subprocess.run(["scp", "-q", "-P", port, *options, *map(str, files), destination + ":" + stage + "/"],
                            check=True, timeout=65)
             subprocess.run([*ssh, shlex.join(["chmod", "0400", *remote_paths])], check=True, timeout=30)
-            run_root([*ssh, shlex.join(["python3", "-B", stage + "/" + executor,
+            run_root([*ssh, shlex.join(["python3", "-B", stage + "/" + EXECUTOR,
                                       candidate, run, ci, campaign_digest, mode])], mode, sign, source=source)
             done = True
         finally:

@@ -70,3 +70,58 @@ class BudgetProtocolRecovery(unittest.TestCase):
         after["V52"]["MainPID"] = "13"
         with self.assertRaisesRegex(ValueError, "V4_BUDGET_PROTOCOL_PEER_CHANGED"):
             mod.verify_unchanged_peers(before, after)
+
+    def test_protected_preflight_invokes_the_exact_staged_root_executor(self):
+        from contextlib import nullcontext
+        import json
+        import shlex
+        from unittest.mock import Mock
+        import disdex_v4_budget_protocol_action as action
+
+        candidate, patch_sha = "1" * 40, "2" * 40
+        stage = "/tmp/disdex-v4-repair.X1Y2Z3K4"
+        content = b"reviewed fixture"
+        sha = mod.gate.sha256(content)
+        plan = {"ordersEnabled": True, "operation": mod.MODE, "sourceSha": mod.SOURCE,
+                "patchSourceSha": patch_sha, "filesSha256": {name: sha for name in mod.FILES},
+                "executorsSha256": {mod.EXECUTOR: sha}}
+        raw = json.dumps(plan).encode()
+        charter = action.CHARTERS[action.BUNDLE_GOAL]
+        campaign = {key: charter[key] for key in ("kind", "scope", "subject", "operation")}
+        campaign.update(ordersEnabled=True, runtimeSourceSha=mod.SOURCE,
+                        goalFingerprint=charter["fingerprint"], executionPlanSha256=mod.gate.sha256(raw))
+
+        def read_file(path):
+            if path.name == "plan.json":
+                return raw
+            if path.suffix == ".json":
+                return json.dumps(campaign).encode()
+            return content
+
+        def git_or_stage(call, **kwargs):
+            if call[0] == "git":
+                return candidate if kwargs["cwd"].name == "owner-plan-candidate" else patch_sha
+            return stage
+
+        env = {
+            "GITHUB_REPOSITORY": action.REPO, "GITHUB_REF": "refs/heads/master",
+            "GITHUB_ACTOR": "dunamishajime-bit", "GITHUB_EVENT_NAME": "workflow_dispatch",
+            "V4_REPAIR_MODE": mod.PREFLIGHT_MODE, "V4_REPAIR_CANDIDATE": candidate,
+            "GITHUB_RUN_ID": "100", "V4_REPAIR_CI": "101", "V4_REPAIR_RUNTIME_CI": "102",
+            "V4_BUDGET_PROTOCOL_PATCH_CI": "103", "GITHUB_TOKEN": "mock", "DISDEX_OWNER_BRIDGE": "mock",
+            "DISDEX_VPS_HOST": action.HOST, "DISDEX_VPS_KEY": "mock", "DISDEX_VPS_KNOWN_HOSTS": "mock",
+        }
+        prepared = Mock()
+        api = Mock(return_value={"ok": True, "approval": {"status": "APPROVED", "goal": charter}})
+        with patch.multiple(action, read_regular=read_file, api_json=api, verify_runtime_ci=Mock(),
+                            private_write=Mock(), run_root=prepared), \
+             patch.object(action.tempfile, "TemporaryDirectory", return_value=nullcontext("/mock")), \
+             patch.object(action.subprocess, "check_output", side_effect=git_or_stage), \
+             patch.object(action.subprocess, "run") as transport:
+            action.execute(env)
+        self.assertEqual(api.call_count, 1)
+        self.assertEqual(transport.call_count, 4)
+        prepared.assert_called_once()
+        command = shlex.split(prepared.call_args.args[0][-1])
+        self.assertEqual(command[:3], ["python3", "-B", stage + "/" + mod.EXECUTOR])
+        self.assertEqual(command[-1], mod.PREFLIGHT_MODE)
