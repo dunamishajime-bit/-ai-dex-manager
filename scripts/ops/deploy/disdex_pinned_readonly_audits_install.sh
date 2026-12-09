@@ -19,8 +19,10 @@ flock -w 15 9 || fail PRODUCTION_DEPLOYMENT_LOCK_BUSY
 
 files=(disdex-seven-runner-readonly-audit.py disdex-v4-resident-stop-crosscheck.py disdex-fet-preemption-readiness-guard.py)
 units=(disdex-seven-runner-readonly-audit.service disdex-v4-resident-stop-crosscheck.service disdex-fet-preemption-readiness-audit.service)
-old=(/opt/disdex-readonly-ops/disdex-seven-runner-readonly-audit.py /usr/local/libexec/disdex-v4-resident-stop-crosscheck.py /usr/local/libexec/disdex-fet-preemption-readiness-guard.py)
-old_hashes=(0389f2e3807759d4b78ae3672ce479608209182b40ebeb8053acce830b6560d9 2a63d7a92d7090e6f623d5e4a434f715ebaf39e07c088a56935b300c5c265f2c 1a906addcf3f8ea34239d3c021154548f62b5aad3e26d6b2ba6c3247b50875ae)
+predecessor=/etc/disdex/pinned-readonly-audits/565bab0afd57b1499d7e474bbc1e76c279a0fcc7
+old_hashes=(672cba42d22d39961ae4eea9b5c4279950ba479336e1595a8de1fd95dced8435 94299b5a073c0b25e08fda962f04a80d9672e6409445cd62d4fa6dd97c98f33f eb84b59b0ff19da75830cd8a6f75a6fa980ce679fe8c9e06b467f180792de30a)
+old_drop_hashes=(1ef690b94133cbe1ff6f3d1b726d8233cf20aced6bd48a357c8cf01cd097136f e911d8a313e022e342baf4306192ee61851d82c2571ed8620980e243ba261d91 58abe7926fca99600ec0648b6640e7525c706d82aea3c72a02847f4279ce9451)
+drop_suffix='~~~~~~disdex-pinned-readonly-audits.conf'
 options=("" "" "--audit --status-path /var/lib/disdex/shared/fet-preemption-readiness.json")
 [[ -f "$stage/SHA256SUMS" && ! -L "$stage/SHA256SUMS" ]]
 printf '%s  %s\n' "$digest" "$stage/SHA256SUMS" | sha256sum -c -
@@ -29,9 +31,13 @@ for i in "${!files[@]}"; do
     f="$stage/$name"
     [[ -f "$f" && ! -L "$f" && $(stat -c '%u' "$f") == 0 ]]
     (cd "$stage"; grep -E "^[0-9a-f]{64}  $name$" SHA256SUMS | sha256sum -c -)
-    [[ -f "${old[i]}" && ! -L "${old[i]}" && $(stat -c '%u' "${old[i]}") == 0 ]]
-    printf '%s  %s\n' "${old_hashes[i]}" "${old[i]}" | sha256sum -c -
-    systemctl show "${units[i]}" -p ExecStart --value | grep -Fq "${old[i]}"
+    old="$predecessor/$name"
+    drop="/etc/systemd/system/${units[i]}.d/$drop_suffix"
+    [[ -f "$old" && ! -L "$old" && $(stat -c '%u:%g:%a' "$old") == 0:0:444 ]]
+    [[ -f "$drop" && ! -L "$drop" && $(stat -c '%u:%g:%a' "$drop") == 0:0:644 ]]
+    printf '%s  %s\n' "${old_hashes[i]}" "$old" | sha256sum -c -
+    printf '%s  %s\n' "${old_drop_hashes[i]}" "$drop" | sha256sum -c -
+    systemctl show "${units[i]}" -p ExecStart --value | grep -Fq "$old"
     systemctl is-active --quiet "${units[i]%.service}.timer"
 done
 
@@ -63,31 +69,42 @@ pins=/etc/disdex/runner-pins.json
 boot=/var/lib/disdex/unified-deploy/stable4-pinned-boot-restore/plan.json
 before=$(sha256sum "$hold" "$pins" "$boot")
 created=()
+replace_drop() {
+    local input=$1 drop=$2 temp
+    temp=$(mktemp "${drop%/*}/.disdex-pinned-audit.XXXXXXXX")
+    install -o root -g root -m 0644 "$input" "$temp"
+    mv -T -- "$temp" "$drop"
+}
 rollback() {
-    local result=$?
+    local result=$? i drop
     trap - ERR
-    for file in "${created[@]}"; do rm -f -- "$file"; done
+    for i in "${created[@]}"; do
+        drop="/etc/systemd/system/${units[i]}.d/$drop_suffix"
+        cmp -s "$stage/$i.next" "$drop" || fail ROLLBACK_CURRENT_OVERRIDE_CHANGED
+        replace_drop "$stage/$i.previous" "$drop"
+    done
     systemctl daemon-reload
     exit "$result"
 }
-for unit in "${units[@]}"; do
-    prior="/etc/systemd/system/$unit.d/~~~~~~disdex-pinned-readonly-audits.conf"
-    [[ ! -e "$prior" && ! -L "$prior" ]]
+for i in "${!units[@]}"; do
+    drop="/etc/systemd/system/${units[i]}.d/$drop_suffix"
+    printf '%s  %s\n' "${old_drop_hashes[i]}" "$drop" | sha256sum -c -
+    install -o root -g root -m 0400 "$drop" "$stage/$i.previous"
+    printf '[Service]\nExecStart=\nExecStart=/usr/bin/python3 -I -B %s %s\n' \
+        "$artifact/${files[i]}" "${options[i]}" >"$stage/$i.next"
 done
 trap rollback ERR
 install -d -o root -g root -m 0755 "$artifact"
-for i in "${!files[@]}"; do
+for i in "${!units[@]}"; do
     program="$artifact/${files[i]}"
-    unit=${units[i]}
+    drop="/etc/systemd/system/${units[i]}.d/$drop_suffix"
     install -o root -g root -m 0444 "$stage/${files[i]}" "$program"
-    drop="/etc/systemd/system/$unit.d/~~~~~~disdex-pinned-readonly-audits.conf"
-    install -d -o root -g root -m 0755 "${drop%/*}"
-    created+=("$drop")
-    (
-        umask 022
-        set -o noclobber
-        printf '[Service]\nExecStart=\nExecStart=/usr/bin/python3 -I -B %s %s\n' "$program" "${options[i]}" >"$drop"
-    )
+    if ! cmp -s "$stage/$i.previous" "$drop"; then
+        printf 'PINNED_READONLY_AUDITS_REJECTED PREDECESSOR_OVERRIDE_CHANGED\n' >&2
+        false
+    fi
+    replace_drop "$stage/$i.next" "$drop"
+    created+=("$i")
 done
 systemctl daemon-reload
 for i in "${!units[@]}"; do
