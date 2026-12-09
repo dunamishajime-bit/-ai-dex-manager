@@ -27,7 +27,6 @@ NOTIFIER = "disdex-trade-fill-notifier"
 RECOVERY = "disdex-trade-fill-recovery"
 OVERRIDE = SYSTEMD / (NOTIFIER + ".service.d/~~~~trade-fill-recovery.conf")
 BOOT_BLOB = "937bdb9c9043061d22a43a6d16c03c1374b38e21"
-BOOT_PLAN_HASH = "d6bd62bee075b65786a33011f0c59a14d448d3007536b93193b74d2d2a840184"
 BASELINE = 1796694996000
 UPGRADE_FROM = "0fe37da7210bf26df611807e824b0f1533cace8e"
 RETAINED_CONSUMER = "39858ccd580aa76830e37ef91f029e2a784fbd76"
@@ -69,9 +68,9 @@ def properties(unit, fields):
     return dict(line.split("=", 1) for line in output.splitlines() if "=" in line)
 
 
-def snapshot():
+def snapshot(expected_boot):
     protected(BOOT / "plan.json")
-    require(digest(BOOT / "plan.json") == BOOT_PLAN_HASH, "BOOT_PLAN_CHANGED")
+    require(digest(BOOT / "plan.json") == expected_boot, "BOOT_PLAN_CHANGED")
     plan = json.loads((BOOT / "plan.json").read_bytes())
     require(len(plan["runners"]) == 7, "RUNNER_SCOPE")
     files = {str(BOOT / "plan.json"), str(PINS), str(SHARED / "kill-switch.json")}
@@ -321,7 +320,7 @@ def apply_release(args, before, node, deps, fresh_at):
         atomic_write(backup / ("notifier.conf" if path == OVERRIDE else path.name), contents, 0o600)
     written, collector_started, cutover_started = [], False, False
     try:
-        require(time.monotonic() - fresh_at < 90 and snapshot() == before, "PREFLIGHT_STALE_OR_CHANGED")
+        require(time.monotonic() - fresh_at < 90 and snapshot(args.boot_plan_sha256) == before, "PREFLIGHT_STALE_OR_CHANGED")
         require(notification_predecessor(node) == predecessor, "PREDECESSOR_CHANGED")
         cutover_started = True
         if predecessor:
@@ -329,7 +328,7 @@ def apply_release(args, before, node, deps, fresh_at):
             wait_inactive(RECOVERY + ".service")
         systemctl("stop", NOTIFIER + ".timer")
         wait_inactive(NOTIFIER + ".service")
-        require(time.monotonic() - fresh_at < 90 and snapshot() == before, "PREFLIGHT_STALE_OR_CHANGED")
+        require(time.monotonic() - fresh_at < 90 and snapshot(args.boot_plan_sha256) == before, "PREFLIGHT_STALE_OR_CHANGED")
         for name in ("state.json", "inbox.jsonl", "recovery-state.json"):
             p = QUEUE / name
             if name == "recovery-state.json" and not p.exists() and not p.is_symlink():
@@ -353,7 +352,7 @@ def apply_release(args, before, node, deps, fresh_at):
         systemctl("enable", "--now", RECOVERY + ".timer")
         for unit in (NOTIFIER + ".timer", RECOVERY + ".timer"):
             require(properties(unit, ("ActiveState",))["ActiveState"] == "active", "TIMER_NOT_ACTIVE")
-        require(snapshot() == before, "TRADING_BASELINE_CHANGED")
+        require(snapshot(args.boot_plan_sha256) == before, "TRADING_BASELINE_CHANGED")
         atomic_write(stage / "applied.json", json.dumps({"sourceSha": args.source_sha, "baselineAt": BASELINE,
                      "previousNotificationSha": UPGRADE_FROM if predecessor else None,
                      "appliedAt": int(time.time() * 1000), "tradingUnchanged": True}).encode(), 0o600)
@@ -368,11 +367,13 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--mode", required=True, choices=("preflight", "apply"))
     parser.add_argument("--source-sha", required=True)
+    parser.add_argument("--boot-plan-sha256", required=True)
     parser.add_argument("--stage")
     parser.add_argument("--archive-sha256")
     args = parser.parse_args()
     require(os.geteuid() == 0 and re.fullmatch("[0-9a-f]{40}", args.source_sha), "ROOT_OR_SHA")
-    before = snapshot()
+    require(re.fullmatch("[0-9a-f]{64}", args.boot_plan_sha256), "BOOT_PLAN_DIGEST_INVALID")
+    before = snapshot(args.boot_plan_sha256)
     require(properties(NOTIFIER + ".timer", ("ActiveState",))["ActiveState"] == "active", "NOTIFIER_TIMER_OFF")
     for unit in ("disdex-trade-fill-email-dispatch.timer", "disdex-trade-fill-email-dispatch.service"):
         require(properties(unit, ("ActiveState",))["ActiveState"] not in ("active", "activating"), "SECOND_CONSUMER")
@@ -383,11 +384,12 @@ def main():
     protected(lock_path)
     with lock_path.open("rb") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        require(time.monotonic() - fresh_at < 30 and snapshot() == before, "PREFLIGHT_RACE")
+        require(time.monotonic() - fresh_at < 30 and snapshot(args.boot_plan_sha256) == before, "PREFLIGHT_RACE")
         if args.mode == "apply":
             require(args.stage and args.archive_sha256 and re.fullmatch("[0-9a-f]{64}", args.archive_sha256), "APPLY_ARGUMENTS")
             apply_release(args, before, node, deps, fresh_at)
     print(json.dumps({"phase": "NOTIFICATION_" + args.mode.upper() + "_PASS", "sourceSha": args.source_sha,
+                      "bootPlanSha256": args.boot_plan_sha256,
                       "runnerPids": {unit: int(row["MainPID"]) for unit, row in before["units"].items()},
                       "ordersSent": 0, "cancelsSent": 0, "tradingChanges": 0}), flush=True)
 
