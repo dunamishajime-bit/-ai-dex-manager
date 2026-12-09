@@ -18,6 +18,10 @@ on:
         type: choice
         options: [preflight, execute, capacity-preflight, recover-v4, reconcile-capacity-plan]
         required: true
+      boot_plan_sha256:
+        description: SHA-256 of the installed production boot plan for recover-v4
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -62,6 +66,7 @@ jobs:
         shell: bash
         env:
           MODE: ${{ inputs.mode }}
+          EXPECTED_BOOT: ${{ inputs.boot_plan_sha256 }}
           SSH_HOST: ${{ secrets.DISDEX_VPS_SSH_HOST }}
           SSH_KEY: ${{ secrets.DISDEX_VPS_ROOT_PRIVATE_KEY }}
           SSH_KNOWN: ${{ secrets.DISDEX_VPS_KNOWN_HOSTS }}
@@ -74,6 +79,9 @@ jobs:
           esac
           [[ "$GITHUB_RUN_ID" =~ ^[0-9]+$ && "$SSH_HOST" == professional-dismanager.net ]]
           [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          if [[ "$MODE" == recover-v4 ]]; then
+            [[ "$EXPECTED_BOOT" =~ ^[0-9a-f]{64}$ ]]
+          fi
           umask 077
           work="$(mktemp -d "$RUNNER_TEMP/pinned-restore.XXXXXXXX")"
           trap 'rm -f -- "$work/key" "$work/known_hosts"' EXIT
@@ -100,6 +108,8 @@ jobs:
             ssh -T "${opts[@]}" -p "$port" "$host" "cd '$stage' && sha256sum -c sha256sums && exec /usr/bin/python3 -B disdex_aster_capacity_cutover_preflight.py stable4-aster-capacity-cutover-inputs-20261208.json"
           elif [[ "$MODE" == reconcile-capacity-plan ]]; then
             ssh -T "${opts[@]}" -p "$port" "$host" "cd '$stage' && sha256sum -c sha256sums && exec /usr/bin/python3 -B disdex_aster_capacity_current_plan.py"
+          elif [[ "$MODE" == recover-v4 ]]; then
+            ssh -T "${opts[@]}" -p "$port" "$host" "cd '$stage' && sha256sum -c sha256sums && exec /usr/bin/python3 -B disdex_stable4_pinned_boot_restore.py --mode recover-v4 --plan /var/lib/disdex/unified-deploy/stable4-pinned-boot-restore/plan.json --expected-boot-sha '$EXPECTED_BOOT'"
           else
             ssh -T "${opts[@]}" -p "$port" "$host" "cd '$stage' && sha256sum -c sha256sums && exec /usr/bin/python3 -B disdex_stable4_pinned_boot_restore.py --mode '$MODE' --plan stable4-pinned-restart-20261208.json"
           fi

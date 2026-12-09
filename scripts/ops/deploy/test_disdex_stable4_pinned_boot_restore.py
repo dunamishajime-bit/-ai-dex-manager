@@ -114,6 +114,26 @@ class RecoveryTests(unittest.TestCase):
                 restore.main()
             systemctl.assert_not_called()
 
+    def test_v4_recovery_requires_the_exact_installed_plan_before_start(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            installed = root / "plan.json"
+            installed.write_text(json.dumps(self.plan()))
+            (root / "deployment-execution.lock").touch()
+            with (patch.object(restore, "OPS", root), patch.object(restore, "INSTALL", root),
+                  patch.object(restore, "trusted"), patch.object(restore.os, "geteuid", return_value=0),
+                  patch.object(restore, "restore_existing_v4") as start,
+                  patch.object(sys, "argv", ["restore", "--mode", "recover-v4", "--plan", str(installed),
+                                              "--expected-boot-sha", "0" * 64])):
+                with self.assertRaisesRegex(RuntimeError, "V4_RESTORE_EXPECTED_BOOT_DIGEST_MISMATCH"):
+                    restore.main()
+                start.assert_not_called()
+                start.return_value = {"phase": "V4_EXISTING_AUTHORITY_RESTORE_PASS"}
+                sys.argv[-1] = restore.digest(installed)
+                with patch("builtins.print"):
+                    restore.main()
+                start.assert_called_once_with(self.plan(), installed)
+
     def test_rotation_refuses_a_different_installed_plan(self):
         with tempfile.TemporaryDirectory() as directory, patch.object(restore, "INSTALL", Path(directory)), \
                 patch.object(restore, "trusted"), patch.object(restore, "verify_units") as units:
