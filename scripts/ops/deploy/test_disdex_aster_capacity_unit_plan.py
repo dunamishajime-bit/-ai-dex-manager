@@ -97,6 +97,30 @@ class UnitPlanTests(unittest.TestCase):
         self.assertNotIn("RESERVE_SAFETY_CAPACITY", new)
         self.assertIn("V12_V4_ORDERS_ENABLED=true", new)
 
+    def test_margin_repair_uses_the_canonical_file_inside_the_live_launch(self):
+        sha = "a" * 40
+        for scope, spec in gate.RUNNER_SPECS.items():
+            with self.subTest(scope=scope), patch.object(gate, "RELEASE_ROOT", PurePosixPath("/home/deploy/disdex-trading/releases")):
+                unit = spec["unitTemplate"].format(sha=sha) if "unitTemplate" in spec else f"disdex-test@{sha}.service"
+                kwargs = {"runner": scope, "source_sha": sha, "unit": unit, "v52_bridge_sha256": "b" * 64}
+                before_environment, before = gate._live_runtime_contract(**kwargs)
+                environment, actual = gate._live_runtime_contract(**kwargs, canonical_margin_guard=True)
+                for assignment in gate.CANONICAL_MARGIN_GUARD_ENV:
+                    self.assertNotIn(assignment, before)
+                    self.assertIn(assignment, actual)
+                    self.assertIn("Environment=" + assignment, environment)
+                    actual = actual.replace(" " + assignment, "")
+                    environment.remove("Environment=" + assignment)
+                self.assertEqual(actual, before)
+                self.assertEqual(environment, before_environment)
+        before = render_hype_cache(sha, "b" * 64)
+        current = render_hype_cache(sha, "b" * 64, canonical_margin_guard=True)
+        for field in gate.CANONICAL_MARGIN_GUARD_ENV:
+            self.assertIn(field.encode(), current)
+            current = current.replace(b" " + field.encode(), b"")
+        current = current.replace(b" " + gate.CANONICAL_MARGIN_GUARD_DIR.encode(), b"")
+        self.assertEqual(current, before)
+
     def test_hype_and_v4_keep_dedicated_root_namespaces(self):
         sha = "a" * 40
         result = render_hype_cache(sha, "b" * 64).decode()
