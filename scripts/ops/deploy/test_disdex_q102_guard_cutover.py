@@ -20,6 +20,23 @@ DIGEST = "ab" * 32
 
 
 class Q102GuardCutoverTest(unittest.TestCase):
+    def test_distinguishes_mutable_root_current_plan_from_immutable_boot_plan(self):
+        current = cutover.current_plan.CURRENT_PLAN
+        boot = cutover.BOOT_PATH
+        meta = {"uid": 0, "gid": 0, "mode": 0o600}
+        with patch.object(cutover, "read_known_file", return_value=(meta, b"{}")):
+            self.assertEqual(cutover.read_plan_artifact(current), (meta, b"{}"))
+            with self.assertRaisesRegex(ValueError, "Q102_GUARD_ROOT_PLAN_METADATA_CHANGED"):
+                cutover.read_plan_artifact(boot)
+        immutable = {**meta, "mode": 0o444}
+        with patch.object(cutover, "read_known_file", return_value=(immutable, b"{}")):
+            self.assertEqual(cutover.read_plan_artifact(boot), (immutable, b"{}"))
+            with self.assertRaisesRegex(ValueError, "Q102_GUARD_ROOT_PLAN_METADATA_CHANGED"):
+                cutover.read_plan_artifact(current)
+        with patch.object(cutover, "read_known_file", return_value=({**meta, "gid": 1000}, b"{}")):
+            with self.assertRaisesRegex(ValueError, "Q102_GUARD_ROOT_PLAN_METADATA_CHANGED"):
+                cutover.read_plan_artifact(current)
+
     def test_scope_preserves_peer_pins_and_previous_effective_expiry(self):
         rows = []
         for scope in cutover.boot.TAGS:

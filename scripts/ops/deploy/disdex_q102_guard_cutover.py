@@ -9,6 +9,7 @@ import disdex_aster_capacity_unit_plan as unit_plan
 import disdex_runner_scoped_order_enable as gate
 import disdex_stable4_pinned_boot_restore as boot
 from disdex_aster_capacity_joint_approval import BUNDLE_GOAL
+from disdex_aster_capacity_recovery_files import read_known_file
 
 SCOPE = "QUALITY102_CAUSAL_V1"
 PREVIOUS = gate.CAPACITY_V52_SOURCE_SHA
@@ -42,13 +43,20 @@ def validate_plan(plan):
                  "Q102_GUARD_EXACT_PLAN_REQUIRED")
 
 
+def read_plan_artifact(path):
+    meta, raw = read_known_file(path, 0)
+    mode = 0o600 if path == current_plan.CURRENT_PLAN else 0o444
+    gate.require(meta is not None and raw and meta["uid"] == meta["gid"] == 0 and meta["mode"] == mode,
+                 "Q102_GUARD_ROOT_PLAN_METADATA_CHANGED")
+    return meta, raw
+
+
 def coherent_baseline(plan):
     validate_plan(plan)
     current = {}
     for path, field in ((BOOT_PATH, "bootSha256"), (boot.PINS, "pinsSha256"),
                         (current_plan.CURRENT_PLAN, "currentPlanSha256")):
-        gate.root_immutable(path)
-        raw = path.read_bytes()
+        _, raw = read_plan_artifact(path)
         gate.require(gate.sha256(raw) == plan[field], "Q102_GUARD_ROOT_BASELINE_CHANGED")
         current[path] = raw
     before = boot.load_plan(BOOT_PATH)
@@ -198,11 +206,10 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
         created[path] = contents
 
     def replace_known(path, contents):
-        gate.root_immutable(path)
-        expected = config["current"][path]
-        gate.require(path.read_bytes() == expected, "Q102_GUARD_ROOT_BASELINE_CHANGED")
-        meta = path.lstat()
-        restore_one(path, contents, {"uid": meta.st_uid, "gid": meta.st_gid, "mode": meta.st_mode & 0o777})
+        meta, raw = read_plan_artifact(path)
+        gate.require(raw == config["current"][path], "Q102_GUARD_ROOT_BASELINE_CHANGED")
+        restore_one(path, contents, {key: meta[key] for key in ("uid", "gid", "mode")})
+        gate.require(read_plan_artifact(path)[1] == contents, "Q102_GUARD_ROOT_PLAN_READBACK_MISMATCH")
 
     def prepare():
         release = gate.RELEASE_ROOT / SOURCE
