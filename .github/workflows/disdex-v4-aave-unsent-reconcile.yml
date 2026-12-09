@@ -22,7 +22,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  V4_AAVE_CONTROL_SHA: b5e547f790fd908b9c6ab7cb12f561d06113f602
+  V4_AAVE_CONTROL_SHA: f7c5c45053e81cc109bd31292c9d9b07732f6d8d
 
 jobs:
   contract:
