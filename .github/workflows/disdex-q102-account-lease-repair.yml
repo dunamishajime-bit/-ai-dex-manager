@@ -44,9 +44,10 @@ jobs:
           import hashlib, json, re
           from pathlib import Path
           from disdex_q102_guard_cutover import BUNDLE_GOAL, validate_plan
-          raw = Path('docs/implementation/hype-native-guard-cutover/plan.json').read_bytes()
+          raw = Path('docs/implementation/q102-account-lease-repair/plan.json').read_bytes()
           plan = json.loads(raw)
           validate_plan(plan)
+          assert plan['schema'] == 'disdex-q102-account-lease-repair/v1'
           assert plan['scope'] == 'QUALITY102_CAUSAL_V1' and plan['ordersEnabled'] is True
           for name, digest in plan['executorsSha256'].items():
               assert re.fullmatch(r'disdex_[a-z0-9_]+\.py', name)
