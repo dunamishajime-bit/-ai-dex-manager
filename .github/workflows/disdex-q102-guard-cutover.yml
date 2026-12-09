@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  CONTROL_SHA: 1e5c5492b9fe7ec64e983c68ad13ced650a8cbae
+  CONTROL_SHA: bd316c756ee98b6461065826e4e473b286baebb5
 
 jobs:
   contract:
@@ -69,7 +69,7 @@ jobs:
       - name: Run only the reviewed Q102 Root recovery
         env:
           Q102_CONTROL_SHA: ${{ env.CONTROL_SHA }}
-          Q102_CONTROL_CI: '48342549099'
+          Q102_CONTROL_CI: '48345197312'
           Q102_MODE: ${{ inputs.mode }}
           GITHUB_TOKEN: ${{ github.token }}
           Q102_OWNER_BRIDGE: ${{ secrets.DISDEX_HP_APPROVAL_BRIDGE_SECRET }}
