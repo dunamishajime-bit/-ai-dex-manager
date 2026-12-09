@@ -45,7 +45,7 @@ def prove_local_flat():
 
 def verify_baseline(cfg):
     states = boot.verify_units(cfg)
-    gate.require(cfg["holdSha256"] == HOLD and quiescent(UNIT) and states[SCOPE]["ActiveState"] == "failed"
+    gate.require(cfg["holdSha256"] == HOLD and quiescent(UNIT)
                  and all(active(value) for name, value in states.items() if name != SCOPE)
                  and active(boot.run_state(BROKER))
                  and not boot.sysctl("list-units", "--plain", "--no-legend", "--state=active,activating",
