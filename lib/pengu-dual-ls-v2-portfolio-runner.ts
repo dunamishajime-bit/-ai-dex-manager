@@ -1,5 +1,5 @@
 import {observeP91,type P91Input} from "./stable4-research-decision-observation";
-import { selectAdoptedP91Candidate, validatePrefetchedP91 } from "./pengu-adopted-p91";
+import { P91_POLICY, selectAdoptedP91Candidate, validatePrefetchedP91 } from "./pengu-adopted-p91";
 import { appendStopIntent, reconcileStopLedger, retireStopLedger } from "./resident-stop-ledger";
 import { createHash, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -226,6 +226,16 @@ function unmanagedCrossSleeveOpenOrders(
 
 function filled(result: DirectTradeResult) {
     return result.status === "FILLED" && result.executedQuantity > 0;
+}
+
+function isValidP91PendingClock(pending: PenguDualLsV2PendingOrder) {
+    return pending.p91EntryTs === undefined || (
+        !pending.reduceOnly && pending.side === "SELL" && pending.entryVersion === "SHORT_V20"
+        && Number.isSafeInteger(pending.referenceTs) && pending.referenceTs > 0
+        && pending.referenceTs % 3_600_000 === 0
+        && Number.isSafeInteger(pending.p91EntryTs)
+        && pending.p91EntryTs === pending.referenceTs + 3_600_000 + P91_POLICY.confirmationMs
+    );
 }
 
 function resultMatchesPending(result: DirectTradeResult, pending: PenguDualLsV2PendingOrder) {
@@ -552,6 +562,10 @@ export class PenguDualLsV2PortfolioRunner {
             return this.manualReview(state, "PENGU_DUAL_LS_EXECUTION_PRICE_INVALID", pending.idempotencyKey);
         }
 
+        if (!isValidP91PendingClock(pending)) {
+            return this.manualReview(state, "P91_PENDING_ENTRY_CLOCK_INVALID", pending.idempotencyKey);
+        }
+
         let positions: DirectPosition[];
         try {
             positions = await this.dependencies.executor.getPositions();
@@ -614,9 +628,10 @@ export class PenguDualLsV2PortfolioRunner {
         } else {
             const entryPrice = actual!.entryPrice > 0 ? actual!.entryPrice : result.averagePrice;
             const isRecoveryV8 = pending.entryVersion === "RECOVERY_V8";
+            const entryTs = pending.p91EntryTs ?? pending.referenceTs + 3_600_000;
             state.position = {
                 side: pending.side === "BUY" ? 1 : -1,
-                entryTs: pending.referenceTs + 3_600_000,
+                entryTs,
                 entryPrice,
                 quantity: Math.abs(actual!.quantity),
                 gross: pending.targetGross,
@@ -647,7 +662,7 @@ export class PenguDualLsV2PortfolioRunner {
             if (pending.entryVersion === "SHORT_V20") {
                 recordPenguM05ShadowEntryFillOutcome(state, {
                     referenceTs: pending.referenceTs,
-                    entryTs: pending.referenceTs + 3_600_000,
+                    entryTs,
                     entryIdempotencyKey: pending.idempotencyKey,
                     entryFillObservedAt: result.updatedAt && Number.isFinite(result.updatedAt) ? result.updatedAt : this.now(),
                     entryFillPrice: entryPrice,
@@ -812,6 +827,24 @@ export class PenguDualLsV2PortfolioRunner {
             const normalized = await this.dependencies.executor.normalizeMarketQuantity(SYMBOL, pending.quantity, expectedPrice, { allowBelowMinNotional: pending.reduceOnly });
             if (!(normalized.quantity > 0) || !Number.isFinite(normalized.notional) || normalized.notional <= 0 || normalized.quantity > pending.quantity + 1e-9) {
                 throw new Error("PENGU_DUAL_LS_PRE_SUBMIT_NORMALIZED_QUANTITY_INVALID");
+            }
+            if (!isValidP91PendingClock(pending)) {
+                return this.manualReview(state, "P91_PENDING_ENTRY_CLOCK_INVALID", pending.idempotencyKey);
+            }
+            if (pending.p91EntryTs !== undefined) {
+                const submitAt = this.now();
+                if (submitAt < pending.p91EntryTs ||
+                    submitAt - pending.p91EntryTs > this.dependencies.config.maximumEntryDelayMs ||
+                    submitAt - (pending.p91EntryTs - P91_POLICY.confirmationMs) > P91_POLICY.maxAgeMs) {
+                    // This path has not called the venue. Clear only a planned
+                    // intent so the caller can release its exposure reservation.
+                    if (pending.phase !== "planned") {
+                        return this.manualReview(state, "P91_PENDING_ENTRY_CLOCK_EXPIRED", pending.idempotencyKey);
+                    }
+                    state.pending = undefined;
+                    await this.dependencies.stateStore.save(state);
+                    return { status: "held", message: "P91_PENDING_ENTRY_CLOCK_EXPIRED", idempotencyKey: pending.idempotencyKey };
+                }
             }
             pending.quantity = normalized.quantity;
             pending.expectedPrice = expectedPrice;
@@ -1405,6 +1438,8 @@ export class PenguDualLsV2PortfolioRunner {
                 reason: reduceOnly ? signal.reason : `${signal.reason} requestedGross=${requestedGross.toFixed(4)} allocatedGross=${targetGross.toFixed(4)} portfolioRemaining=${Math.max(0, this.dependencies.config.portfolioGrossCap - normalizedPositionGross(workingPositions, workingEquity, SYMBOL)).toFixed(4)}`,
                 exitReason: reduceOnly ? signal.exit?.reason : undefined,
                 referenceTs: signal.referenceTs,
+                p91EntryTs: !reduceOnly && this.dependencies.adoptedP91Selected && signal.side === -1
+                    && signal.entryVersion === "SHORT_V20" ? signal.entryTs : undefined,
                 targetGross,
                 requestedGross: reduceOnly ? undefined : requestedGross,
                 createdAt: this.now(),

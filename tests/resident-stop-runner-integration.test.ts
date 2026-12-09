@@ -72,3 +72,67 @@ test('Recovery split stop fills reconcile original quantity and weighted proceed
  f.runner.dependencies.executor.reconcileOrder=async(_:string,id:string)=>fills[id];f.runner.dependencies.recoveryV8Protection={getOpenOrders:async()=>[],getOrder:async(_:string,id:string)=>fills[id],cancel:async()=>{throw Error('filled');}};
  assert.equal((await f.runner.reconcileRecoveryV8StopFill(f.state)).status,'completed');assert.ok(Math.abs(f.saved.riskOverlay.realizedEquity-.9488)<1e-9);assert.equal(await f.runner.reconcileRecoveryV8StopFill(f.state),undefined);
 });
+
+test("P91 SHORT materializes the confirmed M5 entry clock and protects the actual short with a BUY STOP", async()=>{
+ const f=fixture('PENGU'); const h=3_600_000, m5=300_000, referenceTs=10*h;
+ const pending={...f.pending,side:'SELL',referenceTs,entryVersion:'SHORT_V20',p91EntryTs:referenceTs+h+m5,targetGross:.75,shortV20Seed:{requestedGross:.75,entryAtr24Ratio:.02,btcEma168Distance:0,btcReturn24h:0}};
+ f.runner.dependencies.executor.getPositions=async()=>[{symbol:'PENGUUSDT',quantity:2,entryPrice:11,positionSide:'SHORT',updatedAt:referenceTs+h+m5}];
+ const result=await f.runner.applyResult(f.state,pending,{...f.entryFill,side:'SELL'});
+ assert.equal(result.status,'completed');
+ assert.equal(f.saved.position.entryTs,referenceTs+h+m5);
+ assert.equal(f.saved.position.shortV20.version,'SHORT_V20');
+ assert.equal(f.saved.position.residentStop.side,'BUY');
+ assert.equal(f.saved.position.residentStop.quantity,2);
+ assert.equal(f.saved.position.residentStop.stopPrice,11*1.08);
+ assert.equal(f.saved.position.residentStop.protected,true);
+});
+
+test("P91 SHORT with an invalid persisted confirmation clock is held for reconciliation", async()=>{
+ const f=fixture('PENGU');const h=3_600_000, referenceTs=10*h;
+ const pending={...f.pending,side:'SELL',referenceTs,entryVersion:'SHORT_V20',p91EntryTs:referenceTs+h,targetGross:.75};
+ f.state.pending=pending;
+ f.runner.dependencies.executor.getPositions=async()=>[{symbol:'PENGUUSDT',quantity:2,entryPrice:11,positionSide:'SHORT',updatedAt:referenceTs+h}];
+ const result=await f.runner.applyResult(f.state,pending,{...f.entryFill,side:'SELL'});
+ assert.equal(result.status,'manual-review');
+ assert.match(result.message,/P91_PENDING_ENTRY_CLOCK_INVALID/);
+ assert.equal(f.saved.pending.phase,'manual_review');
+ assert.equal(f.placed,0);
+});
+
+test("P91 that expires during pre-submit checks discards the unsubmitted plan without sending an order", async()=>{
+ const f=fixture('PENGU'); const h=3_600_000, m5=300_000, referenceTs=10*h, now=referenceTs+h+2*m5+1;
+ f.runner.dependencies.config.maximumEntryDelayMs=m5;
+ f.runner.dependencies.config.maxTransactionRetries=1;
+ Object.assign(f.runner.dependencies.executor,{
+  getMarketQuote:async()=>({symbol:'PENGUUSDT',bidPrice:10,askPrice:11,midPrice:10.5,spreadBps:100,bidQuantity:10,askQuantity:10,updatedAt:now}),
+  getAccountSnapshot:async()=>({walletBalance:100,availableBalance:100,asset:"USDT",updatedAt:now}),
+  getPositions:async()=>[],getOpenOrders:async()=>[],
+  normalizeMarketQuantity:async()=>({quantity:2,notional:20}),
+  executeMarket:async()=>{assert.fail('expired entry must not reach exchange');},
+ });
+ f.runner.now=()=>now;
+ f.state.pending={...f.pending,phase:'planned',side:'SELL',referenceTs,entryVersion:'SHORT_V20',p91EntryTs:referenceTs+h+m5,targetGross:.75};
+ const out=await f.runner.executePending(f.state);
+ assert.equal(out.status,'held');
+ assert.match(out.message,/P91_PENDING_ENTRY_CLOCK_EXPIRED/);
+ assert.equal(f.saved.pending,undefined);
+});
+
+test("P91 resident BUY stop is reconciled once after a restart", async()=>{
+ const f=fixture('PENGU'); const h=3_600_000, m5=300_000, referenceTs=10*h, at=referenceTs+h+m5;
+ const pending={...f.pending,side:'SELL',referenceTs,entryVersion:'SHORT_V20',p91EntryTs:at,targetGross:.75,shortV20Seed:{requestedGross:.75,entryAtr24Ratio:.02,btcEma168Distance:0,btcReturn24h:0}};
+ f.runner.dependencies.executor.getPositions=async()=>[{symbol:'PENGUUSDT',quantity:2,entryPrice:11,positionSide:'SHORT',updatedAt:at}];
+ assert.equal((await f.runner.applyResult(f.state,pending,{...f.entryFill,side:'SELL'})).status,'completed');
+ const restarted:any=new PenguDualLsV2PortfolioRunner(f.runner.dependencies);
+ const state=await f.store.load();
+ assert.equal(state.position.entryTs,at);
+ const stop=state.position.residentStop;
+ f.orders[0].status='FILLED';f.orders[0].executedQuantity=2;f.orders[0].averagePrice=12;
+ f.runner.dependencies.executor.getPositions=async()=>[];
+ f.setFill({symbol:'PENGUUSDT',clientOrderId:stop.clientOrderId,side:'BUY',status:'FILLED',executedQuantity:2,averagePrice:12,reduceOnly:true,executionUnknown:false,updatedAt:at+60_000});
+ assert.equal((await restarted.reconcileOrdinaryStopFill(state)).status,'completed');
+ assert.equal(f.saved.position,undefined);
+ const after=JSON.stringify(f.saved.riskOverlay);
+ assert.equal(await restarted.reconcileOrdinaryStopFill(state),undefined);
+ assert.equal(JSON.stringify(f.saved.riskOverlay),after);
+});
