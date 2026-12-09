@@ -724,6 +724,8 @@ V52_INTEGRATED_MANIFEST = "docs/production/STABLE4_DD30_INTEGRATED_SOURCE_MANIFE
 BUNDLE_V52_MANIFEST_SHA256 = "31196a0809a9f67a1261dae4d2dc8a0809ab7078e672a75a7c364de02ec46f65"
 CAPACITY_V52_SOURCE_SHA = "6d3fbf99077bddbf7b427c148140cde431217889"
 CAPACITY_V52_MANIFEST_SHA256 = "52e09eb9cae395bc93ade3ecae24ddd6c5b55fdcd5c25fd179a3881304e1584d"
+GUARD_PEER_SOURCE_SHA = "b787a0a1e372cf3d1820bdd3d17d6c9c2caf51ba"
+GUARD_PEER_V52_MANIFEST_SHA256 = "c45ea5a870e0cefdf925f4c549d72ba96520bc500e079e5963e2638da649eb55"
 BUNDLE_IDLE_ISSUER = "scripts/disdex-idle-r26-operational-issue.ts"
 BUNDLE_IDLE_ISSUER_SHA256 = "6367e45f660425d6b0466221edc3012b38664297848505a866b2d9bf41c87261"
 BUNDLE_IDLE_CONTROL_ISSUER = "disdex_idle_r26_operational_control_issuer.mjs"
@@ -742,7 +744,8 @@ def _bundle_file_metadata(path: Path, *, allow_bundle_gid_normalization: bool) -
 def _verified_v52_bridge_sha256(release: Path, *, allow_bundle_gid_normalization: bool = False) -> str:
     """Bind the V52 Python launcher to the validated Node pre-order contract."""
     pinned_manifest = {BUNDLE_SOURCE_SHA: BUNDLE_V52_MANIFEST_SHA256,
-                       CAPACITY_V52_SOURCE_SHA: CAPACITY_V52_MANIFEST_SHA256}.get(release.name)
+                       CAPACITY_V52_SOURCE_SHA: CAPACITY_V52_MANIFEST_SHA256,
+                       GUARD_PEER_SOURCE_SHA: GUARD_PEER_V52_MANIFEST_SHA256}.get(release.name)
     require(not allow_bundle_gid_normalization or pinned_manifest is not None, "V52_BUNDLE_SOURCE_INVALID")
     manifest_path = release / V52_INTEGRATED_MANIFEST
     bridge_path = release / V52_PREORDER_BRIDGE
@@ -1621,7 +1624,7 @@ def _validate_idle_lineage_readback(before: dict[str, Any], after: dict[str, Any
 
 
 def _read_idle_flat_lineage(source_sha: str, *, residual: bool = False) -> tuple[dict[str, Any] | None, bytes]:
-    require(source_sha in (BUNDLE_SOURCE_SHA, CAPACITY_V52_SOURCE_SHA), "IDLE_STATE_LINEAGE_TARGET_INVALID")
+    require(source_sha in (BUNDLE_SOURCE_SHA, CAPACITY_V52_SOURCE_SHA, GUARD_PEER_SOURCE_SHA), "IDLE_STATE_LINEAGE_TARGET_INVALID")
     path = IDLE_RESIDUAL_LIVE_STATE_PATH if residual else IDLE_LIVE_STATE_PATH
     if not path.exists() and not path.is_symlink():
         require(not residual, "IDLE_RESIDUAL_STATE_LINEAGE_ABSENT")
@@ -1632,6 +1635,10 @@ def _read_idle_flat_lineage(source_sha: str, *, residual: bool = False) -> tuple
             "IDLE_STATE_LINEAGE_FILE_UNSAFE")
     before, before_raw = read_json(path)
     from_sha = before.get("runtimeSha")
+    if source_sha == GUARD_PEER_SOURCE_SHA:
+        require(from_sha in (CAPACITY_V52_SOURCE_SHA, GUARD_PEER_SOURCE_SHA), "IDLE_STATE_LINEAGE_IDENTITY_INVALID")
+        _validate_idle_flat_lineage(before, from_sha, residual=residual)
+        return before, before_raw
     if source_sha == CAPACITY_V52_SOURCE_SHA:
         require(from_sha in (BUNDLE_SOURCE_SHA, CAPACITY_V52_SOURCE_SHA), "IDLE_STATE_LINEAGE_IDENTITY_INVALID")
         _validate_idle_flat_lineage(before, from_sha, residual=residual)
@@ -1661,7 +1668,7 @@ def _read_idle_flat_lineage(source_sha: str, *, residual: bool = False) -> tuple
 def _migrate_idle_execution_lineage(*, source_sha: str, venue: dict[str, Any],
                                     residual: bool = False,
                                     backup_path: Path | None = None) -> dict[str, Any]:
-    require(source_sha in (BUNDLE_SOURCE_SHA, CAPACITY_V52_SOURCE_SHA)
+    require(source_sha in (BUNDLE_SOURCE_SHA, CAPACITY_V52_SOURCE_SHA, GUARD_PEER_SOURCE_SHA)
             and venue.get("positions") == venue.get("orders") == 0
             and type(venue.get("observedAt")) is int and 0 <= _now_ms() - venue["observedAt"] <= 120_000,
             "IDLE_STATE_LINEAGE_REQUIRES_FRESH_SIGNED_FLAT")

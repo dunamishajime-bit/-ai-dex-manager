@@ -67,7 +67,8 @@ def publish_v4_documents(directory, hashes, *, source=V4):
 
 
 def rebind_hype_journal(value, previous, target):
-    gate.require(previous == OLD_HYPE and target == HYPE, "CAPACITY_HYPE_LINEAGE_NOT_APPROVED")
+    allowed = {(OLD_HYPE, HYPE), (HYPE, "c5b94b99d83ceac8f64b37bddb6318f8008b50fe")}
+    gate.require((previous, target) in allowed, "CAPACITY_HYPE_LINEAGE_NOT_APPROVED")
     keys = {"schema", "sourceSha", "revision", "mode", "research", "pending", "position", "reviewReason"}
     gate.require(isinstance(value, dict) and value.keys() == keys
                  and value.get("schema") == "disdex-h48-native-execution-journal/v1"

@@ -55,6 +55,43 @@ def render_six_authorities(bundle, bundle_digest, documents, now):
     return gate.canonical(marker), rendered
 
 
+def render_scoped_activation(predecessor, rows, permits, digest, now):
+    """Seal only selected new permits against an otherwise byte-identical member list."""
+    gate.require(gate.SHA256_RE.fullmatch(digest) and
+                 predecessor.get("schema") == "disdex-runner-bundle-activation/v1" and
+                 predecessor.get("operator") == "disdex-runner-bundle-order-enable" and
+                 predecessor.get("scope") == gate.BUNDLE_SCOPE and predecessor.get("active") is True and
+                 predecessor["issuedAt"] <= now < predecessor["expiresAt"],
+                 "SCOPED_REPLACEMENT_PREDECESSOR_AUTHORITY_INVALID")
+    original = {row["runner"]: row for row in predecessor["runners"]}
+    selected = {row["runner"]: row for row in rows}
+    gate.require(len(original) == len(predecessor["runners"]) == 6 and original.keys() == gate.RUNNER_SPECS.keys()
+                 and len(selected) == len(rows) and selected and selected.keys() <= original.keys()
+                 and permits.keys() == selected.keys(), "SCOPED_REPLACEMENT_MEMBERS_INVALID")
+    for scope, row in selected.items():
+        old = original[scope]
+        permit = permits[scope]
+        gate.require(row["sourceSha"] != old["sourceSha"]
+                     and row["previousSourceSha"] == old["sourceSha"]
+                     and permit["approvedSha"] == row["sourceSha"]
+                     and permit["planSha256"] == row["planSha256"]
+                     and permit["runner"] == permit["scope"] == scope
+                     and permit["schema"] == gate.BUNDLE_PERMIT_SCHEMA
+                     and permit["ordersEnabled"] is True
+                     and permit["bundleActivationPlanSha256"] == digest
+                     and permit["approvalId"] == predecessor["approvalId"]
+                     and permit["killSwitchSha256"] == predecessor["killSwitchSha256"]
+                     and permit["issuedAt"] == now < permit["expiresAt"],
+                     "SCOPED_REPLACEMENT_PERMIT_MISMATCH")
+    expiry = min(predecessor["expiresAt"], *[permit["expiresAt"] for permit in permits.values()])
+    members = []
+    for old in predecessor["runners"]:
+        row = selected.get(old["runner"])
+        members.append({k: row[k] for k in ("runner", "sourceSha", "planSha256")} if row else old)
+    return gate.canonical({**predecessor, "executionPlanSha256": digest, "issuedAt": now,
+                           "expiresAt": expiry, "runners": members})
+
+
 def expected_authorities(scope, source, bundle_digest):
     gate.require(gate.SHA_RE.fullmatch(source) and gate.SHA256_RE.fullmatch(bundle_digest),
                  "CAPACITY_BOOT_AUTHORITY_IDENTITY_INVALID")

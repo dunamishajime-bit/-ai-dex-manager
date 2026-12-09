@@ -1,0 +1,352 @@
+"""Private Root preparation of the exact Q102 Margin Guard cutover."""
+import json
+from pathlib import Path
+
+import disdex_aster_capacity_boot_plan as authority
+import disdex_aster_capacity_current_plan as current_plan
+import disdex_aster_capacity_lineage as lineage
+import disdex_aster_capacity_unit_plan as unit_plan
+import disdex_runner_scoped_order_enable as gate
+import disdex_stable4_pinned_boot_restore as boot
+from disdex_aster_capacity_joint_approval import BUNDLE_GOAL
+
+SCOPE = "QUALITY102_CAUSAL_V1"
+PREVIOUS = gate.CAPACITY_V52_SOURCE_SHA
+SOURCE = gate.GUARD_PEER_SOURCE_SHA
+V4 = "feb2a1de035ec3f504049398876c28ccef6136f4"
+HOLD = "928a1c83b08c6445211639631ed69ccf7ea935741cb21786c41fc63e294322cf"
+BOOT_PATH = boot.INSTALL / "plan.json"
+
+
+def artifact_paths(row, suffix):
+    files = [Path(name) for name, _ in row["artifacts"] if name.endswith(suffix)]
+    gate.require(len(files) == 1, "Q102_GUARD_PRIOR_ARTIFACT_AMBIGUOUS")
+    return files[0]
+
+
+def source_row(rows, scope):
+    found = [row for row in rows if row["scope"] == scope]
+    gate.require(len(found) == 1, "Q102_GUARD_RUNNER_SCOPE_CHANGED")
+    return found[0]
+
+
+def validate_plan(plan):
+    expected = {
+        "schema": "disdex-q102-peer-margin-guard/v1", "scope": SCOPE,
+        "previousSourceSha": PREVIOUS, "sourceSha": SOURCE, "killSwitchSha256": HOLD,
+        "ordersEnabled": True,
+    }
+    required = {"bootSha256", "pinsSha256", "currentPlanSha256", "childPlanSha256", "executorsSha256"}
+    gate.require(set(plan) == set(expected) | required and all(plan[k] == v for k, v in expected.items())
+                 and all(gate.SHA256_RE.fullmatch(plan[k]) for k in required - {"executorsSha256"}),
+                 "Q102_GUARD_EXACT_PLAN_REQUIRED")
+
+
+def coherent_baseline(plan):
+    validate_plan(plan)
+    current = {}
+    for path, field in ((BOOT_PATH, "bootSha256"), (boot.PINS, "pinsSha256"),
+                        (current_plan.CURRENT_PLAN, "currentPlanSha256")):
+        gate.root_immutable(path)
+        raw = path.read_bytes()
+        gate.require(gate.sha256(raw) == plan[field], "Q102_GUARD_ROOT_BASELINE_CHANGED")
+        current[path] = raw
+    before = boot.load_plan(BOOT_PATH)
+    gate.require(before == json.loads(current[BOOT_PATH]) and before["holdSha256"] == HOLD,
+                 "Q102_GUARD_BOOT_CHANGED")
+    target = source_row(before["runners"], SCOPE)
+    gate.require(target["sha"] == PREVIOUS and source_row(before["runners"], "V12_V4")["sha"] == V4,
+                 "Q102_GUARD_PREDECESSOR_CHANGED")
+    boot.verify_shared(before)
+    states = boot.verify_units(before)
+    gate.require(all(s["ActiveState"] == "active" and s["SubState"] == "running"
+                     and int(s["MainPID"]) > 0 for s in states.values()), "Q102_GUARD_PEERS_NOT_READY")
+    return current, before, target, states
+
+
+def compile_scope(plan, plan_hash, *, now, nonce_digest):
+    """Compile the exact successor and preserve all six other boot entries."""
+    current, before, prior, states = coherent_baseline(plan)
+    permit_path = artifact_paths(prior, ".order-enable.json")
+    marker_path = artifact_paths(prior, ".active.json")
+    prior_permit, prior_marker = map(boot.read_obj, (permit_path, marker_path))
+    gate.require(prior_permit["approvalId"] == prior_marker["approvalId"] == BUNDLE_GOAL
+                 and prior_permit["approvedSha"] == PREVIOUS and prior_permit["ordersEnabled"] is True
+                 and prior_permit["runner"] == prior_permit["scope"] == SCOPE
+                 and prior_permit["bundleActivationPlanSha256"] == prior_marker["executionPlanSha256"]
+                 and min(prior_permit["expiresAt"], prior_marker["expiresAt"]) > now + 600_000,
+                 "Q102_GUARD_OLD_AUTHORITY_CHANGED")
+    spec = gate.RUNNER_SPECS[SCOPE]
+    row = {"runner": SCOPE, "sourceSha": SOURCE, "previousSourceSha": PREVIOUS,
+           "scope": SCOPE, "operation": spec["operation"], "unitTemplate": spec["unit_template"],
+           "planSha256": plan["childPlanSha256"]}
+    permit = gate.build_runner_permit(
+        approval_record={"id": BUNDLE_GOAL, "ordersEnabled": True}, runner=SCOPE, source_sha=SOURCE,
+        plan_sha256=row["planSha256"], scope=SCOPE, operation=spec["operation"],
+        kill_switch=gate._read_hold_for_source(V4)[0], kill_switch_sha256=HOLD,
+        nonce_sha256=nonce_digest, issued_at=now,
+        expires_at=min(prior_permit["expiresAt"], prior_marker["expiresAt"], now + 30 * 86_400_000),
+    )
+    permit.update(schema=gate.BUNDLE_PERMIT_SCHEMA, bundleActivationPlanSha256=plan_hash)
+    marker = authority.render_scoped_activation(prior_marker, [row], {SCOPE: permit}, plan_hash, now)
+    locations = gate._permit_locations(SCOPE, SOURCE)
+    sibling_permit = str(locations["permit_module"])
+    artifacts = {
+        locations["permit"]: gate.canonical(permit),
+        locations["permit_module"]: authority.candidate_authority_source(SOURCE, "lib/runner-order-permit.ts"),
+        locations["env"]: gate.build_env(runner=SCOPE, source_sha=SOURCE, plan_sha256=row["planSha256"],
+                                         approval_id=BUNDLE_GOAL, permit=locations["permit"]),
+        locations["overlay_source"]: gate.build_common_kill_switch_overlay(
+            authority.candidate_authority_source(SOURCE, gate.COMMON_MODULE),
+            runner=SCOPE, permit_module_path=sibling_permit),
+        locations["v96_overlay"]: gate.build_v96_kill_switch_overlay(
+            authority.candidate_authority_source(SOURCE, gate.V96_RISK_MODULE),
+            runner=SCOPE, permit_module_path=sibling_permit),
+    }
+    targets, units, retained = unit_plan.render_unit_layout(
+        {}, before, {"runners": [row]}, None, canonical_margin_guard=True, scopes=[SCOPE])
+    activation = gate.PERMIT_ROOT / "bundles" / (plan_hash + ".active.json")
+    successor = authority.build_successor_boot_plan(
+        before, targets, {**retained, **{p: gate.sha256(b) for p, b in units.items()}},
+        {SCOPE: {p: gate.sha256(b) for p, b in {**artifacts, activation: marker}.items()}}, plan_hash, scoped=True)
+    pins = unit_plan.build_next_pins(current[boot.PINS], before, targets, scoped=True)
+    runtime_raw = current[current_plan.CURRENT_PLAN]
+    runtime = json.loads(runtime_raw)
+    gate.require(runtime["runners"][SCOPE] == PREVIOUS, "Q102_GUARD_CURRENT_PLAN_CHANGED")
+    expected = {row["scope"]: row["sha"] for row in before["runners"] + before["safety"]}
+    gate.require(runtime["runners"] == expected, "Q102_GUARD_CURRENT_PLAN_PINS_MISMATCH")
+    successor_runtime = current_plan.rebind(runtime_raw, {**expected, SCOPE: SOURCE}, plan["currentPlanSha256"])
+    return {"before": before, "after": successor, "states": states, "markerPath": activation,
+            "marker": marker, "units": units, "artifacts": artifacts, "permitPath": locations["permit"],
+            "pins": pins, "runtime": successor_runtime, "current": current}
+
+
+def immutable_stage_for_q102(plan, plan_hash):
+    """Read only. Source identity, active peer topology and signed flatness are verified before mutation."""
+    now = gate._now_ms()
+    candidate = compile_scope(plan, plan_hash, now=now, nonce_digest="1" * 64)
+    paths = set(candidate["artifacts"]) | set(candidate["units"]) | {candidate["markerPath"]}
+    for path in paths:
+        gate.require(not path.exists() and not path.is_symlink(), "Q102_GUARD_TARGET_ALREADY_CONFIGURED")
+    gate._validate_candidate_source_for_readiness(SOURCE)
+    lineage.read_flat_q102(PREVIOUS)
+    gate._validate_shared_safety()
+    gate._validate_live_dd_observer(V4, "V4")
+    signed = gate._safe_flat_get(gate.RELEASE_ROOT / V4)
+    gate.require(signed["positions"] == signed["orders"] == 0, "Q102_GUARD_SIGNED_FLAT_REQUIRED")
+    return {"scope": SCOPE, "sourceSha": SOURCE, "signedFlat": signed, "ordersSent": 0,
+            "cancelsSent": 0, "positionChangesSent": 0}
+
+def execute(plan, plan_hash, run, first, final, deployment_fd):
+    """Swap Q102 only. The new permit has no matching activation until post-warmup publication."""
+    from contextlib import contextmanager
+    import os
+    import time
+
+    from disdex_aster_capacity_account_lease import account_lease
+    from disdex_aster_capacity_native_transition import V4_LOCK_SHORTENED
+    from disdex_aster_capacity_recovery_files import capture_known_files, fingerprints, restore_known_files, restore_one
+    from disdex_aster_capacity_runner_swap import RunnerCohort, switch_runner_cohort
+    from disdex_owner_approval import acquire_deployment_lock
+    from disdex_stable4_live_dd_prepare import bind_live_dd_source
+
+    config = compile_scope(plan, plan_hash, now=gate._now_ms(),
+                           nonce_digest=gate.sha256(first["nonce"].encode("ascii")))
+    before, after, states = config["before"], config["after"], config["states"]
+    old = source_row(before["runners"], SCOPE)
+    row = source_row(after["runners"], SCOPE)
+    peers = {**before, "runners": [r for r in before["runners"] if r["scope"] != SCOPE]}
+    cohort = RunnerCohort(before, after, scopes=[SCOPE])
+    marker = config["markerPath"]
+    directory = boot.OPS / "q102-guard-cutover"
+    directory.mkdir(mode=0o700, exist_ok=True)
+    gate.trusted_dir(directory, 0o700)
+    transaction = directory / run
+    transaction.mkdir(mode=0o700)
+    mask = unit_plan.SYSTEMD / old["unit"]
+    mutable = sorted({boot.PINS, current_plan.CURRENT_PLAN, BOOT_PATH, lineage.Q102_STATE, mask})
+    created = {}
+    recovery = None
+    masked = False
+    cycles = []
+    latest = {}
+    binding_path = Path("/etc/disdex/stable4-live-dd-bindings/Q102") / (SOURCE + ".json")
+
+    def no_new_authority():
+        return not marker.exists() and not marker.is_symlink()
+
+    def safe():
+        boot.verify_shared(before)
+        peer_states = boot.verify_units(peers)
+        gate.require(all(peer_states[k] == states[k] for k in peer_states), "Q102_GUARD_PEER_CHANGED")
+        gate._validate_live_dd_observer(V4, "V4")
+        return gate._safe_flat_get(gate.RELEASE_ROOT / V4)
+
+    def capture():
+        nonlocal recovery, masked
+        recovery = capture_known_files(transaction / "before", mutable, 1000)
+        if mask.is_file() and not mask.is_symlink():
+            mask.unlink()
+        gate.require(not mask.exists() and not mask.is_symlink(), "Q102_GUARD_OLD_MASK_CONFLICT")
+        mask.symlink_to("/dev/null")
+        masked = True
+        gate.systemctl("daemon-reload")
+        gate.require(boot.run_state(old["unit"])["LoadState"] == "masked", "Q102_GUARD_OLD_NOT_MASKED")
+
+    def install(path, contents):
+        gate.install_exact(path, contents)
+        created[path] = contents
+
+    def replace_known(path, contents):
+        gate.root_immutable(path)
+        expected = config["current"][path]
+        gate.require(path.read_bytes() == expected, "Q102_GUARD_ROOT_BASELINE_CHANGED")
+        meta = path.lstat()
+        restore_one(path, contents, {"uid": meta.st_uid, "gid": meta.st_gid, "mode": meta.st_mode & 0o777})
+
+    def prepare():
+        release = gate.RELEASE_ROOT / SOURCE
+        gate.normalize_release_directory_permissions(release)
+        gate.normalize_release_marker_permissions(release / ".disdex-release-sha")
+        gate.normalize_common_module_permissions(release / gate.COMMON_MODULE)
+        gate._validate_candidate_source(SOURCE)
+        for path, contents in {**config["units"], **config["artifacts"]}.items():
+            install(path, contents)
+        binding_exists = binding_path.exists()
+        bind_live_dd_source(SOURCE, "Q102", BUNDLE_GOAL)
+        if not binding_exists:
+            created[binding_path] = binding_path.read_bytes()
+        gate._validate_live_dd_observer(SOURCE, "Q102")
+        venue = safe()
+        gate.require(0 <= gate._now_ms() - venue["observedAt"] <= 120_000, "Q102_GUARD_SIGNED_FLAT_STALE")
+        lineage.migrate_q102(PREVIOUS, SOURCE, transaction / "q102-before.json")
+        replace_known(boot.PINS, config["pins"])
+        replace_known(current_plan.CURRENT_PLAN, config["runtime"])
+        gate.systemctl("daemon-reload")
+        gate.require(no_new_authority(), "Q102_GUARD_PREMATURE_AUTHORITY")
+
+    def wait_cycles():
+        status = boot.run_state(row["unit"])
+        pid = int(status["MainPID"])
+        floor = boot.process_start_floor(status, 0)
+        process_env = (Path("/proc") / str(pid) / "environ").read_bytes().split(b"\0")
+        for assignment in gate.CANONICAL_MARGIN_GUARD_ENV:
+            key = assignment.split("=", 1)[0].encode() + b"="
+            gate.require([x for x in process_env if x.startswith(key)] == [assignment.encode()],
+                         "Q102_GUARD_RUNTIME_PATH_MISMATCH")
+        deadline = time.monotonic() + 1200
+        acquire_deployment_lock(deployment_fd, shared=True)
+        try:
+            while len(cycles) < 3 and time.monotonic() < deadline:
+                cohort.successor_is_active()
+                current_status = boot.run_state(row["unit"])
+                gate.require(current_status["MainPID"] == status["MainPID"]
+                             and current_status["NRestarts"] == status["NRestarts"]
+                             and no_new_authority(), "Q102_GUARD_SUCCESSOR_CHANGED")
+                stamp = boot.tick_at(row, pid, floor, capture=latest)
+                if stamp and (not cycles or stamp > cycles[-1]):
+                    tick = latest[SCOPE]
+                    gate.require(tick.get("newOrdersAllowed") is False, "Q102_GUARD_WARMUP_ORDERS_ALLOWED")
+                    cycles.append(stamp)
+                if len(cycles) < 3:
+                    time.sleep(4)
+        finally:
+            acquire_deployment_lock(deployment_fd)
+        gate.require(len(cycles) == 3, "Q102_GUARD_TICKS_NOT_VERIFIED")
+
+    def restore():
+        for path, contents in reversed(tuple(created.items())):
+            gate.root_immutable(path)
+            gate.require(path.read_bytes() == contents, "Q102_GUARD_ROLLBACK_ARTIFACT_CHANGED")
+            path.unlink()
+        if masked:
+            gate.require(mask.is_symlink() and os.readlink(mask) == "/dev/null", "Q102_GUARD_ROLLBACK_MASK_CHANGED")
+            mask.unlink()
+        if recovery:
+            restore_known_files(transaction / "before", mutable, recovery, fingerprints(mutable, 1000), 1000)
+        gate.systemctl("daemon-reload")
+
+    staged_after = {**after, "runners": [
+        {**entry, "artifacts": [(name, digest) for name, digest in entry["artifacts"] if name != str(marker)]}
+        if entry["scope"] == SCOPE else entry for entry in after["runners"]
+    ]}
+
+    def publish(lease):
+        gate.require(no_new_authority() and len(cycles) == 3, "Q102_GUARD_PREMATURE_PUBLISH")
+        lease.assert_held()
+        final()
+        verified = safe()
+        gate.require(0 <= gate._now_ms() - verified["observedAt"] <= 120_000, "Q102_GUARD_FINAL_WITNESS_STALE")
+        cohort.successor_is_active()
+        lease.assert_held()
+        predicted_states = boot.verify_units(staged_after)
+        gate._validate_live_dd_observer(SOURCE, "Q102")
+        replace_known(BOOT_PATH, gate.canonical(after))
+        gate._publish_bundle_activation(marker, config["marker"], plan_sha256=plan_hash)
+        current_states = boot.verify_units(after)
+        gate._validate_live_dd_observer(SOURCE, "Q102")
+        return {"status": "CAPACITY_JOINT_AUTHORITY_COMMITTED", "scope": SCOPE, "sourceSha": SOURCE,
+                "pid": int(current_states[SCOPE]["MainPID"]), "cycles": cycles, "ordersEnabled": True,
+                "holdSha256": HOLD, "ordersSent": 0, "cancelsSent": 0, "positionChangesSent": 0}
+
+    @contextmanager
+    def hold_account():
+        with account_lease(V4_LOCK_SHORTENED, run) as lease:
+            yield lease
+
+    return switch_runner_cohort(cohort, hold_account, signed_flat=safe, capture=capture, prepare=prepare,
+                                verify_cycles=wait_cycles, publish=publish, restore=restore,
+                                rollback_allowed=no_new_authority)
+
+def main():
+    import os
+    import re
+    import sys
+
+    from disdex_aster_capacity_config_packet import immutable_bytes
+    from disdex_owner_approval import acquire_deployment_lock
+    from disdex_v4_budget_repair_live import authorize, emit, read_token
+
+    candidate, run, ci, campaign, mode = sys.argv[1:]
+    gate.require(os.geteuid() == 0 and gate.SHA_RE.fullmatch(candidate) and gate.RUN_ID_RE.fullmatch(run)
+                 and gate.RUN_ID_RE.fullmatch(ci) and gate.SHA256_RE.fullmatch(campaign)
+                 and mode in ("preflight", "execute"), "Q102_GUARD_ROOT_ARGUMENTS_INVALID")
+    stage = Path(__file__).resolve().parent
+    gate.trusted_dir(stage, 0o700)
+    raw = immutable_bytes(stage / "plan.json", 0o400)
+    plan = json.loads(raw)
+    validate_plan(plan)
+    manifest = plan["executorsSha256"]
+    gate.require(Path(__file__).name in manifest and len(manifest) <= 40, "Q102_GUARD_EXECUTOR_MANIFEST_INVALID")
+    for key, digest in manifest.items():
+        gate.require(re.fullmatch(r"disdex_[a-z0-9_]+\.py", key) and gate.SHA256_RE.fullmatch(digest)
+                     and gate.sha256(immutable_bytes(stage / key, 0o400)) == digest, "Q102_GUARD_EXECUTOR_CHANGED")
+    plan_hash = gate.sha256(raw)
+
+    def signature(status):
+        emit(status, scope=SCOPE, sourceSha=SOURCE)
+        return authorize(read_token(), candidate, run, ci, campaign, plan_hash, consume=True, orders_enabled=True)
+
+    lock_path = boot.OPS / "deployment-execution.lock"
+    boot.trusted(lock_path)
+    with os.fdopen(os.open(lock_path, os.O_RDONLY | os.O_NOFOLLOW), "rb") as lock:
+        acquire_deployment_lock(lock.fileno())
+        proof = immutable_stage_for_q102(plan, plan_hash)
+        if mode == "preflight":
+            emit("Q102_GUARD_PREFLIGHT_PASS", **proof)
+            return
+        signed = signature("Q102_GUARD_READY_FOR_SIGNATURE")
+        result = execute(plan, plan_hash, run, signed, lambda: signature("Q102_GUARD_READY_FOR_FRESH_SIGNATURE"),
+                         lock.fileno())
+        print(json.dumps(result, sort_keys=True), flush=True)
+
+
+if __name__ == "__main__":
+    import re
+    import sys
+
+    try:
+        main()
+    except Exception as error:
+        reason = str(error).split(":")[0]
+        sys.exit(reason if re.fullmatch(r"[A-Z][A-Z_0-9]{3,125}", reason) else "Q102_GUARD_ROOT_BLOCKED")

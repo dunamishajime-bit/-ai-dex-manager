@@ -78,6 +78,27 @@ class BootPlanTests(unittest.TestCase):
         self.assertEqual({k: v for k, v in current.items() if k != scope},
                          {k: v for k, v in old.items() if k != scope})
 
+    def test_scoped_marker_binds_only_the_changed_permit(self):
+        prior_rows = [{"runner": row["runner"], "sourceSha": row["previousSourceSha"],
+                       "planSha256": "a" * 64} for row in BUNDLE["runners"]]
+        old = {"schema": "disdex-runner-bundle-activation/v1", "operator": "disdex-runner-bundle-order-enable",
+               "scope": gate.BUNDLE_SCOPE, "active": True, "executionPlanSha256": "a" * 64,
+               "approvalId": "5b5c4f17-c6ea-4d3d-9c66-69c4986b6a89", "killSwitchSha256": HOLD,
+               "issuedAt": 1, "expiresAt": 1000, "runners": prior_rows}
+        row = next(row for row in BUNDLE["runners"] if row["runner"] == "V52")
+        p = {"schema": gate.BUNDLE_PERMIT_SCHEMA, "approvedSha": row["sourceSha"], "planSha256": row["planSha256"],
+             "runner": "V52", "scope": "V52", "ordersEnabled": True, "bundleActivationPlanSha256": DIGEST,
+             "approvalId": old["approvalId"], "killSwitchSha256": HOLD, "issuedAt": 10, "expiresAt": 900}
+        value = json.loads(successor.render_scoped_activation(old, [row], {"V52": p}, DIGEST, 10))
+        self.assertEqual(value["expiresAt"], 900)
+        self.assertEqual(value["executionPlanSha256"], DIGEST)
+        self.assertEqual([r for r in value["runners"] if r["runner"] != "V52"],
+                         [r for r in old["runners"] if r["runner"] != "V52"])
+        self.assertEqual(next(r for r in value["runners"] if r["runner"] == "V52")["sourceSha"],
+                         row["sourceSha"])
+        with self.assertRaisesRegex(ValueError, "SCOPED_REPLACEMENT_PERMIT_MISMATCH"):
+            successor.render_scoped_activation(old, [row], {"V52": {**p, "scope": "PENGU_V8"}}, DIGEST, 10)
+
     def test_hype_requires_its_own_stop8_authority(self):
         self.artifacts["HYPE_TREND_LONG"] = self.artifacts["V12_V4"]
         with self.assertRaisesRegex(ValueError, "CAPACITY_BOOT_AUTHORITY_SCOPE_MISMATCH:HYPE_TREND_LONG"):

@@ -25,8 +25,9 @@ def read_flat_q102(previous):
 
 
 def migrate_q102(previous, successor, backup):
-    gate.require(previous == gate.BUNDLE_SOURCE_SHA and successor == gate.CAPACITY_V52_SOURCE_SHA,
-                 "CAPACITY_Q102_LINEAGE_NOT_APPROVED")
+    allowed = {(gate.BUNDLE_SOURCE_SHA, gate.CAPACITY_V52_SOURCE_SHA),
+               (gate.CAPACITY_V52_SOURCE_SHA, gate.GUARD_PEER_SOURCE_SHA)}
+    gate.require((previous, successor) in allowed, "CAPACITY_Q102_LINEAGE_NOT_APPROVED")
     before, raw = read_flat_q102(previous)
     release = gate.RELEASE_ROOT / successor
     program = release / Q102_MIGRATOR

@@ -144,10 +144,11 @@ def verify_preserved_unit_artifacts(preserved):
                      "CAPACITY_PRESERVED_CONFIG_CHANGED")
 
 
-def build_next_pins(previous_raw, current, targets):
+def build_next_pins(previous_raw, current, targets, *, scoped=False):
     pins = json.loads(previous_raw)
     rows = {row["scope"]: row for row in current["runners"]}
-    gate.require(len(rows) == 7 and rows.keys() == targets.keys(),
+    gate.require(len(rows) == 7 and targets
+                 and (targets.keys() <= rows.keys() if scoped else rows.keys() == targets.keys()),
                  "CAPACITY_TARGET_PIN_SCOPE_INVALID")
     for scope, (source, service) in targets.items():
         prior = pins["runners"][scope]
@@ -163,12 +164,16 @@ def build_next_pins(previous_raw, current, targets):
     return gate.canonical(pins)
 
 
-def render_unit_layout(inputs, current, bundle, hype_plan, *, canonical_margin_guard=False):
+def render_unit_layout(inputs, current, bundle, hype_plan, *, canonical_margin_guard=False, scopes=None):
     old_rows = {row["scope"]: row for row in current["runners"]}
+    selected = old_rows.keys() if scopes is None else frozenset(scopes)
+    gate.require(selected and selected <= old_rows.keys(), "CAPACITY_SCOPED_UNIT_SET_INVALID")
     targets = {row["runner"]: (row["sourceSha"], row["unitTemplate"].format(sha=row["sourceSha"]))
-               for row in bundle["runners"]}
-    source = inputs["releases"]["hype"]["sha"]
-    targets["HYPE_TREND_LONG"] = (source, f"disdex-hype-long@{source}.service")
+               for row in bundle["runners"] if row["runner"] in selected}
+    if "HYPE_TREND_LONG" in selected:
+        source = inputs["releases"]["hype"]["sha"]
+        targets["HYPE_TREND_LONG"] = (source, f"disdex-hype-long@{source}.service")
+    gate.require(targets.keys() == selected, "CAPACITY_SCOPED_UNIT_TARGETS_INCOMPLETE")
     rendered = {}
     preserved = {}
     for scope, (source, target) in targets.items():
