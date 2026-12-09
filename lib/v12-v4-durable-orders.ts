@@ -6,6 +6,7 @@
  * or resident protection; venue trades/open orders must be reconciled separately.
  */
 import {AsterApiError} from "./aster-v3-client";
+import {FreshMarginGuardPreOrderRejection} from "./direct-trade-executor";
 import type {V12AsterLiveAdapter} from "./v12-aster-live-adapter";
 import {V4ExecutionStore,v4OrderIdentity,advanceV4Intent,type V4OrderAction,type V4OrderIntent} from "./v12-v4-execution-store";
 import {rejectV4UnsentPreSubmitEntry} from "./v12-v4-local-entry-rejection";
@@ -79,6 +80,11 @@ export class V4DurableOrderDispatcher{
    return result;
   }catch(error){
    const current=this.store.read();
+   if(command.action==="ENTRY"&&error instanceof FreshMarginGuardPreOrderRejection&&current.revision===doc.revision){
+    await this.guards.assertAccountLease();
+    this.store.commit(current.revision,rejectV4UnsentPreSubmitEntry(current,cid,ts));
+    return {preSubmitRejected:true as const,reason:"V4_ENTRY_MARGIN_GUARD_REJECTED"};
+   }
    if(current.intents[cid].stage==="SUBMITTING")this.store.commit(current.revision,advanceV4Intent(current,cid,"UNKNOWN",ts));
    throw error;
   }

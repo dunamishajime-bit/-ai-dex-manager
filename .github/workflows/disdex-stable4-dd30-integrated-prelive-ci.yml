@@ -23,7 +23,7 @@ permissions:
 
 jobs:
   pinned-v4-offline:
-    if: github.event_name == 'pull_request' && github.base_ref == 'candidate/v4-budget-saturation-20261209'
+    if: github.event_name == 'pull_request' && (github.base_ref == 'candidate/v4-budget-saturation-20261209' || github.base_ref == 'fix/v4-pinned-shared-lock-shortening-20261209')
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -43,6 +43,7 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
           npm exec tsc -- --noEmit
+          python3 -B -m unittest discover -s tests -p 'test_disdex_v4_margin_guard_checkpoint.py'
           node --import tsx --test --test-concurrency=1 \
             tests/v12-v4-execution-store.test.ts \
             tests/v12-v4-lock-minimal-critical-section.test.ts \

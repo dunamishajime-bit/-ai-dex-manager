@@ -116,7 +116,7 @@ def atomic_write_shared_json(path: Path, payload: dict) -> None:
     try:
         with os.fdopen(handle, "w", encoding="utf-8") as writer:
             json.dump(payload, writer, ensure_ascii=False, indent=2, sort_keys=True)
-            writer.write("\\n")
+            writer.write("\n")
             writer.flush()
             os.fsync(writer.fileno())
         directory_gid = path.parent.stat().st_gid

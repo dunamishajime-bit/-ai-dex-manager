@@ -6,6 +6,8 @@ import {join} from "node:path";
 import {FileAccountOrderLock} from "../lib/disdex-account-order-lock";
 import {V4ExecutionStore,advanceV4Intent,v4OrderIdentity} from "../lib/v12-v4-execution-store";
 import {V4RunnerEngine,hasUnresolvedV4EntryLifecycle,isReconciliableV4EntryIntent,classifyV4StaleExitDecisionFailure,classifyV4AccountLeaseRenewalFailure,classifyV4MarketDataReadFailure} from "../lib/v12-v4-runner-engine";
+import {FreshMarginGuardPreOrderRejection} from "../lib/direct-trade-executor";
+import {readPendingExposureRegistry} from "../lib/disdex-pending-exposure-registry";
 const sha="a".repeat(40);
 const families=["V12","PENGU","Q102","V52","FET","HYPE_LONG","IDLE","RESIDUAL"] as const;
 
@@ -568,6 +570,31 @@ test("an entry that expires while revalidating the lease is retired locally with
   assert.equal(h.entrySends,0);
   assert.equal(h.stopSends,0);
   assert.equal(Object.values(h.store.read().intents)[0].stage,"TERMINAL");
+ }finally{rmSync(h.dir,{recursive:true,force:true});}
+});
+
+test("a failed fresh Margin Guard check retires only the unsent V4 entry and keeps processing",async()=>{
+ const h=await protectionRecoveryHarness("PARTIAL_GROWTH");
+ try{
+  h.engine.deps.adapter.executeEntry=async()=>{
+   throw new FreshMarginGuardPreOrderRejection(new Error("JSONDecodeError: Extra data"));
+  };
+  const result=await h.engine.tick();
+  assert.equal(result.status,"blocked");
+  assert.equal(result.reason,"V4_ENTRY_PRE_SUBMIT_REJECTED:V4_ENTRY_MARGIN_GUARD_REJECTED");
+  assert.equal(result.orderEnabled,false);
+  const doc=h.store.read(), [intent]=Object.values(doc.intents);
+  assert.equal(intent.stage,"TERMINAL");
+  assert.equal(doc.state.legs[intent.legId].status,"CANCELLED");
+  assert.equal(doc.protections[intent.legId].phase,"CLOSED");
+  assert.equal(h.entrySends,0);
+  assert.equal(h.stopSends,0);
+  const reservations=await readPendingExposureRegistry(h.engine.deps.pendingRegistryPath);
+  assert.ok(reservations.entries.length>0);
+  assert.ok(reservations.entries.every(entry=>entry.status==="RELEASED"));
+  h.time+=1_000;
+  await h.engine.tick();
+  assert.equal(h.entrySends,0);
  }finally{rmSync(h.dir,{recursive:true,force:true});}
 });
 
