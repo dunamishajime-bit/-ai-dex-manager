@@ -1,9 +1,11 @@
 import { execFileSync } from "node:child_process";
-import { chmod, mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { chmod, mkdir, open, readFile, rename, writeFile } from "node:fs/promises";
+import { constants } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 
 import {
+  isUsEquityRegularSessionAt,
   shouldTreatV52StopAsIntentional,
   type RunnerHealthStatus,
 } from "../../../lib/server/runtime-alert-policy";
@@ -19,6 +21,10 @@ import {
   type AlertRunnerId,
 } from "../../../lib/server/runner-service-resolution";
 
+import { diagnosticSnapshot, diagnosticsForRunner } from "../../../lib/server/runner-diagnostic-notification";
+
+const DIAGNOSTIC_PATH = "/var/lib/disdex/runner-health/private/mixed-runtime-observation.json";
+const STOP_V4_PATH = "/var/lib/disdex/shared/resident-stop-v4-verification.json";
 const ROOT = process.env.DISDEX_TRADING_ROOT || "/home/deploy/disdex-trading/current";
 const STATE_PATH = process.env.DISDEX_ALERT_STATE_PATH || "/var/lib/disdex/runner-health/private/email-alert-state.json";
 const DEFAULT_RECIPIENT = "dunamis.hajime@gmail.com";
@@ -27,7 +33,11 @@ const DEFAULT_RECIPIENT = "dunamis.hajime@gmail.com";
 // performed by this monitor. It is observation and email notification only.
 
 type RunnerId = AlertRunnerId;
-type AlertState = { runners: Partial<Record<RunnerId, RunnerAlertRecord>> };
+type DiagnosticRecord = RunnerAlertRecord & { sourceSha: string; observedAt: number };
+type AlertState = {
+  runners: Partial<Record<RunnerId, RunnerAlertRecord>>;
+  diagnostics?: Record<string, DiagnosticRecord>;
+};
 
 const runners: Array<{ id: RunnerId; label: string; unitEnv: string; intentionalStopPath?: string }> = [
   {
@@ -212,6 +222,58 @@ async function sendAlert(subject: string, text: string) {
   throw new Error("runner alert mail transport is not configured");
 }
 
+async function readDiagnostic(path: string): Promise<unknown> {
+  try {
+    const handle = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+    try {
+      const meta = await handle.stat();
+      if (!meta.isFile() || meta.uid !== 0 || (meta.mode & 0o022) !== 0 || meta.size > 262_144) return;
+      return JSON.parse(await handle.readFile("utf8"));
+    } finally {
+      await handle.close();
+    }
+  } catch {
+    return;
+  }
+}
+
+async function notifyDiagnostics(state: AlertState, observedAt: Date) {
+  const now = observedAt.getTime();
+  const snapshot = diagnosticSnapshot(await readDiagnostic(DIAGNOSTIC_PATH), now);
+  if (!snapshot) return false;
+  const stop = await readDiagnostic(STOP_V4_PATH);
+  const records = state.diagnostics ??= {};
+  let deliveryFailure = false;
+  for (const runner of runners) {
+    const current = snapshot.runners[runner.id === "V12" ? "V12_V4" : runner.id];
+    if (!current || (runner.id === "V52" && !isUsEquityRegularSessionAt(observedAt))) continue;
+    for (const check of diagnosticsForRunner(current, stop, now, runner.id === "V12")) {
+      const key = runner.id + ":" + check.key;
+      const previous = records[key];
+      if (previous && previous.observedAt >= snapshot.observedAt) continue;
+      const status = check.detail ? "UNKNOWN" : "ACTIVE";
+      const observation = observeRunnerStatus(previous?.sourceSha === current.sourceSha ? previous : undefined,
+        status, observedAt);
+      const evidence = { sourceSha: current.sourceSha, observedAt: snapshot.observedAt };
+      records[key] = { ...observation.record, ...evidence };
+      if (!observation.shouldSend || observation.transition === "NONE") continue;
+      records[key] = { ...markRunnerAlertAttempt(observation.record, observedAt), ...evidence };
+      await saveState(state);
+      const outcome = check.detail ? "要確認" : "復旧";
+      try {
+        await sendAlert(`[DisTERMINAL] ${check.label} ${outcome} / ${runnerLabel(runner)}`,
+          [`対象 ${runnerLabel(runner)}`, `確認項目 ${check.label}`, `結果 ${outcome}`,
+            `状態 ${check.detail ?? "正常な観測を連続確認"}`, `確認時刻 ${observedAt.toISOString()}`].join("\n"));
+        records[key] = { ...markRunnerAlertDelivered(records[key], status, observedAt), ...evidence };
+      } catch {
+        deliveryFailure = true;
+        console.error(`DISDEX_RUNNER_DIAGNOSTIC_ALERT_FAILED runner=${runner.id} kind=${check.key}`);
+      }
+    }
+  }
+  return deliveryFailure;
+}
+
 async function main() {
   const state = await readState();
   let deliveryFailure = false;
@@ -247,6 +309,7 @@ async function main() {
       // bounded retry interval, never on every timer tick.
     }
   }
+  deliveryFailure = await notifyDiagnostics(state, observedAt) || deliveryFailure;
   await saveState(state);
   if (deliveryFailure) process.exitCode = 1;
 }
