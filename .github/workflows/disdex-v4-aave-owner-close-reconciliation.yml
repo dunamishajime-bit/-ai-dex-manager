@@ -1,0 +1,73 @@
+name: DisDex V4 AAVE owner close reconciliation
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/disdex-v4-aave-owner-close-reconciliation.yml'
+      - 'scripts/ops/deploy/disdex-v4-aave-manual-reconcile.*'
+      - 'tests/v4-aave-manual-reconcile.test.ts'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Preview or record the filled close, or resume the unchanged V4 service after reconciliation
+        type: choice
+        options: [preflight, apply, resume]
+        required: true
+
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.event_name == 'workflow_dispatch' && 'disdex-unified-production' || format('v4-aave-reconcile-{0}', github.ref) }}
+  cancel-in-progress: false
+
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          bash -n scripts/ops/deploy/disdex-v4-aave-manual-reconcile.sh
+          if grep -Eq '\.(placeMarketOrder|placeConditionalOrder|placeStopMarketOrder|cancelOrder|setLeverage|setMarginType)\(' scripts/ops/deploy/disdex-v4-aave-manual-reconcile.ts; then exit 1; fi
+          npm ci --ignore-scripts --no-audit --no-fund
+          node --import tsx --test tests/v4-aave-manual-reconcile.test.ts tests/v12-v4-venue-exit.test.ts
+  reconcile:
+    needs: contract
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'dunamishajime-bit/-ai-dex-manager' &&
+      github.ref == 'refs/heads/master' && github.actor == 'dunamishajime-bit'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    environment: disdex-production
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Reconcile settled AAVE history without any venue mutation
+        env:
+          MODE: ${{ inputs.mode }}
+          HOST: ${{ secrets.DISDEX_VPS_SSH_HOST }}
+          KEY: ${{ secrets.DISDEX_VPS_ROOT_PRIVATE_KEY }}
+          HOST_KEYS: ${{ secrets.DISDEX_VPS_KNOWN_HOSTS }}
+          PORT: ${{ vars.DISDEX_VPS_SSH_PORT }}
+        run: |
+          set -Eeuo pipefail
+          [[ "$HOST" == professional-dismanager.net && "${PORT:-22}" =~ ^[0-9]{1,5}$ && -n "$KEY" && -n "$HOST_KEYS" ]]
+          [[ "$GITHUB_RUN_ID" =~ ^[0-9]+$ && "$MODE" =~ ^(preflight|apply|resume)$ && "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          umask 077
+          work=$(mktemp -d "$RUNNER_TEMP/v4-aave-close.XXXXXXXX")
+          trap 'rm -f -- "$work/key" "$work/hosts"' EXIT
+          printf '%s\n' "$KEY" | tr -d '\r' >"$work/key"
+          printf '%s\n' "$HOST_KEYS" | tr -d '\r' >"$work/hosts"
+          opts=(-i "$work/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$work/hosts" -o ConnectTimeout=12)
+          stage="/var/lib/disdex/unified-deploy/v4-aave-close/$GITHUB_RUN_ID"
+          file=scripts/ops/deploy/disdex-v4-aave-manual-reconcile.ts
+          digest=$(sha256sum "$file" | cut -d ' ' -f 1)
+          target="root@$HOST"
+          ssh -T "${opts[@]}" -p "${PORT:-22}" "$target" "test ! -e '$stage' && install -d -o root -g root -m 0755 '$stage'"
+          scp "${opts[@]}" -P "${PORT:-22}" "$file" "$target:$stage/disdex-v4-aave-manual-reconcile.ts"
+          ssh -T "${opts[@]}" -p "${PORT:-22}" "$target" "chmod 0444 '$stage/disdex-v4-aave-manual-reconcile.ts' && bash -s -- '$stage' '$MODE' '$digest'" \
+            < scripts/ops/deploy/disdex-v4-aave-manual-reconcile.sh
