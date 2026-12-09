@@ -121,7 +121,12 @@ def execute(env):
             "V4_REPAIR_CONTROL_SHA_MISMATCH")
     raw = read_regular(checkout / plan_root / "plan.json")
     plan = json.loads(raw)
-    source = transition_from_plan(plan, active=True).source if active else SOURCE
+    if renewing:
+        source = renewal.SOURCE
+    elif active:
+        source = transition_from_plan(plan, active=True).source
+    else:
+        source = SOURCE
     files = [checkout / plan_root / "plan.json"]
     if not renewing:
         files.append(checkout / plan_root / "bundle-plan.json")
