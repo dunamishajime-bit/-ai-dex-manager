@@ -13,7 +13,7 @@ from disdex_aster_capacity_config_packet import immutable_bytes, sync_directory
 from disdex_aster_capacity_current_plan import CURRENT_PLAN
 from disdex_aster_capacity_recovery_files import read_known_file
 from disdex_owner_approval import acquire_deployment_lock
-from disdex_v4_budget_repair_live import BOOT_PATH, COUNTERS, HOLD, RELEASE, SOURCE, authorize, emit, read_token
+from disdex_v4_budget_repair_live import BOOT_PATH, COUNTERS, HOLD, authorize, emit, read_token
 
 MODE = "archive-idle-aborted-lease"
 READY = "IDLE_ABORTED_LEASE_READY_FOR_SIGNATURE"
@@ -21,6 +21,8 @@ STATUS = "IDLE_ABORTED_LEASE_ARCHIVED"
 EXECUTOR = "disdex_idle_aborted_lease_archive.py"
 PLAN_ROOT = Path("docs/implementation/idle-aborted-lease-archive")
 FAILED_RUN = "48391983964"
+SOURCE = "feb2a1de035ec3f504049398876c28ccef6136f4"
+RELEASE = gate.RELEASE_ROOT / SOURCE
 OWNER = "STABLE4_ASTER_CAPACITY:" + FAILED_RUN
 IDLE_SHA = "8496943e5a50c091c98b01f41e61b2517ecb8fd0"
 MARKER = gate.PERMIT_ROOT / "bundles" / "28b026a3077a3154ddc4508288b7e855b5dc921d9fc51cb8fda7f5d0b9609ad4.active.json"

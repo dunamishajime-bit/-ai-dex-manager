@@ -1,4 +1,6 @@
 import copy
+import hashlib
+import json
 import pathlib
 import sys
 import unittest
@@ -25,6 +27,17 @@ class ProtectedAccountTests(unittest.TestCase):
                             "reduceOnly": True, "origQty": "0.4", "executedQty": "0",
                             "clientOrderId": repair.STOP_CLIENT_ID}],
         }
+
+    def test_exact_runtime_in_candidate_and_owner_campaign(self):
+        repo = pathlib.Path(__file__).resolve().parents[1]
+        raw = (repo / repair.PLAN_ROOT / "plan.json").read_bytes().replace(b"\r\n", b"\n")
+        plan = json.loads(raw)
+        goal = repo / "docs/implementation/goal-campaigns/5b5c4f17-c6ea-4d3d-9c66-69c4986b6a89.json"
+        approval = json.loads(goal.read_bytes())
+        self.assertEqual(plan["sourceSha"], repair.SOURCE)
+        self.assertEqual(approval["runtimeSourceSha"], repair.SOURCE)
+        self.assertEqual(approval["executionPlanSha256"], hashlib.sha256(raw).hexdigest())
+        self.assertIs(approval["ordersEnabled"], False)
 
     def test_exact_v4_position_and_stop_are_protected(self):
         self.assertEqual(repair.verify_inventory(self.ledger, self.venue), 1)
