@@ -79,13 +79,20 @@ def run_root(argv, mode, sign, *, source=SOURCE):
                 require(renewed and len(cycles) >= 3 and cycles == sorted(set(cycles))
                         and type(record.get("pid")) is int and record["pid"] > 0,
                         "V4_REPAIR_PROCESSING_RECEIPT_INVALID")
-            if mode in renewal.MODES:
+            if mode in renewal.RENEWAL_MODES:
                 require(record.get("operation") == mode and renewed != not_due
                         and (not_due or (type(record.get("previousExpiresAt")) is int
                                          and type(record.get("expiresAt")) is int
                                          and record["expiresAt"] > record["previousExpiresAt"]
                                          and type(record.get("pid")) is int and record["pid"] > 0)),
                         "V4_RENEW_RECEIPT_INVALID")
+            if mode == "rebind-guard":
+                cycles = record.get("cycles") or []
+                require(renewed and record.get("operation") == mode
+                        and len(cycles) >= 3 and cycles == sorted(set(cycles))
+                        and type(record.get("pid")) is int and record["pid"] > 0
+                        and record.get("guardPath") == "/var/lib/disdex/shared/margin-risk/guard-live.json",
+                        "V4_GUARD_REBIND_RUNTIME_CYCLES_NOT_VERIFIED")
             return record
         finally:
             if process.poll() is None:
@@ -107,7 +114,7 @@ def execute(env):
     run = check(env["GITHUB_RUN_ID"], r"[0-9]{1,20}", "V4_REPAIR_RUN_INVALID")
     ci = check(env["V4_REPAIR_CI"], r"[0-9]{1,20}", "V4_REPAIR_CI_INVALID")
     runtime_ci = check(env["V4_REPAIR_RUNTIME_CI"], r"[0-9]{1,20}", "V4_REPAIR_CI_INVALID")
-    root_mode = check(env["V4_REPAIR_MODE"], r"preflight|execute|preflight-active|execute-active|renew-preflight|renew-permit|renew-evidence",
+    root_mode = check(env["V4_REPAIR_MODE"], r"preflight|execute|preflight-active|execute-active|renew-preflight|renew-permit|renew-evidence|rebind-guard",
                       "V4_REPAIR_MODE_INVALID")
     active = root_mode.endswith("-active")
     mode = root_mode.removesuffix("-active") if active else root_mode

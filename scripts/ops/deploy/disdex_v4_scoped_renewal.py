@@ -45,11 +45,13 @@ TRANSACTIONS = boot.OPS / "v4-scoped-renewals"
 WINDOW_MS = 9 * 3_600_000
 LIFETIME_MS = 86_400_000
 MIN_REMAINING_MS = 120_000
-MODES = {"renew-permit", "renew-evidence"}
+RENEWAL_MODES = {"renew-permit", "renew-evidence"}
+MODES = RENEWAL_MODES | {"rebind-guard"}
 PLAN_ROOT = Path("docs/implementation/v4-scoped-renewal")
 EXECUTOR = Path(__file__).name
 RECEIPTS = {"renew-preflight": "V4_RENEW_PREFLIGHT_PASS", "renew-permit": "V4_ORDER_PERMIT_RENEWED",
-            "renew-evidence": "V4_TIME37_REFRESH_LEASE_RENEWED"}
+            "renew-evidence": "V4_TIME37_REFRESH_LEASE_RENEWED",
+            "rebind-guard": "V4_GUARD_REBIND_APPLIED"}
 
 
 def renewal_expiry(previous, now, certificate_until):
@@ -103,7 +105,13 @@ def validate_plan(raw, stage):
     plan = json.loads(raw)
     expected = {"schema": "disdex-v4-scoped-renewal/v1", "sourceSha": SOURCE, "scope": SCOPE,
                 "runnerPlanSha256": CHILD_PLAN, "bundlePlanSha256": BUNDLE, "killSwitchSha256": HOLD}
-    gate.require(set(plan) == set(expected) | {"operation", "ordersEnabled", "executorsSha256"}
+    fields = {"operation", "ordersEnabled", "executorsSha256"}
+    if plan.get("operation") == "rebind-guard":
+        hashes = {"bootSha256", "unitFileSha256", "legacyGuardSha256"}
+        gate.require(all(gate.SHA256_RE.fullmatch(str(plan.get(k))) for k in hashes),
+                     "V4_GUARD_REBIND_PREDECESSOR_NOT_PINNED")
+        fields |= hashes
+    gate.require(set(plan) == set(expected) | fields
                  and all(plan[k] == v for k, v in expected.items()) and plan["operation"] in MODES
                  and plan["ordersEnabled"] is (plan["operation"] == "renew-permit"), "V4_RENEW_PLAN_INVALID")
     executors = plan["executorsSha256"]
@@ -327,6 +335,17 @@ def main():
     boot.trusted(lock_path)
     with os.fdopen(os.open(lock_path, os.O_RDONLY | os.O_NOFOLLOW), "rb") as lock:
         acquire_deployment_lock(lock.fileno())
+        if config["operation"] == "rebind-guard":
+            import disdex_v4_guard_rebind as guard
+            if mode == "rebind-guard":
+                guard.execute(config, run, sign)
+                return
+            _, _, current = guard.snapshot(config)
+            flat_local_state()
+            venue = gate._safe_flat_get(RELEASE)
+            emit(RECEIPTS[mode], sourceSha=SOURCE, ordersEnabled=False, operation="rebind-guard",
+                 pid=int(current[SCOPE]["MainPID"]), signedFlat=venue, **COUNTERS)
+            return
         if mode == "renew-preflight":
             _, _, states, permit, _, lease, until = snapshot()
             flat_local_state()
