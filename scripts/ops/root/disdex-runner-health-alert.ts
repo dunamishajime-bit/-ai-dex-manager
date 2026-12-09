@@ -279,6 +279,11 @@ async function main() {
   const observedAt = new Date();
   const currentReleaseSha = await readCurrentReleaseSha();
   const snapshot = diagnosticSnapshot(await readDiagnostic(DIAGNOSTIC_PATH), observedAt.getTime());
+  if (process.argv.includes("--inspect-only")) {
+    if (!snapshot || Object.keys(snapshot.runners).length !== 7) throw Error("RUNNER_DIAGNOSTIC_SNAPSHOT_UNAVAILABLE");
+    console.log(JSON.stringify({ status: "RUNNER_DIAGNOSTIC_ALERT_PREFLIGHT_PASS", runners: 7, emailsSent: 0 }));
+    return;
+  }
   for (const runner of runners) {
     const current = snapshot?.runners[runner.id === "V12" ? "V12_V4" : runner.id];
     const fallback = statusForRunner(runner, currentReleaseSha, observedAt);
