@@ -73,8 +73,9 @@ async function main() {
     const { V4ExecutionStore } = await import(RELEASE + "/lib/v12-v4-execution-store.ts");
     const { reconcileV4ExternalFlatClose } = await import(RELEASE + "/lib/v12-v4-venue-exit.ts");
     const lock = new FileAccountOrderLock(ROOT + "/shared/account-order.lock", 90_000, PENDING);
-    const lease = await waitForReconciliationLease<AccountLockHandle>(() => lock.acquire("V4_AAVE_OWNER_CLOSE_RECONCILE"));
-    requireValue(lease, "AAVE_RECONCILE_ACCOUNT_LOCK_BUSY");
+    const acquired = await waitForReconciliationLease<AccountLockHandle>(() => lock.acquire("V4_AAVE_OWNER_CLOSE_RECONCILE"));
+    requireValue(acquired, "AAVE_RECONCILE_ACCOUNT_LOCK_BUSY");
+    const lease: AccountLockHandle = acquired;
     try {
         const store = new V4ExecutionStore(STORE, SHA);
         const doc: V4ExecutionDocument = store.read();
