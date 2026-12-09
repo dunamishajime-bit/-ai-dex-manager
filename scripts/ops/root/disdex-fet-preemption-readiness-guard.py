@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import re
+import stat
 import subprocess
 import time
 
@@ -124,6 +125,33 @@ def v52_live_pinned(manifest_path=Path('/etc/disdex/runner-pins.json')):
         return False, 'FET_PREEMPTION_V52_AUDIT_SOURCE_UNAVAILABLE'
 
 
+def observe_v52_for_audit(path=Path("/var/lib/disdex/runner-health/private/mixed-runtime-observation.json")):
+    """Audit process health independently from eligibility to preempt."""
+    try:
+        meta = path.lstat()
+        if not stat.S_ISREG(meta.st_mode) or meta.st_uid != 0 or meta.st_mode & 0o077:
+            raise ValueError("untrusted-observation")
+        value = json.loads(path.read_bytes())
+        now = int(time.time() * 1000)
+        if (value.get("schema") != "disdex-mixed-runner-observation/v1" or value.get("readOnly") is not True
+                or type(value.get("observedAt")) is not int or not 0 <= now-value["observedAt"] < 180_000):
+            raise ValueError("stale-observation")
+        row = value["runners"]["V52"]
+        process = row.get("processStatus")
+        running = process == "CURRENT" and row.get("eligibleUnitCount") == 1 and int(row.get("mainPid") or 0) > 0
+        if not running:
+            return process or "EVIDENCE_UNAVAILABLE", "FET_PREEMPTION_V52_PROCESS_UNVERIFIED"
+        if row.get("status") != "CURRENT":
+            return "CURRENT", "FET_PREEMPTION_V52_DECISION_UNVERIFIED"
+        if row.get("runnerReportsNewOrdersAllowed") is not True:
+            return "CURRENT", "FET_PREEMPTION_V52_ENTRY_AUTHORITY_UNCONFIRMED"
+        if row.get("preorderMargin", {}).get("status") != "CURRENT":
+            return "CURRENT", "FET_PREEMPTION_V52_MARGIN_EVIDENCE_UNAVAILABLE"
+        return "CURRENT", None
+    except (OSError, ValueError, TypeError, KeyError):
+        return "EVIDENCE_UNAVAILABLE", "FET_PREEMPTION_V52_AUDIT_SOURCE_UNAVAILABLE"
+
+
 def main():
     p = argparse.ArgumentParser()
     mode = p.add_mutually_exclusive_group(required=True)
@@ -142,7 +170,7 @@ def main():
         return 0
     env = os.environ
     config_flag = None
-    v52_running = True
+    v52_process, v52_reason = None, None
     try:
         if args.audit:
             # Read only the two non-secret readiness keys from the durable runtime
@@ -161,11 +189,13 @@ def main():
             # separately approved current instance SHA. Do not require both
             # runners to share a release commit or use V52's env as FET's env.
             env = config_env
-            v52_running, v52_reason = v52_live_pinned()
+            v52_process, v52_reason = observe_v52_for_audit()
         result = evaluate(sha, approval, env, config_flag)
-        if args.audit and not v52_running and result['status'] == 'HEALTHY':
-            result['status'] = 'BLOCKED'
-            result['reasons'].append(v52_reason)
+        if args.audit:
+            result["v52ProcessStatus"] = v52_process
+            if v52_reason:
+                result["status"] = "BLOCKED"
+                result["reasons"].append(v52_reason)
     except (OSError, ValueError, subprocess.SubprocessError):
         result = dict(schema='fet-preemption-readiness/v1', status='BLOCKED', productionSha=sha,
                       reasons=['FET_PREEMPTION_AUDIT_SOURCE_UNAVAILABLE'], checkedAt=int(time.time()*1000),

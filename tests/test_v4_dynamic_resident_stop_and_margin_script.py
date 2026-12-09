@@ -33,11 +33,13 @@ class V4StopCrosscheckDynamicPinTests(unittest.TestCase):
             "readOnly": True, "checkedAt": self.now,
             "positions": [], "unprotectedCount": 0}))
         self.ledger.write_text(json.dumps({
-            "releaseSha": RELEASE_SHA, "state": {"legs": {}}, "protections": {}}))
+            "schema": 2, "releaseSha": RELEASE_SHA, "state": {"legs": {}}, "protections": {}}))
         self.hb.write_text(json.dumps({
+            "schema": "disdex-runner-tick/v1", "runnerId": "V12_V4",
             "runtimeSha": RELEASE_SHA, "expectedSha": RELEASE_SHA,
             "serviceUnit": "disdex-v12-v4@" + RELEASE_SHA + ".service",
-            "mode": "LIVE", "safetyState": "HEALTHY", "lastTickAt": self.now}))
+            "workingDirectory": "/home/deploy/disdex-trading/releases/" + RELEASE_SHA,
+            "tickCompletedAt": self.now, "mainPid": 23, "newOrdersAllowed": False}))
 
     def write_manifest(self, sha, *, root=None, unit=None):
         self.pins.write_text(json.dumps({
@@ -66,7 +68,7 @@ class V4StopCrosscheckDynamicPinTests(unittest.TestCase):
 
     def test_stale_ledger_sha_blocks(self):
         self.ledger.write_text(json.dumps({
-            "releaseSha": "53a0be396719f0284af4e11b35c66a4ac7d58f79",
+            "schema": 2, "releaseSha": "53a0be396719f0284af4e11b35c66a4ac7d58f79",
             "state": {"legs": {}}, "protections": {}}))
         with self.assertRaisesRegex(RuntimeError, "V4_LEDGER_RELEASE_MISMATCH"):
             self.crosscheck()
