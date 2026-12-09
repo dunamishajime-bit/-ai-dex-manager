@@ -172,16 +172,17 @@ def prop(unit, key):
 
 def predecessor_state(unit, source, target):
     state, pid = (prop(unit, key) for key in ("ActiveState", "MainPID"))
-    # The specific reviewed budget repair can be assessed in an independent
-    # no-order sandbox even if the previous V4 daemon failed closed. The old
-    # permit and certificate are still checked byte-exactly by run_session.
-    stopped_budget_predecessor = (
-        source == "63e4c01df16e127647a73c8f11e20a4729bfd39c"
-        and target == "5cfbf0fbc28879b6d53b8c3b51e5d8b8276bda0f"
+    # The reviewed repair pairs may use the no-order sandbox after a code-2
+    # safety stop. run_session still checks the incumbent permit and certificate.
+    stopped_repair_predecessor = (
+        (source, target) in {
+            ("63e4c01df16e127647a73c8f11e20a4729bfd39c", "5cfbf0fbc28879b6d53b8c3b51e5d8b8276bda0f"),
+            ("4c0da1a0705660d43028fbeb7575b1e9564dae6f", "feb2a1de035ec3f504049398876c28ccef6136f4"),
+        }
         and (state, pid) == ("failed", "0")
         and prop(unit, "Result") == "exit-code" and prop(unit, "ExecMainStatus") == "2"
     )
-    require((state == "active" and re.fullmatch(r"[1-9][0-9]*", pid) or stopped_budget_predecessor)
+    require((state == "active" and re.fullmatch(r"[1-9][0-9]*", pid) or stopped_repair_predecessor)
             and prop(unit, "WorkingDirectory") == str(RELEASES / source), "V4_ISOLATED_CURRENT_UNIT_MISMATCH")
     return state, pid
 
