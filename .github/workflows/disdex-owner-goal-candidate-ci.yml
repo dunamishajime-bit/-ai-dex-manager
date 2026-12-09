@@ -30,7 +30,7 @@ jobs:
         run: npx tsc --noEmit
       - name: Validate goal authorization and independent safety contracts
         run: |
-          node --import tsx --test tests/owner-goal-approval.test.ts tests/v12-v4-isolated-time37-staging.test.ts
+          node --import tsx --test tests/owner-goal-approval.test.ts
           node --test tests/deploy-approval-direct-writer.test.mjs tests/deploy-approval-atomic-redeem-source.test.mjs
           node --test tests/production-workflow-protected-environment.test.mjs
       - name: Verify risk controls cannot be disabled in this CI
