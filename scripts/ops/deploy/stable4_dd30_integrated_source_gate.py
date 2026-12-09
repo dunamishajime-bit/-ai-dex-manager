@@ -16,6 +16,7 @@ REQUIRED_TOKENS = {
     "scripts/disdex-pengu-dual-ls-v2-live-runner.ts": ["loadP91PublicObservation","createResilientPublicGet"],
     "lib/pengu-adopted-p91.ts": ["validatePrefetchedP91","P91_EXACT_SOURCE_EXIT_CERT_REQUIRED"],
     "lib/pengu-p91-exit-certificate.ts": ["P91_BINANCE_H1_ASTER_CLOSED_M5_SHORT_V20_EXACT_PROTECTION","O_NOFOLLOW","verifyPenguP91ExitEvidence"],
+    "lib/pengu-p91-outbound-guard.ts": ["AsyncLocalStorage","P91_OUTBOUND_ENTRY_BLOCKED","await scope.valid"],
     "lib/v12-v4-production-lifecycle.ts": ["INTEGRATED_PRODUCTION_RISK_POLICY.v12DynamicAggregateGrossCap","R21_SINGLE_SLOT_OCCUPIED"],
     "lib/v12-v4-certified-gates.ts": ["R21_EXACT_NEW_ROUTE_ORDER_CERT_REQUIRED","V4_REDUCE_ONLY_OWNER_OR_QUANTITY_MISMATCH"],
     "lib/v12-v4-scoped-hold-evidence.ts": ["assertV4ScopedHoldBytes","assertV4ScopedHoldPermit"],

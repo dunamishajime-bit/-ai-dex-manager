@@ -1,5 +1,6 @@
 import {loadP91PublicObservation} from "../lib/stable4-p91-public-observation-feed";
 import { readPenguP91ExitEvidence } from "../lib/pengu-p91-exit-certificate";
+import { createPenguP91OutboundGuard } from "../lib/pengu-p91-outbound-guard";
 import {createResilientPublicGet} from "../lib/stable4-public-get-resilience";
 import {readP91Observation} from "../lib/stable4-observation-snapshot";
 import { AsterResidentStopGateway } from "../lib/venue-resident-stop";
@@ -89,7 +90,9 @@ async function main() {
         expectedRuntimeSha: expectedQ102RuntimeSha,
     })));
     const stateRoot = resolve(process.env.PENGU_DUAL_LS_V2_STATE_DIR || ".runtime-state/pengu-dual-ls-v2");
+    const p91Outbound = createPenguP91OutboundGuard();
     const client = new AsterV3Client({
+        fetchImpl: p91Outbound.fetch,
         baseUrl: process.env.ASTER_FUTURES_BASE_URL,
         userAddress: process.env.ASTER_USER_ADDRESS,
         privateKey: process.env.ASTER_API_PRIVATE_KEY as `0x${string}` | undefined,
@@ -135,6 +138,7 @@ async function main() {
     const getP91Bars = adoptedP91Selected ? createResilientPublicGet() : undefined;
     const runner = new PenguDualLsV2PortfolioRunner({
         adoptedP91Selected,
+        withP91OutboundGuard: p91Outbound.run,
         readP91ExitEvidence: runtime.mode === "LIVE" && adoptedP91Selected ? () => readPenguP91ExitEvidence(bridgeSha) : undefined,
         cancelP91EntryRemainder: runtime.mode === "LIVE" ? async clientOrderId => {
             await client.cancelOrder("PENGUUSDT", clientOrderId);

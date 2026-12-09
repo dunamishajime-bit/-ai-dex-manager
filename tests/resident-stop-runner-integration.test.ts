@@ -213,6 +213,7 @@ test("P91 fresh proof dispatches one mock SELL and verifies its BUY STOP against
  const proof=verifyPenguP91ExitEvidence({...payload,signature:sign(null,penguP91ExitEvidenceMessage(payload),privateKey).toString('base64')},publicKey.export({type:'spki',format:'pem'}).toString(),payload.runtimeSha,now);
  assert.ok(proof);
  f.runner.dependencies.readP91ExitEvidence=async()=>proof;
+ f.runner.dependencies.withP91OutboundGuard=async(check:any,send:any)=>{assert.ok(await check.valid());return send();};
  f.runner.dependencies.config.maximumEntryDelayMs=m5;
  f.runner.now=()=>now;
  const calls:string[]=[];

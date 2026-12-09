@@ -20,8 +20,9 @@ MANIFEST = json.loads((
 class IntegratedStable4Dd30GuardTests(unittest.TestCase):
     def test_all_critical_sources_and_master_goal_are_verified(self):
         out = MOD.verify(ROOT)
-        self.assertEqual(out["integratedFilesVerified"], 76)
+        self.assertEqual(out["integratedFilesVerified"], 77)
         self.assertIn("lib/pengu-p91-exit-certificate.ts", MANIFEST["sourceSha256"])
+        self.assertIn("lib/pengu-p91-outbound-guard.ts", MANIFEST["sourceSha256"])
         self.assertEqual(out["v4Dd30EntryHold"], "PASS")
         self.assertEqual(out["ownerGoalApprovalCode"], "PRESERVED")
         self.assertFalse(out["productionInstalled"])

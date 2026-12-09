@@ -1,6 +1,7 @@
 import {observeP91,type P91Input} from "./stable4-research-decision-observation";
 import { P91_POLICY, selectAdoptedP91Candidate, validatePrefetchedP91 } from "./pengu-adopted-p91";
 import { isVerifiedPenguP91ExitEvidence, type VerifiedPenguP91ExitEvidence } from "./pengu-p91-exit-certificate";
+import { PenguP91OutboundEntryBlocked, type PenguP91OutboundCheck } from "./pengu-p91-outbound-guard";
 import { appendStopIntent, reconcileStopLedger, retireStopLedger } from "./resident-stop-ledger";
 import { createHash, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -119,6 +120,7 @@ export interface PenguDualLsV2PortfolioRunnerDependencies {
     adoptedP91Selected?: boolean;
     cancelP91EntryRemainder?:(clientOrderId:string)=>Promise<void>;
     readP91ExitEvidence?:()=>Promise<VerifiedPenguP91ExitEvidence|undefined>;
+    withP91OutboundGuard?:<T>(check: PenguP91OutboundCheck, task:()=>Promise<T>)=>Promise<T>;
     marketData: {
         load(force?: boolean): Promise<PenguDualLsV2History>;
         loadFiveMinuteSince?(startTs: number, endTs?: number): Promise<import("@/lib/disdex-exit-overlay-contract").ConfirmedFiveMinuteBar[]>;
@@ -859,6 +861,15 @@ export class PenguDualLsV2PortfolioRunner {
         return this.applyResult(state, pending, result);
     }
 
+    private async p91MaySend(entryTs: number) {
+        const proof = await this.dependencies.readP91ExitEvidence?.().catch(() => undefined);
+        const now = this.now();
+        return now >= entryTs &&
+            now - entryTs <= this.dependencies.config.maximumEntryDelayMs &&
+            now - (entryTs - P91_POLICY.confirmationMs) <= P91_POLICY.maxAgeMs &&
+            isVerifiedPenguP91ExitEvidence(proof, now);
+    }
+
     private async executePending(state: PenguDualLsV2RunnerState): Promise<PenguDualLsV2TickResult> {
         const pending = state.pending;
         if (!pending) return { status: "held", message: "No PENGU Dual LS pending order." };
@@ -940,9 +951,21 @@ export class PenguDualLsV2PortfolioRunner {
                 maxSlippageBps: this.dependencies.config.maxSlippageBps,
                 reason: `${pending.reason} entryVersion=${pending.entryVersion || state.position?.entryVersion || "UNKNOWN"}`,
             };
-            const result = await this.dependencies.executor.executeMarket(command);
+            const dispatch = () => this.dependencies.executor.executeMarket(command);
+            const entryTs = pending.p91EntryTs;
+            let result;
+            if (entryTs !== undefined) {
+                const wrap = this.dependencies.withP91OutboundGuard;
+                if (!wrap) throw new PenguP91OutboundEntryBlocked();
+                result = await wrap({ id: pending.clientOrderId, valid: () => this.p91MaySend(entryTs) }, dispatch);
+            } else result = await dispatch();
             return this.applyResult(state, pending, result);
         } catch (error) {
+            if (error instanceof PenguP91OutboundEntryBlocked && pending.p91EntryTs !== undefined) {
+                state.pending = undefined;
+                await this.dependencies.stateStore.save(state);
+                return { status: "held", message: error.message, idempotencyKey: pending.idempotencyKey };
+            }
             const rateBudget = classifyAsterRateBudgetFailure(error);
             if (rateBudget && !submitted) {
                 pending.lastError = rateBudget.reason;
