@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import {generateKeyPairSync,sign} from "node:crypto";
+import {penguP91ExitEvidenceMessage,verifyPenguP91ExitEvidence} from "../lib/pengu-p91-exit-certificate";
 import { H, M5, type P91Input } from "../lib/stable4-research-decision-observation";
 import { selectAdoptedP91Candidate } from "../lib/pengu-adopted-p91";
 import type { PenguDualLsV2Signal } from "../lib/pengu-dual-ls-v2";
@@ -27,4 +29,25 @@ test("missing ASTER seed, cooldown and unissued live certificate fail closed",()
   assert.equal(selectAdoptedP91Candidate({...signal,diagnostics:{...signal.diagnostics,cooldownBlocked:true}},source,now,false,"SHADOW").side,0);
   assert.equal(selectAdoptedP91Candidate(signal,source,now,false,"LIVE").side,0);
   assert.equal(selectAdoptedP91Candidate(signal,{...source,asof:t},now,false,"SHADOW").side,0);
+});
+
+test("P91 live admission still defaults to blocked but honors only the separately verified evidence",()=>{
+ const blocked=selectAdoptedP91Candidate(signal,source,now,false,"LIVE");
+ assert.equal(blocked.reason,"P91_EXACT_SOURCE_EXIT_CERT_REQUIRED");
+ const {privateKey,publicKey}=generateKeyPairSync("ed25519");
+ const pem=publicKey.export({type:"spki",format:"pem"}).toString();
+ const payload={schema:"disdex-pengu-p91-exact-source-exit/v1",contract:"P91_BINANCE_H1_ASTER_CLOSED_M5_SHORT_V20_EXACT_PROTECTION",runtimeSha:"a".repeat(40),proofSha256:"b".repeat(64),issuedAt:now-1,expiresAt:now+30_000} as const;
+ const signed={...payload,signature:sign(null,penguP91ExitEvidenceMessage(payload),privateKey).toString("base64")};
+ const proof=verifyPenguP91ExitEvidence(signed,pem,payload.runtimeSha,now);
+ assert.ok(proof);
+ assert.equal(verifyPenguP91ExitEvidence({...signed,proofSha256:"c".repeat(64)},pem,payload.runtimeSha,now),undefined);
+ assert.equal(verifyPenguP91ExitEvidence(signed,pem,"d".repeat(40),now),undefined);
+ assert.equal(verifyPenguP91ExitEvidence(signed,pem,payload.runtimeSha,payload.expiresAt),undefined);
+ const allowed=selectAdoptedP91Candidate(signal,source,now,false,"LIVE",proof);
+ assert.equal(selectAdoptedP91Candidate(signal,source,now,false,"LIVE",{...proof}).side,0);
+ assert.equal(selectAdoptedP91Candidate(signal,source,now,false,"LIVE",proof,payload.expiresAt).side,0);
+ assert.equal(allowed.side,-1);
+ assert.equal(allowed.targetGross,.75);
+ assert.equal(allowed.entryTs,now);
+ assert.equal(selectAdoptedP91Candidate(signal,{...source,asof:t},now,false,"LIVE",proof).side,0);
 });
