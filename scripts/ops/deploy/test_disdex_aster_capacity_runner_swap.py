@@ -26,6 +26,7 @@ class RunnerSwapTests(unittest.TestCase):
 
         self.open_lease = lease
         self.safety = self.record("signed flat")
+        self.rollback_flat = None
         self.snapshot = self.record("snapshot")
         self.prepare = self.record("prepare")
         self.audit = self.record("audit candidate")
@@ -43,7 +44,7 @@ class RunnerSwapTests(unittest.TestCase):
         return swap.switch_runner_cohort(
             self.units, self.open_lease, signed_flat=self.safety, capture=self.snapshot,
             prepare=self.prepare, verify_cycles=self.audit, publish=self.commit,
-            restore=self.restore, rollback_allowed=self.safe_to_revert,
+            restore=self.restore, rollback_allowed=self.safe_to_revert, rollback_flat=self.rollback_flat,
         )
 
     def test_scoped_swap_refuses_to_change_an_unrelated_runner(self):
@@ -74,6 +75,26 @@ class RunnerSwapTests(unittest.TestCase):
         self.commit.assert_not_called()
         self.assertLess(self.events.index("stop_successor"), self.events.index("restore files"))
         self.assertLess(self.events.index("restore files"), self.events.index("restore_before"))
+
+    def test_peer_failure_during_final_check_restores_after_separate_signed_flatness(self):
+        self.safety.side_effect = [None, ValueError("peer stopped")]
+        self.rollback_flat = self.record("signed rollback flat")
+        with self.assertRaisesRegex(ValueError, "peer stopped"):
+            self.execute()
+        self.commit.assert_not_called()
+        self.assertLess(self.events.index("signed rollback flat"), self.events.index("stop_successor"))
+        self.assertEqual(self.events[-3:], ["restore files", "restore_before", "release"])
+        self.assertEqual(self.events.count("release"), 2)
+
+    def test_signed_rollback_failure_keeps_new_authority_disabled_without_restore(self):
+        self.audit.side_effect = ValueError("peer stopped")
+        self.rollback_flat = Mock(side_effect=ValueError("unsafe venue state"))
+        with self.assertRaisesRegex(ValueError, "unsafe venue state"):
+            self.execute()
+        self.commit.assert_not_called()
+        self.units.stop_successor.assert_not_called()
+        self.restore.assert_not_called()
+        self.assertEqual(self.events.count("release"), 1)
 
     def test_successor_boot_pointer_changed_keeps_candidate_exit_wiring(self):
         self.commit.side_effect = lambda _lease: {"status": "CAPACITY_JOINT_AUTHORITY_AUDIT_REQUIRED"}

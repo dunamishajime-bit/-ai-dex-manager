@@ -493,7 +493,7 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
 
     return switch_runner_cohort(cohort, hold_account, signed_flat=safe, capture=capture, prepare=prepare,
                                 verify_cycles=wait_cycles, publish=publish, restore=restore,
-                                rollback_allowed=no_new_authority, rollback_flat=rollback_flat if is_idle else None)
+                                rollback_allowed=no_new_authority, rollback_flat=rollback_flat if is_idle or is_v52 or is_fet else None)
 
 def main():
     import os
