@@ -1,6 +1,9 @@
 """Private Root preparation of the exact Q102 Margin Guard cutover."""
+from contextlib import contextmanager
 import json
+import os
 from pathlib import Path
+import time
 
 import disdex_aster_capacity_boot_plan as authority
 import disdex_aster_capacity_current_plan as current_plan
@@ -8,8 +11,12 @@ import disdex_aster_capacity_lineage as lineage
 import disdex_aster_capacity_unit_plan as unit_plan
 import disdex_runner_scoped_order_enable as gate
 import disdex_stable4_pinned_boot_restore as boot
+from disdex_aster_capacity_account_lease import account_lease
 from disdex_aster_capacity_joint_approval import BUNDLE_GOAL
-from disdex_aster_capacity_recovery_files import read_known_file
+from disdex_aster_capacity_recovery_files import capture_known_files, fingerprints, read_known_file, restore_known_files, restore_one
+from disdex_aster_capacity_runner_swap import RunnerCohort, switch_runner_cohort
+from disdex_owner_approval import acquire_deployment_lock
+from disdex_stable4_live_dd_prepare import bind_live_dd_source
 
 SCOPE = "QUALITY102_CAUSAL_V1"
 PREVIOUS = gate.CAPACITY_V52_SOURCE_SHA
@@ -139,7 +146,7 @@ def immutable_stage_for_q102(plan, plan_hash):
     gate._validate_candidate_source_for_readiness(SOURCE)
     lineage.read_flat_q102(PREVIOUS)
     gate._validate_shared_safety()
-    gate._validate_live_dd_observer(V4, "V4")
+    gate._wait_for_live_dd_observer(V4, "V4")
     signed = gate._safe_flat_get(gate.RELEASE_ROOT / V4)
     gate.require(signed["positions"] == signed["orders"] == 0, "Q102_GUARD_SIGNED_FLAT_REQUIRED")
     return {"scope": SCOPE, "sourceSha": SOURCE, "signedFlat": signed, "ordersSent": 0,
@@ -147,17 +154,6 @@ def immutable_stage_for_q102(plan, plan_hash):
 
 def execute(plan, plan_hash, run, first, final, deployment_fd):
     """Swap Q102 only. The new permit has no matching activation until post-warmup publication."""
-    from contextlib import contextmanager
-    import os
-    import time
-
-    from disdex_aster_capacity_account_lease import account_lease
-    from disdex_aster_capacity_native_transition import V4_LOCK_SHORTENED
-    from disdex_aster_capacity_recovery_files import capture_known_files, fingerprints, restore_known_files, restore_one
-    from disdex_aster_capacity_runner_swap import RunnerCohort, switch_runner_cohort
-    from disdex_owner_approval import acquire_deployment_lock
-    from disdex_stable4_live_dd_prepare import bind_live_dd_source
-
     config = compile_scope(plan, plan_hash, now=gate._now_ms(),
                            nonce_digest=gate.sha256(first["nonce"].encode("ascii")))
     before, after, states = config["before"], config["after"], config["states"]
@@ -187,7 +183,7 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
         boot.verify_shared(before)
         peer_states = boot.verify_units(peers)
         gate.require(all(peer_states[k] == states[k] for k in peer_states), "Q102_GUARD_PEER_CHANGED")
-        gate._validate_live_dd_observer(V4, "V4")
+        gate._wait_for_live_dd_observer(V4, "V4")
         return gate._safe_flat_get(gate.RELEASE_ROOT / V4)
 
     def capture():
@@ -223,7 +219,7 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
         bind_live_dd_source(SOURCE, "Q102", BUNDLE_GOAL)
         if not binding_exists:
             created[binding_path] = binding_path.read_bytes()
-        gate._validate_live_dd_observer(SOURCE, "Q102")
+        gate._wait_for_live_dd_observer(SOURCE, "Q102")
         venue = safe()
         gate.require(0 <= gate._now_ms() - venue["observedAt"] <= 120_000, "Q102_GUARD_SIGNED_FLAT_STALE")
         lineage.migrate_q102(PREVIOUS, SOURCE, transaction / "q102-before.json")
@@ -287,18 +283,18 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
         cohort.successor_is_active()
         lease.assert_held()
         predicted_states = boot.verify_units(staged_after)
-        gate._validate_live_dd_observer(SOURCE, "Q102")
+        gate._wait_for_live_dd_observer(SOURCE, "Q102")
         replace_known(BOOT_PATH, gate.canonical(after))
         gate._publish_bundle_activation(marker, config["marker"], plan_sha256=plan_hash)
         current_states = boot.verify_units(after)
-        gate._validate_live_dd_observer(SOURCE, "Q102")
+        gate._wait_for_live_dd_observer(SOURCE, "Q102")
         return {"status": "CAPACITY_JOINT_AUTHORITY_COMMITTED", "scope": SCOPE, "sourceSha": SOURCE,
                 "pid": int(current_states[SCOPE]["MainPID"]), "cycles": cycles, "ordersEnabled": True,
                 "holdSha256": HOLD, "ordersSent": 0, "cancelsSent": 0, "positionChangesSent": 0}
 
     @contextmanager
     def hold_account():
-        with account_lease(V4_LOCK_SHORTENED, run) as lease:
+        with account_lease(V4, run) as lease:
             yield lease
 
     return switch_runner_cohort(cohort, hold_account, signed_flat=safe, capture=capture, prepare=prepare,
@@ -311,7 +307,6 @@ def main():
     import sys
 
     from disdex_aster_capacity_config_packet import immutable_bytes
-    from disdex_owner_approval import acquire_deployment_lock
     from disdex_v4_budget_repair_live import authorize, emit, read_token
 
     candidate, run, ci, campaign, mode = sys.argv[1:]
@@ -356,4 +351,8 @@ if __name__ == "__main__":
         main()
     except Exception as error:
         reason = str(error).split(":")[0]
-        sys.exit(reason if re.fullmatch(r"[A-Z][A-Z_0-9]{3,125}", reason) else "Q102_GUARD_ROOT_BLOCKED")
+        if re.fullmatch(r"[A-Z][A-Z_0-9]{3,125}", reason):
+            sys.exit(reason)
+        fixed_reasons = {ImportError: "Q102_GUARD_IMPORT_ERROR", FileNotFoundError: "Q102_GUARD_FILE_MISSING",
+                         KeyError: "Q102_GUARD_FIELD_MISSING", PermissionError: "Q102_GUARD_PERMISSION_ERROR"}
+        sys.exit(fixed_reasons.get(type(error), "Q102_GUARD_ROOT_BLOCKED"))

@@ -88,6 +88,39 @@ class Q102GuardCutoverTest(unittest.TestCase):
         self.assertEqual(json.loads(result["runtime"])["runners"][SCOPE], NEW)
         self.assertIs(json.loads(result["runtime"])["ordersEnabled"], False)
 
+    def test_execute_acquires_lease_from_the_active_v4_release(self):
+        row = {"scope": SCOPE, "unit": "disdex-test-q102@old.service", "artifacts": []}
+        before = {"runners": [row]}
+        config = {"before": before, "after": before, "states": {},
+                  "markerPath": Path("/unused/target.active.json")}
+        observed = []
+
+        def enter_swap(_cohort, lease, **_steps):
+            with lease() as acquired:
+                observed.append(acquired)
+            return {"status": "tested"}
+
+        class Lease:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_):
+                pass
+
+        lease = Lease()
+        with (
+            patch.object(cutover.Path, "mkdir"),
+            patch.object(cutover.gate, "trusted_dir"),
+            patch.object(cutover, "compile_scope", return_value=config),
+            patch.object(cutover, "RunnerCohort"),
+            patch.object(cutover, "account_lease", return_value=lease) as account,
+            patch.object(cutover, "switch_runner_cohort", side_effect=enter_swap),
+        ):
+            self.assertEqual(cutover.execute({}, DIGEST, "123", {"nonce": "test"}, None, -1),
+                             {"status": "tested"})
+        account.assert_called_once_with(cutover.V4, "123")
+        self.assertEqual(observed, [lease])
+
     def test_preflight_rejects_an_existing_target_before_exchange_reads(self):
         with (
             patch.object(cutover, "compile_scope", return_value={
