@@ -1268,13 +1268,8 @@ def wait_for_aster_rate_budget_quiet(
     raise RuntimeError("ASTER_GLOBAL_RATE_BUDGET_NOT_QUIET")
 
 
-def _safe_flat_get(release: Path) -> dict[str, Any]:
-    """Run the existing signed read-only account diagnostic.
-
-    This is only called by the root preflight/execute path.  The command is
-    intentionally the repository's read-only diagnostic and rejects any
-    non-zero mutation counters or non-empty venue state.
-    """
+def _signed_account_get(release: Path) -> dict[str, Any]:
+    """Read fresh signed venue inventory with zero exchange mutation counters."""
     command = (
         "set -ae; for f in /etc/disdex/disdex-v13d-v11eq-v96.env "
         "/etc/disdex/disdex-v12-pengu-v2-v52.env /etc/disdex/disdex-v12-v4.env; do . \"$f\"; done; set +a; "
@@ -1316,8 +1311,15 @@ def _safe_flat_get(release: Path) -> dict[str, Any]:
             "ASTER_SIGNED_GET_TIMESTAMP_INVALID")
     positions, orders = value.get("positions"), value.get("openOrders")
     require(isinstance(positions, list) and isinstance(orders, list), "ASTER_SIGNED_GET_SHAPE_INVALID")
+    return value
+
+
+def _safe_flat_get(release: Path) -> dict[str, Any]:
+    """Enforce flat venue inventory for order-authority transitions."""
+    value = _signed_account_get(release)
+    positions, orders = value["positions"], value["openOrders"]
     require(not positions and not orders, "SCOPED_ORDER_ENABLE_REQUIRES_FLAT_ACCOUNT")
-    return {"observedAt": value.get("observedAt"), "positions": len(positions), "orders": len(orders)}
+    return {"observedAt": value["observedAt"], "positions": len(positions), "orders": len(orders)}
 
 
 def _now_ms() -> int:
