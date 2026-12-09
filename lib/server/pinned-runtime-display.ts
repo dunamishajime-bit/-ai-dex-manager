@@ -46,7 +46,7 @@ export function displayEnvironment(raw: Buffer): Record<string,string> {
 export type PinnedDisplayObservation = {
   runtimeSha?: string; expectedSha: string; mainPid?: number; mode?: string;
   updatedAt?: number; matchesCurrent: boolean; liveEnabled: boolean;
-  safetyState?: string; healthReason?: string; error?: string;
+  safetyState?: string; healthReason?: string; error?: string; decisionReason?: string;
   monitorOnly: boolean; processActive: boolean;
   env: Record<string,string>; monitorState?: Obj;
   // Internal routing only; never part of the public runtime-lineage contract.

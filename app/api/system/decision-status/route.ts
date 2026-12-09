@@ -80,7 +80,14 @@ export async function GET(req: NextRequest) {
           releaseSha:evidence.expectedSha || unit.releaseSha,
           status:evidence.matchesCurrent ? "MONITOR_ONLY" as const : "STALE" as const,
           updatedAt:evidence.updatedAt,reason:evidence.healthReason || "監視中・発注未許可"};
-        if (unit.id==="IDLE_PRIORITY_SHORT" && !evidence?.monitorOnly) return unit;
+        if (unit.id === "IDLE_PRIORITY_SHORT" && evidence) return {
+          ...unit, releaseSha: evidence.expectedSha || unit.releaseSha,
+          status: evidence.safetyState === "STOPPED" ? "STOPPED" as const
+            : evidence.processActive ? "RUNNING" as const : "UNCONFIRMED" as const,
+          updatedAt: evidence.matchesCurrent ? evidence.updatedAt : undefined,
+          reason: evidence.healthReason || "IDLEの判定は未確認です。",
+        };
+        if (unit.id === "IDLE_PRIORITY_SHORT") return unit;
         if (evidence?.processActive===false) return {...unit,
           releaseSha:evidence.expectedSha || unit.releaseSha,
           status:"STOPPED" as const,reason:evidence.healthReason || "Runner停止中"};

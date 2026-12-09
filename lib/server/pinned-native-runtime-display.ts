@@ -8,6 +8,7 @@ type Obj = Record<string, unknown>;
 const MINUTE = 60_000;
 const LIVENESS_AGE = 5 * MINUTE;
 const FUTURE_GRACE = 10_000;
+export const IDLE_NATIVE_DISPLAY_MAX_AGE = 10 * MINUTE;
 
 // Canonical producer outputs (also listed by disdex_runner_pin_render.py).
 // v1 pins do not carry trusted evidence paths: these paths only locate real
@@ -17,7 +18,7 @@ const NATIVE = {
   QUALITY102_CAUSAL_V1: { file: "quality102-causal-v1.json", state: "/var/lib/disdex/quality102-causal-v1/state.json", maxAge: 65 * MINUTE, positive: ["no-change", "completed"] },
   FET_BRK48_RESIDUAL: { file: "fet-brk48-residual.json", state: "/var/lib/disdex/fet-brk48-residual/state.json", maxAge: LIVENESS_AGE, positive: ["no-signal", "entered", "exited", "preempted"] },
   V52: { file: "v52.json", state: "/var/lib/disdex/v52-aster-only/runner-live.json", maxAge: LIVENESS_AGE, positive: [] },
-  IDLE_PRIORITY_SHORT: { file: "idle-priority-short.json", state: "/var/lib/disdex/idle-priority/state.json", maxAge: 10 * MINUTE, positive: [] },
+  IDLE_PRIORITY_SHORT: { file: "idle-priority-short.json", state: "/var/lib/disdex/idle-priority/state.json", maxAge: IDLE_NATIVE_DISPLAY_MAX_AGE, positive: [] },
 } satisfies Partial<Record<RunnerPinId, {file: string; state: string; maxAge: number; positive: string[]}>>;
 type NativeId = keyof typeof NATIVE;
 
@@ -119,7 +120,9 @@ export function validateNativeDisplayEvidence(
   }
 
   let updatedAt = completed;
-  if (now - completed > LIVENESS_AGE) {
+  // IDLE runs every five minutes plus execution time. Its verified native
+  // tick supplies its own display liveness for one cycle plus grace.
+  if (id !== "IDLE_PRIORITY_SHORT" && now - completed > LIVENESS_AGE) {
     if (!heartbeat) fail("LIVENESS_UNAVAILABLE");
     // The supervisor's mode/liveEnabled/safetyState may be derived from an
     // obsolete monitorOnly pin. Only its fresh current-process identity counts.
@@ -128,7 +131,9 @@ export function validateNativeDisplayEvidence(
   }
   const observed = { runtimeSha: pin.sha, expectedSha: pin.sha, mainPid: pid,
     updatedAt, matchesCurrent: true, processActive: true, monitorOnly: false,
-    liveEnabled: false };
+    liveEnabled: false,
+    decisionReason: id === "IDLE_PRIORITY_SHORT" && typeof tick.reason === "string" && /^[A-Z][A-Z0-9_]{1,100}$/.test(tick.reason)
+      ? tick.reason : undefined };
   const status = tick.status;
   if (status === "manual-review") return { ...observed, mode: "BLOCKED", safetyState: "MANUAL_REVIEW",
     healthReason: "現行Runnerの判定は手動確認待ちです。" };

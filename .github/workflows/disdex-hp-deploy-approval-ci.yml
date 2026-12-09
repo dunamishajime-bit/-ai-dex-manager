@@ -39,6 +39,9 @@ on:
       - "lib/server/hp-runner-decision-coverage.ts"
       - "app/realtime/**"
       - "app/decision-status/**"
+      - "app/api/system/idle-priority-status/**"
+      - "lib/server/idle-runtime-display.ts"
+      - "tests/hp-idle-runtime-display.test.ts"
       - "app/performance/**"
       - "scripts/ops/disdex-hp-ui-regression-guard.mjs"
       - "app/settings/page.tsx"
@@ -91,6 +94,9 @@ jobs:
 
       - name: Navy operation flow contracts
         run: node --import tsx --test tests/hp-navy-operation-flow.test.ts tests/hp-runner-decision-coverage.test.ts
+
+      - name: IDLE runtime display contracts
+        run: node --import tsx --test tests/hp-idle-runtime-display.test.ts tests/hp-pinned-native-runtime-display.test.ts
 
       - name: TypeScript validation
         run: npx tsc --noEmit
