@@ -38,3 +38,7 @@ jobs:
           test -z "${DISDEX_HP_APPROVER_PRIVATE_KEY_PEM:-}"
           test -z "${DISDEX_VPS_SSH_KEY:-}"
           echo "GOAL_CANDIDATE_CI=PASS"
+      - name: Verify P91 admission and resident protection
+        run: |
+          node --import tsx scripts/pengu-existing-exit-foreign-order-gate-selftest.ts
+          node --import tsx --test tests/managed-protective-orders.test.ts tests/pengu-adopted-p91.test.ts tests/resident-stop-runner-integration.test.ts
