@@ -27,9 +27,9 @@ NOTIFIER = "disdex-trade-fill-notifier"
 RECOVERY = "disdex-trade-fill-recovery"
 OVERRIDE = SYSTEMD / (NOTIFIER + ".service.d/~~~~trade-fill-recovery.conf")
 BOOT_BLOB = "937bdb9c9043061d22a43a6d16c03c1374b38e21"
-BOOT_PLAN_HASH = "a51d6a3c9b01ad063e100c3c92f4317b3d2f93b074f0dac3026b5ce0f24d3727"
+BOOT_PLAN_HASH = "d6bd62bee075b65786a33011f0c59a14d448d3007536b93193b74d2d2a840184"
 BASELINE = 1796694996000
-UPGRADE_FROM = "d471e703d6b51e62dbe554ebedfded93545f35cc"
+UPGRADE_FROM = "13c58528b07482517ddcd09b95f59a79383d1308"
 CONFIG = "config/trade-fill-recovery.production.json"
 REQUIRED = frozenset((CONFIG, "package.json", "package-lock.json", "tsconfig.json",
     "lib/trade-fill-notification.ts", "lib/trade-fill-recovery.ts", "lib/trade-fill-recovery-worker.ts",
@@ -316,8 +316,10 @@ def apply_release(args, before, node, deps, fresh_at):
         systemctl("stop", NOTIFIER + ".timer")
         wait_inactive(NOTIFIER + ".service")
         require(time.monotonic() - fresh_at < 90 and snapshot() == before, "PREFLIGHT_STALE_OR_CHANGED")
-        for name in ("state.json", "inbox.jsonl"):
+        for name in ("state.json", "inbox.jsonl", "recovery-state.json"):
             p = QUEUE / name
+            if name == "recovery-state.json" and not p.exists() and not p.is_symlink():
+                continue
             require(p.is_file() and not p.is_symlink(), "QUEUE_PATH")
             shutil.copyfile(p, backup / name)
             (backup / name).chmod(0o600)
