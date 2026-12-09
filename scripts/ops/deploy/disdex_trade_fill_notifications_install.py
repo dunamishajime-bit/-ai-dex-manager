@@ -30,6 +30,7 @@ BOOT_BLOB = "937bdb9c9043061d22a43a6d16c03c1374b38e21"
 BOOT_PLAN_HASH = "d6bd62bee075b65786a33011f0c59a14d448d3007536b93193b74d2d2a840184"
 BASELINE = 1796694996000
 UPGRADE_FROM = "13c58528b07482517ddcd09b95f59a79383d1308"
+RETAINED_CONSUMER = "39858ccd580aa76830e37ef91f029e2a784fbd76"
 CONFIG = "config/trade-fill-recovery.production.json"
 REQUIRED = frozenset((CONFIG, "package.json", "package-lock.json", "tsconfig.json",
     "lib/trade-fill-notification.ts", "lib/trade-fill-recovery.ts", "lib/trade-fill-recovery-worker.ts",
@@ -224,6 +225,17 @@ def notification_predecessor(node):
     marker = release / ".disdex-release-sha"
     protected(marker)
     require(marker.read_text().strip() == UPGRADE_FROM, "PREDECESSOR_MARKER_CHANGED")
+    consumer_release = release
+    protected(OVERRIDE)
+    if OVERRIDE.read_bytes() != expected[OVERRIDE]:
+        # The previous failed upgrade deliberately kept the compatible
+        # consumer. Verify that exact installed consumer, not any newer one.
+        consumer_release = release.parent / RETAINED_CONSUMER
+        protected(consumer_release, directory=True)
+        consumer_marker = consumer_release / ".disdex-release-sha"
+        protected(consumer_marker)
+        require(consumer_marker.read_text().strip() == RETAINED_CONSUMER, "RETAINED_CONSUMER_MARKER_CHANGED")
+        expected[OVERRIDE] = service_files(consumer_release, node)[OVERRIDE]
     for path, contents in expected.items():
         protected(path)
         require(path.read_bytes() == contents and stat.S_IMODE(path.lstat().st_mode) == 0o644, "PREDECESSOR_CONFIG_CHANGED")
@@ -238,7 +250,7 @@ def notification_predecessor(node):
         state = properties(unit, ("ActiveState", "UnitFileState"))
         require(state["ActiveState"] == "active" and state["UnitFileState"] == "enabled", "PREDECESSOR_TIMER_CHANGED")
     state = properties(NOTIFIER + ".service", ("WorkingDirectory", "DropInPaths", "NeedDaemonReload"))
-    require(state["WorkingDirectory"] == str(release) and state["NeedDaemonReload"] == "no"
+    require(state["WorkingDirectory"] == str(consumer_release) and state["NeedDaemonReload"] == "no"
             and state["DropInPaths"].split()[-1:] == [str(OVERRIDE)], "PREDECESSOR_CONSUMER_CHANGED")
     return expected
 

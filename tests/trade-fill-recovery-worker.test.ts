@@ -538,6 +538,7 @@ test("unsubmitted HYPE exits back off to six hours without becoming terminal and
       const result = await runRecoveryCycle(config, inputs([hypeExit]), await readRecoveryState(config), deps);
       assert.equal(result.queried, 1); assert.equal(result.queued, 0); assert.equal(result.pendingCandidates, 1);
       const row = Object.values((await readRecoveryState(config)).orders)[0];
+      assert.equal(result.deferredNotVisible, 1);
       assert.equal(row.reason, "ORDER_NOT_YET_VISIBLE");
       assert.equal(row.errors, attempt); assert.equal(row.terminal, false); assert.equal(row.lastQueuedKey, undefined);
       const delay = row.nextCheckAt - clock;
