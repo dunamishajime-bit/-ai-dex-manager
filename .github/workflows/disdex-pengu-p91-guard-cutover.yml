@@ -1,0 +1,81 @@
+name: DisDex PENGU P91 canonical Margin Guard cutover
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/disdex-pengu-p91-guard-cutover.yml'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Signed-GET preflight or scoped PENGU P91 recovery
+        required: true
+        type: choice
+        options: [preflight, execute]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('disdex-pengu-p91-guard-{0}', github.event.pull_request.number) || 'disdex-unified-production' }}
+  cancel-in-progress: false
+
+env:
+  CONTROL_SHA: dd35a6272d9efb4cca4b3f6eb984e38a9f961ed0
+
+jobs:
+  contract:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.CONTROL_SHA }}
+          persist-credentials: false
+      - name: Test P91 certificate, native state and scoped rollback
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CONTROL_SHA"
+          export PYTHONPATH="$PWD/scripts/ops/deploy"
+          python3 -B -m unittest discover -s scripts/ops/deploy -p 'test_disdex_pengu_p91_scoped_lineage.py' -v
+          python3 -B -m unittest discover -s scripts/ops/deploy -p 'test_disdex_aster_capacity*.py' -v
+          python3 - <<'PY'
+          import hashlib, json, re
+          from pathlib import Path
+          from disdex_q102_guard_cutover import BUNDLE_GOAL, validate_plan
+          raw = Path('docs/implementation/pengu-p91-peer-guard/plan.json').read_bytes()
+          plan = json.loads(raw)
+          validate_plan(plan)
+          for name, digest in plan['executorsSha256'].items():
+              assert re.fullmatch(r'disdex_[a-z0-9_]+\.py', name)
+              assert hashlib.sha256((Path('scripts/ops/deploy') / name).read_bytes()).hexdigest() == digest, name
+          campaign = json.loads((Path('docs/implementation/goal-campaigns') / (BUNDLE_GOAL + '.json')).read_bytes())
+          assert campaign['ordersEnabled'] is True and campaign['runtimeSourceSha'] == plan['sourceSha']
+          assert campaign['executionPlanSha256'] == hashlib.sha256(raw).hexdigest()
+          PY
+  cutover:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'dunamishajime-bit/-ai-dex-manager' &&
+      github.ref == 'refs/heads/master' && github.actor == 'dunamishajime-bit'
+    environment: disdex-production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 29
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.CONTROL_SHA }}
+          persist-credentials: false
+      - name: Run only the reviewed PENGU P91 Root recovery
+        env:
+          GUARD_TARGET_SCOPE: PENGU_V8
+          Q102_CONTROL_SHA: ${{ env.CONTROL_SHA }}
+          Q102_CONTROL_CI: '48347235393'
+          Q102_MODE: ${{ inputs.mode }}
+          GITHUB_TOKEN: ${{ github.token }}
+          Q102_OWNER_BRIDGE: ${{ secrets.DISDEX_HP_APPROVAL_BRIDGE_SECRET }}
+          Q102_VPS_HOST: ${{ secrets.DISDEX_VPS_SSH_HOST }}
+          Q102_VPS_KEY: ${{ secrets.DISDEX_VPS_ROOT_PRIVATE_KEY }}
+          Q102_VPS_KNOWN_HOSTS: ${{ secrets.DISDEX_VPS_KNOWN_HOSTS }}
+          Q102_VPS_PORT: ${{ vars.DISDEX_VPS_SSH_PORT }}
+        run: python3 -B scripts/ops/deploy/disdex_q102_guard_cutover_action.py
