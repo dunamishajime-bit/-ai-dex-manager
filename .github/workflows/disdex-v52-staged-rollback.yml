@@ -1,0 +1,81 @@
+name: DisDex restore uncommitted V52 predecessor
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/disdex-v52-staged-rollback.yml'
+  workflow_dispatch:
+    inputs:
+      candidate_sha:
+        description: Exact Candidate-CI commit containing the reviewed staged V52 rollback evidence
+        required: true
+      ci_run_id:
+        description: Successful Owner Goal Candidate CI for the pinned reconciliation plan
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('disdex-v52-staged-rollback-{0}', github.event.pull_request.number) || 'disdex-unified-production' }}
+  cancel-in-progress: false
+
+env:
+  ROLLBACK_V52_CONTROL_SHA: 45619fc287b579109615e1549465f0356606d965
+
+jobs:
+  contract:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.ROLLBACK_V52_CONTROL_SHA }}
+          persist-credentials: false
+      - name: Test sealed predecessor and no dual V52 processes
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$ROLLBACK_V52_CONTROL_SHA"
+          python3 -B -m unittest discover -s tests -p test_disdex_v52_staged_rollback.py
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, json
+          data = Path("docs/implementation/v52-staged-rollback/plan.json").read_bytes()
+          plan = json.loads(data)
+          for name, digest in plan["executorsSha256"].items():
+              assert hashlib.sha256((Path("scripts/ops/deploy") / name).read_bytes()).hexdigest() == digest, name
+          PY
+  reconcile:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'dunamishajime-bit/-ai-dex-manager' &&
+      github.ref == 'refs/heads/master' &&
+      github.actor == 'dunamishajime-bit'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    environment:
+      name: disdex-production
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.ROLLBACK_V52_CONTROL_SHA }}
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ inputs.candidate_sha }}
+          path: owner-plan-candidate
+          persist-credentials: false
+      - name: Restore the sealed V52 predecessor after signed reconciliation
+        env:
+          V4_REPAIR_CANDIDATE: ${{ inputs.candidate_sha }}
+          V4_REPAIR_MODE: restore-v52-staged-predecessor
+          V4_REPAIR_CI: ${{ inputs.ci_run_id }}
+          V4_REPAIR_RUNTIME_CI: '48302880204'
+          GITHUB_TOKEN: ${{ github.token }}
+          DISDEX_OWNER_BRIDGE: ${{ secrets.DISDEX_HP_APPROVAL_BRIDGE_SECRET }}
+          DISDEX_VPS_HOST: ${{ secrets.DISDEX_VPS_SSH_HOST }}
+          DISDEX_VPS_KEY: ${{ secrets.DISDEX_VPS_ROOT_PRIVATE_KEY }}
+          DISDEX_VPS_KNOWN_HOSTS: ${{ secrets.DISDEX_VPS_KNOWN_HOSTS }}
+          DISDEX_VPS_PORT: ${{ vars.DISDEX_VPS_SSH_PORT }}
+        run: python3 -B scripts/ops/deploy/disdex_v4_budget_repair_action.py
