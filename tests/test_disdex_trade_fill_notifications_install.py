@@ -283,9 +283,11 @@ class PreflightBoundary(unittest.TestCase):
             plan.write_text(json.dumps({"runners": rows}))
             with patch.object(install, "BOOT", boot), patch.object(install, "SHARED", shared), \
                  patch.object(install, "TRADING", trading), patch.object(install, "PINS", pins), \
-                 patch.object(install, "BOOT_PLAN_HASH", install.digest(plan)), patch.object(install, "protected"), \
+                 patch.object(install, "protected"), \
                  patch.object(install, "properties", side_effect=lambda unit, _: states[unit]):
-                result = install.snapshot()
+                with self.assertRaisesRegex(RuntimeError, "NOTIFICATION_BOOT_PLAN_CHANGED"):
+                    install.snapshot("0" * 64)
+                result = install.snapshot(install.digest(plan))
             self.assertEqual(len(result["units"]), 7)
             self.assertEqual({row["MainPID"] for row in result["units"].values()}, {str(100 + i) for i in range(7)})
             self.assertTrue(all(row["artifacts"][0][0] in result["artifacts"] for row in rows))
@@ -301,7 +303,8 @@ class PreflightBoundary(unittest.TestCase):
                  patch.object(install, "signed_preflight") as signed, \
                  patch.object(install, "dependency_runtime", return_value=(Path("/usr/bin/node"), Path("/dependencies"))), \
                  patch.object(install, "apply_release") as apply, \
-                 patch("sys.argv", [str(MODULE), "--mode", "preflight", "--source-sha", "a" * 40]), \
+                 patch("sys.argv", [str(MODULE), "--mode", "preflight", "--source-sha", "a" * 40,
+                                    "--boot-plan-sha256", "b" * 64]), \
                  contextlib.redirect_stdout(io.StringIO()):
                 try:
                     install.main()

@@ -20,6 +20,10 @@ on:
       mode:
         description: Inspect production or apply the tested notification-only release
         required: true
+      boot_plan_sha256:
+        description: Exact SHA-256 of the installed production boot plan
+        type: string
+        required: true
         type: choice
         options: [preflight, apply]
 
@@ -74,6 +78,7 @@ jobs:
         shell: bash
         env:
           MODE: ${{ inputs.mode }}
+          EXPECTED_BOOT: ${{ inputs.boot_plan_sha256 }}
           SSH_HOST: ${{ secrets.DISDEX_VPS_SSH_HOST }}
           SSH_ROOT_KEY: ${{ secrets.DISDEX_VPS_ROOT_PRIVATE_KEY }}
           SSH_KNOWN_HOSTS: ${{ secrets.DISDEX_VPS_KNOWN_HOSTS }}
@@ -81,6 +86,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           [[ "$MODE" == preflight || "$MODE" == apply ]]
+          [[ "$EXPECTED_BOOT" =~ ^[0-9a-f]{64}$ ]]
           [[ "$GITHUB_RUN_ID" =~ ^[0-9]+$ && "$SSH_HOST" == professional-dismanager.net ]]
           [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
           umask 077
@@ -95,7 +101,7 @@ jobs:
           installer=scripts/ops/deploy/disdex_trade_fill_notifications_install.py
           if [[ "$MODE" == preflight ]]; then
             ssh -T "${ssh_opts[@]}" -p "$port" "$host" \
-              "/usr/bin/python3 -B - --mode preflight --source-sha '$GITHUB_SHA'" < "$installer"
+              "/usr/bin/python3 -B - --mode preflight --source-sha '$GITHUB_SHA' --boot-plan-sha256 '$EXPECTED_BOOT'" < "$installer"
             exit 0
           fi
           git archive --format=tar.gz --output="$work/runtime.tgz" "$GITHUB_SHA" \
@@ -108,4 +114,4 @@ jobs:
             "test ! -e '$stage' && install -d -o root -g root -m 0700 '$stage'"
           scp "${ssh_opts[@]}" -P "$port" "$work/runtime.tgz" "$host:$stage/runtime.tgz"
           ssh -T "${ssh_opts[@]}" -p "$port" "$host" \
-            "/usr/bin/python3 -B - --mode apply --source-sha '$GITHUB_SHA' --stage '$stage' --archive-sha256 '$archive_digest'" < "$installer"
+            "/usr/bin/python3 -B - --mode apply --source-sha '$GITHUB_SHA' --boot-plan-sha256 '$EXPECTED_BOOT' --stage '$stage' --archive-sha256 '$archive_digest'" < "$installer"
