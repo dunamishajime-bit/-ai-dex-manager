@@ -58,6 +58,16 @@ class Q102FlatPendingRecoveryTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Q102_REPAIR_RECEIPT_INVALID"):
                 recovery.validate_receipt({**proof, **updates}, False)
 
+    def test_root_diagnostics_do_not_expose_secret_paths_or_payloads(self):
+        self.assertEqual(recovery.failure_code(ValueError("approval target mismatch")),
+                         "Q102_REPAIR_APPROVAL_TARGET_MISMATCH")
+        self.assertEqual(recovery.failure_code(ValueError("PERMIT_KILL_BINDING_INVALID:confidential detail")),
+                         "PERMIT_KILL_BINDING_INVALID")
+        self.assertEqual(recovery.failure_code(FileNotFoundError(2, "missing", "/private/secret")),
+                         "Q102_REPAIR_MISSING_ROOT_INPUT")
+        self.assertEqual(recovery.failure_code(BlockingIOError(11, "locked")),
+                         "Q102_REPAIR_DEPLOYMENT_LOCK_BUSY")
+
     def test_waits_for_transient_failed_daemon_before_suppressing_restart(self):
         unit = "disdex-quality102-causal-v1@" + self.runtime + ".service"
         with (patch.object(recovery, "read_trusted", return_value=self.raw),
