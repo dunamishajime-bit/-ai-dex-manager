@@ -30,6 +30,34 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def failure_code(error):
+    reason = str(error).split(":", 1)[0]
+    if re.fullmatch(r"[A-Z][A-Z_0-9]{3,160}", reason):
+        return reason
+    approved_messages = {
+        "approval target mismatch": "Q102_REPAIR_APPROVAL_TARGET_MISMATCH",
+        "approval outside permitted time window": "Q102_REPAIR_APPROVAL_EXPIRED",
+        "malformed approval": "Q102_REPAIR_APPROVAL_MALFORMED",
+        "signature verification failed": "Q102_REPAIR_APPROVAL_SIGNATURE_FAILED",
+    }
+    if str(error) in approved_messages:
+        return approved_messages[str(error)]
+    if isinstance(error, BlockingIOError):
+        return "Q102_REPAIR_DEPLOYMENT_LOCK_BUSY"
+    if isinstance(error, FileNotFoundError):
+        names = {"plan.json": "PLAN", "recovery.cjs": "RECOVERY_BUNDLE",
+                 "state.json": "STATE", "owner-approval-public.pem": "OWNER_KEY"}
+        label = names.get(Path(error.filename).name) if error.filename else None
+        return "Q102_REPAIR_MISSING_" + (label or "ROOT_INPUT")
+    if isinstance(error, json.JSONDecodeError):
+        return "Q102_REPAIR_INVALID_JSON"
+    if isinstance(error, subprocess.TimeoutExpired):
+        return "Q102_REPAIR_LOCAL_DEADLINE"
+    if isinstance(error, KeyError):
+        return "Q102_REPAIR_REQUIRED_FIELD_MISSING"
+    return "Q102_REPAIR_BLOCKED"
+
+
 def load_plan(raw):
     plan = json.loads(raw)
     keys = {"schema", "runner", "runtimeSha", "ordersEnabled", "pendingStateSha256", "killSwitchSha256", "sourceSha256"}
@@ -265,5 +293,4 @@ if __name__ == "__main__":
         finally:
             os.close(fd)
     except Exception as error:
-        reason = str(error)
-        sys.exit(reason if re.fullmatch(r"[A-Z][A-Z_0-9:]{3,160}", reason) else "Q102_REPAIR_BLOCKED")
+        sys.exit(failure_code(error))
