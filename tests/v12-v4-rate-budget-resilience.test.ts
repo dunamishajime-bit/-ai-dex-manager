@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {classifyV4RateBudgetDefer,classifyV4DaemonRateBudgetOutcome,classifyV4DaemonTimeStopApprovalBlock,retryV4FlatBootstrapRateBudget,retryV4StartupExchangeInfo,classifyV4StartupExchangeInfoFailure,classifyV4HealthSafetyState,classifyV4RecoverableSafetyFailure} from "../scripts/v12-v4-production-runner";
+import {classifyV4RateBudgetDefer,classifyV4DaemonRateBudgetOutcome,classifyV4DaemonTimeStopApprovalBlock,retryV4FlatBootstrapRateBudget,retryV4StartupExchangeInfo,classifyV4StartupExchangeInfoFailure,classifyV4HealthSafetyState,classifyV4RecoverableSafetyFailure,completedFlatPeerSafetyDecision} from "../scripts/v12-v4-production-runner";
 import type {V4ExecutionDocument} from "../lib/v12-v4-execution-store";
 
 function doc(overrides:Record<string,unknown>={}):V4ExecutionDocument{
@@ -64,6 +64,16 @@ test("IDLE manual review blocks V4 entries without stopping verified flat observ
   doc({state:{legs:{leg:{qty:1,status:"OPEN"}}}}),doc({protections:{leg:{phase:"STOP_CONFIRMED"}}})]){
   assert.equal(classifyV4RecoverableSafetyFailure(reason,1000,outstanding),undefined);
  }
+});
+
+test("only a real prepared market decision can complete a blocked peer cycle",()=>{
+ const blocked={status:"blocked",reason:"V4_PEER_ATTESTATION_RETRY_REQUIRED:PEER_PENDING_OR_MANUAL_REVIEW:IDLE",orderEnabled:false};
+ const prepared={kind:"READY",decision:{errors:[]}} as any;
+ assert.equal(completedFlatPeerSafetyDecision(prepared,blocked),true);
+ assert.equal(completedFlatPeerSafetyDecision(undefined,blocked),false);
+ assert.equal(completedFlatPeerSafetyDecision({kind:"READY",decision:{errors:["feed invalid"]}} as any,blocked),false);
+ assert.equal(completedFlatPeerSafetyDecision(prepared,{...blocked,orderEnabled:true}),false);
+ assert.equal(completedFlatPeerSafetyDecision(prepared,{...blocked,reason:"V4_EVIDENCE_REFRESH_REQUIRED"}),false);
 });
 
 test("flat V4 defers local Aster rate-budget saturation without enabling orders",()=>{
