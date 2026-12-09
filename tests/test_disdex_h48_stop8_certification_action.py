@@ -58,6 +58,15 @@ class H48Stop8CertificateTransportTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"H48_UNREVIEWED_COMPANION_PAIR"):
             transport.read_companion_v4_proof("github","47963528088","b"*40)
 
+    def test_guard_hype_binds_only_the_current_v4_release(self):
+        v4 = "feb2a1de035ec3f504049398876c28ccef6136f4"
+        with patch.object(transport, "verify_runtime_ci") as ci, \
+             patch.object(transport, "verified_source_digest", return_value="a" * 64):
+            proof = transport.read_companion_v4_proof("github", "48302880204", transport.GUARD_RUNTIME_SHA)
+        self.assertEqual(proof["sourceSha"], v4)
+        ci.assert_called_once_with("github", "48302880204", v4)
+        self.assertEqual(set(proof["files"]), set(transport.V4_FILES))
+
     def test_legacy_and_wrong_collateral_cannot_build_an_issuer_campaign(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary).resolve()
