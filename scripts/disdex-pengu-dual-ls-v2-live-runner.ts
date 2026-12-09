@@ -215,7 +215,10 @@ async function main() {
         await writePenguMonitorTick(monitorTickPath, result);
         console.log(JSON.stringify({ timestamp: new Date().toISOString(), mode: runtime.mode, strategyId: runtime.strategyId, ...(formalCycle?{formalCycle:formalCycle.reason}:{}), ...result }));
         if (!daemon || stopping) break;
-        const waitMs = nextPenguDaemonWaitMs(result.status, Date.now(), boundaryDelayMs, lockRetryMs, result.message, monitorPollMs);
+        const waitMs = nextPenguDaemonWaitMs(
+            result.status, Date.now(), boundaryDelayMs, lockRetryMs, result.message, monitorPollMs,
+            { tickStartedAt, p91FlatNoEntry: adoptedP91Selected && formalSignal?.side === 0 && !formalSignal.exit && !formalSignal.updatedPosition },
+        );
         const stagedPollMs = runtime.mode === "LIVE" ? await stable4StagedBundlePollMs("PENGU_V8", bridgeSha) : Infinity;
         await boundaryWait.wait(Math.min(waitMs, stagedPollMs));
     } while (!stopping);
