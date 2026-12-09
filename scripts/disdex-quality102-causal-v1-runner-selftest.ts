@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 import { QUALITY102_CAUSAL_V1 } from "../config/disdexQuality102CausalV1Runtime";
 import {
     Quality102CausalV1Runner,
+    type Quality102CausalV1AccountLock,
     type Quality102CausalV1RunnerConfig,
 } from "../lib/disdex-quality102-causal-v1-runner";
 import {
@@ -137,14 +138,15 @@ function signal(overrides: Partial<Quality102CausalV1Signal> = {}): Quality102Ca
     };
 }
 
-function deps(executor: FakeExecutor, initial: Quality102CausalV1State, cfg: Partial<Quality102CausalV1RunnerConfig> = {}, customSignal = signal) {
+function deps(executor: FakeExecutor, initial: Quality102CausalV1State, cfg: Partial<Quality102CausalV1RunnerConfig> = {},
+    customSignal = signal, lock: Quality102CausalV1AccountLock = new MemoryLiveRunnerLock()) {
     let loads = 0;
     return {
         runner: new Quality102CausalV1Runner({
             marketData: { load: async () => { loads += 1; return HISTORY; } },
             executor,
             stateStore: new MemoryQuality102CausalV1StateStore(initial, initial.mode, SHA),
-            lock: new MemoryLiveRunnerLock(),
+            lock,
             config: config(cfg),
             now: () => NOW,
             riskReader: async () => undefined,
@@ -275,9 +277,40 @@ async function run(): Promise<void> {
 
     {
         const fake = new FakeExecutor();
-        const built = deps(fake, state());
+        const order: string[] = [];
+        let held = false;
+        const lock: Quality102CausalV1AccountLock = {
+            acquire: async (ownerId) => {
+                held = true;
+                return {
+                    ownerId,
+                    acquiredAt: NOW,
+                    reserve: async () => {
+                        assert.equal(held, true, "entry reservation must own the account lock");
+                        order.push("reserve");
+                        return { reservationId: "fixture-1" };
+                    },
+                    releaseReservation: async () => {
+                        assert.equal(held, true, "reservation release must own the account lock");
+                        order.push("release-reservation");
+                    },
+                    release: async () => {
+                        held = false;
+                        order.push("release-lock");
+                    },
+                };
+            },
+        };
+        const send = fake.executeMarket.bind(fake);
+        fake.executeMarket = async (command) => {
+            assert.equal(held, true, "submission must own the account lock");
+            order.push("submit");
+            return send(command);
+        };
+        const built = deps(fake, state(), {}, signal, lock);
         const result = await built.runner.tick();
         assert.equal(result.status, "completed");
+        assert.deepEqual(order, ["reserve", "submit", "release-reservation", "release-lock"]);
         assert.equal(result.ordersSent, 1);
         assert.equal(fake.calls.execute, 1);
         const saved = await (built.runner as unknown as { dependencies: { stateStore: { load(): Promise<Quality102CausalV1State> } } }).dependencies.stateStore.load();

@@ -33,7 +33,7 @@
     "config/v52V50Runtime.json": "e6f15b394f33b1e37329f5998844e8839059425e16cc3d25d4a227dc4cec559b",
     "lib/aster-v3-client.ts": "008a119adcabdaf49f5bbd828b053b651e3dc40cfe26327e749be6f81eb37ce8",
     "lib/direct-trade-executor.ts": "dbd57a344f9874e0eb249e223e30ee3f23ed98dfbddde5ab51764a93907304cb",
-    "lib/disdex-quality102-causal-v1-runner.ts": "6b097fc98c51d5cc58065c10f49f877f441e47a26428f7bfc4ced4ceed7af0b2",
+    "lib/disdex-quality102-causal-v1-runner.ts": "81dea81c375dfae32a15e581660fc03296d13e552d5b4a6ac0108a16797be89f",
     "lib/disdex-v96-live-risk-controls.ts": "00a516fca1b247b57c04507f98f680995d275f24338697cb8c70f21e9686fe47",
     "lib/disdex-v96-operator-override-audit.ts": "0d889d32e1d8156670c73d514e2886f9708fdf59b4e1ca13d788f92092a8f4dc",
     "lib/owner-goal-approval.ts": "5806955ec4cd140688357ec4fabfc0caaa7e263df74273d6f3956d320aa61bf4",

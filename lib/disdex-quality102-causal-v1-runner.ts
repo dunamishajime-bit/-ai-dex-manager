@@ -1763,7 +1763,8 @@ export class Quality102CausalV1Runner {
                     };
                 }
                 const planned = await this.planExit(state, actual!, quote, reason);
-                return planned.status === "planned" ? this.executePending(state, lock) : planned;
+                // Keep the account lease until the protected exit and its state writes finish.
+                return planned.status === "planned" ? await this.executePending(state, lock) : planned;
             }
             if (sharedRisk) {
                 refreshQ102StateAfterRiskBlock(state, this.now());
@@ -1807,7 +1808,8 @@ export class Quality102CausalV1Runner {
             }
             const quote = await this.dependencies.executor.getMarketQuote(signal.symbol);
             const planned = await this.planEntry(state, signal, live.account, live.positions, quote, true, true, lock);
-            return planned.status === "planned" ? this.executePending(state, lock) : planned;
+            // The finally block releases the lease after submission and reservation handling.
+            return planned.status === "planned" ? await this.executePending(state, lock) : planned;
         } catch (error) {
             const rateBudget = classifyAsterRateBudgetFailure(error);
             if (rateBudget) {
