@@ -15,6 +15,7 @@ export type Quality102CausalExitPolicy = "HIGH_VOL_TRAIL72" | "FIXED_HOLD_STOP";
 export interface Quality102CausalV1PendingOrder {
   idempotencyKey: string;
   clientOrderId: string;
+  reservationId?: string;
   phase: "planned" | "submitted" | "manual_review";
   symbol: string;
   side: "BUY" | "SELL";
@@ -171,6 +172,7 @@ function normalizePending(value: unknown): Quality102CausalV1PendingOrder | unde
   exactKeys(raw, [
     "idempotencyKey",
     "clientOrderId",
+    "reservationId",
     "phase",
     "symbol",
     "side",
@@ -205,9 +207,12 @@ function normalizePending(value: unknown): Quality102CausalV1PendingOrder | unde
   if (raw.maxHoldHours !== undefined && !(typeof raw.maxHoldHours === "number" && Number.isFinite(raw.maxHoldHours) && raw.maxHoldHours > 0 && raw.maxHoldHours <= 72)) malformed("pending.maxHoldHours");
   const variant = optionalString(raw.variant, "pending.variant");
   const reason = optionalString(raw.reason, "pending.reason");
+  const reservationId = optionalString(raw.reservationId, "pending.reservationId");
+  if (reservationId && raw.reduceOnly) malformed("pending.reservationId");
   return {
     idempotencyKey: requiredString(raw.idempotencyKey, "pending.idempotencyKey"),
     clientOrderId: requiredString(raw.clientOrderId, "pending.clientOrderId"),
+    ...(reservationId === undefined ? {} : { reservationId }),
     phase: raw.phase,
     symbol: requiredString(raw.symbol, "pending.symbol"),
     side: raw.side,

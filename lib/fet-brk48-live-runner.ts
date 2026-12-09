@@ -6,7 +6,7 @@ import { INTEGRATED_PRODUCTION_RISK_POLICY } from "@/config/integratedProduction
 import type { AsterKline, AsterV3Client } from "@/lib/aster-v3-client";
 import { recentAsterClosedRange } from "./disdex-aster-shared-reads";
 import { classifyAsterSymbol } from "@/lib/disdex-aster-portfolio-classifier";
-import { FileAccountOrderLock } from "@/lib/disdex-account-order-lock";
+import { FileAccountOrderLock, type AccountLockHandle } from "@/lib/disdex-account-order-lock";
 import {
   readQuality102CausalV1Ownership,
   quality102OwnsOrder,
@@ -21,7 +21,7 @@ import {
   findManagedPenguRecoveryV8ProtectiveOrders,
   findManagedV12ProtectiveOrders,
 } from "@/lib/disdex-managed-protective-orders";
-import type { DirectOpenOrder, DirectPosition, DirectTradeExecutor } from "@/lib/direct-trade-executor";
+import { FreshMarginGuardPreOrderRejection, type DirectOpenOrder, type DirectPosition, type DirectTradeExecutor } from "@/lib/direct-trade-executor";
 import { fetCompletedReturn72h, buildFetBrk48Signal, normalizeFetH1, type FetBrk48Signal } from "@/lib/fet-brk48-signal";
 import {
   readFetBrk48State,
@@ -464,6 +464,7 @@ async function emergencyFlattenProtectedFailure(
 async function reconcilePending(
   deps: FetBrk48LiveRunnerDependencies,
   state: FetBrk48State,
+  lock: AccountLockHandle,
 ): Promise<FetBrk48TickResult | undefined> {
   const pending = state.pending;
   if (!pending) return undefined;
@@ -479,7 +480,17 @@ async function reconcilePending(
   const ours = activePosition(positions);
 
   if (pending.action === "ENTRY") {
-    if (ours.length === 0 && terminalNoFill(result.status)) {
+    if (pending.reservationId && (result.reconciled !== true || result.clientOrderId !== pending.clientOrderId
+      || result.symbol !== pending.symbol || result.side !== pending.side || result.reduceOnly === true
+      || !Number.isFinite(result.executedQuantity) || result.executedQuantity < 0 || result.executedQuantity > pending.quantity
+      || (terminalNoFill(result.status) && result.executedQuantity !== 0))) {
+      state.manualReview = "FET_ENTRY_RECONCILIATION_IDENTITY_UNVERIFIED";
+      await writeFetBrk48State(deps.statePath, state);
+      return { status: "manual-review", message: state.manualReview, ordersSent: 0 };
+    }
+    if (ours.length === 0 && !result.executionUnknown && terminalNoFill(result.status)) {
+      if (pending.reservationId) await lock.releaseReservation(pending.reservationId);
+      state.manualReview = undefined;
       state.pending = undefined;
       state.lastReferenceTs = Math.max(state.lastReferenceTs || 0, pending.referenceTs);
       state.lastCompletedIdempotencyKey = pending.idempotencyKey;
@@ -487,7 +498,8 @@ async function reconcilePending(
       await writeFetBrk48State(deps.statePath, state);
       return { status: "held", message: `FET_ENTRY_${result.status}_RECONCILED`, ordersSent: 0 };
     }
-    if (ours.length !== 1 || ours[0].quantity <= 0 || !orderFilled(result.status)) {
+    if (result.executionUnknown || ours.length !== 1 || ours[0].quantity <= 0 || !orderFilled(result.status)
+      || (pending.reservationId && Math.abs(ours[0].quantity - result.executedQuantity) > EPS)) {
       state.manualReview = `FET_ENTRY_PENDING_UNRESOLVED:${result.status}`;
       await writeFetBrk48State(deps.statePath, state);
       return { status: "manual-review", message: state.manualReview, ordersSent: 0 };
@@ -508,6 +520,7 @@ async function reconcilePending(
     state.lastCompletedIdempotencyKey = pending.idempotencyKey;
     state.manualReview = result.status === "FILLED" ? undefined : "FET_PARTIAL_ENTRY_PROTECTED_OPERATOR_REVIEW";
     await writeFetBrk48State(deps.statePath, state);
+    if (pending.reservationId) await lock.releaseReservation(pending.reservationId);
     return {
       status: state.manualReview ? "manual-review" : "entered",
       message: state.manualReview || "FET_ENTRY_RECONCILED_AND_PROTECTED",
@@ -645,9 +658,12 @@ export class FetBrk48LiveRunner {
       // Persist a heartbeat even while flat/no-signal so health monitoring can
       // distinguish a healthy idle runner from a missing/stale state store.
       await writeFetBrk48State(this.deps.statePath, state);
-      if (state.manualReview) return { status: "manual-review", message: state.manualReview, ordersSent: 0 };
+      const unresolvedEntry = state.pending?.action === "ENTRY" && Boolean(state.pending.reservationId)
+        && (state.manualReview === "FET_ENTRY_EXECUTION_UNKNOWN"
+          || state.manualReview?.startsWith("FET_ENTRY_PENDING_UNRESOLVED:"));
+      if (state.manualReview && !unresolvedEntry) return { status: "manual-review", message: state.manualReview, ordersSent: 0 };
 
-      const pendingResult = await reconcilePending(this.deps, state);
+      const pendingResult = await reconcilePending(this.deps, state, lock);
       if (pendingResult) return pendingResult;
       state = await readFetBrk48State(this.deps.statePath, this.deps.runtimeSha);
 
@@ -940,6 +956,8 @@ export class FetBrk48LiveRunner {
         gross: targetGross,
         notionalUsd: normalized.notional,
       });
+      state.pending.reservationId = reservation.reservationId;
+      await writeFetBrk48State(this.deps.statePath, state);
       let releaseExposureReservation = false;
       try {
         const result = await this.deps.executor.executeMarket({
@@ -952,8 +970,11 @@ export class FetBrk48LiveRunner {
           maxSlippageBps: this.deps.maxSlippageBps ?? 20,
           reason: "FET_BRK48_LONG_ENTRY",
           requireVenueMargin5xCross: true,
+        }).catch((error: unknown) => {
+          if (error instanceof FreshMarginGuardPreOrderRejection) throw error;
+          return undefined;
         });
-        if (result.status === "UNKNOWN" || result.executionUnknown) {
+        if (!result || result.status === "UNKNOWN" || result.executionUnknown) {
           state.manualReview = "FET_ENTRY_EXECUTION_UNKNOWN";
           await writeFetBrk48State(this.deps.statePath, state);
           return { status: "manual-review", message: state.manualReview, ordersSent: 1, signal, gross: targetGross };
@@ -989,6 +1010,14 @@ export class FetBrk48LiveRunner {
           signal,
           gross: targetGross,
         };
+      } catch (error) {
+        if (!(error instanceof FreshMarginGuardPreOrderRejection)) throw error;
+        state.pending = undefined;
+        state.lastReferenceTs = signal.referenceTs;
+        state.lastCompletedIdempotencyKey = idempotencyKey;
+        await writeFetBrk48State(this.deps.statePath, state);
+        releaseExposureReservation = true;
+        return { status: "held", message: "FET_PREORDER_MARGIN_GUARD_BLOCKED", ordersSent: 0, signal, gross: targetGross };
       } finally {
         if (releaseExposureReservation) await lock.releaseReservation(reservation.reservationId).catch(() => undefined);
       }

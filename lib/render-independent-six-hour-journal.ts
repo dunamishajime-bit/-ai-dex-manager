@@ -57,6 +57,15 @@ export async function loadRenderShadow(path:string,sha:string):Promise<RenderInd
   throw e;
  }
 }
+export async function readRenderShadowForObservation(path:string,sha:string,liveAuthorized:boolean){
+ try {
+  return {path,state:await loadRenderShadow(path,sha)};
+ } catch (error) {
+  if (liveAuthorized || !(error instanceof Error) || error.message !== "RENDER_SHADOW_SHA_OR_SCHEMA_MISMATCH") throw error;
+  const scopedPath = path + "." + sha + ".json";
+  return {path:scopedPath,state:await loadRenderShadow(scopedPath,sha)};
+ }
+}
 export async function saveRenderShadow(path:string,state:RenderIndependentShadowState){
  validate(state,state.runtimeSha);
  await mkdir(dirname(path),{recursive:true,mode:0o700});

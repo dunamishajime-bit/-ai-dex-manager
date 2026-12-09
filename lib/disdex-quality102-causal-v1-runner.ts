@@ -30,6 +30,7 @@ import {
     type StrictPortfolioIntent,
 } from "@/lib/disdex-strict-portfolio-planner";
 import type { AccountLockHandle } from "@/lib/disdex-account-order-lock";
+import { FreshMarginGuardPreOrderRejection } from "@/lib/direct-trade-executor";
 import {
     readDisDexV96KillSwitch,
 } from "@/lib/disdex-v96-live-risk-controls";
@@ -753,6 +754,15 @@ export class Quality102CausalV1Runner {
         return { status: "manual-review", message, idempotencyKey, ordersSent: 0 };
     }
 
+    private async recordUnknownSubmission(state: Quality102CausalV1State, pending: Quality102CausalV1PendingOrder, message: string): Promise<Quality102CausalV1TickResult> {
+        // Keep submitted durable so the next cycle can only query the same ID.
+        pending.lastError = message;
+        pending.updatedAt = this.now();
+        this.recordFailure(state, message, pending.idempotencyKey);
+        await this.dependencies.stateStore.save(state);
+        return { status: "manual-review", message, idempotencyKey: pending.idempotencyKey, ordersSent: 0 };
+    }
+
     private initialDaemonReconciliationRequired(state: Quality102CausalV1State): boolean {
         if (this.dependencies.config.mode !== "LIVE") return false;
         return state.initialDaemonReconciliation?.runtimeCommitSha.toLowerCase()
@@ -1006,7 +1016,7 @@ export class Quality102CausalV1Runner {
         return { status: "completed", message: "QUALITY102_CAUSAL_V1_EXIT_FILLED", idempotencyKey: pending.idempotencyKey, exitReason: pending.reason as Quality102CausalV1TickResult["exitReason"], ordersSent: 1 };
     }
 
-    private async reconcilePending(state: Quality102CausalV1State): Promise<Quality102CausalV1TickResult> {
+    private async reconcilePending(state: Quality102CausalV1State, lock: Quality102CausalV1LockHandle): Promise<Quality102CausalV1TickResult> {
         const pending = state.pending;
         if (!pending) return { status: "held", message: "QUALITY102_CAUSAL_V1_NO_PENDING_ORDER", ordersSent: 0 };
         if (pending.phase === "manual_review") return { status: "manual-review", message: pending.lastError || "QUALITY102_CAUSAL_V1_PENDING_MANUAL_REVIEW", idempotencyKey: pending.idempotencyKey, ordersSent: 0 };
@@ -1020,8 +1030,20 @@ export class Quality102CausalV1Runner {
             || result.executedQuantity > pending.quantity + EPSILON) {
             return this.manualReview(state, "Q102_RECONCILED_RESULT_IDENTITY_MISMATCH", pending.idempotencyKey);
         }
-        if (result.status === "UNKNOWN" || result.executionUnknown) return this.manualReview(state, result.error || "Q102 pending order status is UNKNOWN; retry is forbidden.", pending.idempotencyKey);
+        if (result.status === "UNKNOWN" || result.executionUnknown) {
+            const message = result.error || "Q102 pending order status is UNKNOWN; retry is forbidden.";
+            return pending.phase === "submitted" && pending.reservationId
+                ? this.recordUnknownSubmission(state, pending, message)
+                : this.manualReview(state, message, pending.idempotencyKey);
+        }
+        if (pending.reservationId && result.reconciled !== true) {
+            return this.manualReview(state, "Q102_PENDING_SIGNED_ORDER_RECONCILIATION_REQUIRED", pending.idempotencyKey);
+        }
         if (terminalWithoutExposure(result)) {
+            if (pending.reservationId && !lock.releaseReservation) {
+                return this.manualReview(state, "Q102_PENDING_RESERVATION_RELEASE_UNAVAILABLE", pending.idempotencyKey);
+            }
+            if (pending.reservationId) await lock.releaseReservation!(pending.reservationId);
             state.pending = undefined;
             state.lastCompletedIdempotencyKey = pending.idempotencyKey;
             state.lastReconciledAt = this.now();
@@ -1029,11 +1051,18 @@ export class Quality102CausalV1Runner {
             return { status: "held", message: `QUALITY102_CAUSAL_V1_${result.status}_NO_RETRY`, idempotencyKey: pending.idempotencyKey, ordersSent: 0 };
         }
         if (!orderFilled(result)) return this.manualReview(state, `Q102 pending order is unresolved: ${result.status}`, pending.idempotencyKey);
-        return pending.reduceOnly
+        if (pending.reservationId && !lock.releaseReservation) {
+            return this.manualReview(state, "Q102_PENDING_RESERVATION_RELEASE_UNAVAILABLE", pending.idempotencyKey);
+        }
+        const outcome = await (pending.reduceOnly
             ? pending.reason?.startsWith("BASE_PRIORITY_MTM_REDUCTION:")
                 ? this.applyFilledBaseReduction(state, pending, result)
                 : this.applyFilledExit(state, pending, result)
-            : this.applyFilledEntry(state, pending, result);
+            : this.applyFilledEntry(state, pending, result));
+        if (pending.reservationId && outcome.status === "completed" && !state.pending) {
+            await lock.releaseReservation!(pending.reservationId);
+        }
+        return outcome;
     }
 
     private async validateLiveAccount(
@@ -1213,6 +1242,7 @@ export class Quality102CausalV1Runner {
         if (!pending) return { status: "held", message: "QUALITY102_CAUSAL_V1_NO_PENDING_ORDER", ordersSent: 0 };
         if (pending.phase !== "planned") return this.manualReview(state, "Q102_PENDING_PHASE_NOT_EXECUTABLE", pending.idempotencyKey);
         let reservation: { reservationId: string } | undefined;
+        let releaseReservation = false;
         try {
             let executionWindow;
             try {
@@ -1260,6 +1290,7 @@ export class Quality102CausalV1Runner {
                     notionalUsd: normalized.notional,
                 });
                 reservation = { reservationId: reserved.reservationId };
+                pending.reservationId = reserved.reservationId;
             }
             pending.phase = "submitted";
             pending.updatedAt = this.now();
@@ -1281,7 +1312,17 @@ export class Quality102CausalV1Runner {
             try {
                 result = await this.dependencies.executor.executeMarket(command);
             } catch (error) {
-                return this.manualReview(state, error instanceof Error ? error.message : String(error), pending.idempotencyKey);
+                if (!pending.reduceOnly && error instanceof FreshMarginGuardPreOrderRejection) {
+                    state.pending = undefined;
+                    state.lastCompletedIdempotencyKey = pending.idempotencyKey;
+                    await this.dependencies.stateStore.save(state);
+                    releaseReservation = true;
+                    return { status: "held", message: "Q102_PREORDER_MARGIN_GUARD_BLOCKED", idempotencyKey: pending.idempotencyKey, ordersSent: 0 };
+                }
+                const message = error instanceof Error ? error.message : String(error);
+                return pending.reservationId
+                    ? this.recordUnknownSubmission(state, pending, message)
+                    : this.manualReview(state, message, pending.idempotencyKey);
             }
             if (result.symbol.toUpperCase() !== pending.symbol.toUpperCase()
                 || result.clientOrderId !== pending.clientOrderId
@@ -1292,18 +1333,28 @@ export class Quality102CausalV1Runner {
                 return this.manualReview(state, "Q102_EXECUTION_RESULT_IDENTITY_MISMATCH", pending.idempotencyKey);
             }
             if (result.status === "UNKNOWN" || result.executionUnknown) {
-                return this.manualReview(state, result.error || "Q102 execution status UNKNOWN; blind retry forbidden.", pending.idempotencyKey);
+                const message = result.error || "Q102 execution status UNKNOWN; blind retry forbidden.";
+                return pending.reservationId
+                    ? this.recordUnknownSubmission(state, pending, message)
+                    : this.manualReview(state, message, pending.idempotencyKey);
             }
             if (terminalWithoutExposure(result)) {
                 state.pending = undefined;
                 state.lastCompletedIdempotencyKey = pending.idempotencyKey;
                 await this.dependencies.stateStore.save(state);
+                releaseReservation = true;
                 return { status: "held", message: `QUALITY102_CAUSAL_V1_${result.status}_NO_RETRY`, idempotencyKey: pending.idempotencyKey, ordersSent: 1 };
             }
             if (!orderFilled(result)) return this.manualReview(state, `Q102 execution unresolved: ${result.status}`, pending.idempotencyKey);
-            return pending.reduceOnly ? await this.applyFilledExit(state, pending, result) : await this.applyFilledEntry(state, pending, result);
+            const outcome = pending.reduceOnly
+                ? await this.applyFilledExit(state, pending, result)
+                : await this.applyFilledEntry(state, pending, result);
+            releaseReservation = outcome.status === "completed";
+            return outcome;
         } finally {
-            if (reservation && lock.releaseReservation) await lock.releaseReservation(reservation.reservationId).catch(() => undefined);
+            if (reservation && releaseReservation && lock.releaseReservation) {
+                await lock.releaseReservation(reservation.reservationId);
+            }
         }
     }
 
@@ -1626,7 +1677,7 @@ export class Quality102CausalV1Runner {
                 if (stopResult) return stopResult;
             }
             if (state.pending) return state.pending.phase === "planned" || state.pending.phase === "submitted" || state.pending.phase === "manual_review"
-                ? this.reconcilePending(state)
+                ? await this.reconcilePending(state, lock)
                 : this.manualReview(state, "Q102 pending phase is invalid.", state.pending.idempotencyKey);
 
             // The H1 signal feed is required to open exposure, but a failed

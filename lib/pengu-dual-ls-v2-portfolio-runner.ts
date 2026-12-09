@@ -14,6 +14,7 @@ import type {
     DirectTradeExecutor,
     DirectTradeResult,
 } from "@/lib/direct-trade-executor";
+import { FreshMarginGuardPreOrderRejection } from "@/lib/direct-trade-executor";
 import type { LiveRunnerLock, LiveRunnerLockHandle } from "@/lib/live-runner-state";
 import {
     buildPenguDualLsV2Signal,
@@ -834,6 +835,12 @@ export class PenguDualLsV2PortfolioRunner {
             const result = await this.dependencies.executor.executeMarket(command);
             return this.applyResult(state, pending, result);
         } catch (error) {
+            if (!pending.reduceOnly && error instanceof FreshMarginGuardPreOrderRejection) {
+                state.pending = undefined;
+                state.lastCompletedIdempotencyKey = pending.idempotencyKey;
+                await this.dependencies.stateStore.save(state);
+                return { status: "held", message: "PENGU_PREORDER_MARGIN_GUARD_BLOCKED", idempotencyKey: pending.idempotencyKey };
+            }
             const rateBudget = classifyAsterRateBudgetFailure(error);
             if (rateBudget && !submitted) {
                 pending.lastError = rateBudget.reason;
