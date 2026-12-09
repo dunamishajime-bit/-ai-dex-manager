@@ -237,9 +237,8 @@ async function readDiagnostic(path: string): Promise<unknown> {
   }
 }
 
-async function notifyDiagnostics(state: AlertState, observedAt: Date) {
+async function notifyDiagnostics(state: AlertState, observedAt: Date, snapshot: ReturnType<typeof diagnosticSnapshot>) {
   const now = observedAt.getTime();
-  const snapshot = diagnosticSnapshot(await readDiagnostic(DIAGNOSTIC_PATH), now);
   if (!snapshot) return false;
   const stop = await readDiagnostic(STOP_V4_PATH);
   const records = state.diagnostics ??= {};
@@ -279,8 +278,14 @@ async function main() {
   let deliveryFailure = false;
   const observedAt = new Date();
   const currentReleaseSha = await readCurrentReleaseSha();
+  const snapshot = diagnosticSnapshot(await readDiagnostic(DIAGNOSTIC_PATH), observedAt.getTime());
   for (const runner of runners) {
-    const observed = statusForRunner(runner, currentReleaseSha, observedAt);
+    const current = snapshot?.runners[runner.id === "V12" ? "V12_V4" : runner.id];
+    const fallback = statusForRunner(runner, currentReleaseSha, observedAt);
+    const observed = fallback.status !== "INTENTIONAL_STOP" && current?.processStatus === "CURRENT" &&
+      diagnosticsForRunner(current, undefined, observedAt.getTime(), false).length
+      ? { ...serviceStatus(current.serviceUnit), service: current.serviceUnit }
+      : fallback;
     const observation = observeRunnerStatus(state.runners[runner.id], observed.status, observedAt);
     state.runners[runner.id] = observation.record;
     if (!observation.shouldSend || observation.transition === "NONE") continue;
@@ -309,7 +314,7 @@ async function main() {
       // bounded retry interval, never on every timer tick.
     }
   }
-  deliveryFailure = await notifyDiagnostics(state, observedAt) || deliveryFailure;
+  deliveryFailure = await notifyDiagnostics(state, observedAt, snapshot) || deliveryFailure;
   await saveState(state);
   if (deliveryFailure) process.exitCode = 1;
 }
