@@ -308,5 +308,5 @@ test("an unavailable volume denominator holds entries and keeps owned exit proce
     assert.equal(submitted, 0);
     assert.equal(stateStore.saved?.manualReview, null);
     assert.equal(stateStore.saved?.positions[0].stopClientOrderId, "stop-fixture");
-    assert.deepEqual(JSON.parse(await readFile(details, "utf8")).volumeUnavailableSymbols, ["TAOUSDT"]);
+    assert.equal(JSON.parse(await readFile(details, "utf8")).finalReason, "IDLE_MARKET_VOLUME_UNAVAILABLE:TAOUSDT");
 });

@@ -778,6 +778,9 @@ export class IdlePriorityShortRunner {
                     decision: { accepted: decision.accepted, side: decision.side, reason: decision.reason, holdHours: decision.holdHours, priority: decision.priority },
                 };
             }));
+            const unavailableVolumeReason = volumeUnavailableSymbols.size
+                ? "IDLE_MARKET_VOLUME_UNAVAILABLE:" + [...volumeUnavailableSymbols].sort().join(",")
+                : undefined;
             await writeIdleDecisionDetails(this.dependencies.runtime.decisionDetailsPath, {
                 schema: IDLE_DECISION_DETAILS_SCHEMA,
                 runtimeSha: this.dependencies.runtime.runtimeSha,
@@ -785,8 +788,7 @@ export class IdlePriorityShortRunner {
                 updatedAt: this.now(),
                 symbols: diagnosticSymbols,
                 residual: diagnosticResidual,
-                volumeUnavailableSymbols: [...volumeUnavailableSymbols].sort(),
-                finalReason: state.lastDecision?.reason,
+                finalReason: unavailableVolumeReason ?? state.lastDecision?.reason,
             });
             // The six-hour hypothetical ledger is independent of real account
             // capacity and of the independent real 6h TP2.5% exit. Never order from this
@@ -907,11 +909,10 @@ export class IdlePriorityShortRunner {
                 if (exitReason && this.dependencies.runtime.mode === "LIVE") return await this.exitPosition(state, owned, actual, lock, exitReason);
                 if (exitReason) return { status: "shadow", message: `IDLE_SHADOW_EXIT:${owned.symbol}:${exitReason}`, symbol: owned.symbol, ordersSent: 0, cancelsSent: 0, positionChangesSent: 0 };
             }
-            if (volumeUnavailableSymbols.size) {
-                const message = "IDLE_MARKET_VOLUME_UNAVAILABLE:" + [...volumeUnavailableSymbols].sort().join(",");
-                state.lastDecision = { decisionTs: market.decisionTs, accepted: false, reason: message };
+            if (unavailableVolumeReason) {
+                state.lastDecision = { decisionTs: market.decisionTs, accepted: false, reason: unavailableVolumeReason };
                 await this.dependencies.stateStore.save(state);
-                return { status: "held", message, ordersSent: 0, cancelsSent: 0, positionChangesSent: 0 };
+                return { status: "held", message: unavailableVolumeReason, ordersSent: 0, cancelsSent: 0, positionChangesSent: 0 };
             }
             // LIVE cooldown is consumed by a filled SHORT entry, never by a
             // generic candidate or a route/risk/capacity rejection.

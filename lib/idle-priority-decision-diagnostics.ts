@@ -34,7 +34,6 @@ export type IdleDecisionDetails = {
     acceptedThisTimestamp: number;
     reason: string;
   };
-  volumeUnavailableSymbols?: string[];
   finalReason?: string;
 };
 
