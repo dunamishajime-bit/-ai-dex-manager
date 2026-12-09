@@ -1,0 +1,87 @@
+name: DisDex Runner diagnostic alerts
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/disdex-runner-diagnostic-alerts.yml'
+      - 'scripts/ops/root/disdex-runner-health-alert.ts'
+      - 'scripts/ops/deploy/disdex_runner_diagnostic_alerts_install.sh'
+      - 'lib/server/runner-diagnostic-notification.ts'
+      - 'tests/runner-diagnostic-notification.test.ts'
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        required: true
+        options: [preflight, apply]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.event_name == 'workflow_dispatch' && 'disdex-unified-production' || format('runner-diagnostic-alerts-{0}', github.ref) }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Check diagnostic isolation and existing process alert deduplication
+        run: |
+          npx tsc --noEmit
+          node --import tsx --test tests/runner-diagnostic-notification.test.ts tests/runtime-alert-policy.test.ts
+          bash -n scripts/ops/deploy/disdex_runner_diagnostic_alerts_install.sh
+          ./node_modules/.bin/esbuild scripts/ops/root/disdex-runner-health-alert.ts --bundle --platform=node --target=node20 --format=esm --packages=external --outfile=runner-health-alert.mjs
+          node --check runner-health-alert.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: runner-diagnostic-alerts
+          path: runner-health-alert.mjs
+  deploy:
+    needs: check
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'dunamishajime-bit/-ai-dex-manager' &&
+      github.actor == 'dunamishajime-bit' && github.ref == 'refs/heads/master'
+    environment: disdex-production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: runner-diagnostic-alerts
+      - name: Verify or apply only the Runner diagnostic mail service
+        shell: bash
+        env:
+          MODE: ${{ inputs.mode }}
+          HOST: ${{ secrets.DISDEX_VPS_SSH_HOST }}
+          ROOT_KEY: ${{ secrets.DISDEX_VPS_ROOT_PRIVATE_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DISDEX_VPS_KNOWN_HOSTS }}
+          PORT: ${{ vars.DISDEX_VPS_SSH_PORT }}
+        run: |
+          set -Eeuo pipefail
+          [[ "$HOST" == professional-dismanager.net && "$MODE" =~ ^(preflight|apply)$ && "$GITHUB_RUN_ID" =~ ^[0-9]+$ ]]
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          umask 077
+          work=$(mktemp -d "$RUNNER_TEMP/runner-diagnostic-alerts.XXXXXXXX")
+          trap 'rm -f -- "$work/key" "$work/known_hosts"' EXIT
+          printf '%s\n' "$ROOT_KEY" | tr -d '\r' >"$work/key"
+          printf '%s\n' "$KNOWN_HOSTS" | tr -d '\r' >"$work/known_hosts"
+          options=(-i "$work/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$work/known_hosts" -o ConnectTimeout=12)
+          stage="/var/lib/disdex/unified-deploy/runner-diagnostic-alerts/$GITHUB_RUN_ID"
+          digest=$(sha256sum runner-health-alert.mjs | cut -d ' ' -f 1)
+          ssh -T "${options[@]}" -p "${PORT:-22}" "root@$HOST" "test ! -e '$stage' && install -d -o root -g root -m 0700 '$stage'"
+          scp "${options[@]}" -P "${PORT:-22}" runner-health-alert.mjs "root@$HOST:$stage/"
+          ssh -T "${options[@]}" -p "${PORT:-22}" "root@$HOST" "bash -s -- '$stage' '$GITHUB_SHA' '$digest' '$MODE'" \
+            < scripts/ops/deploy/disdex_runner_diagnostic_alerts_install.sh
