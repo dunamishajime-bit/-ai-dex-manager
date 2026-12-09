@@ -135,7 +135,7 @@ jobs:
           path: h48-verified-source
           persist-credentials: false
       - name: Checkout the exact HYPE Margin Guard repair runtime
-        if: inputs.mode == 'permit-prepare-private' && inputs.permit_runtime == 'guard-repair'
+        if: (inputs.mode == 'permit-prepare-private' || inputs.mode == 'permit-renew-capacity') && inputs.permit_runtime == 'guard-repair'
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: c5b94b99d83ceac8f64b37bddb6318f8008b50fe
