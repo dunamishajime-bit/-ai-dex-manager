@@ -28,30 +28,36 @@ test("broker runtime requires an immutable release and deploy-owned socket direc
   }
 });
 
-test("broker accepts only bounded read priorities and a SHA-specific socket", () => {
+test("broker accepts only the shared budget priorities and a SHA-specific socket", () => {
   assert.equal(validateV4BudgetSocketPath(sha,`/run/disdex-v4-budget-${sha}/budget.sock`),true);
   assert.throws(()=>validateV4BudgetSocketPath(sha,"/tmp/budget.sock"),/SOCKET_PATH/);
-  assert.doesNotThrow(()=>validateV4BudgetProxyRequest({schema,operation:"reserve",weight:5,priority:"MARKET_DATA"}));
+  for(const priority of ["MARKET_DATA","RECONCILIATION","RISK_READ","NEW_EXPOSURE","PROTECTIVE"]){
+    assert.doesNotThrow(()=>validateV4BudgetProxyRequest({schema,operation:"reserve",weight:5,priority}));
+  }
   for (const request of [
     {schema,operation:"reserve",weight:0,priority:"MARKET_DATA"},
     {schema,operation:"reserve",weight:101,priority:"MARKET_DATA"},
-    {schema,operation:"reserve",weight:1,priority:"NEW_EXPOSURE"},
-    {schema,operation:"reserve",weight:1,priority:"PROTECTIVE"},
+    {schema,operation:"reserve",weight:1,priority:"NOT_A_BUDGET_PRIORITY"},
+    {schema,operation:"reserve",weight:1,priority:"constructor"},
+    {schema,operation:"reserve",weight:1,priority:"NEW_EXPOSURE",order:{symbol:"AAVEUSDT"}},
     {schema,operation:"reserve",weight:1,priority:"RISK_READ",path:"/tmp/other"},
     {schema,operation:"defer",status:200,cooldownMs:0},
   ]) assert.throws(()=>validateV4BudgetProxyRequest(request),/V4_BUDGET_PROXY_REQUEST/);
 });
 
-test("broker delegates reads to the shared budget without shortening cooldown", async () => {
+test("broker delegates reads, entry reservations and protection to the same shared budget", async () => {
   const calls:any[]=[];
   const backend={
     reserve:async (weight:number,priority:string)=>{calls.push({weight,priority});return {waitMs:37};},
     defer:async (status:number,cooldownMs:number)=>{calls.push({status,cooldownMs});return {cooldownUntil:12345};},
   };
   assert.deepEqual(await executeV4BudgetProxyRequest({schema,operation:"reserve",weight:5,priority:"MARKET_DATA"},backend),{ok:true,waitMs:37});
+  assert.deepEqual(await executeV4BudgetProxyRequest({schema,operation:"reserve",weight:1,priority:"NEW_EXPOSURE"},backend),{ok:true,waitMs:37});
+  assert.deepEqual(await executeV4BudgetProxyRequest({schema,operation:"reserve",weight:1,priority:"PROTECTIVE"},backend),{ok:true,waitMs:37});
   assert.deepEqual(await executeV4BudgetProxyRequest({schema,operation:"defer",status:429,cooldownMs:1},backend),{ok:true,cooldownUntil:12345});
   assert.deepEqual(await executeV4BudgetProxyRequest({schema,operation:"defer",status:418,cooldownMs:300000},backend),{ok:true,cooldownUntil:12345});
-  assert.deepEqual(calls,[{weight:5,priority:"MARKET_DATA"},{status:429,cooldownMs:60000},{status:418,cooldownMs:300000}]);
+  assert.deepEqual(calls,[{weight:5,priority:"MARKET_DATA"},{weight:1,priority:"NEW_EXPOSURE"},
+    {weight:1,priority:"PROTECTIVE"},{status:429,cooldownMs:60000},{status:418,cooldownMs:300000}]);
 });
 
 test("broker backend failures propagate without granting a slot", async () => {

@@ -2,7 +2,7 @@ import { chmod, chown, lstat, mkdir, readFile, rename, rm, stat, writeFile } fro
 import { randomUUID } from "node:crypto";
 import { dirname, join, resolve } from "node:path";
 import { asterQueueHorizonMs, planAsterRateSlot, type AsterRatePriority } from "./disdex-aster-rate-budget-policy";
-import { requestV4BudgetProxy, V4_BUDGET_PROXY_SCHEMA, type V4ReadPriority } from "./disdex-v4-rate-budget-proxy";
+import { requestV4BudgetProxy, V4_BUDGET_PROXY_SCHEMA } from "./disdex-v4-rate-budget-proxy";
 
 export const ASTER_GLOBAL_RATE_BUDGET_SCHEMA = "disdex-aster-rate-budget/v1";
 
@@ -374,9 +374,8 @@ export async function waitForAsterGlobalRateSlot(weight = 1, priority:AsterRateP
   const proxy = String(process.env.DISDEX_ASTER_RATE_BUDGET_PROXY_SOCKET || "").trim();
   if (proxy) {
     if (path !== "/var/lib/disdex/shared/aster-rate-budget.json") throw new Error("V4_BUDGET_PROXY_BUDGET_PATH_INVALID");
-    if (!["MARKET_DATA","RECONCILIATION","RISK_READ"].includes(priority)) throw new Error("V4_BUDGET_PROXY_PRIORITY_INVALID");
     const response = await requestV4BudgetProxy(String(process.env.DISDEX_RELEASE_SHA || ""), proxy,
-      {schema:V4_BUDGET_PROXY_SCHEMA, operation:"reserve", weight, priority:priority as V4ReadPriority});
+      {schema:V4_BUDGET_PROXY_SCHEMA, operation:"reserve", weight, priority});
     const waitMs = response.waitMs as number;
     if (waitMs > 0) await sleep(waitMs);
     return path;

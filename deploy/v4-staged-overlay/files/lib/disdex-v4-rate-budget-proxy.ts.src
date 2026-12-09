@@ -1,9 +1,9 @@
 import { createConnection } from "node:net";
+import { ASTER_LEGACY_QUEUE_FRACTION, type AsterRatePriority } from "./disdex-aster-rate-budget-policy";
 
 export const V4_BUDGET_PROXY_SCHEMA = "disdex-v4-budget-proxy/v1" as const;
-export type V4ReadPriority = "MARKET_DATA" | "RECONCILIATION" | "RISK_READ";
 export type V4BudgetRequest =
-  | {schema: typeof V4_BUDGET_PROXY_SCHEMA; operation: "reserve"; weight: number; priority: V4ReadPriority}
+  | {schema: typeof V4_BUDGET_PROXY_SCHEMA; operation: "reserve"; weight: number; priority: AsterRatePriority}
   | {schema: typeof V4_BUDGET_PROXY_SCHEMA; operation: "defer"; status: 418 | 429; cooldownMs: number};
 
 export function validateV4BudgetSocketPath(sha: string, path: string): true {
@@ -20,7 +20,7 @@ export function validateV4BudgetProxyRequest(value: unknown): V4BudgetRequest {
   if (row.schema !== V4_BUDGET_PROXY_SCHEMA) throw new Error("V4_BUDGET_PROXY_REQUEST_INVALID");
   if (row.operation === "reserve" && keys === "operation,priority,schema,weight"
       && typeof row.weight === "number" && Number.isSafeInteger(row.weight) && row.weight >= 1 && row.weight <= 100
-      && ["MARKET_DATA", "RECONCILIATION", "RISK_READ"].includes(String(row.priority))) {
+      && typeof row.priority === "string" && Object.hasOwn(ASTER_LEGACY_QUEUE_FRACTION, row.priority)) {
     return row as V4BudgetRequest;
   }
   if (row.operation === "defer" && keys === "cooldownMs,operation,schema,status"
@@ -33,7 +33,7 @@ export function validateV4BudgetProxyRequest(value: unknown): V4BudgetRequest {
 }
 
 export type V4BudgetBackend = {
-  reserve: (weight: number, priority: V4ReadPriority) => Promise<{waitMs: number}>;
+  reserve: (weight: number, priority: AsterRatePriority) => Promise<{waitMs: number}>;
   defer: (status: 418 | 429, cooldownMs: number) => Promise<{cooldownUntil: number}>;
 };
 
