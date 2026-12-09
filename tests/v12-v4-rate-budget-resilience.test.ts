@@ -54,6 +54,18 @@ test("Q102 pending review keeps a flat V4 reporting blocked without weakening pr
  assert.equal(classifyV4RecoverableSafetyFailure(new Error("PEER_PENDING_OR_MANUAL_REVIEW:OTHER"),1000,doc()),undefined);
 });
 
+test("IDLE manual review blocks V4 entries without stopping verified flat observation",()=>{
+ const reason=new Error("PEER_PENDING_OR_MANUAL_REVIEW:IDLE");
+ const result=classifyV4RecoverableSafetyFailure(reason,1000,doc());
+ assert.equal(result?.status,"blocked");
+ assert.equal(result?.orderEnabled,false);
+ assert.equal(classifyV4HealthSafetyState(result!),"BLOCKED");
+ for(const outstanding of [undefined,doc({intents:{cid:{stage:"UNKNOWN"}}}),
+  doc({state:{legs:{leg:{qty:1,status:"OPEN"}}}}),doc({protections:{leg:{phase:"STOP_CONFIRMED"}}})]){
+  assert.equal(classifyV4RecoverableSafetyFailure(reason,1000,outstanding),undefined);
+ }
+});
+
 test("flat V4 defers local Aster rate-budget saturation without enabling orders",()=>{
  const result=classifyV4RateBudgetDefer(new Error("ASTER_GLOBAL_RATE_BUDGET_SATURATED:5005"),doc());
  assert.ok(result);
