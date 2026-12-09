@@ -15,13 +15,13 @@ from disdex_aster_capacity_joint_approval import BUNDLE_GOAL, CHARTERS
 from disdex_aster_capacity_root_action import bridge_failure_reason
 from disdex_v4_budget_repair_live import COUNTERS, SOURCE
 import disdex_v4_scoped_renewal as renewal
-import disdex_v4_aave_unsent_reconcile as aave
+import disdex_v52_orphan_lease_recovery as orphan
 from disdex_v4_scoped_certification_action import HOST, REPO, api_json, check, hash_bytes, private_write, read_regular, require, verify_runtime_ci
 
 
 EXECUTOR = "disdex_v4_budget_repair_live.py"
 ROOT_PLAN = Path("docs/implementation/v4-budget-repair-live")
-RECEIPTS = {"preflight": "V4_REPAIR_PREFLIGHT_PASS", "execute": "V4_REPAIR_COMMITTED", aave.MODE: aave.STATUS, **renewal.RECEIPTS}
+RECEIPTS = {"preflight": "V4_REPAIR_PREFLIGHT_PASS", "execute": "V4_REPAIR_COMMITTED", orphan.MODE: orphan.STATUS, **renewal.RECEIPTS}
 PUBLISH_ORDERS = {"execute", "renew-permit"}
 
 
@@ -51,16 +51,16 @@ def run_root(argv, mode, sign, *, source=SOURCE):
                         status = received["status"]
                         require(status in {*RECEIPTS.values(), "V4_REPAIR_READY_FOR_FRESH_SIGNATURE",
                                            "V4_RENEW_READY_FOR_SIGNATURE", "V4_RENEW_NOT_DUE",
-                                           "V4_REPAIR_ROLLED_BACK", aave.READY}, "V4_REPAIR_RESPONSE_INVALID")
+                                           "V4_REPAIR_ROLLED_BACK", orphan.READY}, "V4_REPAIR_RESPONSE_INVALID")
                         print(json.dumps(received, sort_keys=True), flush=True)
                         if status == "V4_REPAIR_READY_FOR_FRESH_SIGNATURE":
                             require(mode == "execute" and not renewed and record is None,
                                     "V4_REPAIR_SIGNATURE_SEQUENCE_INVALID")
                             process.stdin.write(sign().encode("ascii") + b"\n")
                             renewed = True
-                        elif status == aave.READY:
-                            require(mode == aave.MODE and not renewed and record is None
-                                    and received.get("sourceSha") == aave.SOURCE, "V4_AAVE_SIGNATURE_SEQUENCE_INVALID")
+                        elif status == orphan.READY:
+                            require(mode == orphan.MODE and not renewed and record is None
+                                    and received.get("sourceSha") == orphan.SOURCE, "V52_ORPHAN_LEASE_SIGNATURE_SEQUENCE_INVALID")
                             process.stdin.write(sign().encode("ascii") + b"\n")
                             renewed = True
                         elif status == "V4_RENEW_READY_FOR_SIGNATURE":
@@ -84,10 +84,10 @@ def run_root(argv, mode, sign, *, source=SOURCE):
                 require(renewed and len(cycles) >= 3 and cycles == sorted(set(cycles))
                         and type(record.get("pid")) is int and record["pid"] > 0,
                         "V4_REPAIR_PROCESSING_RECEIPT_INVALID")
-            if mode == aave.MODE:
-                require(renewed and all(record.get(k)==0 for k in ("positions","openOrders","recentAaveFills"))
-                        and record.get("orderNotFoundCode")==-2013 and record.get("reconciledEntries")==1
-                        and record.get("releasedReservations")==1, "V4_AAVE_RECONCILE_RECEIPT_INVALID")
+            if mode == orphan.MODE:
+                require(renewed and record.get("positions") == record.get("openOrders") == 0
+                        and record.get("signedReads") == 3 and record.get("expiredRun") == orphan.FAILED_RUN,
+                        "V52_ORPHAN_LEASE_RECONCILE_RECEIPT_INVALID")
             if mode in renewal.MODES:
                 require(record.get("operation") == mode and renewed != not_due
                         and (not_due or (type(record.get("previousExpiresAt")) is int
@@ -116,12 +116,12 @@ def execute(env):
     run = check(env["GITHUB_RUN_ID"], r"[0-9]{1,20}", "V4_REPAIR_RUN_INVALID")
     ci = check(env["V4_REPAIR_CI"], r"[0-9]{1,20}", "V4_REPAIR_CI_INVALID")
     runtime_ci = check(env["V4_REPAIR_RUNTIME_CI"], r"[0-9]{1,20}", "V4_REPAIR_CI_INVALID")
-    mode = check(env["V4_REPAIR_MODE"], r"preflight|execute|renew-preflight|renew-permit|renew-evidence|reconcile-v4-aave-unsent",
+    mode = check(env["V4_REPAIR_MODE"], r"archive-v52-orphan-lease",
                  "V4_REPAIR_MODE_INVALID")
     renewing = mode in renewal.RECEIPTS
-    reconciling = mode == aave.MODE
-    source = aave.SOURCE if reconciling else SOURCE
-    plan_root, executor = ((aave.PLAN_ROOT,aave.EXECUTOR) if reconciling else
+    reconciling = mode == orphan.MODE
+    source = orphan.SOURCE if reconciling else SOURCE
+    plan_root, executor = ((orphan.PLAN_ROOT,orphan.EXECUTOR) if reconciling else
                            (renewal.PLAN_ROOT, renewal.EXECUTOR) if renewing else (ROOT_PLAN, EXECUTOR))
     identifier = [] if renewing or reconciling else [check(env["V4_REPAIR_PROOF"], r"[a-f0-9]{32}", "V4_REPAIR_PROOF_INVALID")]
     auth = env["GITHUB_TOKEN"]
@@ -146,10 +146,15 @@ def execute(env):
         require(plan.get("operation") in renewal.MODES and (mode == "renew-preflight" or plan["operation"] == mode)
                 and orders is (plan["operation"] == "renew-permit"), "V4_RENEW_PLAN_MODE_MISMATCH")
     elif reconciling:
-        require(plan.get("operation")==aave.MODE and plan.get("ordersEnabled") is False,
-                "V4_AAVE_RECONCILE_SCOPE_INVALID")
+        require(plan.get("operation")==orphan.MODE and plan.get("ordersEnabled") is False,
+                "V52_ORPHAN_LEASE_RECONCILE_SCOPE_INVALID")
     else:
         require(hash_bytes(read_regular(files[-1])) == plan["bundlePlanSha256"], "V4_REPAIR_BUNDLE_MISMATCH")
+    failed = api_json(f"https://api.github.com/repos/{REPO}/actions/runs/{orphan.FAILED_RUN}", auth)
+    require(failed.get("status") == "completed" and failed.get("conclusion") == "failure"
+            and failed.get("head_sha") == "6aa59eeb16a58281ce12a02adf6b1fde35cb6078"
+            and failed.get("path") == ".github/workflows/disdex-v52-peer-guard-cutover.yml"
+            and failed.get("repository", {}).get("full_name") == REPO, "V52_ORPHAN_LEASE_OWNER_RUN_NOT_PROVEN")
     verify_runtime_ci(auth, ci, candidate)
     verify_runtime_ci(auth, runtime_ci, source)
     require(executor in plan["executorsSha256"] and len(plan["executorsSha256"]) <= 40,
