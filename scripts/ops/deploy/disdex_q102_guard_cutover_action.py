@@ -11,7 +11,8 @@ import time
 
 from disdex_aster_capacity_joint_approval import BUNDLE_GOAL, CHARTERS, HYPE_GOAL
 import disdex_hype_guard_prepared_cutover as hype
-from disdex_q102_guard_cutover import PENGU_SCOPE, SCOPE, SOURCE, gate, validate_plan
+import disdex_v52_guard_prepared_cutover as v52
+from disdex_q102_guard_cutover import FET_SCOPE, IDLE_SCOPE, PENGU_SCOPE, SCOPE, SOURCE, gate, validate_plan
 from disdex_v4_scoped_certification_action import (
     HOST, REPO, api_json, check, hash_bytes, private_write, read_regular, require, verify_runtime_ci,
 )
@@ -89,12 +90,15 @@ def main():
             and env.get("Q102_VPS_HOST") == HOST, "Q102_GUARD_CONTROL_OR_HOST_MISMATCH")
     checkout = Path.cwd()
     scope = env.get("GUARD_TARGET_SCOPE", SCOPE)
-    require(scope in (SCOPE, PENGU_SCOPE, hype.SCOPE), "SCOPED_GUARD_RUNNER_INVALID")
     identity = {
         SCOPE: ("q102-peer-guard", SOURCE, "48329006258"),
         PENGU_SCOPE: ("pengu-p91-peer-guard", gate.P91_GUARD_RUNTIME, "48329005615"),
         hype.SCOPE: ("hype-native-guard-cutover", hype.SOURCE, "48329005450"),
+        v52.SCOPE: ("v52-peer-guard", SOURCE, "48329006258"),
+        FET_SCOPE: ("fet-peer-guard", SOURCE, "48329006258"),
+        IDLE_SCOPE: ("idle-peer-guard", SOURCE, "48329006258"),
     }
+    require(scope in identity, "SCOPED_GUARD_RUNNER_INVALID")
     directory, source, runtime_ci = identity[scope]
     goal_id = HYPE_GOAL if scope == hype.SCOPE else BUNDLE_GOAL
     plan_path = checkout / "docs/implementation" / directory / "plan.json"
@@ -122,11 +126,17 @@ def main():
                 and any(job.get("name") == "source-and-safety" and job.get("conclusion") == "success"
                         for job in jobs), "PENGU_P91_SOURCE_AND_SAFETY_CI_REQUIRED")
     files = [plan_path]
+    issuer = None
     for name, digest in plan["executorsSha256"].items():
-        require(re.fullmatch(r"disdex_[a-z0-9_]+\.py", name) is not None, "Q102_GUARD_EXECUTOR_NAME_INVALID")
+        is_issuer = scope == IDLE_SCOPE and name == gate.BUNDLE_IDLE_CONTROL_ISSUER
+        require(is_issuer or re.fullmatch(r"disdex_[a-z0-9_]+\.py", name) is not None,
+                "Q102_GUARD_EXECUTOR_NAME_INVALID")
         path = checkout / "scripts/ops/deploy" / name
         require(hash_bytes(read_regular(path)) == digest, "Q102_GUARD_EXECUTOR_HASH_CHANGED")
         files.append(path)
+        if is_issuer:
+            issuer = path
+    require(scope != IDLE_SCOPE or issuer is not None, "IDLE_GUARD_ISSUER_MANIFEST_REQUIRED")
 
     def bridge(action, **body):
         result = api_json(f"https://{HOST}/api/system/deploy-approval", env["Q102_OWNER_BRIDGE"],
@@ -173,6 +183,8 @@ def main():
             subprocess.run(["scp", "-q", "-P", port, *options, *map(str, files), host + ":" + stage + "/"],
                            check=True, timeout=70)
             subprocess.run([*ssh, shlex.join(["chmod", "0400", *staged])], check=True, timeout=20)
+            if issuer is not None:
+                subprocess.run([*ssh, shlex.join(["chmod", "0444", stage + "/" + issuer.name])], check=True, timeout=20)
             args = ["python3", "-B", stage + "/disdex_q102_guard_cutover.py", candidate, run, ci, campaign_hash, mode]
             run_root([*ssh, shlex.join(args)], mode, sign, scope=scope, source=source)
             done = True

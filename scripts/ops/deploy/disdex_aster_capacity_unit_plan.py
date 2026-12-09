@@ -24,9 +24,12 @@ MONITOR_ROOT = Path('/var/lib/disdex/stable4-dd30-monitor')
 def runtime_namespace_directories(inputs):
     source = inputs['releases']['peers']['sha']
     approved = {gate.CAPACITY_V52_SOURCE_SHA: ("fet", "pengu", "idle"),
-                gate.P91_GUARD_RUNTIME: ("pengu",)}
+                gate.P91_GUARD_RUNTIME: ("pengu",), gate.GUARD_PEER_SOURCE_SHA: ("fet", "idle")}
     gate.require(source in approved, "CAPACITY_NAMESPACE_SOURCE_NOT_APPROVED")
-    return {MONITOR_ROOT / source / name for name in approved[source]}
+    requested = inputs.get("namespaceScopes", approved[source])
+    gate.require(isinstance(requested, (tuple, list)) and requested and set(requested) <= set(approved[source]),
+                 "CAPACITY_NAMESPACE_SCOPE_NOT_APPROVED")
+    return {MONITOR_ROOT / source / name for name in requested}
 
 
 def prepare_runtime_namespace_directories(inputs, *, create=False):

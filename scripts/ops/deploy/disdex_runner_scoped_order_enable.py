@@ -730,7 +730,7 @@ GUARD_PEER_V52_MANIFEST_SHA256 = "c45ea5a870e0cefdf925f4c549d72ba96520bc500e079e
 BUNDLE_IDLE_ISSUER = "scripts/disdex-idle-r26-operational-issue.ts"
 BUNDLE_IDLE_ISSUER_SHA256 = "6367e45f660425d6b0466221edc3012b38664297848505a866b2d9bf41c87261"
 BUNDLE_IDLE_CONTROL_ISSUER = "disdex_idle_r26_operational_control_issuer.mjs"
-BUNDLE_IDLE_CONTROL_ISSUER_SHA256 = "47f8e6e3f7f9449e1880c566516839a0f605b2c496cf2fa0614da4ec1d9100d4"
+BUNDLE_IDLE_CONTROL_ISSUER_SHA256 = "6d9d59695b263254d4c2495b7fd2dcd696a3a5612c8fa35cb5a11412d9d397f7"
 
 
 def _bundle_file_metadata(path: Path, *, allow_bundle_gid_normalization: bool) -> os.stat_result:

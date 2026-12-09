@@ -10,21 +10,30 @@ import disdex_aster_capacity_current_plan as current_plan
 import disdex_aster_capacity_lineage as lineage
 import disdex_aster_capacity_unit_plan as unit_plan
 import disdex_hype_guard_prepared_cutover as hype
+import disdex_v52_guard_prepared_cutover as v52
 import disdex_h48_stop8_preactivation as hype_native
 import disdex_runner_scoped_order_enable as gate
 import disdex_stable4_pinned_boot_restore as boot
 from disdex_aster_capacity_account_lease import account_lease
+from disdex_aster_capacity_config_packet import immutable_bytes
 from disdex_aster_capacity_joint_approval import BUNDLE_GOAL, HYPE_GOAL
 from disdex_aster_capacity_native_transition import migrate_hype_journal, rebind_hype_journal
 from disdex_aster_capacity_recovery_files import capture_known_files, fingerprints, read_known_file, restore_known_files, restore_one
 from disdex_aster_capacity_runner_swap import RunnerCohort, switch_runner_cohort
 from disdex_owner_approval import acquire_deployment_lock
 from disdex_stable4_live_dd_prepare import bind_live_dd_source
+from disdex_v4_budget_repair_live import ORDER_STORE
 
 SCOPE = "QUALITY102_CAUSAL_V1"
 PREVIOUS = gate.CAPACITY_V52_SOURCE_SHA
 SOURCE = gate.GUARD_PEER_SOURCE_SHA
 PENGU_SCOPE = "PENGU_V8"
+FET_SCOPE = "FET_BRK48_RESIDUAL"
+FET_MIGRATOR_SHA = "89b22c0e50cbd78488eebed11881432ac692656e37891165c6b57f05673a5510"
+IDLE_SCOPE = "IDLE_PRIORITY_SHORT"
+ISOLATED_NAMESPACES = {PENGU_SCOPE: "pengu", FET_SCOPE: "fet", IDLE_SCOPE: "idle"}
+IDLE_CERTS = tuple(gate.PERMIT_ROOT / IDLE_SCOPE / (SOURCE + suffix)
+                   for suffix in (".r26-operational.json", ".operator-activation.json"))
 P91_PROOF = "3f144ac240edd253f1d030953ed1940acb72066aea67c2fc93b8eba23d0f91ca"
 V4 = "feb2a1de035ec3f504049398876c28ccef6136f4"
 HOLD = "928a1c83b08c6445211639631ed69ccf7ea935741cb21786c41fc63e294322cf"
@@ -49,6 +58,9 @@ def validate_plan(plan):
         SCOPE: ("disdex-q102-peer-margin-guard/v1", SOURCE, PREVIOUS),
         PENGU_SCOPE: ("disdex-pengu-p91-peer-margin-guard/v1", gate.P91_GUARD_RUNTIME, PREVIOUS),
         hype.SCOPE: ("disdex-hype-native-guard-cutover/v1", hype.SOURCE, hype.PREVIOUS),
+        v52.SCOPE: ("disdex-v52-peer-margin-guard/v1", SOURCE, PREVIOUS),
+        FET_SCOPE: ("disdex-fet-peer-margin-guard/v1", SOURCE, PREVIOUS),
+        IDLE_SCOPE: ("disdex-idle-peer-margin-guard/v1", SOURCE, PREVIOUS),
     }
     gate.require(scope in variants, "SCOPED_GUARD_RUNNER_INVALID")
     schema, source, previous = variants[scope]
@@ -137,10 +149,11 @@ def compile_scope(plan, plan_hash, *, now, nonce_digest):
             locations["overlay_source"]: gate.build_common_kill_switch_overlay(
                 authority.candidate_authority_source(source, gate.COMMON_MODULE),
                 runner=scope, permit_module_path=sibling_permit),
-            locations["v96_overlay"]: gate.build_v96_kill_switch_overlay(
-                authority.candidate_authority_source(source, gate.V96_RISK_MODULE),
-                runner=scope, permit_module_path=sibling_permit),
         }
+        if scope in gate.V96_PERMIT_RUNNERS:
+            artifacts[locations["v96_overlay"]] = gate.build_v96_kill_switch_overlay(
+                authority.candidate_authority_source(source, gate.V96_RISK_MODULE),
+                runner=scope, permit_module_path=sibling_permit)
         targets, units, retained = unit_plan.render_unit_layout(
             {}, before, {"runners": [row]}, None, canonical_margin_guard=True, scopes=[scope])
         activation = gate.PERMIT_ROOT / "bundles" / (plan_hash + ".active.json")
@@ -161,6 +174,27 @@ def compile_scope(plan, plan_hash, *, now, nonce_digest):
             "pins": pins, "runtime": successor_runtime, "current": current}
 
 
+def verify_scope_namespace(scope, source, candidate, *, create=False):
+    name = ISOLATED_NAMESPACES.get(scope)
+    planned_dirs = ()
+    if name:
+        inputs = {"releases": {"peers": {"sha": source}}, "namespaceScopes": [name]}
+        unit_plan.prepare_runtime_namespace_directories(inputs, create=create)
+        if not create:
+            planned_dirs = unit_plan.runtime_namespace_directories(inputs)
+    unit_plan.verify_namespace_sources(
+        candidate["targets"], candidate["units"], candidate["preserved"],
+        planned_files=() if create else candidate["artifacts"], planned_dirs=planned_dirs,
+    )
+
+
+def verify_flat_fet(source):
+    state, _ = gate.read_json(gate.FET_STATE_PATH)
+    gate._validate_flat_fet_state_for_lineage(state, from_sha=PREVIOUS, to_sha=source)
+    immutable_bytes(gate.RELEASE_ROOT / source / "scripts/disdex-flat-state-sha-migrate.ts",
+                    release_digest=FET_MIGRATOR_SHA)
+
+
 def immutable_stage_for_q102(plan, plan_hash):
     """Read only. Source identity, active peer topology and signed flatness are verified before mutation."""
     scope, source = plan["scope"], plan["sourceSha"]
@@ -171,18 +205,26 @@ def immutable_stage_for_q102(plan, plan_hash):
         gate.require(not path.exists() and not path.is_symlink(), "Q102_GUARD_TARGET_ALREADY_CONFIGURED")
     gate._validate_candidate_source_for_readiness(source)
     if scope == hype.SCOPE:
-        unit_plan.verify_namespace_sources(candidate["targets"], candidate["units"], candidate["preserved"])
+        verify_scope_namespace(scope, source, candidate)
         hype.empty_successor_journal()
         prior = hype.read_flat_journal(hype.PREVIOUS)
         rebind_hype_journal(prior, hype.PREVIOUS, hype.SOURCE)
         gate._wait_for_live_dd_observer(source, "HYPE")
+    elif scope == v52.SCOPE:
+        v52.read_flat_state(PREVIOUS)
+        gate._verified_v52_bridge_sha256(gate.RELEASE_ROOT / source, allow_bundle_gid_normalization=True)
+        verify_scope_namespace(scope, source, candidate)
+    elif scope == FET_SCOPE:
+        verify_scope_namespace(scope, source, candidate)
+        verify_flat_fet(source)
+    elif scope == IDLE_SCOPE:
+        verify_scope_namespace(scope, source, candidate)
+        for residual in (False, True):
+            gate._read_idle_flat_lineage(source, residual=residual)
+        gate.require(all(not path.exists() and not path.is_symlink() for path in IDLE_CERTS),
+                     "IDLE_GUARD_NEW_AUTHORITY_ALREADY_PRESENT")
     elif scope == PENGU_SCOPE:
-        inputs = {"releases": {"peers": {"sha": source}}}
-        unit_plan.prepare_runtime_namespace_directories(inputs)
-        unit_plan.verify_namespace_sources(
-            candidate["targets"], candidate["units"], candidate["preserved"],
-            planned_files=candidate["artifacts"], planned_dirs=unit_plan.runtime_namespace_directories(inputs),
-        )
+        verify_scope_namespace(scope, source, candidate)
         lineage.read_flat_pengu(PREVIOUS)
         lineage.verify_pengu_p91_protection(source, P91_PROOF)
     else:
@@ -199,8 +241,12 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
     scope, source = plan["scope"], plan["sourceSha"]
     is_pengu = scope == PENGU_SCOPE
     is_hype = scope == hype.SCOPE
-    dd_runner = {SCOPE: "Q102", PENGU_SCOPE: "PENGU", hype.SCOPE: "HYPE"}[scope]
-    state_path = {SCOPE: lineage.Q102_STATE, PENGU_SCOPE: lineage.PENGU_STATE, hype.SCOPE: hype.JOURNAL}[scope]
+    is_v52 = scope == v52.SCOPE
+    is_fet = scope == FET_SCOPE
+    is_idle = scope == IDLE_SCOPE
+    dd_runner = {SCOPE: "Q102", PENGU_SCOPE: "PENGU", hype.SCOPE: "HYPE", v52.SCOPE: "V52", FET_SCOPE: "FET", IDLE_SCOPE: "IDLE"}[scope]
+    state_path = {SCOPE: lineage.Q102_STATE, PENGU_SCOPE: lineage.PENGU_STATE, hype.SCOPE: hype.JOURNAL, v52.SCOPE: v52.STATE,
+                  FET_SCOPE: gate.FET_STATE_PATH, IDLE_SCOPE: gate.IDLE_LIVE_STATE_PATH}[scope]
     config = compile_scope(plan, plan_hash, now=gate._now_ms(),
                            nonce_digest=gate.sha256(first["nonce"].encode("ascii")))
     before, after, states = config["before"], config["after"], config["states"]
@@ -210,14 +256,18 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
     cohort = RunnerCohort(before, after, scopes=[scope])
     marker = config["markerPath"]
     directories = {SCOPE: "q102-guard-cutover", PENGU_SCOPE: "pengu-p91-guard-cutover",
-                   hype.SCOPE: "hype-native-guard-cutover"}
+                   hype.SCOPE: "hype-native-guard-cutover", v52.SCOPE: "v52-guard-cutover",
+                   FET_SCOPE: "fet-guard-cutover", IDLE_SCOPE: "idle-guard-cutover"}
     directory = boot.OPS / directories[scope]
     directory.mkdir(mode=0o700, exist_ok=True)
     gate.trusted_dir(directory, 0o700)
     transaction = directory / run
     transaction.mkdir(mode=0o700)
     mask = unit_plan.SYSTEMD / old["unit"]
-    mutable = sorted({boot.PINS, current_plan.CURRENT_PLAN, BOOT_PATH, state_path, mask})
+    tracked = {boot.PINS, current_plan.CURRENT_PLAN, BOOT_PATH, state_path, mask}
+    if is_idle:
+        tracked.add(gate.IDLE_RESIDUAL_LIVE_STATE_PATH)
+    mutable = sorted(tracked)
     created = {}
     recovery = None
     masked = False
@@ -263,6 +313,8 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
         gate.normalize_release_directory_permissions(release)
         gate.normalize_release_marker_permissions(release / ".disdex-release-sha")
         gate.normalize_common_module_permissions(release / gate.COMMON_MODULE)
+        if is_v52:
+            gate._normalize_bundle_v52_bridge_metadata(release)
         gate._validate_candidate_source(source)
         for path, contents in {**config["units"], **config["artifacts"]}.items():
             install(path, contents)
@@ -274,14 +326,41 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
         venue = safe()
         gate.require(0 <= gate._now_ms() - venue["observedAt"] <= 120_000, "Q102_GUARD_SIGNED_FLAT_STALE")
         if is_hype:
-            unit_plan.verify_namespace_sources(config["targets"], config["units"], config["preserved"])
+            verify_scope_namespace(scope, source, config, create=True)
             hype.empty_successor_journal()
             gate.prepare_h48_runtime_evidence(source)
             migrate_hype_journal(hype.PREVIOUS, hype.SOURCE)
+        elif is_v52:
+            v52.read_flat_state(PREVIOUS)
+            verify_scope_namespace(scope, source, config, create=True)
+        elif is_fet:
+            verify_scope_namespace(scope, source, config, create=True)
+            verify_flat_fet(source)
+            gate._migrate_flat_fet_state_if_needed(source_sha=source, venue=venue,
+                                                    backup_path=transaction / "fet-before.json")
+        elif is_idle:
+            verify_scope_namespace(scope, source, config, create=True)
+            for residual, name in ((False, "idle-before.json"), (True, "idle-residual-before.json")):
+                gate._migrate_idle_execution_lineage(source_sha=source, venue=venue, residual=residual,
+                                                     backup_path=transaction / name)
+            approval = gate._read_bundle_approval_store(
+                ORDER_STORE, BUNDLE_GOAL, run_id=run, now_ms=gate._now_ms(),
+            )
+            gate.require(all(not p.exists() and not p.is_symlink() for p in IDLE_CERTS),
+                         "IDLE_GUARD_NEW_AUTHORITY_ALREADY_PRESENT")
+            _, raw, digest = gate._read_hold_for_source(source)
+            gate.require(digest == HOLD, "IDLE_GUARD_HOLD_CHANGED")
+            evidence = {"runner": scope, "sourceSha": source, "planSha256": plan["childPlanSha256"],
+                        "holdRaw": raw, "killSwitchSha256": HOLD}
+            try:
+                gate._issue_idle_r26_operational(evidence, approval, run)
+            finally:
+                for path in IDLE_CERTS:
+                    if path.exists() and not path.is_symlink():
+                        gate.root_immutable(path, mode=0o444)
+                        created[path] = path.read_bytes()
         elif is_pengu:
-            inputs = {"releases": {"peers": {"sha": source}}}
-            unit_plan.prepare_runtime_namespace_directories(inputs, create=True)
-            unit_plan.verify_namespace_sources(config["targets"], config["units"], config["preserved"])
+            verify_scope_namespace(scope, source, config, create=True)
             initial_pengu_state, _ = lineage.read_flat_pengu(PREVIOUS)
             lineage.verify_pengu_p91_protection(source, P91_PROOF)
         else:
@@ -352,6 +431,8 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
         gate.require(0 <= gate._now_ms() - verified["observedAt"] <= 120_000, "Q102_GUARD_FINAL_WITNESS_STALE")
         cohort.successor_is_active()
         lease.assert_held()
+        if is_v52:
+            v52.read_flat_state(source)
         if is_pengu:
             current_pengu_state, _ = lineage.read_flat_pengu((PREVIOUS, source))
             for key in ("riskOverlay", "cooldownUntilTs"):
@@ -388,7 +469,6 @@ def main():
     import re
     import sys
 
-    from disdex_aster_capacity_config_packet import immutable_bytes
     from disdex_v4_budget_repair_live import authorize, emit, read_token
 
     candidate, run, ci, campaign, mode = sys.argv[1:]
@@ -402,9 +482,14 @@ def main():
     validate_plan(plan)
     manifest = plan["executorsSha256"]
     gate.require(Path(__file__).name in manifest and len(manifest) <= 40, "Q102_GUARD_EXECUTOR_MANIFEST_INVALID")
+    gate.require(plan["scope"] != IDLE_SCOPE or gate.BUNDLE_IDLE_CONTROL_ISSUER in manifest,
+                 "IDLE_GUARD_ISSUER_MANIFEST_REQUIRED")
     for key, digest in manifest.items():
-        gate.require(re.fullmatch(r"disdex_[a-z0-9_]+\.py", key) and gate.SHA256_RE.fullmatch(digest)
-                     and gate.sha256(immutable_bytes(stage / key, 0o400)) == digest, "Q102_GUARD_EXECUTOR_CHANGED")
+        issuer = plan["scope"] == IDLE_SCOPE and key == gate.BUNDLE_IDLE_CONTROL_ISSUER
+        gate.require((issuer or re.fullmatch(r"disdex_[a-z0-9_]+\.py", key))
+                     and gate.SHA256_RE.fullmatch(digest)
+                     and gate.sha256(immutable_bytes(stage / key, 0o444 if issuer else 0o400)) == digest,
+                     "Q102_GUARD_EXECUTOR_CHANGED")
     plan_hash = gate.sha256(raw)
 
     def signature(status):
