@@ -1,0 +1,72 @@
+import copy
+from pathlib import Path, PurePosixPath
+import sys
+import unittest
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/ops/deploy"))
+import disdex_v4_budget_protocol_recovery as mod
+
+
+class BudgetProtocolRecovery(unittest.TestCase):
+    def setUp(self):
+        release = PurePosixPath(mod.RELEASE.as_posix())
+        self.configs = {
+            mod.V4_CONFIG: (
+                f"[Unit]\nRequires={mod.BROKER}\n\n[Service]\n"
+                f"BindReadOnlyPaths={release}/deploy/v4-staged-overlay/files/lib/{mod.BUDGET}.src:{release}/lib/{mod.BUDGET}\n"
+                "BindReadOnlyPaths=/existing:/existing\n"
+            ).encode(),
+            mod.BROKER_CONFIG: b"[Service]\nRestrictAddressFamilies=AF_UNIX\n",
+        }
+        self.data = {mod.BUDGET: b"budget", mod.PROXY: b"proxy"}
+        self.directory = PurePosixPath("/opt/v4", "f" * 40)
+
+    def test_runner_and_broker_bind_one_identical_readonly_protocol(self):
+        release = PurePosixPath(mod.RELEASE.as_posix())
+        with patch.object(mod, "RELEASE", release):
+            configs, artifacts = mod.render(self.configs, self.directory, self.data)
+        check = artifacts[self.directory / "sha256sums"].decode()
+        for name, raw in self.data.items():
+            self.assertIn(mod.gate.sha256(raw), check)
+            self.assertEqual(artifacts[self.directory / (name + ".src")], raw)
+        proxy_mount = f"BindReadOnlyPaths={self.directory}/{mod.PROXY}.src:{release}/lib/{mod.PROXY}\n".encode()
+        for text in configs.values():
+            self.assertEqual(text.count(proxy_mount), 1)
+            self.assertIn(b"ExecStartPre=/usr/bin/sha256sum --strict --check ", text)
+        self.assertIn(b"BindReadOnlyPaths=/existing:/existing\n", configs[mod.V4_CONFIG])
+        self.assertIn(b"RestrictAddressFamilies=AF_UNIX\n", configs[mod.BROKER_CONFIG])
+
+    def test_duplicate_old_mount_is_rejected(self):
+        self.configs[mod.V4_CONFIG] *= 2
+        with patch.object(mod, "RELEASE", PurePosixPath(mod.RELEASE.as_posix())):
+            with self.assertRaisesRegex(ValueError, "V4_BUDGET_PROTOCOL_OLD_BIND_CHANGED"):
+                mod.render(self.configs, self.directory, self.data)
+
+    def test_only_v4_boot_artifact_digests_change_and_permit_is_preserved(self):
+        raw = b"before"
+        plan = {"holdSha256": mod.HOLD, "safety": ["peer"], "runners": [
+            {"scope": "V52", "artifacts": [["/existing", "unchanged"]]},
+            {"scope": mod.SCOPE, "sha": mod.SOURCE, "artifacts": [
+                [str(mod.V4_CONFIG), mod.gate.sha256(raw)], ["/permit.order-enable.json", "same"]]},
+        ]}
+        before = copy.deepcopy(plan)
+        newer = mod.new_boot(plan, raw, {mod.V4_CONFIG: b"updated", self.directory / "sha256sums": b"sums"})
+        self.assertEqual(plan, before)
+        self.assertEqual(newer["runners"][0], before["runners"][0])
+        self.assertEqual(newer["safety"], ["peer"])
+        self.assertEqual(newer["holdSha256"], mod.HOLD)
+        self.assertEqual(dict(newer["runners"][1]["artifacts"])["/permit.order-enable.json"], "same")
+        self.assertEqual(dict(newer["runners"][1]["artifacts"])[str(mod.V4_CONFIG)], mod.gate.sha256(b"updated"))
+
+    def test_stale_dropin_digest_is_rejected(self):
+        plan = {"runners": [{"scope": mod.SCOPE, "artifacts": [[str(mod.V4_CONFIG), "0" * 64]]}]}
+        with self.assertRaisesRegex(ValueError, "V4_BUDGET_PROTOCOL_BOOT_ARTIFACTS_CHANGED"):
+            mod.new_boot(plan, b"before", {mod.V4_CONFIG: b"updated"})
+
+    def test_peer_process_identity_cannot_change(self):
+        before = {"V52": {"ActiveState":"active", "SubState":"running", "MainPID":"12", "NRestarts":"0"}}
+        after = copy.deepcopy(before)
+        after["V52"]["MainPID"] = "13"
+        with self.assertRaisesRegex(ValueError, "V4_BUDGET_PROTOCOL_PEER_CHANGED"):
+            mod.verify_unchanged_peers(before, after)
