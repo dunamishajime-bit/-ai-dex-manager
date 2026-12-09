@@ -1,0 +1,81 @@
+name: DisDex V4 unsent AAVE reservation reconciliation
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/disdex-v4-aave-unsent-reconcile.yml'
+  workflow_dispatch:
+    inputs:
+      candidate_sha:
+        description: Exact Candidate-CI commit containing the signed AAVE evidence plan
+        required: true
+      ci_run_id:
+        description: Successful Owner Goal Candidate CI for the pinned reconciliation plan
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('disdex-v4-aave-reconcile-{0}', github.event.pull_request.number) || 'disdex-unified-production' }}
+  cancel-in-progress: false
+
+env:
+  V4_AAVE_CONTROL_SHA: b5e547f790fd908b9c6ab7cb12f561d06113f602
+
+jobs:
+  contract:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.V4_AAVE_CONTROL_SHA }}
+          persist-credentials: false
+      - name: Test the pinned AAVE reconciliation scope and executor digests
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$V4_AAVE_CONTROL_SHA"
+          python3 -B -m unittest discover -s tests -p test_disdex_v4_aave_unsent_reconcile.py
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, json
+          data = Path("docs/implementation/v4-aave-unsent-reconcile/plan.json").read_bytes()
+          plan = json.loads(data)
+          for name, digest in plan["executorsSha256"].items():
+              assert hashlib.sha256((Path("scripts/ops/deploy") / name).read_bytes()).hexdigest() == digest, name
+          PY
+  reconcile:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'dunamishajime-bit/-ai-dex-manager' &&
+      github.ref == 'refs/heads/master' &&
+      github.actor == 'dunamishajime-bit'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    environment:
+      name: disdex-production
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.V4_AAVE_CONTROL_SHA }}
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ inputs.candidate_sha }}
+          path: owner-plan-candidate
+          persist-credentials: false
+      - name: Prove venue absence and reconcile the single local AAVE reservation without orders
+        env:
+          V4_REPAIR_CANDIDATE: ${{ inputs.candidate_sha }}
+          V4_REPAIR_MODE: reconcile-v4-aave-unsent
+          V4_REPAIR_CI: ${{ inputs.ci_run_id }}
+          V4_REPAIR_RUNTIME_CI: '48302880204'
+          GITHUB_TOKEN: ${{ github.token }}
+          DISDEX_OWNER_BRIDGE: ${{ secrets.DISDEX_HP_APPROVAL_BRIDGE_SECRET }}
+          DISDEX_VPS_HOST: ${{ secrets.DISDEX_VPS_SSH_HOST }}
+          DISDEX_VPS_KEY: ${{ secrets.DISDEX_VPS_ROOT_PRIVATE_KEY }}
+          DISDEX_VPS_KNOWN_HOSTS: ${{ secrets.DISDEX_VPS_KNOWN_HOSTS }}
+          DISDEX_VPS_PORT: ${{ vars.DISDEX_VPS_SSH_PORT }}
+        run: python3 -B scripts/ops/deploy/disdex_v4_budget_repair_action.py
