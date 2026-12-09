@@ -15,6 +15,10 @@ from disdex_v4_companion_dd import OWNER_KEY, ROOT, read_current_hold_digest, re
 
 RUNNER = "QUALITY102_CAUSAL_V1"
 SCHEMA = "disdex-q102-flat-pending-recovery/v1"
+GUARD_SCHEMA = "disdex-q102-flat-pending-recovery/v2"
+GUARD_RUNTIME = "b787a0a1e372cf3d1820bdd3d17d6c9c2caf51ba"
+GUARD_GOAL = "5b5c4f17-c6ea-4d3d-9c66-69c4986b6a89"
+GUARD_DIGESTS = {"runnerPlanSha256", "bundlePlanSha256", "permitSha256", "activationSha256"}
 STAGING = ROOT / "q102-flat-pending-recovery"
 STATE = Path("/var/lib/disdex/quality102-causal-v1/state.json")
 SYSTEMCTL = "/usr/bin/systemctl"
@@ -29,11 +33,16 @@ def digest(data):
 def load_plan(raw):
     plan = json.loads(raw)
     keys = {"schema", "runner", "runtimeSha", "ordersEnabled", "pendingStateSha256", "killSwitchSha256", "sourceSha256"}
-    require(set(plan) == keys and plan["schema"] == SCHEMA and plan["runner"] == RUNNER
-            and plan["ordersEnabled"] is False and plan["runtimeSha"] == gate.PINNED_SOURCE_BY_RUNNER[RUNNER]
+    guard = plan.get("schema") == GUARD_SCHEMA
+    runtime = GUARD_RUNTIME if guard else gate.PINNED_SOURCE_BY_RUNNER[RUNNER]
+    if guard:
+        keys |= GUARD_DIGESTS
+    require(set(plan) == keys and plan["schema"] in (SCHEMA, GUARD_SCHEMA) and plan["runner"] == RUNNER
+            and plan["ordersEnabled"] is False and plan["runtimeSha"] == runtime
             and set(plan["sourceSha256"]) == set(SOURCE_FILES)
             and all(gate.SHA256_RE.fullmatch(str(value)) for value in
-                    (plan["pendingStateSha256"], plan["killSwitchSha256"], *plan["sourceSha256"].values())),
+                    (plan["pendingStateSha256"], plan["killSwitchSha256"], *plan["sourceSha256"].values(),
+                     *(plan[key] for key in GUARD_DIGESTS if guard))),
             "Q102_REPAIR_PLAN_INVALID")
     return plan
 
@@ -48,6 +57,9 @@ def require_pending(raw, plan):
             and pending.get("side") == "SELL"
             and pending.get("lastError") == "Q102_RECONCILED_RESULT_IDENTITY_MISMATCH",
             "Q102_REPAIR_INCIDENT_NOT_CURRENT")
+    if plan["schema"] == GUARD_SCHEMA:
+        require(pending.get("symbol") == "FETUSDT" and not pending.get("reservationId"),
+                "Q102_REPAIR_INCIDENT_NOT_CURRENT")
 
 
 def require_recovered_state(raw, archived, plan):
@@ -121,23 +133,37 @@ def evidence(stage, release, target, applied):
     validate_receipt(value, applied)
 
 
-def existing_authority(target, unit, expected_hold):
+def existing_authority(target, unit, expected_hold, repair_plan=None):
     pins = json.loads(read_trusted(monitor.PINS, 131_072))
     pin = pins["runners"][RUNNER]
     require(pin.get("sha") == target and pin.get("serviceUnit") == unit and pin.get("stopOwner") == "Q102_PRIMARY"
             and pin.get("releaseRoot") == str(gate.RELEASE_ROOT / target), "Q102_REPAIR_PIN_CHANGED")
     hold, _, hold_digest = gate._read_hold_for_source(target)
     require(hold_digest == expected_hold == read_current_hold_digest(), "Q102_REPAIR_HOLD_CHANGED")
-    permit_raw = read_trusted(gate.permit_path(RUNNER, target), 32_768)
+    guard = repair_plan is not None and repair_plan["schema"] == GUARD_SCHEMA
+    permit_file = gate.permit_path(RUNNER, target)
+    bundle_plan = repair_plan["bundlePlanSha256"] if guard else gate.BUNDLE_PLAN_SHA256
+    activation_file = (gate.PERMIT_ROOT / "bundles" / (bundle_plan + ".active.json")
+                       if guard else gate._bundle_activation_path())
+    if guard:
+        gate.root_immutable(permit_file, mode=0o444)
+        gate.root_immutable(activation_file, mode=0o444)
+    permit_raw = read_trusted(permit_file, 32_768)
     permit = json.loads(permit_raw)
-    activation_raw = read_trusted(gate._bundle_activation_path(), 65_536)
+    activation_raw = read_trusted(activation_file, 65_536)
     activation = json.loads(activation_raw)
-    plan = gate.PINNED_PLAN_BY_RUNNER[RUNNER]
+    plan = repair_plan["runnerPlanSha256"] if guard else gate.PINNED_PLAN_BY_RUNNER[RUNNER]
     approval = activation.get("approvalId")
+    if guard:
+        require(digest(permit_raw) == repair_plan["permitSha256"]
+                and digest(activation_raw) == repair_plan["activationSha256"]
+                and approval == GUARD_GOAL and permit.get("schema") == gate.BUNDLE_PERMIT_SCHEMA,
+                "Q102_REPAIR_SCOPED_AUTHORITY_CHANGED")
     gate.validate_runner_permit(permit, runner=RUNNER, source_sha=target, plan_sha256=plan, scope=RUNNER,
                                 operation=f"{RUNNER}_SCOPED_ORDER_ENABLE", approval_id=approval,
-                                kill_switch=hold, kill_switch_sha256=hold_digest, now_ms=gate._now_ms())
-    require(activation.get("active") is True and activation.get("executionPlanSha256") == gate.BUNDLE_PLAN_SHA256
+                                kill_switch=hold, kill_switch_sha256=hold_digest, now_ms=gate._now_ms(),
+                                bundle_plan_sha256=bundle_plan)
+    require(activation.get("active") is True and activation.get("executionPlanSha256") == bundle_plan
             and activation.get("killSwitchSha256") == hold_digest
             and type(activation.get("expiresAt")) is int and activation["expiresAt"] > gate._now_ms()
             and {"runner": RUNNER, "sourceSha": target, "planSha256": plan} in activation["runners"],
@@ -147,12 +173,12 @@ def existing_authority(target, unit, expected_hold):
     return digest(permit_raw), digest(activation_raw)
 
 
-def authority_after_recovery(target, unit, hold):
+def authority_after_recovery(target, unit, hold, plan=None):
     # The signed DD observer may publish one unreconciled mark during Aster
     # contention. Wait briefly for a new reconciled mark, retaining all gates.
     for attempt in range(13):
         try:
-            return existing_authority(target, unit, hold)
+            return existing_authority(target, unit, hold, plan)
         except ValueError as error:
             if str(error) != "LIVE_DD_LEDGER_NOT_RECONCILED" or attempt == 12:
                 raise
@@ -187,7 +213,8 @@ def recover(stage, control, token, apply):
             "Q102_REPAIR_RELEASE_MISMATCH")
     raw = read_trusted(STATE, 2_000_000, owners=(0, 1000))
     resumed = apply and not json.loads(raw).get("pending")
-    authority = authority_after_recovery(target, unit, hold) if resumed else existing_authority(target, unit, hold)
+    authority = (authority_after_recovery(target, unit, hold, plan) if resumed
+                 else existing_authority(target, unit, hold, plan))
     if resumed:
         require_recovered_state(raw, archived_pending(plan), plan)
         require(monitor.unit_property(unit, "MainPID") == "0"
@@ -204,10 +231,10 @@ def recover(stage, control, token, apply):
         # A failed proof keeps the unit stopped with its original order authority intact.
         quiesce_failed_unit(unit, plan)
         require_pending(read_trusted(STATE, 2_000_000, owners=(0, 1000)), plan)
-        require(existing_authority(target, unit, hold) == authority, "Q102_REPAIR_EXISTING_AUTHORITY_CHANGED")
+        require(existing_authority(target, unit, hold, plan) == authority, "Q102_REPAIR_EXISTING_AUTHORITY_CHANGED")
         evidence(stage, release, target, True)
     if apply:
-        require(authority_after_recovery(target, unit, hold) == authority, "Q102_REPAIR_EXISTING_AUTHORITY_CHANGED")
+        require(authority_after_recovery(target, unit, hold, plan) == authority, "Q102_REPAIR_EXISTING_AUTHORITY_CHANGED")
         require(not monitor.run(SYSTEMCTL, "list-units", "--type=service", "--state=active,activating",
                                 "--plain", "--no-legend", "disdex-quality102-causal-v1@*.service"),
                 "Q102_REPAIR_OTHER_WRITER_ACTIVE")
