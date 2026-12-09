@@ -67,7 +67,7 @@ test("IDLE manual review blocks V4 entries without stopping verified flat observ
 });
 
 test("record the completed peer guard check without accepting a market or entry result",()=>{
- const blocked={status:"blocked",reason:"V4_PEER_ATTESTATION_RETRY_REQUIRED:PEER_PENDING_OR_MANUAL_REVIEW:IDLE",orderEnabled:false};
+ const blocked={status:"blocked" as const,reason:"V4_PEER_ATTESTATION_RETRY_REQUIRED:PEER_PENDING_OR_MANUAL_REVIEW:IDLE",orderEnabled:false};
  assert.equal(completedFlatPeerSafetyDecision(blocked),true);
  assert.equal(completedFlatPeerSafetyDecision({...blocked,orderEnabled:true}),false);
  assert.equal(completedFlatPeerSafetyDecision({...blocked,status:"observing"}),false);
