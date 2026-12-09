@@ -59,6 +59,22 @@ def predecessor_fixture():
                                       states=states, override=override)
 
 
+class RetainedConsumerRecovery(unittest.TestCase):
+    def test_exact_consumer_retained_by_rollback_is_accepted(self):
+        with predecessor_fixture() as fixture:
+            consumer = fixture.marker.parent.parent / install.RETAINED_CONSUMER
+            consumer.mkdir()
+            (consumer / ".disdex-release-sha").write_text(install.RETAINED_CONSUMER + "\n")
+            config = install.service_files(consumer, Path("/usr/bin/node"))[fixture.override]
+            fixture.override.write_bytes(config)
+            fixture.states[install.NOTIFIER + ".service"]["WorkingDirectory"] = str(consumer)
+            actual = install.notification_predecessor(Path("/usr/bin/node"))
+            self.assertEqual(actual[fixture.override], config)
+            fixture.override.write_bytes(config + b"unknown")
+            with self.assertRaisesRegex(RuntimeError, "PREDECESSOR_CONFIG_CHANGED"):
+                install.notification_predecessor(Path("/usr/bin/node"))
+
+
 class ArchiveBoundary(unittest.TestCase):
     def test_complete_regular_bundle_is_accepted(self):
         with archive() as bundle:

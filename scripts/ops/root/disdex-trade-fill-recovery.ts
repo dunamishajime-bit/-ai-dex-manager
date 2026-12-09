@@ -32,7 +32,9 @@ async function main() {
   const result = await runRecoveryCycle(config, inputs, state, { getOrder: (symbol, cid) => client.getOrder(symbol, cid) });
   console.log(JSON.stringify({ component: "trade-fill-recovery", status: result.errors ? "RETRY_PENDING" : "OK", ...result,
     checkedAt: new Date().toISOString(), ordersSent: 0, cancelsSent: 0, positionChangesSent: 0 }));
-  if (result.errors) process.exitCode = 2;
+  // A signed GET can report that an order is not yet visible. The
+  // worker persists the retry without emitting a fill or closing ownership.
+  if (result.errors > result.deferredNotVisible) process.exitCode = 2;
 }
 main().catch((error: unknown) => { console.error(JSON.stringify({ component: "trade-fill-recovery", status: "FAIL_CLOSED",
   reason: error instanceof Error && /^FILL_RECOVERY_[A-Z_]+$/.test(error.message) ? error.message : "CONFIG_SOURCE_OR_STATE_CHECK_FAILED",

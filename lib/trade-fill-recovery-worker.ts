@@ -129,7 +129,7 @@ export async function runRecoveryCycle(config: RecoveryConfig, inputs: RecoveryI
   const persist = deps.persist ?? ((s: RecoveryState) => persistRecoveryState(config.statePath, s));
   const enqueue = deps.enqueue ?? ((event: TradeFillNotificationEvent) => durableEnqueue(config, event));
   const stats = { candidates: inputs.candidates.length, queried: 0, queued: 0, skipped: 0, errors: inputs.issues.length,
-    reasons: [...new Set(inputs.issues.map(x => x.reason))], pendingCandidates: 0 };
+    reasons: [...new Set(inputs.issues.map(x => x.reason))], pendingCandidates: 0, deferredNotVisible: 0 };
   const prepared = inputs.candidates.map(candidate => {
     const key = digest([candidate.sourceSha, candidate.symbol, candidate.clientOrderId]);
     const fingerprint = digest(candidate);
@@ -165,6 +165,7 @@ export async function runRecoveryCycle(config: RecoveryConfig, inputs: RecoveryI
       const e = error as {code?: unknown; status?: unknown};
       row.errors = (previous?.errors ?? 0) + 1;
       row.reason = e.code === -2013 ? "ORDER_NOT_YET_VISIBLE" : "ORDER_READ_OR_QUEUE_FAILED";
+      if (e.code === -2013) stats.deferredNotVisible += 1;
       row.nextCheckAt = now() + Math.min(300_000, config.pollIntervalMs * Math.max(1, row.errors));
       // STOP8 can close H48 before its scheduled exit, so its derived EXIT CID
       // may never be submitted. Keep it recoverable without polling archived
