@@ -2001,7 +2001,7 @@ def _parse_simple_env(path: Path) -> dict[str, str]:
     return values
 
 
-def _validate_shared_safety() -> None:
+def _validate_shared_risk_and_margin() -> None:
     now_ms = _now_ms()
     risk, _ = read_json(Path("/var/lib/disdex/shared/crypto-daily-risk.json"))
     require(risk.get("sourceComplete") is True and risk.get("tripped") is not True,
@@ -2021,6 +2021,9 @@ def _validate_shared_safety() -> None:
     require(type(checked) in (int, float) and -1_000 <= now_ms - checked <= 15 * 60_000,
             "MARGIN_GUARD_STALE")
 
+
+def _validate_shared_safety() -> None:
+    _validate_shared_risk_and_margin()
     pending, _ = read_json(Path("/var/lib/disdex/shared/pending-exposure.json"))
     entries = pending.get("entries")
     require(isinstance(entries, list) and all(isinstance(row, dict) for row in entries),

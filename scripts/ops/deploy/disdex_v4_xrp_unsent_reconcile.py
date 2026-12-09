@@ -87,11 +87,16 @@ def validate_plan(raw, stage):
                      "V4_XRP_EXECUTOR_CHANGED")
     return plan
 
-def validate_incident(plan):
+def validate_incident(plan, *, reconciled=False):
     cfg = boot.load_plan(BOOT_PATH)
     gate.require(gate.sha256(immutable_bytes(BOOT_PATH, 0o444)) == plan["bootSha256"]
                  and cfg["holdSha256"] == HOLD, "V4_XRP_BOOT_CHANGED")
-    boot.verify_shared(cfg)
+    if reconciled:
+        boot.verify_shared(cfg)
+    else:
+        boot.verify_shared_identity(cfg)
+        gate._validate_shared_risk_and_margin()
+        read_target(plan)
     states = boot.verify_units(cfg)
     prior = states[SCOPE]
     gate.require(quiescent(UNIT) and prior["ActiveState"] == "failed"
@@ -217,7 +222,7 @@ def main():
                 except BaseException as e:
                     raise RenewalUnsettled("V4_XRP_ROLLBACK_NEEDS_AUDIT") from e
                 raise
-        validate_incident(plan)
+        validate_incident(plan, reconciled=True)
         emit(STATUS,sourceSha=SOURCE,ordersEnabled=False,positions=0,openOrders=0,recentXrpFills=0,
              orderNotFoundCode=-2013,reconciledEntries=1,releasedReservations=1,snapshotSha256=snapshot,**COUNTERS)
 

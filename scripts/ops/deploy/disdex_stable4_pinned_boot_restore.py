@@ -86,19 +86,22 @@ def load_plan(path):
                 and row["unit"].endswith("@" + row["sha"] + ".service"), "RESTORE_PIN_FORMAT")
     return plan
 
-def verify_shared(plan):
+def verify_shared_identity(plan):
     # The canonical hold is allowed to be deploy-owned mode 0600 by the
     # existing Root contract. Bind its validated bytes to the current plan.
     _, _, hold_digest = _read_hold()
     require(hold_digest == plan["holdSha256"], "GLOBAL_HOLD_MISMATCH")
     for key in ("current", "previous"):
         require(str((TRADING / key).resolve()) == plan["trading" + key.title()], "TRADING_SELECTOR_CHANGED")
-    _validate_shared_safety()
     for peer in plan["safety"]:
         unit = run_state(peer["unit"])
         require(unit["ActiveState"] == "active" and unit["SubState"] == "running"
                 and int(unit["MainPID"]) > 0 and unit["WorkingDirectory"] == str(RELEASES / peer["sha"]),
                 "BOOT_SAFETY_PEER_NOT_READY")
+
+def verify_shared(plan):
+    verify_shared_identity(plan)
+    _validate_shared_safety()
 
 def inspect_units(plan):
     trusted(PINS)
