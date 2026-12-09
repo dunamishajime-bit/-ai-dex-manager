@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  CONTROL_SHA: 59ccc7e095211494e1afef9437d95075645fa4ee
+  CONTROL_SHA: 7427dac1aab79e164f9fe56819cdb164a2917c17
 
 jobs:
   contract:
@@ -74,7 +74,7 @@ jobs:
           GUARD_TARGET_SCOPE: QUALITY102_CAUSAL_V1
           Q102_LEASE_REPAIR: 'true'
           Q102_CONTROL_SHA: ${{ env.CONTROL_SHA }}
-          Q102_CONTROL_CI: '48359934708'
+          Q102_CONTROL_CI: '48362498828'
           Q102_MODE: ${{ inputs.mode }}
           GITHUB_TOKEN: ${{ github.token }}
           Q102_OWNER_BRIDGE: ${{ secrets.DISDEX_HP_APPROVAL_BRIDGE_SECRET }}
