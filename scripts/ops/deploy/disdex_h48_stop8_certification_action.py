@@ -167,9 +167,10 @@ def main(env):
     runtime, goal_hash, plan_hash, plan = load_campaign(Path.cwd() / "owner-plan-candidate", control, goal_id)
     verify_runtime_ci(env["H48_GITHUB_TOKEN"], runtime_ci, runtime)
     require(not private_permit or runtime in (CAPACITY_RUNTIME_SHA, GUARD_RUNTIME_SHA), "H48_CAPACITY_PAIR_INVALID")
-    require(not (renewing or recovering_lease) or runtime == CAPACITY_RUNTIME_SHA, "H48_CAPACITY_PAIR_INVALID")
-    require(runtime != GUARD_RUNTIME_SHA or private_permit or not (build_permit or mode == "preactivate"),
-            "H48_GUARD_PERMIT_PREPARATION_ONLY")
+    require(not renewing or runtime in (CAPACITY_RUNTIME_SHA, GUARD_RUNTIME_SHA), "H48_CAPACITY_PAIR_INVALID")
+    require(not recovering_lease or runtime == CAPACITY_RUNTIME_SHA, "H48_CAPACITY_PAIR_INVALID")
+    require(runtime != GUARD_RUNTIME_SHA or private_permit or renewing or not (build_permit or mode == "preactivate"),
+            "H48_GUARD_PERMIT_ROUTE_INVALID")
     if recovering_lease:
         origin = api_json(f"https://api.github.com/repos/{REPO}/actions/runs/48150674983", env["H48_GITHUB_TOKEN"])
         require(origin.get("head_sha") == "50d285118c8e81027882b74b2c86c863ba06f185"

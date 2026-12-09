@@ -13,7 +13,7 @@ from disdex_aster_capacity_account_lease import account_lease, SHARED_LOCK
 from disdex_aster_capacity_config_packet import sync_directory
 from disdex_aster_capacity_recovery_files import read_known_file, restore_one
 from disdex_h48_stop8_permit_commit import (
-    AUTHORITY, CAPACITY_HYPE, CAPACITY_V4, STATE, ZERO_MUTATIONS,
+    AUTHORITY, CAPACITY_HYPE, CAPACITY_V4, GUARD_V4, STATE, ZERO_MUTATIONS,
     current_hold_digest, gate, inspect_capacity_sources, prepare,
 )
 import disdex_stable4_pinned_boot_restore as boot
@@ -29,8 +29,9 @@ class RenewalUnsettled(RuntimeError):
 
 
 @contextmanager
-def renewal_lease(run):
-    with account_lease(CAPACITY_V4, run) as lease:
+def renewal_lease(run, *, companion_v4=CAPACITY_V4):
+    gate.require(companion_v4 in (CAPACITY_V4, GUARD_V4), "H48_RENEWAL_V4_LEASE_IDENTITY_INVALID")
+    with account_lease(companion_v4, run) as lease:
         try:
             yield lease
         except RenewalUnsettled:
@@ -90,14 +91,14 @@ def renew(source, plan_hash, goal, run, v4_proof, token):
     hype = states["HYPE_TREND_LONG"]
     gate.require(hype["ActiveState"] == "active" and hype["SubState"] == "running" and int(hype["MainPID"]) > 0,
                  "H48_RENEWAL_HYPE_NOT_RUNNING")
-    gate._validate_live_dd_observer(source, "HYPE")
+    gate._wait_for_live_dd_observer(source, "HYPE")
     permit_meta, permit_before = read_known_file(permit_path, 0)
     boot_meta, boot_before = read_known_file(boot_path, 0)
     gate.require(permit_meta is not None and boot_meta is not None
                  and all(meta["gid"] == 0 and meta["mode"] == 0o444 for meta in (permit_meta, boot_meta))
                  and json.loads(boot_before) == boot_plan and boot_plan["holdSha256"] == hold,
                  "H48_RENEWAL_COMMITTED_FILES_UNTRUSTED")
-    with renewal_lease(run) as lease:
+    with renewal_lease(run, companion_v4=v4_proof['sourceSha']) as lease:
         verify_flat_state(source)
         signed = gate._safe_flat_get(gate.RELEASE_ROOT / source)
         verify_flat_state(source)
