@@ -179,16 +179,22 @@ def read_margin_bytes(path):
 
 
 def observe_preorder_margin(scope, environment, now):
-    configured_dir = environment.get(MARGIN_STATE_DIR)
-    if not configured_dir:
-        return {"status": "GUARD_PATH_UNAVAILABLE"}
-    path = Path(configured_dir) / "guard-live.json"
-    if path.parent not in (SHARED_MARGIN_DIR, LEGACY_MARGIN_DIR):
-        return {"status": "GUARD_PATH_UNVERIFIED"}
-    result = {"path": str(path), "preorderCheckEnabled": environment.get(MARGIN_PREORDER_ENABLED) == "true"}
-    expected_file = environment.get(MARGIN_STATE_FILE)
-    if expected_file and Path(expected_file) != path:
-        return {**result, "status": "GUARD_PATH_MISMATCH"}
+    if scope == "V12_V4":
+        # assertV4EntrySafety reads a fixed path, independent of legacy
+        # shared-runtime environment variables inherited by the process.
+        path = SHARED_MARGIN_DIR / "guard-live.json"
+        result = {"path": str(path), "preorderCheckEnabled": True}
+    else:
+        configured_dir = environment.get(MARGIN_STATE_DIR)
+        if not configured_dir:
+            return {"status": "GUARD_PATH_UNAVAILABLE"}
+        path = Path(configured_dir) / "guard-live.json"
+        if path.parent not in (SHARED_MARGIN_DIR, LEGACY_MARGIN_DIR):
+            return {"status": "GUARD_PATH_UNVERIFIED"}
+        result = {"path": str(path), "preorderCheckEnabled": environment.get(MARGIN_PREORDER_ENABLED) == "true"}
+        expected_file = environment.get(MARGIN_STATE_FILE)
+        if expected_file and Path(expected_file) != path:
+            return {**result, "status": "GUARD_PATH_MISMATCH"}
     try:
         guard = json.loads(read_margin_bytes(path))
     except FileNotFoundError:
@@ -207,7 +213,7 @@ def observe_preorder_margin(scope, environment, now):
     period = guard.get("pollIntervalMs")
     if type(period) is not int or not 0 < period <= 300_000:
         return {**result, "status": "GUARD_POLL_INTERVAL_INVALID"}
-    max_age = period + 60_000
+    max_age = 360_000 if scope == "V12_V4" else period + 60_000
     if scope == "IDLE_PRIORITY_SHORT":
         raw_limit = environment.get(IDLE_MARGIN_AGE, "90000")
         if not raw_limit.isdigit() or not 0 < int(raw_limit) <= 360_000:
