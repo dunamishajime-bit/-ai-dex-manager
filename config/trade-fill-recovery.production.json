@@ -6,6 +6,12 @@
   "maxQueriesPerCycle": 6,
   "pollIntervalMs": 30000,
   "hype": {
+    "sourceSha": "c5b94b99d83ceac8f64b37bddb6318f8008b50fe",
+    "planSha256": "1607fb1337e90d9cc44dfc7588c1f76c0c4cc1f514e9eac2d1bd035a167ce2a8",
+    "journalPath": "/var/lib/disdex/hype-h48/live/c5b94b99d83ceac8f64b37bddb6318f8008b50fe/journal.json",
+    "stopIntentDirectory": "/var/lib/disdex/hype-h48/stop8/c5b94b99d83ceac8f64b37bddb6318f8008b50fe"
+  },
+  "hypeArchive": {
     "sourceSha": "6d10d5f20fa0c0f1c018d2157cea6543be016506",
     "planSha256": "9c73ba2c407d42a69aaf8909074285e44373ccc417008a644ad935f4f4d6af5a",
     "journalPath": "/var/lib/disdex/hype-h48/live/6d10d5f20fa0c0f1c018d2157cea6543be016506/journal.json",
