@@ -141,8 +141,9 @@ export function classifyV4RecoverableSafetyFailure(
  // succeeds. Never defer owned exposure, live protection or uncertain sends.
  const hypeObservation=reason==="HYPE_SHADOW_PEER_INVALID"
   ||reason==="V4_HYPE_NATIVE_PEER_COMPLETED_TICK_NOT_ATTESTED";
+ const q102PendingReview=reason==="PEER_PENDING_OR_MANUAL_REVIEW:Q102";
  const peer=/^V4_PEER_UNIT_NOT_RUNNING_OR_WRONG_SHA:/.test(reason)
-  ||(hypeObservation&&doc!==undefined&&!hasV4ExecutionToReconcile(doc));
+  ||((hypeObservation||q102PendingReview)&&doc!==undefined&&!hasV4ExecutionToReconcile(doc));
  const ledger=reason==='FRESH_SHARED_ACCOUNT_LEDGER_REQUIRED'||reason==='V4_SIGNED_ACCOUNT_READ_WINDOW_STALE';
  if(!stale&&!peer&&!ledger)return;
  return {status:"blocked",reason:`${ledger?"V4_SHARED_ACCOUNT_REFRESH_REQUIRED":peer?"V4_PEER_ATTESTATION_RETRY_REQUIRED":"V4_EVIDENCE_REFRESH_REQUIRED"}:${reason}`,

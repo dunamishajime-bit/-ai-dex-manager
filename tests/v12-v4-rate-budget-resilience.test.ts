@@ -37,6 +37,23 @@ test("HYPE observation retry requires a reconciled flat local state",()=>{
  }
 });
 
+test("Q102 pending review keeps a flat V4 reporting blocked without weakening protection",()=>{
+ const reason=new Error("PEER_PENDING_OR_MANUAL_REVIEW:Q102");
+ const result=classifyV4RecoverableSafetyFailure(reason,1000,doc());
+ assert.equal(result?.status,"blocked");
+ assert.equal(result?.reason,"V4_PEER_ATTESTATION_RETRY_REQUIRED:"+reason.message);
+ assert.equal(result?.orderEnabled,false);
+ for(const exposure of [
+  undefined,
+  doc({intents:{id:{stage:"UNKNOWN"}}}),
+  doc({state:{legs:{leg:{qty:1,status:"OPEN"}}}}),
+  doc({protections:{leg:{phase:"STOP_CONFIRMED"}}}),
+ ]){
+  assert.equal(classifyV4RecoverableSafetyFailure(reason,1000,exposure),undefined);
+ }
+ assert.equal(classifyV4RecoverableSafetyFailure(new Error("PEER_PENDING_OR_MANUAL_REVIEW:OTHER"),1000,doc()),undefined);
+});
+
 test("flat V4 defers local Aster rate-budget saturation without enabling orders",()=>{
  const result=classifyV4RateBudgetDefer(new Error("ASTER_GLOBAL_RATE_BUDGET_SATURATED:5005"),doc());
  assert.ok(result);
