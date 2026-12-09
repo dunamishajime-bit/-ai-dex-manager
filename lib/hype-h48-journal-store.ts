@@ -12,9 +12,9 @@ import { randomUUID } from "node:crypto";
 import { lstat,open,readFile,rename,unlink } from "node:fs/promises";
 import { dirname,resolve } from "node:path";
 import type { AccountLockHandle } from "./disdex-account-order-lock";
-import type { DirectTradeResult } from "./direct-trade-executor";
+import { FreshMarginGuardPreOrderRejection, type DirectTradeResult } from "./direct-trade-executor";
 import { newH48ExecutionJournal,validateH48ExecutionJournal,assertH48JournalTransition,reconcileH48Attempt,reconcileH48ResidentStopFill,
-  type H48ExecutionJournal,type H48SignedVenueSnapshot } from "./hype-h48-execution-journal";
+  reconcileH48UnsentEntry, type H48ExecutionJournal,type H48SignedVenueSnapshot } from "./hype-h48-execution-journal";
 
 const fail=(reason:string):never=>{throw Error("H48_JOURNAL_STORE_"+reason)};
 const time=(v:unknown)=>typeof v==="number"&&Number.isSafeInteger(v)&&v>0;
@@ -126,6 +126,15 @@ export class FileH48ExecutionJournalStore {
       if(JSON.stringify(recomputed)!==JSON.stringify(updated))fail("RECONCILIATION_TRANSITION_MISMATCH");
     }
     return this.commit(old,updated,lease);
+  }
+  async saveAfterLocalMarginRejection(expected:H48ExecutionJournal, input:{
+    error:unknown; venue:H48SignedVenueSnapshot; now:number;
+  }, lease:AccountLockHandle) {
+    if (!(input.error instanceof FreshMarginGuardPreOrderRejection)) fail("LOCAL_MARGIN_REJECTION_UNVERIFIED");
+    const old = validateH48ExecutionJournal(expected, this.sourceSha);
+    const updated = reconcileH48UnsentEntry(old, input.venue, input.now);
+    assertH48JournalTransition(old, updated);
+    return this.commit(old, updated, lease);
   }
   async saveAfterResidentStop(expected:H48ExecutionJournal,evidence:Parameters<typeof reconcileH48ResidentStopFill>[1],
     lease:AccountLockHandle){

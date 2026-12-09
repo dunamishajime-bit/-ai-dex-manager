@@ -4,10 +4,10 @@ import { createHypeH48TimeOnlyContract } from "../lib/hype-stable4-time-only-con
 import {
   H48NativeOrderExecutor,type H48ScopedOwnerOrderGrant,
 } from "../lib/hype-h48-native-order-executor";
-import { validateH48ExecutionJournal,assertH48JournalTransition,
+import { validateH48ExecutionJournal,assertH48JournalTransition,reconcileH48UnsentEntry,
   type H48ExecutionJournal,type H48SignedVenueSnapshot } from "../lib/hype-h48-execution-journal";
 import type { AccountLockHandle,AccountReservation } from "../lib/disdex-account-order-lock";
-import type { DirectTradeCommand,DirectTradeResult,DirectTradeExecutor } from "../lib/direct-trade-executor";
+import { FreshMarginGuardPreOrderRejection, type DirectTradeCommand,type DirectTradeResult,type DirectTradeExecutor } from "../lib/direct-trade-executor";
 
 const SHA="4786f600ae7bf86ffca948f1412956a9113cb20d",E=Date.UTC(2026,10,24,0),H=3600000,NOW=E+1500;
 const ID="h48e-"+"c".repeat(30);
@@ -48,6 +48,7 @@ const grant=(p=intent().pending!,at=NOW):H48ScopedOwnerOrderGrant=>({
 function fake(options:{
   badGrant?:boolean;blockKill?:boolean;blockRisk?:boolean;blockProtectedExit?:boolean;executionThrows?:boolean;stop8Missing?:boolean;
   result?:DirectTradeResult;quantity?:number;
+  marginReject?:boolean; marginRejectVenueQuantity?:number;
   walletBalance?:number;
   starting?:H48ExecutionJournal;now?:number;stopRetirementFails?:boolean;
 }={}){
@@ -61,6 +62,16 @@ function fake(options:{
       saves++;state=validateH48ExecutionJournal(next,SHA);
       return state;
     },
+    saveAfterLocalMarginRejection: async (old:H48ExecutionJournal, input:{
+      error:unknown;venue:H48SignedVenueSnapshot;now:number;
+    },_lock:AccountLockHandle) => {
+      assert.deepEqual(old,state);
+      assert.ok(input.error instanceof FreshMarginGuardPreOrderRejection);
+      const next=reconcileH48UnsentEntry(old,input.venue,input.now);
+      assertH48JournalTransition(old,next);
+      saves++;state=next;
+      return state;
+    },
   };
   const executor={
     normalizeMarketQuantity:async()=>({
@@ -71,8 +82,9 @@ function fake(options:{
       asset:"USDT",walletBalance:options.walletBalance??200,availableBalance:options.walletBalance??200,updatedAt:at,
     }),
     executeMarket:async(command:DirectTradeCommand)=>{
-      requests.push(command);
       assert.equal(state.pending?.stage,"SUBMITTED","must fsync before POST");
+      if(options.marginReject)throw new FreshMarginGuardPreOrderRejection(Error("Guard checkpoint"));
+      requests.push(command);
       if(options.executionThrows)throw Error("ASTER_NETWORK_UNKNOWN");
       return options.result??(command.side==="SELL"?
         {...okResult(command.clientOrderId),side:"SELL",reduceOnly:true}:okResult());
@@ -100,7 +112,8 @@ function fake(options:{
     sourceSha:SHA,store,executor,lease:lock,now:()=>at,
     rootGrant:{verifyForOrder:async()=>options.badGrant?
       {...grant(state.pending!,at),approvedSha:"f".repeat(40)}:grant(state.pending!,at)},
-    signedVenue:{read:async()=>venue(state.pending?.phase==="EXIT"?0:2,at)},
+    signedVenue:{read:async()=>venue(options.marginReject ? options.marginRejectVenueQuantity ?? 0
+      : state.pending?.phase==="EXIT"?0:2,at)},
     residentStop8:{protectConfirmedEntry:async({sourceSha,planSha256,position})=>{
       stopCalls++;
       assert.equal(sourceSha,SHA);
@@ -141,6 +154,28 @@ test("H48 ENTRY sends exactly one BUY only AFTER durable SUBMITTED journal and r
   assert.equal(x.getReleases(),1);
   assert.equal(x.getSaves(),2);
   assert.equal(x.getState().mode,"OPEN");
+});
+
+test("H48 local Guard rejection releases only its reservation after signed flatness",async()=>{
+  const x=fake({marginReject:true});
+  const result=await x.runner.submitPrepared();
+  assert.equal(result.status,"ENTRY_PREORDER_MARGIN_GUARD_BLOCKED");
+  assert.equal(result.ordersAttempted,0);
+  assert.equal(x.getState().mode,"FLAT");
+  assert.equal(x.getReleases(),1);
+  assert.equal(x.requests.length,0);
+  assert.equal(x.getStopCalls(),0);
+});
+
+test("H48 local Guard rejection keeps the durable intent if signed venue is not flat",async()=>{
+  const x=fake({marginReject:true,marginRejectVenueQuantity:1});
+  const result=await x.runner.submitPrepared();
+  assert.equal(result.status,"ENTRY_PREORDER_MARGIN_RECONCILIATION_REQUIRED");
+  assert.equal(result.ordersAttempted,0);
+  assert.equal(x.getState().pending?.stage,"SUBMITTED");
+  assert.equal(x.getReleases(),0);
+  assert.equal(x.requests.length,0);
+  assert.equal(x.getStopCalls(),0);
 });
 
 test("H48 binds the final executable-quote cap to the tighter of the signed grant and fixed 1.50x wallet cap",async()=>{

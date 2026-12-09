@@ -9,8 +9,8 @@
  * executor, not a test dependency. No test order is ever sent by this module.
  */
 import type { AccountLockHandle,AccountReservation } from "./disdex-account-order-lock";
-import type {
-  DirectTradeExecutor,DirectTradeResult,DirectTradeCommand,
+import {
+  FreshMarginGuardPreOrderRejection, type DirectTradeExecutor, type DirectTradeResult, type DirectTradeCommand,
 } from "./direct-trade-executor";
 import type { H48ExecutionJournal,H48OpenPosition,H48OrderIntent,H48SignedVenueSnapshot } from "./hype-h48-execution-journal";
 import { markH48OrderAttempted,reconcileH48Attempt,validateH48ExecutionJournal } from "./hype-h48-execution-journal";
@@ -44,6 +44,8 @@ export interface H48OrderStateStore {
   load():Promise<H48ExecutionJournal>;
   save(old:H48ExecutionJournal,newState:H48ExecutionJournal,lease:AccountLockHandle,
        evidence?:{result:DirectTradeResult;venue:H48SignedVenueSnapshot;now:number}):Promise<H48ExecutionJournal>;
+  saveAfterLocalMarginRejection?(old:H48ExecutionJournal,
+    input:{error:unknown;venue:H48SignedVenueSnapshot;now:number},lease:AccountLockHandle):Promise<H48ExecutionJournal>;
 }
 export interface H48OrderVenueReadback {
   read():Promise<H48SignedVenueSnapshot>;
@@ -67,6 +69,7 @@ export interface H48Stop8ExitRetirement {
   }):Promise<{status:"STOP8_RETIRED_SIGNED_FLAT";stopCancels:0|1}>;
 }
 export type H48OrderExecutionOutcome =
+  | Readonly<{status:"ENTRY_PREORDER_MARGIN_GUARD_BLOCKED"|"ENTRY_PREORDER_MARGIN_RECONCILIATION_REQUIRED";clientOrderId:string;ordersAttempted:0}>
   | Readonly<{status:"RECONCILED_OPEN_STOP8_VERIFIED"|"RECONCILED_FLAT"|"MANUAL_REVIEW";clientOrderId:string;ordersAttempted:1}>
   | Readonly<{status:"SUBMITTED_RECONCILIATION_REQUIRED"|"OPEN_STOP8_UNVERIFIED"|"FLAT_STOP8_RETIREMENT_REQUIRED";clientOrderId:string;ordersAttempted:1}>;
 
@@ -186,11 +189,23 @@ export class H48NativeOrderExecutor {
       // at the strategy reference price and before sending an exposure increase.
       ...(pending.phase==="ENTRY"?{maxEntryNotionalUsd:entryNotionalCap}:{}),
     };
-    // After this point an exception means UNKNOWN execution; do NOT retry,
-    // clear the journal, release a reservation, or assume a flat account.
     try {
       await d.executor.executeMarket(command);
-    }catch{
+    } catch (error) {
+      if (error instanceof FreshMarginGuardPreOrderRejection && pending.phase === "ENTRY") {
+        if (reservation && d.store.saveAfterLocalMarginRejection) {
+          try {
+            const venue = await d.signedVenue.read();
+            await d.store.saveAfterLocalMarginRejection(submitted, { error, venue, now: now() }, d.lease);
+            await d.lease.releaseReservation(reservation.reservationId);
+            return {status:"ENTRY_PREORDER_MARGIN_GUARD_BLOCKED",clientOrderId:pending.clientOrderId,ordersAttempted:0};
+          } catch {
+            // Keep the exact reservation when signed flatness or persistence cannot be proved.
+          }
+        }
+        return {status:"ENTRY_PREORDER_MARGIN_RECONCILIATION_REQUIRED",clientOrderId:pending.clientOrderId,ordersAttempted:0};
+      }
+      // Any other exception may follow transmission. Resolve the original ID by signed GET; never resend.
       return {status:"SUBMITTED_RECONCILIATION_REQUIRED",
         clientOrderId:pending.clientOrderId,ordersAttempted:1};
     }
