@@ -10,6 +10,7 @@ import tempfile
 import time
 
 from disdex_aster_capacity_joint_approval import BUNDLE_GOAL, CHARTERS, HYPE_GOAL
+from disdex_aster_capacity_lineage import Q102_LEASE_REPAIR_RUNTIME
 import disdex_hype_guard_prepared_cutover as hype
 from disdex_q102_guard_cutover import PENGU_SCOPE, SCOPE, SOURCE, gate, validate_plan
 from disdex_v4_scoped_certification_action import (
@@ -96,6 +97,9 @@ def main():
         hype.SCOPE: ("hype-native-guard-cutover", hype.SOURCE, "48329005450"),
     }
     directory, source, runtime_ci = identity[scope]
+    if env.get("Q102_LEASE_REPAIR") == "true":
+        require(scope == SCOPE, "Q102_ACCOUNT_LEASE_REPAIR_SCOPE_MISMATCH")
+        directory, source, runtime_ci = "q102-account-lease-repair", Q102_LEASE_REPAIR_RUNTIME, "48358494075"
     goal_id = HYPE_GOAL if scope == hype.SCOPE else BUNDLE_GOAL
     plan_path = checkout / "docs/implementation" / directory / "plan.json"
     campaign_path = checkout / "docs/implementation/goal-campaigns" / (goal_id + ".json")

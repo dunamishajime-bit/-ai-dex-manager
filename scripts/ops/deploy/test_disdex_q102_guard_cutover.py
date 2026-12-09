@@ -96,7 +96,7 @@ class Q102GuardCutoverTest(unittest.TestCase):
             patch.object(gate, "_safe_flat_get") as venue,
         ):
             with self.assertRaisesRegex(ValueError, "Q102_GUARD_TARGET_ALREADY_CONFIGURED"):
-                cutover.immutable_stage_for_q102({"scope": SCOPE, "sourceSha": NEW}, DIGEST)
+                cutover.immutable_stage_for_q102({"scope": SCOPE, "sourceSha": NEW, "previousSourceSha": OLD}, DIGEST)
         venue.assert_not_called()
 
     def test_preflight_rejects_pending_or_owned_position_before_exchange_reads(self):
@@ -110,7 +110,7 @@ class Q102GuardCutoverTest(unittest.TestCase):
             patch.object(gate, "_safe_flat_get") as venue,
         ):
             with self.assertRaisesRegex(ValueError, "CAPACITY_Q102_PREDECESSOR_NOT_FLAT"):
-                cutover.immutable_stage_for_q102({"scope": SCOPE, "sourceSha": NEW}, DIGEST)
+                cutover.immutable_stage_for_q102({"scope": SCOPE, "sourceSha": NEW, "previousSourceSha": OLD}, DIGEST)
         venue.assert_not_called()
 
 

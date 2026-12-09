@@ -45,8 +45,11 @@ def source_row(rows, scope):
 
 def validate_plan(plan):
     scope = plan.get("scope")
+    q102_variant = ("disdex-q102-account-lease-repair/v1", lineage.Q102_LEASE_REPAIR_RUNTIME, SOURCE)
+    if plan.get("schema") != q102_variant[0]:
+        q102_variant = ("disdex-q102-peer-margin-guard/v1", SOURCE, PREVIOUS)
     variants = {
-        SCOPE: ("disdex-q102-peer-margin-guard/v1", SOURCE, PREVIOUS),
+        SCOPE: q102_variant,
         PENGU_SCOPE: ("disdex-pengu-p91-peer-margin-guard/v1", gate.P91_GUARD_RUNTIME, PREVIOUS),
         hype.SCOPE: ("disdex-hype-native-guard-cutover/v1", hype.SOURCE, hype.PREVIOUS),
     }
@@ -97,6 +100,7 @@ def compile_scope(plan, plan_hash, *, now, nonce_digest):
     """Compile the exact successor and preserve all six other boot entries."""
     current, before, prior, states = coherent_baseline(plan)
     scope, source = plan["scope"], plan["sourceSha"]
+    previous = plan["previousSourceSha"]
     if scope == hype.SCOPE:
         marker, artifact_hashes = hype.private_permit(v4=V4, hold=HOLD, now=now)
         targets, units, retained = unit_plan.render_unit_layout(
@@ -109,13 +113,13 @@ def compile_scope(plan, plan_hash, *, now, nonce_digest):
         marker_path = artifact_paths(prior, ".active.json")
         prior_permit, prior_marker = map(boot.read_obj, (prior_permit_path, marker_path))
         gate.require(prior_permit["approvalId"] == prior_marker["approvalId"] == BUNDLE_GOAL
-                     and prior_permit["approvedSha"] == PREVIOUS and prior_permit["ordersEnabled"] is True
+                     and prior_permit["approvedSha"] == previous and prior_permit["ordersEnabled"] is True
                      and prior_permit["runner"] == prior_permit["scope"] == scope
                      and prior_permit["bundleActivationPlanSha256"] == prior_marker["executionPlanSha256"]
                      and min(prior_permit["expiresAt"], prior_marker["expiresAt"]) > now + 600_000,
                      "Q102_GUARD_OLD_AUTHORITY_CHANGED")
         spec = gate.RUNNER_SPECS[scope]
-        row = {"runner": scope, "sourceSha": source, "previousSourceSha": PREVIOUS,
+        row = {"runner": scope, "sourceSha": source, "previousSourceSha": previous,
                "scope": scope, "operation": spec["operation"], "unitTemplate": spec["unit_template"],
                "planSha256": plan["childPlanSha256"]}
         permit = gate.build_runner_permit(
@@ -186,7 +190,7 @@ def immutable_stage_for_q102(plan, plan_hash):
         lineage.read_flat_pengu(PREVIOUS)
         lineage.verify_pengu_p91_protection(source, P91_PROOF)
     else:
-        lineage.read_flat_q102(PREVIOUS)
+        lineage.read_flat_q102(plan["previousSourceSha"])
     gate._validate_shared_safety()
     gate._wait_for_live_dd_observer(V4, "V4")
     signed = gate._safe_flat_get(gate.RELEASE_ROOT / V4)
@@ -285,7 +289,7 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
             initial_pengu_state, _ = lineage.read_flat_pengu(PREVIOUS)
             lineage.verify_pengu_p91_protection(source, P91_PROOF)
         else:
-            lineage.migrate_q102(PREVIOUS, source, transaction / "q102-before.json")
+            lineage.migrate_q102(plan["previousSourceSha"], source, transaction / "q102-before.json")
         replace_known(boot.PINS, config["pins"])
         replace_known(current_plan.CURRENT_PLAN, config["runtime"])
         gate.systemctl("daemon-reload")

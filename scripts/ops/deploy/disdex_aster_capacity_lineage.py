@@ -11,6 +11,7 @@ import disdex_runner_scoped_order_enable as gate
 Q102_STATE = Path("/var/lib/disdex/quality102-causal-v1/state.json")
 Q102_MIGRATOR = "scripts/disdex-quality102-causal-v1-state-migrate.ts"
 Q102_MIGRATOR_SHA = "b8fbca24452eba0c63cfde67d33cb22a142794bf3028d069ab98a83168adae9f"
+Q102_LEASE_REPAIR_RUNTIME = "0b71910a7ea2b9180a4097667b610e78b4858241"
 V4_STATE = Path("/var/lib/disdex/v12-v4/orders.json")
 
 
@@ -68,7 +69,8 @@ def read_flat_q102(previous):
 
 def migrate_q102(previous, successor, backup):
     allowed = {(gate.BUNDLE_SOURCE_SHA, gate.CAPACITY_V52_SOURCE_SHA),
-               (gate.CAPACITY_V52_SOURCE_SHA, gate.GUARD_PEER_SOURCE_SHA)}
+               (gate.CAPACITY_V52_SOURCE_SHA, gate.GUARD_PEER_SOURCE_SHA),
+               (gate.GUARD_PEER_SOURCE_SHA, Q102_LEASE_REPAIR_RUNTIME)}
     gate.require((previous, successor) in allowed, "CAPACITY_Q102_LINEAGE_NOT_APPROVED")
     before, raw = read_flat_q102(previous)
     release = gate.RELEASE_ROOT / successor
