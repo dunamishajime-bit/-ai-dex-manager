@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  ORPHAN_IDLE_CONTROL_SHA: 9d9c1e6514b1275e64b9b7dade37c6debfc185d0
+  ORPHAN_IDLE_CONTROL_SHA: 932e095681bb1a9293b042b51ebc29675be8b967
 
 jobs:
   contract:
@@ -63,7 +63,7 @@ jobs:
         env:
           V4_REPAIR_CANDIDATE: ${{ env.ORPHAN_IDLE_CONTROL_SHA }}
           V4_REPAIR_MODE: refresh-v4-owned-pending
-          V4_REPAIR_CI: '48400393085'
+          V4_REPAIR_CI: '48401308219'
           V4_REPAIR_RUNTIME_CI: '48302880204'
           GITHUB_TOKEN: ${{ github.token }}
           DISDEX_OWNER_BRIDGE: ${{ secrets.DISDEX_HP_APPROVAL_BRIDGE_SECRET }}
