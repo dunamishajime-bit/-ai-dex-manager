@@ -32,7 +32,7 @@ FET_SCOPE = "FET_BRK48_RESIDUAL"
 FET_MIGRATOR_SHA = "89b22c0e50cbd78488eebed11881432ac692656e37891165c6b57f05673a5510"
 IDLE_SCOPE = "IDLE_PRIORITY_SHORT"
 ISOLATED_NAMESPACES = {PENGU_SCOPE: "pengu", FET_SCOPE: "fet", IDLE_SCOPE: "idle"}
-IDLE_CERTS = tuple(gate.PERMIT_ROOT / IDLE_SCOPE / (SOURCE + suffix)
+IDLE_CERTS = tuple(gate.PERMIT_ROOT / IDLE_SCOPE / (gate.IDLE_VOLUME_SOURCE_SHA + suffix)
                    for suffix in (".r26-operational.json", ".operator-activation.json"))
 P91_PROOF = "3f144ac240edd253f1d030953ed1940acb72066aea67c2fc93b8eba23d0f91ca"
 V4 = "feb2a1de035ec3f504049398876c28ccef6136f4"
@@ -60,7 +60,7 @@ def validate_plan(plan):
         hype.SCOPE: ("disdex-hype-native-guard-cutover/v1", hype.SOURCE, hype.PREVIOUS),
         v52.SCOPE: ("disdex-v52-peer-margin-guard/v1", SOURCE, PREVIOUS),
         FET_SCOPE: ("disdex-fet-peer-margin-guard/v1", SOURCE, PREVIOUS),
-        IDLE_SCOPE: ("disdex-idle-peer-margin-guard/v1", SOURCE, PREVIOUS),
+        IDLE_SCOPE: ("disdex-idle-peer-margin-guard/v1", gate.IDLE_VOLUME_SOURCE_SHA, PREVIOUS),
     }
     gate.require(scope in variants, "SCOPED_GUARD_RUNNER_INVALID")
     schema, source, previous = variants[scope]
@@ -70,6 +70,8 @@ def validate_plan(plan):
         "ordersEnabled": True,
     }
     required = {"bootSha256", "pinsSha256", "currentPlanSha256", "childPlanSha256", "executorsSha256"}
+    if scope == IDLE_SCOPE:
+        required.add("idleVolumeStateSha256")
     gate.require(set(plan) == set(expected) | required and all(plan[k] == v for k, v in expected.items())
                  and all(gate.SHA256_RE.fullmatch(plan[k]) for k in required - {"executorsSha256"}),
                  "Q102_GUARD_EXACT_PLAN_REQUIRED")
@@ -195,6 +197,19 @@ def verify_flat_fet(source):
                     release_digest=FET_MIGRATOR_SHA)
 
 
+def idle_volume_review_recovery(plan):
+    metadata, raw = read_known_file(gate.IDLE_LIVE_STATE_PATH, 1000)
+    state = json.loads(raw)
+    gate.require(metadata["uid"] == metadata["gid"] == 1000 and metadata["mode"] == 0o600
+                 and metadata["sha256"] == plan["idleVolumeStateSha256"]
+                 and state["manualReview"] == "IDLE_RUNNER_FAIL_CLOSED:IDLE_VOLUME_MEDIAN_INVALID"
+                 and not state.get("pendingOrder") and not state.get("manualReviewReason") and not state.get("executionReview")
+                 and not state.get("bootstrapRequired"), "IDLE_VOLUME_REVIEW_PROOF_CHANGED")
+    successor = {**state, "manualReview": None}
+    gate._validate_idle_flat_lineage(successor, PREVIOUS)
+    return metadata, raw, gate.canonical(successor)
+
+
 def immutable_stage_for_q102(plan, plan_hash):
     """Read only. Source identity, active peer topology and signed flatness are verified before mutation."""
     scope, source = plan["scope"], plan["sourceSha"]
@@ -219,8 +234,8 @@ def immutable_stage_for_q102(plan, plan_hash):
         verify_flat_fet(source)
     elif scope == IDLE_SCOPE:
         verify_scope_namespace(scope, source, candidate)
-        for residual in (False, True):
-            gate._read_idle_flat_lineage(source, residual=residual)
+        idle_volume_review_recovery(plan)
+        gate._read_idle_flat_lineage(source, residual=True)
         gate.require(all(not path.exists() and not path.is_symlink() for path in IDLE_CERTS),
                      "IDLE_GUARD_NEW_AUTHORITY_ALREADY_PRESENT")
     elif scope == PENGU_SCOPE:
@@ -340,6 +355,18 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
                                                     backup_path=transaction / "fet-before.json")
         elif is_idle:
             verify_scope_namespace(scope, source, config, create=True)
+            with account_lease(V4, run) as review_lease:
+                try:
+                    venue = safe()
+                    metadata, raw, cleared = idle_volume_review_recovery(plan)
+                    path = gate.IDLE_LIVE_STATE_PATH
+                    gate.require(read_known_file(path, 1000) == (metadata, raw)
+                                 and venue["orders"] == venue["positions"] == 0,
+                                 "IDLE_VOLUME_REVIEW_CHANGED_BEFORE_WRITE")
+                    review_lease.assert_held()
+                    restore_one(path, cleared, metadata)
+                finally:
+                    review_lease.release()
             for residual, name in ((False, "idle-before.json"), (True, "idle-residual-before.json")):
                 gate._migrate_idle_execution_lineage(source_sha=source, venue=venue, residual=residual,
                                                      backup_path=transaction / name)
@@ -460,9 +487,13 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
         with account_lease(V4, run) as lease:
             yield lease
 
+    def rollback_flat():
+        boot.verify_shared(before)
+        return gate._safe_flat_get(gate.RELEASE_ROOT / V4)
+
     return switch_runner_cohort(cohort, hold_account, signed_flat=safe, capture=capture, prepare=prepare,
                                 verify_cycles=wait_cycles, publish=publish, restore=restore,
-                                rollback_allowed=no_new_authority)
+                                rollback_allowed=no_new_authority, rollback_flat=rollback_flat if is_idle else None)
 
 def main():
     import os

@@ -20,6 +20,26 @@ DIGEST = "ab" * 32
 
 
 class Q102GuardCutoverTest(unittest.TestCase):
+    def test_idle_review_migration_clears_only_proven_market_flag(self):
+        evidence = {"schema": "disdex-idle-priority-state/v2", "runtimeSha": OLD, "positions": [],
+                    "pending": None, "manualReview": "IDLE_RUNNER_FAIL_CLOSED:IDLE_VOLUME_MEDIAN_INVALID",
+                    "updatedAt": 1, "lastAcceptedBySymbol": {"TAOUSDT": 44},
+                    "failures": [{"message": "archived cause", "occurredAt": 1}]}
+        def proof(state, change_digest=False):
+            raw = gate.canonical(state)
+            meta = {"uid": 1000, "gid": 1000, "mode": 384, "sha256": gate.sha256(raw)}
+            plan = {"idleVolumeStateSha256": "f" * 64 if change_digest else meta["sha256"]}
+            with patch.object(cutover, "read_known_file", return_value=(meta, raw)):
+                return cutover.idle_volume_review_recovery(plan)
+        _, _, corrected = proof(evidence)
+        self.assertEqual(json.loads(corrected), {**evidence, "manualReview": None})
+        for update in ({"positions": [{"symbol": "TAOUSDT"}]}, {"pending": {"symbol": "TAOUSDT"}},
+                       {"manualReview": "UNKNOWN_EXECUTION"}, {"pendingOrder": {"symbol": "TAOUSDT"}}):
+            with self.assertRaises(ValueError):
+                proof({**evidence, **update})
+        with self.assertRaises(ValueError):
+            proof(evidence, change_digest=True)
+
     def test_distinguishes_mutable_root_current_plan_from_immutable_boot_plan(self):
         current = cutover.current_plan.CURRENT_PLAN
         boot = cutover.BOOT_PATH

@@ -94,7 +94,7 @@ class RunnerCohort:
 
 
 def switch_runner_cohort(units, open_lease, *, signed_flat, capture, prepare, verify_cycles, publish,
-                         restore, rollback_allowed):
+                         restore, rollback_allowed, rollback_flat=None):
     """Run an already-authorized swap. The caller holds the Root deployment lock."""
     units.before_is_active()
     units.successor_is_inactive()
@@ -102,7 +102,7 @@ def switch_runner_cohort(units, open_lease, *, signed_flat, capture, prepare, ve
     def recover(lease, *, restore_files):
         lease.assert_held()
         gate.require(rollback_allowed(), "CAPACITY_COHORT_ROLLBACK_REQUIRES_RECONCILIATION")
-        signed_flat()
+        (rollback_flat or signed_flat)()
         lease.assert_held()
         units.stop_successor()
         if restore_files:

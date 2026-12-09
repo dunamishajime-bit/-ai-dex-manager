@@ -96,7 +96,7 @@ def main():
         hype.SCOPE: ("hype-native-guard-cutover", hype.SOURCE, "48329005450"),
         v52.SCOPE: ("v52-peer-guard", SOURCE, "48329006258"),
         FET_SCOPE: ("fet-peer-guard", SOURCE, "48329006258"),
-        IDLE_SCOPE: ("idle-peer-guard", SOURCE, "48329006258"),
+        IDLE_SCOPE: ("idle-peer-guard", gate.IDLE_VOLUME_SOURCE_SHA, "48386026145"),
     }
     require(scope in identity, "SCOPED_GUARD_RUNNER_INVALID")
     directory, source, runtime_ci = identity[scope]
