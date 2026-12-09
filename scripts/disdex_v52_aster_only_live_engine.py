@@ -504,7 +504,12 @@ class V52AsterOnlyEngine(legacy.V52AsterOnlyEngine):
             )
             self._v52_last_entry_blocked_before_order = True
             return False
-        self.require_fresh_preorder_margin_guard()
+        try:
+            self.require_fresh_preorder_margin_guard()
+        except (RuntimeError, OSError, subprocess.TimeoutExpired) as error:
+            self._v52_last_entry_blocked_before_order = True
+            self.log("v52-preorder-margin-guard-blocked", slot=slot, failureType=type(error).__name__)
+            return False
         # Peer releases require an independently certified executable transfer.
         return self._submit_basis_position(slot, candidate, target_gross, snapshot=snapshot)
 

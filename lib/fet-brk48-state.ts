@@ -25,6 +25,7 @@ export interface FetBrk48PendingState {
   action: FetPendingAction;
   idempotencyKey: string;
   clientOrderId: string;
+  reservationId?: string;
   symbol: "FETUSDT";
   side: "BUY" | "SELL";
   quantity: number;
@@ -97,6 +98,8 @@ function validPosition(p: any): p is FetBrk48PositionState {
 function validPending(p: any): p is FetBrk48PendingState {
   if (!p || !["ENTRY", "EXIT", "PREEMPT"].includes(p.action)) return false;
   if (!p.idempotencyKey || !p.clientOrderId || p.symbol !== "FETUSDT") return false;
+  if (p.reservationId !== undefined
+    && (p.action !== "ENTRY" || typeof p.reservationId !== "string" || !p.reservationId.trim())) return false;
   if (!["BUY", "SELL"].includes(p.side) || !finitePositive(p.quantity)) return false;
   if (!finitePositive(p.referenceTs) || !finitePositive(p.createdAt) || !finitePositive(p.updatedAt) || !finitePositive(p.expectedPrice)) return false;
   if (typeof p.reason !== "string" || !p.reason) return false;

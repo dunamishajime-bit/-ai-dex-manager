@@ -4,6 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 
+import { FreshMarginGuardPreOrderRejection } from "../lib/direct-trade-executor";
+import { readPendingExposureRegistry } from "../lib/disdex-pending-exposure-registry";
 import { FileAccountOrderLock } from "../lib/disdex-account-order-lock";
 import { buildSharedCryptoDailyRiskState, SHARED_CRYPTO_STRATEGIES, writeSharedCryptoDailyRisk } from "../lib/disdex-shared-crypto-daily-risk";
 import { FetBrk48LiveRunner } from "../lib/fet-brk48-live-runner";
@@ -32,11 +34,12 @@ function makeKlines(entryTs: number, signalEnabled = true) {
   return rows;
 }
 
-test("FET live runner enters once, protects, survives restart, and exits after 24h", async () => {
+async function runFetLifecycle(failure?: "pre-order" | "unknown") {
   const root = await mkdtemp(join(tmpdir(), "fet-live-runner-"));
   const statePath = join(root, "state.json");
   const riskPath = join(root, "risk.json");
   const lockPath = join(root, "account.lock");
+  const pendingPath = join(root, "pending-exposure.json");
   const killPath = join(root, "kill-switch-missing.json");
 
   const entryTs = Date.UTC(2026, 8, 20, 5, 0, 0, 0);
@@ -95,7 +98,9 @@ test("FET live runner enters once, protects, survives restart, and exits after 2
         notional: quantity * price,
       }),
       executeMarket: async (input: any) => {
+        if (failure === "pre-order") throw new FreshMarginGuardPreOrderRejection(new Error("Corrupt Guard checkpoint"));
         tradeCalls.push({ ...input });
+        if (failure === "unknown") throw new Error("No response after transmission");
         const result = {
           requestId: input.requestId,
           clientOrderId: input.clientOrderId,
@@ -129,13 +134,14 @@ test("FET live runner enters once, protects, survives restart, and exits after 2
       reconcileOrder: async (_symbol: string, clientOrderId: string) => orderResults.get(clientOrderId) || {
         symbol: "FETUSDT",
         clientOrderId,
-        status: "NEW",
+        status: failure === "unknown" ? "UNKNOWN" : "NEW",
         executedQuantity: 0,
         averagePrice: 0,
         quoteQuantity: 0,
         side: "BUY",
         reduceOnly: false,
-        executionUnknown: false,
+        executionUnknown: failure === "unknown",
+        reconciled: true,
       },
     };
 
@@ -194,7 +200,7 @@ test("FET live runner enters once, protects, survives restart, and exits after 2
       adapter,
       statePath,
       runtimeSha: RUNTIME_SHA,
-      accountLock: new FileAccountOrderLock(lockPath, 120_000),
+      accountLock: new FileAccountOrderLock(lockPath, 120_000, pendingPath),
       sharedRiskPath: riskPath,
       maxSlippageBps: 20,
       minimumOrderNotionalUsd: 5,
@@ -229,6 +235,32 @@ test("FET live runner enters once, protects, survives restart, and exits after 2
 
     now += 1_000;
     const first = await new FetBrk48LiveRunner(deps).tick();
+    if (failure === "pre-order") {
+      assert.equal(first.message, "FET_PREORDER_MARGIN_GUARD_BLOCKED");
+      assert.equal(first.ordersSent, 0);
+      assert.equal(tradeCalls.length, 0);
+      assert.equal((await readFetBrk48State(statePath, RUNTIME_SHA)).pending, undefined);
+      const registry = await readPendingExposureRegistry(pendingPath);
+      assert.equal(registry.entries.length, 1);
+      assert.equal(registry.entries[0].status, "RELEASED");
+      return;
+    }
+    if (failure === "unknown") {
+      assert.equal(first.message, "FET_ENTRY_EXECUTION_UNKNOWN");
+      const submitted = (await readFetBrk48State(statePath, RUNTIME_SHA)).pending;
+      assert.ok(submitted?.reservationId);
+      const restarted = new FetBrk48LiveRunner(deps);
+      assert.match((await restarted.tick()).message, /FET_ENTRY_PENDING_UNRESOLVED:UNKNOWN/);
+      assert.equal((await readPendingExposureRegistry(pendingPath)).entries[0].status, "PENDING");
+      orderResults.set(submitted.clientOrderId, {
+        clientOrderId: submitted.clientOrderId, symbol: "FETUSDT", side: "BUY",
+        status: "EXPIRED", executedQuantity: 0, executionUnknown: false, reconciled: true,
+      });
+      assert.equal((await restarted.tick()).message, "FET_ENTRY_EXPIRED_RECONCILED");
+      assert.equal((await readPendingExposureRegistry(pendingPath)).entries[0].status, "RELEASED");
+      assert.equal(tradeCalls.length, 1);
+      return;
+    }
     assert.equal(first.status, "entered");
     assert.equal(first.ordersSent, 1);
     assert.equal(tradeCalls.length, 1);
@@ -319,4 +351,7 @@ test("FET live runner enters once, protects, survives restart, and exits after 2
     else process.env.DISDEX_V96_KILL_SWITCH_FILE = oldLegacy;
     await rm(root, { recursive: true, force: true });
   }
-});
+}
+test("FET live runner enters once, protects, survives restart, and exits after 24h", () => runFetLifecycle());
+test("FET closes only the reservation for a proven pre-order Guard rejection", () => runFetLifecycle("pre-order"));
+test("FET retains UNKNOWN until same-ID readback across restart", () => runFetLifecycle("unknown"));

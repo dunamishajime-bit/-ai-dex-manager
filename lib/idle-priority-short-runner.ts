@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { lstat, readFile } from "node:fs/promises";
 
 import type { AsterV3Client } from "./aster-v3-client";
-import { AsterDirectTradeExecutor, type DirectAccountSnapshot, type DirectOpenOrder, type DirectPosition, type DirectTradeResult } from "./direct-trade-executor";
+import { AsterDirectTradeExecutor, FreshMarginGuardPreOrderRejection, type DirectAccountSnapshot, type DirectOpenOrder, type DirectPosition, type DirectTradeResult } from "./direct-trade-executor";
 import { FileAccountOrderLock, type AccountLockHandle } from "./disdex-account-order-lock";
 import { aggregatePendingExposure, readPendingExposureRegistry } from "./disdex-pending-exposure-registry";
 import { readSharedCryptoDailyRisk } from "./disdex-shared-crypto-daily-risk";
@@ -699,9 +699,12 @@ export class IdlePriorityShortRunner {
         } catch (error) {
             // This specific error is thrown by the executor BEFORE any order request.
             // Do not strand a reservation or put a flat account in manual review.
-            if (error instanceof Error && error.message.startsWith("ENTRY_NOTIONAL_CAP_EXCEEDED_BEFORE_ORDER:")) {
+            if (error instanceof FreshMarginGuardPreOrderRejection
+                || (error instanceof Error && error.message.startsWith("ENTRY_NOTIONAL_CAP_EXCEEDED_BEFORE_ORDER:"))) {
                 state.pending = null;
-                const reason = `IDLE_ENTRY_PREORDER_GROSS_LIMIT:${symbol}`;
+                const reason = error instanceof FreshMarginGuardPreOrderRejection
+                    ? `IDLE_ENTRY_PREORDER_MARGIN_GUARD_BLOCKED:${symbol}`
+                    : `IDLE_ENTRY_PREORDER_GROSS_LIMIT:${symbol}`;
                 state.lastDecision = { decisionTs: signal.features.decisionTs, symbol, route: signal.route, accepted: false, reason };
                 await this.dependencies.stateStore.save(state);
                 await lock.releaseReservation(reservation.reservationId);
