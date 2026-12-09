@@ -277,9 +277,9 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--mode", choices=("preflight", "execute", "boot", "recover-v4"), required=True)
     parser.add_argument("--plan", type=Path, required=True)
+    parser.add_argument("--expected-boot-sha")
     args = parser.parse_args()
     require(os.geteuid() == 0, "ROOT_REQUIRED")
-    plan = load_plan(args.plan)
     # Match the common production deployment lock. Boot restores only after the
     # risk and margin units publish current state, with a bounded wait.
     deadline = time.monotonic() + (150 if args.mode == "boot" else 0)
@@ -288,8 +288,14 @@ def main():
     with lock_path.open("rb") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         if args.mode == "recover-v4":
+            require(args.plan == INSTALL / "plan.json" and DIGEST.fullmatch(args.expected_boot_sha or ""),
+                    "V4_RESTORE_EXPECTED_INSTALLED_BOOT_REQUIRED")
+            trusted(args.plan)
+            require(digest(args.plan) == args.expected_boot_sha, "V4_RESTORE_EXPECTED_BOOT_DIGEST_MISMATCH")
+            plan = load_plan(args.plan)
             print(json.dumps(restore_existing_v4(plan, args.plan)), flush=True)
             return
+        plan = load_plan(args.plan)
         while True:
             try:
                 states = verify_units(plan)
