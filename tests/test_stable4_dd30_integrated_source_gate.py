@@ -20,7 +20,8 @@ MANIFEST = json.loads((
 class IntegratedStable4Dd30GuardTests(unittest.TestCase):
     def test_all_critical_sources_and_master_goal_are_verified(self):
         out = MOD.verify(ROOT)
-        self.assertEqual(out["integratedFilesVerified"], 75)
+        self.assertEqual(out["integratedFilesVerified"], 76)
+        self.assertIn("lib/pengu-p91-exit-certificate.ts", MANIFEST["sourceSha256"])
         self.assertEqual(out["v4Dd30EntryHold"], "PASS")
         self.assertEqual(out["ownerGoalApprovalCode"], "PRESERVED")
         self.assertFalse(out["productionInstalled"])
@@ -31,6 +32,12 @@ class IntegratedStable4Dd30GuardTests(unittest.TestCase):
         data = copy.deepcopy(MANIFEST)
         data["sourceSha256"]["lib/v12-v4-runner-engine.ts"] = "0" * 64
         with self.assertRaisesRegex(AssertionError, "INTEGRATED_SOURCE_SHA_MISMATCH"):
+            MOD.verify(ROOT, data)
+
+    def test_missing_p91_exit_certificate_verifier_pin_is_rejected(self):
+        data = copy.deepcopy(MANIFEST)
+        del data["sourceSha256"]["lib/pengu-p91-exit-certificate.ts"]
+        with self.assertRaisesRegex(AssertionError, "INTEGRATED_SOURCE_LIST_INCOMPLETE"):
             MOD.verify(ROOT, data)
 
     def test_wrong_dd21_or_dd30_hard_limit_claim_rejected(self):
