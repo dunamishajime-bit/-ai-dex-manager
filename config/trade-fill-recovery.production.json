@@ -6,13 +6,13 @@
   "maxQueriesPerCycle": 6,
   "pollIntervalMs": 30000,
   "hype": {
-    "sourceSha": "a8808a1f5b9295ca4bbb00d3fb16c4faefe89084",
-    "planSha256": "8d25348586e2259333ded9777ef30017f3941a170b944952e9218e849acca010",
-    "journalPath": "/var/lib/disdex/hype-h48/live/a8808a1f5b9295ca4bbb00d3fb16c4faefe89084/journal.json",
-    "stopIntentDirectory": "/var/lib/disdex/hype-h48/stop8/a8808a1f5b9295ca4bbb00d3fb16c4faefe89084"
+    "sourceSha": "6d10d5f20fa0c0f1c018d2157cea6543be016506",
+    "planSha256": "9c73ba2c407d42a69aaf8909074285e44373ccc417008a644ad935f4f4d6af5a",
+    "journalPath": "/var/lib/disdex/hype-h48/live/6d10d5f20fa0c0f1c018d2157cea6543be016506/journal.json",
+    "stopIntentDirectory": "/var/lib/disdex/hype-h48/stop8/6d10d5f20fa0c0f1c018d2157cea6543be016506"
   },
   "v4": {
-    "sourceSha": "c23a63e8e89c9869869c42de1df0a90d9261b23b",
+    "sourceSha": "feb2a1de035ec3f504049398876c28ccef6136f4",
     "executionPath": "/var/lib/disdex/v12-v4/orders.json"
   }
 }
