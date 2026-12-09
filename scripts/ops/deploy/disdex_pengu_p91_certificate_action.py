@@ -124,9 +124,11 @@ def main():
             done = True
         finally:
             if claimed:
-                bridge("finish_goal_release", run_id=run, result="success" if done else "failure")
-            subprocess.run([*ssh, shlex.join(["rm", "-f", "--", *staged])], timeout=25, check=False)
-            subprocess.run([*ssh, shlex.join(["rmdir", "--", stage])], timeout=25, check=False)
+                finished = bridge("finish_goal_release", run_id=run, outcome="success" if done else "failure", final=False)
+                require(finished.get("status") == "APPROVED", "P91_OWNER_PURPOSE_NOT_RELEASED")
+            if done or not claimed:
+                subprocess.run([*ssh, shlex.join(["rm", "-f", "--", *staged])], timeout=25, check=False)
+                subprocess.run([*ssh, shlex.join(["rmdir", "--", stage])], timeout=25, check=False)
 
 
 if __name__ == "__main__":
