@@ -227,15 +227,17 @@ def notification_predecessor(node):
     require(marker.read_text().strip() == UPGRADE_FROM, "PREDECESSOR_MARKER_CHANGED")
     consumer_release = release
     protected(OVERRIDE)
-    if OVERRIDE.read_bytes() != expected[OVERRIDE]:
+    consumer_config = OVERRIDE.read_bytes()
+    if consumer_config != expected[OVERRIDE]:
         # The previous failed upgrade deliberately kept the compatible
         # consumer. Verify that exact installed consumer, not any newer one.
         consumer_release = release.parent / RETAINED_CONSUMER
+        require(consumer_config == service_files(consumer_release, node)[OVERRIDE], "PREDECESSOR_CONFIG_CHANGED")
         protected(consumer_release, directory=True)
         consumer_marker = consumer_release / ".disdex-release-sha"
         protected(consumer_marker)
         require(consumer_marker.read_text().strip() == RETAINED_CONSUMER, "RETAINED_CONSUMER_MARKER_CHANGED")
-        expected[OVERRIDE] = service_files(consumer_release, node)[OVERRIDE]
+        expected[OVERRIDE] = consumer_config
     for path, contents in expected.items():
         protected(path)
         require(path.read_bytes() == contents and stat.S_IMODE(path.lstat().st_mode) == 0o644, "PREDECESSOR_CONFIG_CHANGED")
