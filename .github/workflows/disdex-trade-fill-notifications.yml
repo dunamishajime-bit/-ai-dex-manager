@@ -20,12 +20,12 @@ on:
       mode:
         description: Inspect production or apply the tested notification-only release
         required: true
+        type: choice
+        options: [preflight, apply]
       boot_plan_sha256:
         description: Exact SHA-256 of the installed production boot plan
         type: string
         required: true
-        type: choice
-        options: [preflight, apply]
 
 permissions:
   contents: read
