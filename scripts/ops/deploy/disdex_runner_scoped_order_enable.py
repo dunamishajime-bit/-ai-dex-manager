@@ -1448,7 +1448,8 @@ def _validate_tsx_runtime_for_release(*, release: Path, tsx: Path,
     root-owned, non-writable, marker-bound, and inside RELEASE_ROOT.
     """
     trusted_release_root(RELEASE_ROOT)
-    require(not allow_bundle_gid_normalization or release == RELEASE_ROOT / BUNDLE_SOURCE_SHA,
+    staged_sources = {RELEASE_ROOT / BUNDLE_SOURCE_SHA, RELEASE_ROOT / P91_GUARD_RUNTIME}
+    require(not allow_bundle_gid_normalization or release in staged_sources,
             "BUNDLE_READINESS_RELEASE_INVALID")
     root = RELEASE_ROOT.resolve(strict=True)
     try:

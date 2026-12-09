@@ -26,7 +26,8 @@ def verify_pengu_p91_protection(source, proof_sha):
                  "CAPACITY_P91_PROTECTION_IDENTITY_INVALID")
     release = gate.RELEASE_ROOT / source
     immutable_bytes(release / P91_PROTECTION_MODULE, release_digest=P91_PROTECTION_MODULE_SHA)
-    runner = gate._validate_tsx_runtime_for_release(release=release, tsx=release / "node_modules/.bin/tsx")
+    runner = gate._validate_tsx_runtime_for_release(
+        release=release, tsx=release / "node_modules/.bin/tsx", allow_bundle_gid_normalization=True)
     code = (
         "import { readPenguP91ExitEvidence } from './lib/pengu-p91-exit-certificate.ts';"
         "async function main(){"

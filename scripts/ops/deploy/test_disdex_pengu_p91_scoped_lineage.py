@@ -45,12 +45,13 @@ class PenguP91ScopedLineageTest(unittest.TestCase):
         self.assertIn("PENGU_DUAL_LS_V2_MAX_GROSS=1.0", command)
         with (
             patch.object(lineage, "immutable_bytes") as immutable,
-            patch.object(gate, "_validate_tsx_runtime_for_release", return_value="pinned-tsx"),
+            patch.object(gate, "_validate_tsx_runtime_for_release", return_value="pinned-tsx") as launcher,
             patch.object(lineage.subprocess, "run",
                          return_value=types.SimpleNamespace(returncode=0, stdout=b"P91_EVIDENCE_PASS\n")) as run,
         ):
             lineage.verify_pengu_p91_protection(SOURCE, PROOF)
         self.assertEqual(immutable.call_args.kwargs["release_digest"], lineage.P91_PROTECTION_MODULE_SHA)
+        self.assertIs(launcher.call_args.kwargs["allow_bundle_gid_normalization"], True)
         self.assertIn("readPenguP91ExitEvidence", run.call_args.args[0][2])
         self.assertEqual(run.call_args.args[0][3:], [SOURCE, PROOF])
         self.assertFalse(any("daemon" in arg for arg in run.call_args.args[0]))
@@ -83,7 +84,7 @@ class PenguP91ScopedLineageTest(unittest.TestCase):
     def test_unverified_certificate_fails_closed(self):
         with (
             patch.object(lineage, "immutable_bytes"),
-            patch.object(gate, "_validate_tsx_runtime_for_release", return_value="pinned-tsx"),
+            patch.object(gate, "_validate_tsx_runtime_for_release", return_value="pinned-tsx") as launcher,
             patch.object(lineage.subprocess, "run", return_value=types.SimpleNamespace(returncode=1, stdout=b"")),
         ):
             with self.assertRaisesRegex(ValueError, "CAPACITY_P91_NATIVE_PROTECTION_UNVERIFIED"):
