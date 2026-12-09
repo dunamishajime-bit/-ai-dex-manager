@@ -37,4 +37,14 @@ jobs:
         run: |
           test -z "${DISDEX_HP_APPROVER_PRIVATE_KEY_PEM:-}"
           test -z "${DISDEX_VPS_SSH_KEY:-}"
+      - name: Verify prepared IDLE finalization
+        env:
+          PYTHONPATH: scripts/ops/deploy
+        run: |
+          python3 -B -m unittest discover -s scripts/ops/deploy -p 'test_disdex_idle_prepared_finalization.py'
+          python3 -B -m unittest discover -s scripts/ops/deploy -p 'test_disdex_q102_guard_cutover.py'
+          python3 -B -m unittest discover -s scripts/ops/deploy -p 'test_disdex_aster_capacity*.py'
+          python3 -B -m unittest discover -s scripts/ops/deploy -p 'test_disdex_stable4_pinned_boot_restore.py'
+      - name: Confirm candidate CI
+        run: |
           echo "GOAL_CANDIDATE_CI=PASS"

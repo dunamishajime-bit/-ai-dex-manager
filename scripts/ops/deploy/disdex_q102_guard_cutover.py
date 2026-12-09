@@ -72,8 +72,28 @@ def validate_plan(plan):
     required = {"bootSha256", "pinsSha256", "currentPlanSha256", "childPlanSha256", "executorsSha256"}
     if scope == IDLE_SCOPE:
         required.add("idleVolumeStateSha256")
+        prepared = plan.get("preparedIdle")
+        if prepared is not None:
+            gate.require(isinstance(prepared, dict) and set(prepared) == {
+                            "runId", "snapshotSha256", "originalPlan", "permitSha256", "certificateSha256",
+                         }
+                         and prepared["runId"] == "48391983964"
+                         and gate.SHA256_RE.fullmatch(prepared["snapshotSha256"])
+                         and gate.SHA256_RE.fullmatch(prepared["permitSha256"])
+                         and isinstance(prepared["certificateSha256"], dict)
+                         and prepared["certificateSha256"].keys() == {path.name for path in IDLE_CERTS}
+                         and all(gate.SHA256_RE.fullmatch(value) for value in prepared["certificateSha256"].values())
+                         and isinstance(prepared["originalPlan"], dict)
+                         and "preparedIdle" not in prepared["originalPlan"], "IDLE_PREPARED_PLAN_INVALID")
+            original = prepared["originalPlan"]
+            validate_plan(original)
+            gate.require(original["scope"] == IDLE_SCOPE
+                         and original["childPlanSha256"] == plan["childPlanSha256"]
+                         and original["idleVolumeStateSha256"] == plan["idleVolumeStateSha256"],
+                         "IDLE_PREPARED_PLAN_SCOPE_CHANGED")
+            required.add("preparedIdle")
     gate.require(set(plan) == set(expected) | required and all(plan[k] == v for k, v in expected.items())
-                 and all(gate.SHA256_RE.fullmatch(plan[k]) for k in required - {"executorsSha256"}),
+                 and all(gate.SHA256_RE.fullmatch(plan[k]) for k in required - {"executorsSha256", "preparedIdle"}),
                  "Q102_GUARD_EXACT_PLAN_REQUIRED")
 
 
@@ -107,9 +127,9 @@ def coherent_baseline(plan):
     return current, before, target, states
 
 
-def compile_scope(plan, plan_hash, *, now, nonce_digest):
+def compile_scope(plan, plan_hash, *, now, nonce_digest, verified_baseline=None):
     """Compile the exact successor and preserve all six other boot entries."""
-    current, before, prior, states = coherent_baseline(plan)
+    current, before, prior, states = coherent_baseline(plan) if verified_baseline is None else verified_baseline
     scope, source = plan["scope"], plan["sourceSha"]
     if scope == hype.SCOPE:
         marker, artifact_hashes = hype.private_permit(v4=V4, hold=HOLD, now=now)
@@ -532,6 +552,18 @@ def main():
     boot.trusted(lock_path)
     with os.fdopen(os.open(lock_path, os.O_RDONLY | os.O_NOFOLLOW), "rb") as lock:
         acquire_deployment_lock(lock.fileno())
+        if "preparedIdle" in plan:
+            gate.require("disdex_idle_prepared_finalization.py" in manifest, "IDLE_PREPARED_EXECUTOR_NOT_PINNED")
+            import disdex_idle_prepared_finalization as staged
+            snapshot, proof = staged.preflight(plan)
+            if mode == "preflight":
+                emit("Q102_GUARD_PREFLIGHT_PASS", **proof)
+                return
+            signature("Q102_GUARD_READY_FOR_SIGNATURE")
+            result = staged.finalize(plan, plan_hash, run, snapshot,
+                                     lambda: signature("Q102_GUARD_READY_FOR_FRESH_SIGNATURE"))
+            print(json.dumps(result, sort_keys=True), flush=True)
+            return
         proof = immutable_stage_for_q102(plan, plan_hash)
         if mode == "preflight":
             emit("Q102_GUARD_PREFLIGHT_PASS", **proof)
