@@ -41,7 +41,18 @@ export HOME=/home/deploy NODE_ENV=production
 export DISDEX_ACCOUNT_LOCK_PATH=/var/lib/disdex/shared/account-order.lock
 export DISDEX_ASTER_GLOBAL_RATE_BUDGET_PATH=/var/lib/disdex/shared/aster-rate-budget.json
 cd "$release"
-runuser -u deploy --preserve-environment -- /usr/bin/node "$release/node_modules/tsx/dist/cli.mjs" "$tool" "$mode"
+# The durable staging directory is root-only. Let deploy read only the
+# reviewed helper through a private, per-invocation runtime directory.
+[[ $(id -u deploy) == 1000 && $(id -g deploy) == 1000 ]] || fail DEPLOY_IDENTITY_CHANGED
+runtime_dir=$(mktemp -d /run/disdex-v4-aave-reconcile.XXXXXXXX)
+runtime_tool="$runtime_dir/disdex-v4-aave-manual-reconcile.ts"
+trap 'rm -f -- "$runtime_tool"; rmdir -- "$runtime_dir"' EXIT
+chown root:deploy "$runtime_dir"
+chmod 0750 "$runtime_dir"
+install -o root -g deploy -m 0440 "$tool" "$runtime_tool"
+printf '%s  %s\n' "$digest" "$runtime_tool" | sha256sum --check --status || fail RUNTIME_TOOL_DIGEST
+runuser -u deploy -- test -r "$runtime_tool" || fail RUNTIME_TOOL_UNREADABLE
+runuser -u deploy --preserve-environment -- /usr/bin/node "$release/node_modules/tsx/dist/cli.mjs" "$runtime_tool" "$mode"
 [[ $(sha256sum "$boot" "$hold" "$permit") == "$baseline" &&
    $(systemctl show "$unit" -p MainPID --value) == 0 ]] || fail POST_MUTATION_SNAPSHOT
 if [[ "$mode" == resume ]]; then
