@@ -66,14 +66,13 @@ test("IDLE manual review blocks V4 entries without stopping verified flat observ
  }
 });
 
-test("only a real prepared market decision can complete a blocked peer cycle",()=>{
+test("record the completed peer guard check without accepting a market or entry result",()=>{
  const blocked={status:"blocked",reason:"V4_PEER_ATTESTATION_RETRY_REQUIRED:PEER_PENDING_OR_MANUAL_REVIEW:IDLE",orderEnabled:false};
- const prepared={kind:"READY",decision:{errors:[]}} as any;
- assert.equal(completedFlatPeerSafetyDecision(prepared,blocked),true);
- assert.equal(completedFlatPeerSafetyDecision(undefined,blocked),false);
- assert.equal(completedFlatPeerSafetyDecision({kind:"READY",decision:{errors:["feed invalid"]}} as any,blocked),false);
- assert.equal(completedFlatPeerSafetyDecision(prepared,{...blocked,orderEnabled:true}),false);
- assert.equal(completedFlatPeerSafetyDecision(prepared,{...blocked,reason:"V4_EVIDENCE_REFRESH_REQUIRED"}),false);
+ assert.equal(completedFlatPeerSafetyDecision(blocked),true);
+ assert.equal(completedFlatPeerSafetyDecision({...blocked,orderEnabled:true}),false);
+ assert.equal(completedFlatPeerSafetyDecision({...blocked,status:"observing"}),false);
+ assert.equal(completedFlatPeerSafetyDecision({...blocked,reason:"V4_MARKET_DATA_UNAVAILABLE"}),false);
+ assert.equal(completedFlatPeerSafetyDecision({...blocked,reason:"V4_EVIDENCE_REFRESH_REQUIRED"}),false);
 });
 
 test("flat V4 defers local Aster rate-budget saturation without enabling orders",()=>{

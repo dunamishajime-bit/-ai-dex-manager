@@ -149,12 +149,11 @@ export function classifyV4RecoverableSafetyFailure(
  return {status:"blocked",reason:`${ledger?"V4_SHARED_ACCOUNT_REFRESH_REQUIRED":peer?"V4_PEER_ATTESTATION_RETRY_REQUIRED":"V4_EVIDENCE_REFRESH_REQUIRED"}:${reason}`,
   eventTs,candidateCount:0,orderEnabled:false};
 }
+/** A completed ownership check can block the loop before market preparation. */
 export function completedFlatPeerSafetyDecision(
- prepared:V4PreparedDecision|undefined,
  result:Pick<V4TickResult,"status"|"reason"|"orderEnabled">,
 ):boolean{
- return prepared?.kind==="READY"&&prepared.decision.errors.length===0
-  &&result.status==="blocked"&&result.orderEnabled===false
+ return result.status==="blocked"&&result.orderEnabled===false
   &&/^V4_PEER_ATTESTATION_RETRY_REQUIRED:PEER_PENDING_OR_MANUAL_REVIEW:(?:Q102|IDLE)$/.test(result.reason);
 }
 function v4HealthPath(){
@@ -562,7 +561,7 @@ async function main(){
     const recoverable=classifyV4RecoverableSafetyFailure(error,Date.now(),durable);
     if(recoverable){
      result=recoverable;
-     tickCompleted=completedFlatPeerSafetyDecision(prepared,result);
+     tickCompleted=completedFlatPeerSafetyDecision(result);
      deferredWaitMs=60000;
     }
     else if(budget){
