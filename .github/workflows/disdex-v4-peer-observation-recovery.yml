@@ -24,8 +24,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  V4_BUDGET_CONTROL_SHA: adc25e6972c9688f203b5a5603305b8a91875027
-  V4_BUDGET_PATCH_SHA: 4f78f7b4dd5fd5f5727ede32acb3d7036debe6bf
+  V4_BUDGET_CONTROL_SHA: 0642069230549e54c3df5edc21225eeb804f3c15
+  V4_BUDGET_PATCH_SHA: f8acee284e5957d311ac134ce906cc318f56da7f
 
 jobs:
   contract:
@@ -89,7 +89,7 @@ jobs:
           V4_REPAIR_MODE: ${{ inputs.mode }}
           V4_REPAIR_CI: ${{ inputs.ci_run_id }}
           V4_REPAIR_RUNTIME_CI: '48302880204'
-          V4_PEER_OBSERVATION_PATCH_CI: '48384970554'
+          V4_PEER_OBSERVATION_PATCH_CI: '48388485597'
           GITHUB_TOKEN: ${{ github.token }}
           DISDEX_OWNER_BRIDGE: ${{ secrets.DISDEX_HP_APPROVAL_BRIDGE_SECRET }}
           DISDEX_VPS_HOST: ${{ secrets.DISDEX_VPS_SSH_HOST }}
