@@ -98,10 +98,13 @@ class MixedRunnerObservationTests(unittest.TestCase):
             self.assertEqual(result["ageMs"], 20)
             reader.assert_called_once_with(observation.LEGACY_MARGIN_DIR / "guard-live.json")
         with patch.object(observation, "read_margin_bytes", return_value=raw) as reader:
-            result = observation.observe_preorder_margin("V12_V4", env, now)
+            result = observation.observe_preorder_margin("V12_V4", env, now, v4_entry_snapshot=True)
             self.assertEqual(result["status"], "CURRENT")
             self.assertEqual(result["maximumAgeMs"], 360_000)
             reader.assert_called_once_with(observation.SHARED_MARGIN_DIR / "guard-live.json")
+        with patch.object(observation, "read_margin_bytes", return_value=raw + b"\\n") as reader:
+            self.assertEqual(observation.observe_preorder_margin("V12_V4", env, now)["status"], "GUARD_JSON_INVALID")
+            reader.assert_called_once_with(observation.LEGACY_MARGIN_DIR / "guard-live.json")
         for payload, status in [
             (raw + bytes([92, 110]), "GUARD_JSON_INVALID"),
             (json.dumps({**document, "schemaVersion": 2}).encode(), "GUARD_SCHEMA_OR_IDENTITY_MISMATCH"),

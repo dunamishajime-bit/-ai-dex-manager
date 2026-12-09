@@ -178,8 +178,8 @@ def read_margin_bytes(path):
         return stream.read(65_537)
 
 
-def observe_preorder_margin(scope, environment, now):
-    if scope == "V12_V4":
+def observe_preorder_margin(scope, environment, now, *, v4_entry_snapshot=False):
+    if v4_entry_snapshot:
         # assertV4EntrySafety reads a fixed path, independent of legacy
         # shared-runtime environment variables inherited by the process.
         path = SHARED_MARGIN_DIR / "guard-live.json"
@@ -213,7 +213,7 @@ def observe_preorder_margin(scope, environment, now):
     period = guard.get("pollIntervalMs")
     if type(period) is not int or not 0 < period <= 300_000:
         return {**result, "status": "GUARD_POLL_INTERVAL_INVALID"}
-    max_age = 360_000 if scope == "V12_V4" else period + 60_000
+    max_age = 360_000 if v4_entry_snapshot else period + 60_000
     if scope == "IDLE_PRIORITY_SHORT":
         raw_limit = environment.get(IDLE_MARGIN_AGE, "90000")
         if not raw_limit.isdigit() or not 0 < int(raw_limit) <= 360_000:
@@ -244,6 +244,10 @@ def observe_runner(scope, pin, now):
     row["preorderMargin"] = inspect_safely(
         lambda: observe_preorder_margin(scope, read_margin_environment(process["mainPid"]), now)
     )
+    if scope == "V12_V4":
+        row["entryMarginSnapshot"] = inspect_safely(
+            lambda: observe_preorder_margin(scope, {}, now, v4_entry_snapshot=True)
+        )
     try:
         tick = json.loads((HEALTH / "ticks" / f"{tick_name}.json").read_bytes())
     except FileNotFoundError:
