@@ -5,7 +5,7 @@ import { adaptProductionCandidates } from "../lib/v12-v4-production-features";
 import { applyProductionEvent, createProductionState, planProductionEntry } from "../lib/v12-v4-production-lifecycle";
 import type { V4ExecutionDocument } from "../lib/v12-v4-execution-store";
 import { reconcileV4ExternalFlatClose } from "../lib/v12-v4-venue-exit";
-import { reconcileRetiredStop } from "../scripts/ops/deploy/disdex-v4-aave-manual-reconcile";
+import { reconcileRetiredStop, waitForReconciliationLease } from "../scripts/ops/deploy/disdex-v4-aave-manual-reconcile";
 
 async function simulateExternalClose() {
     const candidate = {
@@ -70,4 +70,18 @@ test("partial, unrelated, unconfirmed or repeated exit evidence cannot settle th
     assert.throws(() => reconcileRetiredStop(doc, "entry", proof, reconcileV4ExternalFlatClose), /UNRECORDED_STOP_TERMINATION/);
     const settled = reconcileRetiredStop(doc, "stop", proof, reconcileV4ExternalFlatClose);
     assert.throws(() => reconcileRetiredStop(settled, "stop", proof, reconcileV4ExternalFlatClose), /OWNER_AMBIGUOUS/);
+});
+
+test("the exclusive account lock is retried only within a bounded wait", async () => {
+    const lease = { id: "exclusive-owner" };
+    let attempts = 0;
+    const delays: number[] = [];
+    const pause = async (ms: number) => { delays.push(ms); };
+    assert.equal(await waitForReconciliationLease(async () => (++attempts === 3 ? lease : null), pause), lease);
+    assert.deepEqual(delays, [1_200, 1_200]);
+    attempts = 0;
+    delays.length = 0;
+    assert.equal(await waitForReconciliationLease(async () => { attempts++; return null; }, pause), null);
+    assert.equal(attempts, 30);
+    assert.equal(delays.reduce((a, b) => a + b, 0), 34_800);
 });
