@@ -1,4 +1,5 @@
 import {loadP91PublicObservation} from "../lib/stable4-p91-public-observation-feed";
+import { readPenguP91ExitEvidence } from "../lib/pengu-p91-exit-certificate";
 import {createResilientPublicGet} from "../lib/stable4-public-get-resilience";
 import {readP91Observation} from "../lib/stable4-observation-snapshot";
 import { AsterResidentStopGateway } from "../lib/venue-resident-stop";
@@ -134,6 +135,10 @@ async function main() {
     const getP91Bars = adoptedP91Selected ? createResilientPublicGet() : undefined;
     const runner = new PenguDualLsV2PortfolioRunner({
         adoptedP91Selected,
+        readP91ExitEvidence: runtime.mode === "LIVE" && adoptedP91Selected ? () => readPenguP91ExitEvidence(bridgeSha) : undefined,
+        cancelP91EntryRemainder: runtime.mode === "LIVE" ? async clientOrderId => {
+            await client.cancelOrder("PENGUUSDT", clientOrderId);
+        } : undefined,
         researchP91Input: getP91Bars ? (at) => loadP91PublicObservation(at, getP91Bars) : process.env.DISDEX_STABLE4_RESEARCH_OBSERVATION_PATH&&process.env.DISDEX_RELEASE_SHA?
             (at)=>readP91Observation(process.env.DISDEX_STABLE4_RESEARCH_OBSERVATION_PATH!,process.env.DISDEX_RELEASE_SHA!,at):undefined,
         marketData,

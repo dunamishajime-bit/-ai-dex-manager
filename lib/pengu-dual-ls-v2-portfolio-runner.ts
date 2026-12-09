@@ -1,5 +1,6 @@
 import {observeP91,type P91Input} from "./stable4-research-decision-observation";
 import { P91_POLICY, selectAdoptedP91Candidate, validatePrefetchedP91 } from "./pengu-adopted-p91";
+import { isVerifiedPenguP91ExitEvidence, type VerifiedPenguP91ExitEvidence } from "./pengu-p91-exit-certificate";
 import { appendStopIntent, reconcileStopLedger, retireStopLedger } from "./resident-stop-ledger";
 import { createHash, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -116,6 +117,8 @@ export interface PenguDualLsV2PortfolioRunnerDependencies {
     /** Optional evidence feed; never used for order-side or size selection. */
     researchP91Input?:(asof:number)=>Promise<P91Input|undefined>;
     adoptedP91Selected?: boolean;
+    cancelP91EntryRemainder?:(clientOrderId:string)=>Promise<void>;
+    readP91ExitEvidence?:()=>Promise<VerifiedPenguP91ExitEvidence|undefined>;
     marketData: {
         load(force?: boolean): Promise<PenguDualLsV2History>;
         loadFiveMinuteSince?(startTs: number, endTs?: number): Promise<import("@/lib/disdex-exit-overlay-contract").ConfirmedFiveMinuteBar[]>;
@@ -165,6 +168,17 @@ export function buildPenguV8StrictGrossContract(requestedGross: number, equity: 
     // existing 5x-cross margin gate validates collateral before submission.
     void available;
     return { requestedGross: requested, intentGross: requested, intentNotionalUsd: requested * safeEquity };
+}
+
+export function buildPenguP91StrictGrossContract(requested: number, equity: number) {
+    if (requested !== .50 && requested !== .75) throw new Error("P91_GROSS_INVALID");
+    const safeEquity = Number.isFinite(equity) ? Math.max(0, equity) : 0;
+    return { requestedGross: requested, intentGross: requested, intentNotionalUsd: requested * safeEquity };
+}
+
+export function isPenguP91EntryAllocation(gross: number, requested: number, maximumGross: number) {
+    return (requested === .50 || requested === .75) && Number.isFinite(gross) && Number.isFinite(maximumGross)
+        && Math.abs(gross - requested) <= 1e-9 && maximumGross + 1e-9 >= requested;
 }
 
 export function isPenguFixedEntryAllocation(gross: number, maximumGross: number) {
@@ -396,7 +410,7 @@ export class PenguDualLsV2PortfolioRunner {
     private readonly log: PenguDualLsV2RunnerLogger;
     private readonly now: () => number;
 
-    private observeResearchP91(base: PenguDualLsV2Signal, hasPosition: boolean, prefetched: P91Input | undefined): PenguDualLsV2Signal {
+    private async observeResearchP91(base: PenguDualLsV2Signal, hasPosition: boolean, prefetched: P91Input | undefined): Promise<PenguDualLsV2Signal> {
         if (hasPosition) return base;
         const selected = this.dependencies.adoptedP91Selected === true;
         if (!selected && !this.dependencies.researchP91Input) return base;
@@ -404,8 +418,13 @@ export class PenguDualLsV2PortfolioRunner {
         const input = validatePrefetchedP91(prefetched, now);
         const asof = input?.asof ?? now;
         const observed={...base,diagnostics:{...base.diagnostics,researchP91:observeP91(input,asof)}};
-        return selected ? selectAdoptedP91Candidate(observed,input,asof,hasPosition,
-            this.dependencies.config.mode==="SHADOW"?"SHADOW":"LIVE") : observed;
+        if (!selected) return observed;
+        const mode = this.dependencies.config.mode === "SHADOW" ? "SHADOW" : "LIVE";
+        const initial = selectAdoptedP91Candidate(observed, input, asof, hasPosition, mode);
+        if (initial.reason !== "P91_EXACT_SOURCE_EXIT_CERT_REQUIRED") return initial;
+        const proof = await this.dependencies.readP91ExitEvidence?.().catch(() => undefined);
+        if (validatePrefetchedP91(input, this.now()) !== input) return initial;
+        return selectAdoptedP91Candidate(observed, input, asof, hasPosition, mode, proof, this.now());
     }
     constructor(private readonly dependencies: PenguDualLsV2PortfolioRunnerDependencies) {
         this.log = dependencies.logger || defaultLogger();
@@ -552,10 +571,53 @@ export class PenguDualLsV2PortfolioRunner {
         return { status: "manual-review", message, idempotencyKey };
     }
 
+    private async finishP91WorkingPartial(state: PenguDualLsV2RunnerState, pending: PenguDualLsV2PendingOrder, result: DirectTradeResult) {
+        const d = this.dependencies;
+        if (d.config.mode !== "LIVE" || !d.config.residentStopRequired || !d.residentStopGateway
+            || state.pending?.clientOrderId !== pending.clientOrderId || pending.phase !== "submitted"
+            || result.reduceOnly !== false || !Number.isFinite(result.submittedQuantity) || Math.abs(result.submittedQuantity - pending.quantity) > 1e-8
+            || result.executedQuantity <= 0 || result.executedQuantity >= pending.quantity) {
+            return this.manualReview(state, "P91_PARTIAL_ENTRY_EVIDENCE_INVALID", pending.idempotencyKey);
+        }
+        try {
+            const openOrders = await d.executor.getOpenOrders();
+            const matching = openOrders.filter(order => order.clientOrderId === pending.clientOrderId);
+            if (matching.length > 0) {
+                const [order] = matching;
+                if (matching.length !== 1 || !d.cancelP91EntryRemainder
+                    || order.symbol !== SYMBOL || order.side !== "SELL" || order.reduceOnly !== false
+                    || order.type !== "MARKET" || order.status !== "PARTIALLY_FILLED"
+                    || !Number.isFinite(order.quantity) || Math.abs(order.quantity - pending.quantity) > 1e-8
+                    || !Number.isFinite(order.executedQuantity) || order.executedQuantity < result.executedQuantity
+                    || order.executedQuantity >= pending.quantity) {
+                    return this.manualReview(state, "P91_PARTIAL_ENTRY_REMAINDER_NOT_PROVEN", pending.idempotencyKey);
+                }
+                // A lost cancel response does not establish status. Always
+                // reconcile by the same durable client ID; never send a new entry.
+                try { await d.cancelP91EntryRemainder(pending.clientOrderId); } catch { /* signed read-back below */ }
+            }
+            const settled = await d.executor.reconcileOrder(SYMBOL, pending.clientOrderId);
+            if (settled.executionUnknown || !resultMatchesPending(settled, pending) || settled.reduceOnly !== false
+                || settled.executedQuantity < result.executedQuantity
+                || !["FILLED", "CANCELED", "EXPIRED"].includes(settled.status)) {
+                return this.manualReview(state, "P91_PARTIAL_ENTRY_TERMINAL_READBACK_UNVERIFIED", pending.idempotencyKey);
+            }
+            return this.applyResult(state, pending, settled);
+        } catch {
+            return this.manualReview(state, "P91_PARTIAL_ENTRY_TERMINAL_READBACK_FAILED", pending.idempotencyKey);
+        }
+    }
+
     private async applyResult(state: PenguDualLsV2RunnerState, pending: PenguDualLsV2PendingOrder, result: DirectTradeResult): Promise<PenguDualLsV2TickResult> {
         if (!resultMatchesPending(result, pending)) return this.manualReview(state, "PENGU_DUAL_LS_EXECUTION_RESULT_IDENTITY_MISMATCH", pending.idempotencyKey);
         if (result.status === "UNKNOWN" || result.executionUnknown) {
             return this.manualReview(state, result.error || "PENGU Dual LS order status is UNKNOWN; blind retry is forbidden.", pending.idempotencyKey);
+        }
+        if (!isValidP91PendingClock(pending)) {
+            return this.manualReview(state, "P91_PENDING_ENTRY_CLOCK_INVALID", pending.idempotencyKey);
+        }
+        if (pending.p91EntryTs !== undefined && result.status === "PARTIALLY_FILLED") {
+            return this.finishP91WorkingPartial(state, pending, result);
         }
         const p91TerminalPartial = pending.p91EntryTs !== undefined && !pending.reduceOnly
             && result.reduceOnly === false && (result.status === "EXPIRED" || result.status === "CANCELED")
@@ -564,10 +626,6 @@ export class PenguDualLsV2PortfolioRunner {
         if (!filled(result) && !p91TerminalPartial) return this.manualReview(state, `PENGU Dual LS order ended with ${result.status}; no blind retry is allowed.`, pending.idempotencyKey);
         if (!(result.averagePrice > 0) || !Number.isFinite(result.averagePrice)) {
             return this.manualReview(state, "PENGU_DUAL_LS_EXECUTION_PRICE_INVALID", pending.idempotencyKey);
-        }
-
-        if (!isValidP91PendingClock(pending)) {
-            return this.manualReview(state, "P91_PENDING_ENTRY_CLOCK_INVALID", pending.idempotencyKey);
         }
 
         let positions: DirectPosition[];
@@ -843,6 +901,7 @@ export class PenguDualLsV2PortfolioRunner {
                 return this.manualReview(state, "P91_PENDING_ENTRY_CLOCK_INVALID", pending.idempotencyKey);
             }
             if (pending.p91EntryTs !== undefined) {
+                const proof = await this.dependencies.readP91ExitEvidence?.().catch(() => undefined);
                 const submitAt = this.now();
                 if (submitAt < pending.p91EntryTs ||
                     submitAt - pending.p91EntryTs > this.dependencies.config.maximumEntryDelayMs ||
@@ -855,6 +914,12 @@ export class PenguDualLsV2PortfolioRunner {
                     state.pending = undefined;
                     await this.dependencies.stateStore.save(state);
                     return { status: "held", message: "P91_PENDING_ENTRY_CLOCK_EXPIRED", idempotencyKey: pending.idempotencyKey };
+                }
+                if (!isVerifiedPenguP91ExitEvidence(proof, submitAt)) {
+                    if (pending.phase !== "planned") return this.manualReview(state, "P91_EXACT_SOURCE_EXIT_CERT_REQUIRED", pending.idempotencyKey);
+                    state.pending = undefined;
+                    await this.dependencies.stateStore.save(state);
+                    return { status: "held", message: "P91_EXACT_SOURCE_EXIT_CERT_REQUIRED", idempotencyKey: pending.idempotencyKey };
                 }
             }
             pending.quantity = normalized.quantity;
@@ -948,7 +1013,7 @@ export class PenguDualLsV2PortfolioRunner {
             if (state.pending) return await this.reconcilePending(state);
             const history = preloadedHistory ?? await this.dependencies.marketData.load();
             if (this.dependencies.config.mode === "SHADOW") {
-                const signal = this.observeResearchP91(buildPenguDualLsV2Signal(history, state.position, this.now(), state.cooldownUntilTs, { recoveryV8Enabled: this.dependencies.config.recoveryV8Enabled === true, v64DynamicLongEnabled: this.dependencies.config.v64DynamicLongEnabled === true }),Boolean(state.position), preloadedP91);
+                const signal = await this.observeResearchP91(buildPenguDualLsV2Signal(history, state.position, this.now(), state.cooldownUntilTs, { recoveryV8Enabled: this.dependencies.config.recoveryV8Enabled === true, v64DynamicLongEnabled: this.dependencies.config.v64DynamicLongEnabled === true }),Boolean(state.position), preloadedP91);
                 state.lastSignalReferenceTs = signal.referenceTs;
                 state.latestSignal = signal;
                 await this.dependencies.stateStore.save(state);
@@ -1077,7 +1142,7 @@ export class PenguDualLsV2PortfolioRunner {
                 await this.dependencies.stateStore.save(state);
             }
 
-            const baseSignal = this.observeResearchP91(buildPenguDualLsV2Signal(history, state.position, this.now(), state.cooldownUntilTs, { recoveryV8Enabled: this.dependencies.config.recoveryV8Enabled === true, v64DynamicLongEnabled: this.dependencies.config.v64DynamicLongEnabled === true }),Boolean(state.position), preloadedP91);
+            const baseSignal = await this.observeResearchP91(buildPenguDualLsV2Signal(history, state.position, this.now(), state.cooldownUntilTs, { recoveryV8Enabled: this.dependencies.config.recoveryV8Enabled === true, v64DynamicLongEnabled: this.dependencies.config.v64DynamicLongEnabled === true }),Boolean(state.position), preloadedP91);
             const timedSignal: PenguDualLsV2Signal = timedStopAction && state.position && !baseSignal.exit
                 ? {
                     ...baseSignal,
@@ -1112,6 +1177,8 @@ export class PenguDualLsV2PortfolioRunner {
             state.latestSignal = signal;
             if (state.position && signal.updatedPosition) state.position = signal.updatedPosition;
             const reduceOnly = Boolean(signal.exit && state.position && actual);
+            const p91Entry = !reduceOnly && this.dependencies.adoptedP91Selected === true
+                && signal.side === -1 && signal.entryVersion === "SHORT_V20";
             const side: AsterOrderSide | undefined = reduceOnly
                 ? (state.position!.side > 0 ? "SELL" : "BUY")
                 : signal.side > 0 ? "BUY" : signal.side < 0 ? "SELL" : undefined;
@@ -1253,7 +1320,8 @@ export class PenguDualLsV2PortfolioRunner {
                     if (!(workingEquity > 0)) throw new Error("PENGU_DUAL_LS_STRICT_EQUITY_INVALID_AFTER_MTM");
                     const reserve = workingEquity * this.dependencies.config.cashReservePct / 100;
                     available = Math.max(0, Math.min(workingAccount.availableBalance, workingEquity - reserve));
-                    const grossContract = buildPenguV8StrictGrossContract(signal.targetGross, workingEquity, available);
+                    const grossContract = p91Entry ? buildPenguP91StrictGrossContract(signal.targetGross, workingEquity)
+                        : buildPenguV8StrictGrossContract(signal.targetGross, workingEquity, available);
                     requestedGross = grossContract.requestedGross;
                     targetGross = grossContract.intentGross;
                     targetNotional = grossContract.intentNotionalUsd;
@@ -1404,11 +1472,15 @@ export class PenguDualLsV2PortfolioRunner {
                         }
                     }
                     requestedGross = accepted.requestedGross ?? requestedGross;
-                    if (!isPenguFixedEntryAllocation(accepted.gross, this.dependencies.config.maximumGross)) {
+                    const exactAllocation = p91Entry
+                        ? isPenguP91EntryAllocation(accepted.gross, signal.targetGross, this.dependencies.config.maximumGross)
+                        : isPenguFixedEntryAllocation(accepted.gross, this.dependencies.config.maximumGross);
+                    if (!exactAllocation) {
                         await this.dependencies.stateStore.save(state);
-                        return { status: "held", message: "PENGU_FIXED1_NO_LOT_SHRINK: full1.0 allocation is unavailable.", signal };
+                        return { status: "held", message: p91Entry ? "P91_SOURCE_GROSS_ALLOCATION_UNAVAILABLE"
+                            : "PENGU_FIXED1_NO_LOT_SHRINK: full1.0 allocation is unavailable.", signal };
                     }
-                    targetGross = PENGU_DUAL_LS_V2.fixedEntryGross;
+                    targetGross = p91Entry ? signal.targetGross : PENGU_DUAL_LS_V2.fixedEntryGross;
                     targetNotional = targetGross * workingEquity;
                     break;
                 }
@@ -1449,8 +1521,7 @@ export class PenguDualLsV2PortfolioRunner {
                 reason: reduceOnly ? signal.reason : `${signal.reason} requestedGross=${requestedGross.toFixed(4)} allocatedGross=${targetGross.toFixed(4)} portfolioRemaining=${Math.max(0, this.dependencies.config.portfolioGrossCap - normalizedPositionGross(workingPositions, workingEquity, SYMBOL)).toFixed(4)}`,
                 exitReason: reduceOnly ? signal.exit?.reason : undefined,
                 referenceTs: signal.referenceTs,
-                p91EntryTs: !reduceOnly && this.dependencies.adoptedP91Selected && signal.side === -1
-                    && signal.entryVersion === "SHORT_V20" ? signal.entryTs : undefined,
+                p91EntryTs: p91Entry ? signal.entryTs : undefined,
                 targetGross,
                 requestedGross: reduceOnly ? undefined : requestedGross,
                 createdAt: this.now(),
