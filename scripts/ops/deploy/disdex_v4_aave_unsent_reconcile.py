@@ -89,6 +89,13 @@ def validate_plan(raw, stage):
                      "V4_AAVE_EXECUTOR_CHANGED")
     return plan
 
+def bound_budget_source(properties):
+    overlay = RELEASE / "deploy/v4-staged-overlay/files/lib/disdex-aster-global-rate-budget.ts.src"
+    target = RELEASE / "lib/disdex-aster-global-rate-budget.ts"
+    matches = [part for part in properties.split() if part.split(":")[1:2] == [target.as_posix()]]
+    return len(matches) == 1 and matches[0] in (f"{overlay.as_posix()}:{target.as_posix()}", f"{overlay.as_posix()}:{target.as_posix()}:rbind")
+
+
 def validate_incident(plan, *, reconciled=False):
     cfg = boot.load_plan(BOOT_PATH)
     gate.require(gate.sha256(immutable_bytes(BOOT_PATH, 0o444)) == plan["bootSha256"]
@@ -115,9 +122,8 @@ def validate_incident(plan, *, reconciled=False):
                  and fatal["error"] == "V4_BUDGET_PROXY_PRIORITY_INVALID",
                  "V4_AAVE_PRESUBMIT_REJECTION_REQUIRED")
     overlay = RELEASE / "deploy/v4-staged-overlay/files/lib/disdex-aster-global-rate-budget.ts.src"
-    target = RELEASE / "lib/disdex-aster-global-rate-budget.ts"
-    mounts = gate._service_property(UNIT, "BindReadOnlyPaths").split()
-    gate.require(f"{overlay}:{target}" in mounts, "V4_AAVE_BOUND_BUDGET_SOURCE_CHANGED")
+    gate.require(bound_budget_source(gate._service_property(UNIT, "BindReadOnlyPaths")),
+                 "V4_AAVE_BOUND_BUDGET_SOURCE_CHANGED")
     immutable_bytes(overlay, mode=0o444, release_digest=plan["budgetOverlaySha256"])
     return cfg, states
 
