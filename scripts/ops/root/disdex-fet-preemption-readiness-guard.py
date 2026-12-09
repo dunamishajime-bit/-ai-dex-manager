@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Read-only FET preemption configuration guard. Never changes orders or risk gates."""
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -125,6 +126,73 @@ def v52_live_pinned(manifest_path=Path('/etc/disdex/runner-pins.json')):
         return False, 'FET_PREEMPTION_V52_AUDIT_SOURCE_UNAVAILABLE'
 
 
+BOOT_PLAN = Path("/var/lib/disdex/unified-deploy/stable4-pinned-boot-restore/plan.json")
+PERMIT_ROOT = Path("/etc/disdex/runner-order-enable")
+HOLD_PATH = Path("/var/lib/disdex/shared/kill-switch.json")
+
+
+def trusted_authority_bytes(path, *, hold=False):
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as handle:
+        meta = os.fstat(handle.fileno())
+        trusted = (meta.st_uid in (0, 1000) and stat.S_IMODE(meta.st_mode) == 0o600
+                   if hold else meta.st_uid == meta.st_gid == 0 and stat.S_IMODE(meta.st_mode) == 0o444)
+        if not stat.S_ISREG(meta.st_mode) or not trusted or path.resolve() != path or not 0 < meta.st_size <= 256000:
+            raise ValueError("untrusted-authority-file")
+        raw = handle.read(meta.st_size + 1)
+        end = path.lstat()
+        if ((meta.st_dev, meta.st_ino, meta.st_size, meta.st_mtime_ns)
+                != (end.st_dev, end.st_ino, end.st_size, end.st_mtime_ns) or len(raw) != meta.st_size):
+            raise ValueError("changed-authority-file")
+        return raw
+
+
+def v52_order_authority_is_current(row, now):
+    """An observational tick never grants or revokes a Runner's scoped permit."""
+    sha = row.get("sourceSha")
+    if not isinstance(sha, str) or not re.fullmatch(r"[0-9a-f]{40}", sha):
+        return False
+    plan = json.loads(trusted_authority_bytes(BOOT_PLAN))
+    pins = [r for r in plan["runners"] if r["scope"] == "V52"]
+    if plan.get("schema") != "disdex-pinned-boot-restore/v1" or len(pins) != 1:
+        return False
+    pin = pins[0]
+    if pin.get("sha") != sha or pin.get("unit") != row.get("serviceUnit"):
+        return False
+    files = dict(pin["artifacts"])
+
+    def read_pinned(path):
+        raw = trusted_authority_bytes(path)
+        if hashlib.sha256(raw).hexdigest() != files.get(path.as_posix()):
+            raise ValueError("authority-digest-mismatch")
+        return json.loads(raw)
+
+    hold_raw = trusted_authority_bytes(HOLD_PATH, hold=True)
+    hold = json.loads(hold_raw)
+    hold_digest = hashlib.sha256(hold_raw).hexdigest()
+    if (hold.get("active") is not True or hold.get("action") != "HOLD_PROTECTED"
+            or hold.get("scope") != "GLOBAL" or hold_digest != plan.get("holdSha256")):
+        return False
+    permit = read_pinned(PERMIT_ROOT / "V52" / (sha + ".order-enable.json"))
+    bundle = permit.get("bundleActivationPlanSha256")
+    if (permit.get("schema") != "disdex-runner-scoped-order-permit/v2" or permit.get("approvedSha") != sha
+            or permit.get("runner") != "V52" or permit.get("scope") != "V52"
+            or permit.get("operation") != "V52_SCOPED_ORDER_ENABLE"
+            or permit.get("killSwitchSha256") != hold_digest or permit.get("ordersEnabled") is not True
+            or type(permit.get("expiresAt")) is not int or permit["expiresAt"] <= now
+            or not isinstance(bundle, str) or not re.fullmatch(r"[0-9a-f]{64}", bundle)):
+        return False
+    activation = read_pinned(PERMIT_ROOT / "bundles" / (bundle + ".active.json"))
+    required = {"runner": "V52", "sourceSha": sha, "planSha256": permit["planSha256"]}
+    return (activation.get("schema") == "disdex-runner-bundle-activation/v1"
+            and activation.get("scope") == "STABLE4_SCOPED_RUNNERS"
+            and activation.get("active") is True and activation.get("executionPlanSha256") == bundle
+            and activation.get("killSwitchSha256") == hold_digest
+            and activation.get("approvalId") == permit.get("approvalId")
+            and type(activation.get("expiresAt")) is int and now < activation["expiresAt"] <= permit["expiresAt"]
+            and [item for item in activation["runners"] if item.get("runner") == "V52"] == [required]
+            and trusted_authority_bytes(HOLD_PATH, hold=True) == hold_raw)
+
+
 def observe_v52_for_audit(path=Path("/var/lib/disdex/runner-health/private/mixed-runtime-observation.json")):
     """Audit process health independently from eligibility to preempt."""
     try:
@@ -143,7 +211,11 @@ def observe_v52_for_audit(path=Path("/var/lib/disdex/runner-health/private/mixed
             return process or "EVIDENCE_UNAVAILABLE", "FET_PREEMPTION_V52_PROCESS_UNVERIFIED"
         if row.get("status") != "CURRENT":
             return "CURRENT", "FET_PREEMPTION_V52_DECISION_UNVERIFIED"
-        if row.get("runnerReportsNewOrdersAllowed") is not True:
+        try:
+            permit_current = v52_order_authority_is_current(row, now)
+        except (OSError, ValueError, TypeError, KeyError):
+            permit_current = False
+        if not permit_current:
             return "CURRENT", "FET_PREEMPTION_V52_ENTRY_AUTHORITY_UNCONFIRMED"
         if row.get("preorderMargin", {}).get("status") != "CURRENT":
             return "CURRENT", "FET_PREEMPTION_V52_MARGIN_EVIDENCE_UNAVAILABLE"

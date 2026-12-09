@@ -8,6 +8,7 @@ on:
       - 'scripts/ops/root/disdex-seven-runner-readonly-audit.py'
       - 'scripts/ops/root/disdex-v4-resident-stop-crosscheck.py'
       - 'scripts/ops/root/disdex-fet-preemption-readiness-guard.py'
+      - 'tests/test_fet_preemption_v52_pin_20261028.py'
   workflow_dispatch:
     inputs:
       mode:
@@ -34,6 +35,7 @@ jobs:
           python3 -B scripts/ops/root/disdex-seven-runner-readonly-audit.py --self-test
           python3 -B -m unittest discover -s tests -p 'test_v4_dynamic_resident_stop_and_margin_script.py'
           python3 -B -m unittest discover -s tests -p 'test_v52_runner_pin_heartbeat_contract.py'
+          python3 -B -m unittest discover -s tests -p 'test_fet_preemption_v52_pin_20261028.py'
   deploy:
     needs: verify
     if: >-
