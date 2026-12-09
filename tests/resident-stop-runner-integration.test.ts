@@ -136,3 +136,33 @@ test("P91 resident BUY stop is reconciled once after a restart", async()=>{
  assert.equal(await restarted.reconcileOrdinaryStopFill(state),undefined);
  assert.equal(JSON.stringify(f.saved.riskOverlay),after);
 });
+
+test("P91 terminal partially-filled entry protects only the exchange-confirmed short after remainder expiry", async()=>{
+ const f=fixture('PENGU');const h=3_600_000, referenceTs=10*h, at=referenceTs+h+300_000;
+ const pending={...f.pending,side:'SELL',referenceTs,entryVersion:'SHORT_V20',p91EntryTs:at,targetGross:.75,shortV20Seed:{requestedGross:.75,entryAtr24Ratio:.02,btcEma168Distance:0,btcReturn24h:0}};
+ f.state.pending=pending;
+ f.runner.dependencies.executor.getPositions=async()=>[{symbol:'PENGUUSDT',quantity:1,entryPrice:11,positionSide:'SHORT',updatedAt:at}];
+ f.runner.dependencies.executor.getOpenOrders=async()=>[];
+ const result=await f.runner.applyResult(f.state,pending,{...f.entryFill,side:'SELL',status:'EXPIRED',submittedQuantity:2,executedQuantity:1,reconciled:true,reduceOnly:false});
+ assert.equal(result.status,'completed');
+ assert.equal(f.saved.position.entryTs,at);
+ assert.equal(f.saved.position.residentStop.side,'BUY');
+ assert.equal(f.saved.position.residentStop.quantity,1);
+ assert.equal(f.saved.position.gross,.375);
+ assert.equal(f.saved.pending,undefined);
+});
+
+test("P91 refuses to finalize a partial with a working remainder or a mismatched signed short", async()=>{
+ for (const remainderOpen of [true,false]) {
+  const f=fixture('PENGU');const h=3_600_000, referenceTs=10*h, at=referenceTs+h+300_000;
+  const pending={...f.pending,side:'SELL',referenceTs,entryVersion:'SHORT_V20',p91EntryTs:at,targetGross:.75};
+  f.state.pending=pending;
+  f.runner.dependencies.executor.getPositions=async()=>[{symbol:'PENGUUSDT',quantity:remainderOpen?1:1.01,entryPrice:11,positionSide:'SHORT',updatedAt:at}];
+  f.runner.dependencies.executor.getOpenOrders=async()=>remainderOpen?[{clientOrderId:pending.clientOrderId}]:[];
+  const result=await f.runner.applyResult(f.state,pending,{...f.entryFill,side:'SELL',status:'CANCELED',submittedQuantity:2,executedQuantity:1,reconciled:true,reduceOnly:false});
+  assert.equal(result.status,'manual-review');
+  assert.match(result.message,remainderOpen?/P91_PARTIAL_ENTRY_REMAINDER_OPEN/:/ENTRY_FILL_POSITION_MISMATCH/);
+  assert.equal(f.placed,0);
+  assert.equal(f.saved.pending.phase,'manual_review');
+ }
+});

@@ -557,7 +557,11 @@ export class PenguDualLsV2PortfolioRunner {
         if (result.status === "UNKNOWN" || result.executionUnknown) {
             return this.manualReview(state, result.error || "PENGU Dual LS order status is UNKNOWN; blind retry is forbidden.", pending.idempotencyKey);
         }
-        if (!filled(result)) return this.manualReview(state, `PENGU Dual LS order ended with ${result.status}; no blind retry is allowed.`, pending.idempotencyKey);
+        const p91TerminalPartial = pending.p91EntryTs !== undefined && !pending.reduceOnly
+            && result.reduceOnly === false && (result.status === "EXPIRED" || result.status === "CANCELED")
+            && Math.abs(result.submittedQuantity - pending.quantity) <= 1e-8
+            && result.executedQuantity > 0 && result.executedQuantity < pending.quantity;
+        if (!filled(result) && !p91TerminalPartial) return this.manualReview(state, `PENGU Dual LS order ended with ${result.status}; no blind retry is allowed.`, pending.idempotencyKey);
         if (!(result.averagePrice > 0) || !Number.isFinite(result.averagePrice)) {
             return this.manualReview(state, "PENGU_DUAL_LS_EXECUTION_PRICE_INVALID", pending.idempotencyKey);
         }
@@ -569,6 +573,12 @@ export class PenguDualLsV2PortfolioRunner {
         let positions: DirectPosition[];
         try {
             positions = await this.dependencies.executor.getPositions();
+            if (p91TerminalPartial) {
+                const openOrders = await this.dependencies.executor.getOpenOrders();
+                if (openOrders.some(order => order.clientOrderId === pending.clientOrderId)) {
+                    return this.manualReview(state, "P91_PARTIAL_ENTRY_REMAINDER_OPEN", pending.idempotencyKey);
+                }
+            }
         } catch (error) {
             return this.manualReview(state, `PENGU_DUAL_LS_POST_FILL_RECONCILIATION_FAILED:${error instanceof Error ? error.message : String(error)}`, pending.idempotencyKey);
         }
@@ -619,7 +629,7 @@ export class PenguDualLsV2PortfolioRunner {
             }
         } else if (!actual
             || positionSide(actual) !== (pending.side === "BUY" ? 1 : -1)
-            || Math.abs(Math.abs(actual.quantity) - result.executedQuantity) > Math.max(1e-8, result.executedQuantity * 0.02)) {
+            || Math.abs(Math.abs(actual.quantity) - result.executedQuantity) > (p91TerminalPartial ? 1e-8 : Math.max(1e-8, result.executedQuantity * 0.02))) {
             return this.manualReview(state, "PENGU_DUAL_LS_ENTRY_FILL_POSITION_MISMATCH", pending.idempotencyKey);
         }
         if (pending.reduceOnly) {
@@ -629,12 +639,13 @@ export class PenguDualLsV2PortfolioRunner {
             const entryPrice = actual!.entryPrice > 0 ? actual!.entryPrice : result.averagePrice;
             const isRecoveryV8 = pending.entryVersion === "RECOVERY_V8";
             const entryTs = pending.p91EntryTs ?? pending.referenceTs + 3_600_000;
+            const filledGross = p91TerminalPartial ? pending.targetGross * result.executedQuantity / pending.quantity : pending.targetGross;
             state.position = {
                 side: pending.side === "BUY" ? 1 : -1,
                 entryTs,
                 entryPrice,
                 quantity: Math.abs(actual!.quantity),
-                gross: pending.targetGross,
+                gross: filledGross,
                 highWaterMark: entryPrice,
                 lowWaterMark: entryPrice,
                 entryVersion: pending.entryVersion || "LEGACY_V2",
@@ -667,7 +678,7 @@ export class PenguDualLsV2PortfolioRunner {
                     entryFillObservedAt: result.updatedAt && Number.isFinite(result.updatedAt) ? result.updatedAt : this.now(),
                     entryFillPrice: entryPrice,
                     entryFillQuantity: Math.abs(actual!.quantity),
-                    entryTargetGross: pending.targetGross,
+                    entryTargetGross: filledGross,
                 });
             }
         }
