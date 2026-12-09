@@ -1,0 +1,93 @@
+name: DisDex pending V4 owner runtime observation
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/disdex-pending-owner-runtime-attestation.yml'
+      - 'scripts/ops/deploy/disdex_pending_owner_runtime_install.sh'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Inspect or update the single compiled pending observer module
+        type: choice
+        options: [preflight, apply]
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.event_name == 'workflow_dispatch' && 'disdex-unified-production' || format('pending-owner-runtime-{0}', github.ref) }}
+  cancel-in-progress: false
+
+env:
+  PATCH: e59624fd412d31264d2c523e76415aa7c0976da0
+
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.PATCH }}
+          path: owner-patch
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: bash -n scripts/ops/deploy/disdex_pending_owner_runtime_install.sh
+      - name: Test pinned identity, signed venue ownership and type-check
+        working-directory: owner-patch
+        run: |
+          set -Eeuo pipefail
+          [[ "$(git rev-parse HEAD)" == "$PATCH" ]]
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx tsx --test tests/pending-owner-metadata.test.ts tests/pending-owned-venue.test.ts tests/pending-exposure-readonly-reconcile.test.ts
+          npx tsc --noEmit --incremental false
+  apply:
+    needs: contract
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'dunamishajime-bit/-ai-dex-manager' &&
+      github.ref == 'refs/heads/master' && github.actor == 'dunamishajime-bit'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    environment: disdex-production
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.PATCH }}
+          path: owner-patch
+          persist-credentials: false
+      - name: Install only the approved pending runtime ownership reader
+        env:
+          MODE: ${{ inputs.mode }}
+          HOST: ${{ secrets.DISDEX_VPS_SSH_HOST }}
+          KEY: ${{ secrets.DISDEX_VPS_ROOT_PRIVATE_KEY }}
+          HOST_KEYS: ${{ secrets.DISDEX_VPS_KNOWN_HOSTS }}
+          PORT: ${{ vars.DISDEX_VPS_SSH_PORT }}
+        run: |
+          set -Eeuo pipefail
+          [[ "$HOST" == professional-dismanager.net && "${PORT:-22}" =~ ^[0-9]{1,5}$ ]]
+          [[ "$GITHUB_RUN_ID" =~ ^[0-9]+$ && "$MODE" =~ ^(preflight|apply)$ ]]
+          [[ "$(git -C owner-patch rev-parse HEAD)" == "$PATCH" ]]
+          umask 077
+          work=$(mktemp -d "$RUNNER_TEMP/owner-pending.XXXXXXXX")
+          trap 'rm -f -- "$work/key" "$work/hosts"' EXIT
+          printf '%s\n' "$KEY" | tr -d '\r' >"$work/key"
+          printf '%s\n' "$HOST_KEYS" | tr -d '\r' >"$work/hosts"
+          account="root@$HOST"
+          opts=(-i "$work/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$work/hosts" -o ConnectTimeout=12)
+          stage="/var/lib/disdex/unified-deploy/pending-owner-runtime/$GITHUB_RUN_ID"
+          file=owner-patch/lib/disdex-pending-owner-evidence.ts
+          digest=$(sha256sum "$file" | cut -d ' ' -f 1)
+          ssh -T "${opts[@]}" -p "${PORT:-22}" "$account" "umask 077; test ! -e '$stage' && install -d -o root -g root -m 0700 '$stage'"
+          scp "${opts[@]}" -P "${PORT:-22}" "$file" "$account:$stage/disdex-pending-owner-evidence.ts"
+          ssh -T "${opts[@]}" -p "${PORT:-22}" "$account" "chmod 0400 '$stage/disdex-pending-owner-evidence.ts' && bash -s -- '$stage' '$PATCH' '$digest' '$MODE'" \
+            < scripts/ops/deploy/disdex_pending_owner_runtime_install.sh
