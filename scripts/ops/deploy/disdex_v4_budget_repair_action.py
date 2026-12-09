@@ -14,12 +14,14 @@ from urllib.error import HTTPError
 from disdex_aster_capacity_joint_approval import BUNDLE_GOAL, CHARTERS
 from disdex_aster_capacity_root_action import bridge_failure_reason
 from disdex_v4_budget_repair_live import COUNTERS, SOURCE
+import disdex_v4_scoped_renewal as renewal
 from disdex_v4_scoped_certification_action import HOST, REPO, api_json, check, hash_bytes, private_write, read_regular, require, verify_runtime_ci
 
 
 EXECUTOR = "disdex_v4_budget_repair_live.py"
 ROOT_PLAN = Path("docs/implementation/v4-budget-repair-live")
-RECEIPTS = {"preflight": "V4_REPAIR_PREFLIGHT_PASS", "execute": "V4_REPAIR_COMMITTED"}
+RECEIPTS = {"preflight": "V4_REPAIR_PREFLIGHT_PASS", "execute": "V4_REPAIR_COMMITTED", **renewal.RECEIPTS}
+PUBLISH_ORDERS = {"execute", "renew-permit"}
 
 
 def run_root(argv, mode, sign):
@@ -47,6 +49,7 @@ def run_root(argv, mode, sign):
                         require(isinstance(received, dict), "V4_REPAIR_RESPONSE_INVALID")
                         status = received["status"]
                         require(status in {*RECEIPTS.values(), "V4_REPAIR_READY_FOR_FRESH_SIGNATURE",
+                                           "V4_RENEW_READY_FOR_SIGNATURE", "V4_RENEW_NOT_DUE",
                                            "V4_REPAIR_ROLLED_BACK"}, "V4_REPAIR_RESPONSE_INVALID")
                         print(json.dumps(received, sort_keys=True), flush=True)
                         if status == "V4_REPAIR_READY_FOR_FRESH_SIGNATURE":
@@ -54,12 +57,20 @@ def run_root(argv, mode, sign):
                                     "V4_REPAIR_SIGNATURE_SEQUENCE_INVALID")
                             process.stdin.write(sign().encode("ascii") + b"\n")
                             renewed = True
-                        elif status == RECEIPTS[mode]:
+                        elif status == "V4_RENEW_READY_FOR_SIGNATURE":
+                            require(mode in renewal.MODES and not renewed and record is None
+                                    and received.get("operation") == mode and received.get("sourceSha") == SOURCE,
+                                    "V4_RENEW_SIGNATURE_SEQUENCE_INVALID")
+                            process.stdin.write(sign().encode("ascii") + b"\n")
+                            renewed = True
+                        elif status == RECEIPTS[mode] or (status == "V4_RENEW_NOT_DUE" and mode in renewal.MODES):
                             require(record is None, "V4_REPAIR_DUPLICATE_RECEIPT")
                             record = received
             result = process.wait(timeout=15)
+            not_due = isinstance(record, dict) and record.get("status") == "V4_RENEW_NOT_DUE"
             require(result == 0 and not pending and isinstance(record, dict)
-                    and record.get("sourceSha") == SOURCE and record.get("ordersEnabled") is (mode == "execute")
+                    and record.get("sourceSha") == SOURCE
+                    and record.get("ordersEnabled") is (mode in PUBLISH_ORDERS and not not_due)
                     and all(type(record.get(key)) is int and record[key] == 0 for key in COUNTERS),
                     "V4_REPAIR_ROOT_TRANSACTION_FAILED")
             if mode == "execute":
@@ -67,6 +78,13 @@ def run_root(argv, mode, sign):
                 require(renewed and len(cycles) >= 3 and cycles == sorted(set(cycles))
                         and type(record.get("pid")) is int and record["pid"] > 0,
                         "V4_REPAIR_PROCESSING_RECEIPT_INVALID")
+            if mode in renewal.MODES:
+                require(record.get("operation") == mode and renewed != not_due
+                        and (not_due or (type(record.get("previousExpiresAt")) is int
+                                         and type(record.get("expiresAt")) is int
+                                         and record["expiresAt"] > record["previousExpiresAt"]
+                                         and type(record.get("pid")) is int and record["pid"] > 0)),
+                        "V4_RENEW_RECEIPT_INVALID")
             return record
         finally:
             if process.poll() is None:
@@ -85,28 +103,40 @@ def execute(env):
             == (REPO, "refs/heads/master", "dunamishajime-bit", "workflow_dispatch"),
             "V4_REPAIR_PROTECTED_ENVIRONMENT_REQUIRED")
     candidate = check(env["V4_REPAIR_CANDIDATE"], r"[a-f0-9]{40}", "V4_REPAIR_CANDIDATE_INVALID")
-    identifier = check(env["V4_REPAIR_PROOF"], r"[a-f0-9]{32}", "V4_REPAIR_PROOF_INVALID")
     run = check(env["GITHUB_RUN_ID"], r"[0-9]{1,20}", "V4_REPAIR_RUN_INVALID")
     ci = check(env["V4_REPAIR_CI"], r"[0-9]{1,20}", "V4_REPAIR_CI_INVALID")
     runtime_ci = check(env["V4_REPAIR_RUNTIME_CI"], r"[0-9]{1,20}", "V4_REPAIR_CI_INVALID")
-    mode = check(env["V4_REPAIR_MODE"], r"preflight|execute", "V4_REPAIR_MODE_INVALID")
+    mode = check(env["V4_REPAIR_MODE"], r"preflight|execute|renew-preflight|renew-permit|renew-evidence",
+                 "V4_REPAIR_MODE_INVALID")
+    renewing = mode in renewal.RECEIPTS
+    plan_root, executor = (renewal.PLAN_ROOT, renewal.EXECUTOR) if renewing else (ROOT_PLAN, EXECUTOR)
+    identifier = [] if renewing else [check(env["V4_REPAIR_PROOF"], r"[a-f0-9]{32}", "V4_REPAIR_PROOF_INVALID")]
     auth = env["GITHUB_TOKEN"]
     checkout = Path.cwd() / "owner-plan-candidate"
     require(subprocess.check_output(["git", "rev-parse", "HEAD"], text=True, cwd=checkout).strip() == candidate,
             "V4_REPAIR_CONTROL_SHA_MISMATCH")
-    raw = read_regular(checkout / ROOT_PLAN / "plan.json")
+    raw = read_regular(checkout / plan_root / "plan.json")
     plan = json.loads(raw)
-    bundle = read_regular(checkout / ROOT_PLAN / "bundle-plan.json")
+    files = [checkout / plan_root / "plan.json"]
+    if not renewing:
+        files.append(checkout / plan_root / "bundle-plan.json")
     campaign_bytes = read_regular(checkout / "docs/implementation/goal-campaigns" / (BUNDLE_GOAL + ".json"))
     campaign, charter = json.loads(campaign_bytes), CHARTERS[BUNDLE_GOAL]
     plan_digest, campaign_digest = hash_bytes(raw), hash_bytes(campaign_bytes)
-    require(all(campaign.get(k) == charter[k] for k in ("kind", "scope", "subject", "operation", "ordersEnabled"))
+    orders = plan.get("ordersEnabled") if renewing else True
+    require(type(orders) is bool and campaign.get("ordersEnabled") is orders
+            and all(campaign.get(k) == charter[k] for k in ("kind", "scope", "subject", "operation"))
             and campaign.get("runtimeSourceSha") == SOURCE and campaign.get("goalFingerprint") == charter["fingerprint"]
-            and campaign.get("executionPlanSha256") == plan_digest and hash_bytes(bundle) == plan["bundlePlanSha256"],
+            and campaign.get("executionPlanSha256") == plan_digest,
             "V4_REPAIR_CAMPAIGN_MISMATCH")
+    if renewing:
+        require(plan.get("operation") in renewal.MODES and (mode == "renew-preflight" or plan["operation"] == mode)
+                and orders is (plan["operation"] == "renew-permit"), "V4_RENEW_PLAN_MODE_MISMATCH")
+    else:
+        require(hash_bytes(read_regular(files[-1])) == plan["bundlePlanSha256"], "V4_REPAIR_BUNDLE_MISMATCH")
     verify_runtime_ci(auth, ci, candidate)
     verify_runtime_ci(auth, runtime_ci, SOURCE)
-    require(EXECUTOR in plan["executorsSha256"] and len(plan["executorsSha256"]) <= 40,
+    require(executor in plan["executorsSha256"] and len(plan["executorsSha256"]) <= 40,
             "V4_REPAIR_EXECUTOR_MANIFEST_INVALID")
     deploy = Path.cwd() / "scripts/ops/deploy"
 
@@ -130,14 +160,14 @@ def execute(env):
         try:
             result = bridge("claim_goal_release", ci_run_id=ci, target_sha=candidate,
                             plan_sha256=campaign_digest, execution_plan_sha256=plan_digest, run_id=run,
-                            orders_enabled=True)
+                            orders_enabled=orders)
             claimed = True
         except Exception:
             active = bridge("get_goal_status")["approval"].get("goalActiveClaim") or {}
             claimed = active.get("runId") == run
             raise
         require(result.get("candidateSha") == candidate and result.get("signedPlanSha256") == plan_digest
-                and result.get("runId") == run and result.get("ordersEnabled") is True,
+                and result.get("runId") == run and result.get("ordersEnabled") is orders,
                 "V4_REPAIR_OWNER_SIGNATURE_IDENTITY_MISMATCH")
         return check(result.get("token"), r"[A-Za-z0-9+/]{1,16382}={0,2}", "V4_REPAIR_OWNER_TOKEN_INVALID")
 
@@ -152,7 +182,6 @@ def execute(env):
                    "-o", "ConnectTimeout=12"]
         destination = "root@" + HOST
         ssh = ["ssh", "-T", "-p", port, *options, destination]
-        files = [checkout / ROOT_PLAN / name for name in ("plan.json", "bundle-plan.json")]
         for name, digest in plan["executorsSha256"].items():
             check(name, r"disdex_[a-z0-9_]+\.py", "V4_REPAIR_EXECUTOR_FILENAME_INVALID")
             require(hash_bytes(read_regular(deploy / name)) == digest, "V4_REPAIR_EXECUTOR_CONTENT_CHANGED")
@@ -165,8 +194,8 @@ def execute(env):
             subprocess.run(["scp", "-q", "-P", port, *options, *map(str, files), destination + ":" + stage + "/"],
                            check=True, timeout=65)
             subprocess.run([*ssh, shlex.join(["chmod", "0400", *remote_paths])], check=True, timeout=30)
-            run_root([*ssh, shlex.join(["python3", "-B", stage + "/" + EXECUTOR,
-                                      candidate, run, ci, campaign_digest, mode, identifier])], mode, sign)
+            run_root([*ssh, shlex.join(["python3", "-B", stage + "/" + executor,
+                                      candidate, run, ci, campaign_digest, mode, *identifier])], mode, sign)
             done = True
         finally:
             if claimed:

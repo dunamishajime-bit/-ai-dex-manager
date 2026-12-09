@@ -115,7 +115,7 @@ def validate_plan(raw):
     return plan
 
 
-def authorize(token, candidate, run, ci, campaign, plan, *, consume=False):
+def authorize(token, candidate, run, ci, campaign, plan, *, consume=False, orders_enabled=True):
     now = gate._now_ms()
     rows = json.loads(read_trusted(ORDER_STORE, 8_000_000, owners=(0, 1000)))
     records = [row for row in rows if row.get("id") == BUNDLE_GOAL]
@@ -127,11 +127,11 @@ def authorize(token, candidate, run, ci, campaign, plan, *, consume=False):
                  and row.get("requestActor") == gate.OWNER and row.get("ordersEnabled") is True
                  and claim.get("candidateSha") == candidate and str(claim.get("runId")) == run
                  and str(claim.get("ciRunId")) == ci and claim.get("planSha256") == campaign
-                 and claim.get("ordersEnabled") is True and type(when) is int and 0 <= now - when <= 300_000,
+                 and claim.get("ordersEnabled") is orders_enabled and type(when) is int and 0 <= now - when <= 300_000,
                  "V4_REPAIR_OWNER_CLAIM_INVALID")
     gate.root_immutable(PUBLIC_KEY)
     signed = verify(token, PUBLIC_KEY, gate.REPO, candidate, gate.BUNDLE_SCOPE, gate.OWNER, plan,
-                    now=now // 1000, orders_enabled=True, nonce_dir=NONCES if consume else None)
+                    now=now // 1000, orders_enabled=orders_enabled, nonce_dir=NONCES if consume else None)
     gate.require(signed["issuedAt"] >= when // 1000, "V4_REPAIR_OWNER_SIGNATURE_STALE")
     return signed
 
