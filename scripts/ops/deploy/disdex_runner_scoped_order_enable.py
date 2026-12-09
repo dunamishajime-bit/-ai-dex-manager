@@ -1286,6 +1286,10 @@ def wait_for_aster_rate_budget_quiet(
     raise RuntimeError("ASTER_GLOBAL_RATE_BUDGET_NOT_QUIET")
 
 
+class FlatAccountRequired(ValueError):
+    """The signed venue read succeeded and returned an occupied account."""
+
+
 def _safe_flat_get(release: Path) -> dict[str, Any]:
     """Run the existing signed read-only account diagnostic.
 
@@ -1334,7 +1338,8 @@ def _safe_flat_get(release: Path) -> dict[str, Any]:
             "ASTER_SIGNED_GET_TIMESTAMP_INVALID")
     positions, orders = value.get("positions"), value.get("openOrders")
     require(isinstance(positions, list) and isinstance(orders, list), "ASTER_SIGNED_GET_SHAPE_INVALID")
-    require(not positions and not orders, "SCOPED_ORDER_ENABLE_REQUIRES_FLAT_ACCOUNT")
+    if positions or orders:
+        raise FlatAccountRequired("SCOPED_ORDER_ENABLE_REQUIRES_FLAT_ACCOUNT")
     return {"observedAt": value.get("observedAt"), "positions": len(positions), "orders": len(orders)}
 
 

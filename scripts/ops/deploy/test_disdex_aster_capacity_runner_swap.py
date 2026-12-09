@@ -96,6 +96,17 @@ class RunnerSwapTests(unittest.TestCase):
         self.restore.assert_not_called()
         self.assertEqual(self.events.count("release"), 1)
 
+    def test_nonflat_signed_rollback_keeps_candidate_held_but_releases_coordinator(self):
+        self.audit.side_effect = ValueError("peer stopped")
+        self.rollback_flat = Mock(side_effect=swap.gate.FlatAccountRequired("SCOPED_ORDER_ENABLE_REQUIRES_FLAT_ACCOUNT"))
+        with self.assertRaisesRegex(ValueError, "SCOPED_ORDER_ENABLE_REQUIRES_FLAT_ACCOUNT"):
+            self.execute()
+        self.commit.assert_not_called()
+        self.units.stop_successor.assert_not_called()
+        self.restore.assert_not_called()
+        self.units.restore_before.assert_not_called()
+        self.assertEqual(self.events.count("release"), 2)
+
     def test_successor_boot_pointer_changed_keeps_candidate_exit_wiring(self):
         self.commit.side_effect = lambda _lease: {"status": "CAPACITY_JOINT_AUTHORITY_AUDIT_REQUIRED"}
         result = self.execute()

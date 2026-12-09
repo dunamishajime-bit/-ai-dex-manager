@@ -102,7 +102,17 @@ def switch_runner_cohort(units, open_lease, *, signed_flat, capture, prepare, ve
     def recover(lease, *, restore_files):
         lease.assert_held()
         gate.require(rollback_allowed(), "CAPACITY_COHORT_ROLLBACK_REQUIRES_RECONCILIATION")
-        (rollback_flat or signed_flat)()
+        try:
+            (rollback_flat or signed_flat)()
+        except gate.FlatAccountRequired:
+            # A successful signed response proved an occupied venue. Leave the
+            # staged topology and authority unchanged, and return the verified
+            # coordinator lease so the existing owner's protection can proceed.
+            if rollback_flat is not None:
+                lease.assert_held()
+                gate.require(rollback_allowed(), "CAPACITY_COHORT_ROLLBACK_REQUIRES_RECONCILIATION")
+                lease.release()
+            raise
         lease.assert_held()
         units.stop_successor()
         if restore_files:
