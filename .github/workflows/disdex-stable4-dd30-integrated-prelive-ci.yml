@@ -135,6 +135,9 @@ jobs:
             tests/v12-v4-resident-stop-owners.test.ts \
             tests/v12-v4-venue-exit.test.ts \
             tests/v12-v4-runner-engine.test.ts \
+            tests/v12-v4-execution-store.test.ts \
+            tests/v12-v4-lock-minimal-critical-section.test.ts \
+            tests/v12-v4-durable-orders.test.ts \
             tests/v12-v4-recoverable-exit-feed-gap.test.ts \
             tests/v12-v4-scoped-hold-issuance.test.ts \
             tests/v12-v4-scoped-hold-publication.test.ts \

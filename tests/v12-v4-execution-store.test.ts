@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {mkdtempSync,readFileSync,writeFileSync,rmSync} from "node:fs";
+import {mkdtempSync,readFileSync,writeFileSync,rmSync,unlinkSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {V4ExecutionStore,v4OrderIdentity,advanceV4Intent} from "../lib/v12-v4-execution-store";
@@ -16,6 +16,11 @@ test("a warm store rejects a consistent replacement at the same revision, includ
   const path=join(dir,"state.json"),store=new V4ExecutionStore(path,SHA);
   const original=store.initialize(initial),saved=readFileSync(path,"utf8");
   store.read();
+  unlinkSync(path);
+  assert.throws(()=>store.read(),/ENOENT/);
+  assert.throws(()=>store.initialize(initial),/ENOENT/);
+  writeFileSync(path,"{");
+  assert.throws(()=>store.read(),SyntaxError);
   writeFileSync(path,JSON.stringify({...original,state:applyProductionEvent(original.state,mark(1))}));
   assert.throws(()=>store.read(),/EXECUTION_REVISION_CONTENT_CHANGED/);
   assert.throws(()=>store.read(),/EXECUTION_REVISION_CONTENT_CHANGED/);

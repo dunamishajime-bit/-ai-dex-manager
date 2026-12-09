@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {mkdtempSync,rmSync} from "node:fs";
+import {mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {FileAccountOrderLock} from "../lib/disdex-account-order-lock";
@@ -16,7 +16,9 @@ function fixture(now:number,readMarket:(()=>Promise<any>)){
  const store=new V4ExecutionStore(join(dir,"orders.json"),sha);
  store.initialize({equityUsd:1000,foreign:[],holdProtected:false});
  const lock=new FileAccountOrderLock(join(dir,"account.lock"),120000,join(dir,"pending.json"));
- let reads=0,clock=now;
+ let reads=0,clock=now,acquires=0;
+ const acquire=lock.acquire.bind(lock);
+ lock.acquire=(...args)=>{acquires++;return acquire(...args);};
  const client:any={
   getBalances:async()=>{reads++;return [{asset:"USDT",balance:"1000",availableBalance:"1000"}];},
   getPositions:async()=>[],getOpenOrders:async()=>[],
@@ -40,7 +42,10 @@ function fixture(now:number,readMarket:(()=>Promise<any>)){
   minimumVenueOrderNotional:async()=>{throw Error("ORDERS_FORBIDDEN")},
   now:()=>clock,
  });
- return {engine,store,client,clock:()=>clock,setClock:(ms:number)=>{clock=ms;},reads:()=>reads,cleanup:()=>rmSync(dir,{recursive:true,force:true})};
+ const pending=(entries:unknown[]=[])=>writeFileSync(join(dir,"pending.json"),JSON.stringify({
+  schema:"disdex-pending-exposure/v1",accountScope:"ASTER_FUTURES",updatedAt:clock,entries,
+ }));
+ return {engine,store,client,pending,acquires:()=>acquires,clock:()=>clock,setClock:(ms:number)=>{clock=ms;},reads:()=>reads,cleanup:()=>rmSync(dir,{recursive:true,force:true})};
 }
 function emptyDecision(now:number){
  return {schema:"v12-v4-live-decision/v1",policyId:"V2_M150_D05_CORE_NATIVE",
@@ -74,8 +79,12 @@ test("old pre-lock market data is rejected after H2 boundary, not traded or reus
   f.setClock(initial+2000);
   const result=await f.engine.tick(prepared);
   assert.equal(result.status,"observing");
-  assert.equal(marketReads,2,"fresh completed H2 bars fetched after crossing boundary");
+  assert.equal(result.reason,"V4_MARKET_DATA_UNAVAILABLE:V4_PREPARED_DECISION_BOUNDARY_CHANGED");
+  assert.equal(marketReads,1,"expired prefetch never triggers a new market read under lease");
   assert.equal(f.reads(),1);
+  const next=await f.engine.prepareFlatMarketDecision();
+  assert.equal(next?.kind,"READY");
+  assert.equal(marketReads,2,"next cycle obtains a fresh H2 snapshot outside the lease");
  }finally{f.cleanup();}
 });
 test("failed market prefetch stays fail-closed after signed account reconciliation without terminating the runner",async()=>{
@@ -92,5 +101,75 @@ test("failed market prefetch stays fail-closed after signed account reconciliati
   assert.equal(result.orderEnabled,false);
   assert.equal(marketReads,1);
   assert.equal(f.reads(),1,"account mark and protection reconciliation precede market failure");
+ }finally{f.cleanup();}
+});
+
+test("zero candidates with fresh signed flat venue and a stable empty registry acquire no shared lock",async()=>{
+ const now=Math.floor(Date.now()/H2)*H2+10000;
+ const f=fixture(now,async()=>emptyDecision(f.clock()));
+ try{
+  // One normal signed reconciliation establishes the store's prior equity mark.
+  await f.engine.tick(await f.engine.prepareFlatMarketDecision());
+  f.setClock(now+1000);
+  f.pending();
+  const before=f.store.readVersioned();
+  const result=await f.engine.tick(await f.engine.prepareFlatMarketDecision());
+  assert.equal(result.reason,"NO_NATIVE_ENTRY_CANDIDATES");
+  assert.equal(result.orderEnabled,false);
+  assert.equal(f.acquires(),1,"only the first cycle acquires");
+  assert.equal(f.reads(),2,"zero-candidate path still reads fresh signed balances");
+  assert.deepEqual(f.store.readVersioned(),before);
+ }finally{f.cleanup();}
+});
+
+test("a signed open order or unexplained position prevents lock-free completion",async()=>{
+ const now=Math.floor(Date.now()/H2)*H2+10000;
+ for(const hazard of ["order","position"]){
+  const f=fixture(now,async()=>emptyDecision(f.clock()));
+  try{
+   await f.engine.tick(await f.engine.prepareFlatMarketDecision());
+   f.setClock(now+1000);
+   f.pending();
+   if(hazard==="order")f.client.getOpenOrders=async()=>[{symbol:"ETHUSDT",clientOrderId:"foreign-order"}];
+   if(hazard==="position")f.client.getPositions=async()=>[{symbol:"ETHUSDT",positionAmt:"1",markPrice:"100",unRealizedProfit:"0"}];
+   const prepared=await f.engine.prepareFlatMarketDecision();
+   if(hazard==="position")await assert.rejects(f.engine.tick(prepared),/VENUE_POSITION_OWNER_COUNT_MISMATCH/);
+   else assert.equal((await f.engine.tick(prepared)).orderEnabled,false);
+   assert.equal(f.acquires(),2,hazard);
+  }finally{f.cleanup();}
+ }
+});
+
+test("an uncertain peer reservation appearing during signed reads forces locked reconciliation",async()=>{
+ const now=Math.floor(Date.now()/H2)*H2+10000;
+ const f=fixture(now,async()=>emptyDecision(f.clock()));
+ const peerPending={reservationId:"peer-1",strategyId:"PENGU",sleeve:"CRYPTO",symbol:"PENGUUSDT",
+  side:"LONG",gross:0.1,notionalUsd:100,status:"UNKNOWN",createdAt:now,updatedAt:now};
+ try{
+  await f.engine.tick(await f.engine.prepareFlatMarketDecision());
+  f.setClock(now+1000);
+  f.pending();
+  const getBalances=f.client.getBalances;
+  f.client.getBalances=async()=>{f.pending([peerPending]);return getBalances();};
+  const result=await f.engine.tick(await f.engine.prepareFlatMarketDecision());
+  assert.equal(result.orderEnabled,false);
+  assert.equal(f.acquires(),2);
+  assert.equal(f.store.read().state.foreign[0].owner,"PENGU");
+  assert.equal(f.store.read().state.foreign[0].pendingGross,0.1);
+ }finally{f.cleanup();}
+});
+
+test("a fresh signed wallet change retains the locked equity and drawdown update",async()=>{
+ const now=Math.floor(Date.now()/H2)*H2+10000;
+ const f=fixture(now,async()=>emptyDecision(f.clock()));
+ try{
+  await f.engine.tick(await f.engine.prepareFlatMarketDecision());
+  f.setClock(now+1000);
+  f.pending();
+  f.client.getBalances=async()=>[{asset:"USDT",balance:"650",availableBalance:"650"}];
+  assert.equal((await f.engine.tick(await f.engine.prepareFlatMarketDecision())).orderEnabled,false);
+  assert.equal(f.acquires(),2);
+  assert.equal(f.store.read().state.equityUsd,650);
+  assert.ok(f.store.read().state.maxDrawdown>0.30);
  }finally{f.cleanup();}
 });
