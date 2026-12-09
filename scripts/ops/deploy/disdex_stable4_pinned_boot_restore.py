@@ -100,7 +100,7 @@ def verify_shared(plan):
                 and int(unit["MainPID"]) > 0 and unit["WorkingDirectory"] == str(RELEASES / peer["sha"]),
                 "BOOT_SAFETY_PEER_NOT_READY")
 
-def inspect_units(plan):
+def inspect_units(plan, *, withheld_hype_permit=None):
     trusted(PINS)
     pins = read_obj(PINS)["runners"]
     rows = plan["runners"]
@@ -126,18 +126,28 @@ def inspect_units(plan):
         system_files = set(state["DropInPaths"].split() + [state["FragmentPath"]])
         require(system_files == {name for name in artifacts if name.endswith(".conf")
                                  or name.endswith(".service")}, "SYSTEMD_ARTIFACT_LIST_CHANGED:" + scope)
+        permit_names = [name for name in artifacts if name.endswith(".order-enable.json")]
+        require(len(permit_names) == 1, "ORDER_AUTHORITY_ARTIFACT_SET_INVALID:" + scope)
+        permit_name = permit_names[0]
+        withheld = scope == "HYPE_TREND_LONG" and withheld_hype_permit is not None
         for name, expected_hash in artifacts.items():
             path = Path(name)
+            if withheld and name == permit_name:
+                require(not path.exists() and not path.is_symlink(), "HYPE_WARMUP_PERMIT_ALREADY_PRESENT")
+                require(hashlib.sha256(withheld_hype_permit).hexdigest() == expected_hash,
+                        "HYPE_WARMUP_PRIVATE_PERMIT_CHANGED")
+                continue
             trusted(path)
             require(DIGEST.fullmatch(expected_hash) and digest(path) == expected_hash, "AUTHORITY_ARTIFACT_CHANGED:" + scope)
-        permit_name = next(name for name in artifacts if name.endswith(".order-enable.json"))
-        permit = read_obj(Path(permit_name))
+        permit = json.loads(withheld_hype_permit) if withheld else read_obj(Path(permit_name))
         require(permit.get("approvedSha") == sha and permit.get("scope") == scope
                 and permit.get("ordersEnabled") is True and permit.get("killSwitchSha256") == plan["holdSha256"]
                 and type(permit.get("expiresAt")) is int and permit["expiresAt"] > 0,
                 "ORDER_AUTHORITY_INVALID:" + scope)
         require(state["ActiveState"] in ("inactive", "active", "failed"), "SYSTEMD_STATE_UNSTABLE:" + scope)
-        states[scope] = {**state, "OrderPermitCurrent": permit["expiresAt"] > now() + 120_000}
+        current = permit["expiresAt"] > now() + 120_000
+        require(not withheld or current, "HYPE_WARMUP_PRIVATE_PERMIT_EXPIRED")
+        states[scope] = {**state, "OrderPermitCurrent": not withheld and current}
     return states
 
 def verify_units(plan):

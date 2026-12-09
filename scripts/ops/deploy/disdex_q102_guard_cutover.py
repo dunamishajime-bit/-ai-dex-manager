@@ -358,13 +358,19 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
                 gate.require(current_pengu_state.get(key) == initial_pengu_state.get(key),
                              "PENGU_P91_GUARD_RISK_STATE_CHANGED")
             lineage.verify_pengu_p91_protection(source, P91_PROOF)
-        predicted_states = boot.verify_units(staged_after)
-        gate._wait_for_live_dd_observer(source, dd_runner)
-        replace_known(BOOT_PATH, gate.canonical(after))
         if is_hype:
             hype.read_flat_journal(hype.SOURCE)
             raw, _ = hype.private_permit(v4=V4, hold=HOLD, now=gate._now_ms())
             gate.require(raw == config["marker"], "H48_GUARD_PRIVATE_PERMIT_CHANGED")
+            staged = boot.inspect_units(after, withheld_hype_permit=raw)
+            gate.require(set(staged) == set(boot.TAGS) and
+                         all(value["OrderPermitCurrent"] == (name != scope) for name, value in staged.items()),
+                         "H48_GUARD_PRECOMMIT_AUTHORITY_INVALID")
+        else:
+            boot.verify_units(staged_after)
+        gate._wait_for_live_dd_observer(source, dd_runner)
+        replace_known(BOOT_PATH, gate.canonical(after))
+        if is_hype:
             hype.install_prepared_permit(raw)
         else:
             gate._publish_bundle_activation(marker, config["marker"], plan_sha256=plan_hash)

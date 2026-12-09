@@ -76,6 +76,39 @@ class RecoveryTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "ORDER_AUTHORITY_NOT_CURRENT:HYPE_TREND_LONG"):
                 restore.verify_units(self.plan())
 
+    def test_hype_warmup_checks_private_permit_without_accepting_it_as_live(self):
+        plan = self.plan()
+        row = next(row for row in plan["runners"] if row["scope"] == "HYPE_TREND_LONG")
+        permit = next(path for path, _ in row["artifacts"] if path.endswith(".order-enable.json"))
+        document = {"approvedSha": row["sha"], "scope": row["scope"], "ordersEnabled": True,
+                    "killSwitchSha256": plan["holdSha256"], "expiresAt": 1_000_000}
+        raw = json.dumps(document).encode()
+        expected_hashes = dict(row["artifacts"])
+        expected_hashes[permit] = hashlib.sha256(raw).hexdigest()
+        plan["runners"] = [{**row, "artifacts": list(expected_hashes.items())}]
+        pins = {row["scope"]: {"sha": row["pin"][0], "serviceUnit": row["pin"][1]}}
+        unit_files = [path for path in expected_hashes if path.endswith((".conf", ".service"))]
+        status = {"LoadState": "loaded", "NeedDaemonReload": "no", "ActiveState": "active",
+                  "WorkingDirectory": str(restore.RELEASES / row["sha"]), "DropInPaths": " ".join(unit_files[:-1]),
+                  "FragmentPath": unit_files[-1]}
+        with (patch.object(restore, "trusted"),
+              patch.object(restore, "digest", side_effect=lambda path: expected_hashes[path.as_posix()]),
+              patch.object(restore, "read_obj", side_effect=[{"runners": pins}] * 3 + [document]),
+              patch.object(restore, "sysctl", return_value=row["unit"]),
+              patch.object(restore, "run_state", return_value=status),
+              patch.object(restore, "now", return_value=1),
+              patch.object(Path, "read_text", return_value=row["sha"]),
+              patch.object(Path, "exists", side_effect=[False, True]),
+              patch.object(Path, "is_symlink", return_value=False)):
+            observed = restore.inspect_units(plan, withheld_hype_permit=raw)
+            self.assertFalse(observed[row["scope"]]["OrderPermitCurrent"])
+            with self.assertRaisesRegex(RuntimeError, "HYPE_WARMUP_PERMIT_ALREADY_PRESENT"):
+                restore.inspect_units(plan, withheld_hype_permit=raw)
+            observed = restore.verify_units(plan)
+            self.assertTrue(observed[row["scope"]]["OrderPermitCurrent"])
+
+
+
     def test_single_v4_recovery_checks_its_permit_and_starts_only_its_exact_unit(self):
         plan = self.plan()
         row = next(row for row in plan["runners"] if row["scope"] == "V12_V4")
