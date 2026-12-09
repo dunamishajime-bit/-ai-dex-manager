@@ -13,6 +13,78 @@ from disdex_stable4_dd30_monitor_cutover import check_running_gross_env
 
 
 class V4BudgetRepairTests(unittest.TestCase):
+    def active_transition(self):
+        return mod.transition_from_plan({
+            "previousSourceSha": mod.SOURCE,
+            "sourceSha": mod.LOCK_SHORTENED_V4,
+            "bundlePlanSha256": "a" * 64,
+            "childPlanSha256": "b" * 64,
+            "issuancePlanSha256": "c" * 64,
+            "issuanceControlSha": "d" * 40,
+        }, active=True)
+
+    def test_active_predecessor_is_not_a_general_source_override(self):
+        transition = self.active_transition()
+        self.assertEqual(transition.old_unit, mod.UNIT)
+        self.assertEqual(transition.source, mod.LOCK_SHORTENED_V4)
+        self.assertNotEqual(transition.marker, mod.MARKER)
+        with self.assertRaisesRegex(ValueError, "V4_ACTIVE_TRANSITION_INVALID"):
+            mod.transition_from_plan({"previousSourceSha": mod.OLD, "sourceSha": mod.LOCK_SHORTENED_V4}, active=True)
+
+    def test_active_predecessor_requires_flat_journal_and_terminal_protection(self):
+        obj = object.__new__(mod.Repair)
+        obj._transition = self.active_transition()
+        eligible = {"schema": 2, "releaseSha": mod.SOURCE,
+                    "state": {"foreign": [], "legs": {"old": {"status": "CLOSED"}}},
+                    "intents": {"old": {"stage": "TERMINAL"}}, "protections": {"old": {"phase": "CLOSED"}}}
+        with patch.object(mod, "read_known_file", return_value=({"uid": 1000}, json.dumps(eligible).encode())):
+            obj.verify_predecessor_state()
+        for group, key, changed in (("legs", "status", "PENDING_EXIT"), ("intents", "stage", "UNKNOWN"),
+                                    ("protections", "phase", "STOP_CONFIRMED")):
+            current = copy.deepcopy(eligible)
+            (current["state"] if group == "legs" else current)[group]["old"][key] = changed
+            with (patch.object(mod, "read_known_file", return_value=({"uid": 1000}, json.dumps(current).encode())),
+                  self.assertRaisesRegex(ValueError, "V4_ACTIVE_LOCAL_EXECUTION_NOT_FLAT")):
+                obj.verify_predecessor_state()
+
+    def test_active_drain_signed_reconciliation_precedes_systemd_stop(self):
+        obj = object.__new__(mod.Repair)
+        obj._transition = self.active_transition()
+        obj.confirm_safety = Mock()
+        obj.confirm_release = Mock()
+        obj.signed_flat = Mock(side_effect=ValueError("ASTER_SIGNED_GET_NOT_FLAT"))
+        obj.drained = False
+        with patch.object(mod.gate, "systemctl") as ctl:
+            with self.assertRaisesRegex(ValueError, "ASTER_SIGNED_GET_NOT_FLAT"):
+                obj.capture(Path("/transaction"), Mock())
+            ctl.assert_not_called()
+        self.assertFalse(obj.drained)
+
+    def test_active_rollback_restarts_previous_runtime_after_restore(self):
+        obj = object.__new__(mod.Repair)
+        obj._transition = self.active_transition()
+        obj.committed = obj.masked = False
+        obj.drained = obj.old_broker_running = True
+        obj.boot_raw = b"previous"
+        obj.snapshot = Path("/previous")
+        obj.snapshot_digest = "b" * 64
+        obj.installed = {}
+        obj.write_paths = [Path("/the-execution-state")]
+        obj.signed_flat = Mock()
+        obj.confirm_safety = Mock()
+        ids = []
+        restored = dict(ActiveState="active", SubState="running", MainPID="90", NRestarts="0",
+                        WorkingDirectory=str(mod.gate.RELEASE_ROOT / mod.SOURCE))
+        with (patch.object(mod, "immutable_bytes", return_value=obj.boot_raw),
+              patch.object(mod, "restore_known_files", side_effect=lambda *args: ids.append("state")),
+              patch.object(mod, "fingerprints"), patch.object(mod, "quiescent", return_value=True),
+              patch.object(mod.boot, "run_state", return_value=restored),
+              patch.object(mod.gate, "systemctl", side_effect=lambda *args: ids.append(args)),
+              patch.object(Path, "exists", return_value=False), patch.object(Path, "is_symlink", return_value=False)):
+            obj.rollback(Mock(assert_held=Mock()))
+        self.assertLess(ids.index(("stop", obj.transition.unit)), ids.index("state"))
+        self.assertLess(ids.index("state"), ids.index(("start", obj.transition.old_unit)))
+
     def test_warmup_waits_for_real_progress_without_accepting_old_ticks(self):
         for timings, expected_error in [((), True), ((202, 462, 723), False), ((202,), True)]:
             with self.subTest(timings=timings):

@@ -12,13 +12,14 @@ import disdex_runner_scoped_order_enable as gate
 
 V4 = "63e4c01df16e127647a73c8f11e20a4729bfd39c"
 V4_BUDGET_REPAIR = "5cfbf0fbc28879b6d53b8c3b51e5d8b8276bda0f"
+V4_LOCK_SHORTENED = "4c0da1a0705660d43028fbeb7575b1e9564dae6f"
 HYPE = "6d10d5f20fa0c0f1c018d2157cea6543be016506"
 OLD_HYPE = "a8808a1f5b9295ca4bbb00d3fb16c4faefe89084"
 EVIDENCE = Path("/etc/disdex/v12-v4-evidence")
 
 
 def v4_public_paths(source):
-    gate.require(source in {V4, V4_BUDGET_REPAIR}, "CAPACITY_V4_AUTHORITY_SOURCE_INVALID")
+    gate.require(source in {V4, V4_BUDGET_REPAIR, V4_LOCK_SHORTENED}, "CAPACITY_V4_AUTHORITY_SOURCE_INVALID")
     return {
         "routeSourceParity": EVIDENCE / "route-source-parity.json",
         "v4ExecutionTests": EVIDENCE / "v4-execution-tests.json",

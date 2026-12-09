@@ -1,4 +1,5 @@
-"""Replace the stopped V4 capacity instance under the existing bundle purpose."""
+"""Replace a pinned V4 capacity instance under the existing bundle purpose."""
+from dataclasses import dataclass
 import json
 import os
 from pathlib import Path
@@ -17,7 +18,10 @@ from disdex_aster_capacity_boot_plan import candidate_authority_source, expected
 from disdex_aster_capacity_config_packet import immutable_bytes, sync_directory
 from disdex_aster_capacity_cutover_preflight import rotate_boot_plan
 from disdex_aster_capacity_joint_approval import BUNDLE_GOAL, CHARTERS, NONCES, PUBLIC_KEY
-from disdex_aster_capacity_native_transition import V4 as OLD, V4_BUDGET_REPAIR as SOURCE, publish_v4_documents, v4_public_paths
+from disdex_aster_capacity_native_transition import (
+    V4 as OLD, V4_BUDGET_REPAIR as SOURCE, V4_LOCK_SHORTENED as LOCK_SHORTENED_V4,
+    publish_v4_documents, v4_public_paths,
+)
 from disdex_aster_capacity_recovery_files import capture_known_files, fingerprints, read_known_file, restore_known_files, restore_one
 from disdex_aster_capacity_unit_plan import FINAL, SYSTEMD, V4_CACHE, read_broker_template, rebase_unit_file, render_v4_cache
 from disdex_h48_stop8_preactivation import V4_FILES as HYPE_PEER_FILES
@@ -44,6 +48,7 @@ PEER_LOCK_REASONS = {
     "QUALITY102_CAUSAL_V1": "Q102 shared account lock is busy or requires review.",
     "IDLE_PRIORITY_SHORT": "IDLE_PRIORITY_SHORT_ACCOUNT_LOCK_BUSY",
 }
+HYPE_CHANGED_ENGINE = "010a314ee3b73d785914c761f38230e73b3c8e26c9a570c58a8e31d9f0c07132"
 COUNTERS = dict.fromkeys(("ordersSent", "cancelsSent", "positionChangesSent"), 0)
 WARMUP_IDLE_SECONDS = 390
 WARMUP_TOTAL_SECONDS = 900
@@ -57,22 +62,82 @@ RELEASE = gate.RELEASE_ROOT / SOURCE
 MARKER = gate.PERMIT_ROOT / "bundles" / (BUNDLE + ".active.json")
 
 
+@dataclass(frozen=True)
+class V4Transition:
+    predecessor: str
+    source: str
+    bundle: str
+    child_plan: str
+    issuance: str
+    issuance_control: str
+    active_predecessor: bool = False
+
+    @property
+    def old_unit(self):
+        return f"disdex-v12-v4@{self.predecessor}.service"
+
+    @property
+    def unit(self):
+        return f"disdex-v12-v4@{self.source}.service"
+
+    @property
+    def broker(self):
+        return f"disdex-v4-rate-budget-broker@{self.source}.service"
+
+    @property
+    def old_broker(self):
+        return f"disdex-v4-rate-budget-broker@{self.predecessor}.service"
+
+    @property
+    def refresh(self):
+        return f"disdex-v4-dynamic-evidence-refresh@{self.source}"
+
+    @property
+    def old_refresh(self):
+        return f"disdex-v4-dynamic-evidence-refresh@{self.predecessor}"
+
+    @property
+    def release(self):
+        return gate.RELEASE_ROOT / self.source
+
+    @property
+    def marker(self):
+        return gate.PERMIT_ROOT / "bundles" / (self.bundle + ".active.json")
+
+
+def stopped_transition():
+    return V4Transition(OLD, SOURCE, BUNDLE, CHILD_PLAN, ISSUANCE, CONTROL)
+
+
+def transition_from_plan(plan, *, active=False):
+    if not active:
+        return stopped_transition()
+    gate.require(plan.get("previousSourceSha") == SOURCE and plan.get("sourceSha") == LOCK_SHORTENED_V4
+                 and all(gate.SHA256_RE.fullmatch(str(plan.get(key))) for key in
+                         ("bundlePlanSha256", "childPlanSha256", "issuancePlanSha256"))
+                 and gate.SHA_RE.fullmatch(str(plan.get("issuanceControlSha"))), "V4_ACTIVE_TRANSITION_INVALID")
+    return V4Transition(SOURCE, LOCK_SHORTENED_V4, plan["bundlePlanSha256"], plan["childPlanSha256"],
+                        plan["issuancePlanSha256"], plan["issuanceControlSha"], True)
+
+
 def emit(status, **body):
     print(json.dumps({"status": status, **body}, sort_keys=True), flush=True)
 
 
-def split_boot(plan):
+def split_boot(plan, transition=None):
+    transition = transition or stopped_transition()
     rows = {row["scope"]: row for row in plan["runners"]}
     gate.require(len(rows) == len(plan["runners"]) == 7 and rows.keys() == boot.TAGS.keys(),
                  "V4_REPAIR_BOOT_RUNNER_SET_INVALID")
     old = rows.pop(SCOPE)
-    gate.require(old["sha"] == OLD and old["unit"] == OLD_UNIT, "V4_REPAIR_OLD_PIN_CHANGED")
+    gate.require(old["sha"] == transition.predecessor and old["unit"] == transition.old_unit, "V4_REPAIR_OLD_PIN_CHANGED")
     return old, {**plan, "runners": list(rows.values())}
 
 
-def validate_bundle(raw, old_marker):
+def validate_bundle(raw, old_marker, transition=None):
+    transition = transition or stopped_transition()
     bundle = json.loads(raw)
-    gate.require(gate.sha256(raw) == BUNDLE and bundle.get("sourceSha") == SOURCE
+    gate.require(gate.sha256(raw) == transition.bundle and bundle.get("sourceSha") == transition.source
                  and bundle.get("schema") == "STABLE4_RUNNER_BUNDLE_MANIFEST_V1"
                  and bundle.get("scope") == gate.BUNDLE_SCOPE
                  and bundle.get("operation") == gate.BUNDLE_OPERATION
@@ -90,7 +155,7 @@ def validate_bundle(raw, old_marker):
                      and row["operation"] == gate.RUNNER_SPECS[name]["operation"],
                      "V4_REPAIR_BUNDLE_MEMBER_SCOPE_CHANGED")
         if name == SCOPE:
-            gate.require(row["sourceSha"] == SOURCE and row["planSha256"] == CHILD_PLAN,
+            gate.require(row["sourceSha"] == transition.source and row["planSha256"] == transition.child_plan,
                          "V4_REPAIR_CHILD_PLAN_CHANGED")
         else:
             gate.require(row["sourceSha"] == old["sourceSha"] and row["planSha256"] == old["planSha256"],
@@ -98,12 +163,14 @@ def validate_bundle(raw, old_marker):
     return bundle
 
 
-def validate_plan(raw):
+def validate_plan(raw, *, active=False):
     plan = json.loads(raw)
-    gate.require(plan.get("schema") == "disdex-v4-budget-repair-cutover/v1"
-                 and plan.get("sourceSha") == SOURCE and plan.get("previousSourceSha") == OLD
+    transition = transition_from_plan(plan, active=active)
+    schema = "disdex-v4-active-lock-cutover/v1" if active else "disdex-v4-budget-repair-cutover/v1"
+    gate.require(plan.get("schema") == schema
+                 and plan.get("sourceSha") == transition.source and plan.get("previousSourceSha") == transition.predecessor
                  and plan.get("scope") == SCOPE and plan.get("ordersEnabled") is True
-                 and plan.get("bundlePlanSha256") == BUNDLE and plan.get("killSwitchSha256") == HOLD,
+                 and plan.get("bundlePlanSha256") == transition.bundle and plan.get("killSwitchSha256") == HOLD,
                  "V4_REPAIR_PLAN_INVALID")
     for key in ("bootSha256", "pinsSha256", "currentPlanSha256"):
         gate.require(gate.SHA256_RE.fullmatch(plan[key]), "V4_REPAIR_PLAN_HASH_INVALID")
@@ -149,7 +216,8 @@ def quiescent(unit):
     return state["ActiveState"] in ("inactive", "failed") and state["MainPID"] == "0"
 
 
-def read_configs(old, locations):
+def read_configs(old, locations, transition=None):
+    transition = transition or stopped_transition()
     config = {}
     for path_text, checksum in old["artifacts"]:
         path = Path(path_text)
@@ -158,23 +226,28 @@ def read_configs(old, locations):
         metadata, raw = read_known_file(path, 0)
         gate.require(metadata["sha256"] == checksum and metadata["gid"] == 0,
                      "V4_REPAIR_SYSTEMD_INPUT_CHANGED")
-        target, content = rebase_unit_file(path, raw, OLD_UNIT, UNIT)
+        target, content = rebase_unit_file(path, raw, transition.old_unit, transition.unit)
         config[target] = content
-    config[SYSTEMD / BROKER] = read_broker_template(RELEASE / "ops/systemd/disdex-v4-rate-budget-broker@.service")
-    config[locations["dropin_dir"] / V4_CACHE] = render_v4_cache(SOURCE)
+    config[SYSTEMD / transition.broker] = read_broker_template(transition.release / "ops/systemd/disdex-v4-rate-budget-broker@.service")
+    config[locations["dropin_dir"] / V4_CACHE] = render_v4_cache(transition.source)
     config[locations["dropin_dir"] / FINAL] = gate.build_dropin(
-        unit=UNIT, runner=SCOPE, source_sha=SOURCE, overlay_source=locations["overlay_source"],
+        unit=transition.unit, runner=SCOPE, source_sha=transition.source, overlay_source=locations["overlay_source"],
         base_target=locations["common"], env_file=locations["env"], gross_environment=adopted_gross_env(SCOPE),
         confirmed_bars_cache=True, staging=True)
     return config
 
 
 class Repair:
-    def __init__(self, raw, bundle_raw):
-        self.plan = validate_plan(raw)
+    @property
+    def transition(self):
+        return getattr(self, "_transition", None) or stopped_transition()
+
+    def __init__(self, raw, bundle_raw, *, active_predecessor=False):
+        self.plan = validate_plan(raw, active=active_predecessor)
+        self._transition = transition_from_plan(self.plan, active=active_predecessor)
         self.boot_raw = immutable_bytes(BOOT_PATH, 0o444)
         self.boot = boot.load_plan(BOOT_PATH)
-        self.old, self.peers = split_boot(self.boot)
+        self.old, self.peers = split_boot(self.boot, self.transition)
         gate.require(gate.sha256(self.boot_raw) == self.plan["bootSha256"] and self.boot["holdSha256"] == HOLD
                      and self.boot_raw == immutable_bytes(BOOT_PATH, 0o444), "V4_REPAIR_BOOT_BASE_CHANGED")
         self.pin_meta, pins = read_known_file(boot.PINS, 0)
@@ -188,34 +261,36 @@ class Repair:
                      "V4_REPAIR_CURRENT_PLAN_PIN_MISMATCH")
         self.states = boot.verify_units(self.boot)
         prior = self.states[SCOPE]
-        gate.require(prior["ActiveState"] == "failed" and prior["MainPID"] == "0" and quiescent(UNIT)
-                     and gate._service_property(OLD_UNIT, "Result") == "exit-code"
-                     and gate._service_property(OLD_UNIT, "ExecMainStatus") == "2"
+        previous_ok = (active(prior) and prior["WorkingDirectory"] == str(gate.RELEASE_ROOT / self.transition.predecessor)
+                       if active_predecessor else prior["ActiveState"] == "failed" and prior["MainPID"] == "0"
+                       and gate._service_property(self.transition.old_unit, "Result") == "exit-code"
+                       and gate._service_property(self.transition.old_unit, "ExecMainStatus") == "2")
+        gate.require(previous_ok and quiescent(self.transition.unit)
                      and not boot.sysctl("list-units", "--plain", "--no-legend", "--state=active,activating",
                                          "disdex-v12-v4-monitor@*.service"), "V4_REPAIR_UNIT_STATE_UNSAFE")
-        self.hold, _, hold_hash = gate._read_hold_for_source(SOURCE)
+        self.hold, _, hold_hash = gate._read_hold_for_source(self.transition.source)
         gate.require(hold_hash == HOLD, "V4_REPAIR_HOLD_CHANGED")
-        old_permit = gate.permit_path(SCOPE, OLD)
+        old_permit = gate.permit_path(SCOPE, self.transition.predecessor)
         self.predecessor = json.loads(immutable_bytes(old_permit, 0o444))
         old_marker = gate.PERMIT_ROOT / "bundles" / (self.predecessor["bundleActivationPlanSha256"] + ".active.json")
         self.authority = json.loads(immutable_bytes(old_marker, 0o444))
         gate.require(self.authority["approvalId"] == self.predecessor["approvalId"] == BUNDLE_GOAL
                      and self.authority["killSwitchSha256"] == HOLD and self.authority["active"] is True,
                      "V4_REPAIR_EXISTING_GRANT_MISMATCH")
-        self.bundle = validate_bundle(bundle_raw, self.authority)
+        self.bundle = validate_bundle(bundle_raw, self.authority, self.transition)
         gate.require(self.bundle["previousBootPlanSha256"] == self.plan["bootSha256"],
                      "V4_REPAIR_BUNDLE_PREDECESSOR_CHANGED")
         member = next(row for row in self.bundle["runners"] if row["runner"] == SCOPE)
         gate.require(gate.sha256(immutable_bytes(old_permit, 0o444)) == member["previousPermitSha256"],
                      "V4_REPAIR_PREVIOUS_GRANT_MISMATCH")
-        self.locations = gate._permit_locations(SCOPE, SOURCE)
-        self.units = read_configs(self.old, self.locations)
-        self.public = v4_public_paths(SOURCE)
+        self.locations = gate._permit_locations(SCOPE, self.transition.source)
+        self.units = read_configs(self.old, self.locations, self.transition)
+        self.public = v4_public_paths(self.transition.source)
         self.write_paths = sorted({boot.PINS, CURRENT_PLAN, STATE, *self.public.values()})
         self.installed = {}
-        self.mask = SYSTEMD / OLD_UNIT
+        self.mask = SYSTEMD / self.transition.old_unit
         self.drained = False
-        self.old_broker_running = active(boot.run_state(OLD_BROKER))
+        self.old_broker_running = active(boot.run_state(self.transition.old_broker))
         self.masked = False
         self.committed = False
         self.snapshot = None
@@ -225,37 +300,40 @@ class Repair:
         if wait_for_dd:
             # No venue account lease is held on these paths. Wait only for
             # the real signed writer; still recheck all safety gates below.
-            gate._wait_for_live_dd_observer(SOURCE, "V4")
+            gate._wait_for_live_dd_observer(self.transition.source, "V4")
         gate.require(immutable_bytes(BOOT_PATH, 0o444) == self.boot_raw, "V4_REPAIR_BOOT_BASE_CHANGED")
         boot.verify_shared(self.boot)
         admission.capacity.verify_reservation_off()
         verify = boot.verify_units(self.peers)
         gate.require(all(active(state) and stable_identity(state) == stable_identity(self.states[name])
                          for name, state in verify.items()), "V4_REPAIR_PEER_RUNTIME_CHANGED")
-        gate._validate_live_dd_observer(SOURCE, "V4")
+        gate._validate_live_dd_observer(self.transition.source, "V4")
         return verify
 
     def confirm_release(self):
-        gate._validate_candidate_source_for_readiness(SOURCE)
-        immutable_bytes(RELEASE / "lib/disdex-v4-rate-budget-proxy.ts", 0o444, release_digest=PROXY)
-        immutable_bytes(RELEASE / "deploy/v4-staged-overlay/files/lib/disdex-v4-rate-budget-proxy.ts.src",
+        gate._validate_candidate_source_for_readiness(self.transition.source)
+        immutable_bytes(self.transition.release / "lib/disdex-v4-rate-budget-proxy.ts", 0o444, release_digest=PROXY)
+        immutable_bytes(self.transition.release / "deploy/v4-staged-overlay/files/lib/disdex-v4-rate-budget-proxy.ts.src",
                         0o444, release_digest=PROXY)
-        # HYPE's unchanged permit and renewal proof bind this peer contract.
-        # The budget transport patch must not affect any of those files.
+        # HYPE stays pinned independently. Only the reviewed V4 engine may
+        # differ among the five companion source files.
         for relative in HYPE_PEER_FILES:
-            metadata, before = read_known_file(gate.RELEASE_ROOT / OLD / relative, 0)
+            metadata, before = read_known_file(gate.RELEASE_ROOT / self.transition.predecessor / relative, 0)
             gate.require(metadata and metadata["mode"] == 0o444 and metadata["gid"] in (0, 1000),
                          "V4_REPAIR_HYPE_PEER_SOURCE_UNTRUSTED")
-            immutable_bytes(RELEASE / relative, 0o444, release_digest=gate.sha256(before))
-        gate.require(quiescent(BROKER)
-                     and boot.sysctl("is-enabled", OLD_REFRESH + ".timer") == "enabled"
-                     and boot.sysctl("is-active", OLD_REFRESH + ".timer") == "active",
+            expected = gate.sha256(before)
+            if self.transition.active_predecessor and relative == "lib/v12-v4-runner-engine.ts":
+                expected = HYPE_CHANGED_ENGINE
+            immutable_bytes(self.transition.release / relative, 0o444, release_digest=expected)
+        gate.require(quiescent(self.transition.broker)
+                     and boot.sysctl("is-enabled", self.transition.old_refresh + ".timer") == "enabled"
+                     and boot.sysctl("is-active", self.transition.old_refresh + ".timer") == "active",
                      "V4_REPAIR_REFRESH_OR_BROKER_STATE_CHANGED")
-        absent = {self.mask, MARKER, self.locations["permit"], self.locations["env"], self.locations["overlay_source"],
+        absent = {self.mask, self.transition.marker, self.locations["permit"], self.locations["env"], self.locations["overlay_source"],
                   self.locations["permit_module"], self.public["time37"], self.public["refreshLease"],
-                  SYSTEMD / (REFRESH + ".service"), SYSTEMD / (REFRESH + ".timer")}
-        self.refresh_units = refresh.refresh_units_for_release(RELEASE)
-        residue_path = SYSTEMD / (REFRESH + ".service")
+                  SYSTEMD / (self.transition.refresh + ".service"), SYSTEMD / (self.transition.refresh + ".timer")}
+        self.refresh_units = refresh.refresh_units_for_release(self.transition.release)
+        residue_path = SYSTEMD / (self.transition.refresh + ".service")
         self.residue = inspected_refresh_residue(residue_path, self.refresh_units[0])
         if self.residue is not None:
             absent.remove(residue_path)
@@ -272,27 +350,36 @@ class Repair:
         self.installed[path] = raw
 
     def signed_flat(self):
-        return gate._safe_flat_get(gate.RELEASE_ROOT / OLD)
+        return gate._safe_flat_get(gate.RELEASE_ROOT / self.transition.predecessor)
 
     def capture(self, directory, lease):
         self.confirm_safety()
         self.confirm_release()
         self.signed_flat()
         lease.assert_held()
-        gate.require(quiescent(OLD_UNIT) and quiescent(UNIT), "V4_REPAIR_PREDECESSOR_STILL_ACTIVE")
+        gate.require(quiescent(self.transition.unit), "V4_REPAIR_TARGET_ALREADY_ACTIVE")
+        if self.transition.active_predecessor:
+            gate.require(stable_identity(boot.run_state(self.transition.old_unit)) == stable_identity(self.states[SCOPE]),
+                         "V4_REPAIR_PREDECESSOR_CHANGED")
+            self.verify_predecessor_state()
+            lease.assert_held()
         self.drained = True
-        gate.systemctl("disable", "--now", OLD_REFRESH + ".timer")
-        gate.systemctl("stop", OLD_REFRESH + ".service")
-        gate.systemctl("stop", OLD_BROKER)
+        if self.transition.active_predecessor:
+            gate.systemctl("stop", self.transition.old_unit)
+            lease.assert_held()
+        gate.require(quiescent(self.transition.old_unit), "V4_REPAIR_PREDECESSOR_STILL_ACTIVE")
+        gate.systemctl("disable", "--now", self.transition.old_refresh + ".timer")
+        gate.systemctl("stop", self.transition.old_refresh + ".service")
+        gate.systemctl("stop", self.transition.old_broker)
         metadata, state = read_known_file(STATE, 1000)
         lineage = json.loads(state)
-        gate.require(metadata and lineage["releaseSha"] == OLD and lineage["schema"] == 2
+        gate.require(metadata and lineage["releaseSha"] == self.transition.predecessor and lineage["schema"] == 2
                      and not lineage["state"].get("executionReview"), "V4_REPAIR_STATE_NOT_FLAT")
         snapshot = directory / "before"
         self.snapshot_digest = capture_known_files(snapshot, self.write_paths, 1000)
         self.snapshot = snapshot
         if self.residue is not None:
-            residue_path = SYSTEMD / (REFRESH + ".service")
+            residue_path = SYSTEMD / (self.transition.refresh + ".service")
             gate.install_exact(directory / "previous-unpublished-refresh.service", self.residue, mode=0o400)
             gate.require(inspected_refresh_residue(residue_path, self.refresh_units[0]) == self.residue,
                          "V4_REPAIR_REFRESH_RESIDUE_CHANGED")
@@ -303,31 +390,42 @@ class Repair:
         self.masked = True
         sync_directory(SYSTEMD)
         gate.systemctl("daemon-reload")
-        refresh.assert_root_mask(OLD_UNIT)
+        refresh.assert_root_mask(self.transition.old_unit)
+
+    def verify_predecessor_state(self):
+        metadata, raw = read_known_file(STATE, 1000)
+        document = json.loads(raw)
+        state = document["state"]
+        gate.require(metadata and document["releaseSha"] == self.transition.predecessor and document["schema"] == 2
+                     and state.get("executionReview") is None and state.get("foreign") == []
+                     and all(leg.get("status") in {"CLOSED", "CANCELLED"} for leg in state["legs"].values())
+                     and all(intent.get("stage") == "TERMINAL" for intent in document["intents"].values())
+                     and all(p.get("phase") == "CLOSED" for p in document["protections"].values()),
+                     "V4_ACTIVE_LOCAL_EXECUTION_NOT_FLAT")
 
     def prepare(self, proof, v4_hashes, signed):
-        gate.normalize_release_directory_permissions(RELEASE)
-        gate.normalize_release_marker_permissions(RELEASE / ".disdex-release-sha")
-        gate.normalize_common_module_permissions(RELEASE / gate.COMMON_MODULE)
-        candidate_authority_source(SOURCE, gate.COMMON_MODULE)
+        gate.normalize_release_directory_permissions(self.transition.release)
+        gate.normalize_release_marker_permissions(self.transition.release / ".disdex-release-sha")
+        gate.normalize_common_module_permissions(self.transition.release / gate.COMMON_MODULE)
+        candidate_authority_source(self.transition.source, gate.COMMON_MODULE)
         self.confirm_safety(wait_for_dd=True)
         now = gate._now_ms()
         expiry = min(self.predecessor["expiresAt"], self.authority["expiresAt"], now + 30 * 86_400_000)
         gate.require(expiry - now > 600_000, "V4_REPAIR_PRIOR_GRANT_TOO_CLOSE_TO_EXPIRY")
         self.permit = gate.build_runner_permit(
-            approval_record={"id": BUNDLE_GOAL, "ordersEnabled": True}, runner=SCOPE, source_sha=SOURCE,
-            plan_sha256=CHILD_PLAN, scope=SCOPE, operation=gate.RUNNER_SPECS[SCOPE]["operation"],
+            approval_record={"id": BUNDLE_GOAL, "ordersEnabled": True}, runner=SCOPE, source_sha=self.transition.source,
+            plan_sha256=self.transition.child_plan, scope=SCOPE, operation=gate.RUNNER_SPECS[SCOPE]["operation"],
             kill_switch=self.hold, kill_switch_sha256=HOLD, nonce_sha256=gate.sha256(signed["nonce"].encode("ascii")),
             issued_at=now, expires_at=expiry)
-        self.permit.update(schema=gate.BUNDLE_PERMIT_SCHEMA, bundleActivationPlanSha256=BUNDLE)
-        publish_v4_documents(proof, v4_hashes, source=SOURCE)
-        migrate_lineage(self.signed_flat)
+        self.permit.update(schema=gate.BUNDLE_PERMIT_SCHEMA, bundleActivationPlanSha256=self.transition.bundle)
+        publish_v4_documents(proof, v4_hashes, source=self.transition.source)
+        migrate_lineage(self.signed_flat, transition=self.transition)
         self.install(self.locations["permit_module"],
-                     candidate_authority_source(SOURCE, "lib/runner-order-permit.ts"))
+                     candidate_authority_source(self.transition.source, "lib/runner-order-permit.ts"))
         self.install(self.locations["overlay_source"],
-                     gate.build_common_kill_switch_overlay(gate._validate_candidate_source(SOURCE), runner=SCOPE,
+                     gate.build_common_kill_switch_overlay(gate._validate_candidate_source(self.transition.source), runner=SCOPE,
                                                            permit_module_path=str(self.locations["permit_module"])))
-        self.install(self.locations["env"], gate.build_env(runner=SCOPE, source_sha=SOURCE, plan_sha256=CHILD_PLAN,
+        self.install(self.locations["env"], gate.build_env(runner=SCOPE, source_sha=self.transition.source, plan_sha256=self.transition.child_plan,
                                                            approval_id=BUNDLE_GOAL, permit=self.locations["permit"]))
         for path, raw in self.units.items():
             if path.name == "disdex-v12-v4@.service":
@@ -335,39 +433,39 @@ class Repair:
             else:
                 self.install(path, raw)
         for suffix, raw in zip((".service", ".timer"), self.refresh_units, strict=True):
-            self.install(SYSTEMD / (REFRESH + suffix), raw)
-        self.pins["runners"][SCOPE].update(sha=SOURCE, serviceUnit=UNIT, releaseRoot=RELEASE.as_posix())
-        self.current["runners"][SCOPE] = SOURCE
+            self.install(SYSTEMD / (self.transition.refresh + suffix), raw)
+        self.pins["runners"][SCOPE].update(sha=self.transition.source, serviceUnit=self.transition.unit, releaseRoot=self.transition.release.as_posix())
+        self.current["runners"][SCOPE] = self.transition.source
         restore_one(boot.PINS, gate.canonical(self.pins), self.pin_meta)
         restore_one(CURRENT_PLAN, gate.canonical(self.current), self.current_meta)
         gate.systemctl("daemon-reload")
-        refresh.assert_root_mask(OLD_UNIT)
-        gate.systemctl("start", UNIT)
-        self.runtime = boot.run_state(UNIT)
-        gate.require(active(self.runtime) and self.runtime["WorkingDirectory"] == str(RELEASE),
+        refresh.assert_root_mask(self.transition.old_unit)
+        gate.systemctl("start", self.transition.unit)
+        self.runtime = boot.run_state(self.transition.unit)
+        gate.require(active(self.runtime) and self.runtime["WorkingDirectory"] == str(self.transition.release),
                      "V4_REPAIR_TARGET_NOT_RUNNING")
-        verify_running_gross_env(UNIT, SCOPE)
+        verify_running_gross_env(self.transition.unit, SCOPE)
         pid = int(self.runtime["MainPID"])
         gate.require(gate._namespace_hash(pid, self.locations["common"]) ==
                      gate.sha256(self.installed[self.locations["overlay_source"]])
-                     and gate._namespace_hash(pid, RELEASE / "lib/disdex-v4-rate-budget-proxy.ts") == PROXY,
+                     and gate._namespace_hash(pid, self.transition.release / "lib/disdex-v4-rate-budget-proxy.ts") == PROXY,
                      "V4_REPAIR_RUNTIME_TRANSPORT_MISMATCH")
         gate.wait_for_aster_rate_budget_quiet()
         before = self.public["refreshCommit"].read_bytes()
-        gate.systemctl("start", REFRESH + ".service")
+        gate.systemctl("start", self.transition.refresh + ".service")
         after = self.public["refreshCommit"].read_bytes()
         commit = json.loads(after)
-        gate.require(after != before and commit.get("sha") == SOURCE and commit.get("planSha256") == ISSUANCE
+        gate.require(after != before and commit.get("sha") == self.transition.source and commit.get("planSha256") == self.transition.issuance
                      and commit.get("ordersEnabled") is False and commit.get("authorizesTrading") is False,
                      "V4_REPAIR_SIGNED_REFRESH_NOT_CURRENT")
-        gate.systemctl("enable", "--now", REFRESH + ".timer")
+        gate.systemctl("enable", "--now", self.transition.refresh + ".timer")
         self.install(self.locations["permit"], gate.canonical(self.permit))
 
     def warm(self, lock_fd):
         begin = boot.process_start_floor(self.runtime, gate._now_ms())
         pid = int(self.runtime["MainPID"])
         self.cycles = []
-        row = {"scope": SCOPE, "sha": SOURCE, "unit": UNIT}
+        row = {"scope": SCOPE, "sha": self.transition.source, "unit": self.transition.unit}
         self.peer_ticks = {}
         started = time.monotonic()
         progress_deadline = started + WARMUP_IDLE_SECONDS
@@ -376,8 +474,8 @@ class Repair:
         try:
             while time.monotonic() < min(progress_deadline, total_deadline):
                 peer_states = self.confirm_safety(wait_for_dd=True)
-                gate.require(not MARKER.exists() and not MARKER.is_symlink() and quiescent(OLD_UNIT)
-                             and stable_identity(boot.run_state(UNIT)) == stable_identity(self.runtime),
+                gate.require(not self.transition.marker.exists() and not self.transition.marker.is_symlink() and quiescent(self.transition.old_unit)
+                             and stable_identity(boot.run_state(self.transition.unit)) == stable_identity(self.runtime),
                              "V4_REPAIR_TARGET_CHANGED")
                 # Preserve the last verified proof if a peer's next cycle
                 # reports lock contention. Final validation still checks PID,
@@ -402,20 +500,20 @@ class Repair:
         self.confirm_safety()
         self.signed_flat()
         lease.assert_held()
-        gate.require(quiescent(OLD_UNIT) and stable_identity(boot.run_state(UNIT)) == stable_identity(self.runtime),
+        gate.require(quiescent(self.transition.old_unit) and stable_identity(boot.run_state(self.transition.unit)) == stable_identity(self.runtime),
                      "V4_REPAIR_TARGET_CHANGED")
-        gate._validate_v4_live_evidence(RELEASE, SOURCE)
-        gate.require(boot.sysctl("is-active", REFRESH + ".timer") == "active", "V4_REPAIR_REFRESH_TIMER_NOT_ACTIVE")
+        gate._validate_v4_live_evidence(self.transition.release, self.transition.source)
+        gate.require(boot.sysctl("is-active", self.transition.refresh + ".timer") == "active", "V4_REPAIR_REFRESH_TIMER_NOT_ACTIVE")
         signature()
         members = [{key: row[key] for key in ("runner", "sourceSha", "planSha256")} for row in self.bundle["runners"]]
-        marker_raw = gate.canonical({**self.authority, "runners": members, "executionPlanSha256": BUNDLE,
+        marker_raw = gate.canonical({**self.authority, "runners": members, "executionPlanSha256": self.transition.bundle,
                                      "issuedAt": gate._now_ms(), "expiresAt": self.permit["expiresAt"]})
-        authority_paths = expected_authorities(SCOPE, SOURCE, BUNDLE)
-        hashes = {path: gate.sha256(path.read_bytes()) for path in authority_paths - {MARKER}}
-        hashes[MARKER] = gate.sha256(marker_raw)
-        hashes.update({path: gate.sha256(raw) for path, raw in self.units.items() if path.name != BROKER})
+        authority_paths = expected_authorities(SCOPE, self.transition.source, self.transition.bundle)
+        hashes = {path: gate.sha256(path.read_bytes()) for path in authority_paths - {self.transition.marker}}
+        hashes[self.transition.marker] = gate.sha256(marker_raw)
+        hashes.update({path: gate.sha256(raw) for path, raw in self.units.items() if path.name != self.transition.broker})
         successor = {**self.boot, "runners": [
-            ({"scope": SCOPE, "sha": SOURCE, "unit": UNIT, "pin": [SOURCE, UNIT],
+            ({"scope": SCOPE, "sha": self.transition.source, "unit": self.transition.unit, "pin": [self.transition.source, self.transition.unit],
               "artifacts": [[p.as_posix(), d] for p, d in sorted(hashes.items())]}
              if row["scope"] == SCOPE else row) for row in self.boot["runners"]]}
         # Holding the account lease prevents V4 entries while verifying the
@@ -442,8 +540,8 @@ class Repair:
             return completed if completed is not None and completed < waiting else None
 
         try:
-            gate._publish_bundle_activation(MARKER, marker_raw, plan_sha256=BUNDLE)
-            verify_runtime_permit()
+            gate._publish_bundle_activation(self.transition.marker, marker_raw, plan_sha256=self.transition.bundle)
+            verify_runtime_permit(self.transition)
             digest = rotate_boot_plan(gate.canonical(successor), expected_previous=gate.sha256(self.boot_raw),
                                       confirm_tick=tick)
         except BaseException:
@@ -451,10 +549,10 @@ class Repair:
                 gate.require(immutable_bytes(BOOT_PATH, 0o444) == self.boot_raw,
                              "V4_REPAIR_BOOT_COMMIT_REQUIRES_AUDIT")
                 lease.assert_held()
-                if MARKER.exists() or MARKER.is_symlink():
-                    gate.require(immutable_bytes(MARKER, 0o444) == marker_raw, "V4_REPAIR_MARKER_CHANGED")
-                    MARKER.unlink()
-                    sync_directory(MARKER.parent)
+                if self.transition.marker.exists() or self.transition.marker.is_symlink():
+                    gate.require(immutable_bytes(self.transition.marker, 0o444) == marker_raw, "V4_REPAIR_MARKER_CHANGED")
+                    self.transition.marker.unlink()
+                    sync_directory(self.transition.marker.parent)
             except BaseException as error:
                 raise RenewalUnsettled("V4_REPAIR_BOOT_COMMIT_REQUIRES_AUDIT") from error
             raise
@@ -462,16 +560,18 @@ class Repair:
         return digest
 
     def rollback(self, lease):
-        gate.require(not self.committed and not MARKER.exists() and not MARKER.is_symlink()
+        gate.require(not self.committed and not self.transition.marker.exists() and not self.transition.marker.is_symlink()
                      and immutable_bytes(BOOT_PATH, 0o444) == self.boot_raw, "V4_REPAIR_ROLLBACK_REQUIRES_AUDIT")
         self.signed_flat()
         lease.assert_held()
-        gate.systemctl("stop", UNIT)
-        if SYSTEMD / (REFRESH + ".timer") in self.installed:
-            gate.systemctl("disable", "--now", REFRESH + ".timer")
-            gate.systemctl("stop", REFRESH + ".service")
-        gate.systemctl("stop", BROKER)
-        gate.require(quiescent(UNIT) and quiescent(OLD_UNIT), "V4_REPAIR_ROLLBACK_UNITS_NOT_QUIESCENT")
+        gate.systemctl("stop", self.transition.unit)
+        if SYSTEMD / (self.transition.refresh + ".timer") in self.installed:
+            gate.systemctl("disable", "--now", self.transition.refresh + ".timer")
+            gate.systemctl("stop", self.transition.refresh + ".service")
+        gate.systemctl("stop", self.transition.broker)
+        if self.transition.active_predecessor and not quiescent(self.transition.old_unit):
+            gate.systemctl("stop", self.transition.old_unit)
+        gate.require(quiescent(self.transition.unit) and quiescent(self.transition.old_unit), "V4_REPAIR_ROLLBACK_UNITS_NOT_QUIESCENT")
         if self.snapshot is not None:
             restore_known_files(self.snapshot, self.write_paths, self.snapshot_digest,
                                 fingerprints(self.write_paths, 1000), 1000)
@@ -486,21 +586,27 @@ class Repair:
         gate.systemctl("daemon-reload")
         if self.drained:
             if self.old_broker_running:
-                gate.systemctl("start", OLD_BROKER)
-            gate.systemctl("enable", "--now", OLD_REFRESH + ".timer")
+                gate.systemctl("start", self.transition.old_broker)
+            gate.systemctl("enable", "--now", self.transition.old_refresh + ".timer")
+            if self.transition.active_predecessor:
+                gate.systemctl("start", self.transition.old_unit)
+                prior = boot.run_state(self.transition.old_unit)
+                gate.require(active(prior) and prior["WorkingDirectory"] == str(gate.RELEASE_ROOT / self.transition.predecessor)
+                             and quiescent(self.transition.unit), "V4_ACTIVE_ROLLBACK_RUNTIME_NOT_RESTORED")
         self.confirm_safety()
-        emit("V4_REPAIR_ROLLED_BACK", sourceSha=OLD, **COUNTERS)
+        emit("V4_REPAIR_ROLLED_BACK", sourceSha=self.transition.predecessor, **COUNTERS)
 
 
-def migrate_lineage(signed_flat):
+def migrate_lineage(signed_flat, *, transition=None):
+    transition = transition or stopped_transition()
     """Retry only a proven pre-write contention while V4 is quiescent."""
     original = read_known_file(STATE, 1000)
     for attempt in range(4):
-        gate.require(quiescent(OLD_UNIT) and quiescent(UNIT) and read_known_file(STATE, 1000) == original,
+        gate.require(quiescent(transition.old_unit) and quiescent(transition.unit) and read_known_file(STATE, 1000) == original,
                      "V4_REPAIR_LINEAGE_STATE_CHANGED")
         venue = signed_flat()
         try:
-            return gate._migrate_v4_execution_lineage_if_needed(source_sha=SOURCE, venue=venue)
+            return gate._migrate_v4_execution_lineage_if_needed(source_sha=transition.source, venue=venue)
         except ValueError as error:
             message = str(error).strip()
             prefix = "V4_EXECUTION_LINEAGE_MIGRATION_FAILED:"
@@ -528,8 +634,9 @@ def inspected_refresh_residue(path, expected):
     return raw
 
 
-def verify_runtime_permit():
-    tsx = gate._validate_tsx_runtime_for_release(release=RELEASE, tsx=RELEASE / "node_modules/.bin/tsx")
+def verify_runtime_permit(transition=None):
+    transition = transition or stopped_transition()
+    tsx = gate._validate_tsx_runtime_for_release(release=transition.release, tsx=transition.release / "node_modules/.bin/tsx")
     script = """
 import { readRunnerOrderPermit } from "./lib/runner-order-permit.ts";
 async function main() {
@@ -541,8 +648,8 @@ async function main() {
 main().catch(() => {process.exitCode = 1;});
 """
     result = subprocess.run(["/usr/sbin/runuser", "-u", "deploy", "--", "/usr/bin/node", str(tsx),
-                             "-e", script, SOURCE, CHILD_PLAN, BUNDLE_GOAL],
-                            cwd=RELEASE, env={"PATH": "/usr/bin:/bin"}, text=True,
+                             "-e", script, transition.source, transition.child_plan, BUNDLE_GOAL],
+                            cwd=transition.release, env={"PATH": "/usr/bin:/bin"}, text=True,
                             capture_output=True, timeout=20, check=False)
     gate.require(result.returncode == 0 and result.stdout.strip() == "V4_REPAIR_RUNTIME_PERMIT_VALID",
                  "V4_REPAIR_RUNTIME_PERMIT_READBACK_FAILED")
@@ -561,6 +668,9 @@ def interrupted(_signal, _frame):
 
 def main():
     candidate, run, ci, campaign, mode, identifier = sys.argv[1:]
+    active_predecessor = mode in ("preflight-active", "execute-active")
+    if active_predecessor:
+        mode = mode.removesuffix("-active")
     gate.require(os.geteuid() == 0 and gate.SHA_RE.fullmatch(candidate) and gate.RUN_ID_RE.fullmatch(run)
                  and gate.RUN_ID_RE.fullmatch(ci) and gate.SHA256_RE.fullmatch(campaign)
                  and mode in ("preflight", "execute") and re.fullmatch(r"[a-f0-9]{32}", identifier),
@@ -573,13 +683,18 @@ def main():
     with os.fdopen(os.open(boot.OPS / "deployment-execution.lock", flags), "rb") as lock:
         fd = lock.fileno()
         acquire_deployment_lock(fd)
-        repair = Repair(raw, immutable_bytes(stage / "bundle-plan.json", 0o400))
+        repair = Repair(raw, immutable_bytes(stage / "bundle-plan.json", 0o400), active_predecessor=active_predecessor)
+        transition = repair.transition
         repair.confirm_release()
-        hashes = admission.verify_v4(identifier, repair.bundle, BUNDLE, gate._now_ms(), control=CONTROL, plan=ISSUANCE, source=SOURCE)
-        proof = admission.packet_directory(admission.V4_PROOFS, SOURCE + "-" + identifier)
+        hashes = admission.verify_v4(identifier, repair.bundle, transition.bundle, gate._now_ms(),
+                                     control=transition.issuance_control, plan=transition.issuance, source=transition.source)
+        proof = admission.packet_directory(admission.V4_PROOFS, transition.source + "-" + identifier)
         repair.signed_flat()
+        if active_predecessor:
+            repair.verify_predecessor_state()
+            verify_runtime_permit()
         if mode == "preflight":
-            emit("V4_REPAIR_PREFLIGHT_PASS", sourceSha=SOURCE, ordersEnabled=False, **COUNTERS)
+            emit("V4_REPAIR_PREFLIGHT_PASS", sourceSha=transition.source, ordersEnabled=False, **COUNTERS)
             return
         signed = authorize(read_token(), candidate, run, ci, campaign, plan_digest, consume=True)
         signal.signal(signal.SIGTERM, interrupted)
@@ -593,7 +708,7 @@ def main():
                 repair.capture(directory, lease)
             repair.prepare(proof, hashes, signed)
             repair.warm(fd)
-            emit("V4_REPAIR_READY_FOR_FRESH_SIGNATURE", sourceSha=SOURCE, cycles=repair.cycles)
+            emit("V4_REPAIR_READY_FOR_FRESH_SIGNATURE", sourceSha=transition.source, cycles=repair.cycles)
             final_token = read_token()
             with renewal_lease(run) as lease:
                 def check_signature():
@@ -610,7 +725,7 @@ def main():
                     except BaseException as error:
                         raise RenewalUnsettled("V4_REPAIR_ROLLBACK_NEEDS_RECONCILIATION") from error
             raise
-        emit("V4_REPAIR_COMMITTED", sourceSha=SOURCE, cycles=repair.cycles, pid=int(repair.runtime["MainPID"]),
+        emit("V4_REPAIR_COMMITTED", sourceSha=transition.source, cycles=repair.cycles, pid=int(repair.runtime["MainPID"]),
              bootSha256=digest, holdSha256=HOLD, ordersEnabled=True, **COUNTERS)
 
 
