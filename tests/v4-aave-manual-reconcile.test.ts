@@ -25,14 +25,14 @@ async function simulateExternalClose() {
     state = applyProductionEvent(state, reservation);
     state = applyProductionEvent(state, { type: "ENTRY_FILL", eventId: "entry-fill", ts: at + 1, id, qty: 5, price: 100, feeUsd: 0.2 });
     state = applyProductionEvent(state, { type: "ENTRY_TERMINAL", eventId: "entry-terminal", ts: at + 2, id });
-    const doc = {
+    const doc: V4ExecutionDocument = {
         schema: 2, releaseSha: "a".repeat(40), revision: 7, state,
         intents: {
-            entry: { clientOrderId: "entry", legId: id, action: "ENTRY", stage: "TERMINAL", venueOrderId: "1", updatedAt: at + 2 },
-            stop: { clientOrderId: "stop", legId: id, action: "STOP", stage: "TERMINAL", venueOrderId: "2", updatedAt: at + 5 },
+            entry: { clientOrderId: "entry", legId: id, action: "ENTRY", sequence: 0, stage: "TERMINAL", venueOrderId: "1", createdAt: at, updatedAt: at + 2 },
+            stop: { clientOrderId: "stop", legId: id, action: "STOP", sequence: 0, stage: "TERMINAL", venueOrderId: "2", createdAt: at + 2, updatedAt: at + 5 },
         },
         protections: { [id]: { legId: id, phase: "STOP_CONFIRMED", stopClientOrderId: "stop", protectedQty: 5, updatedAt: at + 2 } },
-    } as V4ExecutionDocument;
+    };
     const proof: Parameters<typeof reconcileV4ExternalFlatClose>[1] = {
         positions: [], openOrders: [], pendingCount: 0, observedAt: at + 6,
         stop: { clientOrderId: "stop", orderId: 2, symbol, status: "EXPIRED", type: "STOP_MARKET", side: "BUY", reduceOnly: true, origQty: "5", executedQty: "0" },

@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { chmodSync, copyFileSync, lstatSync, readFileSync, constants } from "node:fs";
 import type { V4ExecutionDocument } from "../../../lib/v12-v4-execution-store";
 import type { reconcileV4ExternalFlatClose } from "../../../lib/v12-v4-venue-exit";
+type FlatCloseProof = Parameters<typeof reconcileV4ExternalFlatClose>[1];
 
 const SHA = "feb2a1de035ec3f504049398876c28ccef6136f4";
 const RELEASE = "/home/deploy/disdex-trading/releases/" + SHA;
@@ -35,7 +36,7 @@ const readOnlyFetch: typeof fetch = (input, init) => {
 export function reconcileRetiredStop(
     doc: V4ExecutionDocument,
     stopId: string,
-    proof: Parameters<typeof reconcileV4ExternalFlatClose>[1],
+    proof: FlatCloseProof,
     reconcile: typeof reconcileV4ExternalFlatClose,
 ): V4ExecutionDocument {
     const terminal = doc.intents[stopId];
@@ -101,11 +102,11 @@ async function main() {
                 }
             }
         }
-        const positions = await read(() => client.getPositions()) as Parameters<typeof reconcileV4ExternalFlatClose>[1]["positions"];
+        const positions = await read(() => client.getPositions()) as FlatCloseProof["positions"];
         const openOrders = await read(() => client.getOpenOrders()) as unknown[];
-        const stop = await read(() => client.getOrder(SYMBOL, stopId)) as Parameters<typeof reconcileV4ExternalFlatClose>[1]["stop"];
-        const trades = await read(() => client.getUserTrades(SYMBOL, { startTime: ENTRY_AT - 1, limit: 50 })) as Parameters<typeof reconcileV4ExternalFlatClose>[1]["trades"];
-        const funding = await read(() => client.getIncomeHistory({ symbol: SYMBOL, incomeType: "FUNDING_FEE", startTime: ENTRY_AT - 1, endTime: CLOSE_AT, limit: 50 })) as Parameters<typeof reconcileV4ExternalFlatClose>[1]["funding"];
+        const stop = await read(() => client.getOrder(SYMBOL, stopId)) as FlatCloseProof["stop"];
+        const trades = await read(() => client.getUserTrades(SYMBOL, { startTime: ENTRY_AT - 1, limit: 50 })) as FlatCloseProof["trades"];
+        const funding = await read(() => client.getIncomeHistory({ symbol: SYMBOL, incomeType: "FUNDING_FEE", startTime: ENTRY_AT - 1, endTime: CLOSE_AT, limit: 50 })) as FlatCloseProof["funding"];
         const [entry, close] = [...trades].sort((a, b) => Number(a.time) - Number(b.time));
         const identity = (trade: typeof entry) => digest(JSON.stringify([String(trade.id), String(trade.orderId)]));
         requireValue(trades.length === 2 && entry.time === ENTRY_AT && close.time === CLOSE_AT
