@@ -16,7 +16,14 @@ HEALTH = Path("/var/lib/disdex/runner-health")
 ETC = Path("/etc/disdex")
 SHARED = Path("/var/lib/disdex/shared")
 HYPE = "HYPE_TREND_LONG"
-HYPE_SHA = "a8808a1f5b9295ca4bbb00d3fb16c4faefe89084"
+BOOT_PLAN = Path("/var/lib/disdex/unified-deploy/stable4-pinned-boot-restore/plan.json")
+SHARED_MARGIN_DIR = SHARED / "margin-risk"
+LEGACY_MARGIN_DIR = Path("/home/deploy/ai-dex-manager-v96-paper/.runtime-state/disdex-v13d-v11eq-v96/margin-risk")
+MARGIN_STATE_DIR = "DISDEX_V96_V52_MARGIN_GUARD_STATE_DIR"
+MARGIN_STATE_FILE = "DISDEX_V96_V52_MARGIN_GUARD_STATE_FILE"
+MARGIN_PREORDER_ENABLED = "DISDEX_V96_V52_PREORDER_MARGIN_GUARD_ENABLED"
+IDLE_MARGIN_AGE = "DISDEX_IDLE_PRIORITY_MARGIN_MAX_AGE_MS"
+MARGIN_ENV_NAMES = frozenset({MARGIN_STATE_DIR, MARGIN_STATE_FILE, MARGIN_PREORDER_ENABLED, IDLE_MARGIN_AGE})
 RUNNERS = {
     "V12_V4": ("disdex-v12-v4", "v12-v4", 180),
     "PENGU_V8": ("disdex-pengu-dual-ls-v2", "pengu-v8", 3900),
@@ -32,11 +39,15 @@ GUARDS = {
 }
 
 
-def trusted_json(path):
+def trusted_bytes(path, owners=(0,)):
     meta = path.lstat()
-    if not stat.S_ISREG(meta.st_mode) or meta.st_uid != 0 or meta.st_mode & 0o022:
+    if not stat.S_ISREG(meta.st_mode) or meta.st_uid not in owners or meta.st_mode & 0o022:
         raise ValueError("ROOT_EVIDENCE_UNTRUSTED")
-    return json.loads(path.read_bytes())
+    return path.read_bytes()
+
+
+def trusted_json(path):
+    return json.loads(trusted_bytes(path))
 
 
 def systemctl(*args):
@@ -116,16 +127,83 @@ def tick_freshness(tick, sha, unit, now, maximum_age_ms, belongs):
 
 
 def hype_pin(canonical):
-    # Native H48+STOP8 has its own formal Root permit and release. The legacy
-    # canonical runner registry does not record this separately approved pin.
-    permit = trusted_json(ETC / "stable4/h48-stop8" / f"{HYPE_SHA}.order-enable.json")
-    if (permit.get("schema") != "disdex-h48-stop8-scoped-order-permit/v2"
-            or permit.get("approvedSha") != HYPE_SHA or permit.get("scope") != HYPE):
+    # The root boot plan includes the exact independently approved native H48
+    # process and permit digest. Never select a unit from observed PIDs alone.
+    plan = trusted_json(BOOT_PLAN)
+    rows = [row for row in plan["runners"] if row.get("scope") == HYPE]
+    if plan.get("schema") != "disdex-pinned-boot-restore/v1" or len(rows) != 1:
+        raise ValueError("HYPE_NATIVE_BOOT_PIN_UNVERIFIED")
+    row = rows[0]
+    sha = row["sha"]
+    if not isinstance(sha, str) or not re.fullmatch(r"[0-9a-f]{40}", sha):
+        raise ValueError("HYPE_NATIVE_BOOT_SHA_INVALID")
+    unit = f"disdex-hype-long@{sha}.service"
+    path = ETC / "stable4/h48-stop8" / f"{sha}.order-enable.json"
+    raw = trusted_bytes(path)
+    permit = json.loads(raw)
+    hold_sha = hashlib.sha256((SHARED / "kill-switch.json").read_bytes()).hexdigest()
+    if (row.get("unit") != unit or [str(path), hashlib.sha256(raw).hexdigest()] not in row.get("artifacts", [])
+            or permit.get("schema") != "disdex-h48-stop8-scoped-order-permit/v2"
+            or permit.get("approvedSha") != sha or permit.get("scope") != HYPE
+            or permit.get("policy") != "H48_R4_RESIDENT_STOP8"
+            or permit.get("killSwitchSha256") != hold_sha or plan.get("holdSha256") != hold_sha):
         raise ValueError("HYPE_NATIVE_PIN_UNVERIFIED")
-    return {
-        "sha": HYPE_SHA, "serviceUnit": f"disdex-hype-long@{HYPE_SHA}.service",
-        "releaseRoot": str(RELEASES / HYPE_SHA), "registrySha": canonical["sha"],
-    }
+    return {"sha": sha, "serviceUnit": unit, "releaseRoot": str(RELEASES / sha), "registrySha": canonical["sha"]}
+
+
+def read_margin_environment(pid):
+    records = (Path("/proc") / str(pid) / "environ").read_bytes().split(b"\0")
+    result = {}
+    for record in records:
+        name, sep, value = record.partition(b"=")
+        if sep and name.decode("ascii", errors="ignore") in MARGIN_ENV_NAMES:
+            result[name.decode("ascii")] = value.decode("utf-8")
+    return result
+
+
+def observe_preorder_margin(scope, environment, now):
+    configured_dir = environment.get(MARGIN_STATE_DIR)
+    if not configured_dir:
+        return {"status": "GUARD_PATH_UNAVAILABLE"}
+    path = Path(configured_dir) / "guard-live.json"
+    if path.parent not in (SHARED_MARGIN_DIR, LEGACY_MARGIN_DIR):
+        return {"status": "GUARD_PATH_UNVERIFIED"}
+    result = {"path": str(path), "preorderCheckEnabled": environment.get(MARGIN_PREORDER_ENABLED) == "true"}
+    expected_file = environment.get(MARGIN_STATE_FILE)
+    if expected_file and Path(expected_file) != path:
+        return {**result, "status": "GUARD_PATH_MISMATCH"}
+    try:
+        guard = json.loads(trusted_bytes(path, (0, 1000)))
+    except FileNotFoundError:
+        return {**result, "status": "GUARD_FILE_MISSING"}
+    except (UnicodeError, json.JSONDecodeError):
+        return {**result, "status": "GUARD_JSON_INVALID"}
+    except (OSError, ValueError):
+        return {**result, "status": "GUARD_FILE_UNTRUSTED"}
+    if (not isinstance(guard, dict) or type(guard.get("schemaVersion")) is not int or guard["schemaVersion"] != 1
+            or guard.get("strategyId") != "DISDEX_V96_V52_SHARED_MARGIN_GUARD" or guard.get("mode") != "live"
+            or type(guard.get("ordersAllowed")) is not bool):
+        return {**result, "status": "GUARD_SCHEMA_OR_IDENTITY_MISMATCH"}
+    checked = guard.get("checkedAt")
+    if type(checked) is not int or checked <= 0 or checked > now:
+        return {**result, "status": "GUARD_TIME_INVALID"}
+    period = guard.get("pollIntervalMs")
+    if type(period) is not int or not 0 < period <= 300_000:
+        return {**result, "status": "GUARD_POLL_INTERVAL_INVALID"}
+    max_age = period + 60_000
+    if scope == "IDLE_PRIORITY_SHORT":
+        raw_limit = environment.get(IDLE_MARGIN_AGE, "90000")
+        if not raw_limit.isdigit() or not 0 < int(raw_limit) <= 360_000:
+            return {**result, "status": "GUARD_AGE_LIMIT_UNVERIFIED"}
+        max_age = min(max_age, int(raw_limit))
+    evidence = {**result, "checkedAt": checked, "ageMs": now - checked, "maximumAgeMs": max_age}
+    if now - checked > max_age:
+        return {**evidence, "status": "GUARD_STALE"}
+    if not result["preorderCheckEnabled"]:
+        return {**evidence, "status": "GUARD_PREORDER_CHECK_DISABLED"}
+    if guard.get("stage") != "HEALTHY" or guard["ordersAllowed"] is not True:
+        return {**evidence, "status": "GUARD_RESTRICTS_ENTRY"}
+    return {**evidence, "status": "CURRENT"}
 
 
 def observe_runner(scope, pin, now):
@@ -137,7 +215,12 @@ def observe_runner(scope, pin, now):
     process, group, reason = observe_process(unit, prefix, release)
     row = {**process, "sourceSha": sha, "registrySha": registry_sha, "serviceUnit": unit}
     if reason:
-        return {**row, "status": reason, "tickCompletedAt": None, "runnerReportsNewOrdersAllowed": None}
+        return {**row, "status": reason, "processStatus": reason, "tickCompletedAt": None,
+                "runnerReportsNewOrdersAllowed": None, "preorderMargin": {"status": "PROCESS_UNAVAILABLE"}}
+    row["processStatus"] = "CURRENT"
+    row["preorderMargin"] = inspect_safely(
+        lambda: observe_preorder_margin(scope, read_margin_environment(process["mainPid"]), now)
+    )
     try:
         tick = json.loads((HEALTH / "ticks" / f"{tick_name}.json").read_bytes())
     except FileNotFoundError:
@@ -190,6 +273,8 @@ def observe():
                        "sha256": hashlib.sha256(hold_bytes).hexdigest()},
         "runners": runners, "guards": guards,
         "alertCount": sum(row["status"] != "CURRENT" for row in (*runners.values(), *guards.values())),
+        "preorderMarginAlertCount": sum(row.get("preorderMargin", {}).get("status") not in (None, "CURRENT")
+                                         for row in runners.values()),
         "tradingEffects": {"ordersSent": 0, "cancelSent": 0, "positionChangesSent": 0},
     }
 
