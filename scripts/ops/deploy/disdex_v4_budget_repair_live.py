@@ -1,5 +1,5 @@
 """Replace a pinned V4 capacity instance under the existing bundle purpose."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import json
 import os
 from pathlib import Path
@@ -20,7 +20,7 @@ from disdex_aster_capacity_cutover_preflight import rotate_boot_plan
 from disdex_aster_capacity_joint_approval import BUNDLE_GOAL, CHARTERS, NONCES, PUBLIC_KEY
 from disdex_aster_capacity_native_transition import (
     V4 as OLD, V4_BUDGET_REPAIR as SOURCE, V4_LOCK_SHORTENED as LOCK_SHORTENED_V4,
-    publish_v4_documents, v4_public_paths,
+    V4_GUARD_RECOVERY, publish_v4_documents, v4_public_paths,
 )
 from disdex_aster_capacity_recovery_files import capture_known_files, fingerprints, read_known_file, restore_known_files, restore_one
 from disdex_aster_capacity_unit_plan import FINAL, SYSTEMD, V4_CACHE, read_broker_template, rebase_unit_file, render_v4_cache
@@ -112,12 +112,14 @@ def stopped_transition():
 def transition_from_plan(plan, *, active=False):
     if not active:
         return stopped_transition()
-    gate.require(plan.get("previousSourceSha") == SOURCE and plan.get("sourceSha") == LOCK_SHORTENED_V4
+    pair = (plan.get("previousSourceSha"), plan.get("sourceSha"))
+    approved = {(SOURCE, LOCK_SHORTENED_V4): True, (LOCK_SHORTENED_V4, V4_GUARD_RECOVERY): False}
+    gate.require(pair in approved
                  and all(gate.SHA256_RE.fullmatch(str(plan.get(key))) for key in
                          ("bundlePlanSha256", "childPlanSha256", "issuancePlanSha256"))
                  and gate.SHA_RE.fullmatch(str(plan.get("issuanceControlSha"))), "V4_ACTIVE_TRANSITION_INVALID")
-    return V4Transition(SOURCE, LOCK_SHORTENED_V4, plan["bundlePlanSha256"], plan["childPlanSha256"],
-                        plan["issuancePlanSha256"], plan["issuanceControlSha"], True)
+    return V4Transition(*pair, plan["bundlePlanSha256"], plan["childPlanSha256"],
+                        plan["issuancePlanSha256"], plan["issuanceControlSha"], approved[pair])
 
 
 def emit(status, **body):
@@ -262,7 +264,7 @@ class Repair:
         self.states = boot.verify_units(self.boot)
         prior = self.states[SCOPE]
         previous_ok = (active(prior) and prior["WorkingDirectory"] == str(gate.RELEASE_ROOT / self.transition.predecessor)
-                       if active_predecessor else prior["ActiveState"] == "failed" and prior["MainPID"] == "0"
+                       if self.transition.active_predecessor else prior["ActiveState"] == "failed" and prior["MainPID"] == "0"
                        and gate._service_property(self.transition.old_unit, "Result") == "exit-code"
                        and gate._service_property(self.transition.old_unit, "ExecMainStatus") == "2")
         gate.require(previous_ok and quiescent(self.transition.unit)
@@ -692,7 +694,9 @@ def main():
         repair.signed_flat()
         if active_predecessor:
             repair.verify_predecessor_state()
-            verify_runtime_permit()
+            incumbent = replace(transition, source=transition.predecessor,
+                                child_plan=repair.predecessor["planSha256"])
+            verify_runtime_permit(incumbent)
         if mode == "preflight":
             emit("V4_REPAIR_PREFLIGHT_PASS", sourceSha=transition.source, ordersEnabled=False, **COUNTERS)
             return

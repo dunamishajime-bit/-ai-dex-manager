@@ -13,6 +13,17 @@ from disdex_stable4_dd30_monitor_cutover import check_running_gross_env
 
 
 class V4BudgetRepairTests(unittest.TestCase):
+    def test_margin_guard_repair_is_bound_to_the_failed_current_v4(self):
+        identity = {"previousSourceSha": mod.LOCK_SHORTENED_V4, "sourceSha": mod.V4_GUARD_RECOVERY,
+                    "bundlePlanSha256": "a" * 64, "childPlanSha256": "b" * 64,
+                    "issuancePlanSha256": "c" * 64, "issuanceControlSha": "d" * 40}
+        transition = mod.transition_from_plan(identity, active=True)
+        self.assertFalse(transition.active_predecessor)
+        self.assertEqual(transition.old_unit, f"disdex-v12-v4@{mod.LOCK_SHORTENED_V4}.service")
+        invalid = {**identity, "previousSourceSha": mod.SOURCE}
+        with self.assertRaisesRegex(ValueError, "V4_ACTIVE_TRANSITION_INVALID"):
+            mod.transition_from_plan(invalid, active=True)
+
     def active_transition(self):
         return mod.transition_from_plan({
             "previousSourceSha": mod.SOURCE,
