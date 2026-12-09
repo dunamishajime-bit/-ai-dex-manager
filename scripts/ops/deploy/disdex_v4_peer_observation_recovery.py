@@ -74,7 +74,7 @@ def verify_daemon(pid, payload):
 
 
 def install(plan, payload, original, cfg, before, run, bind):
-    path = ARTIFACTS / plan["patchSourceSha"]
+    path = ARTIFACTS / gate.sha256(payload)
     config, artifacts = render(original[V4_CONFIG][1], path, payload)
     next_cfg = new_boot(cfg, original[V4_CONFIG][1], {V4_CONFIG: config, **artifacts})
     changes = {V4_CONFIG: config, BOOT_PATH: gate.canonical(next_cfg)}
