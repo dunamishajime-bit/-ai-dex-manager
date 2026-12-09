@@ -51,6 +51,9 @@ def verify_baseline(plan, cfg):
 
 
 def apply_refresh(plan, cfg, run, bind):
+    gate.trusted_dir(RESULTS, 0o700)
+    backup = RESULTS / ("verified-v4-pending-before-" + run + ".json")
+    gate.require(not backup.exists() and not backup.is_symlink(), "V4_OWNED_PENDING_BACKUP_EXISTS")
     with renewal_lease(run) as lease:
         meta, prior = verify_baseline(plan, cfg)
         protected = verify_inventory_read(3)
@@ -60,8 +63,6 @@ def apply_refresh(plan, cfg, run, bind):
         bind()
         gate.require(0 <= gate._now_ms() - verified_at <= 30_000 and verify_baseline(plan, cfg) == (meta, prior),
                      "V4_OWNED_PENDING_REGISTRY_CHANGED")
-        backup = RESULTS / ("verified-v4-pending-before-" + run + ".json")
-        boot.trusted(RESULTS)
         gate.install_exact(backup, prior, mode=0o400)
         lease.assert_held()
         gate.require(read_known_file(PENDING, 1000) == (meta, prior), "V4_OWNED_PENDING_REGISTRY_CHANGED")

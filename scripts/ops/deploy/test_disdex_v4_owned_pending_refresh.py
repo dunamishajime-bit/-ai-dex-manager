@@ -24,6 +24,7 @@ class PendingRefreshTests(unittest.TestCase):
         from contextlib import nullcontext
         meta={"sha256":"a"*64,"uid":1000,"gid":1000,"mode":0o600}
         with (
+            patch.object(recovery.gate,"trusted_dir") as directory,
             patch.object(recovery,"renewal_lease",return_value=nullcontext(Mock(spec=("assert_held",)))),
             patch.object(recovery,"verify_baseline",return_value=(meta,self.raw)),
             patch.object(recovery,"verify_inventory_read",return_value=1),
@@ -33,6 +34,7 @@ class PendingRefreshTests(unittest.TestCase):
         ):
             recovery.apply_refresh({},{},"1",Mock(side_effect=ValueError("invalid signature")))
         write.assert_not_called()
+        directory.assert_called_once_with(recovery.RESULTS,0o700)
 
 
 if __name__ == "__main__":
