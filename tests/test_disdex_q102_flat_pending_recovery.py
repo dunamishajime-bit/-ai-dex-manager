@@ -37,6 +37,19 @@ class Q102FlatPendingRecoveryTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Q102_REPAIR_INCIDENT_NOT_CURRENT"):
                 recovery.require_pending(raw, {**self.plan, "pendingStateSha256": recovery.digest(raw)})
 
+    def test_current_incident_requires_matching_book_and_preserves_existing_authority(self):
+        plan = {**self.plan, "runtimeSha": recovery.GUARD_RUNTIME, "schema": recovery.GUARD_SCHEMA,
+                "runnerPlanSha256": "1" * 64, "bundlePlanSha256": "2" * 64,
+                "permitSha256": "3" * 64, "activationSha256": "4" * 64}
+        self.assertEqual(recovery.load_plan(json.dumps(plan)), plan)
+        raw = json.dumps({**self.state, "runtimeCommitSha": recovery.GUARD_RUNTIME,
+                          "pending": {**self.state["pending"], "symbol": "FETUSDT",
+                                      "reservationId": "uncertain"}}).encode()
+        with self.assertRaisesRegex(ValueError, "Q102_REPAIR_INCIDENT_NOT_CURRENT"):
+            recovery.require_pending(raw, {**plan, "pendingStateSha256": recovery.digest(raw)})
+        with self.assertRaisesRegex(ValueError, "Q102_REPAIR_PLAN_INVALID"):
+            recovery.load_plan(json.dumps({**plan, "activationSha256": ""}))
+
     def test_requires_three_explicit_no_mutation_rounds(self):
         proof = {"status": "VERIFY_ONLY_PASS", "rounds": 3, **dict.fromkeys(recovery.COUNTERS, 0)}
         recovery.validate_receipt(proof, False)
