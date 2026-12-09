@@ -23,7 +23,7 @@ PLAN_ROOT = Path("docs/implementation/v52-orphan-lease-recovery")
 FAILED_RUN = "48380309868"
 OWNER = "STABLE4_ASTER_CAPACITY:" + FAILED_RUN
 MARKER = gate.PERMIT_ROOT / "bundles" / "efaea8c762fc0d82d49aa0c57cfb479073b0583e5d22e6ed7e6d9fa82cc14a4b.active.json"
-ARCHIVE = SHARED_LOCK.parent / "v52-coordinator-recovery-archive-v1"
+ARCHIVE = boot.OPS / "v52-coordinator-recovery-archive-v1"
 
 
 def validate_lease(meta, raw, plan, now):
