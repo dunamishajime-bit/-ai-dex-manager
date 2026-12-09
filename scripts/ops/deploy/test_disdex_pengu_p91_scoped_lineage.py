@@ -56,6 +56,31 @@ class PenguP91ScopedLineageTest(unittest.TestCase):
         self.assertEqual(run.call_args.args[0][3:], [SOURCE, PROOF])
         self.assertFalse(any("daemon" in arg for arg in run.call_args.args[0]))
 
+    def test_p91_preflight_provisions_only_the_expected_namespace(self):
+        scope = cutover.PENGU_SCOPE
+        root = cutover.unit_plan.MONITOR_ROOT / SOURCE
+        inputs = {"releases": {"peers": {"sha": SOURCE}}}
+        self.assertEqual(cutover.unit_plan.runtime_namespace_directories(inputs), {root / "pengu"})
+        with self.assertRaisesRegex(ValueError, "CAPACITY_NAMESPACE_SOURCE_NOT_APPROVED"):
+            cutover.unit_plan.runtime_namespace_directories({"releases": {"peers": {"sha": "f" * 40}}})
+        candidate = {"units": {}, "targets": {}, "preserved": {}, "artifacts": {},
+                     "markerPath": cutover.Path(__file__).with_suffix(".absent")}
+        with (
+            patch.object(cutover, "compile_scope", return_value=candidate),
+            patch.object(gate, "_validate_candidate_source_for_readiness"),
+            patch.object(cutover.unit_plan, "prepare_runtime_namespace_directories") as prepare,
+            patch.object(cutover.unit_plan, "verify_namespace_sources") as verify,
+            patch.object(lineage, "read_flat_pengu"),
+            patch.object(lineage, "verify_pengu_p91_protection"),
+            patch.object(gate, "_validate_shared_safety"),
+            patch.object(gate, "_wait_for_live_dd_observer"),
+            patch.object(gate, "_safe_flat_get", return_value={"positions": 0, "orders": 0}),
+        ):
+            self.assertEqual(cutover.immutable_stage_for_q102({"scope": scope, "sourceSha": SOURCE}, PROOF)["scope"],
+                             scope)
+        prepare.assert_called_once_with(inputs)
+        verify.assert_called_once_with({}, {}, {}, planned_files={}, planned_dirs={root / "pengu"})
+
     def test_p91_uses_scoped_migration_and_live_v4_lease(self):
         scope = cutover.PENGU_SCOPE
         row = {"scope": scope, "unit": "disdex-pengu@old.service", "artifacts": []}

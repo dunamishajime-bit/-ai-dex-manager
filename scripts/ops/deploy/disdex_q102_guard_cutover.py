@@ -143,7 +143,7 @@ def compile_scope(plan, plan_hash, *, now, nonce_digest):
     gate.require(runtime["runners"] == expected, "Q102_GUARD_CURRENT_PLAN_PINS_MISMATCH")
     successor_runtime = current_plan.rebind(runtime_raw, {**expected, scope: source}, plan["currentPlanSha256"])
     return {"before": before, "after": successor, "states": states, "markerPath": activation,
-            "marker": marker, "units": units, "artifacts": artifacts, "permitPath": locations["permit"],
+            "marker": marker, "units": units, "targets": targets, "preserved": retained, "artifacts": artifacts, "permitPath": locations["permit"],
             "pins": pins, "runtime": successor_runtime, "current": current}
 
 
@@ -157,6 +157,12 @@ def immutable_stage_for_q102(plan, plan_hash):
         gate.require(not path.exists() and not path.is_symlink(), "Q102_GUARD_TARGET_ALREADY_CONFIGURED")
     gate._validate_candidate_source_for_readiness(source)
     if scope == PENGU_SCOPE:
+        inputs = {"releases": {"peers": {"sha": source}}}
+        unit_plan.prepare_runtime_namespace_directories(inputs)
+        unit_plan.verify_namespace_sources(
+            candidate["targets"], candidate["units"], candidate["preserved"],
+            planned_files=candidate["artifacts"], planned_dirs=unit_plan.runtime_namespace_directories(inputs),
+        )
         lineage.read_flat_pengu(PREVIOUS)
         lineage.verify_pengu_p91_protection(source, P91_PROOF)
     else:
@@ -245,6 +251,9 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
         venue = safe()
         gate.require(0 <= gate._now_ms() - venue["observedAt"] <= 120_000, "Q102_GUARD_SIGNED_FLAT_STALE")
         if is_pengu:
+            inputs = {"releases": {"peers": {"sha": source}}}
+            unit_plan.prepare_runtime_namespace_directories(inputs, create=True)
+            unit_plan.verify_namespace_sources(config["targets"], config["units"], config["preserved"])
             initial_pengu_state, _ = lineage.read_flat_pengu(PREVIOUS)
             lineage.verify_pengu_p91_protection(source, P91_PROOF)
         else:
