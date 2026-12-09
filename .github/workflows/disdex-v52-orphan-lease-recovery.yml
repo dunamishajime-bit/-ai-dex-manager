@@ -22,7 +22,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  ORPHAN_V52_CONTROL_SHA: 4008d4f61f097f94d3df9e8a2ae34c2ec6f5c4df
+  ORPHAN_V52_CONTROL_SHA: 2270120a3ebf4d7e35e2e95902055eff49ed9433
 
 jobs:
   contract:
