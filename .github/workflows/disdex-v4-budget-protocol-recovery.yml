@@ -1,0 +1,99 @@
+name: DisDex V4 API budget protocol recovery
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/disdex-v4-budget-protocol-recovery.yml'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Run a read-only preflight or restore the approved V4 scope
+        type: choice
+        options: [preflight-v4-budget-protocol, repair-v4-budget-protocol]
+        required: true
+      ci_run_id:
+        description: Successful Owner Goal Candidate CI for the immutable recovery plan
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('disdex-v4-budget-protocol-{0}', github.event.pull_request.number) || 'disdex-unified-production' }}
+  cancel-in-progress: false
+
+env:
+  V4_BUDGET_CONTROL_SHA: 30a0f8267c4f64f9bda8946d222d969ae1105112
+  V4_BUDGET_PATCH_SHA: ea31c4f61415d671c157c15111edc793db9f54ba
+
+jobs:
+  contract:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.V4_BUDGET_CONTROL_SHA }}
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.V4_BUDGET_PATCH_SHA }}
+          path: protocol-patch
+          persist-credentials: false
+      - name: Test unchanged order authority, exact protocol mounts and immutable files
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$V4_BUDGET_CONTROL_SHA"
+          test "$(git -C protocol-patch rev-parse HEAD)" = "$V4_BUDGET_PATCH_SHA"
+          python3 -B -m unittest discover -s tests -p test_disdex_v4_budget_protocol_recovery.py
+          python3 -B -m unittest discover -s tests -p test_disdex_v4_aave_unsent_reconcile.py
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, json
+          raw = Path('docs/implementation/v4-budget-protocol-recovery/plan.json').read_bytes()
+          plan = json.loads(raw)
+          for name, digest in plan['executorsSha256'].items():
+              assert hashlib.sha256((Path('scripts/ops/deploy') / name).read_bytes()).hexdigest() == digest, name
+          for name, digest in plan['filesSha256'].items():
+              path = Path('protocol-patch/deploy/v4-staged-overlay/files/lib') / (name + '.src')
+              assert hashlib.sha256(path.read_bytes()).hexdigest() == digest, name
+          PY
+  restore:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'dunamishajime-bit/-ai-dex-manager' &&
+      github.ref == 'refs/heads/master' &&
+      github.actor == 'dunamishajime-bit'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    environment: disdex-production
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.V4_BUDGET_CONTROL_SHA }}
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.V4_BUDGET_CONTROL_SHA }}
+          path: owner-plan-candidate
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.V4_BUDGET_PATCH_SHA }}
+          path: protocol-patch
+          persist-credentials: false
+      - name: Verify signed account state and restore the isolated V4 budget protocol
+        env:
+          V4_REPAIR_CANDIDATE: ${{ env.V4_BUDGET_CONTROL_SHA }}
+          V4_REPAIR_MODE: ${{ inputs.mode }}
+          V4_REPAIR_CI: ${{ inputs.ci_run_id }}
+          V4_REPAIR_RUNTIME_CI: '48302880204'
+          V4_BUDGET_PROTOCOL_PATCH_CI: '48370920680'
+          GITHUB_TOKEN: ${{ github.token }}
+          DISDEX_OWNER_BRIDGE: ${{ secrets.DISDEX_HP_APPROVAL_BRIDGE_SECRET }}
+          DISDEX_VPS_HOST: ${{ secrets.DISDEX_VPS_SSH_HOST }}
+          DISDEX_VPS_KEY: ${{ secrets.DISDEX_VPS_ROOT_PRIVATE_KEY }}
+          DISDEX_VPS_KNOWN_HOSTS: ${{ secrets.DISDEX_VPS_KNOWN_HOSTS }}
+          DISDEX_VPS_PORT: ${{ vars.DISDEX_VPS_SSH_PORT }}
+        run: python3 -B scripts/ops/deploy/disdex_v4_budget_protocol_action.py
