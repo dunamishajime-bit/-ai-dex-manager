@@ -24,3 +24,16 @@ for (const file of workflows) {
     assert.ok(!source.includes('SHA_DROPIN_COUNT='));
   });
 }
+
+test('standard HP deployment retains an existing approval drop-in instead of dropping extra environment files', () => {
+  const source = fs.readFileSync(workflows[1], 'utf8');
+  const selectorInstall = source.slice(source.indexOf('          mv -- "$stage" "$release"'));
+  const create = selectorInstall.indexOf('cat > "$approval_dropin" <<EOF');
+  const missingOnly = selectorInstall.indexOf('if [[ ! -e "$approval_dropin" && ! -L "$approval_dropin" ]]; then');
+  const existing = selectorInstall.indexOf('else', create);
+  assert.ok(missingOnly >= 0 && create > missingOnly && existing > create);
+  const existingBlock = selectorInstall.slice(existing, selectorInstall.indexOf('systemctl daemon-reload', existing));
+  assert.ok(existingBlock.includes('EnvironmentFile=$env_file'));
+  assert.ok(existingBlock.includes('HP_APPROVAL_DROPIN_PRESERVED'));
+  assert.doesNotMatch(existingBlock, />\s*"\$approval_dropin"/);
+});

@@ -136,6 +136,15 @@ test("blocked, unrecognized, planned and negative-permission ticks stay non-LIVE
   assert.equal(check(id, tick(id, { newOrdersAllowed: false })).liveEnabled, false);
 });
 
+test("IDLE's current native cycle stays observable over its five-minute poll boundary", () => {
+  const id = "IDLE_PRIORITY_SHORT", at = now - 301_000;
+  const result = check(id, tick(id, { tickStartedAt: at - 1_000, tickCompletedAt: at, newOrdersAllowed: false }),
+    state(id, { updatedAt: at }), heartbeat(id, { runtimeSha: "b".repeat(40), mainPid: 0 }));
+  assert.equal(result.matchesCurrent, true);
+  assert.equal(result.updatedAt, at);
+  assert.equal(result.liveEnabled, false);
+});
+
 test("IDLE current manual-review is observable without reviving old state", () => {
   const id = "IDLE_PRIORITY_SHORT";
   const t = tick(id, { status: "manual-review", outcome: "manual-review", newOrdersAllowed: false });

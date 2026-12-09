@@ -346,12 +346,20 @@ jobs:
           if s.count(needle)!=1: raise SystemExit("SHA_REPLACE_COUNT_INVALID")
           p.write_text(s.replace(needle,f"DISDEX_UI_RELEASE_SHA={new}"))
           PY
-          cat > "$approval_dropin" <<EOF
+          if [[ ! -e "$approval_dropin" && ! -L "$approval_dropin" ]]; then
+            cat > "$approval_dropin" <<EOF
           [Service]
           EnvironmentFile=$env_file
           EOF
-          chown root:root "${work_files[0]}" "${sha_files[0]}" "$approval_dropin"
-          chmod 0644 "${work_files[0]}" "${sha_files[0]}" "$approval_dropin"
+            chown root:root "$approval_dropin"
+            chmod 0644 "$approval_dropin"
+          else
+            [[ -f "$approval_dropin" && ! -L "$approval_dropin" && -O "$approval_dropin" ]]
+            grep -Fxq -e "EnvironmentFile=$env_file" -e "EnvironmentFile=-$env_file" "$approval_dropin"
+            echo 'HP_APPROVAL_DROPIN_PRESERVED'
+          fi
+          chown root:root "${work_files[0]}" "${sha_files[0]}"
+          chmod 0644 "${work_files[0]}" "${sha_files[0]}"
 
           systemctl daemon-reload
           systemctl restart "$svc"

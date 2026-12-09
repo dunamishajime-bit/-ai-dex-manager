@@ -52,6 +52,10 @@ export default function IdlePriorityDecisionPage(){
   const details=data?.details;
   const baseline=data?.baseline;
   const admissionEvaluated=data?.baselineStatus==="EVALUATED"&&!!baseline;
+  const currentBlock = data?.status === "BLOCKED" || data?.status === "MANUAL_REVIEW";
+  const runtimeLabel = currentBlock && data?.heartbeat?.processActive
+    ? data.status === "MANUAL_REVIEW" ? "稼働中・要確認" : "稼働中・判定保留"
+    : data?.status || "LOADING";
   return <main className="space-y-4 p-4 text-white">
     <header className="panel-gold rounded-[28px] p-5">
       <div className="text-[10px] uppercase tracking-[0.28em] text-gold-100/70">Idle Priority + Residual LONG</div>
@@ -61,7 +65,7 @@ export default function IdlePriorityDecisionPage(){
         <button onClick={()=>void load()} className="rounded-xl border border-white/15 px-3 py-2 text-xs">更新</button>
       </div>
       <div className="mt-3 grid gap-2 text-xs md:grid-cols-4">
-        <Gate label="Runtime" value={data?.status||"LOADING"} />
+        <Gate label="Runtime" value={runtimeLabel} />
         <Gate label="Release SHA" value={data?.releaseSha?.slice(0,12)||"—"} />
         <Gate label="Decision JST" value={ts(details?.decisionTs)} />
         <Gate label="Snapshot JST" value={ts(details?.updatedAt)} />
@@ -77,7 +81,7 @@ export default function IdlePriorityDecisionPage(){
         <Gate label="Formal Pending" ok={admissionEvaluated?Number(baseline?.baselinePendingExposure||0)===0:undefined} value={admissionEvaluated?num(baseline?.baselinePendingExposure,3):"N/A"} />
         <Gate label="Same Timestamp" ok={admissionEvaluated?Number(baseline?.baselineAcceptedThisTimestamp||0)===0:undefined} value={admissionEvaluated?String(baseline?.baselineAcceptedThisTimestamp??"—"):"N/A"} />
       </div>
-      <div className="mt-2 text-[11px] text-white/55">最終理由: {details?.finalReason||data?.state?.lastDecision?.reason||"—"}</div>
+      <div className="mt-2 text-[11px] text-white/55">最終理由: {(currentBlock && (data?.heartbeat?.decisionReason || data?.heartbeat?.healthReason)) || details?.finalReason || data?.state?.lastDecision?.reason || "—"}</div>
     </section>
 
     <section>
