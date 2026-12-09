@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  CONTROL_SHA: ba50a238e54b757bc8f14b25f37cefc342a10caf
+  CONTROL_SHA: 9e15e100c0f04e45042390a396bebb2b69cfa1af
 
 jobs:
   contract:
@@ -66,7 +66,7 @@ jobs:
       - name: Verify or publish only the reviewed P91 protection certificate
         env:
           P91_CONTROL_SHA: ${{ env.CONTROL_SHA }}
-          P91_CONTROL_CI: '48333360671'
+          P91_CONTROL_CI: '48336782399'
           P91_MODE: ${{ inputs.mode }}
           GITHUB_TOKEN: ${{ github.token }}
           P91_OWNER_BRIDGE: ${{ secrets.DISDEX_HP_APPROVAL_BRIDGE_SECRET }}
