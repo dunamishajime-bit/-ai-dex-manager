@@ -29,6 +29,8 @@ except ImportError:
 CAPACITY_HYPE = "6d10d5f20fa0c0f1c018d2157cea6543be016506"
 CAPACITY_V4 = "63e4c01df16e127647a73c8f11e20a4729bfd39c"
 CAPACITY_PREDECESSOR = "a8808a1f5b9295ca4bbb00d3fb16c4faefe89084"
+GUARD_HYPE = "c5b94b99d83ceac8f64b37bddb6318f8008b50fe"
+GUARD_V4 = "feb2a1de035ec3f504049398876c28ccef6136f4"
 PRIVATE_CAPACITY_PERMITS = Path("/var/lib/disdex/unified-deploy/aster-capacity-prepared-hype-permits")
 
 
@@ -106,14 +108,16 @@ def publish(source, plan, goal, run, hold, token):
 
 
 def inspect_capacity_sources(source, v4_proof):
-    gate.require(source == CAPACITY_HYPE and v4_proof.get("sourceSha") == CAPACITY_V4
+    pairs = {CAPACITY_HYPE: CAPACITY_V4, GUARD_HYPE: GUARD_V4}
+    v4 = pairs.get(source)
+    gate.require(v4 is not None and v4_proof.get("sourceSha") == v4
                  and set(v4_proof.get("files", {})) == set(V4_FILES), "H48_CAPACITY_PAIR_INVALID")
     # Staged releases can retain the deploy group. The exact digest and
     # non-writable Root ownership are checked here before any activation.
     gate._validate_candidate_source_for_readiness(source)
-    gate._validate_candidate_source_for_readiness(CAPACITY_V4)
+    gate._validate_candidate_source_for_readiness(v4)
     for relative, expected in v4_proof["files"].items():
-        file = gate.RELEASE_ROOT / CAPACITY_V4 / relative
+        file = gate.RELEASE_ROOT / v4 / relative
         meta = file.lstat()
         gate.require(stat.S_ISREG(meta.st_mode) and meta.st_uid == 0 and meta.st_gid in (0, 1000)
                      and not meta.st_mode & 0o222 and file.resolve() == file, "H48_CAPACITY_V4_SOURCE_UNTRUSTED")
@@ -123,17 +127,24 @@ def inspect_capacity_sources(source, v4_proof):
 
 def inspect_capacity_stage(source, plan, v4_proof):
     inspect_capacity_sources(source, v4_proof)
-    predecessor = hype_unit(CAPACITY_PREDECESSOR)
+    previous_source = CAPACITY_HYPE if source == GUARD_HYPE else CAPACITY_PREDECESSOR
+    predecessor = hype_unit(previous_source)
     gate.require(active_units("disdex-hype-long@*.service") == {predecessor}, "H48_CAPACITY_PREDECESSOR_CHANGED")
-    process = running_snapshot(predecessor, CAPACITY_PREDECESSOR)
+    process = running_snapshot(predecessor, previous_source)
+    if source == GUARD_HYPE:
+        journal, _ = gate.read_json(STATE / "live" / previous_source / "journal.json")
+        gate.require(journal.get("schema") == "disdex-h48-native-execution-journal/v1"
+                     and journal.get("sourceSha") == previous_source and journal.get("mode") == "FLAT"
+                     and all(journal.get(key) is None for key in ("position", "pending", "reviewReason")),
+                     "H48_GUARD_ACTIVE_JOURNAL_NOT_FLAT")
     assert_inactive(hype_unit(source))
     require_no_permit(source)
     native_dropin(source, plan)
     gate._validate_shared_safety()
-    gate._validate_live_dd_observer(source, "HYPE")
+    gate._wait_for_live_dd_observer(source, "HYPE")
     hold = current_hold_digest(source)
     gate._safe_flat_get(gate.RELEASE_ROOT / source)
-    gate.require(current_hold_digest(source) == hold and running_snapshot(predecessor, CAPACITY_PREDECESSOR) == process,
+    gate.require(current_hold_digest(source) == hold and running_snapshot(predecessor, previous_source) == process,
                  "H48_CAPACITY_PREDECESSOR_CHANGED")
     return hold
 

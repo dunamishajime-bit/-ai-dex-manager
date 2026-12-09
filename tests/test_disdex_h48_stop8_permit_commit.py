@@ -71,6 +71,29 @@ class H48PermitCommitTest(unittest.TestCase):
         systemctl.assert_not_called()
         self.publish.assert_not_called()
 
+    def test_guard_permit_preparation_uses_existing_live_predecessor(self):
+        old_unit = commit.hype_unit(commit.CAPACITY_HYPE)
+        proof = {"sourceSha": commit.GUARD_V4}
+        old_journal = {"schema": "disdex-h48-native-execution-journal/v1", "sourceSha": commit.CAPACITY_HYPE,
+                       "mode": "FLAT", "position": None, "pending": None, "reviewReason": None}
+        with (
+            patch.object(commit, "inspect_capacity_sources"),
+            patch.object(commit, "active_units", return_value={old_unit}),
+            patch.object(commit, "running_snapshot", return_value=(333, "running")) as running,
+            patch.object(commit.gate, "read_json", return_value=(old_journal, b"{}")),
+            patch.object(commit, "assert_inactive") as inactive,
+            patch.object(commit, "require_no_permit"),
+            patch.object(commit, "native_dropin"),
+            patch.object(commit, "current_hold_digest", return_value=HOLD),
+            patch.object(commit.gate, "_validate_shared_safety"),
+            patch.object(commit.gate, "_wait_for_live_dd_observer"),
+            patch.object(commit.gate, "_safe_flat_get"),
+        ):
+            self.assertEqual(commit.inspect_capacity_stage(commit.GUARD_HYPE, PLAN, proof), HOLD)
+        self.assertEqual(running.call_count, 2)
+        running.assert_called_with(old_unit, commit.CAPACITY_HYPE)
+        inactive.assert_called_once_with(commit.hype_unit(commit.GUARD_HYPE))
+
     def test_capacity_inspection_accepts_only_read_only_staging_metadata_and_exact_bytes(self):
         payload = b"trusted"
         staged = SimpleNamespace(st_uid=0, st_gid=1000, st_mode=stat.S_IFREG | 0o444)

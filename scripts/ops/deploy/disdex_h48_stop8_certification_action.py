@@ -24,8 +24,10 @@ POLICY = "H48_R4_RESIDENT_STOP8"
 V4_COMPANION_SHA = "c23a63e8e89c9869869c42de1df0a90d9261b23b"
 PERMIT_RUNTIME_SHA = "a8808a1f5b9295ca4bbb00d3fb16c4faefe89084"
 CAPACITY_RUNTIME_SHA = "6d10d5f20fa0c0f1c018d2157cea6543be016506"
+GUARD_RUNTIME_SHA = "c5b94b99d83ceac8f64b37bddb6318f8008b50fe"
 COMPANION_BY_HYPE_RUNTIME = {
     PERMIT_RUNTIME_SHA: V4_COMPANION_SHA,
+    GUARD_RUNTIME_SHA: "feb2a1de035ec3f504049398876c28ccef6136f4",
     CAPACITY_RUNTIME_SHA: "63e4c01df16e127647a73c8f11e20a4729bfd39c",
 }
 PERMIT_COMMIT = "disdex_h48_stop8_permit_commit.py"
@@ -164,7 +166,10 @@ def main(env):
     require(int(port) in range(1, 65536) and env.get("H48_VPS_HOST") == HOST, "H48_STOP8_VPS_IDENTITY_MISMATCH")
     runtime, goal_hash, plan_hash, plan = load_campaign(Path.cwd() / "owner-plan-candidate", control, goal_id)
     verify_runtime_ci(env["H48_GITHUB_TOKEN"], runtime_ci, runtime)
-    require(not (private_permit or renewing or recovering_lease) or runtime == CAPACITY_RUNTIME_SHA, "H48_CAPACITY_PAIR_INVALID")
+    require(not private_permit or runtime in (CAPACITY_RUNTIME_SHA, GUARD_RUNTIME_SHA), "H48_CAPACITY_PAIR_INVALID")
+    require(not (renewing or recovering_lease) or runtime == CAPACITY_RUNTIME_SHA, "H48_CAPACITY_PAIR_INVALID")
+    require(runtime != GUARD_RUNTIME_SHA or private_permit or not (build_permit or mode == "preactivate"),
+            "H48_GUARD_PERMIT_PREPARATION_ONLY")
     if recovering_lease:
         origin = api_json(f"https://api.github.com/repos/{REPO}/actions/runs/48150674983", env["H48_GITHUB_TOKEN"])
         require(origin.get("head_sha") == "50d285118c8e81027882b74b2c86c863ba06f185"
