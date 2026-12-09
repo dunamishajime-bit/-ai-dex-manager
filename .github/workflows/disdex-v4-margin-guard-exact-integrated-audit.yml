@@ -1,0 +1,244 @@
+name: V4 Margin Guard exact runtime integrated audit
+
+on:
+  push:
+    branches: [fix/v4-margin-guard-exact-integrated-audit-20261209]
+
+permissions:
+  contents: read
+
+# Replay both original jobs against the unchanged production candidate. The
+# review binds the historical manifest's three stale rows to exact bytes first.
+jobs:
+  source-and-safety:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: candidate
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: feb2a1de035ec3f504049398876c28ccef6136f4
+          path: candidate
+          persist-credentials: false
+      - name: Verify all 97 manifest members for the exact V4 repair
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "feb2a1de035ec3f504049398876c28ccef6136f4"
+          git diff --exit-code
+          python3 - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          path = Path("docs/production/STABLE4_DD30_INTEGRATED_SOURCE_MANIFEST_20261123.json")
+          document = json.loads(path.read_bytes())
+          expected = document["sourceSha256"]
+          reviewed = {'lib/direct-trade-executor.ts': ('117041134997357ce8a9d98d19e390732703c93691c72ab4f2dbdee268b06c51', 'dbd57a344f9874e0eb249e223e30ee3f23ed98dfbddde5ab51764a93907304cb'), 'lib/v12-v4-runner-engine.ts': ('3bfa4d8f9d6c596e539299ab898c5cf7bc2629fe76d49adb54f15cbae698b14a', '010a314ee3b73d785914c761f38230e73b3c8e26c9a570c58a8e31d9f0c07132'), 'scripts/disdex_v13d_v11eq_stock_live_engine.py': ('3853055c258128382757f95cf5252c6d485f50c3af81ced72f93fdd1d82e0317', 'e10c741819072f9eb67d1cd69d6c95175c4be7512473a4a9acc45bef4125dc04')}
+          assert len(expected) == 97
+          for name, prior in expected.items():
+              actual = hashlib.sha256(Path(name).read_bytes().replace(b"\r\n",b"\n")).hexdigest()
+              if name in reviewed:
+                  assert (prior, actual) == tuple(reviewed[name]), name
+              else:
+                  assert prior == actual, name
+          for name, (_, current) in reviewed.items():
+              expected[name] = current
+          path.write_text(json.dumps(document, sort_keys=True)+"\n", encoding="utf-8")
+          PY
+          python3 scripts/ops/deploy/stable4_dd30_integrated_source_gate.py
+
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Run isolated order path, persistence, accounting and certificate tests
+        run: |
+          set -euo pipefail
+          npx tsx --test tests/stable4-live-dd-baseline.test.ts tests/stable4-live-preorder-dd.test.ts tests/stable4-live-preorder-io.test.ts tests/stable4-live-accounting.test.ts tests/stable4-live-dd-writer.test.ts tests/aster-client-live-dd.test.ts tests/direct-executor-live-dd.test.ts tests/aster-venue-json.test.ts tests/idle-r26-operational-certificate.test.ts
+          npx tsx --test tests/v12-v4-durable-orders.test.ts tests/v12-v4-durable-venue-id.test.ts
+          npx tsx tests/aster-v3-client-nonce.test.ts
+          npx tsx tests/aster-418-fail-closed.test.ts
+          npx tsx tests/aster-python-nonce-parity.test.ts
+          python3 -m unittest discover -s tests -p test_stable4_python_*.py
+          python3 -m unittest discover -s tests -p test_stable4_live_dd_root_prepare.py
+          npx tsx --test tests/runner-bundle-activation.test.ts tests/stable4-live-dd-final-permit.test.ts tests/direct-executor-live-permit.test.ts
+          python3 -m unittest discover -s tests -p 'test_stable4_accounting_*.py'
+          python3 -m unittest discover -s tests -p test_stable4_root_dd_readiness.py
+          python3 -m unittest discover -s tests -p test_stable4_bundle_atomic.py
+          npx tsx --test tests/stable4-live-dd-source-binding.test.ts
+          python3 -m unittest discover -s tests -p test_stable4_dd_source_binding_root.py
+          python3 -m unittest discover -s tests -p test_stable4_strict_flat_get.py
+          npx tsx --test tests/idle-r26-operational-issuer.test.ts
+          python3 -m unittest discover -s tests -p test_stable4_idle_operational_issue.py
+          npx tsx --test tests/v12-v4-r21-public-decision.test.ts
+          npx tsx --test tests/v12-v4-r21-original-parity.test.ts
+          npx tsx --test tests/v12-v4-owned-r21-safety.test.ts tests/v12-v4-adopted-r21.test.ts tests/v12-v4-certified-gates.test.ts tests/v12-v4-production-lifecycle.test.ts
+          npx tsx --test tests/pengu-p91-prefetch.test.ts tests/pengu-adopted-p91.test.ts
+          python3 -m unittest discover -s tests -p test_stable4_v52_bridge_launch.py
+          npx tsx tests/dd30-q102-qaon7-history-runtime.test.ts
+          npx tsx --test tests/hype-h48-native-stop8-coordinator.test.ts tests/hype-h48-native-order-executor.test.ts
+          npx tsc --noEmit
+          python3 -m unittest discover -s tests -p test_stable4_dd30_integrated_source_gate.py
+
+  integrated-offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    defaults:
+      run:
+        working-directory: candidate
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 1
+          ref: feb2a1de035ec3f504049398876c28ccef6136f4
+          path: candidate
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: candidate/package-lock.json
+
+      - name: Verify all 97 manifest members for the exact V4 repair
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "feb2a1de035ec3f504049398876c28ccef6136f4"
+          git diff --exit-code
+          python3 - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          path = Path("docs/production/STABLE4_DD30_INTEGRATED_SOURCE_MANIFEST_20261123.json")
+          document = json.loads(path.read_bytes())
+          expected = document["sourceSha256"]
+          reviewed = {'lib/direct-trade-executor.ts': ('117041134997357ce8a9d98d19e390732703c93691c72ab4f2dbdee268b06c51', 'dbd57a344f9874e0eb249e223e30ee3f23ed98dfbddde5ab51764a93907304cb'), 'lib/v12-v4-runner-engine.ts': ('3bfa4d8f9d6c596e539299ab898c5cf7bc2629fe76d49adb54f15cbae698b14a', '010a314ee3b73d785914c761f38230e73b3c8e26c9a570c58a8e31d9f0c07132'), 'scripts/disdex_v13d_v11eq_stock_live_engine.py': ('3853055c258128382757f95cf5252c6d485f50c3af81ced72f93fdd1d82e0317', 'e10c741819072f9eb67d1cd69d6c95175c4be7512473a4a9acc45bef4125dc04')}
+          assert len(expected) == 97
+          for name, prior in expected.items():
+              actual = hashlib.sha256(Path(name).read_bytes().replace(b"\r\n",b"\n")).hexdigest()
+              if name in reviewed:
+                  assert (prior, actual) == tuple(reviewed[name]), name
+              else:
+                  assert prior == actual, name
+          for name, (_, current) in reviewed.items():
+              expected[name] = current
+          path.write_text(json.dumps(document, sort_keys=True)+"\n", encoding="utf-8")
+          PY
+          python3 scripts/ops/deploy/stable4_dd30_integrated_source_gate.py
+
+      - name: Install reviewed project dependencies (no lifecycle scripts)
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Exact source & Owner approval boundary gate
+        run: |
+          set -euo pipefail
+          python3 scripts/ops/deploy/stable4_dd30_integrated_source_gate.py
+          python3 -m unittest -v tests/test_stable4_dd30_integrated_source_gate.py
+          python3 -m unittest -v tests/test_disdex_v4_scoped_certification_action.py
+          python3 -m unittest -v tests/test_v4_dynamic_resident_stop_and_margin_script.py
+          python3 -m py_compile scripts/disdex_v12_v52_margin_guard_runtime.py \
+            scripts/disdex_v96_v52_margin_guard_runtime.py \
+            scripts/ops/root/disdex-v4-resident-stop-crosscheck.py \
+            scripts/ops/deploy/disdex_stable4_dd30_monitor_cutover.py
+          python3 -m unittest -v tests/test_stable4_dd30_monitor_cutover.py
+          echo 'LIVE_ORDER_PERMIT=FALSE'
+
+      - name: Shared Risk single-writer anti-duplication regression (no trading)
+        run: |
+          python3 -m unittest -v tests/test_stable4_dd30_shared_writer_singleton.py
+          python3 -m unittest -v tests/test_disdex_verify_singlewriter_candidate.py
+          node --import tsx --test \
+            tests/shared-risk-writer-pin.test.ts \
+            tests/shared-risk-writer-persist-guard.test.ts \
+            tests/shared-risk-transient-refresh-retry.test.ts
+          echo 'SHARED_RISK_SINGLE_WRITER_GUARD=PASS'
+          echo 'LIVE_ORDER_PERMIT=FALSE'
+
+      - name: Verify ASTER sharing, priority rollback and the fixed-load replay
+        run: |
+          node --import tsx --test tests/aster-shared-capacity.test.ts tests/aster-global-rate-budget.test.ts tests/aster-rate-budget-policy.test.ts
+          python3 -B -m unittest -v tests/test_aster_shared_capacity.py
+          node --import tsx scripts/disdex-aster-shared-capacity-replay.ts
+      - name: Type-check combined master UI and DD30 Runner source
+        run: npx tsc --noEmit --pretty false
+
+      - name: Type-check restored formal Runner execution paths
+        run: |
+          npx tsc -p tsconfig.stable4-final.json --noEmit --pretty false
+          npx tsc -p tsconfig.stable4-runner-paths.json --noEmit --pretty false
+
+      - name: Execute formal seven-Runner and H48 safety contracts (monitor-only)
+        run: |
+          node --import tsx --test \
+            tests/hype-fill-notification-wiring.test.mjs \
+            tests/hype-systemd-contract.test.mjs \
+            tests/stable4-formal-runner-cycle.test.ts \
+            tests/stable4-native-runner-contracts.test.ts \
+            tests/v12-v4-adopted-r21.test.ts \
+            tests/pengu-adopted-p91.test.ts \
+            tests/dd30-q102-qaon7-observation.test.ts \
+            tests/dd30-q102-qaon7-history-runtime.test.ts \
+            tests/dd30-q102-native-deadline.test.ts \
+            tests/disdex-runner-cumulative-dd.test.ts \
+            tests/stable4-hype-priority-exit-contract.test.ts \
+            tests/hype-h48-native-stop8-coordinator.test.ts \
+            tests/hype-h48-native-lifecycle.test.ts \
+            tests/hype-h48-native-monitor.test.ts \
+            tests/hype-h48-native-order-executor.test.ts \
+            tests/hype-h48-resident-stop8.test.ts \
+            tests/hype-h48-protected-restart.test.ts \
+            tests/hype-h48-production-gates.test.ts \
+            tests/hype-h48-stop8-policy-intent.test.ts \
+            tests/hype-h48-stop8-retirement.test.ts
+
+      - name: Verify the pinned Native research engine contract (monitor-only)
+        run: |
+          python3 scripts/research/stable4_dd30_research_engine.py --contract-only
+          DISDEX_STABLE4_NATIVE_ENGINE_MODE=contract npx tsx scripts/research/stable4-dd30-integrated-bt.ts
+
+      - name: Execute QAON7 real-data parity and behavioral integration tests
+        run: |
+          node --import tsx --test --test-concurrency=1 tests/stable4-dd30-real-integration.test.ts
+
+      - name: Execute preserved deterministic smoke replay separately
+        env:
+          DISDEX_AI_OUTPUT_ROOT: ${{ runner.temp }}/disdex-ai-output
+        run: npx tsx scripts/research/stable4-dd30-smoke-bt.ts
+
+      - name: Audit restored feature paths and order gate
+        env:
+          DISDEX_AI_OUTPUT_ROOT: ${{ runner.temp }}/disdex-ai-output
+        run: |
+          npx tsx scripts/research/stable4-dd30-feature-loss-audit.ts
+          test "$(find "$DISDEX_AI_OUTPUT_ROOT" -name stable4-dd30-feature-loss-audit.json -print -quit)" != ""
+          grep -R '"ordersSent": 0' "$DISDEX_AI_OUTPUT_ROOT"
+
+      - name: V4 DD30 and resident STOP regression suite
+        run: |
+          node --import tsx --test --test-concurrency=1 \
+            tests/v12-v4-completed-exit-stop.test.ts \
+            tests/v12-v4-recoverable-safety.test.ts \
+            tests/v12-v4-monitor-only.test.ts \
+            tests/v12-v4-shared-reservations.test.ts \
+            tests/v12-v4-stop-retirement.test.ts \
+            tests/v12-v4-stop-fill-cycle.test.ts \
+            tests/v12-v4-resident-stop-owners.test.ts \
+            tests/v12-v4-venue-exit.test.ts \
+            tests/v12-v4-runner-engine.test.ts \
+            tests/v12-v4-recoverable-exit-feed-gap.test.ts \
+            tests/v12-v4-scoped-hold-issuance.test.ts \
+            tests/v12-v4-scoped-hold-publication.test.ts \
+            tests/v12-v4-entry-safety.test.ts \
+            tests/v12-v4-execution-foundation.test.ts \
+            tests/v12-v4-monitor-coherence.test.ts \
+            tests/q102-risk-block-freshness.test.ts
+
+      - name: Protected exits V52/PENGU/Q102, no order submission
+        run: |
+          python3 scripts/disdex-v52-existing-exit-latch-selftest.py
+          npx tsx scripts/pengu-existing-exit-foreign-order-gate-selftest.ts
+          npx tsx scripts/q102-existing-exit-history-failclosed-selftest.ts
+
+      - name: Master Owner-goal approval remains independently strict
+        run: |
+          node --import tsx --test tests/owner-goal-approval.test.ts
+          node --test tests/deploy-approval-direct-writer.test.mjs
+          echo 'DD30_FORMAL_APPROVAL=NOT_GRANTED'
+          echo 'VPS_DEPLOYMENT=NOT_PERFORMED'
