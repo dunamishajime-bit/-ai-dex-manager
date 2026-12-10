@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  CONTROL_SHA: 7bbaca7d0e3dc79524bae909069e689d3f35cfb6
+  CONTROL_SHA: a561b074f45f30cda0c138a86572de2cb52b4645
 
 jobs:
   contract:
@@ -38,6 +38,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$CONTROL_SHA"
           export PYTHONPATH="$PWD/scripts/ops/deploy"
           python3 -B -m unittest discover -s scripts/ops/deploy -p 'test_disdex_pengu_p91_scoped_lineage.py' -v
+          python3 -B -m unittest discover -s scripts/ops/deploy -p 'test_disdex_q102_guard_cutover.py' -v
           python3 -B -m unittest discover -s scripts/ops/deploy -p 'test_disdex_aster_capacity*.py' -v
           python3 - <<'PY'
           import hashlib, json, re
@@ -70,7 +71,7 @@ jobs:
         env:
           GUARD_TARGET_SCOPE: PENGU_V8
           Q102_CONTROL_SHA: ${{ env.CONTROL_SHA }}
-          Q102_CONTROL_CI: '48350794615'
+          Q102_CONTROL_CI: '48450142576'
           Q102_MODE: ${{ inputs.mode }}
           GITHUB_TOKEN: ${{ github.token }}
           Q102_OWNER_BRIDGE: ${{ secrets.DISDEX_HP_APPROVAL_BRIDGE_SECRET }}
