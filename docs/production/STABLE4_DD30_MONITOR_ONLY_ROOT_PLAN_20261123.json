@@ -117,5 +117,16 @@
     "ordersEnabled": false,
     "writerUnit": "disdex-stable4-live-dd-writer.service",
     "requireDistinctProcessingCycles": 3
+  },
+  "ddWriterRepair": {
+    "schema": "disdex-dd-writer-repair/v1",
+    "accountingSourceSha": "2609d22c25e20ea048eb6eca5be477c88597ff9c",
+    "writerRuntimeSha": "7a7a0e89155fa8dc3cf6164d4f1d7b610d148221",
+    "baselineSha256": "b1946a0bc7b17c8376cc1a012d990a7b99608703c710d4b599374741d46b6b35",
+    "priorUnitSha256": "58f63758dedc434b608e0d5e1294724c8c3b1f6e35c5b2f87d59c8dec671112f",
+    "ownerCloseRunId": "48431834374",
+    "ownerCloseFillSha256": "0e38871031122bf37c9fc53c8da45cb541c35ddaa59d22666d3b3163b29d7a28",
+    "changesOrderAuthority": false,
+    "resetsAccounting": false
   }
 }
