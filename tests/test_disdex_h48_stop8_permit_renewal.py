@@ -2,11 +2,14 @@ import copy
 import hashlib
 import json
 import sys
+import types
 import unittest
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/ops/deploy"))
+if sys.platform == "win32":
+    sys.modules.setdefault("fcntl", types.SimpleNamespace(LOCK_EX=2, LOCK_SH=1, LOCK_NB=4, LOCK_UN=8))
 import disdex_h48_stop8_permit_renewal as renewal
 
 
@@ -49,6 +52,33 @@ class H48PermitRenewalTests(unittest.TestCase):
         self.assertEqual(boot["runners"][1]["artifacts"][0][1], prior_digest)
         with self.assertRaises(ValueError):
             renewal.rebind_boot(boot, path, next_digest, prior_digest)
+
+    def test_rebind_uses_the_exact_requested_guard_hype_and_keeps_other_pins(self):
+        source = "c5b94b99d83ceac8f64b37bddb6318f8008b50fe"
+        path = "/etc/disdex/stable4/h48-stop8/" + source + ".order-enable.json"
+        old, new = "a" * 64, "b" * 64
+        v4 = {"scope": "V12_V4", "sha": "c46ce929d783651357a63d60422bde49a42926a9", "artifacts": []}
+        document = {"runners": [v4, {"scope": "HYPE_TREND_LONG", "sha": source, "artifacts": [[path, old]]}]}
+        result = renewal.rebind_boot(document, path, old, new, source=source)
+        self.assertEqual(result["runners"], [v4, {**document["runners"][1], "artifacts": [[path, new]]}])
+        self.assertEqual(document["runners"][1]["artifacts"], [[path, old]])
+        with self.assertRaisesRegex(ValueError, "H48_RENEWAL_BOOT_SCOPE_INVALID"):
+            renewal.rebind_boot(document, path, old, new, source=renewal.CAPACITY_HYPE)
+
+    def test_staged_v4_can_never_authorize_renewal_before_its_pin_is_active(self):
+        source = "c5b94b99d83ceac8f64b37bddb6318f8008b50fe"
+        current = renewal.GUARD_V4
+        candidate = "c46ce929d783651357a63d60422bde49a42926a9"
+        boot = {"runners": [{"scope": "V12_V4", "sha": current}, {"scope": "HYPE_TREND_LONG", "sha": source}]}
+        active = {"MainPID": "42", "ActiveState": "active", "SubState": "running"}
+        states = {"V12_V4": active, "HYPE_TREND_LONG": active}
+        renewal.require_running_renewal_pair(boot, states, source, current)
+        with self.assertRaisesRegex(ValueError, "H48_RENEWAL_RUNNING_PAIR_MISMATCH"):
+            renewal.require_running_renewal_pair(boot, states, source, candidate)
+        boot["runners"][0]["sha"] = candidate
+        renewal.require_running_renewal_pair(boot, states, source, candidate)
+        with self.assertRaisesRegex(ValueError, "H48_RENEWAL_RUNNING_PAIR_MISMATCH"):
+            renewal.require_running_renewal_pair(boot, {**states, "V12_V4": {**active, "MainPID": "0"}}, source, candidate)
 
     def test_releases_lease_after_success_and_settled_failure(self):
         for error in (None, ValueError("preflight"), renewal.RenewalUnsettled("rollback unknown")):

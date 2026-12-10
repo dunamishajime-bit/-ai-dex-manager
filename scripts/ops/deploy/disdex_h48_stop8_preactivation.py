@@ -27,6 +27,8 @@ V4_FILES = (
     "lib/v12-v4-peer-state-owners.ts",
     "lib/v12-v4-runner-engine.ts",
 )
+V4_DD_REJECTION_REPAIR = "c46ce929d783651357a63d60422bde49a42926a9"
+V4_DD_REJECTION_REPAIR_CI = "48438966207"
 ZERO_MUTATIONS = {"ordersSent": 0, "cancelsSent": 0, "positionChangesSent": 0}
 
 

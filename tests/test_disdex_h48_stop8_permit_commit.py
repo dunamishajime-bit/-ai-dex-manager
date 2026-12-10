@@ -109,3 +109,18 @@ class H48PermitCommitTest(unittest.TestCase):
             staged.st_mode |= 0o020
             with self.assertRaisesRegex(ValueError, "H48_CAPACITY_V4_SOURCE_UNTRUSTED"):
                 commit.inspect_capacity_sources(commit.CAPACITY_HYPE, proof)
+
+    def test_only_guard_renewal_accepts_the_new_exact_v4_companion(self):
+        payload = b"trusted"
+        staged = SimpleNamespace(st_uid=0, st_gid=1000, st_mode=stat.S_IFREG | 0o444)
+        proof = {"sourceSha": commit.V4_DD_REJECTION_REPAIR,
+                 "files": {path: commit.gate.sha256(payload) for path in commit.V4_FILES}}
+        with patch.object(commit.Path, "lstat", return_value=staged), \
+             patch.object(commit.Path, "resolve", autospec=True, side_effect=lambda path: path), \
+             patch.object(commit.Path, "read_bytes", return_value=payload), \
+             patch.object(commit.gate, "_validate_candidate_source_for_readiness"):
+            commit.inspect_capacity_sources(commit.GUARD_HYPE, proof, renewing=True)
+            with self.assertRaisesRegex(ValueError, "H48_CAPACITY_PAIR_INVALID"):
+                commit.inspect_capacity_sources(commit.GUARD_HYPE, proof)
+            with self.assertRaisesRegex(ValueError, "H48_CAPACITY_PAIR_INVALID"):
+                commit.inspect_capacity_sources(commit.CAPACITY_HYPE, proof, renewing=True)
