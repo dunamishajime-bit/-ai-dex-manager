@@ -65,6 +65,10 @@ export function reconcileStable4LiveMark(input:{baseline:LiveDdBaseline;atMs:num
   const type=String(row.incomeType),symbol=String(row.symbol||""),id=exactVenueId(row.tranId),key=id+"|"+type+"|"+symbol,serialized=JSON.stringify(row);
   if(seenIncome.has(key)){if(seenIncome.get(key)!==serialized)fail("INCOME_ID_CONFLICT");continue;}seenIncome.set(key,serialized);
   if(["TRANSFER","INTERNAL_TRANSFER","DEPOSIT","WITHDRAW"].includes(type)){external+=amount;continue;}
+  if(type==="APOLLOX_DEX_REBATE_RECOMMENDED"){
+   if(symbol||amount<=0||![undefined,null,"","0",0].includes(row.tradeId as string|number|null|undefined))fail("INCOME_OWNER_UNRESOLVED");
+   external+=amount;continue;
+  }
   if(type==="FUNDING_FEE"&&symbol){
    const marks=timeline.get(symbol)||[];
    if(marks.some(m=>m.at===at))fail("FUNDING_FILL_TIME_ORDER_UNVERIFIED");

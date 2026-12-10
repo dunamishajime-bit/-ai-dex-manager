@@ -1,0 +1,80 @@
+import { constants } from "node:fs";
+import { open } from "node:fs/promises";
+import { dirname } from "node:path";
+import { exactVenueId, type LiveDdBaseline, type LiveOwnedOrder } from "./stable4-live-accounting";
+import { RUNNER_DD_IDS, type RunnerDdId } from "./disdex-runner-cumulative-dd";
+
+type SignedRow = Record<string, unknown>;
+
+export type Stable4ManualCloseProof = {
+  schema: "stable4-dd-owner-manual-close/v1";
+  baselineAt: number;
+  runner: RunnerDdId;
+  symbol: string;
+  clientOrderId: string;
+  orderId: string;
+  fillId: string;
+  atMs: number;
+  side: "BUY" | "SELL";
+  quantity: number;
+  price: number;
+  reconciliationRunId: string;
+};
+
+function invalid(): never {
+  throw Error("STABLE4_LIVE_MANUAL_CLOSE_PROOF_INVALID");
+}
+
+export async function readStable4ManualCloseProof(path: string, baseline: LiveDdBaseline): Promise<Stable4ManualCloseProof | undefined> {
+  const flags = constants.O_RDONLY | constants.O_NOFOLLOW;
+  const file = await open(path, flags).catch((error: NodeJS.ErrnoException) => {
+    if (error.code !== "ENOENT") throw error;
+    return undefined;
+  });
+  if (!file) return undefined;
+  try {
+    const parent = await open(dirname(path), flags | constants.O_DIRECTORY);
+    try {
+      const info = await parent.stat();
+      const metadata = await file.stat();
+      if (!info.isDirectory() || info.uid !== 0 || (info.mode & 0o022) !== 0
+          || !metadata.isFile() || metadata.uid !== 0 || metadata.gid !== 0
+          || (metadata.mode & 0o777) !== 0o444 || metadata.size > 4096) invalid();
+    } finally {
+      await parent.close();
+    }
+    const proof = JSON.parse(await file.readFile("utf8")) as Stable4ManualCloseProof;
+    if (!proof || proof.schema !== "stable4-dd-owner-manual-close/v1"
+        || proof.baselineAt !== baseline.atMs || !RUNNER_DD_IDS.includes(proof.runner)
+        || typeof proof.symbol !== "string" || !/^[A-Z0-9_]+USDT$/.test(proof.symbol)
+        || typeof proof.clientOrderId !== "string" || !/^[A-Za-z0-9_.:/-]{1,128}$/.test(proof.clientOrderId)
+        || typeof proof.orderId !== "string" || !/^\d+$/.test(proof.orderId)
+        || typeof proof.fillId !== "string" || !/^\d+$/.test(proof.fillId)
+        || !Number.isSafeInteger(proof.atMs) || proof.atMs <= baseline.atMs || proof.atMs > Date.now()
+        || !["BUY", "SELL"].includes(proof.side)
+        || !Number.isFinite(proof.quantity) || proof.quantity <= 0
+        || !Number.isFinite(proof.price) || proof.price <= 0
+        || typeof proof.reconciliationRunId !== "string" || !/^\d{1,20}$/.test(proof.reconciliationRunId)) invalid();
+    return proof;
+  } finally {
+    await file.close();
+  }
+}
+
+export function verifyStable4ManualClose(
+  proof: Stable4ManualCloseProof,
+  order: SignedRow,
+  fills: SignedRow[],
+): LiveOwnedOrder {
+  if (!order || order.symbol !== proof.symbol || order.clientOrderId !== proof.clientOrderId
+      || exactVenueId(order.orderId) !== proof.orderId || order.type !== "MARKET"
+      || order.status !== "FILLED" || order.side !== proof.side || order.reduceOnly !== true
+      || Number(order.executedQty) !== proof.quantity || Number(order.avgPrice) !== proof.price) invalid();
+  const signed = fills.filter(fill => fill.symbol === proof.symbol && exactVenueId(fill.orderId) === proof.orderId);
+  if (signed.length !== 1) invalid();
+  const [fill] = signed;
+  if (exactVenueId(fill.id) !== proof.fillId || fill.side !== proof.side || Number(fill.time) !== proof.atMs
+      || Number(fill.qty) !== proof.quantity || Number(fill.price) !== proof.price
+      || fill.positionSide !== "BOTH") invalid();
+  return { runner: proof.runner, symbol: proof.symbol, clientOrderId: proof.clientOrderId, orderId: proof.orderId, reduceOnly: true };
+}

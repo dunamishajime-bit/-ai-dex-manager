@@ -7,6 +7,7 @@ import {RUNNER_DD_IDS,type RunnerDdObservation} from "./disdex-runner-cumulative
 import {reconcileStable4LiveMark,exactVenueId,type LiveDdBaseline,type LiveOwnedOrder} from "./stable4-live-accounting";
 import {readStable4DdWallet} from "./stable4-live-dd-baseline";
 import type {Stable4LiveIntent} from "./stable4-live-preorder-dd";
+import {verifyStable4ManualClose,type Stable4ManualCloseProof} from "./stable4-live-manual-close";
 type Row=Record<string,unknown>;
 export interface Stable4ReadOnlyAccountClient{
  getBalances():Promise<unknown>;getPositions():Promise<unknown>;
@@ -26,7 +27,9 @@ export async function atomicLiveState(path:string,value:unknown):Promise<void>{
 }
 export class Stable4LiveDdWriter{
  readonly ledgerPath:string;readonly bookPath:string;readonly intentPath:string;
- constructor(readonly directory:string,readonly baseline:LiveDdBaseline,readonly client:Stable4ReadOnlyAccountClient){
+ private manualCloseOrder:Row|undefined;
+ constructor(readonly directory:string,readonly baseline:LiveDdBaseline,readonly client:Stable4ReadOnlyAccountClient,
+  readonly manualClose?:Stable4ManualCloseProof){
   this.ledgerPath=join(directory,"dd-ledger.json");this.bookPath=join(directory,"private-book.json");this.intentPath=join(directory,"intents.jsonl");
  }
  private async load(){
@@ -122,8 +125,15 @@ export class Stable4LiveDdWriter{
   const wallet=readStable4DdWallet(balanceRaw),positions=rows(positionRaw);
   if(wallet.retainedUsdfDust!==this.baseline.retainedUsdfDust)throw Error("STABLE4_LIVE_USDF_DUST_CHANGED");
   try{
+   const orders=Object.values(book.orders);
+   const fills=Object.values(book.fills);
+   if(this.manualClose){
+    const order=this.manualCloseOrder??await this.client.getOrder(this.manualClose.symbol,this.manualClose.clientOrderId) as Row;
+    orders.push(verifyStable4ManualClose(this.manualClose,order,fills));
+    this.manualCloseOrder=order;
+   }
    const result=reconcileStable4LiveMark({baseline:this.baseline,atMs,walletBalance:wallet.usdtWalletBalance,
-    orders:Object.values(book.orders),fills:Object.values(book.fills),income:Object.values(book.income),positions});
+    orders,fills,income:Object.values(book.income),positions});
    const observation={...result.observation,externalNetFlowUsd:result.cumulativeExternalFlowUsd-book.committedExternalFlow};
    ledger.update(observation);book.committedExternalFlow=result.cumulativeExternalFlowUsd;delete book.backfillFrom;
    book.committedLedger={...ledger.snapshot(),liveEvidence:{source:"SIGNED_LIVE_ACCOUNT_MTM_SINCE_BASELINE",status:"RECONCILED",baselineAt:this.baseline.atMs,

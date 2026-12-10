@@ -1,6 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {mkdtemp,readFile,writeFile,rm} from 'node:fs/promises';import {join} from 'node:path';import {tmpdir} from 'node:os';
 import {Stable4LiveDdWriter} from '../lib/stable4-live-dd-writer';
+import type {Stable4ManualCloseProof} from '../lib/stable4-live-manual-close';
 const baseline={schema:'stable4-live-baseline/v1',atMs:1000,releaseSha:'a'.repeat(40),equityUsd:100,ownerGoalId:'8f987580-4c83-4838-b18f-92c4c2f256bf'} as const;
 function venue(){let now=2000;return {setTime(t:number){now=t;},client:{
  getBalances:async()=>[{asset:'USDT',balance:'100'}],getPositions:async()=>[],getOrder:async(symbol:string,id:string)=>({symbol,clientOrderId:id,orderId:'90071992547409931'}),
@@ -57,5 +58,55 @@ test('the retained USDF balance stays outside USDT equity and must match after r
   const blocked=JSON.parse(await readFile(join(dir,'dd-ledger.json'),'utf8'));
   assert.equal(blocked.state.updatedAt,2000);
   assert.equal(blocked.liveEvidence.status,'UNRECONCILED');
+ }finally{await rm(dir,{recursive:true,force:true});}
+});
+
+test('a signed manual close resolves the existing runner position and preserves DD across restart',async()=>{
+ const dir=await mkdtemp(join(tmpdir(),'dd-manual-close-'));
+ try{
+  await new Stable4LiveDdWriter(dir,baseline,venue().client).step(1200);
+  const proof:Stable4ManualCloseProof={schema:'stable4-dd-owner-manual-close/v1',baselineAt:1000,runner:'V4',
+   symbol:'AAVEUSDT',clientOrderId:'owner-close',orderId:'90071992547409932',fillId:'90071992547409942',
+   atMs:1700,side:'BUY',quantity:0.4,price:92.43,reconciliationRunId:'123'};
+  const intent={schema:'stable4-live-order-intent/v1',runner:'V4',runtimeSha:baseline.releaseSha,
+   clientOrderId:'strategy-entry',symbol:proof.symbol,side:'SELL',reduceOnly:false,atMs:1500};
+  const original=JSON.stringify(intent)+'\n';
+  await writeFile(join(dir,'intents.jsonl'),original);
+  let closeReduceOnly=true;
+  const client={
+   getBalances:async()=>[{asset:'USDT',balance:(100-0.01450080-0.72-0.01478880+0.00058003).toFixed(8)}],
+   getPositions:async()=>[],
+   getOrder:async(symbol:string,id:string)=>id===proof.clientOrderId
+    ?{symbol,clientOrderId:id,orderId:proof.orderId,side:'BUY',type:'MARKET',status:'FILLED',reduceOnly:closeReduceOnly,executedQty:'0.4',avgPrice:'92.43'}
+    :{symbol,clientOrderId:id,orderId:'90071992547409931'},
+   getUserTrades:async(_symbol:string,input:{fromId?:string})=>input.fromId?[]:[
+    {symbol:proof.symbol,id:'90071992547409941',orderId:'90071992547409931',side:'SELL',qty:'0.4',time:1600},
+    {symbol:proof.symbol,id:proof.fillId,orderId:proof.orderId,side:'BUY',qty:'0.4',price:'92.43',positionSide:'BOTH',time:1700}
+   ],
+   getIncomeHistory:async()=>[
+    {symbol:proof.symbol,tranId:'1',tradeId:'90071992547409941',incomeType:'COMMISSION',asset:'USDT',income:'-0.01450080',time:1600},
+    {symbol:'',tranId:'2',tradeId:'0',incomeType:'APOLLOX_DEX_REBATE_RECOMMENDED',asset:'USDT',income:'0.00058003',time:1650},
+    {symbol:proof.symbol,tranId:'3',tradeId:proof.fillId,incomeType:'REALIZED_PNL',asset:'USDT',income:'-0.72',time:1700},
+    {symbol:proof.symbol,tranId:'4',tradeId:proof.fillId,incomeType:'COMMISSION',asset:'USDT',income:'-0.01478880',time:1700}
+   ],
+  };
+  await assert.rejects(new Stable4LiveDdWriter(dir,baseline,client).step(2000),/FILL_OWNER_UNRESOLVED/);
+  await assert.rejects(new Stable4LiveDdWriter(dir,baseline,client,{...proof,fillId:'99'}).step(2500),/MANUAL_CLOSE_PROOF_INVALID/);
+  await new Stable4LiveDdWriter(dir,baseline,client,proof).step(3000);
+  await new Stable4LiveDdWriter(dir,baseline,client,proof).step(86403000);
+  const snapshot=JSON.parse(await readFile(join(dir,'dd-ledger.json'),'utf8'));
+  assert.equal(snapshot.liveEvidence.status,'RECONCILED');
+  assert.equal(snapshot.liveEvidence.ownedFills,2);
+  assert.equal(snapshot.liveEvidence.baselineAt,1000);
+  assert.equal(snapshot.state.releaseSha,baseline.releaseSha);
+  assert.equal(snapshot.state.updatedAt,86403000);
+  assert.ok(snapshot.state.runners.V4.maximumDd>0);
+  assert.equal(snapshot.state.runners.PENGU.maximumDd,0);
+  assert.equal(await readFile(join(dir,'intents.jsonl'),'utf8'),original);
+  closeReduceOnly=false;
+  await assert.rejects(new Stable4LiveDdWriter(dir,baseline,client,proof).step(86404000),/MANUAL_CLOSE_PROOF_INVALID/);
+  const rejected=JSON.parse(await readFile(join(dir,'dd-ledger.json'),'utf8'));
+  assert.equal(rejected.liveEvidence.status,'UNRECONCILED');
+  assert.deepEqual(rejected.state,snapshot.state);
  }finally{await rm(dir,{recursive:true,force:true});}
 });
