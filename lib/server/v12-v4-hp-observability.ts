@@ -387,10 +387,24 @@ export async function loadV12V4HpObservability(options: V12V4HpObservabilityOpti
     candidateCount = finiteCount(decision.candidateCount);
     filteredCount = finiteCount(decision.filteredCount);
     const sourceCount = finiteCount(decision.sourceCount);
+    // A completed no-entry tick may intentionally omit the candle batch.
+    // Do not certify route coverage or freshness from that empty record.
+    const emptyObservedTick = !!pin && decision.runtimeSha === pin.sha && decision.releaseSha === pin.sha
+      && decision.schema === DECISION_SCHEMA && decision.policyId === POLICY_ID
+      && decision.status === "observing" && decision.reason === "NO_NATIVE_ENTRY_CANDIDATES"
+      && decision.orderEnabled === false && decision.realOrderEnabledV4 === 0 && decision.tradingMutation === 0
+      && fresh(finite(decision.lastTickAt) ? decision.lastTickAt : null, now)
+      && decisionTs === null && capturedAtMs === null && decision.sourceFingerprint === null
+      && candidateCount === 0 && filteredCount === 0 && sourceCount === 0
+      && rawCandidates?.length === 0 && rawFiltered?.length === 0
+      && Array.isArray(decision.errors) && decision.errors.length === 1
+      && decision.errors[0] === "V4_PREPARE_NOT_AVAILABLE";
     if (!decisionSchemaOk || !decisionFresh || !rawCandidates || !rawFiltered || candidateCount !== rawCandidates.length ||
       filteredCount !== rawFiltered.length || sourceCount === null || !Array.isArray(decision.errors) || decision.errors.length > 0) {
-      errors.push(!decisionSchemaOk ? "V4_DECISION_SCHEMA_POLICY_OR_SAFETY_MISMATCH" :
-        !decisionFresh ? "V4_DECISION_STALE_OR_INVALID_TIMESTAMP" : "V4_DECISION_BATCH_INCOMPLETE");
+      if (!emptyObservedTick) {
+        errors.push(!decisionSchemaOk ? "V4_DECISION_SCHEMA_POLICY_OR_SAFETY_MISMATCH" :
+          !decisionFresh ? "V4_DECISION_STALE_OR_INVALID_TIMESTAMP" : "V4_DECISION_BATCH_INCOMPLETE");
+      }
     } else {
       try {
         candidates = rawCandidates.map(parseCandidate);
@@ -464,11 +478,12 @@ export async function loadV12V4HpObservability(options: V12V4HpObservabilityOpti
   // If the read-only UI user cannot read only that file, prove V4 authority from stronger
   // runtime evidence: the exact current SHA's production (not canary) V4 service is the
   // sole active V12 authority, is CERTIFIED, and legacy V12 is not running.
-  const primaryPermissionIndex = errors.indexOf("V12_PRIMARY_MODE_SOURCE_PERMISSION_DENIED");
+  const primaryPermissionIndex = errors.findIndex(error => error === "V12_PRIMARY_MODE_SOURCE_PERMISSION_DENIED"
+    || (!!pin && error === "V12_PRIMARY_MODE_SOURCE_UNAVAILABLE"));
   const productionV4Unit = runnerSha ? `disdex-v12-v4@${runnerSha}.service` : null;
   if (v12PrimaryMode === "UNKNOWN" && primaryPermissionIndex >= 0 && currentSha && runnerSha &&
     currentSha === runnerSha && activeRunnerSha === runnerSha && activeRunnerId === productionV4Unit &&
-    activeRunnerState === "active/running" && v4RunnerMode === "CERTIFIED" && legacyV12RunnerActive === false) {
+    activeRunnerState === "active/running" && heartbeatFresh && v4RunnerMode === "CERTIFIED" && legacyV12RunnerActive === false) {
     v12PrimaryMode = "V4";
     primaryModeEvidence = { mode: "V4", primarySha: runnerSha, peerSha: currentSha, operationMode: v4RunnerMode };
     errors.splice(primaryPermissionIndex, 1);

@@ -189,6 +189,20 @@ test("same order ID from a different symbol does not transfer explicit strategy 
   assert.notEqual(entries[0].attribution?.evidence, "explicit");
 });
 
+test("a different AAVE fill at the audited manual close time cannot inherit the manual label", () => {
+  const executedAt = new Date(1796857387800).toISOString();
+  const value = snapshot([
+    fill("110", { orderId: "210", symbol: "AAVEUSDT", side: "SELL", positionSide: "BOTH",
+      price: 90.63, quantity: 0.4, quoteQuantity: 36.252, time: 1796846428050 }),
+    fill("111", { orderId: "211", symbol: "AAVEUSDT", side: "BUY", positionSide: "BOTH",
+      price: 92.43, quantity: 0.4, quoteQuantity: 36.972, realizedPnl: -0.72,
+      time: 1796857387800, executedAt }),
+  ]) as Parameters<typeof historyEntriesFromSnapshot>[0];
+  const close = historyEntriesFromSnapshot(value).find(row => row.executedAt === executedAt);
+  assert.equal(close?.tradeStatus, "closed");
+  assert.equal(close?.exitCause, "STRATEGY");
+});
+
 
 test("breakeven exits keep exit count and win-rate without spool attribution", async () => {
   for (const positionSide of ["LONG", "SHORT", "BOTH"]) {

@@ -27,6 +27,8 @@ export function V12V4RuntimePanel({ compact = false }: { compact?: boolean }) {
   const actual = snapshot?.actual;
   const runnerSha = observed?.sourceSha ?? actual?.activeRunnerSha;
   const heartbeatMatches = !observed || actual?.heartbeatSha === observed.sourceSha;
+  const observedNoEntry = heartbeatMatches && observed?.decision === "NO_SIGNAL"
+    && observed.decisionReason === "NO_NATIVE_ENTRY_CANDIDATES" && observed.tickAt !== null;
 
   if (compact) {
     return (
@@ -88,7 +90,7 @@ export function V12V4RuntimePanel({ compact = false }: { compact?: boolean }) {
           <div className="flex min-w-0 flex-wrap items-start justify-between gap-2"><div className="min-w-0"><div className="break-words text-sm font-bold text-white">{candidate.symbol} <span className="text-white/55">{candidate.side ?? "SIDE未取得"}</span></div><div className="mt-1 break-words text-[11px] text-white/60">{candidate.route}</div></div><span className="shrink-0 rounded-full border border-amber-300/20 px-2 py-0.5 text-[10px] text-amber-100">score {candidate.scoreLabel}</span></div>
           <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-white/45"><span>native rank {candidate.sourceRank ?? "未取得"}（HP順位対象外）</span><span>family {candidate.family ?? "未取得"}</span><span>判定時刻 {timestamp(candidate.eligibleEntryTs)}</span></div>
           {Object.keys(candidate.features).length ? <dl className="mt-2 grid min-w-0 grid-cols-2 gap-x-2 gap-y-1 text-[10px] sm:grid-cols-3">{Object.entries(candidate.features).map(([key, value]) => <div key={key} className="min-w-0 break-words"><dt className="text-white/40">{key}</dt><dd className="break-all text-white/75">{String(value)}</dd></div>)}</dl> : <div className="mt-2 text-[10px] text-white/45">source features未取得</div>}
-        </li>)}</ul> : <div className="mt-3 rounded-xl border border-dashed border-white/10 px-3 py-4 text-center text-xs text-white/55">{snapshot.freshness.decision ? "本日の観測範囲で候補出力なし" : "Decision source未freshのため候補なしとは判定できません"}</div>}
+        </li>)}</ul> : <div className="mt-3 rounded-xl border border-dashed border-white/10 px-3 py-4 text-center text-xs text-white/55">{snapshot.freshness.decision ? "本日の観測範囲で候補出力なし" : observedNoEntry ? "完了判定は発火条件不成立。ルート別の候補データは未出力です。" : "Decision source未freshのため候補なしとは判定できません"}</div>}
         {snapshot.filtered.length ? <details className="mt-3"><summary className="cursor-pointer text-xs font-semibold text-white/65">filtered理由を表示（{snapshot.filtered.length}件）</summary><ul className="mt-2 grid min-w-0 gap-1 sm:grid-cols-2">{snapshot.filtered.map((row, index) => <li key={`${row.symbol}-${row.route}-${row.eligibleEntryTs ?? index}`} className="min-w-0 break-words rounded-lg border border-white/8 px-2 py-1.5 text-[10px] text-white/60">{row.symbol} / {row.side ?? "—"} / {row.route} / {row.reason} / {timestamp(row.eligibleEntryTs)}</li>)}</ul></details> : null}
       </div> : null}
       {snapshot?.errors.length ? <p className="mt-3 break-words text-[11px] leading-5 text-amber-100/80">観測注意: {snapshot.errors.length}件。詳細なsource error codeは認証済みAPIを確認してください。</p> : null}

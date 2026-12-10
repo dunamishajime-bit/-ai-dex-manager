@@ -47,7 +47,7 @@ type TradeHistoryEntry = {
     ranking?: number;
     evidence: "explicit" | "symbol-inference" | "negative-pnl-no-logic" | "unavailable";
   };
-  exitCause?: "STRATEGY" | "PROTECTION" | "KILL_SWITCH" | "RISK_FORCED_EXIT" | "RECOVERY_TIMEOUT" | "UNKNOWN";
+  exitCause?: "STRATEGY" | "PROTECTION" | "KILL_SWITCH" | "RISK_FORCED_EXIT" | "RECOVERY_TIMEOUT" | "MANUAL" | "UNKNOWN";
   exitCauseDetail?: string;
 };
 
@@ -161,6 +161,7 @@ function exitCauseLabel(entry: TradeHistoryEntry) {
   if (entry.exitCause === "RISK_FORCED_EXIT") return { label: "Risk強制決済", className: "border-orange-400/45 bg-orange-500/15 text-orange-100" };
   if (entry.exitCause === "RECOVERY_TIMEOUT") return { label: "復旧猶予切れ決済", className: "border-amber-400/45 bg-amber-500/15 text-amber-100" };
   if (entry.exitCause === "PROTECTION") return { label: "損切/利確 保護決済", className: "border-sky-400/35 bg-sky-500/10 text-sky-100" };
+  if (entry.exitCause === "MANUAL") return { label: "手動決済", className: "border-white/15 bg-white/5 text-white/65" };
   if (entry.exitCause === "STRATEGY") return { label: "ロジック決済", className: "border-white/15 bg-white/5 text-white/65" };
   return { label: "決済原因未特定", className: "border-white/15 bg-white/5 text-white/45" };
 }
