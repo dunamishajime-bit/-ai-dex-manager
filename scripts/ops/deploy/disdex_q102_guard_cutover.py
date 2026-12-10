@@ -110,9 +110,9 @@ def coherent_baseline(plan):
 def scope_launch_environment(scope, source, child_plan_hash, permit_path):
     raw = gate.build_env(runner=scope, source_sha=source, plan_sha256=child_plan_hash,
                          approval_id=BUNDLE_GOAL, permit=permit_path)
-    if scope == v52.SCOPE:
-        # This last EnvironmentFile overrides legacy V52 values before the
-        # launch shell execs Python and before Root inspects MainPID.
+    if scope in (v52.SCOPE, FET_SCOPE):
+        # The last EnvironmentFile overrides legacy Guard values before the
+        # launch shell execs the Runner and before Root inspects MainPID.
         raw += ("\n".join(gate.CANONICAL_MARGIN_GUARD_ENV) + "\n").encode("ascii")
     return raw
 

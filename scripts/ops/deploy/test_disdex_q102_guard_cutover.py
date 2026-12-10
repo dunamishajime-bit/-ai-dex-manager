@@ -165,6 +165,13 @@ class Q102GuardCutoverTest(unittest.TestCase):
         peer = cutover.scope_launch_environment(SCOPE, NEW, DIGEST, gate._permit_locations(SCOPE, NEW)["permit"])
         self.assertNotIn(b"DISDEX_V96_V52_MARGIN_GUARD_STATE_DIR=", peer)
 
+    def test_fet_last_environment_file_also_pins_the_shared_guard(self):
+        scope = cutover.FET_SCOPE
+        paths = gate._permit_locations(scope, NEW)
+        raw = cutover.scope_launch_environment(scope, NEW, DIGEST, paths["permit"])
+        for assignment in gate.CANONICAL_MARGIN_GUARD_ENV:
+            self.assertIn(assignment.encode(), raw.splitlines())
+
     def test_preflight_rejects_pending_or_owned_position_before_exchange_reads(self):
         with (
             patch.object(cutover, "compile_scope", return_value={
