@@ -55,6 +55,31 @@ class PenguP91CertificateTest(unittest.TestCase):
                 action.main()
         ci.assert_called_once_with("fixture", "123", candidate)
 
+    def test_publication_preflight_calls_packaged_pengu_lineage_check_before_signed_get(self):
+        row = {"scope": issuer.SCOPE, "sha": issuer.PREVIOUS, "unit": issuer.PREVIOUS + ".service"}
+        states = {issuer.SCOPE: {}}
+        ledger = dict(runtimeCommitSha=issuer.PREVIOUS, mode="LIVE", version=2,
+                      strategyId="PENGU_DUAL_LS_V2_FINAL", pending=None, position=None,
+                      riskOverlay={"valid": True})
+        meta = {"uid": 1000, "gid": 1000}
+        with (
+            patch.object(issuer.system, "snapshot", return_value=(None, {"runners": [row]}, states)),
+            patch.object(issuer.system, "active", return_value=True),
+            patch.object(issuer.system, "immutable_bytes", return_value=(issuer.SOURCE + "\n").encode()),
+            patch.object(issuer.system.boot, "run_state", return_value={"MainPID": "0", "ActiveState": "inactive"}),
+            patch.object(issuer.system, "flat_local_state"),
+            patch.object(issuer.lineage, "read_known_file", return_value=(meta, json.dumps(ledger).encode())) as read,
+            patch.object(issuer.gate, "_safe_flat_get", return_value={"positions": 0, "orders": 0}) as venue,
+        ):
+            _, _, signed = issuer.production_baseline()
+            self.assertEqual(signed, {"positions": 0, "orders": 0})
+            venue.assert_called_once()
+            venue.reset_mock()
+            read.return_value = meta, json.dumps({**ledger, "pending": {"clientId": "pending"}}).encode()
+            with self.assertRaisesRegex(ValueError, "CAPACITY_PENGU_PREDECESSOR_NOT_FLAT"):
+                issuer.production_baseline()
+            venue.assert_not_called()
+
     def test_safety_ci_must_test_exact_runtime_and_the_dedicated_job(self):
         run = {"head_sha": issuer.SOURCE, "status": "completed", "conclusion": "success",
                "repository": {"full_name": action.REPO}}

@@ -14,6 +14,23 @@ Q102_MIGRATOR_SHA = "b8fbca24452eba0c63cfde67d33cb22a142794bf3028d069ab98a83168a
 V4_STATE = Path("/var/lib/disdex/v12-v4/orders.json")
 
 
+PENGU_STATE = Path("/var/lib/disdex/pengu-dual-ls-v2/runner-live.json")
+
+
+def read_flat_pengu(previous):
+    metadata, raw = read_known_file(PENGU_STATE, 1000)
+    gate.require(raw is not None and metadata["uid"] == metadata["gid"] == 1000,
+                 "CAPACITY_PENGU_STATE_UNTRUSTED")
+    value = json.loads(raw)
+    expected_sources = previous if isinstance(previous, tuple) else (previous,)
+    gate.require(value.get("runtimeCommitSha") in expected_sources and value.get("mode") == "LIVE"
+                 and value.get("version") == 2 and value.get("strategyId") == "PENGU_DUAL_LS_V2_FINAL"
+                 and value.get("pending") is None and value.get("position") is None
+                 and isinstance(value.get("riskOverlay"), dict) and value["riskOverlay"],
+                 "CAPACITY_PENGU_PREDECESSOR_NOT_FLAT")
+    return value, raw
+
+
 def read_flat_q102(previous):
     _, raw = read_known_file(Q102_STATE, 1000)
     gate.require(raw is not None, "CAPACITY_Q102_STATE_MISSING")
