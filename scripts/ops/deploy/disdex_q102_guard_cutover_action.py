@@ -99,6 +99,9 @@ def main():
         IDLE_SCOPE: ("idle-peer-guard", gate.IDLE_VOLUME_SOURCE_SHA, "48386026145"),
     }
     require(scope in identity, "SCOPED_GUARD_RUNNER_INVALID")
+    if env.get("DISDEX_IDLE_TIA_PAUSE") == "1":
+        require(scope == IDLE_SCOPE, "IDLE_TIA_PAUSE_SCOPE_INVALID")
+        identity[scope] = ("idle-tia-entry-pause", gate.IDLE_TIA_PAUSE_SOURCE_SHA, "48474412612")
     directory, source, runtime_ci = identity[scope]
     goal_id = HYPE_GOAL if scope == hype.SCOPE else BUNDLE_GOAL
     plan_path = checkout / "docs/implementation" / directory / "plan.json"
@@ -106,6 +109,9 @@ def main():
     raw, campaign_raw = read_regular(plan_path), read_regular(campaign_path)
     plan, campaign = json.loads(raw), json.loads(campaign_raw)
     validate_plan(plan)
+    if env.get("DISDEX_IDLE_TIA_PAUSE") == "1":
+        require(plan.get("schema") == "disdex-idle-r26-tia-entry-pause/v1"
+                and plan.get("entryPausedSymbol") == "TIAUSDT", "IDLE_TIA_PAUSE_EXACT_PLAN_REQUIRED")
     plan_hash, campaign_hash = hash_bytes(raw), hash_bytes(campaign_raw)
     charter = CHARTERS[goal_id]
     require(plan["scope"] == scope and plan["sourceSha"] == source and plan["ordersEnabled"] is True

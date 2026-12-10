@@ -32,8 +32,18 @@ FET_SCOPE = "FET_BRK48_RESIDUAL"
 FET_MIGRATOR_SHA = "89b22c0e50cbd78488eebed11881432ac692656e37891165c6b57f05673a5510"
 IDLE_SCOPE = "IDLE_PRIORITY_SHORT"
 ISOLATED_NAMESPACES = {PENGU_SCOPE: "pengu", FET_SCOPE: "fet", IDLE_SCOPE: "idle"}
-IDLE_CERTS = tuple(gate.PERMIT_ROOT / IDLE_SCOPE / (gate.IDLE_VOLUME_SOURCE_SHA + suffix)
-                   for suffix in (".r26-operational.json", ".operator-activation.json"))
+IDLE_TIA_PAUSE_SCHEMA = "disdex-idle-r26-tia-entry-pause/v1"
+IDLE_TIA_PAUSE_V4 = "c46ce929d783651357a63d60422bde49a42926a9"
+IDLE_TIA_PAUSE_DETAILS = Path("/var/lib/disdex/idle-priority/decision-details.json")
+IDLE_TIA_PAUSE_ENTRY_SYMBOLS = frozenset({"TAOUSDT", "DOTUSDT", "JUPUSDT", "RENDERUSDT"})
+
+
+def idle_certificate_paths(source):
+    return tuple(gate.PERMIT_ROOT / IDLE_SCOPE / (source + suffix)
+                 for suffix in (".r26-operational.json", ".operator-activation.json"))
+
+
+IDLE_CERTS = idle_certificate_paths(gate.IDLE_VOLUME_SOURCE_SHA)
 P91_PROOF = "3f144ac240edd253f1d030953ed1940acb72066aea67c2fc93b8eba23d0f91ca"
 V4 = "feb2a1de035ec3f504049398876c28ccef6136f4"
 HOLD = "928a1c83b08c6445211639631ed69ccf7ea935741cb21786c41fc63e294322cf"
@@ -63,14 +73,21 @@ def validate_plan(plan):
         IDLE_SCOPE: ("disdex-idle-peer-margin-guard/v1", gate.IDLE_VOLUME_SOURCE_SHA, PREVIOUS),
     }
     gate.require(scope in variants, "SCOPED_GUARD_RUNNER_INVALID")
-    schema, source, previous = variants[scope]
+    tia_pause = plan.get("schema") == IDLE_TIA_PAUSE_SCHEMA
+    gate.require(not tia_pause or scope == IDLE_SCOPE, "IDLE_TIA_PAUSE_SCOPE_INVALID")
+    schema, source, previous = (
+        (IDLE_TIA_PAUSE_SCHEMA, gate.IDLE_TIA_PAUSE_SOURCE_SHA, gate.IDLE_VOLUME_SOURCE_SHA)
+        if tia_pause else variants[scope]
+    )
     expected = {
         "schema": schema, "scope": scope,
         "previousSourceSha": previous, "sourceSha": source, "killSwitchSha256": HOLD,
         "ordersEnabled": True,
     }
     required = {"bootSha256", "pinsSha256", "currentPlanSha256", "childPlanSha256", "executorsSha256"}
-    if scope == IDLE_SCOPE:
+    if tia_pause:
+        expected.update({"v4SourceSha": IDLE_TIA_PAUSE_V4, "entryPausedSymbol": "TIAUSDT"})
+    elif scope == IDLE_SCOPE:
         required.add("idleVolumeStateSha256")
         prepared = plan.get("preparedIdle")
         if prepared is not None:
@@ -118,7 +135,7 @@ def coherent_baseline(plan):
     gate.require(before == json.loads(current[BOOT_PATH]) and before["holdSha256"] == HOLD,
                  "Q102_GUARD_BOOT_CHANGED")
     target = source_row(before["runners"], scope)
-    gate.require(target["sha"] == plan["previousSourceSha"] and source_row(before["runners"], "V12_V4")["sha"] == V4,
+    gate.require(target["sha"] == plan["previousSourceSha"] and source_row(before["runners"], "V12_V4")["sha"] == plan.get("v4SourceSha", V4),
                  "Q102_GUARD_PREDECESSOR_CHANGED")
     boot.verify_shared(before)
     states = boot.verify_units(before)
@@ -143,19 +160,19 @@ def compile_scope(plan, plan_hash, *, now, nonce_digest, verified_baseline=None)
         marker_path = artifact_paths(prior, ".active.json")
         prior_permit, prior_marker = map(boot.read_obj, (prior_permit_path, marker_path))
         gate.require(prior_permit["approvalId"] == prior_marker["approvalId"] == BUNDLE_GOAL
-                     and prior_permit["approvedSha"] == PREVIOUS and prior_permit["ordersEnabled"] is True
+                     and prior_permit["approvedSha"] == plan["previousSourceSha"] and prior_permit["ordersEnabled"] is True
                      and prior_permit["runner"] == prior_permit["scope"] == scope
                      and prior_permit["bundleActivationPlanSha256"] == prior_marker["executionPlanSha256"]
                      and min(prior_permit["expiresAt"], prior_marker["expiresAt"]) > now + 600_000,
                      "Q102_GUARD_OLD_AUTHORITY_CHANGED")
         spec = gate.RUNNER_SPECS[scope]
-        row = {"runner": scope, "sourceSha": source, "previousSourceSha": PREVIOUS,
+        row = {"runner": scope, "sourceSha": source, "previousSourceSha": plan["previousSourceSha"],
                "scope": scope, "operation": spec["operation"], "unitTemplate": spec["unit_template"],
                "planSha256": plan["childPlanSha256"]}
         permit = gate.build_runner_permit(
             approval_record={"id": BUNDLE_GOAL, "ordersEnabled": True}, runner=scope, source_sha=source,
             plan_sha256=row["planSha256"], scope=scope, operation=spec["operation"],
-            kill_switch=gate._read_hold_for_source(V4)[0], kill_switch_sha256=HOLD,
+            kill_switch=gate._read_hold_for_source(plan.get("v4SourceSha", V4))[0], kill_switch_sha256=HOLD,
             nonce_sha256=nonce_digest, issued_at=now,
             expires_at=min(prior_permit["expiresAt"], prior_marker["expiresAt"], now + 30 * 86_400_000),
         )
@@ -254,9 +271,14 @@ def immutable_stage_for_q102(plan, plan_hash):
         verify_flat_fet(source)
     elif scope == IDLE_SCOPE:
         verify_scope_namespace(scope, source, candidate)
-        idle_volume_review_recovery(plan)
+        if plan.get("schema") == IDLE_TIA_PAUSE_SCHEMA:
+            state, _ = gate._read_idle_flat_lineage(source)
+            gate.require(state is not None and state["runtimeSha"] == plan["previousSourceSha"],
+                         "IDLE_TIA_PAUSE_PREDECESSOR_INVALID")
+        else:
+            idle_volume_review_recovery(plan)
         gate._read_idle_flat_lineage(source, residual=True)
-        gate.require(all(not path.exists() and not path.is_symlink() for path in IDLE_CERTS),
+        gate.require(all(not path.exists() and not path.is_symlink() for path in idle_certificate_paths(source)),
                      "IDLE_GUARD_NEW_AUTHORITY_ALREADY_PRESENT")
     elif scope == PENGU_SCOPE:
         verify_scope_namespace(scope, source, candidate)
@@ -265,11 +287,26 @@ def immutable_stage_for_q102(plan, plan_hash):
     else:
         lineage.read_flat_q102(PREVIOUS)
     gate._validate_shared_safety()
-    gate._wait_for_live_dd_observer(V4, "V4")
-    signed = gate._safe_flat_get(gate.RELEASE_ROOT / V4)
+    companion = plan.get("v4SourceSha", V4)
+    gate._wait_for_live_dd_observer(companion, "V4")
+    signed = gate._safe_flat_get(gate.RELEASE_ROOT / companion)
     gate.require(signed["positions"] == signed["orders"] == 0, "Q102_GUARD_SIGNED_FLAT_REQUIRED")
     return {"scope": scope, "sourceSha": source, "signedFlat": signed, "ordersSent": 0,
             "cancelsSent": 0, "positionChangesSent": 0}
+
+def idle_tia_pause_decision_ready(source, finished_at, previous_tick):
+    meta, raw = read_known_file(IDLE_TIA_PAUSE_DETAILS, 1000)
+    if not meta or meta["uid"] != 1000 or meta["gid"] != 1000 or meta["mode"] != 0o600:
+        return False
+    data = json.loads(raw)
+    rows = data.get("symbols", [])
+    return (data.get("schema") == "disdex-idle-priority-decision-details/v1"
+            and data.get("runtimeSha") == source
+            and type(data.get("updatedAt")) is int
+            and previous_tick < data["updatedAt"] <= finished_at
+            and len(rows) == len(IDLE_TIA_PAUSE_ENTRY_SYMBOLS)
+            and {row.get("symbol") for row in rows} == IDLE_TIA_PAUSE_ENTRY_SYMBOLS)
+
 
 def execute(plan, plan_hash, run, first, final, deployment_fd):
     """Swap Q102 only. The new permit has no matching activation until post-warmup publication."""
@@ -279,6 +316,8 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
     is_v52 = scope == v52.SCOPE
     is_fet = scope == FET_SCOPE
     is_idle = scope == IDLE_SCOPE
+    tia_pause = plan.get("schema") == IDLE_TIA_PAUSE_SCHEMA
+    companion = plan.get("v4SourceSha", V4)
     dd_runner = {SCOPE: "Q102", PENGU_SCOPE: "PENGU", hype.SCOPE: "HYPE", v52.SCOPE: "V52", FET_SCOPE: "FET", IDLE_SCOPE: "IDLE"}[scope]
     state_path = {SCOPE: lineage.Q102_STATE, PENGU_SCOPE: lineage.PENGU_STATE, hype.SCOPE: hype.JOURNAL, v52.SCOPE: v52.STATE,
                   FET_SCOPE: gate.FET_STATE_PATH, IDLE_SCOPE: gate.IDLE_LIVE_STATE_PATH}[scope]
@@ -302,6 +341,8 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
     tracked = {boot.PINS, current_plan.CURRENT_PLAN, BOOT_PATH, state_path, mask}
     if is_idle:
         tracked.add(gate.IDLE_RESIDUAL_LIVE_STATE_PATH)
+    if tia_pause:
+        tracked.add(IDLE_TIA_PAUSE_DETAILS)
     mutable = sorted(tracked)
     created = {}
     recovery = None
@@ -318,8 +359,8 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
         boot.verify_shared(before)
         peer_states = boot.verify_units(peers)
         gate.require(all(peer_states[k] == states[k] for k in peer_states), "Q102_GUARD_PEER_CHANGED")
-        gate._wait_for_live_dd_observer(V4, "V4")
-        return gate._safe_flat_get(gate.RELEASE_ROOT / V4)
+        gate._wait_for_live_dd_observer(companion, "V4")
+        return gate._safe_flat_get(gate.RELEASE_ROOT / companion)
 
     def capture():
         nonlocal recovery, masked
@@ -375,25 +416,26 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
                                                     backup_path=transaction / "fet-before.json")
         elif is_idle:
             verify_scope_namespace(scope, source, config, create=True)
-            with account_lease(V4, run) as review_lease:
-                try:
-                    venue = safe()
-                    metadata, raw, cleared = idle_volume_review_recovery(plan)
-                    path = gate.IDLE_LIVE_STATE_PATH
-                    gate.require(read_known_file(path, 1000) == (metadata, raw)
-                                 and venue["orders"] == venue["positions"] == 0,
-                                 "IDLE_VOLUME_REVIEW_CHANGED_BEFORE_WRITE")
-                    review_lease.assert_held()
-                    restore_one(path, cleared, metadata)
-                finally:
-                    review_lease.release()
+            if not tia_pause:
+                with account_lease(V4, run) as review_lease:
+                    try:
+                        venue = safe()
+                        metadata, raw, cleared = idle_volume_review_recovery(plan)
+                        path = gate.IDLE_LIVE_STATE_PATH
+                        gate.require(read_known_file(path, 1000) == (metadata, raw)
+                                     and venue["orders"] == venue["positions"] == 0,
+                                     "IDLE_VOLUME_REVIEW_CHANGED_BEFORE_WRITE")
+                        review_lease.assert_held()
+                        restore_one(path, cleared, metadata)
+                    finally:
+                        review_lease.release()
             for residual, name in ((False, "idle-before.json"), (True, "idle-residual-before.json")):
                 gate._migrate_idle_execution_lineage(source_sha=source, venue=venue, residual=residual,
                                                      backup_path=transaction / name)
             approval = gate._read_bundle_approval_store(
                 ORDER_STORE, BUNDLE_GOAL, run_id=run, now_ms=gate._now_ms(),
             )
-            gate.require(all(not p.exists() and not p.is_symlink() for p in IDLE_CERTS),
+            gate.require(all(not p.exists() and not p.is_symlink() for p in idle_certificate_paths(source)),
                          "IDLE_GUARD_NEW_AUTHORITY_ALREADY_PRESENT")
             _, raw, digest = gate._read_hold_for_source(source)
             gate.require(digest == HOLD, "IDLE_GUARD_HOLD_CHANGED")
@@ -402,7 +444,7 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
             try:
                 gate._issue_idle_r26_operational(evidence, approval, run)
             finally:
-                for path in IDLE_CERTS:
+                for path in idle_certificate_paths(source):
                     if path.exists() and not path.is_symlink():
                         gate.root_immutable(path, mode=0o444)
                         created[path] = path.read_bytes()
@@ -446,7 +488,8 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
                     if not is_hype:
                         tick = latest[scope]
                         gate.require(tick.get("newOrdersAllowed") is False, "Q102_GUARD_WARMUP_ORDERS_ALLOWED")
-                    cycles.append(stamp)
+                    if not tia_pause or idle_tia_pause_decision_ready(source, stamp, cycles[-1] if cycles else floor):
+                        cycles.append(stamp)
                 if len(cycles) < 3:
                     time.sleep(4)
         finally:
@@ -504,12 +547,12 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
 
     @contextmanager
     def hold_account():
-        with account_lease(V4, run) as lease:
+        with account_lease(companion, run) as lease:
             yield lease
 
     def rollback_flat():
         boot.verify_shared(before)
-        return gate._safe_flat_get(gate.RELEASE_ROOT / V4)
+        return gate._safe_flat_get(gate.RELEASE_ROOT / companion)
 
     return switch_runner_cohort(cohort, hold_account, signed_flat=safe, capture=capture, prepare=prepare,
                                 verify_cycles=wait_cycles, publish=publish, restore=restore,
