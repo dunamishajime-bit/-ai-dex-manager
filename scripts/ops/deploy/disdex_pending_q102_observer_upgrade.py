@@ -65,12 +65,26 @@ def strict_trial(pre,publish,verify,restore):
 def read_locked():
  import pwd
  # Existing root authority, existing deploy account, signed GET whitelist, no grant, no new credential.
- sys.path.insert(0,str(REL/'scripts/ops/deploy'))
- import disdex_pending_maintenance as maintenance
- credentials=maintenance.load_server_credentials()
- os.environ['ASTER_USER_ADDRESS']=credentials['ASTER_USER_ADDRESS']
- maintenance.current_authority(BASE)
- return maintenance.run_signed_child(REL,pwd.getpwnam('deploy'),credentials=credentials,verify_owned=True)
+ # Keep the release (whose ancestors are deploy-owned) off root Python's import path.
+ # Load only these two already-approved byte-for-byte pinned, root-owned files.
+ with tempfile.TemporaryDirectory(prefix='q102-pinned-helper.',dir='/run') as td:
+  home=Path(td);dirs(home)
+  for name in ('disdex_pending_refresh.py','disdex_pending_maintenance.py'):
+   source=REL/'scripts/ops/deploy'/name
+   fd=os.open(source,os.O_RDONLY|os.O_NOFOLLOW)
+   with os.fdopen(fd,'rb') as fp:
+    st=os.fstat(fp.fileno());data=fp.read()
+   must(stat.S_ISREG(st.st_mode) and st.st_uid==0 and stat.S_IMODE(st.st_mode)==0o444 and dig(data)==STATIC[source],'PRECISE_HELPER_BYTES_REQUIRED')
+   with (home/name).open('xb') as out:out.write(data)
+   (home/name).chmod(0o400)
+  sys.path.insert(0,td)
+  try:
+   import disdex_pending_maintenance as maintenance
+   credentials=maintenance.load_server_credentials()
+   os.environ['ASTER_USER_ADDRESS']=credentials['ASTER_USER_ADDRESS']
+   maintenance.current_authority(BASE)
+   return maintenance.run_signed_child(REL,pwd.getpwnam('deploy'),credentials=credentials,verify_owned=True)
+  finally:sys.path.remove(td)
 def trial(payload):
  # Namespace exists only for this process tree; no global mount or installed profile is touched.
  cmd=['/usr/bin/unshare','--mount','--propagation','private','--','/bin/bash','-euc',
