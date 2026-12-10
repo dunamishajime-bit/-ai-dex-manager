@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { diagnosticSnapshot, diagnosticsForRunner } from "../lib/server/runner-diagnostic-notification";
+import { diagnosticSnapshot, diagnosticsForRunner, marginMailGate } from "../lib/server/runner-diagnostic-notification";
 
 const now = 1_796_825_000_000;
 const sha = "a".repeat(40);
@@ -36,3 +36,31 @@ test("only fresh server-authored observation can update diagnostic mail state", 
   assert.equal(diagnosticSnapshot({ ...snapshot, observedAt: now - 180_001 }, now), undefined);
 });
 
+
+
+test("recurring margin abnormalities are one incident across brief recoveries", () => {
+  const tick = (minutes: number, abnormal: boolean, last?: { observedAt: number; badSince?: number; healthySince?: number }) => {
+    const observedAt = now + minutes * 60_000;
+    return { ...marginMailGate("entry", abnormal, observedAt, last), observedAt };
+  };
+  const first = tick(0, true);
+  assert.equal(first.allowMail, false);
+  const brief = tick(2, false, first);
+  assert.equal(brief.allowMail, false);
+  assert.equal(brief.pending, true);
+  const recurring = tick(5, true, brief);
+  assert.equal(recurring.allowMail, true);
+  const recovering = tick(6, false, recurring);
+  const halfway = tick(9, false, recovering);
+  const recovered = tick(11, false, halfway);
+  assert.equal(halfway.pending, true);
+  assert.equal(recovered.pending, false);
+  assert.equal(recovered.allowMail, false);
+  assert.equal(tick(12, true, recovered).allowMail, false);
+});
+test("persistent margin issue alerts, gaps reset, other diagnostics are unchanged", () => {
+  assert.equal(marginMailGate("entry", true, now, { observedAt: now-60_000, badSince: now-300_000 })?.allowMail, true);
+  assert.equal(marginMailGate("entry-snapshot", true, now, { observedAt: now-180_001, badSince: now-900_000 })?.allowMail, false);
+  assert.equal(marginMailGate("decision", true, now), undefined);
+  assert.equal(marginMailGate("stop", false, now), undefined);
+});
