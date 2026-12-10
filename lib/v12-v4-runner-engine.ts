@@ -19,8 +19,8 @@ import {planV4RetiredStops,attestV4CompletedExitMissingStop} from "./v12-v4-stop
 import {appendV4ClosedExitBars,type V4ExitFeed} from "./v12-v4-live-exit-feed";
 import {createV4FourRuleState,desiredV4FourRuleStop} from "./v12-v4-four-rule-policy";
 import {applyProductionEvent,planProductionEntry,productionExitSpec,nativeEvidenceForProductionRoute,type EntryPlanInput,type ExitDecision} from "./v12-v4-production-lifecycle";
-import {buildV4AccountMark,type V4SignedMark} from "./v12-v4-peer-account-mark";
-import type {V4PeerSource,V4PeerLineageMode} from "./v12-v4-peer-state-owners";
+import {buildV4AccountMark,readV4SettledQ102Stop,type V4SignedMark} from "./v12-v4-peer-account-mark";
+import {v4PeerOwners,type V4PeerSource,type V4PeerLineageMode} from "./v12-v4-peer-state-owners";
 import {verifyV4NativeHypePeerStop} from "./v12-v4-hype-native-peer";
 import type {V4LiveDecisionSnapshot} from "./v12-v4-live-candidate-builder";
 import {classifyAsterRateBudgetFailure} from "./disdex-aster-rate-budget-policy";
@@ -79,9 +79,45 @@ function hasV4DurableRecoveryState(doc?:V4ExecutionDocument){
   Object.values(doc.state.legs).some(leg=>leg.qty>0||leg.status==="PENDING_ENTRY"||leg.status==="OPEN")||
   Object.values(doc.protections).some(protection=>protection.phase!=="CLOSED");
 }
-function canProveFlatV4(doc:V4ExecutionDocument){
+/** Only the Q102 wait path may recognize this historical CLOSED-leg representation.
+ * Never round a position/reservation, edit history, or offer an entry on this proof. */
+export function provedClosedV4ExitRounding(doc:V4ExecutionDocument,leg:V4ExecutionDocument["state"]["legs"][string]){
+ if(leg.status!=="CLOSED"||leg.qty!==0||leg.entryNotional!==0||leg.reservationUsd!==0||
+    !Number.isFinite(leg.exitRemainingQty)||leg.exitRemainingQty===0||Math.abs(leg.exitRemainingQty)>1e-12)return false;
+ const protect=doc.protections[leg.id],intents=Object.values(doc.intents).filter(x=>x.legId===leg.id);
+ if(!protect||protect.legId!==leg.id||protect.phase!=="CLOSED"||protect.protectedQty!==0||
+    intents.some(x=>x.stage!=="TERMINAL")||
+    !["ENTRY","EXIT"].every(action=>intents.some(x=>x.action===action&&/^[1-9][0-9]*$/.test(x.venueOrderId??""))))return false;
+ const symbol=leg.candidate.symbol;
+ if(!/^[A-Z0-9]+$/.test(symbol))return false;
+ const ids=new Set<string>();
+ let entered=0n,exited=0n,floatEntry=0,remaining:number|undefined;
+ for(const e of doc.state.journal){
+  if(!("id" in e)||e.id!==leg.id)continue;
+  if(e.type==="EXIT_REQUEST"){
+   if(remaining!==undefined||floatEntry<=0||e.qty!==floatEntry)return false;
+   remaining=e.qty;continue;
+  }
+  if(e.type!=="ENTRY_FILL"&&e.type!=="EXIT_FILL")continue;
+  const isEntry=e.type==="ENTRY_FILL",prefix=(isEntry?"venue-trade:":"venue-exit:")+symbol+":";
+  if(typeof e.eventId!=="string"||!e.eventId.startsWith(prefix))return false;
+  const tradeId=e.eventId.slice(prefix.length);
+  if(!/^[1-9][0-9]*$/.test(tradeId)||ids.has(tradeId))return false;
+  ids.add(tradeId);
+  // Exact decimal lot arithmetic. Reject noncanonical, excessive-precision, and
+  // out-of-range numbers rather than inferring a fill from an epsilon.
+  const qty=String(e.qty),parts=/^(0|[1-9]\d*)(?:\.(\d{1,8}))?$/.exec(qty);
+  if(!parts||typeof e.qty!=="number"||!(e.qty>0)||qty.replace(".","").length>15)return false;
+  const units=BigInt(parts[1])*100000000n+BigInt((parts[2]??"").padEnd(8,"0"));
+  if(isEntry){if(remaining!==undefined)return false;entered+=units;floatEntry+=e.qty;}
+  else{if(remaining===undefined)return false;exited+=units;remaining-=e.qty;}
+ }
+ return entered>0n&&entered===exited&&remaining===leg.exitRemainingQty;
+}
+function canProveFlatV4(doc:V4ExecutionDocument,recognizeVerifiedSettlementRounding=false){
  return !hasV4DurableRecoveryState(doc)&&!doc.state.executionReview&&
-  Object.values(doc.state.legs).every(leg=>leg.qty===0&&leg.reservationUsd===0&&leg.exitRemainingQty===0&&
+  Object.values(doc.state.legs).every(leg=>leg.qty===0&&leg.reservationUsd===0&&
+   (leg.exitRemainingQty===0||(recognizeVerifiedSettlementRounding&&provedClosedV4ExitRounding(doc,leg)))&&
    (leg.status==="CLOSED"||leg.status==="CANCELLED"));
 }
 export function classifyV4AccountLeaseRenewalFailure(error:unknown,eventTs=Date.now()):V4TickResult|undefined{
@@ -159,6 +195,7 @@ export interface V4RunnerDependencies{
  authorizeOperatorExit?:V4OperatorExitAuthorization;
  now?:()=>number;
 }
+class V4ConfirmedPeerSettlementPending extends Error {}
 export class V4RunnerEngine{
  readonly now:()=>number;
  constructor(readonly deps:V4RunnerDependencies){this.now=deps.now??Date.now;}
@@ -292,9 +329,16 @@ export class V4RunnerEngine{
     // Renew immediately so a lease acquired after a short-lived contention
     // window has a fresh deadline before signed reconciliation begins.
     await lease.renew();
-    const result=await this.underLease(lease,prepared);
-    if(renewalError)throw Error("V4_ACCOUNT_LEASE_RENEWAL_FAILED");
-    return result;
+    try{
+     const result=await this.underLease(lease,prepared);
+     if(renewalError)throw Error("V4_ACCOUNT_LEASE_RENEWAL_FAILED");
+     return result;
+    }catch(error){
+     if(!(error instanceof V4ConfirmedPeerSettlementPending))throw error;
+     if(renewalError)throw Error("V4_ACCOUNT_LEASE_RENEWAL_FAILED");
+     return {status:"blocked",reason:"V4_Q102_CONFIRMED_STOP_WAITING_FOR_LEDGER",eventTs:this.now(),
+      candidateCount:0,orderEnabled:false};
+    }
    }finally{
     clearInterval(renewalTimer);
     await lease.release();
@@ -490,9 +534,34 @@ export class V4RunnerEngine{
     quantity:Number(p.positionAmt),markPrice:Number(p.markPrice)}))};
   verifyV4NativeHypePeerStop(peers,openOrders);
   if(!sameVersion(baseline.version,d.store.readVersioned().version))throw Error("V4_SIGNED_ACCOUNT_STATE_CHANGED");
-  const base=baseline.document,accountMark=buildV4AccountMark({sources:peers,venue:mark,
-   registry,state:base.state,expectedPeerSha:base.releaseSha,now:observedAt,
-   eventId:"signed-account:"+observedAt,peerLineageMode:d.peerLineageMode});
+  const base=baseline.document;
+  let accountMark:ReturnType<typeof buildV4AccountMark>;
+  try{
+   accountMark=buildV4AccountMark({sources:peers,venue:mark,
+    registry,state:base.state,expectedPeerSha:base.releaseSha,now:observedAt,
+    eventId:"signed-account:"+observedAt,peerLineageMode:d.peerLineageMode});
+  }catch(error){
+   // Explain only a completely flat venue with a single stale Q102 owner.
+   // Do not mask any unresolved order or V4-owned position or write a mark.
+   if(!(error instanceof Error)||error.message!=="VENUE_POSITION_OWNER_COUNT_MISMATCH"||
+      d.peerLineageMode!=="ATTEST_EACH_PEER"||
+      positions.some(p=>Number(p.positionAmt)!==0)||openOrders.length||
+      registry.entries.some(e=>e.status!=="RELEASED")||!canProveFlatV4(base,true))throw error;
+   const before=await readStrictFlatRegistry(d.pendingRegistryPath,observedAt).catch(()=>undefined);
+   if(!before)throw error;
+   const owners=v4PeerOwners(peers,base.releaseSha,observedAt,d.peerLineageMode);
+   const q=peers.find(p=>p.kind==="Q102");
+   if(owners.length!==1||owners[0].owner!=="Q102"||!q||
+      !(await readV4SettledQ102Stop({now:observedAt,soleOwner:owners[0],peer:q,
+       readOrder:(symbol,cid)=>d.client.getOrder(symbol,cid)})))throw error;
+   const finished=this.now();
+   const after=await readStrictFlatRegistry(d.pendingRegistryPath,finished).catch(()=>undefined);
+   if(!after||before.identity!==after.identity||before.bytes!==after.bytes||finished<observedAt||
+      finished-signedCapturedAt>V4_SIGNED_ACCOUNT_MAX_AGE_MS||
+      !q.service||finished-q.service.observedAt>15000||
+      !sameVersion(baseline.version,d.store.readVersioned().version))throw error;
+   throw new V4ConfirmedPeerSettlementPending();
+  }
   const state=applyProductionEvent(base.state,Object.assign(accountMark.event,{signedCapturedAt}));
   if(state!==base.state)d.store.commit(base.revision,{...base,state});
   const current=d.store.readVersioned();

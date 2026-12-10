@@ -29,3 +29,42 @@ export function buildV4AccountMark(x:{sources:V4PeerSource[];venue:V4SignedMark;
  const event:Event={type:"ACCOUNT_MARK",ts:x.now,eventId:x.eventId,equityUsd:x.venue.equityUsd,prices,foreign};
  return {event,peerSystems:8,orderEnabled:false as const};
 }
+
+/**
+ * A signed STOP fill can explain one temporary peer/venue mismatch. This is
+ * deliberately not a synthetic flat peer or permission to write an account mark.
+ */
+export async function readV4SettledQ102Stop(x:{now:number;soleOwner:{owner:string;symbol:string;side:string;qty:number};
+ peer:V4PeerSource;readOrder:(symbol:string,cid:string)=>Promise<unknown>}):Promise<boolean>{
+ const p=x.peer.raw.position,stop=p?.residentStop,s=x.peer.service,o=x.soleOwner;
+ const side=o.side==="LONG"?"SELL":o.side==="SHORT"?"BUY":undefined;
+ if(o.owner!=="Q102"||!side||x.peer.kind!=="Q102"||x.peer.raw.mode!=="LIVE"||
+    x.peer.raw.version!==1||x.peer.raw.strategyId!=="QUALITY102_CAUSAL_V1"||
+    x.peer.programShaSource!=="STATE"||x.peer.raw.runtimeCommitSha!==x.peer.programSha||
+    !/^[a-f0-9]{40}$/.test(x.peer.programSha)||!s?.active||!Number.isSafeInteger(s.mainPid)||!(s.mainPid>0)||
+    s.unit!=="disdex-quality102-causal-v1@"+x.peer.programSha+".service"||
+    !Number.isSafeInteger(s.observedAt)||s.observedAt>x.now||x.now-s.observedAt>15000||
+    x.peer.raw.pending!=null||x.peer.raw.pendingOrder!=null||!p||
+    p.symbol!==o.symbol||p.side!==(o.side==="SHORT"?-1:1)||
+    !Number.isSafeInteger(p.entryTs)||p.entryTs>x.now||
+    !Number.isFinite(o.qty)||!(o.qty>0)||p.quantity!==o.qty||
+    stop?.protected!==true||stop.readBackStatus!=="VERIFIED"||stop.symbol!==o.symbol||
+    stop.side!==side||stop.quantity!==o.qty||stop.originalQuantity!==o.qty||
+    !Number.isSafeInteger(stop.lastReconciledAt)||stop.lastReconciledAt<p.entryTs||stop.lastReconciledAt>x.now||
+    !Number.isFinite(stop.stopPrice)||!(stop.stopPrice>0)||
+    typeof stop.clientOrderId!=="string"||!/^q102-stop-[a-f0-9]{22}$/.test(stop.clientOrderId)||
+    !/^[1-9][0-9]*$/.test(String(stop.orderId)))return false;
+ try{
+  const f=await x.readOrder(o.symbol,stop.clientOrderId) as Record<string,unknown>|null;
+  const filledAt=f?.updateTime;
+  return !!f&&f.symbol===o.symbol&&f.clientOrderId===stop.clientOrderId&&
+   String(f.orderId)===String(stop.orderId)&&f.status==="FILLED"&&
+   ((f.type==="STOP_MARKET"&&(f.origType===undefined||f.origType==="STOP_MARKET"))||
+    (f.type==="MARKET"&&f.origType==="STOP_MARKET"))&&f.workingType==="MARK_PRICE"&&
+   f.side===side&&f.positionSide==="BOTH"&&f.reduceOnly===true&&
+   typeof f.origQty==="string"&&typeof f.executedQty==="string"&&
+   Number(f.origQty)===o.qty&&Number(f.executedQty)===o.qty&&
+   Number(f.stopPrice)===stop.stopPrice&&typeof filledAt==="number"&&Number.isSafeInteger(filledAt)&&
+   filledAt>=stop.lastReconciledAt&&filledAt<=x.now&&x.now-filledAt<=65*60000;
+ }catch{return false;}
+}

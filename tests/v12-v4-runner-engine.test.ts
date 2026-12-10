@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {mkdtempSync,rmSync} from "node:fs";
+import {mkdtempSync,rmSync,writeFileSync,readFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {FileAccountOrderLock} from "../lib/disdex-account-order-lock";
@@ -9,6 +9,7 @@ import {V4RunnerEngine,hasUnresolvedV4EntryLifecycle,isReconciliableV4EntryInten
 import {FreshMarginGuardPreOrderRejection} from "../lib/direct-trade-executor";
 import {AsterApiError} from "../lib/aster-v3-client";
 import {readPendingExposureRegistry} from "../lib/disdex-pending-exposure-registry";
+import {classifyV4HealthSafetyState} from "../scripts/v12-v4-production-runner";
 const sha="a".repeat(40);
 const families=["V12","PENGU","Q102","V52","FET","HYPE_LONG","IDLE","RESIDUAL"] as const;
 
@@ -735,4 +736,102 @@ test("additional cumulative ENTRY fill re-arms larger STOP before retiring small
   assert.equal(Number(active[0].origQty),requested);
   assert.notEqual(active[0].clientOrderId,oldStop.clientOrderId);
  }finally{rmSync(h.dir,{recursive:true,force:true});}
+});
+
+test("peer settlement race: full signed STOP holds entries, releases lease, then resumes after Q102 ledger catches up",async()=>{
+ const dir=mkdtempSync(join(tmpdir(),"v4-q102-closed-peer-"));
+ try{
+  const stopTs=1740000000000,cid="q102-stop-0123456789abcdef012345",qsha="b".repeat(40);
+  let time=stopTs+60000,ledgerCleared=false,mode="good",queries=0,mutations=0,decisions=0;
+  const v4=new V4ExecutionStore(join(dir,"orders.json"),sha);
+  v4.initialize({equityUsd:1000,foreign:[],holdProtected:false});
+  const reg=join(dir,"pending.json");
+  writeFileSync(reg,JSON.stringify({schema:"disdex-pending-exposure/v1",accountScope:"ASTER_FUTURES",updatedAt:stopTs,entries:[]}));
+  const lock=new FileAccountOrderLock(join(dir,"account.lock"),120000,reg);
+  const illegal=async()=>{mutations++;throw Error("UNEXPECTED_ORDER_OR_MUTATION");};
+  const engine=new V4RunnerEngine({store:v4,accountLock:lock,pendingRegistryPath:reg,peerLineageMode:"ATTEST_EACH_PEER",
+   adapter:{submit:illegal,cancel:illegal} as any,client:{
+    getBalances:async()=>[{asset:"USDT",balance:"1000",availableBalance:"1000"}],
+    getPositions:async()=>[],getOpenOrders:async()=>[],getIncomeHistory:async()=>[],getUserTrades:async()=>[],
+    getOrder:async(symbol:string,id:string)=>{
+     assert.equal(symbol,"DEMOUSDT");assert.equal(id,cid);queries++;
+     if(mode==="unavailable")throw Error("READ_TIMEOUT");
+     if(mode==="slow")time+=31000;
+     if(mode==="registryChanged")writeFileSync(reg,JSON.stringify({schema:"disdex-pending-exposure/v1",accountScope:"ASTER_FUTURES",updatedAt:time,entries:[]}));
+     return {orderId:mode==="other"?920002:920001,symbol,clientOrderId:id,type:"MARKET",origType:"STOP_MARKET",
+       status:mode==="partial"?"PARTIALLY_FILLED":"FILLED",side:"BUY",positionSide:"BOTH",workingType:"MARK_PRICE",
+       reduceOnly:true,origQty:"37.25",executedQty:mode==="partial"?"9":"37.25",stopPrice:"1.234500",updateTime:stopTs};
+    }
+   } as any,
+   fetchPeers:async()=>attestedPeers(time,time).map(other=>other.kind!=="Q102"?other:{
+    kind:"Q102",programSha:qsha,programShaSource:"STATE",service:{...other.service,unit:"disdex-quality102-causal-v1@"+qsha+".service"},
+    raw:{...other.raw,version:1,strategyId:"QUALITY102_CAUSAL_V1",mode:"LIVE",runtimeCommitSha:qsha,
+     position:ledgerCleared?null:{symbol:"DEMOUSDT",side:-1,entryTs:stopTs-3*3600000,quantity:37.25,
+       residentStop:{protected:true,readBackStatus:"VERIFIED",symbol:"DEMOUSDT",side:"BUY",clientOrderId:cid,orderId:920001,
+         originalQuantity:37.25,quantity:37.25,stopPrice:1.2345,lastReconciledAt:stopTs-15*60000}}}
+   }),
+   fetchDecision:async()=>{decisions++;return {schema:"v12-v4-live-decision/v1",policyId:"V2_M150_D05_CORE_NATIVE",decisionTs:time-5000,
+    capturedAtMs:time,sourceFingerprint:"1".repeat(64),candidateCount:ledgerCleared?0:1,filteredCount:0,sourceCount:1,
+    nativeCoreEvents:[],entryAtrByCandidate:{},errors:[],candidates:ledgerCleared?[]:[{symbol:"ETHUSDT",eligibleEntryTs:time-1000}],
+    filtered:[],orderEnabled:false,realOrderEnabledV4:0,tradingMutation:0} as any},
+   fetchExitFeed:illegal,assertEntrySafety:illegal,assertAuthority:illegal,assertSourceParity:illegal,requiredResidentStop:illegal,
+   referencePrice:illegal,minimumVenueOrderNotional:illegal,quantityNormalizer:{} as any,now:()=>time});
+  const original=v4.readVersioned().version;
+  for(const wait of [2,31,59]){
+   time=stopTs+wait*60000;
+   const before=queries;
+   const tick=await engine.tick();
+   assert.deepEqual(tick,{status:"blocked",reason:"V4_Q102_CONFIRMED_STOP_WAITING_FOR_LEDGER",candidateCount:0,
+    eventTs:time,orderEnabled:false});
+   assert.equal(classifyV4HealthSafetyState(tick),"BLOCKED");
+   assert.equal(queries,before+1);
+   assert.equal(mutations,0);assert.deepEqual(v4.readVersioned().version,original);
+   const qLease=await lock.acquire("Q102");assert.ok(qLease,"Q102 must not wait behind a sleeping V4");await qLease.release();
+  }
+  for(const bad of ["partial","other","unavailable","slow","registryChanged","expired"]){
+   mode=bad;time=stopTs+(bad==="expired"?66:1)*60000;
+   await assert.rejects(()=>engine.tick(),/VENUE_POSITION_OWNER_COUNT_MISMATCH/,bad);
+   assert.deepEqual(v4.readVersioned().version,original);
+  }
+  mode="good";time=stopTs+2*60000;
+  const savedRegistry=readFileSync(reg);
+  rmSync(reg);
+  const beforeMissing=queries;
+  await assert.rejects(()=>engine.tick(),/VENUE_POSITION_OWNER_COUNT_MISMATCH/);
+  assert.equal(queries,beforeMissing,"a missing registry is never proof there are no reservations");
+  writeFileSync(reg,savedRegistry);assert.equal(mutations,0);
+  mode="good";ledgerCleared=true;time=stopTs+31*60000+10000;
+  const priorDecisions=decisions,priorQueries=queries;
+  const resumed=await engine.tick();
+  assert.equal(resumed.status,"observing");assert.equal(resumed.reason,"NO_NATIVE_ENTRY_CANDIDATES");
+  assert.equal(resumed.orderEnabled,false);assert.equal(decisions,priorDecisions+1,"never recycle waiting-cycle entry candidates");
+  assert.equal(queries,priorQueries);assert.equal(mutations,0);
+  assert.equal(v4.read().state.journal.length,1);
+ }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+
+test("only exact venue-backed decimal closure proves a persisted binary subtraction residue",async()=>{
+ const {provedClosedV4ExitRounding}=await import("../lib/v12-v4-runner-engine");
+ const id="ADAUSDT:route:LONG:10000",symbol="ADAUSDT",requested=0.1+0.2;
+ const leg={id,candidate:{symbol},status:"CLOSED",qty:0,reservationUsd:0,entryNotional:0,exitRemainingQty:requested-0.3};
+ const mk=(action:string)=>({legId:id,action,stage:"TERMINAL",venueOrderId:action==="ENTRY"?"101":"102"});
+ const data={state:{journal:[
+  {id,type:"ENTRY_FILL",eventId:"venue-trade:"+symbol+":110",qty:0.1},
+  {id,type:"ENTRY_FILL",eventId:"venue-trade:"+symbol+":111",qty:0.2},
+  {id,type:"EXIT_REQUEST",eventId:"route-exit:"+id,qty:requested},
+  {id,type:"EXIT_FILL",eventId:"venue-exit:"+symbol+":115",qty:0.3}
+ ]},intents:{entry:mk("ENTRY"),exit:mk("EXIT")},protections:{[id]:{legId:id,phase:"CLOSED",protectedQty:0}}};
+ const run=(doc:any,l:any)=>provedClosedV4ExitRounding(doc,l);
+ assert.equal(run(data,leg),true);assert.ok(leg.exitRemainingQty>0);
+ for(const mutate of [
+  (d:any)=>d.state.journal.pop(),(d:any)=>{d.state.journal[3].qty=0.29999999;},
+  (d:any)=>{d.state.journal[3].eventId="venue-exit:BTCUSDT:115";},(d:any)=>{d.state.journal[3].id="another";},
+  (d:any)=>{d.state.journal[1].eventId=d.state.journal[0].eventId;},(d:any)=>{delete d.intents.exit;},
+  (d:any)=>{d.intents.exit.stage="UNKNOWN";},(d:any)=>{d.intents.entry.venueOrderId=null;},
+  (d:any)=>{d.protections[id].protectedQty=.001;},(d:any)=>{d.state.journal[2].qty=0.3;}
+ ]){const d=structuredClone(data);mutate(d);assert.equal(run(d,leg),false);}
+ for(const change of [{status:"CANCELLED"},{status:"PENDING_EXIT"},{qty:1e-16},{reservationUsd:1e-16},
+        {entryNotional:1e-16},{exitRemainingQty:1e-16},{exitRemainingQty:1e-10}])
+  assert.equal(run(data,{...leg,...change}),false);
 });
