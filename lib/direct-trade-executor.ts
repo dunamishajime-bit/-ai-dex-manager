@@ -60,6 +60,7 @@ export interface DirectTradeResult {
     reconciled: boolean;
     raw?: AsterOrderResponse;
     error?: string;
+    localPreTransmissionRejection?: "STABLE4_DD";
 }
 
 export interface DirectAccountSnapshot {
@@ -714,7 +715,7 @@ export class AsterDirectTradeExecutor implements DirectTradeExecutor {
     }
 
     private localDdRejection(command:DirectTradeCommand,error:Stable4PreOrderRejection):DirectTradeResult {
-        return {requestId:command.requestId,clientOrderId:sanitizeClientOrderId(command.clientOrderId),symbol:command.symbol.toUpperCase(),side:command.side,status:"REJECTED",requestedQuantity:command.quantity,submittedQuantity:0,executedQuantity:0,averagePrice:0,quoteQuantity:0,reduceOnly:command.reduceOnly,reason:command.reason,executionUnknown:false,reconciled:false,error:error.message};
+        return {requestId:command.requestId,clientOrderId:sanitizeClientOrderId(command.clientOrderId),symbol:command.symbol.toUpperCase(),side:command.side,status:"REJECTED",requestedQuantity:command.quantity,submittedQuantity:0,executedQuantity:0,averagePrice:0,quoteQuantity:0,reduceOnly:command.reduceOnly,reason:command.reason,executionUnknown:false,reconciled:false,error:error.message,localPreTransmissionRejection:"STABLE4_DD"};
     }
 
     async executeMarket(command: DirectTradeCommand): Promise<DirectTradeResult> {

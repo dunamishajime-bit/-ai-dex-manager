@@ -7,6 +7,7 @@ import {FileAccountOrderLock} from "../lib/disdex-account-order-lock";
 import {V4ExecutionStore,advanceV4Intent,v4OrderIdentity} from "../lib/v12-v4-execution-store";
 import {V4RunnerEngine,hasUnresolvedV4EntryLifecycle,isReconciliableV4EntryIntent,classifyV4StaleExitDecisionFailure,classifyV4AccountLeaseRenewalFailure,classifyV4MarketDataReadFailure} from "../lib/v12-v4-runner-engine";
 import {FreshMarginGuardPreOrderRejection} from "../lib/direct-trade-executor";
+import {AsterApiError} from "../lib/aster-v3-client";
 import {readPendingExposureRegistry} from "../lib/disdex-pending-exposure-registry";
 const sha="a".repeat(40);
 const families=["V12","PENGU","Q102","V52","FET","HYPE_LONG","IDLE","RESIDUAL"] as const;
@@ -596,6 +597,37 @@ test("a failed fresh Margin Guard check retires only the unsent V4 entry and kee
   await h.engine.tick();
   assert.equal(h.entrySends,0);
  }finally{rmSync(h.dir,{recursive:true,force:true});}
+});
+
+test("only the explicitly unsent DD rejection releases the V4 reservation",async()=>{
+ for(const tagged of [true,false]){
+  const h=await protectionRecoveryHarness("PARTIAL_GROWTH");
+  try{
+   h.engine.deps.adapter.client.getOrder=async()=>{throw new AsterApiError({status:400,code:-2013,message:"Order does not exist."});};
+   h.engine.deps.adapter.executeEntry=async input=>({
+    requestId:input.clientOrderId!,clientOrderId:input.clientOrderId!,symbol:input.symbol,side:"BUY",
+    status:"REJECTED",requestedQuantity:input.quantity,submittedQuantity:0,executedQuantity:0,averagePrice:0,
+    quoteQuantity:0,executionUnknown:false,reconciled:false,error:"STABLE4_LIVE_DD_MARK_UNVERIFIED",
+    ...(tagged?{localPreTransmissionRejection:"STABLE4_DD" as const}:{}),
+   });
+   if(tagged){
+    const result=await h.engine.tick();
+    assert.equal(result.reason,"V4_ENTRY_PRE_SUBMIT_REJECTED:V4_ENTRY_DD_REJECTED");
+    const doc=h.store.read(),[intent]=Object.values(doc.intents);
+    assert.equal(intent.stage,"TERMINAL");
+    assert.equal(doc.state.legs[intent.legId].status,"CANCELLED");
+    assert.equal(doc.protections[intent.legId].phase,"CLOSED");
+   }else{
+    await assert.rejects(h.engine.tick(),/V4_AMBIGUOUS_ENTRY_NOT_ABSENT_PROOF/);
+    assert.equal(Object.values(h.store.read().intents)[0].stage,"ACKNOWLEDGED");
+   }
+   const registry=await readPendingExposureRegistry(h.engine.deps.pendingRegistryPath);
+   assert.equal(registry.entries.length,1);
+   assert.equal(registry.entries[0].status,tagged?"RELEASED":"PENDING");
+   assert.equal(h.entrySends,0);
+   assert.equal(h.stopSends,0);
+  }finally{rmSync(h.dir,{recursive:true,force:true});}
+ }
 });
 
 test("a live protected leg is reconciled before any subsequent market fetch, which runs outside the lease",async()=>{
