@@ -6,7 +6,7 @@ test('executor turns a local DD rejection into a known unsubmitted result withou
   const client=new Proxy({}, {get:()=>async()=>{calls++;throw Error('VENUE_MUST_NOT_BE_CALLED');}}) as any;
   const executor=new AsterDirectTradeExecutor(client);
   const result=await executor.executeMarket({requestId:'synthetic-request',clientOrderId:'entry',symbol:'BTCUSDT',side:'BUY',quantity:1,expectedPrice:100,maxSlippageBps:10,reason:'fixture'});
-  assert.equal(result.status,'REJECTED');assert.equal(result.submittedQuantity,0);assert.equal(result.executedQuantity,0);assert.equal(result.executionUnknown,false);assert.equal(calls,0);
+  assert.equal(result.status,'REJECTED');assert.equal(result.submittedQuantity,0);assert.equal(result.executedQuantity,0);assert.equal(result.executionUnknown,false);assert.equal(result.localPreTransmissionRejection,'STABLE4_DD');assert.equal(calls,0);
  }finally{keys.forEach((k,i)=>{if(old[i]===undefined)delete process.env[k];else process.env[k]=old[i];});}
 });
 

@@ -74,6 +74,17 @@ export class V4DurableOrderDispatcher{
     const conditional={...common,side:command.positionSide==="LONG"?"SELL" as const:"BUY" as const,stopPrice:command.price,reduceOnly:true as const};
     result=command.action==="STOP"?await this.gateway.placeStopMarket(conditional):await this.gateway.placeTakeProfit(conditional);
    }
+   if(command.action==="ENTRY"&&"localPreTransmissionRejection" in result&&result.localPreTransmissionRejection==="STABLE4_DD"){
+    if(result.requestId!==cid||result.clientOrderId!==cid||result.symbol!==command.symbol||
+     result.status!=="REJECTED"||result.submittedQuantity!==0||result.executedQuantity!==0||
+     result.executionUnknown!==false||result.reconciled!==false||result.orderId!==undefined)
+     throw Error("V4_LOCAL_DD_REJECTION_EVIDENCE_INVALID");
+    await this.guards.assertAccountLease();
+    const current=this.store.read();
+    if(current.revision!==doc.revision)throw Error("V4_ENTRY_STATE_CHANGED_AFTER_LOCAL_REJECTION");
+    this.store.commit(current.revision,rejectV4UnsentPreSubmitEntry(current,cid,ts));
+    return {preSubmitRejected:true as const,reason:"V4_ENTRY_DD_REJECTED"};
+   }
    // Even a terminal ACK is not a fill proof. Read-only reconciliation follows.
    const ambiguous="executionUnknown" in result&&result.executionUnknown;
    this.store.commit(doc.revision,advanceV4Intent(doc,cid,ambiguous?"UNKNOWN":"ACKNOWLEDGED",ts));

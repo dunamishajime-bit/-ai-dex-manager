@@ -92,7 +92,8 @@ REQUIRED_TOKENS = {
     "scripts/disdex_aster_shared_capacity.py": ["disdex-aster-rate-budget/v1", "record_venue_cooldown"],
     "deploy/systemd/aster-trade-history-git-sync.timer.d/50-aster-background-phase.conf": ["OnCalendar=*-*-* *:03/5:17 UTC", "Persistent=false"],
     "lib/aster-shared-nonce.ts": ["nextAsterSignerNonce", "fcntl.flock", "os.fsync"],
-    "lib/direct-trade-executor.ts": ["requireVenueMargin5xCross", "prepareVenueMargin5xCross"],
+    "lib/direct-trade-executor.ts": ["requireVenueMargin5xCross", "prepareVenueMargin5xCross", "localPreTransmissionRejection"],
+    "lib/v12-v4-durable-orders.ts": ["V4_LOCAL_DD_REJECTION_EVIDENCE_INVALID", "rejectV4UnsentPreSubmitEntry"],
     "lib/disdex-v96-live-risk-controls.ts": ["formalStable4Hold", "oldV96Flatten"],
     "lib/disdex-v96-operator-override-audit.ts": ["V96_OPERATOR_OVERRIDE_EXPIRY_REQUIRED"],
     "lib/v12-v4-runner-engine.ts": [
