@@ -112,6 +112,9 @@ jobs:
           python3 scripts/research/stable4_dd30_research_engine.py --contract-only
           DISDEX_STABLE4_NATIVE_ENGINE_MODE=contract npx tsx scripts/research/stable4-dd30-integrated-bt.ts
 
+      - name: Verify the DD writer repair and restoration contract
+        run: python3 -B -m unittest -v tests/test_stable4_dd_writer_repair.py tests/test_stable4_dd_writer_service_identity.py
+
       - name: Execute QAON7 real-data parity and behavioral integration tests
         run: |
           node --import tsx --test --test-concurrency=1 tests/stable4-dd30-real-integration.test.ts
