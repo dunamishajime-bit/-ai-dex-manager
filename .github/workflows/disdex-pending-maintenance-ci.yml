@@ -39,6 +39,7 @@ jobs:
           tests/pending-exposure-readonly-reconcile.test.ts
           tests/pending-owned-venue.test.ts
           tests/pending-owner-metadata.test.ts
+          tests/pending-native-q102-proof.test.ts
           tests/account-lock-renew.test.ts
           tests/account-lock-release-race.test.ts
           tests/disdex-expired-account-lock-recovery.test.ts
