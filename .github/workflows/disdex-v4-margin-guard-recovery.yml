@@ -6,6 +6,11 @@ on:
       - '.github/workflows/disdex-v4-margin-guard-recovery.yml'
   workflow_dispatch:
     inputs:
+      runtime:
+        description: Reviewed V4 runtime transition
+        type: choice
+        options: [guard-repair, dd-unsent]
+        default: guard-repair
       candidate_sha:
         description: Exact Candidate-CI commit with the immutable V4 recovery plan
         required: true
@@ -31,7 +36,8 @@ concurrency:
 
 env:
   V4_CONTROL_SHA: 27fbfaa7b029b2891cf76e584d15c4cecbf86c7f
-  V4_RUNTIME_SHA: feb2a1de035ec3f504049398876c28ccef6136f4
+  V4_DD_CONTROL_SHA: 9171f43089d9fee52d68a8e2ac1d22cd783c1236
+  V4_DD_RUNTIME_SHA: c46ce929d783651357a63d60422bde49a42926a9
 
 jobs:
   contract:
@@ -40,13 +46,14 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ env.V4_CONTROL_SHA }}
+          ref: ${{ env.V4_DD_CONTROL_SHA }}
           persist-credentials: false
       - name: Verify exact active predecessor, rollback, and executor bytes
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$V4_CONTROL_SHA"
+          test "$(git rev-parse HEAD)" = "$V4_DD_CONTROL_SHA"
           python3 -B -m unittest discover -s tests -p 'test_disdex_v4_budget_repair_live.py'
+          python3 -B -m unittest discover -s tests -p 'test_disdex_v4_scoped_renewal.py'
           python3 -B -m unittest discover -s scripts/ops/deploy -p 'test_disdex_aster_capacity_*.py'
   companion:
     if: github.event_name == 'pull_request'
@@ -54,13 +61,13 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ env.V4_RUNTIME_SHA }}
+          ref: ${{ env.V4_DD_RUNTIME_SHA }}
           persist-credentials: false
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Exercise the V4 and HYPE protection paths with the lock changes
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$V4_RUNTIME_SHA"
+          test "$(git rev-parse HEAD)" = "$V4_DD_RUNTIME_SHA"
           node --import tsx --test \
             tests/hype-h48-native-stop8-coordinator.test.ts \
             tests/stable4-hype-priority-exit-contract.test.ts \
@@ -80,7 +87,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ env.V4_CONTROL_SHA }}
+          ref: ${{ inputs.runtime == 'dd-unsent' && env.V4_DD_CONTROL_SHA || env.V4_CONTROL_SHA }}
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -91,7 +98,7 @@ jobs:
         env:
           V4_REPAIR_CANDIDATE: ${{ inputs.candidate_sha }}
           V4_REPAIR_CI: ${{ inputs.ci_run_id }}
-          V4_REPAIR_RUNTIME_CI: '48302880204'
+          V4_REPAIR_RUNTIME_CI: ${{ inputs.runtime == 'dd-unsent' && '48438966207' || '48302880204' }}
           V4_REPAIR_PROOF: ${{ inputs.proof_id }}
           V4_REPAIR_MODE: ${{ inputs.mode }}
           GITHUB_TOKEN: ${{ github.token }}
