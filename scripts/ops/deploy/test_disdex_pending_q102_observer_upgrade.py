@@ -13,6 +13,9 @@ class Contract(unittest.TestCase):
   def verify():raise RuntimeError('not proven')
   with self.assertRaises(RuntimeError):m.strict_trial(lambda:None,publish,verify,lambda:hit.__setitem__(0,'old'))
   self.assertEqual(hit,['old'])
+ def test_no_preexisting_receipt_can_pass_and_health_timestamp_must_match(self):
+  r=dict(completedAt=201,result={'verifiedAt':199});self.assertTrue(m.eligible_row(r,150,199,202))
+  for lower,latest,now in [(200,199,202),(150,198,202),(150,199,200)]:self.assertFalse(m.eligible_row(r,lower,latest,now))
  def test_valid_receipt_required(self):
   r=dict(status='PENDING_READONLY_RECONCILE_VERIFIED',ordersSent=0,cancelsSent=0,positionChangesSent=0,ownershipMode='PINNED_OWNER_PROOF',positionCount=1,openOrderCount=1,registryEntries=60,beforeHash='a'*64,afterHash='a'*64,currentUpdatedAt=22,priorUpdatedAt=22)
   m.receipt(r)

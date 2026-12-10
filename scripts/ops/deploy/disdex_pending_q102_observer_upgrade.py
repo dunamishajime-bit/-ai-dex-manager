@@ -94,6 +94,27 @@ def publish_artifact(src):
    (stage/'sha256sums').write_text(f'{NEWHASH}  {d}/owner-evidence.ts\n');(stage/'sha256sums').chmod(0o444)
    os.rename(stage,d)
  bind_profile(NEW,NEWHASH)
+def q102_identity(now=None):
+ # Merely a second, positive identity cross-check. Never a substitute for the separate fresh signed child.
+ now=time.time_ns()//1000000 if now is None else now
+ root=Path('/var/lib/disdex')
+ state=json.loads((root/'quality102-causal-v1/state.json').read_bytes())
+ observation=json.loads((root/'shared/resident-stop-observation.json').read_bytes())
+ must(state.get('mode')=='LIVE' and state.get('strategyId')=='QUALITY102_CAUSAL_V1' and state.get('pending') is None,'Q102_NOT_STABLY_HELD')
+ v=state.get('position') or {};resident=v.get('residentStop') or {}
+ must(observation.get('readOnly') is True and observation.get('ordersSent')==observation.get('cancelsSent')==0 and
+      type(observation.get('checkedAt')) is int and 0<=now-observation['checkedAt']<=120000 and not observation.get('orphanStops') and len(observation.get('positions') or [])==1,'EXPECTED_RECENT_SINGLE_POSITION')
+ w=observation['positions'][0];orders=w.get('orders') or [];must(len(orders)==1 and w.get('strategy') in ('Q102','UNKNOWN'),'EXPECTED_SINGLE_OWNER')
+ o=orders[0];side={-1:'SHORT',1:'LONG'}.get(v.get('side'));op={'SHORT':'BUY','LONG':'SELL'}.get(side)
+ must(side and v.get('symbol')==w.get('symbol')==resident.get('symbol') and w.get('positionSide')==side and o.get('side')==op==resident.get('side') and
+   o.get('status')=='NEW' and o.get('reduceOnly') is True and resident.get('protected') is True and resident.get('readBackStatus')=='VERIFIED' and
+   str(o.get('orderId')).isdigit() and str(o['orderId'])==str(resident.get('orderId')) and re.fullmatch('q102-stop-[a-f0-9]{22}',o.get('clientOrderId','')) and o['clientOrderId']==resident.get('clientOrderId') and
+   float(w['quantity'])==float(v['quantity'])==float(o['quantity'])==float(resident['quantity'])>0 and float(o['stopPrice'])==float(resident['stopPrice'])>0,'Q102_SAME_VENUE_STOP_REQUIRED')
+ return (state['runtimeCommitSha'],v['entryTs'],w['symbol'],side,w['quantity'],o['orderId'],o['clientOrderId'],o['stopPrice'])
+def eligible_row(row,lower,latest,now):
+ # Two independent clocks: root service receipt and deploy GET verification, both after publication.
+ done=row.get('completedAt');inner=row.get('result') or {};at=inner.get('verifiedAt')
+ return type(done) is int and type(at) is int and lower<=at==latest<=done<=now
 def deploy(mode,stage):
  import fcntl
  must(mode in ['preflight','apply'] and re.fullmatch(r'/run/disdex-q102-pending-proof/[0-9]+',str(stage)),'WRONG_SCOPE')
@@ -121,23 +142,45 @@ def deploy(mode,stage):
   probe=stage/'proof-readonly.ts'
   with probe.open('xb') as f:f.write(raw.read_bytes())
   probe.chmod(0o444);check(probe,NEWHASH,0o444)
-  def pre():prev();trial(probe);must(immutable()==before,'PROTECTION_CHANGED_PREFLIGHT')
+  identity=q102_identity()
+  def pre():prev();trial(probe);must(immutable()==before and q102_identity()==identity,'PROTECTION_CHANGED_PREFLIGHT')
   if mode=='preflight':pre();print('PREFLIGHT_VERIFIED_NO_ORDER_NO_REGISTRY_WRITE');return
   results=ROOT/'pending-maintenance/results'
-  baseline_files=set(results.glob('*.json'))
+  applied_since=0
   def put():
+   nonlocal applied_since
    publish_artifact(raw);atomic(DROP,profile(NEW));ctl('daemon-reload');active(NEW);must(immutable()==before,'PROTECTION_CHANGED_ON_PUBLISH')
+   applied_since=time.time_ns()//1000000
   def post():
-   # Let the existing timer acquire its shared deployment lock; never trigger or restart it.
-   unlock();deadline=time.monotonic()+240;seen=set()
+   # Only the normal service takes a shared deployment lock. No service start, orders or cancellations.
+   unlock();deadline=time.monotonic()+360
    while time.monotonic()<deadline:
     time.sleep(5)
-    for f in sorted(set(results.glob('*.json'))-baseline_files-seen):
-     seen.add(f);s=f.lstat();must(stat.S_ISREG(s.st_mode) and s.st_uid==0 and not s.st_mode&0o022,'UNTRUSTED_RESULT')
-     row=json.loads(f.read_bytes());must(row.get('sourceSha')==BASE and row.get('ordersEnabled') is False and row.get('scope')=='PENDING_RECONCILE_ONLY' and row.get('authorizationMethod')=='ROOT_COMMITTED_NO_ORDER_MAINTENANCE' and row.get('status')=='PENDING_MAINTENANCE_RECONCILED','NATIVE_RECEIPT_INVALID')
-     receipt(row['result'],True);lock();active(NEW);must(immutable()==before,'POLICY_CHANGED_SINCE_PREFLIGHT')
-     reg=json.loads(REG.read_bytes());must(reg.get('updatedAt')==row['result']['currentUpdatedAt'] and dig(REG.read_bytes())==row['result']['afterHash'],'POSTWRITE_HASH_MISMATCH')
-     print('NATIVE_TIMER_RECEIPT_OK orders=0 cancels=0 positionChanges=0');return
+    health=json.loads(Path('/var/lib/disdex/runner-health/pending-maintenance/status.json').read_bytes())
+    latest=health.get('lastReconciledAt')
+    if (health.get('schema')!='disdex-pending-maintenance-health/v1' or health.get('sourceSha')!=BASE or
+        health.get('serviceUnit')!=UNIT or health.get('ordersEnabled') is not False or type(latest) is not int or latest<applied_since):continue
+    lock()
+    try:
+     active(NEW);must(immutable()==before,'POLICY_CHANGED_SINCE_PREFLIGHT')
+     now=time.time_ns()//1000000
+     with os.scandir(results) as entries:
+      for e in entries:
+       if not e.name.endswith('.json') or not e.is_file(follow_symlinks=False):continue
+       st=e.stat(follow_symlinks=False)
+       if st.st_mtime_ns//1000000<applied_since:continue
+       must(st.st_uid==0 and not st.st_mode&0o022,'UNTRUSTED_RESULT')
+       row=json.loads(Path(e.path).read_bytes())
+       if not eligible_row(row,applied_since,latest,now):continue
+       must(row.get('sourceSha')==BASE and row.get('ordersEnabled') is False and row.get('scope')=='PENDING_RECONCILE_ONLY' and row.get('authorizationMethod')=='ROOT_COMMITTED_NO_ORDER_MAINTENANCE' and row.get('status')=='PENDING_MAINTENANCE_RECONCILED','NATIVE_RECEIPT_INVALID')
+       receipt(row['result'],True)
+       data=REG.read_bytes()
+       must(json.loads(data)['updatedAt']==row['result']['currentUpdatedAt'] and dig(data)==row['result']['afterHash'],'POSTWRITE_HASH_MISMATCH')
+       must(q102_identity()==identity,'Q102_POSITION_CHANGED_DURING_APPLY')
+       trial(probe);must(q102_identity()==identity and immutable()==before,'POLICY_OR_POSITION_CHANGED_AT_FINAL_TRIAL')
+       print('NATIVE_TIMER_RECEIPT_OK orders=0 cancels=0 positionChanges=0');return
+    finally:
+     if locked:unlock()
    raise RuntimeError('NO_VERIFIED_NATIVE_TIMER_RECEIPT')
   def restore():
    if not locked:lock()
