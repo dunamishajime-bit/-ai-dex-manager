@@ -23,7 +23,7 @@ state=/var/lib/disdex/runner-health/private/email-alert-state.json
 [[ -f "$state" && ! -L "$state" && $(stat -c '%u:%a' "$state") == 0:600 ]]
 [[ $(systemctl show "$unit" -p User --value) == root ]]
 start=$(systemctl show "$unit" -p ExecStart --value)
-prior_root=/etc/disdex/runner-diagnostic-alerts/962a8404e44f30bc307c567a32ca26ae1ba413e4
+prior_root=/etc/disdex/runner-diagnostic-alerts/98e2702e0c99ad8d9ab3bc6aa411f77057208042
 prior_dropin="$stage/prior.conf"
 if [[ -e "$dropin" || -L "$dropin" ]]; then
   [[ -f "$dropin" && ! -L "$dropin" && $(stat -c '%u:%a' "$dropin") == 0:644 ]]

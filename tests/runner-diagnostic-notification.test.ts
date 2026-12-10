@@ -80,3 +80,18 @@ test("persistent margin issue alerts, gaps reset, other diagnostics are unchange
   assert.equal(marginMailGate("decision", true, now), undefined);
   assert.equal(marginMailGate("stop", false, now), undefined);
 });
+
+test("current IDLE no-change observations do not alert on conditional Guard age", () => {
+  const sha = "d".repeat(40);
+  const now = 2_000_000_000_000;
+  const row = { serviceUnit: "disdex-idle-priority-short@" + sha + ".service", sourceSha: sha,
+    processStatus: "CURRENT", status: "CURRENT", runnerDecision: "no-change",
+    preorderMargin: { status: "GUARD_CONDITIONAL_FRESHNESS" } };
+  const entry = (r: typeof row & { idleEntryGuardDecision?: string }) =>
+    diagnosticsForRunner(r, null, now, false).find(x => x.key === "entry")?.detail;
+  assert.equal(entry(row), undefined);
+  assert.equal(entry({ ...row, idleEntryGuardDecision: "MARGIN_GUARD_REJECTED" }), "IDLE_ENTRY_MARGIN_GUARD_REJECTED");
+  assert.equal(entry({ ...row, preorderMargin: { status: "GUARD_STALE" } }), "GUARD_STALE");
+  assert.equal(entry({ ...row, status: "TICK_STALE" }), "GUARD_CONDITIONAL_FRESHNESS");
+  assert.equal(entry({ ...row, runnerDecision: "unknown" }), "GUARD_CONDITIONAL_FRESHNESS");
+});
