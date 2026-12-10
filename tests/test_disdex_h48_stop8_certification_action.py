@@ -67,6 +67,19 @@ class H48Stop8CertificateTransportTests(unittest.TestCase):
         ci.assert_called_once_with("github", "48302880204", v4)
         self.assertEqual(set(proof["files"]), set(transport.V4_FILES))
 
+    def test_guard_hype_renewal_accepts_exact_v4_rejection_fix_ci_only(self):
+        v4 = "c46ce929d783651357a63d60422bde49a42926a9"
+        with patch.object(transport, "verify_runtime_ci") as ci, \
+             patch.object(transport, "verified_source_digest", return_value="a" * 64):
+            proof = transport.read_companion_v4_proof("github", "48438966207", transport.GUARD_RUNTIME_SHA, renewing=True)
+        self.assertEqual(proof["sourceSha"], v4)
+        ci.assert_called_once_with("github", "48438966207", v4)
+        with patch.object(transport, "verify_runtime_ci") as ci, \
+             patch.object(transport, "verified_source_digest", return_value="a" * 64):
+            normal = transport.read_companion_v4_proof("github", "48438966207", transport.GUARD_RUNTIME_SHA)
+        self.assertNotEqual(normal["sourceSha"], v4)
+        ci.assert_called_once_with("github", "48438966207", normal["sourceSha"])
+
     def test_legacy_and_wrong_collateral_cannot_build_an_issuer_campaign(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary).resolve()

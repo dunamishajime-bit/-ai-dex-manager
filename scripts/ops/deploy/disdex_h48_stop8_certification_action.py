@@ -16,7 +16,7 @@ from urllib.error import HTTPError, URLError
 from disdex_v4_scoped_certification_action import (
     HOST, REPO, api_json, check, private_write, read_regular, require, verify_runtime_ci,
 )
-from disdex_h48_stop8_preactivation import V4_FILES
+from disdex_h48_stop8_preactivation import V4_DD_REJECTION_REPAIR, V4_DD_REJECTION_REPAIR_CI, V4_FILES
 
 SCOPE = "HYPE_TREND_LONG"
 OPERATION = "HYPE_STABLE4_H48_STOP8_LIVE"
@@ -114,10 +114,12 @@ def verified_source_digest(token, runtime, path):
     return digest(source)
 
 
-def read_companion_v4_proof(token, ci_run, hype_runtime=PERMIT_RUNTIME_SHA):
+def read_companion_v4_proof(token, ci_run, hype_runtime=PERMIT_RUNTIME_SHA, *, renewing=False):
     run = check(ci_run, RUN, "H48_COMPATIBLE_V4_CI_REQUIRED")
     source = COMPANION_BY_HYPE_RUNTIME.get(hype_runtime)
     require(source is not None, "H48_UNREVIEWED_COMPANION_PAIR")
+    if renewing and hype_runtime == GUARD_RUNTIME_SHA and run == V4_DD_REJECTION_REPAIR_CI:
+        source = V4_DD_REJECTION_REPAIR
     verify_runtime_ci(token, run, source)
     return {"sourceSha": source,
             "files": {path: verified_source_digest(token, source, path) for path in V4_FILES}}
@@ -186,7 +188,8 @@ def main(env):
         for path in ("scripts/disdex-hype-h48-stop8-issue-certificate.ts",
                      "scripts/disdex-hype-h48-native-live.ts")
     ] if mode == "publish" else []
-    v4_proof = (read_companion_v4_proof(env["H48_GITHUB_TOKEN"], env.get("H48_V4_COMPANION_CI"), runtime)
+    v4_proof = (read_companion_v4_proof(env["H48_GITHUB_TOKEN"], env.get("H48_V4_COMPANION_CI"), runtime,
+                                        renewing=renewing)
                 if mode == "preactivate" or build_permit else {})
     print("H48_STOP8_EXACT_CANDIDATE_VERIFIED", flush=True)
     installer = Path(__file__).with_name("disdex_h48_stop8_native_unit.py").read_text(encoding="utf-8")

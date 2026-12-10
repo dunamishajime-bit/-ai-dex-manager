@@ -13,7 +13,7 @@ from disdex_aster_capacity_account_lease import account_lease, SHARED_LOCK
 from disdex_aster_capacity_config_packet import sync_directory
 from disdex_aster_capacity_recovery_files import read_known_file, restore_one
 from disdex_h48_stop8_permit_commit import (
-    AUTHORITY, CAPACITY_HYPE, CAPACITY_V4, GUARD_V4, STATE, ZERO_MUTATIONS,
+    AUTHORITY, CAPACITY_HYPE, CAPACITY_V4, GUARD_HYPE, GUARD_V4, STATE, V4_DD_REJECTION_REPAIR, ZERO_MUTATIONS,
     current_hold_digest, gate, inspect_capacity_sources, prepare,
 )
 import disdex_stable4_pinned_boot_restore as boot
@@ -30,7 +30,7 @@ class RenewalUnsettled(RuntimeError):
 
 @contextmanager
 def renewal_lease(run, *, companion_v4=CAPACITY_V4):
-    gate.require(companion_v4 in (CAPACITY_V4, GUARD_V4), "H48_RENEWAL_V4_LEASE_IDENTITY_INVALID")
+    gate.require(companion_v4 in (CAPACITY_V4, GUARD_V4, V4_DD_REJECTION_REPAIR), "H48_RENEWAL_V4_LEASE_IDENTITY_INVALID")
     with account_lease(companion_v4, run) as lease:
         try:
             yield lease
@@ -52,10 +52,11 @@ def validate_extension(previous, successor, now):
                  "H48_RENEWAL_CHANGED_AUTHORITY_OR_WINDOW")
 
 
-def rebind_boot(plan, permit_path, previous_digest, successor_digest):
+def rebind_boot(plan, permit_path, previous_digest, successor_digest, *, source=CAPACITY_HYPE):
     result = deepcopy(plan)
     rows = [r for r in result["runners"] if r["scope"] == "HYPE_TREND_LONG"]
-    gate.require(len(rows) == 1 and rows[0]["sha"] == CAPACITY_HYPE, "H48_RENEWAL_BOOT_SCOPE_INVALID")
+    gate.require(source in (CAPACITY_HYPE, GUARD_HYPE) and len(rows) == 1 and rows[0]["sha"] == source,
+                 "H48_RENEWAL_BOOT_SCOPE_INVALID")
     artifacts = rows[0]["artifacts"]
     gate.require([r for r in artifacts if r[0] == permit_path] == [[permit_path, previous_digest]],
                  "H48_RENEWAL_BOOT_PERMIT_MISMATCH")
@@ -80,17 +81,25 @@ def verify_flat_state(source, *, require_fresh=True):
     return gate.sha256(raw)
 
 
+def require_running_renewal_pair(boot_plan, states, source, companion_v4):
+    for scope, expected in (("HYPE_TREND_LONG", source), ("V12_V4", companion_v4)):
+        rows = [row for row in boot_plan["runners"] if row["scope"] == scope]
+        state = states[scope]
+        gate.require(len(rows) == 1 and rows[0]["sha"] == expected
+                     and state["ActiveState"] == "active" and state["SubState"] == "running" and int(state["MainPID"]) > 0,
+                     "H48_RENEWAL_RUNNING_PAIR_MISMATCH")
+
+
 def renew(source, plan_hash, goal, run, v4_proof, token):
-    inspect_capacity_sources(source, v4_proof)
+    inspect_capacity_sources(source, v4_proof, renewing=True)
     permit_path = AUTHORITY / f"{source}.order-enable.json"
     boot_path = boot.INSTALL / "plan.json"
     boot_plan = boot.load_plan(boot_path)
     hold = current_hold_digest(source)
     boot.verify_shared(boot_plan)
     states = boot.verify_units(boot_plan)
+    require_running_renewal_pair(boot_plan, states, source, v4_proof["sourceSha"])
     hype = states["HYPE_TREND_LONG"]
-    gate.require(hype["ActiveState"] == "active" and hype["SubState"] == "running" and int(hype["MainPID"]) > 0,
-                 "H48_RENEWAL_HYPE_NOT_RUNNING")
     gate._wait_for_live_dd_observer(source, "HYPE")
     permit_meta, permit_before = read_known_file(permit_path, 0)
     boot_meta, boot_before = read_known_file(boot_path, 0)
@@ -104,7 +113,7 @@ def renew(source, plan_hash, goal, run, v4_proof, token):
         verify_flat_state(source)
         body, digest, expiry = prepare(source, plan_hash, goal, run, hold, token)
         validate_extension(json.loads(permit_before), json.loads(body), gate._now_ms())
-        successor = rebind_boot(boot_plan, str(permit_path), permit_meta["sha256"], digest)
+        successor = rebind_boot(boot_plan, str(permit_path), permit_meta["sha256"], digest, source=source)
         boot_next = gate.canonical(successor)
         receipts = RENEWALS
         receipts.mkdir(mode=0o700, exist_ok=True)
