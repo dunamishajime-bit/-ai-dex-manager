@@ -1715,6 +1715,7 @@ def main() -> int:
     group.add_argument("--execute-approved", action="store_true")
     group.add_argument("--stage-release-only", action="store_true")
     group.add_argument("--restore-approved-accounting", action="store_true")
+    group.add_argument("--preview-dd-writer-repair", action="store_true")
     parser.add_argument("--target-sha", required=True)
     parser.add_argument("--plan", type=Path, required=True)
     parser.add_argument("--execution-plan-sha256", required=True)
@@ -1731,9 +1732,12 @@ def main() -> int:
                 "ROOT_PLAN_CONTENT_DIGEST_MISMATCH")
         plan = json.loads(plan_raw.decode("utf-8"))
         validate_plan(plan, args.execution_plan_sha256)
+        if "ddWriterRepair" in plan:
+            require(args.restore_approved_accounting or args.preview_dd_writer_repair,
+                    "DD_REPAIR_DEDICATED_MODE_REQUIRED")
         token = sys.stdin.read().strip()
         validate_token(token, args.public_key, args.target_sha, args.execution_plan_sha256, args.approval_id)
-        if args.restore_approved_accounting:
+        if args.restore_approved_accounting or args.preview_dd_writer_repair:
             import fcntl
             from disdex_stable4_live_dd_prepare import restore_existing_live_accounting
 
@@ -1747,7 +1751,14 @@ def main() -> int:
                         "DD_RESTORE_DEPLOYMENT_LOCK_UNTRUSTED")
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 hold_snapshot()
-                receipt = restore_existing_live_accounting(args.target_sha, args.approval_id)
+                if "ddWriterRepair" in plan:
+                    from disdex_stable4_dd_writer_repair import repair_existing_writer
+
+                    receipt = repair_existing_writer(plan["ddWriterRepair"], hold_snapshot, args.run_id,
+                                                     preview=args.preview_dd_writer_repair)
+                else:
+                    require(not args.preview_dd_writer_repair, "DD_REPAIR_PLAN_REQUIRED")
+                    receipt = restore_existing_live_accounting(args.target_sha, args.approval_id)
                 hold_snapshot()
             print(json.dumps(receipt, sort_keys=True))
             return 0
