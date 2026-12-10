@@ -29,6 +29,16 @@ test("external transfers and unallocated positive rebates are explicit neutral f
  const r=reconcileStable4LiveMark(x);assert.equal(r.observation.externalNetFlowUsd,50);
  assert.ok(Math.abs(r.observation.netMtmPnlUsd.FET-9.92)<1e-9);
 });
+test("venue recommendation rebate is neutral only for a positive account-level USDT credit",()=>{
+ const rebate={symbol:"",incomeType:"APOLLOX_DEX_REBATE_RECOMMENDED",income:"0.00058003",asset:"USDT",time:4500,tradeId:"0",tranId:"5"};
+ const x=input();x.walletBalance+=Number(rebate.income);x.income=[...income,rebate];
+ const mark=reconcileStable4LiveMark(x);
+ assert.equal(mark.observation.externalNetFlowUsd,Number(rebate.income));
+ assert.ok(Math.abs(mark.observation.netMtmPnlUsd.FET-9.92)<1e-9);
+ for(const change of [{income:"-0.00058003"},{symbol:"UNOWNEDUSDT"},{tradeId:"128"},{asset:"USDF"}]){
+  assert.throws(()=>reconcileStable4LiveMark({...x,income:[...income,{...rebate,...change}]}),/OWNER_UNRESOLVED|UNSUPPORTED_INCOME_ASSET/);
+ }
+});
 test("missing income, position quantity mismatch and missing nonzero mark fail conservation",()=>{
  const a=input();a.income=income.slice(1);assert.throws(()=>reconcileStable4LiveMark(a),/RECONCILIATION/);
  const b=input();b.positions=[{...b.positions[0],positionAmt:"6"}];assert.throws(()=>reconcileStable4LiveMark(b),/QUANTITY/);
