@@ -1,5 +1,5 @@
 import json
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 import sys
 import types
 import unittest
@@ -18,7 +18,7 @@ PROOF = "a" * 64
 
 class PenguP91ScopedLineageTest(unittest.TestCase):
     def test_state_proof_preserves_the_native_risk_overlay(self):
-        previous = gate.CAPACITY_V52_SOURCE_SHA
+        previous = cutover.PENGU_PREVIOUS
         metadata = {"uid": 1000, "gid": 1000, "mode": 0o600}
         overlay = {"generation": 1, "evidence": ["unchanged"]}
         state = {"runtimeCommitSha": previous, "mode": "LIVE", "version": 2,
@@ -60,8 +60,8 @@ class PenguP91ScopedLineageTest(unittest.TestCase):
         scope = cutover.PENGU_SCOPE
         row = {"scope": scope, "unit": "disdex-pengu@old.service", "artifacts": []}
         previous = {"runners": [row]}
-        config = {"before": previous, "after": previous, "states": {},
-                  "markerPath": PurePosixPath("/unused/pengu.active.json")}
+        config = {"before": previous, "after": previous, "states": {}, "artifacts": {}, "units": {},
+                  "markerPath": Path("/unused/test-pengu-no-authority.active.json")}
         lease = unittest.mock.MagicMock()
         def enter_swap(_cohort, hold, **commands):
             self.assertIn("verify_cycles", commands)
