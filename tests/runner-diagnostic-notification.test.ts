@@ -41,7 +41,9 @@ test("only fresh server-authored observation can update diagnostic mail state", 
 test("recurring margin abnormalities are one incident across brief recoveries", () => {
   const tick = (minutes: number, abnormal: boolean, last?: { observedAt: number; badSince?: number; healthySince?: number }) => {
     const observedAt = now + minutes * 60_000;
-    return { ...marginMailGate("entry", abnormal, observedAt, last), observedAt };
+    const result = marginMailGate("entry", abnormal, observedAt, last);
+    assert.ok(result);
+    return { ...result, observedAt };
   };
   const first = tick(0, true);
   assert.equal(first.allowMail, false);
