@@ -210,14 +210,31 @@ def idle_volume_review_recovery(plan):
     return metadata, raw, gate.canonical(successor)
 
 
+def validate_target_artifacts(scope, source, candidate):
+    paths = set(candidate["artifacts"]) | set(candidate["units"]) | {candidate["markerPath"]}
+    existing = {path for path in paths if path.exists() or path.is_symlink()}
+    if not existing:
+        return existing
+    gate.require(scope == v52.SCOPE, "Q102_GUARD_TARGET_ALREADY_CONFIGURED")
+    locations = gate._permit_locations(scope, source)
+    reusable = {locations["permit_module"], locations["overlay_source"]}
+    gate.require(existing <= reusable, "Q102_GUARD_TARGET_ALREADY_CONFIGURED")
+    status = boot.run_state(candidate["targets"][scope][1])
+    gate.require(status["ActiveState"] == "inactive" and status["MainPID"] == "0",
+                 "V52_GUARD_PREPARED_UNIT_RUNNING")
+    for path in existing:
+        gate.trusted_dir(path.parent)
+        gate.root_immutable(path, mode=0o444)
+        gate.require(path.read_bytes() == candidate["artifacts"][path], "V52_GUARD_PREPARED_ARTIFACT_CHANGED")
+    return existing
+
+
 def immutable_stage_for_q102(plan, plan_hash):
     """Read only. Source identity, active peer topology and signed flatness are verified before mutation."""
     scope, source = plan["scope"], plan["sourceSha"]
     now = gate._now_ms()
     candidate = compile_scope(plan, plan_hash, now=now, nonce_digest="1" * 64)
-    paths = set(candidate["artifacts"]) | set(candidate["units"]) | {candidate["markerPath"]}
-    for path in paths:
-        gate.require(not path.exists() and not path.is_symlink(), "Q102_GUARD_TARGET_ALREADY_CONFIGURED")
+    validate_target_artifacts(scope, source, candidate)
     gate._validate_candidate_source_for_readiness(source)
     if scope == hype.SCOPE:
         verify_scope_namespace(scope, source, candidate)
@@ -264,6 +281,7 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
                   FET_SCOPE: gate.FET_STATE_PATH, IDLE_SCOPE: gate.IDLE_LIVE_STATE_PATH}[scope]
     config = compile_scope(plan, plan_hash, now=gate._now_ms(),
                            nonce_digest=gate.sha256(first["nonce"].encode("ascii")))
+    reused = validate_target_artifacts(scope, source, config)
     before, after, states = config["before"], config["after"], config["states"]
     old = source_row(before["runners"], scope)
     row = source_row(after["runners"], scope)
@@ -331,8 +349,11 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
         if is_v52:
             gate._normalize_bundle_v52_bridge_metadata(release)
         gate._validate_candidate_source(source)
+        gate.require(validate_target_artifacts(scope, source, config) == reused,
+                     "Q102_GUARD_TARGET_CONFIGURATION_CHANGED")
         for path, contents in {**config["units"], **config["artifacts"]}.items():
-            install(path, contents)
+            if path not in reused:
+                install(path, contents)
         binding_exists = binding_path.exists()
         bind_live_dd_source(source, dd_runner, HYPE_GOAL if is_hype else BUNDLE_GOAL)
         if not binding_exists:

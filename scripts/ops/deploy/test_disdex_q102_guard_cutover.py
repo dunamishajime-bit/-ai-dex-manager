@@ -119,6 +119,39 @@ class Q102GuardCutoverTest(unittest.TestCase):
                 cutover.immutable_stage_for_q102({"scope": SCOPE, "sourceSha": NEW}, DIGEST)
         venue.assert_not_called()
 
+    def test_v52_static_residue_is_reused_only_for_the_inactive_exact_target(self):
+        scope = cutover.v52.SCOPE
+        loc = gate._permit_locations(scope, NEW)
+        artifact = loc["permit_module"]
+        files = {artifact: b"verified static module"}
+        compiled = {"artifacts": {**files, loc["permit"]: b"new permit"}, "units": {},
+                    "markerPath": Path("/test/new.active.json"),
+                    "targets": {scope: (NEW, "v52-successor.service")}}
+        with (patch.object(Path, "exists", autospec=True, side_effect=lambda path: path in files),
+              patch.object(Path, "is_symlink", return_value=False),
+              patch.object(Path, "read_bytes", autospec=True, side_effect=files.__getitem__),
+              patch.object(gate, "trusted_dir") as directory,
+              patch.object(gate, "root_immutable") as immutable,
+              patch.object(cutover.boot, "run_state",
+                           return_value={"ActiveState": "inactive", "MainPID": "0"}) as status):
+            self.assertEqual(cutover.validate_target_artifacts(scope, NEW, compiled), {artifact})
+            directory.assert_called_once_with(artifact.parent)
+            immutable.assert_called_once_with(artifact, mode=0o444)
+            status.assert_called_once_with("v52-successor.service")
+            with self.assertRaisesRegex(ValueError, "Q102_GUARD_TARGET_ALREADY_CONFIGURED"):
+                cutover.validate_target_artifacts(SCOPE, NEW, compiled)
+            status.return_value = {"ActiveState": "active", "MainPID": "52"}
+            with self.assertRaisesRegex(ValueError, "V52_GUARD_PREPARED_UNIT_RUNNING"):
+                cutover.validate_target_artifacts(scope, NEW, compiled)
+            status.return_value = {"ActiveState": "inactive", "MainPID": "0"}
+            files[artifact] = b"changed"
+            with self.assertRaisesRegex(ValueError, "V52_GUARD_PREPARED_ARTIFACT_CHANGED"):
+                cutover.validate_target_artifacts(scope, NEW, compiled)
+            files[artifact] = b"verified static module"
+            files[loc["permit"]] = b"new permit"
+            with self.assertRaisesRegex(ValueError, "Q102_GUARD_TARGET_ALREADY_CONFIGURED"):
+                cutover.validate_target_artifacts(scope, NEW, compiled)
+
     def test_preflight_rejects_pending_or_owned_position_before_exchange_reads(self):
         with (
             patch.object(cutover, "compile_scope", return_value={
