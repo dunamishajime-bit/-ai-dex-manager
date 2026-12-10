@@ -18,6 +18,7 @@ SCOPE = "V12_V4"
 PENDING = Path("/var/lib/disdex/shared/pending-exposure.json")
 OPS = boot.OPS / "v4-bnb-unsent-reconcile"
 RELEASE = gate.RELEASE_ROOT / SOURCE
+BUDGET_PROJECTION = Path("/etc/disdex/v4-budget-projection/ea31c4f61415d671c157c15111edc793db9f54ba")
 MODE = "reconcile-v4-bnb-unsent"
 STATUS = "V4_BNB_UNSENT_RECONCILED"
 READY = "V4_BNB_READY_FOR_SIGNATURE"
@@ -36,7 +37,8 @@ async function run(){
  const doc=store.read(), intent=doc.intents[cid];
  const leg=intent&&doc.state.legs[intent.legId];
  if(!intent||intent.stage!=="ACKNOWLEDGED"||intent.action!=="ENTRY"||intent.venueOrderId!==undefined||
-    !leg||leg.status!=="PENDING_ENTRY"||leg.qty!==0||doc.protections[leg.id]?.phase!=="ENTRY_PREPARED")
+    !leg||leg.status!=="PENDING_ENTRY"||leg.qty!==0||doc.protections[leg.id]?.phase!=="ENTRY_SENT"||
+    doc.protections[leg.id].protectedQty!==0||doc.protections[leg.id].stopClientOrderId!==undefined)
   throw Error("V4_BNB_UNKNOWN_ENTRY_SCOPE_CHANGED");
  const intents=readFileSync("/var/lib/disdex/shared/stable4-live/intents.jsonl","utf8").split("\n")
   .filter(Boolean).map(row=>JSON.parse(row));
@@ -87,7 +89,8 @@ def validate_plan(raw, stage):
                  and plan.get("ordersEnabled") is False and plan.get("killSwitchSha256") == HOLD
                  and plan.get("operation") == MODE and plan.get("symbol") == "BNBUSDT",
                  "V4_BNB_PLAN_SCOPE_INVALID")
-    for name in ("bootSha256", "journalSha256", "clientOrderIdSha256", "reservationSha256", "fatalSha256", "budgetOverlaySha256"):
+    for name in ("bootSha256", "journalSha256", "clientOrderIdSha256", "reservationSha256", "fatalSha256",
+                 "budgetOverlaySha256", "budgetProxySha256"):
         gate.require(gate.SHA256_RE.fullmatch(str(plan.get(name))), "V4_BNB_PLAN_DIGEST_INVALID")
     gate.require(plan.get("fatalAt") == 1796860888 and type(plan.get("intentCreatedAt")) is int,
                  "V4_BNB_INCIDENT_TIME_INVALID")
@@ -99,9 +102,9 @@ def validate_plan(raw, stage):
                      "V4_BNB_EXECUTOR_CHANGED")
     return plan
 
-def bound_budget_source(properties):
-    overlay = RELEASE / "deploy/v4-staged-overlay/files/lib/disdex-aster-global-rate-budget.ts.src"
-    target = RELEASE / "lib/disdex-aster-global-rate-budget.ts"
+def bound_budget_source(properties, filename="disdex-aster-global-rate-budget.ts"):
+    overlay = BUDGET_PROJECTION / (filename + ".src")
+    target = RELEASE / "lib" / filename
     matches = [part for part in properties.split() if part.split(":")[1:2] == [target.as_posix()]]
     return len(matches) == 1 and matches[0] in (f"{overlay.as_posix()}:{target.as_posix()}", f"{overlay.as_posix()}:{target.as_posix()}:rbind")
 
@@ -153,10 +156,11 @@ def validate_incident(plan, *, reconciled=False):
                  and fatal["error"] == "V4_AMBIGUOUS_ENTRY_NOT_ABSENT_PROOF",
                  "V4_BNB_PRESUBMIT_REJECTION_REQUIRED")
     prove_local_dd_hold()
-    overlay = RELEASE / "deploy/v4-staged-overlay/files/lib/disdex-aster-global-rate-budget.ts.src"
-    gate.require(bound_budget_source(gate._service_property(UNIT, "BindReadOnlyPaths")),
-                 "V4_BNB_BOUND_BUDGET_SOURCE_CHANGED")
-    immutable_bytes(overlay, mode=0o444, release_digest=plan["budgetOverlaySha256"])
+    binds = gate._service_property(UNIT, "BindReadOnlyPaths")
+    for filename, key in (("disdex-aster-global-rate-budget.ts", "budgetOverlaySha256"),
+                          ("disdex-v4-rate-budget-proxy.ts", "budgetProxySha256")):
+        gate.require(bound_budget_source(binds, filename), "V4_BNB_BOUND_BUDGET_SOURCE_CHANGED")
+        immutable_bytes(BUDGET_PROJECTION / (filename + ".src"), mode=0o444, release_digest=plan[key])
     return cfg, states
 
 def read_target(plan):
@@ -175,7 +179,9 @@ def read_target(plan):
                  and intent["action"] == "ENTRY" and intent.get("venueOrderId") is None
                  and intent["command"]["symbol"] == leg["candidate"]["symbol"] == "BNBUSDT"
                  and others == [leg] and leg["status"] == "PENDING_ENTRY" and leg["qty"] == 0
-                 and doc["protections"][leg["id"]]["phase"] == "ENTRY_PREPARED",
+                 and doc["protections"][leg["id"]]["phase"] == "ENTRY_SENT"
+                 and doc["protections"][leg["id"]]["protectedQty"] == 0
+                 and doc["protections"][leg["id"]].get("stopClientOrderId") is None,
                  "V4_BNB_LOCAL_LIFECYCLE_CHANGED")
     active = [row for row in registry["entries"] if row["status"] != "RELEASED"]
     gate.require(registry["accountScope"] == "ASTER_FUTURES" and len(active) == 1

@@ -13,7 +13,7 @@ class BNBReconciliationScopeTest(unittest.TestCase):
     def snapshots(self):
         before = {"releaseSha": mod.SOURCE, "revision": 9,
                   "intents": {"bnb": {"legId": "leg", "stage": "ACKNOWLEDGED"}, "peer": {"stage": "TERMINAL"}},
-                  "protections": {"leg": {"phase": "ENTRY_PREPARED"}},
+                  "protections": {"leg": {"phase": "ENTRY_SENT", "protectedQty": 0}},
                   "state": {"legs": {"leg": {"status": "PENDING_ENTRY"}}, "journal": [{"eventId": "old"}]}}
         registry = {"accountScope": "ASTER_FUTURES", "entries": [
             {"reservationId": "bnb", "status": "PENDING", "updatedAt": 1},
@@ -28,7 +28,7 @@ class BNBReconciliationScopeTest(unittest.TestCase):
         return (before, registry), (after, released)
 
     def test_systemd_represents_the_exact_readonly_budget_bind_with_rbind(self):
-        mount = f"{mod.RELEASE.as_posix()}/deploy/v4-staged-overlay/files/lib/disdex-aster-global-rate-budget.ts.src:{mod.RELEASE.as_posix()}/lib/disdex-aster-global-rate-budget.ts"
+        mount = f"{mod.BUDGET_PROJECTION.as_posix()}/disdex-aster-global-rate-budget.ts.src:{mod.RELEASE.as_posix()}/lib/disdex-aster-global-rate-budget.ts"
         self.assertTrue(mod.bound_budget_source(f"/other:/other:rbind {mount}:rbind"))
         self.assertFalse(mod.bound_budget_source(f"{mount}:unsupported"))
         self.assertFalse(mod.bound_budget_source(f"{mount}:rbind /unexpected:{mod.RELEASE.as_posix()}/lib/disdex-aster-global-rate-budget.ts:rbind"))
