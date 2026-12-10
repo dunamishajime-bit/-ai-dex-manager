@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import re
 import shlex
 import stat
 
@@ -19,6 +20,41 @@ V4_CACHE = "zzzzzzzzzzz-aster-capacity-v4.conf"
 V4_OVERLAY = ("disdex-aster-global-rate-budget.ts", "disdex-aster-rate-budget-policy.ts")
 V4_BROKER = "b78b0a6eee05bfdfd93e7a5414f2dc17ff8d4d7d6f61b1f3a66f9487ddfde1a3"
 MONITOR_ROOT = Path('/var/lib/disdex/stable4-dd30-monitor')
+
+
+FET_OWNER_ENV = "DISDEX_Q102_RUNTIME_SHA"
+
+
+def bind_q102_owner(dropin: bytes, fet_sha: str, q102_sha: str) -> bytes:
+    """Bind the FET ownership reader to Q102, including over legacy EnvironmentFiles."""
+    if not all(re.fullmatch(r"[0-9a-f]{40}", value) for value in (fet_sha, q102_sha)):
+        raise ValueError("FET_Q102_PIN_SHA_INVALID")
+    lines = dropin.decode("utf-8").splitlines(keepends=True)
+    entrypoint = (f"{(gate.RELEASE_ROOT / fet_sha).as_posix()}/node_modules/.bin/tsx "
+                  "scripts/disdex-fet-brk48-live-runner.ts --daemon")
+    prefix = "ExecStart=/bin/sh -ec 'export "
+    suffix = f"; exec {entrypoint}'\n"
+    commands = [i for i, line in enumerate(lines) if line.startswith("ExecStart=") and line != "ExecStart=\n"]
+    if len(commands) != 1 or lines.count("ExecStart=\n") != 1:
+        raise ValueError("FET_Q102_PIN_EXECSTART_AMBIGUOUS")
+    index = commands[0]
+    if not lines[index].startswith(prefix) or not lines[index].endswith(suffix):
+        raise ValueError("FET_Q102_PIN_EXECSTART_UNVERIFIED")
+    env_prefix = f"Environment={FET_OWNER_ENV}="
+    bindings = [line for line in lines if FET_OWNER_ENV in line and not line.startswith("ExecStart=")]
+    exports = lines[index][len(prefix):-len(suffix)].split(" ")
+    current = [value for value in exports if FET_OWNER_ENV in value]
+    if bindings != [f"Environment={value}\n" for value in current] or len(current) > 1 or any(
+            not re.fullmatch(rf"{FET_OWNER_ENV}=[0-9a-f]{{40}}", value) for value in current):
+        raise ValueError("FET_Q102_PIN_EXISTING_BINDING_INVALID")
+    assignment = f"{FET_OWNER_ENV}={q102_sha}"
+    exports = [value for value in exports if value not in current] + [assignment]
+    lines[index] = prefix + " ".join(exports) + suffix
+    if bindings:
+        lines[lines.index(bindings[0])] = f"{env_prefix}{q102_sha}\n"
+    else:
+        lines.insert(lines.index("ExecStart=\n"), f"{env_prefix}{q102_sha}\n")
+    return "".join(lines).encode("utf-8")
 
 
 def runtime_namespace_directories(inputs):
@@ -193,9 +229,12 @@ def render_unit_layout(inputs, current, bundle, hype_plan):
             rendered[dropin / HYPE_CACHE] = render_hype_cache(source, hype_plan)
         else:
             paths = gate._permit_locations(scope, source)
-            rendered[dropin / FINAL] = gate.build_dropin(unit=target, runner=scope, source_sha=source,
+            live_dropin = gate.build_dropin(unit=target, runner=scope, source_sha=source,
                 overlay_source=paths["overlay_source"], base_target=paths["common"], env_file=paths["env"],
                 confirmed_bars_cache=True, staging=True)
+            if scope == "FET_BRK48_RESIDUAL":
+                live_dropin = bind_q102_owner(live_dropin, source, targets["QUALITY102_CAUSAL_V1"][0])
+            rendered[dropin / FINAL] = live_dropin
         if scope == "V12_V4":
             release = gate.RELEASE_ROOT / source
             broker_src = release / "ops/systemd/disdex-v4-rate-budget-broker@.service"
