@@ -22,6 +22,8 @@ export interface PenguDualLsV2PendingOrder {
     reason: string;
     exitReason?: PenguDualLsV2ExitDecision["reason"];
     referenceTs: number;
+    /** Confirmed first ASTER M5 close for P91; absent for legacy routes. */
+    p91EntryTs?: number;
     targetGross: number;
     requestedGross?: number;
     createdAt: number;
