@@ -165,6 +165,18 @@ class Q102GuardCutoverTest(unittest.TestCase):
         peer = cutover.scope_launch_environment(SCOPE, NEW, DIGEST, gate._permit_locations(SCOPE, NEW)["permit"])
         self.assertNotIn(b"DISDEX_V96_V52_MARGIN_GUARD_STATE_DIR=", peer)
 
+    def test_pengu_recovery_plan_requires_the_current_p91_predecessor(self):
+        plan = {"schema": "disdex-pengu-p91-peer-margin-guard/v1", "scope": cutover.PENGU_SCOPE,
+                "sourceSha": gate.P91_GUARD_RUNTIME, "previousSourceSha": cutover.PENGU_PREVIOUS,
+                "killSwitchSha256": cutover.HOLD, "ordersEnabled": True, "bootSha256": DIGEST,
+                "pinsSha256": DIGEST, "currentPlanSha256": DIGEST, "childPlanSha256": DIGEST,
+                "executorsSha256": {}}
+        cutover.validate_plan(plan)
+        with self.assertRaisesRegex(ValueError, "Q102_GUARD_EXACT_PLAN_REQUIRED"):
+            cutover.validate_plan({**plan, "previousSourceSha": OLD})
+        with self.assertRaisesRegex(ValueError, "Q102_GUARD_EXACT_PLAN_REQUIRED"):
+            cutover.validate_plan({**plan, "sourceSha": cutover.PENGU_PREVIOUS})
+
     def test_preflight_rejects_pending_or_owned_position_before_exchange_reads(self):
         with (
             patch.object(cutover, "compile_scope", return_value={

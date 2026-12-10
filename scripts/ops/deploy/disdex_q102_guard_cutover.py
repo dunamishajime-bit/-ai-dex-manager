@@ -28,13 +28,14 @@ SCOPE = "QUALITY102_CAUSAL_V1"
 PREVIOUS = gate.CAPACITY_V52_SOURCE_SHA
 SOURCE = gate.GUARD_PEER_SOURCE_SHA
 PENGU_SCOPE = "PENGU_V8"
+PENGU_PREVIOUS = "090092c3db4f68b816b73f80384e89b0ef330752"
 FET_SCOPE = "FET_BRK48_RESIDUAL"
 FET_MIGRATOR_SHA = "89b22c0e50cbd78488eebed11881432ac692656e37891165c6b57f05673a5510"
 IDLE_SCOPE = "IDLE_PRIORITY_SHORT"
 ISOLATED_NAMESPACES = {PENGU_SCOPE: "pengu", FET_SCOPE: "fet", IDLE_SCOPE: "idle"}
 IDLE_CERTS = tuple(gate.PERMIT_ROOT / IDLE_SCOPE / (gate.IDLE_VOLUME_SOURCE_SHA + suffix)
                    for suffix in (".r26-operational.json", ".operator-activation.json"))
-P91_PROOF = "3f144ac240edd253f1d030953ed1940acb72066aea67c2fc93b8eba23d0f91ca"
+P91_PROOF = "72360f5f5fb27851c9976be55768d98afbf68ff97cae22f83843167876dd280c"
 V4 = "feb2a1de035ec3f504049398876c28ccef6136f4"
 HOLD = "928a1c83b08c6445211639631ed69ccf7ea935741cb21786c41fc63e294322cf"
 BOOT_PATH = boot.INSTALL / "plan.json"
@@ -56,7 +57,7 @@ def validate_plan(plan):
     scope = plan.get("scope")
     variants = {
         SCOPE: ("disdex-q102-peer-margin-guard/v1", SOURCE, PREVIOUS),
-        PENGU_SCOPE: ("disdex-pengu-p91-peer-margin-guard/v1", gate.P91_GUARD_RUNTIME, PREVIOUS),
+        PENGU_SCOPE: ("disdex-pengu-p91-peer-margin-guard/v1", gate.P91_GUARD_RUNTIME, PENGU_PREVIOUS),
         hype.SCOPE: ("disdex-hype-native-guard-cutover/v1", hype.SOURCE, hype.PREVIOUS),
         v52.SCOPE: ("disdex-v52-peer-margin-guard/v1", SOURCE, PREVIOUS),
         FET_SCOPE: ("disdex-fet-peer-margin-guard/v1", SOURCE, PREVIOUS),
@@ -110,9 +111,9 @@ def coherent_baseline(plan):
 def scope_launch_environment(scope, source, child_plan_hash, permit_path):
     raw = gate.build_env(runner=scope, source_sha=source, plan_sha256=child_plan_hash,
                          approval_id=BUNDLE_GOAL, permit=permit_path)
-    if scope == v52.SCOPE:
-        # This last EnvironmentFile overrides legacy V52 values before the
-        # launch shell execs Python and before Root inspects MainPID.
+    if scope in (v52.SCOPE, PENGU_SCOPE):
+        # The last EnvironmentFile overrides stale Guard values before the
+        # launch shell execs the Runner and before Root inspects MainPID.
         raw += ("\n".join(gate.CANONICAL_MARGIN_GUARD_ENV) + "\n").encode("ascii")
     return raw
 
@@ -133,13 +134,13 @@ def compile_scope(plan, plan_hash, *, now, nonce_digest):
         marker_path = artifact_paths(prior, ".active.json")
         prior_permit, prior_marker = map(boot.read_obj, (prior_permit_path, marker_path))
         gate.require(prior_permit["approvalId"] == prior_marker["approvalId"] == BUNDLE_GOAL
-                     and prior_permit["approvedSha"] == PREVIOUS and prior_permit["ordersEnabled"] is True
+                     and prior_permit["approvedSha"] == plan["previousSourceSha"] and prior_permit["ordersEnabled"] is True
                      and prior_permit["runner"] == prior_permit["scope"] == scope
                      and prior_permit["bundleActivationPlanSha256"] == prior_marker["executionPlanSha256"]
                      and min(prior_permit["expiresAt"], prior_marker["expiresAt"]) > now + 600_000,
                      "Q102_GUARD_OLD_AUTHORITY_CHANGED")
         spec = gate.RUNNER_SPECS[scope]
-        row = {"runner": scope, "sourceSha": source, "previousSourceSha": PREVIOUS,
+        row = {"runner": scope, "sourceSha": source, "previousSourceSha": plan["previousSourceSha"],
                "scope": scope, "operation": spec["operation"], "unitTemplate": spec["unit_template"],
                "planSha256": plan["childPlanSha256"]}
         permit = gate.build_runner_permit(
@@ -266,7 +267,7 @@ def immutable_stage_for_q102(plan, plan_hash):
                      "IDLE_GUARD_NEW_AUTHORITY_ALREADY_PRESENT")
     elif scope == PENGU_SCOPE:
         verify_scope_namespace(scope, source, candidate)
-        lineage.read_flat_pengu(PREVIOUS)
+        lineage.read_flat_pengu(PENGU_PREVIOUS)
         lineage.verify_pengu_p91_protection(source, P91_PROOF)
     else:
         lineage.read_flat_q102(PREVIOUS)
@@ -418,7 +419,7 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
                         created[path] = path.read_bytes()
         elif is_pengu:
             verify_scope_namespace(scope, source, config, create=True)
-            initial_pengu_state, _ = lineage.read_flat_pengu(PREVIOUS)
+            initial_pengu_state, _ = lineage.read_flat_pengu(PENGU_PREVIOUS)
             lineage.verify_pengu_p91_protection(source, P91_PROOF)
         else:
             lineage.migrate_q102(PREVIOUS, source, transaction / "q102-before.json")
@@ -491,7 +492,7 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
         if is_v52:
             v52.read_flat_state(source)
         if is_pengu:
-            current_pengu_state, _ = lineage.read_flat_pengu((PREVIOUS, source))
+            current_pengu_state, _ = lineage.read_flat_pengu((PENGU_PREVIOUS, source))
             for key in ("riskOverlay", "cooldownUntilTs"):
                 gate.require(current_pengu_state.get(key) == initial_pengu_state.get(key),
                              "PENGU_P91_GUARD_RISK_STATE_CHANGED")

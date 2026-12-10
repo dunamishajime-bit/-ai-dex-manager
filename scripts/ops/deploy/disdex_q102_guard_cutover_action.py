@@ -92,7 +92,7 @@ def main():
     scope = env.get("GUARD_TARGET_SCOPE", SCOPE)
     identity = {
         SCOPE: ("q102-peer-guard", SOURCE, "48329006258"),
-        PENGU_SCOPE: ("pengu-p91-peer-guard", gate.P91_GUARD_RUNTIME, "48329005615"),
+        PENGU_SCOPE: ("pengu-p91-peer-guard", gate.P91_GUARD_RUNTIME, "48446978341"),
         hype.SCOPE: ("hype-native-guard-cutover", hype.SOURCE, "48329005450"),
         v52.SCOPE: ("v52-peer-guard", SOURCE, "48329006258"),
         FET_SCOPE: ("fet-peer-guard", SOURCE, "48329006258"),
@@ -118,7 +118,7 @@ def main():
     if scope == hype.SCOPE:
         verify_runtime_ci(env["GITHUB_TOKEN"], "48302880204", "feb2a1de035ec3f504049398876c28ccef6136f4")
     if scope == PENGU_SCOPE:
-        base = f"https://api.github.com/repos/{REPO}/actions/runs/48324615675"
+        base = f"https://api.github.com/repos/{REPO}/actions/runs/48446986500"
         ci_run = api_json(base, env["GITHUB_TOKEN"])
         jobs = api_json(base + "/jobs", env["GITHUB_TOKEN"]).get("jobs", [])
         require(ci_run.get("head_sha") == source and ci_run.get("status") == "completed"
