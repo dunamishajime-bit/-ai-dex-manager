@@ -560,6 +560,10 @@ export class IdlePriorityShortRunner {
 
     private async enter(state: IdleState, signal: IdleSignal, account: DirectAccountSnapshot, positions: DirectPosition[], lock: AccountLockHandle, pendingAggregate: ReturnType<typeof aggregatePendingExposure>): Promise<IdlePriorityShortTickResult> {
         const symbol = signal.symbol;
+        if (symbol === IDLE_PAUSED_ENTRY_SYMBOL) {
+            return { status: "held", message: `IDLE_NEW_ENTRY_PAUSED:${symbol}`, symbol,
+                ordersSent: 0, cancelsSent: 0, positionChangesSent: 0 };
+        }
         if (isIndependentRenderRoute(symbol,signal.route) && !this.dependencies.runtime.renderIndependentLiveAuthorized)
             return {status:"shadow",message:"RENDER_INDEPENDENT_LIVE_CERT_REQUIRED",
                 symbol,ordersSent:0,cancelsSent:0,positionChangesSent:0};
@@ -753,7 +757,9 @@ export class IdlePriorityShortRunner {
                     return [];
                 }
             };
-            const diagnosticSymbols = (Object.keys(market.symbols) as IdlePrioritySymbol[]).flatMap(symbol => observeVolumeFeatures(symbol, () => {
+            const entrySymbols = (Object.keys(market.symbols) as IdlePrioritySymbol[])
+                .filter(symbol => symbol !== IDLE_PAUSED_ENTRY_SYMBOL);
+            const diagnosticSymbols = entrySymbols.flatMap(symbol => observeVolumeFeatures(symbol, () => {
                 const features = computeIdlePriorityFeatures(market.decisionTs, market.symbols[symbol], market.btc);
                 const generic = evaluateIdleGenericCandidate(features);
                 const routeDecision = evaluateIdlePriorityShort(symbol, features, generic);
@@ -916,7 +922,7 @@ export class IdlePriorityShortRunner {
             }
             // LIVE cooldown is consumed by a filled SHORT entry, never by a
             // generic candidate or a route/risk/capacity rejection.
-            const rawGeneric = (Object.keys(market.symbols) as IdlePrioritySymbol[])
+            const rawGeneric = entrySymbols
                 .map((symbol) => {
                     const features = computeIdlePriorityFeatures(market.decisionTs, market.symbols[symbol], market.btc);
                     return { symbol, features, generic: evaluateIdleGenericCandidate(features) };
@@ -1111,6 +1117,10 @@ export class IdlePriorityShortRunner {
         }
     }
 }
+
+// Temporary operational pause. The TIA route remains in the ownership,
+// pending reconciliation and exit policies. Re-enable only after review.
+const IDLE_PAUSED_ENTRY_SYMBOL = "TIAUSDT";
 
 const INTEGRATED_CRYPTO_CAP = 3.0;
 const INTEGRATED_TOTAL_CAP = 4.25;
