@@ -13,6 +13,33 @@ from disdex_stable4_dd30_monitor_cutover import check_running_gross_env
 
 
 class V4BudgetRepairTests(unittest.TestCase):
+    def test_dd_rejection_release_keeps_exact_active_predecessor_and_refresh_overlays(self):
+        previous = mod.V4_GUARD_RECOVERY
+        source = "c46ce929d783651357a63d60422bde49a42926a9"
+        plan = {"previousSourceSha": previous, "sourceSha": source,
+                "bundlePlanSha256": "a" * 64, "childPlanSha256": "b" * 64,
+                "issuancePlanSha256": "c" * 64, "issuanceControlSha": "d" * 40}
+        self.assertTrue(mod.transition_from_plan(plan, active=True).active_predecessor)
+        self.assertEqual(mod.v4_public_paths(source)["refreshLease"].name, source + ".json")
+        self.assertIn(source, mod.refresh.CAPACITY_V4_RELEASES)
+        with self.assertRaisesRegex(ValueError, "V4_ACTIVE_TRANSITION_INVALID"):
+            mod.transition_from_plan({**plan, "previousSourceSha": mod.LOCK_SHORTENED_V4}, active=True)
+
+    def test_dd_rejection_launch_keeps_canonical_margin_guard_after_inherited_env(self):
+        plan = {"previousSourceSha": mod.V4_GUARD_RECOVERY, "sourceSha": mod.V4_DD_REJECTION_REPAIR,
+                "bundlePlanSha256": "a" * 64, "childPlanSha256": "b" * 64,
+                "issuancePlanSha256": "c" * 64, "issuanceControlSha": "d" * 40}
+        transition = mod.transition_from_plan(plan, active=True)
+        locations = {part: Path("/test") / part for part in ("dropin_dir", "overlay_source", "common", "env")}
+        with (patch.object(mod, "read_broker_template", return_value=b"broker"),
+              patch.object(mod.gate, "RELEASE_ROOT", PurePosixPath("/home/deploy/disdex-trading/releases"))):
+            config = mod.read_configs({"artifacts": []}, locations, transition)
+        lines = config[locations["dropin_dir"] / mod.FINAL].decode().splitlines()
+        start = next(line for line in lines if line.startswith("ExecStart=/bin/sh -ec "))
+        exports = shlex.split(shlex.split(start.removeprefix("ExecStart="))[2].split(";", 1)[0])[1:]
+        for key, value in mod.gate.V4_MARGIN_GUARD_ENV.items():
+            self.assertEqual([part for part in exports if part.startswith(key + "=")], [f"{key}={value}"])
+
     def test_margin_guard_repair_is_bound_to_the_failed_current_v4(self):
         identity = {"previousSourceSha": mod.LOCK_SHORTENED_V4, "sourceSha": mod.V4_GUARD_RECOVERY,
                     "bundlePlanSha256": "a" * 64, "childPlanSha256": "b" * 64,

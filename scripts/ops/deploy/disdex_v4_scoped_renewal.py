@@ -11,17 +11,33 @@ import sys
 import time
 
 from disdex_aster_capacity_config_packet import immutable_bytes, sync_directory
-from disdex_aster_capacity_native_transition import v4_public_paths
+from disdex_aster_capacity_native_transition import V4_DD_REJECTION_REPAIR, V4_GUARD_RECOVERY, v4_public_paths
 from disdex_aster_capacity_recovery_files import read_known_file, restore_one
 from disdex_h48_stop8_permit_renewal import PENDING, RenewalUnsettled, renewal_lease
 from disdex_owner_approval import acquire_deployment_lock
 from disdex_v4_budget_repair_live import (
-    BOOT_PATH, BUNDLE, BUNDLE_GOAL, CHILD_PLAN, COUNTERS, HOLD, MARKER, OLD_UNIT, REFRESH,
-    RELEASE, SCOPE, SOURCE, STATE, UNIT, active, admission, authorize, boot, emit, gate,
-    interrupted, quiescent, read_token, stable_identity, verify_running_gross_env, verify_runtime_permit,
+    BOOT_PATH, BUNDLE_GOAL, COUNTERS, HOLD, SCOPE, STATE, V4Transition, active, admission,
+    authorize, boot, emit, gate, interrupted, quiescent, read_token, stable_identity,
+    verify_running_gross_env, verify_runtime_permit as verify_transition_permit,
 )
 
 
+TRANSITION = V4Transition(
+    V4_GUARD_RECOVERY, V4_DD_REJECTION_REPAIR,
+    "945641cccc9e192f0354327596312e03db661eb56281b2910d2c258ddc9680ee",
+    "9341e0c32ce1ecdf77b185d2e9d3223e3cc3a1f6a2d77957172e12b32e7246dd",
+    "f4e74869a9a366ed5c61fb3db63fe0ed4e089ad23ea2262016a6a01595e743ac",
+    "b23e531c14ad5f69bf61408aae5b4d831a20b42b",
+    active_predecessor=True,
+)
+SOURCE = TRANSITION.source
+BUNDLE = TRANSITION.bundle
+CHILD_PLAN = TRANSITION.child_plan
+OLD_UNIT = TRANSITION.old_unit
+UNIT = TRANSITION.unit
+RELEASE = TRANSITION.release
+REFRESH = TRANSITION.refresh
+MARKER = TRANSITION.marker
 PERMIT = gate.permit_path(SCOPE, SOURCE)
 PUBLIC = v4_public_paths(SOURCE)
 LEASE = PUBLIC["refreshLease"]
@@ -132,6 +148,10 @@ def root_document(path, mode, gid=0):
     gate.require(meta and meta["mode"] == mode and meta["gid"] == gid and raw,
                  "V4_RENEW_ARTIFACTS_NOT_ROOT_PROTECTED")
     return meta, raw
+
+
+def verify_runtime_permit():
+    verify_transition_permit(TRANSITION)
 
 
 def snapshot():

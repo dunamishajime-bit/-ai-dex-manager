@@ -20,7 +20,7 @@ from disdex_aster_capacity_cutover_preflight import rotate_boot_plan
 from disdex_aster_capacity_joint_approval import BUNDLE_GOAL, CHARTERS, NONCES, PUBLIC_KEY
 from disdex_aster_capacity_native_transition import (
     V4 as OLD, V4_BUDGET_REPAIR as SOURCE, V4_LOCK_SHORTENED as LOCK_SHORTENED_V4,
-    V4_GUARD_RECOVERY, publish_v4_documents, v4_public_paths,
+    V4_GUARD_RECOVERY, V4_DD_REJECTION_REPAIR, publish_v4_documents, v4_public_paths,
 )
 from disdex_aster_capacity_recovery_files import capture_known_files, fingerprints, read_known_file, restore_known_files, restore_one
 from disdex_aster_capacity_unit_plan import FINAL, SYSTEMD, V4_CACHE, read_broker_template, rebase_unit_file, render_v4_cache
@@ -113,7 +113,11 @@ def transition_from_plan(plan, *, active=False):
     if not active:
         return stopped_transition()
     pair = (plan.get("previousSourceSha"), plan.get("sourceSha"))
-    approved = {(SOURCE, LOCK_SHORTENED_V4): True, (LOCK_SHORTENED_V4, V4_GUARD_RECOVERY): False}
+    approved = {
+        (SOURCE, LOCK_SHORTENED_V4): True,
+        (LOCK_SHORTENED_V4, V4_GUARD_RECOVERY): False,
+        (V4_GUARD_RECOVERY, V4_DD_REJECTION_REPAIR): True,
+    }
     gate.require(pair in approved
                  and all(gate.SHA256_RE.fullmatch(str(plan.get(key))) for key in
                          ("bundlePlanSha256", "childPlanSha256", "issuancePlanSha256"))
@@ -235,7 +239,7 @@ def read_configs(old, locations, transition=None):
     config[locations["dropin_dir"] / FINAL] = gate.build_dropin(
         unit=transition.unit, runner=SCOPE, source_sha=transition.source, overlay_source=locations["overlay_source"],
         base_target=locations["common"], env_file=locations["env"], gross_environment=adopted_gross_env(SCOPE),
-        confirmed_bars_cache=True, staging=True)
+        confirmed_bars_cache=True, staging=True, canonical_v4_margin_guard=transition.source == V4_DD_REJECTION_REPAIR)
     return config
 
 
@@ -324,7 +328,7 @@ class Repair:
             gate.require(metadata and metadata["mode"] == 0o444 and metadata["gid"] in (0, 1000),
                          "V4_REPAIR_HYPE_PEER_SOURCE_UNTRUSTED")
             expected = gate.sha256(before)
-            if self.transition.active_predecessor and relative == "lib/v12-v4-runner-engine.ts":
+            if self.transition.source == LOCK_SHORTENED_V4 and relative == "lib/v12-v4-runner-engine.ts":
                 expected = HYPE_CHANGED_ENGINE
             immutable_bytes(self.transition.release / relative, 0o444, release_digest=expected)
         gate.require(quiescent(self.transition.broker)
@@ -448,6 +452,11 @@ class Repair:
                      "V4_REPAIR_TARGET_NOT_RUNNING")
         verify_running_gross_env(self.transition.unit, SCOPE)
         pid = int(self.runtime["MainPID"])
+        if self.transition.source == V4_DD_REJECTION_REPAIR:
+            fields = Path(f"/proc/{pid}/environ").read_bytes().split(b"\0")
+            for key, value in gate.V4_MARGIN_GUARD_ENV.items():
+                matches = [field for field in fields if field.startswith(key.encode() + b"=")]
+                gate.require(matches == [f"{key}={value}".encode()], "V4_REPAIR_EFFECTIVE_MARGIN_GUARD_MISMATCH")
         gate.require(gate._namespace_hash(pid, self.locations["common"]) ==
                      gate.sha256(self.installed[self.locations["overlay_source"]])
                      and gate._namespace_hash(pid, self.transition.release / "lib/disdex-v4-rate-budget-proxy.ts") == PROXY,

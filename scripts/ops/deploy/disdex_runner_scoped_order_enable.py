@@ -771,7 +771,8 @@ def _normalize_bundle_v52_bridge_metadata(release: Path) -> None:
 def _live_runtime_contract(*, runner: str, source_sha: str, unit: str,
                            v52_bridge_sha256: str | None = None,
                            gross_environment: dict[str, str] | None = None,
-                           confirmed_bars_cache: bool = False) -> tuple[list[str], str]:
+                           confirmed_bars_cache: bool = False,
+                           canonical_v4_margin_guard: bool = False) -> tuple[list[str], str]:
     """Return the SHA-pinned LIVE environment and entrypoint for one Runner.
 
     The monitor cutover installs a later systemd drop-in whose ``ExecStart``
@@ -928,6 +929,9 @@ def _live_runtime_contract(*, runner: str, source_sha: str, unit: str,
     if confirmed_bars_cache:
         env.extend(("Environment=DISDEX_ASTER_SHARED_CLOSED_BARS=true",
                     f"Environment=DISDEX_ASTER_SHARED_CLOSED_BARS_DIR={ASTER_CONFIRMED_CACHE}"))
+    if canonical_v4_margin_guard:
+        require(runner == "V12_V4", "INVALID_V4_MARGIN_GUARD_START_CONTRACT")
+        env.extend(f"Environment={key}={value}" for key, value in V4_MARGIN_GUARD_ENV.items())
     # Force the candidate lineage at process launch so stale base-unit
     # EnvironmentFile values cannot make a valid permit fail closed.
     command = _shell_export_live_command(
@@ -944,16 +948,24 @@ def _live_runtime_contract(*, runner: str, source_sha: str, unit: str,
     return env, command
 
 
+V4_MARGIN_GUARD_ENV = {
+    "DISDEX_V96_V52_MARGIN_GUARD_STATE_DIR": "/var/lib/disdex/shared/margin-risk",
+    "DISDEX_V96_V52_MARGIN_GUARD_STATE_FILE": "/var/lib/disdex/shared/margin-risk/guard-live.json",
+}
+
+
 def build_dropin(*, unit: str, runner: str, source_sha: str,
                  overlay_source: Path, base_target: Path, env_file: Path,
                  gross_environment: dict[str, str] | None = None,
-                 confirmed_bars_cache: bool = False, staging: bool = False) -> bytes:
+                 confirmed_bars_cache: bool = False, staging: bool = False,
+                 canonical_v4_margin_guard: bool = False) -> bytes:
     require(unit.endswith(".service"), "UNIT_INVALID")
     bridge_sha256 = (_verified_v52_bridge_sha256(RELEASE_ROOT / source_sha, allow_bundle_gid_normalization=staging)
                      if runner == "V52" else None)
     env_lines, command = _live_runtime_contract(
         runner=runner, source_sha=source_sha, unit=unit, v52_bridge_sha256=bridge_sha256,
         gross_environment=gross_environment, confirmed_bars_cache=confirmed_bars_cache,
+        canonical_v4_margin_guard=canonical_v4_margin_guard,
     )
     state_wiring = ("ReadWritePaths=/var/lib/disdex/pengu-dual-ls-v2\n"
                     if runner == "PENGU_V8" else "")
