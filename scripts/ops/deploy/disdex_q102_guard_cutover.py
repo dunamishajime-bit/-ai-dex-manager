@@ -107,6 +107,16 @@ def coherent_baseline(plan):
     return current, before, target, states
 
 
+def scope_launch_environment(scope, source, child_plan_hash, permit_path):
+    raw = gate.build_env(runner=scope, source_sha=source, plan_sha256=child_plan_hash,
+                         approval_id=BUNDLE_GOAL, permit=permit_path)
+    if scope == v52.SCOPE:
+        # This last EnvironmentFile overrides legacy V52 values before the
+        # launch shell execs Python and before Root inspects MainPID.
+        raw += ("\n".join(gate.CANONICAL_MARGIN_GUARD_ENV) + "\n").encode("ascii")
+    return raw
+
+
 def compile_scope(plan, plan_hash, *, now, nonce_digest):
     """Compile the exact successor and preserve all six other boot entries."""
     current, before, prior, states = coherent_baseline(plan)
@@ -146,8 +156,7 @@ def compile_scope(plan, plan_hash, *, now, nonce_digest):
         artifacts = {
             locations["permit"]: gate.canonical(permit),
             locations["permit_module"]: authority.candidate_authority_source(source, "lib/runner-order-permit.ts"),
-            locations["env"]: gate.build_env(runner=scope, source_sha=source, plan_sha256=row["planSha256"],
-                                             approval_id=BUNDLE_GOAL, permit=locations["permit"]),
+            locations["env"]: scope_launch_environment(scope, source, row["planSha256"], locations["permit"]),
             locations["overlay_source"]: gate.build_common_kill_switch_overlay(
                 authority.candidate_authority_source(source, gate.COMMON_MODULE),
                 runner=scope, permit_module_path=sibling_permit),

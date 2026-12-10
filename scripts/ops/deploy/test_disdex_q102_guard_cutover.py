@@ -152,6 +152,19 @@ class Q102GuardCutoverTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Q102_GUARD_TARGET_ALREADY_CONFIGURED"):
                 cutover.validate_target_artifacts(scope, NEW, compiled)
 
+    def test_v52_last_environment_file_overrides_the_legacy_guard_before_shell_exec(self):
+        scope = cutover.v52.SCOPE
+        locations = gate._permit_locations(scope, NEW)
+        raw = cutover.scope_launch_environment(scope, NEW, DIGEST, locations["permit"])
+        assignments = raw.decode("ascii").splitlines()
+        for expected in gate.CANONICAL_MARGIN_GUARD_ENV:
+            key = expected.split("=", 1)[0]
+            self.assertEqual([value for value in assignments if value.startswith(key + "=")], [expected])
+        self.assertIn("DISDEX_RUNNER_ORDER_PERMIT_PATH=" + str(locations["permit"]), assignments)
+        self.assertIn("DISDEX_RUNNER_ORDER_PLAN_SHA256=" + DIGEST, assignments)
+        peer = cutover.scope_launch_environment(SCOPE, NEW, DIGEST, gate._permit_locations(SCOPE, NEW)["permit"])
+        self.assertNotIn(b"DISDEX_V96_V52_MARGIN_GUARD_STATE_DIR=", peer)
+
     def test_preflight_rejects_pending_or_owned_position_before_exchange_reads(self):
         with (
             patch.object(cutover, "compile_scope", return_value={
