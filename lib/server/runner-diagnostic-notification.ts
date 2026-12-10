@@ -4,6 +4,7 @@ export type RunnerDiagnosticRow = {
   processStatus: string;
   status: string;
   idleEntryGuardDecision?: string;
+  runnerDecision?: string;
   preorderMargin?: { status?: string };
   entryMarginSnapshot?: { status?: string };
 };
@@ -37,7 +38,9 @@ export function diagnosticsForRunner(row: RunnerDiagnosticRow | undefined, stop:
   const idleTickIsCurrent = row.serviceUnit.startsWith("disdex-idle-priority-short@") && decision === "CURRENT";
   const idleConfirmedRejection = idleTickIsCurrent && row.idleEntryGuardDecision === "MARGIN_GUARD_REJECTED";
   const idleConditionalNoCandidate = idleTickIsCurrent && guard === "GUARD_CONDITIONAL_FRESHNESS" &&
-    row.idleEntryGuardDecision === "NOT_EXERCISED_NO_CANDIDATE";
+    (row.idleEntryGuardDecision === "NOT_EXERCISED_NO_CANDIDATE" ||
+      // A current non-selected route tick can be unannotated by the observer.
+      (row.idleEntryGuardDecision === undefined && row.runnerDecision === "no-change"));
   const checks: DiagnosticCheck[] = [
     { key: "decision", label: "判定の更新", detail: decision === "CURRENT" ? undefined : decision },
     { key: "entry", label: "新規注文前の証拠金照合",
