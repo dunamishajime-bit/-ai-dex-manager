@@ -51,3 +51,22 @@ export function diagnosticsForRunner(row: RunnerDiagnosticRow | undefined, stop:
   }
   return checks;
 }
+
+/** Mail-only filter; short healthy blips do not rearm a recurring incident. */
+export function marginMailGate(key: string, abnormal: boolean, observedAt: number,
+    previous?: { observedAt: number; badSince?: number; healthySince?: number }) {
+  if (key !== "entry" && key !== "entry-snapshot") return;
+  const last = previous?.observedAt;
+  const contiguous = last !== undefined && last < observedAt && observedAt - last <= 180_000;
+  const bad = contiguous ? previous?.badSince : undefined;
+  const healthy = contiguous ? previous?.healthySince : undefined;
+  if (abnormal) {
+    const badSince = bad ?? observedAt;
+    return { badSince, pending: true, allowMail: observedAt - badSince >= 300_000 };
+  }
+  const healthySince = healthy ?? observedAt;
+  if (bad !== undefined && observedAt - healthySince < 300_000) {
+    return { badSince: bad, healthySince, pending: true, allowMail: false };
+  }
+  return { pending: false, allowMail: false };
+}

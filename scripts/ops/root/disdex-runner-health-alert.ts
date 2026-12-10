@@ -21,7 +21,7 @@ import {
   type AlertRunnerId,
 } from "../../../lib/server/runner-service-resolution";
 
-import { diagnosticSnapshot, diagnosticsForRunner } from "../../../lib/server/runner-diagnostic-notification";
+import { diagnosticSnapshot, diagnosticsForRunner, marginMailGate } from "../../../lib/server/runner-diagnostic-notification";
 
 const DIAGNOSTIC_PATH = "/var/lib/disdex/runner-health/private/mixed-runtime-observation.json";
 const STOP_V4_PATH = "/var/lib/disdex/shared/resident-stop-v4-verification.json";
@@ -33,7 +33,7 @@ const DEFAULT_RECIPIENT = "dunamis.hajime@gmail.com";
 // performed by this monitor. It is observation and email notification only.
 
 type RunnerId = AlertRunnerId;
-type DiagnosticRecord = RunnerAlertRecord & { sourceSha: string; observedAt: number };
+type DiagnosticRecord = RunnerAlertRecord & { sourceSha: string; observedAt: number; badSince?: number; healthySince?: number };
 type AlertState = {
   runners: Partial<Record<RunnerId, RunnerAlertRecord>>;
   diagnostics?: Record<string, DiagnosticRecord>;
@@ -250,11 +250,21 @@ async function notifyDiagnostics(state: AlertState, observedAt: Date, snapshot: 
       const key = runner.id + ":" + check.key;
       const previous = records[key];
       if (previous && previous.observedAt >= snapshot.observedAt) continue;
-      const status = check.detail ? "UNKNOWN" : "ACTIVE";
+      const margin = marginMailGate(check.key, Boolean(check.detail), snapshot.observedAt,
+        previous?.sourceSha === current.sourceSha ? previous : undefined);
+      const status = (margin?.pending ?? Boolean(check.detail)) ? "UNKNOWN" : "ACTIVE";
       const observation = observeRunnerStatus(previous?.sourceSha === current.sourceSha ? previous : undefined,
         status, observedAt);
-      const evidence = { sourceSha: current.sourceSha, observedAt: snapshot.observedAt };
+      const evidence = { sourceSha: current.sourceSha, observedAt: snapshot.observedAt,
+        badSince: margin?.badSince, healthySince: margin?.healthySince };
       records[key] = { ...observation.record, ...evidence };
+      if (margin && !margin.allowMail) {
+        // Rearm an alerted margin incident silently when it clears.
+        if (!margin.pending && observation.transition === "RECOVERED") {
+          records[key] = { ...markRunnerAlertDelivered(observation.record, status, observedAt), ...evidence };
+        }
+        continue;
+      }
       if (!observation.shouldSend || observation.transition === "NONE") continue;
       records[key] = { ...markRunnerAlertAttempt(observation.record, observedAt), ...evidence };
       await saveState(state);

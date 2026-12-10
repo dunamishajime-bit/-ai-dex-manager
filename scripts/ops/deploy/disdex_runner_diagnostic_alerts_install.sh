@@ -23,7 +23,16 @@ state=/var/lib/disdex/runner-health/private/email-alert-state.json
 [[ -f "$state" && ! -L "$state" && $(stat -c '%u:%a' "$state") == 0:600 ]]
 [[ $(systemctl show "$unit" -p User --value) == root ]]
 start=$(systemctl show "$unit" -p ExecStart --value)
-[[ "$start" == *"$old"* && ! -e "$dropin" && ! -L "$dropin" ]]
+prior_root=/etc/disdex/runner-diagnostic-alerts/d7d51da22219cec0f8e8a6370902717c48277c56
+prior_dropin="$stage/prior.conf"
+if [[ -e "$dropin" || -L "$dropin" ]]; then
+  [[ -f "$dropin" && ! -L "$dropin" && $(stat -c '%u:%a' "$dropin") == 0:644 ]]
+  [[ "$start" == *"$prior_root/runner-health-alert.mjs"* ]]
+  cmp -s "$dropin" <(printf '[Service]\nExecStart=\nExecStart=/usr/bin/node %s/runner-health-alert.mjs\n' "$prior_root")
+  install -o root -g root -m 0600 "$dropin" "$prior_dropin"
+else
+  [[ "$start" == *"$old"* ]]
+fi
 systemctl is-active --quiet "$timer"
 result=$(/usr/bin/node "$bundle" --inspect-only)
 python3 -I -B -c 'import json,sys; x=json.loads(sys.argv[1]); assert x["status"]=="RUNNER_DIAGNOSTIC_ALERT_PREFLIGHT_PASS" and x["runners"]==7 and x["emailsSent"]==0' "$result"
@@ -38,19 +47,23 @@ root="/etc/disdex/runner-diagnostic-alerts/$source"
 [[ ! -e "$root" && ! -L "$root" ]]
 install -d -o root -g root -m 0755 "$root"
 install -o root -g root -m 0444 "$bundle" "$root/runner-health-alert.mjs"
+next_dropin=$(mktemp "$dropin.XXXXXXXX")
 rollback() {
     rc=$?
     trap - ERR
-    rm -f -- "$dropin"
+    if [[ -f "$prior_dropin" ]]; then
+      install -o root -g root -m 0644 "$prior_dropin" "$next_dropin"
+      mv -fT -- "$next_dropin" "$dropin"
+    else
+      rm -f -- "$next_dropin" "$dropin"
+    fi
     systemctl daemon-reload
     exit "$rc"
 }
 trap rollback ERR
-(
-  umask 022
-  set -o noclobber
-  printf '[Service]\nExecStart=\nExecStart=/usr/bin/node %s/runner-health-alert.mjs\n' "$root" >"$dropin"
-)
+printf '[Service]\nExecStart=\nExecStart=/usr/bin/node %s/runner-health-alert.mjs\n' "$root" >"$next_dropin"
+chmod 0644 "$next_dropin"
+mv -fT -- "$next_dropin" "$dropin"
 systemctl daemon-reload
 systemctl is-active --quiet "$timer"
 start=$(systemctl show "$unit" -p ExecStart --value)
