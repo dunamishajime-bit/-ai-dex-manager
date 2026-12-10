@@ -99,6 +99,35 @@ class RecoveryTests(unittest.TestCase):
                 restore.restore_existing_v4(plan, Path("plan.json"))
         ctl.assert_not_called()
 
+    def test_recover_v4_inspects_the_proved_held_idle_peer_without_changing_the_boot_plan(self):
+        plan = self.plan()
+        scope = "IDLE_PRIORITY_SHORT"
+        old = next(row for row in plan["runners"] if row["scope"] == scope)
+        sha = "8496943e5a50c091c98b01f41e61b2517ecb8fd0"
+        unit = f"disdex-idle-priority-short@{sha}.service"
+        staged = {**old, "sha": sha, "unit": unit, "pin": [sha, unit]}
+        proof = {"schema": "disdex-v4-recovery-staged-idle/v1", "installedBootSha256": "same",
+                 "predecessorUnit": old["unit"], "stagedRunner": staged}
+        idle = {"OrderPermitCurrent": True, "ActiveState": "active", "SubState": "running", "MainPID": "123"}
+        def tick(row, pid, floor, *, capture):
+            capture[scope] = {"newOrdersAllowed": False}
+            return 5
+
+        with (patch.object(restore, "trusted"), patch.object(restore, "digest", return_value="same"),
+              patch.object(restore, "read_obj", return_value=proof),
+              patch.object(restore.Path, "exists", return_value=False),
+              patch.object(restore.Path, "is_symlink", new=lambda p: p.name == old["unit"]),
+              patch.object(restore.os, "readlink", return_value="/dev/null"),
+              patch.object(restore, "run_state", return_value={"ActiveState": "inactive", "MainPID": "0"}),
+              patch.object(restore, "inspect_units", return_value={scope: idle}),
+              patch.object(restore, "tick_at", side_effect=tick)):
+            running = restore.staged_idle_view(plan, Path("boot"), Path("staged"))
+            self.assertIn(staged, running["runners"])
+            self.assertIn(old, plan["runners"])
+            idle["OrderPermitCurrent"] = False
+            with self.assertRaisesRegex(RuntimeError, "V4_RESTORE_IDLE_STAGE_NOT_HELD"):
+                restore.staged_idle_view(plan, Path("boot"), Path("staged"))
+
     def test_preflight_declares_only_flat_read_and_no_systemd_start(self):
         with tempfile.TemporaryDirectory() as d:
             lock = Path(d) / "deployment-execution.lock"

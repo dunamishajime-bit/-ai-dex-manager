@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from datetime import datetime
 import fcntl
 import hashlib
 import json
@@ -14,7 +15,7 @@ import subprocess
 import sys
 import time
 
-from disdex_runner_scoped_order_enable import _read_hold, _safe_flat_get, _validate_shared_safety
+from disdex_runner_scoped_order_enable import _read_hold, _safe_flat_get, _validate_live_dd_observer, _validate_shared_safety
 
 OPS = Path("/var/lib/disdex/unified-deploy")
 RELEASES = Path("/home/deploy/disdex-trading/releases")
@@ -147,12 +148,41 @@ def verify_units(plan):
     return states
 
 
-def restore_existing_v4(plan, plan_path):
+def staged_idle_view(plan, plan_path, staged_path):
+    trusted(staged_path)
+    staged = read_obj(staged_path)
+    scope = "IDLE_PRIORITY_SHORT"
+    old = next(row for row in plan["runners"] if row["scope"] == scope)
+    row = staged["stagedRunner"]
+    require(staged.get("schema") == "disdex-v4-recovery-staged-idle/v1"
+            and staged["installedBootSha256"] == digest(plan_path)
+            and staged["predecessorUnit"] == old["unit"] and row["scope"] == scope
+            and row["sha"] == "8496943e5a50c091c98b01f41e61b2517ecb8fd0"
+            and row["unit"] == "disdex-idle-priority-short@" + row["sha"] + ".service",
+            "V4_RESTORE_IDLE_STAGE_IDENTITY_CHANGED")
+    marker = Path("/etc/disdex/runner-order-enable/bundles/28b026a3077a3154ddc4508288b7e855b5dc921d9fc51cb8fda7f5d0b9609ad4.active.json")
+    require(not marker.exists() and not marker.is_symlink(), "V4_RESTORE_IDLE_STAGE_ALREADY_ARMED")
+    mask = Path("/etc/systemd/system") / old["unit"]
+    old_state = run_state(old["unit"])
+    require(mask.is_symlink() and os.readlink(mask) == "/dev/null" and old_state["MainPID"] == "0"
+            and old_state["ActiveState"] == "inactive", "V4_RESTORE_IDLE_PREDECESSOR_NOT_ISOLATED")
+    effective = {**plan, "runners": [row if entry["scope"] == scope else entry for entry in plan["runners"]]}
+    idle = inspect_units(effective)[scope]
+    receipt = {}
+    require(idle["OrderPermitCurrent"] and idle["ActiveState"] == "active"
+            and idle["SubState"] == "running" and int(idle["MainPID"]) > 0
+            and tick_at(row, int(idle["MainPID"]), 0, capture=receipt)
+            and receipt[scope].get("newOrdersAllowed") is False, "V4_RESTORE_IDLE_STAGE_NOT_HELD")
+    return effective
+
+
+def restore_existing_v4(plan, plan_path, staged_idle=None):
     """Recover the stopped V4 instance using its existing, current authority."""
     installed = INSTALL / "plan.json"
     trusted(installed)
     require(digest(plan_path) == digest(installed), "V4_RESTORE_INSTALLED_PLAN_CHANGED")
-    states = inspect_units(plan)
+    effective = staged_idle_view(plan, plan_path, staged_idle) if staged_idle else plan
+    states = inspect_units(effective)
     state = states["V12_V4"]
     require(state["OrderPermitCurrent"], "ORDER_AUTHORITY_NOT_CURRENT:V12_V4")
     require(all(s["ActiveState"] == "active" and s["SubState"] == "running"
@@ -160,13 +190,23 @@ def restore_existing_v4(plan, plan_path):
             "V4_RESTORE_OTHER_RUNNER_NOT_READY")
     verify_shared(plan)
     row = next(r for r in plan["runners"] if r["scope"] == "V12_V4")
+    if staged_idle:
+        _validate_live_dd_observer(row["sha"], "V4")
+        evidence_path = Path("/etc/disdex/v12-v4-evidence/refresh-commit.json")
+        trusted(evidence_path)
+        evidence = read_obj(evidence_path)
+        captured = datetime.fromisoformat(evidence["capturedAt"].replace("Z", "+00:00")).timestamp()
+        require(evidence["sha"] == row["sha"] and evidence["scope"] == "V4_EVIDENCE_REFRESH_ONLY"
+                and 0 <= time.time() - captured <= 900, "V4_RESTORE_EXECUTION_EVIDENCE_STALE")
     venue = _safe_flat_get(RELEASES / row["sha"])
     if state["ActiveState"] != "active":
         require(state["MainPID"] == "0" and state["ActiveState"] in ("failed", "inactive"),
                 "V4_RESTORE_STATE_UNSTABLE")
-        require(inspect_units(plan)["V12_V4"] == state, "V4_RESTORE_STATE_CHANGED")
+        if staged_idle:
+            require(staged_idle_view(plan, plan_path, staged_idle) == effective, "V4_RESTORE_IDLE_STAGE_CHANGED")
+        require(inspect_units(effective)["V12_V4"] == state, "V4_RESTORE_STATE_CHANGED")
         sysctl("start", row["unit"])
-    observed = inspect_units(plan)["V12_V4"]
+    observed = inspect_units(effective)["V12_V4"]
     require(observed["OrderPermitCurrent"] and observed["ActiveState"] == "active"
             and observed["SubState"] == "running" and int(observed["MainPID"]) > 0,
             "V4_RESTORE_NOT_RUNNING")
@@ -278,8 +318,10 @@ def main():
     parser.add_argument("--mode", choices=("preflight", "execute", "boot", "recover-v4"), required=True)
     parser.add_argument("--plan", type=Path, required=True)
     parser.add_argument("--expected-boot-sha")
+    parser.add_argument("--staged-idle-proof", type=Path)
     args = parser.parse_args()
     require(os.geteuid() == 0, "ROOT_REQUIRED")
+    require(args.staged_idle_proof is None or args.mode == "recover-v4", "V4_RESTORE_IDLE_STAGE_SCOPE_INVALID")
     # Match the common production deployment lock. Boot restores only after the
     # risk and margin units publish current state, with a bounded wait.
     deadline = time.monotonic() + (150 if args.mode == "boot" else 0)
@@ -293,7 +335,8 @@ def main():
             trusted(args.plan)
             require(digest(args.plan) == args.expected_boot_sha, "V4_RESTORE_EXPECTED_BOOT_DIGEST_MISMATCH")
             plan = load_plan(args.plan)
-            print(json.dumps(restore_existing_v4(plan, args.plan)), flush=True)
+            extra = {"staged_idle": args.staged_idle_proof} if args.staged_idle_proof else {}
+            print(json.dumps(restore_existing_v4(plan, args.plan, **extra)), flush=True)
             return
         plan = load_plan(args.plan)
         while True:
