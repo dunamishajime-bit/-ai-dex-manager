@@ -5,6 +5,9 @@ on:
     paths:
       - '.github/workflows/disdex-stable4-pinned-boot-restore.yml'
       - 'scripts/ops/deploy/*pinned*restore*'
+      - 'scripts/ops/deploy/*fet_q102_pin*'
+      - 'scripts/ops/deploy/disdex_aster_capacity_unit_plan.py'
+      - 'tests/fet-brk48-live-runner.test.ts'
       - 'scripts/ops/deploy/stable4-pinned-restart-20261208.json'
       - 'scripts/ops/deploy/stable4-v4-restore-idle-stage-20261210.json'
       - 'scripts/ops/deploy/*aster_capacity_cutover_preflight*'
@@ -17,10 +20,14 @@ on:
       mode:
         description: Assess or restore pinned runners, or align the committed capacity maintenance plan
         type: choice
-        options: [preflight, execute, capacity-preflight, recover-v4, reconcile-capacity-plan]
+        options: [preflight, execute, capacity-preflight, recover-v4, reconcile-capacity-plan, fet-peer-preflight, repair-fet-peer]
         required: true
       boot_plan_sha256:
-        description: SHA-256 of the installed production boot plan for recover-v4
+        description: SHA-256 of the installed production boot plan for scoped V4 or FET repair
+        type: string
+        required: false
+      next_boot_plan_sha256:
+        description: Successor boot plan SHA-256 from FET preflight for repair-fet-peer
         type: string
         required: false
       verify_staged_idle:
@@ -33,7 +40,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: disdex-unified-production
+  group: ${{ github.event_name == 'pull_request' && format('disdex-pinned-restore-pr-{0}', github.event.pull_request.number) || 'disdex-unified-production' }}
   cancel-in-progress: false
 
 jobs:
@@ -50,6 +57,8 @@ jobs:
           python3 -B scripts/ops/deploy/test_disdex_stable4_pinned_boot_restore.py
           python3 -B scripts/ops/deploy/test_disdex_aster_capacity_cutover_preflight.py
           python3 -B scripts/ops/deploy/test_disdex_aster_capacity_current_plan.py
+          python3 -B scripts/ops/deploy/test_disdex_fet_q102_pin.py
+          python3 -B scripts/ops/deploy/test_disdex_aster_capacity_unit_plan.py
           python3 -B -m unittest tests.test_stable4_dd_writer_service_identity tests.test_stable4_live_dd_carry
           git diff --check HEAD^ HEAD
 
@@ -73,6 +82,7 @@ jobs:
         env:
           MODE: ${{ inputs.mode }}
           EXPECTED_BOOT: ${{ inputs.boot_plan_sha256 }}
+          NEXT_BOOT: ${{ inputs.next_boot_plan_sha256 }}
           VERIFY_STAGED_IDLE: ${{ inputs.verify_staged_idle }}
           SSH_HOST: ${{ secrets.DISDEX_VPS_SSH_HOST }}
           SSH_KEY: ${{ secrets.DISDEX_VPS_ROOT_PRIVATE_KEY }}
@@ -81,13 +91,18 @@ jobs:
         run: |
           set -Eeuo pipefail
           case "$MODE" in
-            preflight|execute|capacity-preflight|recover-v4|reconcile-capacity-plan) ;;
+            preflight|execute|capacity-preflight|recover-v4|reconcile-capacity-plan|fet-peer-preflight|repair-fet-peer) ;;
             *) exit 2 ;;
           esac
           [[ "$GITHUB_RUN_ID" =~ ^[0-9]+$ && "$SSH_HOST" == professional-dismanager.net ]]
           [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
-          if [[ "$MODE" == recover-v4 ]]; then
+          if [[ "$MODE" == recover-v4 || "$MODE" == fet-peer-preflight || "$MODE" == repair-fet-peer ]]; then
             [[ "$EXPECTED_BOOT" =~ ^[0-9a-f]{64}$ ]]
+          fi
+          if [[ "$MODE" == repair-fet-peer ]]; then
+            [[ "$NEXT_BOOT" =~ ^[0-9a-f]{64}$ ]]
+          else
+            NEXT_BOOT=none
           fi
           umask 077
           work="$(mktemp -d "$RUNNER_TEMP/pinned-restore.XXXXXXXX")"
@@ -110,6 +125,8 @@ jobs:
             files+=(disdex_aster_capacity_cutover_preflight.py stable4-aster-capacity-cutover-inputs-20261208.json)
           elif [[ "$MODE" == reconcile-capacity-plan ]]; then
             files+=(disdex_aster_capacity_current_plan.py disdex_aster_capacity_recovery_files.py disdex_aster_capacity_config_packet.py)
+          elif [[ "$MODE" == fet-peer-preflight || "$MODE" == repair-fet-peer ]]; then
+            files+=(disdex_fet_q102_pin_repair.py disdex_aster_capacity_unit_plan.py disdex_h48_stop8_native_unit.py disdex_aster_capacity_account_lease.py disdex_aster_capacity_recovery_files.py disdex_aster_capacity_config_packet.py)
           fi
           (cd "$src"; sha256sum "${files[@]}") > "$work/sha256sums"
           ssh -T "${opts[@]}" -p "$port" "$host" "install -d -o root -g root -m 0700 '$stage'"
@@ -123,6 +140,8 @@ jobs:
             ssh -T "${opts[@]}" -p "$port" "$host" "cd '$stage' && sha256sum -c sha256sums && exec /usr/bin/python3 -B disdex_aster_capacity_current_plan.py"
           elif [[ "$MODE" == recover-v4 ]]; then
             ssh -T "${opts[@]}" -p "$port" "$host" "cd '$stage' && sha256sum -c sha256sums && exec /usr/bin/python3 -B disdex_stable4_pinned_boot_restore.py --mode recover-v4 --plan /var/lib/disdex/unified-deploy/stable4-pinned-boot-restore/plan.json --expected-boot-sha '$EXPECTED_BOOT' $stage_args"
+          elif [[ "$MODE" == fet-peer-preflight || "$MODE" == repair-fet-peer ]]; then
+            ssh -T "${opts[@]}" -p "$port" "$host" "cd '$stage' && sha256sum -c sha256sums && exec /usr/bin/python3 -B disdex_fet_q102_pin_repair.py '$MODE' '$EXPECTED_BOOT' '${NEXT_BOOT:-none}' '$GITHUB_RUN_ID'"
           else
             ssh -T "${opts[@]}" -p "$port" "$host" "cd '$stage' && sha256sum -c sha256sums && exec /usr/bin/python3 -B disdex_stable4_pinned_boot_restore.py --mode '$MODE' --plan stable4-pinned-restart-20261208.json"
           fi

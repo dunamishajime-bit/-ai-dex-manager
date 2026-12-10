@@ -1,16 +1,92 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 
 import { FileAccountOrderLock } from "../lib/disdex-account-order-lock";
+import { createQuality102CausalV1State } from "../lib/disdex-quality102-causal-v1-state";
 import { buildSharedCryptoDailyRiskState, SHARED_CRYPTO_STRATEGIES, writeSharedCryptoDailyRisk } from "../lib/disdex-shared-crypto-daily-risk";
 import { FetBrk48LiveRunner } from "../lib/fet-brk48-live-runner";
-import { readFetBrk48State } from "../lib/fet-brk48-state";
+import { emptyFetBrk48State, readFetBrk48State, writeFetBrk48State } from "../lib/fet-brk48-state";
 
 const HOUR = 3_600_000;
 const RUNTIME_SHA = "a".repeat(40);
+
+test("FET with an independent Q102 pin preserves Q102 exposure and reconciles only its own order ID", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "fet-q102-peer-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const q102Sha = "b".repeat(40);
+  const q102Path = join(root, "q102.json");
+  const statePath = join(root, "fet.json");
+  const now = Date.UTC(2026, 11, 10, 8);
+  const q102 = createQuality102CausalV1State("LIVE", q102Sha);
+  q102.position = { symbol: "FETUSDT", side: -1, quantity: 886, entryPrice: 0.2, entryTs: now - HOUR };
+  const peerLedger = JSON.stringify(q102);
+  await writeFile(q102Path, peerLedger);
+  const env = {
+    QUALITY102_CAUSAL_V1_STATE_PATH: q102Path,
+    DISDEX_Q102_RUNTIME_SHA: q102Sha,
+  };
+  for (const [key, value] of Object.entries(env)) {
+    const previous = process.env[key];
+    process.env[key] = value;
+    t.after(() => {
+      if (previous === undefined) delete process.env[key];
+      else process.env[key] = previous;
+    });
+  }
+  const q102Stop = {
+    symbol: "FETUSDT", clientOrderId: "q102-stop", type: "STOP_MARKET", side: "BUY",
+    quantity: 886, reduceOnly: true, status: "NEW",
+  };
+  let positions = [{ symbol: "FETUSDT", positionSide: "SHORT", quantity: -886 }];
+  const reads: string[][] = [];
+  const mutation = async () => assert.fail("The peer position and resident STOP must remain unchanged");
+  const runner = new FetBrk48LiveRunner({
+    client: { getPositions: async () => positions.map(row => ({ positionAmt: row.quantity })),
+      getOpenOrders: async () => [q102Stop] } as any,
+    executor: {
+      getAccountSnapshot: async () => ({ walletBalance: 1000, asset: "USDT", updatedAt: now }),
+      getPositions: async () => positions,
+      getOpenOrders: async () => [q102Stop],
+      reconcileOrder: async (...identity: string[]) => {
+        reads.push(identity);
+        return { status: "CANCELED", executionUnknown: false, executedQuantity: 0 };
+      },
+      executeMarket: mutation,
+    } as any,
+    adapter: { placeStopMarket: mutation, cancel: mutation, flattenReduceOnly: mutation } as any,
+    accountLock: new FileAccountOrderLock(join(root, "account.lock"), 120_000),
+    statePath, runtimeSha: RUNTIME_SHA, now: () => now,
+  });
+
+  assert.deepEqual(await runner.tick(), { status: "held", message: "FET_SYMBOL_CURRENTLY_OWNED_BY_Q102", ordersSent: 0 });
+  process.env.DISDEX_Q102_RUNTIME_SHA = RUNTIME_SHA;
+  await assert.rejects(runner.tick(), /QUALITY102_OWNERSHIP_RUNTIME_SHA_MISMATCH/);
+
+  const pending = { ...emptyFetBrk48State(RUNTIME_SHA, now), pending: {
+    action: "ENTRY" as const, idempotencyKey: "own-entry", clientOrderId: "fet-entry",
+    symbol: "FETUSDT" as const, side: "BUY" as const, quantity: 886, referenceTs: now,
+    createdAt: now, updatedAt: now, expectedPrice: 0.2, reason: "BRK48",
+    targetGross: 1, entryTs: now, exitTs: now + 24 * HOUR, hardStopPct: 0.08,
+  } };
+  await writeFetBrk48State(statePath, pending);
+  await assert.rejects(runner.tick(), /QUALITY102_OWNERSHIP_RUNTIME_SHA_MISMATCH/);
+  assert.equal((await readFetBrk48State(statePath)).pending?.clientOrderId, "fet-entry");
+  process.env.DISDEX_Q102_RUNTIME_SHA = q102Sha;
+  assert.deepEqual(await runner.tick(), { status: "manual-review", message: "FET_PENDING_Q102_OWNERSHIP_COLLISION", ordersSent: 0 });
+  assert.equal((await readFetBrk48State(statePath)).pending?.clientOrderId, "fet-entry");
+  assert.equal(await readFile(q102Path, "utf8"), peerLedger);
+
+  positions = [];
+  delete q102.position;
+  await writeFile(q102Path, JSON.stringify(q102));
+  await writeFetBrk48State(statePath, pending);
+  assert.deepEqual(await runner.tick(), { status: "held", message: "FET_ENTRY_CANCELED_RECONCILED", ordersSent: 0 });
+  assert.equal((await readFetBrk48State(statePath)).pending, undefined);
+  assert.deepEqual(reads, Array.from({ length: 3 }, () => ["FETUSDT", "fet-entry"]));
+});
 
 function makeKlines(entryTs: number, signalEnabled = true) {
   const rows: any[] = [];
