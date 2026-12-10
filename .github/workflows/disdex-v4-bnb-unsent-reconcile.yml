@@ -22,7 +22,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  V4_BNB_CONTROL_SHA: 92f849d9314a99556c4ee4d769bd954026331a9f
+  V4_BNB_CONTROL_SHA: c3d48fa2125546a156615530821954f76e5c82d7
 
 jobs:
   contract:
