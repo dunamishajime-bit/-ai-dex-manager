@@ -1,0 +1,92 @@
+name: DisDex protected Q102 pending ownership reader upgrade
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/disdex-pending-q102-ownership-upgrade.yml'
+      - 'scripts/ops/deploy/disdex_pending_q102_observer_upgrade.py'
+      - 'scripts/ops/deploy/test_disdex_pending_q102_observer_upgrade.py'
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [preflight, apply]
+        required: true
+        description: Signed read-only trial or guarded observer-only production upgrade
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ${{ github.event_name == 'workflow_dispatch' && 'disdex-unified-production' || format('q102-owner-proof-{0}',github.ref) }}
+  cancel-in-progress: false
+env:
+  PATCH: 341586b0251c2b42b481269a358fe03a2fb82d19
+  CANDIDATE_CI: '48643542263'
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.PATCH }}
+          path: owner-patch
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test read-only ownership proof and rollback
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C owner-patch rev-parse HEAD)" = "$PATCH"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CANDIDATE_CI" | jq -e --arg sha "$PATCH" '.head_sha==$sha and .conclusion=="success" and .path==".github/workflows/disdex-pending-maintenance-ci.yml"'
+          python3 -IB -m unittest discover -s scripts/ops/deploy -p 'test_disdex_pending_q102_observer_upgrade.py' -v
+          cd owner-patch
+          printf '%s  %s\n' '0a773e61e4e48c056399910a744997b45a1942fa2ae465e24164ffe5d4b7d3bd' lib/disdex-pending-owner-evidence.ts | sha256sum -c -
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx --no-install tsx --test tests/pending-native-q102-proof.test.ts tests/pending-owner-metadata.test.ts tests/pending-owned-venue.test.ts tests/pending-exposure-readonly-reconcile.test.ts tests/aster-readonly-evidence-fetch.test.ts
+          npx --no-install tsc --noEmit --incremental false
+  production:
+    needs: contract
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master' &&
+      github.repository == 'dunamishajime-bit/-ai-dex-manager' && github.actor == 'dunamishajime-bit'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    environment: disdex-production
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.PATCH }}
+          path: owner-patch
+          persist-credentials: false
+      - name: Run protected one-reader trial or verified atomic upgrade
+        env:
+          MODE: ${{ inputs.mode }}
+          HOST: ${{ secrets.DISDEX_VPS_SSH_HOST }}
+          KEY: ${{ secrets.DISDEX_VPS_ROOT_PRIVATE_KEY }}
+          HOST_KEYS: ${{ secrets.DISDEX_VPS_KNOWN_HOSTS }}
+          PORT: ${{ vars.DISDEX_VPS_SSH_PORT }}
+        run: |
+          set -Eeuo pipefail
+          [[ "$HOST" == professional-dismanager.net && "${PORT:-22}" =~ ^[0-9]{1,5}$ && "$MODE" =~ ^(preflight|apply)$ ]]
+          [[ "$GITHUB_RUN_ID" =~ ^[0-9]+$ && "$(git -C owner-patch rev-parse HEAD)" == "$PATCH" ]]
+          umask 077; work=$(mktemp -d "$RUNNER_TEMP/q102-reader.XXXXXXXX")
+          trap 'rm -f -- "$work/key" "$work/hosts"' EXIT
+          printf '%s\n' "$KEY" | tr -d '\r' >"$work/key"; printf '%s\n' "$HOST_KEYS" | tr -d '\r' >"$work/hosts"
+          account="root@$HOST"
+          opts=(-i "$work/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$work/hosts" -o ConnectTimeout=12)
+          stage="/run/disdex-q102-pending-proof/$GITHUB_RUN_ID"
+          ssh -T "${opts[@]}" -p "${PORT:-22}" "$account" "umask 077; test ! -e '$stage' && install -d -o root -g root -m 0700 '$stage'"
+          ctrl=scripts/ops/deploy/disdex_pending_q102_observer_upgrade.py
+          src=owner-patch/lib/disdex-pending-owner-evidence.ts
+          h=$(sha256sum "$ctrl" | cut -d ' ' -f 1)
+          scp "${opts[@]}" -P "${PORT:-22}" "$ctrl" "$account:$stage/controller.py"
+          scp "${opts[@]}" -P "${PORT:-22}" "$src" "$account:$stage/owner-evidence.ts"
+          ssh -T "${opts[@]}" -p "${PORT:-22}" "$account" "chmod 0400 '$stage/controller.py' '$stage/owner-evidence.ts'; echo '$h  $stage/controller.py' | sha256sum -c - && /usr/bin/python3 -IB '$stage/controller.py' '$MODE' '$stage'"
