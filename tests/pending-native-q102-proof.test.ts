@@ -21,3 +21,11 @@ test('worker binding rejects wrapper substitution, other cgroup and non-child',(
  const t={uid:1000,cwd,unit,cgroup:g,main:mk(2,1,['node',cwd+'/node_modules/.bin/tsx',s,'--daemon']),worker:mk(3,2,['/usr/bin/node','--require',d+'/preflight.cjs','--import','file://'+d+'/loader.mjs',s,'--daemon']),tsxDist:d};
  A.equal(validateQ102Worker(t),3);for(const patch of [{parentPid:99},{directory:'/tmp'},{executable:'/bin/node'},{uid:0},{group:'0::/unrelated/'+unit},{command:'node fake'},{pid:2}])A.throws(()=>validateQ102Worker({...t,worker:{...t.worker,...patch}}));
 });
+
+test('a legitimate fresh native held tick works at start and minute 59; previous hour cannot authorize minute 60 or 61',()=>{
+ for(const [millis,ok] of [[48000,true],[59*60000,true],[60*60000,false],[61*60000,false]] as const){const x=sample();x.now=500*H+millis;A.equal(pendingNativeQ102Proof(x).length,ok?1:0);}
+ const live=sample();live.now=501*H+60000;for(const k of ['tickStartedAt','tickCompletedAt'])live.tick[k]+=H;
+ live.state.position.residentStop.lastReconciledAt+=H;A.equal(pendingNativeQ102Proof(live).length,1);
+ const inFlight=sample();inFlight.tick.status='started';inFlight.tick.tickCompletedAt=undefined;A.deepEqual(pendingNativeQ102Proof(inFlight),[]);
+});
+test('current LIVE heartbeat contradiction cannot borrow the retired monitor exception',()=>{const x=sample();x.legacy.runtimeSha=sha;x.legacy.expectedSha=sha;x.legacy.mode='LIVE';A.deepEqual(pendingNativeQ102Proof(x),[]);});
