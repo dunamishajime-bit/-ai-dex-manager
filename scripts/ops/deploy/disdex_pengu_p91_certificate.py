@@ -7,12 +7,13 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+import disdex_aster_capacity_lineage as lineage
 import disdex_v4_scoped_renewal as system
 from disdex_owner_approval import acquire_deployment_lock
 
 gate = system.gate
-SOURCE = "090092c3db4f68b816b73f80384e89b0ef330752"
-PREVIOUS = "6d3fbf99077bddbf7b427c148140cde431217889"
+SOURCE = "9bbe86cd37e13a6f97200e925363c388d0ccaa0e"
+PREVIOUS = "090092c3db4f68b816b73f80384e89b0ef330752"
 SCOPE = "PENGU_V8"
 CONTRACT = "P91_BINANCE_H1_ASTER_CLOSED_M5_SHORT_V20_EXACT_PROTECTION"
 CERT_SCHEMA = "disdex-pengu-p91-exact-source-exit/v1"
@@ -76,6 +77,7 @@ def production_baseline():
     gate.require(state["MainPID"] == "0" and state["ActiveState"] in ("inactive", "failed"),
                  "P91_CERTIFICATE_CANDIDATE_ALREADY_RUNNING")
     system.flat_local_state()
+    lineage.read_flat_pengu(PREVIOUS)
     witness = gate._safe_flat_get(system.RELEASE)
     return boot_plan, states, witness
 
