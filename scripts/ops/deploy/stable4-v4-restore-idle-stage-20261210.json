@@ -1,0 +1,44 @@
+{
+  "schema": "disdex-v4-recovery-staged-idle/v1",
+  "installedBootSha256": "e819f29e75270fea842f9ba6155f95f1c5c449ce4ac35dec2d8d58cf5dc5361b",
+  "predecessorUnit": "disdex-idle-priority-short@6d3fbf99077bddbf7b427c148140cde431217889.service",
+  "stagedRunner": {
+    "artifacts": [
+      [
+        "/etc/disdex/runner-order-enable/IDLE_PRIORITY_SHORT/8496943e5a50c091c98b01f41e61b2517ecb8fd0.env",
+        "2441b2fe294e2cab8538177ab3363c3bb59c01c011c0da1952c42ef674fda695"
+      ],
+      [
+        "/etc/disdex/runner-order-enable/IDLE_PRIORITY_SHORT/8496943e5a50c091c98b01f41e61b2517ecb8fd0.order-enable.json",
+        "a88624f86c84d09c9393f3692d58b557f09dd85bec39a96eebb137f8f1883277"
+      ],
+      [
+        "/etc/systemd/system/disdex-idle-priority-short@.service",
+        "9a4055711f405faf91b9bc3c57f8ec843a819d2357567225a7dc13241f0be5f1"
+      ],
+      [
+        "/etc/systemd/system/disdex-idle-priority-short@8496943e5a50c091c98b01f41e61b2517ecb8fd0.service.d/zz-stable4-dd30-monitor-only.conf",
+        "8e2bcf53b8e0f493f45841b706d57a5c19c31aa6418766e3d2c0935927464d59"
+      ],
+      [
+        "/etc/systemd/system/disdex-idle-priority-short@8496943e5a50c091c98b01f41e61b2517ecb8fd0.service.d/zzzzzzzzzz-runner-scoped-order-enable.conf",
+        "5cf3236152f436e391cb8eec2e3d80e3c2f02bb7af67350c25cba8e8113cac87"
+      ],
+      [
+        "/var/lib/disdex/runner-order-enable/IDLE_PRIORITY_SHORT/8496943e5a50c091c98b01f41e61b2517ecb8fd0/disdex-shared-kill-switch.ts",
+        "018641d6060e507f98641dd1b2249d5f930e23d1048a550de0abfd0f22cc0d38"
+      ],
+      [
+        "/var/lib/disdex/runner-order-enable/IDLE_PRIORITY_SHORT/8496943e5a50c091c98b01f41e61b2517ecb8fd0/runner-order-permit.ts",
+        "87863a82f2cefa1c9e5f59f9ba1d639051451c2c5ebaf5e8ab3eb79ac7f2516e"
+      ]
+    ],
+    "pin": [
+      "8496943e5a50c091c98b01f41e61b2517ecb8fd0",
+      "disdex-idle-priority-short@8496943e5a50c091c98b01f41e61b2517ecb8fd0.service"
+    ],
+    "scope": "IDLE_PRIORITY_SHORT",
+    "sha": "8496943e5a50c091c98b01f41e61b2517ecb8fd0",
+    "unit": "disdex-idle-priority-short@8496943e5a50c091c98b01f41e61b2517ecb8fd0.service"
+  }
+}

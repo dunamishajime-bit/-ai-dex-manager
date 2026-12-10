@@ -6,6 +6,7 @@ on:
       - '.github/workflows/disdex-stable4-pinned-boot-restore.yml'
       - 'scripts/ops/deploy/*pinned*restore*'
       - 'scripts/ops/deploy/stable4-pinned-restart-20261208.json'
+      - 'scripts/ops/deploy/stable4-v4-restore-idle-stage-20261210.json'
       - 'scripts/ops/deploy/*aster_capacity_cutover_preflight*'
       - 'scripts/ops/deploy/*aster_capacity_current_plan*'
       - 'scripts/ops/deploy/stable4-aster-capacity-cutover-inputs-20261208.json'
@@ -22,6 +23,11 @@ on:
         description: SHA-256 of the installed production boot plan for recover-v4
         type: string
         required: false
+      verify_staged_idle:
+        description: Verify the exact held IDLE stage while restoring V4 only
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -67,6 +73,7 @@ jobs:
         env:
           MODE: ${{ inputs.mode }}
           EXPECTED_BOOT: ${{ inputs.boot_plan_sha256 }}
+          VERIFY_STAGED_IDLE: ${{ inputs.verify_staged_idle }}
           SSH_HOST: ${{ secrets.DISDEX_VPS_SSH_HOST }}
           SSH_KEY: ${{ secrets.DISDEX_VPS_ROOT_PRIVATE_KEY }}
           SSH_KNOWN: ${{ secrets.DISDEX_VPS_KNOWN_HOSTS }}
@@ -93,6 +100,12 @@ jobs:
           stage="/var/lib/disdex/unified-deploy/stable4-pinned-restore-$GITHUB_RUN_ID"
           src=scripts/ops/deploy
           files=(disdex_stable4_pinned_boot_restore.py disdex_runner_scoped_order_enable.py stable4-pinned-restart-20261208.json disdex-stable4-pinned-boot-restore.service)
+          stage_args=''
+          if [[ "$VERIFY_STAGED_IDLE" == true ]]; then
+            [[ "$MODE" == recover-v4 ]]
+            files+=(stable4-v4-restore-idle-stage-20261210.json)
+            stage_args='--staged-idle-proof stable4-v4-restore-idle-stage-20261210.json'
+          fi
           if [[ "$MODE" == capacity-preflight ]]; then
             files+=(disdex_aster_capacity_cutover_preflight.py stable4-aster-capacity-cutover-inputs-20261208.json)
           elif [[ "$MODE" == reconcile-capacity-plan ]]; then
@@ -109,7 +122,7 @@ jobs:
           elif [[ "$MODE" == reconcile-capacity-plan ]]; then
             ssh -T "${opts[@]}" -p "$port" "$host" "cd '$stage' && sha256sum -c sha256sums && exec /usr/bin/python3 -B disdex_aster_capacity_current_plan.py"
           elif [[ "$MODE" == recover-v4 ]]; then
-            ssh -T "${opts[@]}" -p "$port" "$host" "cd '$stage' && sha256sum -c sha256sums && exec /usr/bin/python3 -B disdex_stable4_pinned_boot_restore.py --mode recover-v4 --plan /var/lib/disdex/unified-deploy/stable4-pinned-boot-restore/plan.json --expected-boot-sha '$EXPECTED_BOOT'"
+            ssh -T "${opts[@]}" -p "$port" "$host" "cd '$stage' && sha256sum -c sha256sums && exec /usr/bin/python3 -B disdex_stable4_pinned_boot_restore.py --mode recover-v4 --plan /var/lib/disdex/unified-deploy/stable4-pinned-boot-restore/plan.json --expected-boot-sha '$EXPECTED_BOOT' $stage_args"
           else
             ssh -T "${opts[@]}" -p "$port" "$host" "cd '$stage' && sha256sum -c sha256sums && exec /usr/bin/python3 -B disdex_stable4_pinned_boot_restore.py --mode '$MODE' --plan stable4-pinned-restart-20261208.json"
           fi
