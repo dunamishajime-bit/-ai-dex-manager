@@ -114,7 +114,7 @@ test("per-symbol cooldown is not global and is exactly 12h", () => {
     assert.equal(r.candidateLifecycleAllows(state, signal("RENDERUSDT", t + 12 * 3_600_000)), true);
 });
 
-test("venue STOP fill is reconciled as a normal exit and surviving TP is cancelled", async () => {
+test("venue STOP fill on the paused TIA symbol is reconciled as a normal exit and surviving TP is cancelled", async () => {
     const cancelled: string[] = [];
     const stopId = "idle-stop-fixture";
     const tpId = "idle-tp-fixture";
@@ -130,8 +130,8 @@ test("venue STOP fill is reconciled as a normal exit and surviving TP is cancell
     });
     const state = emptyIdleState(SHA, now);
     state.positions = [{
-        symbol: "DOTUSDT",
-        route: "IDLE_DOT_MOMENTUM_SHORT_BTCREL",
+        symbol: "TIAUSDT",
+        route: "IDLE_TIA_BREAKDOWN_SHORT_VOLCAP100",
         side: "SHORT",
         signalTs: now - 5 * 3_600_000,
         entryTs: now - 4 * 3_600_000,
@@ -147,7 +147,7 @@ test("venue STOP fill is reconciled as a normal exit and surviving TP is cancell
         protectionVerified: true,
     }];
     const changed = await (instance as any).reconcileVenueProtectiveFills(state, [], [{
-        symbol: "DOTUSDT", clientOrderId: tpId, quantity: 1, executedQuantity: 0, status: "NEW", reduceOnly: true,
+        symbol: "TIAUSDT", clientOrderId: tpId, quantity: 1, executedQuantity: 0, status: "NEW", reduceOnly: true,
     }]);
     assert.equal(changed, true);
     assert.equal(state.positions.length, 0);
@@ -156,7 +156,7 @@ test("venue STOP fill is reconciled as a normal exit and surviving TP is cancell
     assert.equal(stateStore.saved?.positions.length, 0);
 });
 
-test("EXIT pending can reconcile after restart without an exposure reservation", async () => {
+test("an existing TIA EXIT pending can reconcile after restart without an exposure reservation", async () => {
     const cancelled: string[] = [];
     const { instance } = runner({
         executor: {
@@ -167,13 +167,13 @@ test("EXIT pending can reconcile after restart without an exposure reservation",
     });
     const state = emptyIdleState(SHA, now);
     state.positions = [{
-        symbol: "TAOUSDT", route: "IDLE_TAO_BREAKDOWN_SHORT_RELWEAK2", side: "SHORT",
+        symbol: "TIAUSDT", route: "IDLE_TIA_BREAKDOWN_SHORT_VOLCAP100", side: "SHORT",
         signalTs: now - 4 * 3_600_000, entryTs: now - 3 * 3_600_000, exitTs: now + 9 * 3_600_000,
         entryPrice: 100, quantity: 1, holdHours: 12, gross: 1, stopPrice: 110, takeProfitPrice: 75,
         stopClientOrderId: "stop", takeProfitClientOrderId: "tp", protectionVerified: true,
     }];
     state.pending = {
-        action: "EXIT", phase: "submitted", symbol: "TAOUSDT", route: "IDLE_TAO_BREAKDOWN_SHORT_RELWEAK2",
+        action: "EXIT", phase: "submitted", symbol: "TIAUSDT", route: "IDLE_TIA_BREAKDOWN_SHORT_VOLCAP100",
         clientOrderId: "exit", idempotencyKey: "exit", quantity: 1, expectedPrice: 101,
         signalTs: now - 4 * 3_600_000, decisionTs: now, holdHours: 12,
         createdAt: now - 1_000, updatedAt: now - 1_000, reason: "FIXED_HOLD_EXIT",
@@ -309,4 +309,91 @@ test("an unavailable volume denominator holds entries and keeps owned exit proce
     assert.equal(stateStore.saved?.manualReview, null);
     assert.equal(stateStore.saved?.positions[0].stopClientOrderId, "stop-fixture");
     assert.equal(JSON.parse(await readFile(details, "utf8")).finalReason, "IDLE_MARKET_VOLUME_UNAVAILABLE:TAOUSDT");
+});
+
+test("a temporary TIA entry pause keeps other symbols running and preserves the owned TIA exit", async (t) => {
+    const { mkdtemp, readFile, rm } = await import("node:fs/promises");
+    const root = await mkdtemp(join(process.cwd(), ".idle-tia-entry-pause-"));
+    t.after(() => rm(root, { recursive: true, force: true }));
+    const hour = 3_600_000;
+    const decisionTs = Math.floor(now / hour) * hour;
+    const rows = (quoteVolume: number) => Array.from({ length: 80 }, (_, i) => ({
+        ts: decisionTs - (80 - i) * hour, open: 100, high: 102, low: 98, close: 100, quoteVolume,
+    }));
+    const tia = rows(100);
+    tia[tia.length - 1] = {
+        ...tia[tia.length - 1], high: 101, low: 89, close: 90, quoteVolume: 200,
+    };
+    const { computeIdlePriorityFeatures, evaluateIdlePriorityShort } = await import("../lib/idle-priority-short-signal");
+    assert.equal(evaluateIdlePriorityShort("TIAUSDT", computeIdlePriorityFeatures(decisionTs, tia, rows(100))).accepted, true);
+
+    const detailsPath = join(root, "decision-details.json");
+    let tiaRows = rows(0);
+    let ownedTia = false;
+    let jupRows = rows(100);
+    const { instance, stateStore } = runner({
+        marketData: {
+            async load() {
+                return { decisionTs, btc: rows(100), symbols: { TIAUSDT: tiaRows, JUPUSDT: jupRows, TAOUSDT: rows(100) }, residualSymbols: {} };
+            },
+        },
+        executor: {
+            async getAccountSnapshot() { return { walletBalance: 100 }; },
+            async getPositions() { return ownedTia ? [position("TIAUSDT", 100)] : []; },
+            async getOpenOrders() {
+                return ownedTia ? ["tia-stop", "tia-tp"].map(clientOrderId => ({
+                    symbol: "TIAUSDT", clientOrderId, quantity: 1, status: "NEW", reduceOnly: true,
+                })) : [];
+            },
+            async getMarketQuote(symbol: string) {
+                assert.equal(symbol, "TIAUSDT");
+                assert.equal(ownedTia, true, "the paused entry must not request a quote");
+                return { updatedAt: now, bidPrice: 112, askPrice: 113 };
+            },
+            async executeMarket() { assert.fail("read-only regression must not submit"); },
+        },
+        runtime: { runtimeSha: SHA, mode: "SHADOW", enabled: true, decisionDetailsPath: detailsPath,
+            pendingExposurePath: join(root, "pending.json") },
+        lock: { async acquire() { return { async release() {} }; } },
+    });
+    const noEntry = async () => {
+        const actual = await instance.tick();
+        assert.deepEqual([actual.status, actual.message, actual.ordersSent], ["no-change", "IDLE_NO_GENERIC_CANDIDATE", 0]);
+        const details = JSON.parse(await readFile(detailsPath, "utf8"));
+        assert.deepEqual(details.symbols.map((row: { symbol: string }) => row.symbol), ["JUPUSDT", "TAOUSDT"]);
+        assert.equal(stateStore.saved?.lastDecision?.decisionTs, decisionTs);
+    };
+    await t.test("zero TIA volume does not block an ordinary JUP decision", noEntry);
+    await t.test("TIA satisfying the entry signal remains excluded", async () => {
+        tiaRows = tia;
+        await noEntry();
+    });
+    await t.test("the new-entry pause allows the existing TIA STOP exit decision", async () => {
+        ownedTia = true;
+        const state = emptyIdleState(SHA, now);
+        state.positions = [{
+            symbol: "TIAUSDT", route: "IDLE_TIA_BREAKDOWN_SHORT_VOLCAP100", side: "SHORT",
+            signalTs: decisionTs - hour, entryTs: decisionTs, exitTs: now + hour,
+            entryPrice: 100, quantity: 1, holdHours: 24, gross: 1,
+            stopPrice: 110, takeProfitPrice: 75, stopClientOrderId: "tia-stop",
+            takeProfitClientOrderId: "tia-tp", protectionVerified: true,
+        }];
+        await stateStore.save(state);
+        const actual = await instance.tick();
+        assert.deepEqual([actual.status, actual.message, actual.ordersSent], ["shadow", "IDLE_SHADOW_EXIT:TIAUSDT:HARD_STOP", 0]);
+        assert.equal(stateStore.saved?.positions[0].stopClientOrderId, "tia-stop");
+        ownedTia = false;
+        await stateStore.save(emptyIdleState(SHA, now));
+    });
+    await t.test("unavailable non-TIA volume and stale non-TIA data still block entries", async () => {
+        jupRows = rows(0);
+        const unavailable = await instance.tick();
+        assert.deepEqual([unavailable.status, unavailable.message, unavailable.ordersSent],
+            ["held", "IDLE_MARKET_VOLUME_UNAVAILABLE:JUPUSDT", 0]);
+        jupRows = rows(100).slice(0, -1);
+        const stale = await instance.tick();
+        assert.notEqual(stale.status, "no-change");
+        assert.match(stale.message, /IDLE_INSUFFICIENT_EXACT_CLOSED_H1_HISTORY/);
+        assert.equal(stale.ordersSent, 0);
+    });
 });
