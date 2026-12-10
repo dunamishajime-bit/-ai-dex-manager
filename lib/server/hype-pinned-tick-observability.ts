@@ -14,9 +14,11 @@ const FUTURE_SKEW_MS = 60_000;
 const SHA = /^[a-f0-9]{40}$/;
 const RELEASES = "/home/deploy/disdex-trading/releases/";
 const H48_SCRIPT = "scripts/disdex-hype-h48-native-live.ts";
-// Audited 83e0e60b producer contract. Compare source contents, not a runtime
-// SHA, so an unchanged producer contract follows a newly pinned release.
-const H48_SCRIPT_BLOB = "68543fb54efe6eada9d7930f5f1023ef6a17f864";
+// Only producer bytes audited against the deployed H48 contract.
+const H48_SCRIPT_BLOBS = new Set([
+  "68543fb54efe6eada9d7930f5f1023ef6a17f864", // 83e0e60b
+  "abb7b252c72df63bc9b84a494d1304bc57fd043e", // c5b94b99, canonical Margin Guard
+]);
 const H48_TICK_AGE_MS = 5 * 60_000; // Native loop waits 15 seconds per cycle.
 const H48_OUTCOMES = ["RESEARCH_RECORDED", "POSITION_PROTECTED", "ORDER_HANDOFF", "HOLD_PROTECTED"];
 
@@ -97,7 +99,8 @@ export function assessPinnedHypeH48Tick(
 }
 
 export function matchesH48EntrypointContract(source: Buffer): boolean {
-  return createHash("sha1").update("blob " + source.byteLength + "\0").update(source).digest("hex") === H48_SCRIPT_BLOB;
+  const blob = createHash("sha1").update("blob " + source.byteLength + "\0").update(source).digest("hex");
+  return H48_SCRIPT_BLOBS.has(blob);
 }
 
 export function matchesH48EntrypointArgs(args: readonly string[], releaseRoot: string): boolean {

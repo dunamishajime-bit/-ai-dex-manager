@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { AsterDexUserTrade } from "@/lib/server/asterdex/client";
 import { loadOfficialHistorySnapshot, type OfficialHistorySnapshot, type OfficialHistoryObservation } from "@/lib/aster-official-history-snapshot";
 import type { TradeHistoryEntry } from "@/lib/server/trade-history-db";
@@ -13,6 +14,10 @@ const Q102_HISTORY_SYMBOLS = [
 ] as const;
 
 const STABLE_ASSETS = new Set(["USDT", "USDC", "USDF", "BUSD", "FDUSD"]);
+// The signed AAVE owner-close reconciliation verified these exact
+// trade/order identities. Annotate the official rows without adding fills.
+const AAVE_V4_ENTRY_DIGEST = "6670a8b6bbefe05283390b04c1b94cb8dae8655f99e7cfa83203de81333c11b6";
+const AAVE_V4_MANUAL_CLOSE_DIGEST = "0e38871031122bf37c9fc53c8da45cb541c35ddaa59d22666d3b3163b29d7a28";
 
 type Direction = "LONG" | "SHORT";
 type StrategyId = NonNullable<TradeHistoryEntry["strategyId"]>;
@@ -164,12 +169,21 @@ function toHistoryEntry(
     ? realizedPnlUsd - commissionUsd
     : undefined;
 
-  const fallbackStrategy = strategyForSymbol(symbol);
+  const aaveIdentity = symbol === "AAVEUSDT" && direction === "SHORT" && orderId && (
+    executedAtMs === 1796846428050 || executedAtMs === 1796857387800
+  ) ? createHash("sha256").update(JSON.stringify([tradeId, orderId])).digest("hex") : undefined;
+  const manualClose = close && aaveIdentity === AAVE_V4_MANUAL_CLOSE_DIGEST;
+  const reconciledV4 = manualClose || (entry && aaveIdentity === AAVE_V4_ENTRY_DIGEST);
+  const fallbackStrategy = reconciledV4 ? "V12" : strategyForSymbol(symbol);
   const evidenceStrategy = strategyFromEvidence(evidence, fallbackStrategy);
   const reason = "Aster official fill / " + evidenceStrategy + " / " + direction + " / " + (entry ? "Entry" : "Exit") + (trade.maker ? " / maker" : " / taker");
   const ownAttribution = attributionFromEvidence(evidenceStrategy, evidence, reason);
-  const strategyId = close && matched.strategyId ? matched.strategyId : evidenceStrategy;
-  const attribution = close && matched.attribution ? matched.attribution : ownAttribution;
+  const strategyId = reconciledV4 ? "V12" : (close && matched.strategyId ? matched.strategyId : evidenceStrategy);
+  const attribution = reconciledV4
+    ? deriveTradeHistoryAttribution({
+      source: "official-fill", strategyId: "V12_V4", reason: "V12_V4 / REC_Y03_REV_D0_T36",
+    })
+    : close && matched.attribution ? matched.attribution : ownAttribution;
 
   if (entry) {
     book.lots.push({
@@ -218,8 +232,9 @@ function toHistoryEntry(
     netPnlUsd,
     attribution,
     ...(close ? {
-      exitCause: forcedCause || (protectionExit ? "PROTECTION" : "STRATEGY"),
-      exitCauseDetail: evidence?.reason || (protectionExit ? "Protective order fill" : "Strategy exit"),
+      exitCause: manualClose ? "MANUAL" : forcedCause || (protectionExit ? "PROTECTION" : "STRATEGY"),
+      exitCauseDetail: manualClose ? "V4のショートをASTERで手動決済（取引所約定と照合済み）"
+        : evidence?.reason || (protectionExit ? "Protective order fill" : "Strategy exit"),
     } : {}),
   };
 }
