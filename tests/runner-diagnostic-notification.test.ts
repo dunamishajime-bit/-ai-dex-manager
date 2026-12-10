@@ -28,6 +28,20 @@ test("stale or old SHA STOP evidence cannot confirm a current protected position
     "STOP_RECONCILIATION_UNVERIFIED");
 });
 
+test("IDLE conditional Guard age is informational only for a verified no-candidate tick", () => {
+  const idle = {
+    ...row, serviceUnit: `disdex-idle-priority-short@${sha}.service`,
+    preorderMargin: { status: "GUARD_CONDITIONAL_FRESHNESS" },
+    idleEntryGuardDecision: "NOT_EXERCISED_NO_CANDIDATE",
+  };
+  const entry = (input: typeof idle) => diagnosticsForRunner(input, undefined, now, false).find(x => x.key === "entry")?.detail;
+  assert.equal(entry(idle), undefined);
+  assert.equal(entry({ ...idle, status: "TICK_STALE" }), "GUARD_CONDITIONAL_FRESHNESS");
+  assert.equal(entry({ ...idle, preorderMargin: { status: "GUARD_STALE" } }), "GUARD_STALE");
+  assert.equal(entry({ ...idle, preorderMargin: { status: "CURRENT" },
+    idleEntryGuardDecision: "MARGIN_GUARD_REJECTED" }), "IDLE_ENTRY_MARGIN_GUARD_REJECTED");
+});
+
 test("only fresh server-authored observation can update diagnostic mail state", () => {
   const snapshot = { schema: "disdex-mixed-runner-observation/v1", observedAt: now, readOnly: true, runners: { V12_V4: row } };
   assert.equal(diagnosticSnapshot(snapshot, now)?.observedAt, now);

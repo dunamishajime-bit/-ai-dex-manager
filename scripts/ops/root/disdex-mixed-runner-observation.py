@@ -23,6 +23,14 @@ MARGIN_STATE_DIR = "DISDEX_V96_V52_MARGIN_GUARD_STATE_DIR"
 MARGIN_STATE_FILE = "DISDEX_V96_V52_MARGIN_GUARD_STATE_FILE"
 MARGIN_PREORDER_ENABLED = "DISDEX_V96_V52_PREORDER_MARGIN_GUARD_ENABLED"
 IDLE_MARGIN_AGE = "DISDEX_IDLE_PRIORITY_MARGIN_MAX_AGE_MS"
+IDLE_SCOPE = "IDLE_PRIORITY_SHORT"
+# Only interpret the flat-account exception when the deployed runtime's
+# configuration, call site and policy are identical to the reviewed code.
+IDLE_FLAT_POLICY_FILES = {
+    "config/idlePriorityShortRuntime.ts": "109a1138dee5783994282e2d5ea30f83d6ef98b3b732a82582626e58663682f6",
+    "lib/idle-priority-short-runner.ts": "17c76759250499b08b4191674c4f08514a3c681b00f871defd5dde2042171665",
+    "lib/idle-margin-age-policy.ts": "778888e5dbb97a32f55cbd3925f825554a1af697c788b0d160e0356a7182466c",
+}
 MARGIN_ENV_NAMES = frozenset({MARGIN_STATE_DIR, MARGIN_STATE_FILE, MARGIN_PREORDER_ENABLED, IDLE_MARGIN_AGE})
 RUNNERS = {
     "V12_V4": ("disdex-v12-v4", "v12-v4", 180),
@@ -178,7 +186,17 @@ def read_margin_bytes(path):
         return stream.read(65_537)
 
 
-def observe_preorder_margin(scope, environment, now, *, v4_entry_snapshot=False):
+def reviewed_idle_flat_margin_age(release):
+    try:
+        if all(hashlib.sha256(trusted_bytes(release / name)).hexdigest() == digest
+               for name, digest in IDLE_FLAT_POLICY_FILES.items()):
+            return 330_000
+    except (OSError, ValueError):
+        pass
+    return None
+
+
+def observe_preorder_margin(scope, environment, now, *, v4_entry_snapshot=False, idle_flat_max_age_ms=None):
     if v4_entry_snapshot:
         # assertV4EntrySafety reads a fixed path, independent of legacy
         # shared-runtime environment variables inherited by the process.
@@ -214,18 +232,27 @@ def observe_preorder_margin(scope, environment, now, *, v4_entry_snapshot=False)
     if type(period) is not int or not 0 < period <= 300_000:
         return {**result, "status": "GUARD_POLL_INTERVAL_INVALID"}
     max_age = 360_000 if v4_entry_snapshot else period + 60_000
-    if scope == "IDLE_PRIORITY_SHORT":
+    conditional_max_age = None
+    if scope == IDLE_SCOPE:
         raw_limit = environment.get(IDLE_MARGIN_AGE, "90000")
         if not raw_limit.isdigit() or not 0 < int(raw_limit) <= 360_000:
             return {**result, "status": "GUARD_AGE_LIMIT_UNVERIFIED"}
-        max_age = min(max_age, int(raw_limit))
+        max_age = int(raw_limit) if idle_flat_max_age_ms is not None else min(max_age, int(raw_limit))
+        if idle_flat_max_age_ms is not None:
+            conditional_max_age = max(max_age, idle_flat_max_age_ms)
     evidence = {**result, "checkedAt": checked, "ageMs": now - checked, "maximumAgeMs": max_age}
-    if now - checked > max_age:
+    if conditional_max_age is not None:
+        evidence["flatAccountMaximumAgeMs"] = conditional_max_age
+    if now - checked > (conditional_max_age or max_age):
         return {**evidence, "status": "GUARD_STALE"}
     if not result["preorderCheckEnabled"]:
         return {**evidence, "status": "GUARD_PREORDER_CHECK_DISABLED"}
     if guard.get("stage") != "HEALTHY" or guard["ordersAllowed"] is not True:
         return {**evidence, "status": "GUARD_RESTRICTS_ENTRY"}
+    if conditional_max_age is not None and now - checked > max_age:
+        # Observation has no same-tick independent account proof. Report
+        # the conditional interval without assigning live entry eligibility.
+        return {**evidence, "status": "GUARD_CONDITIONAL_FRESHNESS"}
     return {**evidence, "status": "CURRENT"}
 
 
@@ -242,7 +269,10 @@ def observe_runner(scope, pin, now):
                 "runnerReportsNewOrdersAllowed": None, "preorderMargin": {"status": "PROCESS_UNAVAILABLE"}}
     row["processStatus"] = "CURRENT"
     row["preorderMargin"] = inspect_safely(
-        lambda: observe_preorder_margin(scope, read_margin_environment(process["mainPid"]), now)
+        lambda: observe_preorder_margin(
+            scope, read_margin_environment(process["mainPid"]), now,
+            idle_flat_max_age_ms=reviewed_idle_flat_margin_age(release) if scope == IDLE_SCOPE else None,
+        )
     )
     if scope == "V12_V4":
         row["entryMarginSnapshot"] = inspect_safely(
@@ -256,6 +286,11 @@ def observe_runner(scope, pin, now):
     completed = tick.get("tickCompletedAt")
     order_report = tick.get("newOrdersAllowed")
     decision = tick.get("status")
+    if scope == IDLE_SCOPE and status == "CURRENT":
+        if decision == "no-change" and tick.get("reason") == "IDLE_NO_GENERIC_CANDIDATE":
+            row["idleEntryGuardDecision"] = "NOT_EXERCISED_NO_CANDIDATE"
+        elif tick.get("reason") == "IDLE_ENTRY_BLOCKED:MARGIN_GUARD_NOT_HEALTHY":
+            row["idleEntryGuardDecision"] = "MARGIN_GUARD_REJECTED"
     return {
         **row, "status": status, "tickCompletedAt": completed if type(completed) is int else None,
         "runnerDecision": decision if isinstance(decision, str) and re.fullmatch(r"[A-Za-z_-]{1,42}", decision) else None,
@@ -274,6 +309,17 @@ def inspect_safely(callback, *args):
         return callback(*args)
     except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError, AttributeError) as error:
         return {"status": "EVIDENCE_UNAVAILABLE", "errorClass": type(error).__name__}
+
+
+def margin_alert(row):
+    snapshot = row.get("preorderMargin", {}).get("status")
+    idle_decision = row.get("idleEntryGuardDecision")
+    if row.get("status") == "CURRENT":
+        if idle_decision == "MARGIN_GUARD_REJECTED":
+            return True
+        if snapshot == "GUARD_CONDITIONAL_FRESHNESS" and idle_decision == "NOT_EXERCISED_NO_CANDIDATE":
+            return False
+    return snapshot not in (None, "CURRENT")
 
 
 def observe():
@@ -300,8 +346,7 @@ def observe():
                        "sha256": hashlib.sha256(hold_bytes).hexdigest()},
         "runners": runners, "guards": guards,
         "alertCount": sum(row["status"] != "CURRENT" for row in (*runners.values(), *guards.values())),
-        "preorderMarginAlertCount": sum(row.get("preorderMargin", {}).get("status") not in (None, "CURRENT")
-                                         for row in runners.values()),
+        "preorderMarginAlertCount": sum(margin_alert(row) for row in runners.values()),
         "tradingEffects": {"ordersSent": 0, "cancelSent": 0, "positionChangesSent": 0},
     }
 

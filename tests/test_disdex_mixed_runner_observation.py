@@ -118,6 +118,40 @@ class MixedRunnerObservationTests(unittest.TestCase):
             **env, observation.MARGIN_STATE_FILE: str(observation.SHARED_MARGIN_DIR / "guard-live.json"),
         }, now)["status"], "GUARD_PATH_MISMATCH")
 
+    def test_idle_margin_age_between_limits_depends_on_entry_account_context(self):
+        now = 700_000
+        env = {observation.MARGIN_STATE_DIR: str(observation.SHARED_MARGIN_DIR),
+               observation.MARGIN_PREORDER_ENABLED: "true"}
+        document = {"schemaVersion": 1, "strategyId": "DISDEX_V96_V52_SHARED_MARGIN_GUARD",
+                    "mode": "live", "ordersAllowed": True, "stage": "HEALTHY", "pollIntervalMs": 300_000}
+        for age, expected in ((89_999, "CURRENT"), (90_000, "CURRENT"),
+                              (90_001, "GUARD_CONDITIONAL_FRESHNESS"), (330_000, "GUARD_CONDITIONAL_FRESHNESS"),
+                              (330_001, "GUARD_STALE")):
+            with self.subTest(age=age), patch.object(observation, "read_margin_bytes",
+                                                     return_value=json.dumps({**document, "checkedAt": now-age}).encode()):
+                result = observation.observe_preorder_margin("IDLE_PRIORITY_SHORT", env, now, idle_flat_max_age_ms=330_000)
+                self.assertEqual(result["status"], expected)
+                self.assertEqual(result["maximumAgeMs"], 90_000)
+                self.assertEqual(result["flatAccountMaximumAgeMs"], 330_000)
+        with patch.object(observation, "read_margin_bytes",
+                          return_value=json.dumps({**document, "checkedAt": now-135_000}).encode()):
+            self.assertEqual(observation.observe_preorder_margin("IDLE_PRIORITY_SHORT", env, now)["status"], "GUARD_STALE")
+        with patch.object(observation, "read_margin_bytes",
+                          return_value=json.dumps({**document, "checkedAt": now-135_000, "ordersAllowed": False}).encode()):
+            self.assertEqual(observation.observe_preorder_margin("IDLE_PRIORITY_SHORT", env, now,
+                             idle_flat_max_age_ms=330_000)["status"], "GUARD_RESTRICTS_ENTRY")
+
+    def test_idle_conditional_guard_is_informational_only_for_verified_no_candidate(self):
+        conditional = {"status": "GUARD_CONDITIONAL_FRESHNESS"}
+        self.assertFalse(observation.margin_alert({"status": "CURRENT", "preorderMargin": conditional,
+                                                  "idleEntryGuardDecision": "NOT_EXERCISED_NO_CANDIDATE"}))
+        self.assertTrue(observation.margin_alert({"status": "CURRENT", "preorderMargin": conditional,
+                                                 "idleEntryGuardDecision": "MARGIN_GUARD_REJECTED"}))
+        self.assertTrue(observation.margin_alert({"status": "TICK_STALE", "preorderMargin": conditional,
+                                                 "idleEntryGuardDecision": "NOT_EXERCISED_NO_CANDIDATE"}))
+        self.assertTrue(observation.margin_alert({"status": "CURRENT", "preorderMargin": {"status": "GUARD_STALE"},
+                                                 "idleEntryGuardDecision": "NOT_EXERCISED_NO_CANDIDATE"}))
+
 
 if __name__ == "__main__":
     unittest.main()
