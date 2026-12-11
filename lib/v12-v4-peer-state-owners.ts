@@ -1,3 +1,4 @@
+import {matchesFreshQ102Held,matchesQ102HeldHourWait,type V4FreshQ102HeldProof} from "./v12-v4-q102-held-peer-proof";
 import type {ForeignExposure} from "./v12-v4-production-lifecycle";
 export type V4PeerKind="V12"|"PENGU"|"Q102"|"V52"|"FET"|"HYPE_LONG"|"IDLE"|"RESIDUAL";
 import type {V4ServiceObservation} from "./v12-v4-peer-service-attestation";
@@ -37,7 +38,7 @@ function isKnownFlatPeerState(kind:V4PeerKind,r:Record<string,any>):boolean{
 }
 
 export function v4PeerOwners(sources:V4PeerSource[],expectedSha:string,now:number,
- lineageMode:V4PeerLineageMode="UNIFIED_RELEASE"):ForeignExposure[]{
+ lineageMode:V4PeerLineageMode="UNIFIED_RELEASE",q102HeldProof?:V4FreshQ102HeldProof,capturedAt?:number,waitOnly=false):ForeignExposure[]{
  const kinds:V4PeerKind[]=["V12","PENGU","Q102","V52","FET","HYPE_LONG","IDLE","RESIDUAL"];
  if(sources.length!==8||kinds.some(k=>sources.filter(s=>s.kind===k).length!==1))
   throw Error("ALL_EIGHT_PEER_SOURCES_REQUIRED");
@@ -109,6 +110,9 @@ export function v4PeerOwners(sources:V4PeerSource[],expectedSha:string,now:numbe
   if(!Number.isFinite(r.updatedAt)||age<0||
     (age>120000&&!(
       (liveObservation&&(age<=6*3600000||isKnownFlatPeerState(s.kind,r)))||
+      (lineageMode==="ATTEST_EACH_PEER"&&s.kind==="Q102"&&liveObservation&&age>6*3600000&&
+       capturedAt!==undefined&&(waitOnly?matchesQ102HeldHourWait(q102HeldProof,s,now,capturedAt):
+        matchesFreshQ102Held(q102HeldProof,s,now,capturedAt)))||
       retiredObservation||
       durableFlatResidual||
       disabledObservation

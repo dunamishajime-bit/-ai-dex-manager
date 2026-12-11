@@ -1,11 +1,12 @@
+import type {V4FreshQ102HeldProof} from "./v12-v4-q102-held-peer-proof";
 import {v4PeerOwners,type V4PeerSource,type V4PeerLineageMode} from "./v12-v4-peer-state-owners";
 import {addV4PeerPending} from "./v12-v4-peer-pending";
 import type {Event,State} from "./v12-v4-production-lifecycle";
 import type {PendingExposureRegistry} from "./disdex-pending-exposure-registry";
 export type V4SignedMark={capturedAt:number;equityUsd:number;positions:Array<{symbol:string;quantity:number;markPrice:number}>};
-export function buildV4AccountMark(x:{sources:V4PeerSource[];venue:V4SignedMark;registry:PendingExposureRegistry;state:State;expectedPeerSha:string;now:number;eventId:string;peerLineageMode?:V4PeerLineageMode}){
+export function buildV4AccountMark(x:{sources:V4PeerSource[];venue:V4SignedMark;registry:PendingExposureRegistry;state:State;expectedPeerSha:string;now:number;eventId:string;peerLineageMode?:V4PeerLineageMode;q102HeldProof?:V4FreshQ102HeldProof}){
  if(x.venue.capturedAt>x.now||x.now-x.venue.capturedAt>30000||!(x.venue.equityUsd>0))throw Error("SIGNED_ACCOUNT_MARK_STALE");
- const owned=v4PeerOwners(x.sources,x.expectedPeerSha,x.now,x.peerLineageMode);
+ const owned=v4PeerOwners(x.sources,x.expectedPeerSha,x.now,x.peerLineageMode,x.q102HeldProof,x.venue.capturedAt);
  const v4BySymbol=new Map<string,{side:string;qty:number}>();
  for(const leg of Object.values(x.state.legs).filter(l=>l.qty>0&&l.status!=="CLOSED"&&l.status!=="CANCELLED")){
   const symbol=leg.candidate.symbol,side=leg.candidate.effectiveSide;

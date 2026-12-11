@@ -3,6 +3,7 @@
  * entry/exit transport through the durable per-account lease. Never fabricates
  * missing signed positions or assumes an ACK means an executed fill.
  */
+import {collectNativeFreshQ102Held,q102HeldHourWaitUntil,V4Q102HourWait,mayV4WaitForQ102HourNoOrder,waitLocallyForNativeQ102HeldHour} from "./v12-v4-q102-held-peer-proof";
 import type {AsterV3Client,AsterBalanceRow,AsterPositionRiskRow,AsterOrderResponse} from "./aster-v3-client";
 import type {AccountLockHandle,FileAccountOrderLock} from "./disdex-account-order-lock";
 import {lstat,readFile} from "node:fs/promises";
@@ -198,6 +199,7 @@ export interface V4RunnerDependencies{
 class V4ConfirmedPeerSettlementPending extends Error {}
 export class V4RunnerEngine{
  readonly now:()=>number;
+ private q102HourlyWait?:{error:V4Q102HourWait;version:V4ExecutionVersion};
  constructor(readonly deps:V4RunnerDependencies){this.now=deps.now??Date.now;}
  private commitEvent(event:Parameters<typeof applyProductionEvent>[1]){
   const d=this.deps.store.read(),next=applyProductionEvent(d.state,event);
@@ -227,6 +229,7 @@ export class V4RunnerEngine{
    catch{return {...base,researchR21:observeR21(undefined,asof)};}
  }
  async prepareFlatMarketDecision():Promise<V4PreparedDecision|undefined>{
+  if(this.q102HourlyWait)return;
   const {document,version}=this.deps.store.readVersioned();
   if(!canProveFlatV4(document))return;
   return this.prepareMarketDecision(version);
@@ -278,6 +281,18 @@ export class V4RunnerEngine{
   }
  }
  async tick(prepared?:V4PreparedDecision):Promise<V4TickResult>{
+  const waiting=this.q102HourlyWait;
+  if(waiting){
+   const then=this.now(),store=this.deps.store;
+   if(waiting.error.retryAt(then)!==undefined&&sameVersion(waiting.version,store.readVersioned().version)&&
+      await waitLocallyForNativeQ102HeldHour(waiting.error.proof,then)&&sameVersion(waiting.version,store.readVersioned().version)){
+    const eventTs=this.now(),retryAfterMs=waiting.error.retryAt(eventTs);
+    if(retryAfterMs!==undefined)return{status:"blocked",reason:waiting.error.message,eventTs,candidateCount:0,orderEnabled:false,retryAfterMs};
+   }
+   // Any local attestation or clock transition requires a newly signed normal
+   // account cycle under the lease. Do not reuse this read-only wait receipt.
+   this.q102HourlyWait=undefined;
+  }
   prepared??=await this.prepareFlatMarketDecision();
   if(await this.verifyNoWorkWithoutLease(prepared))return idleResult(this.now());
   const result=await this.runWithAccountLease(prepared);
@@ -334,6 +349,14 @@ export class V4RunnerEngine{
      if(renewalError)throw Error("V4_ACCOUNT_LEASE_RENEWAL_FAILED");
      return result;
     }catch(error){
+     if(error instanceof V4Q102HourWait){
+      if(renewalError)throw Error("V4_ACCOUNT_LEASE_RENEWAL_FAILED");
+      await lease.document();
+      const eventTs=this.now(),retryAfterMs=error.retryAt(eventTs);
+      if(retryAfterMs===undefined)throw error;
+    this.q102HourlyWait={error,version:this.deps.store.readVersioned().version};
+      return {status:"blocked",reason:error.message,eventTs,candidateCount:0,orderEnabled:false,retryAfterMs};
+     }
      if(!(error instanceof V4ConfirmedPeerSettlementPending))throw error;
      if(renewalError)throw Error("V4_ACCOUNT_LEASE_RENEWAL_FAILED");
      return {status:"blocked",reason:"V4_Q102_CONFIRMED_STOP_WAITING_FOR_LEDGER",eventTs:this.now(),
@@ -526,7 +549,10 @@ export class V4RunnerEngine{
   const equityUsd=walletUsd+unrealizedUsd;
   if(!(equityUsd>0)||!Number.isFinite(Number(usdt?.availableBalance)))
    throw Error("V4_SIGNED_USDT_ACCOUNT_UNAVAILABLE");
-  const observedAt=this.now(),signedCapturedAt=Math.min(...captured);
+  const signedCapturedAt=Math.min(...captured);
+  const q102HeldProof=captured.length===3?await collectNativeFreshQ102Held({source:peers.find(p=>p.kind==="Q102"),
+   mode:d.peerLineageMode,positions,orders:openOrders,capturedAt:signedCapturedAt,clock:()=>this.now()}):undefined;
+  const observedAt=this.now();
   if(captured.length!==3||signedCapturedAt>observedAt||observedAt-signedCapturedAt>V4_SIGNED_ACCOUNT_MAX_AGE_MS)
    throw Error("V4_SIGNED_ACCOUNT_READ_WINDOW_STALE");
   const mark:V4SignedMark={capturedAt:signedCapturedAt,equityUsd,
@@ -534,12 +560,20 @@ export class V4RunnerEngine{
     quantity:Number(p.positionAmt),markPrice:Number(p.markPrice)}))};
   verifyV4NativeHypePeerStop(peers,openOrders);
   if(!sameVersion(baseline.version,d.store.readVersioned().version))throw Error("V4_SIGNED_ACCOUNT_STATE_CHANGED");
+  if(q102HeldProof?.kind==="Q102_HELD_HOUR_WAIT_ONLY"){
+   const doc=baseline.document;
+   const held=v4PeerOwners(peers,doc.releaseSha,observedAt,d.peerLineageMode,q102HeldProof,signedCapturedAt,true);
+   if(!mayV4WaitForQ102HourNoOrder({verifiedNoV4Work:canProveFlatV4(doc),owners:held,venueOpenOrderCount:openOrders.length,
+      venuePositionCount:positions.filter(p=>Number(p.positionAmt)!==0).length,registry,observedAt}))throw Error("STALE_PEER_OWNER_SNAPSHOT");
+   // No prior-hour mark/entry, and don't alter the proven peer protection.
+   throw new V4Q102HourWait(q102HeldHourWaitUntil(observedAt),q102HeldProof);
+  }
   const base=baseline.document;
   let accountMark:ReturnType<typeof buildV4AccountMark>;
   try{
    accountMark=buildV4AccountMark({sources:peers,venue:mark,
     registry,state:base.state,expectedPeerSha:base.releaseSha,now:observedAt,
-    eventId:"signed-account:"+observedAt,peerLineageMode:d.peerLineageMode});
+    eventId:"signed-account:"+observedAt,peerLineageMode:d.peerLineageMode,q102HeldProof});
   }catch(error){
    // Explain only a completely flat venue with a single stale Q102 owner.
    // Do not mask any unresolved order or V4-owned position or write a mark.
