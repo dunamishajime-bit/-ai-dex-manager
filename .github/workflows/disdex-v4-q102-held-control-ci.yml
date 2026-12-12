@@ -8,6 +8,7 @@ on:
       - codex/v4-gross-exec-readiness-control-20261212
       - codex/v4-c2ba-scoped-renewal-control-20261212
       - codex/v4-quote-recovery-control-20261213
+      - codex/v4-quote-renewal-control-20261213
 
 permissions:
   contents: read
