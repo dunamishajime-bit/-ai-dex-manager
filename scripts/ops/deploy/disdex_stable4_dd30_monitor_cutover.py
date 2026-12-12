@@ -1751,7 +1751,15 @@ def main() -> int:
                         "DD_RESTORE_DEPLOYMENT_LOCK_UNTRUSTED")
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 hold_snapshot()
-                if "ddWriterRepair" in plan:
+                if plan.get("ddWriterRepair", {}).get("schema") == "disdex-q102-dd-external-close-repair/v1":
+                    from disdex_q102_dd_close_repair import q102_dd_repair
+
+                    receipt = q102_dd_repair(
+                        plan["ddWriterRepair"], hold_snapshot, args.run_id, preview=args.preview_dd_writer_repair,
+                        reauthorize=lambda: validate_token(token, args.public_key, args.target_sha,
+                                                           args.execution_plan_sha256, args.approval_id),
+                    )
+                elif "ddWriterRepair" in plan:
                     from disdex_stable4_dd_writer_repair import repair_existing_writer
 
                     receipt = repair_existing_writer(plan["ddWriterRepair"], hold_snapshot, args.run_id,
