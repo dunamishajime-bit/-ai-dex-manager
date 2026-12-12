@@ -21,7 +21,9 @@ export function bindV4IsolatedMonitor(input:{
     || (current === "4c0da1a0705660d43028fbeb7575b1e9564dae6f"
     && next === "feb2a1de035ec3f504049398876c28ccef6136f4")
     || (current === "c46ce929d783651357a63d60422bde49a42926a9"
-    && next === "c2ba5e184b37fb191dda508ca64a27b815f8dd49");
+    && next === "c2ba5e184b37fb191dda508ca64a27b815f8dd49")
+    || (current === "c2ba5e184b37fb191dda508ca64a27b815f8dd49"
+    && next === "802717a8986f9207257d8b724539c55c07e499e9");
   const stopped = approvedStoppedPair && active.length === 1
     && oldPid === "0" && input.oldState === "failed" && input.oldResult === "exit-code" && input.oldExitStatus === "2";
   if (!active.includes(unit) || !pidPattern.test(pid) || !(running || stopped)) fail("ISOLATED_PROCESS_SET");
