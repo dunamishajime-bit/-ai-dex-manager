@@ -38,6 +38,9 @@ permissions:
   contents: read
   actions: read
 
+env:
+  V4_ISOLATED_ISSUER_SHA: 6d0e3aa184000ace30dc30c82576aed94ca0c7d8
+
 concurrency:
   group: ${{ github.event_name == 'pull_request' && format('disdex-v4-scoped-cert-ci-{0}', github.event.pull_request.number) || 'disdex-unified-production' }}
   cancel-in-progress: false
@@ -59,6 +62,19 @@ jobs:
           python3 -B scripts/ops/deploy/test_disdex_v4_isolated_certification_session.py
           python3 -B -m unittest discover -s tests -p test_disdex_deployment_lock_wait.py -v
           python3 -B -m unittest discover -s tests -p test_disdex_v4_isolated_renewal_transport.py -v
+      - name: Checkout the isolated issuer used by Root
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.V4_ISOLATED_ISSUER_SHA }}
+          path: trusted-v4-issuer
+          persist-credentials: false
+      - name: Verify the isolated issuer process and freshness gates
+        working-directory: trusted-v4-issuer
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$V4_ISOLATED_ISSUER_SHA"
+          npm ci --ignore-scripts --no-audit --no-fund
+          node --import tsx --test tests/v12-v4-isolated-time37-staging.test.ts
   issue:
     if: >-
       github.event_name == 'workflow_dispatch' &&
@@ -94,7 +110,7 @@ jobs:
         if: inputs.mode == 'isolated-prepare'
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: f14ef52b7f08bb09da58101088be5cd7e6a53101
+          ref: ${{ env.V4_ISOLATED_ISSUER_SHA }}
           path: trusted-v4-issuer
           persist-credentials: false
       - name: Claim and verify the certificate-only transaction
