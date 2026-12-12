@@ -11,7 +11,7 @@ import sys
 import time
 
 from disdex_aster_capacity_config_packet import immutable_bytes, sync_directory
-from disdex_aster_capacity_native_transition import V4_DD_REJECTION_REPAIR, V4_GUARD_RECOVERY, v4_public_paths
+from disdex_aster_capacity_native_transition import V4_DD_REJECTION_REPAIR, V4_Q102_HELD_FRESHNESS, v4_public_paths
 from disdex_aster_capacity_recovery_files import read_known_file, restore_one
 from disdex_h48_stop8_permit_renewal import PENDING, RenewalUnsettled, renewal_lease
 from disdex_owner_approval import acquire_deployment_lock
@@ -23,12 +23,12 @@ from disdex_v4_budget_repair_live import (
 
 
 TRANSITION = V4Transition(
-    V4_GUARD_RECOVERY, V4_DD_REJECTION_REPAIR,
-    "945641cccc9e192f0354327596312e03db661eb56281b2910d2c258ddc9680ee",
-    "9341e0c32ce1ecdf77b185d2e9d3223e3cc3a1f6a2d77957172e12b32e7246dd",
-    "f4e74869a9a366ed5c61fb3db63fe0ed4e089ad23ea2262016a6a01595e743ac",
-    "b23e531c14ad5f69bf61408aae5b4d831a20b42b",
-    active_predecessor=True,
+    predecessor=V4_DD_REJECTION_REPAIR,
+    source=V4_Q102_HELD_FRESHNESS,
+    bundle="0b46b58bd1b424efd961d0843662f2c2f20e3ca44ce689af373e3b62edcfe757",
+    child_plan="e87cc44a78300ae52614e44a651f5ff53e6870fc8044e3e45d9b47d340b3bde1",
+    issuance="c728aa8af3a29bc9f545b3c6aa2cbd2d22671986ba04951295a0fb143f46debc",
+    issuance_control="4af82721e8c168c0cf77093d940221376716d90f",
 )
 SOURCE = TRANSITION.source
 BUNDLE = TRANSITION.bundle

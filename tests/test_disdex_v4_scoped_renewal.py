@@ -19,6 +19,16 @@ class V4ScopedRenewalTests(unittest.TestCase):
         self.marker = {"issuedAt": self.now - 30_000, "expiresAt": self.expiry,
                        "active": True, "runners": [{"runner": "V12_V4"}, {"runner": "V52"}]}
 
+    def test_recovered_v4_renewal_is_bound_to_its_committed_artifacts(self):
+        source = "c2ba5e184b37fb191dda508ca64a27b815f8dd49"
+        self.assertEqual(renewal.SOURCE, source)
+        self.assertEqual(renewal.TRANSITION.predecessor, "c46ce929d783651357a63d60422bde49a42926a9")
+        self.assertEqual(renewal.CHILD_PLAN, "e87cc44a78300ae52614e44a651f5ff53e6870fc8044e3e45d9b47d340b3bde1")
+        self.assertEqual(renewal.BUNDLE, "0b46b58bd1b424efd961d0843662f2c2f20e3ca44ce689af373e3b62edcfe757")
+        self.assertEqual(renewal.PERMIT.name, f"{source}.order-enable.json")
+        self.assertEqual(renewal.LEASE.name, f"{source}.json")
+        self.assertEqual(renewal.REFRESH, f"disdex-v4-dynamic-evidence-refresh@{source}")
+
     def test_permit_and_marker_preserve_scope_and_consume_new_nonce(self):
         before = copy.deepcopy((self.permit, self.marker))
         permit, marker = renewal.renew_order_documents(*before, self.now, self.now + 100_000_000, self.nonce)

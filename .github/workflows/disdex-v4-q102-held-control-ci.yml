@@ -6,6 +6,7 @@ on:
       - codex/v4-held-q102-recovery-control-20261212
       - codex/v4-held-hype-final-readback-control-20261212
       - codex/v4-gross-exec-readiness-control-20261212
+      - codex/v4-c2ba-scoped-renewal-control-20261212
 
 permissions:
   contents: read
