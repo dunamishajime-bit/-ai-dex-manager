@@ -91,6 +91,7 @@ class Q102DdCloseRepair(unittest.TestCase):
             unit[0] = successor
 
         lease = Mock()
+        lease.assert_held = Mock()
         lease.__enter__ = Mock(return_value=lease)
         lease.__exit__ = Mock(return_value=False)
         mocks = {
