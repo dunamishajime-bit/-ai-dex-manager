@@ -80,6 +80,11 @@ jobs:
           [[ "$MODE" == preflight || "$MODE" == repair || "$MODE" == execute || "$MODE" == prepare-accounting || "$MODE" == restore-accounting || "$MODE" == stage-release || "$MODE" == preview-dd-writer-repair ]]
           git fetch --no-tags origin "$TARGET_SHA" --depth=1
           git cat-file -e "$TARGET_SHA^{commit}"
+          trusted_ci='.github/workflows/disdex-owner-goal-candidate-ci.yml'
+          if [[ "$(git rev-parse "$TARGET_SHA:$trusted_ci")" != "$(git rev-parse "$GITHUB_SHA:$trusted_ci")" ]]; then
+            echo '::error::GOAL_CI_WORKFLOW_MODIFIED'
+            exit 1
+          fi
           mkdir -p "$RUNNER_TEMP/stable4-dd30-candidate"
           git show "$TARGET_SHA:docs/production/STABLE4_DD30_MONITOR_ONLY_ROOT_PLAN_20261123.json" > "$RUNNER_TEMP/stable4-dd30-candidate/root-plan.json"
           git show "$TARGET_SHA:docs/implementation/goal-campaigns/$GOAL_ID.json" > "$RUNNER_TEMP/stable4-dd30-candidate/goal.json"
@@ -225,7 +230,13 @@ jobs:
           fi
           if [[ "${{ inputs.mode }}" == restore-accounting || "${{ inputs.mode }}" == preview-dd-writer-repair ]]; then
             scp -q -i "$RUNNER_TEMP/stable4-dd30-ssh/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/stable4-dd30-ssh/known_hosts" -P "$port" \
-              "$GITHUB_WORKSPACE/scripts/ops/deploy/disdex_stable4_dd_writer_repair.py" "root@$HOST:$remote/"
+              "$GITHUB_WORKSPACE/scripts/ops/deploy/disdex_stable4_dd_writer_repair.py" \
+              "$GITHUB_WORKSPACE/scripts/ops/deploy/disdex_q102_dd_close_repair.py" \
+              "$GITHUB_WORKSPACE/scripts/ops/deploy/disdex_stable4_pinned_boot_restore.py" \
+              "$GITHUB_WORKSPACE/scripts/ops/deploy/disdex_runner_scoped_order_enable.py" \
+              "$GITHUB_WORKSPACE/scripts/ops/deploy/disdex_aster_capacity_account_lease.py" \
+              "$GITHUB_WORKSPACE/scripts/ops/deploy/disdex_aster_capacity_config_packet.py" \
+              "$GITHUB_WORKSPACE/scripts/ops/deploy/disdex_aster_capacity_recovery_files.py" "root@$HOST:$remote/"
           fi
           if [[ "${{ inputs.mode }}" == execute || "${{ inputs.mode }}" == stage-release ]]; then
             scp -q -i "$RUNNER_TEMP/stable4-dd30-ssh/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/stable4-dd30-ssh/known_hosts" -P "$port" "$RUNNER_TEMP/stable4-dd30-candidate.tar.gz" "$RUNNER_TEMP/stable4-dd30-manifest.json" "root@$HOST:$remote/"
@@ -249,15 +260,24 @@ jobs:
           [[ -n "$BRIDGE" && -n "$PUBLIC_KEY" ]]
           umask 077
           python3 - <<'PY'
-          import json, os, pathlib, urllib.request
+          import json, os, pathlib, re, urllib.error, urllib.request
           url = 'https://professional-dismanager.net/api/system/deploy-approval'
           def call(body):
               # Non-secret stage marker distinguishes slow goal reads from an
               # ambiguous claim response. Do not automatically replay claims.
               print('OWNER_GOAL_BRIDGE_STAGE='+body['action'], flush=True)
               req = urllib.request.Request(url, data=json.dumps(body).encode(), method='POST', headers={'Authorization':'Bearer '+os.environ['BRIDGE'], 'Content-Type':'application/json'})
-              with urllib.request.urlopen(req, timeout=45) as response:
-                  result = json.load(response)
+              try:
+                  with urllib.request.urlopen(req, timeout=45) as response:
+                      result = json.load(response)
+              except urllib.error.HTTPError as error:
+                  try:
+                      reason = json.loads(error.read(4096)).get('error', '')
+                  except (ValueError, AttributeError):
+                      reason = ''
+                  if not isinstance(reason, str) or not re.fullmatch(r'GOAL_[A-Z0-9_]{1,100}', reason):
+                      reason = 'GOAL_BRIDGE_CALL_FAILED'
+                  raise SystemExit(f'OWNER_GOAL_BRIDGE_REJECTED:{error.code}:{reason}') from None
               if result.get('ok') is not True: raise RuntimeError('GOAL_BRIDGE_CALL_FAILED')
               return result
           status = call({'action':'get_goal_status','goal_id':os.environ['GOAL_ID']})

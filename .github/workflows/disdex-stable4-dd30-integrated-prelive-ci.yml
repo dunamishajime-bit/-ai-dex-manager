@@ -22,6 +22,15 @@ permissions:
   contents: read
 
 jobs:
+  q102-dd-close-control:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Exercise preflight, scoped accounting and rollback without venue access
+        run: python3 -B -m unittest discover -s tests -p 'test_disdex_q102_dd_close_repair.py' -v
   integrated-offline:
     runs-on: ubuntu-24.04
     timeout-minutes: 24
