@@ -38,6 +38,27 @@ class H48PermitRenewalTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             renewal.validate_extension(self.before, self.after, 9000)
 
+    def test_explicit_recertification_preserves_the_expired_permit_identity(self):
+        before = {**self.before, "approvedSha": renewal.GUARD_HYPE}
+        current = {**before, "issuedAt": 10_000, "expiresAt": 50_000_000}
+        renewal.validate_extension(before, current, 10_001, recertify=True)
+        with self.assertRaises(ValueError):
+            renewal.validate_extension(before, current, 10_001)
+        for edited in ({"certificateSha256": "c" * 64}, {"ordersEnabled": False}, {"approvedSha": "d" * 40},
+                       {"expiresAt": 100_000}, {"issuedAt": 10_002}):
+            with self.subTest(edited=edited), self.assertRaises(ValueError):
+                renewal.validate_extension(before, {**current, **edited}, 10_001, recertify=True)
+        with self.assertRaises(ValueError):
+            renewal.validate_extension({**before, "expiresAt": 11_000}, current, 10_001, recertify=True)
+
+    def test_recertification_requires_every_other_runner_permit_to_be_current(self):
+        states = {"HYPE_TREND_LONG": {"OrderPermitCurrent": False}, "V12_V4": {"OrderPermitCurrent": True}}
+        with patch.object(renewal.boot, "inspect_units", return_value=states):
+            self.assertEqual(renewal.verify_precommit_units({}, recertify=True), states)
+            states["V12_V4"]["OrderPermitCurrent"] = False
+            with self.assertRaisesRegex(ValueError, "H48_RECERTIFY_PEER_AUTHORITY_NOT_CURRENT"):
+                renewal.verify_precommit_units({}, recertify=True)
+
     def test_boot_rebind_changes_only_the_exact_permit_artifact(self):
         path = "/root/hype.order-enable.json"
         prior_digest = hashlib.sha256(b"old").hexdigest()
