@@ -20,6 +20,7 @@ from disdex_v4_scoped_certification_action import (
 from disdex_h48_stop8_preactivation import (
     V4_DD_REJECTION_REPAIR, V4_DD_REJECTION_REPAIR_CI, V4_FILES,
     V4_Q102_HELD_FRESHNESS, V4_Q102_HELD_FRESHNESS_CI,
+    V4_Q102_QUOTE_WAIT, V4_Q102_QUOTE_WAIT_CI,
 )
 
 SCOPE = "HYPE_TREND_LONG"
@@ -137,6 +138,8 @@ def read_companion_v4_proof(token, ci_run, hype_runtime=PERMIT_RUNTIME_SHA, *, r
         source = V4_DD_REJECTION_REPAIR
     if renewing and hype_runtime == GUARD_RUNTIME_SHA and run == V4_Q102_HELD_FRESHNESS_CI:
         source = V4_Q102_HELD_FRESHNESS
+    if renewing and hype_runtime == GUARD_RUNTIME_SHA and run == V4_Q102_QUOTE_WAIT_CI:
+        source = V4_Q102_QUOTE_WAIT
     verify_runtime_ci(token, run, source)
     return {"sourceSha": source,
             "files": {path: verified_source_digest(token, source, path) for path in V4_FILES}}
