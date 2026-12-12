@@ -1,5 +1,6 @@
 """Protected reconciliation of the one signed FET close against Q102 and shared DD."""
 
+from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
@@ -7,7 +8,8 @@ import re
 import subprocess
 import time
 
-from disdex_aster_capacity_account_lease import account_lease
+from disdex_aster_capacity_account_lease import account_lease, SHARED_LOCK
+from disdex_aster_capacity_config_packet import sync_directory
 from disdex_aster_capacity_recovery_files import read_known_file, restore_one
 from disdex_stable4_dd_writer_repair import (
     ACCOUNTING_SOURCE, BASELINE, BASELINE_HASH, PROOF, RECOVERY, digest, read_current_writer_unit,
@@ -30,6 +32,9 @@ HOLD_HASH = "928a1c83b08c6445211639631ed69ccf7ea935741cb21786c41fc63e294322cf"
 MANIFEST_HASH = "dc6593f4915611bd2db3d635715dea8eacac0ff8a1f2b73095b48bbd03ba66a4"
 FILL_HASH = "21f972e00bc9724d46b519f4b7688a722afa5eca6732a8950d5570f2c307aa60"
 FILL_AT = 1796956873950
+COMMITTED_RUN = "48911238861"
+COMMITTED_PROOF = "700a44bdba7f0a9cc5d058377e4a22435ebaa231589ca00f5c1ce3869387224c"
+EXPIRED_LEASE = "a7f140c98f239fc0bba4703c461777ce5738c0310a967c66cca00448b3aa6b91"
 PENDING = Path("/var/lib/disdex/shared/pending-exposure.json")
 WITNESS = "scripts/disdex-quality102-external-close-witness.ts"
 WRITER = "scripts/disdex-stable4-live-dd-writer.ts"
@@ -42,6 +47,29 @@ PLAN = {
     "holdSha256": HOLD_HASH, "bootPlanSha256": BOOT_HASH,
     "changesOrderAuthority": False, "resetsAccounting": False, "restartExistingQ102": True,
 }
+ORPHAN_PLAN = {
+    "schema": "disdex-q102-dd-expired-repair-lease/v1", "repairRunId": COMMITTED_RUN,
+    "lockSha256": EXPIRED_LEASE, "holdSha256": HOLD_HASH,
+    "ordersEnabled": False, "changesOrderAuthority": False,
+}
+
+
+class Q102DdRollbackUnsettled(RuntimeError):
+    """Keep the lease if any part of an attempted rollback cannot be verified."""
+
+
+@contextmanager
+def repair_account_lease(run_id):
+    with account_lease(V4_SOURCE, run_id) as lease:
+        try:
+            yield lease
+        except Q102DdRollbackUnsettled:
+            raise
+        except BaseException:
+            lease.release()
+            raise
+        else:
+            lease.release()
 
 
 def exact_json(value):
@@ -170,7 +198,7 @@ def q102_dd_repair(repair, hold_snapshot, run_id, *, preview, reauthorize):
         f"DISDEX_RUNTIME_COMMIT_SHA={ACCOUNTING_SOURCE}".encode(), f"DISDEX_RUNTIME_COMMIT_SHA={WRITER_SOURCE}".encode()
     )
     require(known_writer.count(WRITER.encode()) == 1 and writer_next != known_writer, "Q102_DD_WRITER_UNIT_CONTRACT")
-    with account_lease(V4_SOURCE, run_id) as lease:
+    with repair_account_lease(run_id) as lease:
         state_next, proof_next = prepare()
         previous_dd = json.loads((DD_STATE / "dd-ledger.json").read_bytes())
         require(run("/usr/bin/systemctl", "is-active", DD_UNIT).strip() == "active"
@@ -224,21 +252,24 @@ def q102_dd_repair(repair, hold_snapshot, run_id, *, preview, reauthorize):
         except BaseException:
             # Exact file rollback is safe with Q102 still stopped, even if the
             # executor lost its shared account lease during the writer audit.
-            inspect_unchanged(hold_snapshot)
-            run("/usr/bin/systemctl", "stop", DD_UNIT)
-            current_unit = read_current_writer_unit()
-            require(current_unit in (writer_before, writer_next), "Q102_DD_ROLLBACK_UNIT_CONFLICT")
-            if current_unit == writer_next:
-                replace_writer_unit(writer_next, writer_before)
-            for path, prior, successor, meta, owner in (
-                (Q102_STATE, state_before, state_next, state_meta, 1000), (PROOF, proof_before, proof_next, proof_meta, 0),
-            ):
-                _, raw = read_known_file(path, owner)
-                require(raw in (prior, successor), "Q102_DD_ROLLBACK_FILE_CONFLICT")
-                if raw == successor:
-                    restore_one(path, prior, meta)
-            run("/usr/bin/systemctl", "daemon-reload")
-            run("/usr/bin/systemctl", "start", DD_UNIT)
+            try:
+                inspect_unchanged(hold_snapshot)
+                run("/usr/bin/systemctl", "stop", DD_UNIT)
+                current_unit = read_current_writer_unit()
+                require(current_unit in (writer_before, writer_next), "Q102_DD_ROLLBACK_UNIT_CONFLICT")
+                if current_unit == writer_next:
+                    replace_writer_unit(writer_next, writer_before)
+                for path, prior, successor, meta, owner in (
+                    (Q102_STATE, state_before, state_next, state_meta, 1000), (PROOF, proof_before, proof_next, proof_meta, 0),
+                ):
+                    _, raw = read_known_file(path, owner)
+                    require(raw in (prior, successor), "Q102_DD_ROLLBACK_FILE_CONFLICT")
+                    if raw == successor:
+                        restore_one(path, prior, meta)
+                run("/usr/bin/systemctl", "daemon-reload")
+                run("/usr/bin/systemctl", "start", DD_UNIT)
+            except BaseException as error:
+                raise Q102DdRollbackUnsettled("Q102_DD_ROLLBACK_UNSETTLED") from error
             raise
     # The existing service preflight acquires the account lock itself. Start it
     # only after the no-order transaction and the three signed DD marks commit.
@@ -250,3 +281,63 @@ def q102_dd_repair(repair, hold_snapshot, run_id, *, preview, reauthorize):
     return {"status": "Q102_DD_EXTERNAL_CLOSE_REPAIRED", "sourceSha": WRITER_SOURCE,
             "q102SourceSha": Q102_SOURCE, "holdSha256": HOLD_HASH, "pid": pid,
             "q102StartRequested": True, "restarts": restarts, "marks": marks, "proofSha256": digest(proof_next), **counters}
+
+
+def validate_expired_repair_lease(value, now):
+    require(isinstance(value, dict) and value.get("schema") == "disdex-account-lock/v1"
+            and value.get("accountScope") == "ASTER_FUTURES"
+            and value.get("ownerId") == "STABLE4_ASTER_CAPACITY:" + COMMITTED_RUN
+            and value.get("reservations") == [] and type(value.get("expiresAt")) is int
+            and 0 < value["expiresAt"] < now, "Q102_DD_ORPHAN_LEASE_INELIGIBLE")
+
+
+def require_repair_process_absent():
+    for path in Path("/proc").glob("[0-9]*/cmdline"):
+        try:
+            args = path.read_bytes().split(b"\0")
+        except (FileNotFoundError, ProcessLookupError):
+            continue
+        require(not (COMMITTED_RUN.encode() in args and any(b"STABLE4_ASTER_CAPACITY:" in arg for arg in args)),
+                "Q102_DD_ORPHAN_COORDINATOR_RUNNING")
+
+
+def archive_expired_repair_lease(plan, hold_snapshot, run_id, *, preview, reauthorize):
+    require(plan == ORPHAN_PLAN and re.fullmatch(r"[0-9]{1,20}", run_id), "Q102_DD_EXACT_ORPHAN_PLAN_REQUIRED")
+    archive = RECOVERY / COMMITTED_RUN
+    gate.trusted_dir(archive, 0o700)
+    hold = hold_snapshot()[0]
+    require(digest(hold) == HOLD_HASH, "Q102_DD_ORPHAN_HOLD_CHANGED")
+    metadata, original = read_known_file(SHARED_LOCK, 1000)
+    require(metadata == {"uid": 1000, "gid": 1000, "mode": 0o600, "sha256": EXPIRED_LEASE},
+            "Q102_DD_ORPHAN_LOCK_CHANGED")
+    validate_expired_repair_lease(json.loads(original), gate._now_ms())
+    require_repair_process_absent()
+    proof = root_bytes(PROOF, 0o444)
+    require(digest(proof) == COMMITTED_PROOF and root_bytes(archive / "proof.next.json", 0o400) == proof
+            and digest(root_bytes(BASELINE, 0o440, gid=1000)) == BASELINE_HASH, "Q102_DD_ORPHAN_COMMIT_EVIDENCE_CHANGED")
+    gate._validate_live_dd_observer(Q102_SOURCE, "Q102")
+    _, pending_bytes = read_known_file(PENDING, 1000)
+    pending = json.loads(pending_bytes)
+    require(pending.get("schema") == "disdex-pending-exposure/v1" and pending.get("accountScope") == "ASTER_FUTURES"
+            and isinstance(pending.get("entries"), list) and all(row.get("status") == "RELEASED" for row in pending["entries"]),
+            "Q102_DD_ORPHAN_PENDING_EXPOSURE")
+    marks = [gate._safe_flat_get(BASE / WRITER_SOURCE) for _ in range(3)]
+    require(len({mark["observedAt"] for mark in marks}) == 3
+            and read_known_file(PENDING, 1000)[1] == pending_bytes
+            and hold_snapshot()[0] == hold and root_bytes(PROOF, 0o444) == proof
+            and read_known_file(SHARED_LOCK, 1000) == (metadata, original),
+            "Q102_DD_ORPHAN_RECONCILIATION_CHANGED")
+    require_repair_process_absent()
+    if not preview:
+        reauthorize()
+        destination = archive / f"expired-account-lease-{run_id}.json"
+        require(not destination.exists() and not destination.is_symlink()
+                and read_known_file(SHARED_LOCK, 1000) == (metadata, original), "Q102_DD_ORPHAN_ARCHIVE_CONFLICT")
+        os.rename(SHARED_LOCK, destination)
+        os.chown(destination, 0, 0)
+        sync_directory(archive)
+        sync_directory(SHARED_LOCK.parent)
+        require(root_bytes(destination, 0o600) == original, "Q102_DD_ORPHAN_ARCHIVE_READBACK")
+    return {"status": "Q102_DD_EXPIRED_LEASE_PREFLIGHT_PASS" if preview else "Q102_DD_EXPIRED_LEASE_ARCHIVED",
+            "repairRunId": COMMITTED_RUN, "signedReads": len(marks), "holdSha256": HOLD_HASH,
+            "ordersEnabled": False, "ordersSent": 0, "cancelsSent": 0, "positionChangesSent": 0}
