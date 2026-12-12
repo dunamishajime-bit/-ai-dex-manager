@@ -9,7 +9,7 @@ on:
       runtime:
         description: Reviewed V4 runtime transition
         type: choice
-        options: [guard-repair, dd-unsent]
+        options: [guard-repair, dd-unsent, q102-held-recovery]
         default: guard-repair
       candidate_sha:
         description: Exact Candidate-CI commit with the immutable V4 recovery plan
@@ -38,6 +38,9 @@ env:
   V4_CONTROL_SHA: 27fbfaa7b029b2891cf76e584d15c4cecbf86c7f
   V4_DD_CONTROL_SHA: 9171f43089d9fee52d68a8e2ac1d22cd783c1236
   V4_DD_RUNTIME_SHA: c46ce929d783651357a63d60422bde49a42926a9
+  V4_Q102_CONTROL_SHA: 2e202d1bc4cb1b6fda2fbe7682c3728018ee6daf
+  V4_Q102_RUNTIME_SHA: c2ba5e184b37fb191dda508ca64a27b815f8dd49
+  V4_Q102_RUNTIME_CI: "48678222603"
 
 jobs:
   contract:
@@ -74,6 +77,44 @@ jobs:
             tests/v12-v4-lock-minimal-critical-section.test.ts \
             tests/v12-v4-resident-stop-owners.test.ts \
             tests/v12-v4-flat-lineage-migration.test.ts
+  q102-candidate-contract:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.V4_Q102_CONTROL_SHA }}
+          path: checked-control
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.V4_Q102_RUNTIME_SHA }}
+          path: checked-runtime
+          persist-credentials: false
+      - name: Verify the exact controller and its rejection paths (offline)
+        working-directory: checked-control
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$V4_Q102_CONTROL_SHA"
+          python3 -B -m unittest discover -s tests -p 'test_disdex_v4_q102_settlement_control.py'
+          python3 -B -m unittest discover -s tests -p 'test_disdex_v4_budget_repair_live.py'
+          python3 -B -m unittest discover -s tests -p 'test_disdex_v4_scoped_renewal.py'
+          python3 -B -m unittest discover -s scripts/ops/deploy -p 'test_disdex_aster_capacity_*.py'
+      - name: Verify the exact runtime and its peer protection contracts (offline)
+        working-directory: checked-runtime
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$V4_Q102_RUNTIME_SHA"
+          npm ci --ignore-scripts --no-audit --no-fund
+          node --import tsx --test \
+            tests/v12-v4-q102-held-peer-proof.test.mjs \
+            tests/v12-v4-runner-engine.test.ts \
+            tests/v12-v4-q102-settlement-wait.test.ts \
+            tests/hype-h48-native-stop8-coordinator.test.ts \
+            tests/stable4-hype-priority-exit-contract.test.ts \
+            tests/v12-v4-lock-minimal-critical-section.test.ts \
+            tests/v12-v4-resident-stop-owners.test.ts \
+            tests/v12-v4-flat-lineage-migration.test.ts
   cutover:
     if: >-
       github.event_name == 'workflow_dispatch' &&
@@ -87,7 +128,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ inputs.runtime == 'dd-unsent' && env.V4_DD_CONTROL_SHA || env.V4_CONTROL_SHA }}
+          ref: ${{ inputs.runtime == 'q102-held-recovery' && env.V4_Q102_CONTROL_SHA || inputs.runtime == 'dd-unsent' && env.V4_DD_CONTROL_SHA || env.V4_CONTROL_SHA }}
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -98,7 +139,7 @@ jobs:
         env:
           V4_REPAIR_CANDIDATE: ${{ inputs.candidate_sha }}
           V4_REPAIR_CI: ${{ inputs.ci_run_id }}
-          V4_REPAIR_RUNTIME_CI: ${{ inputs.runtime == 'dd-unsent' && '48438966207' || '48302880204' }}
+          V4_REPAIR_RUNTIME_CI: ${{ inputs.runtime == 'q102-held-recovery' && env.V4_Q102_RUNTIME_CI || inputs.runtime == 'dd-unsent' && '48438966207' || '48302880204' }}
           V4_REPAIR_PROOF: ${{ inputs.proof_id }}
           V4_REPAIR_MODE: ${{ inputs.mode }}
           GITHUB_TOKEN: ${{ github.token }}
