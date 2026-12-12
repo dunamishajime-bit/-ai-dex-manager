@@ -78,6 +78,41 @@ class ExactV4PeerSettlementControl(unittest.TestCase):
         self.assertIn(target.source, mod.refresh.CAPACITY_V4_RELEASES)
         self.assertEqual(mod.v4_public_paths(target.source)["time37"].name, target.source + ".json")
 
+    def test_gross_readback_waits_until_the_same_pid_executes_v4(self):
+        unit, release = self.target.unit, self.target.release
+        state = {"ActiveState": "active", "SubState": "running", "MainPID": "456",
+                 "NRestarts": "0", "WorkingDirectory": str(release)}
+        shell = b"/bin/sh\0-ec\0export DISDEX_TOTAL_GROSS=4.25; exec node scripts/v12-v4-production-runner.ts\0"
+        node = b"/usr/bin/node\0node_modules/.bin/tsx\0scripts/v12-v4-production-runner.ts\0--daemon\0"
+        with (
+            patch.object(mod.boot, "run_state", return_value=state),
+            patch.object(mod.Path, "read_bytes", side_effect=[shell, node]),
+            patch.object(mod.Path, "resolve", return_value=release),
+            patch.object(mod.time, "sleep") as wait,
+            patch.object(mod, "verify_running_gross_env") as verify,
+        ):
+            mod.verify_started_v4_environment(unit, release, state)
+            wait.assert_called_once()
+            verify.assert_called_once_with(unit, mod.SCOPE)
+
+    def test_gross_readback_rejects_a_genuine_runtime_mismatch_without_retry(self):
+        unit, release = self.target.unit, self.target.release
+        state = {"ActiveState": "active", "SubState": "running", "MainPID": "456",
+                 "NRestarts": "0", "WorkingDirectory": str(release)}
+        node = b"/usr/bin/node\0node_modules/.bin/tsx\0scripts/v12-v4-production-runner.ts\0--daemon\0"
+        with (
+            patch.object(mod.boot, "run_state", return_value=state),
+            patch.object(mod.Path, "read_bytes", return_value=node),
+            patch.object(mod.Path, "resolve", return_value=release),
+            patch.object(mod.time, "sleep") as wait,
+            patch.object(mod, "verify_running_gross_env",
+                         side_effect=RuntimeError("DD30_EFFECTIVE_GROSS_MISMATCH")) as verify,
+        ):
+            with self.assertRaisesRegex(RuntimeError, "DD30_EFFECTIVE_GROSS_MISMATCH"):
+                mod.verify_started_v4_environment(unit, release, state)
+            verify.assert_called_once_with(unit, mod.SCOPE)
+            wait.assert_not_called()
+
     def test_recovery_preserves_fail_closed_hype_and_rejects_another_invalid_permit(self):
         target = mod.transition_from_plan({**self.plan, "sourceSha": mod.V4_Q102_HELD_FRESHNESS}, active=True)
         rows = {"runners": [{"scope": "HYPE_TREND_LONG", "sha": mod.HYPE_GUARD_SAFETY_SOURCE}]}

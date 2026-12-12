@@ -314,6 +314,25 @@ def active(state):
     return state["ActiveState"] == "active" and state["SubState"] == "running" and int(state["MainPID"]) > 0
 
 
+def verify_started_v4_environment(unit, release, state):
+    identity = stable_identity(state)
+    process = Path("/proc") / state["MainPID"]
+    runner_script = "scripts/v12-v4-production-runner.ts"
+    relative_script = os.fsencode(runner_script)
+    absolute_script = os.fsencode(release / runner_script)
+    for _ in range(40):
+        gate.require(stable_identity(boot.run_state(unit)) == identity, "V4_REPAIR_TARGET_CHANGED_DURING_START")
+        args = (process / "cmdline").read_bytes().split(b"\0")
+        # systemd can report the launcher PID before its shell exports are carried into Node by exec.
+        if args[0].rsplit(b"/", 1)[-1] == b"node" and (relative_script in args or absolute_script in args):
+            gate.require((process / "cwd").resolve() == release, "V4_REPAIR_TARGET_RUNTIME_DIRECTORY_CHANGED")
+            verify_running_gross_env(unit, SCOPE)
+            gate.require(stable_identity(boot.run_state(unit)) == identity, "V4_REPAIR_TARGET_CHANGED_DURING_START")
+            return
+        time.sleep(0.25)
+    raise ValueError("V4_REPAIR_TARGET_EXEC_NOT_READY")
+
+
 def quiescent(unit):
     state = boot.run_state(unit)
     return state["ActiveState"] in ("inactive", "failed") and state["MainPID"] == "0"
@@ -551,7 +570,7 @@ class Repair:
         self.runtime = boot.run_state(self.transition.unit)
         gate.require(active(self.runtime) and self.runtime["WorkingDirectory"] == str(self.transition.release),
                      "V4_REPAIR_TARGET_NOT_RUNNING")
-        verify_running_gross_env(self.transition.unit, SCOPE)
+        verify_started_v4_environment(self.transition.unit, self.transition.release, self.runtime)
         pid = int(self.runtime["MainPID"])
         if uses_canonical_v4_margin_guard(self.transition.source):
             fields = Path(f"/proc/{pid}/environ").read_bytes().split(b"\0")
