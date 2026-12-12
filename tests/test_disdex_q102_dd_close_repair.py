@@ -133,7 +133,34 @@ class Q102DdCloseRepair(unittest.TestCase):
             self.assertEqual(unit[0], b"previous writer")
             self.assertFalse(any("q102.service" in command for command in commands))
             lease.assert_held.assert_called()
+            lease.release.assert_called_once()
             self.assertTrue((Path(folder) / "123" / "q102.before.json").is_file())
+
+    def test_account_lease_releases_after_success_or_safe_abort_only(self):
+        for outcome in ("success", "safe-abort", "uncertain"):
+            with self.subTest(outcome=outcome):
+                lease = Mock()
+                lease.__enter__ = Mock(return_value=lease)
+                lease.__exit__ = Mock(return_value=False)
+                with patch.object(repair, "account_lease", return_value=lease):
+                    if outcome == "success":
+                        with repair.repair_account_lease("123"):
+                            pass
+                    else:
+                        error = repair.Q102DdRollbackUnsettled if outcome == "uncertain" else RuntimeError
+                        with self.assertRaises(error):
+                            with repair.repair_account_lease("123"):
+                                raise error("LEASE_TEST")
+                self.assertEqual(lease.release.call_count, int(outcome != "uncertain"))
+
+    def test_expired_orphan_requires_exact_owner_and_no_reservation(self):
+        old = {"schema": "disdex-account-lock/v1", "accountScope": "ASTER_FUTURES",
+               "ownerId": "STABLE4_ASTER_CAPACITY:48911238861", "expiresAt": 1_000, "reservations": []}
+        repair.validate_expired_repair_lease(old, 1_001)
+        for value in ({**old, "ownerId": "STABLE4_ASTER_CAPACITY:48911238862"},
+                      {**old, "reservations": [{"quantity": 1}]}, {**old, "expiresAt": 1_001}):
+            with self.assertRaisesRegex(RuntimeError, "Q102_DD_ORPHAN_LEASE_INELIGIBLE"):
+                repair.validate_expired_repair_lease(value, 1_001)
 
 
 if __name__ == "__main__":
