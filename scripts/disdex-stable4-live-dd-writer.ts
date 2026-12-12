@@ -3,7 +3,7 @@ import {constants} from "node:fs";
 import {AsterV3Client} from "../lib/aster-v3-client";
 import {Stable4LiveDdWriter} from "../lib/stable4-live-dd-writer";
 import type {LiveDdBaseline} from "../lib/stable4-live-accounting";
-import {readStable4ManualCloseProof} from "../lib/stable4-live-manual-close";
+import {readStable4ManualCloseProofs} from "../lib/stable4-live-manual-close";
 
 /** Read-only accounting worker. Root must launch under the lifetime kernel flock. */
 async function main(){
@@ -22,8 +22,8 @@ async function main(){
  if(process.env.DISDEX_STABLE4_DD_WRITER_KERNEL_LOCK_REQUIRED!=="true")throw Error("STABLE4_DD_WRITER_LAUNCH_CONTRACT_REQUIRED");
  const client=new AsterV3Client({userAddress:process.env.ASTER_USER_ADDRESS,privateKey:process.env.ASTER_API_PRIVATE_KEY as `0x${string}`|undefined});
  if(!client.hasTradingCredentials())throw Error("STABLE4_DD_SIGNED_GET_CREDENTIALS_REQUIRED");
- const manualClose=await readStable4ManualCloseProof("/etc/disdex/stable4-dd-owner-manual-close.json",baseline);
- const worker=new Stable4LiveDdWriter("/var/lib/disdex/shared/stable4-live",baseline,client,manualClose);
+ const manualCloses=await readStable4ManualCloseProofs("/etc/disdex/stable4-dd-owner-manual-close.json",baseline);
+ const worker=new Stable4LiveDdWriter("/var/lib/disdex/shared/stable4-live",baseline,client,manualCloses);
  let stopped=false;
  process.once("SIGTERM",()=>{stopped=true;});process.once("SIGINT",()=>{stopped=true;});
  do{

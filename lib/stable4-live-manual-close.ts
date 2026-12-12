@@ -25,26 +25,18 @@ function invalid(): never {
   throw Error("STABLE4_LIVE_MANUAL_CLOSE_PROOF_INVALID");
 }
 
-export async function readStable4ManualCloseProof(path: string, baseline: LiveDdBaseline): Promise<Stable4ManualCloseProof | undefined> {
-  const flags = constants.O_RDONLY | constants.O_NOFOLLOW;
-  const file = await open(path, flags).catch((error: NodeJS.ErrnoException) => {
-    if (error.code !== "ENOENT") throw error;
-    return undefined;
-  });
-  if (!file) return undefined;
-  try {
-    const parent = await open(dirname(path), flags | constants.O_DIRECTORY);
-    try {
-      const info = await parent.stat();
-      const metadata = await file.stat();
-      if (!info.isDirectory() || info.uid !== 0 || (info.mode & 0o022) !== 0
-          || !metadata.isFile() || metadata.uid !== 0 || metadata.gid !== 0
-          || (metadata.mode & 0o777) !== 0o444 || metadata.size > 4096) invalid();
-    } finally {
-      await parent.close();
-    }
-    const proof = JSON.parse(await file.readFile("utf8")) as Stable4ManualCloseProof;
-    if (!proof || proof.schema !== "stable4-dd-owner-manual-close/v1"
+export function parseStable4ManualCloseProofs(raw: unknown, baseline: LiveDdBaseline): Stable4ManualCloseProof[] {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) invalid();
+  const record = raw as SignedRow;
+  const isSet = record.schema === "stable4-dd-owner-manual-close-set/v1";
+  const rows = isSet ? record.proofs : [raw];
+  if ((isSet && Object.keys(record).length !== 2) || !Array.isArray(rows) || !rows.length || rows.length > 64) invalid();
+  const orderIds = new Set<string>();
+  const fillIds = new Set<string>();
+  return rows.map((row: unknown) => {
+    if (!row || typeof row !== "object" || Array.isArray(row)) invalid();
+    const proof = row as Stable4ManualCloseProof;
+    if (proof.schema !== "stable4-dd-owner-manual-close/v1"
         || proof.baselineAt !== baseline.atMs || !RUNNER_DD_IDS.includes(proof.runner)
         || typeof proof.symbol !== "string" || !/^[A-Z0-9_]+USDT$/.test(proof.symbol)
         || typeof proof.clientOrderId !== "string" || !/^[A-Za-z0-9_.:/-]{1,128}$/.test(proof.clientOrderId)
@@ -55,7 +47,34 @@ export async function readStable4ManualCloseProof(path: string, baseline: LiveDd
         || !Number.isFinite(proof.quantity) || proof.quantity <= 0
         || !Number.isFinite(proof.price) || proof.price <= 0
         || typeof proof.reconciliationRunId !== "string" || !/^\d{1,20}$/.test(proof.reconciliationRunId)) invalid();
+    const order = proof.symbol + ":" + proof.orderId;
+    const fill = proof.symbol + ":" + proof.fillId;
+    if (orderIds.has(order) || fillIds.has(fill)) invalid();
+    orderIds.add(order);
+    fillIds.add(fill);
     return proof;
+  });
+}
+
+export async function readStable4ManualCloseProofs(path: string, baseline: LiveDdBaseline): Promise<Stable4ManualCloseProof[]> {
+  const flags = constants.O_RDONLY | constants.O_NOFOLLOW;
+  const file = await open(path, flags).catch((error: NodeJS.ErrnoException) => {
+    if (error.code !== "ENOENT") throw error;
+    return undefined;
+  });
+  if (!file) return [];
+  try {
+    const parent = await open(dirname(path), flags | constants.O_DIRECTORY);
+    try {
+      const info = await parent.stat();
+      const metadata = await file.stat();
+      if (!info.isDirectory() || info.uid !== 0 || (info.mode & 0o022) !== 0
+          || !metadata.isFile() || metadata.uid !== 0 || metadata.gid !== 0
+          || (metadata.mode & 0o777) !== 0o444 || metadata.size > 65536) invalid();
+    } finally {
+      await parent.close();
+    }
+    return parseStable4ManualCloseProofs(JSON.parse(await file.readFile("utf8")), baseline);
   } finally {
     await file.close();
   }

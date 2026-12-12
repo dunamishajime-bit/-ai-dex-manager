@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {mkdtemp,readFile,writeFile,rm} from 'node:fs/promises';import {join} from 'node:path';import {tmpdir} from 'node:os';
 import {Stable4LiveDdWriter} from '../lib/stable4-live-dd-writer';
-import type {Stable4ManualCloseProof} from '../lib/stable4-live-manual-close';
+import {parseStable4ManualCloseProofs,type Stable4ManualCloseProof} from '../lib/stable4-live-manual-close';
 const baseline={schema:'stable4-live-baseline/v1',atMs:1000,releaseSha:'a'.repeat(40),equityUsd:100,ownerGoalId:'8f987580-4c83-4838-b18f-92c4c2f256bf'} as const;
 function venue(){let now=2000;return {setTime(t:number){now=t;},client:{
  getBalances:async()=>[{asset:'USDT',balance:'100'}],getPositions:async()=>[],getOrder:async(symbol:string,id:string)=>({symbol,clientOrderId:id,orderId:'90071992547409931'}),
@@ -91,9 +91,9 @@ test('a signed manual close resolves the existing runner position and preserves 
    ],
   };
   await assert.rejects(new Stable4LiveDdWriter(dir,baseline,client).step(2000),/FILL_OWNER_UNRESOLVED/);
-  await assert.rejects(new Stable4LiveDdWriter(dir,baseline,client,{...proof,fillId:'99'}).step(2500),/MANUAL_CLOSE_PROOF_INVALID/);
-  await new Stable4LiveDdWriter(dir,baseline,client,proof).step(3000);
-  await new Stable4LiveDdWriter(dir,baseline,client,proof).step(86403000);
+  await assert.rejects(new Stable4LiveDdWriter(dir,baseline,client,[{...proof,fillId:'99'}]).step(2500),/MANUAL_CLOSE_PROOF_INVALID/);
+  await new Stable4LiveDdWriter(dir,baseline,client,[proof]).step(3000);
+  await new Stable4LiveDdWriter(dir,baseline,client,[proof]).step(86403000);
   const snapshot=JSON.parse(await readFile(join(dir,'dd-ledger.json'),'utf8'));
   assert.equal(snapshot.liveEvidence.status,'RECONCILED');
   assert.equal(snapshot.liveEvidence.ownedFills,2);
@@ -104,9 +104,69 @@ test('a signed manual close resolves the existing runner position and preserves 
   assert.equal(snapshot.state.runners.PENGU.maximumDd,0);
   assert.equal(await readFile(join(dir,'intents.jsonl'),'utf8'),original);
   closeReduceOnly=false;
-  await assert.rejects(new Stable4LiveDdWriter(dir,baseline,client,proof).step(86404000),/MANUAL_CLOSE_PROOF_INVALID/);
+  await assert.rejects(new Stable4LiveDdWriter(dir,baseline,client,[proof]).step(86404000),/MANUAL_CLOSE_PROOF_INVALID/);
   const rejected=JSON.parse(await readFile(join(dir,'dd-ledger.json'),'utf8'));
   assert.equal(rejected.liveEvidence.status,'UNRECONCILED');
   assert.deepEqual(rejected.state,snapshot.state);
  }finally{await rm(dir,{recursive:true,force:true});}
+});
+
+test('Q102 external close and the historical V4 close survive a writer restart in the same baseline', async () => {
+ const dir = await mkdtemp(join(tmpdir(), 'dd-two-owner-closes-'));
+ try {
+  await new Stable4LiveDdWriter(dir, baseline, venue().client).step(1200);
+  const v4: Stable4ManualCloseProof = {
+   schema: 'stable4-dd-owner-manual-close/v1', baselineAt: baseline.atMs, runner: 'V4', symbol: 'AAVEUSDT',
+   clientOrderId: 'v4-manual', orderId: '11', fillId: '12', atMs: 1700, side: 'BUY',
+   quantity: 1, price: 95, reconciliationRunId: '101',
+  };
+  const q102: Stable4ManualCloseProof = {
+   ...v4, runner: 'Q102', symbol: 'FETUSDT', clientOrderId: 'q102-external', orderId: '21',
+   fillId: '22', atMs: 1900, quantity: 10, price: 3, reconciliationRunId: '102',
+  };
+  const proofs = [v4, q102];
+  const intents = proofs.map(close => ({
+   schema: 'stable4-live-order-intent/v1', runner: close.runner, runtimeSha: baseline.releaseSha,
+   clientOrderId: close.runner + '-entry', symbol: close.symbol, side: 'SELL', reduceOnly: false, atMs: close.atMs - 200,
+  }));
+  await writeFile(join(dir, 'intents.jsonl'), intents.map(row => JSON.stringify(row) + '\n').join(''));
+  const client = {
+   getBalances: async () => [{asset: 'USDT', balance: '105'}],
+   getPositions: async () => [],
+   getOrder: async (symbol: string, clientOrderId: string) => {
+    const close = proofs.find(row => row.clientOrderId === clientOrderId);
+    return close ? {
+     symbol, clientOrderId, orderId: close.orderId, side: close.side, type: 'MARKET', status: 'FILLED',
+     reduceOnly: true, executedQty: close.quantity, avgPrice: close.price,
+    } : {symbol, clientOrderId, orderId: symbol === 'AAVEUSDT' ? '10' : '20'};
+   },
+   getUserTrades: async (symbol: string, input: {fromId?: string}) => {
+    const close = proofs.find(row => row.symbol === symbol);
+    return !close || input.fromId ? [] : [
+     {symbol, id: symbol === 'AAVEUSDT' ? '9' : '19', orderId: symbol === 'AAVEUSDT' ? '10' : '20',
+      side: 'SELL', qty: String(close.quantity), time: close.atMs - 100},
+     {symbol, id: close.fillId, orderId: close.orderId, positionSide: 'BOTH', side: 'BUY',
+      qty: String(close.quantity), price: String(close.price), time: close.atMs},
+    ];
+   },
+   getIncomeHistory: async () => [{symbol: q102.symbol, tranId: '1', tradeId: q102.fillId,
+    asset: 'USDT', incomeType: 'REALIZED_PNL', income: '5', time: q102.atMs}],
+  };
+  assert.deepEqual(parseStable4ManualCloseProofs(v4, baseline), [v4]);
+  const bundle = {schema: 'stable4-dd-owner-manual-close-set/v1', proofs};
+  assert.deepEqual(parseStable4ManualCloseProofs(bundle, baseline), proofs);
+  assert.throws(() => parseStable4ManualCloseProofs({...bundle, proofs: [v4, {...q102, fillId: v4.fillId, symbol: v4.symbol}]}, baseline), /PROOF_INVALID/);
+  await assert.rejects(new Stable4LiveDdWriter(dir, baseline, client, [v4]).step(2000), /FILL_OWNER_UNRESOLVED/);
+  await new Stable4LiveDdWriter(dir, baseline, client, proofs).step(3000);
+  await new Stable4LiveDdWriter(dir, baseline, client, proofs).step(86403000);
+  const snapshot = JSON.parse(await readFile(join(dir, 'dd-ledger.json'), 'utf8'));
+  assert.equal(snapshot.liveEvidence.status, 'RECONCILED');
+  assert.equal(snapshot.liveEvidence.ownedFills, 4);
+  assert.equal(snapshot.liveEvidence.baselineAt, baseline.atMs);
+  assert.equal(snapshot.state.releaseSha, baseline.releaseSha);
+  assert.equal(snapshot.state.accountEquityUsd, 105);
+  assert.equal(snapshot.state.updatedAt, 86403000);
+ } finally {
+  await rm(dir, {recursive: true, force: true});
+ }
 });

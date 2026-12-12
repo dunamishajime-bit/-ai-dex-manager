@@ -428,6 +428,10 @@ export class AsterV3Client {
         return this.request<Record<string, unknown>>({ method: "POST", path: "/fapi/v3/leverage", params: { symbol, leverage }, signed: true, orderMutation: true });
     }
     getOrder(symbol: string, clientOrderId: string) { return this.request<AsterOrderResponse>({ method: "GET", path: "/fapi/v3/order", params: { symbol, origClientOrderId: clientOrderId }, signed: true, ratePriority:"RECONCILIATION" }); }
+    getOrderByVenueId(symbol: string, orderId: string) {
+        if (!/^[1-9][0-9]{0,24}$/.test(orderId)) throw new Error("ASTER_ORDER_VENUE_ID_INVALID");
+        return this.request<AsterOrderResponse>({ method: "GET", path: "/fapi/v3/order", params: { symbol, orderId }, signed: true, ratePriority: "RECONCILIATION" });
+    }
     getIncomeHistory(input: { symbol?: string; incomeType?: "REALIZED_PNL" | "FUNDING_FEE" | "COMMISSION"; startTime?: number; endTime?: number; limit?: number } = {}) {
         return this.request<AsterIncomeRow[]>({ method: "GET", path: "/fapi/v3/income", params: { ...input, limit: Math.min(1000, Math.max(1, input.limit ?? 1000)) }, signed: true, ratePriority:"RECONCILIATION" });
     }

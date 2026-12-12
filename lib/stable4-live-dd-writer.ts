@@ -27,9 +27,9 @@ export async function atomicLiveState(path:string,value:unknown):Promise<void>{
 }
 export class Stable4LiveDdWriter{
  readonly ledgerPath:string;readonly bookPath:string;readonly intentPath:string;
- private manualCloseOrder:Row|undefined;
+ private readonly manualCloseOrders = new Map<Stable4ManualCloseProof, Row>();
  constructor(readonly directory:string,readonly baseline:LiveDdBaseline,readonly client:Stable4ReadOnlyAccountClient,
-  readonly manualClose?:Stable4ManualCloseProof){
+ readonly manualCloses: readonly Stable4ManualCloseProof[] = []){
   this.ledgerPath=join(directory,"dd-ledger.json");this.bookPath=join(directory,"private-book.json");this.intentPath=join(directory,"intents.jsonl");
  }
  private async load(){
@@ -127,10 +127,10 @@ export class Stable4LiveDdWriter{
   try{
    const orders=Object.values(book.orders);
    const fills=Object.values(book.fills);
-   if(this.manualClose){
-    const order=this.manualCloseOrder??await this.client.getOrder(this.manualClose.symbol,this.manualClose.clientOrderId) as Row;
-    orders.push(verifyStable4ManualClose(this.manualClose,order,fills));
-    this.manualCloseOrder=order;
+   for (const proof of this.manualCloses) {
+    const order = this.manualCloseOrders.get(proof) ?? await this.client.getOrder(proof.symbol, proof.clientOrderId) as Row;
+    orders.push(verifyStable4ManualClose(proof, order, fills));
+    this.manualCloseOrders.set(proof, order);
    }
    const result=reconcileStable4LiveMark({baseline:this.baseline,atMs,walletBalance:wallet.usdtWalletBalance,
     orders,fills,income:Object.values(book.income),positions});
