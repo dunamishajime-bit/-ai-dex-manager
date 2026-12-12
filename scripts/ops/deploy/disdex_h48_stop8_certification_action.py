@@ -16,7 +16,10 @@ from urllib.error import HTTPError, URLError
 from disdex_v4_scoped_certification_action import (
     HOST, REPO, api_json, check, private_write, read_regular, require, verify_runtime_ci,
 )
-from disdex_h48_stop8_preactivation import V4_DD_REJECTION_REPAIR, V4_DD_REJECTION_REPAIR_CI, V4_FILES
+from disdex_h48_stop8_preactivation import (
+    V4_DD_REJECTION_REPAIR, V4_DD_REJECTION_REPAIR_CI, V4_FILES,
+    V4_Q102_HELD_FRESHNESS, V4_Q102_HELD_FRESHNESS_CI,
+)
 
 SCOPE = "HYPE_TREND_LONG"
 OPERATION = "HYPE_STABLE4_H48_STOP8_LIVE"
@@ -120,6 +123,8 @@ def read_companion_v4_proof(token, ci_run, hype_runtime=PERMIT_RUNTIME_SHA, *, r
     require(source is not None, "H48_UNREVIEWED_COMPANION_PAIR")
     if renewing and hype_runtime == GUARD_RUNTIME_SHA and run == V4_DD_REJECTION_REPAIR_CI:
         source = V4_DD_REJECTION_REPAIR
+    if renewing and hype_runtime == GUARD_RUNTIME_SHA and run == V4_Q102_HELD_FRESHNESS_CI:
+        source = V4_Q102_HELD_FRESHNESS
     verify_runtime_ci(token, run, source)
     return {"sourceSha": source,
             "files": {path: verified_source_digest(token, source, path) for path in V4_FILES}}
@@ -158,10 +163,11 @@ def main(env):
     ci_run = check(env.get("H48_CONTROL_CI"), RUN, "H48_STOP8_CONTROL_CI_INVALID")
     runtime_ci = check(env.get("H48_RUNTIME_CI"), RUN, "H48_STOP8_RUNTIME_CI_INVALID")
     run = check(env.get("GITHUB_RUN_ID"), RUN, "H48_STOP8_RUN_INVALID")
-    mode = check(env.get("H48_MODE"), r"preflight|publish|permit-preflight|permit-activate|permit-prepare-private|permit-renew-capacity|permit-recover-capacity-lease|prepare-unit|bind-dd|preactivate|recover-shadow-timeout",
+    mode = check(env.get("H48_MODE"), r"preflight|publish|permit-preflight|permit-activate|permit-prepare-private|permit-renew-capacity|permit-reauthorize-expired|permit-recover-capacity-lease|prepare-unit|bind-dd|preactivate|recover-shadow-timeout",
                  "H48_STOP8_MODE_INVALID")
     private_permit = mode == "permit-prepare-private"
-    renewing = mode == "permit-renew-capacity"
+    recertify = mode == "permit-reauthorize-expired"
+    renewing = mode == "permit-renew-capacity" or recertify
     recovering_lease = mode == "permit-recover-capacity-lease"
     build_permit = private_permit or renewing or recovering_lease or mode == "permit-activate"
     port = check(env.get("H48_VPS_PORT") or "22", r"[0-9]{1,5}", "H48_STOP8_PORT_INVALID")
@@ -170,6 +176,7 @@ def main(env):
     verify_runtime_ci(env["H48_GITHUB_TOKEN"], runtime_ci, runtime)
     require(not private_permit or runtime in (CAPACITY_RUNTIME_SHA, GUARD_RUNTIME_SHA), "H48_CAPACITY_PAIR_INVALID")
     require(not renewing or runtime in (CAPACITY_RUNTIME_SHA, GUARD_RUNTIME_SHA), "H48_CAPACITY_PAIR_INVALID")
+    require(not recertify or runtime == GUARD_RUNTIME_SHA, "H48_RECERTIFY_SCOPE_INVALID")
     require(not recovering_lease or runtime == CAPACITY_RUNTIME_SHA, "H48_CAPACITY_PAIR_INVALID")
     require(runtime != GUARD_RUNTIME_SHA or private_permit or renewing or not (build_permit or mode == "preactivate"),
             "H48_GUARD_PERMIT_ROUTE_INVALID")
@@ -342,10 +349,13 @@ def main(env):
                         "H48_STOP8_SCOPED_PERMIT_RECEIPT_INVALID")
                 print(json.dumps(result, sort_keys=True), flush=True)
             if renewing:
+                reissue = ["--reauthorize-expired"] if recertify else []
                 result = json.loads(remote([
-                    "python3", "-B", stage + "/" + PERMIT_RENEWAL, runtime, plan_hash, goal_id, run, json.dumps(v4_proof),
+                    "python3", "-B", stage + "/" + PERMIT_RENEWAL, *reissue,
+                    runtime, plan_hash, goal_id, run, json.dumps(v4_proof),
                 ], data=token.encode("ascii"), capture=True, timeout=285).stdout)
-                require(result.get("status") == "H48_STOP8_SCOPED_PERMIT_RENEWED"
+                expected = "H48_STOP8_EXPIRED_PERMIT_REAUTHORIZED" if recertify else "H48_STOP8_SCOPED_PERMIT_RENEWED"
+                require(result.get("status") == expected
                         and result.get("sourceSha") == runtime and result.get("planSha256") == plan_hash
                         and result.get("killSwitchSha256") == json.loads(plan)["killSwitchSha256"]
                         and re.fullmatch(DIGEST, result.get("permitSha256", ""))

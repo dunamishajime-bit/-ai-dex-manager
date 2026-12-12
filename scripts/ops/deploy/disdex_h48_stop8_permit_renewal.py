@@ -12,6 +12,7 @@ import sys
 from disdex_aster_capacity_account_lease import account_lease, SHARED_LOCK
 from disdex_aster_capacity_config_packet import sync_directory
 from disdex_aster_capacity_recovery_files import read_known_file, restore_one
+from disdex_h48_stop8_preactivation import V4_Q102_HELD_FRESHNESS
 from disdex_h48_stop8_permit_commit import (
     AUTHORITY, CAPACITY_HYPE, CAPACITY_V4, GUARD_HYPE, GUARD_V4, STATE, V4_DD_REJECTION_REPAIR, ZERO_MUTATIONS,
     current_hold_digest, gate, inspect_capacity_sources, prepare,
@@ -30,7 +31,8 @@ class RenewalUnsettled(RuntimeError):
 
 @contextmanager
 def renewal_lease(run, *, companion_v4=CAPACITY_V4):
-    gate.require(companion_v4 in (CAPACITY_V4, GUARD_V4, V4_DD_REJECTION_REPAIR), "H48_RENEWAL_V4_LEASE_IDENTITY_INVALID")
+    gate.require(companion_v4 in (CAPACITY_V4, GUARD_V4, V4_DD_REJECTION_REPAIR, V4_Q102_HELD_FRESHNESS),
+                 "H48_RENEWAL_V4_LEASE_IDENTITY_INVALID")
     with account_lease(companion_v4, run) as lease:
         try:
             yield lease
@@ -43,13 +45,19 @@ def renewal_lease(run, *, companion_v4=CAPACITY_V4):
             lease.release()
 
 
-def validate_extension(previous, successor, now):
+def validate_extension(previous, successor, now, *, recertify=False):
     gate.require(previous.keys() == successor.keys()
                  and all(previous[k] == successor[k] for k in previous if k not in ("issuedAt", "expiresAt"))
                  and all(type(row.get(k)) is int for row in (previous, successor) for k in ("issuedAt", "expiresAt"))
-                 and previous["issuedAt"] < successor["issuedAt"] <= now < previous["expiresAt"] < successor["expiresAt"]
+                 and previous["issuedAt"] < successor["issuedAt"] <= now
+                 and previous["issuedAt"] < previous["expiresAt"] < successor["expiresAt"]
                  and successor["expiresAt"] - successor["issuedAt"] <= 86_400_000,
                  "H48_RENEWAL_CHANGED_AUTHORITY_OR_WINDOW")
+    if recertify:
+        gate.require(previous.get("approvedSha") == GUARD_HYPE and previous["expiresAt"] <= now
+                     and successor["expiresAt"] > now + 120_000, "H48_RECERTIFY_EXPIRED_WINDOW_REQUIRED")
+    else:
+        gate.require(now < previous["expiresAt"], "H48_RENEWAL_CHANGED_AUTHORITY_OR_WINDOW")
 
 
 def rebind_boot(plan, permit_path, previous_digest, successor_digest, *, source=CAPACITY_HYPE):
@@ -90,14 +98,26 @@ def require_running_renewal_pair(boot_plan, states, source, companion_v4):
                      "H48_RENEWAL_RUNNING_PAIR_MISMATCH")
 
 
-def renew(source, plan_hash, goal, run, v4_proof, token):
+def verify_precommit_units(plan, *, recertify):
+    if not recertify:
+        return boot.verify_units(plan)
+    states = boot.inspect_units(plan)
+    gate.require(states["HYPE_TREND_LONG"]["OrderPermitCurrent"] is False,
+                 "H48_RECERTIFY_EXPIRED_WINDOW_REQUIRED")
+    gate.require(all(state["OrderPermitCurrent"] is True for name, state in states.items() if name != "HYPE_TREND_LONG"),
+                 "H48_RECERTIFY_PEER_AUTHORITY_NOT_CURRENT")
+    return states
+
+
+def renew(source, plan_hash, goal, run, v4_proof, token, *, recertify=False):
+    gate.require(not recertify or source == GUARD_HYPE, "H48_RECERTIFY_SCOPE_INVALID")
     inspect_capacity_sources(source, v4_proof, renewing=True)
     permit_path = AUTHORITY / f"{source}.order-enable.json"
     boot_path = boot.INSTALL / "plan.json"
     boot_plan = boot.load_plan(boot_path)
     hold = current_hold_digest(source)
     boot.verify_shared(boot_plan)
-    states = boot.verify_units(boot_plan)
+    states = verify_precommit_units(boot_plan, recertify=recertify)
     require_running_renewal_pair(boot_plan, states, source, v4_proof["sourceSha"])
     hype = states["HYPE_TREND_LONG"]
     gate._wait_for_live_dd_observer(source, "HYPE")
@@ -112,8 +132,9 @@ def renew(source, plan_hash, goal, run, v4_proof, token):
         signed = gate._safe_flat_get(gate.RELEASE_ROOT / source)
         verify_flat_state(source)
         body, digest, expiry = prepare(source, plan_hash, goal, run, hold, token)
-        validate_extension(json.loads(permit_before), json.loads(body), gate._now_ms())
+        validate_extension(json.loads(permit_before), json.loads(body), gate._now_ms(), recertify=recertify)
         successor = rebind_boot(boot_plan, str(permit_path), permit_meta["sha256"], digest, source=source)
+        successor_states = {**states, "HYPE_TREND_LONG": {**hype, "OrderPermitCurrent": True}}
         boot_next = gate.canonical(successor)
         receipts = RENEWALS
         receipts.mkdir(mode=0o700, exist_ok=True)
@@ -123,7 +144,7 @@ def renew(source, plan_hash, goal, run, v4_proof, token):
         for name, raw in (("boot.before.json", boot_before), ("permit.before.json", permit_before),
                           ("boot.next.json", boot_next), ("permit.next.json", body)):
             gate.install_exact(report / name, raw, mode=0o400)
-        gate.require(boot.verify_units(boot_plan) == states and current_hold_digest(source) == hold
+        gate.require(verify_precommit_units(boot_plan, recertify=recertify) == states and current_hold_digest(source) == hold
                      and permit_path.read_bytes() == permit_before and boot_path.read_bytes() == boot_before,
                      "H48_RENEWAL_STATE_CHANGED")
         lease.assert_held()
@@ -131,7 +152,7 @@ def renew(source, plan_hash, goal, run, v4_proof, token):
             restore_one(permit_path, body, permit_meta)
             restore_one(boot_path, boot_next, boot_meta)
             gate.require(permit_path.read_bytes() == body and boot_path.read_bytes() == boot_next
-                         and boot.verify_units(successor) == states and current_hold_digest(source) == hold,
+                         and boot.verify_units(successor) == successor_states and current_hold_digest(source) == hold,
                          "H48_RENEWAL_POST_COMMIT_INVALID")
             boot.verify_shared(successor)
             lease.assert_held()
@@ -148,7 +169,8 @@ def renew(source, plan_hash, goal, run, v4_proof, token):
             except BaseException as error:
                 raise RenewalUnsettled("H48_RENEWAL_ROLLBACK_NEEDS_RECONCILIATION") from error
             raise
-    return {"status": "H48_STOP8_SCOPED_PERMIT_RENEWED", "sourceSha": source, "planSha256": plan_hash,
+    return {"status": "H48_STOP8_EXPIRED_PERMIT_REAUTHORIZED" if recertify else "H48_STOP8_SCOPED_PERMIT_RENEWED",
+            "sourceSha": source, "planSha256": plan_hash,
             "permitSha256": digest, "permitExpiresAt": expiry, "bootPlanSha256": gate.sha256(boot_next),
             "killSwitchSha256": hold, "pid": int(hype["MainPID"]), "signedFlat": signed, **ZERO_MUTATIONS}
 
@@ -219,7 +241,8 @@ if __name__ == "__main__":
     try:
         args = sys.argv[1:]
         recovery = args[:1] == ["--recover-committed-lease"]
-        source, plan, goal, run, proof = args[1:] if recovery else args
+        recertify = args[:1] == ["--reauthorize-expired"]
+        source, plan, goal, run, proof = args[1:] if recovery or recertify else args
         gate.require(os.geteuid() == 0 and re.fullmatch(r"[0-9]{1,20}", run)
                      and Path(__file__).parent == boot.OPS / "h48-stop8-certificate-staging" / run,
                      "H48_RENEWAL_INVOCATION_INVALID")
@@ -228,8 +251,9 @@ if __name__ == "__main__":
         boot.trusted(gate.EXECUTION_LOCK)
         with os.fdopen(os.open(gate.EXECUTION_LOCK, os.O_RDONLY | os.O_NOFOLLOW), "rb") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            action = recover_committed_lease if recovery else renew
-            print(json.dumps(action(source, plan, goal, run, json.loads(proof), token)), flush=True)
+            arguments = (source, plan, goal, run, json.loads(proof), token)
+            result = recover_committed_lease(*arguments) if recovery else renew(*arguments, recertify=recertify)
+            print(json.dumps(result), flush=True)
     except Exception as exc:
         reason = str(exc)
         sys.exit(reason if re.fullmatch(r"[A-Z][A-Z_0-9:]{3,130}", reason) else "H48_RENEWAL_TRANSACTION_BLOCKED")
