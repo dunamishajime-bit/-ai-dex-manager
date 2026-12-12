@@ -1,4 +1,5 @@
 import base64
+import io
 import json
 from pathlib import Path
 import sys
@@ -22,6 +23,21 @@ class H48Stop8CertificateTransportTests(unittest.TestCase):
         self.assertEqual(transport.safe_error(failure), "H48_STOP8_HTTP_504")
         self.assertEqual(transport.safe_error(ValueError("H48_STOP8_PLAN_INVALID")), "H48_STOP8_PLAN_INVALID")
         self.assertEqual(transport.safe_error(ValueError("secret payload")), "H48_STOP8_CERTIFICATION_ACTION_BLOCKED")
+
+    def test_owner_bridge_reports_only_the_safe_conflict_code(self):
+        cases = [
+            ({"error": "GOAL_CI_WORKFLOW_MODIFIED", "token": "test-secret"},
+             "H48_STOP8_OWNER_BRIDGE_GOAL_CI_WORKFLOW_MODIFIED"),
+            ({"error": "untrusted response: test-secret"}, "H48_STOP8_OWNER_BRIDGE_HTTP_409"),
+        ]
+        for payload, expected in cases:
+            with self.subTest(expected=expected):
+                failure = HTTPError("https://example.test/private", 409, "private", {},
+                                    io.BytesIO(json.dumps(payload).encode()))
+                with patch.object(transport, "api_json", side_effect=failure):
+                    with self.assertRaises(ValueError) as rejected:
+                        transport.owner_bridge_request("test-secret", "claim_goal_release", GOAL)
+                self.assertEqual(transport.safe_error(rejected.exception), expected)
 
     def test_preactivation_binds_fixed_v4_retry_release_and_its_ci(self):
         with patch.object(transport, "verify_runtime_ci") as ci, \

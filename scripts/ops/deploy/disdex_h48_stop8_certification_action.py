@@ -13,6 +13,7 @@ import sys
 import tempfile
 from urllib.error import HTTPError, URLError
 
+from disdex_aster_capacity_root_action import bridge_failure_reason
 from disdex_v4_scoped_certification_action import (
     HOST, REPO, api_json, check, private_write, read_regular, require, verify_runtime_ci,
 )
@@ -105,6 +106,17 @@ def safe_error(error):
         return f"H48_STOP8_TRANSPORT_ERRNO_{error.errno}"
     message = str(error)
     return message if re.fullmatch(r"[A-Z][A-Z_0-9]{3,100}", message) else "H48_STOP8_CERTIFICATION_ACTION_BLOCKED"
+
+
+def owner_bridge_request(secret, action, goal_id, **body):
+    try:
+        result = api_json(f"https://{HOST}/api/system/deploy-approval", secret,
+                          {"action": action, "goal_id": goal_id, **body})
+    except HTTPError as error:
+        reason = bridge_failure_reason(error).removeprefix("CAPACITY_BRIDGE_")
+        raise ValueError("H48_STOP8_OWNER_BRIDGE_" + reason) from None
+    require(result.get("ok") is True, "H48_STOP8_OWNER_BRIDGE_FAILED")
+    return result
 
 
 def verified_source_digest(token, runtime, path):
@@ -202,10 +214,7 @@ def main(env):
     installer = Path(__file__).with_name("disdex_h48_stop8_native_unit.py").read_text(encoding="utf-8")
 
     def bridge(action, **body):
-        result = api_json(f"https://{HOST}/api/system/deploy-approval", env["H48_OWNER_BRIDGE"],
-                          {"action": action, "goal_id": goal_id, **body})
-        require(result.get("ok") is True, "H48_STOP8_OWNER_BRIDGE_FAILED")
-        return result
+        return owner_bridge_request(env["H48_OWNER_BRIDGE"], action, goal_id, **body)
 
     record = bridge("get_goal_status")["approval"]
     charter = record.get("goal") or {}
