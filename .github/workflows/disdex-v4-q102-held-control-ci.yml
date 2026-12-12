@@ -7,6 +7,7 @@ on:
       - codex/v4-held-hype-final-readback-control-20261212
       - codex/v4-gross-exec-readiness-control-20261212
       - codex/v4-c2ba-scoped-renewal-control-20261212
+      - codex/v4-quote-recovery-control-20261213
 
 permissions:
   contents: read
@@ -14,7 +15,7 @@ permissions:
 jobs:
   exact-recovery-control:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -27,3 +28,5 @@ jobs:
           python3 -B -m unittest discover -s tests -p 'test_disdex_v4_budget_repair_live.py' -v
           python3 -B -m unittest discover -s tests -p 'test_disdex_v4_scoped_renewal.py' -v
           python3 -B -m unittest discover -s scripts/ops/deploy -p 'test_disdex_aster_capacity_*.py' -v
+          python3 -B scripts/ops/deploy/test_disdex_v4_isolated_certification_session.py
+          python3 -B -m unittest discover -s scripts/ops/deploy -p 'test_disdex_v4_evidence_budget_retry.py'

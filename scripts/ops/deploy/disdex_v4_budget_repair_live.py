@@ -21,6 +21,7 @@ from disdex_aster_capacity_joint_approval import BUNDLE_GOAL, CHARTERS, NONCES, 
 from disdex_aster_capacity_native_transition import (
     V4 as OLD, V4_BUDGET_REPAIR as SOURCE, V4_LOCK_SHORTENED as LOCK_SHORTENED_V4,
     V4_GUARD_RECOVERY, V4_DD_REJECTION_REPAIR, V4_Q102_CONFIRMED_STOP_WAIT, V4_Q102_HELD_FRESHNESS,
+    V4_Q102_QUOTE_WAIT,
     publish_v4_documents, v4_public_paths,
 )
 from disdex_aster_capacity_recovery_files import capture_known_files, fingerprints, read_known_file, restore_known_files, restore_one
@@ -55,6 +56,11 @@ HYPE_Q102_HELD_SOURCE = {
     "lib/v12-v4-runner-engine.ts": "0151d15ad82d02bc36ba3731c80ab26d082ae85238603bbe87ad988539d6defb",
     "lib/v12-v4-peer-state-owners.ts": "6a9439031f60fc23059f8682a7128c1d3a959ccf074c886d5b1653a28801d2bf",
 }
+QUOTE_WAIT_ENGINE_DIGEST = "9406a7724d45b6947e80ff6db225fa77a691c9f91ea05974ece28b02cd8f5354"
+QUOTE_WAIT_PROOF_DIGEST = "205fee1d21a07626341167fa748893b1abd81281675af39acec9b6207ea32941"
+QUOTE_STOPPED_LEDGER_DIGEST = "fe29f7cd097d39e5e7f54081abfc7098317fdd802b6fd422aaf1b417284b99ca"
+AVAX_SIGNED_CLOSE_AT = 1797112877300
+RETRY_EXECUTOR = "disdex_v4_evidence_budget_retry.py"
 HYPE_GUARD_SAFETY_SOURCE = "c5b94b99d83ceac8f64b37bddb6318f8008b50fe"
 Q102_SETTLED_STATE_SOURCE = "349be116c47c52291d01c77ad0eeaa9e97aa6558"
 Q102_SETTLEMENT_PROOF_SHA256 = "700a44bdba7f0a9cc5d058377e4a22435ebaa231589ca00f5c1ce3869387224c"
@@ -128,6 +134,7 @@ def transition_from_plan(plan, *, active=False):
         (V4_GUARD_RECOVERY, V4_DD_REJECTION_REPAIR): True,
         (V4_DD_REJECTION_REPAIR, V4_Q102_CONFIRMED_STOP_WAIT): True,
         (V4_DD_REJECTION_REPAIR, V4_Q102_HELD_FRESHNESS): False,
+        (V4_Q102_HELD_FRESHNESS, V4_Q102_QUOTE_WAIT): False,
     }
     gate.require(pair in approved
                  and all(gate.SHA256_RE.fullmatch(str(plan.get(key))) for key in
@@ -138,7 +145,8 @@ def transition_from_plan(plan, *, active=False):
 
 
 def uses_canonical_v4_margin_guard(source):
-    return source in (V4_DD_REJECTION_REPAIR, V4_Q102_CONFIRMED_STOP_WAIT, V4_Q102_HELD_FRESHNESS)
+    return source in (V4_DD_REJECTION_REPAIR, V4_Q102_CONFIRMED_STOP_WAIT,
+                      V4_Q102_HELD_FRESHNESS, V4_Q102_QUOTE_WAIT)
 
 
 def verify_canonical_v4_margin_guard_env(source, fields):
@@ -158,6 +166,8 @@ def expected_hype_companion_digest(transition, relative, before):
     # Exact reviewed pair and exact reviewed source bytes, not a generic override.
     if (transition.predecessor, transition.source) == (V4_DD_REJECTION_REPAIR, V4_Q102_CONFIRMED_STOP_WAIT):
         return HYPE_Q102_WAIT_ENGINE
+    if (transition.predecessor, transition.source) == (V4_Q102_HELD_FRESHNESS, V4_Q102_QUOTE_WAIT):
+        return QUOTE_WAIT_ENGINE_DIGEST
     return before
 
 
@@ -211,8 +221,34 @@ def verify_expired_hype_remains_held(plan, state):
                  "V4_REPAIR_HYPE_HELD_TICK_WRITER_CHANGED")
 
 
+def verified_quote_outage_mark(foreign, raw):
+    """Identify the unchanged stopped ledger after the signed AVAX close.
+
+    Account flatness is separately checked with signed GET before this check
+    and under the deployment lease. No historical event is removed or edited.
+    """
+    if gate.sha256(raw) != QUOTE_STOPPED_LEDGER_DIGEST or not isinstance(foreign, list) or len(foreign) != 1:
+        return False
+    row = foreign[0]
+    if (row.get("owner"), row.get("symbol"), row.get("side"), row.get("qty")) != ("Q102", "AVAXUSDT", "SHORT", 11):
+        return False
+    path = Path("/var/lib/disdex/quality102-causal-v1/state.json")
+    meta, payload = read_known_file(path, 1000)
+    if not meta:
+        return False
+    q102 = json.loads(payload)
+    observed = q102.get("lastReconciledAt")
+    now = gate._now_ms()
+    return (q102.get("version") == 1 and q102.get("mode") == "LIVE"
+            and q102.get("runtimeCommitSha") == Q102_SETTLED_STATE_SOURCE
+            and all(q102.get(k) is None for k in
+                    ("position", "pending", "pendingOrder", "manualReview", "manualReviewReason", "executionReview"))
+            and type(observed) is int and AVAX_SIGNED_CLOSE_AT <= observed <= now
+            and now - observed <= 2 * 3_600_000)
+
+
 def verify_recovery_cohort(plan, transition):
-    if transition.source != V4_Q102_HELD_FRESHNESS:
+    if transition.source not in (V4_Q102_HELD_FRESHNESS, V4_Q102_QUOTE_WAIT):
         return boot.verify_units(plan)
     states = boot.inspect_units(plan)
     for scope, state in states.items():
@@ -410,6 +446,7 @@ class Repair:
         self.public = v4_public_paths(self.transition.source)
         self.write_paths = sorted({boot.PINS, CURRENT_PLAN, STATE, *self.public.values()})
         self.installed = {}
+        self.refresh_support = {}
         self.mask = SYSTEMD / self.transition.old_unit
         self.drained = False
         self.old_broker_running = active(boot.run_state(self.transition.old_broker))
@@ -445,6 +482,9 @@ class Repair:
                          "V4_REPAIR_HYPE_PEER_SOURCE_UNTRUSTED")
             expected = expected_hype_companion_digest(self.transition, relative, gate.sha256(before))
             immutable_bytes(self.transition.release / relative, 0o444, release_digest=expected)
+        if self.transition.source == V4_Q102_QUOTE_WAIT:
+            immutable_bytes(self.transition.release / "lib/v12-v4-q102-held-peer-proof.ts", 0o444,
+                            release_digest=QUOTE_WAIT_PROOF_DIGEST)
         gate.require(quiescent(self.transition.broker)
                      and boot.sysctl("is-enabled", self.transition.old_refresh + ".timer") == "enabled"
                      and boot.sysctl("is-active", self.transition.old_refresh + ".timer") == "active",
@@ -458,6 +498,26 @@ class Repair:
         if self.residue is not None:
             absent.remove(residue_path)
         absent.update(path for path in self.units if path.name != "disdex-v12-v4@.service")
+        self.refresh_support = {}
+        if self.transition.source == V4_Q102_QUOTE_WAIT:
+            retry_bytes = immutable_bytes(Path(__file__).resolve().parent / RETRY_EXECUTOR, 0o400)
+            digest = gate.sha256(retry_bytes)
+            gate.require(self.plan["executorsSha256"].get(RETRY_EXECUTOR) == digest,
+                         "V4_REPAIR_REFRESH_RETRY_NOT_BOUND")
+            retry = Path("/etc/disdex/v4-evidence-budget-retry") / digest / "retry.py"
+            checksums = retry.with_name("sha256sums")
+            unit, timer = self.refresh_units
+            lines = unit.splitlines(keepends=True)
+            starts = [line for line in lines if line.startswith(b"ExecStart=")]
+            gate.require(len(starts) == 1 and starts[0].startswith(
+                b"ExecStart=/usr/bin/flock -n /run/disdex-v4-evidence-refresh/refresh.lock /usr/bin/node "),
+                "V4_REPAIR_REFRESH_EXECSTART_CHANGED")
+            command = (f"ExecStartPre=/usr/bin/sha256sum --strict --check {checksums.as_posix()}\n"
+                       "ExecStart=/usr/bin/flock -n /run/disdex-v4-evidence-refresh/refresh.lock "
+                       f"/usr/bin/python3 -I -B {retry.as_posix()} %i\n").encode("ascii")
+            self.refresh_units = (unit.replace(starts[0], command, 1), timer)
+            self.refresh_support = {retry: retry_bytes, checksums: f"{digest}  {retry.as_posix()}\n".encode("ascii")}
+            absent.update(self.refresh_support)
         gate.require(all(not p.exists() and not p.is_symlink() for p in absent), "V4_REPAIR_DESTINATION_EXISTS")
 
     def install(self, path, raw):
@@ -483,7 +543,7 @@ class Repair:
                          "V4_REPAIR_PREDECESSOR_CHANGED")
             self.verify_predecessor_state()
             lease.assert_held()
-        elif self.transition.source == V4_Q102_HELD_FRESHNESS:
+        elif self.transition.source in (V4_Q102_HELD_FRESHNESS, V4_Q102_QUOTE_WAIT):
             self.verify_predecessor_state()
             lease.assert_held()
         self.drained = True
@@ -522,6 +582,8 @@ class Repair:
         foreign = state.get("foreign")
         verified_closed_peer = (self.transition.source == V4_Q102_HELD_FRESHNESS
                                 and verified_q102_settlement_mark(foreign))
+        if self.transition.source == V4_Q102_QUOTE_WAIT:
+            verified_closed_peer = verified_quote_outage_mark(foreign, raw)
         gate.require(metadata and document["releaseSha"] == self.transition.predecessor and document["schema"] == 2
                      and state.get("executionReview") is None and (foreign == [] or verified_closed_peer)
                      and all(leg.get("status") in {"CLOSED", "CANCELLED"} for leg in state["legs"].values())
@@ -558,6 +620,8 @@ class Repair:
                 gate.require(path.read_bytes() == raw, "V4_REPAIR_UNIT_TEMPLATE_CHANGED")
             else:
                 self.install(path, raw)
+        for path, raw in self.refresh_support.items():
+            self.install(path, raw)
         for suffix, raw in zip((".service", ".timer"), self.refresh_units, strict=True):
             self.install(SYSTEMD / (self.transition.refresh + suffix), raw)
         self.pins["runners"][SCOPE].update(sha=self.transition.source, serviceUnit=self.transition.unit, releaseRoot=self.transition.release.as_posix())
@@ -672,7 +736,7 @@ class Repair:
             gate._publish_bundle_activation(self.transition.marker, marker_raw, plan_sha256=self.transition.bundle)
             verify_runtime_permit(self.transition)
             verify_held_hype = (verify_expired_hype_remains_held
-                                if self.transition.source == V4_Q102_HELD_FRESHNESS else None)
+                                if self.transition.source in (V4_Q102_HELD_FRESHNESS, V4_Q102_QUOTE_WAIT) else None)
             digest = rotate_boot_plan(gate.canonical(successor), expected_previous=gate.sha256(self.boot_raw),
                                       confirm_tick=tick, verify_held_hype=verify_held_hype)
         except BaseException:
@@ -823,7 +887,7 @@ def main():
         repair.signed_flat()
         if active_predecessor:
             repair.verify_predecessor_state()
-            if transition.source != V4_Q102_HELD_FRESHNESS:
+            if transition.source not in (V4_Q102_HELD_FRESHNESS, V4_Q102_QUOTE_WAIT):
                 incumbent = replace(transition, source=transition.predecessor,
                                     child_plan=repair.predecessor["planSha256"])
                 verify_runtime_permit(incumbent)

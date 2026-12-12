@@ -96,6 +96,34 @@ class IsolatedCertificationSessionTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "V4_ISOLATED_CURRENT_UNIT_MISMATCH"):
                 session.predecessor_state(unit, current, target)
 
+    def test_stopped_margin_repair_is_exact_and_rejects_other_exit_codes(self):
+        current = "4c0da1a0705660d43028fbeb7575b1e9564dae6f"
+        target = "feb2a1de035ec3f504049398876c28ccef6136f4"
+        unit = f"disdex-v12-v4@{current}.service"
+        values = {"ActiveState": "failed", "MainPID": "0", "Result": "exit-code", "ExecMainStatus": "2",
+                  "WorkingDirectory": str(session.RELEASES / current)}
+        with patch.object(session, "prop", side_effect=lambda _, key: values[key]):
+            self.assertEqual(session.predecessor_state(unit, current, target), ("failed", "0"))
+            values["ExecMainStatus"] = "1"
+            with self.assertRaisesRegex(ValueError, "V4_ISOLATED_CURRENT_UNIT_MISMATCH"):
+                session.predecessor_state(unit, current, target)
+
+    def test_stopped_q102_recovery_accepts_only_the_attested_predecessor(self):
+        current = "c46ce929d783651357a63d60422bde49a42926a9"
+        target = "c2ba5e184b37fb191dda508ca64a27b815f8dd49"
+        unit = f"disdex-v12-v4@{current}.service"
+        values = {"ActiveState": "failed", "MainPID": "0", "Result": "exit-code", "ExecMainStatus": "2",
+                  "WorkingDirectory": str(session.RELEASES / current)}
+        with patch.object(session, "prop", side_effect=lambda _, key: values[key]):
+            self.assertEqual(session.predecessor_state(unit, current, target), ("failed", "0"))
+            with self.assertRaisesRegex(ValueError, "V4_ISOLATED_CURRENT_UNIT_MISMATCH"):
+                session.predecessor_state(unit, current, "c" * 40)
+            for field, invalid in (("MainPID", "17"), ("ExecMainStatus", "1"), ("Result", "signal"),
+                                   ("WorkingDirectory", str(session.RELEASES / target))):
+                with self.subTest(field=field), patch.dict(values, {field: invalid}):
+                    with self.assertRaisesRegex(ValueError, "V4_ISOLATED_CURRENT_UNIT_MISMATCH"):
+                        session.predecessor_state(unit, current, target)
+
     def test_recovery_does_not_stop_an_unrecognized_unit(self):
         path = Path("candidate.service.d") / "90-aster-isolated-certificate.conf"
         with patch.object(session.Path, "exists", return_value=True), \

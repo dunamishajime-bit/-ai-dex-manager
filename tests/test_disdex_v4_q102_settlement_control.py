@@ -78,6 +78,33 @@ class ExactV4PeerSettlementControl(unittest.TestCase):
         self.assertIn(target.source, mod.refresh.CAPACITY_V4_RELEASES)
         self.assertEqual(mod.v4_public_paths(target.source)["time37"].name, target.source + ".json")
 
+    def test_quote_repair_uses_the_exact_stopped_pair_and_reviewed_engine(self):
+        plan = {**self.plan, "previousSourceSha": mod.V4_Q102_HELD_FRESHNESS, "sourceSha": mod.V4_Q102_QUOTE_WAIT}
+        transition = mod.transition_from_plan(plan, active=True)
+        self.assertFalse(transition.active_predecessor)
+        self.assertTrue(mod.uses_canonical_v4_margin_guard(transition.source))
+        self.assertEqual(mod.expected_hype_companion_digest(transition, "lib/v12-v4-runner-engine.ts", "a" * 64),
+                         mod.QUOTE_WAIT_ENGINE_DIGEST)
+        self.assertIn(transition.source, mod.refresh.CAPACITY_V4_RELEASES)
+        with self.assertRaisesRegex(ValueError, "V4_ACTIVE_TRANSITION_INVALID"):
+            mod.transition_from_plan({**plan, "previousSourceSha": mod.V4_DD_REJECTION_REPAIR}, active=True)
+
+    def test_quote_outage_accepts_only_the_unchanged_ledger_and_fresh_reconciled_q102(self):
+        raw = b"synthetic stopped ledger"
+        mark = [{"owner": "Q102", "symbol": "AVAXUSDT", "side": "SHORT", "qty": 11}]
+        now = mod.AVAX_SIGNED_CLOSE_AT + 600_000
+        state = {"version": 1, "mode": "LIVE", "runtimeCommitSha": mod.Q102_SETTLED_STATE_SOURCE,
+                 "lastReconciledAt": now - 60_000}
+        with patch.object(mod, "QUOTE_STOPPED_LEDGER_DIGEST", mod.gate.sha256(raw)), patch.object(mod.gate, "_now_ms", return_value=now):
+            with patch.object(mod, "read_known_file", return_value=({"uid": 1000}, json.dumps(state).encode())):
+                self.assertTrue(mod.verified_quote_outage_mark(mark, raw))
+                self.assertFalse(mod.verified_quote_outage_mark(mark, b"edited"))
+                self.assertFalse(mod.verified_quote_outage_mark([{**mark[0], "qty": 10}], raw))
+            for update in ({"position": {"quantity": 1}}, {"pending": {"symbol": "AVAXUSDT"}},
+                           {"lastReconciledAt": mod.AVAX_SIGNED_CLOSE_AT - 1}, {"lastReconciledAt": now + 1}):
+                with patch.object(mod, "read_known_file", return_value=({"uid": 1000}, json.dumps({**state, **update}).encode())):
+                    self.assertFalse(mod.verified_quote_outage_mark(mark, raw))
+
     def test_gross_readback_waits_until_the_same_pid_executes_v4(self):
         unit, release = self.target.unit, self.target.release
         state = {"ActiveState": "active", "SubState": "running", "MainPID": "456",
