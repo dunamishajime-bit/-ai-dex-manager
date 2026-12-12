@@ -7,13 +7,8 @@ import time
 from pathlib import Path
 
 SOURCE = "feb2a1de035ec3f504049398876c28ccef6136f4"
-RELEASE = Path("/home/deploy/disdex-trading/releases") / SOURCE
-COMMAND = [
-    "/usr/bin/node", str(RELEASE / "node_modules/tsx/dist/cli.mjs"),
-    str(RELEASE / "scripts/ops/root/disdex-v4-dynamic-evidence-refresh.ts"),
-    "--sha", SOURCE, "--apply", "--lease",
-    f"/var/lib/disdex/unified-deploy/refresh-leases/v4/{SOURCE}.json",
-]
+RECOVERED_SOURCE = "c2ba5e184b37fb191dda508ca64a27b815f8dd49"
+RELEASE_ROOT = Path("/home/deploy/disdex-trading/releases")
 LOCAL_DEFERRAL = re.compile(r"ASTER_GLOBAL_RATE_BUDGET_SATURATED:([0-9]{1,4})")
 COUNTERS = {"ordersSent": 0, "cancelsSent": 0, "positionChangesSent": 0}
 
@@ -39,10 +34,19 @@ def retry_delay(result):
     return None
 
 
-def run_refresh(run=subprocess.run, sleep=time.sleep, monotonic=time.monotonic):
+def run_refresh(run=subprocess.run, sleep=time.sleep, monotonic=time.monotonic, *, source=SOURCE):
+    if source not in (SOURCE, RECOVERED_SOURCE):
+        raise ValueError("V4_EVIDENCE_RETRY_SOURCE_INVALID")
+    release = RELEASE_ROOT / source
+    command = [
+        "/usr/bin/node", str(release / "node_modules/tsx/dist/cli.mjs"),
+        str(release / "scripts/ops/root/disdex-v4-dynamic-evidence-refresh.ts"),
+        "--sha", source, "--apply", "--lease",
+        f"/var/lib/disdex/unified-deploy/refresh-leases/v4/{source}.json",
+    ]
     deadline = monotonic() + 45
     for attempt in range(3):
-        result = run(COMMAND, cwd=RELEASE, capture_output=True, text=True)
+        result = run(command, cwd=release, capture_output=True, text=True)
         delay = retry_delay(result)
         if delay is None or attempt == 2 or monotonic() + delay >= deadline:
             return result
@@ -53,7 +57,12 @@ def run_refresh(run=subprocess.run, sleep=time.sleep, monotonic=time.monotonic):
 
 
 if __name__ == "__main__":
-    result = run_refresh()
+    if len(sys.argv) > 2:
+        sys.exit("V4_EVIDENCE_RETRY_SOURCE_INVALID")
+    try:
+        result = run_refresh(source=sys.argv[1] if len(sys.argv) == 2 else SOURCE)
+    except ValueError as error:
+        sys.exit(str(error))
     sys.stdout.write(result.stdout)
     sys.stderr.write(result.stderr)
     sys.exit(result.returncode)
