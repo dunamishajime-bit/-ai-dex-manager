@@ -62,6 +62,34 @@ const {collectQ102HeldForSignedAccount,matchesQ102HeldHourWait,V4Q102HourWait}=r
 const rolled=(Date.UTC(2025,0,2,11));
 function nextHourWindow(elapsed=40000){const f=fresh(),at=rolled+elapsed;f.proofArgs.clock=()=>at;f.proofArgs.capturedAt=at-1000;f.component.service.observedAt=at-100;return {f,at};}
 test("an exact prior-hour proof at the scheduled transition is WAIT-ONLY and cannot bless a signed account mark",async()=>{const {f,at}=nextHourWindow(),p=await collectQ102HeldForSignedAccount(f.proofArgs);assert.equal(p?.kind,"Q102_HELD_HOUR_WAIT_ONLY");assert(machesOnly(p,f,at));assert(!matchesFreshQ102Held(p,f.component,at));});
+test("a confirmed protected Q102 position with a blocked quote only defers V4 entries",async()=>{
+ const f=fresh();
+ f.books.tick=JSON.stringify({...tick,status:"blocked-local",outcome:"blocked-local",
+  reason:"Q102 active mark quote is stale or invalid."});
+ const proof=await collectQ102HeldForSignedAccount(f.proofArgs);
+ assert.equal(proof?.kind,"Q102_HELD_QUOTE_WAIT_ONLY");
+ assert(machesOnly(proof,f,now));
+ assert.equal(matchesFreshQ102Held(proof,f.component,now),false);
+ assert.throws(()=>mk(f,proof),/STALE_PEER_OWNER_SNAPSHOT/);
+ const wait=new V4Q102HourWait(proof.waitUntil,proof);
+ assert.equal(wait.message,"V4_Q102_HELD_QUOTE_WAIT");
+ assert.equal(wait.retryAt(now),60_000);
+ assert.equal(await waitLocallyForQ102HeldHour(proof,now+179_999,f.proofArgs.read,f.proofArgs.attest),true);
+ assert.equal(await waitLocallyForQ102HeldHour(proof,now+180_000,f.proofArgs.read,f.proofArgs.attest),false);
+ assert.equal(await collectFreshQ102Held(f.proofArgs),undefined);
+});
+test("a blocked Q102 quote cannot defer V4 when signed protection or the exact no-order result is missing",async()=>{
+ for(const change of [{ordersSent:1},{newOrdersAllowed:true},{reason:"Q102_ENTRY_HISTORY_UNAVAILABLE"},
+  {outcome:"held"},{reduceOnly:false},{missingStop:true}]){
+  const f=fresh();
+  const {reduceOnly,missingStop,...tickChange}=change;
+  f.books.tick=JSON.stringify({...tick,status:"blocked-local",outcome:"blocked-local",
+   reason:"Q102 active mark quote is stale or invalid.",...tickChange});
+  if(reduceOnly===false)f.proofArgs.orders[0].reduceOnly=false;
+  if(missingStop)f.proofArgs.orders=[];
+  assert.equal(await collectQ102HeldForSignedAccount(f.proofArgs),undefined);
+ }
+});
 function machesOnly(p,f,at){return matchesQ102HeldHourWait(p,f.component,at,f.proofArgs.capturedAt)}
 for(const [n,m] of Object.entries({late:f=>{f.proofArgs.clock=()=>rolled+180001;f.proofArgs.capturedAt=rolled+180000;f.component.service.observedAt=rolled+180000;},wrongStop:f=>f.proofArgs.orders[0].reduceOnly=false,mismatch:f=>f.proofArgs.positions[0].positionAmt="-319",newBoot:f=>{let k=0;f.proofArgs.attest=async()=>({...runtime,boot:++k===1?runtime.boot:"e".repeat(32)});}}))test("boundary still rejects "+n,async()=>{const {f}=nextHourWindow();m(f);assert.equal(await collectQ102HeldForSignedAccount(f.proofArgs),undefined);});
 test("boundary waiting error is bounded and cannot turn into a permission",()=>{const e=new V4Q102HourWait(rolled+180000);assert.equal(e.retryAt(rolled+5000),60000);assert.equal(e.retryAt(rolled+179000),1000);assert.equal(e.retryAt(rolled+180000),undefined);});

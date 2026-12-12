@@ -3,7 +3,7 @@
  * entry/exit transport through the durable per-account lease. Never fabricates
  * missing signed positions or assumes an ACK means an executed fill.
  */
-import {collectNativeFreshQ102Held,q102HeldHourWaitUntil,V4Q102HourWait,mayV4WaitForQ102HourNoOrder,waitLocallyForNativeQ102HeldHour} from "./v12-v4-q102-held-peer-proof";
+import {collectNativeFreshQ102Held,V4Q102HourWait,mayV4WaitForQ102HourNoOrder,waitLocallyForNativeQ102HeldHour} from "./v12-v4-q102-held-peer-proof";
 import type {AsterV3Client,AsterBalanceRow,AsterPositionRiskRow,AsterOrderResponse} from "./aster-v3-client";
 import type {AccountLockHandle,FileAccountOrderLock} from "./disdex-account-order-lock";
 import {lstat,readFile} from "node:fs/promises";
@@ -560,13 +560,13 @@ export class V4RunnerEngine{
     quantity:Number(p.positionAmt),markPrice:Number(p.markPrice)}))};
   verifyV4NativeHypePeerStop(peers,openOrders);
   if(!sameVersion(baseline.version,d.store.readVersioned().version))throw Error("V4_SIGNED_ACCOUNT_STATE_CHANGED");
-  if(q102HeldProof?.kind==="Q102_HELD_HOUR_WAIT_ONLY"){
+  if(q102HeldProof&&q102HeldProof.kind!=="Q102_HELD_STOP_VERIFIED"){
    const doc=baseline.document;
    const held=v4PeerOwners(peers,doc.releaseSha,observedAt,d.peerLineageMode,q102HeldProof,signedCapturedAt,true);
    if(!mayV4WaitForQ102HourNoOrder({verifiedNoV4Work:canProveFlatV4(doc),owners:held,venueOpenOrderCount:openOrders.length,
       venuePositionCount:positions.filter(p=>Number(p.positionAmt)!==0).length,registry,observedAt}))throw Error("STALE_PEER_OWNER_SNAPSHOT");
-   // No prior-hour mark/entry, and don't alter the proven peer protection.
-   throw new V4Q102HourWait(q102HeldHourWaitUntil(observedAt),q102HeldProof);
+   // A wait result cannot mark the account, admit an entry, or alter peer protection.
+   throw new V4Q102HourWait(q102HeldProof.waitUntil,q102HeldProof);
   }
   const base=baseline.document;
   let accountMark:ReturnType<typeof buildV4AccountMark>;

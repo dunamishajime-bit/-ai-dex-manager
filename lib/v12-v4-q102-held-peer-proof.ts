@@ -17,13 +17,16 @@ const qnum=(x:unknown):number=>typeof x==='number'&&Number.isFinite(x)?x:
  typeof x==='string'&&/^[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)$/.test(x)&&Number.isFinite(Number(x))?Number(x):NaN;
 const orderKey=(v:unknown)=>typeof v==='number'&&Number.isSafeInteger(v)&&v>0?String(v):
  typeof v==='string'&&/^[1-9][0-9]{0,20}$/.test(v)?v:undefined;
+const heldQuoteBlocked=(tick?:Row)=>tick?.status==='blocked-local'&&tick.outcome==='blocked-local'&&
+ tick.reason==='Q102 active mark quote is stale or invalid.';
 
 function verifiedPositionAndStop(x:{positions:Row[];orders:Row[];state?:Row;tick?:Row;legacy?:Row;sha:string;marker:string;now:number;signedAge:number;runtime:NativeQ102Runtime;tickHour?:number}){
  const {positions,orders,state:s,tick:t,legacy,sha,marker,now,signedAge,runtime:r}=x,none=()=>[] as {symbol:string;side:'LONG'|'SHORT';quantity:number;price:number;stopClientOrderId:string}[];
  if(!qtime(now)||!Number.isFinite(signedAge)||signedAge<0||signedAge>30000||!/^[a-f0-9]{40}$/.test(sha)||sha===legacyQSha||marker.trim()!==sha||!isLegacyMonitor(legacy)||
    r.unit!==qUnit(sha)||r.cwd!==qCwd(sha)||!qtime(r.pid)||!/^[a-f0-9]{32}$/.test(r.invocation)||!/^[a-f0-9]{32}$/.test(r.boot)||!qtime(r.startedAt)||
    t?.schema!=='disdex-runner-tick/v1'||t.runnerId!=='QUALITY102_CAUSAL_V1'||t.runtimeSha!==sha||t.expectedSha!==sha||t.serviceUnit!==r.unit||t.workingDirectory!==r.cwd||t.mainPid!==r.pid||
-   t.status!=='held'||t.outcome!=='held'||t.reason!=='QUALITY102_CAUSAL_V1_POSITION_HELD'||t.newOrdersAllowed!==false||t.ordersSent!==0||
+   (!(t.status==='held'&&t.outcome==='held'&&t.reason==='QUALITY102_CAUSAL_V1_POSITION_HELD')&&!heldQuoteBlocked(t))||
+   t.newOrdersAllowed!==false||t.ordersSent!==0||
    !qtime(t.tickStartedAt)||!qtime(t.tickCompletedAt)||t.tickStartedAt<r.startedAt||t.tickCompletedAt<t.tickStartedAt||t.tickCompletedAt>now||
    Math.floor(t.tickStartedAt/3600000)!==(x.tickHour??Math.floor(now/3600000))||t.tickCompletedAt-t.tickStartedAt>180000||
    s?.version!==1||s.mode!=='LIVE'||s.strategyId!=='QUALITY102_CAUSAL_V1'||s.runtimeCommitSha!==sha||s.pending!=null||
@@ -54,7 +57,8 @@ export type V4HeldQ102KernelInput={
  read:(field:ReadField,sha:string)=>Promise<string>;
  attest:(sha:string,pid:number)=>Promise<NativeQ102Runtime>;
 };
-export type V4FreshQ102HeldProof={readonly kind:"Q102_HELD_STOP_VERIFIED"|"Q102_HELD_HOUR_WAIT_ONLY"};
+export type V4FreshQ102HeldProof={readonly kind:"Q102_HELD_STOP_VERIFIED"}|
+ {readonly kind:"Q102_HELD_HOUR_WAIT_ONLY"|"Q102_HELD_QUOTE_WAIT_ONLY";readonly waitUntil:number};
 const proofScope=new WeakMap<V4FreshQ102HeldProof,{source:V4PeerSource;capturedAt:number;hour:number;raw:string;waitOnly:boolean;sha:string;pid:number;native:NativeQ102Runtime;records:readonly string[]}>();
 const BOUNDARY_WAIT_MS=180000;
 const HOUR_MS=3600000;
@@ -76,18 +80,24 @@ async function collectWithHourMode(x:V4HeldQ102KernelInput,allowWait:boolean):Pr
     manifest.runners?.QUALITY102_CAUSAL_V1?.sha!==sha||manifest.runners.QUALITY102_CAUSAL_V1.serviceUnit!==qUnit(sha)||
     JSON.stringify(state)!==JSON.stringify(v.raw)||!qtime(tick?.mainPid))return;
   const runtime=await x.attest(sha,tick.mainPid);
-  const clock=x.clock(), currentHour=hour(initialAt), tickHour=hour(tick.tickStartedAt), waitOnly=tickHour!==currentHour;
-  if(currentHour!==hour(clock)||waitOnly&&(!allowWait||tickHour!==currentHour-1||
+  const clock=x.clock(), currentHour=hour(initialAt), tickHour=hour(tick.tickStartedAt);
+  const priorHour=tickHour!==currentHour, quoteBlocked=heldQuoteBlocked(tick), waitOnly=priorHour||quoteBlocked;
+  // An unavailable price is grounds to pause entries, never to issue account-mark evidence.
+  // A current-hour quote block needs a fresh signed read after at most three minutes.
+  const waitUntil=priorHour?q102HeldHourWaitUntil(clock):Math.min(clock+BOUNDARY_WAIT_MS,(currentHour+1)*HOUR_MS);
+  if(currentHour!==hour(clock)||(waitOnly&&!allowWait)||priorHour&&(tickHour!==currentHour-1||
     hour(tick.tickCompletedAt)!==tickHour||clock>=currentHour*HOUR_MS+BOUNDARY_WAIT_MS))return;
   const p=verifiedPositionAndStop({positions:x.positions,orders:x.orders,state,tick,legacy,sha,marker:first[1],
    now:clock,signedAge:clock-x.capturedAt,runtime,tickHour});
   if(p.length!==1)return;
   const [second,again]=await Promise.all([records(),x.attest(sha,tick.mainPid)]), at=x.clock();
-  if(!signedWindow(x.capturedAt,at)||initialAt>at||hour(at)!==currentHour||waitOnly&&at>=currentHour*HOUR_MS+BOUNDARY_WAIT_MS||
+  if(!signedWindow(x.capturedAt,at)||initialAt>at||hour(at)!==currentHour||waitOnly&&at>=waitUntil||
      again.boot!==runtime.boot||again.invocation!==runtime.invocation||again.pid!==runtime.pid||
      again.unit!==runtime.unit||again.cwd!==runtime.cwd||first.some((raw,i)=>raw!==second[i])||
      JSON.stringify(v.raw)!==JSON.stringify(state))return;
-  const proof:V4FreshQ102HeldProof=Object.freeze({kind:waitOnly?"Q102_HELD_HOUR_WAIT_ONLY":"Q102_HELD_STOP_VERIFIED"});
+  const proof:V4FreshQ102HeldProof=waitOnly
+   ?Object.freeze({kind:quoteBlocked?"Q102_HELD_QUOTE_WAIT_ONLY":"Q102_HELD_HOUR_WAIT_ONLY",waitUntil})
+   :Object.freeze({kind:"Q102_HELD_STOP_VERIFIED"});
   proofScope.set(proof,{source:v,capturedAt:x.capturedAt,hour:currentHour,raw:JSON.stringify(state),waitOnly,sha,pid:tick.mainPid,native:runtime,records:first});
   return proof;
  }catch{return;}
@@ -98,12 +108,15 @@ function matchesMode(p:V4FreshQ102HeldProof|undefined,source:V4PeerSource,at:num
  const scope=p&&proofScope.get(p);
  return !!scope&&scope.waitOnly===wait&&scope.source===source&&source.kind==="Q102"&&scope.hour===hour(at)&&
   scope.raw===JSON.stringify(source.raw)&&signedWindow(scope.capturedAt,at)&&
-  (capturedAt===undefined||scope.capturedAt===capturedAt)&&(!wait||at<scope.hour*HOUR_MS+BOUNDARY_WAIT_MS);
+  (capturedAt===undefined||scope.capturedAt===capturedAt)&&(!wait||
+   (p!==undefined&&p.kind!=="Q102_HELD_STOP_VERIFIED"&&at<p.waitUntil));
 }
 export const matchesFreshQ102Held=(p:V4FreshQ102HeldProof|undefined,source:V4PeerSource,at:number,capturedAt?:number)=>matchesMode(p,source,at,capturedAt,false);
 export const matchesQ102HeldHourWait=(p:V4FreshQ102HeldProof|undefined,source:V4PeerSource,at:number,capturedAt:number)=>matchesMode(p,source,at,capturedAt,true);
 export class V4Q102HourWait extends Error {
- constructor(readonly deadline:number,readonly proof?:V4FreshQ102HeldProof){super("V4_Q102_HOURLY_CLOSED_TICK_WAIT");}
+ constructor(readonly deadline:number,readonly proof?:V4FreshQ102HeldProof){
+  super(proof?.kind==="Q102_HELD_QUOTE_WAIT_ONLY"?"V4_Q102_HELD_QUOTE_WAIT":"V4_Q102_HOURLY_CLOSED_TICK_WAIT");
+ }
  retryAt(now:number){return Number.isSafeInteger(now)&&now<this.deadline?Math.min(60000,this.deadline-now):undefined;}
 }
 export const q102HeldHourWaitUntil=(at:number)=>hour(at)*HOUR_MS+BOUNDARY_WAIT_MS;
@@ -201,7 +214,7 @@ export function collectNativeFreshQ102Held(x:Omit<V4HeldQ102KernelInput,"read"|"
 export async function waitLocallyForQ102HeldHour(proof:V4FreshQ102HeldProof|undefined,at:number,
  read:V4HeldQ102KernelInput["read"], attest:V4HeldQ102KernelInput["attest"]){
  const p=proof&&proofScope.get(proof);
- if(!p||!p.waitOnly||p.hour!==hour(at)||at>=q102HeldHourWaitUntil(at))return false;
+ if(!proof||proof.kind==="Q102_HELD_STOP_VERIFIED"||!p||!p.waitOnly||p.hour!==hour(at)||at>=proof.waitUntil)return false;
  try{
   const check=["pin","marker","state","legacy","tick"] as const;
   const raw=await Promise.all(check.map(k=>read(k,p.sha)));
