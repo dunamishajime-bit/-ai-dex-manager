@@ -19,6 +19,23 @@ def blocked(reason, effects=retry.COUNTERS):
 
 
 class BudgetRetryTest(unittest.TestCase):
+    def test_recovered_release_retries_only_its_read_only_collector(self):
+        source = "c2ba5e184b37fb191dda508ca64a27b815f8dd49"
+        accepted = subprocess.CompletedProcess([], 0, "ok", "")
+        run = Mock(side_effect=[blocked("ASTER_GLOBAL_RATE_BUDGET_SATURATED:4156"), accepted])
+        sleep = Mock()
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertIs(retry.run_refresh(run, sleep, lambda: 0, source=source), accepted)
+        sleep.assert_called_once_with(4.856)
+        self.assertEqual(run.call_count, 2)
+        for call in run.call_args_list:
+            self.assertEqual(call.args[0][-5:], ["--sha", source, "--apply", "--lease",
+                                                f"/var/lib/disdex/unified-deploy/refresh-leases/v4/{source}.json"])
+            self.assertEqual(call.kwargs["cwd"].name, source)
+        with self.assertRaisesRegex(ValueError, "V4_EVIDENCE_RETRY_SOURCE_INVALID"):
+            retry.run_refresh(run, sleep, lambda: 0, source="0" * 40)
+        self.assertEqual(run.call_count, 2)
+
     def test_retries_local_deferral_then_returns_normal_result(self):
         success = subprocess.CompletedProcess([],0,"ok","")
         run = Mock(side_effect=[blocked("ASTER_GLOBAL_RATE_BUDGET_SATURATED:4000"),success])

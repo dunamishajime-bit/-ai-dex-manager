@@ -7,6 +7,11 @@ on:
       - 'scripts/ops/deploy/*v4*evidence*budget*'
   workflow_dispatch:
     inputs:
+      runtime:
+        description: Exact V4 release for the read-only evidence retry
+        type: choice
+        options: [guard-repair, q102-held-recovery]
+        default: guard-repair
       mode:
         description: Inspect or install the bounded read-only evidence retry
         type: choice
@@ -43,6 +48,7 @@ jobs:
       - name: Validate or install the exact read-only refresh wrapper
         env:
           MODE: ${{ inputs.mode }}
+          RUNTIME: ${{ inputs.runtime }}
           HOST: ${{ secrets.DISDEX_VPS_SSH_HOST }}
           KEY: ${{ secrets.DISDEX_VPS_ROOT_PRIVATE_KEY }}
           HOST_KEYS: ${{ secrets.DISDEX_VPS_KNOWN_HOSTS }}
@@ -51,6 +57,7 @@ jobs:
           set -Eeuo pipefail
           [[ "$HOST" == professional-dismanager.net && "${PORT:-22}" =~ ^[0-9]{1,5}$ ]]
           [[ "$GITHUB_RUN_ID" =~ ^[0-9]+$ && "$MODE" =~ ^(preflight|apply)$ && "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          [[ "$RUNTIME" =~ ^(guard-repair|q102-held-recovery)$ ]]
           umask 077
           work=$(mktemp -d "$RUNNER_TEMP/time37-retry.XXXXXXXX")
           trap 'rm -f -- "$work/key" "$work/hosts"' EXIT
@@ -63,5 +70,5 @@ jobs:
           digest=$(sha256sum "$file" | cut -d ' ' -f 1)
           ssh -T "${opts[@]}" -p "${PORT:-22}" "$account" "umask 077; test ! -e '$stage' && install -d -o root -g root -m 0700 '$stage'"
           scp "${opts[@]}" -P "${PORT:-22}" "$file" "$account:$stage/retry.py"
-          ssh -T "${opts[@]}" -p "${PORT:-22}" "$account" "chmod 0400 '$stage/retry.py' && bash -s -- '$stage' '$digest' '$MODE'" \
+          ssh -T "${opts[@]}" -p "${PORT:-22}" "$account" "chmod 0400 '$stage/retry.py' && bash -s -- '$stage' '$digest' '$MODE' '$RUNTIME'" \
             < scripts/ops/deploy/disdex_v4_evidence_budget_retry_install.sh
