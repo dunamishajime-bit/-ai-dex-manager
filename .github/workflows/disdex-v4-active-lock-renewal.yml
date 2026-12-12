@@ -9,7 +9,7 @@ on:
       runtime:
         description: Exact running V4 release to renew
         type: choice
-        options: [guard-repair, dd-unsent]
+        options: [guard-repair, dd-unsent, q102-held-recovery]
         default: guard-repair
       mode:
         description: Select read-only preflight or an expiry-only operation
@@ -32,20 +32,31 @@ env:
   DD_CONTROL_SHA: 9171f43089d9fee52d68a8e2ac1d22cd783c1236
   DD_EVIDENCE_PLAN_SHA: a9b020a113d9cb0fea2bdef469abff270f217d7b
   DD_PERMIT_PLAN_SHA: 6a5cbc2e852ac15a9d0e2ee92055ac2017c3b796
+  Q102_CONTROL_SHA: 2f6f08caf7c1babb820764e0901a246c774a4a85
+  Q102_EVIDENCE_PLAN_SHA: d31820e98992760c992f27a439e37ee470df6ee8
+  Q102_PERMIT_PLAN_SHA: 03ebbf41bf558c0a01c0a2056cb18c474d3b94dd
+  Q102_EVIDENCE_CI: '48931916098'
+  Q102_PERMIT_CI: '48931917833'
+  Q102_RUNTIME_CI: '48678222603'
 
 jobs:
   contract:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        runtime: [dd-unsent, q102-held-recovery]
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ env.DD_CONTROL_SHA }}
+          ref: ${{ matrix.runtime == 'q102-held-recovery' && env.Q102_CONTROL_SHA || env.DD_CONTROL_SHA }}
           persist-credentials: false
       - name: Test the expiry-only transition and rollback
+        env:
+          EXPECTED_CONTROL_SHA: ${{ matrix.runtime == 'q102-held-recovery' && env.Q102_CONTROL_SHA || env.DD_CONTROL_SHA }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$DD_CONTROL_SHA"
+          test "$(git rev-parse HEAD)" = "$EXPECTED_CONTROL_SHA"
           python3 -B -m unittest discover -s tests -p 'test_disdex_v4_scoped_renewal.py'
   renewal:
     if: >-
@@ -60,18 +71,27 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ inputs.runtime == 'dd-unsent' && env.DD_CONTROL_SHA || env.CONTROL_SHA }}
+          ref: ${{ inputs.runtime == 'q102-held-recovery' && env.Q102_CONTROL_SHA || inputs.runtime == 'dd-unsent' && env.DD_CONTROL_SHA || env.CONTROL_SHA }}
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ inputs.runtime == 'dd-unsent' && (endsWith(inputs.mode, 'permit') && env.DD_PERMIT_PLAN_SHA || env.DD_EVIDENCE_PLAN_SHA) || (endsWith(inputs.mode, 'permit') && env.PERMIT_PLAN_SHA || env.EVIDENCE_PLAN_SHA) }}
+          ref: >-
+            ${{ inputs.runtime == 'q102-held-recovery' && (endsWith(inputs.mode, 'permit') && env.Q102_PERMIT_PLAN_SHA || env.Q102_EVIDENCE_PLAN_SHA) ||
+                inputs.runtime == 'dd-unsent' && (endsWith(inputs.mode, 'permit') && env.DD_PERMIT_PLAN_SHA || env.DD_EVIDENCE_PLAN_SHA) ||
+                (endsWith(inputs.mode, 'permit') && env.PERMIT_PLAN_SHA || env.EVIDENCE_PLAN_SHA) }}
           path: owner-plan-candidate
           persist-credentials: false
       - name: Apply the approved expiry-only renewal for the running V4
         env:
-          V4_REPAIR_CANDIDATE: ${{ inputs.runtime == 'dd-unsent' && (endsWith(inputs.mode, 'permit') && env.DD_PERMIT_PLAN_SHA || env.DD_EVIDENCE_PLAN_SHA) || (endsWith(inputs.mode, 'permit') && env.PERMIT_PLAN_SHA || env.EVIDENCE_PLAN_SHA) }}
-          V4_REPAIR_CI: ${{ inputs.runtime == 'dd-unsent' && (endsWith(inputs.mode, 'permit') && '48462764087' || '48462740816') || (endsWith(inputs.mode, 'permit') && '48319739633' || '48319739291') }}
-          V4_REPAIR_RUNTIME_CI: ${{ inputs.runtime == 'dd-unsent' && '48438966207' || '48302880204' }}
+          V4_REPAIR_CANDIDATE: >-
+            ${{ inputs.runtime == 'q102-held-recovery' && (endsWith(inputs.mode, 'permit') && env.Q102_PERMIT_PLAN_SHA || env.Q102_EVIDENCE_PLAN_SHA) ||
+                inputs.runtime == 'dd-unsent' && (endsWith(inputs.mode, 'permit') && env.DD_PERMIT_PLAN_SHA || env.DD_EVIDENCE_PLAN_SHA) ||
+                (endsWith(inputs.mode, 'permit') && env.PERMIT_PLAN_SHA || env.EVIDENCE_PLAN_SHA) }}
+          V4_REPAIR_CI: >-
+            ${{ inputs.runtime == 'q102-held-recovery' && (endsWith(inputs.mode, 'permit') && env.Q102_PERMIT_CI || env.Q102_EVIDENCE_CI) ||
+                inputs.runtime == 'dd-unsent' && (endsWith(inputs.mode, 'permit') && '48462764087' || '48462740816') ||
+                (endsWith(inputs.mode, 'permit') && '48319739633' || '48319739291') }}
+          V4_REPAIR_RUNTIME_CI: ${{ inputs.runtime == 'q102-held-recovery' && env.Q102_RUNTIME_CI || inputs.runtime == 'dd-unsent' && '48438966207' || '48302880204' }}
           V4_REPAIR_MODE: ${{ startsWith(inputs.mode, 'renew-preflight-') && 'renew-preflight' || inputs.mode }}
           GITHUB_TOKEN: ${{ github.token }}
           DISDEX_OWNER_BRIDGE: ${{ secrets.DISDEX_HP_APPROVAL_BRIDGE_SECRET }}
