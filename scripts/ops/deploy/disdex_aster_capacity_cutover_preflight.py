@@ -163,7 +163,7 @@ def fsync_directory(path):
         os.close(fd)
 
 
-def rotate_boot_plan(raw, *, expected_previous, confirm_tick=None):
+def rotate_boot_plan(raw, *, expected_previous, confirm_tick=None, verify_held_hype=None):
     """Commit a signed cutover's replacement boot plan under its deployment lock."""
     destination = boot.INSTALL / "plan.json"
     boot.trusted(destination)
@@ -184,7 +184,15 @@ def rotate_boot_plan(raw, *, expected_previous, confirm_tick=None):
             os.fsync(handle.fileno())
         plan = boot.load_plan(temporary)
         boot.verify_shared(plan)
-        states = boot.verify_units(plan)
+        if verify_held_hype is None:
+            states = boot.verify_units(plan)
+        else:
+            states = boot.inspect_units(plan)
+            for scope, runtime in states.items():
+                if scope == HYPE and not runtime["OrderPermitCurrent"]:
+                    verify_held_hype(plan, runtime)
+                else:
+                    require(runtime["OrderPermitCurrent"], "ORDER_AUTHORITY_NOT_CURRENT:" + scope)
         require(boot.sysctl("is-enabled", boot.BOOT_UNIT) == "enabled", "BOOT_RECOVERY_ENABLE_FAILED")
         for row in plan["runners"]:
             scope = row["scope"]

@@ -1,9 +1,11 @@
 import copy
+import hashlib
 import json
 from pathlib import Path
 import sys
+from tempfile import TemporaryDirectory
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 deploy = Path(__file__).resolve().parent
 sys.path.insert(0, str(deploy))
@@ -73,6 +75,51 @@ class CutoverPreflightTests(unittest.TestCase):
                 }):
             with self.assertRaisesRegex(RuntimeError, "ORDER_AUTHORITY_NOT_CURRENT:V52"):
                 cutover.preflight(self.plan)
+
+    def test_rotation_verifies_held_hype_without_exempting_other_permits(self):
+        before = b"existing boot plan"
+        successor = b"verified replacement boot plan"
+        expected = hashlib.sha256(before).hexdigest()
+        states = {
+            scope: {"ActiveState": "active", "SubState": "running", "MainPID": "7",
+                    "OrderPermitCurrent": scope != cutover.HYPE}
+            for scope in cutover.boot.TAGS
+        }
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            destination = root / "plan.json"
+            destination.write_bytes(before)
+            verify_held_hype = Mock()
+            with (
+                patch.object(cutover.boot, "INSTALL", root),
+                patch.object(cutover.boot, "trusted"),
+                patch.object(cutover.boot, "load_plan", return_value=self.previous),
+                patch.object(cutover.boot, "verify_shared"),
+                patch.object(cutover.boot, "inspect_units", return_value=states),
+                patch.object(cutover.boot, "verify_units",
+                             side_effect=RuntimeError("ORDER_AUTHORITY_NOT_CURRENT:HYPE_TREND_LONG")),
+                patch.object(cutover.boot, "sysctl", return_value="enabled"),
+                patch.object(cutover.boot, "process_start_floor", return_value=1),
+                patch.object(cutover.boot, "tick_at", return_value=2),
+                patch.object(cutover.os, "fchmod", create=True),
+                patch.object(cutover, "fsync_directory"),
+            ):
+                with self.assertRaisesRegex(RuntimeError, "ORDER_AUTHORITY_NOT_CURRENT:HYPE_TREND_LONG"):
+                    cutover.rotate_boot_plan(successor, expected_previous=expected)
+                self.assertEqual(destination.read_bytes(), before)
+                cutover.rotate_boot_plan(successor, expected_previous=expected, verify_held_hype=verify_held_hype)
+                self.assertEqual(destination.read_bytes(), successor)
+                verify_held_hype.assert_called_once_with(self.previous, states[cutover.HYPE])
+                destination.write_bytes(before)
+                for scope in ("V12_V4", "V52"):
+                    with self.subTest(expired_scope=scope), patch.dict(states[scope], OrderPermitCurrent=False):
+                        with self.assertRaisesRegex(RuntimeError, "ORDER_AUTHORITY_NOT_CURRENT:" + scope):
+                            cutover.rotate_boot_plan(successor, expected_previous=expected, verify_held_hype=verify_held_hype)
+                    self.assertEqual(destination.read_bytes(), before)
+                verify_held_hype.side_effect = ValueError("V4_REPAIR_HYPE_HELD_TICK_UNVERIFIED")
+                with self.assertRaisesRegex(ValueError, "V4_REPAIR_HYPE_HELD_TICK_UNVERIFIED"):
+                    cutover.rotate_boot_plan(successor, expected_previous=expected, verify_held_hype=verify_held_hype)
+                self.assertEqual(destination.read_bytes(), before)
 
 
 if __name__ == "__main__":

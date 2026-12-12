@@ -652,8 +652,10 @@ class Repair:
         try:
             gate._publish_bundle_activation(self.transition.marker, marker_raw, plan_sha256=self.transition.bundle)
             verify_runtime_permit(self.transition)
+            verify_held_hype = (verify_expired_hype_remains_held
+                                if self.transition.source == V4_Q102_HELD_FRESHNESS else None)
             digest = rotate_boot_plan(gate.canonical(successor), expected_previous=gate.sha256(self.boot_raw),
-                                      confirm_tick=tick)
+                                      confirm_tick=tick, verify_held_hype=verify_held_hype)
         except BaseException:
             try:
                 gate.require(immutable_bytes(BOOT_PATH, 0o444) == self.boot_raw,
@@ -852,6 +854,7 @@ if __name__ == "__main__":
         main()
     except (OSError, ValueError, RuntimeError, TypeError, KeyError, subprocess.SubprocessError) as exc:
         reason, _, scope = str(exc).partition(":")
-        if reason == "BOOT_PLAN_RUNTIME_TICK_MISSING" and scope in boot.TAGS:
+        if reason in ("BOOT_PLAN_RUNTIME_TICK_MISSING", "ORDER_AUTHORITY_NOT_CURRENT",
+                      "V4_REPAIR_PEER_ORDER_AUTHORITY_NOT_CURRENT") and scope in boot.TAGS:
             reason += "_" + scope
         sys.exit(reason if re.fullmatch(r"[A-Z][A-Z0-9_]{3,125}", reason) else "V4_REPAIR_ROOT_BLOCKED_" + type(exc).__name__.upper())
