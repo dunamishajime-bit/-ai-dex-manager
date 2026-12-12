@@ -64,6 +64,51 @@ class ExactV4PeerSettlementControl(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "CAPACITY_V4_AUTHORITY_SOURCE_INVALID"):
             mod.v4_public_paths("9" * 40)
 
+    def test_reviewed_held_q102_build_recovers_only_the_stopped_dd_predecessor(self):
+        target = mod.transition_from_plan({**self.plan, "sourceSha": mod.V4_Q102_HELD_FRESHNESS}, active=True)
+        self.assertFalse(target.active_predecessor)
+        self.assertEqual(target.predecessor, mod.V4_DD_REJECTION_REPAIR)
+        previous = "e" * 64
+        self.assertEqual(mod.expected_hype_companion_digest(target, "lib/v12-v4-runner-engine.ts", previous),
+                         "0151d15ad82d02bc36ba3731c80ab26d082ae85238603bbe87ad988539d6defb")
+        self.assertEqual(mod.expected_hype_companion_digest(target, "lib/v12-v4-peer-state-owners.ts", previous),
+                         "6a9439031f60fc23059f8682a7128c1d3a959ccf074c886d5b1653a28801d2bf")
+        self.assertEqual(mod.expected_hype_companion_digest(target, "lib/v12-v4-hype-native-peer.ts", previous), previous)
+        self.assertTrue(mod.uses_canonical_v4_margin_guard(target.source))
+        self.assertIn(target.source, mod.refresh.CAPACITY_V4_RELEASES)
+        self.assertEqual(mod.v4_public_paths(target.source)["time37"].name, target.source + ".json")
+
+    def test_recovery_preserves_fail_closed_hype_and_rejects_another_invalid_permit(self):
+        target = mod.transition_from_plan({**self.plan, "sourceSha": mod.V4_Q102_HELD_FRESHNESS}, active=True)
+        rows = {"runners": [{"scope": "HYPE_TREND_LONG", "sha": mod.HYPE_GUARD_SAFETY_SOURCE}]}
+        states = {"HYPE_TREND_LONG": {"OrderPermitCurrent": False}, "V12_V4": {"OrderPermitCurrent": True}}
+        with (
+            patch.object(mod.boot, "inspect_units", return_value=states),
+            patch.object(mod, "verify_expired_hype_remains_held") as verify_hype,
+        ):
+            self.assertEqual(mod.verify_recovery_cohort(rows, target), states)
+            verify_hype.assert_called_once()
+            states["V12_V4"]["OrderPermitCurrent"] = False
+            with self.assertRaisesRegex(ValueError, "V4_REPAIR_PEER_ORDER_AUTHORITY_NOT_CURRENT"):
+                mod.verify_recovery_cohort(rows, target)
+
+    def test_recovery_does_not_accept_unproven_legacy_foreign_positions(self):
+        target = mod.transition_from_plan({**self.plan, "sourceSha": mod.V4_Q102_HELD_FRESHNESS}, active=True)
+        transaction = object.__new__(mod.Repair)
+        transaction._transition = target
+        foreign = [{"owner": "Q102", "symbol": "FETUSDT", "side": "SHORT", "qty": 776}]
+        journal = {"schema": 2, "releaseSha": target.predecessor,
+                   "state": {"foreign": foreign, "legs": {}}, "intents": {}, "protections": {}}
+        with (
+            patch.object(mod, "read_known_file", side_effect=lambda *_: ({"uid": 1000}, json.dumps(journal).encode())),
+            patch.object(mod, "verified_q102_settlement_mark", return_value=False) as witness,
+        ):
+            with self.assertRaisesRegex(ValueError, "V4_ACTIVE_LOCAL_EXECUTION_NOT_FLAT"):
+                transaction.verify_predecessor_state()
+            witness.return_value = True
+            transaction.verify_predecessor_state()
+            self.assertEqual(journal["state"]["foreign"], foreign)
+
     def test_foreign_position_pending_intent_and_active_stop_remain_hard_blocks(self):
         obj = object.__new__(mod.Repair)
         obj._transition = self.target

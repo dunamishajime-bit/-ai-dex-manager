@@ -20,6 +20,7 @@ CERTIFICATE = Path("/etc/disdex/v12-v4-production-certification.json")
 SYSTEMD = Path("/etc/systemd/system")
 PERMIT_ROOT = Path("/etc/disdex/runner-order-enable")
 CAPACITY_V4_RELEASES = {
+    "c2ba5e184b37fb191dda508ca64a27b815f8dd49",
     "63e4c01df16e127647a73c8f11e20a4729bfd39c",
     "5cfbf0fbc28879b6d53b8c3b51e5d8b8276bda0f",
     "4c0da1a0705660d43028fbeb7575b1e9564dae6f",

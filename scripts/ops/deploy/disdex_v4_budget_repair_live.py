@@ -20,7 +20,7 @@ from disdex_aster_capacity_cutover_preflight import rotate_boot_plan
 from disdex_aster_capacity_joint_approval import BUNDLE_GOAL, CHARTERS, NONCES, PUBLIC_KEY
 from disdex_aster_capacity_native_transition import (
     V4 as OLD, V4_BUDGET_REPAIR as SOURCE, V4_LOCK_SHORTENED as LOCK_SHORTENED_V4,
-    V4_GUARD_RECOVERY, V4_DD_REJECTION_REPAIR, V4_Q102_CONFIRMED_STOP_WAIT,
+    V4_GUARD_RECOVERY, V4_DD_REJECTION_REPAIR, V4_Q102_CONFIRMED_STOP_WAIT, V4_Q102_HELD_FRESHNESS,
     publish_v4_documents, v4_public_paths,
 )
 from disdex_aster_capacity_recovery_files import capture_known_files, fingerprints, read_known_file, restore_known_files, restore_one
@@ -51,6 +51,13 @@ PEER_LOCK_REASONS = {
 }
 HYPE_CHANGED_ENGINE = "010a314ee3b73d785914c761f38230e73b3c8e26c9a570c58a8e31d9f0c07132"
 HYPE_Q102_WAIT_ENGINE = "a54232a2764d454cb623ee8727bfa57a3671af3d8208ef5a28cc7b5120a33879"
+HYPE_Q102_HELD_SOURCE = {
+    "lib/v12-v4-runner-engine.ts": "0151d15ad82d02bc36ba3731c80ab26d082ae85238603bbe87ad988539d6defb",
+    "lib/v12-v4-peer-state-owners.ts": "6a9439031f60fc23059f8682a7128c1d3a959ccf074c886d5b1653a28801d2bf",
+}
+HYPE_GUARD_SAFETY_SOURCE = "c5b94b99d83ceac8f64b37bddb6318f8008b50fe"
+Q102_SETTLED_STATE_SOURCE = "349be116c47c52291d01c77ad0eeaa9e97aa6558"
+Q102_SETTLEMENT_PROOF_SHA256 = "700a44bdba7f0a9cc5d058377e4a22435ebaa231589ca00f5c1ce3869387224c"
 COUNTERS = dict.fromkeys(("ordersSent", "cancelsSent", "positionChangesSent"), 0)
 WARMUP_IDLE_SECONDS = 390
 WARMUP_TOTAL_SECONDS = 900
@@ -120,6 +127,7 @@ def transition_from_plan(plan, *, active=False):
         (LOCK_SHORTENED_V4, V4_GUARD_RECOVERY): False,
         (V4_GUARD_RECOVERY, V4_DD_REJECTION_REPAIR): True,
         (V4_DD_REJECTION_REPAIR, V4_Q102_CONFIRMED_STOP_WAIT): True,
+        (V4_DD_REJECTION_REPAIR, V4_Q102_HELD_FRESHNESS): False,
     }
     gate.require(pair in approved
                  and all(gate.SHA256_RE.fullmatch(str(plan.get(key))) for key in
@@ -130,7 +138,7 @@ def transition_from_plan(plan, *, active=False):
 
 
 def uses_canonical_v4_margin_guard(source):
-    return source in (V4_DD_REJECTION_REPAIR, V4_Q102_CONFIRMED_STOP_WAIT)
+    return source in (V4_DD_REJECTION_REPAIR, V4_Q102_CONFIRMED_STOP_WAIT, V4_Q102_HELD_FRESHNESS)
 
 
 def verify_canonical_v4_margin_guard_env(source, fields):
@@ -141,6 +149,8 @@ def verify_canonical_v4_margin_guard_env(source, fields):
 
 
 def expected_hype_companion_digest(transition, relative, before):
+    if (transition.predecessor, transition.source) == (V4_DD_REJECTION_REPAIR, V4_Q102_HELD_FRESHNESS):
+        return HYPE_Q102_HELD_SOURCE.get(relative, before)
     if relative != "lib/v12-v4-runner-engine.ts":
         return before
     if transition.source == LOCK_SHORTENED_V4:
@@ -149,6 +159,68 @@ def expected_hype_companion_digest(transition, relative, before):
     if (transition.predecessor, transition.source) == (V4_DD_REJECTION_REPAIR, V4_Q102_CONFIRMED_STOP_WAIT):
         return HYPE_Q102_WAIT_ENGINE
     return before
+
+
+def verified_q102_settlement_mark(foreign):
+    if not isinstance(foreign, list) or len(foreign) != 1:
+        return False
+    row = foreign[0]
+    if (row.get("owner"), row.get("symbol"), row.get("side"), row.get("qty")) != ("Q102", "FETUSDT", "SHORT", 776):
+        return False
+    path = Path("/etc/disdex/stable4-dd-owner-manual-close.json")
+    raw = immutable_bytes(path, 0o444)
+    if gate.sha256(raw) != Q102_SETTLEMENT_PROOF_SHA256:
+        return False
+    proof = json.loads(raw)
+    events = [item for item in proof.get("proofs", []) if item.get("runner") == "Q102"]
+    _, q102_raw = read_known_file(Path("/var/lib/disdex/quality102-causal-v1/state.json"), 1000)
+    q102 = json.loads(q102_raw)
+    return (proof.get("schema") == "stable4-dd-owner-manual-close-set/v1" and len(events) == 1
+            and events[0].get("symbol") == "FETUSDT" and events[0].get("side") == "BUY"
+            and events[0].get("quantity") == 776 and events[0].get("reconciliationRunId") == "48911238861"
+            and q102.get("runtimeCommitSha") == Q102_SETTLED_STATE_SOURCE
+            and q102.get("position") is None and q102.get("pending") is None)
+
+
+def verify_expired_hype_remains_held(plan, state):
+    """Attest the existing HYPE monitor-only condition without changing its permit."""
+    row = next(item for item in plan["runners"] if item["scope"] == "HYPE_TREND_LONG")
+    gate.require(row["sha"] == HYPE_GUARD_SAFETY_SOURCE and active(state), "V4_REPAIR_HYPE_HELD_PROCESS_MISMATCH")
+    permit_path = Path(next(name for name, _ in row["artifacts"] if name.endswith(".order-enable.json")))
+    permit = json.loads(immutable_bytes(permit_path, 0o444))
+    now = gate._now_ms()
+    gate.require(type(permit.get("expiresAt")) is int and 0 < permit["expiresAt"] <= now,
+                 "V4_REPAIR_HYPE_PERMIT_NOT_EXPIRED")
+    journal_path = Path("/var/lib/disdex/hype-h48/live") / HYPE_GUARD_SAFETY_SOURCE / "journal.json"
+    _, journal_raw = read_known_file(journal_path, 1000)
+    journal = json.loads(journal_raw)
+    gate.require(journal.get("sourceSha") == HYPE_GUARD_SAFETY_SOURCE and journal.get("mode") == "FLAT"
+                 and all(journal.get(key) is None for key in ("pending", "position", "reviewReason")),
+                 "V4_REPAIR_HYPE_HELD_JOURNAL_NOT_FLAT")
+    _, tick_raw = read_known_file(boot.TICKS / "hype-trend-long.json", 1000)
+    tick = json.loads(tick_raw)
+    gate.require(tick.get("runtimeSha") == HYPE_GUARD_SAFETY_SOURCE and tick.get("runnerId") == "HYPE_TREND_LONG"
+                 and tick.get("newOrdersAllowed") is False and type(tick.get("tickCompletedAt")) is int
+                 and 0 <= now - tick["tickCompletedAt"] <= 300_000
+                 and type(tick.get("mainPid")) is int and tick["mainPid"] > 0,
+                 "V4_REPAIR_HYPE_HELD_TICK_UNVERIFIED")
+    group = boot.sysctl("show", row["unit"], "-p", "ControlGroup", "--value").strip()
+    process = Path("/proc") / str(tick["mainPid"])
+    gate.require(group and any(line.endswith(":" + group) for line in (process / "cgroup").read_text().splitlines())
+                 and (process / "cwd").resolve() == gate.RELEASE_ROOT / HYPE_GUARD_SAFETY_SOURCE,
+                 "V4_REPAIR_HYPE_HELD_TICK_WRITER_CHANGED")
+
+
+def verify_recovery_cohort(plan, transition):
+    if transition.source != V4_Q102_HELD_FRESHNESS:
+        return boot.verify_units(plan)
+    states = boot.inspect_units(plan)
+    for scope, state in states.items():
+        if scope == "HYPE_TREND_LONG" and not state["OrderPermitCurrent"]:
+            verify_expired_hype_remains_held(plan, state)
+        else:
+            gate.require(state["OrderPermitCurrent"], "V4_REPAIR_PEER_ORDER_AUTHORITY_NOT_CURRENT:" + scope)
+    return states
 
 
 def emit(status, **body):
@@ -290,7 +362,7 @@ class Repair:
                      and self.current.get("ordersEnabled") is False
                      and self.current["runners"] == {k: v["sha"] for k, v in self.pins["runners"].items()},
                      "V4_REPAIR_CURRENT_PLAN_PIN_MISMATCH")
-        self.states = boot.verify_units(self.boot)
+        self.states = verify_recovery_cohort(self.boot, self.transition)
         prior = self.states[SCOPE]
         previous_ok = (active(prior) and prior["WorkingDirectory"] == str(gate.RELEASE_ROOT / self.transition.predecessor)
                        if self.transition.active_predecessor else prior["ActiveState"] == "failed" and prior["MainPID"] == "0"
@@ -335,7 +407,7 @@ class Repair:
         gate.require(immutable_bytes(BOOT_PATH, 0o444) == self.boot_raw, "V4_REPAIR_BOOT_BASE_CHANGED")
         boot.verify_shared(self.boot)
         admission.capacity.verify_reservation_off()
-        verify = boot.verify_units(self.peers)
+        verify = verify_recovery_cohort(self.peers, self.transition)
         gate.require(all(active(state) and stable_identity(state) == stable_identity(self.states[name])
                          for name, state in verify.items()), "V4_REPAIR_PEER_RUNTIME_CHANGED")
         gate._validate_live_dd_observer(self.transition.source, "V4")
@@ -392,6 +464,9 @@ class Repair:
                          "V4_REPAIR_PREDECESSOR_CHANGED")
             self.verify_predecessor_state()
             lease.assert_held()
+        elif self.transition.source == V4_Q102_HELD_FRESHNESS:
+            self.verify_predecessor_state()
+            lease.assert_held()
         self.drained = True
         if self.transition.active_predecessor:
             gate.systemctl("stop", self.transition.old_unit)
@@ -425,8 +500,11 @@ class Repair:
         metadata, raw = read_known_file(STATE, 1000)
         document = json.loads(raw)
         state = document["state"]
+        foreign = state.get("foreign")
+        verified_closed_peer = (self.transition.source == V4_Q102_HELD_FRESHNESS
+                                and verified_q102_settlement_mark(foreign))
         gate.require(metadata and document["releaseSha"] == self.transition.predecessor and document["schema"] == 2
-                     and state.get("executionReview") is None and state.get("foreign") == []
+                     and state.get("executionReview") is None and (foreign == [] or verified_closed_peer)
                      and all(leg.get("status") in {"CLOSED", "CANCELLED"} for leg in state["legs"].values())
                      and all(intent.get("stage") == "TERMINAL" for intent in document["intents"].values())
                      and all(p.get("phase") == "CLOSED" for p in document["protections"].values()),
@@ -724,9 +802,15 @@ def main():
         repair.signed_flat()
         if active_predecessor:
             repair.verify_predecessor_state()
-            incumbent = replace(transition, source=transition.predecessor,
-                                child_plan=repair.predecessor["planSha256"])
-            verify_runtime_permit(incumbent)
+            if transition.source != V4_Q102_HELD_FRESHNESS:
+                incumbent = replace(transition, source=transition.predecessor,
+                                    child_plan=repair.predecessor["planSha256"])
+                verify_runtime_permit(incumbent)
+            else:
+                # A stopped predecessor cannot refresh an expired lease. Its
+                # existing order permit and the new candidate TIME37 artifacts
+                # were checked separately above.
+                repair.confirm_safety()
         if mode == "preflight":
             emit("V4_REPAIR_PREFLIGHT_PASS", sourceSha=transition.source, ordersEnabled=False, **COUNTERS)
             return

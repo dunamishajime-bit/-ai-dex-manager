@@ -1,0 +1,26 @@
+name: V4 held Q102 recovery control regression
+
+on:
+  push:
+    branches:
+      - codex/v4-held-q102-recovery-control-20261212
+
+permissions:
+  contents: read
+
+jobs:
+  exact-recovery-control:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Exercise pinned recovery, protections, and rollback
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -B -m unittest discover -s tests -p 'test_disdex_v4_q102_settlement_control.py' -v
+          python3 -B -m unittest discover -s tests -p 'test_disdex_v4_budget_repair_live.py' -v
+          python3 -B -m unittest discover -s tests -p 'test_disdex_v4_scoped_renewal.py' -v
+          python3 -B -m unittest discover -s scripts/ops/deploy -p 'test_disdex_aster_capacity_*.py' -v
