@@ -26,32 +26,36 @@ PUBLISH_ORDERS = {"execute", "renew-permit"}
 
 
 def claim_with_verified_retry(bridge, request, charter, *, already_claimed, pause=time.sleep):
-    try:
-        return bridge("claim_goal_release", **request)
-    except ValueError as error:
-        if str(error) != "V4_REPAIR_BRIDGE_GOAL_GITHUB_ATTESTATION_UNAVAILABLE":
-            raise
-        current = bridge("get_goal_status")["approval"]
-        claim = current.get("goalActiveClaim")
-        if already_claimed:
-            expected = {"runId": request["run_id"], "candidateSha": request["target_sha"],
-                        "ciRunId": request["ci_run_id"], "planSha256": request["plan_sha256"],
-                        "ordersEnabled": request["orders_enabled"]}
-            valid = current.get("status") == "DISPATCHED" and isinstance(claim, dict) and all(
-                claim.get(key) == value for key, value in expected.items())
-        else:
-            valid = current.get("status") == "APPROVED" and not claim
-        require(valid and current.get("goal") == charter, "V4_REPAIR_OWNER_GOAL_CHANGED_DURING_ATTESTATION")
-        pause(2)
-        return bridge("claim_goal_release", **request)
+    # The first signature can wait for GitHub before Root starts. A live Root
+    # session already waiting for its second signature keeps the shorter bound.
+    delays = (2,) if already_claimed else (2, 12, 30)
+    for delay in (*delays, None):
+        try:
+            return bridge("claim_goal_release", **request)
+        except ValueError as error:
+            if delay is None or str(error) != "V4_REPAIR_BRIDGE_GOAL_GITHUB_ATTESTATION_UNAVAILABLE":
+                raise
+            current = bridge("get_goal_status")["approval"]
+            claim = current.get("goalActiveClaim")
+            if already_claimed:
+                expected = {"runId": request["run_id"], "candidateSha": request["target_sha"],
+                            "ciRunId": request["ci_run_id"], "planSha256": request["plan_sha256"],
+                            "ordersEnabled": request["orders_enabled"]}
+                valid = current.get("status") == "DISPATCHED" and isinstance(claim, dict) and all(
+                    claim.get(key) == value for key, value in expected.items())
+            else:
+                valid = current.get("status") == "APPROVED" and not claim
+            require(valid and current.get("goal") == charter, "V4_REPAIR_OWNER_GOAL_CHANGED_DURING_ATTESTATION")
+            pause(delay)
 
 
 def run_root(argv, mode, sign, *, source=SOURCE):
     record = None
+    initial_token = sign() if mode == "execute" else None
     with subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0) as process:
         try:
-            if mode == "execute":
-                process.stdin.write(sign().encode("ascii") + b"\n")
+            if initial_token is not None:
+                process.stdin.write(initial_token.encode("ascii") + b"\n")
             pending = b""
             renewed = False
             deadline = time.monotonic() + 1120
