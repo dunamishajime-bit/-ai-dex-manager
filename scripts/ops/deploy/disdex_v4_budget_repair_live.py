@@ -416,6 +416,20 @@ def verify_started_v4_environment(unit, release, state):
     raise ValueError("V4_REPAIR_TARGET_EXEC_NOT_READY")
 
 
+def completed_peer_tick_during_lease(row, pid, floor, acquired_at, current, previous):
+    reason = PEER_LOCK_REASONS.get(row["scope"])
+    if (reason is None or previous is None or current.get("status") != "locked"
+            or current.get("newOrdersAllowed") is not False or current.get("reason") != reason
+            or any(type(current.get(key)) is not int or current[key] != 0 for key in COUNTERS)):
+        return None
+    # Market work can begin before the lease and reach the account lock later in that tick.
+    waiting = boot.tick_identity_at(row, pid, floor, current)
+    if waiting is None or waiting < acquired_at:
+        return None
+    completed = boot.verified_completed_tick(row, pid, floor, previous)
+    return completed if completed is not None and completed <= acquired_at and completed < waiting else None
+
+
 def quiescent(unit):
     state = boot.run_state(unit)
     return state["ActiveState"] in ("inactive", "failed") and state["MainPID"] == "0"
@@ -788,16 +802,9 @@ class Repair:
             if scope not in PEER_LOCK_REASONS:
                 return None
             current = boot.read_obj(boot.TICKS / (boot.TAGS[scope] + ".json"))
-            if (current.get("status") != "locked" or current.get("newOrdersAllowed") is not False
-                    or current.get("reason") != PEER_LOCK_REASONS[scope]):
-                return None
-            pid = int(state["MainPID"])
-            waiting = boot.tick_identity_at(row, pid, max(floor, lease.acquired_at_ms), current)
-            peer = self.peer_ticks.get(scope)
-            if waiting is None or peer is None:
-                return None
-            completed = boot.verified_completed_tick(row, pid, floor, peer)
-            return completed if completed is not None and completed < waiting else None
+            lease.assert_held()
+            return completed_peer_tick_during_lease(row, int(state["MainPID"]), floor, lease.acquired_at_ms,
+                                                    current, self.peer_ticks.get(scope))
 
         try:
             gate._publish_bundle_activation(self.transition.marker, marker_raw, plan_sha256=self.transition.bundle)

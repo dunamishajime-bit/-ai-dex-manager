@@ -13,6 +13,29 @@ from disdex_stable4_dd30_monitor_cutover import check_running_gross_env
 
 
 class V4BudgetRepairTests(unittest.TestCase):
+    def test_lease_wait_can_begin_before_lease_and_never_counts_as_a_completed_idle_tick(self):
+        scope = "IDLE_PRIORITY_SHORT"
+        sha = "a" * 40
+        unit = f"disdex-idle-priority-short@{sha}.service"
+        row = {"scope": scope, "sha": sha, "unit": unit}
+        peer = {"schema": "disdex-runner-tick/v1", "runnerId": scope,
+                "runtimeSha": sha, "expectedSha": sha, "serviceUnit": unit, "mode": "LIVE", "mainPid": 20,
+                "workingDirectory": str(mod.boot.RELEASES / sha), "newOrdersAllowed": False, **mod.COUNTERS}
+        previous = {**peer, "status": "no-change", "tickStartedAt": 9800, "tickCompletedAt": 10000}
+        waiting = {**peer, "status": "locked", "reason": mod.PEER_LOCK_REASONS[scope],
+                   "tickStartedAt": 10600, "tickCompletedAt": 11100}
+        with (patch.object(mod.boot, "now", return_value=12000),
+              patch.object(Path, "read_bytes", return_value=("0::/system.slice/" + unit).encode())):
+            def attest(tick, earlier=previous):
+                return mod.completed_peer_tick_during_lease(row, 10, 9000, 11000, tick, earlier)
+
+            self.assertEqual(attest(waiting), previous["tickCompletedAt"])
+            self.assertIsNone(attest({**waiting, "tickCompletedAt": 10999}))
+            self.assertIsNone(attest({**waiting, "ordersSent": 1}))
+            self.assertIsNone(attest({**waiting, "reason": "IDLE_OTHER_BARRIER"}))
+            self.assertIsNone(attest(waiting, None))
+            self.assertIsNone(attest(waiting, {**previous, "tickCompletedAt": 11050}))
+
     def test_stopped_recovery_wires_live_budget_only_for_the_verified_replacement(self):
         plan = {"previousSourceSha": mod.V4_H48_CERTIFICATE_RETRY,
                 "sourceSha": mod.V4_BUDGET_PRIORITY_RECOVERY,
