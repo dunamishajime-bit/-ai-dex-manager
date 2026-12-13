@@ -1,6 +1,7 @@
 import {createHash} from "node:crypto";
 import {constants} from "node:fs";
 import {open,readFile} from "node:fs/promises";
+import {setTimeout as wait} from "node:timers/promises";
 import type {AsterOrderResponse} from "./aster-v3-client";
 import {DEFAULT_RUNNER_TICK_HEARTBEAT_ROOT,runnerTickHeartbeatPath} from "./disdex-runner-tick-heartbeat";
 import {FileH48ExecutionJournalStore} from "./hype-h48-journal-store";
@@ -11,6 +12,26 @@ import type {V4PeerSource} from "./v12-v4-peer-state-owners";
 
 const LIVE="/var/lib/disdex/hype-h48/live/";
 const fail=(reason:string):never=>{throw Error("V4_HYPE_NATIVE_PEER_"+reason)};
+const H48_CERTIFICATE_REPLACEMENT_ERRORS=new Set([
+  "H48_STOP8_ROOT_GRANT_INVALID:IMMUTABLE_RECEIPT_NOT_ATTESTED",
+  "H48_STOP8_ROOT_GRANT_INVALID:ROOT_FILE_CHANGED_DURING_READ",
+]);
+
+// Root publishes the certificate and its receipt separately while holding the account lock.
+// A contention-only V4 observation can see the two generations before that transaction ends.
+export async function attestV4HypeCertificateWithRetry(
+  verify:()=>Promise<unknown>, pause:(ms:number)=>Promise<void>=wait,
+):Promise<void>{
+  for(let attempt=0;;attempt++){
+    try{
+      await verify();
+      return;
+    }catch(error){
+      if(!(error instanceof Error)||!H48_CERTIFICATE_REPLACEMENT_ERRORS.has(error.message)||attempt>=20)throw error;
+      await pause(250);
+    }
+  }
+}
 
 async function readTick(){
   const path=runnerTickHeartbeatPath(DEFAULT_RUNNER_TICK_HEARTBEAT_ROOT,"HYPE_TREND_LONG");
@@ -49,7 +70,7 @@ async function attestSelectedPeer(path:string,identity:Awaited<ReturnType<typeof
   if(setting("DISDEX_H48_MODE")!=="LIVE"||setting("DISDEX_H48_RUNTIME_SHA")!==sha||
      setting("DISDEX_H48_SERVICE_UNIT")!==service.unit)return fail("UNIT_RUNTIME_NOT_PINNED");
   const planSha256=setting("DISDEX_H48_PLAN_SHA256");
-  await checkH48Stop8ScopedCertificateEvidence(sha,planSha256);
+  await attestV4HypeCertificateWithRetry(()=>checkH48Stop8ScopedCertificateEvidence(sha,planSha256));
   const journal=await new FileH48ExecutionJournalStore(path,sha).load();
   if(journal.mode!=="FLAT"&&journal.mode!=="OPEN")return fail("JOURNAL_RECONCILIATION_REQUIRED");
   const tick=await readTick();

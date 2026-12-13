@@ -2,9 +2,34 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {createProductionState} from "../lib/v12-v4-production-lifecycle";
 import {verifyV4ResidentStops} from "../lib/v12-v4-resident-stop-owners";
-import {verifyV4NativeHypePeerStop} from "../lib/v12-v4-hype-native-peer";
+import {attestV4HypeCertificateWithRetry,verifyV4NativeHypePeerStop} from "../lib/v12-v4-hype-native-peer";
 import type {V4PeerSource} from "../lib/v12-v4-peer-state-owners";
 import {makeH48Stop8Intent} from "../lib/hype-h48-resident-stop8";
+
+test("V4 revalidates a temporarily mismatched HYPE issuance receipt before accepting a peer",async()=>{
+ const events:string[]=[];
+ await attestV4HypeCertificateWithRetry(async()=>{
+  events.push("verify");
+  if(events.length===1)throw Error("H48_STOP8_ROOT_GRANT_INVALID:IMMUTABLE_RECEIPT_NOT_ATTESTED");
+ },async()=>{events.push("wait");});
+ assert.deepEqual(events,["verify","wait","verify"]);
+});
+
+test("V4 rejects persistent receipt errors and does not retry invalid signatures",async()=>{
+ let checks=0;
+ let waited=0;
+ const pause=async(ms:number)=>{waited+=ms;};
+ await assert.rejects(attestV4HypeCertificateWithRetry(async()=>{
+  checks++;
+  throw Error("H48_STOP8_ROOT_GRANT_INVALID:IMMUTABLE_RECEIPT_NOT_ATTESTED");
+ },pause),/IMMUTABLE_RECEIPT_NOT_ATTESTED/);
+ assert.equal(checks,21);
+ assert.equal(waited,5_000);
+ await assert.rejects(attestV4HypeCertificateWithRetry(async()=>{
+  throw Error("H48_STOP8_ROOT_GRANT_INVALID:OWNER_TOKEN_SIGNATURE");
+ },pause),/OWNER_TOKEN_SIGNATURE/);
+ assert.equal(waited,5_000);
+});
 test("two overlapping same-symbol virtual legs each own exact venue STOP quantity",()=>{
  const state=createProductionState({equityUsd:1000,foreign:[],holdProtected:false}) as any;
  state.legs={
