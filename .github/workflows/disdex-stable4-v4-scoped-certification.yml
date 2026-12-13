@@ -40,6 +40,8 @@ permissions:
 
 env:
   V4_ISOLATED_ISSUER_SHA: a3a5f8b9c98c7c73eba7791640680dd40b4d025d
+  V4_PEER_REVIEW_ISSUER_SHA: dd1e807bb8c6cdaf8c8c9b282f0e939962a23243
+  V4_PEER_REVIEW_ISSUANCE_PLAN_SHA: 3c3628a1a07c8c6a17ec4edce92dccac1be36dcf
 
 concurrency:
   group: ${{ github.event_name == 'pull_request' && format('disdex-v4-scoped-cert-ci-{0}', github.event.pull_request.number) || 'disdex-unified-production' }}
@@ -49,6 +51,9 @@ jobs:
   contract:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        issuer: [baseline, peer-review]
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -65,14 +70,16 @@ jobs:
       - name: Checkout the isolated issuer used by Root
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ env.V4_ISOLATED_ISSUER_SHA }}
+          ref: ${{ matrix.issuer == 'peer-review' && env.V4_PEER_REVIEW_ISSUER_SHA || env.V4_ISOLATED_ISSUER_SHA }}
           path: trusted-v4-issuer
           persist-credentials: false
       - name: Verify the isolated issuer process and freshness gates
         working-directory: trusted-v4-issuer
+        env:
+          EXPECTED_ISSUER: ${{ matrix.issuer == 'peer-review' && env.V4_PEER_REVIEW_ISSUER_SHA || env.V4_ISOLATED_ISSUER_SHA }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$V4_ISOLATED_ISSUER_SHA"
+          test "$(git rev-parse HEAD)" = "$EXPECTED_ISSUER"
           npm ci --ignore-scripts --no-audit --no-fund
           node --import tsx --test tests/v12-v4-isolated-time37-staging.test.ts
   issue:
@@ -110,7 +117,7 @@ jobs:
         if: inputs.mode == 'isolated-prepare'
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ env.V4_ISOLATED_ISSUER_SHA }}
+          ref: ${{ inputs.candidate_sha == env.V4_PEER_REVIEW_ISSUANCE_PLAN_SHA && env.V4_PEER_REVIEW_ISSUER_SHA || env.V4_ISOLATED_ISSUER_SHA }}
           path: trusted-v4-issuer
           persist-credentials: false
       - name: Claim and verify the certificate-only transaction

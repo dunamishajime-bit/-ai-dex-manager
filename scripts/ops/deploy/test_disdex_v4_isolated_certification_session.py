@@ -8,6 +8,18 @@ import disdex_v4_isolated_certification_session as session
 
 
 class IsolatedCertificationSessionTests(unittest.TestCase):
+    def test_peer_review_proof_requires_the_exact_stopped_runtime(self):
+        current, target = session.STOPPED_PEER_REVIEW_PAIR
+        unit = f"disdex-v12-v4@{current}.service"
+        values = {"ActiveState": "failed", "MainPID": "0", "Result": "exit-code", "ExecMainStatus": "2",
+                  "WorkingDirectory": str(session.RELEASES / current)}
+        with patch.object(session, "prop", side_effect=lambda _, key: values[key]):
+            self.assertEqual(session.predecessor_state(unit, current, target), ("failed", "0"))
+            with self.assertRaisesRegex(ValueError, "V4_ISOLATED_CURRENT_UNIT_MISMATCH"):
+                session.predecessor_state(unit, current, "a" * 40)
+        files = {dest.name: digest for _, dest, digest in session.budget_overlays(session.RELEASES / target)}
+        self.assertEqual(files["disdex-aster-global-rate-budget.ts"], session.RECOVERED_BUDGET_DIGEST)
+
     def test_stopped_budget_priority_recovery_keeps_the_issuer_read_only(self):
         current, target = session.STOPPED_BUDGET_PRIORITY_PAIR
         unit = f"disdex-v12-v4@{current}.service"
