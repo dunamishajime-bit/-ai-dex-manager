@@ -31,6 +31,9 @@ permissions:
   contents: read
   actions: read
 
+env:
+  V4_STOPPED_BUDGET_PRIORITY_CONTROL_SHA: 6cf06d10dfd004e09f8a979a6352f632b582eec5
+
 concurrency:
   group: ${{ github.event_name == 'pull_request' && format('disdex-v4-budget-repair-{0}', github.event.pull_request.number) || 'disdex-unified-production' }}
   cancel-in-progress: false
@@ -46,6 +49,30 @@ jobs:
       - run: |
           python3 -B -m unittest discover -s tests -p test_disdex_v4_budget_repair_live.py
           python3 -B -m unittest discover -s scripts/ops/deploy -p 'test_disdex_aster_capacity_*.py'
+      - name: Checkout the exact stopped V4 broker repair
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.V4_STOPPED_BUDGET_PRIORITY_CONTROL_SHA }}
+          path: stopped-budget-priority-control
+          persist-credentials: false
+      - name: Verify stopped recovery, signed claim, timer, and packet hashes
+        working-directory: stopped-budget-priority-control
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$V4_STOPPED_BUDGET_PRIORITY_CONTROL_SHA"
+          python3 -B -m unittest discover -s tests -p test_disdex_v4_budget_repair_live.py
+          python3 -B -m unittest discover -s tests -p test_disdex_v4_owner_bridge_retry.py
+          python3 -B scripts/ops/deploy/test_disdex_v4_evidence_budget_retry.py
+          python3 -B - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          base = Path('docs/implementation/v4-budget-repair-live')
+          plan = json.loads((base / 'plan.json').read_bytes())
+          for name, digest in plan['executorsSha256'].items():
+              assert hashlib.sha256((Path('scripts/ops/deploy') / name).read_bytes()).hexdigest() == digest, name
+          assert hashlib.sha256((base / 'bundle-plan.json').read_bytes()).hexdigest() == plan['bundlePlanSha256']
+          assert hashlib.sha256((base / 'v4-budget-priority-cutover-child-plan.json').read_bytes()).hexdigest() == plan['childPlanSha256']
+          PY
   cutover:
     if: >-
       github.event_name == 'workflow_dispatch' &&
@@ -59,6 +86,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
+          ref: ${{ inputs.candidate_sha == env.V4_STOPPED_BUDGET_PRIORITY_CONTROL_SHA && env.V4_STOPPED_BUDGET_PRIORITY_CONTROL_SHA || github.sha }}
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
