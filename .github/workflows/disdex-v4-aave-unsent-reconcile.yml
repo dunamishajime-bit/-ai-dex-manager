@@ -22,7 +22,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  V4_AAVE_CONTROL_SHA: f7c5c45053e81cc109bd31292c9d9b07732f6d8d
+  V4_AAVE_CONTROL_SHA: f55dc8471e212faff7e935a6cac1956196b3aa88
 
 jobs:
   contract:
@@ -71,7 +71,7 @@ jobs:
           V4_REPAIR_CANDIDATE: ${{ inputs.candidate_sha }}
           V4_REPAIR_MODE: reconcile-v4-aave-unsent
           V4_REPAIR_CI: ${{ inputs.ci_run_id }}
-          V4_REPAIR_RUNTIME_CI: '48302880204'
+          V4_REPAIR_RUNTIME_CI: '49064827367'
           GITHUB_TOKEN: ${{ github.token }}
           DISDEX_OWNER_BRIDGE: ${{ secrets.DISDEX_HP_APPROVAL_BRIDGE_SECRET }}
           DISDEX_VPS_HOST: ${{ secrets.DISDEX_VPS_SSH_HOST }}
