@@ -21,6 +21,7 @@ SYSTEMD = Path("/etc/systemd/system")
 PERMIT_ROOT = Path("/etc/disdex/runner-order-enable")
 CAPACITY_V4_RELEASES = {
     "802717a8986f9207257d8b724539c55c07e499e9",
+    "df6aee89bf0243cef89ee741a53858129a9647ec",
     "c2ba5e184b37fb191dda508ca64a27b815f8dd49",
     "63e4c01df16e127647a73c8f11e20a4729bfd39c",
     "5cfbf0fbc28879b6d53b8c3b51e5d8b8276bda0f",

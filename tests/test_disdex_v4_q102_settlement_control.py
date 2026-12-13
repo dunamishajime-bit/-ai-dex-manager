@@ -89,6 +89,18 @@ class ExactV4PeerSettlementControl(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "V4_ACTIVE_TRANSITION_INVALID"):
             mod.transition_from_plan({**plan, "previousSourceSha": mod.V4_DD_REJECTION_REPAIR}, active=True)
 
+    def test_h48_receipt_retry_preserves_the_active_predecessor_and_unrelated_companion_bytes(self):
+        plan = {**self.plan, "previousSourceSha": mod.V4_Q102_QUOTE_WAIT, "sourceSha": mod.V4_H48_CERTIFICATE_RETRY}
+        transition = mod.transition_from_plan(plan, active=True)
+        self.assertTrue(transition.active_predecessor)
+        self.assertTrue(mod.uses_canonical_v4_margin_guard(transition.source))
+        self.assertIn(transition.source, mod.refresh.CAPACITY_V4_RELEASES)
+        for path in mod.HYPE_PEER_FILES:
+            expected = mod.H48_CERTIFICATE_RETRY_DIGEST if path == "lib/v12-v4-hype-native-peer.ts" else "a" * 64
+            self.assertEqual(mod.expected_hype_companion_digest(transition, path, "a" * 64), expected)
+        with self.assertRaisesRegex(ValueError, "V4_ACTIVE_TRANSITION_INVALID"):
+            mod.transition_from_plan({**plan, "previousSourceSha": mod.V4_Q102_HELD_FRESHNESS}, active=True)
+
     def test_quote_outage_accepts_only_the_unchanged_ledger_and_fresh_reconciled_q102(self):
         raw = b"synthetic stopped ledger"
         mark = [{"owner": "Q102", "symbol": "AVAXUSDT", "side": "SHORT", "qty": 11}]

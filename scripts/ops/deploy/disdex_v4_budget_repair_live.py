@@ -21,7 +21,7 @@ from disdex_aster_capacity_joint_approval import BUNDLE_GOAL, CHARTERS, NONCES, 
 from disdex_aster_capacity_native_transition import (
     V4 as OLD, V4_BUDGET_REPAIR as SOURCE, V4_LOCK_SHORTENED as LOCK_SHORTENED_V4,
     V4_GUARD_RECOVERY, V4_DD_REJECTION_REPAIR, V4_Q102_CONFIRMED_STOP_WAIT, V4_Q102_HELD_FRESHNESS,
-    V4_Q102_QUOTE_WAIT,
+    V4_H48_CERTIFICATE_RETRY, V4_Q102_QUOTE_WAIT,
     publish_v4_documents, v4_public_paths,
 )
 from disdex_aster_capacity_recovery_files import capture_known_files, fingerprints, read_known_file, restore_known_files, restore_one
@@ -58,6 +58,7 @@ HYPE_Q102_HELD_SOURCE = {
 }
 QUOTE_WAIT_ENGINE_DIGEST = "9406a7724d45b6947e80ff6db225fa77a691c9f91ea05974ece28b02cd8f5354"
 QUOTE_WAIT_PROOF_DIGEST = "205fee1d21a07626341167fa748893b1abd81281675af39acec9b6207ea32941"
+H48_CERTIFICATE_RETRY_DIGEST = "0e145da618e5346856f763e209086bb7130d61af36b9106af8b399e577e38b40"
 QUOTE_STOPPED_LEDGER_DIGEST = "fe29f7cd097d39e5e7f54081abfc7098317fdd802b6fd422aaf1b417284b99ca"
 AVAX_SIGNED_CLOSE_AT = 1797112877300
 RETRY_EXECUTOR = "disdex_v4_evidence_budget_retry.py"
@@ -135,6 +136,7 @@ def transition_from_plan(plan, *, active=False):
         (V4_DD_REJECTION_REPAIR, V4_Q102_CONFIRMED_STOP_WAIT): True,
         (V4_DD_REJECTION_REPAIR, V4_Q102_HELD_FRESHNESS): False,
         (V4_Q102_HELD_FRESHNESS, V4_Q102_QUOTE_WAIT): False,
+        (V4_Q102_QUOTE_WAIT, V4_H48_CERTIFICATE_RETRY): True,
     }
     gate.require(pair in approved
                  and all(gate.SHA256_RE.fullmatch(str(plan.get(key))) for key in
@@ -146,7 +148,7 @@ def transition_from_plan(plan, *, active=False):
 
 def uses_canonical_v4_margin_guard(source):
     return source in (V4_DD_REJECTION_REPAIR, V4_Q102_CONFIRMED_STOP_WAIT,
-                      V4_Q102_HELD_FRESHNESS, V4_Q102_QUOTE_WAIT)
+                      V4_Q102_HELD_FRESHNESS, V4_Q102_QUOTE_WAIT, V4_H48_CERTIFICATE_RETRY)
 
 
 def verify_canonical_v4_margin_guard_env(source, fields):
@@ -157,6 +159,8 @@ def verify_canonical_v4_margin_guard_env(source, fields):
 
 
 def expected_hype_companion_digest(transition, relative, before):
+    if (transition.predecessor, transition.source) == (V4_Q102_QUOTE_WAIT, V4_H48_CERTIFICATE_RETRY):
+        return H48_CERTIFICATE_RETRY_DIGEST if relative == "lib/v12-v4-hype-native-peer.ts" else before
     if (transition.predecessor, transition.source) == (V4_DD_REJECTION_REPAIR, V4_Q102_HELD_FRESHNESS):
         return HYPE_Q102_HELD_SOURCE.get(relative, before)
     if relative != "lib/v12-v4-runner-engine.ts":
@@ -474,15 +478,15 @@ class Repair:
         immutable_bytes(self.transition.release / "lib/disdex-v4-rate-budget-proxy.ts", 0o444, release_digest=PROXY)
         immutable_bytes(self.transition.release / "deploy/v4-staged-overlay/files/lib/disdex-v4-rate-budget-proxy.ts.src",
                         0o444, release_digest=PROXY)
-        # HYPE stays pinned independently. Only the reviewed V4 engine may
-        # differ among the five companion source files.
+        # HYPE stays pinned independently. Only reviewed V4 changes can differ
+        # among the five companion source files.
         for relative in HYPE_PEER_FILES:
             metadata, before = read_known_file(gate.RELEASE_ROOT / self.transition.predecessor / relative, 0)
             gate.require(metadata and metadata["mode"] == 0o444 and metadata["gid"] in (0, 1000),
                          "V4_REPAIR_HYPE_PEER_SOURCE_UNTRUSTED")
             expected = expected_hype_companion_digest(self.transition, relative, gate.sha256(before))
             immutable_bytes(self.transition.release / relative, 0o444, release_digest=expected)
-        if self.transition.source == V4_Q102_QUOTE_WAIT:
+        if self.transition.source in (V4_Q102_QUOTE_WAIT, V4_H48_CERTIFICATE_RETRY):
             immutable_bytes(self.transition.release / "lib/v12-v4-q102-held-peer-proof.ts", 0o444,
                             release_digest=QUOTE_WAIT_PROOF_DIGEST)
         gate.require(quiescent(self.transition.broker)
@@ -499,7 +503,7 @@ class Repair:
             absent.remove(residue_path)
         absent.update(path for path in self.units if path.name != "disdex-v12-v4@.service")
         self.refresh_support = {}
-        if self.transition.source == V4_Q102_QUOTE_WAIT:
+        if self.transition.source in (V4_Q102_QUOTE_WAIT, V4_H48_CERTIFICATE_RETRY):
             retry_bytes = immutable_bytes(Path(__file__).resolve().parent / RETRY_EXECUTOR, 0o400)
             digest = gate.sha256(retry_bytes)
             gate.require(self.plan["executorsSha256"].get(RETRY_EXECUTOR) == digest,
