@@ -9,6 +9,7 @@ from pathlib import Path
 SOURCE = "feb2a1de035ec3f504049398876c28ccef6136f4"
 RECOVERED_SOURCE = "c2ba5e184b37fb191dda508ca64a27b815f8dd49"
 QUOTE_WAIT_SOURCE = "802717a8986f9207257d8b724539c55c07e499e9"
+H48_CERTIFICATE_RETRY_SOURCE = "df6aee89bf0243cef89ee741a53858129a9647ec"
 RELEASE_ROOT = Path("/home/deploy/disdex-trading/releases")
 LOCAL_DEFERRAL = re.compile(r"ASTER_GLOBAL_RATE_BUDGET_SATURATED:([0-9]{1,4})")
 COUNTERS = {"ordersSent": 0, "cancelsSent": 0, "positionChangesSent": 0}
@@ -36,7 +37,7 @@ def retry_delay(result):
 
 
 def run_refresh(run=subprocess.run, sleep=time.sleep, monotonic=time.monotonic, *, source=SOURCE):
-    if source not in (SOURCE, RECOVERED_SOURCE, QUOTE_WAIT_SOURCE):
+    if source not in (SOURCE, RECOVERED_SOURCE, QUOTE_WAIT_SOURCE, H48_CERTIFICATE_RETRY_SOURCE):
         raise ValueError("V4_EVIDENCE_RETRY_SOURCE_INVALID")
     release = RELEASE_ROOT / source
     command = [

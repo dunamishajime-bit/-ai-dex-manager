@@ -472,8 +472,8 @@ class Repair:
 
     def confirm_safety(self, *, wait_for_dd=False):
         if wait_for_dd:
-            # No venue account lease is held on these paths. Wait only for
-            # the real signed writer; still recheck all safety gates below.
+            # Read the signed writer's ledger during a bounded wait. Recheck
+            # the live ledger and every protection before changing services.
             gate._wait_for_live_dd_observer(self.transition.source, "V4")
         gate.require(immutable_bytes(BOOT_PATH, 0o444) == self.boot_raw, "V4_REPAIR_BOOT_BASE_CHANGED")
         boot.verify_shared(self.boot)
@@ -550,7 +550,8 @@ class Repair:
         return gate._safe_flat_get(gate.RELEASE_ROOT / self.transition.predecessor)
 
     def capture(self, directory, lease):
-        self.confirm_safety()
+        lease.assert_held()
+        self.confirm_safety(wait_for_dd=True)
         self.confirm_release()
         self.signed_flat()
         lease.assert_held()

@@ -92,10 +92,13 @@ class V4BudgetRepairTests(unittest.TestCase):
         obj.confirm_release = Mock()
         obj.signed_flat = Mock(side_effect=ValueError("ASTER_SIGNED_GET_NOT_FLAT"))
         obj.drained = False
+        lease = Mock(spec=["assert_held"])
         with patch.object(mod.gate, "systemctl") as ctl:
             with self.assertRaisesRegex(ValueError, "ASTER_SIGNED_GET_NOT_FLAT"):
-                obj.capture(Path("/transaction"), Mock())
+                obj.capture(Path("/transaction"), lease)
             ctl.assert_not_called()
+        lease.assert_held.assert_called_once_with()
+        obj.confirm_safety.assert_called_once_with(wait_for_dd=True)
         self.assertFalse(obj.drained)
 
     def test_active_rollback_restarts_previous_runtime_after_restore(self):

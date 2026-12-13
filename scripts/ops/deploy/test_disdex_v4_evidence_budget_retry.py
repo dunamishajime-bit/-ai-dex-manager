@@ -19,6 +19,18 @@ def blocked(reason, effects=retry.COUNTERS):
 
 
 class BudgetRetryTest(unittest.TestCase):
+    def test_h48_certificate_reader_refreshes_its_exact_read_only_lease(self):
+        source = "df6aee89bf0243cef89ee741a53858129a9647ec"
+        success = subprocess.CompletedProcess([], 0, "ok", "")
+        run, sleep = Mock(return_value=success), Mock()
+        self.assertIs(retry.run_refresh(run, sleep, lambda: 0, source=source), success)
+        command = run.call_args.args[0]
+        self.assertEqual(Path(command[2]).parts[-4:], ("scripts", "ops", "root", "disdex-v4-dynamic-evidence-refresh.ts"))
+        self.assertEqual(command[3:], ["--sha", source, "--apply", "--lease",
+                                      f"/var/lib/disdex/unified-deploy/refresh-leases/v4/{source}.json"])
+        self.assertEqual(run.call_args.kwargs["cwd"].name, source)
+        sleep.assert_not_called()
+
     def test_recovered_release_retries_only_its_read_only_collector(self):
         source = "c2ba5e184b37fb191dda508ca64a27b815f8dd49"
         accepted = subprocess.CompletedProcess([], 0, "ok", "")
