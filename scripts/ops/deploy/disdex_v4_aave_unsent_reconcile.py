@@ -12,7 +12,8 @@ from disdex_h48_stop8_permit_renewal import RenewalUnsettled, renewal_lease
 from disdex_owner_approval import acquire_deployment_lock
 from disdex_v4_budget_repair_live import BOOT_PATH, COUNTERS, HOLD, STATE, authorize, boot, emit, gate, quiescent, read_token
 
-SOURCE = "feb2a1de035ec3f504049398876c28ccef6136f4"
+SOURCE = "df6aee89bf0243cef89ee741a53858129a9647ec"
+FATAL_AT = 1797148854
 UNIT = f"disdex-v12-v4@{SOURCE}.service"
 SCOPE = "V12_V4"
 PENDING = Path("/var/lib/disdex/shared/pending-exposure.json")
@@ -79,7 +80,8 @@ def validate_plan(raw, stage):
                  "V4_AAVE_PLAN_SCOPE_INVALID")
     for name in ("bootSha256", "journalSha256", "clientOrderIdSha256", "reservationSha256", "fatalSha256", "budgetOverlaySha256"):
         gate.require(gate.SHA256_RE.fullmatch(str(plan.get(name))), "V4_AAVE_PLAN_DIGEST_INVALID")
-    gate.require(plan.get("fatalAt") == 1796839241 and type(plan.get("intentCreatedAt")) is int,
+    gate.require(plan.get("fatalAt") == FATAL_AT and type(plan.get("intentCreatedAt")) is int
+                 and 0 <= FATAL_AT * 1000 - plan["intentCreatedAt"] <= 15_000,
                  "V4_AAVE_INCIDENT_TIME_INVALID")
     files = plan["executorsSha256"]
     gate.require(EXECUTOR in files and len(files) <= 40, "V4_AAVE_EXECUTOR_MANIFEST_INVALID")
