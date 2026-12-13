@@ -56,7 +56,7 @@ env:
   BUDGET_EVIDENCE_CI: '49091016214'
   BUDGET_PERMIT_CI: '49091029230'
   BUDGET_RUNTIME_CI: '49089497366'
-  PEER_REVIEW_CONTROL_SHA: aaa68431eff0818893c92e0a3714b526ceab2d2f
+  PEER_REVIEW_CONTROL_SHA: 616796c84d58edc8ef2cfa5c238fc52e80a3df0d
   PEER_REVIEW_EVIDENCE_PLAN_SHA: 6687b48bb761b73726793aeab41870eeed8e5d6e
   PEER_REVIEW_PERMIT_PLAN_SHA: e4de2540637c74ebfd7a6266d259b6a970fae8fa
   PEER_REVIEW_EVIDENCE_CI: '49158025333'
@@ -68,6 +68,7 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     strategy:
+      fail-fast: false
       matrix:
         runtime: [dd-unsent, q102-held-recovery, q102-quote-recovery, h48-certificate-readback, budget-priority-recovery, peer-review-recovery]
     steps:
