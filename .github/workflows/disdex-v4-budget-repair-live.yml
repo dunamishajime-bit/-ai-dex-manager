@@ -33,6 +33,8 @@ permissions:
 
 env:
   V4_STOPPED_BUDGET_PRIORITY_CONTROL_SHA: 6b7b0e0f2fcc50094a68f0029c08c8016e18c449
+  V4_STOPPED_PEER_REVIEW_CONTROL_SHA: 5f344d48b89ed180a878e2a4122698f603d96436
+  V4_PEER_REVIEW_RUNTIME_SHA: 9a9987e6c855a942212d82c1f5715346da8efb9a
 
 concurrency:
   group: ${{ github.event_name == 'pull_request' && format('disdex-v4-budget-repair-{0}', github.event.pull_request.number) || 'disdex-unified-production' }}
@@ -42,6 +44,9 @@ jobs:
   contract:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        release: [budget-priority, peer-review]
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -52,27 +57,60 @@ jobs:
       - name: Checkout the exact stopped V4 broker repair
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ env.V4_STOPPED_BUDGET_PRIORITY_CONTROL_SHA }}
+          ref: ${{ matrix.release == 'peer-review' && env.V4_STOPPED_PEER_REVIEW_CONTROL_SHA || env.V4_STOPPED_BUDGET_PRIORITY_CONTROL_SHA }}
           path: stopped-budget-priority-control
           persist-credentials: false
       - name: Verify stopped recovery, signed claim, timer, and packet hashes
         working-directory: stopped-budget-priority-control
+        env:
+          EXPECTED_CONTROL: ${{ matrix.release == 'peer-review' && env.V4_STOPPED_PEER_REVIEW_CONTROL_SHA || env.V4_STOPPED_BUDGET_PRIORITY_CONTROL_SHA }}
+          CHILD_PLAN_FILE: ${{ matrix.release == 'peer-review' && 'v4-peer-review-cutover-child-plan.json' || 'v4-budget-priority-cutover-child-plan.json' }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$V4_STOPPED_BUDGET_PRIORITY_CONTROL_SHA"
+          test "$(git rev-parse HEAD)" = "$EXPECTED_CONTROL"
           python3 -B -m unittest discover -s tests -p test_disdex_v4_budget_repair_live.py
           python3 -B -m unittest discover -s tests -p test_disdex_v4_owner_bridge_retry.py
           python3 -B scripts/ops/deploy/test_disdex_v4_evidence_budget_retry.py
           python3 -B - <<'PY'
-          import hashlib, json
+          import hashlib, json, os
           from pathlib import Path
           base = Path('docs/implementation/v4-budget-repair-live')
           plan = json.loads((base / 'plan.json').read_bytes())
           for name, digest in plan['executorsSha256'].items():
               assert hashlib.sha256((Path('scripts/ops/deploy') / name).read_bytes()).hexdigest() == digest, name
-          assert hashlib.sha256((base / 'bundle-plan.json').read_bytes()).hexdigest() == plan['bundlePlanSha256']
-          assert hashlib.sha256((base / 'v4-budget-priority-cutover-child-plan.json').read_bytes()).hexdigest() == plan['childPlanSha256']
+          bundle_raw = (base / 'bundle-plan.json').read_bytes()
+          child_raw = (base / os.environ['CHILD_PLAN_FILE']).read_bytes()
+          assert hashlib.sha256(bundle_raw).hexdigest() == plan['bundlePlanSha256']
+          assert hashlib.sha256(child_raw).hexdigest() == plan['childPlanSha256']
+          row, = [r for r in json.loads(bundle_raw)['runners'] if r['runner'] == 'V12_V4']
+          child = json.loads(child_raw)
+          assert row['previousPermitSha256'] == child['previousPermitSha256']
+          assert row['previousSourceSha'] == child['previousSourceSha'] == plan['previousSourceSha']
+          assert row['previousUnit'] == 'disdex-v12-v4@' + plan['previousSourceSha'] + '.service'
           PY
+      - name: Checkout the exact V4 runtime containing the peer review fix
+        if: matrix.release == 'peer-review'
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.V4_PEER_REVIEW_RUNTIME_SHA }}
+          path: peer-review-runtime
+          persist-credentials: false
+      - name: Verify the pinned V4 runtime and protected order lifecycle
+        if: matrix.release == 'peer-review'
+        working-directory: peer-review-runtime
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$V4_PEER_REVIEW_RUNTIME_SHA"
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm exec tsc -- --noEmit
+          node --import tsx --test --test-concurrency=1 \
+            tests/v12-v4-q102-held-peer-proof.test.mjs \
+            tests/v12-v4-runner-engine.test.ts \
+            tests/v12-v4-q102-settlement-wait.test.ts \
+            tests/v12-v4-lock-minimal-critical-section.test.ts \
+            tests/v12-v4-resident-stop-owners.test.ts \
+            tests/v12-v4-flat-lineage-migration.test.ts \
+            tests/v12-v4-peer-service-attestation.test.ts
   cutover:
     if: >-
       github.event_name == 'workflow_dispatch' &&
@@ -86,7 +124,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ inputs.candidate_sha == env.V4_STOPPED_BUDGET_PRIORITY_CONTROL_SHA && env.V4_STOPPED_BUDGET_PRIORITY_CONTROL_SHA || github.sha }}
+          ref: ${{ (inputs.candidate_sha == env.V4_STOPPED_PEER_REVIEW_CONTROL_SHA || inputs.candidate_sha == env.V4_STOPPED_BUDGET_PRIORITY_CONTROL_SHA) && inputs.candidate_sha || github.sha }}
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:

@@ -62,10 +62,11 @@ class H48PermitRenewalTests(unittest.TestCase):
         self.assertEqual(result, ("DISDEX_DEPLOYMENT_LOCK_BUSY", 2, 0, 1))
 
     def test_guard_release_lease_binds_the_verified_v4_runtime(self):
-        with patch.object(renewal, "account_lease") as account:
-            with renewal.renewal_lease("42", companion_v4=renewal.GUARD_V4):
-                pass
-        account.assert_called_once_with(renewal.GUARD_V4, "42")
+        for v4 in (renewal.GUARD_V4, renewal.V4_BUDGET_PRIORITY_RECOVERY, renewal.V4_PEER_REVIEW_RECOVERY):
+            with self.subTest(v4=v4), patch.object(renewal, "account_lease") as account:
+                with renewal.renewal_lease("42", companion_v4=v4):
+                    pass
+                account.assert_called_once_with(v4, "42")
         with self.assertRaisesRegex(ValueError, "H48_RENEWAL_V4_LEASE_IDENTITY_INVALID"):
             with renewal.renewal_lease("42", companion_v4="f" * 40):
                 pass

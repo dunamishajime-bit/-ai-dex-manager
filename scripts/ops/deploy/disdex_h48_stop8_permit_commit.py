@@ -16,6 +16,7 @@ import tempfile
 try:
     from .disdex_h48_stop8_preactivation import (
         AUTHORITY, STATE, V4_DD_REJECTION_REPAIR, V4_Q102_HELD_FRESHNESS, V4_Q102_QUOTE_WAIT, V4_H48_CERTIFICATE_RETRY,
+        V4_BUDGET_PRIORITY_RECOVERY, V4_PEER_REVIEW_RECOVERY,
         V4_FILES, ZERO_MUTATIONS, active_units, assert_inactive, check_readiness,
         current_hold_digest, gate, hype_unit, native_dropin, require_no_permit,
         running_snapshot, shadow_unit, wait_cycles,
@@ -23,6 +24,7 @@ try:
 except ImportError:
     from disdex_h48_stop8_preactivation import (
         AUTHORITY, STATE, V4_DD_REJECTION_REPAIR, V4_Q102_HELD_FRESHNESS, V4_Q102_QUOTE_WAIT, V4_H48_CERTIFICATE_RETRY,
+        V4_BUDGET_PRIORITY_RECOVERY, V4_PEER_REVIEW_RECOVERY,
         V4_FILES, ZERO_MUTATIONS, active_units, assert_inactive, check_readiness,
         current_hold_digest, gate, hype_unit, native_dropin, require_no_permit,
         running_snapshot, shadow_unit, wait_cycles,
@@ -113,7 +115,8 @@ def inspect_capacity_sources(source, v4_proof, *, renewing=False):
     pairs = {CAPACITY_HYPE: (CAPACITY_V4,), GUARD_HYPE: (GUARD_V4,)}
     if renewing:
         pairs[GUARD_HYPE] += (V4_DD_REJECTION_REPAIR, V4_Q102_HELD_FRESHNESS,
-                              V4_Q102_QUOTE_WAIT, V4_H48_CERTIFICATE_RETRY)
+                                V4_Q102_QUOTE_WAIT, V4_H48_CERTIFICATE_RETRY,
+                                V4_BUDGET_PRIORITY_RECOVERY, V4_PEER_REVIEW_RECOVERY)
     v4 = v4_proof.get("sourceSha")
     gate.require(v4 in pairs.get(source, ())
                  and set(v4_proof.get("files", {})) == set(V4_FILES), "H48_CAPACITY_PAIR_INVALID")
