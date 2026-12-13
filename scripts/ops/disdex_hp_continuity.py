@@ -181,7 +181,7 @@ def standby_unit_text(active_unit):
     require(not unsafe.search(active_unit), "HP_CONTINUITY_UNSUPPORTED_SERVICE_LIFECYCLE")
     return (active_unit + "\n[Service]\n"
             f"EnvironmentFile={STANDBY_ENV.as_posix()}\n"
-            "Restart=no\nMemoryHigh=192M\nMemoryMax=256M\nMemorySwapMax=0\nCPUQuota=50%\n").encode()
+            "Restart=no\nSuccessExitStatus=143\nMemoryHigh=192M\nMemoryMax=256M\nMemorySwapMax=0\nCPUQuota=50%\n").encode()
 
 
 def stop_standby():
