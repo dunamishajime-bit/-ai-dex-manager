@@ -7,6 +7,7 @@ on:
       - 'scripts/ops/deploy/disdex_h48_stop8_certification_action.py'
       - 'scripts/ops/deploy/disdex_h48_stop8_native_unit.py'
       - 'scripts/ops/deploy/disdex_h48_stop8_preactivation.py'
+      - 'scripts/ops/deploy/disdex_h48_stop8_certificate_renewal.py'
       - 'scripts/ops/deploy/disdex_h48_stop8_permit*'
       - 'scripts/ops/deploy/build-h48-stop8-permit.sh'
       - 'scripts/ops/deploy/disdex_hype_shadow_timeout_recovery.py'
@@ -17,6 +18,7 @@ on:
       - 'tests/test_disdex_h48_stop8_preactivation.py'
       - 'tests/test_disdex_h48_stop8_permit_commit.py'
       - 'tests/test_disdex_h48_stop8_permit_renewal.py'
+      - 'tests/test_disdex_h48_stop8_certificate_renewal.py'
       - 'tests/test_disdex_hype_shadow_timeout_recovery.py'
       - 'scripts/disdex-hype-h48-stop8-issue-certificate.ts'
       - 'lib/hype-h48-stop8-certificate-*.ts'
@@ -37,6 +39,14 @@ on:
       v4_companion_ci_run_id:
         description: Successful Candidate CI for the exact V4 companion, required for preactivate and permit-activate
         required: false
+      maintenance:
+        description: Use the approved six-month HYPE maintenance window
+        type: boolean
+        default: false
+      certificate_prepare_run_id:
+        description: Successful protected certificate preparation Run used for certificate-apply-renewal
+        type: string
+        required: false
       permit_runtime:
         description: Exact checked HYPE permit build for permit-activate
         type: choice
@@ -45,7 +55,7 @@ on:
       mode:
         description: Root proof operation or separately signed scoped HYPE permit activation
         type: choice
-        options: [preflight, publish, permit-preflight, prepare-unit, bind-dd, preactivate, permit-activate, permit-prepare-private, permit-renew-capacity, permit-reauthorize-expired, permit-recover-capacity-lease, recover-shadow-timeout]
+        options: [preflight, publish, permit-preflight, prepare-unit, bind-dd, preactivate, permit-activate, permit-prepare-private, permit-renew-capacity, permit-reauthorize-expired, permit-recover-capacity-lease, certificate-prepare-renewal, certificate-apply-renewal, recover-shadow-timeout]
         default: preflight
 
 permissions:
@@ -70,6 +80,7 @@ jobs:
           python3 -B -m unittest discover -s tests -p test_disdex_h48_stop8_preactivation.py -v
           python3 -B -m unittest discover -s tests -p test_disdex_h48_stop8_permit_commit.py -v
           python3 -B -m unittest discover -s tests -p test_disdex_h48_stop8_permit_renewal.py -v
+          python3 -B -m unittest discover -s tests -p test_disdex_h48_stop8_certificate_renewal.py -v
           python3 -B -m unittest discover -s tests -p test_disdex_hype_shadow_timeout_recovery.py -v
       - name: Checkout pinned HYPE permit verifier source
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -135,14 +146,14 @@ jobs:
           path: h48-verified-source
           persist-credentials: false
       - name: Checkout the exact HYPE Margin Guard repair runtime
-        if: (inputs.mode == 'permit-prepare-private' || inputs.mode == 'permit-renew-capacity' || inputs.mode == 'permit-reauthorize-expired') && inputs.permit_runtime == 'guard-repair'
+        if: (inputs.mode == 'permit-prepare-private' || inputs.mode == 'permit-renew-capacity' || inputs.mode == 'permit-reauthorize-expired' || startsWith(inputs.mode, 'certificate-')) && inputs.permit_runtime == 'guard-repair'
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: c5b94b99d83ceac8f64b37bddb6318f8008b50fe
           path: h48-verified-source
           persist-credentials: false
       - name: Build the exact permit verifier before loading production credentials
-        if: inputs.mode == 'permit-activate' || inputs.mode == 'permit-prepare-private' || inputs.mode == 'permit-renew-capacity' || inputs.mode == 'permit-reauthorize-expired' || inputs.mode == 'permit-recover-capacity-lease'
+        if: inputs.mode == 'permit-activate' || inputs.mode == 'permit-prepare-private' || inputs.mode == 'permit-renew-capacity' || inputs.mode == 'permit-reauthorize-expired' || inputs.mode == 'permit-recover-capacity-lease' || startsWith(inputs.mode, 'certificate-')
         env:
           H48_PERMIT_BUILD_SHA: ${{ inputs.permit_runtime == 'guard-repair' && 'c5b94b99d83ceac8f64b37bddb6318f8008b50fe' || inputs.permit_runtime == 'aster-capacity' && '6d10d5f20fa0c0f1c018d2157cea6543be016506' || 'a8808a1f5b9295ca4bbb00d3fb16c4faefe89084' }}
         run: bash scripts/ops/deploy/build-h48-stop8-permit.sh
@@ -154,6 +165,8 @@ jobs:
           H48_RUNTIME_CI: ${{ inputs.runtime_ci_run_id }}
           H48_V4_COMPANION_CI: ${{ inputs.v4_companion_ci_run_id }}
           H48_MODE: ${{ inputs.mode }}
+          H48_MAINTENANCE_ENABLED: ${{ inputs.maintenance }}
+          H48_CERTIFICATE_PREPARE_RUN: ${{ inputs.certificate_prepare_run_id }}
           H48_GITHUB_TOKEN: ${{ github.token }}
           H48_OWNER_BRIDGE: ${{ secrets.DISDEX_HP_APPROVAL_BRIDGE_SECRET }}
           H48_VPS_HOST: ${{ secrets.DISDEX_VPS_SSH_HOST }}

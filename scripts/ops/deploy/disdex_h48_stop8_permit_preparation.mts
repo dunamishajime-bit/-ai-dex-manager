@@ -4,14 +4,15 @@ import {constants} from "node:fs";
 import {lstat, open} from "node:fs/promises";
 import {dirname, join} from "node:path";
 import {fileURLToPath} from "node:url";
-import {prepareH48Stop8ScopedPermit} from "../../../lib/hype-h48-stop8-certificate-preparation";
+import {prepareH48Stop8Certificate, prepareH48Stop8ScopedPermit} from "../../../lib/hype-h48-stop8-certificate-preparation";
 import {
   H48_OWNER_PUBKEY, H48_STOP8_RECEIPT_DIR, H48_STOP8_ROOT_DIR,
-  assertCurrentH48ScopedHold,
+  assertCurrentH48ScopedHold, checkH48Stop8RootAuthorizationEvidence,
 } from "../../../lib/hype-h48-stop8-root-authority";
 import {RUNNER_ORDER_PERMIT_KILL_SWITCH_PATH} from "../../../lib/runner-order-permit";
 
 const STAGING = "/var/lib/disdex/unified-deploy/h48-stop8-certificate-staging";
+const ROTATIONS = "/var/lib/disdex/unified-deploy/h48-stop8-certificate-renewals";
 const APPROVALS = "/home/deploy/disdex-ui/shared/data/deploy-approvals.json";
 
 function requireSafe(condition: unknown, reason: string): asserts condition {
@@ -47,8 +48,11 @@ async function readToken() {
 }
 
 async function main() {
-  const [sourceSha, planSha256, approvalId, runId, ...extra] = process.argv.slice(2);
+  const [sourceSha, planSha256, approvalId, runId, phase, preparationRun, ...extra] = process.argv.slice(2);
+  const useStaged = phase === "use-staged-certificate";
   requireSafe(process.platform === "linux" && process.geteuid?.() === 0 && !extra.length
+    && (phase === undefined || ["stage-certificate", "use-staged-certificate", "verify-rotated-certificate"].includes(phase))
+    && (useStaged ? /^\d{1,20}$/.test(preparationRun) && preparationRun !== runId : preparationRun === undefined)
     && /^[a-f0-9]{40}$/.test(sourceSha) && /^[a-f0-9]{64}$/.test(planSha256)
     && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(approvalId) && /^\d{1,20}$/.test(runId),
     "H48_PERMIT_INVOCATION_INVALID");
@@ -59,21 +63,47 @@ async function main() {
     requireSafe(meta.isDirectory() && meta.uid === 0 && meta.gid === 0 && !(meta.mode & 0o022),
       "H48_PERMIT_STAGING_INVALID");
   }
+  const currentCertificate = phase === undefined ? undefined
+    : await checkH48Stop8RootAuthorizationEvidence(sourceSha, planSha256);
+  if (phase === "verify-rotated-certificate") {
+    const {certificateSha256, expiresAt, killSwitchSha256} = currentCertificate!;
+    process.stdout.write(JSON.stringify({certificateSha256, expiresAt, killSwitchSha256}));
+    return;
+  }
+  const rotation = useStaged ? join(ROTATIONS, `prepare-${preparationRun}`) : undefined;
+  if (rotation) {
+    for (const path of [ROTATIONS, rotation]) {
+      const meta = await lstat(path);
+      requireSafe(meta.isDirectory() && meta.uid === 0 && meta.gid === 0 && (meta.mode & 0o777) === 0o700,
+        "H48_ROTATION_STAGE_UNTRUSTED");
+    }
+  }
   const [planBytes, trustedOwnerPublicPem, ownerSignedToken, store, installedCertificate, installedReceipt, currentHold]
     = await Promise.all([
       readTrusted(join(stage, "plan.json"), 16_384), readTrusted(H48_OWNER_PUBKEY, 16_384), readToken(),
-      readTrusted(APPROVALS, 4_000_000, true), readTrusted(join(H48_STOP8_ROOT_DIR, sourceSha + ".json"), 16_384),
-      readTrusted(join(H48_STOP8_RECEIPT_DIR, sourceSha + ".json"), 16_384),
+      readTrusted(APPROVALS, 4_000_000, true),
+      readTrusted(rotation ? join(rotation, "certificate.json") : join(H48_STOP8_ROOT_DIR, sourceSha + ".json"), 16_384),
+      readTrusted(rotation ? join(rotation, "receipt.json") : join(H48_STOP8_RECEIPT_DIR, sourceSha + ".json"), 16_384),
       readTrusted(RUNNER_ORDER_PERMIT_KILL_SWITCH_PATH, 65_536, true),
     ]);
   const rows: unknown = JSON.parse(store.toString("utf8"));
   requireSafe(Array.isArray(rows) && rows.length <= 10_000, "H48_PERMIT_OWNER_STORE_INVALID");
   const matches = rows.filter(row => row && typeof row === "object" && row.id === approvalId);
   requireSafe(matches.length === 1, "H48_PERMIT_OWNER_RECORD_NOT_UNIQUE");
-  const result = prepareH48Stop8ScopedPermit({
+  const input = {
     sourceSha, runId, planBytes, trustedOwnerPublicPem, ownerSignedToken, approval: matches[0],
-    installedCertificate, installedReceipt, currentHold, now: Date.now(),
-  });
+    now: Date.now(),
+  };
+  if (phase === "stage-certificate") {
+    const result = prepareH48Stop8Certificate(input);
+    requireSafe(result.planSha256 === planSha256 && currentCertificate?.killSwitchSha256,
+      "H48_ROTATION_PLAN_OR_HOLD_MISMATCH");
+    await assertCurrentH48ScopedHold(currentCertificate.killSwitchSha256);
+    process.stdout.write(JSON.stringify({certificateBytes: result.certificateBytes.toString("base64"),
+      receiptBytes: result.receiptBytes.toString("base64")}));
+    return;
+  }
+  const result = prepareH48Stop8ScopedPermit({...input, installedCertificate, installedReceipt, currentHold});
   requireSafe(result.planSha256 === planSha256, "H48_PERMIT_PLAN_MISMATCH");
   const hold = JSON.parse(currentHold.toString("utf8"));
   // The exact HOLD digest, validated during preparation, must still be current.
@@ -87,6 +117,6 @@ async function main() {
 
 main().catch((error: unknown) => {
   const reason = error instanceof Error ? error.message : "";
-  console.error(/^H48_[A-Z0-9_]{4,95}$/.test(reason) ? reason : "H48_SIGNED_PERMIT_PREPARATION_FAILED");
+  console.error(/^H48_[A-Z0-9_:]{4,113}$/.test(reason) ? reason : "H48_SIGNED_PERMIT_PREPARATION_FAILED");
   process.exitCode = 1;
 });

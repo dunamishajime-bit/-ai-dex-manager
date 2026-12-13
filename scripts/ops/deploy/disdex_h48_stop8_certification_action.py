@@ -37,7 +37,8 @@ COMPANION_BY_HYPE_RUNTIME = {
 }
 PERMIT_COMMIT = "disdex_h48_stop8_permit_commit.py"
 PERMIT_RENEWAL = "disdex_h48_stop8_permit_renewal.py"
-RENEWAL_FILES = (PERMIT_RENEWAL, "disdex_aster_capacity_account_lease.py",
+CERTIFICATE_RENEWAL = "disdex_h48_stop8_certificate_renewal.py"
+RENEWAL_FILES = (PERMIT_RENEWAL, CERTIFICATE_RENEWAL, "disdex_aster_capacity_account_lease.py",
                  "disdex_aster_capacity_config_packet.py", "disdex_aster_capacity_recovery_files.py",
                  "disdex_owner_approval.py", "disdex_deployment_contract.py",
                  "disdex_stable4_pinned_boot_restore.py")
@@ -179,13 +180,20 @@ def main(env):
     ci_run = check(env.get("H48_CONTROL_CI"), RUN, "H48_STOP8_CONTROL_CI_INVALID")
     runtime_ci = check(env.get("H48_RUNTIME_CI"), RUN, "H48_STOP8_RUNTIME_CI_INVALID")
     run = check(env.get("GITHUB_RUN_ID"), RUN, "H48_STOP8_RUN_INVALID")
-    mode = check(env.get("H48_MODE"), r"preflight|publish|permit-preflight|permit-activate|permit-prepare-private|permit-renew-capacity|permit-reauthorize-expired|permit-recover-capacity-lease|prepare-unit|bind-dd|preactivate|recover-shadow-timeout",
+    mode = check(env.get("H48_MODE"), r"preflight|publish|permit-preflight|permit-activate|permit-prepare-private|permit-renew-capacity|permit-reauthorize-expired|permit-recover-capacity-lease|certificate-prepare-renewal|certificate-apply-renewal|prepare-unit|bind-dd|preactivate|recover-shadow-timeout",
                  "H48_STOP8_MODE_INVALID")
     private_permit = mode == "permit-prepare-private"
     recertify = mode == "permit-reauthorize-expired"
     renewing = mode == "permit-renew-capacity" or recertify
+    rotating = mode in ("certificate-prepare-renewal", "certificate-apply-renewal")
+    apply_certificate = mode == "certificate-apply-renewal"
+    maintenance = env.get("H48_MAINTENANCE_ENABLED") == "true"
+    preparation_run = env.get("H48_CERTIFICATE_PREPARE_RUN") or ""
+    require((not rotating or maintenance) and (not maintenance or rotating or mode == "permit-renew-capacity")
+            and (re.fullmatch(RUN, preparation_run) is not None and preparation_run != run if apply_certificate
+                 else not preparation_run), "H48_STOP8_MAINTENANCE_ARGUMENTS_INVALID")
     recovering_lease = mode == "permit-recover-capacity-lease"
-    build_permit = private_permit or renewing or recovering_lease or mode == "permit-activate"
+    build_permit = private_permit or renewing or rotating or recovering_lease or mode == "permit-activate"
     port = check(env.get("H48_VPS_PORT") or "22", r"[0-9]{1,5}", "H48_STOP8_PORT_INVALID")
     require(int(port) in range(1, 65536) and env.get("H48_VPS_HOST") == HOST, "H48_STOP8_VPS_IDENTITY_MISMATCH")
     runtime, goal_hash, plan_hash, plan = load_campaign(Path.cwd() / "owner-plan-candidate", control, goal_id)
@@ -193,9 +201,17 @@ def main(env):
     require(not private_permit or runtime in (CAPACITY_RUNTIME_SHA, GUARD_RUNTIME_SHA), "H48_CAPACITY_PAIR_INVALID")
     require(not renewing or runtime in (CAPACITY_RUNTIME_SHA, GUARD_RUNTIME_SHA), "H48_CAPACITY_PAIR_INVALID")
     require(not recertify or runtime == GUARD_RUNTIME_SHA, "H48_RECERTIFY_SCOPE_INVALID")
+    require(not maintenance or runtime == GUARD_RUNTIME_SHA, "H48_STOP8_MAINTENANCE_SCOPE_INVALID")
     require(not recovering_lease or runtime == CAPACITY_RUNTIME_SHA, "H48_CAPACITY_PAIR_INVALID")
-    require(runtime != GUARD_RUNTIME_SHA or private_permit or renewing or not (build_permit or mode == "preactivate"),
+    require(runtime != GUARD_RUNTIME_SHA or private_permit or renewing or rotating or not (build_permit or mode == "preactivate"),
             "H48_GUARD_PERMIT_ROUTE_INVALID")
+    if apply_certificate:
+        origin = api_json(f"https://api.github.com/repos/{REPO}/actions/runs/{preparation_run}", env["H48_GITHUB_TOKEN"])
+        require(origin.get("head_sha") == env.get("GITHUB_SHA") and origin.get("head_branch") == "master"
+                and origin.get("status") == "completed" and origin.get("conclusion") == "success"
+                and origin.get("event") == "workflow_dispatch" and (origin.get("actor") or {}).get("login") == "dunamishajime-bit"
+                and origin.get("path") == ".github/workflows/disdex-stable4-h48-stop8-certification.yml",
+                "H48_ROTATION_PREPARATION_RUN_UNVERIFIED")
     if recovering_lease:
         origin = api_json(f"https://api.github.com/repos/{REPO}/actions/runs/48150674983", env["H48_GITHUB_TOKEN"])
         require(origin.get("head_sha") == "50d285118c8e81027882b74b2c86c863ba06f185"
@@ -212,7 +228,7 @@ def main(env):
                      "scripts/disdex-hype-h48-native-live.ts")
     ] if mode == "publish" else []
     v4_proof = (read_companion_v4_proof(env["H48_GITHUB_TOKEN"], env.get("H48_V4_COMPANION_CI"), runtime,
-                                        renewing=renewing)
+                                        renewing=renewing or rotating)
                 if mode == "preactivate" or build_permit else {})
     print("H48_STOP8_EXACT_CANDIDATE_VERIFIED", flush=True)
     installer = Path(__file__).with_name("disdex_h48_stop8_native_unit.py").read_text(encoding="utf-8")
@@ -251,7 +267,7 @@ def main(env):
                     code += (PERMIT_COMMIT,)
                     staged.append(stage + "/permit-preparation.mjs")
                     remote(["python3", "-c", STAGE_CODE, staged[-1]], preparation)
-                if renewing or recovering_lease:
+                if renewing or rotating or recovering_lease:
                     code += RENEWAL_FILES
                 for name in code:
                     staged.append(stage + "/" + name)
@@ -362,7 +378,7 @@ def main(env):
                         "H48_STOP8_SCOPED_PERMIT_RECEIPT_INVALID")
                 print(json.dumps(result, sort_keys=True), flush=True)
             if renewing:
-                reissue = ["--reauthorize-expired"] if recertify else []
+                reissue = ["--maintenance"] if maintenance else ["--reauthorize-expired"] if recertify else []
                 result = json.loads(remote([
                     "python3", "-B", stage + "/" + PERMIT_RENEWAL, *reissue,
                     runtime, plan_hash, goal_id, run, json.dumps(v4_proof),
@@ -378,6 +394,26 @@ def main(env):
                         and all(type(result.get(k)) is int and result[k] == 0
                                 for k in ("ordersSent", "cancelsSent", "positionChangesSent")),
                         "H48_RENEWAL_RECEIPT_INVALID")
+                print(json.dumps(result, sort_keys=True), flush=True)
+            if rotating:
+                result = json.loads(remote([
+                    "python3", "-B", stage + "/" + CERTIFICATE_RENEWAL, "apply" if apply_certificate else "prepare",
+                    runtime, plan_hash, goal_id, run, json.dumps(v4_proof), preparation_run,
+                ], data=token.encode("ascii"), capture=True, timeout=285).stdout)
+                expected = "H48_STOP8_CERTIFICATE_RENEWED" if apply_certificate else "H48_STOP8_CERTIFICATE_RENEWAL_PREPARED"
+                require(result.get("status") == expected and result.get("sourceSha") == runtime
+                        and result.get("planSha256") == plan_hash and re.fullmatch(DIGEST, result.get("certificateSha256", ""))
+                        and type(result.get("certificateExpiresAt")) is int
+                        and all(type(result.get(k)) is int and result[k] == 0
+                                for k in ("ordersSent", "cancelsSent", "positionChangesSent")),
+                        "H48_ROTATION_RECEIPT_INVALID")
+                if apply_certificate:
+                    require(result.get("preparationRunId") == preparation_run
+                            and result.get("killSwitchSha256") == json.loads(plan)["killSwitchSha256"]
+                            and re.fullmatch(DIGEST, result.get("bootPlanSha256", "")), "H48_ROTATION_APPLY_RECEIPT_INVALID")
+                else:
+                    require(result.get("runId") == run and result.get("goalId") == goal_id
+                            and result.get("ordersEnabled") is False, "H48_ROTATION_PREPARE_RECEIPT_INVALID")
                 print(json.dumps(result, sort_keys=True), flush=True)
             if recovering_lease:
                 result = json.loads(remote([

@@ -18,6 +18,23 @@ GOAL = "e5d30409-7420-4347-bdbc-95ba4bb5a790"
 
 
 class H48Stop8CertificateTransportTests(unittest.TestCase):
+    def test_certificate_rotation_modes_reach_the_exact_campaign_gate(self):
+        env = {
+            "GITHUB_REPOSITORY": transport.REPO, "GITHUB_REF": "refs/heads/master",
+            "GITHUB_ACTOR": "dunamishajime-bit", "GITHUB_EVENT_NAME": "workflow_dispatch",
+            "GITHUB_RUN_ID": "72", "H48_CONTROL_SHA": CONTROL, "H48_GOAL_ID": GOAL,
+            "H48_CONTROL_CI": "70", "H48_RUNTIME_CI": "71", "H48_VPS_HOST": transport.HOST,
+            "H48_MAINTENANCE_ENABLED": "true",
+        }
+        cases = (("certificate-prepare-renewal", ""), ("certificate-apply-renewal", "69"))
+        for mode, predecessor in cases:
+            with self.subTest(mode=mode), patch.object(transport, "load_campaign", side_effect=ValueError(
+                "EXACT_CAMPAIGN_CHECK_REACHED",
+            )) as campaign:
+                with self.assertRaisesRegex(ValueError, "EXACT_CAMPAIGN_CHECK_REACHED"):
+                    transport.main({**env, "H48_MODE": mode, "H48_CERTIFICATE_PREPARE_RUN": predecessor})
+                campaign.assert_called_once()
+
     def test_transport_error_reports_http_status_without_echoing_url_or_body(self):
         failure = HTTPError("https://example.test/private", 504, "secret response body", {}, None)
         self.assertEqual(transport.safe_error(failure), "H48_STOP8_HTTP_504")
@@ -148,7 +165,10 @@ class H48Stop8CertificateTransportTests(unittest.TestCase):
         workflow = (ROOT / ".github/workflows/disdex-stable4-h48-stop8-certification.yml").read_text()
         self.assertIn("name: disdex-production", workflow)
         self.assertIn("github.actor == 'dunamishajime-bit'", workflow)
-        self.assertIn("options: [preflight, publish, permit-preflight, prepare-unit, bind-dd, preactivate, permit-activate, permit-prepare-private, permit-renew-capacity, permit-reauthorize-expired, permit-recover-capacity-lease, recover-shadow-timeout]", workflow)
+        self.assertIn("options: [preflight, publish, permit-preflight, prepare-unit, bind-dd, preactivate, "
+                      "permit-activate, permit-prepare-private, permit-renew-capacity, permit-reauthorize-expired, "
+                      "permit-recover-capacity-lease, certificate-prepare-renewal, certificate-apply-renewal, "
+                      "recover-shadow-timeout]", workflow)
         self.assertIn("if: inputs.mode == 'permit-activate' && inputs.permit_runtime == 'legacy'", workflow)
         self.assertIn("if: (inputs.mode == 'permit-activate' || inputs.mode == 'permit-prepare-private' || inputs.mode == 'permit-renew-capacity' || inputs.mode == 'permit-recover-capacity-lease') && inputs.permit_runtime == 'aster-capacity'", workflow)
         self.assertIn(f"ref: {transport.PERMIT_RUNTIME_SHA}", workflow)
