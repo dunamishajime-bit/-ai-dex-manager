@@ -25,10 +25,10 @@ from disdex_v4_budget_repair_live import (
 TRANSITION = V4Transition(
     predecessor=V4_BUDGET_PRIORITY_RECOVERY,
     source=V4_PEER_REVIEW_RECOVERY,
-    bundle="d574a11a3c2e17ad60b5e0226e9fb0af5596a637ee6b139a3a0a768ee5312e6e",
+    bundle="b4f1c09df97d0adccb6f9688a91073854d1dc6512858b01f30cf1d0e74fb3239",
     child_plan="e071594b7cf468ef70b68bbf17ce883584f5cd32c0444f22b620b1d4dab049d2",
-    issuance="ac58f9cd4a8737d94ba1518c76b49bc273e12a2fdc14c0dcfd4534c598590441",
-    issuance_control="3c3628a1a07c8c6a17ec4edce92dccac1be36dcf",
+    issuance="3d30dc4e1050f759f3a7f9554cc3e2c1f4ef41ea25e014452bf28c48021f97bd",
+    issuance_control="5ae12c1d68fbfd499483a4bb360d2eaa7a327dfe",
 )
 SOURCE = TRANSITION.source
 BUNDLE = TRANSITION.bundle
