@@ -109,7 +109,7 @@ def verify_precommit_units(plan, *, recertify):
     return states
 
 
-def renew(source, plan_hash, goal, run, v4_proof, token, *, recertify=False):
+def renew(source, plan_hash, goal, run, v4_proof, token, *, recertify=False, maintenance_end=None):
     gate.require(not recertify or source == GUARD_HYPE, "H48_RECERTIFY_SCOPE_INVALID")
     inspect_capacity_sources(source, v4_proof, renewing=True)
     permit_path = AUTHORITY / f"{source}.order-enable.json"
@@ -132,6 +132,10 @@ def renew(source, plan_hash, goal, run, v4_proof, token, *, recertify=False):
         signed = gate._safe_flat_get(gate.RELEASE_ROOT / source)
         verify_flat_state(source)
         body, digest, expiry = prepare(source, plan_hash, goal, run, hold, token)
+        if maintenance_end is not None and expiry > maintenance_end:
+            expiry = maintenance_end
+            body = gate.canonical({**json.loads(body), "expiresAt": expiry}) + b"\n"
+            digest = gate.sha256(body)
         validate_extension(json.loads(permit_before), json.loads(body), gate._now_ms(), recertify=recertify)
         successor = rebind_boot(boot_plan, str(permit_path), permit_meta["sha256"], digest, source=source)
         successor_states = {**states, "HYPE_TREND_LONG": {**hype, "OrderPermitCurrent": True}}
@@ -242,6 +246,9 @@ if __name__ == "__main__":
         from disdex_owner_approval import acquire_deployment_lock
 
         args = sys.argv[1:]
+        maintenance = args[:1] == ["--maintenance"]
+        if maintenance:
+            args = args[1:]
         recovery = args[:1] == ["--recover-committed-lease"]
         recertify = args[:1] == ["--reauthorize-expired"]
         source, plan, goal, run, proof = args[1:] if recovery or recertify else args
@@ -255,7 +262,16 @@ if __name__ == "__main__":
             # Pending exposure reconciliation briefly holds a shared deployment lock.
             acquire_deployment_lock(lock.fileno(), timeout=15)
             arguments = (source, plan, goal, run, json.loads(proof), token)
-            result = recover_committed_lease(*arguments) if recovery else renew(*arguments, recertify=recertify)
+            end = None
+            if maintenance:
+                from disdex_h48_stop8_certificate_renewal import maintenance_until
+
+                gate.require(not recovery and not recertify, "H48_MAINTENANCE_EXPIRY_ONLY_REQUIRED")
+                end = maintenance_until(source, goal, gate._now_ms())
+            if recovery:
+                result = recover_committed_lease(*arguments)
+            else:
+                result = renew(*arguments, recertify=recertify, maintenance_end=end)
             print(json.dumps(result), flush=True)
     except Exception as exc:
         reason = str(exc)
