@@ -8,6 +8,25 @@ import disdex_v4_isolated_certification_session as session
 
 
 class IsolatedCertificationSessionTests(unittest.TestCase):
+    def test_stopped_budget_priority_recovery_keeps_the_issuer_read_only(self):
+        current, target = session.STOPPED_BUDGET_PRIORITY_PAIR
+        unit = f"disdex-v12-v4@{current}.service"
+        values = {"ActiveState": "failed", "MainPID": "0", "Result": "exit-code", "ExecMainStatus": "2",
+                  "WorkingDirectory": str(session.RELEASES / current)}
+        with patch.object(session, "prop", side_effect=lambda _, key: values[key]):
+            self.assertEqual(session.predecessor_state(unit, current, target), ("failed", "0"))
+            with self.assertRaisesRegex(ValueError, "V4_ISOLATED_CURRENT_UNIT_MISMATCH"):
+                session.predecessor_state(unit, current, "c" * 40)
+            values["ExecMainStatus"] = "1"
+            with self.assertRaisesRegex(ValueError, "V4_ISOLATED_CURRENT_UNIT_MISMATCH"):
+                session.predecessor_state(unit, current, target)
+        mounts = {dest.name: digest for _, dest, digest in session.budget_overlays(session.RELEASES / target)}
+        self.assertEqual(mounts["disdex-aster-global-rate-budget.ts"], session.RECOVERED_BUDGET_DIGEST)
+        _, _, raw = session.monitor_dropin(target)
+        self.assertIn(b"V12_V4_OPERATION_MODE=MONITOR_ONLY", raw)
+        self.assertIn(b"V12_V4_ORDERS_ENABLED=false", raw)
+        self.assertNotIn(b"DISDEX_V4_BUDGET_BROKER_MODE=LIVE", raw)
+
     def test_unexpected_failure_reports_only_class_and_code_location(self):
         try:
             raise PermissionError('PRIVATE /secret/path token=value')
