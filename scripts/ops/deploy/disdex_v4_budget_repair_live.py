@@ -21,7 +21,7 @@ from disdex_aster_capacity_joint_approval import BUNDLE_GOAL, CHARTERS, NONCES, 
 from disdex_aster_capacity_native_transition import (
     V4 as OLD, V4_BUDGET_REPAIR as SOURCE, V4_LOCK_SHORTENED as LOCK_SHORTENED_V4,
     V4_GUARD_RECOVERY, V4_DD_REJECTION_REPAIR, V4_Q102_CONFIRMED_STOP_WAIT, V4_Q102_HELD_FRESHNESS,
-    V4_H48_CERTIFICATE_RETRY, V4_Q102_QUOTE_WAIT,
+    V4_H48_CERTIFICATE_RETRY, V4_Q102_QUOTE_WAIT, V4_BUDGET_PRIORITY_RECOVERY,
     publish_v4_documents, v4_public_paths,
 )
 from disdex_aster_capacity_recovery_files import capture_known_files, fingerprints, read_known_file, restore_known_files, restore_one
@@ -40,6 +40,13 @@ BUNDLE = "fd3268d23283605bfd799e84c0c16539bd02344d68fcb99a82e31d7f52db2be4"
 CHILD_PLAN = "99fc1a8bb408882c7683e110429e16e71cc7d74856d3532df43f9a2ad35dcc03"
 HOLD = "928a1c83b08c6445211639631ed69ccf7ea935741cb21786c41fc63e294322cf"
 PROXY = "b5cbda5c0be8ef035e25405bc87ec914ad40e940434b57ada5b9aac548263a89"
+LIVE_PROXY = "af6a29538e31c5767842f97d4b61359aaa1dfc019d2bc5779847b0b26b2354e9"
+LIVE_BUDGET_SOURCES = {
+    "deploy/v4-staged-overlay/files/lib/disdex-aster-global-rate-budget.ts.src": "1bd850aee2da7844a1483b9c6848856aef16b2e9fdf7a37a6be95146c2417d65",
+    "lib/disdex-v4-rate-budget-server.ts": "9bdb20aae2b945fea384b04b57bc9499973d31cdb6d2786c3adbf1a7292f7f9c",
+    "scripts/ops/root/disdex-v4-rate-budget-broker.ts": "7e5dcd80e0354c71f44d3a2b9e7ca89cf3a3baa032120227489dddd124675cb7",
+}
+LIVE_BROKER_MODE = b"DISDEX_V4_BUDGET_BROKER_MODE=LIVE"
 FAILED_REFRESH_UNIT_SHA256 = "3883355867c9e25802804113b622fdb4d37b1c75828407dc486de1b7d1453768"
 ORDER_STORE = Path("/home/deploy/disdex-ui/shared/data/deploy-approvals.json")
 BOOT_PATH = boot.INSTALL / "plan.json"
@@ -126,9 +133,10 @@ def stopped_transition():
 
 
 def transition_from_plan(plan, *, active=False):
-    if not active:
-        return stopped_transition()
     pair = (plan.get("previousSourceSha"), plan.get("sourceSha"))
+    budget_recovery = (V4_H48_CERTIFICATE_RETRY, V4_BUDGET_PRIORITY_RECOVERY)
+    if not active and pair != budget_recovery:
+        return stopped_transition()
     approved = {
         (SOURCE, LOCK_SHORTENED_V4): True,
         (LOCK_SHORTENED_V4, V4_GUARD_RECOVERY): False,
@@ -138,6 +146,8 @@ def transition_from_plan(plan, *, active=False):
         (V4_Q102_HELD_FRESHNESS, V4_Q102_QUOTE_WAIT): False,
         (V4_Q102_QUOTE_WAIT, V4_H48_CERTIFICATE_RETRY): True,
     }
+    if not active:
+        approved = {budget_recovery: False}
     gate.require(pair in approved
                  and all(gate.SHA256_RE.fullmatch(str(plan.get(key))) for key in
                          ("bundlePlanSha256", "childPlanSha256", "issuancePlanSha256"))
@@ -148,7 +158,29 @@ def transition_from_plan(plan, *, active=False):
 
 def uses_canonical_v4_margin_guard(source):
     return source in (V4_DD_REJECTION_REPAIR, V4_Q102_CONFIRMED_STOP_WAIT,
-                      V4_Q102_HELD_FRESHNESS, V4_Q102_QUOTE_WAIT, V4_H48_CERTIFICATE_RETRY)
+                      V4_Q102_HELD_FRESHNESS, V4_Q102_QUOTE_WAIT, V4_H48_CERTIFICATE_RETRY,
+                      V4_BUDGET_PRIORITY_RECOVERY)
+
+
+def render_budget_broker(template, transition):
+    if transition.source != V4_BUDGET_PRIORITY_RECOVERY:
+        return template
+    marker = b"[Service]\n"
+    gate.require(template.count(marker) == 1 and b"DISDEX_V4_BUDGET_BROKER_MODE=" not in template,
+                 "V4_REPAIR_BUDGET_BROKER_TEMPLATE_INVALID")
+    return template.replace(marker, marker + b"Environment=" + LIVE_BROKER_MODE + b"\n", 1)
+
+
+def verify_live_budget_broker(transition):
+    state = boot.run_state(transition.broker)
+    gate.require(active(state) and state["WorkingDirectory"] == str(transition.release)
+                 and state["FragmentPath"] == str(SYSTEMD / transition.broker), "V4_REPAIR_LIVE_BROKER_NOT_RUNNING")
+    fields = (Path("/proc") / state["MainPID"] / "environ").read_bytes().split(b"\0")
+    for expected in (LIVE_BROKER_MODE, b"DISDEX_RELEASE_SHA=" + transition.source.encode("ascii")):
+        key = expected.split(b"=", 1)[0] + b"="
+        gate.require([field for field in fields if field.startswith(key)] == [expected], "V4_REPAIR_LIVE_BROKER_ENVIRONMENT_MISMATCH")
+    gate.require(stable_identity(boot.run_state(transition.broker)) == stable_identity(state),
+                 "V4_REPAIR_LIVE_BROKER_CHANGED")
 
 
 def verify_canonical_v4_margin_guard_env(source, fields):
@@ -401,7 +433,8 @@ def read_configs(old, locations, transition=None):
                      "V4_REPAIR_SYSTEMD_INPUT_CHANGED")
         target, content = rebase_unit_file(path, raw, transition.old_unit, transition.unit)
         config[target] = content
-    config[SYSTEMD / transition.broker] = read_broker_template(transition.release / "ops/systemd/disdex-v4-rate-budget-broker@.service")
+    broker_template = read_broker_template(transition.release / "ops/systemd/disdex-v4-rate-budget-broker@.service")
+    config[SYSTEMD / transition.broker] = render_budget_broker(broker_template, transition)
     config[locations["dropin_dir"] / V4_CACHE] = render_v4_cache(transition.source)
     config[locations["dropin_dir"] / FINAL] = gate.build_dropin(
         unit=transition.unit, runner=SCOPE, source_sha=transition.source, overlay_source=locations["overlay_source"],
@@ -486,9 +519,14 @@ class Repair:
 
     def confirm_release(self):
         gate._validate_candidate_source_for_readiness(self.transition.source)
-        immutable_bytes(self.transition.release / "lib/disdex-v4-rate-budget-proxy.ts", 0o444, release_digest=PROXY)
+        live_broker = self.transition.source == V4_BUDGET_PRIORITY_RECOVERY
+        proxy_digest = LIVE_PROXY if live_broker else PROXY
+        immutable_bytes(self.transition.release / "lib/disdex-v4-rate-budget-proxy.ts", 0o444, release_digest=proxy_digest)
         immutable_bytes(self.transition.release / "deploy/v4-staged-overlay/files/lib/disdex-v4-rate-budget-proxy.ts.src",
-                        0o444, release_digest=PROXY)
+                        0o444, release_digest=proxy_digest)
+        if live_broker:
+            for path, digest in LIVE_BUDGET_SOURCES.items():
+                immutable_bytes(self.transition.release / path, 0o444, release_digest=digest)
         # HYPE stays pinned independently. Only reviewed V4 changes can differ
         # among the five companion source files.
         for relative in HYPE_PEER_FILES:
@@ -497,7 +535,7 @@ class Repair:
                          "V4_REPAIR_HYPE_PEER_SOURCE_UNTRUSTED")
             expected = expected_hype_companion_digest(self.transition, relative, gate.sha256(before))
             immutable_bytes(self.transition.release / relative, 0o444, release_digest=expected)
-        if self.transition.source in (V4_Q102_QUOTE_WAIT, V4_H48_CERTIFICATE_RETRY):
+        if self.transition.source in (V4_Q102_QUOTE_WAIT, V4_H48_CERTIFICATE_RETRY, V4_BUDGET_PRIORITY_RECOVERY):
             immutable_bytes(self.transition.release / "lib/v12-v4-q102-held-peer-proof.ts", 0o444,
                             release_digest=QUOTE_WAIT_PROOF_DIGEST)
         gate.require(quiescent(self.transition.broker)
@@ -514,7 +552,7 @@ class Repair:
             absent.remove(residue_path)
         absent.update(path for path in self.units if path.name != "disdex-v12-v4@.service")
         self.refresh_support = {}
-        if self.transition.source in (V4_Q102_QUOTE_WAIT, V4_H48_CERTIFICATE_RETRY):
+        if self.transition.source in (V4_Q102_QUOTE_WAIT, V4_H48_CERTIFICATE_RETRY, V4_BUDGET_PRIORITY_RECOVERY):
             retry_bytes = immutable_bytes(Path(__file__).resolve().parent / RETRY_EXECUTOR, 0o400)
             digest = gate.sha256(retry_bytes)
             gate.require(self.plan["executorsSha256"].get(RETRY_EXECUTOR) == digest,
@@ -561,7 +599,7 @@ class Repair:
                          "V4_REPAIR_PREDECESSOR_CHANGED")
             self.verify_predecessor_state()
             lease.assert_held()
-        elif self.transition.source in (V4_Q102_HELD_FRESHNESS, V4_Q102_QUOTE_WAIT):
+        elif self.transition.source in (V4_Q102_HELD_FRESHNESS, V4_Q102_QUOTE_WAIT, V4_BUDGET_PRIORITY_RECOVERY):
             self.verify_predecessor_state()
             lease.assert_held()
         self.drained = True
@@ -657,9 +695,17 @@ class Repair:
         if uses_canonical_v4_margin_guard(self.transition.source):
             fields = Path(f"/proc/{pid}/environ").read_bytes().split(b"\0")
             verify_canonical_v4_margin_guard_env(self.transition.source, fields)
+        live_broker = self.transition.source == V4_BUDGET_PRIORITY_RECOVERY
+        if live_broker:
+            verify_live_budget_broker(self.transition)
+            budget = "lib/disdex-aster-global-rate-budget.ts"
+            overlay = "deploy/v4-staged-overlay/files/" + budget + ".src"
+            gate.require(gate._namespace_hash(pid, self.transition.release / budget) == LIVE_BUDGET_SOURCES[overlay],
+                         "V4_REPAIR_RUNTIME_BUDGET_MOUNT_MISMATCH")
         gate.require(gate._namespace_hash(pid, self.locations["common"]) ==
                      gate.sha256(self.installed[self.locations["overlay_source"]])
-                     and gate._namespace_hash(pid, self.transition.release / "lib/disdex-v4-rate-budget-proxy.ts") == PROXY,
+                     and gate._namespace_hash(pid, self.transition.release / "lib/disdex-v4-rate-budget-proxy.ts")
+                     == (LIVE_PROXY if live_broker else PROXY),
                      "V4_REPAIR_RUNTIME_TRANSPORT_MISMATCH")
         gate.wait_for_aster_rate_budget_quiet()
         before = self.public["refreshCommit"].read_bytes()
@@ -715,6 +761,8 @@ class Repair:
         gate.require(quiescent(self.transition.old_unit) and stable_identity(boot.run_state(self.transition.unit)) == stable_identity(self.runtime),
                      "V4_REPAIR_TARGET_CHANGED")
         gate._validate_v4_live_evidence(self.transition.release, self.transition.source)
+        if self.transition.source == V4_BUDGET_PRIORITY_RECOVERY:
+            verify_live_budget_broker(self.transition)
         gate.require(boot.sysctl("is-active", self.transition.refresh + ".timer") == "active", "V4_REPAIR_REFRESH_TIMER_NOT_ACTIVE")
         signature()
         members = [{key: row[key] for key in ("runner", "sourceSha", "planSha256")} for row in self.bundle["runners"]]
@@ -905,8 +953,9 @@ def main():
                                      control=transition.issuance_control, plan=transition.issuance, source=transition.source)
         proof = admission.packet_directory(admission.V4_PROOFS, transition.source + "-" + identifier)
         repair.signed_flat()
-        if active_predecessor:
+        if active_predecessor or transition.source == V4_BUDGET_PRIORITY_RECOVERY:
             repair.verify_predecessor_state()
+        if active_predecessor:
             if transition.source not in (V4_Q102_HELD_FRESHNESS, V4_Q102_QUOTE_WAIT):
                 incumbent = replace(transition, source=transition.predecessor,
                                     child_plan=repair.predecessor["planSha256"])

@@ -19,6 +19,7 @@ V4_Q102_CONFIRMED_STOP_WAIT = "3fd9e3e3016354facec69da6e8aa6bda0880889c"
 V4_Q102_HELD_FRESHNESS = "c2ba5e184b37fb191dda508ca64a27b815f8dd49"
 V4_Q102_QUOTE_WAIT = "802717a8986f9207257d8b724539c55c07e499e9"
 V4_H48_CERTIFICATE_RETRY = "df6aee89bf0243cef89ee741a53858129a9647ec"
+V4_BUDGET_PRIORITY_RECOVERY = "0d63db5d3bb1b39bbdaf29d00a0f7e921a6e408d"
 HYPE = "6d10d5f20fa0c0f1c018d2157cea6543be016506"
 OLD_HYPE = "a8808a1f5b9295ca4bbb00d3fb16c4faefe89084"
 EVIDENCE = Path("/etc/disdex/v12-v4-evidence")
@@ -27,7 +28,7 @@ EVIDENCE = Path("/etc/disdex/v12-v4-evidence")
 def v4_public_paths(source):
     gate.require(source in {V4, V4_BUDGET_REPAIR, V4_LOCK_SHORTENED, V4_GUARD_RECOVERY, V4_DD_REJECTION_REPAIR,
                             V4_Q102_CONFIRMED_STOP_WAIT, V4_Q102_HELD_FRESHNESS,
-                            V4_Q102_QUOTE_WAIT, V4_H48_CERTIFICATE_RETRY},
+                            V4_Q102_QUOTE_WAIT, V4_H48_CERTIFICATE_RETRY, V4_BUDGET_PRIORITY_RECOVERY},
                  "CAPACITY_V4_AUTHORITY_SOURCE_INVALID")
     return {
         "routeSourceParity": EVIDENCE / "route-source-parity.json",

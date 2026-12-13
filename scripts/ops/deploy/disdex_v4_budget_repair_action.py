@@ -144,10 +144,8 @@ def execute(env):
     plan = json.loads(raw)
     if renewing:
         source = renewal.SOURCE
-    elif active:
-        source = transition_from_plan(plan, active=True).source
     else:
-        source = SOURCE
+        source = transition_from_plan(plan, active=active).source
     files = [checkout / plan_root / "plan.json"]
     if not renewing:
         files.append(checkout / plan_root / "bundle-plan.json")

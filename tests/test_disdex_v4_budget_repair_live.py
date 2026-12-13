@@ -13,6 +13,26 @@ from disdex_stable4_dd30_monitor_cutover import check_running_gross_env
 
 
 class V4BudgetRepairTests(unittest.TestCase):
+    def test_stopped_recovery_wires_live_budget_only_for_the_verified_replacement(self):
+        plan = {"previousSourceSha": mod.V4_H48_CERTIFICATE_RETRY,
+                "sourceSha": mod.V4_BUDGET_PRIORITY_RECOVERY,
+                "bundlePlanSha256": "a" * 64, "childPlanSha256": "b" * 64,
+                "issuancePlanSha256": "c" * 64, "issuanceControlSha": "d" * 40}
+        transition = mod.transition_from_plan(plan)
+        self.assertFalse(transition.active_predecessor)
+        self.assertEqual(transition.source, mod.refresh.BUDGET_PRIORITY_RELEASE)
+        self.assertTrue(mod.uses_canonical_v4_margin_guard(transition.source))
+        self.assertEqual(mod.v4_public_paths(transition.source)["refreshLease"].name, transition.source + ".json")
+        template = b"[Unit]\n[Service]\nRestrictAddressFamilies=AF_UNIX\n"
+        self.assertEqual(mod.render_budget_broker(template, transition),
+                         b"[Unit]\n[Service]\nEnvironment=DISDEX_V4_BUDGET_BROKER_MODE=LIVE\nRestrictAddressFamilies=AF_UNIX\n")
+        prior = mod.transition_from_plan({**plan, "previousSourceSha": mod.SOURCE})
+        self.assertEqual(mod.render_budget_broker(template, prior), template)
+        with self.assertRaisesRegex(ValueError, "V4_ACTIVE_TRANSITION_INVALID"):
+            mod.transition_from_plan(plan, active=True)
+        with self.assertRaisesRegex(ValueError, "V4_REPAIR_BUDGET_BROKER_TEMPLATE_INVALID"):
+            mod.render_budget_broker(template + b"Environment=DISDEX_V4_BUDGET_BROKER_MODE=READ_ONLY\n", transition)
+
     def test_dd_rejection_release_keeps_exact_active_predecessor_and_refresh_overlays(self):
         previous = mod.V4_GUARD_RECOVERY
         source = "c46ce929d783651357a63d60422bde49a42926a9"
