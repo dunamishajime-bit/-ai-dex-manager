@@ -4,9 +4,11 @@ import os
 from pathlib import Path
 import re
 import stat
+import subprocess
 import sys
 import tempfile
 
+from disdex_aster_capacity_account_lease import account_lease
 import disdex_runner_scoped_order_enable as gate
 import disdex_stable4_dd30_monitor_cutover as monitor
 from disdex_v4_companion_dd import OWNER_KEY, ROOT, digest, read_trusted, require, verify
@@ -15,26 +17,43 @@ RUNNER = "IDLE_PRIORITY_SHORT"
 RUNTIME = gate.BUNDLE_SOURCE_SHA
 UNIT = gate.RUNNER_SPECS[RUNNER]["unit_template"].format(sha=RUNTIME)
 REVIEW = "IDLE_RUNNER_FAIL_CLOSED:Aster request timeout after 10000ms"
+FETCH_SCHEMA = "disdex-idle-flat-fetch-review-recovery/v1"
+FETCH_RUNTIME = "ff2922f0fbd7857d861817bf24796e3a594e18cc"
+FETCH_V4 = "0d63db5d3bb1b39bbdaf29d00a0f7e921a6e408d"
+FETCH_INCIDENT_AT = 1797183568513
+FETCH_REVIEW = "IDLE_RUNNER_FAIL_CLOSED:fetch failed"
+FETCH_SYMBOLS = ("TAOUSDT", "TIAUSDT", "DOTUSDT", "JUPUSDT", "RENDERUSDT")
 STAGING = ROOT / "idle-flat-read-timeout"
 ARCHIVE = ROOT / "idle-flat-read-timeout-backup"
 STATE = Path("/var/lib/disdex/idle-priority/state.json")
 RESIDUAL = STATE.with_name("residual-long-state.json")
 
 
-def recoverable_state(state):
+def recoverable_state(state, plan=None):
+    fetch_review = plan is not None and plan["schema"] == FETCH_SCHEMA
+    runtime = FETCH_RUNTIME if fetch_review else RUNTIME
+    review = FETCH_REVIEW if fetch_review else REVIEW
     require(state.get("schema") == "disdex-idle-priority-state/v2"
-            and state.get("runtimeSha") == RUNTIME and state.get("positions") == []
+            and state.get("runtimeSha") == runtime and state.get("positions") == []
             and "pending" in state and state["pending"] is None
-            and state.get("manualReview") == REVIEW,
+            and state.get("manualReview") == review
+            and (not fetch_review or state.get("updatedAt") == FETCH_INCIDENT_AT == plan["incidentAt"]),
             "IDLE_EXACT_FLAT_READ_TIMEOUT_REQUIRED")
     return {**state, "manualReview": None}
 
 
 def load_plan(raw):
     result = json.loads(raw)
-    require(set(result) == {"schema", "scope", "runtimeSha", "killSwitchSha256", "coreStateSha256", "ordersEnabled"}
-            and result["schema"] == "disdex-idle-flat-read-timeout-recovery/v1"
-            and result["scope"] == RUNNER and result["runtimeSha"] == RUNTIME
+    fetch_review = result.get("schema") == FETCH_SCHEMA
+    keys = {"schema", "scope", "runtimeSha", "killSwitchSha256", "coreStateSha256", "ordersEnabled"}
+    if fetch_review:
+        keys |= {"incidentAt", "bootPlanSha256"}
+        require(result.get("incidentAt") == FETCH_INCIDENT_AT
+                and re.fullmatch(r"[a-f0-9]{64}", result.get("bootPlanSha256", "")),
+                "IDLE_FETCH_REVIEW_INCIDENCE_CHANGED")
+    require(set(result) == keys
+            and result["schema"] in ("disdex-idle-flat-read-timeout-recovery/v1", FETCH_SCHEMA)
+            and result["scope"] == RUNNER and result["runtimeSha"] == (FETCH_RUNTIME if fetch_review else RUNTIME)
             and result["ordersEnabled"] is False
             and all(re.fullmatch(r"[a-f0-9]{64}", result[key]) for key in ("killSwitchSha256", "coreStateSha256")),
             "IDLE_TIMEOUT_RECOVERY_PLAN_INVALID")
@@ -42,6 +61,21 @@ def load_plan(raw):
 
 
 def existing_authority(plan, release):
+    if plan["schema"] == FETCH_SCHEMA:
+        import disdex_stable4_pinned_boot_restore as boot
+
+        path = boot.INSTALL / "plan.json"
+        current = boot.load_plan(path)
+        require(digest(read_trusted(path, 262_144)) == plan["bootPlanSha256"]
+                and current["holdSha256"] == plan["killSwitchSha256"], "IDLE_FETCH_REVIEW_BOOT_CHANGED")
+        rows = {row["scope"]: row for row in current["runners"]}
+        require(rows[RUNNER]["sha"] == FETCH_RUNTIME and rows["V12_V4"]["sha"] == FETCH_V4
+                and release == gate.RELEASE_ROOT / FETCH_RUNTIME, "IDLE_FETCH_REVIEW_PINS_CHANGED")
+        boot.verify_shared(current)
+        states = boot.inspect_units(current)
+        require(states[RUNNER]["OrderPermitCurrent"], "IDLE_RECOVERY_EXISTING_AUTHORITY_INVALID")
+        gate._validate_live_dd_observer(FETCH_RUNTIME, "IDLE")
+        return plan["bootPlanSha256"], plan["killSwitchSha256"]
     pin = json.loads(read_trusted(monitor.PINS, 131_072))["runners"][RUNNER]
     require(pin.get("sha") == RUNTIME and pin.get("serviceUnit") == UNIT
             and pin.get("releaseRoot") == str(release)
@@ -70,10 +104,10 @@ def existing_authority(plan, release):
 def read_flat_state(plan):
     core = read_trusted(STATE, 2_000_000, owners=(1000,))
     require(digest(core) == plan["coreStateSha256"], "IDLE_RECOVERY_STATE_CHANGED")
-    revised = recoverable_state(json.loads(core))
+    revised = recoverable_state(json.loads(core), plan)
     residual = json.loads(read_trusted(RESIDUAL, 2_000_000, owners=(1000,)))
     require(residual.get("schema") == "disdex-idle-residual-long-state/v1"
-            and residual.get("runtimeSha") == RUNTIME
+            and residual.get("runtimeSha") == plan["runtimeSha"]
             and all(key in residual and residual[key] is None
                     for key in ("position", "pending", "manualReview")),
             "IDLE_RESIDUAL_NOT_FLAT")
@@ -115,19 +149,19 @@ def writer_quiesced(snapshot, exit_status, control_pid, processes):
     return terminal and snapshot["pid"] == 0 and control_pid == "0" and not processes
 
 
-def stop_and_verify_writer(release):
-    snapshot = gate._service_runtime_snapshot(UNIT)
+def stop_and_verify_writer(release, unit=UNIT):
+    snapshot = gate._service_runtime_snapshot(unit)
     if snapshot["activeState"] == "active":
-        gate._validate_service_before(UNIT, release)
-        gate.systemctl("stop", UNIT)
-        snapshot = gate._service_runtime_snapshot(UNIT)
-    exit_status = monitor.unit_property(UNIT, "ExecMainStatus")
-    control_pid = monitor.unit_property(UNIT, "ControlPID")
-    group = monitor.unit_property(UNIT, "ControlGroup")
+        gate._validate_service_before(unit, release)
+        gate.systemctl("stop", unit)
+        snapshot = gate._service_runtime_snapshot(unit)
+    exit_status = monitor.unit_property(unit, "ExecMainStatus")
+    control_pid = monitor.unit_property(unit, "ControlPID")
+    group = monitor.unit_property(unit, "ControlGroup")
     processes = []
     if group:
         relative = Path(group.lstrip("/"))
-        require(relative.parts[0] == "system.slice" and relative.name == UNIT and ".." not in relative.parts,
+        require(relative.parts[0] == "system.slice" and relative.name == unit and ".." not in relative.parts,
                 "IDLE_RECOVERY_CGROUP_IDENTITY_INVALID")
         events = Path("/sys/fs/cgroup") / relative / "cgroup.events"
         if events.exists() and "populated 0" not in events.read_text(encoding="ascii").splitlines():
@@ -135,19 +169,85 @@ def stop_and_verify_writer(release):
     require(writer_quiesced(snapshot, exit_status, control_pid, processes), "IDLE_RECOVERY_WRITER_STILL_RUNNING")
 
 
-def recover(packet, control, mode, token):
+def verify_fetch_review_history():
+    """Require signed, complete zero-fill history across this incident's IDLE routes."""
+    release = gate.RELEASE_ROOT / FETCH_V4
+    start = FETCH_INCIDENT_AT - 300_000
+    end = gate._now_ms()
+    require(0 < end - start <= 24 * 60 * 60_000, "IDLE_FETCH_REVIEW_HISTORY_WINDOW_INVALID")
+    gate._validate_candidate_source(FETCH_V4)
+    source = r"""
+import {AsterV3Client} from "./lib/aster-v3-client.ts";
+const [from,to,...symbols]=process.argv.slice(1);
+const client=new AsterV3Client({baseUrl:process.env.ASTER_FUTURES_BASE_URL,userAddress:process.env.ASTER_USER_ADDRESS,
+ privateKey:process.env.ASTER_API_PRIVATE_KEY,readOnlyRateLimitMaxRetries:0,requestTimeoutMs:10000});
+(async()=>{
+ if(!client.hasTradingCredentials())throw Error("SIGNED_HISTORY_AUTH_REQUIRED");
+ for(const symbol of symbols){
+  const result=await client.getUserTrades(symbol,{startTime:Number(from),endTime:Number(to),limit:1000});
+  if(!Array.isArray(result)||result.length!==0)throw Error("SIGNED_HISTORY_NOT_EMPTY");
+ }
+ console.log("IDLE_FETCH_REVIEW_SIGNED_HISTORY_FLAT");
+})().catch(()=>{process.exitCode=1});
+"""
+    command = (
+        'set -ae; for f in /etc/disdex/disdex-v13d-v11eq-v96.env '
+        '/etc/disdex/disdex-v12-pengu-v2-v52.env /etc/disdex/disdex-v12-v4.env; do . "$f"; done; set +a; '
+        'export DISDEX_ASTER_GLOBAL_RATE_BUDGET_PATH=/var/lib/disdex/shared/aster-rate-budget.json; '
+        'exec /usr/bin/node node_modules/tsx/dist/cli.mjs -e "$@"'
+    )
+    receipt = subprocess.run(["/bin/bash", "-c", command, "idle-history", source,
+                              str(start), str(end), *FETCH_SYMBOLS], cwd=release, stdout=subprocess.PIPE,
+                             stderr=subprocess.PIPE, text=True, timeout=70, check=False)
+    require(receipt.returncode == 0 and receipt.stdout.strip() == "IDLE_FETCH_REVIEW_SIGNED_HISTORY_FLAT",
+            "IDLE_FETCH_REVIEW_HISTORY_UNVERIFIED")
+
+
+def recover(packet, control, mode, token, run=None):
     plan_raw = read_trusted(packet / "plan.json", 32_768)
     plan = load_plan(plan_raw)
     read_trusted(OWNER_KEY, 16_384)
     execute = mode == "execute"
     verify(token, OWNER_KEY, gate.REPO, control, "FULL_PROJECT", gate.OWNER, digest(plan_raw),
            nonce_dir=ROOT / "nonces" if execute else None, orders_enabled=False)
-    gate._validate_candidate_source(RUNTIME)
-    release = gate.RELEASE_ROOT / RUNTIME
+    runtime = plan["runtimeSha"]
+    gate._validate_candidate_source(runtime)
+    release = gate.RELEASE_ROOT / runtime
     authority = existing_authority(plan, release)
     read_flat_state(plan)
-    gate._safe_flat_get(release)
-    if execute:
+    if plan["schema"] == FETCH_SCHEMA:
+        verify_fetch_review_history()
+        gate._safe_flat_get(release)
+        if execute:
+            require(isinstance(run, str) and gate.RUN_ID_RE.fullmatch(run), "IDLE_RECOVERY_RUN_INVALID")
+            unit = gate.RUNNER_SPECS[RUNNER]["unit_template"].format(sha=runtime)
+            with account_lease(FETCH_V4, run) as lease:
+                try:
+                    require(existing_authority(plan, release) == authority, "IDLE_RECOVERY_EXISTING_AUTHORITY_CHANGED")
+                    original, _ = read_flat_state(plan)
+                    verify_fetch_review_history()
+                    gate._safe_flat_get(release)
+                    lease.assert_held()
+                    was_active = gate._service_runtime_snapshot(unit)["activeState"] == "active"
+                    try:
+                        stop_and_verify_writer(release, unit)
+                        verify(token, OWNER_KEY, gate.REPO, control, "FULL_PROJECT", gate.OWNER, digest(plan_raw),
+                               orders_enabled=False)
+                        require(existing_authority(plan, release) == authority, "IDLE_RECOVERY_EXISTING_AUTHORITY_CHANGED")
+                        replace_state(plan, packet.name)
+                        require(existing_authority(plan, release) == authority, "IDLE_RECOVERY_EXISTING_AUTHORITY_CHANGED")
+                        gate.systemctl("start", "--no-block", unit)
+                    except Exception:
+                        if (was_active and gate._service_runtime_snapshot(unit)["pid"] == 0
+                                and read_trusted(STATE, 2_000_000, owners=(1000,)) == original
+                                and existing_authority(plan, release) == authority):
+                            gate.systemctl("start", "--no-block", unit)
+                        raise
+                finally:
+                    lease.release()
+    else:
+        gate._safe_flat_get(release)
+    if execute and plan["schema"] != FETCH_SCHEMA:
         stop_and_verify_writer(release)
         require(existing_authority(plan, release) == authority, "IDLE_RECOVERY_EXISTING_AUTHORITY_CHANGED")
         gate._safe_flat_get(release)
@@ -155,7 +255,7 @@ def recover(packet, control, mode, token):
         require(existing_authority(plan, release) == authority, "IDLE_RECOVERY_EXISTING_AUTHORITY_CHANGED")
         gate.systemctl("start", "--no-block", UNIT)
     return {"status": "IDLE_FLAT_TIMEOUT_REPAIRED" if execute else "IDLE_FLAT_TIMEOUT_PREFLIGHT_PASS",
-            "sourceSha": RUNTIME, "existingAuthorityPreserved": True, "ordersEnabled": False,
+            "sourceSha": runtime, "existingAuthorityPreserved": True, "ordersEnabled": False,
             "ordersSent": 0, "cancelsSent": 0, "positionChangesSent": 0}
 
 
@@ -163,7 +263,7 @@ if __name__ == "__main__":
     import fcntl
 
     try:
-        ident, control, mode = sys.argv[1:]
+        ident, control, mode, *run = sys.argv[1:]
         require(os.geteuid() == 0 and re.fullmatch(r"[a-f0-9]{32}", ident)
                 and gate.SHA_RE.fullmatch(control) and mode in ("preflight", "execute"), "IDLE_RECOVERY_INVALID_ARGS")
         packet = STAGING / ident
@@ -173,7 +273,8 @@ if __name__ == "__main__":
         lock = os.open(gate.EXECUTION_LOCK, os.O_RDONLY | os.O_NOFOLLOW)
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            print(json.dumps(recover(packet, control, mode, token)))
+            require(len(run) <= 1, "IDLE_RECOVERY_INVALID_ARGS")
+            print(json.dumps(recover(packet, control, mode, token, run[0] if run else None)))
         finally:
             os.close(lock)
     except Exception as error:

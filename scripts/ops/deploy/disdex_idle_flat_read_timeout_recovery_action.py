@@ -19,7 +19,9 @@ from disdex_v4_scoped_certification_action import (
 
 ROOT_FILES = ("disdex_idle_flat_read_timeout_recovery.py", "disdex_runner_scoped_order_enable.py",
               "disdex_stable4_dd30_monitor_cutover.py", "disdex_v4_companion_dd.py",
-              "disdex_stable4_live_dd_prepare.py", "disdex_owner_approval.py", "disdex_deployment_contract.py")
+              "disdex_stable4_live_dd_prepare.py", "disdex_owner_approval.py", "disdex_deployment_contract.py",
+              "disdex_stable4_pinned_boot_restore.py", "disdex_aster_capacity_account_lease.py",
+              "disdex_aster_capacity_config_packet.py")
 
 
 def safe_error(error):
@@ -102,7 +104,7 @@ def main(env):
                     and claim.get("runId") == run and claim.get("ordersEnabled") is False, "IDLE_RECOVERY_CLAIM_MISMATCH")
             print("IDLE_RECOVERY_EXACT_OWNER_CLAIM_ACTIVE", flush=True)
             token = check(claim.get("token"), r"[A-Za-z0-9+/]{1,16382}={0,2}", "IDLE_RECOVERY_TOKEN_INVALID")
-            result = json.loads(remote(["python3", "-B", packet + "/" + ROOT_FILES[0], ident, candidate, mode],
+            result = json.loads(remote(["python3", "-B", packet + "/" + ROOT_FILES[0], ident, candidate, mode, run],
                                        token.encode("ascii"), timeout=335, capture=True).stdout)
             expected = "IDLE_FLAT_TIMEOUT_REPAIRED" if mode == "execute" else "IDLE_FLAT_TIMEOUT_PREFLIGHT_PASS"
             require(result.get("status") == expected and result.get("sourceSha") == plan["runtimeSha"]
