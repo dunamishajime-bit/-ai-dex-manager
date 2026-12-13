@@ -24,7 +24,7 @@ class V4ScopedRenewalTests(unittest.TestCase):
         self.assertEqual(renewal.SOURCE, source)
         self.assertEqual(renewal.TRANSITION.predecessor, "0d63db5d3bb1b39bbdaf29d00a0f7e921a6e408d")
         self.assertEqual(renewal.CHILD_PLAN, "e071594b7cf468ef70b68bbf17ce883584f5cd32c0444f22b620b1d4dab049d2")
-        self.assertEqual(renewal.BUNDLE, "d574a11a3c2e17ad60b5e0226e9fb0af5596a637ee6b139a3a0a768ee5312e6e")
+        self.assertEqual(renewal.BUNDLE, "b4f1c09df97d0adccb6f9688a91073854d1dc6512858b01f30cf1d0e74fb3239")
         self.assertEqual(renewal.PERMIT.name, f"{source}.order-enable.json")
         self.assertEqual(renewal.LEASE.name, f"{source}.json")
         self.assertEqual(renewal.REFRESH, f"disdex-v4-dynamic-evidence-refresh@{source}")
