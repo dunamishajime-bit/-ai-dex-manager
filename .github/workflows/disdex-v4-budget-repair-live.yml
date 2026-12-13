@@ -32,7 +32,7 @@ permissions:
   actions: read
 
 env:
-  V4_STOPPED_BUDGET_PRIORITY_CONTROL_SHA: 3ed83573381da8fc2e317b3dd54e7427c9071d3b
+  V4_STOPPED_BUDGET_PRIORITY_CONTROL_SHA: 6b7b0e0f2fcc50094a68f0029c08c8016e18c449
 
 concurrency:
   group: ${{ github.event_name == 'pull_request' && format('disdex-v4-budget-repair-{0}', github.event.pull_request.number) || 'disdex-unified-production' }}
