@@ -104,6 +104,7 @@ class H48Stop8CertificateTransportTests(unittest.TestCase):
         for run, v4 in (
             ("48438966207", "c46ce929d783651357a63d60422bde49a42926a9"),
             ("49038956954", "802717a8986f9207257d8b724539c55c07e499e9"),
+            ("49064827367", "df6aee89bf0243cef89ee741a53858129a9647ec"),
         ):
             with self.subTest(run=run):
                 with patch.object(transport, "verify_runtime_ci") as ci, \

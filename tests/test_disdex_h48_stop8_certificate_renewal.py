@@ -13,6 +13,13 @@ import disdex_h48_stop8_certificate_renewal as rotation
 
 
 class H48CertificateRenewalTests(unittest.TestCase):
+    def test_apply_fails_before_root_artifacts_are_read_when_v4_cannot_retry_attestation(self):
+        with patch.object(rotation, "snapshot") as snapshot:
+            with self.assertRaisesRegex(ValueError, "H48_ROTATION_V4_READER_NOT_READY"):
+                rotation.rotate("apply", rotation.GUARD_HYPE, "a" * 64, rotation.GOAL, "11",
+                                {"sourceSha": "802717a8986f9207257d8b724539c55c07e499e9"}, b"token", "10")
+            snapshot.assert_not_called()
+
     def test_maintenance_is_scoped_and_ends_after_six_months(self):
         arguments = (rotation.GUARD_HYPE, rotation.GOAL)
         self.assertEqual(rotation.maintenance_until(*arguments, rotation.WINDOW_START), rotation.WINDOW_END)

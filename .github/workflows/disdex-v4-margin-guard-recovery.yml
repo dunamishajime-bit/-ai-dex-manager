@@ -9,7 +9,7 @@ on:
       runtime:
         description: Reviewed V4 runtime transition
         type: choice
-        options: [guard-repair, dd-unsent, q102-held-recovery, q102-quote-recovery]
+        options: [guard-repair, dd-unsent, q102-held-recovery, q102-quote-recovery, h48-certificate-readback]
         default: guard-repair
       candidate_sha:
         description: Exact Candidate-CI commit with the immutable V4 recovery plan
@@ -44,6 +44,9 @@ env:
   V4_QUOTE_CONTROL_SHA: f95d3ea902285f24a92289b6a6547bcb72d62f34
   V4_QUOTE_RUNTIME_SHA: 802717a8986f9207257d8b724539c55c07e499e9
   V4_QUOTE_RUNTIME_CI: "49038956954"
+  V4_H48_CONTROL_SHA: 824546a6397de9cb24ef110c5e4343ea1e98ae86
+  V4_H48_RUNTIME_SHA: df6aee89bf0243cef89ee741a53858129a9647ec
+  V4_H48_RUNTIME_CI: "49064827367"
 
 jobs:
   contract:
@@ -84,23 +87,23 @@ jobs:
     if: github.event_name == 'pull_request'
     strategy:
       matrix:
-        recovery: [held, quote]
+        recovery: [held, quote, h48-certificate]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ matrix.recovery == 'quote' && env.V4_QUOTE_CONTROL_SHA || env.V4_Q102_CONTROL_SHA }}
+          ref: ${{ matrix.recovery == 'h48-certificate' && env.V4_H48_CONTROL_SHA || matrix.recovery == 'quote' && env.V4_QUOTE_CONTROL_SHA || env.V4_Q102_CONTROL_SHA }}
           path: checked-control
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ matrix.recovery == 'quote' && env.V4_QUOTE_RUNTIME_SHA || env.V4_Q102_RUNTIME_SHA }}
+          ref: ${{ matrix.recovery == 'h48-certificate' && env.V4_H48_RUNTIME_SHA || matrix.recovery == 'quote' && env.V4_QUOTE_RUNTIME_SHA || env.V4_Q102_RUNTIME_SHA }}
           path: checked-runtime
           persist-credentials: false
       - name: Verify the exact controller and its rejection paths (offline)
         working-directory: checked-control
         env:
-          EXPECTED_CONTROL_SHA: ${{ matrix.recovery == 'quote' && env.V4_QUOTE_CONTROL_SHA || env.V4_Q102_CONTROL_SHA }}
+          EXPECTED_CONTROL_SHA: ${{ matrix.recovery == 'h48-certificate' && env.V4_H48_CONTROL_SHA || matrix.recovery == 'quote' && env.V4_QUOTE_CONTROL_SHA || env.V4_Q102_CONTROL_SHA }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_CONTROL_SHA"
@@ -111,7 +114,7 @@ jobs:
       - name: Verify the exact runtime and its peer protection contracts (offline)
         working-directory: checked-runtime
         env:
-          EXPECTED_RUNTIME_SHA: ${{ matrix.recovery == 'quote' && env.V4_QUOTE_RUNTIME_SHA || env.V4_Q102_RUNTIME_SHA }}
+          EXPECTED_RUNTIME_SHA: ${{ matrix.recovery == 'h48-certificate' && env.V4_H48_RUNTIME_SHA || matrix.recovery == 'quote' && env.V4_QUOTE_RUNTIME_SHA || env.V4_Q102_RUNTIME_SHA }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_RUNTIME_SHA"
@@ -138,7 +141,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ inputs.runtime == 'q102-quote-recovery' && env.V4_QUOTE_CONTROL_SHA || inputs.runtime == 'q102-held-recovery' && env.V4_Q102_CONTROL_SHA || inputs.runtime == 'dd-unsent' && env.V4_DD_CONTROL_SHA || env.V4_CONTROL_SHA }}
+          ref: ${{ inputs.runtime == 'h48-certificate-readback' && env.V4_H48_CONTROL_SHA || inputs.runtime == 'q102-quote-recovery' && env.V4_QUOTE_CONTROL_SHA || inputs.runtime == 'q102-held-recovery' && env.V4_Q102_CONTROL_SHA || inputs.runtime == 'dd-unsent' && env.V4_DD_CONTROL_SHA || env.V4_CONTROL_SHA }}
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -149,7 +152,7 @@ jobs:
         env:
           V4_REPAIR_CANDIDATE: ${{ inputs.candidate_sha }}
           V4_REPAIR_CI: ${{ inputs.ci_run_id }}
-          V4_REPAIR_RUNTIME_CI: ${{ inputs.runtime == 'q102-quote-recovery' && env.V4_QUOTE_RUNTIME_CI || inputs.runtime == 'q102-held-recovery' && env.V4_Q102_RUNTIME_CI || inputs.runtime == 'dd-unsent' && '48438966207' || '48302880204' }}
+          V4_REPAIR_RUNTIME_CI: ${{ inputs.runtime == 'h48-certificate-readback' && env.V4_H48_RUNTIME_CI || inputs.runtime == 'q102-quote-recovery' && env.V4_QUOTE_RUNTIME_CI || inputs.runtime == 'q102-held-recovery' && env.V4_Q102_RUNTIME_CI || inputs.runtime == 'dd-unsent' && '48438966207' || '48302880204' }}
           V4_REPAIR_PROOF: ${{ inputs.proof_id }}
           V4_REPAIR_MODE: ${{ inputs.mode }}
           GITHUB_TOKEN: ${{ github.token }}
