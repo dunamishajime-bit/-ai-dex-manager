@@ -168,7 +168,7 @@ class H48Stop8CertificateTransportTests(unittest.TestCase):
         self.assertIn("options: [preflight, publish, permit-preflight, prepare-unit, bind-dd, preactivate, "
                       "permit-activate, permit-prepare-private, permit-renew-capacity, permit-reauthorize-expired, "
                       "permit-recover-capacity-lease, certificate-prepare-renewal, certificate-apply-renewal, "
-                      "recover-shadow-timeout]", workflow)
+                      "certificate-repair-projection, recover-shadow-timeout]", workflow)
         self.assertIn("if: inputs.mode == 'permit-activate' && inputs.permit_runtime == 'legacy'", workflow)
         self.assertIn("if: (inputs.mode == 'permit-activate' || inputs.mode == 'permit-prepare-private' || inputs.mode == 'permit-renew-capacity' || inputs.mode == 'permit-recover-capacity-lease') && inputs.permit_runtime == 'aster-capacity'", workflow)
         self.assertIn(f"ref: {transport.PERMIT_RUNTIME_SHA}", workflow)

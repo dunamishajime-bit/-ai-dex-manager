@@ -26,6 +26,7 @@ ROTATIONS = boot.OPS / "h48-stop8-certificate-renewals"
 ISSUANCE = boot.OPS / "h48-stop8-issuance"
 SCOPE = "HYPE_TREND_LONG"
 EXIT_RESERVE_MS = 48 * 3_600_000 + 120_000
+PROJECTION_REPAIR_APPLY_RUN = "49062842902"
 
 
 def maintenance_until(source, goal, now):
@@ -48,6 +49,39 @@ def snapshot(paths):
     gate.require(all(meta is not None and meta["gid"] == 0 and meta["mode"] == 0o444
                      for meta, _ in result.values()), "H48_ROTATION_ACTIVE_FILES_UNTRUSTED")
     return result
+
+
+def projected_receipt(source):
+    root = gate.H48_RUNTIME_EVIDENCE_ROOT
+    for directory in (root, root / ISSUANCE.name):
+        gate.trusted_dir(directory, 0o755)
+    return root / ISSUANCE.name / f"{source}.json"
+
+
+def assert_runtime_receipt(pid, canonical, public_inode, expected):
+    path = Path("/proc") / str(pid) / "root" / canonical.relative_to("/")
+    gate.require(os.path.samestat(path.lstat(), public_inode) and path.read_bytes() == expected,
+                 "H48_ROTATION_RUNTIME_RECEIPT_MISMATCH")
+
+
+def verify_runtime_receipts(source, states, expected):
+    canonical = authority_paths(source)["receipt"]
+    public = projected_receipt(source)
+    gate.root_immutable(public, mode=0o444)
+    gate.require(public.read_bytes() == expected, "H48_ROTATION_PUBLIC_RECEIPT_MISMATCH")
+    public_inode = public.stat()
+    for scope in (SCOPE, "V12_V4"):
+        pid = int(states[scope]["MainPID"])
+        if pid > 0:
+            assert_runtime_receipt(pid, canonical, public_inode, expected)
+
+
+def projection_to_repair(path, previous, committed):
+    observed = snapshot({"projection": path})
+    raw = observed["projection"][1]
+    gate.require(previous != committed and raw in (previous, committed),
+                 "H48_ROTATION_PROJECTION_NOT_PREDECESSOR")
+    return observed, raw == previous
 
 
 def assert_certificate_extension(before, after, source, plan, goal, now):
@@ -154,11 +188,67 @@ def commit_rotation(paths, baseline, replacement, verify, lease):
         raise
 
 
+def repair_projection(source, plan_hash, goal, run, proof, token):
+    maintenance_until(source, goal, gate._now_ms())
+    inspect_capacity_sources(source, proof, renewing=True)
+    paths = authority_paths(source)
+    baseline = snapshot(paths)
+    applied = ROTATIONS / f"apply-{PROJECTION_REPAIR_APPLY_RUN}"
+    gate.trusted_dir(ROTATIONS, 0o700)
+    gate.trusted_dir(applied, 0o700)
+    committed = snapshot({name: applied / (name + ".next.json") for name in paths})
+    gate.require(committed == baseline, "H48_ROTATION_COMMITTED_PACKET_MISMATCH")
+    previous = snapshot({"receipt": applied / "receipt.before.json"})["receipt"][1]
+    new_receipt = baseline["receipt"][1]
+    public = projected_receipt(source)
+    projection, needs_repair = projection_to_repair(public, previous, new_receipt)
+    plan = boot.load_plan(paths["boot"])
+    hold = current_hold_digest(source)
+    boot.verify_shared(plan)
+    states = boot.verify_units(plan)
+    pins = {row["scope"]: row["sha"] for row in plan["runners"]}
+    gate.require(pins.get(SCOPE) == source and pins.get("V12_V4") == proof["sourceSha"]
+                 and all(state["ActiveState"] == "active" and state["SubState"] == "running"
+                         and int(state["MainPID"]) > 0 for scope, state in states.items() if scope != "V12_V4"),
+                 "H48_ROTATION_REPAIR_PEER_CHANGED")
+    verify_runtime_receipts(source, states, projection["projection"][1])
+    gate._wait_for_live_dd_observer(source, "HYPE")
+    with renewal_lease(run, companion_v4=proof["sourceSha"]) as lease:
+        verify_flat_state(source)
+        signed = gate._safe_flat_get(gate.RELEASE_ROOT / source)
+        verify_flat_state(source)
+        exact = bundled_program(source, plan_hash, goal, run, "verify-projection-owner", token)
+        gate.require(exact == {"sourceSha": source, "planSha256": plan_hash, "approvalId": goal},
+                     "H48_ROTATION_REPAIR_OWNER_MISMATCH")
+        gate.require(boot.verify_units(plan) == states and snapshot(paths) == baseline
+                     and current_hold_digest(source) == hold and 0 <= gate._now_ms() - signed["observedAt"] <= 120_000,
+                     "H48_ROTATION_REPAIR_STATE_CHANGED")
+
+        def verify():
+            gate.require(boot.verify_units(plan) == states and snapshot(paths) == baseline
+                         and current_hold_digest(source) == hold, "H48_ROTATION_REPAIR_STATE_CHANGED")
+            boot.verify_shared(plan)
+            verify_runtime_receipts(source, states, new_receipt)
+
+        if needs_repair:
+            commit_rotation({"projection": public}, projection, {"projection": new_receipt}, verify, lease)
+        else:
+            verify()
+    return {"status": "H48_STOP8_ISSUANCE_PROJECTION_RECONCILED", "sourceSha": source, "planSha256": plan_hash,
+            "appliedRunId": PROJECTION_REPAIR_APPLY_RUN, "receiptSha256": gate.sha256(new_receipt),
+            "certificateSha256": baseline["certificate"][0]["sha256"],
+            "certificateExpiresAt": json.loads(baseline["certificate"][1])["expiresAt"],
+            "permitExpiresAt": json.loads(baseline["permit"][1])["expiresAt"],
+            "bootPlanSha256": baseline["boot"][0]["sha256"], "killSwitchSha256": hold,
+            "pid": int(states[SCOPE]["MainPID"]), "projectionChanged": needs_repair, "signedFlat": signed,
+            **ZERO_MUTATIONS}
+
+
 def rotate(mode, source, plan_hash, goal, run, proof, token, preparation_run):
     now = gate._now_ms()
     until = maintenance_until(source, goal, now)
     inspect_capacity_sources(source, proof, renewing=True)
-    paths = authority_paths(source)
+    paths = {**authority_paths(source), "projection": projected_receipt(source)}
     baseline = snapshot(paths)
     prior_certificate = json.loads(baseline["certificate"][1])
     prior_permit = json.loads(baseline["permit"][1])
@@ -171,6 +261,7 @@ def rotate(mode, source, plan_hash, goal, run, proof, token, preparation_run):
     boot.verify_shared(plan)
     states = boot.verify_units(plan)
     require_running_renewal_pair(plan, states, source, proof["sourceSha"])
+    verify_runtime_receipts(source, states, baseline["receipt"][1])
     gate._wait_for_live_dd_observer(source, "HYPE")
     with renewal_lease(run, companion_v4=proof["sourceSha"]) as lease:
         verify_flat_state(source)
@@ -203,6 +294,7 @@ def rotate(mode, source, plan_hash, goal, run, proof, token, preparation_run):
         successor = rebind_certificate_artifacts(plan, source, {
             name: (baseline[name][0]["sha256"], gate.sha256(raw)) for name, raw in replacement.items()
         })
+        replacement["projection"] = receipt
         replacement["boot"] = gate.canonical(successor)
         gate.require(boot.verify_units(plan) == states and snapshot(paths) == baseline and current_hold_digest(source) == hold,
                      "H48_ROTATION_PREDECESSOR_CHANGED")
@@ -222,6 +314,7 @@ def rotate(mode, source, plan_hash, goal, run, proof, token, preparation_run):
             gate.require(readback == {"certificateSha256": gate.sha256(certificate),
                                       "expiresAt": prior_permit["expiresAt"], "killSwitchSha256": hold},
                          "H48_ROTATION_POST_COMMIT_CERTIFICATE_INVALID")
+            verify_runtime_receipts(source, states, receipt)
 
         commit_rotation(paths, baseline, replacement, verify, lease)
     return {"status": "H48_STOP8_CERTIFICATE_RENEWED", "sourceSha": source, "planSha256": plan_hash,
@@ -240,9 +333,9 @@ if __name__ == "__main__":
     try:
         mode, source, plan, goal, run, proof, preparation_run = sys.argv[1:]
         stage = boot.OPS / "h48-stop8-certificate-staging" / run
-        gate.require(os.geteuid() == 0 and mode in ("prepare", "apply") and re.fullmatch(r"[0-9]{1,20}", run)
+        gate.require(os.geteuid() == 0 and mode in ("prepare", "apply", "repair-projection") and re.fullmatch(r"[0-9]{1,20}", run)
                      and Path(__file__).parent == stage and re.fullmatch(r"[a-f0-9]{64}", plan)
-                     and (not preparation_run if mode == "prepare" else
+                     and (not preparation_run if mode != "apply" else
                           bool(re.fullmatch(r"[0-9]{1,20}", preparation_run)) and preparation_run != run),
                      "H48_ROTATION_INVOCATION_INVALID")
         gate.trusted_dir(stage, 0o700)
@@ -253,7 +346,9 @@ if __name__ == "__main__":
         boot.trusted(gate.EXECUTION_LOCK)
         with os.fdopen(os.open(gate.EXECUTION_LOCK, os.O_RDONLY | os.O_NOFOLLOW), "rb") as lock:
             acquire_deployment_lock(lock.fileno(), timeout=15)
-            print(json.dumps(rotate(mode, source, plan, goal, run, json.loads(proof), token, preparation_run)), flush=True)
+            args = (source, plan, goal, run, json.loads(proof), token)
+            result = repair_projection(*args) if mode == "repair-projection" else rotate(mode, *args, preparation_run)
+            print(json.dumps(result), flush=True)
     except Exception as error:
         reason = str(error)
         sys.exit(reason if re.fullmatch(r"[A-Z][A-Z_0-9:]{3,130}", reason) else "H48_ROTATION_TRANSACTION_BLOCKED")
