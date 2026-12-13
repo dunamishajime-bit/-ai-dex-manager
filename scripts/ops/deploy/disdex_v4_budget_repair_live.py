@@ -21,7 +21,7 @@ from disdex_aster_capacity_joint_approval import BUNDLE_GOAL, CHARTERS, NONCES, 
 from disdex_aster_capacity_native_transition import (
     V4 as OLD, V4_BUDGET_REPAIR as SOURCE, V4_LOCK_SHORTENED as LOCK_SHORTENED_V4,
     V4_GUARD_RECOVERY, V4_DD_REJECTION_REPAIR, V4_Q102_CONFIRMED_STOP_WAIT, V4_Q102_HELD_FRESHNESS,
-    V4_H48_CERTIFICATE_RETRY, V4_Q102_QUOTE_WAIT, V4_BUDGET_PRIORITY_RECOVERY,
+    V4_H48_CERTIFICATE_RETRY, V4_Q102_QUOTE_WAIT, V4_BUDGET_PRIORITY_RECOVERY, V4_PEER_REVIEW_RECOVERY,
     publish_v4_documents, v4_public_paths,
 )
 from disdex_aster_capacity_recovery_files import capture_known_files, fingerprints, read_known_file, restore_known_files, restore_one
@@ -41,6 +41,11 @@ CHILD_PLAN = "99fc1a8bb408882c7683e110429e16e71cc7d74856d3532df43f9a2ad35dcc03"
 HOLD = "928a1c83b08c6445211639631ed69ccf7ea935741cb21786c41fc63e294322cf"
 PROXY = "b5cbda5c0be8ef035e25405bc87ec914ad40e940434b57ada5b9aac548263a89"
 LIVE_PROXY = "af6a29538e31c5767842f97d4b61359aaa1dfc019d2bc5779847b0b26b2354e9"
+LIVE_BROKER_RELEASES = (V4_BUDGET_PRIORITY_RECOVERY, V4_PEER_REVIEW_RECOVERY)
+PEER_REVIEW_COMPANION_DIGESTS = {
+    "lib/v12-v4-runner-engine.ts": "ef9f5b549ccaea0e6408f9ad78277fd05468b68d8eb28e65e671f0bf68cd78e6",
+    "lib/v12-v4-peer-state-owners.ts": "7b5d77448c9972750ab6fcc4b7ad27aaec2d3a0362813810469859636d0fa723",
+}
 LIVE_BUDGET_SOURCES = {
     "deploy/v4-staged-overlay/files/lib/disdex-aster-global-rate-budget.ts.src": "1bd850aee2da7844a1483b9c6848856aef16b2e9fdf7a37a6be95146c2417d65",
     "lib/disdex-v4-rate-budget-server.ts": "9bdb20aae2b945fea384b04b57bc9499973d31cdb6d2786c3adbf1a7292f7f9c",
@@ -135,7 +140,8 @@ def stopped_transition():
 def transition_from_plan(plan, *, active=False):
     pair = (plan.get("previousSourceSha"), plan.get("sourceSha"))
     budget_recovery = (V4_H48_CERTIFICATE_RETRY, V4_BUDGET_PRIORITY_RECOVERY)
-    if not active and pair != budget_recovery:
+    peer_recovery = (V4_BUDGET_PRIORITY_RECOVERY, V4_PEER_REVIEW_RECOVERY)
+    if not active and pair not in (budget_recovery, peer_recovery):
         return stopped_transition()
     approved = {
         (SOURCE, LOCK_SHORTENED_V4): True,
@@ -147,7 +153,7 @@ def transition_from_plan(plan, *, active=False):
         (V4_Q102_QUOTE_WAIT, V4_H48_CERTIFICATE_RETRY): True,
     }
     if not active:
-        approved = {budget_recovery: False}
+        approved = {budget_recovery: False, peer_recovery: False}
     gate.require(pair in approved
                  and all(gate.SHA256_RE.fullmatch(str(plan.get(key))) for key in
                          ("bundlePlanSha256", "childPlanSha256", "issuancePlanSha256"))
@@ -159,11 +165,11 @@ def transition_from_plan(plan, *, active=False):
 def uses_canonical_v4_margin_guard(source):
     return source in (V4_DD_REJECTION_REPAIR, V4_Q102_CONFIRMED_STOP_WAIT,
                       V4_Q102_HELD_FRESHNESS, V4_Q102_QUOTE_WAIT, V4_H48_CERTIFICATE_RETRY,
-                      V4_BUDGET_PRIORITY_RECOVERY)
+                      *LIVE_BROKER_RELEASES)
 
 
 def render_budget_broker(template, transition):
-    if transition.source != V4_BUDGET_PRIORITY_RECOVERY:
+    if transition.source not in LIVE_BROKER_RELEASES:
         return template
     marker = b"[Service]\n"
     gate.require(template.count(marker) == 1 and b"DISDEX_V4_BUDGET_BROKER_MODE=" not in template,
@@ -202,6 +208,8 @@ def refresh_retry_files_to_install(expected):
 
 
 def expected_hype_companion_digest(transition, relative, before):
+    if (transition.predecessor, transition.source) == (V4_BUDGET_PRIORITY_RECOVERY, V4_PEER_REVIEW_RECOVERY):
+        return PEER_REVIEW_COMPANION_DIGESTS.get(relative, before)
     if (transition.predecessor, transition.source) == (V4_Q102_QUOTE_WAIT, V4_H48_CERTIFICATE_RETRY):
         return H48_CERTIFICATE_RETRY_DIGEST if relative == "lib/v12-v4-hype-native-peer.ts" else before
     if (transition.predecessor, transition.source) == (V4_DD_REJECTION_REPAIR, V4_Q102_HELD_FRESHNESS):
@@ -533,7 +541,7 @@ class Repair:
 
     def confirm_release(self):
         gate._validate_candidate_source_for_readiness(self.transition.source)
-        live_broker = self.transition.source == V4_BUDGET_PRIORITY_RECOVERY
+        live_broker = self.transition.source in LIVE_BROKER_RELEASES
         proxy_digest = LIVE_PROXY if live_broker else PROXY
         immutable_bytes(self.transition.release / "lib/disdex-v4-rate-budget-proxy.ts", 0o444, release_digest=proxy_digest)
         immutable_bytes(self.transition.release / "deploy/v4-staged-overlay/files/lib/disdex-v4-rate-budget-proxy.ts.src",
@@ -549,7 +557,7 @@ class Repair:
                          "V4_REPAIR_HYPE_PEER_SOURCE_UNTRUSTED")
             expected = expected_hype_companion_digest(self.transition, relative, gate.sha256(before))
             immutable_bytes(self.transition.release / relative, 0o444, release_digest=expected)
-        if self.transition.source in (V4_Q102_QUOTE_WAIT, V4_H48_CERTIFICATE_RETRY, V4_BUDGET_PRIORITY_RECOVERY):
+        if self.transition.source in (V4_Q102_QUOTE_WAIT, V4_H48_CERTIFICATE_RETRY, *LIVE_BROKER_RELEASES):
             immutable_bytes(self.transition.release / "lib/v12-v4-q102-held-peer-proof.ts", 0o444,
                             release_digest=QUOTE_WAIT_PROOF_DIGEST)
         gate.require(quiescent(self.transition.broker)
@@ -566,7 +574,7 @@ class Repair:
             absent.remove(residue_path)
         absent.update(path for path in self.units if path.name != "disdex-v12-v4@.service")
         self.refresh_support = {}
-        if self.transition.source in (V4_Q102_QUOTE_WAIT, V4_H48_CERTIFICATE_RETRY, V4_BUDGET_PRIORITY_RECOVERY):
+        if self.transition.source in (V4_Q102_QUOTE_WAIT, V4_H48_CERTIFICATE_RETRY, *LIVE_BROKER_RELEASES):
             retry_bytes = immutable_bytes(Path(__file__).resolve().parent / RETRY_EXECUTOR, 0o400)
             digest = gate.sha256(retry_bytes)
             gate.require(self.plan["executorsSha256"].get(RETRY_EXECUTOR) == digest,
@@ -613,7 +621,7 @@ class Repair:
                          "V4_REPAIR_PREDECESSOR_CHANGED")
             self.verify_predecessor_state()
             lease.assert_held()
-        elif self.transition.source in (V4_Q102_HELD_FRESHNESS, V4_Q102_QUOTE_WAIT, V4_BUDGET_PRIORITY_RECOVERY):
+        elif self.transition.source in (V4_Q102_HELD_FRESHNESS, V4_Q102_QUOTE_WAIT, *LIVE_BROKER_RELEASES):
             self.verify_predecessor_state()
             lease.assert_held()
         self.drained = True
@@ -709,7 +717,7 @@ class Repair:
         if uses_canonical_v4_margin_guard(self.transition.source):
             fields = Path(f"/proc/{pid}/environ").read_bytes().split(b"\0")
             verify_canonical_v4_margin_guard_env(self.transition.source, fields)
-        live_broker = self.transition.source == V4_BUDGET_PRIORITY_RECOVERY
+        live_broker = self.transition.source in LIVE_BROKER_RELEASES
         if live_broker:
             verify_live_budget_broker(self.transition)
             budget = "lib/disdex-aster-global-rate-budget.ts"
@@ -775,7 +783,7 @@ class Repair:
         gate.require(quiescent(self.transition.old_unit) and stable_identity(boot.run_state(self.transition.unit)) == stable_identity(self.runtime),
                      "V4_REPAIR_TARGET_CHANGED")
         gate._validate_v4_live_evidence(self.transition.release, self.transition.source)
-        if self.transition.source == V4_BUDGET_PRIORITY_RECOVERY:
+        if self.transition.source in LIVE_BROKER_RELEASES:
             verify_live_budget_broker(self.transition)
         gate.require(boot.sysctl("is-active", self.transition.refresh + ".timer") == "active", "V4_REPAIR_REFRESH_TIMER_NOT_ACTIVE")
         signature()
@@ -960,7 +968,7 @@ def main():
                                      control=transition.issuance_control, plan=transition.issuance, source=transition.source)
         proof = admission.packet_directory(admission.V4_PROOFS, transition.source + "-" + identifier)
         repair.signed_flat()
-        if active_predecessor or transition.source == V4_BUDGET_PRIORITY_RECOVERY:
+        if active_predecessor or transition.source in LIVE_BROKER_RELEASES:
             repair.verify_predecessor_state()
         if active_predecessor:
             if transition.source not in (V4_Q102_HELD_FRESHNESS, V4_Q102_QUOTE_WAIT):

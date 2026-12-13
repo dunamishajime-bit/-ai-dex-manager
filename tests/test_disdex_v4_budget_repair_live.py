@@ -56,6 +56,24 @@ class V4BudgetRepairTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "V4_REPAIR_BUDGET_BROKER_TEMPLATE_INVALID"):
             mod.render_budget_broker(template + b"Environment=DISDEX_V4_BUDGET_BROKER_MODE=READ_ONLY\n", transition)
 
+    def test_peer_review_repair_is_an_exact_stopped_live_broker_transition(self):
+        planned = {"previousSourceSha": mod.V4_BUDGET_PRIORITY_RECOVERY,
+                   "sourceSha": mod.V4_PEER_REVIEW_RECOVERY,
+                   "bundlePlanSha256": "a" * 64, "childPlanSha256": "b" * 64,
+                   "issuancePlanSha256": "c" * 64, "issuanceControlSha": "d" * 40}
+        transition = mod.transition_from_plan(planned)
+        self.assertFalse(transition.active_predecessor)
+        self.assertEqual(transition.source, mod.refresh.PEER_REVIEW_RELEASE)
+        self.assertIn(transition.source, mod.refresh.CAPACITY_V4_RELEASES)
+        self.assertEqual(mod.v4_public_paths(transition.source)["refreshLease"].name, transition.source + ".json")
+        self.assertIn(mod.LIVE_BROKER_MODE, mod.render_budget_broker(b"[Service]\n", transition))
+        for path, digest in mod.PEER_REVIEW_COMPANION_DIGESTS.items():
+            self.assertEqual(mod.expected_hype_companion_digest(transition, path, "f" * 64), digest)
+        self.assertNotEqual(mod.transition_from_plan({**planned, "previousSourceSha": mod.SOURCE}).source,
+                            transition.source)
+        with self.assertRaisesRegex(ValueError, "V4_ACTIVE_TRANSITION_INVALID"):
+            mod.transition_from_plan(planned, active=True)
+
     def test_dd_rejection_release_keeps_exact_active_predecessor_and_refresh_overlays(self):
         previous = mod.V4_GUARD_RECOVERY
         source = "c46ce929d783651357a63d60422bde49a42926a9"

@@ -20,8 +20,10 @@ CERTIFICATE = Path("/etc/disdex/v12-v4-production-certification.json")
 SYSTEMD = Path("/etc/systemd/system")
 PERMIT_ROOT = Path("/etc/disdex/runner-order-enable")
 BUDGET_PRIORITY_RELEASE = "0d63db5d3bb1b39bbdaf29d00a0f7e921a6e408d"
+PEER_REVIEW_RELEASE = "9a9987e6c855a942212d82c1f5715346da8efb9a"
 CAPACITY_V4_RELEASES = {
     BUDGET_PRIORITY_RELEASE,
+    PEER_REVIEW_RELEASE,
     "802717a8986f9207257d8b724539c55c07e499e9",
     "df6aee89bf0243cef89ee741a53858129a9647ec",
     "c2ba5e184b37fb191dda508ca64a27b815f8dd49",
@@ -88,7 +90,7 @@ def refresh_units_for_release(release):
             == CAPACITY_REFRESH_ENTRY, "V4_REFRESH_CAPACITY_ENTRY_CHANGED")
     staged = release / "deploy/v4-staged-overlay/files"
     checksums = CAPACITY_REFRESH_FILES
-    if release.name == BUDGET_PRIORITY_RELEASE:
+    if release.name in (BUDGET_PRIORITY_RELEASE, PEER_REVIEW_RELEASE):
         checksums = {**checksums, "lib/disdex-aster-global-rate-budget.ts":
                      "1bd850aee2da7844a1483b9c6848856aef16b2e9fdf7a37a6be95146c2417d65"}
     mounts = []
