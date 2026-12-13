@@ -1,7 +1,9 @@
 import unittest
 from pathlib import Path
 import sys
+from types import SimpleNamespace
 from urllib.error import HTTPError
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/ops/deploy"))
 import disdex_idle_flat_read_timeout_recovery as repair
@@ -39,3 +41,27 @@ class IdleFlatReadRecoveryTest(unittest.TestCase):
             with self.subTest(change=change):
                 with self.assertRaisesRegex(ValueError, "IDLE_EXACT_FLAT_READ_TIMEOUT_REQUIRED"):
                     repair.recoverable_state({**self.state, **change})
+
+    def test_fetch_review_recovery_requires_the_exact_incident(self):
+        state = {**self.state, "runtimeSha": "ff2922f0fbd7857d861817bf24796e3a594e18cc",
+                 "updatedAt": 1797183568513, "manualReview": "IDLE_RUNNER_FAIL_CLOSED:fetch failed"}
+        plan = {"schema": "disdex-idle-flat-fetch-review-recovery/v1", "runtimeSha": state["runtimeSha"],
+                "incidentAt": state["updatedAt"]}
+        self.assertEqual(repair.recoverable_state(state, plan), {**state, "manualReview": None})
+        for change in ({"updatedAt": state["updatedAt"] + 1}, {"pending": {"phase": "submitted"}},
+                       {"manualReview": "IDLE_ENTRY_ERROR:fetch failed"}, {"positions": [{"quantity": 1}]}):
+            with self.subTest(change=change):
+                with self.assertRaises(ValueError):
+                    repair.recoverable_state({**state, **change}, plan)
+
+    def test_fetch_review_refuses_missing_or_nonempty_signed_history(self):
+        with (patch.object(repair.gate, "_now_ms", return_value=repair.FETCH_INCIDENT_AT + 30_000),
+              patch.object(repair.gate, "_validate_candidate_source"),
+              patch.object(repair.subprocess, "run") as signed):
+            signed.return_value = SimpleNamespace(returncode=0, stdout="IDLE_FETCH_REVIEW_SIGNED_HISTORY_FLAT\n")
+            repair.verify_fetch_review_history()
+            self.assertEqual(tuple(signed.call_args.args[0][-5:]), repair.FETCH_SYMBOLS)
+            for receipt in (SimpleNamespace(returncode=1, stdout=""), SimpleNamespace(returncode=0, stdout="[]")):
+                signed.return_value = receipt
+                with self.assertRaisesRegex(ValueError, "IDLE_FETCH_REVIEW_HISTORY_UNVERIFIED"):
+                    repair.verify_fetch_review_history()
