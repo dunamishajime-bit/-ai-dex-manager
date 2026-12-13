@@ -26,6 +26,10 @@ V4_ISSUER_SHA = "37c8df22e03d225b364b368ab7a596615f7689cd"
 V4_ISSUER_CI = "47735361248"
 ISOLATED_ISSUER_SHA = "a3a5f8b9c98c7c73eba7791640680dd40b4d025d"
 ISOLATED_ISSUER_CI = "49091183135"
+PEER_REVIEW_ISSUANCE_CONTROL = "3c3628a1a07c8c6a17ec4edce92dccac1be36dcf"
+PEER_REVIEW_RUNTIME = "9a9987e6c855a942212d82c1f5715346da8efb9a"
+PEER_REVIEW_ISSUER_SHA = "dd1e807bb8c6cdaf8c8c9b282f0e939962a23243"
+PEER_REVIEW_ISSUER_CI = "49158438227"
 V4_ISSUER_PACKAGE = "disdex-v4-scoped-hold-preflight.cjs"
 V4_SCOPED_MODES = {"scoped-preflight": "preflight", "scoped-publish": "publish",
                    "scoped-retire": "retire-superseded-refresh", "scoped-arm-refresh": "arm-refresh",
@@ -54,6 +58,16 @@ def check(text, pattern, reason):
 
 def hash_bytes(data):
     return hashlib.sha256(data).hexdigest()
+
+
+def issuer_identity(mode, control, runtime):
+    if mode != "isolated-prepare":
+        return V4_ISSUER_CI, V4_ISSUER_SHA
+    if control == PEER_REVIEW_ISSUANCE_CONTROL or runtime == PEER_REVIEW_RUNTIME:
+        require(control == PEER_REVIEW_ISSUANCE_CONTROL and runtime == PEER_REVIEW_RUNTIME,
+                "V4_PEER_REVIEW_ISSUANCE_IDENTITY_MISMATCH")
+        return PEER_REVIEW_ISSUER_CI, PEER_REVIEW_ISSUER_SHA
+    return ISOLATED_ISSUER_CI, ISOLATED_ISSUER_SHA
 
 
 def read_regular(path):
@@ -267,7 +281,7 @@ def main(env):
     isolated = mode == "isolated-prepare"
     metadata_only = mode == "scoped-normalize"
     if isolated or (individual and not metadata_only):
-        issuer_ci, issuer_sha = (ISOLATED_ISSUER_CI, ISOLATED_ISSUER_SHA) if isolated else (V4_ISSUER_CI, V4_ISSUER_SHA)
+        issuer_ci, issuer_sha = issuer_identity(mode, control, runtime)
         verify_runtime_ci(env["V4_CERT_GITHUB_TOKEN"], issuer_ci, issuer_sha)
         issuer = Path.cwd() / "trusted-v4-issuer"
         issuer_head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=issuer, text=True).strip()
