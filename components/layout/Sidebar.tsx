@@ -2,16 +2,17 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, CalendarDays, FileText, Home, LogOut, Settings, ShieldCheck, Wallet } from "lucide-react";
+import { BarChart3, CalendarDays, FileText, Home, LogOut, MessageCircle, Settings, ShieldCheck, Wallet } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { cn } from "@/lib/utils";
-import { SITE_BRAND_NAME } from "@/lib/site-access";
+import { RUFUS_SIGN_IN_URL, SITE_BRAND_NAME } from "@/lib/site-access";
 
 const NAV_ITEMS = [
   { href: "/", label: "ホーム", icon: Home },
   { href: "/positions", label: "ダッシュボード", icon: BarChart3 },
   { href: "/bt-verification", label: "BT検証", icon: BarChart3 },
   { href: "/decision-status", label: "判定状況", icon: BarChart3 },
+  { href: RUFUS_SIGN_IN_URL, label: "ルーファス", icon: MessageCircle, external: true },
   { href: "/decision-status/fet", label: "FET 判定", icon: BarChart3 },
   { href: "/decision-status/hype", label: "HYPE 判定", icon: BarChart3 },
   { href: "/wallets", label: "運用ウォレット", icon: Wallet },
@@ -57,10 +58,13 @@ export function Sidebar() {
           {NAV_ITEMS.map((item) => {
             const children = "children" in item ? item.children : undefined;
             const active = pathname === item.href || (item.href === "/history" && pathname.startsWith("/history/"));
+            const external = "external" in item;
+            const MenuLink = external ? "a" : Link;
             return (
               <div key={item.href}>
-                <Link
+                <MenuLink
                   href={item.href}
+                  referrerPolicy={external ? "no-referrer" : undefined}
                   className={cn(
                     "flex items-center gap-3 rounded-[14px] border px-3 py-3 text-[13px] font-semibold transition-colors",
                     active
@@ -70,7 +74,7 @@ export function Sidebar() {
                 >
                   <item.icon className={cn("h-4 w-4", active ? "text-[#c0f0ff]" : "text-white/55")} />
                   <span>{item.label}</span>
-                </Link>
+                </MenuLink>
                 {children && active ? (
                   <div className="ml-4 mt-1 space-y-1 border-l border-white/10 pl-2">
                     {children.map((child) => {

@@ -36,16 +36,17 @@ jobs:
           import os, re
           body = os.environ["BODY"].strip()
           m = re.fullmatch(
-              r"DISDEX_HP_STANDARD_APPROVAL_UI_DEPLOY SHA=([0-9a-f]{40}) FROM=([0-9a-f]{40})",
+              r"DISDEX_HP_STANDARD_APPROVAL_UI_DEPLOY SHA=([0-9a-f]{40}) FROM=([0-9a-f]{40})( KEEP_ONLINE=1)?",
               body,
           )
           if not m:
               raise SystemExit("deployment comment does not match exact grammar")
-          target, expected_old = m.groups()
+          target, expected_old, keep_online = m.groups()
           if target != os.environ["EVENT_MASTER_SHA"]:
               raise SystemExit("target SHA is not the default-branch SHA bound to this issue_comment event")
           print("target_sha=" + target)
           print("expected_old_sha=" + expected_old)
+          print("keep_online=" + ("true" if keep_online else "false"))
           PY
 
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -162,6 +163,28 @@ jobs:
           PORT="${SSH_PORT:-22}"
           scp -i "$HOME/.ssh/id_vps_root"             -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes             -o UserKnownHostsFile="$HOME/.ssh/known_hosts" -P "$PORT"             /tmp/disdex-hp-approval-ui-runtime.tgz             "root@$SSH_HOST:/tmp/disdex-hp-approval-ui-runtime-${GITHUB_RUN_ID}.tgz"
 
+      - name: Upload verified HP continuity controller
+        if: steps.request.outputs.keep_online == 'true'
+        shell: bash
+        env:
+          SSH_HOST: ${{ secrets.DISDEX_VPS_SSH_HOST }}
+          SSH_PORT: ${{ vars.DISDEX_VPS_SSH_PORT }}
+        run: |
+          set -Eeuo pipefail
+          [[ "$GITHUB_RUN_ID" =~ ^[0-9]+$ ]]
+          PORT="${SSH_PORT:-22}"
+          BACKUP="/var/lib/disdex-hp-deploy/hp-approval-$GITHUB_RUN_ID"
+          python3 -B -m unittest discover -s tests -p test_disdex_hp_continuity.py
+          ssh -T -i "$HOME/.ssh/id_vps_root" \
+            -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" -o ConnectTimeout=10 \
+            -p "$PORT" "root@$SSH_HOST" \
+            "umask 077; install -d -m 0700 -o root -g root '$BACKUP'; test ! -e '$BACKUP/continuity.py' && test ! -L '$BACKUP/continuity.py'"
+          scp -i "$HOME/.ssh/id_vps_root" \
+            -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" -o ConnectTimeout=10 \
+            -P "$PORT" scripts/ops/disdex_hp_continuity.py "root@$SSH_HOST:$BACKUP/continuity.py"
+
       - name: Install HP approval secrets and switch UI only
         shell: bash
         env:
@@ -170,13 +193,20 @@ jobs:
           TARGET_SHA: ${{ steps.request.outputs.target_sha }}
           EXPECTED_OLD_SHA: ${{ steps.request.outputs.expected_old_sha }}
           REQUEST_ID: hp-approval-${{ github.run_id }}
+          KEEP_ONLINE: ${{ steps.request.outputs.keep_online }}
         run: |
           set -Eeuo pipefail
           PORT="${SSH_PORT:-22}"
-          ssh -T -i "$HOME/.ssh/id_vps_root"             -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes             -o UserKnownHostsFile="$HOME/.ssh/known_hosts" -o ConnectTimeout=10             -p "$PORT" "root@$SSH_HOST"             "TARGET_SHA='$TARGET_SHA' EXPECTED_OLD_SHA='$EXPECTED_OLD_SHA' REQUEST_ID='$REQUEST_ID' bash -s" <<'REMOTE'
+          CONTINUITY_SHA="$(sha256sum scripts/ops/disdex_hp_continuity.py | cut -d ' ' -f1)"
+          ssh -T -i "$HOME/.ssh/id_vps_root"             -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes             -o UserKnownHostsFile="$HOME/.ssh/known_hosts" -o ConnectTimeout=10             -p "$PORT" "root@$SSH_HOST"             "TARGET_SHA='$TARGET_SHA' EXPECTED_OLD_SHA='$EXPECTED_OLD_SHA' REQUEST_ID='$REQUEST_ID' KEEP_ONLINE='$KEEP_ONLINE' CONTINUITY_SHA='$CONTINUITY_SHA' bash -s" <<'REMOTE'
           set -Eeuo pipefail
           umask 077
           svc='ai-dex-manager-ui.service'
+          [[ "$KEEP_ONLINE" == 'true' || "$KEEP_ONLINE" == 'false' ]]
+          if [[ "$KEEP_ONLINE" == 'true' ]]; then
+            exec 9</var/lib/disdex/unified-deploy/deployment-execution.lock
+            flock -n 9 || { echo HP_CONTINUITY_DEPLOYMENT_LOCK_BUSY; exit 47; }
+          fi
           ui_root='/home/deploy/disdex-trading/ui-releases'
           current="$(systemctl show "$svc" --property WorkingDirectory --value)"
           actual_sha="$(tr -d '[:space:]' < "$current/.disdex-release-sha")"
@@ -194,6 +224,11 @@ jobs:
           [[ -f "$stage/server.js" && -f "$stage/.next/BUILD_ID" ]]
           [[ "$(tr -d '[:space:]' < "$stage/.disdex-release-sha")" == "$TARGET_SHA" ]]
           runuser -u deploy -- node --check "$stage/server.js"
+          if [[ "$KEEP_ONLINE" == 'true' ]]; then
+            # Pages returned by the previous origin can still request old hashed assets.
+            [[ -d "$current/.next/static" && -d "$stage/.next/static" ]]
+            cp -an -- "$current/.next/static/." "$stage/.next/static/"
+          fi
 
           shared_data='/home/deploy/disdex-ui/shared/data'
           install -d -o deploy -g deploy -m 0750 "$shared_data"
@@ -270,42 +305,18 @@ jobs:
           work_files=("$canonical_dropin")
           sha_files=("$canonical_dropin")
 
-          mapfile -t stale_files < <(
-            for f in "$dropin_dir"/*.conf; do
-              [[ -f "$f" && "$f" != "$canonical_dropin" ]] || continue
-              if grep -Fq "WorkingDirectory=$current" "$f" || grep -Fq "DISDEX_UI_RELEASE_SHA=$EXPECTED_OLD_SHA" "$f"; then
-                printf '%s\n' "$f"
-              fi
-            done
-          )
-          for f in "${stale_files[@]}"; do
-            [[ -n "$f" ]] || continue
-            base="$(basename "$f")"
-            [[ ! -e "$stale_dropins/$base" ]] || {
-              echo "STALE_DROPIN_ARCHIVE_COLLISION=$base"
-              exit 45
-            }
-            cp -a -- "$f" "$stale_dropins/$base"
-            rm -f -- "$f"
-            echo "STALE_DROPIN_ARCHIVED=$f"
-          done
-          for f in "$dropin_dir"/*.conf; do
-            [[ -f "$f" && "$f" != "$canonical_dropin" ]] || continue
-            if grep -Fq "WorkingDirectory=$current" "$f" || grep -Fq "DISDEX_UI_RELEASE_SHA=$EXPECTED_OLD_SHA" "$f"; then
-              echo "STALE_DROPIN_REMAINS=$f"
-              exit 46
-            fi
-          done
-
           cp -a -- "$canonical_dropin" "$backup_root/canonical.conf"
           if [[ -f "$approval_dropin" ]]; then
             cp -a -- "$approval_dropin" "$backup_root/approval.conf"
             touch "$backup_root/approval-existed"
           fi
 
+          continuity_started=false
+          ui_restart_attempted=false
+          controller="$backup_root/continuity.py"
           rollback() {
-            rc=$?
-            trap - ERR
+            local rc="$1"
+            trap - ERR HUP INT TERM
             set +e
             cp -a -- "$backup_root/canonical.conf" "$canonical_dropin"
             if [[ -d "$stale_dropins" ]]; then
@@ -321,11 +332,54 @@ jobs:
               rm -f -- "$approval_dropin"
             fi
             systemctl daemon-reload
-            systemctl restart "$svc"
+            if [[ "$ui_restart_attempted" == 'true' ]]; then
+              systemctl restart "$svc"
+            fi
+            if [[ "$continuity_started" == 'true' ]]; then
+              python3 -I -B "$controller" finish "$backup_root" "$EXPECTED_OLD_SHA" || echo HP_CONTINUITY_STANDBY_RETAINED
+            fi
             echo 'HP_UI_ROLLBACK_ATTEMPTED=TRUE'
             exit "$rc"
           }
-          trap rollback ERR
+          trap 'rollback $?' ERR
+          trap 'rollback 129' HUP
+          trap 'rollback 130' INT
+          trap 'rollback 143' TERM
+
+          if [[ "$KEEP_ONLINE" == 'true' ]]; then
+            [[ -f "$controller" && ! -L "$controller" && -O "$controller" && "$CONTINUITY_SHA" =~ ^[0-9a-f]{64}$ ]]
+            [[ "$(sha256sum "$controller" | cut -d ' ' -f1)" == "$CONTINUITY_SHA" ]]
+            chmod 0400 "$controller"
+            python3 -I -B "$controller" start "$backup_root" "$EXPECTED_OLD_SHA"
+            continuity_started=true
+          fi
+
+          mapfile -t stale_files < <(
+            for f in "$dropin_dir"/*.conf; do
+              [[ -f "$f" && "$f" != "$canonical_dropin" ]] || continue
+              if grep -Fq "WorkingDirectory=$current" "$f" || grep -Fq "DISDEX_UI_RELEASE_SHA=$EXPECTED_OLD_SHA" "$f"; then
+                printf '%s\n' "$f"
+              fi
+            done
+          )
+          for f in "${stale_files[@]}"; do
+            [[ -n "$f" ]] || continue
+            base="$(basename "$f")"
+            [[ ! -e "$stale_dropins/$base" ]] || {
+              echo "STALE_DROPIN_ARCHIVE_COLLISION=$base"
+              false
+            }
+            cp -a -- "$f" "$stale_dropins/$base"
+            rm -f -- "$f"
+            echo "STALE_DROPIN_ARCHIVED=$f"
+          done
+          for f in "$dropin_dir"/*.conf; do
+            [[ -f "$f" && "$f" != "$canonical_dropin" ]] || continue
+            if grep -Fq "WorkingDirectory=$current" "$f" || grep -Fq "DISDEX_UI_RELEASE_SHA=$EXPECTED_OLD_SHA" "$f"; then
+              echo "STALE_DROPIN_REMAINS=$f"
+              false
+            fi
+          done
 
           mv -- "$stage" "$release"
           python3 - "${work_files[0]}" "$current" "$release" <<'PY'
@@ -362,6 +416,7 @@ jobs:
           chmod 0644 "${work_files[0]}" "${sha_files[0]}"
 
           systemctl daemon-reload
+          ui_restart_attempted=true
           systemctl restart "$svc"
           ok=false
           for _ in $(seq 1 40); do
@@ -399,7 +454,10 @@ jobs:
 
           trading_after="$(readlink -f /home/deploy/disdex-trading/current)"
           [[ "$trading_after" == "$trading_before" ]]
-          trap - ERR
+          if [[ "$continuity_started" == 'true' ]]; then
+            python3 -I -B "$controller" finish "$backup_root" "$TARGET_SHA"
+          fi
+          trap - ERR HUP INT TERM
           echo 'STATUS=HP_APPROVAL_UI_DEPLOYED_VERIFIED'
           echo "UI_RELEASE=$release"
           echo "UI_SHA=$TARGET_SHA"
