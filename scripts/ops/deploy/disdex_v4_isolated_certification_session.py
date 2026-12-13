@@ -37,13 +37,18 @@ STOPPED_BUDGET_PRIORITY_PAIR = (
     "df6aee89bf0243cef89ee741a53858129a9647ec",
     "0d63db5d3bb1b39bbdaf29d00a0f7e921a6e408d",
 )
+STOPPED_PEER_REVIEW_PAIR = (
+    "0d63db5d3bb1b39bbdaf29d00a0f7e921a6e408d",
+    "9a9987e6c855a942212d82c1f5715346da8efb9a",
+)
+LIVE_BUDGET_PROOF_TARGETS = (STOPPED_BUDGET_PRIORITY_PAIR[1], STOPPED_PEER_REVIEW_PAIR[1])
 RECOVERED_BUDGET_DIGEST = "1bd850aee2da7844a1483b9c6848856aef16b2e9fdf7a37a6be95146c2417d65"
 RECOVERED_PROXY_DIGEST = "af6a29538e31c5767842f97d4b61359aaa1dfc019d2bc5779847b0b26b2354e9"
 
 
 def budget_overlays(release):
     overlays = BUDGET_OVERLAY
-    if release.name == STOPPED_BUDGET_PRIORITY_PAIR[1]:
+    if release.name in LIVE_BUDGET_PROOF_TARGETS:
         overlays = {**overlays, "disdex-aster-global-rate-budget.ts": RECOVERED_BUDGET_DIGEST}
     for name, digest in overlays.items():
         yield release / "deploy/v4-staged-overlay/files/lib" / (name + ".src"), release / "lib" / name, digest
@@ -190,6 +195,7 @@ def predecessor_state(unit, source, target):
             ("c46ce929d783651357a63d60422bde49a42926a9", "c2ba5e184b37fb191dda508ca64a27b815f8dd49"),
             ("c2ba5e184b37fb191dda508ca64a27b815f8dd49", "802717a8986f9207257d8b724539c55c07e499e9"),
             STOPPED_BUDGET_PRIORITY_PAIR,
+            STOPPED_PEER_REVIEW_PAIR,
         }
         and (state, pid) == ("failed", "0")
         and prop(unit, "Result") == "exit-code" and prop(unit, "ExecMainStatus") == "2"
@@ -279,7 +285,7 @@ def run_session(packet, target, control, token):
     for source, destination, expected in budget_overlays(release):
         require(sha(root_file(source)) == expected, "V4_ISOLATED_BUDGET_OVERLAY_CHANGED")
         root_file(destination)
-    if target == STOPPED_BUDGET_PRIORITY_PAIR[1]:
+    if target in LIVE_BUDGET_PROOF_TARGETS:
         root_proxy = release / "lib/disdex-v4-rate-budget-proxy.ts"
         preview_proxy = release / "deploy/v4-staged-overlay/files/lib/disdex-v4-rate-budget-proxy.ts.src"
         require(sha(root_file(root_proxy)) == sha(root_file(preview_proxy)) == RECOVERED_PROXY_DIGEST,
