@@ -41,7 +41,7 @@ permissions:
 env:
   V4_ISOLATED_ISSUER_SHA: a3a5f8b9c98c7c73eba7791640680dd40b4d025d
   V4_PEER_REVIEW_ISSUER_SHA: dd1e807bb8c6cdaf8c8c9b282f0e939962a23243
-  V4_PEER_REVIEW_ISSUANCE_PLAN_SHA: 3c3628a1a07c8c6a17ec4edce92dccac1be36dcf
+  V4_PEER_REVIEW_ISSUANCE_PLAN_SHA: 5ae12c1d68fbfd499483a4bb360d2eaa7a327dfe
 
 concurrency:
   group: ${{ github.event_name == 'pull_request' && format('disdex-v4-scoped-cert-ci-{0}', github.event.pull_request.number) || 'disdex-unified-production' }}
