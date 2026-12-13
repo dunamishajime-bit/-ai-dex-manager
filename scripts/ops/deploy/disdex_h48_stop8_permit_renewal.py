@@ -1,7 +1,6 @@
 """Renew only the committed H48 STOP8 authority with a fresh signed claim."""
 from contextlib import contextmanager
 from copy import deepcopy
-import fcntl
 import json
 import os
 from pathlib import Path
@@ -240,6 +239,8 @@ def recover_committed_lease(source, plan_hash, goal, run, v4_proof, token):
 
 if __name__ == "__main__":
     try:
+        from disdex_owner_approval import acquire_deployment_lock
+
         args = sys.argv[1:]
         recovery = args[:1] == ["--recover-committed-lease"]
         recertify = args[:1] == ["--reauthorize-expired"]
@@ -251,7 +252,8 @@ if __name__ == "__main__":
         gate.require(0 < len(token) <= 16_384, "H48_RENEWAL_TOKEN_INVALID")
         boot.trusted(gate.EXECUTION_LOCK)
         with os.fdopen(os.open(gate.EXECUTION_LOCK, os.O_RDONLY | os.O_NOFOLLOW), "rb") as lock:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            # Pending exposure reconciliation briefly holds a shared deployment lock.
+            acquire_deployment_lock(lock.fileno(), timeout=15)
             arguments = (source, plan, goal, run, json.loads(proof), token)
             result = recover_committed_lease(*arguments) if recovery else renew(*arguments, recertify=recertify)
             print(json.dumps(result), flush=True)

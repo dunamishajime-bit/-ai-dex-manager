@@ -39,6 +39,7 @@ PERMIT_COMMIT = "disdex_h48_stop8_permit_commit.py"
 PERMIT_RENEWAL = "disdex_h48_stop8_permit_renewal.py"
 RENEWAL_FILES = (PERMIT_RENEWAL, "disdex_aster_capacity_account_lease.py",
                  "disdex_aster_capacity_config_packet.py", "disdex_aster_capacity_recovery_files.py",
+                 "disdex_owner_approval.py", "disdex_deployment_contract.py",
                  "disdex_stable4_pinned_boot_restore.py")
 STAGING = "/var/lib/disdex/unified-deploy/h48-stop8-certificate-staging"
 SHA = r"[a-f0-9]{40}"

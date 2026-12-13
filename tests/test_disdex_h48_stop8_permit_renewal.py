@@ -1,6 +1,8 @@
 import copy
 import hashlib
+import io
 import json
+import os
 import sys
 import types
 import unittest
@@ -10,7 +12,9 @@ from unittest.mock import MagicMock, patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/ops/deploy"))
 if sys.platform == "win32":
     sys.modules.setdefault("fcntl", types.SimpleNamespace(LOCK_EX=2, LOCK_SH=1, LOCK_NB=4, LOCK_UN=8))
+import disdex_h48_stop8_permit_commit as permit_commit
 import disdex_h48_stop8_permit_renewal as renewal
+import disdex_owner_approval as owner_approval
 
 
 class H48PermitRenewalTests(unittest.TestCase):
@@ -19,6 +23,43 @@ class H48PermitRenewalTests(unittest.TestCase):
                        "ordersEnabled": True, "certificateSha256": "b" * 64,
                        "issuedAt": 1000, "expiresAt": 9000}
         self.after = {**self.before, "issuedAt": 3000, "expiresAt": 12000}
+
+    def run_root_with_deployment_contention(self, lock_results, clock):
+        script = Path(renewal.__file__)
+        root = script.parent / "root-test-fixture"
+        entry = root / "h48-stop8-certificate-staging" / "42" / script.name
+        argv = [str(entry), renewal.GUARD_HYPE, "a" * 64, "goal", "42", "{}"]
+        stdin = types.SimpleNamespace(buffer=io.BytesIO(b"test fixture"))
+        fake_time = types.SimpleNamespace(monotonic=MagicMock(side_effect=clock), sleep=MagicMock())
+        fcntl = sys.modules["fcntl"]
+        with (
+            patch.object(renewal.boot, "OPS", root),
+            patch.object(renewal.boot, "trusted"),
+            patch.object(renewal.gate, "EXECUTION_LOCK", script),
+            patch.object(os, "geteuid", return_value=0, create=True),
+            patch.object(os, "O_NOFOLLOW", getattr(os, "O_NOFOLLOW", 0), create=True),
+            patch.object(sys, "argv", argv),
+            patch.object(sys, "stdin", stdin),
+            patch.object(owner_approval, "time", fake_time),
+            patch.object(fcntl, "flock", side_effect=lock_results, create=True) as flock,
+            patch.object(permit_commit, "inspect_capacity_sources", side_effect=ValueError(
+                "H48_RENEWAL_TEST_ENTERED_LOCKED_TRANSACTION")) as root_checks,
+            self.assertRaises(SystemExit) as result,
+        ):
+            exec(compile(script.read_bytes(), str(script), "exec"), {"__name__": "__main__", "__file__": str(entry)})
+        for call in flock.call_args_list:
+            self.assertEqual(call.args[1], fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return result.exception.code, flock.call_count, root_checks.call_count, fake_time.sleep.call_count
+
+    def test_root_retries_transient_deployment_lock_before_starting_transaction(self):
+        result = self.run_root_with_deployment_contention(
+            [BlockingIOError(11, "shared deployment lock held"), None], [100.0, 100.2])
+        self.assertEqual(result, ("H48_RENEWAL_TEST_ENTERED_LOCKED_TRANSACTION", 2, 1, 1))
+
+    def test_root_reports_lock_timeout_without_entering_transaction(self):
+        result = self.run_root_with_deployment_contention(
+            [BlockingIOError(11, "shared deployment lock held")] * 2, [100.0, 114.9, 115.1])
+        self.assertEqual(result, ("DISDEX_DEPLOYMENT_LOCK_BUSY", 2, 0, 1))
 
     def test_guard_release_lease_binds_the_verified_v4_runtime(self):
         with patch.object(renewal, "account_lease") as account:
