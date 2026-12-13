@@ -39,7 +39,7 @@ permissions:
   actions: read
 
 env:
-  V4_ISOLATED_ISSUER_SHA: 9a10f4749bc80f2d27c2340927529f47e157492f
+  V4_ISOLATED_ISSUER_SHA: a3a5f8b9c98c7c73eba7791640680dd40b4d025d
 
 concurrency:
   group: ${{ github.event_name == 'pull_request' && format('disdex-v4-scoped-cert-ci-{0}', github.event.pull_request.number) || 'disdex-unified-production' }}
