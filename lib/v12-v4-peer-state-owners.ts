@@ -37,6 +37,13 @@ function isKnownFlatPeerState(kind:V4PeerKind,r:Record<string,any>):boolean{
  return false;
 }
 
+export class V4PeerReconciliationPending extends Error {
+ constructor(kind:V4PeerKind){
+  super("PEER_PENDING_OR_MANUAL_REVIEW:"+kind);
+  this.name="V4PeerReconciliationPending";
+ }
+}
+
 export function v4PeerOwners(sources:V4PeerSource[],expectedSha:string,now:number,
  lineageMode:V4PeerLineageMode="UNIFIED_RELEASE",q102HeldProof?:V4FreshQ102HeldProof,capturedAt?:number,waitOnly=false):ForeignExposure[]{
  const kinds:V4PeerKind[]=["V12","PENGU","Q102","V52","FET","HYPE_LONG","IDLE","RESIDUAL"];
@@ -118,7 +125,7 @@ export function v4PeerOwners(sources:V4PeerSource[],expectedSha:string,now:numbe
       disabledObservation
     )))throw Error("STALE_PEER_OWNER_SNAPSHOT");
   if(r.pending||r.pendingOrder||r.manualReview||r.manualReviewReason||
-     r.executionReview||r.bootstrapRequired)throw Error("PEER_PENDING_OR_MANUAL_REVIEW:"+s.kind);
+     r.executionReview||r.bootstrapRequired)throw new V4PeerReconciliationPending(s.kind);
   if(disabledObservation){
    if(s.kind!=="V52"||r.mode!=="DISABLED"||r.ordersAllowed!==false||r.newOrdersAllowed!==false||
       !r.positions||typeof r.positions!=="object"||Object.keys(r.positions).length!==0||

@@ -650,6 +650,57 @@ test("a live protected leg is reconciled before any subsequent market fetch, whi
  }finally{rmSync(h.dir,{recursive:true,force:true});}
 });
 
+test("peer review blocks a valid V4 candidate and a fresh tick resumes on the same engine",async()=>{
+ const h=await protectionRecoveryHarness("PARTIAL_GROWTH");
+ try{
+  const fetchPeers=h.engine.deps.fetchPeers;
+  let manualReview="IDLE_RUNNER_FAIL_CLOSED:fetch failed";
+  h.engine.deps.fetchPeers=async()=>(await fetchPeers()).map(peer=>peer.kind==="IDLE"?
+   {...peer,raw:{...peer.raw,manualReview}}:peer);
+  const before=h.store.readVersioned().version;
+  const blocked=await h.engine.tick();
+  assert.equal(blocked.status,"blocked");
+  assert.equal(blocked.reason,"PEER_PENDING_OR_MANUAL_REVIEW:IDLE");
+  assert.equal(blocked.orderEnabled,false);
+  assert.equal(classifyV4HealthSafetyState(blocked),"BLOCKED");
+  assert.deepEqual(h.store.readVersioned().version,before);
+  assert.equal(h.entrySends,0);
+  assert.equal(h.stopSends,0);
+  assert.equal(h.cancels,0);
+  const peerLease=await h.engine.deps.accountLock.acquire("OFFLINE_IDLE_RECONCILE");
+  assert.ok(peerLease,"the peer must be able to reconcile between V4 ticks");
+  await peerLease.release();
+  const signedReads=h.signedBalanceReads;
+  manualReview="";
+  h.time+=1000;
+  assert.equal((await h.engine.tick()).status,"submitted");
+  assert.ok(h.signedBalanceReads>signedReads,"admission must re-read the signed account");
+  assert.equal(h.entrySends,1);
+  assert.equal(h.stopSends,1);
+ }finally{rmSync(h.dir,{recursive:true,force:true});}
+});
+
+test("peer review leaves a resident V4 STOP intact",async()=>{
+ const h=await protectionRecoveryHarness("PARTIAL_GROWTH");
+ try{
+  assert.equal((await h.engine.tick()).status,"submitted");
+  const stop=Object.values(h.store.read().protections)[0];
+  assert.equal(stop.phase,"STOP_CONFIRMED");
+  const stopBefore={...h.orders.get(stop.stopClientOrderId!)};
+  const fetchPeers=h.engine.deps.fetchPeers;
+  h.engine.deps.fetchPeers=async()=>(await fetchPeers()).map(peer=>peer.kind==="IDLE"?
+   {...peer,raw:{...peer.raw,pendingOrder:{action:"ENTRY"}}}:peer);
+  h.time+=1000;
+  const held=await h.engine.tick();
+  assert.equal(held.status,"blocked");
+  assert.equal(held.orderEnabled,false);
+  assert.deepEqual(h.orders.get(stop.stopClientOrderId!),stopBefore);
+  assert.equal(h.entrySends,1);
+  assert.equal(h.stopSends,1);
+  assert.equal(h.cancels,0);
+ }finally{rmSync(h.dir,{recursive:true,force:true});}
+});
+
 test("concurrent cycles cannot transmit the same prepared entry twice",async()=>{
  const h=await protectionRecoveryHarness("PARTIAL_GROWTH");
  try{

@@ -21,7 +21,7 @@ import {appendV4ClosedExitBars,type V4ExitFeed} from "./v12-v4-live-exit-feed";
 import {createV4FourRuleState,desiredV4FourRuleStop} from "./v12-v4-four-rule-policy";
 import {applyProductionEvent,planProductionEntry,productionExitSpec,nativeEvidenceForProductionRoute,type EntryPlanInput,type ExitDecision} from "./v12-v4-production-lifecycle";
 import {buildV4AccountMark,readV4SettledQ102Stop,type V4SignedMark} from "./v12-v4-peer-account-mark";
-import {v4PeerOwners,type V4PeerSource,type V4PeerLineageMode} from "./v12-v4-peer-state-owners";
+import {v4PeerOwners,V4PeerReconciliationPending,type V4PeerSource,type V4PeerLineageMode} from "./v12-v4-peer-state-owners";
 import {verifyV4NativeHypePeerStop} from "./v12-v4-hype-native-peer";
 import type {V4LiveDecisionSnapshot} from "./v12-v4-live-candidate-builder";
 import {classifyAsterRateBudgetFailure} from "./disdex-aster-rate-budget-policy";
@@ -356,6 +356,13 @@ export class V4RunnerEngine{
       if(retryAfterMs===undefined)throw error;
     this.q102HourlyWait={error,version:this.deps.store.readVersioned().version};
       return {status:"blocked",reason:error.message,eventTs,candidateCount:0,orderEnabled:false,retryAfterMs};
+     }
+     if(error instanceof V4PeerReconciliationPending){
+      if(renewalError)throw Error("V4_ACCOUNT_LEASE_RENEWAL_FAILED");
+      await lease.document();
+      // The peer must reconcile its own state. The next tick reads a new signed
+      // account snapshot, and no incomplete mark reaches entry admission.
+      return entryBlocked(this.now(),error.message);
      }
      if(!(error instanceof V4ConfirmedPeerSettlementPending))throw error;
      if(renewalError)throw Error("V4_ACCOUNT_LEASE_RENEWAL_FAILED");
