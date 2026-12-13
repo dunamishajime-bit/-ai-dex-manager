@@ -158,6 +158,17 @@ def verify_canonical_v4_margin_guard_env(source, fields):
             gate.require(matches == [f"{key}={value}".encode()], "V4_REPAIR_EFFECTIVE_MARGIN_GUARD_MISMATCH")
 
 
+def refresh_retry_files_to_install(expected):
+    if not any(path.exists() or path.is_symlink() for path in expected):
+        return expected
+    for path, raw in expected.items():
+        gate.trusted_dir(path.parent, mode=0o755)
+        meta, installed = read_known_file(path, 0)
+        gate.require(meta and meta["uid"] == meta["gid"] == 0 and meta["mode"] == 0o444
+                     and installed == raw, "V4_REPAIR_EXISTING_REFRESH_RETRY_MISMATCH")
+    return {}
+
+
 def expected_hype_companion_digest(transition, relative, before):
     if (transition.predecessor, transition.source) == (V4_Q102_QUOTE_WAIT, V4_H48_CERTIFICATE_RETRY):
         return H48_CERTIFICATE_RETRY_DIGEST if relative == "lib/v12-v4-hype-native-peer.ts" else before
@@ -520,7 +531,9 @@ class Repair:
                        "ExecStart=/usr/bin/flock -n /run/disdex-v4-evidence-refresh/refresh.lock "
                        f"/usr/bin/python3 -I -B {retry.as_posix()} %i\n").encode("ascii")
             self.refresh_units = (unit.replace(starts[0], command, 1), timer)
-            self.refresh_support = {retry: retry_bytes, checksums: f"{digest}  {retry.as_posix()}\n".encode("ascii")}
+            self.refresh_support = refresh_retry_files_to_install({
+                retry: retry_bytes, checksums: f"{digest}  {retry.as_posix()}\n".encode("ascii"),
+            })
             absent.update(self.refresh_support)
         gate.require(all(not p.exists() and not p.is_symlink() for p in absent), "V4_REPAIR_DESTINATION_EXISTS")
 

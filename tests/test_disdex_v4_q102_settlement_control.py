@@ -4,6 +4,7 @@ import json
 from pathlib import Path, PurePosixPath
 import shlex
 import sys
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -100,6 +101,27 @@ class ExactV4PeerSettlementControl(unittest.TestCase):
             self.assertEqual(mod.expected_hype_companion_digest(transition, path, "a" * 64), expected)
         with self.assertRaisesRegex(ValueError, "V4_ACTIVE_TRANSITION_INVALID"):
             mod.transition_from_plan({**plan, "previousSourceSha": mod.V4_Q102_HELD_FRESHNESS}, active=True)
+
+    def test_existing_refresh_retry_is_reused_only_if_both_root_files_match(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            retry, sums = root / "retry.py", root / "sha256sums"
+            expected = {retry: b"retry program", sums: b"checksums"}
+            self.assertEqual(mod.refresh_retry_files_to_install(expected), expected)
+            retry.write_bytes(expected[retry])
+            trusted = {"uid": 0, "gid": 0, "mode": 0o444}
+
+            def read_known(path, uid):
+                return (trusted, path.read_bytes()) if path.is_file() else (None, None)
+
+            with patch.object(mod.gate, "trusted_dir"), patch.object(mod, "read_known_file", side_effect=read_known):
+                with self.assertRaisesRegex(ValueError, "V4_REPAIR_EXISTING_REFRESH_RETRY_MISMATCH"):
+                    mod.refresh_retry_files_to_install(expected)
+                sums.write_bytes(expected[sums])
+                self.assertEqual(mod.refresh_retry_files_to_install(expected), {})
+                retry.write_bytes(b"changed program")
+                with self.assertRaisesRegex(ValueError, "V4_REPAIR_EXISTING_REFRESH_RETRY_MISMATCH"):
+                    mod.refresh_retry_files_to_install(expected)
 
     def test_quote_outage_accepts_only_the_unchanged_ledger_and_fresh_reconciled_q102(self):
         raw = b"synthetic stopped ledger"
