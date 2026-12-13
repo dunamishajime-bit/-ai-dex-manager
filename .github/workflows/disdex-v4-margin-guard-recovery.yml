@@ -44,7 +44,7 @@ env:
   V4_QUOTE_CONTROL_SHA: f95d3ea902285f24a92289b6a6547bcb72d62f34
   V4_QUOTE_RUNTIME_SHA: 802717a8986f9207257d8b724539c55c07e499e9
   V4_QUOTE_RUNTIME_CI: "49038956954"
-  V4_H48_CONTROL_SHA: f92c0748f1b678b2a122d8a230d8ea30c1afe49b
+  V4_H48_CONTROL_SHA: 2ac2a710f24f9fa1e8a5e4fc82ffa2b24ac947db
   V4_H48_RUNTIME_SHA: df6aee89bf0243cef89ee741a53858129a9647ec
   V4_H48_RUNTIME_CI: "49064827367"
 
@@ -111,10 +111,12 @@ jobs:
           python3 -B -m unittest discover -s tests -p 'test_disdex_v4_budget_repair_live.py'
           python3 -B -m unittest discover -s tests -p 'test_disdex_v4_scoped_renewal.py'
           python3 -B -m unittest discover -s scripts/ops/deploy -p 'test_disdex_aster_capacity_*.py'
-      - name: Exercise the exact H48-compatible TIME37 helper offline
+      - name: Verify the exact TIME37 helper and Owner attestation retry offline
         if: matrix.recovery == 'h48-certificate'
         working-directory: checked-control
-        run: python3 -B -m unittest discover -s scripts/ops/deploy -p 'test_disdex_v4_evidence_budget_retry.py'
+        run: |
+          python3 -B -m unittest discover -s scripts/ops/deploy -p 'test_disdex_v4_evidence_budget_retry.py'
+          python3 -B -m unittest discover -s tests -p 'test_disdex_v4_owner_bridge_retry.py'
       - name: Verify the exact runtime and its peer protection contracts (offline)
         working-directory: checked-runtime
         env:
