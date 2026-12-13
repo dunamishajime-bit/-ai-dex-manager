@@ -57,6 +57,7 @@ class ContinuityTests(unittest.TestCase):
         self.assertTrue(result.startswith(service))
         self.assertIn("EnvironmentFile=/run/disdex-hp-standby.env\n", result)
         self.assertIn("MemoryMax=256M", result)
+        self.assertIn("SuccessExitStatus=143", result)
 
     def test_service_hooks_are_never_replayed_by_standby(self):
         with self.assertRaisesRegex(RuntimeError, "UNSUPPORTED_SERVICE_LIFECYCLE"):
