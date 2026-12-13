@@ -1,0 +1,121 @@
+name: DisDex HP retire realtime only
+on:
+  issue_comment:
+    types: [created]
+permissions:
+  contents: read
+concurrency:
+  group: disdex-unified-production
+  cancel-in-progress: false
+jobs:
+  qualify:
+    if: >-
+      github.repository == 'dunamishajime-bit/-ai-dex-manager' &&
+      github.event.repository.default_branch == 'master' && github.ref == 'refs/heads/master' &&
+      github.event.issue.number == 317 && !github.event.issue.pull_request &&
+      github.actor == 'dunamishajime-bit' && github.triggering_actor == 'dunamishajime-bit' &&
+      github.event.comment.user.login == 'dunamishajime-bit' && github.event.comment.author_association == 'OWNER' &&
+      startsWith(github.event.comment.body, 'DISDEX_HP_RETIRE_REALTIME_01 ')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Require exact owner-selected policy, runtime and live predecessor
+        env:
+          INPUT: ${{ github.event.comment.body }}
+        run: |
+          set -euo pipefail
+          test "$INPUT" = "DISDEX_HP_RETIRE_REALTIME_01 POLICY=$GITHUB_SHA SHA=9ef501f93ffb4f8907bd8acd8972e74784396e7d FROM=8a5cbb7db2673527f1da44be95b6d3b411d4fcf7"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Confirm reviewed candidate is actually contained in the approved default branch
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git merge-base --is-ancestor 9ef501f93ffb4f8907bd8acd8972e74784396e7d HEAD
+          test "$(git rev-parse 9ef501f93ffb4f8907bd8acd8972e74784396e7d^)" = 8a5cbb7db2673527f1da44be95b6d3b411d4fcf7
+          bash -n scripts/ops/deploy/disdex_hp_retire_realtime.sh
+  deploy:
+    needs: qualify
+    environment:
+      name: disdex-production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          path: policy
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 9ef501f93ffb4f8907bd8acd8972e74784396e7d
+          path: runtime
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '20.20.0'
+      - name: Build runtime only from exact old production plus the reviewed UI retirement
+        working-directory: runtime
+        run: |
+          set -euo pipefail
+          python3 -I ../policy/scripts/ops/deploy/disdex_hp_retire_inspect.py source
+          node scripts/ops/disdex-hp-ui-regression-guard.mjs
+          node --test tests/auth-boundary-source.test.mjs tests/production-workflow-protected-environment.test.mjs tests/hp-ui-dropin-canonical-selection.test.mjs
+          npm ci --ignore-scripts
+          npm run deploy:hp-approval:selftest
+          NEXT_TELEMETRY_DISABLED=1 npm run build
+          test -s .next/standalone/server.js
+          test -s .next/standalone/.next/BUILD_ID
+          test ! -e .next/standalone/.next/static
+          cp -a .next/static .next/standalone/.next/static
+          cmp -s package.json .next/standalone/package.json
+          if test -e .next/standalone/public; then mv .next/standalone/public "$RUNNER_TEMP/traced-public-only"; fi
+          cp -a public .next/standalone/public
+          git rev-parse HEAD >.next/standalone/.disdex-release-sha
+          node --check .next/standalone/server.js
+          mkdir -m700 "$RUNNER_TEMP/retire"
+          tar -C .next/standalone -czf "$RUNNER_TEMP/retire/hp-data-runtime.tgz" .
+          cd "$RUNNER_TEMP/retire"
+          sha256sum hp-data-runtime.tgz | cut -d' ' -f1 >hp-data-runtime.sha256
+          python3 -I "$GITHUB_WORKSPACE/policy/scripts/ops/deploy/disdex_hp_retire_inspect.py" archive "$PWD"
+      - name: Pin transport and apply only the verified HP artifact; do not publish the build to Actions artifacts
+        env:
+          SSH_HOST: ${{ secrets.DISDEX_VPS_SSH_HOST }}
+          ROOT_KEY: ${{ secrets.DISDEX_VPS_ROOT_PRIVATE_KEY }}
+          KNOWN: ${{ secrets.DISDEX_VPS_KNOWN_HOSTS }}
+          SSH_PORT: ${{ vars.DISDEX_VPS_SSH_PORT }}
+        run: |
+          set -Eeuo pipefail
+          umask 077
+          cd "$RUNNER_TEMP/retire"
+          [[ "$GITHUB_RUN_ID" =~ ^[0-9]+$ ]]
+          stage="/var/lib/disdex/unified-deploy/hp-data-link/$GITHUB_RUN_ID"
+          printf '%s\n' "$ROOT_KEY" | tr -d '\r' >key
+          printf '%s\n' "$KNOWN" | tr -d '\r' >known_hosts
+          unset ROOT_KEY KNOWN
+          trap 'rm -f -- key known_hosts' EXIT
+          opts=(-i "$PWD/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$PWD/known_hosts" -o ConnectTimeout=12)
+          port=${SSH_PORT:-22}
+          host="root@$SSH_HOST"
+          # This repository and its Actions logs are public. Never export/upload remote
+          # diagnostics, keys or private host metadata, even on transport/rollback failure.
+          # Check exit codes; publish only the fixed operation label and outcome.
+          private_transport() {
+            local label=$1
+            shift
+            if "$@" >/dev/null 2>&1; then
+              printf '%s: OK\n' "$label"
+            else
+              printf '%s: NOT_CONFIRMED; inspect privately before retry\n' "$label" >&2
+              return 1
+            fi
+          }
+          # Existing common root custody path and deployment lock are mandatory. Never reuse a previous run directory.
+          private_transport INTAKE ssh -T "${opts[@]}" -p "$port" "$host" "set -eu; p=/var/lib/disdex/unified-deploy/hp-data-link; test -d \$p && test ! -L \$p && test \$(stat -c %u \$p) = 0; umask 077; mkdir -m700 '$stage'"
+          private_transport ARCHIVE_TRANSFER scp "${opts[@]}" -P "$port" hp-data-runtime.tgz hp-data-runtime.sha256 "$host:$stage/"
+          private_transport INSPECTOR_TRANSFER scp "${opts[@]}" -P "$port" "$GITHUB_WORKSPACE/policy/scripts/ops/deploy/disdex_hp_retire_inspect.py" "$host:$stage/inspect.py"
+          private_transport HP_APPLY ssh -T "${opts[@]}" -p "$port" "$host" "bash -s -- '$stage' apply" <"$GITHUB_WORKSPACE/policy/scripts/ops/deploy/disdex_hp_retire_realtime.sh"

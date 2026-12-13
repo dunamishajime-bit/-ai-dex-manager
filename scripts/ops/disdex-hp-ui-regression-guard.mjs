@@ -28,11 +28,18 @@ requireText("app/positions/page.tsx", ["useLivePortfolio","useOperationSummary",
 requireText("app/api/system/operation-summary/route.ts", ["requestHasSignedOwnerSession","private, no-store","loadOperationOwners"]);
 requireText("components/features/NavyOperationFlow.tsx", ["matchPositionOwner","animateMotion",'calcMode="paced"']);
 requireText("components/layout/Sidebar.tsx", [
-  'href: "/realtime"', 'href: "/decision-status"',
+  'href: "/positions"', 'href: "/bt-verification"', 'href: "/decision-status"',
   'href: "/performance"', 'href: "/production-approval"',
 ]);
+// The retired page must stay absent; the ranking API remains a protected, shared health probe.
+if (existsSync(join(root, "app/realtime"))) throw new Error("HP_RETIRED_REALTIME_ROUTE_PRESENT");
+for (const p of ["components/layout/Sidebar.tsx", "components/layout/BottomNav.tsx", "components/layout/TopBar.tsx", "app/layout.tsx"]) {
+  if (/["'`][/]+realtime(?:[/]|["'`?#])/.test(read(p))) throw new Error("HP_RETIRED_REALTIME_ROUTE_REFERENCE: " + p);
+}
+requireText("components/layout/BottomNav.tsx", ['href: "/positions"', 'href: "/bt-verification"', 'href: "/decision-status"']);
 const requiredPaths = [
-  "app/realtime/page.tsx",
+  "app/login/page.tsx",
+  "app/api/system/realtime-ranking/route.ts",
   "app/bt-verification/page.tsx",
   "app/wallets/page.tsx",
   "app/api/system/operation-summary/route.ts",
@@ -56,4 +63,4 @@ const config = read("next.config.mjs");
 if (!config.includes('output: "standalone"')) {
   throw new Error("HP_UI_REGRESSION_STANDALONE_REQUIRED");
 }
-console.log("HP_UI_REGRESSION_GUARD_PASS: V12 V4/Q102 observability, realtime, decision-status, performance, approval and Next16 standalone preserved.");
+console.log("HP_UI_REGRESSION_GUARD_PASS: V12 V4/Q102 observability, retired realtime page, protected ranking API, decision-status, performance, approval and Next16 standalone preserved.");
