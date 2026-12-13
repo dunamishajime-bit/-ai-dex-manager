@@ -27,6 +27,11 @@ def run(argv: list[str], *, cwd: Path, env: dict[str, str]) -> None:
 
 
 def main() -> int:
+    # Production staging preserves verified archive files rather than replacing them with overlay copies.
+    proxy = Path("lib/disdex-v4-rate-budget-proxy.ts")
+    overlay_proxy = ROOT / "deploy/v4-staged-overlay/files" / (str(proxy) + ".src")
+    if (ROOT / proxy).read_bytes() != overlay_proxy.read_bytes():
+        raise RuntimeError("V4_PREVIEW_PRODUCTION_BUDGET_PROXY_MISMATCH")
     tsx = NODE_MODULES / "tsx/dist/cli.mjs"
     loader = NODE_MODULES / "tsx/dist/loader.mjs"
     tsc = NODE_MODULES / "typescript/bin/tsc"
