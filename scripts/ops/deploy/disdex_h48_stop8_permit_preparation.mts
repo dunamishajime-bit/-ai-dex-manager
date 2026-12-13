@@ -51,7 +51,8 @@ async function main() {
   const [sourceSha, planSha256, approvalId, runId, phase, preparationRun, ...extra] = process.argv.slice(2);
   const useStaged = phase === "use-staged-certificate";
   requireSafe(process.platform === "linux" && process.geteuid?.() === 0 && !extra.length
-    && (phase === undefined || ["stage-certificate", "use-staged-certificate", "verify-rotated-certificate"].includes(phase))
+    && (phase === undefined || ["stage-certificate", "use-staged-certificate", "verify-rotated-certificate",
+      "verify-projection-owner"].includes(phase))
     && (useStaged ? /^\d{1,20}$/.test(preparationRun) && preparationRun !== runId : preparationRun === undefined)
     && /^[a-f0-9]{40}$/.test(sourceSha) && /^[a-f0-9]{64}$/.test(planSha256)
     && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(approvalId) && /^\d{1,20}$/.test(runId),
@@ -110,6 +111,10 @@ async function main() {
   const permit = JSON.parse(result.permitBytes.toString("utf8"));
   requireSafe(hold.active === true, "H48_PERMIT_HOLD_NOT_ACTIVE");
   await assertCurrentH48ScopedHold(permit.killSwitchSha256);
+  if (phase === "verify-projection-owner") {
+    process.stdout.write(JSON.stringify({sourceSha, planSha256, approvalId}));
+    return;
+  }
   process.stdout.write(JSON.stringify({
     permitSha256: result.permitSha256, permitBytes: result.permitBytes.toString("base64"),
   }));

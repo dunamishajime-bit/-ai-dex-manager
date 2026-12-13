@@ -38,6 +38,8 @@ COMPANION_BY_HYPE_RUNTIME = {
 PERMIT_COMMIT = "disdex_h48_stop8_permit_commit.py"
 PERMIT_RENEWAL = "disdex_h48_stop8_permit_renewal.py"
 CERTIFICATE_RENEWAL = "disdex_h48_stop8_certificate_renewal.py"
+PROJECTION_REPAIR_APPLY_RUN = "49062842902"
+PROJECTION_REPAIR_CONTROLLER = "7b28d56182607c9241ac55899233e3af9b8507f8"
 RENEWAL_FILES = (PERMIT_RENEWAL, CERTIFICATE_RENEWAL, "disdex_aster_capacity_account_lease.py",
                  "disdex_aster_capacity_config_packet.py", "disdex_aster_capacity_recovery_files.py",
                  "disdex_owner_approval.py", "disdex_deployment_contract.py",
@@ -180,13 +182,14 @@ def main(env):
     ci_run = check(env.get("H48_CONTROL_CI"), RUN, "H48_STOP8_CONTROL_CI_INVALID")
     runtime_ci = check(env.get("H48_RUNTIME_CI"), RUN, "H48_STOP8_RUNTIME_CI_INVALID")
     run = check(env.get("GITHUB_RUN_ID"), RUN, "H48_STOP8_RUN_INVALID")
-    mode = check(env.get("H48_MODE"), r"preflight|publish|permit-preflight|permit-activate|permit-prepare-private|permit-renew-capacity|permit-reauthorize-expired|permit-recover-capacity-lease|certificate-prepare-renewal|certificate-apply-renewal|prepare-unit|bind-dd|preactivate|recover-shadow-timeout",
+    mode = check(env.get("H48_MODE"), r"preflight|publish|permit-preflight|permit-activate|permit-prepare-private|permit-renew-capacity|permit-reauthorize-expired|permit-recover-capacity-lease|certificate-prepare-renewal|certificate-apply-renewal|certificate-repair-projection|prepare-unit|bind-dd|preactivate|recover-shadow-timeout",
                  "H48_STOP8_MODE_INVALID")
     private_permit = mode == "permit-prepare-private"
     recertify = mode == "permit-reauthorize-expired"
     renewing = mode == "permit-renew-capacity" or recertify
-    rotating = mode in ("certificate-prepare-renewal", "certificate-apply-renewal")
+    rotating = mode.startswith("certificate-")
     apply_certificate = mode == "certificate-apply-renewal"
+    repair_projection = mode == "certificate-repair-projection"
     maintenance = env.get("H48_MAINTENANCE_ENABLED") == "true"
     preparation_run = env.get("H48_CERTIFICATE_PREPARE_RUN") or ""
     require((not rotating or maintenance) and (not maintenance or rotating or mode == "permit-renew-capacity")
@@ -205,13 +208,15 @@ def main(env):
     require(not recovering_lease or runtime == CAPACITY_RUNTIME_SHA, "H48_CAPACITY_PAIR_INVALID")
     require(runtime != GUARD_RUNTIME_SHA or private_permit or renewing or rotating or not (build_permit or mode == "preactivate"),
             "H48_GUARD_PERMIT_ROUTE_INVALID")
-    if apply_certificate:
-        origin = api_json(f"https://api.github.com/repos/{REPO}/actions/runs/{preparation_run}", env["H48_GITHUB_TOKEN"])
-        require(origin.get("head_sha") == env.get("GITHUB_SHA") and origin.get("head_branch") == "master"
+    if apply_certificate or repair_projection:
+        origin_run = PROJECTION_REPAIR_APPLY_RUN if repair_projection else preparation_run
+        origin_sha = PROJECTION_REPAIR_CONTROLLER if repair_projection else env.get("GITHUB_SHA")
+        origin = api_json(f"https://api.github.com/repos/{REPO}/actions/runs/{origin_run}", env["H48_GITHUB_TOKEN"])
+        require(origin.get("head_sha") == origin_sha and origin.get("head_branch") == "master"
                 and origin.get("status") == "completed" and origin.get("conclusion") == "success"
                 and origin.get("event") == "workflow_dispatch" and (origin.get("actor") or {}).get("login") == "dunamishajime-bit"
                 and origin.get("path") == ".github/workflows/disdex-stable4-h48-stop8-certification.yml",
-                "H48_ROTATION_PREPARATION_RUN_UNVERIFIED")
+                "H48_ROTATION_ORIGIN_RUN_UNVERIFIED")
     if recovering_lease:
         origin = api_json(f"https://api.github.com/repos/{REPO}/actions/runs/48150674983", env["H48_GITHUB_TOKEN"])
         require(origin.get("head_sha") == "50d285118c8e81027882b74b2c86c863ba06f185"
@@ -396,18 +401,28 @@ def main(env):
                         "H48_RENEWAL_RECEIPT_INVALID")
                 print(json.dumps(result, sort_keys=True), flush=True)
             if rotating:
+                root_certificate_mode = "repair-projection" if repair_projection else "apply" if apply_certificate else "prepare"
                 result = json.loads(remote([
-                    "python3", "-B", stage + "/" + CERTIFICATE_RENEWAL, "apply" if apply_certificate else "prepare",
+                    "python3", "-B", stage + "/" + CERTIFICATE_RENEWAL, root_certificate_mode,
                     runtime, plan_hash, goal_id, run, json.dumps(v4_proof), preparation_run,
                 ], data=token.encode("ascii"), capture=True, timeout=285).stdout)
-                expected = "H48_STOP8_CERTIFICATE_RENEWED" if apply_certificate else "H48_STOP8_CERTIFICATE_RENEWAL_PREPARED"
+                expected = {"apply": "H48_STOP8_CERTIFICATE_RENEWED",
+                            "prepare": "H48_STOP8_CERTIFICATE_RENEWAL_PREPARED",
+                            "repair-projection": "H48_STOP8_ISSUANCE_PROJECTION_RECONCILED"}[root_certificate_mode]
                 require(result.get("status") == expected and result.get("sourceSha") == runtime
                         and result.get("planSha256") == plan_hash and re.fullmatch(DIGEST, result.get("certificateSha256", ""))
                         and type(result.get("certificateExpiresAt")) is int
                         and all(type(result.get(k)) is int and result[k] == 0
                                 for k in ("ordersSent", "cancelsSent", "positionChangesSent")),
                         "H48_ROTATION_RECEIPT_INVALID")
-                if apply_certificate:
+                if repair_projection:
+                    require(result.get("appliedRunId") == PROJECTION_REPAIR_APPLY_RUN
+                            and result.get("killSwitchSha256") == json.loads(plan)["killSwitchSha256"]
+                            and re.fullmatch(DIGEST, result.get("receiptSha256", ""))
+                            and re.fullmatch(DIGEST, result.get("bootPlanSha256", ""))
+                            and type(result.get("projectionChanged")) is bool,
+                            "H48_ROTATION_REPAIR_RECEIPT_INVALID")
+                elif apply_certificate:
                     require(result.get("preparationRunId") == preparation_run
                             and result.get("killSwitchSha256") == json.loads(plan)["killSwitchSha256"]
                             and re.fullmatch(DIGEST, result.get("bootPlanSha256", "")), "H48_ROTATION_APPLY_RECEIPT_INVALID")

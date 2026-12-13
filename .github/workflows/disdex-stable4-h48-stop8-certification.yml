@@ -55,7 +55,7 @@ on:
       mode:
         description: Root proof operation or separately signed scoped HYPE permit activation
         type: choice
-        options: [preflight, publish, permit-preflight, prepare-unit, bind-dd, preactivate, permit-activate, permit-prepare-private, permit-renew-capacity, permit-reauthorize-expired, permit-recover-capacity-lease, certificate-prepare-renewal, certificate-apply-renewal, recover-shadow-timeout]
+        options: [preflight, publish, permit-preflight, prepare-unit, bind-dd, preactivate, permit-activate, permit-prepare-private, permit-renew-capacity, permit-reauthorize-expired, permit-recover-capacity-lease, certificate-prepare-renewal, certificate-apply-renewal, certificate-repair-projection, recover-shadow-timeout]
         default: preflight
 
 permissions:

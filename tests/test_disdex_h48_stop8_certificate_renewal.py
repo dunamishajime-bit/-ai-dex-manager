@@ -63,8 +63,37 @@ class H48CertificateRenewalTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "BOOT_ARTIFACT_MISMATCH"):
             rotation.rebind_certificate_artifacts(plan, source, {k: ("before", "after") for k in keys})
 
+    def test_projection_repair_only_accepts_the_committed_receipt_or_its_exact_predecessor(self):
+        path = Mock(spec=Path)
+        old, new = b"prior issuance receipt", b"committed issuance receipt"
+        for observed, needs_repair in ((old, True), (new, False)):
+            with self.subTest(observed=observed):
+                baseline = {"projection": ({"uid": 0, "gid": 0, "mode": 0o444}, observed)}
+                with patch.object(rotation, "snapshot", return_value=baseline):
+                    self.assertEqual(rotation.projection_to_repair(path, old, new), (baseline, needs_repair))
+        unexpected = {"projection": ({"uid": 0, "gid": 0, "mode": 0o444}, b"unrelated")}
+        with patch.object(rotation, "snapshot", return_value=unexpected):
+            with self.assertRaisesRegex(ValueError, "H48_ROTATION_PROJECTION_NOT_PREDECESSOR"):
+                rotation.projection_to_repair(path, old, new)
+
+    def test_runtime_projection_readback_checks_each_running_peer(self):
+        source = rotation.GUARD_HYPE
+        states = {rotation.SCOPE: {"MainPID": "123"}, "V12_V4": {"MainPID": "456"}}
+        path = Mock(spec=Path)
+        path.stat.return_value = "public inode"
+        path.read_bytes.return_value = b"expected"
+        with patch.object(rotation, "projected_receipt", return_value=path), \
+             patch.object(rotation.gate, "root_immutable"), \
+             patch.object(rotation, "assert_runtime_receipt") as check:
+            rotation.verify_runtime_receipts(source, states, b"expected")
+            self.assertEqual([args.args[0] for args in check.call_args_list], [123, 456])
+            check.reset_mock(side_effect=True)
+            check.side_effect = ValueError("H48_ROTATION_RUNTIME_RECEIPT_MISMATCH")
+            with self.assertRaisesRegex(ValueError, "H48_ROTATION_RUNTIME_RECEIPT_MISMATCH"):
+                rotation.verify_runtime_receipts(source, states, b"expected")
+
     def test_failed_post_commit_verification_restores_every_predecessor(self):
-        paths = {k: Mock(spec=Path) for k in ("certificate", "receipt", "permit", "boot")}
+        paths = {k: Mock(spec=Path) for k in ("certificate", "receipt", "permit", "boot", "projection")}
         meta = {"uid": 0, "gid": 0, "mode": 0o444}
         baseline = {name: (meta, name.encode()) for name in paths}
         live = {paths[name]: raw for name, (_, raw) in baseline.items()}
