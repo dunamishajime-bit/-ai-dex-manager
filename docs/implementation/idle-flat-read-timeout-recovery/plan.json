@@ -1,0 +1,10 @@
+{
+  "schema": "disdex-idle-flat-fetch-review-recovery/v1",
+  "scope": "IDLE_PRIORITY_SHORT",
+  "runtimeSha": "ff2922f0fbd7857d861817bf24796e3a594e18cc",
+  "killSwitchSha256": "928a1c83b08c6445211639631ed69ccf7ea935741cb21786c41fc63e294322cf",
+  "coreStateSha256": "46f4698feda0933976dccd4963e5de1c8e6a7c34d7217d3dd04a667b4c394238",
+  "bootPlanSha256": "3d6491c45b7bbb111268c6307e7baf4537875bf2d3506722a96cdf7e2a37f08a",
+  "incidentAt": 1797183568513,
+  "ordersEnabled": false
+}

@@ -8,7 +8,7 @@
   "target": "professional-dismanager.net",
   "sourceBinding": "GITHUB_RUN_HEAD_SHA",
   "ordersEnabled": false,
-  "executionPlanSha256": "8e817df716e74e5bedac576dc50784dcd92992c5b773b7e82f7a730214196710",
+  "executionPlanSha256": "38f45a4681ff122d6c0274ada4e4c2a363bc121ee5605883c7e86d4736ca6420",
   "campaign": "STABLE4_DD30_MONITOR_ONLY_20261123",
   "candidateLineage": {
     "pullRequest": 739,
@@ -53,5 +53,6 @@
     "noTestOrders": true,
     "enforceSharedRisk": true,
     "rollbackOnFailure": true
-  }
+  },
+  "runtimeSourceSha": "ff2922f0fbd7857d861817bf24796e3a594e18cc"
 }
