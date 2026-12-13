@@ -708,7 +708,8 @@ class Repair:
         raise ValueError("V4_REPAIR_THREE_TICKS_NOT_PROVED")
 
     def publish(self, lease, signature):
-        self.confirm_safety()
+        lease.assert_held()
+        self.confirm_safety(wait_for_dd=True)
         self.signed_flat()
         lease.assert_held()
         gate.require(quiescent(self.transition.old_unit) and stable_identity(boot.run_state(self.transition.unit)) == stable_identity(self.runtime),
@@ -806,7 +807,8 @@ class Repair:
                 prior = boot.run_state(self.transition.old_unit)
                 gate.require(active(prior) and prior["WorkingDirectory"] == str(gate.RELEASE_ROOT / self.transition.predecessor)
                              and quiescent(self.transition.unit), "V4_ACTIVE_ROLLBACK_RUNTIME_NOT_RESTORED")
-        self.confirm_safety()
+        lease.assert_held()
+        self.confirm_safety(wait_for_dd=True)
         emit("V4_REPAIR_ROLLED_BACK", sourceSha=self.transition.predecessor, **COUNTERS)
 
 

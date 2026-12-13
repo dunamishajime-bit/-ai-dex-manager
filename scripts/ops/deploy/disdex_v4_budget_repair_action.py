@@ -25,6 +25,27 @@ RECEIPTS = {"preflight": "V4_REPAIR_PREFLIGHT_PASS", "execute": "V4_REPAIR_COMMI
 PUBLISH_ORDERS = {"execute", "renew-permit"}
 
 
+def claim_with_verified_retry(bridge, request, charter, *, already_claimed, pause=time.sleep):
+    try:
+        return bridge("claim_goal_release", **request)
+    except ValueError as error:
+        if str(error) != "V4_REPAIR_BRIDGE_GOAL_GITHUB_ATTESTATION_UNAVAILABLE":
+            raise
+        current = bridge("get_goal_status")["approval"]
+        claim = current.get("goalActiveClaim")
+        if already_claimed:
+            expected = {"runId": request["run_id"], "candidateSha": request["target_sha"],
+                        "ciRunId": request["ci_run_id"], "planSha256": request["plan_sha256"],
+                        "ordersEnabled": request["orders_enabled"]}
+            valid = current.get("status") == "DISPATCHED" and isinstance(claim, dict) and all(
+                claim.get(key) == value for key, value in expected.items())
+        else:
+            valid = current.get("status") == "APPROVED" and not claim
+        require(valid and current.get("goal") == charter, "V4_REPAIR_OWNER_GOAL_CHANGED_DURING_ATTESTATION")
+        pause(2)
+        return bridge("claim_goal_release", **request)
+
+
 def run_root(argv, mode, sign, *, source=SOURCE):
     record = None
     with subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0) as process:
@@ -168,9 +189,9 @@ def execute(env):
     def sign():
         nonlocal claimed
         try:
-            result = bridge("claim_goal_release", ci_run_id=ci, target_sha=candidate,
-                            plan_sha256=campaign_digest, execution_plan_sha256=plan_digest, run_id=run,
-                            orders_enabled=orders)
+            request = {"ci_run_id": ci, "target_sha": candidate, "plan_sha256": campaign_digest,
+                       "execution_plan_sha256": plan_digest, "run_id": run, "orders_enabled": orders}
+            result = claim_with_verified_retry(bridge, request, charter, already_claimed=claimed)
             claimed = True
         except Exception:
             active = bridge("get_goal_status")["approval"].get("goalActiveClaim") or {}
