@@ -85,7 +85,7 @@ function AppLayout({ children }: { children: React.ReactNode }) {
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           <TopBar />
 
-          <main className={pathname === "/realtime" ? "custom-scrollbar min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto p-2 pb-16 md:pb-2" : "custom-scrollbar min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto p-4 pb-16 md:p-6 md:pb-4"}>{children}</main>
+          <main className="custom-scrollbar min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto p-4 pb-16 md:p-6 md:pb-4">{children}</main>
         </div>
         <FlashEffect />
         <TradeNotificationToast />
