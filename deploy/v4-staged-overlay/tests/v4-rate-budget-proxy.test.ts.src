@@ -59,6 +59,52 @@ test("broker backend failures propagate without granting a slot", async () => {
   await assert.rejects(()=>executeV4BudgetProxyRequest({schema,operation:"reserve",weight:1,priority:"RISK_READ"},backend),/SATURATED/);
 });
 
+test("the LIVE broker reserves both trading priorities with their original weights", async () => {
+  const calls: Array<{weight: number; priority: string}> = [];
+  const server = createV4BudgetBrokerServer({
+    reserve: async (weight, priority) => {
+      calls.push({weight, priority});
+      if (weight === 8) throw new Error("ASTER_GLOBAL_RATE_BUDGET_SATURATED:4062");
+      return {waitMs: 0};
+    },
+    defer: async () => ({cooldownUntil: 1}),
+  }, "LIVE");
+  await new Promise<void>((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const address = server.address();
+  assert.ok(address && typeof address !== "string");
+  const request = (value: unknown) => new Promise<unknown>((resolve, reject) => {
+    const socket = createConnection({host: "127.0.0.1", port: address.port});
+    let response = "";
+    socket.setEncoding("utf8");
+    socket.once("error", reject);
+    socket.on("data", chunk => { response += chunk; });
+    socket.once("end", () => {
+      try { resolve(JSON.parse(response)); } catch (error) { reject(error); }
+    });
+    socket.once("connect", () => socket.write(JSON.stringify(value) + "\n"));
+  });
+  try {
+    assert.deepEqual(await request({schema, operation: "reserve", weight: 2, priority: "NEW_EXPOSURE"}), {ok: true, waitMs: 0});
+    assert.deepEqual(await request({schema, operation: "reserve", weight: 5, priority: "PROTECTIVE"}), {ok: true, waitMs: 0});
+    assert.deepEqual(await request({schema, operation: "reserve", weight: 8, priority: "NEW_EXPOSURE"}), {
+      ok: false, reason: "ASTER_GLOBAL_RATE_BUDGET_SATURATED:4062",
+    });
+    assert.deepEqual(await request({schema, operation: "reserve", weight: 1, priority: ["PROTECTIVE"]}), {ok: false});
+    assert.deepEqual(await request({schema, operation: "reserve", weight: 1, priority: "UNKNOWN"}), {ok: false});
+    assert.deepEqual(await request({schema, operation: "cancelOrder"}), {ok: false});
+    assert.deepEqual(calls, [
+      {weight: 2, priority: "NEW_EXPOSURE"},
+      {weight: 5, priority: "PROTECTIVE"},
+      {weight: 8, priority: "NEW_EXPOSURE"},
+    ]);
+  } finally {
+    await new Promise<void>(resolve => server.close(() => resolve()));
+  }
+});
+
 test("client rejects malformed broker replies instead of bypassing the shared budget", () => {
   const reserve={schema,operation:"reserve",weight:1,priority:"RISK_READ"} as const;
   assert.deepEqual(validateV4BudgetProxyResponse(reserve,{ok:true,waitMs:10}),{ok:true,waitMs:10});

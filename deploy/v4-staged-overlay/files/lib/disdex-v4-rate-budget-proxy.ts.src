@@ -1,9 +1,12 @@
 import { createConnection } from "node:net";
+import type { AsterRatePriority } from "./disdex-aster-rate-budget-policy";
 
 export const V4_BUDGET_PROXY_SCHEMA = "disdex-v4-budget-proxy/v1" as const;
-export type V4ReadPriority = "MARKET_DATA" | "RECONCILIATION" | "RISK_READ";
+export type V4BudgetBrokerMode = "READ_ONLY" | "LIVE";
+const readPriorities: readonly unknown[] = ["MARKET_DATA", "RECONCILIATION", "RISK_READ"];
+const tradingPriorities: readonly unknown[] = ["NEW_EXPOSURE", "PROTECTIVE"];
 export type V4BudgetRequest =
-  | {schema: typeof V4_BUDGET_PROXY_SCHEMA; operation: "reserve"; weight: number; priority: V4ReadPriority}
+  | {schema: typeof V4_BUDGET_PROXY_SCHEMA; operation: "reserve"; weight: number; priority: AsterRatePriority}
   | {schema: typeof V4_BUDGET_PROXY_SCHEMA; operation: "defer"; status: 418 | 429; cooldownMs: number};
 
 export function validateV4BudgetSocketPath(sha: string, path: string): true {
@@ -13,14 +16,14 @@ export function validateV4BudgetSocketPath(sha: string, path: string): true {
   return true;
 }
 
-export function validateV4BudgetProxyRequest(value: unknown): V4BudgetRequest {
+export function validateV4BudgetProxyRequest(value: unknown, mode: V4BudgetBrokerMode = "READ_ONLY"): V4BudgetRequest {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("V4_BUDGET_PROXY_REQUEST_INVALID");
   const row = value as Record<string, unknown>;
   const keys = Object.keys(row).sort().join(",");
   if (row.schema !== V4_BUDGET_PROXY_SCHEMA) throw new Error("V4_BUDGET_PROXY_REQUEST_INVALID");
   if (row.operation === "reserve" && keys === "operation,priority,schema,weight"
       && typeof row.weight === "number" && Number.isSafeInteger(row.weight) && row.weight >= 1 && row.weight <= 100
-      && ["MARKET_DATA", "RECONCILIATION", "RISK_READ"].includes(String(row.priority))) {
+      && (readPriorities.includes(row.priority) || (mode === "LIVE" && tradingPriorities.includes(row.priority)))) {
     return row as V4BudgetRequest;
   }
   if (row.operation === "defer" && keys === "cooldownMs,operation,schema,status"
@@ -33,7 +36,7 @@ export function validateV4BudgetProxyRequest(value: unknown): V4BudgetRequest {
 }
 
 export type V4BudgetBackend = {
-  reserve: (weight: number, priority: V4ReadPriority) => Promise<{waitMs: number}>;
+  reserve: (weight: number, priority: AsterRatePriority) => Promise<{waitMs: number}>;
   defer: (status: 418 | 429, cooldownMs: number) => Promise<{cooldownUntil: number}>;
 };
 
@@ -43,8 +46,8 @@ function reserveSaturationReason(error: unknown): string | undefined {
     ? reason : undefined;
 }
 
-export async function executeV4BudgetProxyRequest(value: unknown, backend: V4BudgetBackend) {
-  const request = validateV4BudgetProxyRequest(value);
+export async function executeV4BudgetProxyRequest(value: unknown, backend: V4BudgetBackend, mode: V4BudgetBrokerMode = "READ_ONLY") {
+  const request = validateV4BudgetProxyRequest(value, mode);
   if (request.operation === "reserve") {
     let slot: {waitMs: number};
     try {
@@ -79,9 +82,11 @@ export function validateV4BudgetProxyResponse(request: V4BudgetRequest, value: u
   throw new Error("V4_BUDGET_PROXY_RESPONSE_INVALID");
 }
 
-export async function requestV4BudgetProxy(sha: string, path: string, request: V4BudgetRequest): Promise<Record<string, unknown>> {
+export async function requestV4BudgetProxy(
+  sha: string, path: string, request: V4BudgetRequest, mode: V4BudgetBrokerMode = "READ_ONLY",
+): Promise<Record<string, unknown>> {
   validateV4BudgetSocketPath(sha, path);
-  validateV4BudgetProxyRequest(request);
+  validateV4BudgetProxyRequest(request, mode);
   return await new Promise((resolve, reject) => {
     const socket = createConnection({path});
     let buffer = "";

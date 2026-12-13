@@ -13,6 +13,8 @@ async function main() {
   const args = process.argv.slice(2);
   if (args.length !== 2 || args[0] !== "--sha" || !/^[a-f0-9]{40}$/.test(args[1])) throw new Error("V4_BUDGET_BROKER_ARGUMENT_INVALID");
   const sha = args[1], release = `/home/deploy/disdex-trading/releases/${sha}`;
+  const mode = process.env.DISDEX_V4_BUDGET_BROKER_MODE ?? "READ_ONLY";
+  if (mode !== "READ_ONLY" && mode !== "LIVE") throw new Error("V4_BUDGET_BROKER_MODE_INVALID");
   if (process.env.DISDEX_RELEASE_SHA !== sha || typeof process.getuid !== "function" || typeof process.getgid !== "function") {
     throw new Error("V4_BUDGET_BROKER_RUNTIME_UNTRUSTED");
   }
@@ -56,7 +58,7 @@ async function main() {
         throw error;
       }
     },
-  });
+  }, mode);
   await new Promise<void>((resolve, reject) => { server.once("error", reject); server.listen(socketPath, resolve); });
   try {
     await chmod(socketPath, 0o660);
@@ -64,7 +66,7 @@ async function main() {
     await new Promise<void>((resolve) => server.close(() => resolve()));
     throw error;
   }
-  console.log(JSON.stringify({event:"V4_BUDGET_BROKER_READY",sha,pid:process.pid,socketPath}));
+  console.log(JSON.stringify({event:"V4_BUDGET_BROKER_READY",sha,pid:process.pid,socketPath,mode}));
   for (const signal of ["SIGTERM", "SIGINT"] as const) process.once(signal, () => server.close());
 }
 
