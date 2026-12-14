@@ -62,7 +62,7 @@
     "scripts/disdex-stable4-python-order-preflight.ts": "ff25794d1c21414d1041f6e96c2b48a0d46bb48c9dd7eb4980c6f0e86a71c601",
     "scripts/disdex_aster_shared_nonce.py": "1488877efa8cb0180a409d735af96dc02aaac6a466a2ec0c039017f2fb421243",
     "scripts/disdex_v13d_v11eq_stock_live_engine.py": "e10c741819072f9eb67d1cd69d6c95175c4be7512473a4a9acc45bef4125dc04",
-    "scripts/disdex_v52_aster_only_live_engine.py": "53097557cd63cf14aa3325a54825c7d08b8b45cec1d7fd497e2ff223bac4e922",
+    "scripts/disdex_v52_aster_only_live_engine.py": "5279585cf55ff85dbde9d5102dec8a7e1aaf80b8670558d2a5d131a3c268f47f",
     "scripts/disdex-stable4-live-dd-writer.ts": "bd449b2f6eea0606b80fa814f9010a62385b31707d6573e98b3e53b13f4b2d8a",
     "lib/stable4-live-dd-baseline.ts": "4b5cb7758fa6451c247fcc5ffa7a03279a6fe8def9c92f8305f52639c83c9a58",
     "scripts/disdex-stable4-live-dd-baseline.ts": "dbcdcc76201347bb923338521a0f3f7da61c9d0ef11fa5831a1aadba9e5539a3",
