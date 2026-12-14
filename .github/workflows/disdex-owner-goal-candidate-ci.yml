@@ -28,6 +28,9 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Compile candidate
         run: npx tsc --noEmit
+      - name: Verify Q102 QAON7 with an isolated exchange
+        run: |
+          node --import tsx --test tests/dd30-q102-qaon7-observation.test.ts tests/dd30-q102-qaon7-history-runtime.test.ts tests/quality102-qaon7-live-route.test.ts tests/quality102-pending-order-recovery.test.ts tests/quality102-live-scheduling.test.ts
       - name: Validate goal authorization and independent safety contracts
         run: |
           node --import tsx --test tests/owner-goal-approval.test.ts

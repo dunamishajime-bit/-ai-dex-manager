@@ -144,6 +144,7 @@ export type Qaon7RuntimeSnapshot = Readonly<{
   state: Qaon7RuntimeState;
   sequence: number;
   decision: Qaon7ObservationDecision;
+  marketEvidence?: Pick<Qaon7HistoryObservation, "status" | "reason" | "sourceDataCutoffTs">;
   orderAuthority: false;
 }>;
 
@@ -152,7 +153,10 @@ export type Qaon7RuntimeSnapshot = Readonly<{
  * recorder rather than an execution adapter: a missing or malformed prior
  * state fails closed, and the returned decision can never authorize an order.
  */
-export async function recordQaon7RuntimeObservation(input: Qaon7RuntimeInput & {path: string}): Promise<Qaon7RuntimeSnapshot> {
+export async function recordQaon7RuntimeObservation(input: Qaon7RuntimeInput & {
+  path: string;
+  marketEvidence?: Qaon7RuntimeSnapshot["marketEvidence"];
+}): Promise<Qaon7RuntimeSnapshot> {
   const path = String(input.path || "").trim();
   if (!path) throw Error("QAON7_RUNTIME_STATE_PATH_REQUIRED");
   let prior = initialQaon7Runtime();
@@ -171,6 +175,7 @@ export async function recordQaon7RuntimeObservation(input: Qaon7RuntimeInput & {
     state: advanced.state,
     sequence: advanced.sequence,
     decision: advanced.decision,
+    ...(input.marketEvidence === undefined ? {} : { marketEvidence: input.marketEvidence }),
     orderAuthority: false,
   });
   await mkdir(dirname(path), {recursive: true});
