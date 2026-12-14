@@ -17,7 +17,7 @@ function fixture(now:number,readMarket:(()=>Promise<any>)){
  const store=new V4ExecutionStore(join(dir,"orders.json"),sha);
  store.initialize({equityUsd:1000,foreign:[],holdProtected:false});
  const lock=new FileAccountOrderLock(join(dir,"account.lock"),120000,join(dir,"pending.json"));
- let reads=0,clock=now,acquires=0;
+ let reads=0,clock=now,acquires=0,staleIdle=false;
  const acquire=lock.acquire.bind(lock);
  lock.acquire=(...args)=>{acquires++;return acquire(...args);};
  const client:any={
@@ -30,7 +30,7 @@ function fixture(now:number,readMarket:(()=>Promise<any>)){
   pendingRegistryPath:join(dir,"pending.json"),
   fetchDecision:readMarket,
   fetchPeers:async()=>families.map(kind=>({kind,programSha:sha,raw:{
-   updatedAt:clock,...(kind==="V12"?{schema:"v12-x1-all-runner-state/v2",strategyId:"V12_X1.00_ALL",mode:"LIVE",activePositions:[]}:
+   updatedAt:kind==="IDLE"&&staleIdle?clock-7*3600000:clock,...(kind==="V12"?{schema:"v12-x1-all-runner-state/v2",strategyId:"V12_X1.00_ALL",mode:"LIVE",activePositions:[]}:
    kind==="V52"?{positions:{}}:kind==="IDLE"||kind==="HYPE_LONG"?{positions:[]}:
    kind==="PENGU"?{version:2,strategyId:"PENGU_DUAL_LS_V2_FINAL",mode:"LIVE",position:null}:{position:null}),
   }})),
@@ -46,7 +46,7 @@ function fixture(now:number,readMarket:(()=>Promise<any>)){
  const pending=(entries:unknown[]=[])=>writeFileSync(join(dir,"pending.json"),JSON.stringify({
   schema:"disdex-pending-exposure/v1",accountScope:"ASTER_FUTURES",updatedAt:clock,entries,
  }));
- return {engine,store,client,pending,acquires:()=>acquires,clock:()=>clock,setClock:(ms:number)=>{clock=ms;},reads:()=>reads,cleanup:()=>rmSync(dir,{recursive:true,force:true})};
+ return {engine,store,client,pending,setStaleIdle:(v:boolean)=>{staleIdle=v;},acquires:()=>acquires,clock:()=>clock,setClock:(ms:number)=>{clock=ms;},reads:()=>reads,cleanup:()=>rmSync(dir,{recursive:true,force:true})};
 }
 function emptyDecision(now:number){
  return {schema:"v12-v4-live-decision/v1",policyId:"V2_M150_D05_CORE_NATIVE",
@@ -231,5 +231,45 @@ test("a denied open-order read skips speculative siblings and still uses locked 
   assert.equal(result.orderEnabled,false);
   assert.deepEqual(calls.filter(call=>call.acquires===1),[{name:"orders",acquires:1}]);
   assert.deepEqual(calls.filter(call=>call.acquires===2).map(call=>call.name).sort(),["balance","orders","positions"]);
+ }finally{f.cleanup();}
+});
+
+
+test("flat V4 releases its lease without a mark when an IDLE peer is stale, then reconciles fresh data",async()=>{
+ const f=fixture(Math.floor(Date.now()/H2)*H2+10000,async()=>emptyDecision(f.clock()));
+ try{
+  f.setStaleIdle(true);
+  f.pending();
+  const before=f.store.readVersioned();
+  for(let i=0;i<2;i++){
+   const r=await f.engine.tick(await f.engine.prepareFlatMarketDecision());
+   assert.equal(r.status,"blocked");
+   assert.equal(r.reason,"V4_STALE_PEER_SNAPSHOT_RETRY:IDLE");
+   assert.equal(r.orderEnabled,false);
+   assert.equal(r.candidateCount,0);
+   assert.deepEqual(f.store.readVersioned().version,before.version);
+   assert.deepEqual(f.store.read().state.journal,before.document.state.journal);
+   f.setClock(f.clock()+1000);
+  }
+  assert.equal(f.acquires(),2,"both cycles required the lease and the first released it");
+  f.setStaleIdle(false);
+  const fresh=await f.engine.tick(await f.engine.prepareFlatMarketDecision());
+  assert.equal(fresh.reason,"NO_NATIVE_ENTRY_CANDIDATES");
+  assert.equal(fresh.orderEnabled,false);
+  assert.equal(f.store.read().state.journal.length,1);
+ }finally{f.cleanup();}
+});
+
+test("a stale peer is not absorbed when there is an unresolved shared reservation",async()=>{
+ const now=Math.floor(Date.now()/H2)*H2+10000;
+ const f=fixture(now,async()=>emptyDecision(f.clock()));
+ try{
+  f.setStaleIdle(true);
+  f.pending([{reservationId:"peer-1",strategyId:"PENGU",sleeve:"CRYPTO",symbol:"PENGUUSDT",
+   side:"LONG",gross:0.1,notionalUsd:100,status:"UNKNOWN",createdAt:now,updatedAt:now}]);
+  const before=f.store.readVersioned().version;
+  await assert.rejects(f.engine.tick(await f.engine.prepareFlatMarketDecision()),/STALE_PEER_OWNER_SNAPSHOT/);
+  assert.deepEqual(f.store.readVersioned().version,before);
+  assert.equal(f.store.read().state.journal.length,0);
  }finally{f.cleanup();}
 });
