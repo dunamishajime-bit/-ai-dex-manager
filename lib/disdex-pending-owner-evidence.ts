@@ -175,10 +175,12 @@ function qSignedAge(runtimeSha:string):number{
 
 export function pendingNativeQ102Proof(x:{positions:Row[];orders:Row[];state?:Row;tick?:Row;legacy?:Row;sha:string;marker:string;now:number;signedAge:number;runtime:NativeQ102Runtime}){
  const {positions,orders,state:s,tick:t,legacy,sha,marker,now,signedAge,runtime:r}=x,none=()=>[] as {symbol:string;side:'LONG'|'SHORT';quantity:number;price:number;stopClientOrderId:string}[];
+ const held=t?.status==='held'&&t.outcome==='held'&&t.reason==='QUALITY102_CAUSAL_V1_POSITION_HELD'&&t.newOrdersAllowed===false&&t.ordersSent===0;
+ const protectedEntry=t?.status==='completed'&&t.outcome==='completed'&&t.reason==='QUALITY102_CAUSAL_V1_ENTRY_FILLED'&&t.newOrdersAllowed===true&&t.ordersSent===1;
  if(!qtime(now)||!Number.isFinite(signedAge)||signedAge<0||signedAge>30000||!/^[a-f0-9]{40}$/.test(sha)||sha===legacyQSha||marker.trim()!==sha||!isLegacyMonitor(legacy)||
    r.unit!==qUnit(sha)||r.cwd!==qCwd(sha)||!qtime(r.pid)||!/^[a-f0-9]{32}$/.test(r.invocation)||!/^[a-f0-9]{32}$/.test(r.boot)||!qtime(r.startedAt)||
    t?.schema!=='disdex-runner-tick/v1'||t.runnerId!=='QUALITY102_CAUSAL_V1'||t.runtimeSha!==sha||t.expectedSha!==sha||t.serviceUnit!==r.unit||t.workingDirectory!==r.cwd||t.mainPid!==r.pid||
-   t.status!=='held'||t.outcome!=='held'||t.reason!=='QUALITY102_CAUSAL_V1_POSITION_HELD'||t.newOrdersAllowed!==false||t.ordersSent!==0||
+   (!held&&!protectedEntry)||
    !qtime(t.tickStartedAt)||!qtime(t.tickCompletedAt)||t.tickStartedAt<r.startedAt||t.tickCompletedAt<t.tickStartedAt||t.tickCompletedAt>now||
    Math.floor(t.tickStartedAt/3600000)!==Math.floor(now/3600000)||t.tickCompletedAt-t.tickStartedAt>180000||
    s?.version!==1||s.mode!=='LIVE'||s.strategyId!=='QUALITY102_CAUSAL_V1'||s.runtimeCommitSha!==sha||s.pending!=null||
@@ -186,7 +188,7 @@ export function pendingNativeQ102Proof(x:{positions:Row[];orders:Row[];state?:Ro
    !qtime(s.updatedAt)||s.updatedAt>now||!qtime(s.lastReconciledAt)||s.lastReconciledAt>now)return none();
  const p=s.position,stop=p?.residentStop,ledger=p?.stopLedger,plan=ledger?.plans?.[0],symbol=p?.symbol,
    side=p?.side===-1?'SHORT':p?.side===1?'LONG':undefined,exit=side==='SHORT'?'BUY':'SELL',q=qnum(p?.quantity),ep=qnum(p?.entryPrice),h=qnum(p?.hardStop),pr=qnum(stop?.stopPrice),id=stop?.clientOrderId,oid=orderKey(stop?.orderId);
- if(!side||typeof symbol!=='string'||!/^[A-Z0-9]+USDT$/.test(symbol)||/^(AMZN|META|MSFT|NVDA|TSLA)USDT$/.test(symbol)||!qtime(p.entryTs)||p.entryTs>t.tickCompletedAt||
+ if(!side||typeof symbol!=='string'||!/^[A-Z0-9]+USDT$/.test(symbol)||/^(AMZN|META|MSFT|NVDA|TSLA)USDT$/.test(symbol)||!qtime(p.entryTs)||p.entryTs>t.tickCompletedAt||(protectedEntry&&p.entryTs<t.tickStartedAt)||
    !(q>0&&ep>0&&h>0&&h<=.15&&pr>0)||!oid||!/^q102-stop-[a-f0-9]{22}$/.test(id??'')||
    stop.protected!==true||stop.readBackStatus!=='VERIFIED'||!qtime(stop.lastReconciledAt)||stop.lastReconciledAt<t.tickStartedAt||stop.lastReconciledAt>t.tickCompletedAt||
    stop.symbol!==symbol||stop.side!==exit||qnum(stop.quantity)!==q||qnum(stop.originalQuantity)!==q||

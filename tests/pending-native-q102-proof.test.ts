@@ -29,3 +29,26 @@ test('a legitimate fresh native held tick works at start and minute 59; previous
  const inFlight=sample();inFlight.tick.status='started';inFlight.tick.tickCompletedAt=undefined;A.deepEqual(pendingNativeQ102Proof(inFlight),[]);
 });
 test('current LIVE heartbeat contradiction cannot borrow the retired monitor exception',()=>{const x=sample();x.legacy.runtimeSha=sha;x.legacy.expectedSha=sha;x.legacy.mode='LIVE';A.deepEqual(pendingNativeQ102Proof(x),[]);});
+
+
+function entrySample() {
+ const x=sample();
+ Object.assign(x.tick,{status:'completed',outcome:'completed',reason:'QUALITY102_CAUSAL_V1_ENTRY_FILLED',newOrdersAllowed:true,ordersSent:1});
+ x.state.position.entryTs=x.tick.tickStartedAt+500;
+ return x;
+}
+test('the fill tick also proves ownership when a fresh signed read verifies the full resident STOP',()=>{
+ const x=entrySample(),p=pendingNativeQ102Proof(x);
+ A.equal(p.length,1);
+ const owners=Object.fromEntries(['V12','Q102','PENGU','FET','V52','HYPE','IDLE','RESIDUAL'].map(k=>[k,sha]));
+ const result=validateOwnedPendingVenue({positions:x.positions,orders:x.orders,states:{},runtimeSha:'f'.repeat(40),ownerPins:owners as any,now,q102Proofs:p});
+ A.equal(result.ownershipVerified,true);
+});
+test('a fill tick cannot attest an earlier position or an unconfirmed STOP',()=>{
+ const wrongEntry=entrySample();wrongEntry.state.position.entryTs=wrongEntry.tick.tickStartedAt-1;
+ A.deepEqual(pendingNativeQ102Proof(wrongEntry),[]);
+ const absentStop=entrySample();absentStop.orders=[];
+ A.deepEqual(pendingNativeQ102Proof(absentStop),[]);
+ const wrongCounters=entrySample();wrongCounters.tick.ordersSent=0;
+ A.deepEqual(pendingNativeQ102Proof(wrongCounters),[]);
+});
