@@ -115,7 +115,7 @@ def main():
         directory, source, runtime_ci = "v52-stable4-capital", V52_CAPITAL_SOURCE, "49282877594"
     if qaon7_required:
         require(scope == SCOPE and not v52_capital, "QAON7_RECOVERY_SCOPE_REQUIRED")
-        directory, source, runtime_ci = "q102-qaon7-live", qaon7.SOURCE, "49294197831"
+        directory, source, runtime_ci = "q102-qaon7-live", qaon7.SOURCE, "49299132740"
     goal_id = HYPE_GOAL if scope == hype.SCOPE else BUNDLE_GOAL
     plan_path = checkout / "docs/implementation" / directory / "plan.json"
     campaign_path = checkout / "docs/implementation/goal-campaigns" / (goal_id + ".json")
