@@ -2,6 +2,10 @@ import { quality102GrossForFamily } from "../config/integratedProductionRiskPoli
 import { appendStopIntent, reconcileStopLedger, retireStopLedger } from "./resident-stop-ledger";
 import { residentStopPlan, verifyResidentStopPartial, retireResidentStop, ensureResidentStop, type ResidentStopGateway } from "./venue-resident-stop";
 import { createHash, randomUUID } from "node:crypto";
+import { selectQaon7Entry } from "./disdex-q102-qaon7-entry";
+import { QAON7_H, QAON7_M5, QAON7_POLICY, qaon7ClosedM5Exit, qaon7DeadlineOpen, type QaonBar, type QaonOpen } from "./disdex-q102-qaon7-observation";
+import type { Qaon7HistoryObservation } from "./disdex-q102-qaon7-runtime-path";
+import type { Qaon7LifecycleStore } from "./disdex-q102-qaon7-state";
 
 import {
     QUALITY102_CAUSAL_V1,
@@ -93,7 +97,7 @@ export interface Quality102CausalV1TickResult {
     message: string;
     signal?: Quality102CausalV1Signal;
     idempotencyKey?: string;
-    exitReason?: "hard_stop" | "profit_floor_0p5" | "profit_floor_1p0" | "trail_5pct_after_12pct" | "72h_time" | "time" | "shared_risk_flatten" | Q102AdoptedExitReason;
+    exitReason?: "hard_stop" | "profit_floor_0p5" | "profit_floor_1p0" | "trail_5pct_after_12pct" | "72h_time" | "time" | "qaon7_tp3" | "shared_risk_flatten" | Q102AdoptedExitReason;
     ordersSent?: number;
 }
 
@@ -101,6 +105,7 @@ export interface Quality102CausalV1RunnerConfig {
     residentStopRequired?: boolean;
     profitFloorEnabled?: boolean;
     adoptedExitPoliciesEnabled?: boolean;
+    qaon7EntryEnabled?: boolean;
     mode: Quality102CausalV1Mode;
     enabled: boolean;
     liveTradingEnabled: boolean;
@@ -156,7 +161,14 @@ export interface Quality102CausalV1AccountLock extends LiveRunnerLock {
 
 export interface Quality102CausalV1RunnerDependencies {
     residentStopGateway?: ResidentStopGateway;
-    marketData: { load(force?: boolean): Promise<Quality102CausalV1History>; loadFiveMinute?(symbol: string): Promise<ConfirmedFiveMinuteBar> };
+    marketData: {
+        load(force?: boolean): Promise<Quality102CausalV1History>;
+        loadFiveMinute?(symbol: string): Promise<ConfirmedFiveMinuteBar>;
+        loadQaon7ExitEvidence?(firstTs: number, closedBeforeTs: number, deadlineTs: number): Promise<{
+            bars: readonly QaonBar[];
+            deadlineOpen?: QaonOpen;
+        }>;
+    };
     executor: DirectTradeExecutor;
     stateStore: Quality102CausalV1StateStore;
     lock: Quality102CausalV1AccountLock;
@@ -170,8 +182,8 @@ export interface Quality102CausalV1RunnerDependencies {
         sleeveOccupancy: { activePosition: boolean; unresolvedPendingEntry: boolean; basePositionActive?: boolean };
     }) => Quality102CausalV1Signal;
     decisionObserver?: (input: { history: Quality102CausalV1History; decisionTs: number }) => Promise<void>;
-    /** Optional observation-only QAON7 recorder. It has no execution authority. */
-    qaon7Observer?: (input: { history: Quality102CausalV1History; decisionTs: number }) => Promise<void>;
+    qaon7Observer?: (input: { history: Quality102CausalV1History; decisionTs: number }) => Promise<Qaon7HistoryObservation | void>;
+    qaon7Lifecycle?: Qaon7LifecycleStore;
 }
 
 function defaultLogger(): Quality102CausalV1Logger {
@@ -255,6 +267,11 @@ function orderFilled(result: DirectTradeResult): boolean {
 
 function terminalWithoutExposure(result: DirectTradeResult): boolean {
     return ["REJECTED", "CANCELED", "EXPIRED"].includes(result.status) && result.executedQuantity <= EPSILON;
+}
+
+function qaon7VerifiedPartial(result: DirectTradeResult): boolean {
+    return result.reconciled === true && result.executedQuantity > EPSILON
+        && ["PARTIALLY_FILLED", "CANCELED", "EXPIRED"].includes(result.status);
 }
 
 function normalizedSymbols(symbols: readonly string[]): string[] {
@@ -478,6 +495,7 @@ export function quality102ExitReasonForState(
     }
     const stopPrice = long ? statePosition.entryPrice * (1 - hardStop) : statePosition.entryPrice * (1 + hardStop);
     if ((long && markPrice <= stopPrice) || (!long && markPrice >= stopPrice)) return "hard_stop";
+    if (statePosition.variant === QAON7_POLICY.route) return undefined;
 
     if (statePosition.exitPolicy === "FIXED_HOLD_STOP") {
         const maxHoldHours = statePosition.maxHoldHours;
@@ -581,6 +599,9 @@ export class Quality102CausalV1Runner {
         if (!config.liveTradingEnabled) throw new Error("QUALITY102_CAUSAL_V1_LIVE_TRADING_GATE_REQUIRED");
         if (!config.liveExecutionEnabled) throw new Error("QUALITY102_CAUSAL_V1_LIVE_EXECUTION_GATE_REQUIRED");
         if (!config.operatorArmed) throw new Error("OPERATOR_ARM_REQUIRED");
+        if (config.qaon7EntryEnabled && (!config.residentStopRequired || !this.dependencies.residentStopGateway || !this.dependencies.qaon7Lifecycle)) {
+            throw new Error("QAON7_LIFECYCLE_AND_RESIDENT_STOP_REQUIRED");
+        }
         if (!/^[0-9a-f]{40}$/i.test(config.runtimeCommitSha) || config.runtimeCommitSha.toLowerCase() !== config.expectedRuntimeCommitSha.toLowerCase()) {
             throw new Error("QUALITY102_CAUSAL_V1_RUNTIME_SHA_MISMATCH");
         }
@@ -805,6 +826,7 @@ export class Quality102CausalV1Runner {
 
     private async updateProfitFloorState(state: Quality102CausalV1State): Promise<"profit_floor_0p5" | "profit_floor_1p0" | "manual_review" | undefined> {
         const position = state.position;
+        if (position?.variant === QAON7_POLICY.route) return undefined;
         const adoptedHighVolShort = position?.family === "HIGH_VOL"
             && position.side < 0
             && this.dependencies.config.adoptedExitPoliciesEnabled === true;
@@ -856,6 +878,47 @@ export class Quality102CausalV1Runner {
         }
     }
 
+    async qaon7ExitMonitoringRequired(): Promise<boolean> {
+        const state = await this.dependencies.stateStore.load();
+        return state.position?.variant === QAON7_POLICY.route || state.pending?.variant === QAON7_POLICY.route;
+    }
+
+    private async qaon7ExitReason(state: Quality102CausalV1State): Promise<"hard_stop" | "qaon7_tp3" | "time" | undefined> {
+        const position = state.position!;
+        const now = this.now();
+        const store = this.dependencies.qaon7Lifecycle;
+        const lifecycle = await store?.load();
+        if (!store || !lifecycle || lifecycle.filledAt !== position.entryTs
+            || position.symbol !== QAON7_POLICY.symbol || position.hardStop !== QAON7_POLICY.stop
+            || position.maxHoldHours !== QAON7_POLICY.holdHours) throw new Error("QAON7_EXIT_LIFECYCLE_MISMATCH");
+        const referenceTs = lifecycle.referenceTs;
+        const deadline = referenceTs + QAON7_POLICY.holdHours * QAON7_H;
+        const beforeTs = Math.min(deadline, Math.floor(now / QAON7_M5) * QAON7_M5);
+        // A candle that started before the actual fill cannot prove a post-fill touch.
+        const firstTs = lifecycle.lastConfirmed5mTs === undefined
+            ? Math.ceil(position.entryTs / QAON7_M5) * QAON7_M5
+            : lifecycle.lastConfirmed5mTs + QAON7_M5;
+        if (now < deadline && firstTs >= beforeTs) return undefined;
+        const source = this.dependencies.marketData;
+        if (!source.loadQaon7ExitEvidence) throw new Error("QAON7_EXIT_EVIDENCE_SOURCE_UNAVAILABLE");
+        const start = Math.min(firstTs, deadline);
+        const evidence = await source.loadQaon7ExitEvidence(start, beforeTs, deadline);
+        if (evidence.bars.length !== (beforeTs - start) / QAON7_M5) throw new Error("QAON7_EXIT_CONFIRMED_BAR_UNAVAILABLE");
+        const modelPosition = { side: position.side > 0 ? "LONG" as const : "SHORT" as const, entryPrice: position.entryPrice, entryTs: referenceTs };
+        for (const [index, bar] of evidence.bars.entries()) {
+            const decision = qaon7ClosedM5Exit(modelPosition, bar, start + index * QAON7_M5, now);
+            if (decision) return decision.reason === "STOP5" ? "hard_stop" : "qaon7_tp3";
+        }
+        const last = evidence.bars.at(-1);
+        if (last) await store.save({ ...lifecycle, lastConfirmed5mTs: last.ts });
+        if (now >= deadline) {
+            if (!evidence.deadlineOpen) throw new Error("QAON7_DEADLINE_OPEN_UNAVAILABLE");
+            qaon7DeadlineOpen(modelPosition, evidence.deadlineOpen, now);
+            return "time";
+        }
+        return undefined;
+    }
+
     private async protectPosition(state: Quality102CausalV1State): Promise<Quality102CausalV1TickResult | undefined> {
         const p = state.position;
         if (!p || !this.dependencies.config.residentStopRequired) return;
@@ -869,21 +932,41 @@ export class Quality102CausalV1Runner {
         } catch (error) { if(p.residentStop)p.residentStop={...p.residentStop,protected:false,readBackStatus:"UNVERIFIED"}; return this.manualReview(state, `Q102_RESIDENT_STOP_UNVERIFIED:${error instanceof Error ? error.message : String(error)}`); }
     }
 
-    private async applyFilledEntry(state: Quality102CausalV1State, pending: Quality102CausalV1PendingOrder, result: DirectTradeResult): Promise<Quality102CausalV1TickResult> {
+    private async applyFilledEntry(state: Quality102CausalV1State, pending: Quality102CausalV1PendingOrder, result: DirectTradeResult, settled = true): Promise<Quality102CausalV1TickResult> {
         const positions = await this.dependencies.executor.getPositions();
         const q102Positions = positions.filter((position) => position.symbol.toUpperCase() === pending.symbol.toUpperCase() && nonZero(position));
         const actual = q102Positions.length === 1 ? q102Positions[0] : undefined;
-        if (!actual || actualSide(actual) !== (pending.side === "BUY" ? 1 : -1) || Math.abs(Math.abs(actual.quantity) - result.executedQuantity) > Math.max(1e-8, result.executedQuantity * 0.02)) {
+        const qaon7 = pending.variant === QAON7_POLICY.route;
+        const prior = qaon7 ? state.position : undefined;
+        const unmatchedQty = actual ? Math.abs(Math.abs(actual.quantity) - result.executedQuantity) : Infinity;
+        if (!actual || actualSide(actual) !== (pending.side === "BUY" ? 1 : -1)
+            || (!prior && unmatchedQty > Math.max(1e-8, result.executedQuantity * (qaon7 ? 1e-9 : 0.02)))) {
             return this.manualReview(state, "Q102_ENTRY_FILL_POSITION_MISMATCH", pending.idempotencyKey);
         }
         const entryPrice = positive(actual.entryPrice || result.averagePrice, "Q102 entry price");
         const hardStop = positive(pending.hardStop, "Q102 hard stop");
+        const entryTs = positive(prior?.entryTs || actual.updatedAt || (qaon7 ? result.updatedAt || this.now() : pending.referenceTs), "Q102 entry timestamp");
+        if (prior?.stopLedger) {
+            const priorLedger = { ...prior.stopLedger, originalQuantity: result.executedQuantity };
+            if (result.executedQuantity < prior.stopLedger.originalQuantity - EPSILON) {
+                return this.manualReview(state, "QAON7_ENTRY_EXECUTED_QUANTITY_REGRESSED", pending.idempotencyKey);
+            }
+            try {
+                await reconcileStopLedger(priorLedger, Math.abs(actual.quantity), id => this.dependencies.executor.reconcileOrder(actual.symbol, id));
+            } catch {
+                return this.manualReview(state, "QAON7_PARTIAL_ENTRY_AND_STOP_NOT_RECONCILED", pending.idempotencyKey);
+            }
+            prior.stopLedger = priorLedger;
+        } else if (prior && unmatchedQty > EPSILON) {
+            return this.manualReview(state, "QAON7_PARTIAL_ENTRY_QUANTITY_NOT_RECONCILED", pending.idempotencyKey);
+        }
         state.position = {
+            ...prior,
             symbol: pending.symbol,
             side: pending.side === "BUY" ? 1 : -1,
             quantity: Math.abs(actual.quantity),
             entryPrice,
-            entryTs: positive(actual.updatedAt || pending.referenceTs, "Q102 entry timestamp"),
+            entryTs,
             hardStop,
             bestPrice: entryPrice,
             trailActive: false,
@@ -899,14 +982,48 @@ export class Quality102CausalV1Runner {
             exitPolicy: pending.exitPolicy,
             maxHoldHours: pending.maxHoldHours,
         };
-        state.lastCompletedIdempotencyKey = pending.idempotencyKey;
+        if (settled) state.lastCompletedIdempotencyKey = pending.idempotencyKey;
         state.lastProcessedReferenceTs = Math.max(state.lastProcessedReferenceTs || 0, pending.referenceTs);
-        state.pending = undefined;
+        state.pending = settled ? undefined : { ...pending, phase: "submitted", updatedAt: this.now() };
         state.lastReconciledAt = this.now();
         await this.dependencies.stateStore.save(state);
         const protectionBlocked = await this.protectPosition(state);
         if (protectionBlocked) return protectionBlocked;
+        if (qaon7) {
+            const lifecycle = this.dependencies.qaon7Lifecycle;
+            if (!lifecycle) return this.manualReview(state, "QAON7_ENTRY_LIFECYCLE_UNAVAILABLE", pending.idempotencyKey);
+            await lifecycle.save({ clientOrderId: pending.clientOrderId, referenceTs: pending.referenceTs, filledAt: entryTs });
+        }
+        if (!settled) return { status: "held", message: "QAON7_PARTIAL_ENTRY_PROTECTED_SAME_ORDER_PENDING", idempotencyKey: pending.idempotencyKey, ordersSent: 0 };
         return { status: "completed", message: "QUALITY102_CAUSAL_V1_ENTRY_FILLED", idempotencyKey: pending.idempotencyKey, ordersSent: 1 };
+    }
+
+    private async applyQaon7PartialExit(state: Quality102CausalV1State, pending: Quality102CausalV1PendingOrder, result: DirectTradeResult): Promise<Quality102CausalV1TickResult> {
+        const position = state.position;
+        if (!position?.stopLedger) return this.manualReview(state, "QAON7_PARTIAL_EXIT_STOP_LEDGER_REQUIRED", pending.idempotencyKey);
+        const owned = q102ActualPositions(await this.dependencies.executor.getPositions(), position);
+        if (owned.length > 1 || (owned[0] && actualSide(owned[0]) !== position.side) || result.reduceOnly !== true) {
+            return this.manualReview(state, "QAON7_PARTIAL_EXIT_POSITION_MISMATCH", pending.idempotencyKey);
+        }
+        if (!owned.length) {
+            if (result.status === "PARTIALLY_FILLED") return this.manualReview(state, "QAON7_REDUCE_ONLY_REMAINDER_UNRESOLVED", pending.idempotencyKey);
+            return this.applyFilledExit(state, pending, result);
+        }
+        const remaining = Math.abs(owned[0].quantity);
+        try {
+            await reconcileStopLedger(position.stopLedger, remaining, id => this.dependencies.executor.reconcileOrder(position.symbol, id), pending, result);
+        } catch {
+            return this.manualReview(state, "QAON7_PARTIAL_EXIT_FILL_NOT_RECONCILED", pending.idempotencyKey);
+        }
+        position.quantity = remaining;
+        const settled = result.status !== "PARTIALLY_FILLED";
+        if (settled) {
+            state.pending = undefined;
+            state.lastCompletedIdempotencyKey = pending.idempotencyKey;
+        }
+        await this.dependencies.stateStore.save(state);
+        const blocked = await this.protectPosition(state);
+        return blocked ?? { status: "held", message: "QAON7_PARTIAL_EXIT_REMAINDER_PROTECTED", idempotencyKey: pending.idempotencyKey, ordersSent: 0 };
     }
 
     private async applyFilledBaseReduction(state: Quality102CausalV1State, pending: Quality102CausalV1PendingOrder, result: DirectTradeResult): Promise<Quality102CausalV1TickResult> {
@@ -1050,15 +1167,16 @@ export class Quality102CausalV1Runner {
             await this.dependencies.stateStore.save(state);
             return { status: "held", message: `QUALITY102_CAUSAL_V1_${result.status}_NO_RETRY`, idempotencyKey: pending.idempotencyKey, ordersSent: 0 };
         }
-        if (!orderFilled(result)) return this.manualReview(state, `Q102 pending order is unresolved: ${result.status}`, pending.idempotencyKey);
+        const qaon7Partial = (pending.reduceOnly ? state.position?.variant : pending.variant) === QAON7_POLICY.route && qaon7VerifiedPartial(result);
+        if (!orderFilled(result) && !qaon7Partial) return this.manualReview(state, `Q102 pending order is unresolved: ${result.status}`, pending.idempotencyKey);
         if (pending.reservationId && !lock.releaseReservation) {
             return this.manualReview(state, "Q102_PENDING_RESERVATION_RELEASE_UNAVAILABLE", pending.idempotencyKey);
         }
         const outcome = await (pending.reduceOnly
             ? pending.reason?.startsWith("BASE_PRIORITY_MTM_REDUCTION:")
                 ? this.applyFilledBaseReduction(state, pending, result)
-                : this.applyFilledExit(state, pending, result)
-            : this.applyFilledEntry(state, pending, result));
+                : qaon7Partial ? this.applyQaon7PartialExit(state, pending, result) : this.applyFilledExit(state, pending, result)
+            : this.applyFilledEntry(state, pending, result, !qaon7Partial || result.status !== "PARTIALLY_FILLED"));
         if (pending.reservationId && outcome.status === "completed" && !state.pending) {
             await lock.releaseReservation!(pending.reservationId);
         }
@@ -1112,7 +1230,9 @@ export class Quality102CausalV1Runner {
             if (!state.position || state.position.symbol.toUpperCase() !== pending.symbol.toUpperCase()) throw new Error("Q102_PENDING_EXIT_WITHOUT_STATE_POSITION");
             const expectedSide = state.position.side > 0 ? "SELL" : "BUY";
             if (pending.side !== expectedSide) throw new Error("Q102_PENDING_EXIT_SIDE_MISMATCH");
-        } else if (state.position) {
+        } else if (state.position && !(pending.variant === QAON7_POLICY.route && pending.phase === "submitted"
+            && state.position.variant === pending.variant && state.position.symbol === pending.symbol
+            && state.position.side === (pending.side === "BUY" ? 1 : -1))) {
             throw new Error("Q102_PENDING_ENTRY_WHILE_POSITION_ACTIVE");
         }
     }
@@ -1130,6 +1250,9 @@ export class Quality102CausalV1Runner {
         const expectedPrice = pending.side === "BUY" ? quote.askPrice : quote.bidPrice;
         if (!Number.isFinite(expectedPrice) || expectedPrice <= 0) throw new Error("Q102_PENDING_EXECUTION_PRICE_INVALID");
         if (!pending.reduceOnly) {
+            if (pending.variant === QAON7_POLICY.route && (state.position || now - pending.referenceTs > this.dependencies.config.maximumEntryDelayMs)) {
+                throw new Error("QAON7_ENTRY_WINDOW_EXPIRED");
+            }
             if (live.unmanagedOpenOrders.length > 0) throw new Error("Q102_BASE_OR_OTHER_OPEN_ORDER_CONFLICT");
             const targetGross = positive(pending.targetGross, "Q102 pending targetGross");
             const grossContext = await this.integratedGrossContext(now, live.account, true);
@@ -1151,6 +1274,7 @@ export class Quality102CausalV1Runner {
                 quality102CausalV1Ready: true,
             });
             const fetReduction = planner.reductions.find((reduction) => reduction.strategy === "FET_RESIDUAL");
+            if (planner.reductions.length && pending.variant === QAON7_POLICY.route) throw new Error("QAON7_PREFERRED_EXISTING_POSITION");
             if (fetReduction && await this.preemptFetForCoreEntry(pending.idempotencyKey)) {
                 return this.validatePendingExecutionWindow(state, pending, allowDynamicTrim);
             }
@@ -1158,7 +1282,7 @@ export class Quality102CausalV1Runner {
             const capacityShortfall = planner.status !== "planned"
                 || !accepted
                 || accepted.gross + EPSILON < targetGross;
-            if (capacityShortfall && allowDynamicTrim
+            if (capacityShortfall && allowDynamicTrim && pending.variant !== QAON7_POLICY.route
                 && await this.trimDynamicForCoreEntry(live.positions, live.equity, targetGross, pending.idempotencyKey)) {
                 return this.validatePendingExecutionWindow(state, pending, false);
             }
@@ -1249,6 +1373,11 @@ export class Quality102CausalV1Runner {
                 executionWindow = await this.validatePendingExecutionWindow(state, pending);
             } catch (error) {
                 const message = error instanceof Error ? error.message : String(error);
+                if (pending.phase === "planned" && message === "QAON7_ENTRY_WINDOW_EXPIRED") {
+                    state.pending = undefined;
+                    await this.dependencies.stateStore.save(state);
+                    return { status: "held", message, idempotencyKey: pending.idempotencyKey, ordersSent: 0 };
+                }
                 if (pending.phase === "planned" && message === "Q102_PENDING_QUOTE_STALE_OR_INVALID") {
                     const idempotencyKey = pending.idempotencyKey;
                     state.pending = undefined;
@@ -1291,6 +1420,13 @@ export class Quality102CausalV1Runner {
                 });
                 reservation = { reservationId: reserved.reservationId };
                 pending.reservationId = reserved.reservationId;
+            }
+            if (!pending.reduceOnly && pending.variant === QAON7_POLICY.route
+                && this.now() - pending.referenceTs > this.dependencies.config.maximumEntryDelayMs) {
+                state.pending = undefined;
+                await this.dependencies.stateStore.save(state);
+                releaseReservation = true;
+                return { status: "held", message: "QAON7_ENTRY_WINDOW_EXPIRED", ordersSent: 0 };
             }
             pending.phase = "submitted";
             pending.updatedAt = this.now();
@@ -1344,6 +1480,13 @@ export class Quality102CausalV1Runner {
                 await this.dependencies.stateStore.save(state);
                 releaseReservation = true;
                 return { status: "held", message: `QUALITY102_CAUSAL_V1_${result.status}_NO_RETRY`, idempotencyKey: pending.idempotencyKey, ordersSent: 1 };
+            }
+            if (!orderFilled(result) && result.executedQuantity > EPSILON
+                && (pending.reduceOnly ? state.position?.variant : pending.variant) === QAON7_POLICY.route) {
+                // A signed read by the original ID distinguishes terminal partial exposure
+                // from a still-open order. The reservation stays until that lifecycle is resolved.
+                const outcome = await this.reconcilePending(state, lock);
+                return { ...outcome, ordersSent: 1 };
             }
             if (!orderFilled(result)) return this.manualReview(state, `Q102 execution unresolved: ${result.status}`, pending.idempotencyKey);
             const outcome = pending.reduceOnly
@@ -1452,7 +1595,7 @@ export class Quality102CausalV1Runner {
         }
         const entrySide = signal.side > 0 ? "LONG" : "SHORT";
         const targetGross = Math.min(signal.requestedGross, QUALITY102_CAUSAL_V1.maximumGross);
-        if (lock && this.dependencies.config.v12DynamicAdapter) {
+        if (signal.variant !== QAON7_POLICY.route && lock && this.dependencies.config.v12DynamicAdapter) {
             const residualPreemption = await releaseIdleResidualLongForFormalEntry({
                 executor: this.dependencies.executor,
                 adapter: this.dependencies.config.v12DynamicAdapter,
@@ -1498,6 +1641,9 @@ export class Quality102CausalV1Runner {
             quality102CausalV1Ready: true,
         });
         const fetReduction = planner.reductions.find((reduction) => reduction.strategy === "FET_RESIDUAL");
+        if (signal.variant === QAON7_POLICY.route && planner.reductions.length) {
+            return { status: "held", message: "QAON7_PREFERRED_EXISTING_POSITION", signal, ordersSent: 0 };
+        }
         if (fetReduction && await this.preemptFetForCoreEntry(`${STRATEGY_ID}|${signal.referenceTs}|${symbol}|${signal.side}|ENTRY`)) {
             const [freshAccount, freshPositions] = await Promise.all([
                 this.dependencies.executor.getAccountSnapshot(),
@@ -1625,6 +1771,7 @@ export class Quality102CausalV1Runner {
             }
         }
         let preloadedHistory: Quality102CausalV1History | undefined;
+        let qaon7Observation: Qaon7HistoryObservation | void = undefined;
         const preloadEligible = beforeLockState.strategyId === STRATEGY_ID
             && beforeLockState.mode === this.dependencies.config.mode
             && (this.dependencies.config.mode !== "LIVE" || beforeLockState.runtimeCommitSha.toLowerCase() === this.dependencies.config.runtimeCommitSha.toLowerCase())
@@ -1644,7 +1791,10 @@ export class Quality102CausalV1Runner {
                 }
                 if (this.dependencies.qaon7Observer) {
                     try {
-                        await this.dependencies.qaon7Observer({ history: preloadedHistory, decisionTs: this.now() });
+                        qaon7Observation = await this.dependencies.qaon7Observer({
+                            history: preloadedHistory,
+                            decisionTs: this.now(),
+                        });
                     } catch (observerError) {
                         this.log.warn("Q102 QAON7 observation write failed; trading logic remains unchanged.", {
                             message: observerError instanceof Error ? observerError.message : String(observerError),
@@ -1672,7 +1822,8 @@ export class Quality102CausalV1Runner {
             if (this.dependencies.config.mode === "LIVE" && state.runtimeCommitSha.toLowerCase() !== this.dependencies.config.runtimeCommitSha.toLowerCase()) {
                 return this.manualReview(state, "Q102 runtime state SHA mismatch.");
             }
-            if (state.position && this.dependencies.config.residentStopRequired && this.dependencies.residentStopGateway) {
+            const incompleteQaon7Entry = state.pending?.variant === QAON7_POLICY.route && !state.pending.reduceOnly;
+            if (state.position && !incompleteQaon7Entry && this.dependencies.config.residentStopRequired && this.dependencies.residentStopGateway) {
                 const stopResult = await this.reconcileStopFill(state);
                 if (stopResult) return stopResult;
             }
@@ -1685,7 +1836,7 @@ export class Quality102CausalV1Runner {
             // driven hard stop, trailing exit or shared-risk reduction.
             let history: Quality102CausalV1History | undefined;
             try {
-                history = preloadedHistory ?? await this.dependencies.marketData.load();
+                if (state.position?.variant !== QAON7_POLICY.route) history = preloadedHistory ?? await this.dependencies.marketData.load();
             } catch (error) {
                 if (!state.position) throw error;
                 this.log.warn("Q102 existing-position H1 history unavailable; entry remains prohibited while quote-based risk exits continue.", {
@@ -1720,7 +1871,7 @@ export class Quality102CausalV1Runner {
                 await this.dependencies.stateStore.save(state);
                 this.log.info("Q102 initial daemon history/account reconciliation passed; new orders remain held until the next tick.", {
                     runtimeCommitSha: this.dependencies.config.runtimeCommitSha,
-                    historyLoaded: true,
+                    historyLoaded: Boolean(history),
                     openPositionsReconciled: true,
                     openOrdersReconciled: true,
                 });
@@ -1744,15 +1895,22 @@ export class Quality102CausalV1Runner {
                 if (!state.position.hardStop || !state.position.bestPrice || state.position.trailActive === undefined) return this.manualReview(state, "Q102 active state lacks recovered exit metadata.");
                 const quote = await this.dependencies.executor.getMarketQuote(state.position.symbol);
                 if (!validQuote(quote, state.position.symbol, this.now(), this.dependencies.config.maxDataAgeMs ?? MAX_DATA_AGE_MS)) return { status: "blocked-local", message: "Q102 active mark quote is stale or invalid.", ordersSent: 0 };
-                await this.updateTrailingState(state, quote);
+                if (state.position.variant !== QAON7_POLICY.route) await this.updateTrailingState(state, quote);
                 // Never synthesize a missing H1 confirmation. Native quote-
                 // based exits and existing venue STOP stay authoritative.
                 const adoptedReason = history
                     ? await this.updateAdoptedPolicyState(state, history, quote)
                     : undefined;
-                const reason = sharedRisk?.flattenExisting
+                let reason: Quality102CausalV1TickResult["exitReason"] = sharedRisk?.flattenExisting
                     ? "shared_risk_flatten"
                     : profitFloorReason || quality102ExitReasonForState(state.position, quote.midPrice, quote.updatedAt) || adoptedReason;
+                if (!reason && state.position.variant === QAON7_POLICY.route) {
+                    try {
+                        reason = await this.qaon7ExitReason(state);
+                    } catch (error) {
+                        return { status: "blocked-local", message: error instanceof Error ? error.message : String(error), ordersSent: 0 };
+                    }
+                }
                 if (!reason) {
                     return {
                         status: "held",
@@ -1772,9 +1930,21 @@ export class Quality102CausalV1Runner {
                 return { status: "blocked-local", message: sharedRisk.reason, ordersSent: 0 };
             }
             if (!history) return { status: "blocked-local", message: "Q102_ENTRY_HISTORY_UNAVAILABLE", ordersSent: 0 };
-            const baseSignal = this.buildSignal(history, this.now(), false, false, live.positions.some(nonZero));
+            const now = this.now();
+            const incumbentSignal = this.buildSignal(history, now, false, false, live.positions.some(nonZero));
+            let baseSignal = incumbentSignal;
+            if (incumbentSignal.reason === "QUALITY102_CAUSAL_V4_NO_SIGNAL"
+                && this.dependencies.config.qaon7EntryEnabled && qaon7Observation?.prediction?.side && this.dependencies.qaon7Lifecycle) {
+                try {
+                    const lifecycle = await this.dependencies.qaon7Lifecycle.load();
+                    baseSignal = selectQaon7Entry(incumbentSignal, qaon7Observation, lifecycle?.filledAt, now);
+                } catch (error) {
+                    return { status: "blocked-local", message: "QAON7_LIFECYCLE_STATE_UNAVAILABLE", signal: incumbentSignal, ordersSent: 0 };
+                }
+            }
             let signal = baseSignal;
-            if (baseSignal.side !== 0 && baseSignal.symbol) {
+            const qaon7 = baseSignal.variant === QAON7_POLICY.route;
+            if (!qaon7 && baseSignal.side !== 0 && baseSignal.symbol) {
                 const governor = this.dependencies.config.portfolioDdGovernorPath
                     ? await readPortfolioDdGovernor(this.dependencies.config.portfolioDdGovernorPath).catch(() => undefined)
                     : undefined;
@@ -1807,7 +1977,7 @@ export class Quality102CausalV1Runner {
                 return { status: "blocked-local", message: "Q102 entry waits for unmanaged open orders to clear; managed protective orders remain untouched.", signal, ordersSent: 0 };
             }
             const quote = await this.dependencies.executor.getMarketQuote(signal.symbol);
-            const planned = await this.planEntry(state, signal, live.account, live.positions, quote, true, true, lock);
+            const planned = await this.planEntry(state, signal, live.account, live.positions, quote, !qaon7, !qaon7, lock);
             // The finally block releases the lease after submission and reservation handling.
             return planned.status === "planned" ? await this.executePending(state, lock) : planned;
         } catch (error) {

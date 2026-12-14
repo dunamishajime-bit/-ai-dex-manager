@@ -31,7 +31,10 @@ import { Quality102CausalV1AsterMarketDataProvider } from "../lib/disdex-quality
 import { Quality102CausalV1Runner } from "../lib/disdex-quality102-causal-v1-runner";
 import { buildQuality102CausalV4Signal } from "../lib/disdex-quality102-causal-v4-signal";
 import { buildQuality102CausalV4DecisionSnapshot } from "../lib/disdex-quality102-causal-v4-observability";
-import { recordQaon7RuntimeObservation, replayQaon7FromQuality102History } from "../lib/disdex-q102-qaon7-runtime-path";
+import { recordQaon7RuntimeObservation, replayQaon7FromQuality102History, type Qaon7HistoryObservation } from "../lib/disdex-q102-qaon7-runtime-path";
+import { QAON7_H1_ASSET, QAON7_H1_ASSET_SHA256, loadQaon7AnchoredHistory, replayAnchoredQaon7 } from "../lib/disdex-q102-qaon7-entry";
+import { QAON7_M5 } from "../lib/disdex-q102-qaon7-observation";
+import { FileQaon7LifecycleStore } from "../lib/disdex-q102-qaon7-state";
 import { SignedPaperDirectTradeExecutor } from "../lib/signed-paper-direct-trade-executor";
 import { V12AsterLiveAdapter } from "../lib/v12-aster-live-adapter";
 import { classifyAsterSymbol } from "../lib/disdex-aster-portfolio-classifier";
@@ -403,6 +406,9 @@ export async function runQuality102CausalV1ReadOnlyPreflight(
             testOrders: 0,
         };
     }
+    if (env.QUALITY102_QAON7_ENTRY_ENABLED === "true") {
+        await loadQaon7AnchoredHistory(resolve(env.DISDEX_RELEASE_ROOT || process.cwd(), QAON7_H1_ASSET), QAON7_H1_ASSET_SHA256);
+    }
     const client = createClient(env, config.runtimeCommitSha);
     if (!client.hasTradingCredentials()) throw new Error("QUALITY102_PREFLIGHT_ASTER_CREDENTIALS_MISSING");
     const executor = new AsterDirectTradeExecutor(client, {
@@ -510,6 +516,9 @@ export async function runQuality102CausalV1ReadOnlyPreflight(
 export function buildQuality102CausalV1Runner(env: NodeJS.ProcessEnv = process.env) {
     const config = resolveQuality102CausalV1LiveConfig(env);
     assertQuality102CausalV1LiveActivation(config);
+    const qaon7EntryEnabled = env.QUALITY102_QAON7_ENTRY_ENABLED === "true";
+    const qaon7Path = resolve(env.DISDEX_RELEASE_ROOT || process.cwd(), QAON7_H1_ASSET);
+    let qaon7Prefix: Awaited<ReturnType<typeof loadQaon7AnchoredHistory>> | undefined;
     const client = createClient(env, config.runtimeCommitSha);
     if (config.mode === "LIVE" && !client.hasTradingCredentials()) throw new Error("QUALITY102_CAUSAL_V1_LIVE_CREDENTIALS_REQUIRED");
     const aster = new AsterDirectTradeExecutor(client, {
@@ -561,24 +570,47 @@ export function buildQuality102CausalV1Runner(env: NodeJS.ProcessEnv = process.e
             await writeFile(temporary, JSON.stringify(snapshot, null, 2) + "\n", { encoding: "utf8", mode: 0o600 });
             await rename(temporary, target);
         },
+        qaon7Lifecycle: new FileQaon7LifecycleStore(resolve(config.stateRoot, "qaon7-lifecycle.json")),
         qaon7Observer: async ({ history, decisionTs }) => {
-            // Feed the adopted QAON7 observer with the same closed ASTER/BTC
-            // H1 history that drives the formal Q102 selector.  This is not a
-            // second signal path: it is the point-in-time QAON7 decision stage
-            // attached to the runner tick, and it remains order-disabled.
-            const observation = replayQaon7FromQuality102History(history, decisionTs);
+            let observation: Qaon7HistoryObservation;
+            try {
+                if (qaon7EntryEnabled) {
+                    qaon7Prefix ??= await loadQaon7AnchoredHistory(qaon7Path, QAON7_H1_ASSET_SHA256);
+                    observation = replayAnchoredQaon7(qaon7Prefix, history, decisionTs);
+                } else {
+                    observation = replayQaon7FromQuality102History(history, decisionTs);
+                }
+            } catch (error) {
+                const message = error instanceof Error ? error.message : "";
+                observation = {
+                    status: "HISTORY_INVALID",
+                    reason: /^QAON7_[A-Z0-9_]+$/.test(message) ? message : "QAON7_ANCHORED_HISTORY_READ_FAILED",
+                    observedTs: decisionTs,
+                    sourceDataCutoffTs: null,
+                    prediction: null,
+                    feature: null,
+                    orderAuthority: false,
+                };
+            }
             await recordQaon7RuntimeObservation({
                 path: config.qaon7RuntimePath,
                 now: decisionTs,
                 prediction: observation.prediction,
                 activePosition: false,
                 unresolvedPendingEntry: false,
+                marketEvidence: {
+                    status: observation.status,
+                    reason: observation.reason,
+                    sourceDataCutoffTs: observation.sourceDataCutoffTs,
+                },
             });
+            return observation;
         },
         config: {
             residentStopRequired: config.mode === "LIVE",
             profitFloorEnabled: config.profitFloorEnabled,
             adoptedExitPoliciesEnabled: config.adoptedExitPoliciesEnabled,
+            qaon7EntryEnabled,
             mode: config.mode,
             enabled: config.enabled,
             liveTradingEnabled: config.liveTradingEnabled,
@@ -666,7 +698,10 @@ async function main(): Promise<void> {
         const waitMs = nextQuality102DaemonWaitMs(result.status, now, boundaryDelayMs, lockRetryMs, result.message);
         const stagedPollMs = built.config.mode === "LIVE"
             ? await stable4StagedBundlePollMs("QUALITY102_CAUSAL_V1", built.config.runtimeCommitSha) : Infinity;
-        await delay.wait(Math.min(waitMs, stagedPollMs));
+        const qaon7PollMs = await built.runner.qaon7ExitMonitoringRequired()
+            ? QAON7_M5 - (now % QAON7_M5) + boundaryDelayMs
+            : Infinity;
+        await delay.wait(Math.min(waitMs, stagedPollMs, qaon7PollMs));
     } while (!stopping);
 }
 

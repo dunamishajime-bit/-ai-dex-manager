@@ -5,6 +5,7 @@ import { AsterApiError, AsterV3Client, isAsterDepositRequirementError, isAsterIp
 import { QUALITY102_HOUR_MS, type Quality102Candle } from "./disdex-quality102-causal-pipeline";
 import type { Quality102CausalV1History } from "./disdex-quality102-causal-v1-signal";
 import type { ConfirmedFiveMinuteBar } from "./disdex-exit-overlay-contract";
+import { QAON7_M5, QAON7_POLICY, type QaonBar, type QaonOpen } from "./disdex-q102-qaon7-observation";
 
 const MINIMUM_HISTORY_HOURS = 181 * 24;
 const DEFAULT_HISTORY_HOURS = 225 * 24;
@@ -337,10 +338,49 @@ export class Quality102CausalV1AsterMarketDataProvider {
         return history;
     }
 
-    /**
-     * Read-only latest completed 5m candle used by the Q102 profit floor.
-     * It deliberately does not expose the current unfinished candle.
-     */
+    /** AVAX confirmed 5m history and the exact H24 opening price, when observable. */
+    async loadQaon7ExitEvidence(
+        firstTs: number,
+        closedBeforeTs: number,
+        deadlineTs: number,
+    ): Promise<{ bars: readonly QaonBar[]; deadlineOpen?: QaonOpen }> {
+        const now = this.now();
+        const needsDeadlineOpen = deadlineTs <= now;
+        const wanted = (closedBeforeTs - firstTs) / QAON7_M5 + Number(needsDeadlineOpen);
+        if (![firstTs, closedBeforeTs, deadlineTs].every(ts => Number.isSafeInteger(ts) && ts > 0 && ts % QAON7_M5 === 0)
+            || closedBeforeTs > now || firstTs > closedBeforeTs || closedBeforeTs > deadlineTs
+            || wanted > 289) throw new Error("QAON7_EXIT_EVIDENCE_WINDOW_INVALID");
+        if (wanted === 0) return { bars: [] };
+        const lastTs = needsDeadlineOpen ? deadlineTs : closedBeforeTs - QAON7_M5;
+        const raw = await this.getKlines(QAON7_POLICY.symbol, "5m", wanted, firstTs, Math.max(firstTs + 1, lastTs));
+        const byTime = new Map<number, AsterKline>();
+        for (const row of raw) {
+            const ts = Number(row[0]);
+            if (ts < firstTs || ts > lastTs) continue;
+            if (!Number.isSafeInteger(ts) || ts % QAON7_M5 !== 0 || byTime.has(ts)) {
+                throw new Error("QAON7_EXIT_EVIDENCE_TIMESTAMP_INVALID");
+            }
+            byTime.set(ts, row);
+        }
+        const bars: QaonBar[] = [];
+        for (let ts = firstTs; ts < closedBeforeTs; ts += QAON7_M5) {
+            const row = byTime.get(ts);
+            if (!row || Number(row[6]) !== ts + QAON7_M5 - 1 || Number(row[6]) >= now) {
+                throw new Error("QAON7_EXIT_CONFIRMED_BAR_UNAVAILABLE");
+            }
+            const candle = toCandle(row, QAON7_POLICY.symbol);
+            if (candle.baseVolume === undefined) throw new Error("QAON7_EXIT_CONFIRMED_BAR_VOLUME_UNAVAILABLE");
+            bars.push({ ts, open: candle.open, high: candle.high, low: candle.low, close: candle.close, volume: candle.baseVolume });
+        }
+        const row = needsDeadlineOpen ? byTime.get(deadlineTs) : undefined;
+        const open = row ? Number(row[1]) : 0;
+        return {
+            bars,
+            ...(Number.isFinite(open) && open > 0 ? { deadlineOpen: { ts: deadlineTs, open } } : {}),
+        };
+    }
+
+    /** Latest completed 5m candle for the existing Q102 profit-floor routes. */
     async loadFiveMinute(symbol: string): Promise<ConfirmedFiveMinuteBar> {
         const now = this.now();
         const interval = 5 * 60_000;
