@@ -23,6 +23,7 @@ from disdex_h48_stop8_preactivation import (
     V4_Q102_QUOTE_WAIT, V4_Q102_QUOTE_WAIT_CI, V4_H48_CERTIFICATE_RETRY, V4_H48_CERTIFICATE_RETRY_CI,
     V4_BUDGET_PRIORITY_RECOVERY, V4_BUDGET_PRIORITY_RECOVERY_CI,
     V4_PEER_REVIEW_RECOVERY, V4_PEER_REVIEW_RECOVERY_CI,
+    V4_API_WAIT_REDUCTION, V4_API_WAIT_REDUCTION_CI,
 )
 
 SCOPE = "HYPE_TREND_LONG"
@@ -152,6 +153,8 @@ def read_companion_v4_proof(token, ci_run, hype_runtime=PERMIT_RUNTIME_SHA, *, r
         source = V4_BUDGET_PRIORITY_RECOVERY
     if renewing and hype_runtime == GUARD_RUNTIME_SHA and run == V4_PEER_REVIEW_RECOVERY_CI:
         source = V4_PEER_REVIEW_RECOVERY
+    if renewing and hype_runtime == GUARD_RUNTIME_SHA and run == V4_API_WAIT_REDUCTION_CI:
+        source = V4_API_WAIT_REDUCTION
     verify_runtime_ci(token, run, source)
     return {"sourceSha": source,
             "files": {path: verified_source_digest(token, source, path) for path in V4_FILES}}

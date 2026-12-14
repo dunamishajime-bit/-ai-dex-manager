@@ -27,8 +27,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  V4_CONTROL_SHA: e1de60f8f06dae028f2ef5f48dbbbf11cc369002
-  V4_RUNTIME_SHA: 4c0da1a0705660d43028fbeb7575b1e9564dae6f
+  V4_CONTROL_SHA: f304651b3a7fe3897cb16b2d85861fccdbc5fb87
+  V4_RUNTIME_SHA: 8d871a78f3c1632678d833653d3d91b9283b8ce2
 
 jobs:
   contract:
@@ -51,7 +51,16 @@ jobs:
           plan = json.loads((root / "plan.json").read_bytes())
           for name, digest in plan["executorsSha256"].items():
               assert hashlib.sha256((pathlib.Path("scripts/ops/deploy") / name).read_bytes()).hexdigest() == digest, name
-          assert hashlib.sha256((root / "bundle-plan.json").read_bytes()).hexdigest() == plan["bundlePlanSha256"]
+          bundle_raw = (root / "bundle-plan.json").read_bytes()
+          child_raw = (root / "v4-api-wait-child-plan.json").read_bytes()
+          assert hashlib.sha256(bundle_raw).hexdigest() == plan["bundlePlanSha256"]
+          assert hashlib.sha256(child_raw).hexdigest() == plan["childPlanSha256"]
+          row, = [r for r in json.loads(bundle_raw)["runners"] if r["runner"] == "V12_V4"]
+          child = json.loads(child_raw)
+          assert row["previousPermitSha256"] == child["previousPermitSha256"]
+          assert row["previousSourceSha"] == child["previousSourceSha"] == plan["previousSourceSha"]
+          assert child["reserveSafetyCapacity"] is False
+          assert row["sourceSha"] == child["sourceSha"] == plan["sourceSha"]
           PY
   companion:
     if: github.event_name == 'pull_request'
@@ -96,7 +105,7 @@ jobs:
         env:
           V4_REPAIR_CANDIDATE: ${{ env.V4_CONTROL_SHA }}
           V4_REPAIR_CI: ${{ inputs.ci_run_id }}
-          V4_REPAIR_RUNTIME_CI: '48213836846'
+          V4_REPAIR_RUNTIME_CI: '49184642107'
           V4_REPAIR_PROOF: ${{ inputs.proof_id }}
           V4_REPAIR_MODE: ${{ inputs.mode }}
           GITHUB_TOKEN: ${{ github.token }}
