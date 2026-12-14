@@ -19,8 +19,8 @@ concurrency:
   group: ${{ github.event_name == 'workflow_dispatch' && 'disdex-unified-production' || format('q102-owner-proof-{0}',github.ref) }}
   cancel-in-progress: false
 env:
-  PATCH: 341586b0251c2b42b481269a358fe03a2fb82d19
-  CANDIDATE_CI: '48643542263'
+  PATCH: 20fe5ee85fe19d15c534d334309e43a9660daf89
+  CANDIDATE_CI: '49356393571'
 jobs:
   contract:
     runs-on: ubuntu-24.04
@@ -45,7 +45,7 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CANDIDATE_CI" | jq -e --arg sha "$PATCH" '.head_sha==$sha and .conclusion=="success" and .path==".github/workflows/disdex-pending-maintenance-ci.yml"'
           python3 -IB -m unittest discover -s scripts/ops/deploy -p 'test_disdex_pending_q102_observer_upgrade.py' -v
           cd owner-patch
-          printf '%s  %s\n' '0a773e61e4e48c056399910a744997b45a1942fa2ae465e24164ffe5d4b7d3bd' lib/disdex-pending-owner-evidence.ts | sha256sum -c -
+          printf '%s  %s\n' '8787010ef96f5cd723214d377eb50fbf33148e99e8637860400de7e2916146e6' lib/disdex-pending-owner-evidence.ts | sha256sum -c -
           npm ci --ignore-scripts --no-audit --no-fund
           npx --no-install tsx --test tests/pending-native-q102-proof.test.ts tests/pending-owner-metadata.test.ts tests/pending-owned-venue.test.ts tests/pending-exposure-readonly-reconcile.test.ts tests/aster-readonly-evidence-fetch.test.ts
           npx --no-install tsc --noEmit --incremental false
