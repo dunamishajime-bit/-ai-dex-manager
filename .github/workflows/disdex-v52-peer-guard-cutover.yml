@@ -11,6 +11,12 @@ on:
         required: true
         type: choice
         options: [preflight, execute]
+      repair:
+        description: Reviewed V52 repair
+        required: true
+        type: choice
+        default: canonical-guard
+        options: [canonical-guard, stable4-capital]
 
 permissions:
   contents: read
@@ -22,33 +28,42 @@ concurrency:
 
 env:
   CONTROL_SHA: 992246d95f9e07af19597666b8a00d5b43b4535b
+  CAPITAL_CONTROL_SHA: d52b20ec8f512cbf4bce9747b644e563f0a29bce
+  CAPITAL_CONTROL_CI: '49284061303'
 
 jobs:
   contract:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        repair: [canonical-guard, stable4-capital]
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ env.CONTROL_SHA }}
+          ref: ${{ matrix.repair == 'stable4-capital' && env.CAPITAL_CONTROL_SHA || env.CONTROL_SHA }}
           persist-credentials: false
-      - name: Test V52 Guard recovery state and rollback
+      - name: Test the V52 recovery plan, state and rollback
+        env:
+          EXPECTED_CONTROL: ${{ matrix.repair == 'stable4-capital' && env.CAPITAL_CONTROL_SHA || env.CONTROL_SHA }}
+          EXPECTED_SCHEMA: ${{ matrix.repair == 'stable4-capital' && 'disdex-v52-stable4-capital-recovery/v1' || 'disdex-v52-peer-margin-guard/v1' }}
+          PLAN_PATH: ${{ matrix.repair == 'stable4-capital' && 'docs/implementation/v52-stable4-capital/plan.json' || 'docs/implementation/v52-peer-guard/plan.json' }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$CONTROL_SHA"
+          test "$(git rev-parse HEAD)" = "$EXPECTED_CONTROL"
           export PYTHONPATH="$PWD/scripts/ops/deploy"
           python3 -B -m unittest discover -s scripts/ops/deploy -p 'test_disdex_v52_guard_prepared_cutover.py' -v
           python3 -B -m unittest discover -s scripts/ops/deploy -p 'test_disdex_q102_guard_cutover.py' -v
           python3 -B -m unittest discover -s scripts/ops/deploy -p 'test_disdex_stable4_pinned_boot_restore.py' -v
           python3 -B -m unittest discover -s scripts/ops/deploy -p 'test_disdex_aster_capacity*.py' -v
           python3 - <<'PY'
-          import hashlib, json, re
+          import hashlib, json, os, re
           from pathlib import Path
           from disdex_q102_guard_cutover import BUNDLE_GOAL, validate_plan
-          raw = Path('docs/implementation/v52-peer-guard/plan.json').read_bytes()
+          raw = Path(os.environ['PLAN_PATH']).read_bytes()
           plan = json.loads(raw)
           validate_plan(plan)
-          assert plan['schema'] == 'disdex-v52-peer-margin-guard/v1'
+          assert plan['schema'] == os.environ['EXPECTED_SCHEMA']
           assert plan['scope'] == 'V52' and plan['ordersEnabled'] is True
           for name, digest in plan['executorsSha256'].items():
               assert re.fullmatch(r'disdex_[a-z0-9_]+\.py', name)
@@ -61,6 +76,7 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch' &&
       github.repository == 'dunamishajime-bit/-ai-dex-manager' &&
+      (inputs.repair == 'canonical-guard' || inputs.repair == 'stable4-capital') &&
       github.ref == 'refs/heads/master' && github.actor == 'dunamishajime-bit'
     environment: disdex-production
     runs-on: ubuntu-24.04
@@ -68,14 +84,15 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ env.CONTROL_SHA }}
+          ref: ${{ inputs.repair == 'stable4-capital' && env.CAPITAL_CONTROL_SHA || env.CONTROL_SHA }}
           persist-credentials: false
-      - name: Run only the reviewed V52 canonical Guard recovery
+      - name: Run the pinned V52 recovery
         env:
           GUARD_TARGET_SCOPE: V52
-          Q102_CONTROL_SHA: ${{ env.CONTROL_SHA }}
-          Q102_CONTROL_CI: '48447286094'
+          Q102_CONTROL_SHA: ${{ inputs.repair == 'stable4-capital' && env.CAPITAL_CONTROL_SHA || env.CONTROL_SHA }}
+          Q102_CONTROL_CI: ${{ inputs.repair == 'stable4-capital' && env.CAPITAL_CONTROL_CI || '48447286094' }}
           Q102_MODE: ${{ inputs.mode }}
+          V52_CAPITAL_RECOVERY: ${{ inputs.repair == 'stable4-capital' && 'true' || 'false' }}
           GITHUB_TOKEN: ${{ github.token }}
           Q102_OWNER_BRIDGE: ${{ secrets.DISDEX_HP_APPROVAL_BRIDGE_SECRET }}
           Q102_VPS_HOST: ${{ secrets.DISDEX_VPS_SSH_HOST }}
