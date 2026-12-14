@@ -20,7 +20,7 @@ MANIFEST = json.loads((
 class IntegratedStable4Dd30GuardTests(unittest.TestCase):
     def test_all_critical_sources_and_master_goal_are_verified(self):
         out = MOD.verify(ROOT)
-        self.assertEqual(out["integratedFilesVerified"], 75)
+        self.assertEqual(out["integratedFilesVerified"], len(MOD.REQUIRED_TOKENS))
         self.assertEqual(out["v4Dd30EntryHold"], "PASS")
         self.assertEqual(out["ownerGoalApprovalCode"], "PRESERVED")
         self.assertFalse(out["productionInstalled"])
@@ -32,6 +32,19 @@ class IntegratedStable4Dd30GuardTests(unittest.TestCase):
         data["sourceSha256"]["lib/v12-v4-runner-engine.ts"] = "0" * 64
         with self.assertRaisesRegex(AssertionError, "INTEGRATED_SOURCE_SHA_MISMATCH"):
             MOD.verify(ROOT, data)
+
+    def test_idle_q102_ownership_and_readonly_audit_must_remain_pinned(self):
+        for rel in ("lib/idle-q102-peer-ownership.ts", "scripts/disdex-idle-q102-peer-readonly-audit.ts"):
+            with self.subTest(path=rel, case="missing"):
+                data = copy.deepcopy(MANIFEST)
+                del data["sourceSha256"][rel]
+                with self.assertRaisesRegex(AssertionError, "INTEGRATED_SOURCE_LIST_INCOMPLETE"):
+                    MOD.verify(ROOT, data)
+            with self.subTest(path=rel, case="changed"):
+                data = copy.deepcopy(MANIFEST)
+                data["sourceSha256"][rel] = "0" * 64
+                with self.assertRaisesRegex(AssertionError, "INTEGRATED_SOURCE_SHA_MISMATCH:" + rel):
+                    MOD.verify(ROOT, data)
 
     def test_wrong_dd21_or_dd30_hard_limit_claim_rejected(self):
         for patch in (
