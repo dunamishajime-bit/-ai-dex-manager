@@ -1,0 +1,10 @@
+{
+  "entryPausedSymbol": "TIAUSDT",
+  "killSwitchSha256": "928a1c83b08c6445211639631ed69ccf7ea935741cb21786c41fc63e294322cf",
+  "ordersEnabled": true,
+  "predecessorChildPlanSha256": "77bbf76ea5ac9f7a0117d2fa7da9ae0c0c731853d2794bc21ecf0711d61f7020",
+  "previousSourceSha": "ff2922f0fbd7857d861817bf24796e3a594e18cc",
+  "schema": "disdex-idle-r26-tia-entry-pause-child/v1",
+  "scope": "IDLE_PRIORITY_SHORT",
+  "sourceSha": "a58edef649378a7cdce12dfdc114b4a39acfe5c9"
+}
