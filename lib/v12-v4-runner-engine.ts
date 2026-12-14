@@ -258,11 +258,16 @@ export class V4RunnerEngine{
   try{
    const before=await readStrictFlatRegistry(d.pendingRegistryPath,started);
    if(!before)return false;
-   const [positions,orders,balances]=await Promise.all([
-    d.client.getPositions(),d.client.getOpenOrders(),d.client.getBalances(),
+   // The all-symbol orders GET has the largest weight. Let it dispatch before
+   // reserving the two lighter reads so the flat proof does not fill its own
+   // queue. Nonempty orders or an incomplete proof still go through the lease.
+   const orders=await d.client.getOpenOrders();
+   if(!Array.isArray(orders)||orders.length!==0)return false;
+   const [positions,balances]=await Promise.all([
+    d.client.getPositions(),d.client.getBalances(),
    ]);
    const usdt=balances.filter(row=>row.asset==="USDT");
-   if(orders.length||positions.some(row=>typeof row.positionAmt!=="string"||!row.positionAmt.trim()||
+   if(positions.some(row=>typeof row.positionAmt!=="string"||!row.positionAmt.trim()||
       !Number.isFinite(Number(row.positionAmt))||Number(row.positionAmt)!==0)||
       usdt.length!==1||Number(usdt[0].balance)!==document.state.equityUsd||
       !Number.isFinite(Number(usdt[0].availableBalance)))return false;

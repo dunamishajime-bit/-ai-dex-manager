@@ -6,6 +6,7 @@ import {join} from "node:path";
 import {FileAccountOrderLock} from "../lib/disdex-account-order-lock";
 import {V4ExecutionStore} from "../lib/v12-v4-execution-store";
 import {V4RunnerEngine} from "../lib/v12-v4-runner-engine";
+import {asterQueueHorizonMs,planAsterRateSlot,type AsterRatePriority} from "../lib/disdex-aster-rate-budget-policy";
 
 const sha="a".repeat(40);
 const H2=7200000;
@@ -171,5 +172,64 @@ test("a fresh signed wallet change retains the locked equity and drawdown update
   assert.equal(f.acquires(),2);
   assert.equal(f.store.read().state.equityUsd,650);
   assert.ok(f.store.read().state.maxDrawdown>0.30);
+ }finally{f.cleanup();}
+});
+
+test("flat V4 proof avoids competing with its own account GETs at the unchanged budget limits",async()=>{
+ const now=Math.floor(Date.now()/H2)*H2+10000;
+ const f=fixture(now,async()=>emptyDecision(f.clock()));
+ try{
+  await f.engine.tick();
+  f.setClock(now+1000);
+  f.pending();
+  const start=f.clock(),version=f.store.readVersioned().version;
+  let cursor=start+1600;
+  const calls:{name:string;waitMs:number}[]=[];
+  const read=async<T>(name:string,weight:number,priority:AsterRatePriority,value:T)=>{
+   const at=f.clock();
+   const cost=50*weight;
+   const slot=planAsterRateSlot(at,cursor,cost,asterQueueHorizonMs(5000,cost,priority,false));
+   cursor=slot.nextAllowedAt;
+   calls.push({name,waitMs:slot.waitMs});
+   // All parallel siblings reserve at the same time. The signed response arrives
+   // only once that reservation can dispatch and the mock venue responds.
+   await Promise.resolve();
+   f.setClock(Math.max(f.clock(),slot.permitAt+100));
+   return value;
+  };
+  f.client.getOpenOrders=()=>read("orders",40,"RECONCILIATION",[]);
+  f.client.getPositions=()=>read("positions",5,"RECONCILIATION",[]);
+  f.client.getBalances=()=>read("balance",5,"RISK_READ",[{asset:"USDT",balance:"1000",availableBalance:"1000"}]);
+  const result=await f.engine.tick();
+  assert.equal(result.reason,"NO_NATIVE_ENTRY_CANDIDATES");
+  assert.equal(result.orderEnabled,false);
+  assert.equal(f.acquires(),1,"a successful flat proof does not take the account lease");
+  assert.deepEqual(calls,[{name:"orders",waitMs:1600},{name:"positions",waitMs:1900},{name:"balance",waitMs:2150}]);
+  assert.equal(cursor,start+4100,"the same 50 units were charged at 50 ms each");
+  assert.deepEqual(f.store.readVersioned().version,version);
+ }finally{f.cleanup();}
+});
+
+test("a denied open-order read skips speculative siblings and still uses locked reconciliation",async()=>{
+ const now=Math.floor(Date.now()/H2)*H2+10000;
+ const f=fixture(now,async()=>emptyDecision(f.clock()));
+ try{
+  await f.engine.tick();
+  f.setClock(now+1000);
+  f.pending();
+  const calls:{name:string;acquires:number}[]=[];
+  const record=(name:string)=>calls.push({name,acquires:f.acquires()});
+  f.client.getOpenOrders=async()=>{
+   record("orders");
+   if(f.acquires()===1)throw Error("ASTER_GLOBAL_RATE_BUDGET_SATURATED:4103");
+   return [];
+  };
+  f.client.getPositions=async()=>{record("positions");return [];};
+  f.client.getBalances=async()=>{record("balance");return [{asset:"USDT",balance:"1000",availableBalance:"1000"}];};
+  const result=await f.engine.tick();
+  assert.equal(result.reason,"NO_NATIVE_ENTRY_CANDIDATES");
+  assert.equal(result.orderEnabled,false);
+  assert.deepEqual(calls.filter(call=>call.acquires===1),[{name:"orders",acquires:1}]);
+  assert.deepEqual(calls.filter(call=>call.acquires===2).map(call=>call.name).sort(),["balance","orders","positions"]);
  }finally{f.cleanup();}
 });
