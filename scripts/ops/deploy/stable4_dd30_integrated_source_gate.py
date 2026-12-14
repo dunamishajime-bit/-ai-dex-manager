@@ -56,6 +56,8 @@ REQUIRED_TOKENS = {
     "lib/idle-r26-operational-certificate.ts": ["disdex-idle-r26-operational-entry-certificate/v3","NOT_CERTIFIED"],
     "lib/idle-r26-entry-certificate.ts": ["OPERATIONAL_V3"],
     "lib/idle-priority-short-runner.ts": ["OPERATIONAL_V3"],
+    "lib/idle-q102-peer-ownership.ts": ["proveIdleQ102Peer", "readIdleQ102Peer", "reduceOnly", "stopClientOrderId"],
+    "scripts/disdex-idle-q102-peer-readonly-audit.ts": ["idlePeerReadonlyFetch", "IDLE_Q102_PEER_STOP_UNVERIFIED"],
     "config/idlePriorityShortRuntime.ts": ["OPERATIONAL_V3"],
     "lib/stable4-cumulative-dd-ledger.ts": ["Stable4CumulativeDdLedger","rotateRelease"],
     "lib/disdex-runner-cumulative-dd.ts": ["evaluateRunnerDdEntry","maximumDd"],
