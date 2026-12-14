@@ -727,12 +727,13 @@ CAPACITY_V52_MANIFEST_SHA256 = "52e09eb9cae395bc93ade3ecae24ddd6c5b55fdcd5c25fd1
 P91_GUARD_RUNTIME = "090092c3db4f68b816b73f80384e89b0ef330752"
 GUARD_PEER_SOURCE_SHA = "b787a0a1e372cf3d1820bdd3d17d6c9c2caf51ba"
 IDLE_VOLUME_SOURCE_SHA = "8496943e5a50c091c98b01f41e61b2517ecb8fd0"
-IDLE_TIA_PAUSE_SOURCE_SHA = "ff2922f0fbd7857d861817bf24796e3a594e18cc"
+IDLE_TIA_PAUSE_SOURCE_SHA = "4fa769754519646b147582cd3b9e35b30f4d6dfe"
+IDLE_TIA_PAUSE_PREVIOUS_SHA = "ff2922f0fbd7857d861817bf24796e3a594e18cc"
 GUARD_PEER_V52_MANIFEST_SHA256 = "c45ea5a870e0cefdf925f4c549d72ba96520bc500e079e5963e2638da649eb55"
 BUNDLE_IDLE_ISSUER = "scripts/disdex-idle-r26-operational-issue.ts"
 BUNDLE_IDLE_ISSUER_SHA256 = "6367e45f660425d6b0466221edc3012b38664297848505a866b2d9bf41c87261"
 BUNDLE_IDLE_CONTROL_ISSUER = "disdex_idle_r26_operational_control_issuer.mjs"
-BUNDLE_IDLE_CONTROL_ISSUER_SHA256 = "0f33d3c1b854d08b89f784f40449f67afde5d24e7b4ba93d7d2b9b601eade250"
+BUNDLE_IDLE_CONTROL_ISSUER_SHA256 = "3e4ff32fd5913e2801a4cb9c267eb0c957761b065d58c4a722e1cd81e0b1ec03"
 
 
 def _bundle_file_metadata(path: Path, *, allow_bundle_gid_normalization: bool) -> os.stat_result:
@@ -1642,7 +1643,7 @@ def _read_idle_flat_lineage(source_sha: str, *, residual: bool = False) -> tuple
     before, before_raw = read_json(path)
     from_sha = before.get("runtimeSha")
     if source_sha == IDLE_TIA_PAUSE_SOURCE_SHA:
-        require(from_sha in (IDLE_VOLUME_SOURCE_SHA, source_sha), "IDLE_TIA_PAUSE_PREDECESSOR_INVALID")
+        require(from_sha in (IDLE_TIA_PAUSE_PREVIOUS_SHA, source_sha), "IDLE_TIA_PAUSE_PREDECESSOR_INVALID")
         _validate_idle_flat_lineage(before, from_sha, residual=residual)
         return before, before_raw
     if source_sha in (GUARD_PEER_SOURCE_SHA, IDLE_VOLUME_SOURCE_SHA):

@@ -33,7 +33,8 @@ FET_MIGRATOR_SHA = "89b22c0e50cbd78488eebed11881432ac692656e37891165c6b57f05673a
 IDLE_SCOPE = "IDLE_PRIORITY_SHORT"
 ISOLATED_NAMESPACES = {PENGU_SCOPE: "pengu", FET_SCOPE: "fet", IDLE_SCOPE: "idle"}
 IDLE_TIA_PAUSE_SCHEMA = "disdex-idle-r26-tia-entry-pause/v1"
-IDLE_TIA_PAUSE_V4 = "c46ce929d783651357a63d60422bde49a42926a9"
+IDLE_TIA_PAUSE_V4 = "8d871a78f3c1632678d833653d3d91b9283b8ce2"
+IDLE_Q102_PROVEN_REVIEW = "IDLE_STATE_POSITION_MISMATCH:RENDERUSDT"
 IDLE_TIA_PAUSE_DETAILS = Path("/var/lib/disdex/idle-priority/decision-details.json")
 IDLE_TIA_PAUSE_ENTRY_SYMBOLS = frozenset({"TAOUSDT", "DOTUSDT", "JUPUSDT", "RENDERUSDT"})
 
@@ -76,7 +77,7 @@ def validate_plan(plan):
     tia_pause = plan.get("schema") == IDLE_TIA_PAUSE_SCHEMA
     gate.require(not tia_pause or scope == IDLE_SCOPE, "IDLE_TIA_PAUSE_SCOPE_INVALID")
     schema, source, previous = (
-        (IDLE_TIA_PAUSE_SCHEMA, gate.IDLE_TIA_PAUSE_SOURCE_SHA, gate.IDLE_VOLUME_SOURCE_SHA)
+        (IDLE_TIA_PAUSE_SCHEMA, gate.IDLE_TIA_PAUSE_SOURCE_SHA, gate.IDLE_TIA_PAUSE_PREVIOUS_SHA)
         if tia_pause else variants[scope]
     )
     expected = {
@@ -87,6 +88,7 @@ def validate_plan(plan):
     required = {"bootSha256", "pinsSha256", "currentPlanSha256", "childPlanSha256", "executorsSha256"}
     if tia_pause:
         expected.update({"v4SourceSha": IDLE_TIA_PAUSE_V4, "entryPausedSymbol": "TIAUSDT"})
+        required.add("idleVolumeStateSha256")
     elif scope == IDLE_SCOPE:
         required.add("idleVolumeStateSha256")
         prepared = plan.get("preparedIdle")
@@ -239,11 +241,12 @@ def idle_volume_review_recovery(plan):
     state = json.loads(raw)
     gate.require(metadata["uid"] == metadata["gid"] == 1000 and metadata["mode"] == 0o600
                  and metadata["sha256"] == plan["idleVolumeStateSha256"]
-                 and state["manualReview"] == "IDLE_RUNNER_FAIL_CLOSED:IDLE_VOLUME_MEDIAN_INVALID"
+                 and state["manualReview"] == (IDLE_Q102_PROVEN_REVIEW if plan["schema"] == IDLE_TIA_PAUSE_SCHEMA
+                                                  else "IDLE_RUNNER_FAIL_CLOSED:IDLE_VOLUME_MEDIAN_INVALID")
                  and not state.get("pendingOrder") and not state.get("manualReviewReason") and not state.get("executionReview")
                  and not state.get("bootstrapRequired"), "IDLE_VOLUME_REVIEW_PROOF_CHANGED")
     successor = {**state, "manualReview": None}
-    gate._validate_idle_flat_lineage(successor, PREVIOUS)
+    gate._validate_idle_flat_lineage(successor, plan["previousSourceSha"])
     return metadata, raw, gate.canonical(successor)
 
 
@@ -271,12 +274,7 @@ def immutable_stage_for_q102(plan, plan_hash):
         verify_flat_fet(source)
     elif scope == IDLE_SCOPE:
         verify_scope_namespace(scope, source, candidate)
-        if plan.get("schema") == IDLE_TIA_PAUSE_SCHEMA:
-            state, _ = gate._read_idle_flat_lineage(source)
-            gate.require(state is not None and state["runtimeSha"] == plan["previousSourceSha"],
-                         "IDLE_TIA_PAUSE_PREDECESSOR_INVALID")
-        else:
-            idle_volume_review_recovery(plan)
+        idle_volume_review_recovery(plan)
         gate._read_idle_flat_lineage(source, residual=True)
         gate.require(all(not path.exists() and not path.is_symlink() for path in idle_certificate_paths(source)),
                      "IDLE_GUARD_NEW_AUTHORITY_ALREADY_PRESENT")
@@ -416,19 +414,18 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
                                                     backup_path=transaction / "fet-before.json")
         elif is_idle:
             verify_scope_namespace(scope, source, config, create=True)
-            if not tia_pause:
-                with account_lease(V4, run) as review_lease:
-                    try:
-                        venue = safe()
-                        metadata, raw, cleared = idle_volume_review_recovery(plan)
-                        path = gate.IDLE_LIVE_STATE_PATH
-                        gate.require(read_known_file(path, 1000) == (metadata, raw)
-                                     and venue["orders"] == venue["positions"] == 0,
-                                     "IDLE_VOLUME_REVIEW_CHANGED_BEFORE_WRITE")
-                        review_lease.assert_held()
-                        restore_one(path, cleared, metadata)
-                    finally:
-                        review_lease.release()
+            with account_lease(companion, run) as review_lease:
+                try:
+                    venue = safe()
+                    metadata, raw, cleared = idle_volume_review_recovery(plan)
+                    path = gate.IDLE_LIVE_STATE_PATH
+                    gate.require(read_known_file(path, 1000) == (metadata, raw)
+                                 and venue["orders"] == venue["positions"] == 0,
+                                 "IDLE_REVIEW_CHANGED_BEFORE_WRITE")
+                    review_lease.assert_held()
+                    restore_one(path, cleared, metadata)
+                finally:
+                    review_lease.release()
             for residual, name in ((False, "idle-before.json"), (True, "idle-residual-before.json")):
                 gate._migrate_idle_execution_lineage(source_sha=source, venue=venue, residual=residual,
                                                      backup_path=transaction / name)

@@ -40,5 +40,23 @@ class IdleTiaEntryPauseCutoverTests(unittest.TestCase):
                 self.assertIs(cutover.idle_tia_pause_decision_ready(source, 2000, 1000), expected)
 
 
+
+    def test_review_clear_requires_exact_flat_idle_state(self):
+        plan_path = Path(__file__).resolve().parents[3] / "docs/implementation/idle-tia-entry-pause/plan.json"
+        plan = json.loads(plan_path.read_bytes())
+        local = {"schema": "disdex-idle-priority-state/v2", "runtimeSha": plan["previousSourceSha"],
+                 "positions": [], "pending": None, "manualReview": cutover.IDLE_Q102_PROVEN_REVIEW,
+                 "lastAcceptedBySymbol": {"RENDERUSDT": 30}, "failures": [], "updatedAt": 50}
+        meta = {"uid": 1000, "gid": 1000, "mode": 0o600, "sha256": plan["idleVolumeStateSha256"]}
+        with patch.object(cutover, "read_known_file", return_value=(meta, json.dumps(local).encode())):
+            _, _, recovered = cutover.idle_volume_review_recovery(plan)
+        self.assertEqual(json.loads(recovered), {**local, "manualReview": None})
+        for bad in ({"manualReview": "OTHER_REVIEW"}, {"positions": [{"symbol": "RENDERUSDT"}]},
+                    {"pending": {"symbol": "RENDERUSDT"}}, {"runtimeSha": "0" * 40}):
+            with self.subTest(bad=bad), self.assertRaises(ValueError), patch.object(
+                cutover, "read_known_file", return_value=(meta, json.dumps({**local, **bad}).encode()),
+            ):
+                cutover.idle_volume_review_recovery(plan)
+
 if __name__ == "__main__":
     unittest.main()

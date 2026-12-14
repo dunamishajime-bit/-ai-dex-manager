@@ -12,7 +12,8 @@ const GUARD_MANIFEST_SHA256="c45ea5a870e0cefdf925f4c549d72ba96520bc500e079e5963e
 const MANIFESTS=new Map([[RUNTIME_SHA,MANIFEST_SHA256],[ASTER_CAPACITY_RUNTIME_SHA,ASTER_CAPACITY_MANIFEST_SHA256],
  [GUARD_RUNTIME_SHA,GUARD_MANIFEST_SHA256],
  ["8496943e5a50c091c98b01f41e61b2517ecb8fd0","95b942bca6086b589fce2132cdb1017488eb64632b3bbd328e0d7567a91490d9"],
- ["ff2922f0fbd7857d861817bf24796e3a594e18cc","5d50c52ca2cf1490990dbf642fb2a1c964209599ada28153adb732f4c6e0825c"]]);
+ ["ff2922f0fbd7857d861817bf24796e3a594e18cc","5d50c52ca2cf1490990dbf642fb2a1c964209599ada28153adb732f4c6e0825c"],
+ ["4fa769754519646b147582cd3b9e35b30f4d6dfe","00e8804e689371465bc02b134683dc332e877c9908b69d267bed60f9a2ca2170"]]);
 const READINESS_SHA256="27b7f882cfeed40fa5b5c23a2987099a7641b7b470d63fcd70fa0110b9ce09cc";
 const SUPPLEMENT=Object.freeze({
   "config/idlePriorityShortPolicy.ts": "6e08ee22503bc44da771cad89320f9d53ac75682881a5efd6eeaf6286e7d7aa8",
@@ -32,8 +33,10 @@ const digest=(raw)=>createHash("sha256").update(raw).digest("hex");
 export async function verifyIdleSourceManifest(manifestBytes, readSource, runtimeSha=RUNTIME_SHA){
  if(digest(manifestBytes)!==MANIFESTS.get(runtimeSha))throw Error("ROOT_ISSUER_SOURCE_MANIFEST_UNTRUSTED");
  const manifest=JSON.parse(manifestBytes.toString("utf8")).sourceSha256;
+ const additional=runtimeSha==="4fa769754519646b147582cd3b9e35b30f4d6dfe"
+  ?["lib/idle-q102-peer-ownership.ts","scripts/disdex-idle-q102-peer-readonly-audit.ts"]: [];
  const digests={};
- for(const path of REQUIRED){
+ for(const path of [...REQUIRED,...additional]){
   const expected=manifest[path]??SUPPLEMENT[path];
   const raw=await readSource(path);
   const installedDigest=digest(raw);
