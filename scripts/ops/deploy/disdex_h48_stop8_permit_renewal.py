@@ -13,7 +13,7 @@ from disdex_aster_capacity_config_packet import sync_directory
 from disdex_aster_capacity_recovery_files import read_known_file, restore_one
 from disdex_h48_stop8_preactivation import (
     V4_BUDGET_PRIORITY_RECOVERY, V4_H48_CERTIFICATE_RETRY, V4_PEER_REVIEW_RECOVERY,
-    V4_Q102_HELD_FRESHNESS, V4_Q102_QUOTE_WAIT,
+    V4_Q102_HELD_FRESHNESS, V4_Q102_QUOTE_WAIT, V4_API_WAIT_REDUCTION,
 )
 from disdex_h48_stop8_permit_commit import (
     AUTHORITY, CAPACITY_HYPE, CAPACITY_V4, GUARD_HYPE, GUARD_V4, STATE, V4_DD_REJECTION_REPAIR, ZERO_MUTATIONS,
@@ -35,7 +35,7 @@ class RenewalUnsettled(RuntimeError):
 def renewal_lease(run, *, companion_v4=CAPACITY_V4):
     gate.require(companion_v4 in (CAPACITY_V4, GUARD_V4, V4_DD_REJECTION_REPAIR,
                                    V4_Q102_HELD_FRESHNESS, V4_Q102_QUOTE_WAIT, V4_H48_CERTIFICATE_RETRY,
-                                   V4_BUDGET_PRIORITY_RECOVERY, V4_PEER_REVIEW_RECOVERY),
+                                   V4_BUDGET_PRIORITY_RECOVERY, V4_PEER_REVIEW_RECOVERY, V4_API_WAIT_REDUCTION),
                  "H48_RENEWAL_V4_LEASE_IDENTITY_INVALID")
     with account_lease(companion_v4, run) as lease:
         try:
