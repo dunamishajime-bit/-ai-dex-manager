@@ -10,7 +10,7 @@ const id = "q102-stop-" + "b".repeat(22);
 const exchangeOrderId = "9007199254740993";
 
 function fixture() {
-    const plan = { symbol, clientOrderId: id, side: "BUY", quantity: 41.6, stopPrice: 2.1, reduceOnly: true };
+    const plan = { symbol, clientOrderId: id, side: "BUY" as "BUY" | "SELL", quantity: 41.6, stopPrice: 2.1, reduceOnly: true };
     return {
         sha, now, signedReadStartedAt: now - 1_000, workerPid: 33, serviceStartedAt: now - 86_400_000,
         tick: {
