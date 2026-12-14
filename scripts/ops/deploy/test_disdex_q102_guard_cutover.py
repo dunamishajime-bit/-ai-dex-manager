@@ -28,7 +28,7 @@ class Q102GuardCutoverTest(unittest.TestCase):
         def proof(state, change_digest=False):
             raw = gate.canonical(state)
             meta = {"uid": 1000, "gid": 1000, "mode": 384, "sha256": gate.sha256(raw)}
-            plan = {"idleVolumeStateSha256": "f" * 64 if change_digest else meta["sha256"]}
+            plan = {"schema": "disdex-idle-peer-margin-guard/v1", "previousSourceSha": OLD, "idleVolumeStateSha256": "f" * 64 if change_digest else meta["sha256"]}
             with patch.object(cutover, "read_known_file", return_value=(meta, raw)):
                 return cutover.idle_volume_review_recovery(plan)
         _, _, corrected = proof(evidence)
