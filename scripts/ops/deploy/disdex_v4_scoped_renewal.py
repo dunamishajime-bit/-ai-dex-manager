@@ -11,24 +11,24 @@ import sys
 import time
 
 from disdex_aster_capacity_config_packet import immutable_bytes, sync_directory
-from disdex_aster_capacity_native_transition import V4_Q102_HELD_FRESHNESS, V4_Q102_QUOTE_WAIT, v4_public_paths
+from disdex_aster_capacity_native_transition import V4_API_WAIT_REDUCTION, V4_PEER_REVIEW_RECOVERY, v4_public_paths
 from disdex_aster_capacity_recovery_files import read_known_file, restore_one
 from disdex_h48_stop8_permit_renewal import PENDING, RenewalUnsettled, renewal_lease
 from disdex_owner_approval import acquire_deployment_lock
 from disdex_v4_budget_repair_live import (
     BOOT_PATH, BUNDLE_GOAL, COUNTERS, HOLD, SCOPE, STATE, V4Transition, active, admission,
     authorize, boot, emit, gate, interrupted, quiescent, read_token, stable_identity,
-    verify_running_gross_env, verify_runtime_permit as verify_transition_permit,
+    verify_live_budget_broker, verify_running_gross_env, verify_runtime_permit as verify_transition_permit,
 )
 
 
 TRANSITION = V4Transition(
-    predecessor=V4_Q102_HELD_FRESHNESS,
-    source=V4_Q102_QUOTE_WAIT,
-    bundle="7caef0755fbfed76503f83b3283a0bd378dc832b4b6e2af383d6e67e866bc714",
-    child_plan="af78d18b069f140c9adbea1204cd4b15a067937986110f1e3c24831eb32c6406",
-    issuance="cd916a27c58763ff2bd5600b8413be0a99fe5154ffa5a0f20f89b790544408d7",
-    issuance_control="fd6b2322e953b632dfeda192c8247adb9deb60df",
+    predecessor=V4_PEER_REVIEW_RECOVERY,
+    source=V4_API_WAIT_REDUCTION,
+    bundle="cb52db9eae56548f86249d4882e36ab9c999f12a3db7fb8fec748fffbed61630",
+    child_plan="f37994297436ac80685bfd8e63fce0874a7b9a8d214585a27e3aaa3409131fb8",
+    issuance="ffade639b437aea6d3281bb215bd69fb454d199eb5ea83f655fff19bd2304663",
+    issuance_control="4bda0946fb57d0e50dd8e4619d442c8ce388963e",
 )
 SOURCE = TRANSITION.source
 BUNDLE = TRANSITION.bundle
@@ -168,6 +168,7 @@ def snapshot():
     admission.capacity.verify_reservation_off()
     gate._validate_live_dd_observer(SOURCE, "V4")
     verify_running_gross_env(UNIT, SCOPE)
+    verify_live_budget_broker(TRANSITION)
     gate._validate_v4_live_evidence(RELEASE, SOURCE)
     verify_runtime_permit()
     verify_isolated_marker()
