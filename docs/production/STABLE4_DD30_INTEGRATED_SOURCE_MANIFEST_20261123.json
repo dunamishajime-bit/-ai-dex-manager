@@ -24,7 +24,7 @@
   "sharedCryptoDailyLossPct": 7.5,
   "sourceIntegrationOnlyNoVpsWrite": true,
   "sourceSha256": {
-    ".github/workflows/disdex-owner-goal-candidate-ci.yml": "6b358b1b42c3293fc65bb5f9b5e73bc0747e42d71716ad385edc02090cc73d4b",
+    ".github/workflows/disdex-owner-goal-candidate-ci.yml": "02322662a7b40cee5c43139fc033ca1979c0fd4cecd00359906f5c79d69248e5",
     "app/api/system/deploy-approval/route.ts": "0ee036a323098a557249201789e7c9b45208978b4a54b0f835a03d6e2ee99191",
     "config/hypeTrendLongPolicy.ts": "9c848a911dabcb8b5827eeb1072a3943034aa76671beaefca2e3854c3923cdad",
     "config/integratedProductionRiskPolicy.ts": "c06e19c5d73ec18f26dc9dd16b8ee5dcc4541cc612f89f7bcfb44d156a1113ca",
