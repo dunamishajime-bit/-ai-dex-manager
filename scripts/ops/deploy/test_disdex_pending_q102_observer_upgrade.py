@@ -26,7 +26,7 @@ class Contract(unittest.TestCase):
     with self.assertRaises(RuntimeError):m.receipt(dict(r,**{k:v}))
   a=dict(r,status='PENDING_READONLY_RECONCILE_APPLIED',afterHash='b'*64,currentUpdatedAt=23);m.receipt(a,True)
  def test_proven_installed_profile_and_no_order_changes(self):
-  self.assertEqual(m.dig(m.profile(m.OLD)),'7957289bb162f5e3e81e81bbab6255666434b87922a16cbba7a8e9d5eb10adcf')
+  self.assertEqual(m.dig(m.profile(m.OLD)),'eb4dee185701366231401109a93d15bbe340db9b928a4a9d5824dee8b5b48797')
   self.assertEqual(m.profile(m.OLD).replace(m.OLD.encode(),m.NEW.encode()),m.profile(m.NEW))
   s=p.read_text();self.assertNotIn('systemctl restart',s);self.assertNotIn('systemctl start',s)
   self.assertNotIn('grant_path=',s);self.assertIn('credentials=credentials,verify_owned=True',s);self.assertIn('NO_VERIFIED_NATIVE_TIMER_RECEIPT',s)

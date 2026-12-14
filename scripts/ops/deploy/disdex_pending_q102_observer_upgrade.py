@@ -3,10 +3,10 @@
 import contextlib, hashlib, json, os, re, stat, subprocess, sys, tempfile, time
 from pathlib import Path
 BASE='e6afd90883544bbe9d3a6bf9e13614fa9737c65a'
-OLD='e59624fd412d31264d2c523e76415aa7c0976da0'
-NEW='341586b0251c2b42b481269a358fe03a2fb82d19'
-OLDHASH='99805c781034cfd560cc43895751700eef48e53ac91fd5fa7b67a6d40fbac371'
-NEWHASH='0a773e61e4e48c056399910a744997b45a1942fa2ae465e24164ffe5d4b7d3bd'
+OLD='341586b0251c2b42b481269a358fe03a2fb82d19'
+NEW='20fe5ee85fe19d15c534d334309e43a9660daf89'
+OLDHASH='0a773e61e4e48c056399910a744997b45a1942fa2ae465e24164ffe5d4b7d3bd'
+NEWHASH='8787010ef96f5cd723214d377eb50fbf33148e8637860400de7e2916146e6'
 ROOT=Path('/var/lib/disdex/unified-deploy')
 REL=Path('/home/deploy/disdex-trading/releases')/BASE
 UNIT='disdex-pending-exposure-reconcile.service'
@@ -147,7 +147,7 @@ def deploy(mode,stage):
   fcntl.flock(fd,fcntl.LOCK_UN);locked=False
  def prev():
   for k,v in STATIC.items():check(k,v)
-  check(DROP,'7957289bb162f5e3e81e81bbab6255666434b87922a16cbba7a8e9d5eb10adcf',0o644)
+  check(DROP,'eb4dee185701366231401109a93d15bbe340db9b928a4a9d5824dee8b5b48797',0o644)
   must(DROP.read_bytes()==profile(OLD),'OLD_PROFILE_TEXT_CHANGED');bind_profile(OLD,OLDHASH);active(OLD)
  lock()
  try:
