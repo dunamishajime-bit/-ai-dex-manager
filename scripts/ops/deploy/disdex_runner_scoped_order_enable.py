@@ -728,6 +728,8 @@ P91_GUARD_RUNTIME = "090092c3db4f68b816b73f80384e89b0ef330752"
 GUARD_PEER_SOURCE_SHA = "b787a0a1e372cf3d1820bdd3d17d6c9c2caf51ba"
 IDLE_VOLUME_SOURCE_SHA = "8496943e5a50c091c98b01f41e61b2517ecb8fd0"
 GUARD_PEER_V52_MANIFEST_SHA256 = "c45ea5a870e0cefdf925f4c549d72ba96520bc500e079e5963e2638da649eb55"
+V52_CAPITAL_SOURCE_SHA = "64a5369cbfe56f1210702fac13254e6a200f7104"
+V52_CAPITAL_MANIFEST_SHA256 = "a0899010f6bfdb7a9cfcf2e8208319d40b58b28e3ce7d22fed3beafd0910c233"
 BUNDLE_IDLE_ISSUER = "scripts/disdex-idle-r26-operational-issue.ts"
 BUNDLE_IDLE_ISSUER_SHA256 = "6367e45f660425d6b0466221edc3012b38664297848505a866b2d9bf41c87261"
 BUNDLE_IDLE_CONTROL_ISSUER = "disdex_idle_r26_operational_control_issuer.mjs"
@@ -747,7 +749,8 @@ def _verified_v52_bridge_sha256(release: Path, *, allow_bundle_gid_normalization
     """Bind the V52 Python launcher to the validated Node pre-order contract."""
     pinned_manifest = {BUNDLE_SOURCE_SHA: BUNDLE_V52_MANIFEST_SHA256,
                        CAPACITY_V52_SOURCE_SHA: CAPACITY_V52_MANIFEST_SHA256,
-                       GUARD_PEER_SOURCE_SHA: GUARD_PEER_V52_MANIFEST_SHA256}.get(release.name)
+                       GUARD_PEER_SOURCE_SHA: GUARD_PEER_V52_MANIFEST_SHA256,
+                       V52_CAPITAL_SOURCE_SHA: V52_CAPITAL_MANIFEST_SHA256}.get(release.name)
     require(not allow_bundle_gid_normalization or pinned_manifest is not None, "V52_BUNDLE_SOURCE_INVALID")
     manifest_path = release / V52_INTEGRATED_MANIFEST
     bridge_path = release / V52_PREORDER_BRIDGE
@@ -762,6 +765,14 @@ def _verified_v52_bridge_sha256(release: Path, *, allow_bundle_gid_normalization
     raw = bridge_path.read_bytes()
     require(SHA256_RE.fullmatch(str(expected)) is not None
             and sha256(raw.replace(b"\r\n", b"\n")) == expected, "V52_BRIDGE_SOURCE_MISMATCH")
+    if release.name == V52_CAPITAL_SOURCE_SHA:
+        rel = "scripts/disdex_v52_aster_only_live_engine.py"
+        engine = release / rel
+        engine_meta = _bundle_file_metadata(engine, allow_bundle_gid_normalization=allow_bundle_gid_normalization)
+        engine_hash = (manifest.get("sourceSha256") or {}).get(rel)
+        require(0 < engine_meta.st_size <= 128_000 and SHA256_RE.fullmatch(str(engine_hash))
+                and sha256(engine.read_bytes().replace(b"\r\n", b"\n")) == engine_hash,
+                "V52_CAPITAL_ENGINE_SOURCE_MISMATCH")
     # Python verifies the exact installed bytes, including line endings.
     return sha256(raw)
 
@@ -770,7 +781,10 @@ def _normalize_bundle_v52_bridge_metadata(release: Path) -> None:
     # Repair only the deployment-group mismatch after the authenticated
     # workflow installs this Root helper. Verify candidate bytes both times.
     bridge_digest = _verified_v52_bridge_sha256(release, allow_bundle_gid_normalization=True)
-    for relative in (V52_INTEGRATED_MANIFEST, V52_PREORDER_BRIDGE):
+    paths = [V52_INTEGRATED_MANIFEST, V52_PREORDER_BRIDGE]
+    if release.name == V52_CAPITAL_SOURCE_SHA:
+        paths.append("scripts/disdex_v52_aster_only_live_engine.py")
+    for relative in paths:
         path = release / relative
         st = _bundle_file_metadata(path, allow_bundle_gid_normalization=True)
         if st.st_gid != 0:

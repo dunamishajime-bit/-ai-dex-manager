@@ -12,7 +12,10 @@ import time
 from disdex_aster_capacity_joint_approval import BUNDLE_GOAL, CHARTERS, HYPE_GOAL
 import disdex_hype_guard_prepared_cutover as hype
 import disdex_v52_guard_prepared_cutover as v52
-from disdex_q102_guard_cutover import FET_SCOPE, IDLE_SCOPE, PENGU_SCOPE, SCOPE, SOURCE, gate, validate_plan
+from disdex_q102_guard_cutover import (
+    FET_SCOPE, IDLE_SCOPE, PENGU_SCOPE, SCOPE, SOURCE, V52_CAPITAL_SCHEMA,
+    V52_CAPITAL_SOURCE, V52_CAPITAL_V4_COMPANION, gate, validate_plan,
+)
 from disdex_v4_scoped_certification_action import (
     HOST, REPO, api_json, check, hash_bytes, private_write, read_regular, require, verify_runtime_ci,
 )
@@ -100,12 +103,17 @@ def main():
     }
     require(scope in identity, "SCOPED_GUARD_RUNNER_INVALID")
     directory, source, runtime_ci = identity[scope]
+    v52_capital = env.get("V52_CAPITAL_RECOVERY") == "true"
+    if v52_capital:
+        require(scope == v52.SCOPE, "V52_CAPITAL_SCOPE_REQUIRED")
+        directory, source, runtime_ci = "v52-stable4-capital", V52_CAPITAL_SOURCE, "49282877594"
     goal_id = HYPE_GOAL if scope == hype.SCOPE else BUNDLE_GOAL
     plan_path = checkout / "docs/implementation" / directory / "plan.json"
     campaign_path = checkout / "docs/implementation/goal-campaigns" / (goal_id + ".json")
     raw, campaign_raw = read_regular(plan_path), read_regular(campaign_path)
     plan, campaign = json.loads(raw), json.loads(campaign_raw)
     validate_plan(plan)
+    require((plan["schema"] == V52_CAPITAL_SCHEMA) == v52_capital, "V52_CAPITAL_PLAN_MODE_MISMATCH")
     plan_hash, campaign_hash = hash_bytes(raw), hash_bytes(campaign_raw)
     charter = CHARTERS[goal_id]
     require(plan["scope"] == scope and plan["sourceSha"] == source and plan["ordersEnabled"] is True
@@ -115,6 +123,8 @@ def main():
             and campaign["goalFingerprint"] == charter["fingerprint"], "Q102_GUARD_EXACT_CAMPAIGN_REQUIRED")
     verify_runtime_ci(env["GITHUB_TOKEN"], ci, candidate)
     verify_runtime_ci(env["GITHUB_TOKEN"], runtime_ci, source)
+    if v52_capital:
+        verify_runtime_ci(env["GITHUB_TOKEN"], "49184642107", V52_CAPITAL_V4_COMPANION)
     if scope == hype.SCOPE:
         verify_runtime_ci(env["GITHUB_TOKEN"], "48302880204", "feb2a1de035ec3f504049398876c28ccef6136f4")
     if scope == PENGU_SCOPE:

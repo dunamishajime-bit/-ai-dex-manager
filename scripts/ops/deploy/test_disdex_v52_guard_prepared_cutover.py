@@ -46,6 +46,45 @@ class V52GuardRecoveryTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "CAPACITY_NAMESPACE_SCOPE_NOT_APPROVED"):
             cutover.unit_plan.runtime_namespace_directories({**inputs, "namespaceScopes": ["pengu"]})
 
+    def test_new_scope_binds_successor_and_current_v4_without_changing_old_modes(self):
+        plan = {
+            "schema": cutover.V52_CAPITAL_SCHEMA,
+            "scope": v52.SCOPE,
+            "previousSourceSha": cutover.V52_CAPITAL_PREVIOUS,
+            "sourceSha": cutover.V52_CAPITAL_SOURCE,
+            "killSwitchSha256": cutover.HOLD,
+            "ordersEnabled": True,
+            "bootSha256": "a" * 64,
+            "pinsSha256": "b" * 64,
+            "currentPlanSha256": "c" * 64,
+            "executorsSha256": {},
+        }
+        plan["childPlanSha256"] = cutover.v52_capital_child_plan(plan)
+        cutover.validate_plan(plan)
+        self.assertEqual(cutover.companion_source(plan), cutover.V52_CAPITAL_V4_COMPANION)
+        self.assertEqual(cutover.companion_source({"schema": "disdex-v52-peer-margin-guard/v1"}), cutover.V4)
+        for changed in ({"previousSourceSha": cutover.PREVIOUS}, {"childPlanSha256": "0" * 64}, {"scope": "QUALITY102_CAUSAL_V1"}):
+            with self.assertRaises(ValueError):
+                cutover.validate_plan({**plan, **changed})
+
+    def test_capital_must_recover_before_publishing_order_authority(self):
+        now = 1_797_248_100_000
+        latch = {"failClosed": False, "tripped": False, "lastCheckedAt": now - 2000,
+                 "strategyStartCapitalUsd": 100.0, "lossLimitUsd": 3.5}
+        v52.verify_recovered_capital({"v52StrategyDailyLossLatch": latch}, now - 20_000, now)
+        for changed in ({"failClosed": True}, {"tripped": True}, {"lastCheckedAt": now - 60_000},
+                        {"lossLimitUsd": 3.6}):
+            with self.assertRaises(ValueError):
+                v52.verify_recovered_capital({"v52StrategyDailyLossLatch": {**latch, **changed}},
+                                            now - 20_000, now)
+
+    def test_legacy_writer_blocks_the_scoped_repair(self):
+        with patch.object(v52.subprocess, "check_output", return_value="disdex-v12-v52-margin-guard@sha.service loaded active running\n"):
+            v52.require_legacy_writers_quiescent()
+        with patch.object(v52.subprocess, "check_output", return_value="disdex-crypto-v96.service loaded active running\n"):
+            with self.assertRaisesRegex(ValueError, "V52_LEGACY_V96_WRITER_NOT_QUIESCENT"):
+                v52.require_legacy_writers_quiescent()
+
 
 if __name__ == "__main__":
     unittest.main()

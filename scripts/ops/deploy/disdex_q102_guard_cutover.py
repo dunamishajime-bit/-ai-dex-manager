@@ -36,6 +36,10 @@ IDLE_CERTS = tuple(gate.PERMIT_ROOT / IDLE_SCOPE / (gate.IDLE_VOLUME_SOURCE_SHA 
                    for suffix in (".r26-operational.json", ".operator-activation.json"))
 P91_PROOF = "3f144ac240edd253f1d030953ed1940acb72066aea67c2fc93b8eba23d0f91ca"
 V4 = "feb2a1de035ec3f504049398876c28ccef6136f4"
+V52_CAPITAL_SCHEMA = "disdex-v52-stable4-capital-recovery/v1"
+V52_CAPITAL_SOURCE = gate.V52_CAPITAL_SOURCE_SHA
+V52_CAPITAL_PREVIOUS = "b787a0a1e372cf3d1820bdd3d17d6c9c2caf51ba"
+V52_CAPITAL_V4_COMPANION = "8d871a78f3c1632678d833653d3d91b9283b8ce2"
 HOLD = "928a1c83b08c6445211639631ed69ccf7ea935741cb21786c41fc63e294322cf"
 BOOT_PATH = boot.INSTALL / "plan.json"
 
@@ -64,6 +68,8 @@ def validate_plan(plan):
     }
     gate.require(scope in variants, "SCOPED_GUARD_RUNNER_INVALID")
     schema, source, previous = variants[scope]
+    if scope == v52.SCOPE and plan.get("schema") == V52_CAPITAL_SCHEMA:
+        schema, source, previous = V52_CAPITAL_SCHEMA, V52_CAPITAL_SOURCE, V52_CAPITAL_PREVIOUS
     expected = {
         "schema": schema, "scope": scope,
         "previousSourceSha": previous, "sourceSha": source, "killSwitchSha256": HOLD,
@@ -75,6 +81,27 @@ def validate_plan(plan):
     gate.require(set(plan) == set(expected) | required and all(plan[k] == v for k, v in expected.items())
                  and all(gate.SHA256_RE.fullmatch(plan[k]) for k in required - {"executorsSha256"}),
                  "Q102_GUARD_EXACT_PLAN_REQUIRED")
+    if schema == V52_CAPITAL_SCHEMA:
+        gate.require(plan["childPlanSha256"] == v52_capital_child_plan(plan),
+                     "V52_CAPITAL_CHILD_PLAN_MISMATCH")
+
+
+def companion_source(plan):
+    return V52_CAPITAL_V4_COMPANION if plan.get("schema") == V52_CAPITAL_SCHEMA else V4
+
+
+def v52_capital_child_plan(plan):
+    return gate.sha256(gate.canonical({
+        "schema": "disdex-v52-stable4-capital-order-plan/v1",
+        "target": gate.DEPLOYMENT_TARGET,
+        "scope": v52.SCOPE,
+        "operation": "V52_SCOPED_ORDER_ENABLE",
+        "sourceSha": plan["sourceSha"],
+        "previousSourceSha": plan["previousSourceSha"],
+        "killSwitchSha256": plan["killSwitchSha256"],
+        "ordersEnabled": True,
+        "dailyLossPct": 3.5,
+    }))
 
 
 def read_plan_artifact(path):
@@ -98,8 +125,11 @@ def coherent_baseline(plan):
     gate.require(before == json.loads(current[BOOT_PATH]) and before["holdSha256"] == HOLD,
                  "Q102_GUARD_BOOT_CHANGED")
     target = source_row(before["runners"], scope)
-    gate.require(target["sha"] == plan["previousSourceSha"] and source_row(before["runners"], "V12_V4")["sha"] == V4,
+    gate.require(target["sha"] == plan["previousSourceSha"]
+                 and source_row(before["runners"], "V12_V4")["sha"] == companion_source(plan),
                  "Q102_GUARD_PREDECESSOR_CHANGED")
+    if plan["schema"] == V52_CAPITAL_SCHEMA:
+        v52.require_legacy_writers_quiescent()
     boot.verify_shared(before)
     states = boot.verify_units(before)
     gate.require(all(s["ActiveState"] == "active" and s["SubState"] == "running"
@@ -121,6 +151,7 @@ def compile_scope(plan, plan_hash, *, now, nonce_digest):
     """Compile the exact successor and preserve all six other boot entries."""
     current, before, prior, states = coherent_baseline(plan)
     scope, source = plan["scope"], plan["sourceSha"]
+    previous = plan["previousSourceSha"]
     if scope == hype.SCOPE:
         marker, artifact_hashes = hype.private_permit(v4=V4, hold=HOLD, now=now)
         targets, units, retained = unit_plan.render_unit_layout(
@@ -133,19 +164,19 @@ def compile_scope(plan, plan_hash, *, now, nonce_digest):
         marker_path = artifact_paths(prior, ".active.json")
         prior_permit, prior_marker = map(boot.read_obj, (prior_permit_path, marker_path))
         gate.require(prior_permit["approvalId"] == prior_marker["approvalId"] == BUNDLE_GOAL
-                     and prior_permit["approvedSha"] == PREVIOUS and prior_permit["ordersEnabled"] is True
+                     and prior_permit["approvedSha"] == previous and prior_permit["ordersEnabled"] is True
                      and prior_permit["runner"] == prior_permit["scope"] == scope
                      and prior_permit["bundleActivationPlanSha256"] == prior_marker["executionPlanSha256"]
                      and min(prior_permit["expiresAt"], prior_marker["expiresAt"]) > now + 600_000,
                      "Q102_GUARD_OLD_AUTHORITY_CHANGED")
         spec = gate.RUNNER_SPECS[scope]
-        row = {"runner": scope, "sourceSha": source, "previousSourceSha": PREVIOUS,
+        row = {"runner": scope, "sourceSha": source, "previousSourceSha": previous,
                "scope": scope, "operation": spec["operation"], "unitTemplate": spec["unit_template"],
                "planSha256": plan["childPlanSha256"]}
         permit = gate.build_runner_permit(
             approval_record={"id": BUNDLE_GOAL, "ordersEnabled": True}, runner=scope, source_sha=source,
             plan_sha256=row["planSha256"], scope=scope, operation=spec["operation"],
-            kill_switch=gate._read_hold_for_source(V4)[0], kill_switch_sha256=HOLD,
+            kill_switch=gate._read_hold_for_source(companion_source(plan))[0], kill_switch_sha256=HOLD,
             nonce_sha256=nonce_digest, issued_at=now,
             expires_at=min(prior_permit["expiresAt"], prior_marker["expiresAt"], now + 30 * 86_400_000),
         )
@@ -252,7 +283,7 @@ def immutable_stage_for_q102(plan, plan_hash):
         rebind_hype_journal(prior, hype.PREVIOUS, hype.SOURCE)
         gate._wait_for_live_dd_observer(source, "HYPE")
     elif scope == v52.SCOPE:
-        v52.read_flat_state(PREVIOUS)
+        v52.read_flat_state(plan["previousSourceSha"])
         gate._verified_v52_bridge_sha256(gate.RELEASE_ROOT / source, allow_bundle_gid_normalization=True)
         verify_scope_namespace(scope, source, candidate)
     elif scope == FET_SCOPE:
@@ -271,15 +302,17 @@ def immutable_stage_for_q102(plan, plan_hash):
     else:
         lineage.read_flat_q102(PREVIOUS)
     gate._validate_shared_safety()
-    gate._wait_for_live_dd_observer(V4, "V4")
-    signed = gate._safe_flat_get(gate.RELEASE_ROOT / V4)
+    companion = companion_source(plan)
+    gate._wait_for_live_dd_observer(companion, "V4")
+    signed = gate._safe_flat_get(gate.RELEASE_ROOT / companion)
     gate.require(signed["positions"] == signed["orders"] == 0, "Q102_GUARD_SIGNED_FLAT_REQUIRED")
     return {"scope": scope, "sourceSha": source, "signedFlat": signed, "ordersSent": 0,
             "cancelsSent": 0, "positionChangesSent": 0}
 
 def execute(plan, plan_hash, run, first, final, deployment_fd):
-    """Swap Q102 only. The new permit has no matching activation until post-warmup publication."""
+    """Swap the selected Runner and publish its activation after warmup."""
     scope, source = plan["scope"], plan["sourceSha"]
+    companion = companion_source(plan)
     is_pengu = scope == PENGU_SCOPE
     is_hype = scope == hype.SCOPE
     is_v52 = scope == v52.SCOPE
@@ -323,10 +356,12 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
 
     def safe():
         boot.verify_shared(before)
+        if plan["schema"] == V52_CAPITAL_SCHEMA:
+            v52.require_legacy_writers_quiescent()
         peer_states = boot.verify_units(peers)
         gate.require(all(peer_states[k] == states[k] for k in peer_states), "Q102_GUARD_PEER_CHANGED")
-        gate._wait_for_live_dd_observer(V4, "V4")
-        return gate._safe_flat_get(gate.RELEASE_ROOT / V4)
+        gate._wait_for_live_dd_observer(companion, "V4")
+        return gate._safe_flat_get(gate.RELEASE_ROOT / companion)
 
     def capture():
         nonlocal recovery, masked
@@ -376,7 +411,7 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
             gate.prepare_h48_runtime_evidence(source)
             migrate_hype_journal(hype.PREVIOUS, hype.SOURCE)
         elif is_v52:
-            v52.read_flat_state(PREVIOUS)
+            v52.read_flat_state(plan["previousSourceSha"])
             verify_scope_namespace(scope, source, config, create=True)
         elif is_fet:
             verify_scope_namespace(scope, source, config, create=True)
@@ -489,7 +524,9 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
         cohort.successor_is_active()
         lease.assert_held()
         if is_v52:
-            v52.read_flat_state(source)
+            v52_state = v52.read_flat_state(source)
+            if plan["schema"] == V52_CAPITAL_SCHEMA:
+                v52.verify_recovered_capital(v52_state, cycles[0], gate._now_ms())
         if is_pengu:
             current_pengu_state, _ = lineage.read_flat_pengu((PREVIOUS, source))
             for key in ("riskOverlay", "cooldownUntilTs"):
@@ -514,12 +551,12 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
 
     @contextmanager
     def hold_account():
-        with account_lease(V4, run) as lease:
+        with account_lease(companion, run) as lease:
             yield lease
 
     def rollback_flat():
         boot.verify_shared(before)
-        return gate._safe_flat_get(gate.RELEASE_ROOT / V4)
+        return gate._safe_flat_get(gate.RELEASE_ROOT / companion)
 
     return switch_runner_cohort(cohort, hold_account, signed_flat=safe, capture=capture, prepare=prepare,
                                 verify_cycles=wait_cycles, publish=publish, restore=restore,
