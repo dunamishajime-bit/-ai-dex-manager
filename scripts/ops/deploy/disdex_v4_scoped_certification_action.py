@@ -30,6 +30,8 @@ PEER_REVIEW_ISSUANCE_CONTROL = "5ae12c1d68fbfd499483a4bb360d2eaa7a327dfe"
 PEER_REVIEW_RUNTIME = "9a9987e6c855a942212d82c1f5715346da8efb9a"
 PEER_REVIEW_ISSUER_SHA = "dd1e807bb8c6cdaf8c8c9b282f0e939962a23243"
 PEER_REVIEW_ISSUER_CI = "49158438227"
+API_WAIT_ISSUANCE_CONTROL = "4bda0946fb57d0e50dd8e4619d442c8ce388963e"
+API_WAIT_RUNTIME = "8d871a78f3c1632678d833653d3d91b9283b8ce2"
 V4_ISSUER_PACKAGE = "disdex-v4-scoped-hold-preflight.cjs"
 V4_SCOPED_MODES = {"scoped-preflight": "preflight", "scoped-publish": "publish",
                    "scoped-retire": "retire-superseded-refresh", "scoped-arm-refresh": "arm-refresh",
@@ -63,6 +65,10 @@ def hash_bytes(data):
 def issuer_identity(mode, control, runtime):
     if mode != "isolated-prepare":
         return V4_ISSUER_CI, V4_ISSUER_SHA
+    if control == API_WAIT_ISSUANCE_CONTROL or runtime == API_WAIT_RUNTIME:
+        require(control == API_WAIT_ISSUANCE_CONTROL and runtime == API_WAIT_RUNTIME,
+                "V4_API_WAIT_ISSUANCE_IDENTITY_MISMATCH")
+        return PEER_REVIEW_ISSUER_CI, PEER_REVIEW_ISSUER_SHA
     if control == PEER_REVIEW_ISSUANCE_CONTROL or runtime == PEER_REVIEW_RUNTIME:
         require(control == PEER_REVIEW_ISSUANCE_CONTROL and runtime == PEER_REVIEW_RUNTIME,
                 "V4_PEER_REVIEW_ISSUANCE_IDENTITY_MISMATCH")
