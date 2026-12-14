@@ -6,7 +6,7 @@ import disdex_runner_scoped_order_enable as gate
 
 
 class RunnerCohort:
-    def __init__(self, previous, successor, *, scopes=None):
+    def __init__(self, previous, successor, *, scopes=None, deferred_fet_owner_rebind=False):
         before = {row["scope"]: row for row in previous["runners"]}
         after = {row["scope"]: row for row in successor["runners"]}
         selected = frozenset(boot.TAGS if scopes is None else scopes)
@@ -18,6 +18,11 @@ class RunnerCohort:
                      "CAPACITY_COHORT_UNRELATED_PEER_CHANGED")
         self.before = {scope: row for scope, row in before.items() if scope in selected}
         self.after = {scope: row for scope, row in after.items() if scope in selected}
+        self.deferred_scope = "FET_BRK48_RESIDUAL" if deferred_fet_owner_rebind else None
+        if self.deferred_scope:
+            gate.require(selected == {self.deferred_scope, "QUALITY102_CAUSAL_V1"},
+                         "CAPACITY_FET_OWNER_REBIND_SCOPE_INVALID")
+        self.deferred_started = False
         self.patterns = []
         for scope, prior in self.before.items():
             target = self.after[scope]
@@ -26,7 +31,12 @@ class RunnerCohort:
                              and row["unit"].endswith("@" + row["sha"] + ".service"),
                              "CAPACITY_COHORT_UNIT_INVALID:" + scope)
             stem = prior["unit"].split("@", 1)[0]
-            gate.require(prior["sha"] != target["sha"] and target["unit"].split("@", 1)[0] == stem,
+            if scope == self.deferred_scope:
+                gate.require((prior["sha"], prior["unit"], prior["pin"]) ==
+                             (target["sha"], target["unit"], target["pin"]),
+                             "CAPACITY_FET_OWNER_REBIND_CHANGED_AUTHORITY")
+            else:
+                gate.require(prior["sha"] != target["sha"] and target["unit"].split("@", 1)[0] == stem,
                          "CAPACITY_COHORT_TRANSITION_INVALID:" + scope)
             self.patterns.append(stem + "@*.service")
         gate.require(len(set(self.patterns)) == len(selected), "CAPACITY_COHORT_UNIT_DUPLICATE")
@@ -55,7 +65,7 @@ class RunnerCohort:
         self._running(self.before)
 
     def successor_is_inactive(self):
-        self._inactive(self.after)
+        self._inactive({scope: row for scope, row in self.after.items() if scope != self.deferred_scope})
 
     def both_are_inactive(self):
         gate.require(not self._active(), "CAPACITY_COHORT_ACTIVE_SET_CHANGED")
@@ -63,8 +73,11 @@ class RunnerCohort:
         self._inactive(self.after)
 
     def successor_is_active(self):
-        self._running(self.after)
-        self._inactive(self.before)
+        self._running({scope: row for scope, row in self.after.items()
+                       if scope != self.deferred_scope or self.deferred_started})
+        self._inactive({scope: row for scope, row in self.before.items() if scope != self.deferred_scope})
+        if self.deferred_scope and not self.deferred_started:
+            self._inactive({self.deferred_scope: self.before[self.deferred_scope]})
 
     @staticmethod
     def _systemctl(action, rows):
@@ -76,7 +89,15 @@ class RunnerCohort:
 
     def start_successor(self):
         self.both_are_inactive()
-        self._systemctl("start", self.after)
+        self._systemctl("start", {scope: row for scope, row in self.after.items() if scope != self.deferred_scope})
+
+    def resume_rebound_fet(self):
+        gate.require(self.deferred_scope is not None and not self.deferred_started,
+                     "CAPACITY_FET_OWNER_REBIND_NOT_PENDING")
+        self.successor_is_active()
+        self._systemctl("start", {self.deferred_scope: self.after[self.deferred_scope]})
+        self.deferred_started = True
+        self.successor_is_active()
 
     def stop_successor(self):
         # Starting a group may fail before loading all seven units. Stop only

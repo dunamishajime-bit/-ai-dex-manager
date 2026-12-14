@@ -12,6 +12,7 @@ import disdex_aster_capacity_unit_plan as unit_plan
 import disdex_hype_guard_prepared_cutover as hype
 import disdex_v52_guard_prepared_cutover as v52
 import disdex_h48_stop8_preactivation as hype_native
+import disdex_q102_qaon7_cutover as qaon7
 import disdex_runner_scoped_order_enable as gate
 import disdex_stable4_pinned_boot_restore as boot
 from disdex_aster_capacity_account_lease import account_lease
@@ -70,6 +71,8 @@ def validate_plan(plan):
     schema, source, previous = variants[scope]
     if scope == v52.SCOPE and plan.get("schema") == V52_CAPITAL_SCHEMA:
         schema, source, previous = V52_CAPITAL_SCHEMA, V52_CAPITAL_SOURCE, V52_CAPITAL_PREVIOUS
+    if scope == SCOPE and plan.get("schema") == qaon7.SCHEMA:
+        schema, source, previous = qaon7.SCHEMA, qaon7.SOURCE, qaon7.PREVIOUS
     expected = {
         "schema": schema, "scope": scope,
         "previousSourceSha": previous, "sourceSha": source, "killSwitchSha256": HOLD,
@@ -78,15 +81,21 @@ def validate_plan(plan):
     required = {"bootSha256", "pinsSha256", "currentPlanSha256", "childPlanSha256", "executorsSha256"}
     if scope == IDLE_SCOPE:
         required.add("idleVolumeStateSha256")
+    if schema == qaon7.SCHEMA:
+        required.add("fetBindingSha256")
     gate.require(set(plan) == set(expected) | required and all(plan[k] == v for k, v in expected.items())
                  and all(gate.SHA256_RE.fullmatch(plan[k]) for k in required - {"executorsSha256"}),
                  "Q102_GUARD_EXACT_PLAN_REQUIRED")
     if schema == V52_CAPITAL_SCHEMA:
         gate.require(plan["childPlanSha256"] == v52_capital_child_plan(plan),
                      "V52_CAPITAL_CHILD_PLAN_MISMATCH")
+    if schema == qaon7.SCHEMA:
+        gate.require(plan["childPlanSha256"] == qaon7.child_order_plan(plan), "QAON7_CHILD_ORDER_PLAN_MISMATCH")
 
 
 def companion_source(plan):
+    if plan.get("schema") == qaon7.SCHEMA:
+        return qaon7.V4_COMPANION
     return V52_CAPITAL_V4_COMPANION if plan.get("schema") == V52_CAPITAL_SCHEMA else V4
 
 
@@ -148,7 +157,7 @@ def scope_launch_environment(scope, source, child_plan_hash, permit_path):
 
 
 def compile_scope(plan, plan_hash, *, now, nonce_digest):
-    """Compile the exact successor and preserve all six other boot entries."""
+    """Compile the exact successor and any explicitly bound peer configuration."""
     current, before, prior, states = coherent_baseline(plan)
     scope, source = plan["scope"], plan["sourceSha"]
     previous = plan["previousSourceSha"]
@@ -204,6 +213,24 @@ def compile_scope(plan, plan_hash, *, now, nonce_digest):
     successor = authority.build_successor_boot_plan(
         before, targets, {**retained, **{p: gate.sha256(b) for p, b in units.items()}},
         {scope: artifact_hashes}, plan_hash, scoped=True)
+    fet_binding = None
+    if plan.get("schema") == qaon7.SCHEMA:
+        before_fet = source_row(before["runners"], FET_SCOPE)
+        fet_path = qaon7.fet_pin_dropin(before_fet)
+        _, old_bytes = read_plan_artifact(fet_path)
+        gate.require(gate.sha256(old_bytes) == plan["fetBindingSha256"], "QAON7_FET_BINDING_BASELINE_CHANGED")
+        current[fet_path] = old_bytes
+        new_bytes, after_fet = qaon7.plan_fet_rebind(before_fet, old_bytes, source)
+        successor["runners"] = [after_fet if item["scope"] == FET_SCOPE else item for item in successor["runners"]]
+        fet_binding = (fet_path, new_bytes)
+        locations = gate._permit_locations(scope, source)
+        env_path = locations["env"]
+        artifacts[env_path] += b"QUALITY102_QAON7_ENTRY_ENABLED=true\n"
+        q102 = source_row(successor["runners"], scope)
+        q102["artifacts"] = [
+            [name, gate.sha256(artifacts[env_path]) if name == env_path.as_posix() else digest]
+            for name, digest in q102["artifacts"]
+        ]
     pins = unit_plan.build_next_pins(current[boot.PINS], before, targets, scoped=True)
     runtime_raw = current[current_plan.CURRENT_PLAN]
     runtime = json.loads(runtime_raw)
@@ -213,7 +240,7 @@ def compile_scope(plan, plan_hash, *, now, nonce_digest):
     successor_runtime = current_plan.rebind(runtime_raw, {**expected, scope: source}, plan["currentPlanSha256"])
     return {"before": before, "after": successor, "states": states, "markerPath": activation,
             "marker": marker, "units": units, "targets": targets, "preserved": retained, "artifacts": artifacts, "permitPath": permit_path,
-            "pins": pins, "runtime": successor_runtime, "current": current}
+            "pins": pins, "runtime": successor_runtime, "current": current, "fetBinding": fet_binding}
 
 
 def verify_scope_namespace(scope, source, candidate, *, create=False):
@@ -276,7 +303,17 @@ def immutable_stage_for_q102(plan, plan_hash):
     candidate = compile_scope(plan, plan_hash, now=now, nonce_digest="1" * 64)
     validate_target_artifacts(scope, source, candidate)
     gate._validate_candidate_source_for_readiness(source)
-    if scope == hype.SCOPE:
+    qaon7_readback = {}
+    if plan.get("schema") == qaon7.SCHEMA:
+        lineage.read_flat_q102(qaon7.PREVIOUS)
+        verify_flat_fet(qaon7.FET_SHA)
+        verify_scope_namespace(scope, source, candidate)
+        gate.require(not qaon7.LIFECYCLE.exists() and not qaon7.LIFECYCLE.is_symlink(),
+                     "QAON7_LIFECYCLE_ALREADY_PRESENT")
+        qaon7.verify_fet_owner_process(int(candidate["states"][FET_SCOPE]["MainPID"]), qaon7.PREVIOUS)
+        qaon7_readback = {"qaon7MetricHistoryOverlap": qaon7.verify_runtime_history(source, now),
+                         "fetSourceSha": qaon7.FET_SHA, "fetPreviousQ102Pin": qaon7.PREVIOUS}
+    elif scope == hype.SCOPE:
         verify_scope_namespace(scope, source, candidate)
         hype.empty_successor_journal()
         prior = hype.read_flat_journal(hype.PREVIOUS)
@@ -307,7 +344,7 @@ def immutable_stage_for_q102(plan, plan_hash):
     signed = gate._safe_flat_get(gate.RELEASE_ROOT / companion)
     gate.require(signed["positions"] == signed["orders"] == 0, "Q102_GUARD_SIGNED_FLAT_REQUIRED")
     return {"scope": scope, "sourceSha": source, "signedFlat": signed, "ordersSent": 0,
-            "cancelsSent": 0, "positionChangesSent": 0}
+            "cancelsSent": 0, "positionChangesSent": 0, **qaon7_readback}
 
 def execute(plan, plan_hash, run, first, final, deployment_fd):
     """Swap the selected Runner and publish its activation after warmup."""
@@ -318,6 +355,7 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
     is_v52 = scope == v52.SCOPE
     is_fet = scope == FET_SCOPE
     is_idle = scope == IDLE_SCOPE
+    is_qaon7 = plan["schema"] == qaon7.SCHEMA
     dd_runner = {SCOPE: "Q102", PENGU_SCOPE: "PENGU", hype.SCOPE: "HYPE", v52.SCOPE: "V52", FET_SCOPE: "FET", IDLE_SCOPE: "IDLE"}[scope]
     state_path = {SCOPE: lineage.Q102_STATE, PENGU_SCOPE: lineage.PENGU_STATE, hype.SCOPE: hype.JOURNAL, v52.SCOPE: v52.STATE,
                   FET_SCOPE: gate.FET_STATE_PATH, IDLE_SCOPE: gate.IDLE_LIVE_STATE_PATH}[scope]
@@ -327,8 +365,9 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
     before, after, states = config["before"], config["after"], config["states"]
     old = source_row(before["runners"], scope)
     row = source_row(after["runners"], scope)
-    peers = {**before, "runners": [r for r in before["runners"] if r["scope"] != scope]}
-    cohort = RunnerCohort(before, after, scopes=[scope])
+    selected = [scope, FET_SCOPE] if is_qaon7 else [scope]
+    peers = {**before, "runners": [r for r in before["runners"] if r["scope"] not in selected]}
+    cohort = RunnerCohort(before, after, scopes=selected, deferred_fet_owner_rebind=is_qaon7)
     marker = config["markerPath"]
     directories = {SCOPE: "q102-guard-cutover", PENGU_SCOPE: "pengu-p91-guard-cutover",
                    hype.SCOPE: "hype-native-guard-cutover", v52.SCOPE: "v52-guard-cutover",
@@ -340,6 +379,9 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
     transaction.mkdir(mode=0o700)
     mask = unit_plan.SYSTEMD / old["unit"]
     tracked = {boot.PINS, current_plan.CURRENT_PLAN, BOOT_PATH, state_path, mask}
+    if is_qaon7:
+        fet_path, new_fet_binding = config["fetBinding"]
+        tracked.update((fet_path, qaon7.LIFECYCLE))
     if is_idle:
         tracked.add(gate.IDLE_RESIDUAL_LIVE_STATE_PATH)
     mutable = sorted(tracked)
@@ -356,6 +398,9 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
 
     def safe():
         boot.verify_shared(before)
+        if is_qaon7 and recovery is None:
+            qaon7.verify_fet_owner_process(int(states[FET_SCOPE]["MainPID"]), qaon7.PREVIOUS)
+            verify_flat_fet(qaon7.FET_SHA)
         if plan["schema"] == V52_CAPITAL_SCHEMA:
             v52.require_legacy_writers_quiescent()
         peer_states = boot.verify_units(peers)
@@ -455,6 +500,14 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
             verify_scope_namespace(scope, source, config, create=True)
             initial_pengu_state, _ = lineage.read_flat_pengu(PREVIOUS)
             lineage.verify_pengu_p91_protection(source, P91_PROOF)
+        elif is_qaon7:
+            verify_scope_namespace(scope, source, config, create=True)
+            qaon7.verify_runtime_history(source, gate._now_ms())
+            gate.require(not qaon7.LIFECYCLE.exists() and not qaon7.LIFECYCLE.is_symlink(),
+                         "QAON7_LIFECYCLE_ALREADY_PRESENT")
+            lineage._migrate_flat_q102(qaon7.PREVIOUS, source, transaction / "q102-before.json")
+            restore_one(qaon7.LIFECYCLE, qaon7.EMPTY_LIFECYCLE, {"uid": 1000, "gid": 1000, "mode": 0o600})
+            replace_known(fet_path, new_fet_binding)
         else:
             lineage.migrate_q102(PREVIOUS, source, transaction / "q102-before.json")
         replace_known(boot.PINS, config["pins"])
@@ -468,6 +521,8 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
         floor = boot.process_start_floor(status, 0)
         process_env = (Path("/proc") / str(pid) / "environ").read_bytes().split(b"\0")
         expected_env = gate.CANONICAL_MARGIN_GUARD_ENV
+        if is_qaon7:
+            expected_env += ("QUALITY102_QAON7_ENTRY_ENABLED=true",)
         if is_pengu:
             expected_env += ("DISDEX_STABLE4_PENGU_ENTRY_POLICY=P91",)
         for assignment in expected_env:
@@ -533,6 +588,14 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
                 gate.require(current_pengu_state.get(key) == initial_pengu_state.get(key),
                              "PENGU_P91_GUARD_RISK_STATE_CHANGED")
             lineage.verify_pengu_p91_protection(source, P91_PROOF)
+        if is_qaon7:
+            lineage.read_flat_q102(source)
+            gate.require(read_known_file(qaon7.LIFECYCLE, 1000)[1] == qaon7.EMPTY_LIFECYCLE,
+                         "QAON7_WARMUP_LIFECYCLE_CHANGED")
+            cohort.resume_rebound_fet()
+            pid = int(boot.run_state(source_row(after["runners"], FET_SCOPE)["unit"])["MainPID"])
+            qaon7.verify_fet_owner_process(pid, source)
+            gate.require(pid != int(states[FET_SCOPE]["MainPID"]), "QAON7_FET_REBIND_PID_UNCHANGED")
         predicted_states = boot.verify_units(staged_after)
         gate._wait_for_live_dd_observer(source, dd_runner)
         replace_known(BOOT_PATH, gate.canonical(after))
@@ -547,7 +610,8 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
         gate._wait_for_live_dd_observer(source, dd_runner)
         return {"status": "CAPACITY_JOINT_AUTHORITY_COMMITTED", "scope": scope, "sourceSha": source,
                 "pid": int(current_states[scope]["MainPID"]), "cycles": cycles, "ordersEnabled": True,
-                "holdSha256": HOLD, "ordersSent": 0, "cancelsSent": 0, "positionChangesSent": 0}
+                "holdSha256": HOLD, "ordersSent": 0, "cancelsSent": 0, "positionChangesSent": 0,
+                **({"fetPid": int(current_states[FET_SCOPE]["MainPID"]), "fetQ102Pin": source} if is_qaon7 else {})}
 
     @contextmanager
     def hold_account():
@@ -560,7 +624,8 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
 
     return switch_runner_cohort(cohort, hold_account, signed_flat=safe, capture=capture, prepare=prepare,
                                 verify_cycles=wait_cycles, publish=publish, restore=restore,
-                                rollback_allowed=no_new_authority, rollback_flat=rollback_flat if is_idle or is_v52 or is_fet else None)
+                                rollback_allowed=no_new_authority,
+                                rollback_flat=rollback_flat if is_idle or is_v52 or is_fet or is_qaon7 else None)
 
 def main():
     import os

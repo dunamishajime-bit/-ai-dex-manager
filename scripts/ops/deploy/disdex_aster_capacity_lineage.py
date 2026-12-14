@@ -70,6 +70,11 @@ def migrate_q102(previous, successor, backup):
     allowed = {(gate.BUNDLE_SOURCE_SHA, gate.CAPACITY_V52_SOURCE_SHA),
                (gate.CAPACITY_V52_SOURCE_SHA, gate.GUARD_PEER_SOURCE_SHA)}
     gate.require((previous, successor) in allowed, "CAPACITY_Q102_LINEAGE_NOT_APPROVED")
+    return _migrate_flat_q102(previous, successor, backup)
+
+
+def _migrate_flat_q102(previous, successor, backup):
+    """Run the same lossless migrator after the caller has authorized its exact lineage."""
     before, raw = read_flat_q102(previous)
     release = gate.RELEASE_ROOT / successor
     program = release / Q102_MIGRATOR

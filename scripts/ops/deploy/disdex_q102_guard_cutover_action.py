@@ -12,6 +12,7 @@ import time
 from disdex_aster_capacity_joint_approval import BUNDLE_GOAL, CHARTERS, HYPE_GOAL
 import disdex_hype_guard_prepared_cutover as hype
 import disdex_v52_guard_prepared_cutover as v52
+import disdex_q102_qaon7_cutover as qaon7
 from disdex_q102_guard_cutover import (
     FET_SCOPE, IDLE_SCOPE, PENGU_SCOPE, SCOPE, SOURCE, V52_CAPITAL_SCHEMA,
     V52_CAPITAL_SOURCE, V52_CAPITAL_V4_COMPANION, gate, validate_plan,
@@ -21,7 +22,7 @@ from disdex_v4_scoped_certification_action import (
 )
 
 
-def run_root(command, mode, sign, *, scope=SCOPE, source=SOURCE):
+def run_root(command, mode, sign, *, scope=SCOPE, source=SOURCE, qaon7_required=False):
     receipt = None
     signatures = 0
     with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0) as p:
@@ -70,6 +71,10 @@ def run_root(command, mode, sign, *, scope=SCOPE, source=SOURCE):
                 cycles = receipt.get("cycles") or []
                 require(len(cycles) == 3 and cycles == sorted(set(cycles)) and receipt["ordersEnabled"] is True,
                         "Q102_GUARD_POST_SWITCH_EVIDENCE_INVALID")
+                if qaon7_required:
+                    require(type(receipt.get("fetPid")) is int and receipt["fetPid"] > 0
+                            and receipt.get("fetQ102Pin") == source,
+                            "QAON7_FET_POST_SWITCH_EVIDENCE_INVALID")
         finally:
             if p.poll() is None:
                 p.stdin.close()
@@ -104,9 +109,13 @@ def main():
     require(scope in identity, "SCOPED_GUARD_RUNNER_INVALID")
     directory, source, runtime_ci = identity[scope]
     v52_capital = env.get("V52_CAPITAL_RECOVERY") == "true"
+    qaon7_required = env.get("Q102_QAON7_RECOVERY") == "true"
     if v52_capital:
         require(scope == v52.SCOPE, "V52_CAPITAL_SCOPE_REQUIRED")
         directory, source, runtime_ci = "v52-stable4-capital", V52_CAPITAL_SOURCE, "49282877594"
+    if qaon7_required:
+        require(scope == SCOPE and not v52_capital, "QAON7_RECOVERY_SCOPE_REQUIRED")
+        directory, source, runtime_ci = "q102-qaon7-live", qaon7.SOURCE, "49294197831"
     goal_id = HYPE_GOAL if scope == hype.SCOPE else BUNDLE_GOAL
     plan_path = checkout / "docs/implementation" / directory / "plan.json"
     campaign_path = checkout / "docs/implementation/goal-campaigns" / (goal_id + ".json")
@@ -114,6 +123,7 @@ def main():
     plan, campaign = json.loads(raw), json.loads(campaign_raw)
     validate_plan(plan)
     require((plan["schema"] == V52_CAPITAL_SCHEMA) == v52_capital, "V52_CAPITAL_PLAN_MODE_MISMATCH")
+    require((plan["schema"] == qaon7.SCHEMA) == qaon7_required, "QAON7_PLAN_MODE_MISMATCH")
     plan_hash, campaign_hash = hash_bytes(raw), hash_bytes(campaign_raw)
     charter = CHARTERS[goal_id]
     require(plan["scope"] == scope and plan["sourceSha"] == source and plan["ordersEnabled"] is True
@@ -125,6 +135,9 @@ def main():
     verify_runtime_ci(env["GITHUB_TOKEN"], runtime_ci, source)
     if v52_capital:
         verify_runtime_ci(env["GITHUB_TOKEN"], "49184642107", V52_CAPITAL_V4_COMPANION)
+    if qaon7_required:
+        verify_runtime_ci(env["GITHUB_TOKEN"], "49184642107", qaon7.V4_COMPANION)
+        verify_runtime_ci(env["GITHUB_TOKEN"], "48329006258", qaon7.FET_SHA)
     if scope == hype.SCOPE:
         verify_runtime_ci(env["GITHUB_TOKEN"], "48302880204", "feb2a1de035ec3f504049398876c28ccef6136f4")
     if scope == PENGU_SCOPE:
@@ -196,7 +209,7 @@ def main():
             if issuer is not None:
                 subprocess.run([*ssh, shlex.join(["chmod", "0444", stage + "/" + issuer.name])], check=True, timeout=20)
             args = ["python3", "-B", stage + "/disdex_q102_guard_cutover.py", candidate, run, ci, campaign_hash, mode]
-            run_root([*ssh, shlex.join(args)], mode, sign, scope=scope, source=source)
+            run_root([*ssh, shlex.join(args)], mode, sign, scope=scope, source=source, qaon7_required=qaon7_required)
             done = True
         finally:
             if claimed:
