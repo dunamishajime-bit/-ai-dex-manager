@@ -1,8 +1,11 @@
+from contextlib import ExitStack
 import copy
+import json
 import unittest
 from unittest.mock import patch
 
 from disdex_aster_capacity_runner_swap import RunnerCohort, switch_runner_cohort
+import disdex_q102_guard_cutover as guard
 import disdex_q102_qaon7_cutover as qaon7
 import disdex_runner_scoped_order_enable as gate
 import disdex_stable4_pinned_boot_restore as boot
@@ -29,6 +32,49 @@ class Qaon7CutoverTests(unittest.TestCase):
         self.assertEqual(successor["artifacts"][1], row["artifacts"][1])
         with self.assertRaisesRegex(Exception, "QAON7_FET_EXISTING_OWNER_PIN_CHANGED"):
             qaon7.plan_fet_rebind(row, old.replace(prior.encode(), b"0" * 40), target)
+
+    def test_preflight_validates_fet_ledger_against_its_own_immutable_source(self):
+        plan = {"schema": qaon7.SCHEMA, "scope": qaon7.Q102, "sourceSha": qaon7.SOURCE}
+        candidate = {"states": {qaon7.FET: {"MainPID": "123"}}}
+        state = {"schema": "fet-brk48-residual-state/v1", "strategyId": qaon7.FET,
+                 "runtimeCommitSha": qaon7.FET_SHA, "pending": None,
+                 "manualReview": None, "position": None, "activePositions": []}
+
+        def state_bytes():
+            raw = json.dumps(state).encode()
+            return {"uid": 1000, "gid": 1000, "mode": 0o600, "sha256": gate.sha256(raw)}, raw
+
+        with ExitStack() as fixtures:
+            fixtures.enter_context(patch.object(guard, "compile_scope", return_value=candidate))
+            for name in ("validate_target_artifacts", "verify_scope_namespace"):
+                fixtures.enter_context(patch.object(guard, name))
+            fixtures.enter_context(patch.object(guard.lineage, "read_flat_q102"))
+            fixtures.enter_context(patch.object(qaon7, "verify_fet_owner_process"))
+            fixtures.enter_context(patch.object(qaon7, "verify_runtime_history", return_value={"AVAXUSDT": 4544, "BTCUSDT": 4544}))
+            lifecycle = fixtures.enter_context(patch.object(qaon7, "LIFECYCLE"))
+            lifecycle.exists.return_value = lifecycle.is_symlink.return_value = False
+            for name in ("_validate_candidate_source_for_readiness", "_validate_shared_safety", "_wait_for_live_dd_observer"):
+                fixtures.enter_context(patch.object(gate, name))
+            fixtures.enter_context(patch.object(guard, "read_known_file", side_effect=lambda *_: state_bytes()))
+            fixtures.enter_context(patch.object(gate, "read_json", side_effect=lambda *_: (state, state_bytes()[1])))
+            signed = fixtures.enter_context(patch.object(gate, "_safe_flat_get", return_value={"positions": 0, "orders": 0}))
+
+            report = guard.immutable_stage_for_q102(plan, "0" * 64)
+            self.assertEqual(report["fetSourceSha"], qaon7.FET_SHA)
+            self.assertEqual(report["fetPreviousQ102Pin"], qaon7.PREVIOUS)
+            signed.assert_called_once()
+
+            state["runtimeCommitSha"] = qaon7.PREVIOUS
+            with self.assertRaisesRegex(ValueError, "FET_STATE_SOURCE_SHA_MISMATCH"):
+                guard.immutable_stage_for_q102(plan, "0" * 64)
+            state["runtimeCommitSha"] = qaon7.FET_SHA
+            for key, reason in (("pending", "PENDING"), ("position", "POSITION"), ("manualReview", "MANUAL_REVIEW")):
+                with self.subTest(key=key):
+                    state[key] = {"symbol": "FETUSDT"}
+                    with self.assertRaisesRegex(ValueError, f"FET_STATE_{reason}_PRESENT"):
+                        guard.immutable_stage_for_q102(plan, "0" * 64)
+                    state[key] = None
+            signed.assert_called_once()
 
     def test_exact_archive_overlap_and_current_closed_hours(self):
         anchor = 1740787200000

@@ -264,6 +264,16 @@ def verify_flat_fet(source):
                     release_digest=FET_MIGRATOR_SHA)
 
 
+def read_qaon7_fet_state():
+    metadata, raw = read_known_file(gate.FET_STATE_PATH, 1000)
+    gate.require(metadata is not None and raw is not None
+                 and metadata["uid"] == metadata["gid"] == 1000 and metadata["mode"] == 0o600,
+                 "QAON7_FET_STATE_UNTRUSTED")
+    gate._validate_flat_fet_state_for_lineage(json.loads(raw), from_sha=qaon7.FET_SHA,
+                                             to_sha=qaon7.FET_SHA, require_change=False)
+    return metadata["sha256"]
+
+
 def idle_volume_review_recovery(plan):
     metadata, raw = read_known_file(gate.IDLE_LIVE_STATE_PATH, 1000)
     state = json.loads(raw)
@@ -306,7 +316,7 @@ def immutable_stage_for_q102(plan, plan_hash):
     qaon7_readback = {}
     if plan.get("schema") == qaon7.SCHEMA:
         lineage.read_flat_q102(qaon7.PREVIOUS)
-        verify_flat_fet(qaon7.FET_SHA)
+        read_qaon7_fet_state()
         verify_scope_namespace(scope, source, candidate)
         gate.require(not qaon7.LIFECYCLE.exists() and not qaon7.LIFECYCLE.is_symlink(),
                      "QAON7_LIFECYCLE_ALREADY_PRESENT")
@@ -390,6 +400,7 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
     masked = False
     cycles = []
     initial_pengu_state = None
+    stopped_fet_state_sha = None
     latest = {}
     binding_path = Path("/etc/disdex/stable4-live-dd-bindings") / dd_runner / (source + ".json")
 
@@ -400,7 +411,7 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
         boot.verify_shared(before)
         if is_qaon7 and recovery is None:
             qaon7.verify_fet_owner_process(int(states[FET_SCOPE]["MainPID"]), qaon7.PREVIOUS)
-            verify_flat_fet(qaon7.FET_SHA)
+            read_qaon7_fet_state()
         if plan["schema"] == V52_CAPITAL_SCHEMA:
             v52.require_legacy_writers_quiescent()
         peer_states = boot.verify_units(peers)
@@ -430,7 +441,7 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
         gate.require(read_plan_artifact(path)[1] == contents, "Q102_GUARD_ROOT_PLAN_READBACK_MISMATCH")
 
     def prepare():
-        nonlocal initial_pengu_state
+        nonlocal initial_pengu_state, stopped_fet_state_sha
         release = gate.RELEASE_ROOT / source
         gate.normalize_release_directory_permissions(release)
         gate.normalize_release_marker_permissions(release / ".disdex-release-sha")
@@ -501,6 +512,7 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
             initial_pengu_state, _ = lineage.read_flat_pengu(PREVIOUS)
             lineage.verify_pengu_p91_protection(source, P91_PROOF)
         elif is_qaon7:
+            stopped_fet_state_sha = read_qaon7_fet_state()
             verify_scope_namespace(scope, source, config, create=True)
             qaon7.verify_runtime_history(source, gate._now_ms())
             gate.require(not qaon7.LIFECYCLE.exists() and not qaon7.LIFECYCLE.is_symlink(),
@@ -592,6 +604,7 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
             lineage.read_flat_q102(source)
             gate.require(read_known_file(qaon7.LIFECYCLE, 1000)[1] == qaon7.EMPTY_LIFECYCLE,
                          "QAON7_WARMUP_LIFECYCLE_CHANGED")
+            gate.require(read_qaon7_fet_state() == stopped_fet_state_sha, "QAON7_FET_STATE_CHANGED_DURING_REBIND")
             cohort.resume_rebound_fet()
             pid = int(boot.run_state(source_row(after["runners"], FET_SCOPE)["unit"])["MainPID"])
             qaon7.verify_fet_owner_process(pid, source)
