@@ -1,4 +1,5 @@
 import {reuseFlatIdleMarketSnapshot} from "./idle-lock-safe-market";
+import { readIdleQ102Peer, type IdleQ102Peer } from "./idle-q102-peer-ownership";
 import { createHash } from "node:crypto";
 import { lstat, readFile } from "node:fs/promises";
 
@@ -320,10 +321,11 @@ export class IdlePriorityShortRunner {
         return changed;
     }
 
-    private async reconcileOwnership(state: IdleState, positions: DirectPosition[], openOrders: DirectOpenOrder[]) {
+    private async reconcileOwnership(state: IdleState, positions: DirectPosition[], openOrders: DirectOpenOrder[], peer?: IdleQ102Peer) {
         const owned = new Map(state.positions.map((position) => [position.symbol, position]));
         for (const position of positions.filter((row) => Math.abs(row.quantity) > EPSILON && Object.prototype.hasOwnProperty.call(IDLE_PRIORITY_SHORT_POLICY.routes, row.symbol.toUpperCase()))) {
             const statePosition = owned.get(position.symbol.toUpperCase() as IdlePrioritySymbol);
+            if (!statePosition && peer?.symbol === position.symbol) continue;
             if (!statePosition || !shortPosition(position) || !sameQuantity(positionQuantity(position), statePosition.quantity)) return `IDLE_STATE_POSITION_MISMATCH:${position.symbol}`;
         }
         for (const statePosition of state.positions) {
@@ -334,6 +336,7 @@ export class IdlePriorityShortRunner {
         }
         const expectedOrderIds = new Set(state.positions.flatMap((position) => [position.stopClientOrderId, position.takeProfitClientOrderId]));
         for (const order of openOrders.filter((row) => Object.prototype.hasOwnProperty.call(IDLE_PRIORITY_SHORT_POLICY.routes, row.symbol.toUpperCase()) && activeOrder(row))) {
+            if (!owned.has(order.symbol as IdlePrioritySymbol) && peer && peer.symbol === order.symbol && peer.stopClientOrderId === order.clientOrderId) continue;
             if (!expectedOrderIds.has(order.clientOrderId)) return `IDLE_UNMANAGED_OPEN_ORDER:${order.symbol}:${order.clientOrderId}`;
         }
     }
@@ -736,9 +739,14 @@ export class IdlePriorityShortRunner {
         try {
             await assertOperatorActivation(this.dependencies.runtime);
             const state = await this.dependencies.stateStore.load();
-            if (state.manualReview) return { status: "manual-review", message: state.manualReview, ordersSent: 0, cancelsSent: 0, positionChangesSent: 0 };
+            const review = state.manualReview;
+            const recoverableSymbol = review && !state.pending && state.positions.length === 0
+                ? /^IDLE_STATE_POSITION_MISMATCH:([A-Z0-9]+USDT)$/.exec(review)?.[1]
+                : undefined;
+            if (review && !recoverableSymbol) return { status: "manual-review", message: review, ordersSent: 0, cancelsSent: 0, positionChangesSent: 0 };
             const recovered = await this.reconcilePending(state, lock);
             if (recovered) return recovered;
+            const signedReadStartedAt = this.now();
             const [account, positions, openOrders, market] = await Promise.all([
                 this.dependencies.executor.getAccountSnapshot(),
                 this.dependencies.executor.getPositions(),
@@ -840,8 +848,22 @@ export class IdlePriorityShortRunner {
             }
             const protectionReconciled = await this.reconcileVenueProtectiveFills(state, positions, openOrders);
             const ownershipOrders = protectionReconciled ? await this.dependencies.executor.getOpenOrders() : openOrders;
-            const ownershipIssue = await this.reconcileOwnership(state, positions, ownershipOrders);
+            const needsPeerProof = positions.some(position => Math.abs(position.quantity) > EPSILON &&
+                Object.prototype.hasOwnProperty.call(IDLE_PRIORITY_SHORT_POLICY.routes, position.symbol) &&
+                !state.positions.some(owned => owned.symbol === position.symbol));
+            const peer = this.dependencies.runtime.mode === "LIVE" && needsPeerProof
+                ? await readIdleQ102Peer({ positions, orders: ownershipOrders, signedReadStartedAt })
+                : undefined;
+            if (review && (!peer || peer.symbol !== recoverableSymbol)) {
+                return { status: "manual-review", message: review, ordersSent: 0, cancelsSent: 0, positionChangesSent: 0 };
+            }
+            const ownershipIssue = await this.reconcileOwnership(state, positions, ownershipOrders, peer);
             if (ownershipIssue) return this.manualReview(state, ownershipIssue);
+            if (review) {
+                state.manualReview = null;
+                await this.dependencies.stateStore.save(state);
+                this.log.info("IDLE_Q102_PEER_OWNERSHIP_RECONCILED", { symbol: peer?.symbol, ordersSent: 0, cancelsSent: 0, positionChangesSent: 0 });
+            }
             const pendingRegistry = await readPendingExposureRegistry(this.dependencies.runtime.pendingExposurePath);
             let pendingAggregate = aggregatePendingExposure(pendingRegistry);
             for (const owned of state.positions) {
@@ -1098,6 +1120,7 @@ export class IdlePriorityShortRunner {
             }
             const state = await this.dependencies.stateStore.load().catch(() => undefined);
             if (state) {
+                if (state.manualReview) return { status: "manual-review", message: state.manualReview, ordersSent: 0, cancelsSent: 0, positionChangesSent: 0 };
                 const protectedDeferred = classifyIdleProtectedPositionRateBudgetDeferral(state, error);
                 if (protectedDeferred) {
                     await this.dependencies.stateStore.save(
