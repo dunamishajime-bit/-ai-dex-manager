@@ -54,7 +54,7 @@
     "lib/stable4-live-dd-writer.ts": "f805f5a2bcf09a4518dac8581d7d380fc9d7e4c0d6ee96ce053bebc3885155f8",
     "lib/idle-r26-operational-certificate.ts": "f2be19d27e91cfbcecadc60df4c2d09d7210056d1cee594280cdc514ba08fcf0",
     "lib/idle-r26-entry-certificate.ts": "8f476a02444fcb3c7b171bdbd961de71d09e35dccc8c9b6166b7b406c27cf4d6",
-    "lib/idle-priority-short-runner.ts": "17c76759250499b08b4191674c4f08514a3c681b00f871defd5dde2042171665",
+    "lib/idle-priority-short-runner.ts": "96d1628ebb27e579ca8fde5f3d2355d243632bb599772f1c994928d25376e3bd",
     "config/idlePriorityShortRuntime.ts": "109a1138dee5783994282e2d5ea30f83d6ef98b3b732a82582626e58663682f6",
     "lib/stable4-cumulative-dd-ledger.ts": "f600957d23a6c0c7e1b50e80494a8dd8af743348c69a73f3e00dfc59050290a4",
     "lib/disdex-runner-cumulative-dd.ts": "810e5d50ba0d55ba1744d91e2b65b2c16b00a3389304322bad9ffc677b80db7c",
@@ -98,7 +98,9 @@
     "lib/disdex-q102-qaon7-runtime-path.ts": "bc665e770cfce7f5a91a3d9fe4bc61cf61fdad2c01be87ffce5f6f67dc2a7e09",
     ".github/workflows/disdex-stable4-v4-scoped-certification.yml": "9dedec6927945d7aa4f16458c29155574b4c2a651608f5d07c7de140843b0e58",
     "scripts/ops/deploy/disdex_v4_scoped_certification_action.py": "7388b09a6ed5abcdeacae38b42212ed5ff54a91c8a9e3ad3f9bf8333b26dc33c",
-    "lib/v12-v4-scoped-hold-publication.ts": "2580432e6b78f63c22293f7c138cbcff7ce9de8c6397eff5e766fc998fc3b25f"
+    "lib/v12-v4-scoped-hold-publication.ts": "2580432e6b78f63c22293f7c138cbcff7ce9de8c6397eff5e766fc998fc3b25f",
+    "lib/idle-q102-peer-ownership.ts": "a62062beabecdfa12ce75e8f55af1b608ff5e0387a2fc33845cb35bce1d2c80d",
+    "scripts/disdex-idle-q102-peer-readonly-audit.ts": "2b026a2174cd79bdebfbe83ab5ec8a9ca6d1ed908b5dbd6c9ae1c06118e4c778"
   },
   "stopExitSafetySourceRestored": true,
   "unresolvedRealSystemState": [
