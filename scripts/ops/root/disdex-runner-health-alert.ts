@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { chmod, mkdir, open, readFile, rename, writeFile } from "node:fs/promises";
+import { chmod, mkdir, open, readFile, readlink, rename, writeFile } from "node:fs/promises";
 import { constants } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
@@ -21,7 +21,9 @@ import {
   type AlertRunnerId,
 } from "../../../lib/server/runner-service-resolution";
 
-import { diagnosticSnapshot, diagnosticsForRunner, marginMailGate } from "../../../lib/server/runner-diagnostic-notification";
+import { diagnosticSnapshot, diagnosticsForRunner, marginMailGate, observePinnedV4Process } from "../../../lib/server/runner-diagnostic-notification";
+import { loadReadOnlyRunnerPins } from "../../../lib/server/read-only-runner-pin-telemetry";
+import type { RunnerPin } from "../../../lib/server/runner-pin-manifest";
 
 const DIAGNOSTIC_PATH = "/var/lib/disdex/runner-health/private/mixed-runtime-observation.json";
 const STOP_V4_PATH = "/var/lib/disdex/shared/resident-stop-v4-verification.json";
@@ -127,6 +129,29 @@ function runnerLabel(runner: typeof runners[number]) {
     return "V12 V4";
   }
   return runner.label;
+}
+
+async function readPinnedV4Process(pin: RunnerPin | undefined) {
+  if (!pin) return observePinnedV4Process(undefined);
+  try {
+    const output = execFileSync("/usr/bin/systemctl", [
+      "show", pin.serviceUnit, "-p", "Id,LoadState,ActiveState,SubState,MainPID,WorkingDirectory",
+    ], { encoding: "utf8", timeout: 4000, maxBuffer: 4096 });
+    const props = Object.fromEntries(output.trim().split(/\r?\n/)
+      .map((line) => line.split("=", 2)).filter(([key, value]) => key && value));
+    const active = execFileSync("/usr/bin/systemctl", [
+      "list-units", "--plain", "--no-legend", "--type=service",
+      "--state=active,activating,reloading,deactivating", "disdex-v12-v4@*.service",
+    ], { encoding: "utf8", timeout: 4000, maxBuffer: 4096 })
+      .split(/\r?\n/).map((line) => line.trim().split(/\s+/)[0]).filter(Boolean);
+
+    const releaseSha = (await readFile(join(pin.releaseRoot, ".disdex-release-sha"), "utf8")).trim();
+    const pid = props.MainPID ?? "";
+    const directory = /^[1-9][0-9]*$/.test(pid) ? await readlink(`/proc/${pid}/cwd`) : undefined;
+    return observePinnedV4Process(pin, props, active, releaseSha, directory);
+  } catch {
+    return observePinnedV4Process(pin);
+  }
 }
 
 function serviceStatus(unit: string, conflict = false): { status: RunnerHealthStatus; detail: string } {
@@ -289,15 +314,24 @@ async function main() {
   const observedAt = new Date();
   const currentReleaseSha = await readCurrentReleaseSha();
   const snapshot = diagnosticSnapshot(await readDiagnostic(DIAGNOSTIC_PATH), observedAt.getTime());
+  const pins = await loadReadOnlyRunnerPins("/etc/disdex/runner-pins.json").catch(() => undefined);
+  const v4Pin = pins?.runners.V12_V4;
+  const v4Configured = !!v4Pin || process.env.DISDEX_ALERT_V12_SERVICE_UNIT?.trim().startsWith("disdex-v12-v4@");
+  const v4 = v4Configured ? await readPinnedV4Process(v4Pin) : undefined;
   if (process.argv.includes("--inspect-only")) {
     if (!snapshot || Object.keys(snapshot.runners).length !== 7) throw Error("RUNNER_DIAGNOSTIC_SNAPSHOT_UNAVAILABLE");
-    console.log(JSON.stringify({ status: "RUNNER_DIAGNOSTIC_ALERT_PREFLIGHT_PASS", runners: 7, emailsSent: 0 }));
+    if (!v4Pin || !v4 || v4.status === "UNKNOWN" || v4.service !== v4Pin.serviceUnit) {
+      throw Error("V4_PINNED_PROCESS_OBSERVATION_UNAVAILABLE");
+    }
+    console.log(JSON.stringify({ status: "RUNNER_DIAGNOSTIC_ALERT_PREFLIGHT_PASS", runners: 7, emailsSent: 0,
+      v4Sha: v4Pin.sha, v4Unit: v4.service, v4Status: v4.status }));
     return;
   }
   for (const runner of runners) {
     const current = snapshot?.runners[runner.id === "V12" ? "V12_V4" : runner.id];
-    const fallback = statusForRunner(runner, currentReleaseSha, observedAt);
-    const observed = fallback.status !== "INTENTIONAL_STOP" && current?.processStatus === "CURRENT" &&
+    const pinned = runner.id === "V12" ? v4 : undefined;
+    const fallback = pinned ?? statusForRunner(runner, currentReleaseSha, observedAt);
+    const observed = !pinned && fallback.status !== "INTENTIONAL_STOP" && current?.processStatus === "CURRENT" &&
       diagnosticsForRunner(current, undefined, observedAt.getTime(), false).length
       ? { ...serviceStatus(current.serviceUnit), service: current.serviceUnit }
       : fallback;
@@ -310,7 +344,7 @@ async function main() {
     state.runners[runner.id] = markRunnerAlertAttempt(observation.record, observedAt);
     await saveState(state);
     const mail = formatRunnerHealthEmail({
-      runnerLabel: runnerLabel(runner),
+      runnerLabel: pinned ? "V12 V4" : runnerLabel(runner),
       service: observed.service,
       status: observed.status,
       previousStatus: observation.previousNotifiedStatus,

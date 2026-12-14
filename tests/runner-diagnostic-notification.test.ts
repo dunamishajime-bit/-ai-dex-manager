@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { diagnosticSnapshot, diagnosticsForRunner, marginMailGate } from "../lib/server/runner-diagnostic-notification";
+import { diagnosticSnapshot, diagnosticsForRunner, marginMailGate, observePinnedV4Process } from "../lib/server/runner-diagnostic-notification";
 
 const now = 1_796_825_000_000;
 const sha = "a".repeat(40);
@@ -94,4 +94,37 @@ test("current IDLE no-change observations do not alert on conditional Guard age"
   assert.equal(entry({ ...row, preorderMargin: { status: "GUARD_STALE" } }), "GUARD_STALE");
   assert.equal(entry({ ...row, status: "TICK_STALE" }), "GUARD_CONDITIONAL_FRESHNESS");
   assert.equal(entry({ ...row, runnerDecision: "unknown" }), "GUARD_CONDITIONAL_FRESHNESS");
+});
+
+const v4Pin = {
+  sha, releaseRoot: "/home/deploy/disdex-trading/releases/" + sha,
+  serviceUnit: row.serviceUnit, evidenceMode: "legacy", statePath: "", healthPath: "", tickPath: "",
+} as const;
+const liveSystemd = {
+  Id: v4Pin.serviceUnit, LoadState: "loaded", WorkingDirectory: v4Pin.releaseRoot,
+  ActiveState: "active", SubState: "running", MainPID: "2448794",
+};
+
+test("V4 current pin remains active without a mixed-runner diagnostic snapshot", () => {
+  const stale = { schema: "disdex-mixed-runner-observation/v1", readOnly: true,
+    observedAt: now - 180_001, runners: { V12_V4: { ...row, sourceSha: "b".repeat(40) } } };
+  assert.equal(diagnosticSnapshot(stale, now), undefined);
+  const observed = observePinnedV4Process(v4Pin, liveSystemd, [v4Pin.serviceUnit], sha, v4Pin.releaseRoot);
+  assert.equal(observed.service, v4Pin.serviceUnit);
+  assert.equal(observed.status, "ACTIVE");
+});
+
+test("a stopped or failed current V4 pin retains its process alert", () => {
+  const inactive = { ...liveSystemd, ActiveState: "inactive", SubState: "dead", MainPID: "0" };
+  assert.equal(observePinnedV4Process(v4Pin, inactive, [], sha).status, "INACTIVE");
+  assert.equal(observePinnedV4Process(v4Pin, { ...inactive, ActiveState: "failed" }, [], sha).status, "FAILED");
+});
+
+test("a stale V4 unit, mismatched release, missing pin, and duplicate active writer give UNKNOWN", () => {
+  const obsolete = "disdex-v12-v4@" + "b".repeat(40) + ".service";
+  assert.equal(observePinnedV4Process(undefined).status, "UNKNOWN");
+  assert.equal(observePinnedV4Process(v4Pin, { ...liveSystemd, Id: obsolete }, [obsolete], sha).status, "UNKNOWN");
+  assert.equal(observePinnedV4Process(v4Pin, liveSystemd, [v4Pin.serviceUnit, obsolete], sha, v4Pin.releaseRoot).status, "UNKNOWN");
+  assert.equal(observePinnedV4Process(v4Pin, liveSystemd, [v4Pin.serviceUnit], "b".repeat(40), v4Pin.releaseRoot).status, "UNKNOWN");
+  assert.equal(observePinnedV4Process(v4Pin, liveSystemd, [v4Pin.serviceUnit], sha, "/tmp").status, "UNKNOWN");
 });
