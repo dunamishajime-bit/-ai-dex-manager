@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import signal
 import subprocess
@@ -9,6 +10,7 @@ import sys
 import time
 from pathlib import Path
 
+from disdex_v11eq_aster_only_live_engine import V96_SYMBOLS
 import disdex_v52_aster_only_legacy_engine as legacy
 from disdex_stable4_preorder_bridge import (
     Stable4EntryBlocked,
@@ -41,6 +43,7 @@ V50_MAX_ADVERSE_BASIS_MOVE_BPS = legacy.V50_MAX_ADVERSE_BASIS_MOVE_BPS
 V50_MAX_ROUND_TRIP_COST_BPS = legacy.V50_MAX_ROUND_TRIP_COST_BPS
 V50_MIN_NET_EDGE_BPS = legacy.V50_MIN_NET_EDGE_BPS
 transient_reference_error = legacy.transient_reference_error
+V52_CAPITAL_MAX_AGE_MS = 60_000
 
 
 class V52AsterOnlyEngine(legacy.V52AsterOnlyEngine):
@@ -62,6 +65,65 @@ class V52AsterOnlyEngine(legacy.V52AsterOnlyEngine):
         if self.live and payload and self._verified_stable4_global_hold(payload) and stable4_permit_is_valid():
             return None
         return payload
+
+    def _stable4_live_scope(self) -> bool:
+        return (
+            self.live
+            and os.getenv("DISDEX_STABLE4_DD_PREORDER_REQUIRED") == "true"
+            and os.getenv("DISDEX_STABLE4_DD_RUNNER") == "V52"
+        )
+
+    def v96_requires_margin(self) -> bool:
+        if self._stable4_live_scope():
+            # The STABLE4 account uses the scoped permit, Shared Risk and the
+            # strict pending-exposure planner. V96 is absent from its boot plan.
+            return False
+        return super().v96_requires_margin()
+
+    def excess_margin_usd(self) -> float:
+        if not self._stable4_live_scope():
+            return super().excess_margin_usd()
+
+        # Keep the existing reserve calculation. Read the signed USDT wallet
+        # and all positions together for the daily-loss capital input. Reuse
+        # this read briefly across the 5-second observation ticks. Live entry
+        # planning still performs its own account and margin checks.
+        now = base.now_ms()
+        cached = getattr(self, "_stable4_capital_snapshot", None)
+        if cached is not None and 0 <= now - cached[0] < V52_CAPITAL_MAX_AGE_MS:
+            return cached[1]
+        balances = self.aster.balances()
+        positions = self.aster.positions()
+        if not isinstance(balances, list) or not isinstance(positions, list):
+            raise RuntimeError("V52_STRATEGY_CAPITAL_ACCOUNT_SHAPE_INVALID")
+        usdt = [row for row in balances if isinstance(row, dict) and str(row.get("asset")).upper() == "USDT"]
+        if len(usdt) != 1:
+            raise RuntimeError("V52_STRATEGY_CAPITAL_USDT_UNAVAILABLE")
+        wallet = float(usdt[0].get("balance") or usdt[0].get("crossWalletBalance"))
+        unrealized = old_sleeve_notional = 0.0
+        for row in positions:
+            if not isinstance(row, dict) or not row.get("symbol"):
+                raise RuntimeError("V52_STRATEGY_CAPITAL_POSITION_SHAPE_INVALID")
+            quantity = abs(float(row["positionAmt"]))
+            if not math.isfinite(quantity):
+                raise RuntimeError("V52_STRATEGY_CAPITAL_POSITION_QUANTITY_INVALID")
+            if quantity == 0:
+                continue
+            unrealized += float(row.get("unRealizedProfit") or row.get("unrealizedProfit"))
+            if row["symbol"].upper() in V96_SYMBOLS:
+                mark = float(row.get("markPrice") or row.get("entryPrice"))
+                if not math.isfinite(mark) or mark <= 0:
+                    raise RuntimeError("V52_STRATEGY_CAPITAL_POSITION_MARK_INVALID")
+                old_sleeve_notional += quantity * mark
+        equity = wallet + unrealized
+        if not math.isfinite(equity) or equity <= 0 or not math.isfinite(old_sleeve_notional):
+            raise RuntimeError("V52_STRATEGY_CAPITAL_EQUITY_INVALID")
+        if not 0 <= base.now_ms() - now < V52_CAPITAL_MAX_AGE_MS:
+            raise RuntimeError("V52_STRATEGY_CAPITAL_ACCOUNT_READ_STALE")
+        reserve = max(self.minimum_reserve_usd, equity * self.safety_reserve_pct / 100.0)
+        result = max(0.0, equity - old_sleeve_notional - reserve)
+        self._stable4_capital_snapshot = now, result
+        return result
 
     def save(self) -> None:
         # Additional state release identity consumed only by cross-runner V4
