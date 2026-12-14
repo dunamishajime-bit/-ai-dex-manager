@@ -1,3 +1,6 @@
+import type { RunnerPin } from "./runner-pin-manifest";
+import type { RunnerHealthStatus } from "./runtime-alert-policy";
+
 export type RunnerDiagnosticRow = {
   serviceUnit: string;
   sourceSha: string;
@@ -79,4 +82,38 @@ export function marginMailGate(key: string, abnormal: boolean, observedAt: numbe
     return { badSince: bad, healthySince, pending: true, allowMail: false };
   }
   return { pending: false, allowMail: false };
+}
+
+
+type V4ProcessObservation = { status: RunnerHealthStatus; service: string; detail: string };
+
+/** Process health comes from the current pin and systemd; decisions may be temporarily unavailable. */
+export function observePinnedV4Process(
+  pin: RunnerPin | undefined,
+  systemd?: Record<string, string>,
+  activeV4Units: readonly string[] = [],
+  releaseSha?: string,
+  processDirectory?: string,
+): V4ProcessObservation {
+  const service = pin?.serviceUnit ?? "";
+  const observation = (status: RunnerHealthStatus, detail: string) => ({ status, service, detail });
+
+  if (!pin) return observation("UNKNOWN", "現行V4の固定サービス参照を取得できません");
+  if (service !== "disdex-v12-v4@" + pin.sha + ".service" ||
+      systemd?.Id !== service || systemd.LoadState !== "loaded" || systemd.WorkingDirectory !== pin.releaseRoot ||
+      releaseSha !== pin.sha) {
+    return observation("UNKNOWN", "現行V4の固定SHAとsystemd情報を照合できません");
+  }
+
+  if (activeV4Units.some((unit) => unit !== service) || activeV4Units.length > 1) {
+    return observation("UNKNOWN", "現行V4以外の稼働ユニットを検出しました");
+  }
+
+  const detail = `ActiveState=${systemd.ActiveState} / SubState=${systemd.SubState} / MainPID=${systemd.MainPID}`;
+  if (systemd.ActiveState === "active" && systemd.SubState === "running" &&
+      /^[1-9][0-9]*$/.test(systemd.MainPID ?? "") && activeV4Units.length === 1 &&
+      processDirectory === pin.releaseRoot) return observation("ACTIVE", detail);
+  if (systemd.ActiveState === "failed" && systemd.MainPID === "0") return observation("FAILED", detail);
+  if (systemd.ActiveState === "inactive" && systemd.MainPID === "0") return observation("INACTIVE", detail);
+  return observation("UNKNOWN", detail);
 }

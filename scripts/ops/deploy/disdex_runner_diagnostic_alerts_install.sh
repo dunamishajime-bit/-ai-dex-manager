@@ -23,11 +23,16 @@ state=/var/lib/disdex/runner-health/private/email-alert-state.json
 [[ -f "$state" && ! -L "$state" && $(stat -c '%u:%a' "$state") == 0:600 ]]
 [[ $(systemctl show "$unit" -p User --value) == root ]]
 start=$(systemctl show "$unit" -p ExecStart --value)
-prior_root=/etc/disdex/runner-diagnostic-alerts/98e2702e0c99ad8d9ab3bc6aa411f77057208042
 prior_dropin="$stage/prior.conf"
 if [[ -e "$dropin" || -L "$dropin" ]]; then
   [[ -f "$dropin" && ! -L "$dropin" && $(stat -c '%u:%a' "$dropin") == 0:644 ]]
-  [[ "$start" == *"$prior_root/runner-health-alert.mjs"* ]]
+  # Bind rollback to the installed root-owned alert release, not a superseded SHA.
+  prior_root=$(sed -nE 's|^ExecStart=/usr/bin/node (/etc/disdex/runner-diagnostic-alerts/[0-9a-f]{40})/runner-health-alert\.mjs$|\1|p' "$dropin")
+  [[ "$prior_root" =~ ^/etc/disdex/runner-diagnostic-alerts/[0-9a-f]{40}$ ]]
+  prior_bundle="$prior_root/runner-health-alert.mjs"
+  [[ -d "$prior_root" && ! -L "$prior_root" && $(stat -c '%u:%a' "$prior_root") == 0:755 ]]
+  [[ -f "$prior_bundle" && ! -L "$prior_bundle" && $(stat -c '%u:%a' "$prior_bundle") == 0:444 ]]
+  [[ "$start" == *"$prior_bundle"* ]]
   cmp -s "$dropin" <(printf '[Service]\nExecStart=\nExecStart=/usr/bin/node %s/runner-health-alert.mjs\n' "$prior_root")
   install -o root -g root -m 0600 "$dropin" "$prior_dropin"
 else
