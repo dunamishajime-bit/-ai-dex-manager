@@ -37,6 +37,14 @@ function isKnownFlatPeerState(kind:V4PeerKind,r:Record<string,any>):boolean{
  return false;
 }
 
+/** Data can be stale even though a pinned peer's process is still healthy. */
+export class V4StalePeerOwnerSnapshot extends Error {
+ constructor(readonly peer:V4PeerKind){
+  super("STALE_PEER_OWNER_SNAPSHOT");
+  this.name="V4StalePeerOwnerSnapshot";
+ }
+}
+
 export class V4PeerReconciliationPending extends Error {
  constructor(kind:V4PeerKind){
   super("PEER_PENDING_OR_MANUAL_REVIEW:"+kind);
@@ -123,7 +131,7 @@ export function v4PeerOwners(sources:V4PeerSource[],expectedSha:string,now:numbe
       retiredObservation||
       durableFlatResidual||
       disabledObservation
-    )))throw Error("STALE_PEER_OWNER_SNAPSHOT");
+    )))throw new V4StalePeerOwnerSnapshot(s.kind);
   if(r.pending||r.pendingOrder||r.manualReview||r.manualReviewReason||
      r.executionReview||r.bootstrapRequired)throw new V4PeerReconciliationPending(s.kind);
   if(disabledObservation){

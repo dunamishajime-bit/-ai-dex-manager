@@ -21,7 +21,7 @@ import {appendV4ClosedExitBars,type V4ExitFeed} from "./v12-v4-live-exit-feed";
 import {createV4FourRuleState,desiredV4FourRuleStop} from "./v12-v4-four-rule-policy";
 import {applyProductionEvent,planProductionEntry,productionExitSpec,nativeEvidenceForProductionRoute,type EntryPlanInput,type ExitDecision} from "./v12-v4-production-lifecycle";
 import {buildV4AccountMark,readV4SettledQ102Stop,type V4SignedMark} from "./v12-v4-peer-account-mark";
-import {v4PeerOwners,V4PeerReconciliationPending,type V4PeerSource,type V4PeerLineageMode} from "./v12-v4-peer-state-owners";
+import {v4PeerOwners,V4PeerReconciliationPending,V4StalePeerOwnerSnapshot,type V4PeerSource,type V4PeerLineageMode} from "./v12-v4-peer-state-owners";
 import {verifyV4NativeHypePeerStop} from "./v12-v4-hype-native-peer";
 import type {V4LiveDecisionSnapshot} from "./v12-v4-live-candidate-builder";
 import {classifyAsterRateBudgetFailure} from "./disdex-aster-rate-budget-policy";
@@ -80,7 +80,7 @@ function hasV4DurableRecoveryState(doc?:V4ExecutionDocument){
   Object.values(doc.state.legs).some(leg=>leg.qty>0||leg.status==="PENDING_ENTRY"||leg.status==="OPEN")||
   Object.values(doc.protections).some(protection=>protection.phase!=="CLOSED");
 }
-/** Only the Q102 wait path may recognize this historical CLOSED-leg representation.
+/** Read-only peer wait paths may recognize this historical CLOSED-leg representation.
  * Never round a position/reservation, edit history, or offer an entry on this proof. */
 export function provedClosedV4ExitRounding(doc:V4ExecutionDocument,leg:V4ExecutionDocument["state"]["legs"][string]){
  if(leg.status!=="CLOSED"||leg.qty!==0||leg.entryNotional!==0||leg.reservationUsd!==0||
@@ -361,6 +361,20 @@ export class V4RunnerEngine{
       if(retryAfterMs===undefined)throw error;
     this.q102HourlyWait={error,version:this.deps.store.readVersioned().version};
       return {status:"blocked",reason:error.message,eventTs,candidateCount:0,orderEnabled:false,retryAfterMs};
+     }
+     if(error instanceof V4StalePeerOwnerSnapshot&&error.peer==="IDLE"){
+      if(renewalError)throw Error("V4_ACCOUNT_LEASE_RENEWAL_FAILED");
+      const store=this.deps.store,{document,version}=store.readVersioned();
+      if(!canProveFlatV4(document,true))throw error;
+      const registry=await readStrictFlatRegistry(this.deps.pendingRegistryPath,this.now()).catch(()=>undefined);
+      await lease.document();
+      if(renewalError)throw Error("V4_ACCOUNT_LEASE_RENEWAL_FAILED");
+      const eventTs=this.now();
+      if(!registry||eventTs<registry.registry.updatedAt||eventTs-registry.registry.updatedAt>V4_SIGNED_ACCOUNT_MAX_AGE_MS||
+         !sameVersion(version,store.readVersioned().version))throw error;
+      // The stale snapshot never reaches accounting or order admission. A flat V4
+      // can discard it, release the shared lease, and retry from fresh signed GETs.
+      return {...entryBlocked(eventTs,"V4_STALE_PEER_SNAPSHOT_RETRY:"+error.peer),retryAfterMs:30000};
      }
      if(error instanceof V4PeerReconciliationPending){
       if(renewalError)throw Error("V4_ACCOUNT_LEASE_RENEWAL_FAILED");
