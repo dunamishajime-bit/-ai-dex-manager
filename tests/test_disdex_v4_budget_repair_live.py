@@ -74,6 +74,23 @@ class V4BudgetRepairTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "V4_ACTIVE_TRANSITION_INVALID"):
             mod.transition_from_plan(planned, active=True)
 
+    def test_api_wait_reduction_uses_only_the_active_verified_predecessor(self):
+        plan = {"previousSourceSha": mod.V4_PEER_REVIEW_RECOVERY,
+                "sourceSha": mod.V4_API_WAIT_REDUCTION,
+                "bundlePlanSha256": "a" * 64, "childPlanSha256": "b" * 64,
+                "issuancePlanSha256": "c" * 64, "issuanceControlSha": "d" * 40}
+        transition = mod.transition_from_plan(plan, active=True)
+        self.assertTrue(transition.active_predecessor)
+        self.assertIn(transition.source, mod.refresh.CAPACITY_V4_RELEASES)
+        self.assertIn(mod.LIVE_BROKER_MODE, mod.render_budget_broker(b"[Service]\n", transition))
+        self.assertEqual(mod.expected_hype_companion_digest(transition, "lib/v12-v4-runner-engine.ts", "f" * 64),
+                         mod.API_WAIT_ENGINE_DIGEST)
+        self.assertEqual(mod.expected_hype_companion_digest(transition, "lib/v12-v4-hype-native-peer.ts", "f" * 64),
+                         "f" * 64)
+        self.assertNotEqual(mod.transition_from_plan(plan).source, transition.source)
+        with self.assertRaisesRegex(ValueError, "V4_ACTIVE_TRANSITION_INVALID"):
+            mod.transition_from_plan({**plan, "previousSourceSha": mod.V4_BUDGET_PRIORITY_RECOVERY}, active=True)
+
     def test_dd_rejection_release_keeps_exact_active_predecessor_and_refresh_overlays(self):
         previous = mod.V4_GUARD_RECOVERY
         source = "c46ce929d783651357a63d60422bde49a42926a9"

@@ -21,7 +21,7 @@ from disdex_aster_capacity_joint_approval import BUNDLE_GOAL, CHARTERS, NONCES, 
 from disdex_aster_capacity_native_transition import (
     V4 as OLD, V4_BUDGET_REPAIR as SOURCE, V4_LOCK_SHORTENED as LOCK_SHORTENED_V4,
     V4_GUARD_RECOVERY, V4_DD_REJECTION_REPAIR, V4_Q102_CONFIRMED_STOP_WAIT, V4_Q102_HELD_FRESHNESS,
-    V4_H48_CERTIFICATE_RETRY, V4_Q102_QUOTE_WAIT, V4_BUDGET_PRIORITY_RECOVERY, V4_PEER_REVIEW_RECOVERY,
+    V4_H48_CERTIFICATE_RETRY, V4_Q102_QUOTE_WAIT, V4_BUDGET_PRIORITY_RECOVERY, V4_PEER_REVIEW_RECOVERY, V4_API_WAIT_REDUCTION,
     publish_v4_documents, v4_public_paths,
 )
 from disdex_aster_capacity_recovery_files import capture_known_files, fingerprints, read_known_file, restore_known_files, restore_one
@@ -41,7 +41,8 @@ CHILD_PLAN = "99fc1a8bb408882c7683e110429e16e71cc7d74856d3532df43f9a2ad35dcc03"
 HOLD = "928a1c83b08c6445211639631ed69ccf7ea935741cb21786c41fc63e294322cf"
 PROXY = "b5cbda5c0be8ef035e25405bc87ec914ad40e940434b57ada5b9aac548263a89"
 LIVE_PROXY = "af6a29538e31c5767842f97d4b61359aaa1dfc019d2bc5779847b0b26b2354e9"
-LIVE_BROKER_RELEASES = (V4_BUDGET_PRIORITY_RECOVERY, V4_PEER_REVIEW_RECOVERY)
+LIVE_BROKER_RELEASES = (V4_BUDGET_PRIORITY_RECOVERY, V4_PEER_REVIEW_RECOVERY, V4_API_WAIT_REDUCTION)
+API_WAIT_ENGINE_DIGEST = "bc8b08d7846d15f6e17e6e40733553b5e1a82124b0d28e878150da861429d456"
 PEER_REVIEW_COMPANION_DIGESTS = {
     "lib/v12-v4-runner-engine.ts": "ef9f5b549ccaea0e6408f9ad78277fd05468b68d8eb28e65e671f0bf68cd78e6",
     "lib/v12-v4-peer-state-owners.ts": "7b5d77448c9972750ab6fcc4b7ad27aaec2d3a0362813810469859636d0fa723",
@@ -151,6 +152,7 @@ def transition_from_plan(plan, *, active=False):
         (V4_DD_REJECTION_REPAIR, V4_Q102_HELD_FRESHNESS): False,
         (V4_Q102_HELD_FRESHNESS, V4_Q102_QUOTE_WAIT): False,
         (V4_Q102_QUOTE_WAIT, V4_H48_CERTIFICATE_RETRY): True,
+        (V4_PEER_REVIEW_RECOVERY, V4_API_WAIT_REDUCTION): True,
     }
     if not active:
         approved = {budget_recovery: False, peer_recovery: False}
@@ -208,6 +210,8 @@ def refresh_retry_files_to_install(expected):
 
 
 def expected_hype_companion_digest(transition, relative, before):
+    if (transition.predecessor, transition.source) == (V4_PEER_REVIEW_RECOVERY, V4_API_WAIT_REDUCTION):
+        return API_WAIT_ENGINE_DIGEST if relative == "lib/v12-v4-runner-engine.ts" else before
     if (transition.predecessor, transition.source) == (V4_BUDGET_PRIORITY_RECOVERY, V4_PEER_REVIEW_RECOVERY):
         return PEER_REVIEW_COMPANION_DIGESTS.get(relative, before)
     if (transition.predecessor, transition.source) == (V4_Q102_QUOTE_WAIT, V4_H48_CERTIFICATE_RETRY):
