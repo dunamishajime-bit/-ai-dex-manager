@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import test from "node:test";
 import fs from "node:fs";
+import { execFileSync } from "node:child_process";
 import {
   GOAL_RELEASE_PLAN_SCHEMA,
   GOAL_CI_WORKFLOW,
@@ -11,6 +12,31 @@ import {
   assertOwnerGoalCandidate,
 } from "../lib/owner-goal-approval";
 import { verifyOwnerGoalRelease } from "../lib/server/owner-goal-attestation";
+
+test("formal candidate CI exercises the QAON7 execution and protection contract when present", () => {
+  const entry = "lib/disdex-q102-qaon7-entry.ts";
+  const asset = "ops/market-data/q102-qaon7-anchored-h1.json.gz";
+  const source = "scripts/disdex-quality102-causal-v1-live-runner.ts";
+  const routeTest = "tests/quality102-qaon7-live-route.test.ts";
+  const connected = fs.existsSync(entry) || fs.existsSync(asset) || fs.existsSync(routeTest)
+    || fs.readFileSync(source, "utf8").includes("QUALITY102_QAON7_ENTRY_ENABLED");
+  if (!connected) return;
+  for (const path of [entry, asset, routeTest]) {
+    assert.ok(fs.statSync(path).isFile(), `QAON7 required input missing: ${path}`);
+  }
+  const output = execFileSync(process.execPath, [
+    "--import", "tsx", "--test", routeTest,
+    "tests/dd30-q102-qaon7-observation.test.ts",
+    "tests/dd30-q102-qaon7-history-runtime.test.ts",
+    "tests/quality102-pending-order-recovery.test.ts",
+    "tests/quality102-live-scheduling.test.ts",
+  ], { encoding: "utf8", timeout: 45_000 });
+  const sources = execFileSync(process.platform === "win32" ? "python" : "python3", [
+    "-B", "scripts/ops/deploy/stable4_dd30_integrated_source_gate.py",
+  ], { encoding: "utf8", timeout: 30_000 });
+  assert.match(sources, /STABLE4_DD30_INTEGRATED_SOURCE_OFFLINE_PASS/);
+  console.log(output.trim(), "\nQAON7_FORMAL_RUNTIME_CONTRACT=PASS");
+});
 
 const GOAL_ID = "11111111-2222-3333-4444-555555555555";
 const SHA = "a".repeat(40);

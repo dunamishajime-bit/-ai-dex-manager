@@ -28,22 +28,6 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Compile candidate
         run: npx tsc --noEmit
-      - name: Verify Q102 QAON7 with an isolated exchange
-        run: |
-          set -euo pipefail
-          runner=scripts/disdex-quality102-causal-v1-live-runner.ts
-          entry=lib/disdex-q102-qaon7-entry.ts
-          asset=ops/market-data/q102-qaon7-anchored-h1.json.gz
-          test_file=tests/quality102-qaon7-live-route.test.ts
-          if test -f "$entry" || test -f "$asset" || test -f "$test_file" || grep -q QUALITY102_QAON7_ENTRY_ENABLED "$runner"; then
-            test -f "$entry"
-            test -f "$asset"
-            test -f "$test_file"
-            node --import tsx --test tests/dd30-q102-qaon7-observation.test.ts tests/dd30-q102-qaon7-history-runtime.test.ts "$test_file" tests/quality102-pending-order-recovery.test.ts tests/quality102-live-scheduling.test.ts
-            python3 -B scripts/ops/deploy/stable4_dd30_integrated_source_gate.py
-          else
-            echo 'QAON7 entry route is absent in this candidate.'
-          fi
       - name: Validate goal authorization and independent safety contracts
         run: |
           node --import tsx --test tests/owner-goal-approval.test.ts
