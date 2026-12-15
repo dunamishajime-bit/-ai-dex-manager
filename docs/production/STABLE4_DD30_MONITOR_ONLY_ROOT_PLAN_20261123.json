@@ -113,7 +113,6 @@
   "ddWriterRepair": {
     "schema": "disdex-q102-apt-external-close-repair/v1",
     "q102SourceSha": "6d877bdf1dcc2543e89ebbc43d56b1f539630001",
-    "q102StateSha256": "1aeaf3c8e7c2be2f2b278487975eb169a46dc8661bcc9b1afac2488518dfb99c",
     "ownerCloseFillSha256": "0df9b7d7468ce29e0e1e2da56e2f0aa5af503cf825d53986b8ede2b67025e740",
     "ownerCloseAt": 1797349306750,
     "priorUnitSha256": "3e15bc871d640ea714b09becfc99e2bb9ace9ee3a2dde07743bc4dad06744398",
@@ -125,6 +124,7 @@
     "v4PreviousRuntimeSha": "8d871a78f3c1632678d833653d3d91b9283b8ce2",
     "changesOrderAuthority": false,
     "restartsRunner": false,
-    "resetsAccounting": false
+    "resetsAccounting": false,
+    "q102OwnedStateSha256": "691f1b4149ba4eaca928d0ee47f9d689686624dfa6c1aaa18e4af7c9aa0c8884"
   }
 }
