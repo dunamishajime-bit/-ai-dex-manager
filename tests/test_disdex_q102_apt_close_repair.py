@@ -32,6 +32,13 @@ class AptCloseRepair(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "SUCCESSOR_OUTSIDE_APPROVED_FIELDS"):
                 repair.successor_state(old, witness, now)
 
+    def test_ownership_binding_ignores_only_diagnostic_history(self):
+        old, _, _, _ = self.witness()
+        original = repair.owned_state_digest(old)
+        self.assertEqual(original, repair.owned_state_digest({**old, "failures": [{"message": "new"}]}))
+        self.assertNotEqual(original, repair.owned_state_digest({**old, "updatedAt": 123}))
+        self.assertNotEqual(original, repair.owned_state_digest({**old, "position": {**old["position"], "quantity": 41}}))
+
     def test_wrong_or_stale_witness_is_rejected(self):
         old, witness, digest, now = self.witness()
         with patch.dict(repair.PLAN, {"ownerCloseFillSha256": digest}):
