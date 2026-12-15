@@ -104,12 +104,12 @@ class AptCloseRepair(unittest.TestCase):
                                         _safe_flat_get=Mock(return_value={"observedAt": repair.gate._now_ms()})):
                         if unhealthy:
                             with self.assertRaisesRegex(RuntimeError, "NO_HEALTHY_MARKS"):
-                                repair.apply_repair(archive, Mock(), "101", Mock(), Mock())
+                                repair.apply_repair(archive, Mock(), "101", Mock(), Mock(spec=["assert_held"]))
                             self.assertEqual(files, original)
                             self.assertNotIn(("write", repair.Q102_STATE), operations)
                             self.assertIn(("rollback",), operations)
                         else:
-                            receipt = repair.apply_repair(archive, Mock(), "101", Mock(), Mock())
+                            receipt = repair.apply_repair(archive, Mock(), "101", Mock(), Mock(spec=["assert_held"]))
                             self.assertEqual(receipt["status"], "Q102_APT_DD_RECONCILED")
                             self.assertEqual(files[repair.Q102_STATE], b"new-q102")
                             self.assertLess(operations.index(("observe",)), operations.index(("write", repair.Q102_STATE)))
