@@ -314,13 +314,24 @@ def verified_quote_outage_mark(foreign, raw):
             and now - observed <= 2 * 3_600_000)
 
 
+def verified_held_hype_for_transition(transition):
+    # Past reviewed recovery contracts are unchanged. For the IDLE stale
+    # repair, accept only its exact stopped predecessor and candidate.
+    if (transition.source in (V4_Q102_HELD_FRESHNESS, V4_Q102_QUOTE_WAIT)
+            or (not transition.active_predecessor
+                and (transition.predecessor, transition.source) == (V4_API_WAIT_REDUCTION, V4_IDLE_STALE_RECOVERY))):
+        return verify_expired_hype_remains_held
+    return None
+
+
 def verify_recovery_cohort(plan, transition):
-    if transition.source not in (V4_Q102_HELD_FRESHNESS, V4_Q102_QUOTE_WAIT):
+    verify_held_hype = verified_held_hype_for_transition(transition)
+    if verify_held_hype is None:
         return boot.verify_units(plan)
     states = boot.inspect_units(plan)
     for scope, state in states.items():
         if scope == "HYPE_TREND_LONG" and not state["OrderPermitCurrent"]:
-            verify_expired_hype_remains_held(plan, state)
+            verify_held_hype(plan, state)
         else:
             gate.require(state["OrderPermitCurrent"], "V4_REPAIR_PEER_ORDER_AUTHORITY_NOT_CURRENT:" + scope)
     return states
@@ -834,8 +845,7 @@ class Repair:
         try:
             gate._publish_bundle_activation(self.transition.marker, marker_raw, plan_sha256=self.transition.bundle)
             verify_runtime_permit(self.transition)
-            verify_held_hype = (verify_expired_hype_remains_held
-                                if self.transition.source in (V4_Q102_HELD_FRESHNESS, V4_Q102_QUOTE_WAIT) else None)
+            verify_held_hype = verified_held_hype_for_transition(self.transition)
             digest = rotate_boot_plan(gate.canonical(successor), expected_previous=gate.sha256(self.boot_raw),
                                       confirm_tick=tick, verify_held_hype=verify_held_hype)
         except BaseException:
