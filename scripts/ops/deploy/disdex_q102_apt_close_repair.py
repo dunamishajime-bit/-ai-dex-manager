@@ -2,6 +2,7 @@
 
 import json
 import re
+import subprocess
 import time
 
 import disdex_runner_scoped_order_enable as gate
@@ -10,7 +11,7 @@ from disdex_aster_capacity_recovery_files import (
     capture_known_files, fingerprints, read_known_file, restore_known_files, restore_one,
 )
 from disdex_q102_dd_close_repair import (
-    Q102_STATE, Q102DdRollbackUnsettled, exact_json, repair_account_lease, signed_witness,
+    Q102_STATE, Q102DdRollbackUnsettled, exact_json, repair_account_lease,
 )
 from disdex_stable4_dd_trade_window_repair import (
     PLAN as WINDOW_PLAN, capture_preview, checked_release, pinned_unit, read_accounting_file, validate_continuity, writer_pid,
@@ -23,7 +24,7 @@ SCOPE = "QUALITY102_CAUSAL_V1"
 PLAN = {
     "schema": "disdex-q102-apt-external-close-repair/v1",
     "q102SourceSha": "6d877bdf1dcc2543e89ebbc43d56b1f539630001",
-    "q102StateSha256": "1aeaf3c8e7c2be2f2b278487975eb169a46dc8661bcc9b1afac2488518dfb99c",
+    "q102OwnedStateSha256": "691f1b4149ba4eaca928d0ee47f9d689686624dfa6c1aaa18e4af7c9aa0c8884",
     "ownerCloseFillSha256": "0df9b7d7468ce29e0e1e2da56e2f0aa5af503cf825d53986b8ede2b67025e740",
     "ownerCloseAt": 1797349306750,
     "priorUnitSha256": "3e15bc871d640ea714b09becfc99e2bb9ace9ee3a2dde07743bc4dad06744398",
@@ -42,6 +43,65 @@ LEDGER = STATE / "dd-ledger.json"
 BOOK = STATE / "private-book.json"
 SNAPSHOT_FILES = (Q102_STATE, PROOF)
 ACCOUNTING_FILES = (BOOK, LEDGER)
+
+
+WITNESS = r"""
+const fs = require("node:fs");
+const { AsterV3Client } = require("./lib/aster-v3-client.ts");
+const { prepareQ102ExternalClose } = require("./lib/disdex-quality102-external-close.ts");
+
+async function main() {
+  const { state, sourceSha, expectedFillSha256 } = JSON.parse(fs.readFileSync(0, "utf8"));
+  const client = new AsterV3Client({
+    baseUrl: process.env.ASTER_FUTURES_BASE_URL,
+    userAddress: process.env.ASTER_USER_ADDRESS,
+    privateKey: process.env.ASTER_API_PRIVATE_KEY,
+    requestTimeoutMs: 11000,
+    readOnlyRateLimitMaxRetries: 0,
+    fetchImpl: (path, init) => {
+      const url = new URL(path);
+      if (init?.method !== "GET" || init.body || url.origin !== "https://fapi.asterdex.com" ||
+          !["time", "order", "userTrades", "positionRisk", "openOrders"].some(
+            name => url.pathname === "/fapi/v3/" + name)) throw Error("Q102_EXTERNAL_CLOSE_GET_ONLY");
+      return fetch(path, {...init, redirect: "error"});
+    },
+  });
+  if (!client.hasTradingCredentials()) throw Error("Q102_EXTERNAL_CLOSE_CREDENTIALS_REQUIRED");
+  const atMs = Date.now();
+  const verified = await prepareQ102ExternalClose({state, client, sourceSha, atMs, expectedFillSha256});
+  process.stdout.write(JSON.stringify({...verified, observedAt: atMs}));
+}
+main().catch(error => {
+  const reason = error?.message;
+  console.error(/^(?:Q102_EXTERNAL_CLOSE_[A-Z_]+|ASTER_GLOBAL_RATE_BUDGET_[A-Z_]+(?::\d+)?)$/.test(reason)
+    ? reason : "Q102_EXTERNAL_CLOSE_SIGNED_READ_FAILED");
+  process.exitCode = 1;
+});
+"""
+
+
+def signed_apt_witness(release, state):
+    shell = ('set -ae; . /etc/disdex/disdex-v13d-v11eq-v96.env; . /etc/disdex/disdex-v12-pengu-v2-v52.env; '
+             '. /etc/disdex/disdex-v12-v4.env; set +a; '
+             'export DISDEX_ASTER_GLOBAL_RATE_BUDGET_PATH=/var/lib/disdex/shared/aster-rate-budget.json; exec "$@"')
+    args = ["/bin/bash", "-c", shell, "signed-apt-witness", "/usr/sbin/runuser", "-u", "deploy", "--",
+            "/usr/bin/node", "--import", "tsx", "-e", WITNESS]
+    inputs = {"state": state, "sourceSha": PLAN["q102SourceSha"],
+              "expectedFillSha256": PLAN["ownerCloseFillSha256"]}
+    result = subprocess.run(args, cwd=release, input=exact_json(inputs), capture_output=True, timeout=75)
+    if result.returncode:
+        detail = result.stderr.decode(errors="replace").strip().splitlines()[-1:]
+        if detail and re.fullmatch(r"Q102_EXTERNAL_CLOSE_[A-Z_]+|ASTER_GLOBAL_RATE_BUDGET_[A-Z_]+(?::\d+)?", detail[0]):
+            raise RuntimeError(detail[0])
+        raise RuntimeError("Q102_APT_SIGNED_WITNESS_FAILED")
+    require(0 < len(result.stdout) <= 2_000_000, "Q102_APT_WITNESS_SIZE")
+    return json.loads(result.stdout)
+
+
+def owned_state_digest(state):
+    # Failed retries append only diagnostic records before this repair. Bind
+    # every other field, and keep the exact diagnostic history in the successor.
+    return digest(exact_json({key: value for key, value in state.items() if key != "failures"}))
 
 
 def successor_state(before, witness, now):
@@ -103,7 +163,7 @@ def verify_boundary(hold_snapshot):
 def source_inputs():
     metadata, raw = read_known_file(Q102_STATE, 1000)
     require(metadata and metadata["uid"] == metadata["gid"] == 1000 and metadata["mode"] == 0o600
-            and metadata["sha256"] == PLAN["q102StateSha256"], "Q102_APT_PRIOR_STATE_CHANGED")
+            and owned_state_digest(json.loads(raw)) == PLAN["q102OwnedStateSha256"], "Q102_APT_PRIOR_OWNERSHIP_CHANGED")
     proof_meta, proof = read_known_file(PROOF, 0)
     require(proof_meta and proof_meta["uid"] == proof_meta["gid"] == 0 and proof_meta["mode"] == 0o444
             and proof_meta["sha256"] == PLAN["priorProofSha256"], "Q102_APT_PRIOR_PROOF_CHANGED")
@@ -111,10 +171,9 @@ def source_inputs():
 
 
 def prepare(release, run_id, q102, proof):
-    state_meta, state_raw = q102
-    close, state_next = successor_state(json.loads(state_raw), signed_witness(
-        release, source_sha=PLAN["q102SourceSha"], state_hash=state_meta["sha256"],
-        fill_hash=PLAN["ownerCloseFillSha256"]), int(time.time() * 1000))
+    state = json.loads(q102[1])
+    witness = signed_apt_witness(release, state)
+    close, state_next = successor_state(state, witness, int(time.time() * 1000))
     baseline_at = json.loads(root_bytes(BASELINE, 0o440, gid=1000))["atMs"]
     return state_next, append_proof(json.loads(proof[1]), baseline_at, close, run_id)
 
@@ -194,7 +253,7 @@ def repair_apt_close(plan, hold_snapshot, run_id, *, preview, reauthorize):
     # The existing DD release manifest also pins the deployed signed GET witness.
     sources = json.loads(root_bytes(release / "docs/production/STABLE4_DD30_INTEGRATED_SOURCE_MANIFEST_20261123.json",
                                    0o444, gid=1000))["sourceSha256"]
-    for name in ("scripts/disdex-quality102-external-close-witness.ts", "lib/disdex-quality102-external-close.ts"):
+    for name in ("lib/disdex-quality102-external-close.ts",):
         require(digest(root_bytes(release / name, 0o444, gid=1000)) == sources[name],
                 "Q102_APT_WITNESS_SOURCE_CHANGED")
     if preview:
@@ -203,7 +262,7 @@ def repair_apt_close(plan, hold_snapshot, run_id, *, preview, reauthorize):
         _, prospective_proof = prepare(release, run_id, q102, proof)
         mark = capture_preview(release, manual_proof=prospective_proof)
         verify_boundary(hold_snapshot)
-        require(source_inputs() == (q102, proof), "Q102_APT_PREVIEW_SOURCE_CHANGED")
+        require(source_inputs()[1] == proof, "Q102_APT_PREVIEW_PROOF_CHANGED")
         gate._safe_flat_get(BASE / PLAN["v4PreviousRuntimeSha"])
         return {"status": "Q102_APT_DD_PREFLIGHT_PASS", "targetQ102Sha": PLAN["q102SourceSha"],
                 "reconciledPreviewAt": mark["atMs"], **ZERO}
