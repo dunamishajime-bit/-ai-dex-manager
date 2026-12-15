@@ -91,6 +91,36 @@ class V4BudgetRepairTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "V4_ACTIVE_TRANSITION_INVALID"):
             mod.transition_from_plan({**plan, "previousSourceSha": mod.V4_BUDGET_PRIORITY_RECOVERY}, active=True)
 
+    def test_idle_stale_recovery_requires_the_exact_stopped_v4(self):
+        plan = {
+            "previousSourceSha": mod.V4_API_WAIT_REDUCTION,
+            "sourceSha": mod.V4_IDLE_STALE_RECOVERY,
+            "bundlePlanSha256": "b" * 64,
+            "childPlanSha256": "c" * 64,
+            "issuancePlanSha256": "d" * 64,
+            "issuanceControlSha": "e" * 40,
+        }
+        transition = mod.transition_from_plan(plan)
+        self.assertFalse(transition.active_predecessor)
+        self.assertEqual(transition.predecessor, mod.V4_API_WAIT_REDUCTION)
+        self.assertEqual(transition.source, mod.V4_IDLE_STALE_RECOVERY)
+        self.assertIn(transition.source, mod.LIVE_BROKER_RELEASES)
+        self.assertIn(transition.source, mod.refresh.CAPACITY_V4_RELEASES)
+        self.assertTrue(mod.uses_canonical_v4_margin_guard(transition.source))
+        self.assertEqual(
+            mod.expected_hype_companion_digest(transition, "lib/v12-v4-peer-state-owners.ts", "f" * 64),
+            mod.IDLE_STALE_COMPANION_DIGESTS["lib/v12-v4-peer-state-owners.ts"],
+        )
+        self.assertEqual(
+            mod.expected_hype_companion_digest(transition, "lib/v12-v4-production-lifecycle.ts", "f" * 64),
+            "f" * 64,
+        )
+        self.assertEqual(mod.v4_public_paths(transition.source)["time37"].stem, transition.source)
+        with self.assertRaisesRegex(ValueError, "V4_ACTIVE_TRANSITION_INVALID"):
+            mod.transition_from_plan(plan, active=True)
+        other = mod.transition_from_plan({**plan, "previousSourceSha": "a" * 40})
+        self.assertNotEqual(other.source, transition.source)
+
     def test_dd_rejection_release_keeps_exact_active_predecessor_and_refresh_overlays(self):
         previous = mod.V4_GUARD_RECOVERY
         source = "c46ce929d783651357a63d60422bde49a42926a9"
