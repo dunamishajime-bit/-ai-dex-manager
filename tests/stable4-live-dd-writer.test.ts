@@ -170,3 +170,58 @@ test('Q102 external close and the historical V4 close survive a writer restart i
   await rm(dir, {recursive: true, force: true});
  }
 });
+
+test('first trades after the Aster seven-day window reconcile signed fees and survive restart', async () => {
+ const day = 24 * 60 * 60 * 1000;
+ const symbol = 'RENDERUSDT';
+ const openedAt = baseline.atMs + 8 * day;
+ const closedAt = openedAt + 60 * 60 * 1000;
+ const settledAt = closedAt + 2000;
+ const sale = {symbol, id:'90071992547409940', orderId:'31', time:openedAt, qty:'2', side:'SELL'};
+ const cover = {symbol, id:'90071992547409941', orderId:'32', time:closedAt, qty:'2', side:'BUY'};
+ const tradeReads: {startTime?:number; endTime?:number; fromId?:string; limit:number}[] = [];
+ const dir = await mkdtemp(join(tmpdir(), 'dd-recent-first-trades-'));
+ try {
+  const intents = [sale, cover].map(({orderId, time, side}) => JSON.stringify({
+   schema:'stable4-live-order-intent/v1', runner:'Q102', runtimeSha:baseline.releaseSha,
+   clientOrderId:orderId, symbol, side, reduceOnly:side==='BUY', atMs:time-50,
+  })).join('\n') + '\n';
+  await writeFile(join(dir, 'intents.jsonl'), intents);
+  const income = [
+   {tranId:'11', tradeId:sale.id, incomeType:'COMMISSION', income:'-0.1', time:openedAt-650},
+   {tranId:'12', tradeId:cover.id, incomeType:'COMMISSION', income:'-0.1', time:closedAt-450},
+   {tranId:'12', tradeId:cover.id, incomeType:'REALIZED_PNL', income:'-2', time:closedAt-450},
+  ].map(row => ({...row, symbol, asset:'USDT'}));
+  const client = {
+   getBalances:async()=>[{asset:'USDT', balance:'97.8'}],
+   getPositions:async()=>[],
+   getOrder:async(s:string, id:string)=>({symbol:s, clientOrderId:id, orderId:id}),
+   getUserTrades:async(s:string, query:typeof tradeReads[number])=>{
+    tradeReads.push(query);
+    assert.equal(s, symbol);
+    if (query.fromId) return [];
+    if (query.startTime === undefined || query.endTime === undefined) return [];
+    const {startTime, endTime} = query;
+    assert.ok(endTime - startTime <= 7 * day);
+    return [sale, cover].filter(row => startTime <= row.time && row.time <= endTime);
+   },
+   getIncomeHistory:async()=>income,
+  };
+  const result = await new Stable4LiveDdWriter(dir, baseline, client).step(settledAt);
+  assert.equal(result.ownedFills, 2);
+  assert.equal(result.incomeRows, 3);
+  assert.equal(tradeReads.length, 2);
+  assert.equal(tradeReads[0].startTime, baseline.atMs + 1);
+  assert.equal(tradeReads[0].endTime! + 1, tradeReads[1].startTime);
+  assert.equal(tradeReads[1].endTime, settledAt);
+  await new Stable4LiveDdWriter(dir, baseline, client).step(settledAt + 10_000);
+  assert.deepEqual(tradeReads[2], {fromId:'90071992547409942', limit:1000});
+  const snapshot = JSON.parse(await readFile(join(dir, 'dd-ledger.json'), 'utf8'));
+  assert.equal(snapshot.liveEvidence.status, 'RECONCILED');
+  assert.ok(snapshot.state.runners.Q102.maximumDd > 0);
+  assert.equal(snapshot.state.runners.V4.maximumDd, 0);
+  assert.equal(await readFile(join(dir, 'intents.jsonl'), 'utf8'), intents);
+ } finally {
+  await rm(dir, {recursive:true, force:true});
+ }
+});

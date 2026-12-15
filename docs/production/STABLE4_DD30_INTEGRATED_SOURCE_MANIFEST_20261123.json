@@ -54,7 +54,7 @@
     "lib/stable4-live-preorder-dd.ts": "61c2536c9a276878787b19c958806e19296e587fa26fc07d7745b93a2783574a",
     "lib/stable4-live-accounting.ts": "9d0f598d0b980c22130d6599a1a5a18a8d9b5f43a78784a389e5e9a9ba06ad71",
     "lib/stable4-live-manual-close.ts": "430663ac674563c4637494b1c8c8430647dd5b8b9f9ec61bf1953930a10eb1fa",
-    "lib/stable4-live-dd-writer.ts": "417e9e51e97ad3d95338fd9d04d9875c23bad3403c3da2c121864a0d2114f439",
+    "lib/stable4-live-dd-writer.ts": "9830553b33a9f1861016e6c8e63c88253b53817876f300db47cbf7206cd6a483",
     "lib/idle-r26-operational-certificate.ts": "f2be19d27e91cfbcecadc60df4c2d09d7210056d1cee594280cdc514ba08fcf0",
     "lib/idle-r26-entry-certificate.ts": "8f476a02444fcb3c7b171bdbd961de71d09e35dccc8c9b6166b7b406c27cf4d6",
     "lib/idle-priority-short-runner.ts": "6c309fcfaf85db75b2e24ceb855abd8e7295575a503fe42aa6528893735add8a",
