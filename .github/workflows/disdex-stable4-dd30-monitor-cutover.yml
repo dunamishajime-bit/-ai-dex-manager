@@ -1,4 +1,5 @@
 name: DisDex STABLE4 DD30 monitor-only Root cutover
+run-name: STABLE4 DD30 ${{ inputs.mode }} ${{ inputs.target_sha }}
 
 on:
   workflow_dispatch:
