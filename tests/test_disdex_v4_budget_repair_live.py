@@ -503,5 +503,48 @@ class V4BudgetRepairTests(unittest.TestCase):
                 obj.confirm_safety()
             wait.assert_not_called()
 
+@unittest.skipUnless(sys.platform != "win32", "SSH pipe selectors require POSIX")
+class V4RepairTransportTests(unittest.TestCase):
+    def fake_root(self, events):
+        program = """
+import json
+import sys
+for event in json.loads(sys.argv[1]):
+    print(json.dumps(event), flush=True)
+    if event["status"] == "V4_REPAIR_READY_FOR_FRESH_SIGNATURE":
+        if sys.stdin.readline().strip() != "first":
+            sys.exit(4)
+        if sys.stdin.readline().strip() != "second":
+            sys.exit(5)
+"""
+        return [sys.executable, "-u", "-c", program, json.dumps(events)]
+
+    def test_idle_reconciliation_progress_keeps_both_signatures_and_final_receipt(self):
+        import disdex_v4_budget_repair_action as action
+        from unittest.mock import Mock
+
+        source = action.V4_IDLE_STALE_RECOVERY
+        progress = {"status": "V4_IDLE_FALSE_OWNERSHIP_REVIEW_RECONCILED", **action.COUNTERS}
+        ready = {"status": "V4_REPAIR_READY_FOR_FRESH_SIGNATURE", "sourceSha": source, "cycles": [11, 12, 13]}
+        final = {"status": "V4_REPAIR_COMMITTED", "sourceSha": source, "cycles": [11, 12, 13],
+                 "pid": 123, "ordersEnabled": True, **action.COUNTERS}
+        sign = Mock(side_effect=["first", "second"])
+        outcome = action.run_root(self.fake_root([progress, ready, final]), "execute", sign, source=source)
+        self.assertEqual(outcome, final)
+        self.assertEqual(sign.call_count, 2)
+
+    def test_progress_never_substitutes_for_a_commit_or_allows_mutation(self):
+        import disdex_v4_budget_repair_action as action
+        from unittest.mock import Mock
+
+        source = action.V4_IDLE_STALE_RECOVERY
+        progress = {"status": "V4_IDLE_FALSE_OWNERSHIP_REVIEW_RECONCILED", **action.COUNTERS}
+        for events, error in (([progress], "ROOT_TRANSACTION_FAILED"),
+                              ([{**progress, "ordersSent": 1}], "IDLE_REVIEW_RESPONSE_INVALID"),
+                              ([progress, progress], "IDLE_REVIEW_RESPONSE_INVALID"),
+                              ([{"status": "UNRECOGNIZED"}], "RESPONSE_INVALID")):
+            with self.subTest(error=error), self.assertRaisesRegex(ValueError, error):
+                action.run_root(self.fake_root(events), "execute", Mock(return_value="first"), source=source)
+
 if __name__ == "__main__":
     unittest.main()

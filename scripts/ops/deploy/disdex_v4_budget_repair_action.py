@@ -13,7 +13,7 @@ from urllib.error import HTTPError
 
 from disdex_aster_capacity_joint_approval import BUNDLE_GOAL, CHARTERS
 from disdex_aster_capacity_root_action import bridge_failure_reason
-from disdex_v4_budget_repair_live import COUNTERS, SOURCE, transition_from_plan
+from disdex_v4_budget_repair_live import COUNTERS, SOURCE, V4_IDLE_STALE_RECOVERY, transition_from_plan
 import disdex_v4_scoped_renewal as renewal
 from disdex_v4_scoped_certification_action import HOST, REPO, api_json, check, hash_bytes, private_write, read_regular, require, verify_runtime_ci
 
@@ -23,6 +23,7 @@ ROOT_PLAN = Path("docs/implementation/v4-budget-repair-live")
 ACTIVE_ROOT_PLAN = Path("docs/implementation/v4-active-lock-cutover")
 RECEIPTS = {"preflight": "V4_REPAIR_PREFLIGHT_PASS", "execute": "V4_REPAIR_COMMITTED", **renewal.RECEIPTS}
 PUBLISH_ORDERS = {"execute", "renew-permit"}
+IDLE_REVIEW_EVENT = "V4_IDLE_FALSE_OWNERSHIP_REVIEW_RECONCILED"
 
 
 def claim_with_verified_retry(bridge, request, charter, *, already_claimed, pause=time.sleep):
@@ -58,6 +59,7 @@ def run_root(argv, mode, sign, *, source=SOURCE):
                 process.stdin.write(initial_token.encode("ascii") + b"\n")
             pending = b""
             renewed = False
+            idle_review_seen = False
             deadline = time.monotonic() + 1120
             with selectors.DefaultSelector() as selector:
                 selector.register(process.stdout, selectors.EVENT_READ)
@@ -74,6 +76,15 @@ def run_root(argv, mode, sign, *, source=SOURCE):
                         received = json.loads(line)
                         require(isinstance(received, dict), "V4_REPAIR_RESPONSE_INVALID")
                         status = received["status"]
+                        if status == IDLE_REVIEW_EVENT:
+                            require(mode == "execute" and source == V4_IDLE_STALE_RECOVERY and not renewed
+                                    and record is None and not idle_review_seen
+                                    and received.keys() == {"status", *COUNTERS}
+                                    and all(type(received[key]) is int and received[key] == 0 for key in COUNTERS),
+                                    "V4_REPAIR_IDLE_REVIEW_RESPONSE_INVALID")
+                            idle_review_seen = True
+                            print(json.dumps(received, sort_keys=True), flush=True)
+                            continue
                         require(status in {*RECEIPTS.values(), "V4_REPAIR_READY_FOR_FRESH_SIGNATURE",
                                            "V4_RENEW_READY_FOR_SIGNATURE", "V4_RENEW_NOT_DUE",
                                            "V4_REPAIR_ROLLED_BACK"}, "V4_REPAIR_RESPONSE_INVALID")
