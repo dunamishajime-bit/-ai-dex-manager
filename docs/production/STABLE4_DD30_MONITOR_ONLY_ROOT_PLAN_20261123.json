@@ -109,5 +109,22 @@
     "noTestOrders": true,
     "enforceSharedRisk": true,
     "rollbackOnFailure": true
+  },
+  "ddWriterRepair": {
+    "schema": "disdex-q102-apt-external-close-repair/v1",
+    "q102SourceSha": "6d877bdf1dcc2543e89ebbc43d56b1f539630001",
+    "q102StateSha256": "1aeaf3c8e7c2be2f2b278487975eb169a46dc8661bcc9b1afac2488518dfb99c",
+    "ownerCloseFillSha256": "0df9b7d7468ce29e0e1e2da56e2f0aa5af503cf825d53986b8ede2b67025e740",
+    "ownerCloseAt": 1797349306750,
+    "priorUnitSha256": "3e15bc871d640ea714b09becfc99e2bb9ace9ee3a2dde07743bc4dad06744398",
+    "writerRuntimeSha": "8f195ef10964df014049e0a5900fc410e1744b23",
+    "priorProofSha256": "700a44bdba7f0a9cc5d058377e4a22435ebaa231589ca00f5c1ce3869387224c",
+    "baselineSha256": "b1946a0bc7b17c8376cc1a012d990a7b99608703c710d4b599374741d46b6b35",
+    "bootPlanSha256": "7bb09a1678bdf51e714801e317b84dbb96693197257f40c80595140fcc8b1b39",
+    "holdSha256": "928a1c83b08c6445211639631ed69ccf7ea935741cb21786c41fc63e294322cf",
+    "v4PreviousRuntimeSha": "8d871a78f3c1632678d833653d3d91b9283b8ce2",
+    "changesOrderAuthority": false,
+    "restartsRunner": false,
+    "resetsAccounting": false
   }
 }
