@@ -234,6 +234,7 @@ jobs:
               "$GITHUB_WORKSPACE/scripts/ops/deploy/disdex_stable4_dd_writer_repair.py" \
               "$GITHUB_WORKSPACE/scripts/ops/deploy/disdex_stable4_dd_trade_window_repair.py" \
               "$GITHUB_WORKSPACE/scripts/ops/deploy/disdex_q102_dd_close_repair.py" \
+            "$GITHUB_WORKSPACE/scripts/ops/deploy/disdex_q102_apt_close_repair.py" \
               "$GITHUB_WORKSPACE/scripts/ops/deploy/disdex_stable4_pinned_boot_restore.py" \
               "$GITHUB_WORKSPACE/scripts/ops/deploy/disdex_runner_scoped_order_enable.py" \
               "$GITHUB_WORKSPACE/scripts/ops/deploy/disdex_aster_capacity_account_lease.py" \

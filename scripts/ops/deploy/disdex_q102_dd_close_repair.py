@@ -59,8 +59,8 @@ class Q102DdRollbackUnsettled(RuntimeError):
 
 
 @contextmanager
-def repair_account_lease(run_id):
-    with account_lease(V4_SOURCE, run_id) as lease:
+def repair_account_lease(run_id, *, source_sha=V4_SOURCE):
+    with account_lease(source_sha, run_id) as lease:
         try:
             yield lease
         except Q102DdRollbackUnsettled:
@@ -148,13 +148,13 @@ def verify_writer_release():
     return release
 
 
-def signed_witness(release):
+def signed_witness(release, *, source_sha=Q102_SOURCE, state_hash=Q102_STATE_HASH, fill_hash=FILL_HASH):
     # Both the operator witness and its venue client restrict the allowed signed methods.
     shell = ('set -ae; for f in /etc/disdex/disdex-v13d-v11eq-v96.env /etc/disdex/disdex-v12-pengu-v2-v52.env '
              '/etc/disdex/disdex-v12-v4.env; do . "$f"; done; set +a; '
              'export DISDEX_ASTER_GLOBAL_RATE_BUDGET_PATH=/var/lib/disdex/shared/aster-rate-budget.json; exec "$@"')
     args = ["/bin/bash", "-c", shell, "q102-external-close-witness", "/usr/sbin/runuser", "-u", "deploy", "--",
-            "/usr/bin/node", "--import", "tsx", str(release / WITNESS), Q102_SOURCE, Q102_STATE_HASH, FILL_HASH]
+            "/usr/bin/node", "--import", "tsx", str(release / WITNESS), source_sha, state_hash, fill_hash]
     value = subprocess.run(args, cwd=release, capture_output=True, timeout=90)
     if value.returncode:
         code = (value.stderr.decode(errors="replace").strip().splitlines() or [""])[-1]

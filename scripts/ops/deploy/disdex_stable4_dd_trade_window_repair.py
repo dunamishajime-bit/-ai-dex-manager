@@ -101,7 +101,7 @@ main().catch(error => {
 """
 
 
-def read_accounting_file(name):
+def read_accounting_file(name, *, with_metadata=False):
     path = STATE / name
     require(path.resolve() == path, "DD_WINDOW_BOOK_PATH_UNTRUSTED")
     fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
@@ -111,6 +111,8 @@ def read_accounting_file(name):
                 and not info.st_mode & 0o007 and 0 < info.st_size < 8_000_000, "DD_WINDOW_BOOK_UNTRUSTED")
         raw = file.read(8_000_000)
         require(len(raw) == info.st_size, "DD_WINDOW_BOOK_CHANGED")
+        if with_metadata:
+            return {"uid": info.st_uid, "gid": info.st_gid, "mode": stat.S_IMODE(info.st_mode)}, raw
         return raw
 
 
@@ -163,7 +165,7 @@ def writer_pid(runtime):
     return pid
 
 
-def capture_preview(release):
+def capture_preview(release, *, manual_proof=None):
     shell = """
 set -ae
 . /etc/disdex/disdex-v13d-v11eq-v96.env
@@ -178,8 +180,15 @@ exec /usr/bin/node --import tsx -e "$1" "$2"
             path = Path(directory) / name
             path.write_bytes(read_accounting_file(name))
             path.chmod(0o600)
+        program = PREVIEW
+        if manual_proof is not None:
+            proof_path = Path(directory) / "manual-close.json"
+            proof_path.write_bytes(manual_proof)
+            proof_path.chmod(0o444)
+            program = PREVIEW.replace('"/etc/disdex/stable4-dd-owner-manual-close.json"',
+                                      'process.argv[1] + "/manual-close.json"')
         result = subprocess.run(
-            ["/bin/bash", "-c", shell, "dd-window-preview", PREVIEW, directory],
+            ["/bin/bash", "-c", shell, "dd-window-preview", program, directory],
             cwd=release, capture_output=True, text=True, timeout=55, check=False,
         )
         if result.returncode != 0:

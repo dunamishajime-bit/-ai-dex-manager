@@ -31,6 +31,8 @@ jobs:
           persist-credentials: false
       - name: Exercise preflight, scoped accounting and rollback without venue access
         run: python3 -B -m unittest discover -s tests -p 'test_disdex_q102_dd_close_repair.py' -v
+      - name: Exercise the isolated APT ownership recovery
+        run: python3 -B -m unittest discover -s tests -p 'test_disdex_q102_apt_close_repair.py' -v
       - name: Exercise the signed DD trade-window recovery and protected staging
         run: |
           python3 -B -m unittest discover -s tests -p 'test_disdex_stable4_dd_trade_window_repair.py' -v
