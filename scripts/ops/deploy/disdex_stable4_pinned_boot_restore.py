@@ -101,7 +101,7 @@ def verify_shared(plan):
                 and int(unit["MainPID"]) > 0 and unit["WorkingDirectory"] == str(RELEASES / peer["sha"]),
                 "BOOT_SAFETY_PEER_NOT_READY")
 
-def inspect_units(plan):
+def inspect_units(plan, *, allow_q102_reconciliation=False):
     trusted(PINS)
     pins = read_obj(PINS)["runners"]
     rows = plan["runners"]
@@ -137,7 +137,10 @@ def inspect_units(plan):
                 and permit.get("ordersEnabled") is True and permit.get("killSwitchSha256") == plan["holdSha256"]
                 and type(permit.get("expiresAt")) is int and permit["expiresAt"] > 0,
                 "ORDER_AUTHORITY_INVALID:" + scope)
-        require(state["ActiveState"] in ("inactive", "active", "failed"), "SYSTEMD_STATE_UNSTABLE:" + scope)
+        reconciling_q102 = (allow_q102_reconciliation and scope == "QUALITY102_CAUSAL_V1"
+                            and state["ActiveState"] == "activating")
+        require(state["ActiveState"] in ("inactive", "active", "failed") or reconciling_q102,
+                "SYSTEMD_STATE_UNSTABLE:" + scope)
         states[scope] = {**state, "OrderPermitCurrent": permit["expiresAt"] > now() + 120_000}
     return states
 

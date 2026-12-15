@@ -59,8 +59,8 @@ class Q102DdRollbackUnsettled(RuntimeError):
 
 
 @contextmanager
-def repair_account_lease(run_id):
-    with account_lease(V4_SOURCE, run_id) as lease:
+def repair_account_lease(run_id, *, source_sha=V4_SOURCE):
+    with account_lease(source_sha, run_id) as lease:
         try:
             yield lease
         except Q102DdRollbackUnsettled:
