@@ -139,6 +139,7 @@ class V4BudgetRepairTests(unittest.TestCase):
         check = mod.idle_review
         idle_sha, q102_sha, key = "a" * 40, "b" * 40, "c" * 64
         cid = ("q102v1-exit-" + key)[:36]
+        entry_cid = ("q102v1-entry-" + "d" * 64)[:36]
         idle = {"schema": "disdex-idle-priority-state/v2", "runtimeSha": idle_sha,
                 "positions": [], "pending": None, "manualReview": check.REVIEW, "updatedAt": 200}
         raw = mod.gate.canonical(idle)
@@ -151,17 +152,30 @@ class V4BudgetRepairTests(unittest.TestCase):
                    "updatedAt": 400, "entries": [pending_row]}
         proof = {"idleSourceSha": idle_sha, "idleStateSha256": mod.gate.sha256(raw),
                  "q102SourceSha": q102_sha, "closeClientSha256": mod.gate.sha256(cid.encode()),
-                 "closeOrderIdSha256": "d" * 64, "closeAt": 290, "entryReservationUpdatedAt": 190}
+                 "closeOrderIdSha256": "d" * 64, "closeAt": 290, "entryAt": 189, "entryReservationUpdatedAt": 190}
 
-        self.assertEqual(check.validate_review(proof, idle, raw, q102, pending, 401), cid)
+        self.assertTrue(check.validate_review(proof, idle, raw, q102, pending, 401))
         with self.assertRaisesRegex(ValueError, "V4_IDLE_REVIEW_HAS_LOCAL_EXPOSURE"):
             check.validate_review(proof, {**idle, "pending": {"stage": "submitted"}}, raw, q102, pending, 401)
         with self.assertRaisesRegex(ValueError, "V4_IDLE_REVIEW_BASELINE_CHANGED"):
             check.validate_review(proof, idle, raw + b" ", q102, pending, 401)
         with self.assertRaisesRegex(ValueError, "V4_IDLE_Q102_CLOSE_NOT_RECONCILED"):
             check.validate_review(proof, idle, raw, {**q102, "position": {"symbol": check.SYMBOL}}, pending, 401)
-        with self.assertRaisesRegex(ValueError, "V4_IDLE_Q102_CLOSE_KEY_CHANGED"):
-            check.validate_review(proof, idle, raw, {**q102, "lastCompletedIdempotencyKey": "f" * 64}, pending, 401)
+        self.assertTrue(check.validate_review(proof, idle, raw, {**q102, "lastCompletedIdempotencyKey": "f" * 64},
+                                              pending, 401))
+        entry = {"runner": "Q102", "symbol": check.SYMBOL, "orderId": "5001",
+                 "clientOrderId": entry_cid, "reduceOnly": False}
+        exit_row = {"runner": "Q102", "symbol": check.SYMBOL, "orderId": "5002",
+                    "clientOrderId": cid, "reduceOnly": True}
+        bound = {**proof, "closeOrderIdSha256": mod.gate.sha256(b"5002")}
+        book = {"schema": "stable4-live-private-book/v1", "orders": {"entry": entry, "exit": exit_row},
+                "fills": {"entry": {"symbol": check.SYMBOL, "side": "SELL", "orderId": "5001", "time": 189}}}
+        self.assertEqual(check.historical_orders(bound, book),
+                         {"entry": entry, "exit": exit_row, "entryAt": 189, "closeAt": 290})
+        for changed in ({**exit_row, "runner": "IDLE"}, {**exit_row, "orderId": "5003"},
+                        {**exit_row, "clientOrderId": "q102v1-exit-" + "e" * 24}):
+            with self.assertRaisesRegex(ValueError, "V4_IDLE_HISTORICAL_Q102_OWNERSHIP_UNPROVED"):
+                check.historical_orders(bound, {**book, "orders": {**book["orders"], "exit": changed}})
         with self.assertRaisesRegex(ValueError, "V4_IDLE_PENDING_REGISTRY_NOT_PROVED_FLAT"):
             check.validate_review(proof, idle, raw, q102, pending, 200_001)
         with self.assertRaisesRegex(ValueError, "V4_IDLE_PENDING_REGISTRY_NOT_PROVED_FLAT"):
