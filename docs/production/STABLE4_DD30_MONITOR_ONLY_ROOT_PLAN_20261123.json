@@ -109,5 +109,18 @@
     "noTestOrders": true,
     "enforceSharedRisk": true,
     "rollbackOnFailure": true
+  },
+  "ddWriterRepair": {
+    "schema": "disdex-v4-aborted-cutover-lease/v1",
+    "repairRunId": "49621008536",
+    "lockSha256": "52a38c857cacbd72b7d5fca8276e9f407761e59657b907227edd60a32f2dfc69",
+    "rollbackManifestSha256": "1e241e9a0fefcfb4b11255c3052b4e18b7c57e7b699ed23d8e2ab2b01bc27f36",
+    "holdSha256": "928a1c83b08c6445211639631ed69ccf7ea935741cb21786c41fc63e294322cf",
+    "bootPlanSha256": "7bb09a1678bdf51e714801e317b84dbb96693197257f40c80595140fcc8b1b39",
+    "ddProofSha256": "92399b2eb53312560cd5d65616784ce8eb6b5447db6378e4141be88c599e74b9",
+    "previousSourceSha": "8d871a78f3c1632678d833653d3d91b9283b8ce2",
+    "stagedSourceSha": "e827bea3f1865967e3871e321a4c3c6b4e60cf37",
+    "ordersEnabled": false,
+    "changesOrderAuthority": false
   }
 }
