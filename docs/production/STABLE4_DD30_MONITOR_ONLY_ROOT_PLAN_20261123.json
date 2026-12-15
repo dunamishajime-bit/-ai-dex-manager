@@ -109,5 +109,21 @@
     "noTestOrders": true,
     "enforceSharedRisk": true,
     "rollbackOnFailure": true
+  },
+  "ddWriterRepair": {
+    "schema": "disdex-stable4-dd-trade-window-repair/v1",
+    "accountingSourceSha": "2609d22c25e20ea048eb6eca5be477c88597ff9c",
+    "priorWriterRuntimeSha": "4730c8157854e240e4102e94c60e0e03fcb52132",
+    "writerRuntimeSha": "8f195ef10964df014049e0a5900fc410e1744b23",
+    "manifestSha256": "61650cd488fa5aebf4110e3a4640b769297fa5ee417b0210359b3a2ee717a048",
+    "baselineSha256": "b1946a0bc7b17c8376cc1a012d990a7b99608703c710d4b599374741d46b6b35",
+    "priorUnitSha256": "135e3e91d3540c6e500e312df07f953afde2b52b9898d9521464d31919cc639f",
+    "priorProofSha256": "700a44bdba7f0a9cc5d058377e4a22435ebaa231589ca00f5c1ce3869387224c",
+    "holdSha256": "928a1c83b08c6445211639631ed69ccf7ea935741cb21786c41fc63e294322cf",
+    "bootPlanSha256": "7bb09a1678bdf51e714801e317b84dbb96693197257f40c80595140fcc8b1b39",
+    "v4PreviousRuntimeSha": "8d871a78f3c1632678d833653d3d91b9283b8ce2",
+    "v4BindingRuntimeSha": "e827bea3f1865967e3871e321a4c3c6b4e60cf37",
+    "changesOrderAuthority": false,
+    "resetsAccounting": false
   }
 }
