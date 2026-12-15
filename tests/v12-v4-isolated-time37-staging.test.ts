@@ -39,6 +39,7 @@ const approvedStoppedPairs = [
   ["c2ba5e184b37fb191dda508ca64a27b815f8dd49", "802717a8986f9207257d8b724539c55c07e499e9"],
   ["df6aee89bf0243cef89ee741a53858129a9647ec", "0d63db5d3bb1b39bbdaf29d00a0f7e921a6e408d"],
   ["0d63db5d3bb1b39bbdaf29d00a0f7e921a6e408d", "9a9987e6c855a942212d82c1f5715346da8efb9a"],
+  ["8d871a78f3c1632678d833653d3d91b9283b8ce2", "e827bea3f1865967e3871e321a4c3c6b4e60cf37"],
 ] as const;
 
 for (const [previous, candidate] of approvedStoppedPairs) {
