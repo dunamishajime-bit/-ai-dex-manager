@@ -1752,7 +1752,14 @@ def main() -> int:
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 hold_snapshot()
                 repair_schema = plan.get("ddWriterRepair", {}).get("schema")
-                if repair_schema == "disdex-q102-apt-external-close-repair/v1":
+                if repair_schema == "disdex-v4-aborted-cutover-lease/v1":
+                    from disdex_v4_aborted_cutover_lease import archive_aborted_v4_lease
+                    receipt = archive_aborted_v4_lease(
+                        plan["ddWriterRepair"], hold_snapshot, args.run_id, preview=args.preview_dd_writer_repair,
+                        reauthorize=lambda: validate_token(token, args.public_key, args.target_sha,
+                                                           args.execution_plan_sha256, args.approval_id),
+                    )
+                elif repair_schema == "disdex-q102-apt-external-close-repair/v1":
                     from disdex_q102_apt_close_repair import repair_apt_close
                     receipt = repair_apt_close(
                         plan["ddWriterRepair"], hold_snapshot, args.run_id, preview=args.preview_dd_writer_repair,

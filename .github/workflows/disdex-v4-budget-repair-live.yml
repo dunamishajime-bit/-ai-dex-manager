@@ -37,7 +37,7 @@ env:
   V4_STOPPED_BUDGET_PRIORITY_CONTROL_SHA: 6b7b0e0f2fcc50094a68f0029c08c8016e18c449
   V4_STOPPED_PEER_REVIEW_CONTROL_SHA: 5f344d48b89ed180a878e2a4122698f603d96436
   V4_PEER_REVIEW_RUNTIME_SHA: 9a9987e6c855a942212d82c1f5715346da8efb9a
-  V4_STOPPED_IDLE_STALE_CONTROL_SHA: f64f0bdb80a77adc9fe7210d8f982557ed2ba2f9
+  V4_STOPPED_IDLE_STALE_CONTROL_SHA: 9ee60d6cf852fa2d5ddbd9b18d6a03e87ce6d493
 
 concurrency:
   group: ${{ github.event_name == 'pull_request' && format('disdex-v4-budget-repair-{0}', github.event.pull_request.number) || 'disdex-unified-production' }}
