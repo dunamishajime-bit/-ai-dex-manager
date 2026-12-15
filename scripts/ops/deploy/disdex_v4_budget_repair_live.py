@@ -899,7 +899,6 @@ class Repair:
                              and quiescent(self.transition.unit), "V4_ACTIVE_ROLLBACK_RUNTIME_NOT_RESTORED")
         lease.assert_held()
         self.confirm_safety(wait_for_dd=True)
-        emit("V4_REPAIR_ROLLED_BACK", sourceSha=self.transition.predecessor, **COUNTERS)
 
 
 def migrate_lineage(signed_flat, *, transition=None):
@@ -1040,6 +1039,12 @@ def main():
                         repair.rollback(lease)
                     except BaseException as error:
                         raise RenewalUnsettled("V4_REPAIR_ROLLBACK_NEEDS_RECONCILIATION") from error
+                # Close the verified rollback lease before writing to the
+                # SSH channel, which may have disconnected during warmup.
+                try:
+                    emit("V4_REPAIR_ROLLED_BACK", sourceSha=transition.predecessor, **COUNTERS)
+                except BrokenPipeError:
+                    pass
             raise
         emit("V4_REPAIR_COMMITTED", sourceSha=transition.source, cycles=repair.cycles, pid=int(repair.runtime["MainPID"]),
              bootSha256=digest, holdSha256=HOLD, ordersEnabled=True, **COUNTERS)
