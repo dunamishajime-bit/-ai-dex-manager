@@ -44,5 +44,30 @@ class TradeWindowRepairTest(unittest.TestCase):
                 repair.validate_continuity(state, broken)
 
 
+
+    def test_account_lease_is_released_on_commit_and_verified_rollback(self):
+        for failure in (None, ValueError("rollback completed"), repair.AccountingRollbackUnsettled("rollback pending")):
+            with patch.object(repair, "account_lease") as open_lease:
+                lease = open_lease.return_value.__enter__.return_value
+                if failure is None:
+                    with repair.settled_account_lease("123"):
+                        pass
+                else:
+                    with self.assertRaises(type(failure)):
+                        with repair.settled_account_lease("123"):
+                            raise failure
+                self.assertEqual(lease.release.call_count, 0 if isinstance(failure, repair.AccountingRollbackUnsettled) else 1)
+
+    def test_only_the_expired_unreserved_committed_lease_can_be_archived(self):
+        lease = {"schema": "disdex-account-lock/v1", "accountScope": "ASTER_FUTURES",
+                 "ownerId": "STABLE4_ASTER_CAPACITY:" + repair.ORPHAN_PLAN["repairRunId"],
+                 "reservations": [], "expiresAt": 100}
+        repair.validate_expired_trade_window_lease(lease, 101)
+        for wrong in ({"expiresAt": 102}, {"reservations": [{"status": "RESERVED"}]},
+                      {"ownerId": "STABLE4_ASTER_CAPACITY:4321"}, {"accountScope": "OTHER"}):
+            with self.assertRaisesRegex(RuntimeError, "DD_WINDOW_ORPHAN_LEASE_INELIGIBLE"):
+                repair.validate_expired_trade_window_lease({**lease, **wrong}, 101)
+
+
 if __name__ == "__main__":
     unittest.main()

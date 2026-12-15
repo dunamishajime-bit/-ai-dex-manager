@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
 """Repair signed trade-history collection for the existing DD accounting writer."""
+from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
+import re
 import stat
 import subprocess
 from tempfile import TemporaryDirectory
 
-from disdex_aster_capacity_account_lease import account_lease
+from disdex_aster_capacity_account_lease import SHARED_LOCK, account_lease
+from disdex_aster_capacity_config_packet import sync_directory
+from disdex_aster_capacity_recovery_files import read_known_file
 import disdex_runner_scoped_order_enable as gate
-from disdex_stable4_dd_writer_repair import BASELINE, PROOF, digest, root_bytes, save_previous_unit
+from disdex_stable4_dd_writer_repair import BASELINE, PROOF, RECOVERY, digest, root_bytes, save_previous_unit
 from disdex_stable4_live_dd_prepare import (
     BASE, STATE, UNIT, bind_live_dd_source, observe_writer, read_current_writer_unit,
     replace_writer_unit, require, run, writer_unit,
@@ -30,6 +34,16 @@ PLAN = {
     "bootPlanSha256": "7bb09a1678bdf51e714801e317b84dbb96693197257f40c80595140fcc8b1b39",
     "v4PreviousRuntimeSha": "8d871a78f3c1632678d833653d3d91b9283b8ce2",
     "v4BindingRuntimeSha": "e827bea3f1865967e3871e321a4c3c6b4e60cf37",
+    "changesOrderAuthority": False,
+    "resetsAccounting": False
+}
+ORPHAN_PLAN = {
+    "schema": "disdex-stable4-dd-trade-window-expired-lease/v1",
+    "repairRunId": "49544759058",
+    "lockSha256": "3d7af68197ba803b2e99c008d8c3e6a9c271af2effef0ed8b89a9479d4d28459",
+    "v4BindingRuntimeSha": "e827bea3f1865967e3871e321a4c3c6b4e60cf37",
+    "writerRuntimeSha": "8f195ef10964df014049e0a5900fc410e1744b23",
+    "holdSha256": "928a1c83b08c6445211639631ed69ccf7ea935741cb21786c41fc63e294322cf",
     "changesOrderAuthority": False,
     "resetsAccounting": False
 }
@@ -189,6 +203,24 @@ def validate_continuity(previous, current):
                     for runner, prior in previous["runners"].items()), "DD_WINDOW_CUMULATIVE_HISTORY_CHANGED")
 
 
+class AccountingRollbackUnsettled(RuntimeError):
+    """An unverified rollback preserves the lock for signed reconciliation."""
+
+
+@contextmanager
+def settled_account_lease(run_id):
+    with account_lease(PLAN["v4PreviousRuntimeSha"], run_id) as lease:
+        try:
+            yield lease
+        except AccountingRollbackUnsettled:
+            raise
+        except BaseException:
+            lease.release()
+            raise
+        else:
+            lease.release()
+
+
 def repair_trade_windows(plan, hold_snapshot, run_id, goal_id, *, preview, reauthorize):
     require(plan == PLAN, "DD_WINDOW_EXACT_PLAN_REQUIRED")
     release = checked_release()
@@ -216,7 +248,7 @@ def repair_trade_windows(plan, hold_snapshot, run_id, goal_id, *, preview, reaut
                 "q102RecoveredTrades": report["q102RecoveredTrades"], "signedGets": len(marks), **ZERO}
 
     after = pinned_unit(release.name)
-    with account_lease(PLAN["v4PreviousRuntimeSha"], run_id) as lease:
+    with settled_account_lease(run_id) as lease:
         marks = [witness()]
         previous = json.loads(read_accounting_file("dd-ledger.json"))["state"]
         report = capture_preview(release)
@@ -246,18 +278,86 @@ def repair_trade_windows(plan, hold_snapshot, run_id, goal_id, *, preview, reaut
                     "DD_WINDOW_NEW_WRITER_CHANGED")
             reauthorize()
             binding = bind_live_dd_source(PLAN["v4BindingRuntimeSha"], "V4", goal_id)
-        except Exception:
-            run("/usr/bin/systemctl", "stop", UNIT)
-            installed = read_current_writer_unit()
-            require(installed in (before, after), "DD_WINDOW_ROLLBACK_UNIT_CHANGED")
-            if installed == after:
-                replace_writer_unit(after, before)
-            run("/usr/bin/systemctl", "daemon-reload")
-            run("/usr/bin/systemctl", "start", UNIT)
-            writer_pid(prior_runtime)
+        except BaseException:
+            try:
+                run("/usr/bin/systemctl", "stop", UNIT)
+                installed = read_current_writer_unit()
+                require(installed in (before, after), "DD_WINDOW_ROLLBACK_UNIT_CHANGED")
+                if installed == after:
+                    replace_writer_unit(after, before)
+                run("/usr/bin/systemctl", "daemon-reload")
+                run("/usr/bin/systemctl", "start", UNIT)
+                writer_pid(prior_runtime)
+            except BaseException as rollback_error:
+                raise AccountingRollbackUnsettled("DD_WINDOW_ROLLBACK_UNSETTLED") from rollback_error
             raise
     return {"status": "DD_TRADE_WINDOW_RECOVERY_COMMITTED", "writerRuntimeSha": release.name,
             "baselineAt": state["liveEvidence"]["baselineAt"], "processingTimes": processing,
             "writerPid": pid, "nRestarts": restarts, "holdSha256": PLAN["holdSha256"],
             "q102RecoveredTrades": report["q102RecoveredTrades"], "signedGets": len(marks),
             "v4BindingStatus": binding["status"], "v4BindingRuntimeSha": PLAN["v4BindingRuntimeSha"], **ZERO}
+
+
+def validate_expired_trade_window_lease(value, now):
+    require(isinstance(value, dict) and value.get("schema") == "disdex-account-lock/v1"
+            and value.get("accountScope") == "ASTER_FUTURES"
+            and value.get("ownerId") == "STABLE4_ASTER_CAPACITY:" + ORPHAN_PLAN["repairRunId"]
+            and value.get("reservations") == [] and type(value.get("expiresAt")) is int
+            and 0 < value["expiresAt"] < now, "DD_WINDOW_ORPHAN_LEASE_INELIGIBLE")
+
+
+def require_origin_coordinator_absent():
+    run_id = ORPHAN_PLAN["repairRunId"].encode("ascii")
+    for process in Path("/proc").glob("[0-9]*/cmdline"):
+        try:
+            args = process.read_bytes().split(b"\0")
+        except (FileNotFoundError, ProcessLookupError):
+            continue
+        require(not (run_id in args and any(b"STABLE4_ASTER_CAPACITY:" in arg for arg in args)),
+                "DD_WINDOW_ORPHAN_COORDINATOR_RUNNING")
+
+
+def archive_expired_trade_window_lease(plan, hold_snapshot, run_id, *, preview, reauthorize):
+    require(plan == ORPHAN_PLAN and re.fullmatch(r"[0-9]{1,20}", run_id), "DD_WINDOW_ORPHAN_PLAN_REQUIRED")
+    archive = RECOVERY / ORPHAN_PLAN["repairRunId"]
+    gate.trusted_dir(archive, 0o700)
+    require(digest(root_bytes(archive / "writer.service", 0o400)) == PLAN["priorUnitSha256"],
+            "DD_WINDOW_ORPHAN_WRITER_ROLLBACK_EVIDENCE_INVALID")
+    metadata, original = read_known_file(SHARED_LOCK, 1000)
+    require(metadata == {"uid": 1000, "gid": 1000, "mode": 0o600, "sha256": ORPHAN_PLAN["lockSha256"]},
+            "DD_WINDOW_ORPHAN_LOCK_CHANGED")
+    validate_expired_trade_window_lease(json.loads(original), gate._now_ms())
+    require_origin_coordinator_absent()
+
+    def witness():
+        verify_fixed_files(hold_snapshot)
+        require(read_current_writer_unit() == pinned_unit(PLAN["writerRuntimeSha"]),
+                "DD_WINDOW_ORPHAN_COMMITTED_WRITER_CHANGED")
+        writer_pid(PLAN["writerRuntimeSha"])
+        gate._validate_live_dd_observer(PLAN["v4BindingRuntimeSha"], "V4")
+        gate._validate_shared_safety()
+        require(read_known_file(SHARED_LOCK, 1000) == (metadata, original), "DD_WINDOW_ORPHAN_LOCK_CHANGED")
+
+    pending = SHARED_LOCK.with_name("pending-exposure.json")
+    pending_before = read_known_file(pending, 1000)
+    witness()
+    diagnostic = BASE / PLAN["v4PreviousRuntimeSha"]
+    marks = [gate._safe_flat_get(diagnostic) for _ in range(3)]
+    witness()
+    require(len({mark["observedAt"] for mark in marks}) == 3 and read_known_file(pending, 1000) == pending_before,
+            "DD_WINDOW_ORPHAN_RECONCILIATION_CHANGED")
+    require_origin_coordinator_absent()
+    if not preview:
+        reauthorize()
+        destination = archive / f"expired-account-lease-{run_id}.json"
+        require(not destination.exists() and not destination.is_symlink()
+                and read_known_file(SHARED_LOCK, 1000) == (metadata, original),
+                "DD_WINDOW_ORPHAN_ARCHIVE_CONFLICT")
+        os.rename(SHARED_LOCK, destination)
+        os.chown(destination, 0, 0)
+        sync_directory(archive)
+        sync_directory(SHARED_LOCK.parent)
+        require(root_bytes(destination, 0o600) == original, "DD_WINDOW_ORPHAN_ARCHIVE_READBACK")
+    status = "DD_TRADE_WINDOW_ORPHAN_PREFLIGHT_PASS" if preview else "DD_TRADE_WINDOW_ORPHAN_ARCHIVED"
+    return {"status": status, "repairRunId": ORPHAN_PLAN["repairRunId"], "signedGets": len(marks),
+            "holdSha256": PLAN["holdSha256"], "writerRuntimeSha": PLAN["writerRuntimeSha"], **ZERO}
