@@ -113,6 +113,21 @@ class IsolatedCertificationSessionTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "V4_ISOLATED_PROCESSES_STILL_ACTIVE"):
                 session.stop_temporary_units("isolated.service", "proof-broker.service")
 
+    def test_idle_stale_recovery_binds_pid_zero_exit_two_and_live_budget(self):
+        current, target = session.STOPPED_IDLE_STALE_PAIR
+        unit = f"disdex-v12-v4@{current}.service"
+        props = {"ActiveState": "failed", "MainPID": "0", "Result":"exit-code", "ExecMainStatus":"2",
+                 "WorkingDirectory": str(session.RELEASES / current)}
+        with patch.object(session, "prop", side_effect=lambda _, key: props[key]):
+            self.assertEqual(session.predecessor_state(unit, current, target), ("failed", "0"))
+            with self.assertRaisesRegex(ValueError, "V4_ISOLATED_CURRENT_UNIT_MISMATCH"):
+                session.predecessor_state(unit, current, "f" * 40)
+            props["ExecMainStatus"] = "1"
+            with self.assertRaisesRegex(ValueError, "V4_ISOLATED_CURRENT_UNIT_MISMATCH"):
+                session.predecessor_state(unit, current, target)
+        overlays = {source.name: digest for source, _, digest in session.budget_overlays(session.RELEASES / target)}
+        self.assertEqual(overlays["disdex-aster-global-rate-budget.ts.src"], session.RECOVERED_BUDGET_DIGEST)
+
     def test_only_the_exact_budget_repair_accepts_a_failed_closed_predecessor(self):
         current = "63e4c01df16e127647a73c8f11e20a4729bfd39c"
         target = "5cfbf0fbc28879b6d53b8c3b51e5d8b8276bda0f"
