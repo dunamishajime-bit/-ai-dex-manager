@@ -121,6 +121,20 @@ class V4BudgetRepairTests(unittest.TestCase):
         other = mod.transition_from_plan({**plan, "previousSourceSha": "a" * 40})
         self.assertNotEqual(other.source, transition.source)
 
+    def test_idle_review_consumes_the_signed_flat_gate_receipt(self):
+        now = 300_000
+        raw = {"status": "ASTER_READONLY_ACCOUNT_DIAGNOSTIC_PASS", "observedAt": now - 50,
+               "positions": [], "openOrders": [], "ordersSent": 0, "cancelsSent": 0, "positionChangesSent": 0}
+        output = Mock(returncode=0, stdout=json.dumps(raw), stderr="")
+        with patch.object(mod.gate, "wait_for_aster_rate_budget_quiet"), patch.object(mod.gate, "_now_ms", return_value=now), \
+                patch.object(mod.gate.subprocess, "run", return_value=output):
+            receipt = mod.gate._safe_flat_get(PurePosixPath("/home/deploy/disdex-trading/releases") / ("a" * 40))
+        mod.idle_review.require_signed_flat_receipt(receipt, now)
+        for invalid in ({**receipt, "orders": 1}, {**receipt, "positions": 1}, {**receipt, "observedAt": 1},
+                        {**receipt, "observedAt": now + 1}, {**receipt, "orders": False}, raw):
+            with self.assertRaisesRegex(ValueError, "V4_IDLE_SIGNED_FLATNESS_MISSING"):
+                mod.idle_review.require_signed_flat_receipt(invalid, now)
+
     def test_idle_closed_review_requires_flat_and_exact_q102_exit(self):
         check = mod.idle_review
         idle_sha, q102_sha, key = "a" * 40, "b" * 40, "c" * 64

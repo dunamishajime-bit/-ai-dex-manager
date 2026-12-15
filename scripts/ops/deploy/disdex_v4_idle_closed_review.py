@@ -121,6 +121,17 @@ def signed_exit(release, client_id):
     return json.loads(proc.stdout)
 
 
+def require_signed_flat_receipt(flat, now):
+    # The signed account gate validates raw venue rows and mutation counters
+    # before returning this smaller, typed flat-account receipt.
+    gate.require(isinstance(flat, dict) and set(flat) == {"observedAt", "positions", "orders"}
+                 and type(flat["observedAt"]) is int and 0 < flat["observedAt"] <= now
+                 and now - flat["observedAt"] <= SIGNED_READ_MAX_MS
+                 and type(flat["positions"]) is int and type(flat["orders"]) is int
+                 and flat["positions"] == flat["orders"] == 0,
+                 "V4_IDLE_SIGNED_FLATNESS_MISSING")
+
+
 def verified_review(repair, flat):
     proof = repair.plan["idleClosedReview"]
     states = repair.confirm_safety()
@@ -134,12 +145,7 @@ def verified_review(repair, flat):
     _, pending = read_known_file(PENDING, 1000)
     gate.require(metadata and idle and q102 and pending, "V4_IDLE_REVIEW_FILES_MISSING")
     now = gate._now_ms()
-    gate.require(flat.get("status") == "ASTER_READONLY_ACCOUNT_DIAGNOSTIC_PASS"
-                 and type(flat.get("observedAt")) is int
-                 and 0 <= now - flat["observedAt"] <= SIGNED_READ_MAX_MS
-                 and flat.get("positions") == flat.get("openOrders") == []
-                 and all(flat.get(k) == 0 for k in ("ordersSent", "cancelsSent", "positionChangesSent")),
-                 "V4_IDLE_SIGNED_FLATNESS_MISSING")
+    require_signed_flat_receipt(flat, now)
     state = json.loads(idle)
     cid = validate_review(proof, state, idle, json.loads(q102), json.loads(pending), now)
     if cid is None:
