@@ -109,5 +109,15 @@
     "noTestOrders": true,
     "enforceSharedRisk": true,
     "rollbackOnFailure": true
+  },
+  "ddWriterRepair": {
+    "schema": "disdex-stable4-dd-trade-window-expired-lease/v1",
+    "repairRunId": "49544759058",
+    "lockSha256": "3d7af68197ba803b2e99c008d8c3e6a9c271af2effef0ed8b89a9479d4d28459",
+    "v4BindingRuntimeSha": "e827bea3f1865967e3871e321a4c3c6b4e60cf37",
+    "writerRuntimeSha": "8f195ef10964df014049e0a5900fc410e1744b23",
+    "holdSha256": "928a1c83b08c6445211639631ed69ccf7ea935741cb21786c41fc63e294322cf",
+    "changesOrderAuthority": false,
+    "resetsAccounting": false
   }
 }
