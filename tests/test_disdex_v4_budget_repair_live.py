@@ -121,6 +121,43 @@ class V4BudgetRepairTests(unittest.TestCase):
         other = mod.transition_from_plan({**plan, "previousSourceSha": "a" * 40})
         self.assertNotEqual(other.source, transition.source)
 
+    def test_idle_closed_review_requires_flat_and_exact_q102_exit(self):
+        check = mod.idle_review
+        idle_sha, q102_sha, key = "a" * 40, "b" * 40, "c" * 64
+        cid = ("q102v1-exit-" + key)[:36]
+        idle = {"schema": "disdex-idle-priority-state/v2", "runtimeSha": idle_sha,
+                "positions": [], "pending": None, "manualReview": check.REVIEW, "updatedAt": 200}
+        raw = mod.gate.canonical(idle)
+        q102 = {"version": 1, "strategyId": check.Q102_SCOPE, "mode": "LIVE", "runtimeCommitSha": q102_sha,
+                "lastCompletedIdempotencyKey": key, "lastReconciledAt": 300,
+                "initialDaemonReconciliation": {"runtimeCommitSha": q102_sha}}
+        pending_row = {"strategyId": check.Q102_SCOPE, "symbol": check.SYMBOL,
+                       "side": "SHORT", "status": "RELEASED", "updatedAt": 190}
+        pending = {"schema": "disdex-pending-exposure/v1", "accountScope": "ASTER_FUTURES",
+                   "updatedAt": 400, "entries": [pending_row]}
+        proof = {"idleSourceSha": idle_sha, "idleStateSha256": mod.gate.sha256(raw),
+                 "q102SourceSha": q102_sha, "closeClientSha256": mod.gate.sha256(cid.encode()),
+                 "closeOrderIdSha256": "d" * 64, "closeAt": 290, "entryReservationUpdatedAt": 190}
+
+        self.assertEqual(check.validate_review(proof, idle, raw, q102, pending, 401), cid)
+        with self.assertRaisesRegex(ValueError, "V4_IDLE_REVIEW_HAS_LOCAL_EXPOSURE"):
+            check.validate_review(proof, {**idle, "pending": {"stage": "submitted"}}, raw, q102, pending, 401)
+        with self.assertRaisesRegex(ValueError, "V4_IDLE_REVIEW_BASELINE_CHANGED"):
+            check.validate_review(proof, idle, raw + b" ", q102, pending, 401)
+        with self.assertRaisesRegex(ValueError, "V4_IDLE_Q102_CLOSE_NOT_RECONCILED"):
+            check.validate_review(proof, idle, raw, {**q102, "position": {"symbol": check.SYMBOL}}, pending, 401)
+        with self.assertRaisesRegex(ValueError, "V4_IDLE_Q102_CLOSE_KEY_CHANGED"):
+            check.validate_review(proof, idle, raw, {**q102, "lastCompletedIdempotencyKey": "f" * 64}, pending, 401)
+        with self.assertRaisesRegex(ValueError, "V4_IDLE_PENDING_REGISTRY_NOT_PROVED_FLAT"):
+            check.validate_review(proof, idle, raw, q102, pending, 200_001)
+        with self.assertRaisesRegex(ValueError, "V4_IDLE_PENDING_REGISTRY_NOT_PROVED_FLAT"):
+            check.validate_review(proof, idle, raw, q102,
+                                  {**pending, "entries": [{**pending_row, "status": "SUBMITTED"}]}, 401)
+        with self.assertRaisesRegex(ValueError, "V4_IDLE_RENDER_OWNER_UNPROVED"):
+            check.validate_review(proof, idle, raw, q102,
+                                  {**pending, "entries": [{**pending_row, "strategyId": check.IDLE_SCOPE}]}, 401)
+        self.assertIsNone(check.validate_review(proof, {**idle, "manualReview": None}, raw, q102, pending, 401))
+
     def test_dd_rejection_release_keeps_exact_active_predecessor_and_refresh_overlays(self):
         previous = mod.V4_GUARD_RECOVERY
         source = "c46ce929d783651357a63d60422bde49a42926a9"

@@ -14,6 +14,7 @@ import disdex_aster_capacity_activation_admission as admission
 import disdex_runner_scoped_order_enable as gate
 import disdex_stable4_pinned_boot_restore as boot
 import disdex_v4_scoped_refresh_schedule as refresh
+import disdex_v4_idle_closed_review as idle_review
 from disdex_aster_capacity_boot_plan import candidate_authority_source, expected_authorities
 from disdex_aster_capacity_config_packet import immutable_bytes, sync_directory
 from disdex_aster_capacity_cutover_preflight import rotate_boot_plan
@@ -377,6 +378,8 @@ def validate_plan(raw, *, active=False):
                  and plan.get("scope") == SCOPE and plan.get("ordersEnabled") is True
                  and plan.get("bundlePlanSha256") == transition.bundle and plan.get("killSwitchSha256") == HOLD,
                  "V4_REPAIR_PLAN_INVALID")
+    if transition.source == V4_IDLE_STALE_RECOVERY:
+        idle_review.validate_plan(plan.get("idleClosedReview"))
     for key in ("bootSha256", "pinsSha256", "currentPlanSha256"):
         gate.require(gate.SHA256_RE.fullmatch(plan[key]), "V4_REPAIR_PLAN_HASH_INVALID")
     executor = Path(__file__).resolve().parent
@@ -624,8 +627,11 @@ class Repair:
         lease.assert_held()
         self.confirm_safety(wait_for_dd=True)
         self.confirm_release()
-        self.signed_flat()
+        flat = self.signed_flat()
         lease.assert_held()
+        if self.transition.source == V4_IDLE_STALE_RECOVERY:
+            if idle_review.reconcile(self, flat, directory, lease):
+                emit("V4_IDLE_FALSE_OWNERSHIP_REVIEW_RECONCILED", **COUNTERS)
         gate.require(quiescent(self.transition.unit), "V4_REPAIR_TARGET_ALREADY_ACTIVE")
         if self.transition.active_predecessor:
             gate.require(stable_identity(boot.run_state(self.transition.old_unit)) == stable_identity(self.states[SCOPE]),
@@ -978,7 +984,7 @@ def main():
         hashes = admission.verify_v4(identifier, repair.bundle, transition.bundle, gate._now_ms(),
                                      control=transition.issuance_control, plan=transition.issuance, source=transition.source)
         proof = admission.packet_directory(admission.V4_PROOFS, transition.source + "-" + identifier)
-        repair.signed_flat()
+        flat = repair.signed_flat()
         if active_predecessor or transition.source in LIVE_BROKER_RELEASES:
             repair.verify_predecessor_state()
         if active_predecessor:
@@ -992,6 +998,8 @@ def main():
                 # were checked separately above.
                 repair.confirm_safety()
         if mode == "preflight":
+            if transition.source == V4_IDLE_STALE_RECOVERY:
+                idle_review.verified_review(repair, flat)
             emit("V4_REPAIR_PREFLIGHT_PASS", sourceSha=transition.source, ordersEnabled=False, **COUNTERS)
             return
         signed = authorize(read_token(), candidate, run, ci, campaign, plan_digest, consume=True)
