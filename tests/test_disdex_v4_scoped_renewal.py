@@ -20,11 +20,11 @@ class V4ScopedRenewalTests(unittest.TestCase):
                        "active": True, "runners": [{"runner": "V12_V4"}, {"runner": "V52"}]}
 
     def test_recovered_v4_renewal_is_bound_to_its_committed_artifacts(self):
-        source = "802717a8986f9207257d8b724539c55c07e499e9"
+        source = "e827bea3f1865967e3871e321a4c3c6b4e60cf37"
         self.assertEqual(renewal.SOURCE, source)
-        self.assertEqual(renewal.TRANSITION.predecessor, "c2ba5e184b37fb191dda508ca64a27b815f8dd49")
-        self.assertEqual(renewal.CHILD_PLAN, "af78d18b069f140c9adbea1204cd4b15a067937986110f1e3c24831eb32c6406")
-        self.assertEqual(renewal.BUNDLE, "7caef0755fbfed76503f83b3283a0bd378dc832b4b6e2af383d6e67e866bc714")
+        self.assertEqual(renewal.TRANSITION.predecessor, "8d871a78f3c1632678d833653d3d91b9283b8ce2")
+        self.assertEqual(renewal.CHILD_PLAN, "d0eaf7f7621bee55ec997c89ec5dd372ab950136a2c20509b1f8570deaf73606")
+        self.assertEqual(renewal.BUNDLE, "0e55edefbb20393eb1196061dd52c9fff61e7c04477f4146940aa152b8551e95")
         self.assertEqual(renewal.PERMIT.name, f"{source}.order-enable.json")
         self.assertEqual(renewal.LEASE.name, f"{source}.json")
         self.assertEqual(renewal.REFRESH, f"disdex-v4-dynamic-evidence-refresh@{source}")
