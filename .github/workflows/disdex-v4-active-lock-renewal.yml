@@ -9,7 +9,7 @@ on:
       runtime:
         description: Exact running V4 release to renew
         type: choice
-        options: [guard-repair, dd-unsent, q102-held-recovery, q102-quote-recovery, h48-certificate-readback, budget-priority-recovery, peer-review-recovery, api-wait-reduction]
+        options: [guard-repair, dd-unsent, q102-held-recovery, q102-quote-recovery, h48-certificate-readback, budget-priority-recovery, peer-review-recovery, api-wait-reduction, idle-stale-recovery]
         default: guard-repair
       mode:
         description: Select read-only preflight or an expiry-only operation
@@ -68,6 +68,12 @@ env:
   API_WAIT_EVIDENCE_CI: '49186151997'
   API_WAIT_PERMIT_CI: '49186213615'
   API_WAIT_RUNTIME_CI: '49184642107'
+  IDLE_STALE_CONTROL_SHA: 381feefcbeaffbc2847da74d5731deff51040159
+  IDLE_STALE_EVIDENCE_PLAN_SHA: 381feefcbeaffbc2847da74d5731deff51040159
+  IDLE_STALE_PERMIT_PLAN_SHA: 978951cd91e89c05cc4f4c5a8ca578b59fa0ea3b
+  IDLE_STALE_EVIDENCE_CI: '49482743123'
+  IDLE_STALE_PERMIT_CI: '49482893535'
+  IDLE_STALE_RUNTIME_CI: '49421366168'
 
 jobs:
   contract:
@@ -76,15 +82,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runtime: [dd-unsent, q102-held-recovery, q102-quote-recovery, h48-certificate-readback, budget-priority-recovery, peer-review-recovery, api-wait-reduction]
+        runtime: [dd-unsent, q102-held-recovery, q102-quote-recovery, h48-certificate-readback, budget-priority-recovery, peer-review-recovery, api-wait-reduction, idle-stale-recovery]
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ matrix.runtime == 'api-wait-reduction' && env.API_WAIT_CONTROL_SHA || matrix.runtime == 'peer-review-recovery' && env.PEER_REVIEW_CONTROL_SHA || matrix.runtime == 'budget-priority-recovery' && env.BUDGET_CONTROL_SHA || matrix.runtime == 'h48-certificate-readback' && env.H48_CONTROL_SHA || matrix.runtime == 'q102-quote-recovery' && env.QUOTE_CONTROL_SHA || matrix.runtime == 'q102-held-recovery' && env.Q102_CONTROL_SHA || env.DD_CONTROL_SHA }}
+          ref: ${{ matrix.runtime == 'idle-stale-recovery' && env.IDLE_STALE_CONTROL_SHA || matrix.runtime == 'api-wait-reduction' && env.API_WAIT_CONTROL_SHA || matrix.runtime == 'peer-review-recovery' && env.PEER_REVIEW_CONTROL_SHA || matrix.runtime == 'budget-priority-recovery' && env.BUDGET_CONTROL_SHA || matrix.runtime == 'h48-certificate-readback' && env.H48_CONTROL_SHA || matrix.runtime == 'q102-quote-recovery' && env.QUOTE_CONTROL_SHA || matrix.runtime == 'q102-held-recovery' && env.Q102_CONTROL_SHA || env.DD_CONTROL_SHA }}
           persist-credentials: false
       - name: Test the expiry-only transition and rollback
         env:
-          EXPECTED_CONTROL_SHA: ${{ matrix.runtime == 'api-wait-reduction' && env.API_WAIT_CONTROL_SHA || matrix.runtime == 'peer-review-recovery' && env.PEER_REVIEW_CONTROL_SHA || matrix.runtime == 'budget-priority-recovery' && env.BUDGET_CONTROL_SHA || matrix.runtime == 'h48-certificate-readback' && env.H48_CONTROL_SHA || matrix.runtime == 'q102-quote-recovery' && env.QUOTE_CONTROL_SHA || matrix.runtime == 'q102-held-recovery' && env.Q102_CONTROL_SHA || env.DD_CONTROL_SHA }}
+          EXPECTED_CONTROL_SHA: ${{ matrix.runtime == 'idle-stale-recovery' && env.IDLE_STALE_CONTROL_SHA || matrix.runtime == 'api-wait-reduction' && env.API_WAIT_CONTROL_SHA || matrix.runtime == 'peer-review-recovery' && env.PEER_REVIEW_CONTROL_SHA || matrix.runtime == 'budget-priority-recovery' && env.BUDGET_CONTROL_SHA || matrix.runtime == 'h48-certificate-readback' && env.H48_CONTROL_SHA || matrix.runtime == 'q102-quote-recovery' && env.QUOTE_CONTROL_SHA || matrix.runtime == 'q102-held-recovery' && env.Q102_CONTROL_SHA || env.DD_CONTROL_SHA }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_CONTROL_SHA"
@@ -102,12 +108,13 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ inputs.runtime == 'api-wait-reduction' && env.API_WAIT_CONTROL_SHA || inputs.runtime == 'peer-review-recovery' && env.PEER_REVIEW_CONTROL_SHA || inputs.runtime == 'budget-priority-recovery' && env.BUDGET_CONTROL_SHA || inputs.runtime == 'h48-certificate-readback' && env.H48_CONTROL_SHA || inputs.runtime == 'q102-quote-recovery' && env.QUOTE_CONTROL_SHA || inputs.runtime == 'q102-held-recovery' && env.Q102_CONTROL_SHA || inputs.runtime == 'dd-unsent' && env.DD_CONTROL_SHA || env.CONTROL_SHA }}
+          ref: ${{ inputs.runtime == 'idle-stale-recovery' && env.IDLE_STALE_CONTROL_SHA || inputs.runtime == 'api-wait-reduction' && env.API_WAIT_CONTROL_SHA || inputs.runtime == 'peer-review-recovery' && env.PEER_REVIEW_CONTROL_SHA || inputs.runtime == 'budget-priority-recovery' && env.BUDGET_CONTROL_SHA || inputs.runtime == 'h48-certificate-readback' && env.H48_CONTROL_SHA || inputs.runtime == 'q102-quote-recovery' && env.QUOTE_CONTROL_SHA || inputs.runtime == 'q102-held-recovery' && env.Q102_CONTROL_SHA || inputs.runtime == 'dd-unsent' && env.DD_CONTROL_SHA || env.CONTROL_SHA }}
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: >-
-            ${{ inputs.runtime == 'api-wait-reduction' && (endsWith(inputs.mode, 'permit') && env.API_WAIT_PERMIT_PLAN_SHA || env.API_WAIT_EVIDENCE_PLAN_SHA) ||
+            ${{ inputs.runtime == 'idle-stale-recovery' && (endsWith(inputs.mode, 'permit') && env.IDLE_STALE_PERMIT_PLAN_SHA || env.IDLE_STALE_EVIDENCE_PLAN_SHA) ||
+                 inputs.runtime == 'api-wait-reduction' && (endsWith(inputs.mode, 'permit') && env.API_WAIT_PERMIT_PLAN_SHA || env.API_WAIT_EVIDENCE_PLAN_SHA) ||
                 inputs.runtime == 'peer-review-recovery' && (endsWith(inputs.mode, 'permit') && env.PEER_REVIEW_PERMIT_PLAN_SHA || env.PEER_REVIEW_EVIDENCE_PLAN_SHA) ||
                 inputs.runtime == 'budget-priority-recovery' && (endsWith(inputs.mode, 'permit') && env.BUDGET_PERMIT_PLAN_SHA || env.BUDGET_EVIDENCE_PLAN_SHA) ||
                 inputs.runtime == 'h48-certificate-readback' && (endsWith(inputs.mode, 'permit') && env.H48_PERMIT_PLAN_SHA || env.H48_EVIDENCE_PLAN_SHA) ||
@@ -120,7 +127,8 @@ jobs:
       - name: Apply the approved expiry-only renewal for the running V4
         env:
           V4_REPAIR_CANDIDATE: >-
-            ${{ inputs.runtime == 'api-wait-reduction' && (endsWith(inputs.mode, 'permit') && env.API_WAIT_PERMIT_PLAN_SHA || env.API_WAIT_EVIDENCE_PLAN_SHA) ||
+            ${{ inputs.runtime == 'idle-stale-recovery' && (endsWith(inputs.mode, 'permit') && env.IDLE_STALE_PERMIT_PLAN_SHA || env.IDLE_STALE_EVIDENCE_PLAN_SHA) ||
+                 inputs.runtime == 'api-wait-reduction' && (endsWith(inputs.mode, 'permit') && env.API_WAIT_PERMIT_PLAN_SHA || env.API_WAIT_EVIDENCE_PLAN_SHA) ||
                 inputs.runtime == 'peer-review-recovery' && (endsWith(inputs.mode, 'permit') && env.PEER_REVIEW_PERMIT_PLAN_SHA || env.PEER_REVIEW_EVIDENCE_PLAN_SHA) ||
                 inputs.runtime == 'budget-priority-recovery' && (endsWith(inputs.mode, 'permit') && env.BUDGET_PERMIT_PLAN_SHA || env.BUDGET_EVIDENCE_PLAN_SHA) ||
                 inputs.runtime == 'h48-certificate-readback' && (endsWith(inputs.mode, 'permit') && env.H48_PERMIT_PLAN_SHA || env.H48_EVIDENCE_PLAN_SHA) ||
@@ -129,7 +137,8 @@ jobs:
                 inputs.runtime == 'dd-unsent' && (endsWith(inputs.mode, 'permit') && env.DD_PERMIT_PLAN_SHA || env.DD_EVIDENCE_PLAN_SHA) ||
                 (endsWith(inputs.mode, 'permit') && env.PERMIT_PLAN_SHA || env.EVIDENCE_PLAN_SHA) }}
           V4_REPAIR_CI: >-
-            ${{ inputs.runtime == 'api-wait-reduction' && (endsWith(inputs.mode, 'permit') && env.API_WAIT_PERMIT_CI || env.API_WAIT_EVIDENCE_CI) ||
+            ${{ inputs.runtime == 'idle-stale-recovery' && (endsWith(inputs.mode, 'permit') && env.IDLE_STALE_PERMIT_CI || env.IDLE_STALE_EVIDENCE_CI) ||
+                 inputs.runtime == 'api-wait-reduction' && (endsWith(inputs.mode, 'permit') && env.API_WAIT_PERMIT_CI || env.API_WAIT_EVIDENCE_CI) ||
                 inputs.runtime == 'peer-review-recovery' && (endsWith(inputs.mode, 'permit') && env.PEER_REVIEW_PERMIT_CI || env.PEER_REVIEW_EVIDENCE_CI) ||
                 inputs.runtime == 'budget-priority-recovery' && (endsWith(inputs.mode, 'permit') && env.BUDGET_PERMIT_CI || env.BUDGET_EVIDENCE_CI) ||
                 inputs.runtime == 'h48-certificate-readback' && (endsWith(inputs.mode, 'permit') && env.H48_PERMIT_CI || env.H48_EVIDENCE_CI) ||
@@ -137,7 +146,7 @@ jobs:
                 inputs.runtime == 'q102-held-recovery' && (endsWith(inputs.mode, 'permit') && env.Q102_PERMIT_CI || env.Q102_EVIDENCE_CI) ||
                 inputs.runtime == 'dd-unsent' && (endsWith(inputs.mode, 'permit') && '48462764087' || '48462740816') ||
                 (endsWith(inputs.mode, 'permit') && '48319739633' || '48319739291') }}
-          V4_REPAIR_RUNTIME_CI: ${{ inputs.runtime == 'api-wait-reduction' && env.API_WAIT_RUNTIME_CI || inputs.runtime == 'peer-review-recovery' && env.PEER_REVIEW_RUNTIME_CI || inputs.runtime == 'budget-priority-recovery' && env.BUDGET_RUNTIME_CI || inputs.runtime == 'h48-certificate-readback' && env.H48_RUNTIME_CI || inputs.runtime == 'q102-quote-recovery' && env.QUOTE_RUNTIME_CI || inputs.runtime == 'q102-held-recovery' && env.Q102_RUNTIME_CI || inputs.runtime == 'dd-unsent' && '48438966207' || '48302880204' }}
+          V4_REPAIR_RUNTIME_CI: ${{ inputs.runtime == 'idle-stale-recovery' && env.IDLE_STALE_RUNTIME_CI || inputs.runtime == 'api-wait-reduction' && env.API_WAIT_RUNTIME_CI || inputs.runtime == 'peer-review-recovery' && env.PEER_REVIEW_RUNTIME_CI || inputs.runtime == 'budget-priority-recovery' && env.BUDGET_RUNTIME_CI || inputs.runtime == 'h48-certificate-readback' && env.H48_RUNTIME_CI || inputs.runtime == 'q102-quote-recovery' && env.QUOTE_RUNTIME_CI || inputs.runtime == 'q102-held-recovery' && env.Q102_RUNTIME_CI || inputs.runtime == 'dd-unsent' && '48438966207' || '48302880204' }}
           V4_REPAIR_MODE: ${{ startsWith(inputs.mode, 'renew-preflight-') && 'renew-preflight' || inputs.mode }}
           GITHUB_TOKEN: ${{ github.token }}
           DISDEX_OWNER_BRIDGE: ${{ secrets.DISDEX_HP_APPROVAL_BRIDGE_SECRET }}
