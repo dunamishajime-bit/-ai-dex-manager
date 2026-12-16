@@ -12,7 +12,7 @@ import subprocess
 import sys
 
 from disdex_aster_capacity_recovery_files import read_known_file, restore_one
-from disdex_h48_stop8_preactivation import V4_H48_CERTIFICATE_RETRY
+from disdex_h48_stop8_preactivation import V4_ENTRY_HOLD_RECOVERY, V4_H48_CERTIFICATE_RETRY
 from disdex_h48_stop8_permit_renewal import (
     AUTHORITY, GUARD_HYPE, ZERO_MUTATIONS, RenewalUnsettled, boot, current_hold_digest,
     gate, inspect_capacity_sources, renewal_lease, require_running_renewal_pair, verify_flat_state,
@@ -246,7 +246,8 @@ def repair_projection(source, plan_hash, goal, run, proof, token):
 
 
 def rotate(mode, source, plan_hash, goal, run, proof, token, preparation_run):
-    gate.require(mode != "apply" or proof.get("sourceSha") == V4_H48_CERTIFICATE_RETRY,
+    # These exact V4 releases have the same bounded retry for a partially published H48 certificate.
+    gate.require(mode != "apply" or proof.get("sourceSha") in (V4_H48_CERTIFICATE_RETRY, V4_ENTRY_HOLD_RECOVERY),
                  "H48_ROTATION_V4_READER_NOT_READY")
     now = gate._now_ms()
     until = maintenance_until(source, goal, now)
