@@ -13,6 +13,20 @@ import disdex_h48_stop8_certificate_renewal as rotation
 
 
 class H48CertificateRenewalTests(unittest.TestCase):
+    def test_apply_checks_live_runtime_for_each_certified_v4_reader(self):
+        for v4_sha in (rotation.V4_H48_CERTIFICATE_RETRY, rotation.V4_ENTRY_HOLD_RECOVERY):
+            proof = {"sourceSha": v4_sha}
+            with self.subTest(v4_sha=v4_sha), \
+                 patch.object(rotation, "maintenance_until", return_value=rotation.WINDOW_END), \
+                 patch.object(rotation, "inspect_capacity_sources",
+                              side_effect=ValueError("V4_RUNTIME_VERIFICATION_FAILED")) as inspect, \
+                 patch.object(rotation, "snapshot") as snapshot:
+                with self.assertRaisesRegex(ValueError, "V4_RUNTIME_VERIFICATION_FAILED"):
+                    rotation.rotate("apply", rotation.GUARD_HYPE, "a" * 64, rotation.GOAL, "11",
+                                    proof, b"token", "10")
+                inspect.assert_called_once_with(rotation.GUARD_HYPE, proof, renewing=True)
+                snapshot.assert_not_called()
+
     def test_apply_fails_before_root_artifacts_are_read_when_v4_cannot_retry_attestation(self):
         with patch.object(rotation, "snapshot") as snapshot:
             with self.assertRaisesRegex(ValueError, "H48_ROTATION_V4_READER_NOT_READY"):
