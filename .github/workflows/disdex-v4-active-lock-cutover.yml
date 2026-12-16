@@ -6,6 +6,11 @@ on:
       - '.github/workflows/disdex-v4-active-lock-cutover.yml'
   workflow_dispatch:
     inputs:
+      runtime:
+        description: Exact active V4 transition to verify or apply
+        type: choice
+        options: [api-wait-reduction, entry-hold-recovery]
+        default: api-wait-reduction
       ci_run_id:
         description: Successful Owner Goal Candidate CI for the pinned Root control release
         required: true
@@ -29,6 +34,9 @@ concurrency:
 env:
   V4_CONTROL_SHA: f304651b3a7fe3897cb16b2d85861fccdbc5fb87
   V4_RUNTIME_SHA: 8d871a78f3c1632678d833653d3d91b9283b8ce2
+  ENTRY_HOLD_CONTROL_SHA: 001dc1390e14c53e631a50e8cd63ec15b6e79381
+  ENTRY_HOLD_RUNTIME_SHA: 19a179afc7a882acf0d5fa12cf296520682a03bb
+  ENTRY_HOLD_RUNTIME_CI: '49683579476'
 
 jobs:
   contract:
@@ -37,12 +45,12 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ env.V4_CONTROL_SHA }}
+          ref: ${{ env.ENTRY_HOLD_CONTROL_SHA }}
           persist-credentials: false
       - name: Verify exact active predecessor, rollback, and executor bytes
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$V4_CONTROL_SHA"
+          test "$(git rev-parse HEAD)" = "$ENTRY_HOLD_CONTROL_SHA"
           python3 -B -m unittest discover -s tests -p 'test_disdex_v4_budget_repair_live.py'
           python3 -B -m unittest discover -s scripts/ops/deploy -p 'test_disdex_aster_capacity_*.py'
           python3 - <<'PY'
@@ -52,7 +60,7 @@ jobs:
           for name, digest in plan["executorsSha256"].items():
               assert hashlib.sha256((pathlib.Path("scripts/ops/deploy") / name).read_bytes()).hexdigest() == digest, name
           bundle_raw = (root / "bundle-plan.json").read_bytes()
-          child_raw = (root / "v4-api-wait-child-plan.json").read_bytes()
+          child_raw = (root / "v4-entry-hold-child-plan.json").read_bytes()
           assert hashlib.sha256(bundle_raw).hexdigest() == plan["bundlePlanSha256"]
           assert hashlib.sha256(child_raw).hexdigest() == plan["childPlanSha256"]
           row, = [r for r in json.loads(bundle_raw)["runners"] if r["runner"] == "V12_V4"]
@@ -68,17 +76,18 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ env.V4_RUNTIME_SHA }}
+          ref: ${{ env.ENTRY_HOLD_RUNTIME_SHA }}
           persist-credentials: false
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Exercise the V4 and HYPE protection paths with the lock changes
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$V4_RUNTIME_SHA"
+          test "$(git rev-parse HEAD)" = "$ENTRY_HOLD_RUNTIME_SHA"
           node --import tsx --test \
             tests/hype-h48-native-stop8-coordinator.test.ts \
             tests/stable4-hype-priority-exit-contract.test.ts \
             tests/v12-v4-lock-minimal-critical-section.test.ts \
+            tests/v12-v4-runner-engine.test.ts \
             tests/v12-v4-resident-stop-owners.test.ts \
             tests/v12-v4-flat-lineage-migration.test.ts
   cutover:
@@ -94,18 +103,18 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ env.V4_CONTROL_SHA }}
+          ref: ${{ inputs.runtime == 'entry-hold-recovery' && env.ENTRY_HOLD_CONTROL_SHA || env.V4_CONTROL_SHA }}
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ env.V4_CONTROL_SHA }}
+          ref: ${{ inputs.runtime == 'entry-hold-recovery' && env.ENTRY_HOLD_CONTROL_SHA || env.V4_CONTROL_SHA }}
           path: owner-plan-candidate
           persist-credentials: false
       - name: Run the exact V4-only Root transaction
         env:
-          V4_REPAIR_CANDIDATE: ${{ env.V4_CONTROL_SHA }}
+          V4_REPAIR_CANDIDATE: ${{ inputs.runtime == 'entry-hold-recovery' && env.ENTRY_HOLD_CONTROL_SHA || env.V4_CONTROL_SHA }}
           V4_REPAIR_CI: ${{ inputs.ci_run_id }}
-          V4_REPAIR_RUNTIME_CI: '49184642107'
+          V4_REPAIR_RUNTIME_CI: ${{ inputs.runtime == 'entry-hold-recovery' && env.ENTRY_HOLD_RUNTIME_CI || '49184642107' }}
           V4_REPAIR_PROOF: ${{ inputs.proof_id }}
           V4_REPAIR_MODE: ${{ inputs.mode }}
           GITHUB_TOKEN: ${{ github.token }}

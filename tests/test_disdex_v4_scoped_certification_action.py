@@ -54,6 +54,16 @@ class ScopedCertificationWorkflowTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "V4_IDLE_STALE_ISSUANCE_IDENTITY_MISMATCH"):
                 MOD.issuer_identity("isolated-prepare", *pair)
 
+    def test_entry_hold_issuance_uses_the_exact_readonly_issuer_for_its_candidate(self):
+        workflow = (ROOT / ".github/workflows/disdex-stable4-v4-scoped-certification.yml").read_text()
+        self.assertIn(f"V4_ENTRY_HOLD_ISSUANCE_PLAN_SHA: {MOD.ENTRY_HOLD_ISSUANCE_CONTROL}", workflow)
+        self.assertEqual(MOD.issuer_identity("isolated-prepare", MOD.ENTRY_HOLD_ISSUANCE_CONTROL,
+                                            MOD.ENTRY_HOLD_RUNTIME),
+                         (MOD.IDLE_STALE_ISSUER_CI, MOD.IDLE_STALE_ISSUER_SHA))
+        for pair in ((CONTROL, MOD.ENTRY_HOLD_RUNTIME), (MOD.ENTRY_HOLD_ISSUANCE_CONTROL, RUNTIME)):
+            with self.assertRaisesRegex(ValueError, "V4_ENTRY_HOLD_ISSUANCE_IDENTITY_MISMATCH"):
+                MOD.issuer_identity("isolated-prepare", *pair)
+
     def test_monitor_goal_can_bind_dd_only_with_orders_disabled(self):
         goal = {"kind": "RESTORE_RUNNER_LIVE", "operation": "ALL_RUNNERS_LIVE_RESTORE",
                 "scope": "FULL_PROJECT", "subject": "FULL_PROJECT", "ordersEnabled": False}
