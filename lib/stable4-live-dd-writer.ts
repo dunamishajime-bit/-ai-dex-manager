@@ -8,6 +8,7 @@ import {reconcileStable4LiveMark,exactVenueId,type LiveDdBaseline,type LiveOwned
 import {readStable4DdWallet} from "./stable4-live-dd-baseline";
 import type {Stable4LiveIntent} from "./stable4-live-preorder-dd";
 import {verifyStable4ManualClose,type Stable4ManualCloseProof} from "./stable4-live-manual-close";
+import type { Stable4OperatorRoundTrip } from "./stable4-live-manual-roundtrip";
 type Row=Record<string,unknown>;
 export interface Stable4ReadOnlyAccountClient{
  getBalances():Promise<unknown>;getPositions():Promise<unknown>;
@@ -15,7 +16,7 @@ export interface Stable4ReadOnlyAccountClient{
  getUserTrades(symbol:string,input:{startTime?:number;endTime?:number;fromId?:string;limit:number}):Promise<unknown>;
  getIncomeHistory(input:{startTime:number;endTime:number;limit:number}):Promise<unknown>;
 }
-type Book={schema:"stable4-live-private-book/v1";baselineAt:number;orders:Record<string,LiveOwnedOrder>;fills:Record<string,Row>;income:Record<string,Row>;incomeFetchedUntil:number;tradeCursors:Record<string,string>;tradeScannedThrough?:Record<string,number>;committedExternalFlow:number;committedLedger?:Stable4CumulativeDdSnapshot & {liveEvidence?:Record<string,unknown>};backfillFrom?:number};
+type Book={schema:"stable4-live-private-book/v1";baselineAt:number;orders:Record<string,LiveOwnedOrder>;fills:Record<string,Row>;income:Record<string,Row>;incomeFetchedUntil:number;tradeCursors:Record<string,string>;tradeScannedThrough?:Record<string,number>;committedExternalFlow:number;committedOperatorPnlUsd?:number;committedLedger?:Stable4CumulativeDdSnapshot & {liveEvidence?:Record<string,unknown>};backfillFrom?:number};
 const TRADE_PAGE_SIZE = 1000;
 const MAX_TRADE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 const TRADE_SCAN_OVERLAP_MS = 5 * 60 * 1000;
@@ -32,7 +33,8 @@ export class Stable4LiveDdWriter{
  readonly ledgerPath:string;readonly bookPath:string;readonly intentPath:string;
  private readonly manualCloseOrders = new Map<Stable4ManualCloseProof, Row>();
  constructor(readonly directory:string,readonly baseline:LiveDdBaseline,readonly client:Stable4ReadOnlyAccountClient,
- readonly manualCloses: readonly Stable4ManualCloseProof[] = []){
+ readonly manualCloses: readonly Stable4ManualCloseProof[] = [],
+ readonly operatorRoundTrips: readonly Stable4OperatorRoundTrip[] = []){
   this.ledgerPath=join(directory,"dd-ledger.json");this.bookPath=join(directory,"private-book.json");this.intentPath=join(directory,"intents.jsonl");
  }
  private async load(){
@@ -40,7 +42,8 @@ export class Stable4LiveDdWriter{
   const hasLedger=await exists(this.ledgerPath),hasBook=await exists(this.bookPath);
   if(hasLedger&&!hasBook)throw Error("STABLE4_LIVE_DD_STATE_PAIR_INCOMPLETE");
   const book:Book=hasBook?JSON.parse(await readFile(this.bookPath,"utf8")):{schema:"stable4-live-private-book/v1",baselineAt:this.baseline.atMs,orders:{},fills:{},income:{},incomeFetchedUntil:this.baseline.atMs,tradeCursors:{},committedExternalFlow:0};
-  if(book.schema!=="stable4-live-private-book/v1"||book.baselineAt!==this.baseline.atMs||!Number.isFinite(book.committedExternalFlow))throw Error("STABLE4_LIVE_DD_BOOK_INVALID");
+  if(book.schema!=="stable4-live-private-book/v1"||book.baselineAt!==this.baseline.atMs||!Number.isFinite(book.committedExternalFlow)
+    ||!Number.isFinite(book.committedOperatorPnlUsd??0))throw Error("STABLE4_LIVE_DD_BOOK_INVALID");
   const initial:RunnerDdObservation={atMs:this.baseline.atMs,exactReleaseSha:this.baseline.releaseSha,
    proofId:"baseline:"+createHash("sha256").update(JSON.stringify(this.baseline)).digest("hex"),accountEquityUsd:this.baseline.equityUsd,externalNetFlowUsd:0,
    netMtmPnlUsd:Object.fromEntries(RUNNER_DD_IDS.map(r=>[r,0])) as RunnerDdObservation["netMtmPnlUsd"],provenance:"SIGNED_ACCOUNT_MARK_AND_RUNNER_LEDGER_RECONCILED"};
@@ -151,7 +154,9 @@ export class Stable4LiveDdWriter{
    if(String(o.symbol)!==intent.symbol||String(o.clientOrderId)!==intent.clientOrderId)throw Error("STABLE4_LIVE_ORDER_READBACK_OWNER_MISMATCH");
    book.orders[key]={runner:intent.runner,symbol:intent.symbol,clientOrderId:intent.clientOrderId,orderId:exactVenueId(o.orderId),reduceOnly:intent.reduceOnly};
   }
-  for(const symbol of new Set([...intents.values()].map(x=>x.symbol))){
+  const symbols=new Set([...intents.values()].map(x=>x.symbol));
+  for(const trip of this.operatorRoundTrips)symbols.add(trip.symbol);
+  for(const symbol of symbols){
    let cursor = book.tradeCursors[symbol];
    if (!cursor) {
     await this.bootstrapTrades(book, symbol, atMs);
@@ -193,14 +198,19 @@ export class Stable4LiveDdWriter{
     this.manualCloseOrders.set(proof, order);
    }
    const result=reconcileStable4LiveMark({baseline:this.baseline,atMs,walletBalance:wallet.usdtWalletBalance,
-    orders,fills,income:Object.values(book.income),positions});
-   const observation={...result.observation,externalNetFlowUsd:result.cumulativeExternalFlowUsd-book.committedExternalFlow};
-   ledger.update(observation);book.committedExternalFlow=result.cumulativeExternalFlowUsd;delete book.backfillFrom;
+    orders,fills,income:Object.values(book.income),positions,operatorRoundTrips:this.operatorRoundTrips});
+   const observation={...result.observation,
+    externalNetFlowUsd:result.cumulativeExternalFlowUsd-book.committedExternalFlow,
+    operatorPnlDeltaUsd:result.cumulativeOperatorPnlUsd-(book.committedOperatorPnlUsd??0)};
+   ledger.update(observation);
+   book.committedExternalFlow=result.cumulativeExternalFlowUsd;
+   book.committedOperatorPnlUsd=result.cumulativeOperatorPnlUsd;
+   delete book.backfillFrom;
    book.committedLedger={...ledger.snapshot(),liveEvidence:{source:"SIGNED_LIVE_ACCOUNT_MTM_SINCE_BASELINE",status:"RECONCILED",baselineAt:this.baseline.atMs,
-    writerPid:process.pid,openPositions:result.openPositions,ownedFills:result.ownedFills,incomeRows:result.incomeRows}};
+    writerPid:process.pid,openPositions:result.openPositions,ownedFills:result.ownedFills,operatorFills:result.operatorFills,incomeRows:result.incomeRows}};
    await atomicLiveState(this.bookPath,book);
    await atomicLiveState(this.ledgerPath,book.committedLedger);
-   return {status:"RECONCILED",atMs,openPositions:result.openPositions,ownedFills:result.ownedFills,incomeRows:result.incomeRows};
+   return {status:"RECONCILED",atMs,openPositions:result.openPositions,ownedFills:result.ownedFills,operatorFills:result.operatorFills,incomeRows:result.incomeRows};
   }catch(error){
    book.backfillFrom=this.baseline.atMs+1;
    await atomicLiveState(this.bookPath,book);

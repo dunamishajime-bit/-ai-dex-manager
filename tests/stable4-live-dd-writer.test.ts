@@ -1,3 +1,5 @@
+import {createHash} from "node:crypto";
+import {parseStable4OperatorRoundTrips} from "../lib/stable4-live-manual-roundtrip";
 import test from 'node:test';import assert from 'node:assert/strict';
 import {mkdtemp,readFile,writeFile,rm} from 'node:fs/promises';import {join} from 'node:path';import {tmpdir} from 'node:os';
 import {Stable4LiveDdWriter} from '../lib/stable4-live-dd-writer';
@@ -223,5 +225,50 @@ test('first trades after the Aster seven-day window reconcile signed fees and su
   assert.equal(await readFile(join(dir, 'intents.jsonl'), 'utf8'), intents);
  } finally {
   await rm(dir, {recursive:true, force:true});
+ }
+});
+
+test("signed operator settlement survives writer restart without crediting a Runner", async()=>{
+ const dir=await mkdtemp(join(tmpdir(),"dd-operator-roundtrip-"));
+ try {
+  const exchange=venue();
+  await new Stable4LiveDdWriter(dir,baseline,exchange.client).step(1200);
+  const previous=JSON.parse(await readFile(join(dir,"dd-ledger.json"),"utf8"));
+  const symbol="OPERATORUSDT";
+  const tradeRows=[
+   {symbol,orderId:"90071992547409971",id:"90071992547409991",time:1500,qty:"2",price:"4",side:"SELL",positionSide:"BOTH"},
+   {symbol,orderId:"90071992547409972",id:"90071992547409992",time:1900,qty:"2",price:"3.5",side:"BUY",positionSide:"BOTH"},
+  ] as const;
+  const digest=(value:string)=>createHash("sha256").update(value).digest("hex");
+  const [opening,closing]=tradeRows.map(trade=>({
+   orderSha256:digest(trade.orderId),fillSha256:digest(trade.id),
+   atMs:trade.time,quantity:Number(trade.qty),price:Number(trade.price),side:trade.side,
+  }));
+  const certificate={schema:"stable4-dd-operator-round-trips/v1",baselineAt:baseline.atMs,
+   reconciliationRunId:"12345",trades:[{symbol,opening,closing}]};
+  const proofs=parseStable4OperatorRoundTrips(certificate,baseline,2000);
+  assert.throws(()=>parseStable4OperatorRoundTrips({...certificate,baselineAt:999},baseline,2000),/PROOF_INVALID/);
+  assert.throws(()=>parseStable4OperatorRoundTrips({...certificate,trades:[{symbol,opening,closing:opening}]},baseline,2000),/PROOF_INVALID/);
+  exchange.client.getBalances=async()=>[{asset:"USDT",balance:"100.75"}];
+  exchange.client.getUserTrades=async (sym?:string,options?:{fromId?:string,startTime?:number,endTime?:number})=>{
+   assert.equal(sym,symbol);
+   return (options?.fromId?[]:tradeRows.filter(t=>t.time>=(options?.startTime??0)&&t.time<=(options?.endTime??Infinity))) as any;
+  };
+  exchange.client.getIncomeHistory=async()=>[
+   {symbol,asset:"USDT",incomeType:"COMMISSION",income:"-0.1",time:1500,tranId:"200",tradeId:tradeRows[0].id},
+   {symbol,asset:"USDT",incomeType:"COMMISSION",income:"-0.15",time:1900,tranId:"201",tradeId:tradeRows[1].id},
+   {symbol,asset:"USDT",incomeType:"REALIZED_PNL",income:"1",time:1900,tranId:"202",tradeId:tradeRows[1].id},
+  ] as any;
+  const first=await new Stable4LiveDdWriter(dir,baseline,exchange.client,[],proofs).step(2400);
+  const next=await new Stable4LiveDdWriter(dir,baseline,exchange.client,[],proofs).step(3600);
+  assert.equal(first.operatorFills,2);
+  assert.equal(next.operatorFills,2);
+  const state=JSON.parse(await readFile(join(dir,"dd-ledger.json"),"utf8"));
+  assert.equal(state.state.accountEquityUsd,100.75);
+  assert.deepEqual(state.state.runners,previous.state.runners);
+  assert.deepEqual(state.state.netMtmPnlUsd,previous.state.netMtmPnlUsd);
+  assert.equal(state.liveEvidence.status,"RECONCILED");
+ } finally {
+  await rm(dir,{recursive:true,force:true});
  }
 });

@@ -10,7 +10,7 @@ export type RunnerDdId = typeof RUNNER_DD_IDS[number];
 export type RunnerDdAmounts = Readonly<Record<RunnerDdId,number>>;
 export type RunnerDdObservation = Readonly<{
   atMs:number; exactReleaseSha:string; proofId:string; accountEquityUsd:number;
-  externalNetFlowUsd:number; netMtmPnlUsd:RunnerDdAmounts;
+  externalNetFlowUsd:number; operatorPnlDeltaUsd?:number; netMtmPnlUsd:RunnerDdAmounts;
   provenance:"SIGNED_ACCOUNT_MARK_AND_RUNNER_LEDGER_RECONCILED";
 }>;
 export type RunnerDdIndexRow = Readonly<{index:number;peak:number;currentDd:number;maximumDd:number}>;
@@ -24,14 +24,14 @@ const eligible=(x:number)=>valid(x)&&x>0;
 const err=(code:string):never=>{throw Error("RUNNER_CUMULATIVE_DD_"+code);};
 function validate(obs:RunnerDdObservation){
   if(!obs||!Number.isSafeInteger(obs.atMs)||obs.atMs<=0||!eligible(obs.accountEquityUsd)
-    ||!valid(obs.externalNetFlowUsd)||!/^([a-f0-9]{40})$/.test(obs.exactReleaseSha)
+    ||!valid(obs.externalNetFlowUsd)||!valid(obs.operatorPnlDeltaUsd??0)||!/^([a-f0-9]{40})$/.test(obs.exactReleaseSha)
     ||typeof obs.proofId!=="string"||!obs.proofId||obs.proofId.length>160
     ||obs.provenance!=="SIGNED_ACCOUNT_MARK_AND_RUNNER_LEDGER_RECONCILED")err("INVALID_OR_UNVERIFIED_OBSERVATION");
   if(!obs.netMtmPnlUsd||Object.keys(obs.netMtmPnlUsd).length!==RUNNER_DD_IDS.length
     ||RUNNER_DD_IDS.some(k=>!Object.prototype.hasOwnProperty.call(obs.netMtmPnlUsd,k)||!valid(obs.netMtmPnlUsd[k])))err("MISSING_RUNNER_NET_MTM");
 }
 export function initializeRunnerCumulativeDd(obs:RunnerDdObservation):RunnerDdState{
-  validate(obs);if(obs.externalNetFlowUsd!==0)err("BASELINE_EXTERNAL_FLOW_FORBIDDEN");
+  validate(obs);if(obs.externalNetFlowUsd!==0||(obs.operatorPnlDeltaUsd??0)!==0)err("BASELINE_EXTERNAL_FLOW_FORBIDDEN");
   const runners=Object.fromEntries(RUNNER_DD_IDS.map(k=>[k,{index:1,peak:1,currentDd:0,maximumDd:0}])) as Record<RunnerDdId,RunnerDdIndexRow>;
   return {schema:RUNNER_DD_SCHEMA,releaseSha:obs.exactReleaseSha,updatedAt:obs.atMs,proofId:obs.proofId,accountEquityUsd:obs.accountEquityUsd,netMtmPnlUsd:{...obs.netMtmPnlUsd},runners};
 }
@@ -39,7 +39,7 @@ export function advanceRunnerCumulativeDd(prior:RunnerDdState,obs:RunnerDdObserv
   validate(obs);
   if(!prior||prior.schema!==RUNNER_DD_SCHEMA||!eligible(prior.accountEquityUsd)||!Number.isSafeInteger(prior.updatedAt)||prior.updatedAt<=0||typeof prior.proofId!=="string"||!prior.proofId||prior.proofId.length>160||RUNNER_DD_IDS.some(k=>!prior.runners?.[k]||!valid(prior.netMtmPnlUsd?.[k])||!eligible(prior.runners[k].index)||!eligible(prior.runners[k].peak)||prior.runners[k].peak<prior.runners[k].index||!valid(prior.runners[k].currentDd)||!valid(prior.runners[k].maximumDd)||prior.runners[k].currentDd<0||prior.runners[k].maximumDd>1||prior.runners[k].maximumDd<prior.runners[k].currentDd-1e-12||Math.abs(prior.runners[k].currentDd-Math.max(0,1-prior.runners[k].index/prior.runners[k].peak))>1e-9))err("STATE_INVALID");
   if(obs.exactReleaseSha!==prior.releaseSha||obs.atMs<=prior.updatedAt||obs.proofId===prior.proofId)err("PROOF_OR_TIME_REPLAY");
-  const pnlDelta=RUNNER_DD_IDS.reduce((sum,k)=>sum+obs.netMtmPnlUsd[k]-prior.netMtmPnlUsd[k],0),accountDelta=obs.accountEquityUsd-prior.accountEquityUsd-obs.externalNetFlowUsd;
+  const pnlDelta=RUNNER_DD_IDS.reduce((sum,k)=>sum+obs.netMtmPnlUsd[k]-prior.netMtmPnlUsd[k],0),accountDelta=obs.accountEquityUsd-prior.accountEquityUsd-obs.externalNetFlowUsd-(obs.operatorPnlDeltaUsd??0);
   if(!valid(accountDelta)||!valid(pnlDelta)||Math.abs(accountDelta-pnlDelta)>Math.max(0.00001,1e-8*Math.max(Math.abs(prior.accountEquityUsd),Math.abs(obs.accountEquityUsd))))err("ACCOUNT_TO_RUNNER_MTM_RECONCILIATION_FAILED");
   const runners={} as Record<RunnerDdId,RunnerDdIndexRow>;
   for(const k of RUNNER_DD_IDS){const old=prior.runners[k],delta=obs.netMtmPnlUsd[k]-prior.netMtmPnlUsd[k],factor=1+delta/prior.accountEquityUsd;if(!eligible(factor))err("RUNNER_EQUITY_INDEX_NONPOSITIVE");const index=old.index*factor,peak=Math.max(old.peak,index);if(!eligible(index)||!eligible(peak))err("RUNNER_EQUITY_INDEX_NONPOSITIVE");const currentDd=Math.max(0,1-index/peak);runners[k]={index,peak,currentDd,maximumDd:Math.max(old.maximumDd,currentDd)};}
