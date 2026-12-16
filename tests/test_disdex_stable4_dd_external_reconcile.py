@@ -1,3 +1,4 @@
+import hashlib
 import importlib
 import json
 from pathlib import Path
@@ -28,3 +29,11 @@ class ExternalDdRepairTests(TestCase):
                           return_value=json.dumps({**original, "income": {"new": {}}}).encode()):
             with self.assertRaisesRegex(RuntimeError, "DD_EXTERNAL_ROLLBACK_NEW_ACCOUNT_ACTIVITY"):
                 repair.verify_rollback_accounting(backup)
+
+    def test_goal_binding_covers_the_precise_root_plan(self):
+        docs = Path(__file__).resolve().parents[1] / "docs"
+        plan = (docs / "production/STABLE4_DD30_MONITOR_ONLY_ROOT_PLAN_20261123.json").read_text(encoding="utf-8")
+        campaign = json.loads((docs / "implementation/goal-campaigns/8b007d5a-f46c-4752-9f71-70d3967712c0.json").read_bytes())
+        self.assertEqual(json.loads(plan)["ddWriterRepair"], repair.PLAN)
+        self.assertEqual(campaign["executionPlanSha256"], hashlib.sha256(plan.encode("utf-8")).hexdigest())
+        self.assertFalse(campaign["ordersEnabled"])
