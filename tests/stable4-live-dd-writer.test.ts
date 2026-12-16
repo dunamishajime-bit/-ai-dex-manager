@@ -292,7 +292,8 @@ function externalAccount() {
  const order=(t:typeof first,overrides:Partial<Order>={}):Order=>({
   symbol,orderId:t.orderId,clientOrderId:'outside-'+t.orderId,side:t.side,reduceOnly:t.side==='BUY',
   type:'MARKET',origType:'MARKET',positionSide:'BOTH',closePosition:false,status:'FILLED',
-  origQty:'0.30',executedQty:'0.30',time:t.time-10,updateTime:t.time+10,...overrides,
+  // The production Aster sample reported its order record after the fill.
+  origQty:'0.30',executedQty:'0.30',time:t.time+30,updateTime:t.time+10,...overrides,
  });
  let wallet='100';
  let positions: Array<{symbol:string;positionAmt:string;positionSide:string;unRealizedProfit:string}>=[];

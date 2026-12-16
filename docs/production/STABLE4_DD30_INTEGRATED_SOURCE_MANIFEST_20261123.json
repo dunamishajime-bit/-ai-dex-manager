@@ -90,7 +90,7 @@
     "lib/v12-v4-refresh-commit.ts": "42680bd03bc7fc77fae9aa817da3a15139c1ca2ec0bf0cfa66011076ddad815b",
     "config/v12-v4-evidence-validity.json": "b0df5cb5264a3e992c8743fb2e38fa31eac7f0a7d33e91593e737b14ecd978eb",
     "lib/disdex-q102-qaon7-runtime-path.ts": "bc665e770cfce7f5a91a3d9fe4bc61cf61fdad2c01be87ffce5f6f67dc2a7e09",
-    "lib/stable4-live-external-order.ts": "34674f43714e14d4fd93184e46a599689158ad288b0bc5db3eb0dbcb3edd191e"
+    "lib/stable4-live-external-order.ts": "df5cd69065579f564624f3767f0464d70161c4b23afcbd3350986efcc1afa797"
   },
   "stopExitSafetySourceRestored": true,
   "unresolvedRealSystemState": [

@@ -10,6 +10,7 @@ export type Stable4ExternalOrder = {
   side: "BUY" | "SELL";
   reduceOnly: boolean;
   time: number;
+  updateTime: number;
   executedQty: string;
 };
 
@@ -31,7 +32,9 @@ export function verifyStable4ExternalOrderFills(
       || !/^[A-Za-z0-9_.:/-]{1,128}$/.test(order.clientOrderId)
       || /^(?:autoclose|adl_autoclose|settlement_autoclose)/i.test(order.clientOrderId)
       || !["BUY", "SELL"].includes(order.side) || typeof order.reduceOnly !== "boolean"
-      || !Number.isSafeInteger(order.time) || order.time <= since || order.time > observedAt || !fills.length) invalid();
+      || !Number.isSafeInteger(order.time) || order.time <= since || order.time > observedAt
+      || !Number.isSafeInteger(order.updateTime) || order.updateTime <= since || order.updateTime > observedAt
+      || !fills.length) invalid();
 
   let executed = 0n;
   const ids = new Set<string>();
@@ -40,7 +43,10 @@ export function verifyStable4ExternalOrderFills(
     if (ids.has(id) || fill.symbol !== order.symbol || exactVenueId(fill.orderId) !== order.orderId
         || fill.positionSide !== "BOTH" || fill.side !== order.side
         || typeof fill.time !== "number" || !Number.isSafeInteger(fill.time)
-        || fill.time < order.time || fill.time > observedAt) invalid();
+        // Aster timestamps the trade and order record separately. A signed fill
+        // can precede both order timestamps. Each must be within the attested
+        // window, while the exact venue order ID binds the fill to its order.
+        || fill.time <= since || fill.time > observedAt) invalid();
     const units = quantityUnits(fill.qty);
     if (units <= 0n || quantityUnits(fill.price) <= 0n) invalid();
     ids.add(id);
@@ -60,11 +66,10 @@ export function attestStable4ExternalOrder(
       || (row.status !== "FILLED" && row.status !== "CANCELED" && row.status !== "EXPIRED")
       || typeof row.clientOrderId !== "string" || (row.side !== "BUY" && row.side !== "SELL")
       || typeof row.reduceOnly !== "boolean" || typeof row.executedQty !== "string"
-      || typeof row.time !== "number" || !Number.isSafeInteger(row.updateTime)
-      || Number(row.updateTime) < row.time || Number(row.updateTime) > observedAt) invalid();
+      || typeof row.time !== "number" || typeof row.updateTime !== "number") invalid();
 
   const order: Stable4ExternalOrder = {symbol, orderId: id, clientOrderId: row.clientOrderId, side: row.side,
-    reduceOnly: row.reduceOnly, time: row.time, executedQty: row.executedQty};
+    reduceOnly: row.reduceOnly, time: row.time, updateTime: row.updateTime, executedQty: row.executedQty};
   const executed = quantityUnits(order.executedQty);
   const requested = quantityUnits(row.origQty);
   if (executed > requested || (row.status === "FILLED" && executed !== requested)) invalid();
