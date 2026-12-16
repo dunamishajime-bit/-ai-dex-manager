@@ -91,6 +91,28 @@ class V4BudgetRepairTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "V4_ACTIVE_TRANSITION_INVALID"):
             mod.transition_from_plan({**plan, "previousSourceSha": mod.V4_BUDGET_PRIORITY_RECOVERY}, active=True)
 
+    def test_entry_hold_recovery_requires_the_exact_active_predecessor(self):
+        plan = {
+            "previousSourceSha": mod.V4_IDLE_STALE_RECOVERY,
+            "sourceSha": mod.V4_ENTRY_HOLD_RECOVERY,
+            "bundlePlanSha256": "a" * 64,
+            "childPlanSha256": "b" * 64,
+            "issuancePlanSha256": "c" * 64,
+            "issuanceControlSha": "d" * 40,
+        }
+        transition = mod.transition_from_plan(plan, active=True)
+        self.assertTrue(transition.active_predecessor)
+        self.assertIn(transition.source, mod.refresh.CAPACITY_V4_RELEASES)
+        self.assertIn(mod.LIVE_BROKER_MODE, mod.render_budget_broker(b"[Service]\n", transition))
+        self.assertTrue(mod.uses_canonical_v4_margin_guard(transition.source))
+        self.assertEqual(mod.expected_hype_companion_digest(
+            transition, "lib/v12-v4-runner-engine.ts", "f" * 64), mod.ENTRY_HOLD_ENGINE_DIGEST)
+        self.assertEqual(mod.expected_hype_companion_digest(
+            transition, "lib/v12-v4-hype-native-peer.ts", "f" * 64), "f" * 64)
+        self.assertNotEqual(mod.transition_from_plan(plan).source, transition.source)
+        with self.assertRaisesRegex(ValueError, "V4_ACTIVE_TRANSITION_INVALID"):
+            mod.transition_from_plan({**plan, "previousSourceSha": mod.V4_API_WAIT_REDUCTION}, active=True)
+
     def test_idle_stale_recovery_requires_the_exact_stopped_v4(self):
         plan = {
             "previousSourceSha": mod.V4_API_WAIT_REDUCTION,
