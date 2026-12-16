@@ -11,8 +11,9 @@ export function reconcileV4ExternalFlatClose(doc:V4ExecutionDocument,proof:{
  positions:readonly {positionAmt:string}[];openOrders:readonly unknown[];pendingCount:number;
  stop:Pick<AsterOrderResponse,"clientOrderId"|"orderId"|"symbol"|"status"|"type"|"side"|"reduceOnly"|"origQty"|"executedQty">;
  trades:readonly AsterUserTradeRow[];funding:readonly AsterIncomeRow[];observedAt:number;
+ closeOrder?:AsterOrderResponse;
 }):V4ExecutionDocument{
- const {positions,openOrders,pendingCount,stop,trades,funding,observedAt:at}=proof;
+ const {positions,openOrders,pendingCount,stop,trades,funding,closeOrder,observedAt:at}=proof;
  if(!Number.isSafeInteger(at)||at<(doc.state.journal.at(-1)?.ts??0)||pendingCount!==0||openOrders.length||
     positions.some(p=>typeof p.positionAmt!=="string"||!p.positionAmt.trim()||Number(p.positionAmt)!==0))
   throw Error("V4_EXTERNAL_CLOSE_ACCOUNT_NOT_FLAT");
@@ -23,10 +24,10 @@ export function reconcileV4ExternalFlatClose(doc:V4ExecutionDocument,proof:{
  const entrySide=effectiveSide==="LONG"?"BUY":"SELL",closeSide=entrySide==="BUY"?"SELL":"BUY";
  const intents=Object.values(doc.intents),liveIntents=intents.filter(i=>i.stage!=="TERMINAL");
  const entries=intents.filter(i=>i.action==="ENTRY"&&i.legId===leg.id),protection=doc.protections[leg.id];
- const [entry]=entries,[ownedStop]=liveIntents;
- if(leg.status!=="OPEN"||!(leg.qty>0)||leg.reservationUsd!==0||leg.exitRemainingQty!==0||
-    entries.length!==1||!entry.venueOrderId||liveIntents.length!==1||
-    ownedStop.action!=="STOP"||ownedStop.stage!=="ACKNOWLEDGED"||ownedStop.legId!==leg.id||
+ const [entry]=entries,ownedStop=doc.intents[protection?.stopClientOrderId??""];
+ if(leg.status!=="OPEN"||!(leg.qty>0)||leg.reservationUsd!==0||leg.exitRemainingQty!==0||doc.state.executionReview||
+    entries.length!==1||!entry.venueOrderId||!ownedStop||liveIntents.some(i=>i!==ownedStop)||
+    ownedStop.action!=="STOP"||!["ACKNOWLEDGED","TERMINAL"].includes(ownedStop.stage)||ownedStop.legId!==leg.id||
     !ownedStop.venueOrderId||protection?.phase!=="STOP_CONFIRMED"||
     Object.values(doc.protections).some(p=>p.legId!==leg.id&&p.phase!=="CLOSED")||
     protection.protectedQty!==leg.qty||protection.stopClientOrderId!==ownedStop.clientOrderId||
@@ -35,32 +36,45 @@ export function reconcileV4ExternalFlatClose(doc:V4ExecutionDocument,proof:{
     !["EXPIRED","CANCELED"].includes(stop.status??"")||!String(stop.executedQty??"").trim()||
     Number(stop.executedQty)!==0||Number(stop.origQty)!==leg.qty)
   throw Error("V4_EXTERNAL_CLOSE_STOP_OR_ENTRY_NOT_ATTESTED");
- if(trades.length!==2||funding.length>=1000)throw Error("V4_EXTERNAL_CLOSE_HISTORY_NOT_EXACT");
- const [opened,closed]=[...trades].sort((a,b)=>Number(a.time)-Number(b.time));
+ if(trades.length<2||trades.length>=1000||funding.length>=1000||(!closeOrder&&trades.length!==2))
+  throw Error("V4_EXTERNAL_CLOSE_HISTORY_NOT_EXACT");
+ const [opened,...closes]=[...trades].sort((a,b)=>Number(a.time)-Number(b.time));
  const idIsValid=(value:unknown)=>typeof value==="number"?Number.isSafeInteger(value)&&value>0:
   typeof value==="string"&&/^[1-9]\d*$/.test(value);
- for(const t of [opened,closed]){
+ const fillIds=new Set<string>();
+ for(const t of [opened,...closes]){
   if(t.symbol!==symbol||!idIsValid(t.id)||!idIsValid(t.orderId)||!Number.isSafeInteger(t.time)||
-     Number(t.qty)!==leg.qty||!Number.isFinite(Number(t.price))||!(Number(t.price)>0)||
+     fillIds.has(String(t.id))||!Number.isFinite(Number(t.qty))||!(Number(t.qty)>0)||
+     !Number.isFinite(Number(t.price))||!(Number(t.price)>0)||
      t.commissionAsset!=="USDT"||!t.commission?.trim()||!Number.isFinite(Number(t.commission))||Number(t.commission)<0)
    throw Error("V4_EXTERNAL_CLOSE_INVALID_TRADE");
+  fillIds.add(String(t.id));
  }
- if(String(opened.orderId)!==entry.venueOrderId||opened.side!==entrySide||closed.side!==closeSide||
-    String(opened.id)===String(closed.id)||intents.some(i=>i.venueOrderId===String(closed.orderId))||
-    opened.time!<leg.entryTs||closed.time!<=opened.time!||closed.time!>at||
+ const closeId=String(closes[0].orderId),lastAt=closes.at(-1)!.time!;
+ if(String(opened.orderId)!==entry.venueOrderId||opened.side!==entrySide||Number(opened.qty)!==leg.qty||
+    intents.some(i=>i.venueOrderId===closeId)||opened.time!<leg.entryTs||
+    closes.some(f=>String(f.orderId)!==closeId||f.side!==closeSide||f.time!<=opened.time!||f.time!>at)||
+    Math.abs(closes.reduce((sum,f)=>sum+Number(f.qty),0)-leg.qty)>1e-12||
     Math.abs(Number(opened.price)*leg.qty-leg.entryNotional)>1e-8||
     Math.abs(Number(opened.commission)-leg.feesUsd)>1e-8||
-    funding.some(f=>f.symbol!==symbol||f.time<opened.time!||f.time>closed.time!))
+    funding.some(f=>f.symbol!==symbol||f.time<opened.time!||f.time>lastAt))
   throw Error("V4_EXTERNAL_CLOSE_TRADE_OWNERSHIP_MISMATCH");
- const fillId="venue-exit:"+symbol+":"+closed.id;
- if(doc.state.journal.some(e=>e.eventId===fillId))throw Error("V4_EXTERNAL_CLOSE_FILL_ALREADY_RECORDED");
+ if(closeOrder&&(closeOrder.symbol!==symbol||!idIsValid(closeOrder.orderId)||String(closeOrder.orderId)!==closeId||
+    closeOrder.type!=="MARKET"||closeOrder.status!=="FILLED"||closeOrder.side!==closeSide||closeOrder.reduceOnly!==true||
+    closeOrder.positionSide!=="BOTH"||closeOrder.closePosition!==false||Number(closeOrder.executedQty)!==leg.qty||
+    [opened,...closes].some(f=>f.positionSide!=="BOTH")))
+  throw Error("V4_EXTERNAL_CLOSE_ORDER_NOT_ATTESTED");
+ const events=new Set(closes.map(f=>"venue-exit:"+symbol+":"+f.id));
+ if(doc.state.journal.some(e=>events.has(e.eventId)))throw Error("V4_EXTERNAL_CLOSE_FILL_ALREADY_RECORDED");
  let state=reconcileV4Funding(doc.state,funding,at);
- state=applyProductionEvent(state,{type:"EXIT_REQUEST",eventId:"external-exit-request:"+symbol+":"+closed.orderId,
+ state=applyProductionEvent(state,{type:"EXIT_REQUEST",eventId:"external-exit-request:"+symbol+":"+closeId,
   ts:at,id:leg.id,qty:leg.qty});
- state=applyProductionEvent(state,{type:"EXIT_FILL",eventId:fillId,ts:at,id:leg.id,qty:leg.qty,
-  price:Number(closed.price),feeUsd:Number(closed.commission),actualFillTs:closed.time,
+ for(const fill of closes)state=applyProductionEvent(state,{type:"EXIT_FILL",eventId:"venue-exit:"+symbol+":"+fill.id,
+  ts:at,id:leg.id,qty:Number(fill.qty),price:Number(fill.price),feeUsd:Number(fill.commission),actualFillTs:fill.time,
   cooldownUntil:Math.max(at,state.cooldown[symbol+":"+route]??0)});
- const terminal=advanceV4Intent({...doc,state},ownedStop.clientOrderId,"TERMINAL",at);
+ if(state.legs[leg.id].status!=="CLOSED"||state.legs[leg.id].qty!==0)
+  throw Error("V4_EXTERNAL_CLOSE_RESIDUAL_QUANTITY");
+ const terminal=ownedStop.stage==="TERMINAL"?{...doc,state}:advanceV4Intent({...doc,state},ownedStop.clientOrderId,"TERMINAL",at);
  return advanceV4Protection(terminal,leg.id,"CLOSED",at);
 }
 /** An ACK cannot prove a realized exit. Only signed user trades count. */

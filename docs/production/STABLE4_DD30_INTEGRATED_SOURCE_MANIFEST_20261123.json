@@ -42,7 +42,7 @@
     "lib/server/owner-goal-attestation.ts": "f2811a1b341c4e3939f21ea0f48da917ac93b300d60c490e35c7eabf0b4fe300",
     "lib/v12-v4-runner-engine.ts": "b217deffbb2002f4ed3cf052dd91b06f9e84d1a845e1b400d49ec1f0e83847d0",
     "lib/v12-v4-shared-reservations.ts": "20d2856af6cbe952cb85ef41c67feb3d916248de3d367245db9e1dc8767d0711",
-    "lib/v12-v4-venue-exit.ts": "016cf8356bbd08b53cf7ae1804db256e03daf711bb1b567f32c65da8ace219bd",
+    "lib/v12-v4-venue-exit.ts": "9ce33cdec336e787f9c2b2be982d878a96becbdb853ade56f0bbb6fe6fb8d526",
     "scripts/disdex_v12_v52_margin_guard_runtime.py": "606159e0ca28bacab5b221841fb1292ea69ba9dec7a9bfc5836f9fd25458296e",
     "scripts/disdex_v52_aster_only_legacy_engine.py": "df0adba284c1aa3af26e6f8e06e4349c3155326831902abd4e6a469b1937fe9c",
     "scripts/disdex_v96_v52_margin_guard_runtime.py": "3396aa15a0ee9041dc1029d612124e8891fdaa09565e1703e4e2c176a40a5b43",
@@ -53,7 +53,7 @@
     "lib/aster-venue-json.ts": "80894699593f862dd84c0d228dbdff423b92e3065a262d9b7f47ef07b7b2b69a",
     "lib/stable4-live-preorder-dd.ts": "61c2536c9a276878787b19c958806e19296e587fa26fc07d7745b93a2783574a",
     "lib/stable4-live-accounting.ts": "d9a634566e51e610b82c53ceb2a09f3961b407be4176c525842f77bf6ab656a3",
-    "lib/stable4-live-manual-close.ts": "430663ac674563c4637494b1c8c8430647dd5b8b9f9ec61bf1953930a10eb1fa",
+    "lib/stable4-live-manual-close.ts": "d4f5aaef2beaf143cbe0f546bdde97cee4f01e97b002d327cea55af24eb4af1b",
     "lib/stable4-live-manual-roundtrip.ts": "cc66541b7297960d9d5fbd99ed47d84eeadacf32d3f1a758d5384bfbb75088cc",
     "lib/stable4-live-dd-writer.ts": "7ca38c4222a35df33e739db5edf10ce4af20db15f12ea9bdbe6c2cc19513e4ad",
     "lib/idle-r26-operational-certificate.ts": "f2be19d27e91cfbcecadc60df4c2d09d7210056d1cee594280cdc514ba08fcf0",
@@ -90,7 +90,8 @@
     "lib/v12-v4-refresh-commit.ts": "42680bd03bc7fc77fae9aa817da3a15139c1ca2ec0bf0cfa66011076ddad815b",
     "config/v12-v4-evidence-validity.json": "b0df5cb5264a3e992c8743fb2e38fa31eac7f0a7d33e91593e737b14ecd978eb",
     "lib/disdex-q102-qaon7-runtime-path.ts": "bc665e770cfce7f5a91a3d9fe4bc61cf61fdad2c01be87ffce5f6f67dc2a7e09",
-    "lib/stable4-live-external-order.ts": "df5cd69065579f564624f3767f0464d70161c4b23afcbd3350986efcc1afa797"
+    "lib/stable4-live-external-order.ts": "df5cd69065579f564624f3767f0464d70161c4b23afcbd3350986efcc1afa797",
+    "scripts/ops/deploy/disdex-v4-sol-signed-settlement.ts": "cdc4112c240f6a6cceba9157eeff9f5af6a824f0c730aa6a175f68ba6c4d53a8"
   },
   "stopExitSafetySourceRestored": true,
   "unresolvedRealSystemState": [

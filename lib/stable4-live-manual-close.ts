@@ -5,6 +5,7 @@ import { exactVenueId, type LiveDdBaseline, type LiveOwnedOrder } from "./stable
 import { RUNNER_DD_IDS, type RunnerDdId } from "./disdex-runner-cumulative-dd";
 
 type SignedRow = Record<string, unknown>;
+type ManualCloseFill = {fillId:string; atMs:number; quantity:number; price:number};
 
 export type Stable4ManualCloseProof = {
   schema: "stable4-dd-owner-manual-close/v1";
@@ -19,6 +20,7 @@ export type Stable4ManualCloseProof = {
   quantity: number;
   price: number;
   reconciliationRunId: string;
+  fills?: ManualCloseFill[];
 };
 
 function invalid(): never {
@@ -48,10 +50,24 @@ export function parseStable4ManualCloseProofs(raw: unknown, baseline: LiveDdBase
         || !Number.isFinite(proof.price) || proof.price <= 0
         || typeof proof.reconciliationRunId !== "string" || !/^\d{1,20}$/.test(proof.reconciliationRunId)) invalid();
     const order = proof.symbol + ":" + proof.orderId;
-    const fill = proof.symbol + ":" + proof.fillId;
-    if (orderIds.has(order) || fillIds.has(fill)) invalid();
+    if (orderIds.has(order)) invalid();
     orderIds.add(order);
-    fillIds.add(fill);
+    const fills = proof.fills ?? [proof];
+    if (!Array.isArray(fills) || !fills.length || fills.length > 1000
+        || (proof.fills && (fills.length < 2 || fills[0]?.fillId !== proof.fillId))) invalid();
+    let quantity = 0, lastAt = 0;
+    for (const fill of fills) {
+      if (!fill || typeof fill !== "object" || typeof fill.fillId !== "string" || !/^\d+$/.test(fill.fillId)
+          || !Number.isSafeInteger(fill.atMs) || fill.atMs <= baseline.atMs || fill.atMs > proof.atMs
+          || !Number.isFinite(fill.quantity) || fill.quantity <= 0 || !Number.isFinite(fill.price) || fill.price <= 0)
+        invalid();
+      const key = proof.symbol + ":" + fill.fillId;
+      if (fillIds.has(key)) invalid();
+      fillIds.add(key);
+      quantity += fill.quantity;
+      lastAt = Math.max(lastAt, fill.atMs);
+    }
+    if (lastAt !== proof.atMs || Math.abs(quantity - proof.quantity) > 1e-12) invalid();
     return proof;
   });
 }
@@ -90,10 +106,15 @@ export function verifyStable4ManualClose(
       || order.status !== "FILLED" || order.side !== proof.side || order.reduceOnly !== true
       || Number(order.executedQty) !== proof.quantity || Number(order.avgPrice) !== proof.price) invalid();
   const signed = fills.filter(fill => fill.symbol === proof.symbol && exactVenueId(fill.orderId) === proof.orderId);
-  if (signed.length !== 1) invalid();
-  const [fill] = signed;
-  if (exactVenueId(fill.id) !== proof.fillId || fill.side !== proof.side || Number(fill.time) !== proof.atMs
-      || Number(fill.qty) !== proof.quantity || Number(fill.price) !== proof.price
-      || fill.positionSide !== "BOTH") invalid();
+  const expected = proof.fills ?? [proof];
+  const byId = new Map(signed.map(fill => [exactVenueId(fill.id), fill]));
+  if (signed.length !== expected.length || byId.size !== signed.length
+      || (proof.fills && (order.positionSide !== "BOTH" || order.closePosition !== false))) invalid();
+  for (const row of expected) {
+    const fill = byId.get(row.fillId);
+    if (!fill || fill.side !== proof.side || Number(fill.time) !== row.atMs
+        || Number(fill.qty) !== row.quantity || Number(fill.price) !== row.price
+        || fill.positionSide !== "BOTH") invalid();
+  }
   return { runner: proof.runner, symbol: proof.symbol, clientOrderId: proof.clientOrderId, orderId: proof.orderId, reduceOnly: true };
 }
