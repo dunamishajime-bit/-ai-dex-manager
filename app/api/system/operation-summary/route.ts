@@ -8,6 +8,7 @@ import { requestHasSignedOwnerSession } from "@/lib/server/session-auth";
 import { RUNNERS, jstDay, runnerLabel, type OperationSummary, type FlowEvent, type RunnerHealth } from "@/lib/hp-operation-summary";
 import { loadHpRunnerOrderObservation } from "@/lib/server/hp-runner-order-observation";
 import { classifyCurrentRunnerDecision } from "@/lib/hp-runner-decision-coverage";
+import { MANUAL_CLOSE_LABEL } from "@/lib/trade-history-attribution";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 const headers = { "Cache-Control": "private, no-store, max-age=0" };
@@ -45,9 +46,10 @@ async function observe(): Promise<OperationSummary> {
   const exits = today.filter(t=>t.eventType==="EXIT_FILL");
   const exitPnl = exits.map(t=>t.realizedPnlUsd);
   const events: FlowEvent[] = rows.filter(t=>t.attributed && (t.eventType==="ENTRY_FILL" || t.eventType==="EXIT_FILL")).slice(0,40).map(t=>({
-    id:t.symbol+":"+t.id, logic:runnerLabel(t.strategyId,t.logic), symbol:t.symbol,
+    id:t.symbol+":"+t.id, logic:t.exitCause==="MANUAL"?MANUAL_CLOSE_LABEL:runnerLabel(t.strategyId,t.logic), symbol:t.symbol,
     kind:t.eventType==="ENTRY_FILL"?"ENTRY_FILL":"EXIT_FILL",
-    at:t.executedAt, pnl:t.eventType==="EXIT_FILL"?t.realizedPnlUsd:null,
+    at:t.executedAt, pnl:t.eventType==="EXIT_FILL"?(t.exitCause==="MANUAL"?t.netPnlUsd:t.realizedPnlUsd):null,
+    executionPriceUsd:t.exitCause==="MANUAL"?t.executionPriceUsd:null,
     side:t.side, signalAt:null, reason:null,
   }));
   events.push(...ownerData.events);

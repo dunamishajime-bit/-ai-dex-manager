@@ -21,7 +21,7 @@ import { HistoryAnalyticsNav } from "@/components/features/HistoryAnalyticsNav";
 import { Card } from "@/components/ui/Card";
 import { useCurrency } from "@/context/CurrencyContext";
 
-type LogicKey = "V12" | "PENGU" | "Q102" | "FET" | "HYPE" | "V52" | "UNATTRIBUTED";
+type LogicKey = "V12" | "PENGU" | "Q102" | "FET" | "HYPE" | "V52" | "MANUAL" | "UNATTRIBUTED";
 
 type Trade = {
   id: string;
@@ -31,6 +31,8 @@ type Trade = {
   realizedPnlUsd: number;
   commissionUsd: number;
   netPnlUsd: number;
+  executionPriceUsd: number | null;
+  exitCause?: string;
   logic: LogicKey;
   logicLabel: string;
   variant: string;
@@ -81,7 +83,7 @@ type Analytics = {
 };
 
 type Props = {
-  logic?: Exclude<LogicKey, "UNATTRIBUTED">;
+  logic?: Exclude<LogicKey, "MANUAL" | "UNATTRIBUTED">;
   title?: string;
 };
 
@@ -373,13 +375,18 @@ export function LivePerformanceDashboard({ logic, title }: Props) {
             </thead>
             <tbody>
               {visibleTrades.map((row) => (
-                <tr key={row.id} className="border-b border-white/5 text-white/75">
+                <tr key={row.symbol + ":" + row.id} className="border-b border-white/5 text-white/75">
                   <td className="px-3 py-3 font-mono">{new Date(row.executedAt).toLocaleString("ja-JP")}</td>
                   <td className="px-3 py-3">
                     <div className="font-semibold text-white">{row.variant}</div>
                     {!row.attributed ? <div className="text-[10px] text-amber-400">未分類</div> : null}
                   </td>
-                  <td className="px-3 py-3 font-mono">{row.symbol}</td>
+                  <td className="px-3 py-3 font-mono">
+                    {row.symbol}
+                    {row.exitCause === "MANUAL" && row.executionPriceUsd != null ? (
+                      <div className="text-[10px] text-white/60">{row.executionPriceUsd.toLocaleString("ja-JP", { maximumFractionDigits: 8 })} USDT</div>
+                    ) : null}
+                  </td>
                   <td className="px-3 py-3">{row.eventType === "EXIT_FILL" ? "決済" : row.eventType === "ENTRY_FILL" ? "新規" : row.side}</td>
                   <td className={`px-3 py-3 text-right font-mono ${pnlClass(row.realizedPnlUsd)}`}>{money(row.realizedPnlUsd, 4)}</td>
                   <td className="px-3 py-3 text-right font-mono text-amber-300">-{money(row.commissionUsd, 4, false)}</td>

@@ -247,7 +247,9 @@ export default function HistoryPage() {
       "entryPriceUsd",
       "exitPriceUsd",
       "realizedPnlUsd",
+      "netPnlUsd",
       "realizedPnlPct",
+      "exitCause",
       "executionClassification",
       "logicLabel",
       "routeLabel",
@@ -269,15 +271,17 @@ export default function HistoryPage() {
         entry.destUsdValue,
         entry.entryPriceUsd ?? "",
         entry.exitPriceUsd ?? "",
-        displayTradePnlUsd(entry) ?? "",
+        entry.realizedPnlUsd ?? "",
+        entry.netPnlUsd ?? "",
         entry.realizedPnlPct ?? "",
+        entry.exitCause ?? "",
         entry.attribution?.classification ?? "unknown",
         entry.attribution?.logicLabel ?? "",
         entry.attribution?.routeLabel ?? "",
         entry.attribution?.ranking ?? "",
         entry.attribution?.evidence ?? "unavailable",
         entry.txHash,
-      ].join(","),
+      ].map(value => '"' + String(value).replace(/"/g, '""') + '"').join(","),
     );
 
     const csvContent = `data:text/csv;charset=utf-8,${[headers.join(","), ...rows].join("\n")}`;
@@ -393,7 +397,7 @@ export default function HistoryPage() {
                 <th className="px-3 py-3">1約定の金額</th>
                 <th className="px-3 py-3">同注文の約定合計</th>
                 <th className="px-3 py-3">取得単価</th>
-                <th className="px-3 py-3">売却単価</th>
+                <th className="px-3 py-3">決済単価</th>
                 <th className="px-3 py-3">損益額</th>
                 <th className="px-3 py-3">損益率</th>
                 <th className="px-3 py-3">Tx</th>
@@ -443,7 +447,12 @@ export default function HistoryPage() {
                     <div className="mt-1 text-white/40">表示済み約定の合計。注文要求数量ではありません。</div>
                   </td>
                   <td className="px-3 py-4 font-mono text-xs text-white">{formatJpyFromUsd(entry.entryPriceUsd, jpyRate, 2)}</td>
-                  <td className="px-3 py-4 font-mono text-xs text-white">{formatJpyFromUsd(entry.exitPriceUsd, jpyRate, 2)}</td>
+                  <td className="px-3 py-4 font-mono text-xs text-white">
+                    {formatJpyFromUsd(entry.exitPriceUsd, jpyRate, 2)}
+                    {entry.exitCause === "MANUAL" && entry.exitPriceUsd !== undefined ? (
+                      <div className="mt-1 text-white/55">{formatNumber(entry.exitPriceUsd, 8)} USDT</div>
+                    ) : null}
+                  </td>
                   <td
                     className={`px-3 py-4 font-mono text-xs font-semibold ${
                       Number(displayTradePnlUsd(entry) || 0) > 0

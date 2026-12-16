@@ -2,10 +2,12 @@ import { readFile } from "node:fs/promises";
 
 import { loadOfficialHistorySnapshot, historyTimestampIsFresh, type OfficialHistoryObservation } from "@/lib/aster-official-history-snapshot";
 import { historyEntriesFromSnapshot } from "@/lib/server/aster-trade-history";
+import { loadVerifiedManualCloses, type VerifiedManualClose } from "@/lib/server/manual-close-history";
 import { HISTORICAL_FILL_LINEAGE_BY_ORDER_ID } from "@/lib/server/historical-fill-lineage";
 import type { TradeHistoryEntry } from "@/lib/server/trade-history-db";
+import { MANUAL_CLOSE_LABEL } from "@/lib/trade-history-attribution";
 
-export const LIVE_LOGIC_KEYS = ["V12", "PENGU", "Q102", "FET", "HYPE", "V52", "UNATTRIBUTED"] as const;
+export const LIVE_LOGIC_KEYS = ["V12", "PENGU", "Q102", "FET", "HYPE", "V52", "MANUAL", "UNATTRIBUTED"] as const;
 export type LiveLogicKey = (typeof LIVE_LOGIC_KEYS)[number];
 
 type AsterHistoryRow = {
@@ -80,6 +82,8 @@ export type LivePerformanceTrade = {
   realizedPnlUsd: number;
   commissionUsd: number;
   netPnlUsd: number;
+  executionPriceUsd: number | null;
+  exitCause?: TradeHistoryEntry["exitCause"];
   logic: LiveLogicKey;
   logicLabel: string;
   variant: string;
@@ -160,6 +164,7 @@ export type LivePerformancePaths = {
   fillSpoolPath?: string;
   marginGuardPath?: string;
   equityHistoryPath?: string;
+  manualCloses?: ReadonlyMap<string, VerifiedManualClose>;
 };
 
 const DEFAULT_FILL_SPOOL = process.env.DISDEX_TRADE_FILL_NOTIFICATION_SPOOL_PATH?.trim()
@@ -209,6 +214,7 @@ async function readFillEvents(path: string): Promise<FillEvent[]> {
 }
 
 function logicLabel(logic: LiveLogicKey) {
+  if (logic === "MANUAL") return MANUAL_CLOSE_LABEL;
   return logic === "UNATTRIBUTED" ? "未分類" : logic;
 }
 
@@ -293,6 +299,8 @@ function variantFromOfficialHistory(entry: TradeHistoryEntry, logic: LiveLogicKe
 
 export function liveTradeFromOfficialHistoryEntry(entry: TradeHistoryEntry): LivePerformanceTrade {
   const { logic, attributed } = logicFromOfficialHistory(entry);
+  const manual = entry.exitCause === "MANUAL";
+  const displayLogic = manual && !attributed ? "MANUAL" : logic;
   const realizedPnlUsd = finite(entry.realizedPnlUsd);
   const commissionAsset = String(entry.commissionAsset || "").toUpperCase();
   const rawCommission = Math.max(0, finite(entry.commission));
@@ -318,14 +326,16 @@ export function liveTradeFromOfficialHistoryEntry(entry: TradeHistoryEntry): Liv
     realizedPnlUsd,
     commissionUsd,
     netPnlUsd,
-    logic,
-    logicLabel: logicLabel(logic),
-    variant: variantFromOfficialHistory(entry, logic),
-    strategyId: logic === "UNATTRIBUTED" ? "UNKNOWN" : String(entry.strategyId || "UNKNOWN"),
+    executionPriceUsd: (close ? entry.exitPriceUsd : entry.entryPriceUsd) ?? null,
+    exitCause: entry.exitCause,
+    logic: displayLogic,
+    logicLabel: manual ? MANUAL_CLOSE_LABEL : logicLabel(logic),
+    variant: manual ? MANUAL_CLOSE_LABEL : variantFromOfficialHistory(entry, logic),
+    strategyId: manual && entry.strategyId === "V12" ? "V12_V4" : String(entry.strategyId || "UNKNOWN"),
     eventType: close ? "EXIT_FILL" : "ENTRY_FILL",
     reason: entry.exitCause ? `${entry.reason} / ${entry.exitCause}` : entry.reason,
     clientOrderId,
-    attributed,
+    attributed: attributed || manual,
   };
 }
 
@@ -336,7 +346,7 @@ function isoFrom(row: { executedAt?: string; time?: number }) {
 }
 
 function monthKey(iso: string) {
-  return iso.slice(0, 7);
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit" }).format(new Date(iso));
 }
 
 function pointLabel(iso: string) {
@@ -351,7 +361,7 @@ function pointLabel(iso: string) {
 }
 
 function emptyLogicRecord(): Record<LiveLogicKey, number> {
-  return { V12: 0, PENGU: 0, Q102: 0, FET: 0, HYPE: 0, V52: 0, UNATTRIBUTED: 0 };
+  return { V12: 0, PENGU: 0, Q102: 0, FET: 0, HYPE: 0, V52: 0, MANUAL: 0, UNATTRIBUTED: 0 };
 }
 
 function normalizeEquityHistory(raw: unknown): EquityPoint[] {
@@ -396,9 +406,12 @@ export async function loadLivePerformanceAnalytics(paths: LivePerformancePaths =
 
   // Reuse the existing FIFO interpretation of these same saved fills.
   // Breakeven exits still count as exits even when the fill spool has no event.
-  const eventTypes = new Map<string, string>();
-  if (historyObservation.snapshot) for (const entry of historyEntriesFromSnapshot(historyObservation.snapshot)) {
-    eventTypes.set(entry.id, liveTradeFromOfficialHistoryEntry(entry).eventType);
+  const byOfficialId = new Map<string, LivePerformanceTrade>();
+  if (historyObservation.snapshot) {
+    const manualCloses = paths.manualCloses ?? await loadVerifiedManualCloses(historyObservation.snapshot.entries);
+    for (const entry of historyEntriesFromSnapshot(historyObservation.snapshot, fillByOrderId, manualCloses)) {
+      byOfficialId.set(entry.id, liveTradeFromOfficialHistoryEntry(entry));
+    }
   }
   const entries = Array.isArray(history?.entries) ? history!.entries! : [];
   const snapshotTrades = entries.map((row, index): LivePerformanceTrade => {
@@ -406,6 +419,9 @@ export async function loadLivePerformanceAnalytics(paths: LivePerformancePaths =
     const candidate = orderId ? fillByOrderId.get(orderId) : undefined;
     const fill = candidate?.symbol && candidate.symbol !== row.symbol ? undefined : candidate;
     const classified = classifyStrategy(fill);
+    const parsed = byOfficialId.get(`aster:${row.symbol}:${row.id}`);
+    // Keep one record for each official fill, including a breakeven or partial manual close.
+    if (parsed?.exitCause === "MANUAL") return { ...parsed, id: String(row.id) };
     const realizedPnlUsd = finite(row.realizedPnl);
     const commissionUsd = STABLE_COMMISSION_ASSETS.has(String(row.commissionAsset || "").toUpperCase())
       ? Math.max(0, finite(row.commission)) : 0;
@@ -419,12 +435,14 @@ export async function loadLivePerformanceAnalytics(paths: LivePerformancePaths =
       realizedPnlUsd,
       commissionUsd,
       netPnlUsd: realizedPnlUsd - commissionUsd,
+      executionPriceUsd: typeof row.price === "number" && row.price > 0 ? row.price : null,
+      exitCause: parsed?.exitCause,
       logic: classified.logic,
       logicLabel: logicLabel(classified.logic),
       variant: classified.variant,
       strategyId: classified.strategyId,
       eventType: String(fill?.eventType || (Math.abs(realizedPnlUsd) > 0 ? "EXIT_FILL"
-        : eventTypes.get(`aster:${row.symbol}:${row.id}`) || "FILL")),
+        : parsed?.eventType || "FILL")),
       reason: String(fill?.reason || "Aster公式約定"),
       clientOrderId: fill?.clientOrderId ? String(fill.clientOrderId) : null,
       attributed: Boolean(fill) && classified.logic !== "UNATTRIBUTED",

@@ -46,6 +46,11 @@ on:
       - "lib/server/idle-runtime-display.ts"
       - "tests/hp-idle-runtime-display.test.ts"
       - "app/performance/**"
+      - "app/history/**"
+      - "lib/server/manual-close-history.ts"
+      - "lib/server/aster-trade-history.ts"
+      - "lib/server/live-performance-analytics.ts"
+      - "tests/aster-official-history-readers.test.ts"
       - "scripts/ops/disdex-hp-ui-regression-guard.mjs"
       - "app/settings/page.tsx"
       - "app/api/system/deploy-approval/**"
@@ -186,6 +191,8 @@ jobs:
         run: node --test tests/hp-resume-pending-factor.test.mjs
       - name: Ordered switchable login factors and server-bound passkey
         run: node --test tests/hp-login-factor-order-switch.test.mjs
+      - name: Verify official fills and HP history parity
+        run: node --import tsx --test tests/aster-official-history-readers.test.ts tests/hp-navy-operation-flow.test.ts
       - name: Production HP build
         run: |
           npm run build
