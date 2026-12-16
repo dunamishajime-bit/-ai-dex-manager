@@ -109,5 +109,31 @@
     "noTestOrders": true,
     "enforceSharedRisk": true,
     "rollbackOnFailure": true
+  },
+  "ddWriterRepair": {
+    "schema": "disdex-stable4-dd-operator-round-trip-repair/v1",
+    "accountingSourceSha": "2609d22c25e20ea048eb6eca5be477c88597ff9c",
+    "previousWriterRuntimeSha": "8f195ef10964df014049e0a5900fc410e1744b23",
+    "writerRuntimeSha": "a2ecd9fe5a03b9447e419fecde6e362c4f9d078e",
+    "v4RuntimeSha": "e827bea3f1865967e3871e321a4c3c6b4e60cf37",
+    "manifestSha256": "4710eeb0ba7d8e6a5e8d35c459ee3325a81ee316cd1470dd99923a8fc1bec987",
+    "baselineSha256": "b1946a0bc7b17c8376cc1a012d990a7b99608703c710d4b599374741d46b6b35",
+    "priorUnitSha256": "3e15bc871d640ea714b09becfc99e2bb9ace9ee3a2dde07743bc4dad06744398",
+    "priorProofSha256": "92399b2eb53312560cd5d65616784ce8eb6b5447db6378e4141be88c599e74b9",
+    "bootPlanSha256": "8af7067ce04770acc14b1d4554aea18d97241e2a6f6670916f5b80e70c842221",
+    "holdSha256": "928a1c83b08c6445211639631ed69ccf7ea935741cb21786c41fc63e294322cf",
+    "symbol": "APTUSDT",
+    "queryStartMs": 1797368400000,
+    "queryEndMs": 1797379200000,
+    "tradeCommitments": [
+      {
+        "orderSha256": "e414bca168a0d218b996058b65716f789340a794ebbac94be8535619b7041826",
+        "fillSha256": "82c170a768d53031715fbd03e896b86b8f125da1020ccb6fca4da7cc75939274"
+      },
+      {
+        "orderSha256": "1999d8f5f570b41aeeb6d5a4b44f0ed8b32e10365d567626ec5bd654116b012c",
+        "fillSha256": "31b42cafa4ad0e586adbca726e193d7eca9324eb3a21d26abfc93a0cc6b49ec2"
+      }
+    ]
   }
 }
