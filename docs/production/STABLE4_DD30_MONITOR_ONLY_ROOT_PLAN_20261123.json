@@ -114,9 +114,9 @@
     "schema": "disdex-stable4-dd-external-reconcile/v1",
     "accountingSourceSha": "2609d22c25e20ea048eb6eca5be477c88597ff9c",
     "previousWriterRuntimeSha": "a2ecd9fe5a03b9447e419fecde6e362c4f9d078e",
-    "writerRuntimeSha": "26499066bfc0e59e8f689da33da241c919cd353c",
+    "writerRuntimeSha": "aabdce90ef749da59a9cdafbf35e9febf36af880",
     "v4RuntimeSha": "19a179afc7a882acf0d5fa12cf296520682a03bb",
-    "manifestSha256": "8f4001490f2327b73a57bc54cf29806c6f8f008347c6b76c3a6fcedfccc1adc8",
+    "manifestSha256": "76faf823054efc8274573405213b3d3e10205985432439f695229052688c6ddb",
     "baselineSha256": "b1946a0bc7b17c8376cc1a012d990a7b99608703c710d4b599374741d46b6b35",
     "priorUnitSha256": "87de941ecfda188a7dd75b26e73685556d14b84a4c58aa576d1b864e7b225bae",
     "priorProofSha256": "92399b2eb53312560cd5d65616784ce8eb6b5447db6378e4141be88c599e74b9",
@@ -192,6 +192,21 @@
           "scripts/v12-v4-production-runner.ts": "5b8bbd9cf0d67f37ff557a843247e1e3e9a6d6f158654708b69f8f72307f0a76"
         }
       }
+    },
+    "closeRecovery": {
+      "symbol": "SOLUSDT",
+      "storeSha256": "7ef21394c1ba02611ab5dfb1599c5e42875cb41b420377802d02ac0c23c67eff",
+      "nativeStoreSha256": "f800f5bc591faa7a0a94598fc7b51940a1ba3265aa2653d3437c8ef97ff9d4dd",
+      "revision": 22312,
+      "entryOrderSha256": "cf05faf3b5bc12aa3f70eb7c679d6586590f7389ea7e22df1247b938a807c0f4",
+      "stopOrderSha256": "6a5c995f1bab396d29c8a5bd1ba5267db14909602531049fa5b5a0014ab536d8",
+      "closeOrderSha256": "48bbd86949fcf306b09f28b516819b0f178e4690d73133349daacbf8d44ec535",
+      "fillSha256s": [
+        "3d98bc3c8992b9f1d03347945aec71eeff4fdb0a0708ce1fc991de2147dc6654",
+        "4e552474e3f0b95b0bd5d1e6795d24f7c4474122e2aab0f857df50edc1bcaee0",
+        "f98e322f00f1391cd29d8038df1c3d67a1f2b6add7c3a4cdcf15d9b7f8648753"
+      ],
+      "lastFillAt": 1797388812600
     }
   }
 }
