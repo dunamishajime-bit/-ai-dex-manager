@@ -233,6 +233,7 @@ jobs:
             scp -q -i "$RUNNER_TEMP/stable4-dd30-ssh/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/stable4-dd30-ssh/known_hosts" -P "$port" \
               "$GITHUB_WORKSPACE/scripts/ops/deploy/disdex_stable4_dd_writer_repair.py" \
               "$GITHUB_WORKSPACE/scripts/ops/deploy/disdex_stable4_dd_trade_window_repair.py" \
+              "$GITHUB_WORKSPACE/scripts/ops/deploy/disdex_stable4_dd_operator_round_trip_repair.py" \
               "$GITHUB_WORKSPACE/scripts/ops/deploy/disdex_q102_dd_close_repair.py" \
             "$GITHUB_WORKSPACE/scripts/ops/deploy/disdex_q102_apt_close_repair.py" \
             "$GITHUB_WORKSPACE/scripts/ops/deploy/disdex_v4_aborted_cutover_lease.py" \

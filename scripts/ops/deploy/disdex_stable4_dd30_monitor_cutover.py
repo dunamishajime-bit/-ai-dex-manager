@@ -1759,6 +1759,13 @@ def main() -> int:
                         reauthorize=lambda: validate_token(token, args.public_key, args.target_sha,
                                                            args.execution_plan_sha256, args.approval_id),
                     )
+                elif repair_schema == "disdex-stable4-dd-operator-round-trip-repair/v1":
+                    from disdex_stable4_dd_operator_round_trip_repair import repair_operator_round_trip
+                    receipt = repair_operator_round_trip(
+                        plan["ddWriterRepair"], hold_snapshot, args.run_id, preview=args.preview_dd_writer_repair,
+                        reauthorize=lambda: validate_token(token, args.public_key, args.target_sha,
+                                                           args.execution_plan_sha256, args.approval_id),
+                    )
                 elif repair_schema == "disdex-q102-apt-external-close-repair/v1":
                     from disdex_q102_apt_close_repair import repair_apt_close
                     receipt = repair_apt_close(
