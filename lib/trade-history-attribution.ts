@@ -1,5 +1,6 @@
 export type TradeHistoryAttributionClassification =
   | "logic"
+  | "manual-close"
   | "alternate-route"
   | "test-order"
   | "unknown";
@@ -53,12 +54,15 @@ export type TradeHistoryAttributionInput = {
   netPnlUsd?: number;
 };
 
+export const MANUAL_CLOSE_LABEL = "手動決済";
+
 export function formatTradeHistoryAttributionLabel(input: {
   attribution?: TradeHistoryAttribution;
   strategyId?: string;
 }) {
   const attribution = input.attribution;
   if (!attribution) return "発火経路不明";
+  if (attribution.classification === "manual-close") return MANUAL_CLOSE_LABEL;
   const ranking = attribution.ranking ? ` / Rank${attribution.ranking}` : "";
   if (attribution.classification === "test-order") return "テスト注文";
   if (attribution.classification === "alternate-route") {

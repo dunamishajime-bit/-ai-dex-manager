@@ -3,8 +3,9 @@ import type { AsterDexUserTrade } from "@/lib/server/asterdex/client";
 import { loadOfficialHistorySnapshot, type OfficialHistorySnapshot, type OfficialHistoryObservation } from "@/lib/aster-official-history-snapshot";
 import type { TradeHistoryEntry } from "@/lib/server/trade-history-db";
 import { DIST_TERMINAL_LIVE_CONFIG as liveConfig } from "@/lib/disterminal-live-config";
-import { deriveTradeHistoryAttribution, type TradeHistoryAttribution } from "@/lib/trade-history-attribution";
+import { deriveTradeHistoryAttribution, MANUAL_CLOSE_LABEL, type TradeHistoryAttribution } from "@/lib/trade-history-attribution";
 import { forcedExitCauseFromEvidence, loadFillLineageEvidence, routeFromFillEvidence, type FillLineageEvidence } from "@/lib/server/fill-lineage-evidence";
+import { loadVerifiedManualCloses, officialFillKey, verifiedManualCloses, type VerifiedManualClose } from "@/lib/server/manual-close-history";
 
 const Q102_HISTORY_SYMBOLS = [
   "AAVEUSDT", "APTUSDT", "ARBUSDT", "AVAXUSDT", "DOGEUSDT", "DOTUSDT",
@@ -14,10 +15,8 @@ const Q102_HISTORY_SYMBOLS = [
 ] as const;
 
 const STABLE_ASSETS = new Set(["USDT", "USDC", "USDF", "BUSD", "FDUSD"]);
-// The signed AAVE owner-close reconciliation verified these exact
-// trade/order identities. Annotate the official rows without adding fills.
+// Preserve the previously attested AAVE opening route.
 const AAVE_V4_ENTRY_DIGEST = "6670a8b6bbefe05283390b04c1b94cb8dae8655f99e7cfa83203de81333c11b6";
-const AAVE_V4_MANUAL_CLOSE_DIGEST = "0e38871031122bf37c9fc53c8da45cb541c35ddaa59d22666d3b3163b29d7a28";
 
 type Direction = "LONG" | "SHORT";
 type StrategyId = NonNullable<TradeHistoryEntry["strategyId"]>;
@@ -132,6 +131,7 @@ function toHistoryEntry(
   direction: Direction,
   book: Book,
   evidence?: FillLineageEvidence,
+  manualClose?: VerifiedManualClose,
 ): TradeHistoryEntry | null {
   const side = trade.side === "SELL" ? "SELL" : trade.side === "BUY" ? "BUY" : null;
   const quantity = finite(trade.qty);
@@ -151,7 +151,9 @@ function toHistoryEntry(
     ? { costUsd: 0, openedAt: undefined, matchedQuantity: 0, strategyId: undefined, attribution: undefined }
     : consumeLots(book, quantity);
   const close = !entry;
-  const averageEntryPrice = matched.matchedQuantity > 0 ? matched.costUsd / matched.matchedQuantity : undefined;
+  const basisKnown = matched.matchedQuantity > 0 &&
+    (!manualClose || Math.abs(matched.matchedQuantity - quantity) <= quantity * 1e-10);
+  const averageEntryPrice = basisKnown ? matched.costUsd / matched.matchedQuantity : undefined;
   const derivedRealized = averageEntryPrice === undefined
     ? undefined
     : direction === "LONG"
@@ -169,17 +171,19 @@ function toHistoryEntry(
     ? realizedPnlUsd - commissionUsd
     : undefined;
 
-  const aaveIdentity = symbol === "AAVEUSDT" && direction === "SHORT" && orderId && (
-    executedAtMs === 1796846428050 || executedAtMs === 1796857387800
-  ) ? createHash("sha256").update(JSON.stringify([tradeId, orderId])).digest("hex") : undefined;
-  const manualClose = close && aaveIdentity === AAVE_V4_MANUAL_CLOSE_DIGEST;
-  const reconciledV4 = manualClose || (entry && aaveIdentity === AAVE_V4_ENTRY_DIGEST);
+  const reconciledV4 = entry && symbol === "AAVEUSDT" && direction === "SHORT" && orderId &&
+    executedAtMs === 1796846428050 &&
+    createHash("sha256").update(JSON.stringify([tradeId, orderId])).digest("hex") === AAVE_V4_ENTRY_DIGEST;
   const fallbackStrategy = reconciledV4 ? "V12" : strategyForSymbol(symbol);
   const evidenceStrategy = strategyFromEvidence(evidence, fallbackStrategy);
-  const reason = "Aster official fill / " + evidenceStrategy + " / " + direction + " / " + (entry ? "Entry" : "Exit") + (trade.maker ? " / maker" : " / taker");
+  const reason = manualClose ? MANUAL_CLOSE_LABEL
+    : "Aster official fill / " + evidenceStrategy + " / " + direction + " / " + (entry ? "Entry" : "Exit") + (trade.maker ? " / maker" : " / taker");
   const ownAttribution = attributionFromEvidence(evidenceStrategy, evidence, reason);
-  const strategyId = reconciledV4 ? "V12" : (close && matched.strategyId ? matched.strategyId : evidenceStrategy);
-  const attribution = reconciledV4
+  const strategyId = manualClose ? strategyFromEvidence({ strategyId: manualClose.ownerStrategyId }, "UNKNOWN")
+    : reconciledV4 ? "V12" : (close && matched.strategyId ? matched.strategyId : evidenceStrategy);
+  const attribution: TradeHistoryAttribution = manualClose
+    ? { classification: "manual-close", evidence: "explicit", logicLabel: MANUAL_CLOSE_LABEL }
+    : reconciledV4
     ? deriveTradeHistoryAttribution({
       source: "official-fill", strategyId: "V12_V4", reason: "V12_V4 / REC_Y03_REV_D0_T36",
     })
@@ -227,14 +231,15 @@ function toHistoryEntry(
     commission,
     commissionAsset: trade.commissionAsset,
     maker: trade.maker,
-    tradeStatus: close ? (matched.matchedQuantity > 0 ? "closed" : "unmatched_exit") : "open",
+    tradeStatus: close ? (manualClose || matched.matchedQuantity > 0 ? "closed" : "unmatched_exit") : "open",
     strategyId,
     netPnlUsd,
     attribution,
     ...(close ? {
-      exitCause: manualClose ? "MANUAL" : forcedCause || (protectionExit ? "PROTECTION" : "STRATEGY"),
-      exitCauseDetail: manualClose ? "V4のショートをASTERで手動決済（取引所約定と照合済み）"
-        : evidence?.reason || (protectionExit ? "Protective order fill" : "Strategy exit"),
+      exitCause: manualClose ? "MANUAL" : forcedCause ||
+        (protectionExit ? "PROTECTION" : evidence?.eventType === "EXIT_FILL" ? "STRATEGY" : "UNKNOWN"),
+      exitCauseDetail: manualClose ? "Aster公式約定と決済記録を照合済み"
+        : evidence?.reason || (protectionExit ? "Protective order fill" : undefined),
     } : {}),
   };
 }
@@ -243,6 +248,7 @@ function toHistoryEntry(
 export function historyEntriesFromSnapshot(
   snapshot: OfficialHistorySnapshot,
   fillEvidence: ReadonlyMap<string, FillLineageEvidence> = new Map(),
+  manualCloses: ReadonlyMap<string, VerifiedManualClose> = verifiedManualCloses(snapshot.entries),
 ): TradeHistoryEntry[] {
   const entries: TradeHistoryEntry[] = [];
   const symbols = new Set(snapshot.entries.map(row => row.symbol));
@@ -262,12 +268,17 @@ export function historyEntriesFromSnapshot(
       };
       const currentNet = row.positionSide === "LONG" ? books.get("LONG")!.netQuantity
         : row.positionSide === "SHORT" ? books.get("SHORT")!.netQuantity : bothNetQuantity;
-      const direction = directionForTrade(row, currentNet);
+      const manualClose = manualCloses.get(officialFillKey(symbol, saved.id));
+      const direction = manualClose ? (saved.side === "BUY" ? "SHORT" : "LONG") : directionForTrade(row, currentNet);
       const candidate = saved.orderId ? fillEvidence.get(saved.orderId) : undefined;
-      const evidence = candidate?.symbol && candidate.symbol !== symbol ? undefined : candidate;
-      const entry = toHistoryEntry(row, symbol, direction, books.get(direction)!, evidence);
+      const evidence = candidate && (candidate.symbol && candidate.symbol !== symbol ||
+        candidate.side && candidate.side !== saved.side) ? undefined : candidate;
+      const entry = toHistoryEntry(row, symbol, direction, books.get(direction)!, evidence, manualClose);
       if (entry) entries.push({ ...entry, positionVerified: false });
-      if (row.positionSide === "BOTH") bothNetQuantity += row.side === "BUY" ? saved.quantity : -saved.quantity;
+      if (row.positionSide === "BOTH") {
+        bothNetQuantity += row.side === "BUY" ? saved.quantity : -saved.quantity;
+        if (manualClose) bothNetQuantity = saved.side === "BUY" ? Math.min(0, bothNetQuantity) : Math.max(0, bothNetQuantity);
+      }
     }
   }
   // This file proves past fills only. Current holdings remain a separate venue observation.
@@ -279,9 +290,11 @@ export async function loadAsterTradeHistory(options: {
 } = {}): Promise<AsterTradeHistoryResult> {
   const observation = options.observation ?? await loadOfficialHistorySnapshot({ path: options.historyPath, now: options.now });
   const snapshot = observation.snapshot;
-  const evidence = snapshot ? await loadFillLineageEvidence() : new Map<string, FillLineageEvidence>();
+  const [evidence, manualCloses] = snapshot
+    ? await Promise.all([loadFillLineageEvidence(), loadVerifiedManualCloses(snapshot.entries)])
+    : [undefined, undefined];
   return {
-    entries: snapshot ? historyEntriesFromSnapshot(snapshot, evidence) : [],
+    entries: snapshot ? historyEntriesFromSnapshot(snapshot, evidence, manualCloses) : [],
     source: snapshot ? "aster" : "unavailable",
     refreshedAt: snapshot?.generatedAt ?? null,
     checkedAt: observation.checkedAt,

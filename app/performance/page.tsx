@@ -10,6 +10,7 @@ import { useLivePortfolio } from "@/hooks/useLivePortfolio";
 import { cn } from "@/lib/utils";
 import { DIST_TERMINAL_LIVE_CONFIG as liveConfig } from "@/lib/disterminal-live-config";
 import { displayTradePnlUsd } from "@/lib/trade-pnl";
+import { MANUAL_CLOSE_LABEL } from "@/lib/trade-history-attribution";
 
 type TradeHistoryEntry = {
   id: string;
@@ -26,12 +27,12 @@ type TradeHistoryEntry = {
   tradeStatus?: "open" | "closed" | "unmatched_exit";
   strategyId?: "V12" | "V52" | "PENGU" | "QUALITY102" | "UNKNOWN";
   netPnlUsd?: number;
+  exitPriceUsd?: number;
+  exitCause?: string;
 };
 
 type ClosedTrade = TradeHistoryEntry & {
   realizedPnlUsd: number;
-  realizedPnlPct: number;
-  openedAt: string;
   closedAt: string;
 };
 
@@ -111,8 +112,6 @@ function toClosedTrades(entries: TradeHistoryEntry[]) {
     .map(({ entry, pnlUsd }) => ({
       ...entry,
       realizedPnlUsd: Number(pnlUsd),
-      realizedPnlPct: typeof entry.realizedPnlPct === "number" ? entry.realizedPnlPct : 0,
-      openedAt: entry.openedAt || entry.executedAt,
       closedAt: entry.closedAt || entry.executedAt,
     }))
     .sort((left, right) => new Date(left.closedAt).getTime() - new Date(right.closedAt).getTime());
@@ -176,7 +175,8 @@ function buildCalendarDays(month: Date) {
   return days;
 }
 
-function toneClass(value: number) {
+function toneClass(value?: number) {
+  if (value === undefined) return "text-gray-500";
   if (value > 0) return "text-emerald-400";
   if (value < 0) return "text-rose-400";
   return "text-white";
@@ -415,6 +415,7 @@ export default function PerformancePage() {
                       <div className="truncate text-[11px] font-semibold text-white">
                         {trade.sourceSymbol}/{trade.destSymbol}
                       </div>
+                      {trade.exitCause === "MANUAL" ? <div className="text-[10px] text-sky-200">{MANUAL_CLOSE_LABEL}</div> : null}
                       <div className={cn("mt-1 text-[11px] font-semibold", toneClass(trade.realizedPnlPct))}>
                         {formatPct(trade.realizedPnlPct, 2)}
                       </div>
@@ -448,10 +449,13 @@ export default function PerformancePage() {
                     {trade.sourceSymbol}/{trade.destSymbol}
                   </div>
                   <div className="mt-1 text-xs text-gray-500">
-                    entry {new Date(trade.openedAt).toLocaleDateString("ja-JP")} / close {new Date(trade.executedAt).toLocaleDateString("ja-JP")}
+                    {trade.exitCause === "MANUAL" ? `${MANUAL_CLOSE_LABEL} · ` : ""}
+                    取得 {trade.openedAt ? new Date(trade.openedAt).toLocaleDateString("ja-JP") : "未取得"} / 決済 {new Date(trade.closedAt).toLocaleDateString("ja-JP")}
                   </div>
                 </div>
                 <div className="flex items-center gap-4 md:gap-6">
+                  {trade.exitCause === "MANUAL" && trade.exitPriceUsd !== undefined
+                    ? <TradeValue label="決済単価" value={`${formatNumber(trade.exitPriceUsd, 8)} USDT`} /> : null}
                   <TradeValue label="損益率" value={formatPct(trade.realizedPnlPct, 2)} tone={trade.realizedPnlPct} />
                   <TradeValue label="損益" value={formatPrice(trade.realizedPnlUsd)} tone={trade.realizedPnlUsd} />
                 </div>
@@ -484,7 +488,7 @@ function PeriodRow({ item, formatPrice }: { item: PeriodSummary; formatPrice: (v
   );
 }
 
-function TradeValue({ label, value, tone }: { label: string; value: string; tone: number }) {
+function TradeValue({ label, value, tone }: { label: string; value: string; tone?: number }) {
   return (
     <div className="text-right">
       <div className="text-[11px] uppercase tracking-[0.18em] text-gray-500">{label}</div>

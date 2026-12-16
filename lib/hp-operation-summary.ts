@@ -6,7 +6,7 @@ export const RUNNERS = [
 ] as const;
 export type RunnerLabel = typeof RUNNERS[number][1];
 export type RunnerHealth = "LIVE" | "MONITOR" | "STOPPED" | "UNKNOWN";
-export type FlowEvent = { id: string; logic: RunnerLabel | "V12" | "UNATTRIBUTED"; symbol: string; kind: "ENTRY_FILL" | "EXIT_FILL" | "SIGNAL" | "SKIPPED"; at: string; pnl: number | null; side: string | null; signalAt: string | null; reason: string | null };
+export type FlowEvent = { id: string; logic: RunnerLabel | "V12" | "手動決済" | "UNATTRIBUTED"; symbol: string; kind: "ENTRY_FILL" | "EXIT_FILL" | "SIGNAL" | "SKIPPED"; at: string; pnl: number | null; side: string | null; signalAt: string | null; reason: string | null; executionPriceUsd?: number | null };
 export type OwnerPosition = {logic:RunnerLabel;symbol:string;side:"LONG"|"SHORT";quantity:number;entryPrice:number;signalAt:string|null;entryAt:string|null;fillAt:string|null};
 export type OperationSummary = {
   ok: true; checkedAt: string; historyAt: string | null;

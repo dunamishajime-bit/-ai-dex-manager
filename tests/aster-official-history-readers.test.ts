@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { createHash } from "node:crypto";
 import {
   ASTER_HISTORY_FRESH_MS, ASTER_OFFICIAL_HISTORY_SOURCE, DEFAULT_ASTER_HISTORY_PATH,
   historyTimestampIsFresh, loadOfficialHistorySnapshot, mergeOfficialHistoryFills,
@@ -10,6 +11,8 @@ import {
 } from "../lib/aster-official-history-snapshot";
 import { buildAsterTradeHistoryResponse, historyEntriesFromSnapshot, loadAsterTradeHistory } from "../lib/server/aster-trade-history";
 import { loadLivePerformanceAnalytics } from "../lib/server/live-performance-analytics";
+import { verifiedManualCloses } from "../lib/server/manual-close-history";
+import { formatTradeHistoryAttributionLabel } from "../lib/trade-history-attribution";
 
 const NOW = Date.UTC(2026, 11, 7, 3, 0, 0);
 function fill(id = "1", overrides: Record<string, unknown> = {}) {
@@ -200,9 +203,89 @@ test("a different AAVE fill at the audited manual close time cannot inherit the 
   ]) as Parameters<typeof historyEntriesFromSnapshot>[0];
   const close = historyEntriesFromSnapshot(value).find(row => row.executedAt === executedAt);
   assert.equal(close?.tradeStatus, "closed");
-  assert.equal(close?.exitCause, "STRATEGY");
+  assert.equal(close?.exitCause, "UNKNOWN");
 });
 
+test("both history and analytics show every signed manual partial fill once, even without its opening fill", async () => {
+  const orderId = "90071992547409931234";
+  const fills = [
+    fill("1000", { orderId, side: "BUY", positionSide: "BOTH", quantity: 0.25, quoteQuantity: 25, realizedPnl: -0.5, commission: 0.01 }),
+    fill("1001", { orderId, side: "BUY", positionSide: "BOTH", quantity: 0.75, quoteQuantity: 75, realizedPnl: 0, commission: 0.03 }),
+  ];
+  const value = validateOfficialHistorySnapshot(snapshot(fills), NOW);
+  const proof = {
+    schema: "stable4-dd-owner-manual-close/v1", runner: "V4", symbol: "BTCUSDT", orderId, side: "BUY",
+    fills: fills.map(row => ({ fillId: row.id, atMs: row.time, quantity: row.quantity, price: row.price })),
+  };
+  const manualCloses = verifiedManualCloses(value.entries, { ownerProof: proof });
+  const history = historyEntriesFromSnapshot(value, undefined, manualCloses);
+  assert.equal(history.length, 2);
+  assert.deepEqual(history.map(row => row.orderId), [orderId, orderId]);
+  for (const close of history) {
+    assert.equal(close.tradeStatus, "closed");
+    assert.equal(close.exitCause, "MANUAL");
+    assert.equal(close.positionSide, "SHORT");
+    assert.equal(close.exitPriceUsd, 100);
+    assert.equal(close.entryPriceUsd, undefined);
+    assert.equal(formatTradeHistoryAttributionLabel(close), "手動決済");
+  }
+  await withFiles(async paths => {
+    writeFileSync(paths.historyPath, JSON.stringify(value));
+    const analytics = await loadLivePerformanceAnalytics({ ...paths, now: NOW, manualCloses });
+    assert.equal(analytics.totals.fillCount, 2);
+    assert.equal(analytics.totals.exitCount, 2);
+    assert.equal(analytics.totals.netPnlUsd, -0.54);
+    assert.ok(analytics.trades.every(row =>
+      row.exitCause === "MANUAL" && row.eventType === "EXIT_FILL" && row.executionPriceUsd === 100 &&
+      row.variant === "手動決済" && row.logic === "V12",
+    ));
+  });
+  assert.equal(verifiedManualCloses(value.entries, { ownerProof: { ...proof, orderId: "90071992547409931235" } }).size, 0);
+  assert.equal(verifiedManualCloses(value.entries.slice(0, 1), { ownerProof: proof }).size, 0);
+});
+
+test("operator evidence and legacy V4 evidence require exact venue identities", () => {
+  const entry = fill("2101", { side: "BUY", positionSide: "BOTH", time: NOW - 3000, executedAt: new Date(NOW - 3000).toISOString() });
+  const close = fill("2102", { orderId: "20", side: "SELL", positionSide: "BOTH", realizedPnl: 1 });
+  const value = validateOfficialHistorySnapshot(snapshot([entry, close]), NOW);
+  const hash = (x: string) => createHash("sha256").update(x).digest("hex");
+  const identity = (row: ReturnType<typeof fill>) => ({
+    orderSha256: hash(row.orderId), fillSha256: hash(row.id), side: row.side, atMs: row.time,
+    quantity: row.quantity, price: row.price,
+  });
+  const operatorProof = { schema: "stable4-dd-operator-round-trips/v1",
+    trades: [{ symbol: "BTCUSDT", opening: identity(entry), closing: identity(close) }] };
+  const operatorMatch = verifiedManualCloses(value.entries, { operatorProof });
+  assert.deepEqual([...operatorMatch.keys()], ["BTCUSDT:2102"]);
+  const v4Journal = { schema: 2, state: {
+    legs: { leg: { candidate: { effectiveSide: "LONG" } } },
+    journal: [
+      { type: "EXIT_REQUEST", id: "leg", eventId: "external-exit-request:BTCUSDT:20" },
+      { type: "EXIT_FILL", id: "leg", eventId: "venue-exit:BTCUSDT:2102", actualFillTs: close.time, qty: close.quantity, price: close.price },
+    ],
+  } };
+  assert.equal(verifiedManualCloses(value.entries, { v4Journal }).get("BTCUSDT:2102")?.ownerStrategyId, "V12_V4");
+  assert.equal(verifiedManualCloses(value.entries, { v4Journal: {
+    ...v4Journal, state: { ...v4Journal.state, journal: v4Journal.state.journal.slice(1) },
+  } }).size, 0);
+});
+
+test("only the writer's committed, fully filled external reduction becomes a manual close", () => {
+  const value = validateOfficialHistorySnapshot(snapshot([fill("3101", { positionSide: "BOTH", side: "SELL" })]), NOW);
+  const key = "BTCUSDT|10";
+  const prior = NOW - 5000;
+  const privateBook = {
+    schema: "stable4-live-private-book/v1",
+    committedLedger: { liveEvidence: { status: "RECONCILED", externalReconciliationSince: prior } },
+    externalReconciliation: { since: prior, settledKeys: [key] },
+    externalOrders: { [key]: { symbol: "BTCUSDT", orderId: "10", side: "SELL", reduceOnly: true, executedQty: "1" } },
+    fills: { "BTCUSDT:3101": { ...value.entries[0], id: 3101, qty: "1" } },
+  };
+  assert.deepEqual([...verifiedManualCloses(value.entries, { privateBook }).keys()], ["BTCUSDT:3101"]);
+  assert.equal(verifiedManualCloses(value.entries, { privateBook: {
+    ...privateBook, externalReconciliation: { since: prior, settledKeys: [] },
+  } }).size, 0);
+});
 
 test("breakeven exits keep exit count and win-rate without spool attribution", async () => {
   for (const positionSide of ["LONG", "SHORT", "BOTH"]) {
