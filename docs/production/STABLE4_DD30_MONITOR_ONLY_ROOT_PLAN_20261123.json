@@ -109,5 +109,89 @@
     "noTestOrders": true,
     "enforceSharedRisk": true,
     "rollbackOnFailure": true
+  },
+  "ddWriterRepair": {
+    "schema": "disdex-stable4-dd-external-reconcile/v1",
+    "accountingSourceSha": "2609d22c25e20ea048eb6eca5be477c88597ff9c",
+    "previousWriterRuntimeSha": "a2ecd9fe5a03b9447e419fecde6e362c4f9d078e",
+    "writerRuntimeSha": "942f7e7304bf3a1ed076f9e00acb353ad0a8910a",
+    "v4RuntimeSha": "19a179afc7a882acf0d5fa12cf296520682a03bb",
+    "manifestSha256": "67d2744dfadb3ba7f12f6a366e4c42fc0933a3c536cb59b2bee4ad8e7cd51920",
+    "baselineSha256": "b1946a0bc7b17c8376cc1a012d990a7b99608703c710d4b599374741d46b6b35",
+    "priorUnitSha256": "87de941ecfda188a7dd75b26e73685556d14b84a4c58aa576d1b864e7b225bae",
+    "priorProofSha256": "92399b2eb53312560cd5d65616784ce8eb6b5447db6378e4141be88c599e74b9",
+    "operatorProofSha256": "b98f71c9a3fbedccc77c1031728ac21fec08092ad2105675088874278086bf82",
+    "bootPlanSha256": "9724ae733c97b51439c7f06f11674c965c11f281e503e6d8235c8b000f034f11",
+    "holdSha256": "928a1c83b08c6445211639631ed69ccf7ea935741cb21786c41fc63e294322cf",
+    "runnerSources": {
+      "V52": {
+        "sha": "64a5369cbfe56f1210702fac13254e6a200f7104",
+        "runnerDd": "V52",
+        "sources": {
+          "lib/aster-v3-client.ts": "008a119adcabdaf49f5bbd828b053b651e3dc40cfe26327e749be6f81eb37ce8",
+          "lib/stable4-live-preorder-dd.ts": "61c2536c9a276878787b19c958806e19296e587fa26fc07d7745b93a2783574a",
+          "scripts/disdex_v52_aster_only_live_engine.py": "5279585cf55ff85dbde9d5102dec8a7e1aaf80b8670558d2a5d131a3c268f47f",
+          "scripts/disdex_v52_aster_only_legacy_engine.py": "df0adba284c1aa3af26e6f8e06e4349c3155326831902abd4e6a469b1937fe9c",
+          "scripts/disdex_v11eq_aster_only_live_engine.py": "b72cf362c2d4c043df75076030daeb9391928716a2d4a5abfb0b851224a6fb1f",
+          "scripts/disdex_v13d_v11eq_stock_live_engine.py": "e10c741819072f9eb67d1cd69d6c95175c4be7512473a4a9acc45bef4125dc04",
+          "scripts/disdex_stable4_preorder_bridge.py": "56302ee7e3bcacb3daa2c009ef204e04bd44b748f5be166fbe71b5b5ad97a16f",
+          "scripts/disdex-stable4-python-order-preflight.ts": "ff25794d1c21414d1041f6e96c2b48a0d46bb48c9dd7eb4980c6f0e86a71c601"
+        }
+      },
+      "PENGU_V8": {
+        "sha": "9bbe86cd37e13a6f97200e925363c388d0ccaa0e",
+        "runnerDd": "PENGU",
+        "sources": {
+          "lib/aster-v3-client.ts": "008a119adcabdaf49f5bbd828b053b651e3dc40cfe26327e749be6f81eb37ce8",
+          "lib/stable4-live-preorder-dd.ts": "61c2536c9a276878787b19c958806e19296e587fa26fc07d7745b93a2783574a",
+          "scripts/disdex-pengu-dual-ls-v2-live-runner.ts": "3336e8dc0a262c565537bf0655071e4201445a8571e30518870f31370b6d9c7d"
+        }
+      },
+      "QUALITY102_CAUSAL_V1": {
+        "sha": "6d877bdf1dcc2543e89ebbc43d56b1f539630001",
+        "runnerDd": "Q102",
+        "sources": {
+          "lib/aster-v3-client.ts": "008a119adcabdaf49f5bbd828b053b651e3dc40cfe26327e749be6f81eb37ce8",
+          "lib/stable4-live-preorder-dd.ts": "61c2536c9a276878787b19c958806e19296e587fa26fc07d7745b93a2783574a",
+          "scripts/disdex-quality102-causal-v1-live-runner.ts": "2cfa8f90e201dbcd0aec96531f53ffbd12b136cbef525b7d93222f37aa802954"
+        }
+      },
+      "FET_BRK48_RESIDUAL": {
+        "sha": "b787a0a1e372cf3d1820bdd3d17d6c9c2caf51ba",
+        "runnerDd": "FET",
+        "sources": {
+          "lib/aster-v3-client.ts": "008a119adcabdaf49f5bbd828b053b651e3dc40cfe26327e749be6f81eb37ce8",
+          "lib/stable4-live-preorder-dd.ts": "61c2536c9a276878787b19c958806e19296e587fa26fc07d7745b93a2783574a",
+          "scripts/disdex-fet-brk48-live-runner.ts": "dae38faa46d3c7908920be8f6641ab73b28f949f7a378ff595d7e2e1e0f0c5d6"
+        }
+      },
+      "IDLE_PRIORITY_SHORT": {
+        "sha": "ff2922f0fbd7857d861817bf24796e3a594e18cc",
+        "runnerDd": "IDLE",
+        "sources": {
+          "lib/aster-v3-client.ts": "008a119adcabdaf49f5bbd828b053b651e3dc40cfe26327e749be6f81eb37ce8",
+          "lib/stable4-live-preorder-dd.ts": "61c2536c9a276878787b19c958806e19296e587fa26fc07d7745b93a2783574a",
+          "scripts/disdex-idle-priority-short-live-runner.ts": "6eb4a8a0f16dd45aab2cadefb040a128d6d9a2f492677e3fa74e09b3e16fd7f3"
+        }
+      },
+      "HYPE_TREND_LONG": {
+        "sha": "c5b94b99d83ceac8f64b37bddb6318f8008b50fe",
+        "runnerDd": "HYPE",
+        "sources": {
+          "lib/aster-v3-client.ts": "008a119adcabdaf49f5bbd828b053b651e3dc40cfe26327e749be6f81eb37ce8",
+          "lib/stable4-live-preorder-dd.ts": "1bc196f95f043543c5e923102674f14b6b2be88bab8b46387e3a2dcfe0ac1543",
+          "scripts/disdex-hype-h48-native-live.ts": "948531661aa5f932cf40634c8f5d04e9b0db211c40fe7c17cb29de83727ca4bf"
+        }
+      },
+      "V12_V4": {
+        "sha": "19a179afc7a882acf0d5fa12cf296520682a03bb",
+        "runnerDd": "V4",
+        "sources": {
+          "lib/aster-v3-client.ts": "008a119adcabdaf49f5bbd828b053b651e3dc40cfe26327e749be6f81eb37ce8",
+          "lib/stable4-live-preorder-dd.ts": "1bc196f95f043543c5e923102674f14b6b2be88bab8b46387e3a2dcfe0ac1543",
+          "scripts/v12-v4-production-runner.ts": "5b8bbd9cf0d67f37ff557a843247e1e3e9a6d6f158654708b69f8f72307f0a76"
+        }
+      }
+    }
   }
 }

@@ -165,7 +165,7 @@ def writer_pid(runtime):
     return pid
 
 
-def capture_preview(release, *, manual_proof=None, operator_proof=None):
+def capture_preview(release, *, manual_proof=None, operator_proof=None, external_reconcile=False):
     shell = """
 set -ae
 . /etc/disdex/disdex-v13d-v11eq-v96.env
@@ -197,6 +197,39 @@ exec /usr/bin/node --import tsx -e "$1" "$2"
   const worker = new Stable4LiveDdWriter(directory, baseline, client, proofs, trades);'''
             require(program.count(original) == 1, "DD_OPERATOR_PREVIEW_PROGRAM_CHANGED")
             program = program.replace(original, replacement)
+        if external_reconcile:
+            require(operator_proof is not None, "DD_EXTERNAL_PREVIEW_PROOF_REQUIRED")
+            program = program.replace('"order", "userTrades", "income"', '"order", "userTrades", "income", "openOrders"')
+            program = program.replace('url.hostname !== "fapi.asterdex.com"',
+                                      'url.hostname !== "fapi.asterdex.com" || !url.searchParams.has("signature")')
+            original = "const worker = new Stable4LiveDdWriter(directory, baseline, client, proofs, trades);"
+            require(program.count(original) == 1, "DD_EXTERNAL_PREVIEW_PROGRAM_CHANGED")
+            program = program.replace(original,
+                                      "const worker = new Stable4LiveDdWriter(directory, baseline, client, proofs, trades, true);")
+            original = "  console.log(JSON.stringify({...mark, q102RecoveredTrades: roundtrip.length, mutationCount: 0}));"
+            require(program.count(original) == 1, "DD_EXTERNAL_PREVIEW_WITNESS_CHANGED")
+            program = program.replace(original, r'''
+  const { createHash } = require("node:crypto");
+  const { exactVenueId } = require("./lib/stable4-live-accounting.ts");
+  const { attestStable4ExternalOrder } = require("./lib/stable4-live-external-order.ts");
+  const hash = value => createHash("sha256").update(exactVenueId(value)).digest("hex");
+  let historicalExternalOrdersVerified = 0;
+  for (const trip of trades) {
+    for (const expected of [trip.opening, trip.closing]) {
+      const matches = Object.values(book.fills).filter(f => f.symbol === trip.symbol && hash(f.orderId) === expected.orderSha256);
+      if (matches.length !== 1 || hash(matches[0].id) !== expected.fillSha256)
+        throw Error("DD_PREVIEW_EXTERNAL_SIGNED_FILL_UNVERIFIED");
+      const id = exactVenueId(matches[0].orderId), order = await client.getOrderByVenueId(trip.symbol, id);
+      const proof = attestStable4ExternalOrder(order, trip.symbol, id, matches, baseline.atMs, Date.now());
+      if (proof.side !== expected.side || proof.reduceOnly !== (expected === trip.closing))
+        throw Error("DD_PREVIEW_EXTERNAL_SIGNED_ORDER_UNVERIFIED");
+      historicalExternalOrdersVerified++;
+    }
+  }
+  if (book.externalReconciliation?.since !== mark.atMs || historicalExternalOrdersVerified !== 2)
+    throw Error("DD_PREVIEW_EXTERNAL_CHECKPOINT_UNVERIFIED");
+  console.log(JSON.stringify({...mark, q102RecoveredTrades: roundtrip.length, historicalExternalOrdersVerified, mutationCount: 0}));
+''')
         result = subprocess.run(
             ["/bin/bash", "-c", shell, "dd-window-preview", program, directory],
             cwd=release, capture_output=True, text=True, timeout=55, check=False,
