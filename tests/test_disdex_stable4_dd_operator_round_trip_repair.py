@@ -18,6 +18,44 @@ def witness():
 
 
 class OperatorRoundTripTests(unittest.TestCase):
+    def test_group_writable_accounting_snapshot_and_restore(self):
+        archive = Path("/tmp/operator-recovery")
+        metadata = {"uid": 1000, "gid": 1000, "mode": 0o660}
+        live = {path.name: (metadata, path.name.encode()) for path in repair.ACCOUNTING_FILES}
+        originals = live.copy()
+        backups = {}
+
+        def install_exact(path, raw, *, mode):
+            self.assertEqual(mode, 0o400)
+            backups[path] = raw
+
+        def root_bytes(path, mode):
+            self.assertEqual(mode, 0o400)
+            return backups[path]
+
+        def restore_one(path, raw, previous):
+            live[path.name] = previous, raw
+
+        with (
+            patch.object(repair, "read_accounting_file", side_effect=lambda name, **_: live[name]),
+            patch.object(repair.gate, "install_exact", side_effect=install_exact),
+            patch.object(repair, "root_bytes", side_effect=root_bytes),
+            patch.object(repair, "sync_directory"),
+            patch.object(repair, "restore_one", side_effect=restore_one) as restore,
+        ):
+            snapshot = repair.snapshot_accounting(archive)
+            live["dd-ledger.json"] = metadata, b"new ledger"
+            repair.restore_accounting(archive, snapshot)
+            self.assertEqual(live, originals)
+            restore.assert_called_once_with(repair.STATE / "dd-ledger.json", b"dd-ledger.json", metadata)
+
+            backups[archive / "private-book.json"] = b"tampered"
+            live["dd-ledger.json"] = metadata, b"another ledger"
+            restore.reset_mock()
+            with self.assertRaisesRegex(RuntimeError, "DD_OPERATOR_ACCOUNTING_BACKUP_CHANGED"):
+                repair.restore_accounting(archive, snapshot)
+            restore.assert_not_called()
+
     def test_exact_signed_closed_pair_is_encoded_as_operator_proof(self):
         baseline_at = repair.PLAN["queryStartMs"] - 1000
         result = json.loads(repair.build_proof(witness(), repair.PLAN, "123", baseline_at))

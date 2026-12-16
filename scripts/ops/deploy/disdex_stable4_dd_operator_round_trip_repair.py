@@ -4,6 +4,7 @@ from pathlib import Path
 import subprocess
 
 import disdex_runner_scoped_order_enable as gate
+from disdex_aster_capacity_config_packet import sync_directory
 from disdex_aster_capacity_recovery_files import (
     capture_known_files, fingerprints, read_known_file, restore_known_files, restore_one,
 )
@@ -16,7 +17,8 @@ from disdex_stable4_live_dd_prepare import BASE, STATE, UNIT, observe_writer, re
 from disdex_stable4_pinned_boot_restore import INSTALL, load_plan
 
 OPERATOR_PROOF = Path("/etc/disdex/stable4-dd-operator-round-trips.json")
-STATE_FILES = (OPERATOR_PROOF, STATE / "dd-ledger.json", STATE / "private-book.json")
+ROOT_FILES = (OPERATOR_PROOF,)
+ACCOUNTING_FILES = (STATE / "dd-ledger.json", STATE / "private-book.json")
 PLAN = json.loads(r'''
 {
   "schema": "disdex-stable4-dd-operator-round-trip-repair/v1",
@@ -148,6 +150,27 @@ def quiesce_writer():
             "DD_OPERATOR_WRITER_NOT_QUIESCENT")
 
 
+def snapshot_accounting(archive):
+    originals = {path: read_accounting_file(path.name, with_metadata=True) for path in ACCOUNTING_FILES}
+    for path, (_, raw) in originals.items():
+        gate.install_exact(archive / path.name, raw, mode=0o400)
+    sync_directory(archive)
+    return originals
+
+
+def restore_accounting(archive, originals):
+    current = {}
+    for path, (metadata, raw) in originals.items():
+        require(root_bytes(archive / path.name, 0o400) == raw, "DD_OPERATOR_ACCOUNTING_BACKUP_CHANGED")
+        current[path] = read_accounting_file(path.name, with_metadata=True)
+        require(current[path][0] == metadata, "DD_OPERATOR_ACCOUNTING_METADATA_CHANGED")
+    for path, (metadata, raw) in originals.items():
+        if current[path][1] != raw:
+            restore_one(path, raw, metadata)
+        require(read_accounting_file(path.name, with_metadata=True) == (metadata, raw),
+                "DD_OPERATOR_ACCOUNTING_ROLLBACK_READBACK_FAILED")
+
+
 def repair_operator_round_trip(plan, hold_snapshot, run_id, *, preview, reauthorize):
     require(plan == PLAN, "DD_OPERATOR_EXACT_PLAN_REQUIRED")
     release = checked_release(plan, additional_sources=(
@@ -193,13 +216,15 @@ def repair_operator_round_trip(plan, hold_snapshot, run_id, *, preview, reauthor
         save_previous_unit(before_unit, run_id)
         archive = RECOVERY / run_id / "accounting"
         snapshot = None
+        accounting = None
         try:
             quiesce_writer()
             lease.assert_held()
             fixed_state(plan, hold_snapshot)
             require(read_known_file(OPERATOR_PROOF, 0) == (None, None), "DD_OPERATOR_PROOF_APPEARED")
-            before_state = json.loads(read_accounting_file("dd-ledger.json"))["state"]
-            snapshot = capture_known_files(archive, STATE_FILES, 1000)
+            snapshot = capture_known_files(archive, ROOT_FILES, 0)
+            accounting = snapshot_accounting(archive)
+            before_state = json.loads(accounting[STATE / "dd-ledger.json"][1])["state"]
             restore_one(OPERATOR_PROOF, proof, {"uid": 0, "gid": 0, "mode": 0o444})
             require(root_bytes(OPERATOR_PROOF, 0o444) == proof, "DD_OPERATOR_PROOF_READBACK_FAILED")
             replace_writer_unit(before_unit, after_unit)
@@ -226,7 +251,9 @@ def repair_operator_round_trip(plan, hold_snapshot, run_id, *, preview, reauthor
                 require(installed in (before_unit, after_unit), "DD_OPERATOR_ROLLBACK_UNIT_CHANGED")
                 if snapshot is not None:
                     require(read_known_file(OPERATOR_PROOF, 0)[1] in (None, proof), "DD_OPERATOR_ROLLBACK_PROOF_CHANGED")
-                    restore_known_files(archive, STATE_FILES, snapshot, fingerprints(STATE_FILES, 1000), 1000)
+                    restore_known_files(archive, ROOT_FILES, snapshot, fingerprints(ROOT_FILES, 0), 0)
+                if accounting is not None:
+                    restore_accounting(archive, accounting)
                 if installed == after_unit:
                     replace_writer_unit(after_unit, before_unit)
                 run("/usr/bin/systemctl", "daemon-reload")
