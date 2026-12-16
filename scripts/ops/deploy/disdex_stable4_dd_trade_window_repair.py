@@ -116,18 +116,18 @@ def read_accounting_file(name, *, with_metadata=False):
         return raw
 
 
-def checked_release():
-    source = PLAN["writerRuntimeSha"]
+def checked_release(plan=PLAN, *, additional_sources=()):
+    source = plan["writerRuntimeSha"]
     release = BASE / source
     require(release.resolve() == release
             and root_bytes(release / ".disdex-release-sha", 0o444, gid=1000).decode().strip() == source,
             "DD_WINDOW_WRITER_NOT_STAGED")
     raw = root_bytes(release / MANIFEST, 0o444, gid=1000)
-    require(digest(raw) == PLAN["manifestSha256"], "DD_WINDOW_MANIFEST_CHANGED")
+    require(digest(raw) == plan["manifestSha256"], "DD_WINDOW_MANIFEST_CHANGED")
     sources = json.loads(raw)["sourceSha256"]
     for name in (WRITER, "lib/aster-v3-client.ts", "lib/stable4-live-accounting.ts",
                  "lib/stable4-live-dd-baseline.ts", "lib/stable4-live-dd-writer.ts",
-                 "lib/stable4-live-manual-close.ts", "lib/stable4-cumulative-dd-ledger.ts"):
+                 "lib/stable4-live-manual-close.ts", "lib/stable4-cumulative-dd-ledger.ts", *additional_sources):
         require(digest(root_bytes(release / name, 0o444, gid=1000)) == sources[name],
                 "DD_WINDOW_WRITER_SOURCE_MISMATCH:" + name)
     return release
@@ -165,7 +165,7 @@ def writer_pid(runtime):
     return pid
 
 
-def capture_preview(release, *, manual_proof=None):
+def capture_preview(release, *, manual_proof=None, operator_proof=None):
     shell = """
 set -ae
 . /etc/disdex/disdex-v13d-v11eq-v96.env
@@ -187,6 +187,16 @@ exec /usr/bin/node --import tsx -e "$1" "$2"
             proof_path.chmod(0o444)
             program = PREVIEW.replace('"/etc/disdex/stable4-dd-owner-manual-close.json"',
                                       'process.argv[1] + "/manual-close.json"')
+        if operator_proof is not None:
+            proof_path = Path(directory) / "operator-round-trips.json"
+            proof_path.write_bytes(operator_proof)
+            proof_path.chmod(0o444)
+            original = "const worker = new Stable4LiveDdWriter(directory, baseline, client, proofs);"
+            replacement = '''const { readStable4OperatorRoundTrips } = require("./lib/stable4-live-manual-roundtrip.ts");
+  const trades = await readStable4OperatorRoundTrips(directory + "/operator-round-trips.json", baseline);
+  const worker = new Stable4LiveDdWriter(directory, baseline, client, proofs, trades);'''
+            require(program.count(original) == 1, "DD_OPERATOR_PREVIEW_PROGRAM_CHANGED")
+            program = program.replace(original, replacement)
         result = subprocess.run(
             ["/bin/bash", "-c", shell, "dd-window-preview", program, directory],
             cwd=release, capture_output=True, text=True, timeout=55, check=False,
@@ -217,8 +227,8 @@ class AccountingRollbackUnsettled(RuntimeError):
 
 
 @contextmanager
-def settled_account_lease(run_id):
-    with account_lease(PLAN["v4PreviousRuntimeSha"], run_id) as lease:
+def settled_account_lease(run_id, *, source=None):
+    with account_lease(source or PLAN["v4PreviousRuntimeSha"], run_id) as lease:
         try:
             yield lease
         except AccountingRollbackUnsettled:

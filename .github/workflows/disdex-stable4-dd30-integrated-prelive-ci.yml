@@ -33,6 +33,8 @@ jobs:
         run: python3 -B -m unittest discover -s tests -p 'test_disdex_q102_dd_close_repair.py' -v
       - name: Exercise the isolated APT ownership recovery
         run: python3 -B -m unittest discover -s tests -p 'test_disdex_q102_apt_close_repair.py' -v
+      - name: Exercise isolated operator accounting settlement
+        run: python3 -B -m unittest discover -s tests -p 'test_disdex_stable4_dd_operator_round_trip_repair.py' -v
       - name: Exercise the verified V4 rollback lease archive
         run: python3 -B -m unittest discover -s tests -p 'test_disdex_v4_aborted_cutover_lease.py' -v
       - name: Exercise the signed DD trade-window recovery and protected staging
