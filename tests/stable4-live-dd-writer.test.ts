@@ -272,3 +272,148 @@ test("signed operator settlement survives writer restart without crediting a Run
   await rm(dir,{recursive:true,force:true});
  }
 });
+
+
+function externalAccount() {
+ const symbol='APTUSDT';
+ const makeIntent=(symbol:string,clientOrderId:string,atMs:number,side:'BUY'|'SELL'='SELL')=>({
+  schema:'stable4-live-order-intent/v1',runner:'V4',runtimeSha:baseline.releaseSha,clientOrderId,
+  symbol,side,reduceOnly:false,atMs,
+ });
+ const journal=JSON.stringify(makeIntent('BTCUSDT','prior-runner-order',1300))+'\n';
+ type Order={symbol:string;orderId:string;clientOrderId:string;side:'BUY'|'SELL';reduceOnly:boolean;type:string;
+  origType:string;positionSide:string;closePosition:boolean;status:string;origQty:string;executedQty:string;time:number;updateTime:number};
+ const trade=(orderId:string,id:string,time:number,side:'BUY'|'SELL',qty:string)=>({
+  symbol,orderId,id,time,side,qty,price:'2.00',positionSide:'BOTH',
+ });
+ const first=trade('90071992547409931','90071992547409831',2210,'SELL','0.1');
+ const second=trade(first.orderId,'90071992547409832',2215,'SELL','0.2');
+ const close=trade('90071992547409932','90071992547409833',3210,'BUY','0.3');
+ const order=(t:typeof first,overrides:Partial<Order>={}):Order=>({
+  symbol,orderId:t.orderId,clientOrderId:'outside-'+t.orderId,side:t.side,reduceOnly:t.side==='BUY',
+  type:'MARKET',origType:'MARKET',positionSide:'BOTH',closePosition:false,status:'FILLED',
+  origQty:'0.30',executedQty:'0.30',time:t.time-10,updateTime:t.time+10,...overrides,
+ });
+ let wallet='100';
+ let positions: Array<{symbol:string;positionAmt:string;positionSide:string;unRealizedProfit:string}>=[];
+ let openOrders: Array<{symbol:string;clientOrderId:string}>=[];
+ let fills: (typeof first)[]=[];
+ let income: {symbol:string;asset:string;incomeType:string;income:string;time:number;tradeId:string;tranId:string}[]=[];
+ const proofs=new Map<string,Order>(),lookups:string[]=[];
+ const client={
+  getBalances:async()=>[{asset:'USDT',balance:wallet}],
+  getPositions:async()=>positions,
+  getOpenOrders:async()=>openOrders,
+  getOrder:async(s:string,id:string)=>{
+   if(s===symbol&&id==='runner-entry')return order(first,{clientOrderId:id});
+   throw Object.assign(Error('ORDER_NOT_FOUND'),{code:-2013});
+  },
+  getOrderByVenueId:async(s:string,id:string)=>{
+   assert.equal(s,symbol);
+   lookups.push(id);
+   const proof=proofs.get(id);
+   assert.ok(proof);
+   return proof;
+  },
+  getUserTrades:async(s:string,query:{fromId?:string;startTime?:number;endTime?:number})=>s!==symbol?[]:fills.filter(fill=>
+   query.fromId ? BigInt(fill.id)>=BigInt(query.fromId)
+                : fill.time>=query.startTime!&&fill.time<=query.endTime!),
+  getIncomeHistory:async({startTime,endTime}:{startTime:number;endTime:number})=>
+   income.filter(row=>row.time>=startTime&&row.time<=endTime),
+ };
+ function open(){
+  proofs.set(first.orderId,order(first,{origQty:'1.0',status:'CANCELED'}));
+  fills=[first,second];wallet='99.95';
+  positions=[{symbol,positionAmt:'-0.3',positionSide:'BOTH',unRealizedProfit:'0'}];
+  income=[{symbol,asset:'USDT',incomeType:'COMMISSION',income:'-0.05',time:first.time,tradeId:first.id,tranId:'1'}];
+ }
+ function settle(){
+  proofs.set(close.orderId,order(close));fills=[first,second,close];wallet='100.75';positions=[];
+  income.push({symbol,asset:'USDT',incomeType:'REALIZED_PNL',income:'0.8',time:close.time,tradeId:close.id,tranId:'2'});
+ }
+ return {symbol,client,journal,makeIntent,first,close,proofs,lookups,open,settle,
+  pending(value:boolean){openOrders=value?[{symbol,clientOrderId:'unsettled-stop'}]:[];}};
+}
+
+test('signed, independently opened manual trades remain separate, then auto-reconcile after exact settlement',async()=>{
+ const dir=await mkdtemp(join(tmpdir(),'dd-signed-external-'));
+ try{
+  const account=externalAccount(), file=join(dir,'intents.jsonl');
+  await writeFile(file,account.journal);
+  let writer=new Stable4LiveDdWriter(dir,baseline,account.client,[],[],true);
+  await writer.step(2000);
+  account.open();
+  await assert.rejects(writer.step(3000),/OPERATOR_INVENTORY_UNSETTLED/);
+  let snapshot=JSON.parse(await readFile(writer.ledgerPath,'utf8'));
+  assert.equal(snapshot.liveEvidence.status,'UNRECONCILED');
+  assert.equal(snapshot.state.updatedAt,2000);
+  account.settle();
+  writer=new Stable4LiveDdWriter(dir,baseline,account.client,[],[],true);
+  const mark=await writer.step(4000);
+  assert.equal(mark.externalFills,3);
+  assert.equal(mark.ownedFills,0);
+  snapshot=JSON.parse(await readFile(writer.ledgerPath,'utf8'));
+  assert.equal(snapshot.state.accountEquityUsd,100.75);
+  assert.equal(snapshot.liveEvidence.externalReconciliationSince,2000);
+  assert.ok(Object.values(snapshot.state.runners).every(row=>(row as {maximumDd:number}).maximumDd===0));
+  const book=JSON.parse(await readFile(writer.bookPath,'utf8'));
+  assert.equal(book.committedOperatorPnlUsd,.75);
+  await writer.step(5000);
+  assert.deepEqual(account.lookups,[account.first.orderId,account.close.orderId]);
+  assert.equal(await readFile(file,'utf8'),account.journal);
+ }finally{await rm(dir,{recursive:true,force:true});}
+});
+
+test('signed income discovers a closed manual trade on a symbol never used by a Runner',async()=>{
+ const dir=await mkdtemp(join(tmpdir(),'dd-unknown-symbol-'));
+ try{
+  const account=externalAccount();
+  await writeFile(join(dir,'intents.jsonl'),account.journal);
+  const writer=new Stable4LiveDdWriter(dir,baseline,account.client,[],[],true);
+  await writer.step(2000);
+  account.open();account.settle();
+  assert.equal((await writer.step(4000)).externalFills,3);
+  const replay=JSON.parse(await readFile(writer.ledgerPath,'utf8'));
+  assert.equal(replay.liveEvidence.status,'RECONCILED');
+ }finally{await rm(dir,{recursive:true,force:true});}
+});
+
+test('a Runner-owned manual reduction and a lingering protection order both fail closed',async()=>{
+ const dir=await mkdtemp(join(tmpdir(),'dd-native-settlement-'));
+ try{
+  const account=externalAccount(), file=join(dir,'intents.jsonl');
+  await writeFile(file,account.journal);
+  const writer=new Stable4LiveDdWriter(dir,baseline,account.client,[],[],true);
+  await writer.step(2000);
+  account.open();account.settle();account.pending(true);
+  await assert.rejects(writer.step(4000),/PENDING_OR_STOP_UNVERIFIED/);
+  account.pending(false);
+  await writeFile(file,account.journal+JSON.stringify(account.makeIntent(account.symbol,'runner-entry',2150))+'\n');
+  await assert.rejects(writer.step(5000),/RUNNER_SETTLEMENT_REQUIRED/);
+  const blocked=JSON.parse(await readFile(writer.ledgerPath,'utf8'));
+  assert.equal(blocked.liveEvidence.status,'UNRECONCILED');
+  assert.equal(blocked.state.updatedAt,2000);
+ }finally{await rm(dir,{recursive:true,force:true});}
+});
+
+test('terminal quantity, reduce-only evidence and append-only Runner intent history are required',async()=>{
+ const dir=await mkdtemp(join(tmpdir(),'dd-invalid-external-'));
+ try{
+  const account=externalAccount(), file=join(dir,'intents.jsonl');
+  await writeFile(file,account.journal);
+  const writer=new Stable4LiveDdWriter(dir,baseline,account.client,[],[],true);
+  await writer.step(2000);
+  account.open();account.settle();
+  const opening=account.proofs.get(account.first.orderId)!;
+  opening.executedQty='0.29';
+  await assert.rejects(writer.step(4000),/EXTERNAL_ORDER_UNVERIFIED/);
+  opening.executedQty='0.30';
+  account.proofs.get(account.close.orderId)!.reduceOnly=false;
+  await assert.rejects(writer.step(5000),/EXTERNAL_REVERSAL_UNVERIFIED/);
+  await writeFile(file,account.journal.replace('prior-runner-order','prior-runner-other'));
+  await assert.rejects(writer.step(6000),/JOURNAL_CHECKPOINT_CHANGED/);
+  const blocked=JSON.parse(await readFile(writer.ledgerPath,'utf8'));
+  assert.equal(blocked.liveEvidence.status,'UNRECONCILED');
+  assert.equal(blocked.state.updatedAt,2000);
+ }finally{await rm(dir,{recursive:true,force:true});}
+});

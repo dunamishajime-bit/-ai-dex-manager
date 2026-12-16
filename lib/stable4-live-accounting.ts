@@ -1,6 +1,7 @@
 import {createHash} from "node:crypto";
 import {RUNNER_DD_IDS,type RunnerDdId,type RunnerDdObservation} from "./disdex-runner-cumulative-dd";
 import type { Stable4OperatorRoundTrip } from "./stable4-live-manual-roundtrip";
+import type { Stable4ExternalOrder } from "./stable4-live-external-order";
 export type LiveDdBaseline={schema:"stable4-live-baseline/v1";atMs:number;releaseSha:string;equityUsd:number;ownerGoalId:string;retainedUsdfDust?:string};
 export type LiveOwnedOrder={runner:RunnerDdId;symbol:string;clientOrderId:string;orderId:string;reduceOnly:boolean};
 type Row=Record<string,unknown>;
@@ -20,7 +21,7 @@ type Holdings=Partial<Record<AccountingOwner,number>>;
 const accountingOwners = [...RUNNER_DD_IDS, OPERATOR];
 const venueIdHash = (id: unknown): string => createHash("sha256").update(exactVenueId(id)).digest("hex");
 
-function verifiedOperatorOrders(trips: readonly Stable4OperatorRoundTrip[], fills: Row[]) {
+export function verifiedOperatorOrders(trips: readonly Stable4OperatorRoundTrip[], fills: Row[]) {
   const result = new Map<string, { runner: typeof OPERATOR; reduceOnly: boolean }>();
   for (const { symbol, opening, closing } of trips) {
     if (opening.side === closing.side || opening.quantity !== closing.quantity || opening.atMs >= closing.atMs)
@@ -41,7 +42,7 @@ function verifiedOperatorOrders(trips: readonly Stable4OperatorRoundTrip[], fill
   return result;
 }
 const sumHoldings=(h:Holdings)=>Object.values(h).reduce((sum,n)=>sum+(n??0),0);
-export function reconcileStable4LiveMark(input:{baseline:LiveDdBaseline;atMs:number;walletBalance:number;orders:LiveOwnedOrder[];fills:Row[];income:Row[];positions:Row[];operatorRoundTrips?:readonly Stable4OperatorRoundTrip[]}){
+export function reconcileStable4LiveMark(input:{baseline:LiveDdBaseline;atMs:number;walletBalance:number;orders:LiveOwnedOrder[];fills:Row[];income:Row[];positions:Row[];operatorRoundTrips?:readonly Stable4OperatorRoundTrip[];externalOrders?:ReadonlyMap<string,Stable4ExternalOrder>}){
  const b=input.baseline,t=input.atMs;
  if(b?.schema!=="stable4-live-baseline/v1"||!Number.isSafeInteger(b.atMs)||b.atMs<=0||!Number.isSafeInteger(t)||t<=b.atMs
   ||!/^[a-f0-9]{40}$/.test(b.releaseSha)||!Number.isFinite(b.equityUsd)||b.equityUsd<=0)fail("BASELINE_INVALID");
@@ -61,7 +62,9 @@ export function reconcileStable4LiveMark(input:{baseline:LiveDdBaseline;atMs:num
  });
  const operatorOrders=verifiedOperatorOrders(input.operatorRoundTrips??[],fills);
  for(const key of operatorOrders.keys())if(owned.has(key))fail("OPERATOR_ORDER_CONFLICTS_WITH_RUNNER");
- let operatorPnlUsd=0;
+ const externalOrders=input.externalOrders;
+ for(const key of externalOrders?.keys()??[])if(owned.has(key)||operatorOrders.has(key))fail("EXTERNAL_ORDER_CONFLICT");
+ let operatorPnlUsd=0,externalFills=0;
  const addPnl=(owner:AccountingOwner,amount:number)=>{
   if(owner===OPERATOR)operatorPnlUsd+=amount;
   else net[owner]+=amount;
@@ -70,12 +73,21 @@ export function reconcileStable4LiveMark(input:{baseline:LiveDdBaseline;atMs:num
   const symbol=String(f.symbol||""),id=exactVenueId(f.id),key=symbol+"|"+id,serialized=JSON.stringify(f);
   if(seenFills.has(key)){if(seenFills.get(key)!==serialized)fail("FILL_ID_CONFLICT");continue;}seenFills.set(key,serialized);
   const orderKey=symbol+"|"+exactVenueId(f.orderId);
-  const o=owned.get(orderKey)??operatorOrders.get(orderKey);
+  const externalOrder=externalOrders?.get(orderKey);
+  const o=owned.get(orderKey)??operatorOrders.get(orderKey)
+   ??(externalOrder?{runner:OPERATOR,reduceOnly:externalOrder.reduceOnly}:undefined);
   if(!o)fail("FILL_OWNER_UNRESOLVED");
   const amount=value(f.qty),side=String(f.side),at=value(f.time);
   if(amount<=0||!["BUY","SELL"].includes(side))fail("FILL_INVALID");
   const delta=side==="BUY"?amount:-amount,holdings=current.get(symbol)||{};
   const total=sumHoldings(holdings),own=holdings[o.runner]??0;
+  if(externalOrder){
+   // Only standalone account activity is owned by this accounting bucket.
+   // Out-of-band reductions of a Runner require its native ownership/STOP settlement.
+   if(Math.abs(total-own)>1e-8)fail("EXTERNAL_TRADE_RUNNER_SETTLEMENT_REQUIRED");
+   if(!o.reduceOnly&&own!==0&&Math.sign(own)!==Math.sign(delta))fail("EXTERNAL_REVERSAL_UNVERIFIED");
+   externalFills++;
+  }
   if(o.runner===OPERATOR?Math.abs(total-own)>1e-8:Math.abs(holdings[OPERATOR]??0)>1e-8)
    fail("OPERATOR_AND_RUNNER_INVENTORY_OVERLAP");
   const reducing=total!==0&&Math.sign(total)!==Math.sign(delta);
@@ -149,5 +161,6 @@ export function reconcileStable4LiveMark(input:{baseline:LiveDdBaseline;atMs:num
  const proofId="live:"+createHash("sha256").update(JSON.stringify({at:t,equity,net,external,operatorPnlUsd,income:[...seenIncome.keys()],fills:[...seenFills.keys()]})).digest("hex");
  const observation:RunnerDdObservation={atMs:t,exactReleaseSha:b.releaseSha,proofId,accountEquityUsd:equity,externalNetFlowUsd:external,netMtmPnlUsd:net,provenance:"SIGNED_ACCOUNT_MARK_AND_RUNNER_LEDGER_RECONCILED"};
  return {observation,cumulativeExternalFlowUsd:external,cumulativeOperatorPnlUsd:operatorPnlUsd,
-  openPositions,ownedFills:seenFills.size-operatorOrders.size,operatorFills:operatorOrders.size,incomeRows:seenIncome.size};
+  openPositions,ownedFills:seenFills.size-operatorOrders.size-externalFills,
+  operatorFills:operatorOrders.size+externalFills,externalFills,incomeRows:seenIncome.size};
 }

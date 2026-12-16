@@ -52,10 +52,10 @@
     "lib/aster-shared-nonce.ts": "28db324138dbdf1e5d7a680afe0abbe7e9b34f8e51ec2d1c623c58d0e8cc244a",
     "lib/aster-venue-json.ts": "80894699593f862dd84c0d228dbdff423b92e3065a262d9b7f47ef07b7b2b69a",
     "lib/stable4-live-preorder-dd.ts": "61c2536c9a276878787b19c958806e19296e587fa26fc07d7745b93a2783574a",
-    "lib/stable4-live-accounting.ts": "e3be1c1fdd9f169beffb17d68b03841a60caaada1c88d419099b621ca93f4289",
+    "lib/stable4-live-accounting.ts": "d9a634566e51e610b82c53ceb2a09f3961b407be4176c525842f77bf6ab656a3",
     "lib/stable4-live-manual-close.ts": "430663ac674563c4637494b1c8c8430647dd5b8b9f9ec61bf1953930a10eb1fa",
     "lib/stable4-live-manual-roundtrip.ts": "cc66541b7297960d9d5fbd99ed47d84eeadacf32d3f1a758d5384bfbb75088cc",
-    "lib/stable4-live-dd-writer.ts": "0c576960987354fbbd7525d2da8c2f7810ddd1e497d1c6d80bc15c7c5878f0df",
+    "lib/stable4-live-dd-writer.ts": "7ca38c4222a35df33e739db5edf10ce4af20db15f12ea9bdbe6c2cc19513e4ad",
     "lib/idle-r26-operational-certificate.ts": "f2be19d27e91cfbcecadc60df4c2d09d7210056d1cee594280cdc514ba08fcf0",
     "lib/idle-r26-entry-certificate.ts": "8f476a02444fcb3c7b171bdbd961de71d09e35dccc8c9b6166b7b406c27cf4d6",
     "lib/idle-priority-short-runner.ts": "6c309fcfaf85db75b2e24ceb855abd8e7295575a503fe42aa6528893735add8a",
@@ -67,7 +67,7 @@
     "scripts/disdex_aster_shared_nonce.py": "1488877efa8cb0180a409d735af96dc02aaac6a466a2ec0c039017f2fb421243",
     "scripts/disdex_v13d_v11eq_stock_live_engine.py": "50fc361080c80a3149fb83dbf78c955951eece01cf293cc97c753242e5317de1",
     "scripts/disdex_v52_aster_only_live_engine.py": "d41fab23c0cc1f8442c147c6b612c6f2574413ee02e46033924ce4e331c7a036",
-    "scripts/disdex-stable4-live-dd-writer.ts": "8498af6283a9089cff0b807fc3df88b790882d87ba40404c89d54e6e8e0ca71d",
+    "scripts/disdex-stable4-live-dd-writer.ts": "e9f588d87d8527c0d22113f225fbdc0ca56dfa6949d6332271d410f10c345cf9",
     "lib/stable4-live-dd-baseline.ts": "4b5cb7758fa6451c247fcc5ffa7a03279a6fe8def9c92f8305f52639c83c9a58",
     "scripts/disdex-stable4-live-dd-baseline.ts": "dbcdcc76201347bb923338521a0f3f7da61c9d0ef11fa5831a1aadba9e5539a3",
     "scripts/ops/deploy/disdex_stable4_live_dd_prepare.py": "a7e9f7c9d7c0e66a1f60bb1ff55c25c159bce7defbba8c792748028303cd206e",
@@ -89,7 +89,8 @@
     "scripts/disdex-pengu-dual-ls-v2-live-runner.ts": "327387cfca81a9ad3bda77103941126f4e83aa51318bd15bfbf7064de23077d1",
     "lib/v12-v4-refresh-commit.ts": "42680bd03bc7fc77fae9aa817da3a15139c1ca2ec0bf0cfa66011076ddad815b",
     "config/v12-v4-evidence-validity.json": "b0df5cb5264a3e992c8743fb2e38fa31eac7f0a7d33e91593e737b14ecd978eb",
-    "lib/disdex-q102-qaon7-runtime-path.ts": "bc665e770cfce7f5a91a3d9fe4bc61cf61fdad2c01be87ffce5f6f67dc2a7e09"
+    "lib/disdex-q102-qaon7-runtime-path.ts": "bc665e770cfce7f5a91a3d9fe4bc61cf61fdad2c01be87ffce5f6f67dc2a7e09",
+    "lib/stable4-live-external-order.ts": "34674f43714e14d4fd93184e46a599689158ad288b0bc5db3eb0dbcb3edd191e"
   },
   "stopExitSafetySourceRestored": true,
   "unresolvedRealSystemState": [

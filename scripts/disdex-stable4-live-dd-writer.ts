@@ -21,11 +21,20 @@ async function main(){
   ||!/^[a-f0-9]{40}$/.test(baseline.releaseSha)||!/^[a-f0-9-]{36}$/.test(baseline.ownerGoalId))
   throw Error("STABLE4_DD_BASELINE_INVALID");
  if(process.env.DISDEX_STABLE4_DD_WRITER_KERNEL_LOCK_REQUIRED!=="true")throw Error("STABLE4_DD_WRITER_LAUNCH_CONTRACT_REQUIRED");
- const client=new AsterV3Client({userAddress:process.env.ASTER_USER_ADDRESS,privateKey:process.env.ASTER_API_PRIVATE_KEY as `0x${string}`|undefined});
+ const signedGetPaths=new Set(["/fapi/v3/balance","/fapi/v3/positionRisk","/fapi/v3/openOrders","/fapi/v3/order","/fapi/v3/userTrades","/fapi/v3/income"]);
+ const client=new AsterV3Client({
+  userAddress:process.env.ASTER_USER_ADDRESS,privateKey:process.env.ASTER_API_PRIVATE_KEY as `0x${string}`|undefined,
+  fetchImpl:(input,init)=>{
+   const url=new URL(input);
+   if(init?.method!=="GET"||url.origin!=="https://fapi.asterdex.com"||!signedGetPaths.has(url.pathname)||!url.searchParams.has("signature"))
+    throw Error("STABLE4_LIVE_WRITER_SIGNED_GET_ONLY");
+   return fetch(input,{...init,redirect:"error"});
+  },
+ });
  if(!client.hasTradingCredentials())throw Error("STABLE4_DD_SIGNED_GET_CREDENTIALS_REQUIRED");
  const manualCloses=await readStable4ManualCloseProofs("/etc/disdex/stable4-dd-owner-manual-close.json",baseline);
  const operatorRoundTrips=await readStable4OperatorRoundTrips("/etc/disdex/stable4-dd-operator-round-trips.json",baseline);
- const worker=new Stable4LiveDdWriter("/var/lib/disdex/shared/stable4-live",baseline,client,manualCloses,operatorRoundTrips);
+ const worker=new Stable4LiveDdWriter("/var/lib/disdex/shared/stable4-live",baseline,client,manualCloses,operatorRoundTrips,true);
  let stopped=false;
  process.once("SIGTERM",()=>{stopped=true;});process.once("SIGINT",()=>{stopped=true;});
  do{
