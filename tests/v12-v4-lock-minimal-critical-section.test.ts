@@ -273,3 +273,40 @@ test("a stale peer is not absorbed when there is an unresolved shared reservatio
   assert.equal(f.store.read().state.journal.length,0);
  }finally{f.cleanup();}
 });
+
+test("a live flat V4 waits on unowned signed exposure and resumes after a fresh flat snapshot",async()=>{
+ const now=Math.floor(Date.now()/H2)*H2+10000;
+ const f=fixture(now,async()=>emptyDecision(f.clock()));
+ try{
+  f.engine.deps.peerLineageMode="ATTEST_EACH_PEER";
+  f.pending();
+  await f.engine.tick(await f.engine.prepareFlatMarketDecision());
+  f.setClock(now+1000);
+  f.pending();
+  const before=f.store.readVersioned();
+  f.client.getPositions=async()=>[{symbol:"ETHUSDT",positionAmt:"1",markPrice:"100",unRealizedProfit:"0"}];
+  const hold=await f.engine.tick(await f.engine.prepareFlatMarketDecision());
+  assert.equal(hold.status,"blocked");
+  assert.equal(hold.reason,"V4_UNOWNED_VENUE_EXPOSURE_WAIT");
+  assert.equal(hold.orderEnabled,false);
+  assert.deepEqual(f.store.readVersioned(),before);
+  f.setClock(now+2000);
+  f.pending();
+  f.client.getPositions=async()=>[];
+  const recovered=await f.engine.tick(await f.engine.prepareFlatMarketDecision());
+  assert.equal(recovered.status,"observing");
+  assert.equal(recovered.orderEnabled,false);
+ }finally{f.cleanup();}
+});
+
+test("an unowned position with an open order still requires explicit reconciliation",async()=>{
+ const now=Math.floor(Date.now()/H2)*H2+10000;
+ const f=fixture(now,async()=>emptyDecision(f.clock()));
+ try {
+  f.engine.deps.peerLineageMode="ATTEST_EACH_PEER";
+  f.pending();
+  f.client.getPositions=async()=>[{symbol:"ETHUSDT",positionAmt:"1",markPrice:"100",unRealizedProfit:"0"}];
+  f.client.getOpenOrders=async()=>[{symbol:"ETHUSDT",clientOrderId:"foreign-order"}];
+  await assert.rejects(f.engine.tick(await f.engine.prepareFlatMarketDecision()),/VENUE_POSITION_OWNER_COUNT_MISMATCH/);
+ }finally{f.cleanup();}
+});

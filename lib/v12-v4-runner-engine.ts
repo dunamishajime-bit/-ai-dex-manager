@@ -26,6 +26,7 @@ import {verifyV4NativeHypePeerStop} from "./v12-v4-hype-native-peer";
 import type {V4LiveDecisionSnapshot} from "./v12-v4-live-candidate-builder";
 import {classifyAsterRateBudgetFailure} from "./disdex-aster-rate-budget-policy";
 import {SharedKillSwitchActiveError} from "./disdex-shared-kill-switch";
+import {V4EntrySafetyBlock} from "./v12-v4-entry-safety";
 export type V4PreparedDecision =
  | {kind:"READY";preparedAtMs:number;decision:V4LiveDecisionSnapshot;version?:V4ExecutionVersion}
  | {kind:"FAILED";preparedAtMs:number;reason:string};
@@ -197,6 +198,7 @@ export interface V4RunnerDependencies{
  now?:()=>number;
 }
 class V4ConfirmedPeerSettlementPending extends Error {}
+class V4UnownedVenueExposure extends Error {}
 export class V4RunnerEngine{
  readonly now:()=>number;
  private q102HourlyWait?:{error:V4Q102HourWait;version:V4ExecutionVersion};
@@ -376,7 +378,7 @@ export class V4RunnerEngine{
       // can discard it, release the shared lease, and retry from fresh signed GETs.
       return {...entryBlocked(eventTs,"V4_STALE_PEER_SNAPSHOT_RETRY:"+error.peer),retryAfterMs:30000};
      }
-     if(error instanceof V4PeerReconciliationPending){
+     if(error instanceof V4PeerReconciliationPending||error instanceof V4UnownedVenueExposure){
       if(renewalError)throw Error("V4_ACCOUNT_LEASE_RENEWAL_FAILED");
       await lease.document();
       // The peer must reconcile its own state. The next tick reads a new signed
@@ -601,25 +603,28 @@ export class V4RunnerEngine{
     registry,state:base.state,expectedPeerSha:base.releaseSha,now:observedAt,
     eventId:"signed-account:"+observedAt,peerLineageMode:d.peerLineageMode,q102HeldProof});
   }catch(error){
-   // Explain only a completely flat venue with a single stale Q102 owner.
-   // Do not mask any unresolved order or V4-owned position or write a mark.
+   // Reconciliation waits are safe only with a flat V4 journal, no open orders,
+   // and a stable reservation registry. No incomplete mark reaches entry.
    if(!(error instanceof Error)||error.message!=="VENUE_POSITION_OWNER_COUNT_MISMATCH"||
-      d.peerLineageMode!=="ATTEST_EACH_PEER"||
-      positions.some(p=>Number(p.positionAmt)!==0)||openOrders.length||
+      d.peerLineageMode!=="ATTEST_EACH_PEER"||openOrders.length||
       registry.entries.some(e=>e.status!=="RELEASED")||!canProveFlatV4(base,true))throw error;
    const before=await readStrictFlatRegistry(d.pendingRegistryPath,observedAt).catch(()=>undefined);
    if(!before)throw error;
    const owners=v4PeerOwners(peers,base.releaseSha,observedAt,d.peerLineageMode);
    const q=peers.find(p=>p.kind==="Q102");
-   if(owners.length!==1||owners[0].owner!=="Q102"||!q||
+   const unowned=positions.some(p=>Number(p.positionAmt)!==0);
+   if(unowned){
+    if(owners.length!==0)throw error;
+   }else if(owners.length!==1||owners[0].owner!=="Q102"||!q||
       !(await readV4SettledQ102Stop({now:observedAt,soleOwner:owners[0],peer:q,
        readOrder:(symbol,cid)=>d.client.getOrder(symbol,cid)})))throw error;
    const finished=this.now();
    const after=await readStrictFlatRegistry(d.pendingRegistryPath,finished).catch(()=>undefined);
    if(!after||before.identity!==after.identity||before.bytes!==after.bytes||finished<observedAt||
       finished-signedCapturedAt>V4_SIGNED_ACCOUNT_MAX_AGE_MS||
-      !q.service||finished-q.service.observedAt>15000||
+      (!unowned&&(!q?.service||finished-q.service.observedAt>15000))||
       !sameVersion(baseline.version,d.store.readVersioned().version))throw error;
+   if(unowned)throw new V4UnownedVenueExposure("V4_UNOWNED_VENUE_EXPOSURE_WAIT");
    throw new V4ConfirmedPeerSettlementPending();
   }
   const state=applyProductionEvent(base.state,Object.assign(accountMark.event,{signedCapturedAt}));
@@ -778,7 +783,7 @@ export class V4RunnerEngine{
   const checkEntrySafety=async()=>{
    try{await d.assertEntrySafety();}
    catch(error){
-    if(!(error instanceof SharedKillSwitchActiveError))throw error;
+    if(!(error instanceof SharedKillSwitchActiveError)&&!(error instanceof V4EntrySafetyBlock))throw error;
     return blocked(error.message);
    }
   };

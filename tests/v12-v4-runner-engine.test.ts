@@ -1,3 +1,4 @@
+import {V4EntrySafetyBlock} from "../lib/v12-v4-entry-safety";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {mkdtempSync,rmSync,writeFileSync,readFileSync} from "node:fs";
@@ -885,4 +886,24 @@ test("only exact venue-backed decimal closure proves a persisted binary subtract
  for(const change of [{status:"CANCELLED"},{status:"PENDING_EXIT"},{qty:1e-16},{reservationUsd:1e-16},
         {entryNotional:1e-16},{exitRemainingQty:1e-16},{exitRemainingQty:1e-10}])
   assert.equal(run(data,{...leg,...change}),false);
+});
+
+test("V4 pauses entry through the UTC daily risk rollover and checks fresh risk on the next tick",async()=>{
+ const h=await protectionRecoveryHarness("PARTIAL_GROWTH");
+ try{
+  h.engine.deps.assertEntrySafety=async()=>{throw new V4EntrySafetyBlock("V4_SHARED_DAILY_RISK_BLOCK:DAY_MISMATCH");};
+  const held=await h.engine.tick();
+  assert.equal(held.status,"blocked");
+  assert.equal(held.reason,"V4_SHARED_DAILY_RISK_BLOCK:DAY_MISMATCH");
+  assert.equal(held.orderEnabled,false);
+  assert.equal(h.entrySends,0);
+  assert.equal(h.stopSends,0);
+  assert.deepEqual(h.store.read().intents,{});
+  h.time+=1000;
+  h.engine.deps.assertEntrySafety=async()=>{};
+  const result=await h.engine.tick();
+  assert.equal(result.status,"submitted",result.reason);
+  assert.equal(h.entrySends,1);
+  assert.equal(h.stopSends,1);
+ }finally{rmSync(h.dir,{recursive:true,force:true});}
 });
