@@ -1,8 +1,13 @@
 """Switch only the one signed-GET accounting writer under the existing Root gate."""
 import json
 from pathlib import Path
+import re
+import shlex
+import subprocess
+from tempfile import TemporaryDirectory
 
 import disdex_runner_scoped_order_enable as gate
+from disdex_aster_capacity_recovery_files import capture_known_files, fingerprints, read_known_file, restore_known_files, restore_one
 from disdex_stable4_dd_operator_round_trip_repair import (
     OPERATOR_PROOF, quiesce_writer, restore_accounting, snapshot_accounting,
 )
@@ -20,9 +25,9 @@ PLAN = json.loads(r'''
   "schema": "disdex-stable4-dd-external-reconcile/v1",
   "accountingSourceSha": "2609d22c25e20ea048eb6eca5be477c88597ff9c",
   "previousWriterRuntimeSha": "a2ecd9fe5a03b9447e419fecde6e362c4f9d078e",
-  "writerRuntimeSha": "26499066bfc0e59e8f689da33da241c919cd353c",
+  "writerRuntimeSha": "aabdce90ef749da59a9cdafbf35e9febf36af880",
   "v4RuntimeSha": "19a179afc7a882acf0d5fa12cf296520682a03bb",
-  "manifestSha256": "8f4001490f2327b73a57bc54cf29806c6f8f008347c6b76c3a6fcedfccc1adc8",
+  "manifestSha256": "76faf823054efc8274573405213b3d3e10205985432439f695229052688c6ddb",
   "baselineSha256": "b1946a0bc7b17c8376cc1a012d990a7b99608703c710d4b599374741d46b6b35",
   "priorUnitSha256": "87de941ecfda188a7dd75b26e73685556d14b84a4c58aa576d1b864e7b225bae",
   "priorProofSha256": "92399b2eb53312560cd5d65616784ce8eb6b5447db6378e4141be88c599e74b9",
@@ -98,22 +103,110 @@ PLAN = json.loads(r'''
         "scripts/v12-v4-production-runner.ts": "5b8bbd9cf0d67f37ff557a843247e1e3e9a6d6f158654708b69f8f72307f0a76"
       }
     }
+  },
+  "closeRecovery": {
+    "symbol": "SOLUSDT",
+    "storeSha256": "7ef21394c1ba02611ab5dfb1599c5e42875cb41b420377802d02ac0c23c67eff",
+    "nativeStoreSha256": "f800f5bc591faa7a0a94598fc7b51940a1ba3265aa2653d3437c8ef97ff9d4dd",
+    "revision": 22312,
+    "entryOrderSha256": "cf05faf3b5bc12aa3f70eb7c679d6586590f7389ea7e22df1247b938a807c0f4",
+    "stopOrderSha256": "6a5c995f1bab396d29c8a5bd1ba5267db14909602531049fa5b5a0014ab536d8",
+    "closeOrderSha256": "48bbd86949fcf306b09f28b516819b0f178e4690d73133349daacbf8d44ec535",
+    "fillSha256s": [
+      "3d98bc3c8992b9f1d03347945aec71eeff4fdb0a0708ce1fc991de2147dc6654",
+      "4e552474e3f0b95b0bd5d1e6795d24f7c4474122e2aab0f857df50edc1bcaee0",
+      "f98e322f00f1391cd29d8038df1c3d67a1f2b6add7c3a4cdcf15d9b7f8648753"
+    ],
+    "lastFillAt": 1797388812600
   }
 }
 ''')
 
 
-def verify_attested_runners(plan, hold_snapshot):
+V4_STORE = Path("/var/lib/disdex/v12-v4/orders.json")
+SOL_HELPER = "scripts/ops/deploy/disdex-v4-sol-signed-settlement.ts"
+
+
+def read_sol_state(plan):
+    metadata, original = read_known_file(V4_STORE, 1000)
+    require(metadata is not None and original and not V4_STORE.with_name(V4_STORE.name + ".writer").exists()
+            and metadata["uid"] == metadata["gid"] == 1000 and metadata["mode"] == 0o600
+            and metadata["sha256"] == plan["closeRecovery"]["storeSha256"], "DD_SOL_NATIVE_STORE_CHANGED")
+    return metadata, original
+
+
+def stage_sol_proof(release, plan, run_id):
+    native = BASE / plan["v4RuntimeSha"] / "lib/v12-v4-execution-store.ts"
+    require(native.resolve() == native
+            and digest(root_bytes(native, 0o444, gid=1000)) == plan["closeRecovery"]["nativeStoreSha256"],
+            "DD_SOL_NATIVE_SOURCE_CHANGED")
+    _, original = read_sol_state(plan)
+    shell = """
+set -ae
+. /etc/disdex/disdex-v13d-v11eq-v96.env
+. /etc/disdex/disdex-v12-pengu-v2-v52.env
+. /etc/disdex/disdex-v12-v4.env
+set +a
+export DISDEX_ASTER_GLOBAL_RATE_BUDGET_PATH=/var/lib/disdex/shared/aster-rate-budget.json
+exec /usr/bin/node --import tsx "$@"
+"""
+    with TemporaryDirectory(prefix="disdex-sol-signed-") as directory:
+        staged_native = Path(directory) / "v4-before.json"
+        staged_native.write_bytes(original)
+        staged_native.chmod(0o600)
+        gate.wait_for_aster_rate_budget_quiet()
+        result = subprocess.run(
+            ["/bin/bash", "-c", shell, "sol-readonly", SOL_HELPER, directory, json.dumps(plan), run_id],
+            cwd=release, capture_output=True, text=True, timeout=65, check=False,
+        )
+        if result.returncode:
+            reason = result.stderr.strip()
+            require(False, "DD_SOL_SIGNED_PREPARE:" + (reason if re.fullmatch(
+                r"(?:STABLE4_LIVE_[A-Z0-9_]+|V4_EXTERNAL_CLOSE_[A-Z0-9_]+|ASTER_GLOBAL_RATE_BUDGET_[A-Z0-9_]+(?::\d{1,9})?)",
+                reason) else "FAILED"))
+        receipt = json.loads(result.stdout.strip())
+        require(receipt["status"] == "V4_SOL_SIGNED_CLOSE_PREPARED" and receipt["closeFills"] == 3
+                and receipt["originalRevision"] == plan["closeRecovery"]["revision"]
+                and receipt["newRevision"] == receipt["originalRevision"] + 1
+                and all(receipt[key] == 0 for key in ("ordersSent", "cancelsSent", "positionChangesSent")),
+                "DD_SOL_SIGNED_PREPARATION_NOT_ATTESTED")
+        return staged_native.read_bytes(), (Path(directory) / "manual-after.json").read_bytes()
+
+
+def settle_sol_files(plan, snapshots, staged_native, staged_proof):
+    native_meta, native_old = read_sol_state(plan)
+    proof_meta, proof_old = read_known_file(PROOF, 0)
+    require((native_meta, native_old) == snapshots[V4_STORE]
+            and (proof_meta, proof_old) == snapshots[PROOF], "DD_SOL_WRITE_BASELINE_CHANGED")
+    restore_one(V4_STORE, staged_native, native_meta)
+    restore_one(PROOF, staged_proof, proof_meta)
+    require(read_known_file(V4_STORE, 1000)[1] == staged_native
+            and read_known_file(PROOF, 0)[1] == staged_proof, "DD_SOL_WRITE_READBACK_FAILED")
+
+
+def restore_sol_files(snapshots, staged_native, staged_proof, archive, manifest_sha):
+    for path, prepared in ((V4_STORE, staged_native), (PROOF, staged_proof)):
+        meta, current = read_known_file(path, 1000)
+        original_meta, original = snapshots[path]
+        require(current in (original, prepared)
+                and all(meta[key] == original_meta[key] for key in ("uid", "gid", "mode")),
+                "DD_SOL_ROLLBACK_FILE_CHANGED")
+    restore_known_files(archive, (V4_STORE, PROOF), manifest_sha,
+                        fingerprints((V4_STORE, PROOF), 1000), 1000)
+
+
+def verify_attested_runners(plan, hold_snapshot, prepared_proof_sha=None):
     boot_path = INSTALL / "plan.json"
     fixed = (
         (hold_snapshot()[0], "holdSha256"),
         (root_bytes(boot_path, 0o444), "bootPlanSha256"),
         (root_bytes(BASELINE, 0o440, gid=1000), "baselineSha256"),
-        (root_bytes(PROOF, 0o444), "priorProofSha256"),
         (root_bytes(OPERATOR_PROOF, 0o444), "operatorProofSha256"),
     )
     for raw, field in fixed:
         require(digest(raw) == plan[field], "DD_EXTERNAL_FIXED_STATE_CHANGED:" + field)
+    require(digest(root_bytes(PROOF, 0o444)) == (prepared_proof_sha or plan["priorProofSha256"]),
+            "DD_EXTERNAL_MANUAL_PROOF_CHANGED")
     boot = load_plan(boot_path)
     verify_shared(boot)
     states = inspect_units(boot)
@@ -125,8 +218,7 @@ def verify_attested_runners(plan, hold_snapshot):
         state = states[scope]
         pid = int(state["MainPID"])
         release = BASE / row["sha"]
-        require(row["sha"] == checked["sha"] and release.resolve() == release
-                and state["ActiveState"] == "active" and state["SubState"] == "running" and pid > 0,
+        require(row["sha"] == checked["sha"] and release.resolve() == release,
                 "DD_EXTERNAL_RUNNER_IDENTITY_CHANGED:" + scope)
         for path, sha in checked["sources"].items():
             source = release / path
@@ -134,6 +226,19 @@ def verify_attested_runners(plan, hold_snapshot):
             require(source.resolve() == source and group in (0, 1000)
                     and digest(root_bytes(source, 0o444, gid=group)) == sha,
                     "DD_EXTERNAL_RUNNER_SOURCE_CHANGED:" + scope)
+        if scope == "V12_V4" and plan.get("closeRecovery"):
+            require(pid == 0 and state["ActiveState"] in ("failed", "inactive") and state["OrderPermitCurrent"],
+                    "DD_SOL_V4_MUST_REMAIN_QUIESCED")
+            configured = dict(item.split("=", 1) for item in shlex.split(
+                run("/usr/bin/systemctl", "show", row["unit"], "--property=Environment", "--value")) if "=" in item)
+            require(configured.get("DISDEX_STABLE4_DD_PREORDER_REQUIRED") == "true"
+                    and configured.get("DISDEX_STABLE4_DD_RUNNER") == "V4"
+                    and (configured.get("DISDEX_STABLE4_INTENT_PATH") or str(STATE / "intents.jsonl"))
+                        == str(STATE / "intents.jsonl"), "DD_SOL_V4_INTENT_PATH_UNVERIFIED")
+            pids[scope] = (0, state["NRestarts"], state["OrderPermitCurrent"])
+            continue
+        require(state["ActiveState"] == "active" and state["SubState"] == "running" and pid > 0,
+                "DD_EXTERNAL_RUNNER_IDENTITY_CHANGED:" + scope)
         process = Path("/proc") / str(pid)
         env = dict(kv.split(b"=", 1) for kv in (process / "environ").read_bytes().split(b"\0") if b"=" in kv)
         runtime = env.get(b"DISDEX_RELEASE_SHA") or env.get(b"DISDEX_RUNTIME_COMMIT_SHA")
@@ -158,7 +263,7 @@ def install_external_reconciliation(plan, hold_snapshot, run_id, *, preview, rea
     require(plan == PLAN, "DD_EXTERNAL_EXACT_PLAN_REQUIRED")
     release = checked_release(plan, additional_sources=(
         "lib/stable4-live-external-order.ts", "lib/stable4-live-manual-roundtrip.ts",
-        "lib/disdex-runner-cumulative-dd.ts",
+        "lib/disdex-runner-cumulative-dd.ts", "lib/v12-v4-venue-exit.ts", SOL_HELPER,
     ))
     old_runtime = plan["previousWriterRuntimeSha"]
     before = read_current_writer_unit()
@@ -176,12 +281,13 @@ def install_external_reconciliation(plan, hold_snapshot, run_id, *, preview, rea
         return gate._safe_flat_get(diagnostic)
 
     def prepare():
+        staged_native, staged_proof = stage_sol_proof(release, plan, run_id)
         gate.wait_for_aster_rate_budget_quiet()
-        report = capture_preview(release, operator_proof=root_bytes(OPERATOR_PROOF, 0o444),
+        report = capture_preview(release, manual_proof=staged_proof, operator_proof=root_bytes(OPERATOR_PROOF, 0o444),
                                  external_reconcile=True)
         require(report.get("historicalExternalOrdersVerified") == 2 and report.get("externalFills") == 0,
                 "DD_EXTERNAL_SIGNED_PREVIEW_UNVERIFIED")
-        return report
+        return staged_native, staged_proof
 
     def distinct(reads):
         require(len({row["observedAt"] for row in reads}) == 3, "DD_EXTERNAL_VENUE_READS_NOT_DISTINCT")
@@ -192,12 +298,13 @@ def install_external_reconciliation(plan, hold_snapshot, run_id, *, preview, rea
         marks.append(witness())
         distinct(marks)
         return {"status": "DD_EXTERNAL_RECONCILIATION_PREFLIGHT_PASS", "writerRuntimeSha": release.name,
-                "historicalExternalOrdersVerified": 2, "runnerCoverage": len(runners), "signedGets": 3, **ZERO}
+                "historicalExternalOrdersVerified": 2, "nativeSolCloseFills": 3,
+                "runnerCoverage": len(runners), "signedGets": 3, **ZERO}
 
     after = pinned_unit(release.name)
     with settled_account_lease(run_id, source=plan["v4RuntimeSha"]) as lease:
         marks = [witness()]
-        prepare()
+        staged_native, staged_proof = prepare()
         marks.append(witness())
         lease.assert_held()
         reauthorize()
@@ -205,13 +312,22 @@ def install_external_reconciliation(plan, hold_snapshot, run_id, *, preview, rea
         archive = RECOVERY / run_id / "accounting"
         archive.mkdir(mode=0o700)
         accounting = None
+        originals = None
+        sol_manifest = None
+        sol_archive = archive / "sol-files"
         try:
             quiesce_writer()
             lease.assert_held()
             require(verify_attested_runners(plan, hold_snapshot) == runners, "DD_EXTERNAL_RUNNER_PROCESS_CHANGED")
             accounting = snapshot_accounting(archive)
             previous = json.loads(accounting[STATE / "dd-ledger.json"][1])
-            require(previous["liveEvidence"]["status"] == "RECONCILED", "DD_EXTERNAL_BASELINE_NOT_RECONCILED")
+            last_committed = json.loads(accounting[STATE / "private-book.json"][1])["committedLedger"]
+            require(previous["liveEvidence"]["status"] == "UNRECONCILED"
+                    and previous["liveEvidence"]["openPositions"] == 1
+                    and last_committed["state"] == previous["state"], "DD_SOL_PREVIOUS_DD_STATE_CHANGED")
+            originals = {path: read_known_file(path, 1000) for path in (V4_STORE, PROOF)}
+            sol_manifest = capture_known_files(sol_archive, (V4_STORE, PROOF), 1000)
+            settle_sol_files(plan, originals, staged_native, staged_proof)
             replace_writer_unit(before, after)
             run("/usr/bin/systemctl", "daemon-reload")
             run("/usr/bin/systemctl", "start", UNIT)
@@ -227,27 +343,34 @@ def install_external_reconciliation(plan, hold_snapshot, run_id, *, preview, rea
             marks.append(gate._safe_flat_get(diagnostic))
             distinct(marks)
             lease.assert_held()
-            require(verify_attested_runners(plan, hold_snapshot) == runners
+            require(verify_attested_runners(plan, hold_snapshot, digest(staged_proof)) == runners
+                    and read_known_file(V4_STORE, 1000)[1] == staged_native
                     and writer_pid(release.name) == pid and read_current_writer_unit() == after,
                     "DD_EXTERNAL_VERIFIED_RUNTIME_CHANGED")
             reauthorize()
         except BaseException:
             try:
                 quiesce_writer()
-                require(verify_attested_runners(plan, hold_snapshot) == runners,
+                actual_proof_sha = digest(root_bytes(PROOF, 0o444))
+                require(actual_proof_sha in (plan["priorProofSha256"], digest(staged_proof))
+                        and verify_attested_runners(plan, hold_snapshot, actual_proof_sha) == runners,
                         "DD_EXTERNAL_ROLLBACK_RUNNER_CHANGED")
                 gate._safe_flat_get(diagnostic)
                 installed = read_current_writer_unit()
                 require(installed in (before, after), "DD_EXTERNAL_ROLLBACK_UNIT_CHANGED")
                 if accounting is not None:
                     verify_rollback_accounting(accounting)
+                if sol_manifest is not None:
+                    restore_sol_files(originals, staged_native, staged_proof, sol_archive, sol_manifest)
+                if accounting is not None:
                     restore_accounting(archive, accounting)
                 if installed == after:
                     replace_writer_unit(after, before)
                 run("/usr/bin/systemctl", "daemon-reload")
                 run("/usr/bin/systemctl", "start", UNIT)
-                old_pid = writer_pid(old_runtime)
-                observe_writer(plan["accountingSourceSha"], old_pid)
+                writer_pid(old_runtime)
+                require(json.loads(read_accounting_file("dd-ledger.json"))["liveEvidence"]["status"] == "UNRECONCILED",
+                        "DD_SOL_ROLLBACK_ENTRY_HOLD_CHANGED")
             except BaseException as error:
                 raise AccountingRollbackUnsettled("DD_EXTERNAL_ROLLBACK_UNSETTLED") from error
             raise
@@ -255,5 +378,5 @@ def install_external_reconciliation(plan, hold_snapshot, run_id, *, preview, rea
     return {"status": "DD_EXTERNAL_RECONCILIATION_COMMITTED", "writerRuntimeSha": release.name,
             "writerPid": pid, "nRestarts": restarts, "processingTimes": processing,
             "externalReconciliationSince": mark["liveEvidence"]["externalReconciliationSince"],
-            "historicalExternalOrdersVerified": 2, "runnerCoverage": len(runners),
-            "holdSha256": plan["holdSha256"], "signedGets": 3, **ZERO}
+            "historicalExternalOrdersVerified": 2, "nativeSolCloseFills": 3,
+            "v4Restarted": False, "runnerCoverage": len(runners), "holdSha256": plan["holdSha256"], "signedGets": 3, **ZERO}
