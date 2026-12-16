@@ -100,9 +100,10 @@ test("fully verified operator cash effects preserve the seven Runner drawdown hi
 test("a missing, changed or partial operator proof leaves DD unverified",()=>{
   const x=operatorInput();
   assert.throws(()=>reconcileStable4LiveMark({...x,operatorRoundTrips:[]}),/FILL_OWNER_UNRESOLVED/);
-  const incomplete={...x, fills:x.fills.filter(row=>row.id!==operatorFills[1].id)};
+  const signedRows: Record<string,unknown>[] = x.fills;
+  const incomplete={...x, fills:signedRows.filter(row=>row.id!==operatorFills[1].id)};
   assert.throws(()=>reconcileStable4LiveMark(incomplete),/OPERATOR_ORDER_FILL_NOT_UNIQUE/);
-  const altered={...x, fills:x.fills.map(row=>row.id===operatorFills[1].id? {...row,price:"7.500"}:row)};
+  const altered={...x, fills:signedRows.map(row=>row.id===operatorFills[1].id? {...row,price:"7.500"}:row)};
   assert.throws(()=>reconcileStable4LiveMark(altered),/OPERATOR_ORDER_FILL_MISMATCH/);
   const extra={...x,fills:[...x.fills,{...operatorFills[0],id:"90071992547410039",qty:"1"}]};
   assert.throws(()=>reconcileStable4LiveMark(extra),/OPERATOR_ORDER_FILL_NOT_UNIQUE/);
