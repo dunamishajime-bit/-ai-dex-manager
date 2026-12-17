@@ -5,7 +5,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { loadCurrentProductionRuntime } from "@/lib/server/current-production-runtime";
 import { loadLivePerformanceAnalytics } from "@/lib/server/live-performance-analytics";
 import { requestHasSignedOwnerSession } from "@/lib/server/session-auth";
-import { RUNNERS, jstDay, runnerLabel, type OperationSummary, type FlowEvent, type RunnerHealth } from "@/lib/hp-operation-summary";
+import { RUNNERS, jstDay, mergeRecentOperationEvents, runnerLabel, type OperationSummary, type FlowEvent, type RunnerHealth } from "@/lib/hp-operation-summary";
 import { loadHpRunnerOrderObservation } from "@/lib/server/hp-runner-order-observation";
 import { classifyCurrentRunnerDecision } from "@/lib/hp-runner-decision-coverage";
 import { MANUAL_CLOSE_LABEL } from "@/lib/trade-history-attribution";
@@ -27,17 +27,11 @@ async function observe(): Promise<OperationSummary> {
   const coveragePromise=orderAvailability
     ? Promise.resolve(orderAvailability.runners.map(classifyCurrentRunnerDecision))
     : loadRunnerDecisionCoverage(rt);
-  const ownerData=await loadOperationOwners(rt).catch(()=>({owners:[],events:[],slots:RUNNERS.map(([,name])=>({name,used:null,max:null})),v4FillKeys:new Map<string,string[]>()}));
+  const ownerData = await loadOperationOwners(rt, {
+    v4Observation: orderAvailability?.runners.find(row => row.name === "V4"),
+    officialFills: history.snapshot?.entries,
+  }).catch(() => ({ owners: [], events: [], slots: RUNNERS.map(([,name])=>({ name, used: null, max: null })) }));
   const sourceValid = Boolean(history.snapshot && history.snapshot.generatedAt === a?.generatedAt);
-  const signedTimes = new Map<string,string>();
-  if (sourceValid) for (const row of history.snapshot!.entries) {
-    signedTimes.set(row.symbol + ":" + row.id, row.executedAt);
-  }
-
-  for(const p of ownerData.owners){
-    const keys=ownerData.v4FillKeys.get(p.symbol+":"+p.side);
-    if(p.logic==="V4"&&keys?.length&&keys.every(k=>signedTimes.get(k)))p.fillAt=keys.map(k=>signedTimes.get(k)!).sort()[0];
-  }
   const historyAt = a?.generatedAt && Number.isFinite(Date.parse(a.generatedAt)) ? a.generatedAt : null;
   const historyUsable = sourceValid && Boolean(historyAt);
   const historyFresh=historyUsable && history.historyFresh;
@@ -52,8 +46,7 @@ async function observe(): Promise<OperationSummary> {
     executionPriceUsd:t.exitCause==="MANUAL"?t.executionPriceUsd:null,
     side:t.side, signalAt:null, reason:null,
   }));
-  events.push(...ownerData.events);
-  const recent=[...new Map(events.map(e=>[e.id,e])).values()].sort((x,y)=>Date.parse(y.at)-Date.parse(x.at)).slice(0,40);
+  const recent = mergeRecentOperationEvents(events, ownerData.events);
   const runners = RUNNERS.map(([key,name])=>{
     const actual = orderAvailability?.runners.find(row => row.name === name);
     if (actual) {

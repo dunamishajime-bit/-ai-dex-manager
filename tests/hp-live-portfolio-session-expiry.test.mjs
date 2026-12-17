@@ -76,7 +76,7 @@ test("position summary and position cards distinguish unavailable from verified 
   assert.match(home, /positionsAvailable && positions!==null && positions\.length===0/);
   assert.match(home, /const positionsAvailable = snapshot\?\.availability\.positions === true/);
   assert.match(home, /const positions=positionsAvailable\?snapshot!\.positions:null/);
-  assert.match(home, /const used=positionFlat\?0:/);
+  assert.match(home, /positionFlat\s*&&\s*name\s*!==\s*"V4"\s*\?\s*0\s*:\s*confirmedSlotUsage\(name,s\?\.used,matched,snapshot\?\.positionSource\)/);
   const flow = source("components/features/NavyOperationFlow.tsx");
   assert.match(flow, /position\.markVerified/);
   assert.match(flow, /position\.pnlVerified/);
