@@ -92,6 +92,11 @@ function stableCommissionUsd(commission: number | undefined, asset: string | und
     : undefined;
 }
 
+function protectiveExitFromEvidence(evidence?: FillLineageEvidence) {
+  return Boolean(evidence?.reduceOnly) &&
+    /PROTECTION|STOP|TAKE_PROFIT/i.test(String(evidence?.reason || evidence?.clientOrderId || ""));
+}
+
 function consumeLots(book: Book, quantity: number) {
   let remaining = quantity;
   let costUsd = 0;
@@ -201,7 +206,7 @@ function toHistoryEntry(
   book.netQuantity += side === "BUY" ? quantity : -quantity;
 
   const forcedCause = close ? forcedExitCauseFromEvidence(evidence) : undefined;
-  const protectionExit = close && Boolean(evidence?.reduceOnly) && /PROTECTION|STOP|TAKE_PROFIT/i.test(String(evidence?.reason || evidence?.clientOrderId || ""));
+  const protectionExit = close && protectiveExitFromEvidence(evidence);
 
   return {
     id: "aster:" + symbol + ":" + tradeId,
@@ -268,12 +273,18 @@ export function historyEntriesFromSnapshot(
       };
       const currentNet = row.positionSide === "LONG" ? books.get("LONG")!.netQuantity
         : row.positionSide === "SHORT" ? books.get("SHORT")!.netQuantity : bothNetQuantity;
-      const manualClose = manualCloses.get(officialFillKey(symbol, saved.id));
-      const direction = manualClose ? (saved.side === "BUY" ? "SHORT" : "LONG") : directionForTrade(row, currentNet);
+      const manualCandidate = manualCloses.get(officialFillKey(symbol, saved.id));
       const candidate = saved.orderId ? fillEvidence.get(saved.orderId) : undefined;
-      const evidence = candidate && (candidate.symbol && candidate.symbol !== symbol ||
-        candidate.side && candidate.side !== saved.side) ? undefined : candidate;
-      const entry = toHistoryEntry(row, symbol, direction, books.get(direction)!, evidence, manualClose);
+      const evidence = candidate && (candidate.orderId && candidate.orderId !== saved.orderId ||
+        candidate.symbol && candidate.symbol !== symbol || candidate.side && candidate.side !== saved.side) ? undefined : candidate;
+      const conflict = Boolean(manualCandidate && (forcedExitCauseFromEvidence(evidence) || protectiveExitFromEvidence(evidence)));
+      const exactEvidence = evidence?.orderId === saved.orderId && evidence?.symbol === symbol && evidence?.side === saved.side;
+      // Explicit same-order protection/forced lineage outranks a historical manual candidate.
+      // If that lineage is incomplete, expose neither cause as confirmed.
+      const manualClose = conflict ? undefined : manualCandidate;
+      const resolvedEvidence = conflict && !exactEvidence ? undefined : evidence;
+      const direction = manualClose ? (saved.side === "BUY" ? "SHORT" : "LONG") : directionForTrade(row, currentNet);
+      const entry = toHistoryEntry(row, symbol, direction, books.get(direction)!, resolvedEvidence, manualClose);
       if (entry) entries.push({ ...entry, positionVerified: false });
       if (row.positionSide === "BOTH") {
         bothNetQuantity += row.side === "BUY" ? saved.quantity : -saved.quantity;

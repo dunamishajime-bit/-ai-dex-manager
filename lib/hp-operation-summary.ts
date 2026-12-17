@@ -24,6 +24,8 @@ export type OperationSummary = {
   assetSeries: { at: string; value: number }[];
   seriesBasis: string | null;
   events: FlowEvent[];
+  /** Mixed home feed; keep unowned fills out of the runner activity/flow projection. */
+  homeEvents?: FlowEvent[];
   slots: { name: RunnerLabel; used: number | null; max: number | null }[];
 };
 export function jstTime(at: string | number | null | undefined) {
@@ -69,6 +71,14 @@ export function mergeRecentOperationEvents(history: readonly FlowEvent[], observ
     if (!events.has(event.id)) events.set(event.id, event);
   }
   return [...events.values()].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 40);
+}
+
+/** Exchange order side and position direction differ on a close. Local V4 fallback already has position direction. */
+export function confirmedFillDirection(event: Pick<FlowEvent, "kind" | "side">): "LONG" | "SHORT" | null {
+  if (event.kind !== "ENTRY_FILL" && event.kind !== "EXIT_FILL") return null;
+  if (event.side === "LONG" || event.side === "SHORT") return event.side;
+  if (event.side !== "BUY" && event.side !== "SELL") return null;
+  return (event.side === "BUY") === (event.kind === "ENTRY_FILL") ? "LONG" : "SHORT";
 }
 
 export function operationMotion(kind:FlowEvent["kind"],logic:FlowEvent["logic"],pnl:number|null){
