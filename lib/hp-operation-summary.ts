@@ -1,3 +1,4 @@
+import type { LivePortfolioSnapshot } from "@/hooks/useLivePortfolio";
 import type { DecisionCoverage } from "./hp-runner-decision-coverage";
 import type { OrderAvailability } from "./hp-order-availability";
 export const RUNNERS = [
@@ -49,6 +50,25 @@ export function matchPositionOwner(owners:OwnerPosition[],position:{symbol:strin
   if(possible.length!==1)return null;
   const p=possible[0];
   return Math.abs(p.quantity-position.quantity)<=Math.max(1e-8,position.quantity*1e-7)&&Math.abs(p.entryPrice-position.entryPrice)<=position.entryPrice*1e-5?p:null;
+}
+
+export function confirmedSlotUsage(
+  name: RunnerLabel,
+  ledgerUsage: number | null | undefined,
+  matches: readonly (OwnerPosition | null)[] | null,
+  positionSource: LivePortfolioSnapshot["positionSource"] | undefined,
+): number | null {
+  if (name === "V4" && positionSource !== "POSITION_RISK" && positionSource !== "ACCOUNT_SNAPSHOT") return null;
+  if (ledgerUsage == null || !matches || matches.some(owner => owner === null)) return null;
+  return matches.filter(owner => owner?.logic === name).length === ledgerUsage ? ledgerUsage : null;
+}
+
+export function mergeRecentOperationEvents(history: readonly FlowEvent[], observations: readonly FlowEvent[]) {
+  const events = new Map(history.map(event => [event.id, event]));
+  for (const event of observations) {
+    if (!events.has(event.id)) events.set(event.id, event);
+  }
+  return [...events.values()].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 40);
 }
 
 export function operationMotion(kind:FlowEvent["kind"],logic:FlowEvent["logic"],pnl:number|null){

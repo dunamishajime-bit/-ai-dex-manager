@@ -3,6 +3,9 @@ import { isAbsolute } from "node:path";
 import type { CurrentProductionRuntime } from "@/lib/server/current-production-runtime";
 import type { FlowEvent, OwnerPosition, RunnerLabel } from "@/lib/hp-operation-summary";
 import { RUNNERS } from "@/lib/hp-operation-summary";
+import type { OfficialHistoryFill } from "@/lib/aster-official-history-snapshot";
+import type { RunnerOrderObservation } from "@/lib/hp-order-availability";
+import { V4_HP_TICK_MAX_AGE_MS } from "./hp-runner-order-observation";
 type Obj=Record<string,unknown>;
 const obj=(x:unknown):Obj|null=>x&&typeof x==="object"&&!Array.isArray(x)?x as Obj:null;
 const arr=(x:unknown):Obj[]|null=>Array.isArray(x)&&x.every(v=>obj(v)!==null)?x as Obj[]:null;
@@ -44,35 +47,131 @@ function reasonCategory(x:unknown):string|null{
  if(/LOCK|COOLDOWN/.test(x))return "待機制限";
  return null;
 }
-export async function loadOperationOwners(rt:CurrentProductionRuntime|null,now=Date.now()){
+function venueId(value: unknown): string | null {
+  if (typeof value === "number" && Number.isSafeInteger(value) && value > 0) return String(value);
+  return typeof value === "string" && /^[1-9]\d*$/.test(value) ? value : null;
+}
+
+function confirmedV4Entries(legs: Obj, journal: Obj[], intents: Obj, fills: readonly OfficialHistoryFill[]) {
+  const ordersByLeg = new Map<string, Set<string>>();
+  function rememberOrder(legId: unknown, orderId: unknown) {
+    const id = venueId(orderId);
+    if (typeof legId !== "string" || !Object.hasOwn(legs, legId) || !id) return;
+    const orders = ordersByLeg.get(legId) ?? new Set<string>();
+    orders.add(id);
+    ordersByLeg.set(legId, orders);
+  }
+
+  for (const raw of Object.values(intents)) {
+    const intent = obj(raw);
+    if (intent?.action === "ENTRY" && (intent.stage === "ACKNOWLEDGED" || intent.stage === "TERMINAL")) {
+      rememberOrder(intent.legId, intent.venueOrderId);
+    }
+  }
+  const entriesByFill = new Map<string, Obj | null>();
+  const entryCounts = new Map<string, number>();
+  for (const entry of journal) {
+    if (typeof entry.id !== "string" || typeof entry.eventId !== "string") continue;
+    if (entry.type === "ENTRY_TERMINAL") {
+      const candidate = obj(obj(legs[entry.id])?.candidate);
+      if (typeof candidate?.symbol === "string") {
+        const prefix = "venue-terminal:" + candidate.symbol + ":";
+        if (entry.eventId.startsWith(prefix)) rememberOrder(entry.id, entry.eventId.slice(prefix.length));
+      }
+    }
+    if (entry.type === "ENTRY_FILL" && entry.eventId.startsWith("venue-trade:")) {
+      const key = entry.eventId.slice("venue-trade:".length);
+      entriesByFill.set(key, entriesByFill.has(key) ? null : entry);
+      entryCounts.set(entry.id, (entryCounts.get(entry.id) ?? 0) + 1);
+    }
+  }
+  const legsByOrder = new Map<string, number>();
+  for (const [legId, orders] of ordersByLeg) {
+    const candidate = obj(obj(legs[legId])?.candidate);
+    if (typeof candidate?.symbol !== "string") continue;
+    for (const id of orders) {
+      const key = candidate.symbol + ":" + id;
+      legsByOrder.set(key, (legsByOrder.get(key) ?? 0) + 1);
+    }
+  }
+  const events: FlowEvent[] = [];
+  const timesByLeg = new Map<string, string[]>();
+  const seen = new Set<string>();
+  for (const fill of fills) {
+    const key = fill.symbol + ":" + fill.id;
+    const entry = entriesByFill.get(key);
+    const legId = entry?.id;
+    if (!entry || typeof legId !== "string" || seen.has(key)) continue;
+    const candidate = obj(obj(legs[legId])?.candidate);
+    const direction = candidate?.effectiveSide;
+    if (candidate?.symbol !== fill.symbol || (direction !== "LONG" && direction !== "SHORT")
+      || fill.side !== (direction === "LONG" ? "BUY" : "SELL")
+      || (fill.positionSide !== "BOTH" && fill.positionSide !== direction)
+      || !fill.orderId || ordersByLeg.get(legId)?.size !== 1 || !ordersByLeg.get(legId)?.has(fill.orderId)
+      || legsByOrder.get(fill.symbol + ":" + fill.orderId) !== 1
+      || !positive(entry.qty) || entry.qty !== fill.quantity) continue;
+    seen.add(key);
+    const times = timesByLeg.get(legId) ?? [];
+    times.push(fill.executedAt);
+    timesByLeg.set(legId, times);
+    events.push({
+      id: key, logic: "V4", symbol: fill.symbol, side: direction, kind: "ENTRY_FILL",
+      at: fill.executedAt, pnl: null, signalAt: null, reason: null, executionPriceUsd: fill.price,
+    });
+  }
+  return { events, timesByLeg, entryCounts };
+}
+
+export async function loadOperationOwners(
+  rt: CurrentProductionRuntime | null,
+  options: { now?: number; v4Observation?: RunnerOrderObservation; officialFills?: readonly OfficialHistoryFill[] } = {},
+) {
+ const { now = Date.now(), v4Observation, officialFills = [] } = options;
  const owners:OwnerPosition[]=[],events:FlowEvent[]=[];
- const v4FillKeys=new Map<string,string[]>();
  const slots:{name:RunnerLabel;used:number|null;max:number|null}[]=RUNNERS.map(([,name])=>({name,used:null,max:null}));
- if(!rt)return {owners,events,slots,v4FillKeys};
+ if(!rt)return {owners,events,slots};
  await Promise.all(RUNNERS.map(async ([key,name],i)=>{
   const u=rt.runtimeLineage.units[key];
   // Owner state must match its independently pinned runner. Shadow evidence never proves a real holding.
-  if(!u?.matchesCurrent||!u.processActive||u.monitorOnly||u.liveEnabled!==true||!positive(u.updatedAt)||now-u.updatedAt>6*3600_000||u.updatedAt>now+60_000)return;
+  if(key!=="v12"&&(!u?.matchesCurrent||!u.processActive||u.monitorOnly||u.liveEnabled!==true||!positive(u.updatedAt)||now-u.updatedAt>6*3600_000||u.updatedAt>now+60_000))return;
   const raw=await read(sources[key]());if(!raw)return;
-  const sha=raw.runtimeCommitSha??raw.runtimeSha??raw.releaseSha;
+  const sha=key==="v12"?raw.releaseSha:raw.runtimeCommitSha??raw.runtimeSha??raw.releaseSha;
   if(sha!==rt.productionReleaseShas[key])return;
   if(key!=="v12"&&(!positive(raw.updatedAt)||now-raw.updatedAt>6*3600_000||raw.updatedAt>now+60_000))return;
   let rows:Obj[]|null=null,max:number|null=null;
   if(key==="v12"){
    const state=obj(raw.state),legs=obj(state?.legs),journal=arr(state?.journal),intents=obj(raw.intents);
    if(raw.schema!==2||!legs||!journal||!intents)return;
-   const grouped=new Map<string,OwnerPosition>();
-   for(const v of Object.values(legs)){
-    const l=obj(v),c=obj(l?.candidate);if(!l||!c||!["OPEN","PENDING_EXIT","PENDING_ENTRY"].includes(String(l.status))||!positive(l.qty)||!positive(l.entryNotional))continue;
-    const s=symbol(c.symbol),d=side(c.effectiveSide);if(!s||!d)continue;
-    const fillKeys=journal.filter(e=>e.type==="ENTRY_FILL"&&e.id===l.id&&typeof e.eventId==="string"&&e.eventId.startsWith("venue-trade:")).map(e=>String(e.eventId).slice("venue-trade:".length));
-    const k=s+":"+d,prev=grouped.get(k),q=l.qty,price=l.entryNotional/q;
-    const p:OwnerPosition={logic:name,symbol:s,side:d,quantity:q,entryPrice:price,signalAt:date(c.eligibleEntryTs,now),entryAt:date(l.entryTs,now),fillAt:null};
-    if(prev){p.entryPrice=(prev.quantity*prev.entryPrice+q*price)/(prev.quantity+q);p.quantity+=prev.quantity;p.signalAt=null;p.entryAt=null;p.fillAt=null;}
-    grouped.set(k,p);
-    if(prev)v4FillKeys.delete(k);else if(fillKeys.length)v4FillKeys.set(k,fillKeys);
+   const verified = confirmedV4Entries(legs, journal, intents, officialFills);
+   events.push(...verified.events);
+
+   // The HP observer already checks the pinned unit and its cgroup. The Node
+   // child writing diagnostics can legitimately differ from systemd's MainPID.
+   const tickAt = v4Observation?.tickAt;
+   if (!u?.processActive || u.monitorOnly || v4Observation?.name !== "V4"
+     || v4Observation.process !== "RUNNING" || v4Observation.sourceSha !== sha
+     || v4Observation.decision === "UNKNOWN" || v4Observation.decision === "STALE"
+     || !positive(tickAt) || tickAt > now || now - tickAt > V4_HP_TICK_MAX_AGE_MS) return;
+
+   const holdings: OwnerPosition[] = [];
+   for (const [legId, value] of Object.entries(legs)) {
+    const leg = obj(value);
+    if (!leg || leg.id !== legId) return;
+    if (leg.status === "CLOSED" || leg.status === "CANCELLED" || (leg.status === "PENDING_ENTRY" && leg.qty === 0)) continue;
+    if (!["OPEN", "PENDING_EXIT", "PENDING_ENTRY"].includes(String(leg.status)) || !positive(leg.qty) || !positive(leg.entryNotional)) return;
+    const candidate = obj(leg.candidate);
+    const sym = symbol(candidate?.symbol), direction = side(candidate?.effectiveSide);
+    if (!candidate || !sym || !direction) return;
+    const times = verified.timesByLeg.get(legId);
+    holdings.push({
+      logic: name, symbol: sym, side: direction, quantity: leg.qty, entryPrice: leg.entryNotional / leg.qty,
+      signalAt: date(candidate.eligibleEntryTs, now), entryAt: date(leg.entryTs, now),
+      fillAt: times?.length && times.length === verified.entryCounts.get(legId) ? times.sort()[0] : null,
+    });
    }
-   owners.push(...grouped.values());slots[i].used=grouped.size;
+   owners.push(...holdings);
+   const distinct = new Set(holdings.map(p => p.symbol + ":" + p.side));
+   if (distinct.size === holdings.length) slots[i].used = holdings.length;
    for(const v of Object.values(intents)){
     const intent=obj(v),leg=obj(intent?legs[String(intent.legId)]:null),c=obj(leg?.candidate);
     if(intent?.action!=="ENTRY"||!c)continue;
@@ -110,5 +209,5 @@ export async function loadOperationOwners(rt:CurrentProductionRuntime|null,now=D
    if(category){e=event(name,decision.symbol,"SHORT",decision.decisionTs,null,"SKIPPED",category,now);if(e)events.push(e);}
   }
  }));
- return {owners,events,slots,v4FillKeys};
+ return {owners,events,slots};
 }

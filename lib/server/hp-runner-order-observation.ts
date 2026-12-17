@@ -13,8 +13,9 @@ const RELEASE_ROOT = "/home/deploy/disdex-trading/releases/";
 const HOLD = "/var/lib/disdex/shared/kill-switch.json";
 const TICKS = "/var/lib/disdex/runner-health/ticks/";
 const HYPE = "HYPE_TREND_LONG";
+export const V4_HP_TICK_MAX_AGE_MS = 180_000;
 const RUNNERS = [
-  ["V4", "V12_V4", "v12-v4", 180_000],
+  ["V4", "V12_V4", "v12-v4", V4_HP_TICK_MAX_AGE_MS],
   ["V52", "V52", "v52", 300_000],
   ["PENGU", "PENGU_V8", "pengu-v8", 3_900_000],
   ["Q102", "QUALITY102_CAUSAL_V1", "quality102-causal-v1", 3_900_000],
@@ -97,7 +98,7 @@ async function activeRunnerUnits() {
   return stdout.split(/\r?\n/).map(line => line.trim().split(/\s+/)[0]).filter(Boolean);
 }
 
-function completeTick(row: RunnerOrderObservation, tick: Json | null, scope: string, unit: string,
+export function completeTick(row: RunnerOrderObservation, tick: Json | null, scope: string, unit: string,
   root: string, pids: string[], now: number, maxAge: number): RunnerOrderObservation {
   if (!tick || tick.schema !== "disdex-runner-tick/v1" || tick.runnerId !== scope
     || tick.expectedSha !== row.sourceSha || tick.runtimeSha !== row.sourceSha
@@ -170,6 +171,17 @@ export async function loadHpRunnerOrderObservation() {
         : await runnerPermit(scope, sha, now).catch(() => null);
       const updated = completeTick(row, tick, scope, unit, root, pids, now, maxAge);
       if (scope === HYPE && !proof?.matchesCurrent) return row;
+      if (scope === "V12_V4" && updated.tickAt !== null && tick) {
+        const writer = String(tick.mainPid);
+        const [currentUnits, currentMembers, writerCwd] = await Promise.all([
+          activeRunnerUnits(),
+          readFile("/sys/fs/cgroup" + group + "/cgroup.procs", "utf8"),
+          readlink("/proc/" + writer + "/cwd"),
+        ]);
+        const members = currentMembers.trim().split(/\s+/);
+        if (writerCwd !== root || !members.includes(writer) || !members.includes(pid)
+          || !currentUnits.includes(unit) || currentUnits.filter(member => member.startsWith(prefix + "@")).length !== 1) return row;
+      }
       if (await readlink("/proc/" + pid + "/cwd") !== root) return { ...row, process: "UNKNOWN" as const };
       return { ...updated, permitExpiresAt: updated.decision === "UNKNOWN" ? null : expiry };
     } catch { return row; }

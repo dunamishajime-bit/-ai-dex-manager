@@ -1,6 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { jstDay,jstTime,runnerLabel,matchPositionOwner,operationMotion,RUNNERS,type OwnerPosition } from "../lib/hp-operation-summary";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { TestContext } from "node:test";
+import { jstDay,jstTime,runnerLabel,matchPositionOwner,operationMotion,RUNNERS,type OwnerPosition,
+ confirmedSlotUsage,mergeRecentOperationEvents,type FlowEvent } from "../lib/hp-operation-summary";
+import type { OfficialHistoryFill } from "../lib/aster-official-history-snapshot";
+import type { RunnerOrderObservation } from "../lib/hp-order-availability";
+import type { CurrentProductionRuntime } from "../lib/server/current-production-runtime";
+import { loadOperationOwners } from "../lib/server/hp-operation-owners";
+import { completeTick, V4_HP_TICK_MAX_AGE_MS } from "../lib/server/hp-runner-order-observation";
 const owner:OwnerPosition={logic:"V4",symbol:"BTCUSDT",side:"LONG",quantity:0.01,entryPrice:100,signalAt:null,entryAt:null,fillAt:null};
 test("seven lanes in the approved display order",()=>assert.deepEqual(RUNNERS.map(x=>x[1]),["V4","V52","PENGU","Q102","IDLE","HYPE","FET"]));
 test("signed venue matching requires unique owner and exact side/quantity/price",()=>{
@@ -34,4 +44,157 @@ test("signal and skip motion uses a constant distance-based speed",()=>{
  assert.equal(operationMotion("EXIT_FILL","V4",-1).path,"M 635 282 V 132 H 746 V 181 H 856");
  assert.equal(operationMotion("EXIT_FILL","V4",null).path,"");
  assert.equal(operationMotion("SIGNAL","UNATTRIBUTED",null).path,"");
+});
+
+
+const v4Sha = "a".repeat(40);
+const otherSha = "b".repeat(40);
+const release = "/home/deploy/disdex-trading/releases/" + v4Sha;
+const service = "disdex-v12-v4@" + v4Sha + ".service";
+const checkAt = Date.parse("2026-12-17T03:50:00.000Z");
+const fillAt = Date.parse("2026-12-16T10:00:53.450Z");
+const fill: OfficialHistoryFill = {
+  id: "90071992547409973", orderId: "90071992547410977", symbol: "ETHUSDT", side: "SELL",
+  positionSide: "BOTH", quantity: 0.011, price: 1367.49, quoteQuantity: 15.04239,
+  realizedPnl: 0, commission: 0.001, commissionAsset: "USDT", time: fillAt,
+  executedAt: new Date(fillAt).toISOString(),
+};
+const pinnedRuntime = {
+  productionReleaseShas: { v12: v4Sha },
+  runtimeLineage: { units: { v12: { processActive: true, monitorOnly: false, matchesCurrent: false, mainPid: 101 } } },
+} as unknown as CurrentProductionRuntime;
+const observation: RunnerOrderObservation = {
+  name: "V4", process: "RUNNING", sourceSha: v4Sha, permitExpiresAt: null, tickAt: null,
+  decision: "UNKNOWN", runnerReportsNewOrdersAllowed: null,
+};
+const tick = {
+  schema: "disdex-runner-tick/v1", runnerId: "V12_V4", expectedSha: v4Sha, runtimeSha: v4Sha,
+  serviceUnit: service, workingDirectory: release, mainPid: 102, mode: null,
+  tickStartedAt: checkAt - 3_000, tickCompletedAt: checkAt - 1_000, status: "blocked", outcome: "blocked",
+  newOrdersAllowed: false,
+};
+function observeTick(report = tick, members = ["101", "102"]) {
+  return completeTick(observation, report, "V12_V4", service, release, members, checkAt, V4_HP_TICK_MAX_AGE_MS);
+}
+function v4Ledger() {
+  return {
+    schema: 2, releaseSha: v4Sha,
+    state: {
+      legs: { entry: {
+        id: "entry", status: "OPEN", qty: fill.quantity, entryNotional: fill.quoteQuantity, entryTs: fillAt,
+        candidate: { symbol: "ETHUSDT", effectiveSide: "SHORT", route: "REC_X02_TIME_36H" },
+      } },
+      journal: [
+        { type: "ENTRY_FILL", id: "entry", eventId: "venue-trade:ETHUSDT:" + fill.id, qty: fill.quantity },
+        { type: "ENTRY_TERMINAL", id: "entry", eventId: "venue-terminal:ETHUSDT:" + fill.orderId },
+      ],
+    },
+    intents: { original: { action: "ENTRY", legId: "entry", stage: "TERMINAL", venueOrderId: fill.orderId } },
+  };
+}
+async function fixtureStore(t: TestContext) {
+  const dir = await mkdtemp(join(tmpdir(), "disdex-hp-v4-owner-"));
+  const path = join(dir, "orders.json");
+  const before = process.env.V12_V4_EXECUTION_STORE_PATH;
+  process.env.V12_V4_EXECUTION_STORE_PATH = path;
+  t.after(async () => {
+    if (before === undefined) delete process.env.V12_V4_EXECUTION_STORE_PATH;
+    else process.env.V12_V4_EXECUTION_STORE_PATH = before;
+    await rm(dir, { recursive: true, force: true });
+  });
+  return async (data = v4Ledger(), fills: readonly OfficialHistoryFill[] = [fill], proof = observeTick()) => {
+    await writeFile(path, JSON.stringify(data));
+    return loadOperationOwners(pinnedRuntime, { now: checkAt, officialFills: fills, v4Observation: proof });
+  };
+}
+const liveEth = { symbol: "ETHUSDT", side: "SHORT", quantity: fill.quantity, entryPrice: fill.price };
+function displayedV4Usage(data: Awaited<ReturnType<typeof loadOperationOwners>>, positions = [liveEth]) {
+  return confirmedSlotUsage("V4", data.slots.find(x => x.name === "V4")?.used,
+    positions.map(pos => matchPositionOwner(data.owners, pos)), "POSITION_RISK");
+}
+
+test("the exact ETH short appears once and a current Node child proves one open slot", async t => {
+  const inspect = await fixtureStore(t);
+  const data = await inspect(v4Ledger(), [fill, { ...fill }]);
+  assert.equal(observeTick().decision, "BLOCKED");
+  assert.equal(displayedV4Usage(data), 1);
+  const [event] = data.events;
+  assert.equal(data.events.length, 1);
+  assert.deepEqual([event.id, event.logic, event.kind, event.side, event.at, event.executionPriceUsd],
+    ["ETHUSDT:" + fill.id, "V4", "ENTRY_FILL", "SHORT", fill.executedAt, fill.price]);
+  assert.equal(data.owners[0]?.fillAt, fill.executedAt);
+});
+
+test("V4 fill attribution rejects mismatched identity, direction, quantity and order ambiguity", async t => {
+  const inspect = await fixtureStore(t);
+  const mismatch = [
+    { symbol: "BTCUSDT" }, { id: "90071992547409972" }, { orderId: "90071992547410976" },
+    { orderId: undefined }, { side: "BUY" as const }, { positionSide: "LONG" as const }, { quantity: 0.0111 },
+  ];
+  for (const field of mismatch) {
+    const data = await inspect(v4Ledger(), [{ ...fill, ...field }]);
+    assert.equal(data.events.some(event => event.kind === "ENTRY_FILL"), false, JSON.stringify(field));
+  }
+
+  const duplicate = v4Ledger();
+  duplicate.state.journal.push({ ...duplicate.state.journal[0] });
+  assert.equal((await inspect(duplicate)).events.length, 0);
+  const conflictingOrder = v4Ledger();
+  conflictingOrder.intents.original.venueOrderId = "90071992547410976";
+  assert.equal((await inspect(conflictingOrder)).events.length, 0);
+  const differentRelease = { ...v4Ledger(), releaseSha: otherSha };
+  assert.equal((await inspect(differentRelease)).events.length, 0);
+});
+
+test("another service's PID, stale observations and switching releases leave the V4 slot unknown", async t => {
+  const inspect = await fixtureStore(t);
+  const variants = [
+    observeTick({ ...tick, serviceUnit: "another-runner.service" }),
+    observeTick(tick, ["101", "999"]),
+    observeTick({ ...tick, mainPid: 999 }),
+    observeTick({ ...tick, tickStartedAt: checkAt - V4_HP_TICK_MAX_AGE_MS - 10, tickCompletedAt: checkAt - V4_HP_TICK_MAX_AGE_MS - 1 }),
+    observeTick({ ...tick, expectedSha: otherSha, runtimeSha: otherSha }),
+    { ...observeTick(), sourceSha: otherSha },
+    { ...observeTick(), process: "UNKNOWN" as const },
+  ];
+  for (const proof of variants) {
+    const data = await inspect(v4Ledger(), [fill], proof);
+    assert.equal(displayedV4Usage(data), null);
+    assert.equal(displayedV4Usage(data, []), null);
+  }
+});
+
+test("V4 slot follows the verified position and requires unambiguous ownership", async t => {
+  const inspect = await fixtureStore(t);
+  const open = await inspect();
+  assert.equal(displayedV4Usage(open, [{ ...liveEth, quantity: 0.022 }]), null);
+  assert.equal(confirmedSlotUsage("V4", 1, [matchPositionOwner([
+    open.owners[0], { ...open.owners[0], logic: "Q102" },
+  ], liveEth)], "POSITION_RISK"), null);
+  assert.equal(confirmedSlotUsage("V4", 1, [open.owners[0]], "ACCOUNT_DISCREPANCY"), null);
+  assert.equal(confirmedSlotUsage("V4", 1, [open.owners[0]], "ACCOUNT_SNAPSHOT"), 1);
+  assert.equal(confirmedSlotUsage("V4", 0, [], "ACCOUNT_DISCREPANCY"), null);
+  assert.equal(confirmedSlotUsage("V4", 0, [], "UNAVAILABLE"), null);
+
+  const settled = v4Ledger();
+  settled.state.legs.entry.status = "CLOSED";
+  settled.state.legs.entry.qty = 0;
+  const closed = await inspect(settled);
+  assert.equal(displayedV4Usage(closed, []), 0);
+  assert.equal(closed.events.filter(event => event.kind === "ENTRY_FILL").length, 1);
+});
+
+test("the V4 fallback preserves the existing latest-ten order and skips an already displayed fill", () => {
+  const history: FlowEvent[] = Array.from({ length: 12 }, (_, i) => ({
+    id: "existing:" + i, logic: "Q102", symbol: "ETHUSDT", kind: "EXIT_FILL",
+    at: new Date(fillAt + (5 - i) * 1_000).toISOString(), pnl: 1, side: "SHORT",
+    signalAt: null, reason: null,
+  }));
+  const newEntry: FlowEvent = {
+    ...history[0], id: "ETHUSDT:" + fill.id, logic: "V4", kind: "ENTRY_FILL", at: fill.executedAt, pnl: null,
+  };
+  const result = mergeRecentOperationEvents(history, [newEntry, newEntry, { ...history[0], logic: "V4" }]).slice(0, 10);
+  assert.equal(result.filter(event => event.id === newEntry.id).length, 1);
+  assert.equal(result[6].id, newEntry.id);
+  assert.deepEqual(result.filter(event => event.id !== newEntry.id), history.slice(0, 9));
 });
