@@ -43,13 +43,14 @@ COMPANION_BY_HYPE_RUNTIME = {
     CAPACITY_RUNTIME_SHA: "63e4c01df16e127647a73c8f11e20a4729bfd39c",
 }
 PERMIT_COMMIT = "disdex_h48_stop8_permit_commit.py"
+OWNER_APPROVAL = "disdex_owner_approval.py"
 PERMIT_RENEWAL = "disdex_h48_stop8_permit_renewal.py"
 CERTIFICATE_RENEWAL = "disdex_h48_stop8_certificate_renewal.py"
 PROJECTION_REPAIR_APPLY_RUN = "49062842902"
 PROJECTION_REPAIR_CONTROLLER = "7b28d56182607c9241ac55899233e3af9b8507f8"
 RENEWAL_FILES = (PERMIT_RENEWAL, CERTIFICATE_RENEWAL, "disdex_aster_capacity_account_lease.py",
                  "disdex_aster_capacity_config_packet.py", "disdex_aster_capacity_recovery_files.py",
-                 "disdex_owner_approval.py", "disdex_deployment_contract.py",
+                 "disdex_deployment_contract.py",
                  "disdex_stable4_pinned_boot_restore.py")
 STAGING = "/var/lib/disdex/unified-deploy/h48-stop8-certificate-staging"
 SHA = r"[a-f0-9]{40}"
@@ -291,7 +292,7 @@ def main(env):
             if mode in ("preactivate", "recover-shadow-timeout") or build_permit:
                 code = (*PREACTIVATION_FILES, SHADOW_RECOVERY) if mode == "recover-shadow-timeout" else PREACTIVATION_FILES
                 if build_permit:
-                    code += (PERMIT_COMMIT,)
+                    code += (PERMIT_COMMIT, OWNER_APPROVAL)
                     staged.append(stage + "/permit-preparation.mjs")
                     remote(["python3", "-c", STAGE_CODE, staged[-1]], preparation)
                 if renewing or rotating or recovering_lease:

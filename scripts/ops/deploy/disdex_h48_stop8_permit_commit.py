@@ -219,9 +219,9 @@ def commit(source, plan, v4_proof, goal, run, token):
 
 
 if __name__ == "__main__":
-    import fcntl
-
     try:
+        from disdex_owner_approval import acquire_deployment_lock
+
         args = sys.argv[1:]
         private = args[:1] == ["--private-capacity"]
         source, plan, goal, run, proof = args[1:] if private else args
@@ -234,7 +234,8 @@ if __name__ == "__main__":
         gate.require(0 < len(token) <= 16_384, "H48_COMMIT_TOKEN_INVALID")
         fd = os.open(gate.EXECUTION_LOCK, os.O_RDONLY | os.O_NOFOLLOW)
         try:
-            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            # Pending-exposure reconciliation takes a shared deployment lock.
+            acquire_deployment_lock(fd, timeout=15)
             action = prepare_capacity_packet if private else commit
             print(json.dumps(action(source, plan, json.loads(proof), goal, run, token)))
         finally:
