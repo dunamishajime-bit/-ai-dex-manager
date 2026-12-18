@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  CONTROL_SHA: 19f01f0eb30ab798c20a83dfe51b0b8756c5a091
+  CONTROL_SHA: dcbd734bc54e896f8222475f7321aa9c6e9bc6dd
 
 jobs:
   contract:
@@ -50,6 +50,11 @@ jobs:
           plan = json.loads(plan_bytes)
           validate_plan(plan)
           assert plan["scope"] == "IDLE_PRIORITY_SHORT" and plan["entryPausedSymbol"] == "TIAUSDT"
+          assert plan["idleTransition"] == "RENDER_MONITOR_GAP_RECOVERY"
+          child_bytes = Path("docs/implementation/idle-tia-entry-pause/render-monitor-recovery-contract.json").read_bytes()
+          child = json.loads(child_bytes)
+          assert hashlib.sha256(child_bytes).hexdigest() == plan["childPlanSha256"]
+          assert child["sourceSha"] == plan["sourceSha"] and child["renderMonitorOnly"] is True
           for filename, expected in plan["executorsSha256"].items():
               assert Path(filename).name == filename
               assert hashlib.sha256((Path("scripts/ops/deploy") / filename).read_bytes()).hexdigest() == expected
@@ -76,7 +81,7 @@ jobs:
           DISDEX_IDLE_TIA_PAUSE: '1'
           GUARD_TARGET_SCOPE: IDLE_PRIORITY_SHORT
           Q102_CONTROL_SHA: ${{ env.CONTROL_SHA }}
-          Q102_CONTROL_CI: '49360701908'
+          Q102_CONTROL_CI: '50286210503'
           Q102_MODE: ${{ inputs.mode }}
           GITHUB_TOKEN: ${{ github.token }}
           Q102_OWNER_BRIDGE: ${{ secrets.DISDEX_HP_APPROVAL_BRIDGE_SECRET }}
