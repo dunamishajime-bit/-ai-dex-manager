@@ -12,6 +12,7 @@ import {
   readBoundedJson,
   readRecoveryInputs,
   readRecoveryState,
+  resolvePinnedHypeUnit,
   resolvePinnedV4Sha,
   runRecoveryCycle,
   validateRecoveryConfig,
@@ -265,6 +266,51 @@ test("an HYPE replacement retains the archived ledger and its notification check
     await writeFile(config.hype.journalPath, "{corrupt", "utf8");
     await assert.rejects(() => readRecoveryInputs(next, NOW), SyntaxError);
   });
+});
+
+test("the live HYPE pin follows the new journal while both historical sources and checkpoints survive", async () => {
+  await fixture(async ({ root, config }) => {
+    const retired = "e".repeat(40), active = "d".repeat(40);
+    const source = (sourceSha: string) => ({ sourceSha, planSha256: PLAN,
+      journalPath: join(root, sourceSha, "journal.json"), stopIntentDirectory: join(root, sourceSha, "stops") });
+    for (const [sha, revision] of [[retired, 2], [active, 3]] as const) {
+      await json(source(sha).journalPath, {
+        schema: "disdex-h48-native-execution-journal/v1", sourceSha: sha, revision,
+        mode: "FLAT", pending: null, position: null,
+        research: { schema: "disdex-h48-r4-wsig-research-sequence/v1", sourceSha: sha },
+      });
+    }
+    const next: RecoveryConfig = { ...config, hype: source(active), hypeArchive: config.hype,
+      hypePredecessors: [source(retired)], hypeSourceBinding: "ACTIVE_PIN" };
+    assert.equal(initialRecoveryState(next).sourceIdentity, initialRecoveryState(config).sourceIdentity);
+    const read = await readRecoveryInputs(next, NOW, undefined, async () => source(active));
+    assert.equal(read.revisions.HYPE, "3");
+    assert.equal(read.revisions.HYPE_ARCHIVE, "1");
+    assert.equal(read.revisions.HYPE_ARCHIVE_2, "2");
+    assert.equal(read.revisions.HYPE_ARCHIVE_3, undefined);
+    assert.deepEqual(read.issues, []);
+    let reads = 0;
+    const moved = await readRecoveryInputs(next, NOW, undefined,
+      async () => source(++reads === 1 ? active : retired));
+    assert.equal(moved.revisions.HYPE, "unavailable");
+    assert.equal(moved.revisions.HYPE_ARCHIVE_3, undefined);
+    assert.equal(moved.revisions.V4, read.revisions.V4);
+    assert.deepEqual(moved.issues, [{ runner: "HYPE", reason: "HYPE_RUNTIME_PIN_CHANGED" }]);
+  });
+});
+
+test("HYPE pin verification rejects a missing or duplicate process and mismatched release", () => {
+  const unit = `disdex-hype-long@${HYPE_SHA}.service`;
+  const release = `/home/deploy/disdex-trading/releases/${HYPE_SHA}`;
+  const pin = { sha: HYPE_SHA, serviceUnit: unit, releaseRoot: release };
+  const manifest = { schema: "disdex-runner-pin-manifest/v2", target: "professional-dismanager.net",
+    runners: { HYPE_TREND_LONG: pin } };
+  assert.deepEqual(resolvePinnedHypeUnit(manifest, [unit]), { sourceSha: HYPE_SHA, unit, release });
+  assert.throws(() => resolvePinnedHypeUnit(manifest, []), /HYPE_RUNTIME_PIN_MISMATCH/);
+  assert.throws(() => resolvePinnedHypeUnit(manifest, [unit, unit]), /HYPE_RUNTIME_PIN_MISMATCH/);
+  assert.throws(() => resolvePinnedHypeUnit({ ...manifest, runners: {
+    HYPE_TREND_LONG: { ...pin, releaseRoot: "/wrong" },
+  } }, [unit]), /HYPE_RUNTIME_PIN_MISMATCH/);
 });
 
 test("the real durable enqueue reaches the temp spool before its queued checkpoint is persisted", async () => {

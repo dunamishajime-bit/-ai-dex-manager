@@ -11,7 +11,7 @@ async function main() {
   if (args.includes("--inspect-only")) {
     console.log(JSON.stringify({ component: "trade-fill-recovery", status: inputs.issues.length ? "SOURCE_REVIEW" : "READONLY_READY",
       candidates: inputs.candidates.length, issues: inputs.issues.map(x => ({runner: x.runner, reason: x.reason})),
-      sources: {HYPE: config.hype.sourceSha, V4: config.v4.sourceSha}, baselineAt: config.baselineAt, venueCalls: 0, emailsSent: 0, ordersSent: 0 }));
+      sources: {HYPE: inputs.activeHypeSourceSha, V4: inputs.activeV4SourceSha}, baselineAt: config.baselineAt, venueCalls: 0, emailsSent: 0, ordersSent: 0 }));
     if (inputs.issues.length) process.exitCode = 2;
     return;
   }
