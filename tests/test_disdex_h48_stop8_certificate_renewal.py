@@ -37,6 +37,8 @@ class H48CertificateRenewalTests(unittest.TestCase):
     def test_maintenance_is_scoped_and_ends_after_six_months(self):
         arguments = (rotation.GUARD_HYPE, rotation.GOAL)
         self.assertEqual(rotation.maintenance_until(*arguments, rotation.WINDOW_START), rotation.WINDOW_END)
+        self.assertEqual(rotation.maintenance_until(rotation.GUARD_SUCCESSOR_HYPE, rotation.GOAL,
+                                                   rotation.WINDOW_START), rotation.WINDOW_END)
         for source, goal, now in (
             (*arguments, rotation.WINDOW_START - 1), (*arguments, rotation.WINDOW_END),
             ("a" * 40, rotation.GOAL, rotation.WINDOW_START), (rotation.GUARD_HYPE, "other", rotation.WINDOW_START),

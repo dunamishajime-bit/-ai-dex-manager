@@ -50,7 +50,7 @@ on:
       permit_runtime:
         description: Exact checked HYPE permit build for permit-activate
         type: choice
-        options: [legacy, aster-capacity, guard-repair]
+        options: [legacy, aster-capacity, guard-repair, guard-successor]
         default: legacy
       mode:
         description: Root proof operation or separately signed scoped HYPE permit activation
@@ -110,6 +110,16 @@ jobs:
         env:
           H48_PERMIT_BUILD_SHA: c5b94b99d83ceac8f64b37bddb6318f8008b50fe
         run: bash scripts/ops/deploy/build-h48-stop8-permit.sh test
+      - name: Checkout the exact HYPE inventory deferral repair
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 83a59606dbd20a216017b8eb10e2c7ecae40bfa0
+          path: h48-verified-source
+          persist-credentials: false
+      - name: Build and test the HYPE successor permit verifier
+        env:
+          H48_PERMIT_BUILD_SHA: 83a59606dbd20a216017b8eb10e2c7ecae40bfa0
+        run: bash scripts/ops/deploy/build-h48-stop8-permit.sh test
   certificate-only:
     if: >-
       github.event_name == 'workflow_dispatch' &&
@@ -152,10 +162,17 @@ jobs:
           ref: c5b94b99d83ceac8f64b37bddb6318f8008b50fe
           path: h48-verified-source
           persist-credentials: false
+      - name: Checkout the exact HYPE inventory deferral repair runtime
+        if: (inputs.mode == 'permit-prepare-private' || inputs.mode == 'permit-renew-capacity' || inputs.mode == 'permit-reauthorize-expired' || startsWith(inputs.mode, 'certificate-')) && inputs.permit_runtime == 'guard-successor'
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 83a59606dbd20a216017b8eb10e2c7ecae40bfa0
+          path: h48-verified-source
+          persist-credentials: false
       - name: Build the exact permit verifier before loading production credentials
         if: inputs.mode == 'permit-activate' || inputs.mode == 'permit-prepare-private' || inputs.mode == 'permit-renew-capacity' || inputs.mode == 'permit-reauthorize-expired' || inputs.mode == 'permit-recover-capacity-lease' || startsWith(inputs.mode, 'certificate-')
         env:
-          H48_PERMIT_BUILD_SHA: ${{ inputs.permit_runtime == 'guard-repair' && 'c5b94b99d83ceac8f64b37bddb6318f8008b50fe' || inputs.permit_runtime == 'aster-capacity' && '6d10d5f20fa0c0f1c018d2157cea6543be016506' || 'a8808a1f5b9295ca4bbb00d3fb16c4faefe89084' }}
+          H48_PERMIT_BUILD_SHA: ${{ inputs.permit_runtime == 'guard-successor' && '83a59606dbd20a216017b8eb10e2c7ecae40bfa0' || inputs.permit_runtime == 'guard-repair' && 'c5b94b99d83ceac8f64b37bddb6318f8008b50fe' || inputs.permit_runtime == 'aster-capacity' && '6d10d5f20fa0c0f1c018d2157cea6543be016506' || 'a8808a1f5b9295ca4bbb00d3fb16c4faefe89084' }}
         run: bash scripts/ops/deploy/build-h48-stop8-permit.sh
       - name: Run the signed H48 STOP8 Root transaction
         env:

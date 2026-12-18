@@ -34,9 +34,12 @@ V4_COMPANION_SHA = "c23a63e8e89c9869869c42de1df0a90d9261b23b"
 PERMIT_RUNTIME_SHA = "a8808a1f5b9295ca4bbb00d3fb16c4faefe89084"
 CAPACITY_RUNTIME_SHA = "6d10d5f20fa0c0f1c018d2157cea6543be016506"
 GUARD_RUNTIME_SHA = "c5b94b99d83ceac8f64b37bddb6318f8008b50fe"
+GUARD_SUCCESSOR_RUNTIME_SHA = "83a59606dbd20a216017b8eb10e2c7ecae40bfa0"
+GUARD_RUNTIMES = (GUARD_RUNTIME_SHA, GUARD_SUCCESSOR_RUNTIME_SHA)
 COMPANION_BY_HYPE_RUNTIME = {
     PERMIT_RUNTIME_SHA: V4_COMPANION_SHA,
     GUARD_RUNTIME_SHA: "feb2a1de035ec3f504049398876c28ccef6136f4",
+    GUARD_SUCCESSOR_RUNTIME_SHA: V4_ENTRY_HOLD_RECOVERY,
     CAPACITY_RUNTIME_SHA: "63e4c01df16e127647a73c8f11e20a4729bfd39c",
 }
 PERMIT_COMMIT = "disdex_h48_stop8_permit_commit.py"
@@ -142,6 +145,8 @@ def read_companion_v4_proof(token, ci_run, hype_runtime=PERMIT_RUNTIME_SHA, *, r
     run = check(ci_run, RUN, "H48_COMPATIBLE_V4_CI_REQUIRED")
     source = COMPANION_BY_HYPE_RUNTIME.get(hype_runtime)
     require(source is not None, "H48_UNREVIEWED_COMPANION_PAIR")
+    require(hype_runtime != GUARD_SUCCESSOR_RUNTIME_SHA or run == V4_ENTRY_HOLD_RECOVERY_CI,
+            "H48_UNREVIEWED_COMPANION_PAIR")
     if renewing and hype_runtime == GUARD_RUNTIME_SHA and run == V4_DD_REJECTION_REPAIR_CI:
         source = V4_DD_REJECTION_REPAIR
     if renewing and hype_runtime == GUARD_RUNTIME_SHA and run == V4_Q102_HELD_FRESHNESS_CI:
@@ -217,12 +222,13 @@ def main(env):
     require(int(port) in range(1, 65536) and env.get("H48_VPS_HOST") == HOST, "H48_STOP8_VPS_IDENTITY_MISMATCH")
     runtime, goal_hash, plan_hash, plan = load_campaign(Path.cwd() / "owner-plan-candidate", control, goal_id)
     verify_runtime_ci(env["H48_GITHUB_TOKEN"], runtime_ci, runtime)
-    require(not private_permit or runtime in (CAPACITY_RUNTIME_SHA, GUARD_RUNTIME_SHA), "H48_CAPACITY_PAIR_INVALID")
-    require(not renewing or runtime in (CAPACITY_RUNTIME_SHA, GUARD_RUNTIME_SHA), "H48_CAPACITY_PAIR_INVALID")
-    require(not recertify or runtime == GUARD_RUNTIME_SHA, "H48_RECERTIFY_SCOPE_INVALID")
-    require(not maintenance or runtime == GUARD_RUNTIME_SHA, "H48_STOP8_MAINTENANCE_SCOPE_INVALID")
+    require(not (private_permit or renewing) or runtime in (CAPACITY_RUNTIME_SHA, *GUARD_RUNTIMES),
+            "H48_CAPACITY_PAIR_INVALID")
+    require(not recertify or runtime in GUARD_RUNTIMES, "H48_RECERTIFY_SCOPE_INVALID")
+    require(not maintenance or runtime in GUARD_RUNTIMES, "H48_STOP8_MAINTENANCE_SCOPE_INVALID")
     require(not recovering_lease or runtime == CAPACITY_RUNTIME_SHA, "H48_CAPACITY_PAIR_INVALID")
-    require(runtime != GUARD_RUNTIME_SHA or private_permit or renewing or rotating or not (build_permit or mode == "preactivate"),
+    require(not repair_projection or runtime == GUARD_RUNTIME_SHA, "H48_ROTATION_ORIGIN_RUN_UNVERIFIED")
+    require(runtime not in GUARD_RUNTIMES or private_permit or renewing or rotating or not (build_permit or mode == "preactivate"),
             "H48_GUARD_PERMIT_ROUTE_INVALID")
     if apply_certificate or repair_projection:
         origin_run = PROJECTION_REPAIR_APPLY_RUN if repair_projection else preparation_run
