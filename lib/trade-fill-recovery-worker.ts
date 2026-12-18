@@ -1,9 +1,13 @@
 import { createHash, randomUUID } from "node:crypto";
+import { constants } from "node:fs";
+import { execFile } from "node:child_process";
 import { lstat, mkdir, open, readFile, readdir, rename, rm } from "node:fs/promises";
 import { dirname, join, posix } from "node:path";
+import { promisify } from "node:util";
 import { collectHypeRecoveryCandidates, collectV4RecoveryCandidates, buildRecoveredTradeFillEvent,
   type RecoveryOrderCandidate } from "./trade-fill-recovery";
 import { enqueueTradeFillNotification, tradeFillNotificationKey, type TradeFillNotificationEvent } from "./trade-fill-notification";
+import { parseV4SystemdShow } from "./v12-v4-peer-service-attestation";
 
 export const RECOVERY_SCHEMA = "disdex-trade-fill-recovery-state/v1";
 type HypeRecoverySource = { sourceSha: string; planSha256: string; journalPath: string; stopIntentDirectory: string };
@@ -17,6 +21,7 @@ export type RecoveryConfig = {
   hype: HypeRecoverySource;
   hypeArchive?: HypeRecoverySource;
   v4: { sourceSha: string; executionPath: string };
+  v4SourceBinding?: "ACTIVE_PIN";
 };
 type OrderCheckpoint = { checkedAt: number; nextCheckAt: number; terminal: boolean; fingerprint: string;
   lastQueuedKey?: string; status?: string; errors?: number; reason?: string };
@@ -53,6 +58,7 @@ export function validateRecoveryConfig(value: unknown, nowMs = Date.now()): Reco
     /^[a-f0-9]{40}$/.test(c.hypeArchive.sourceSha) && /^[a-f0-9]{64}$/.test(c.hypeArchive.planSha256)),
     "CONFIG_HYPE_ARCHIVE_IDENTITY");
   requireValue(c.v4 && /^[a-f0-9]{40}$/.test(c.v4.sourceSha), "CONFIG_V4_IDENTITY");
+  requireValue(c.v4SourceBinding === undefined || c.v4SourceBinding === "ACTIVE_PIN", "CONFIG_V4_SOURCE_BINDING");
   for (const p of [c.statePath, c.spoolPath, c.hype.journalPath, c.hype.stopIntentDirectory, c.v4.executionPath]) {
     requireValue(typeof p === "string" && p.startsWith("/var/lib/disdex/") && posix.resolve(p) === p, "CONFIG_PATH");
   }
@@ -97,17 +103,75 @@ async function readHypeRecoverySource(source: HypeRecoverySource, baselineAt: nu
     revision: String((journal as {revision?: unknown}).revision) };
 }
 
-export async function readRecoveryInputs(config: RecoveryConfig, nowMs: number): Promise<RecoveryInputs> {
-  const [h, archive, execution] = await Promise.all([
+type RunnerPin = { sha?: unknown; serviceUnit?: unknown; releaseRoot?: unknown };
+
+export function resolvePinnedV4Sha(manifest: unknown, activeUnits: readonly string[]): string {
+  const pins = manifest as { schema?: unknown; target?: unknown; runners?: Record<string, RunnerPin> } | null;
+  requireValue((pins?.schema === "disdex-runner-pin-manifest/v1" || pins?.schema === "disdex-runner-pin-manifest/v2") &&
+    pins.target === "professional-dismanager.net", "V4_RUNTIME_PIN_DOCUMENT");
+  const v4 = pins.runners?.V12_V4;
+  requireValue(v4 && typeof v4.sha === "string" && /^[a-f0-9]{40}$/.test(v4.sha), "V4_RUNTIME_PIN_IDENTITY");
+  const sha = v4.sha;
+  const unit = `disdex-v12-v4@${sha}.service`;
+  requireValue(v4.serviceUnit === unit && v4.releaseRoot === `/home/deploy/disdex-trading/releases/${sha}` &&
+    activeUnits.length === 1 && activeUnits[0] === unit, "V4_RUNTIME_PIN_MISMATCH");
+  return sha;
+}
+
+async function readProtectedPin(path: string): Promise<unknown> {
+  const file = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  try {
+    const stat = await file.stat();
+    requireValue(stat.isFile() && stat.uid === 0 && (stat.mode & 0o022) === 0 &&
+      stat.size > 0 && stat.size <= 128 * 1024, "V4_RUNTIME_PIN_FILE");
+    const raw = await file.readFile();
+    requireValue(raw.length === stat.size && (await file.stat()).mtimeMs === stat.mtimeMs, "V4_RUNTIME_PIN_CHANGED");
+    return JSON.parse(raw.toString("utf8"));
+  } finally { await file.close(); }
+}
+
+async function readPinnedV4Sha(): Promise<string> {
+  const exec = promisify(execFile);
+  const [pins, listing] = await Promise.all([
+    readProtectedPin("/etc/disdex/runner-pins.json"),
+    exec("/usr/bin/systemctl", ["list-units", "--no-legend", "--plain", "--no-pager",
+      "--state=active,activating,reloading", "disdex-v12-v4@*.service"], { timeout: 5_000 }),
+  ]);
+  const units = listing.stdout.trim().split(/\r?\n/).filter(Boolean).map(line => line.trim().split(/\s+/, 1)[0]);
+  const sha = resolvePinnedV4Sha(pins, units);
+  const unit = `disdex-v12-v4@${sha}.service`;
+  const { stdout } = await exec("/usr/bin/systemctl", ["show", unit, "--no-pager",
+    "--property=Id,ActiveState,SubState,MainPID,WorkingDirectory,ExecStart"], { timeout: 5_000 });
+  parseV4SystemdShow(stdout, unit, Date.now());
+  return sha;
+}
+
+async function readV4RecoverySource(config: RecoveryConfig, nowMs: number, resolvePin: () => Promise<string>) {
+  const followPin = config.v4SourceBinding === "ACTIVE_PIN";
+  try {
+    const sourceSha = followPin ? await resolvePin() : config.v4.sourceSha;
+    const execution = await readBoundedJson(config.v4.executionPath);
+    requireValue(!followPin || sourceSha === await resolvePin(), "V4_RUNTIME_PIN_CHANGED");
+    return { ...collectV4RecoveryCandidates({ sourceSha, execution, baselineAt: config.baselineAt, nowMs }),
+      revision: String((execution as { revision?: unknown } | null)?.revision) };
+  } catch (error) {
+    if (!followPin) throw error;
+    const code = error instanceof Error ? /^FILL_RECOVERY_(V4_RUNTIME_PIN_[A-Z_]+)$/.exec(error.message)?.[1] : undefined;
+    return { candidates: [], issues: [{ runner: "V4", reason: code ?? "V4_RUNTIME_SOURCE_UNAVAILABLE" }], revision: "unavailable" };
+  }
+}
+
+export async function readRecoveryInputs(config: RecoveryConfig, nowMs: number,
+  resolveV4Pin: () => Promise<string> = readPinnedV4Sha): Promise<RecoveryInputs> {
+  const [h, archive, v] = await Promise.all([
     readHypeRecoverySource(config.hype, config.baselineAt, nowMs),
     config.hypeArchive ? readHypeRecoverySource(config.hypeArchive, config.baselineAt, nowMs) : undefined,
-    readBoundedJson(config.v4.executionPath),
+    readV4RecoverySource(config, nowMs, resolveV4Pin),
   ]);
-  const v = collectV4RecoveryCandidates({ sourceSha: config.v4.sourceSha, execution, baselineAt: config.baselineAt, nowMs });
   return { candidates: [...h.candidates, ...(archive?.candidates ?? []), ...v.candidates],
     issues: [...h.issues, ...(archive?.issues ?? []), ...v.issues],
     revisions: { HYPE: h.revision, ...(archive ? { HYPE_ARCHIVE: archive.revision } : {}),
-      V4: String((execution as {revision?: unknown}).revision) } };
+      V4: v.revision } };
 }
 export function initialRecoveryState(config: RecoveryConfig): RecoveryState {
   return { schema: RECOVERY_SCHEMA, baselineAt: config.baselineAt, sourceIdentity: identity(config), orders: {}, updatedAt: 0 };
@@ -145,6 +209,22 @@ async function durableEnqueue(config: RecoveryConfig, event: TradeFillNotificati
   const handle = await open(config.spoolPath, "r+");
   try { await handle.sync(); } finally { await handle.close(); }
 }
+function recoveryCheckpoint(config: RecoveryConfig, state: RecoveryState, candidate: RecoveryOrderCandidate) {
+  const { symbol, clientOrderId } = candidate;
+  if (candidate.runner !== "V4" || config.v4SourceBinding !== "ACTIVE_PIN") {
+    const key = digest([candidate.sourceSha, symbol, clientOrderId]);
+    return { key, fingerprint: digest(candidate), row: state.orders[key] };
+  }
+  // An already-issued client order retains its original owner through a V4
+  // cutover. Adopt old checkpoints without re-enqueueing unchanged fills.
+  const key = digest([candidate.identitySourceSha, symbol, clientOrderId]);
+  const fingerprint = digest({ ...candidate, sourceSha: candidate.identitySourceSha });
+  const legacySource = config.v4.sourceSha;
+  const legacyRow = state.orders[digest([legacySource, symbol, clientOrderId])];
+  const row = state.orders[key] ?? legacyRow;
+  const legacyFingerprint = digest({ ...candidate, sourceSha: legacySource });
+  return { key, fingerprint, row: row && row.fingerprint === legacyFingerprint ? { ...row, fingerprint } : row };
+}
 export async function runRecoveryCycle(config: RecoveryConfig, inputs: RecoveryInputs, state: RecoveryState, deps: RecoveryDependencies) {
   const now = deps.now ?? Date.now;
   const startedAt = now();
@@ -152,11 +232,8 @@ export async function runRecoveryCycle(config: RecoveryConfig, inputs: RecoveryI
   const enqueue = deps.enqueue ?? ((event: TradeFillNotificationEvent) => durableEnqueue(config, event));
   const stats = { candidates: inputs.candidates.length, queried: 0, queued: 0, skipped: 0, errors: inputs.issues.length,
     reasons: [...new Set(inputs.issues.map(x => x.reason))], pendingCandidates: 0, deferredNotVisible: 0 };
-  const prepared = inputs.candidates.map(candidate => {
-    const key = digest([candidate.sourceSha, candidate.symbol, candidate.clientOrderId]);
-    const fingerprint = digest(candidate);
-    return { candidate, key, fingerprint, row: state.orders[key] };
-  }).filter(x => x.candidate.notBefore <= startedAt &&
+  const prepared = inputs.candidates.map(candidate => ({ candidate, ...recoveryCheckpoint(config, state, candidate) }))
+    .filter(x => x.candidate.notBefore <= startedAt &&
     !(x.row?.terminal && x.row.fingerprint === x.fingerprint) &&
     (!x.row || x.row.nextCheckAt <= startedAt || x.row.fingerprint !== x.fingerprint))
     .sort((a, b) => (a.row?.checkedAt ?? 0) - (b.row?.checkedAt ?? 0) || b.candidate.notBefore - a.candidate.notBefore);
@@ -206,8 +283,8 @@ export async function runRecoveryCycle(config: RecoveryConfig, inputs: RecoveryI
     if (row.reason === "VENUE_RATE_LIMIT_DEFERRED") break;
   }
   stats.pendingCandidates = inputs.candidates.filter(c => {
-    const row = state.orders[digest([c.sourceSha, c.symbol, c.clientOrderId])];
-    return !row?.terminal || row.fingerprint !== digest(c);
+    const { row, fingerprint } = recoveryCheckpoint(config, state, c);
+    return !row?.terminal || row.fingerprint !== fingerprint;
   }).length;
   stats.reasons = [...new Set(stats.reasons)].slice(0, 20);
   return stats;

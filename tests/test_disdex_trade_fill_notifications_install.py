@@ -228,6 +228,29 @@ class NotificationUpgrade(unittest.TestCase):
                     with self.assertRaisesRegex(RuntimeError, "PREDECESSOR_TIMER_CHANGED"):
                         install.notification_predecessor(Path("/usr/bin/node"))
 
+    def test_only_the_verified_v4_override_can_be_replaced_and_rolled_back(self):
+        with predecessor_fixture() as fixture:
+            directory = fixture.systemd / (install.RECOVERY + ".service.d")
+            directory.mkdir()
+            override = directory / install.LEGACY_RECOVERY_OVERRIDE_NAME
+            override.write_bytes(b"verified predecessor override")
+            override.chmod(0o644)
+            legacy_config = fixture.root / "legacy-config.json"
+            legacy_config.write_bytes(b"verified predecessor config")
+            fixture.states[install.RECOVERY + ".service"]["DropInPaths"] = str(override)
+            with patch.object(install, "LEGACY_RECOVERY_CONFIG", legacy_config), \
+                 patch.object(install, "LEGACY_RECOVERY_CONFIG_SHA", install.digest(legacy_config)), \
+                 patch.object(install, "LEGACY_RECOVERY_OVERRIDE_SHA", install.digest(override)):
+                predecessor = install.notification_predecessor(Path("/usr/bin/node"))
+                self.assertEqual(predecessor[override], override.read_bytes())
+                legacy_config.write_bytes(b"changed predecessor config")
+                with self.assertRaisesRegex(RuntimeError, "PREDECESSOR_CONFIG_CHANGED"):
+                    install.notification_predecessor(Path("/usr/bin/node"))
+            override.unlink()
+            with patch.object(install, "systemctl"), patch.object(install, "wait_inactive"):
+                install.rollback([override], False, predecessor)
+            self.assertEqual(override.read_bytes(), b"verified predecessor override")
+
     def test_effective_consumer_override_must_still_be_the_known_last_dropin(self):
         with predecessor_fixture() as fixture:
             fixture.states[install.NOTIFIER + ".service"]["DropInPaths"] += " /unapproved.conf"
@@ -302,6 +325,7 @@ class PreflightBoundary(unittest.TestCase):
                  patch.object(install, "properties", side_effect=lambda unit, _: {"ActiveState": "active" if unit == install.NOTIFIER + ".timer" else "inactive"}), \
                  patch.object(install, "signed_preflight") as signed, \
                  patch.object(install, "dependency_runtime", return_value=(Path("/usr/bin/node"), Path("/dependencies"))), \
+                 patch.object(install, "notification_predecessor"), \
                  patch.object(install, "apply_release") as apply, \
                  patch("sys.argv", [str(MODULE), "--mode", "preflight", "--source-sha", "a" * 40,
                                     "--boot-plan-sha256", "b" * 64]), \
