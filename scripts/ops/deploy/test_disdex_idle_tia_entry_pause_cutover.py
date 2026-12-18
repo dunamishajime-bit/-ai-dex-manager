@@ -1,3 +1,4 @@
+import hashlib
 import json
 from pathlib import Path
 import unittest
@@ -12,9 +13,15 @@ class IdleTiaEntryPauseCutoverTests(unittest.TestCase):
         path = Path(__file__).resolve().parents[3] / "docs/implementation/idle-tia-entry-pause/plan.json"
         plan = json.loads(path.read_bytes())
         cutover.validate_plan(plan)
+        child_raw = path.with_name("render-monitor-recovery-contract.json").read_bytes().replace(b"\r\n", b"\n")
+        child = json.loads(child_raw)
+        self.assertEqual(hashlib.sha256(child_raw).hexdigest(), plan["childPlanSha256"])
+        self.assertEqual(child["sourceSha"], plan["sourceSha"])
+        self.assertTrue(child["renderMonitorOnly"])
         for key, replacement in (
             ("scope", "V52"), ("entryPausedSymbol", "TAOUSDT"),
             ("previousSourceSha", "1" * 40), ("v4SourceSha", "2" * 40),
+            ("idleTransition", "CLEAR_MANUAL_REVIEW"),
         ):
             with self.subTest(key=key), self.assertRaises(ValueError):
                 cutover.validate_plan({**plan, key: replacement})
@@ -41,22 +48,37 @@ class IdleTiaEntryPauseCutoverTests(unittest.TestCase):
 
 
 
-    def test_review_clear_requires_exact_flat_idle_state(self):
+    def test_observation_recovery_preserves_healthy_flat_state(self):
         plan_path = Path(__file__).resolve().parents[3] / "docs/implementation/idle-tia-entry-pause/plan.json"
         plan = json.loads(plan_path.read_bytes())
         local = {"schema": "disdex-idle-priority-state/v2", "runtimeSha": plan["previousSourceSha"],
-                 "positions": [], "pending": None, "manualReview": cutover.IDLE_Q102_PROVEN_REVIEW,
-                 "lastAcceptedBySymbol": {"RENDERUSDT": 30}, "failures": [], "updatedAt": 50}
-        meta = {"uid": 1000, "gid": 1000, "mode": 0o600, "sha256": plan["idleVolumeStateSha256"]}
-        with patch.object(cutover, "read_known_file", return_value=(meta, json.dumps(local).encode())):
-            _, _, recovered = cutover.idle_volume_review_recovery(plan)
-        self.assertEqual(json.loads(recovered), {**local, "manualReview": None})
+                 "positions": [], "pending": None, "manualReview": None,
+                 "lastAcceptedBySymbol": {"RENDERUSDT": 30}, "failures": [], "updatedAt": 50,
+                 "lastDecision": {"decisionTs": 10}}
+        lineage = {k: v for k, v in local.items() if k not in ("updatedAt", "lastDecision")}
+        plan["idleFlatLineageSha256"] = gate.sha256(gate.canonical(lineage))
+        meta = {"uid": 1000, "gid": 1000, "mode": 0o600}
+        for state in (local, {**local, "updatedAt": 75, "lastDecision": {"decisionTs": 70}}):
+            with patch.object(cutover, "read_known_file", return_value=(meta, json.dumps(state).encode())):
+                _, raw, recovered = cutover.idle_volume_review_recovery(plan)
+            self.assertEqual(recovered, raw)
         for bad in ({"manualReview": "OTHER_REVIEW"}, {"positions": [{"symbol": "RENDERUSDT"}]},
-                    {"pending": {"symbol": "RENDERUSDT"}}, {"runtimeSha": "0" * 40}):
+                    {"pending": {"symbol": "RENDERUSDT"}}, {"runtimeSha": "0" * 40},
+                    {"lastAcceptedBySymbol": {"RENDERUSDT": 60}}):
             with self.subTest(bad=bad), self.assertRaises(ValueError), patch.object(
                 cutover, "read_known_file", return_value=(meta, json.dumps({**local, **bad}).encode()),
             ):
                 cutover.idle_volume_review_recovery(plan)
+
+    def test_cutover_refuses_render_live_authority(self):
+        for entries in (b"DISDEX_RENDER_INDEPENDENT_LIVE_CERTIFIED=true\0",
+                        b"DISDEX_RENDER_INDEPENDENT_LIVE_CERTIFIED=false\0DISDEX_RENDER_INDEPENDENT_LIVE_CERTIFIED=1\0"):
+            with self.subTest(entries=entries), self.assertRaisesRegex(ValueError, "IDLE_RENDER_MONITOR_ONLY_REQUIRED"), patch.object(
+                Path, "read_bytes", return_value=entries,
+            ):
+                cutover.require_render_monitor_only(120)
+        with patch.object(Path, "read_bytes", return_value=b"DISDEX_RENDER_INDEPENDENT_LIVE_CERTIFIED=false\0"):
+            cutover.require_render_monitor_only(120)
 
 if __name__ == "__main__":
     unittest.main()

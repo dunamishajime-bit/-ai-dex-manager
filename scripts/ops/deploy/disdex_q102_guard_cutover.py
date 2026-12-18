@@ -33,8 +33,7 @@ FET_MIGRATOR_SHA = "89b22c0e50cbd78488eebed11881432ac692656e37891165c6b57f05673a
 IDLE_SCOPE = "IDLE_PRIORITY_SHORT"
 ISOLATED_NAMESPACES = {PENGU_SCOPE: "pengu", FET_SCOPE: "fet", IDLE_SCOPE: "idle"}
 IDLE_TIA_PAUSE_SCHEMA = "disdex-idle-r26-tia-entry-pause/v1"
-IDLE_TIA_PAUSE_V4 = "8d871a78f3c1632678d833653d3d91b9283b8ce2"
-IDLE_Q102_PROVEN_REVIEW = "IDLE_STATE_POSITION_MISMATCH:RENDERUSDT"
+IDLE_TIA_PAUSE_V4 = "19a179afc7a882acf0d5fa12cf296520682a03bb"
 IDLE_TIA_PAUSE_DETAILS = Path("/var/lib/disdex/idle-priority/decision-details.json")
 IDLE_TIA_PAUSE_ENTRY_SYMBOLS = frozenset({"TAOUSDT", "DOTUSDT", "JUPUSDT", "RENDERUSDT"})
 
@@ -87,8 +86,9 @@ def validate_plan(plan):
     }
     required = {"bootSha256", "pinsSha256", "currentPlanSha256", "childPlanSha256", "executorsSha256"}
     if tia_pause:
-        expected.update({"v4SourceSha": IDLE_TIA_PAUSE_V4, "entryPausedSymbol": "TIAUSDT"})
-        required.add("idleVolumeStateSha256")
+        expected.update({"v4SourceSha": IDLE_TIA_PAUSE_V4, "entryPausedSymbol": "TIAUSDT",
+                         "idleTransition": "RENDER_MONITOR_GAP_RECOVERY"})
+        required.add("idleFlatLineageSha256")
     elif scope == IDLE_SCOPE:
         required.add("idleVolumeStateSha256")
         prepared = plan.get("preparedIdle")
@@ -143,6 +143,8 @@ def coherent_baseline(plan):
     states = boot.verify_units(before)
     gate.require(all(s["ActiveState"] == "active" and s["SubState"] == "running"
                      and int(s["MainPID"]) > 0 for s in states.values()), "Q102_GUARD_PEERS_NOT_READY")
+    if plan.get("idleTransition") == "RENDER_MONITOR_GAP_RECOVERY":
+        require_render_monitor_only(int(states[IDLE_SCOPE]["MainPID"]))
     return current, before, target, states
 
 
@@ -240,14 +242,30 @@ def idle_volume_review_recovery(plan):
     metadata, raw = read_known_file(gate.IDLE_LIVE_STATE_PATH, 1000)
     state = json.loads(raw)
     gate.require(metadata["uid"] == metadata["gid"] == 1000 and metadata["mode"] == 0o600
-                 and metadata["sha256"] == plan["idleVolumeStateSha256"]
-                 and state["manualReview"] == (IDLE_Q102_PROVEN_REVIEW if plan["schema"] == IDLE_TIA_PAUSE_SCHEMA
-                                                  else "IDLE_RUNNER_FAIL_CLOSED:IDLE_VOLUME_MEDIAN_INVALID")
                  and not state.get("pendingOrder") and not state.get("manualReviewReason") and not state.get("executionReview")
                  and not state.get("bootstrapRequired"), "IDLE_VOLUME_REVIEW_PROOF_CHANGED")
+    if plan.get("idleTransition") == "RENDER_MONITOR_GAP_RECOVERY":
+        gate._validate_idle_flat_lineage(state, plan["previousSourceSha"])
+        # Fresh no-entry observations can advance before the signed cutover.
+        # All positions, pending state, cooldown and executed history stay fixed.
+        lineage = {key: value for key, value in state.items() if key not in ("updatedAt", "lastDecision")}
+        gate.require(gate.sha256(gate.canonical(lineage)) == plan["idleFlatLineageSha256"],
+                     "IDLE_HEALTHY_FLAT_LINEAGE_CHANGED")
+        return metadata, raw, raw
+    gate.require(metadata["sha256"] == plan["idleVolumeStateSha256"]
+                 and state["manualReview"] == "IDLE_RUNNER_FAIL_CLOSED:IDLE_VOLUME_MEDIAN_INVALID",
+                 "IDLE_VOLUME_REVIEW_PROOF_CHANGED")
     successor = {**state, "manualReview": None}
     gate._validate_idle_flat_lineage(successor, plan["previousSourceSha"])
     return metadata, raw, gate.canonical(successor)
+
+
+def require_render_monitor_only(pid):
+    entries = (Path("/proc") / str(pid) / "environ").read_bytes().split(b"\0")
+    key = b"DISDEX_RENDER_INDEPENDENT_LIVE_CERTIFIED="
+    flag = [item[len(key):].strip().lower() for item in entries if item.startswith(key)]
+    gate.require(not flag or len(flag) == 1 and flag[0] in (b"", b"0", b"false", b"off", b"no"),
+                 "IDLE_RENDER_MONITOR_ONLY_REQUIRED")
 
 
 def immutable_stage_for_q102(plan, plan_hash):
@@ -423,7 +441,8 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
                                  and venue["orders"] == venue["positions"] == 0,
                                  "IDLE_REVIEW_CHANGED_BEFORE_WRITE")
                     review_lease.assert_held()
-                    restore_one(path, cleared, metadata)
+                    if cleared != raw:
+                        restore_one(path, cleared, metadata)
                 finally:
                     review_lease.release()
             for residual, name in ((False, "idle-before.json"), (True, "idle-residual-before.json")):
@@ -461,6 +480,8 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
         pid = int(status["MainPID"])
         floor = boot.process_start_floor(status, 0)
         process_env = (Path("/proc") / str(pid) / "environ").read_bytes().split(b"\0")
+        if plan.get("idleTransition") == "RENDER_MONITOR_GAP_RECOVERY":
+            require_render_monitor_only(pid)
         expected_env = gate.CANONICAL_MARGIN_GUARD_ENV
         if is_pengu:
             expected_env += ("DISDEX_STABLE4_PENGU_ENTRY_POLICY=P91",)

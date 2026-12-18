@@ -1,7 +1,7 @@
 {
-  "bootSha256": "7bb09a1678bdf51e714801e317b84dbb96693197257f40c80595140fcc8b1b39",
-  "childPlanSha256": "14aeca05005a28c326b09928fd9215e0e53ea328a6fd67b92e7e0061f37e1361",
-  "currentPlanSha256": "772d07c4ef56697667833cecd378f8fa4eba0a0c54aa156cf5773b2e4fe7d286",
+  "bootSha256": "4d3bd19ff421441b70ed705fdf1675bfd9128887affc778310c0977fc87fa460",
+  "childPlanSha256": "4fb71cb2f5aa82bdcaf4bafa4dde87e36696a2caaa561836f4d82154a06e4331",
+  "currentPlanSha256": "66b3a394db579c94edb6ac6a7389562fe05c3b76bb8f06fa4b87765853c74b00",
   "entryPausedSymbol": "TIAUSDT",
   "executorsSha256": {
     "disdex_aster_capacity_account_lease.py": "0719d2ca6475efd0045d615da2983e33c1ae7f590e7c29389bb7a034d9b12422",
@@ -25,8 +25,8 @@
     "disdex_hype_guard_prepared_cutover.py": "c0ebd56ac9fb6d61430cdb47e7b5312a787e993115cc17b30f5778ff18e04711",
     "disdex_idle_r26_operational_control_issuer.mjs": "3e4ff32fd5913e2801a4cb9c267eb0c957761b065d58c4a722e1cd81e0b1ec03",
     "disdex_owner_approval.py": "51ec2f24f1b38f4b74c284628d05428f7a0528d3e867fbc90b1f8621e947c145",
-    "disdex_q102_guard_cutover.py": "58cc534913b4eeccd0abebb4c696944d0e903cfbe274b396c5d14aadc15de827",
-    "disdex_runner_scoped_order_enable.py": "c872d7c64c0f6e7ef83e928e5b97d799286874e74912938895cc58edbef59f62",
+    "disdex_q102_guard_cutover.py": "f92e25d7be07a68eaba0e23730d5e730c136e08160dd29037369544aa1d35a18",
+    "disdex_runner_scoped_order_enable.py": "c04b13ba57228c859541d43fefb49bd31c9f8806edc7a11189419f103fbf7ca9",
     "disdex_stable4_dd30_monitor_cutover.py": "79663cbd3a04e79947a99649a03ca9d1809bcbecae366fd0b6eea6e3f337f1ff",
     "disdex_stable4_live_dd_prepare.py": "cfbe1087929bab3f325a6365bc66821b2f026c8f0760f91b9ce203b0b5c7fa88",
     "disdex_stable4_pinned_boot_restore.py": "b4122654ab4c2cdb90e215b66761e8b1f89d17011facb27b6551fb7cefb537b1",
@@ -35,13 +35,14 @@
     "disdex_v4_scoped_refresh_schedule.py": "f50c03b559a9faa9b123ae3099d260b631a941af84fe02051588d09dfd49a901",
     "disdex_v52_guard_prepared_cutover.py": "60562ed24658c9ac247e558b454a7741eeadc432e90fb7f022faaab221724aea"
   },
-  "idleVolumeStateSha256": "a6c80b8971a96a296b16167b36f87a7f54d12ea4243de04079d5e211a4247591",
+  "idleFlatLineageSha256": "a20d2ff9aac414233930877a4e705ff37b0fe22b3fda221efec94d4317ab3737",
+  "idleTransition": "RENDER_MONITOR_GAP_RECOVERY",
   "killSwitchSha256": "928a1c83b08c6445211639631ed69ccf7ea935741cb21786c41fc63e294322cf",
   "ordersEnabled": true,
-  "pinsSha256": "9aa2d71a8b2137ccd80e6ef52b0e3a56f78e02f1e7236d349fa4406a4c3ec627",
+  "pinsSha256": "11642b945c4ce287abaf4b7a9d0097045535760c0e62e6212275d77e5e74de4d",
   "previousSourceSha": "ff2922f0fbd7857d861817bf24796e3a594e18cc",
   "schema": "disdex-idle-r26-tia-entry-pause/v1",
   "scope": "IDLE_PRIORITY_SHORT",
-  "sourceSha": "a58edef649378a7cdce12dfdc114b4a39acfe5c9",
-  "v4SourceSha": "8d871a78f3c1632678d833653d3d91b9283b8ce2"
+  "sourceSha": "4a5718805a0935c9d86d36cddf7010e4a760ca5d",
+  "v4SourceSha": "19a179afc7a882acf0d5fa12cf296520682a03bb"
 }

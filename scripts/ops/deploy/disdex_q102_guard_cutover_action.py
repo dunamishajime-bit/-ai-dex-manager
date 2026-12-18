@@ -101,7 +101,7 @@ def main():
     require(scope in identity, "SCOPED_GUARD_RUNNER_INVALID")
     if env.get("DISDEX_IDLE_TIA_PAUSE") == "1":
         require(scope == IDLE_SCOPE, "IDLE_TIA_PAUSE_SCOPE_INVALID")
-        identity[scope] = ("idle-tia-entry-pause", gate.IDLE_TIA_PAUSE_SOURCE_SHA, "49412510041")
+        identity[scope] = ("idle-tia-entry-pause", gate.IDLE_TIA_PAUSE_SOURCE_SHA, "50285942528")
     directory, source, runtime_ci = identity[scope]
     goal_id = HYPE_GOAL if scope == hype.SCOPE else BUNDLE_GOAL
     plan_path = checkout / "docs/implementation" / directory / "plan.json"
