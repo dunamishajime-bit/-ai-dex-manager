@@ -12,6 +12,7 @@ import {
   readBoundedJson,
   readRecoveryInputs,
   readRecoveryState,
+  resolvePinnedV4Sha,
   runRecoveryCycle,
   validateRecoveryConfig,
   type RecoveryConfig,
@@ -150,6 +151,88 @@ test("valid ownership files produce candidates without any transport", async () 
     assert.deepEqual(source.revisions, { HYPE: "1", V4: "1" });
     assert.deepEqual(await readRecoveryState(config), initialRecoveryState(config));
   });
+});
+
+test("a pinned V4 successor follows the current ledger without repeating an already queued fill", async () => {
+  await fixture(async ({ config, readSpool }) => {
+    const first = await readThenRun(config, { now: () => NOW, getOrder: async () => signedOrder(candidate()) });
+    assert.equal(first.queued, 1);
+    const currentConfig = { ...config, v4SourceBinding: "ACTIVE_PIN" as const };
+    const saved = await readRecoveryState(currentConfig);
+    assert.equal(Object.keys(saved.orders).length, 1);
+    for (const successor of ["1".repeat(40), "2".repeat(40)]) {
+      const journal = { ...executionDocument(), releaseSha: successor, legacyReleaseShas: [V4_SHA] };
+      await json(config.v4.executionPath, journal);
+      assert.equal((await readRecoveryInputs(config, NOW)).issues[0].reason, "V4_SCOPE_MISMATCH");
+      const recovery = await readRecoveryInputs(currentConfig, NOW, async () => successor);
+      assert.deepEqual(recovery.issues, []);
+      assert.deepEqual(recovery.candidates, [candidate(1, { sourceSha: successor })]);
+      const result = await runRecoveryCycle(currentConfig, recovery, saved, {
+        now: () => NOW, getOrder: async () => { throw Error("unchanged terminal checkpoint was queried"); },
+        persist: async () => { throw Error("unchanged terminal checkpoint was rewritten"); },
+      });
+      assert.equal(result.queried, 0);
+      assert.equal(result.errors, 0);
+      assert.equal(result.pendingCandidates, 0);
+    }
+    assert.equal((await readSpool()).length, 1);
+  });
+});
+
+test("a new V4 order retains the same checkpoint through later runtime changes", async () => {
+  await fixture(async ({ config, readSpool }) => {
+    const anchored = { ...config, v4SourceBinding: "ACTIVE_PIN" as const };
+    const issuer = "3".repeat(40);
+    const first = candidate(2, { sourceSha: issuer, identitySourceSha: issuer });
+    first.clientOrderId = "v12-v4-" + createHash("sha256")
+      .update(JSON.stringify([issuer, first.legId, first.action, first.sequence])).digest("hex").slice(0, 28);
+    const rollingState = initialRecoveryState(anchored);
+    await json(config.v4.executionPath, { ...executionDocument([first]), releaseSha: issuer });
+    const read = await readRecoveryInputs(anchored, NOW, async () => issuer);
+    const result = await runRecoveryCycle(anchored, read, rollingState, {
+      now: () => NOW, getOrder: async () => signedOrder(first),
+    });
+    assert.equal(result.queued, 1);
+    const next = "4".repeat(40);
+    await json(config.v4.executionPath, { ...executionDocument([first]), releaseSha: next, legacyReleaseShas: [issuer] });
+    const later = await readRecoveryInputs(anchored, NOW, async () => next);
+    assert.deepEqual(later.candidates, [{ ...first, sourceSha: next }]);
+    const noRepeat = await runRecoveryCycle(anchored, later, await readRecoveryState(anchored), {
+      now: () => NOW, getOrder: async () => { throw Error("known fill was reread"); },
+    });
+    assert.equal(noRepeat.queried, 0);
+    assert.equal(noRepeat.errors, 0);
+    assert.equal((await readSpool()).length, 1);
+  });
+});
+
+test("a missing or changing installed pin holds only V4 recovery and avoids stale fallback", async () => {
+  await fixture(async ({ config }) => {
+    const anchored = { ...config, v4SourceBinding: "ACTIVE_PIN" as const };
+    const missing = await readRecoveryInputs(anchored, NOW, async () => { throw Error("private failure detail"); });
+    assert.deepEqual(missing.issues, [{ runner: "V4", reason: "V4_RUNTIME_SOURCE_UNAVAILABLE" }]);
+    assert.equal(missing.revisions.HYPE, "1");
+    let reads = 0;
+    const moving = await readRecoveryInputs(anchored, NOW, async () => ++reads === 1 ? V4_SHA : "5".repeat(40));
+    assert.deepEqual(moving.candidates, []);
+    assert.deepEqual(moving.issues, [{ runner: "V4", reason: "V4_RUNTIME_PIN_CHANGED" }]);
+    const disagree = await readRecoveryInputs(anchored, NOW, async () => "5".repeat(40));
+    assert.deepEqual(disagree.candidates, []);
+    assert.deepEqual(disagree.issues, [{ runner: "V4", reason: "V4_SCOPE_MISMATCH", retryable: false }]);
+  });
+});
+
+test("production pin resolution requires matching owner and one exact active service", () => {
+  const unit = `disdex-v12-v4@${V4_SHA}.service`;
+  const pin = { sha: V4_SHA, serviceUnit: unit, releaseRoot: `/home/deploy/disdex-trading/releases/${V4_SHA}` };
+  const manifest = { schema: "disdex-runner-pin-manifest/v1", target: "professional-dismanager.net",
+    runners: { V12_V4: pin } };
+  assert.equal(resolvePinnedV4Sha(manifest, [unit]), V4_SHA);
+  assert.throws(() => resolvePinnedV4Sha(manifest, []), /PIN_MISMATCH/);
+  assert.throws(() => resolvePinnedV4Sha(manifest, [unit, "disdex-v12-v4@duplicate.service"]), /PIN_MISMATCH/);
+  assert.throws(() => resolvePinnedV4Sha({ ...manifest, target: "invalid" }, [unit]), /PIN_DOCUMENT/);
+  assert.throws(() => resolvePinnedV4Sha({ ...manifest,
+    runners: { V12_V4: { ...pin, sha: "6".repeat(40) } } }, [unit]), /PIN_MISMATCH/);
 });
 
 test("an HYPE replacement retains the archived ledger and its notification checkpoint", async () => {

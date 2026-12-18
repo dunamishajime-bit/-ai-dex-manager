@@ -27,10 +27,14 @@ NOTIFIER = "disdex-trade-fill-notifier"
 RECOVERY = "disdex-trade-fill-recovery"
 OVERRIDE = SYSTEMD / (NOTIFIER + ".service.d/~~~~trade-fill-recovery.conf")
 BOOT_BLOB = "937bdb9c9043061d22a43a6d16c03c1374b38e21"
-BASELINE = 1796694996000
+BASELINE = 1796910085814
 UPGRADE_FROM = "0fe37da7210bf26df611807e824b0f1533cace8e"
 RETAINED_CONSUMER = "39858ccd580aa76830e37ef91f029e2a784fbd76"
 CONFIG = "config/trade-fill-recovery.production.json"
+LEGACY_RECOVERY_OVERRIDE_NAME = "20-current-v4.conf"
+LEGACY_RECOVERY_OVERRIDE_SHA = "ce8cc9818bde550d48ccce7013019563131879f9baae199c9511cc48b3220037"
+LEGACY_RECOVERY_CONFIG = Path("/etc/disdex/trade-fill-recovery-v4-20261210.json")
+LEGACY_RECOVERY_CONFIG_SHA = "9f9bbac46758379cc0ae2d0a4b828fc1d2fd73c12893f8e2c2c99e2da2776d25"
 REQUIRED = frozenset((CONFIG, "package.json", "package-lock.json", "tsconfig.json",
     "lib/trade-fill-notification.ts", "lib/trade-fill-recovery.ts", "lib/trade-fill-recovery-worker.ts",
     "lib/aster-v3-client.ts", "lib/aster-shared-nonce.ts",
@@ -211,6 +215,16 @@ def wait_inactive(unit, seconds=60):
         time.sleep(0.5)
 
 
+def legacy_recovery_override(dropins):
+    path = dropins / LEGACY_RECOVERY_OVERRIDE_NAME
+    protected(path)
+    protected(LEGACY_RECOVERY_CONFIG)
+    require(digest(path) == LEGACY_RECOVERY_OVERRIDE_SHA
+            and stat.S_IMODE(path.lstat().st_mode) == 0o644
+            and digest(LEGACY_RECOVERY_CONFIG) == LEGACY_RECOVERY_CONFIG_SHA, "PREDECESSOR_CONFIG_CHANGED")
+    return path, path.read_bytes()
+
+
 def notification_predecessor(node):
     """Accept either a clean first install or the one verified deployed release."""
     release = TRADING / "notification-releases" / UPGRADE_FROM
@@ -243,10 +257,18 @@ def notification_predecessor(node):
     for suffix in (".service", ".timer"):
         unit = RECOVERY + suffix
         dropins = SYSTEMD / (unit + ".d")
-        require(not dropins.is_symlink() and not any(dropins.glob("*.conf")), "RECOVERY_DROPINS")
+        require(not dropins.is_symlink(), "RECOVERY_DROPINS")
+        files = {f.name for f in dropins.glob("*.conf")}
+        active_override = ""
+        if suffix == ".service" and files == {LEGACY_RECOVERY_OVERRIDE_NAME}:
+            path, contents = legacy_recovery_override(dropins)
+            expected[path] = contents
+            active_override = str(path)
+        else:
+            require(not files, "RECOVERY_DROPINS")
         state = properties(unit, ("LoadState", "FragmentPath", "DropInPaths", "NeedDaemonReload"))
         require(state["LoadState"] == "loaded" and state["FragmentPath"] == str(SYSTEMD / unit)
-                and state["DropInPaths"] == "" and state["NeedDaemonReload"] == "no", "PREDECESSOR_UNIT_CHANGED")
+                and state["DropInPaths"] == active_override and state["NeedDaemonReload"] == "no", "PREDECESSOR_UNIT_CHANGED")
     for unit in (NOTIFIER + ".timer", RECOVERY + ".timer"):
         state = properties(unit, ("ActiveState", "UnitFileState"))
         require(state["ActiveState"] == "active" and state["UnitFileState"] == "enabled", "PREDECESSOR_TIMER_CHANGED")
@@ -339,8 +361,15 @@ def apply_release(args, before, node, deps, fresh_at):
         for path, contents in config_paths.items():
             written.append(path)
             atomic_write(path, contents)
+        override = SYSTEMD / (RECOVERY + ".service.d") / LEGACY_RECOVERY_OVERRIDE_NAME
+        if override in predecessor:
+            require(legacy_recovery_override(override.parent)[1] == predecessor[override], "PREDECESSOR_CHANGED")
+            written.append(override)
+            override.unlink()
         systemctl("daemon-reload")
         require(str(release) in properties(NOTIFIER + ".service", ("ExecStart",))["ExecStart"], "CONSUMER_WIRING")
+        recovery = properties(RECOVERY + ".service", ("ExecStart", "DropInPaths"))
+        require(str(release / CONFIG) in recovery["ExecStart"] and not recovery["DropInPaths"], "RECOVERY_WIRING")
         systemctl("start", NOTIFIER + ".service", timeout=65)
         require(properties(NOTIFIER + ".service", ("Result",))["Result"] == "success", "CONSUMER_FAILED")
         systemctl("start", NOTIFIER + ".timer")
@@ -388,6 +417,8 @@ def main():
         if args.mode == "apply":
             require(args.stage and args.archive_sha256 and re.fullmatch("[0-9a-f]{64}", args.archive_sha256), "APPLY_ARGUMENTS")
             apply_release(args, before, node, deps, fresh_at)
+        else:
+            notification_predecessor(node)
     print(json.dumps({"phase": "NOTIFICATION_" + args.mode.upper() + "_PASS", "sourceSha": args.source_sha,
                       "bootPlanSha256": args.boot_plan_sha256,
                       "runnerPids": {unit: int(row["MainPID"]) for unit, row in before["units"].items()},

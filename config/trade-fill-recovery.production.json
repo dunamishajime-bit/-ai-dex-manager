@@ -1,6 +1,6 @@
 {
   "schema": "disdex-trade-fill-recovery-config/v1",
-  "baselineAt": 1796694996000,
+  "baselineAt": 1796910085814,
   "statePath": "/var/lib/disdex/shared/trade-fill-notifications/recovery-state.json",
   "spoolPath": "/var/lib/disdex/shared/trade-fill-notifications/inbox.jsonl",
   "maxQueriesPerCycle": 6,
@@ -17,8 +17,9 @@
     "journalPath": "/var/lib/disdex/hype-h48/live/6d10d5f20fa0c0f1c018d2157cea6543be016506/journal.json",
     "stopIntentDirectory": "/var/lib/disdex/hype-h48/stop8/6d10d5f20fa0c0f1c018d2157cea6543be016506"
   },
+  "v4SourceBinding": "ACTIVE_PIN",
   "v4": {
-    "sourceSha": "feb2a1de035ec3f504049398876c28ccef6136f4",
+    "sourceSha": "c46ce929d783651357a63d60422bde49a42926a9",
     "executionPath": "/var/lib/disdex/v12-v4/orders.json"
   }
 }
