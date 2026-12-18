@@ -66,6 +66,7 @@ function fixture(options:{
   stop?:ReturnType<typeof makeH48Stop8Intent>|null;
   hold?:boolean;denyRoot?:boolean;
   denyVerifier?:boolean;missingReceipt?:boolean;missingVerifier?:boolean;readFailure?:boolean;
+  firstInventoryError?:Error;
   walletBalance?:number;
   change?:(x:H48SizingDdReceipt)=>H48SizingDdReceipt;
 }={}){
@@ -91,7 +92,12 @@ function fixture(options:{
         return state;
       },
     },
-    signedVenue:async()=>{wallClock=now;return venue;},
+    signedVenue:async()=>{
+      wallClock=now;
+      const error=options.firstInventoryError;
+      if(error){ options.firstInventoryError=undefined; throw error; }
+      return venue;
+    },
     stop8:async()=>stop,stopRetirement:async()=>null,
     root:{attestPosition:async({contract:c,quantity})=>{
       rootCalls++;
@@ -137,6 +143,27 @@ test("native coordinator checkpoints BASE-first H48 grid and prepares signed STO
   assert.equal(x.getState().pending?.phase,"ENTRY");
   assert.equal(x.getState().pending?.quantity,13.63);
   assert.equal(x.getVerifiedCalls(),1);
+});
+test("initial signed inventory budget deferral publishes a HOLD and leaves the same signal available for the next cycle",async()=>{
+  const x=fixture({firstInventoryError:Error("ASTER_GLOBAL_RATE_BUDGET_SATURATED:4300")});
+  const before=structuredClone(x.getState());
+  const decision=await x.coordinator.tick(bars());
+  assert.equal(decision.status,"HOLD_PROTECTED");
+  assert.equal(decision.reason,"H48_INITIAL_INVENTORY_DEFERRED:ASTER_GLOBAL_RATE_BUDGET_SATURATED:4300");
+  assert.equal(decision.orderAuthority,false);
+  assert.deepEqual(x.getState(),before);
+  assert.equal(x.getSaves(),0);
+  assert.equal(x.getRootCalls(),0);
+  assert.equal(x.getHandoffs(),0);
+  assert.equal((await x.coordinator.tick(bars())).status,"ORDER_HANDOFF");
+  assert.equal(x.getHandoffs(),1);
+});
+test("unknown initial inventory failure still fails closed",async()=>{
+  const x=fixture({firstInventoryError:Error("FIXTURE_UNKNOWN_INVENTORY_FAILURE")});
+  await assert.rejects(x.coordinator.tick(bars()),/H48_INITIAL_INVENTORY_READ_FAILED/);
+  assert.equal(x.getSaves(),0);
+  assert.equal(x.getRootCalls(),0);
+  assert.equal(x.getHandoffs(),0);
 });
 test("the H48 launch SHA cannot substitute a carried DD state without the canonical binding",async()=>{
   const x=fixture({change:receipt=>({...receipt,dd:{...receipt.dd,releaseSha:"f".repeat(40)}})});
