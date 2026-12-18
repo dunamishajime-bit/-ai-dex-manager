@@ -75,3 +75,35 @@ test("only monitoring can start a new SHA-scoped RENDER ledger while preserving 
   await assert.rejects(readRenderShadowForObservation(file,nextSha,true),/RENDER_SHADOW_SHA_OR_SCHEMA_MISMATCH/);
  }finally{await rm(dir,{recursive:true,force:true});}
 });
+
+test("an observation gap resumes without inventing missed decisions or settling old signals",async()=>{
+ const dir=await mkdtemp(join(tmpdir(),"render-shadow-gap-"));
+ try{
+  const file=join(dir,"journal.json");
+  const last=at-90*H;
+  const settled={route:RENDER_INDEPENDENT_ROUTE,signalTs:last-8*H,exitTs:last-2*H,settledAt:last-2*H+M,
+   entryPrice:100,exitPrice:100,result:"TIME" as const,net30Pct:-.3};
+  const old={...emptyRenderShadow(sha),lastDecisionTs:last,pendingSignalTs:[last],settled:[settled]};
+  await saveRenderShadow(file,old);
+  const args={asOfDecisionTs:at,...samples(),incumbentAt:()=>undefined,sameSymbolPositionOrPending:false,cooldownUntil:0};
+  assert.throws(()=>advanceRenderShadow({state:old,...args}),/RENDER_SHADOW_BACKFILL_GAP_OPERATOR_REVIEW/);
+  assert.throws(()=>advanceRenderShadow({state:old,...args,btcM5:[],observationOnly:true}),/M5/);
+  assert.deepEqual(await loadRenderShadow(file,sha),old);
+  const resumed=advanceRenderShadow({state:old,...args,observationOnly:true});
+  assert.equal(resumed.decision.rawAccepted,true);
+  assert.deepEqual(resumed.state.pendingSignalTs,[at]);
+  assert.deepEqual(resumed.state.settled,[settled]);
+  assert.deepEqual(resumed.state.observationGaps,[{lastObservedTs:last,resumedAtTs:at,unresolvedSignalTs:[last]}]);
+  await saveRenderShadow(file,resumed.state);
+  const restored=await loadRenderShadow(file,sha);
+  assert.deepEqual(advanceRenderShadow({state:restored,...args,observationOnly:true}).state,restored);
+  assert.throws(()=>advanceRenderShadow({state:restored,...args}),/RENDER_SHADOW_DIAGNOSTIC_GAP_NOT_LIVE_EVIDENCE/);
+  const againAt=at+96*H;
+  const again=advanceRenderShadow({state:restored,...args,asOfDecisionTs:againAt,
+    renderM5:args.renderM5.map(bar=>({...bar,ts:bar.ts+96*H})),
+    btcM5:args.btcM5.map(bar=>({...bar,ts:bar.ts+96*H})),observationOnly:true});
+  assert.deepEqual(again.state.observationGaps,[...restored.observationGaps!,
+   {lastObservedTs:at,resumedAtTs:againAt,unresolvedSignalTs:[at]}]);
+  assert.deepEqual(again.state.pendingSignalTs,[againAt]);
+ }finally{await rm(dir,{recursive:true,force:true});}
+});
