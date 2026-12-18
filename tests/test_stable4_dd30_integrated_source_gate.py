@@ -39,6 +39,19 @@ class IntegratedStable4Dd30GuardTests(unittest.TestCase):
         with self.assertRaisesRegex(AssertionError, "INTEGRATED_SOURCE_LIST_INCOMPLETE"):
             MOD.verify(ROOT, data)
 
+    def test_idle_q102_ownership_and_readonly_audit_must_remain_pinned(self):
+        for rel in ("lib/idle-q102-peer-ownership.ts", "scripts/disdex-idle-q102-peer-readonly-audit.ts"):
+            with self.subTest(path=rel, case="missing"):
+                data = copy.deepcopy(MANIFEST)
+                del data["sourceSha256"][rel]
+                with self.assertRaisesRegex(AssertionError, "INTEGRATED_SOURCE_LIST_INCOMPLETE"):
+                    MOD.verify(ROOT, data)
+            with self.subTest(path=rel, case="changed"):
+                data = copy.deepcopy(MANIFEST)
+                data["sourceSha256"][rel] = "0" * 64
+                with self.assertRaisesRegex(AssertionError, "INTEGRATED_SOURCE_SHA_MISMATCH:" + rel):
+                    MOD.verify(ROOT, data)
+
     def test_wrong_dd21_or_dd30_hard_limit_claim_rejected(self):
         for patch in (
             {"v4DdEntryHold": .21},

@@ -55,7 +55,13 @@ REQUIRED_TOKENS = {
     "lib/stable4-live-dd-writer.ts": ["Stable4LiveDdWriter","committedLedger","UNRECONCILED"],
     "lib/idle-r26-operational-certificate.ts": ["disdex-idle-r26-operational-entry-certificate/v3","NOT_CERTIFIED"],
     "lib/idle-r26-entry-certificate.ts": ["OPERATIONAL_V3"],
-    "lib/idle-priority-short-runner.ts": ["OPERATIONAL_V3", "observationOnly:!this.dependencies.runtime.renderIndependentLiveAuthorized"],
+    "lib/idle-priority-short-runner.ts": [
+        "OPERATIONAL_V3",
+        "observationOnly:!this.dependencies.runtime.renderIndependentLiveAuthorized",
+        "await readIdleQ102Peer({ positions, orders: ownershipOrders, signedReadStartedAt })",
+    ],
+    "lib/idle-q102-peer-ownership.ts": ["proveIdleQ102Peer", "readIdleQ102Peer", "reduceOnly", "stopClientOrderId"],
+    "scripts/disdex-idle-q102-peer-readonly-audit.ts": ["idlePeerReadonlyFetch", "IDLE_Q102_PEER_STOP_UNVERIFIED"],
     "lib/render-independent-six-hour-journal.ts": [
         "RENDER_SHADOW_DIAGNOSTIC_GAP_NOT_LIVE_EVIDENCE", "unresolvedSignalTs",
     ],
