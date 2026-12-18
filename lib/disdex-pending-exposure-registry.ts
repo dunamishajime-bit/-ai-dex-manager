@@ -33,6 +33,16 @@ export interface PendingExposureAggregate {
     byStrategyGross: Record<string, number>;
 }
 
+export type PendingExposureIdentity = Pick<PendingExposureEntry,
+    "reservationId" | "strategyId" | "sleeve" | "symbol" | "side" | "gross" | "notionalUsd" | "createdAt" | "runtimeSha">;
+
+export function matchesPendingExposureIdentity(row: PendingExposureEntry, expected: PendingExposureIdentity) {
+    return row.reservationId === expected.reservationId && row.strategyId === expected.strategyId
+        && row.sleeve === expected.sleeve && row.symbol === expected.symbol && row.side === expected.side
+        && row.gross === expected.gross && row.notionalUsd === expected.notionalUsd
+        && row.createdAt === expected.createdAt && row.runtimeSha === expected.runtimeSha;
+}
+
 const ACTIVE_STATUSES = new Set<PendingExposureStatus>(["PENDING", "SUBMITTED", "UNKNOWN"]);
 
 function finiteNonNegative(value: unknown, name: string) {
@@ -146,12 +156,12 @@ async function assertSafePath(path: string, allowMissing = true) {
     }
 }
 
-export async function readPendingExposureRegistry(path = pendingExposurePath()): Promise<PendingExposureRegistry> {
-    await assertSafePath(path);
+export async function readPendingExposureRegistry(path = pendingExposurePath(), requireExisting = false): Promise<PendingExposureRegistry> {
+    await assertSafePath(path, !requireExisting);
     try {
         return normalizePendingExposureRegistry(JSON.parse(await readFile(path, "utf8")));
     } catch (error) {
-        if ((error as NodeJS.ErrnoException)?.code === "ENOENT") return emptyPendingExposureRegistry();
+        if (!requireExisting && (error as NodeJS.ErrnoException)?.code === "ENOENT") return emptyPendingExposureRegistry();
         throw error;
     }
 }
@@ -184,12 +194,17 @@ export async function upsertPendingExposure(
     return normalized;
 }
 
-export async function releasePendingExposure(reservationId: string, path = pendingExposurePath()) {
+export async function releasePendingExposure(
+    reservationId: string,
+    path = pendingExposurePath(),
+    expected?: PendingExposureIdentity,
+) {
     const current = await readPendingExposureRegistry(path);
     const id = String(reservationId || "").trim();
     if (!id) throw new Error("PENDING_EXPOSURE_RESERVATION_ID_INVALID");
-    const found = current.entries.some((row) => row.reservationId === id);
-    if (!found) return false;
+    const found = current.entries.find((row) => row.reservationId === id);
+    if (!found || (expected && !matchesPendingExposureIdentity(found, expected))) return false;
+    if (expected && found.status === "RELEASED") return true;
     const next = normalizePendingExposureRegistry({
         ...current,
         updatedAt: Date.now(),

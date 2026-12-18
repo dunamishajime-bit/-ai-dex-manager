@@ -3,6 +3,12 @@ on:
   pull_request:
     paths:
       - 'scripts/ops/q102-cutover-readiness-audit*.py'
+      - 'lib/disdex-account-order-lock.ts'
+      - 'lib/disdex-pending-exposure-registry.ts'
+      - 'lib/disdex-q102-entry-issuance.ts'
+      - 'lib/disdex-quality102-causal-v1-runner.ts'
+      - 'lib/disdex-strict-portfolio-planner.ts'
+      - 'scripts/disdex-quality102-causal-v1*runner*.ts'
       - '.github/workflows/q102-cutover-readonly-ci.yml'
   workflow_dispatch:
 
@@ -12,7 +18,7 @@ permissions:
 jobs:
   selftest:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - name: Validate read-only audit and fail-closed fixture selftests
@@ -22,3 +28,11 @@ jobs:
           python3 -m py_compile scripts/ops/q102-cutover-readiness-audit.py scripts/ops/q102-cutover-readiness-audit-selftest.py
           python3 scripts/ops/q102-cutover-readiness-audit-selftest.py
           ! grep -Eq 'systemctl (start|stop|restart)|\b(POST|DELETE|PATCH)\b|reduceOnly|createOrder\(' scripts/ops/q102-cutover-readiness-audit.py
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Exercise Q102 coexistence and reservation lineage without venue traffic
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          node --import tsx scripts/disdex-quality102-causal-v1-runner-selftest.ts
+          node --import tsx --test tests/quality102-qaon7-live-route.test.ts tests/quality102-live-scheduling.test.ts
