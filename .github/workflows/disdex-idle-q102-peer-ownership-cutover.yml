@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  CONTROL_SHA: dcbd734bc54e896f8222475f7321aa9c6e9bc6dd
+  CONTROL_SHA: 800c8c287966137976ff10c344f38b97a4091605
 
 jobs:
   contract:
@@ -62,6 +62,22 @@ jobs:
           assert goal["runtimeSourceSha"] == plan["sourceSha"]
           assert goal["executionPlanSha256"] == hashlib.sha256(plan_bytes).hexdigest()
           PY
+          runtime="$(python3 -c 'import json; print(json.load(open("docs/implementation/idle-tia-entry-pause/plan.json"))["sourceSha"])')"
+          [[ "$runtime" =~ ^[0-9a-f]{40}$ ]]
+          git fetch --no-tags --depth=1 origin "$runtime"
+          IDLE_CANDIDATE="$runtime" node --input-type=module <<'JS'
+          import assert from "node:assert/strict";
+          import { execFileSync } from "node:child_process";
+          import { verifyIdleSourceManifest } from "./scripts/ops/deploy/disdex_idle_r26_operational_control_issuer.mjs";
+          const sha = process.env.IDLE_CANDIDATE;
+          const read = async (path) => execFileSync("git", ["show", sha + ":" + path]);
+          const journal = "lib/render-independent-six-hour-journal.ts";
+          const manifest = await read("docs/production/STABLE4_DD30_INTEGRATED_SOURCE_MANIFEST_20261123.json");
+          assert.match((await verifyIdleSourceManifest(manifest, read, sha))[journal], /^[0-9a-f]{64}$/);
+          await assert.rejects(verifyIdleSourceManifest(manifest, read, "0".repeat(40)), /MANIFEST_UNTRUSTED/);
+          await assert.rejects(verifyIdleSourceManifest(manifest, async (path) =>
+            path === journal ? Buffer.from("changed journal") : read(path), sha), /MANIFEST_MISMATCH/);
+          JS
   cutover:
     needs: contract
     if: >-
@@ -81,7 +97,7 @@ jobs:
           DISDEX_IDLE_TIA_PAUSE: '1'
           GUARD_TARGET_SCOPE: IDLE_PRIORITY_SHORT
           Q102_CONTROL_SHA: ${{ env.CONTROL_SHA }}
-          Q102_CONTROL_CI: '50286210503'
+          Q102_CONTROL_CI: '50288036069'
           Q102_MODE: ${{ inputs.mode }}
           GITHUB_TOKEN: ${{ github.token }}
           Q102_OWNER_BRIDGE: ${{ secrets.DISDEX_HP_APPROVAL_BRIDGE_SECRET }}
