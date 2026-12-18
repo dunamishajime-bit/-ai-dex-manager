@@ -21,8 +21,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  CONTROL_SHA: b65c5b65f52b91afab1c9dcbca5dc0fbb9ff7299
-  CONTROL_CI: '49303249543'
+  CONTROL_SHA: 6f12df6ba4b620356a87256ffb53fa875d2e345b
+  CONTROL_CI: '50274888876'
 
 jobs:
   contract:
