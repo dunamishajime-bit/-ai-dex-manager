@@ -16,6 +16,18 @@ HOLD = "a" * 64
 
 
 class HypeGuardPrivatePermitTest(unittest.TestCase):
+    def test_unsettled_or_stale_pending_exposure_blocks_cutover(self):
+        flat = {"schema": "disdex-pending-exposure/v1", "accountScope": "ASTER_FUTURES",
+                "updatedAt": NOW, "entries": [{"status": "RELEASED"}]}
+        with patch.object(hype.gate, "read_json", return_value=(flat, b"")):
+            hype.verify_flat_pending(NOW)
+        for changes in ({"updatedAt": NOW - 900_001}, {"entries": [{"status": "RESERVED"}]},
+                        {"entries": [None]}):
+            with self.subTest(changes=changes), patch.object(hype.gate, "read_json",
+                                                           return_value=({**flat, **changes}, b"")):
+                with self.assertRaisesRegex(ValueError, "H48_GUARD_PENDING_EXPOSURE_NOT_PROVED_FLAT"):
+                    hype.verify_flat_pending(NOW)
+
     def documents(self, *, target_gross=1.5, expiry=NOW + 3_600_000):
         plan = hype.gate.canonical({
             "sourceSha": hype.SOURCE, "targetHypeGross": target_gross, "sizingAccount": "ASTER_FUTURES",

@@ -26,7 +26,7 @@ PREVIOUS = gate.CAPACITY_V52_SOURCE_SHA
 SOURCE = gate.GUARD_PEER_SOURCE_SHA
 PENGU_SCOPE = "PENGU_V8"
 P91_PROOF = "3f144ac240edd253f1d030953ed1940acb72066aea67c2fc93b8eba23d0f91ca"
-V4 = "feb2a1de035ec3f504049398876c28ccef6136f4"
+V4 = "19a179afc7a882acf0d5fa12cf296520682a03bb"
 HOLD = "928a1c83b08c6445211639631ed69ccf7ea935741cb21786c41fc63e294322cf"
 BOOT_PATH = boot.INSTALL / "plan.json"
 
@@ -173,6 +173,7 @@ def immutable_stage_for_q102(plan, plan_hash):
     if scope == hype.SCOPE:
         unit_plan.verify_namespace_sources(candidate["targets"], candidate["units"], candidate["preserved"])
         hype.empty_successor_journal()
+        hype.verify_flat_pending(now)
         prior = hype.read_flat_journal(hype.PREVIOUS)
         rebind_hype_journal(prior, hype.PREVIOUS, hype.SOURCE)
         gate._wait_for_live_dd_observer(source, "HYPE")
@@ -234,7 +235,12 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
         peer_states = boot.verify_units(peers)
         gate.require(all(peer_states[k] == states[k] for k in peer_states), "Q102_GUARD_PEER_CHANGED")
         gate._wait_for_live_dd_observer(V4, "V4")
-        return gate._safe_flat_get(gate.RELEASE_ROOT / V4)
+        if is_hype:
+            hype.verify_flat_pending(gate._now_ms())
+        signed = gate._safe_flat_get(gate.RELEASE_ROOT / V4)
+        if is_hype:
+            hype.verify_flat_pending(gate._now_ms())
+        return signed
 
     def capture():
         nonlocal recovery, masked

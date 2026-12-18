@@ -59,6 +59,20 @@ class NativeTransitionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "CAPACITY_HYPE_JOURNAL_NOT_FLAT"):
             native.rebind_hype_journal(before, native.OLD_HYPE, native.HYPE)
 
+    def test_guard_successor_preserves_research_and_rejects_pending_entry(self):
+        from disdex_hype_guard_prepared_cutover import PREVIOUS, SOURCE
+
+        journal = {"schema": "disdex-h48-native-execution-journal/v1", "sourceSha": PREVIOUS,
+                   "revision": 43, "mode": "FLAT", "pending": None, "position": None, "reviewReason": None,
+                   "research": {"sourceSha": PREVIOUS, "lastEvaluatedEntryTs": 1797595200000,
+                                "nextBaseEligibleTs": 1797616800000}}
+        result = native.rebind_hype_journal(journal, PREVIOUS, SOURCE)
+        self.assertEqual(result, {**journal, "sourceSha": SOURCE,
+                                 "research": {**journal["research"], "sourceSha": SOURCE}})
+        self.assertEqual(journal["research"]["sourceSha"], PREVIOUS)
+        with self.assertRaisesRegex(ValueError, "CAPACITY_HYPE_JOURNAL_NOT_FLAT"):
+            native.rebind_hype_journal({**journal, "pending": {"clientOrderId": "fixture"}}, PREVIOUS, SOURCE)
+
     def test_v4_transfer_requires_the_fresh_exact_authority_set(self):
         expected = native.v4_public_paths(native.V4)
         self.assertEqual(len(expected), 9)

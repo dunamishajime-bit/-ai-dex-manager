@@ -7,19 +7,32 @@ import secrets
 import disdex_runner_scoped_order_enable as gate
 from disdex_aster_capacity_config_packet import immutable_bytes, sync_directory
 from disdex_aster_capacity_joint_approval import HYPE_GOAL, PUBLIC_KEY
-from disdex_aster_capacity_native_transition import HYPE as PREVIOUS
 from disdex_aster_capacity_recovery_files import read_known_file
 from disdex_h48_stop8_preactivation import AUTHORITY, STATE
 
-SOURCE = "c5b94b99d83ceac8f64b37bddb6318f8008b50fe"
+PREVIOUS = "c5b94b99d83ceac8f64b37bddb6318f8008b50fe"
+SOURCE = "83a59606dbd20a216017b8eb10e2c7ecae40bfa0"
 SCOPE = "HYPE_TREND_LONG"
-PREP_RUN = "48346961292"
-CERT_PLAN = "1607fb1337e90d9cc44dfc7588c1f76c0c4cc1f514e9eac2d1bd035a167ce2a8"
-PRIVATE_PERMIT = "ae2b9336a724ed6927931ced66674a7e26e5ff6f46d31718460f336ab3b90b57"
+PREP_RUN = "50303807186"
+CERT_PLAN = "6d3036277c854b1a4e23589d873202213e97fa2e3347cedd8405cbd54b7fd8b0"
+PRIVATE_PERMIT = "bd33b0c3898bfebbbed85efc4595d0518c2554de571004404297ae47eeddea20"
 SIGNED_RECEIPT = Path("/var/lib/disdex/unified-deploy/h48-stop8-issuance") / (SOURCE + ".json")
 PACKET_DIR = Path("/var/lib/disdex/unified-deploy/aster-capacity-prepared-hype-permits") / (SOURCE + "-" + PREP_RUN)
 PERMIT_PATH = AUTHORITY / (SOURCE + ".order-enable.json")
 JOURNAL = STATE / "live" / SOURCE / "journal.json"
+PENDING = Path("/var/lib/disdex/shared/pending-exposure.json")
+
+
+def verify_flat_pending(now):
+    value, _ = gate.read_json(PENDING)
+    updated = value.get("updatedAt")
+    entries = value.get("entries")
+    gate.require(value.get("schema") == "disdex-pending-exposure/v1"
+                 and value.get("accountScope") == "ASTER_FUTURES"
+                 and type(updated) is int and 0 < updated <= now + 1_000 and now - updated <= 900_000
+                 and isinstance(entries, list)
+                 and all(isinstance(row, dict) and row.get("status") == "RELEASED" for row in entries),
+                 "H48_GUARD_PENDING_EXPOSURE_NOT_PROVED_FLAT")
 
 
 def private_permit(*, v4, hold, now):

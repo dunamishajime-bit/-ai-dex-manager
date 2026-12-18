@@ -89,11 +89,11 @@ def main():
             and env.get("Q102_VPS_HOST") == HOST, "Q102_GUARD_CONTROL_OR_HOST_MISMATCH")
     checkout = Path.cwd()
     scope = env.get("GUARD_TARGET_SCOPE", SCOPE)
-    require(scope in (SCOPE, PENGU_SCOPE, hype.SCOPE), "SCOPED_GUARD_RUNNER_INVALID")
+    require(scope == hype.SCOPE, "SCOPED_GUARD_RUNNER_INVALID")
     identity = {
         SCOPE: ("q102-peer-guard", SOURCE, "48329006258"),
         PENGU_SCOPE: ("pengu-p91-peer-guard", gate.P91_GUARD_RUNTIME, "48329005615"),
-        hype.SCOPE: ("hype-native-guard-cutover", hype.SOURCE, "48329005450"),
+        hype.SCOPE: ("hype-native-guard-cutover", hype.SOURCE, "50295319030"),
     }
     directory, source, runtime_ci = identity[scope]
     goal_id = HYPE_GOAL if scope == hype.SCOPE else BUNDLE_GOAL
@@ -112,7 +112,7 @@ def main():
     verify_runtime_ci(env["GITHUB_TOKEN"], ci, candidate)
     verify_runtime_ci(env["GITHUB_TOKEN"], runtime_ci, source)
     if scope == hype.SCOPE:
-        verify_runtime_ci(env["GITHUB_TOKEN"], "48302880204", "feb2a1de035ec3f504049398876c28ccef6136f4")
+        verify_runtime_ci(env["GITHUB_TOKEN"], "49683579476", "19a179afc7a882acf0d5fa12cf296520682a03bb")
     if scope == PENGU_SCOPE:
         base = f"https://api.github.com/repos/{REPO}/actions/runs/48324615675"
         ci_run = api_json(base, env["GITHUB_TOKEN"])
