@@ -18,6 +18,19 @@ GOAL = "e5d30409-7420-4347-bdbc-95ba4bb5a790"
 
 
 class H48Stop8CertificateTransportTests(unittest.TestCase):
+    def test_successor_is_bound_to_exact_current_v4_and_ci_for_prepare_and_renew(self):
+        source = transport.GUARD_SUCCESSOR_RUNTIME_SHA
+        for renewing in (False, True):
+            with self.subTest(renewing=renewing), patch.object(transport, "verify_runtime_ci") as ci, \
+                 patch.object(transport, "verified_source_digest", return_value="a" * 64):
+                proof = transport.read_companion_v4_proof("github", transport.V4_ENTRY_HOLD_RECOVERY_CI,
+                                                         source, renewing=renewing)
+                self.assertEqual(proof["sourceSha"], transport.V4_ENTRY_HOLD_RECOVERY)
+                ci.assert_called_once_with("github", transport.V4_ENTRY_HOLD_RECOVERY_CI,
+                                           transport.V4_ENTRY_HOLD_RECOVERY)
+                with self.assertRaisesRegex(ValueError, "H48_UNREVIEWED_COMPANION_PAIR"):
+                    transport.read_companion_v4_proof("github", "48302880204", source, renewing=renewing)
+
     def test_certificate_rotation_modes_reach_the_exact_campaign_gate(self):
         env = {
             "GITHUB_REPOSITORY": transport.REPO, "GITHUB_REF": "refs/heads/master",

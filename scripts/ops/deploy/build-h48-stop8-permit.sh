@@ -3,7 +3,7 @@ set -euo pipefail
 
 runtime_sha=${H48_PERMIT_BUILD_SHA:-a8808a1f5b9295ca4bbb00d3fb16c4faefe89084}
 case "$runtime_sha" in
-  a8808a1f5b9295ca4bbb00d3fb16c4faefe89084|6d10d5f20fa0c0f1c018d2157cea6543be016506|c5b94b99d83ceac8f64b37bddb6318f8008b50fe) ;;
+  a8808a1f5b9295ca4bbb00d3fb16c4faefe89084|6d10d5f20fa0c0f1c018d2157cea6543be016506|c5b94b99d83ceac8f64b37bddb6318f8008b50fe|83a59606dbd20a216017b8eb10e2c7ecae40bfa0) ;;
   *) exit 2 ;;
 esac
 controller="$PWD"

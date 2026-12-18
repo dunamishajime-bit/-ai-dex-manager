@@ -119,16 +119,17 @@ class H48PermitRenewalTests(unittest.TestCase):
             renewal.rebind_boot(boot, path, next_digest, prior_digest)
 
     def test_rebind_uses_the_exact_requested_guard_hype_and_keeps_other_pins(self):
-        source = "c5b94b99d83ceac8f64b37bddb6318f8008b50fe"
-        path = "/etc/disdex/stable4/h48-stop8/" + source + ".order-enable.json"
         old, new = "a" * 64, "b" * 64
         v4 = {"scope": "V12_V4", "sha": "c46ce929d783651357a63d60422bde49a42926a9", "artifacts": []}
-        document = {"runners": [v4, {"scope": "HYPE_TREND_LONG", "sha": source, "artifacts": [[path, old]]}]}
-        result = renewal.rebind_boot(document, path, old, new, source=source)
-        self.assertEqual(result["runners"], [v4, {**document["runners"][1], "artifacts": [[path, new]]}])
-        self.assertEqual(document["runners"][1]["artifacts"], [[path, old]])
-        with self.assertRaisesRegex(ValueError, "H48_RENEWAL_BOOT_SCOPE_INVALID"):
-            renewal.rebind_boot(document, path, old, new, source=renewal.CAPACITY_HYPE)
+        for source in (renewal.GUARD_HYPE, renewal.GUARD_SUCCESSOR_HYPE):
+            with self.subTest(source=source):
+                path = "/etc/disdex/stable4/h48-stop8/" + source + ".order-enable.json"
+                document = {"runners": [v4, {"scope": "HYPE_TREND_LONG", "sha": source, "artifacts": [[path, old]]}]}
+                result = renewal.rebind_boot(document, path, old, new, source=source)
+                self.assertEqual(result["runners"], [v4, {**document["runners"][1], "artifacts": [[path, new]]}])
+                self.assertEqual(document["runners"][1]["artifacts"], [[path, old]])
+                with self.assertRaisesRegex(ValueError, "H48_RENEWAL_BOOT_SCOPE_INVALID"):
+                    renewal.rebind_boot(document, path, old, new, source=renewal.CAPACITY_HYPE)
 
     def test_staged_v4_can_never_authorize_renewal_before_its_pin_is_active(self):
         source = "c5b94b99d83ceac8f64b37bddb6318f8008b50fe"
