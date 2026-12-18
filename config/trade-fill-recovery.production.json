@@ -5,11 +5,12 @@
   "spoolPath": "/var/lib/disdex/shared/trade-fill-notifications/inbox.jsonl",
   "maxQueriesPerCycle": 6,
   "pollIntervalMs": 30000,
+  "hypeSourceBinding": "ACTIVE_PIN",
   "hype": {
-    "sourceSha": "c5b94b99d83ceac8f64b37bddb6318f8008b50fe",
-    "planSha256": "1607fb1337e90d9cc44dfc7588c1f76c0c4cc1f514e9eac2d1bd035a167ce2a8",
-    "journalPath": "/var/lib/disdex/hype-h48/live/c5b94b99d83ceac8f64b37bddb6318f8008b50fe/journal.json",
-    "stopIntentDirectory": "/var/lib/disdex/hype-h48/stop8/c5b94b99d83ceac8f64b37bddb6318f8008b50fe"
+    "sourceSha": "83a59606dbd20a216017b8eb10e2c7ecae40bfa0",
+    "planSha256": "6d3036277c854b1a4e23589d873202213e97fa2e3347cedd8405cbd54b7fd8b0",
+    "journalPath": "/var/lib/disdex/hype-h48/live/83a59606dbd20a216017b8eb10e2c7ecae40bfa0/journal.json",
+    "stopIntentDirectory": "/var/lib/disdex/hype-h48/stop8/83a59606dbd20a216017b8eb10e2c7ecae40bfa0"
   },
   "hypeArchive": {
     "sourceSha": "6d10d5f20fa0c0f1c018d2157cea6543be016506",
@@ -17,6 +18,14 @@
     "journalPath": "/var/lib/disdex/hype-h48/live/6d10d5f20fa0c0f1c018d2157cea6543be016506/journal.json",
     "stopIntentDirectory": "/var/lib/disdex/hype-h48/stop8/6d10d5f20fa0c0f1c018d2157cea6543be016506"
   },
+  "hypePredecessors": [
+    {
+      "sourceSha": "c5b94b99d83ceac8f64b37bddb6318f8008b50fe",
+      "planSha256": "1607fb1337e90d9cc44dfc7588c1f76c0c4cc1f514e9eac2d1bd035a167ce2a8",
+      "journalPath": "/var/lib/disdex/hype-h48/live/c5b94b99d83ceac8f64b37bddb6318f8008b50fe/journal.json",
+      "stopIntentDirectory": "/var/lib/disdex/hype-h48/stop8/c5b94b99d83ceac8f64b37bddb6318f8008b50fe"
+    }
+  ],
   "v4SourceBinding": "ACTIVE_PIN",
   "v4": {
     "sourceSha": "c46ce929d783651357a63d60422bde49a42926a9",

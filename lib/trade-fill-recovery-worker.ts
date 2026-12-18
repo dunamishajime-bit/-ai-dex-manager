@@ -20,6 +20,8 @@ export type RecoveryConfig = {
   pollIntervalMs: number;
   hype: HypeRecoverySource;
   hypeArchive?: HypeRecoverySource;
+  hypePredecessors?: HypeRecoverySource[];
+  hypeSourceBinding?: "ACTIVE_PIN";
   v4: { sourceSha: string; executionPath: string };
   v4SourceBinding?: "ACTIVE_PIN";
 };
@@ -28,7 +30,7 @@ type OrderCheckpoint = { checkedAt: number; nextCheckAt: number; terminal: boole
 export type RecoveryState = { schema: typeof RECOVERY_SCHEMA; baselineAt: number; sourceIdentity: string;
   orders: Record<string, OrderCheckpoint>; updatedAt: number };
 export type RecoveryInputs = { candidates: RecoveryOrderCandidate[]; issues: Array<{runner: string; reason: string}>;
-  revisions: Record<string, string> };
+  revisions: Record<string, string>; activeHypeSourceSha?: string | null; activeV4SourceSha?: string | null };
 export type RecoveryDependencies = {
   now?: () => number;
   getOrder: (symbol: string, clientOrderId: string) => Promise<unknown>;
@@ -57,6 +59,18 @@ export function validateRecoveryConfig(value: unknown, nowMs = Date.now()): Reco
   requireValue(c.hypeArchive === undefined || (c.hypeArchive && c.hypeArchive.sourceSha !== c.hype.sourceSha &&
     /^[a-f0-9]{40}$/.test(c.hypeArchive.sourceSha) && /^[a-f0-9]{64}$/.test(c.hypeArchive.planSha256)),
     "CONFIG_HYPE_ARCHIVE_IDENTITY");
+  requireValue(c.hypeSourceBinding === undefined || c.hypeSourceBinding === "ACTIVE_PIN", "CONFIG_HYPE_SOURCE_BINDING");
+  const predecessors = c.hypePredecessors ?? [];
+  requireValue(Array.isArray(predecessors) && predecessors.length <= 6, "CONFIG_HYPE_PREDECESSORS");
+  const archived = [...(c.hypeArchive ? [c.hypeArchive] : []), ...predecessors];
+  const sourceIds = new Set([c.hype.sourceSha]);
+  for (const source of archived) {
+    requireValue(source && /^[a-f0-9]{40}$/.test(source.sourceSha) && /^[a-f0-9]{64}$/.test(source.planSha256)
+      && !sourceIds.has(source.sourceSha), "CONFIG_HYPE_ARCHIVE_IDENTITY");
+    sourceIds.add(source.sourceSha);
+    requireValue(source.journalPath === `/var/lib/disdex/hype-h48/live/${source.sourceSha}/journal.json`
+      && source.stopIntentDirectory === `/var/lib/disdex/hype-h48/stop8/${source.sourceSha}`, "CONFIG_ARCHIVE_SCOPE");
+  }
   requireValue(c.v4 && /^[a-f0-9]{40}$/.test(c.v4.sourceSha), "CONFIG_V4_IDENTITY");
   requireValue(c.v4SourceBinding === undefined || c.v4SourceBinding === "ACTIVE_PIN", "CONFIG_V4_SOURCE_BINDING");
   for (const p of [c.statePath, c.spoolPath, c.hype.journalPath, c.hype.stopIntentDirectory, c.v4.executionPath]) {
@@ -67,10 +81,6 @@ export function validateRecoveryConfig(value: unknown, nowMs = Date.now()): Reco
   requireValue(c.hype.journalPath === `/var/lib/disdex/hype-h48/live/${c.hype.sourceSha}/journal.json` &&
     c.hype.stopIntentDirectory === `/var/lib/disdex/hype-h48/stop8/${c.hype.sourceSha}` &&
     c.v4.executionPath === "/var/lib/disdex/v12-v4/orders.json", "CONFIG_SOURCE_SCOPE");
-  if (c.hypeArchive) {
-    requireValue(c.hypeArchive.journalPath === `/var/lib/disdex/hype-h48/live/${c.hypeArchive.sourceSha}/journal.json` &&
-      c.hypeArchive.stopIntentDirectory === `/var/lib/disdex/hype-h48/stop8/${c.hypeArchive.sourceSha}`, "CONFIG_ARCHIVE_SCOPE");
-  }
   return c;
 }
 export async function readBoundedJson(path: string, maximumBytes = 32 * 1024 * 1024): Promise<unknown> {
@@ -146,32 +156,95 @@ async function readPinnedV4Sha(): Promise<string> {
   return sha;
 }
 
+export function resolvePinnedHypeUnit(manifest: unknown, activeUnits: readonly string[]) {
+  const pins = manifest as { schema?: unknown; target?: unknown; runners?: Record<string, RunnerPin> } | null;
+  requireValue((pins?.schema === "disdex-runner-pin-manifest/v1" || pins?.schema === "disdex-runner-pin-manifest/v2") &&
+    pins.target === "professional-dismanager.net", "HYPE_RUNTIME_PIN_DOCUMENT");
+  const pin = pins.runners?.HYPE_TREND_LONG;
+  requireValue(pin && typeof pin.sha === "string" && /^[a-f0-9]{40}$/.test(pin.sha), "HYPE_RUNTIME_PIN_IDENTITY");
+  const unit = `disdex-hype-long@${pin.sha}.service`;
+  const release = `/home/deploy/disdex-trading/releases/${pin.sha}`;
+  requireValue(pin.serviceUnit === unit && pin.releaseRoot === release && activeUnits.length === 1
+    && activeUnits[0] === unit, "HYPE_RUNTIME_PIN_MISMATCH");
+  return { sourceSha: pin.sha, unit, release };
+}
+
+async function readPinnedHypeSource(): Promise<HypeRecoverySource> {
+  const exec = promisify(execFile);
+  const [manifest, listing] = await Promise.all([
+    readProtectedPin("/etc/disdex/runner-pins.json"),
+    exec("/usr/bin/systemctl", ["list-units", "--no-legend", "--plain", "--no-pager",
+      "--state=active,activating,reloading", "disdex-hype-long@*.service"], { timeout: 5_000 }),
+  ]);
+  const units = listing.stdout.trim().split(/\r?\n/).filter(Boolean).map(line => line.trim().split(/\s+/, 1)[0]);
+  const { sourceSha, unit, release } = resolvePinnedHypeUnit(manifest, units);
+  const { stdout } = await exec("/usr/bin/systemctl", ["show", unit, "--no-pager",
+    "--property=Id,ActiveState,SubState,MainPID,WorkingDirectory,ExecStart"], { timeout: 5_000 });
+  const fields = Object.fromEntries(stdout.trim().split(/\r?\n/).map(line => {
+    const index = line.indexOf("=");
+    return [line.slice(0, index), line.slice(index + 1)];
+  }));
+  const args = fields.ExecStart?.match(/argv\[\]=([^;]+) ;/)?.[1].trim().split(/\s+/) ?? [];
+  const plans = args.filter(arg => arg.startsWith("DISDEX_H48_PLAN_SHA256="));
+  const planSha256 = plans[0]?.split("=")[1];
+  requireValue(fields.Id === unit && fields.ActiveState === "active" && fields.SubState === "running"
+    && /^[1-9][0-9]*$/.test(fields.MainPID ?? "") && fields.WorkingDirectory === release
+    && args.filter(arg => arg.startsWith("DISDEX_H48_RUNTIME_SHA=")).join() === `DISDEX_H48_RUNTIME_SHA=${sourceSha}`
+    && args.includes("scripts/disdex-hype-h48-native-live.ts")
+    && plans.length === 1 && typeof planSha256 === "string" && /^[a-f0-9]{64}$/.test(planSha256),
+    "HYPE_RUNTIME_PIN_SERVICE");
+  return { sourceSha, planSha256, journalPath: `/var/lib/disdex/hype-h48/live/${sourceSha}/journal.json`,
+    stopIntentDirectory: `/var/lib/disdex/hype-h48/stop8/${sourceSha}` };
+}
+
+async function readLiveHypeRecovery(config: RecoveryConfig, nowMs: number, resolvePin: () => Promise<HypeRecoverySource>) {
+  if (config.hypeSourceBinding !== "ACTIVE_PIN") {
+    return { ...await readHypeRecoverySource(config.hype, config.baselineAt, nowMs), sourceSha: config.hype.sourceSha };
+  }
+  try {
+    const source = await resolvePin();
+    const input = await readHypeRecoverySource(source, config.baselineAt, nowMs);
+    requireValue(digest(source) === digest(await resolvePin()), "HYPE_RUNTIME_PIN_CHANGED");
+    return { ...input, sourceSha: source.sourceSha };
+  } catch (error) {
+    const reason = error instanceof Error ? /^FILL_RECOVERY_(HYPE_RUNTIME_[A-Z_]+)$/.exec(error.message)?.[1] : undefined;
+    return { candidates: [], issues: [{ runner: "HYPE", reason: reason ?? "HYPE_RUNTIME_SOURCE_UNAVAILABLE" }],
+      revision: "unavailable", sourceSha: undefined };
+  }
+}
+
 async function readV4RecoverySource(config: RecoveryConfig, nowMs: number, resolvePin: () => Promise<string>) {
   const followPin = config.v4SourceBinding === "ACTIVE_PIN";
   try {
     const sourceSha = followPin ? await resolvePin() : config.v4.sourceSha;
     const execution = await readBoundedJson(config.v4.executionPath);
     requireValue(!followPin || sourceSha === await resolvePin(), "V4_RUNTIME_PIN_CHANGED");
-    return { ...collectV4RecoveryCandidates({ sourceSha, execution, baselineAt: config.baselineAt, nowMs }),
+    return { ...collectV4RecoveryCandidates({ sourceSha, execution, baselineAt: config.baselineAt, nowMs }), sourceSha,
       revision: String((execution as { revision?: unknown } | null)?.revision) };
   } catch (error) {
     if (!followPin) throw error;
     const code = error instanceof Error ? /^FILL_RECOVERY_(V4_RUNTIME_PIN_[A-Z_]+)$/.exec(error.message)?.[1] : undefined;
-    return { candidates: [], issues: [{ runner: "V4", reason: code ?? "V4_RUNTIME_SOURCE_UNAVAILABLE" }], revision: "unavailable" };
+    return { candidates: [], issues: [{ runner: "V4", reason: code ?? "V4_RUNTIME_SOURCE_UNAVAILABLE" }],
+      revision: "unavailable", sourceSha: null };
   }
 }
 
 export async function readRecoveryInputs(config: RecoveryConfig, nowMs: number,
-  resolveV4Pin: () => Promise<string> = readPinnedV4Sha): Promise<RecoveryInputs> {
-  const [h, archive, v] = await Promise.all([
-    readHypeRecoverySource(config.hype, config.baselineAt, nowMs),
-    config.hypeArchive ? readHypeRecoverySource(config.hypeArchive, config.baselineAt, nowMs) : undefined,
+  resolveV4Pin: () => Promise<string> = readPinnedV4Sha,
+  resolveHypePin: () => Promise<HypeRecoverySource> = readPinnedHypeSource): Promise<RecoveryInputs> {
+  const [h, v] = await Promise.all([
+    readLiveHypeRecovery(config, nowMs, resolveHypePin),
     readV4RecoverySource(config, nowMs, resolveV4Pin),
   ]);
-  return { candidates: [...h.candidates, ...(archive?.candidates ?? []), ...v.candidates],
-    issues: [...h.issues, ...(archive?.issues ?? []), ...v.issues],
-    revisions: { HYPE: h.revision, ...(archive ? { HYPE_ARCHIVE: archive.revision } : {}),
-      V4: v.revision } };
+  const sources = [config.hypeArchive, ...(config.hypePredecessors ?? []),
+    ...(config.hypeSourceBinding === "ACTIVE_PIN" && h.sourceSha ? [config.hype] : [])]
+    .filter((source): source is HypeRecoverySource => !!source && source.sourceSha !== h.sourceSha);
+  const archives = await Promise.all(sources.map(source => readHypeRecoverySource(source, config.baselineAt, nowMs)));
+  return { candidates: [...h.candidates, ...archives.flatMap(archive => archive.candidates), ...v.candidates],
+    issues: [...h.issues, ...archives.flatMap(archive => archive.issues), ...v.issues],
+    activeHypeSourceSha: h.sourceSha ?? null, activeV4SourceSha: v.sourceSha,
+    revisions: { HYPE: h.revision, ...Object.fromEntries(archives.map((archive, index) =>
+      [index === 0 ? "HYPE_ARCHIVE" : `HYPE_ARCHIVE_${index + 1}`, archive.revision])), V4: v.revision } };
 }
 export function initialRecoveryState(config: RecoveryConfig): RecoveryState {
   return { schema: RECOVERY_SCHEMA, baselineAt: config.baselineAt, sourceIdentity: identity(config), orders: {}, updatedAt: 0 };
