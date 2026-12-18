@@ -2,6 +2,8 @@ import base64
 import io
 import json
 from pathlib import Path
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -18,6 +20,21 @@ GOAL = "e5d30409-7420-4347-bdbc-95ba4bb5a790"
 
 
 class H48Stop8CertificateTransportTests(unittest.TestCase):
+    def test_private_permit_packet_has_self_contained_root_imports(self):
+        names = transport.PREACTIVATION_FILES + transport.PERMIT_FILES
+        self.assertFalse(set(names) & set(transport.RENEWAL_FILES))
+        with tempfile.TemporaryDirectory() as directory:
+            for name in names:
+                shutil.copyfile(Path(transport.__file__).with_name(name), Path(directory) / name)
+            result = subprocess.run([
+                sys.executable, "-I", "-B", "-c",
+                "import sys; sys.path.insert(0, sys.argv[1]); "
+                "from disdex_owner_approval import acquire_deployment_lock; "
+                "import disdex_h48_stop8_permit_commit",
+                directory,
+            ], capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_successor_is_bound_to_exact_current_v4_and_ci_for_prepare_and_renew(self):
         source = transport.GUARD_SUCCESSOR_RUNTIME_SHA
         for renewing in (False, True):
