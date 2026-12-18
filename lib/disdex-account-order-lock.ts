@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, open, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
-import { pendingExposurePath, releasePendingExposure, upsertPendingExposure } from "./disdex-pending-exposure-registry";
+import { pendingExposurePath, releasePendingExposure, upsertPendingExposure, type PendingExposureIdentity } from "./disdex-pending-exposure-registry";
 
 export const ACCOUNT_LOCK_SCHEMA = "disdex-account-lock/v1" as const;
 export const DEFAULT_ACCOUNT_SCOPE = "ASTER_FUTURES" as const;
@@ -37,7 +37,7 @@ export interface AccountLockHandle {
     /** Extend the lease only after re-validating the exact owner and lease ID. */
     renew(): Promise<AccountLockDocument>;
     reserve(input: Omit<AccountReservation, "reservationId" | "createdAt" | "status">): Promise<AccountReservation>;
-    releaseReservation(reservationId: string): Promise<void>;
+    releaseReservation(reservationId: string, expected?: PendingExposureIdentity): Promise<void>;
     release(): Promise<void>;
 }
 
@@ -189,8 +189,11 @@ export class FileAccountOrderLock {
                         }
                         return reservation;
                     }),
-                    releaseReservation: (reservationId) => enqueue(async () => {
+                    releaseReservation: (reservationId, expected) => enqueue(async () => {
                         const current = await assertOwner();
+                        if (expected && !await releasePendingExposure(reservationId, this.pendingPath, expected)) {
+                            throw new Error("Q102_ISSUED_RESERVATION_SHARED_IDENTITY_MISMATCH");
+                        }
                         await atomicWrite(this.path, {
                             ...current,
                             expiresAt: Date.now() + this.leaseMs,
@@ -200,7 +203,7 @@ export class FileAccountOrderLock {
                                 : row
                             )),
                         });
-                        await releasePendingExposure(reservationId, this.pendingPath);
+                        if (!expected) await releasePendingExposure(reservationId, this.pendingPath);
                     }),
                     release: () => enqueue(async () => {
                         if (released) return;

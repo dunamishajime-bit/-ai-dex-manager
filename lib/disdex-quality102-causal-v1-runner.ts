@@ -45,9 +45,10 @@ import {
 import { isAsterDepositRequirementError } from "@/lib/aster-v3-client";
 import { classifyAsterRateBudgetFailure } from "@/lib/disdex-aster-rate-budget-policy";
 import { quality102GovernorGross, readPortfolioDdGovernor } from "@/lib/disdex-portfolio-dd-governor";
-import { aggregatePendingExposure, readPendingExposureRegistry } from "@/lib/disdex-pending-exposure-registry";
+import { aggregatePendingExposure, readPendingExposureRegistry, type PendingExposureIdentity } from "@/lib/disdex-pending-exposure-registry";
+import type { Q102EntryIssuanceJournal } from "./disdex-q102-entry-issuance";
 import { classifyAsterSymbol } from "@/lib/disdex-aster-portfolio-classifier";
-import { findManagedIdlePriorityShortProtectiveOrders, findManagedOrdinaryResidentStops, findManagedFetBrk48ProtectiveOrders, findManagedHypeZecProtectiveOrders, findManagedPenguRecoveryV8ProtectiveOrders, findManagedV12ProtectiveOrders } from "@/lib/disdex-managed-protective-orders";
+import { findManagedIdlePriorityShortProtectiveOrders, findManagedOrdinaryResidentStops, findManagedFetBrk48ProtectiveOrders, findManagedHypeZecProtectiveOrders, findManagedPenguRecoveryV8ProtectiveOrders, findManagedV12ProtectiveOrders, findManagedV12V4ProtectiveOrders } from "@/lib/disdex-managed-protective-orders";
 import { reduceV12DynamicResidualForCoreConflict } from "@/lib/v12-dynamic-residual-live-reduction";
 import { reduceFetBrk48ForCoreConflict } from "@/lib/fet-brk48-live-reduction";
 import { isHypeZecSoleSharedCapacityCause, releaseHypeZecCapacityForPriorityEntry } from "@/lib/hype-zec-priority-capacity";
@@ -152,7 +153,7 @@ export interface Quality102CausalV1ReservationInput {
 export interface Quality102CausalV1LockHandle extends LiveRunnerLockHandle {
     document?(): Promise<Awaited<ReturnType<AccountLockHandle["document"]>>>;
     reserve?(input: Quality102CausalV1ReservationInput): Promise<{ reservationId: string }>;
-    releaseReservation?(reservationId: string): Promise<void>;
+    releaseReservation?(reservationId: string, expected?: PendingExposureIdentity): Promise<void>;
 }
 
 export interface Quality102CausalV1AccountLock extends LiveRunnerLock {
@@ -184,6 +185,7 @@ export interface Quality102CausalV1RunnerDependencies {
     decisionObserver?: (input: { history: Quality102CausalV1History; decisionTs: number }) => Promise<void>;
     qaon7Observer?: (input: { history: Quality102CausalV1History; decisionTs: number }) => Promise<Qaon7HistoryObservation | void>;
     qaon7Lifecycle?: Qaon7LifecycleStore;
+    entryIssuance?: Q102EntryIssuanceJournal;
 }
 
 function defaultLogger(): Quality102CausalV1Logger {
@@ -308,10 +310,25 @@ function managedProtectiveOrders(
         ...findManagedOrdinaryResidentStops(openOrders, positions),
         ...findManagedPenguRecoveryV8ProtectiveOrders(openOrders, positions),
         ...findManagedV12ProtectiveOrders(openOrders, positions),
+        ...findManagedV12V4ProtectiveOrders(openOrders, positions),
         ...findManagedFetBrk48ProtectiveOrders(openOrders, positions),
         ...findManagedIdlePriorityShortProtectiveOrders(openOrders, positions),
     ]);
     return openOrders.filter((order) => managed.has(order));
+}
+
+function protectedPeerExposure(positions: readonly DirectPosition[], openOrders: readonly DirectOpenOrder[]): boolean {
+    const active = positions.filter(nonZero);
+    const managed = managedProtectiveOrders(openOrders, active);
+    if (new Set(active.map(position => position.symbol.toUpperCase())).size !== active.length) return false;
+    return active.every(position => {
+        const orders = managed.filter(order => order.symbol.toUpperCase() === position.symbol.toUpperCase()
+            && /^STOP(?:_|$)/i.test(String(order.type)) && order.reduceOnly === true
+            && order.side === (actualSide(position) > 0 ? "SELL" : "BUY")
+            && !order.clientOrderId.startsWith("q102v1-"));
+        const protectedQuantity = orders.reduce((sum, order) => sum + order.quantity - order.executedQuantity, 0);
+        return Math.abs(protectedQuantity - Math.abs(position.quantity)) <= Math.max(1e-8, Math.abs(position.quantity) * 0.01);
+    });
 }
 
 function grossForPosition(position: DirectPosition, equity: number): number {
@@ -697,7 +714,7 @@ export class Quality102CausalV1Runner {
         });
     }
 
-    private async integratedGrossContext(now: number, account: DirectAccountSnapshot, excludeCurrentQ102Pending = false) {
+    private async integratedGrossContext(now: number, account: DirectAccountSnapshot, symbol: string, excludeCurrentQ102Pending = false) {
         const riskPath = String(this.dependencies.config.sharedDailyRiskPath || "").trim();
         const risk = riskPath
             ? await readSharedCryptoDailyRisk(riskPath, now).catch(() => ({ ok: false as const }))
@@ -706,13 +723,19 @@ export class Quality102CausalV1Runner {
         const portfolioDdGovernor = ddPath
             ? await readPortfolioDdGovernor(ddPath).catch(() => undefined)
             : undefined;
+        const journal = this.dependencies.entryIssuance;
+        const registry = journal ? await journal.readFreshRegistry(now) : await readPendingExposureRegistry();
+        if (journal && registry.entries.some(row => row.status !== "RELEASED"
+            && (row.symbol === symbol.toUpperCase() || row.strategyId.toUpperCase() === STRATEGY_ID))) {
+            throw new Error("Q102_SHARED_SLOT_OR_SYMBOL_RESERVED");
+        }
         return {
             availableBalanceUsd: account.availableBalance,
             sharedDailyRisk: risk.ok ? risk.state : undefined,
             portfolioDdGovernor,
             pendingExposure: aggregatePendingExposure(
-                await readPendingExposureRegistry(),
-                excludeCurrentQ102Pending ? { excludeStrategyIds: [STRATEGY_ID] } : undefined,
+                registry,
+                !journal && excludeCurrentQ102Pending ? { excludeStrategyIds: [STRATEGY_ID] } : undefined,
             ),
         };
     }
@@ -1133,11 +1156,26 @@ export class Quality102CausalV1Runner {
         return { status: "completed", message: "QUALITY102_CAUSAL_V1_EXIT_FILLED", idempotencyKey: pending.idempotencyKey, exitReason: pending.reason as Quality102CausalV1TickResult["exitReason"], ordersSent: 1 };
     }
 
+    private async releaseIssuedReservation(pending: Quality102CausalV1PendingOrder, lock: Quality102CausalV1LockHandle) {
+        const id = pending.reservationId;
+        if (!id || !lock.releaseReservation) throw new Error("Q102_PENDING_RESERVATION_RELEASE_UNAVAILABLE");
+        const journal = this.dependencies.entryIssuance;
+        if (!pending.reduceOnly && journal) {
+            await journal.settle(pending, this.dependencies.config.runtimeCommitSha, this.now(),
+                (reservationId, expected) => lock.releaseReservation!(reservationId, expected));
+        } else {
+            await lock.releaseReservation(id);
+        }
+    }
+
     private async reconcilePending(state: Quality102CausalV1State, lock: Quality102CausalV1LockHandle): Promise<Quality102CausalV1TickResult> {
         const pending = state.pending;
         if (!pending) return { status: "held", message: "QUALITY102_CAUSAL_V1_NO_PENDING_ORDER", ordersSent: 0 };
         if (pending.phase === "manual_review") return { status: "manual-review", message: pending.lastError || "QUALITY102_CAUSAL_V1_PENDING_MANUAL_REVIEW", idempotencyKey: pending.idempotencyKey, ordersSent: 0 };
         this.validatePendingIdentity(state, pending);
+        if (!pending.reduceOnly) {
+            await this.dependencies.entryIssuance?.requireOrder(pending, this.dependencies.config.runtimeCommitSha);
+        }
         const result = await this.dependencies.executor.reconcileOrder(pending.symbol, pending.clientOrderId);
         if (result.symbol.toUpperCase() !== pending.symbol.toUpperCase()
             || result.clientOrderId !== pending.clientOrderId
@@ -1160,7 +1198,7 @@ export class Quality102CausalV1Runner {
             if (pending.reservationId && !lock.releaseReservation) {
                 return this.manualReview(state, "Q102_PENDING_RESERVATION_RELEASE_UNAVAILABLE", pending.idempotencyKey);
             }
-            if (pending.reservationId) await lock.releaseReservation!(pending.reservationId);
+            if (pending.reservationId) await this.releaseIssuedReservation(pending, lock);
             state.pending = undefined;
             state.lastCompletedIdempotencyKey = pending.idempotencyKey;
             state.lastReconciledAt = this.now();
@@ -1178,7 +1216,7 @@ export class Quality102CausalV1Runner {
                 : qaon7Partial ? this.applyQaon7PartialExit(state, pending, result) : this.applyFilledExit(state, pending, result)
             : this.applyFilledEntry(state, pending, result, !qaon7Partial || result.status !== "PARTIALLY_FILLED"));
         if (pending.reservationId && outcome.status === "completed" && !state.pending) {
-            await lock.releaseReservation!(pending.reservationId);
+            await this.releaseIssuedReservation(pending, lock);
         }
         return outcome;
     }
@@ -1254,8 +1292,15 @@ export class Quality102CausalV1Runner {
                 throw new Error("QAON7_ENTRY_WINDOW_EXPIRED");
             }
             if (live.unmanagedOpenOrders.length > 0) throw new Error("Q102_BASE_OR_OTHER_OPEN_ORDER_CONFLICT");
+            const journal = this.dependencies.entryIssuance;
+            if (journal && await this.sharedRiskStatus()) throw new Error("Q102_PREORDER_SHARED_RISK_CHANGED");
+            if (journal && (await journal.hasActive() || live.positions.some(position =>
+                nonZero(position) && position.symbol.toUpperCase() === pending.symbol.toUpperCase())
+                || !protectedPeerExposure(live.positions, live.openOrders))) {
+                throw new Error("Q102_PREORDER_SLOT_SYMBOL_OR_PEER_PROTECTION_UNVERIFIED");
+            }
             const targetGross = positive(pending.targetGross, "Q102 pending targetGross");
-            const grossContext = await this.integratedGrossContext(now, live.account, true);
+            const grossContext = await this.integratedGrossContext(now, live.account, pending.symbol, true);
             const planner = planStrictPortfolio({
                 equity: live.equity,
                 now,
@@ -1272,17 +1317,19 @@ export class Quality102CausalV1Runner {
                 }],
                 maxDataAgeMs: this.dependencies.config.maxDataAgeMs ?? MAX_DATA_AGE_MS,
                 quality102CausalV1Ready: true,
+                preserveExistingPositions: !!journal,
             });
+            if (journal && planner.reductions.length) throw new Error("Q102_PEER_REDUCTION_PROHIBITED");
             const fetReduction = planner.reductions.find((reduction) => reduction.strategy === "FET_RESIDUAL");
             if (planner.reductions.length && pending.variant === QAON7_POLICY.route) throw new Error("QAON7_PREFERRED_EXISTING_POSITION");
-            if (fetReduction && await this.preemptFetForCoreEntry(pending.idempotencyKey)) {
+            if (!journal && fetReduction && await this.preemptFetForCoreEntry(pending.idempotencyKey)) {
                 return this.validatePendingExecutionWindow(state, pending, allowDynamicTrim);
             }
             const accepted = planner.accepted.find((intent) => intent.strategy === STRATEGY_ID);
             const capacityShortfall = planner.status !== "planned"
                 || !accepted
                 || accepted.gross + EPSILON < targetGross;
-            if (capacityShortfall && allowDynamicTrim && pending.variant !== QAON7_POLICY.route
+            if (!journal && capacityShortfall && allowDynamicTrim && pending.variant !== QAON7_POLICY.route
                 && await this.trimDynamicForCoreEntry(live.positions, live.equity, targetGross, pending.idempotencyKey)) {
                 return this.validatePendingExecutionWindow(state, pending, false);
             }
@@ -1373,6 +1420,12 @@ export class Quality102CausalV1Runner {
                 executionWindow = await this.validatePendingExecutionWindow(state, pending);
             } catch (error) {
                 const message = error instanceof Error ? error.message : String(error);
+                if (this.dependencies.entryIssuance && !pending.reduceOnly
+                    && /^(?:Q102_PREORDER_SHARED_RISK_CHANGED|Q102_PREORDER_SLOT_SYMBOL_OR_PEER_PROTECTION_UNVERIFIED|Q102_SHARED_SLOT_OR_SYMBOL_RESERVED|Q102_PENDING_CAPACITY_CHANGED(?::.*)?|Q102_PENDING_NOTIONAL_OVER_CAPACITY)$/.test(message)) {
+                    state.pending = undefined;
+                    await this.dependencies.stateStore.save(state);
+                    return { status: "held", message, idempotencyKey: pending.idempotencyKey, ordersSent: 0 };
+                }
                 if (pending.phase === "planned" && message === "QAON7_ENTRY_WINDOW_EXPIRED") {
                     state.pending = undefined;
                     await this.dependencies.stateStore.save(state);
@@ -1410,6 +1463,10 @@ export class Quality102CausalV1Runner {
             }
             pending.quantity = normalized.quantity;
             pending.expectedPrice = executionWindow.expectedPrice;
+            const journal = this.dependencies.entryIssuance;
+            if (!pending.reduceOnly && journal && (!lock.reserve || !lock.document || !lock.releaseReservation)) {
+                throw new Error("Q102_ENTRY_ISSUANCE_LOCK_UNAVAILABLE");
+            }
             if (!pending.reduceOnly && lock.reserve) {
                 const reserved = await lock.reserve({
                     strategyId: STRATEGY_ID,
@@ -1420,6 +1477,7 @@ export class Quality102CausalV1Runner {
                 });
                 reservation = { reservationId: reserved.reservationId };
                 pending.reservationId = reserved.reservationId;
+                if (journal) await journal.begin(pending, await lock.document!(), this.dependencies.config.runtimeCommitSha, this.now());
             }
             if (!pending.reduceOnly && pending.variant === QAON7_POLICY.route
                 && this.now() - pending.referenceTs > this.dependencies.config.maximumEntryDelayMs) {
@@ -1431,6 +1489,17 @@ export class Quality102CausalV1Runner {
             pending.phase = "submitted";
             pending.updatedAt = this.now();
             await this.dependencies.stateStore.save(state);
+            if (!pending.reduceOnly && journal) {
+                const proof = await journal.requireOrder(pending, this.dependencies.config.runtimeCommitSha);
+                await lock.document!();
+                await journal.assertSharedReservation(proof, this.now(), false);
+                if (await this.sharedRiskStatus()) {
+                    state.pending = undefined;
+                    await this.dependencies.stateStore.save(state);
+                    releaseReservation = true;
+                    return { status: "held", message: "Q102_PREORDER_SHARED_RISK_CHANGED", idempotencyKey: pending.idempotencyKey, ordersSent: 0 };
+                }
+            }
             const command: DirectTradeCommand = {
                 requestId: pending.idempotencyKey,
                 clientOrderId: pending.clientOrderId,
@@ -1496,7 +1565,7 @@ export class Quality102CausalV1Runner {
             return outcome;
         } finally {
             if (reservation && releaseReservation && lock.releaseReservation) {
-                await lock.releaseReservation(reservation.reservationId);
+                await this.releaseIssuedReservation(pending, lock);
             }
         }
     }
@@ -1568,6 +1637,7 @@ export class Quality102CausalV1Runner {
         allowHypeZecPreemption = true,
         lock?: Quality102CausalV1LockHandle,
     ): Promise<Quality102CausalV1TickResult> {
+        const additiveOnly = !!this.dependencies.entryIssuance;
         if (signal.side === 0 || !signal.symbol || signal.requestedGross <= 0) {
             state.lastProcessedReferenceTs = Math.max(state.lastProcessedReferenceTs || 0, signal.referenceTs);
             await this.dependencies.stateStore.save(state);
@@ -1595,7 +1665,7 @@ export class Quality102CausalV1Runner {
         }
         const entrySide = signal.side > 0 ? "LONG" : "SHORT";
         const targetGross = Math.min(signal.requestedGross, QUALITY102_CAUSAL_V1.maximumGross);
-        if (signal.variant !== QAON7_POLICY.route && lock && this.dependencies.config.v12DynamicAdapter) {
+        if (!additiveOnly && signal.variant !== QAON7_POLICY.route && lock && this.dependencies.config.v12DynamicAdapter) {
             const residualPreemption = await releaseIdleResidualLongForFormalEntry({
                 executor: this.dependencies.executor,
                 adapter: this.dependencies.config.v12DynamicAdapter,
@@ -1622,11 +1692,12 @@ export class Quality102CausalV1Runner {
                 return this.planEntry(state, signal, freshAccount, freshPositions, freshQuote, allowDynamicTrim, allowHypeZecPreemption, lock);
             }
         }
-        const grossContext = await this.integratedGrossContext(quote.updatedAt, account);
+        const grossContext = await this.integratedGrossContext(localNow, account, symbol);
+        const portfolioAt = additiveOnly ? localNow : quote.updatedAt;
         const planner: StrictPortfolioPlan = planStrictPortfolio({
             equity,
-            now: quote.updatedAt,
-            active: positions.filter(nonZero).map((position) => strictBasePosition(position, quote.updatedAt)),
+            now: portfolioAt,
+            active: positions.filter(nonZero).map((position) => strictBasePosition(position, portfolioAt)),
             ...grossContext,
             intents: [{
                 idempotencyKey: `${STRATEGY_ID}|${signal.referenceTs}|${symbol}|${signal.side}`,
@@ -1639,12 +1710,16 @@ export class Quality102CausalV1Runner {
             }],
             maxDataAgeMs: this.dependencies.config.maxDataAgeMs ?? MAX_DATA_AGE_MS,
             quality102CausalV1Ready: true,
+            preserveExistingPositions: additiveOnly,
         });
+        if (additiveOnly && planner.reductions.length) {
+            return { status: "held", message: "Q102_PEER_REDUCTION_PROHIBITED", signal, ordersSent: 0 };
+        }
         const fetReduction = planner.reductions.find((reduction) => reduction.strategy === "FET_RESIDUAL");
         if (signal.variant === QAON7_POLICY.route && planner.reductions.length) {
             return { status: "held", message: "QAON7_PREFERRED_EXISTING_POSITION", signal, ordersSent: 0 };
         }
-        if (fetReduction && await this.preemptFetForCoreEntry(`${STRATEGY_ID}|${signal.referenceTs}|${symbol}|${signal.side}|ENTRY`)) {
+        if (!additiveOnly && fetReduction && await this.preemptFetForCoreEntry(`${STRATEGY_ID}|${signal.referenceTs}|${symbol}|${signal.side}|ENTRY`)) {
             const [freshAccount, freshPositions] = await Promise.all([
                 this.dependencies.executor.getAccountSnapshot(),
                 this.dependencies.executor.getPositions(),
@@ -1656,7 +1731,7 @@ export class Quality102CausalV1Runner {
         const capacityShortfall = planner.status !== "planned"
             || !accepted
             || accepted.gross + EPSILON < targetGross;
-        if (capacityShortfall && allowDynamicTrim
+        if (!additiveOnly && capacityShortfall && allowDynamicTrim
             && await this.trimDynamicForCoreEntry(
                 positions,
                 equity,
@@ -1672,7 +1747,7 @@ export class Quality102CausalV1Runner {
         }
         const plannerReason = planner.reason || planner.rejected.find((row) => row.intent.strategy === STRATEGY_ID)?.reason;
         const explicitSharedCapacityBlock = !accepted && isSharedCapacityBlock(plannerReason);
-        const sidecarCausesCapacity = lock && allowHypeZecPreemption && explicitSharedCapacityBlock
+        const sidecarCausesCapacity = !additiveOnly && lock && allowHypeZecPreemption && explicitSharedCapacityBlock
             ? isHypeZecSoleSharedCapacityCause({
                 positions,
                 equityUsd: equity,
@@ -1704,7 +1779,7 @@ export class Quality102CausalV1Runner {
                 return this.planEntry(state, signal, freshAccount, freshPositions, freshQuote, false, false, lock);
             }
         }
-        if (planner.status !== "planned" || !accepted) {
+        if (planner.status !== "planned" || !accepted || (additiveOnly && accepted.gross + EPSILON < targetGross)) {
             state.lastProcessedReferenceTs = Math.max(state.lastProcessedReferenceTs || 0, signal.referenceTs);
             await this.dependencies.stateStore.save(state);
             return { status: "held", message: `Q102 entry planner blocked: ${planner.reason || planner.rejected.find((row) => row.intent.strategy === STRATEGY_ID)?.reason || "NO_ACCEPTED_INTENT"}`, signal, ordersSent: 0 };
@@ -1827,6 +1902,12 @@ export class Quality102CausalV1Runner {
                 const stopResult = await this.reconcileStopFill(state);
                 if (stopResult) return stopResult;
             }
+            if (state.pending?.phase === "planned" && !state.pending.reduceOnly && !state.pending.reservationId
+                && this.dependencies.entryIssuance && !await this.dependencies.entryIssuance.hasActive()) {
+                state.pending = undefined;
+                await this.dependencies.stateStore.save(state);
+                return { status: "held", message: "Q102_UNISSUED_ENTRY_REEVALUATION_REQUIRED", ordersSent: 0 };
+            }
             if (state.pending) return state.pending.phase === "planned" || state.pending.phase === "submitted" || state.pending.phase === "manual_review"
                 ? await this.reconcilePending(state, lock)
                 : this.manualReview(state, "Q102 pending phase is invalid.", state.pending.idempotencyKey);
@@ -1931,7 +2012,13 @@ export class Quality102CausalV1Runner {
             }
             if (!history) return { status: "blocked-local", message: "Q102_ENTRY_HISTORY_UNAVAILABLE", ordersSent: 0 };
             const now = this.now();
-            const incumbentSignal = this.buildSignal(history, now, false, false, live.positions.some(nonZero));
+            const journal = this.dependencies.entryIssuance;
+            if (journal && await journal.hasActive()) {
+                return { status: "held", message: "Q102_ENTRY_ISSUANCE_AWAITING_RECONCILIATION", ordersSent: 0 };
+            }
+            const basePositionActive = live.positions.some(nonZero)
+                && (!journal || !protectedPeerExposure(live.positions, live.openOrders));
+            const incumbentSignal = this.buildSignal(history, now, false, false, basePositionActive);
             let baseSignal = incumbentSignal;
             if (incumbentSignal.reason === "QUALITY102_CAUSAL_V4_NO_SIGNAL"
                 && this.dependencies.config.qaon7EntryEnabled && qaon7Observation?.prediction?.side && this.dependencies.qaon7Lifecycle) {

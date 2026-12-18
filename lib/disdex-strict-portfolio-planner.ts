@@ -445,6 +445,7 @@ export function planStrictPortfolio(input: {
     intents: StrictPortfolioIntent[];
     maxDataAgeMs?: number;
     quality102CausalV1Ready?: boolean;
+    preserveExistingPositions?: boolean;
     researchMode?: boolean;
     availableBalanceUsd?: number;
     sharedDailyRisk?: SharedCryptoDailyRiskState;
@@ -563,7 +564,7 @@ export function planStrictPortfolio(input: {
             rejected.push({ intent, reason: "V12_MAX_POSITIONS_REACHED" });
             continue;
         }
-        if (isCoreStrategy(intent.strategy)) {
+        if (isCoreStrategy(intent.strategy) && !input.preserveExistingPositions) {
             const currentFet = active.find((row) => row.strategy === "FET_RESIDUAL");
             if (currentFet) {
                 const evidence = liveQuoteEvidence(currentFet);
@@ -619,6 +620,10 @@ export function planStrictPortfolio(input: {
             continue;
         }
         const currentQuality = active.find((row) => isCausalQuality102Strategy(row.strategy) || (input.researchMode === true && row.strategy === "QUALITY102"));
+        if (currentQuality && input.preserveExistingPositions) {
+            rejected.push({ intent, reason: "EXISTING_QUALITY_POSITION_MUST_BE_PRESERVED" });
+            continue;
+        }
         if (currentQuality) {
             const sameSymbolBaseConflict = currentQuality.strategy === "QUALITY102_CAUSAL_V1"
                 && intent.strategy !== "QUALITY102_CAUSAL_V1"

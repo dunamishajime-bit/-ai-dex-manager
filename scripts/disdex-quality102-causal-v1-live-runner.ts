@@ -20,6 +20,7 @@ import { stable4StagedBundlePollMs, writeStable4ScopedLiveTick } from "../lib/di
 import { classifyAsterRateBudgetFailure } from "../lib/disdex-aster-rate-budget-policy";
 import { AsterDirectTradeExecutor, type DirectOpenOrder, type DirectPosition } from "../lib/direct-trade-executor";
 import { FileAccountOrderLock } from "../lib/disdex-account-order-lock";
+import { Q102EntryIssuanceJournal } from "../lib/disdex-q102-entry-issuance";
 import { createInterruptibleDelay } from "../lib/interruptible-delay";
 import { nextQuality102DaemonWaitMs } from "../lib/quality102-live-scheduling";
 import { readQuality102CausalV1Ownership } from "../lib/disdex-quality102-causal-v1-ownership";
@@ -556,6 +557,7 @@ export function buildQuality102CausalV1Runner(env: NodeJS.ProcessEnv = process.e
         residentStopGateway: config.mode === "LIVE" ? new AsterResidentStopGateway(client) : undefined,
         stateStore: new FileQuality102CausalV1StateStore(config.statePath, config.mode, config.expectedRuntimeCommitSha),
         lock: new FileAccountOrderLock(config.accountLockPath, numberEnv(env, "DISDEX_ACCOUNT_LOCK_LEASE_MS", 120_000)),
+        entryIssuance: config.mode === "LIVE" ? new Q102EntryIssuanceJournal(config.statePath) : undefined,
         signalBuilder: (input) => buildQuality102CausalV4Signal(input, { highVolSymbols: config.highVolSymbols }),
         decisionObserver: async ({ history, decisionTs }) => {
             const snapshot = buildQuality102CausalV4DecisionSnapshot({
