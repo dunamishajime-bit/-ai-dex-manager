@@ -12,6 +12,7 @@
  * OPEN modes so BASE-before-WSIG six-hour replay does not skip clocks.
  */
 import type {AccountLockHandle} from "./disdex-account-order-lock";
+import {classifyAsterRateBudgetFailure} from "./disdex-aster-rate-budget-policy";
 import type {H48ExecutionJournal,H48SignedVenueSnapshot} from "./hype-h48-execution-journal";
 import {advanceH48ResearchSequence} from "./hype-h48-research-sequence";
 import {checkpointH48ResearchGrid} from "./hype-h48-execution-journal";
@@ -98,7 +99,16 @@ export class H48NativeStop8Coordinator {
     }
     const d=this.dep as NativeDeps;
     let state=await d.store.load();
-    const venue=await d.signedVenue();
+    let venue:H48SignedVenueSnapshot;
+    try {
+      venue=await d.signedVenue();
+    } catch (error) {
+      // This read precedes every journal mutation and order handoff. Return a
+      // held cycle so the daemon can release the lease and publish the reason.
+      const deferred=classifyAsterRateBudgetFailure(error);
+      if(deferred)return held("H48_INITIAL_INVENTORY_DEFERRED:"+deferred.reason);
+      throw Error("H48_INITIAL_INVENTORY_READ_FAILED",{cause:error});
+    }
     const stop=await d.stop8(),receipt=await d.stopRetirement();
     // Signed inventory is timestamped when the GETs complete.
     const now=this.now();
