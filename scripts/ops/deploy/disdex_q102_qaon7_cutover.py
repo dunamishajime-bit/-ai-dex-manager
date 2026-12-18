@@ -11,23 +11,23 @@ from disdex_aster_capacity_config_packet import immutable_bytes
 from disdex_aster_capacity_recovery_files import read_known_file
 
 
-SCHEMA = "disdex-q102-qaon7-cutover/v1"
+SCHEMA = "disdex-q102-issued-entry-cutover/v1"
 Q102 = "QUALITY102_CAUSAL_V1"
 FET = "FET_BRK48_RESIDUAL"
-PREVIOUS = "349be116c47c52291d01c77ad0eeaa9e97aa6558"
-SOURCE = "6d877bdf1dcc2543e89ebbc43d56b1f539630001"
+PREVIOUS = "6d877bdf1dcc2543e89ebbc43d56b1f539630001"
+SOURCE = "764cf53058c1533481aa46a39751c18d235f4320"
 FET_SHA = "b787a0a1e372cf3d1820bdd3d17d6c9c2caf51ba"
-V4_COMPANION = "8d871a78f3c1632678d833653d3d91b9283b8ce2"
+V4_COMPANION = "19a179afc7a882acf0d5fa12cf296520682a03bb"
 ASSET = Path("ops/market-data/q102-qaon7-anchored-h1.json.gz")
 ASSET_SHA256 = "1b653374391ffb4399544dbe60bbcbfc839c3ddbf9e03f3e6ce5635d269bd11f"
 LIFECYCLE = lineage.Q102_STATE.with_name("qaon7-lifecycle.json")
-EMPTY_LIFECYCLE = b'{"version":1,"lifecycle":null}\n'
+ACTIVE_ISSUANCE = lineage.Q102_STATE.with_name("entry-issuance") / "active.json"
 HOUR_MS = 3_600_000
 
 
 def child_order_plan(plan):
     return gate.sha256(gate.canonical({
-        "schema": "disdex-q102-qaon7-order-plan/v1",
+        "schema": "disdex-q102-issued-entry-order-plan/v1",
         "target": gate.DEPLOYMENT_TARGET,
         "operation": gate.RUNNER_SPECS[Q102]["operation"],
         "scope": Q102,
@@ -43,7 +43,34 @@ def child_order_plan(plan):
         "holdHours": 24,
         "entrySpacingHours": 24,
         "routeGross": 0.75,
+        "preserveExistingPositions": True,
+        "concurrentQ102Positions": 1,
+        "sameSymbolConflictAllowed": False,
+        "requireIndependentEntryIssuance": True,
+        "qaon7LifecycleSha256": plan["qaon7LifecycleSha256"],
     }))
+
+
+def verify_preserved_entry_state(plan):
+    metadata, raw = read_known_file(LIFECYCLE, 1000)
+    gate.require(metadata is not None and raw is not None
+                 and (metadata["uid"], metadata["gid"], metadata["mode"]) == (1000, 1000, 0o600)
+                 and metadata["sha256"] == plan["qaon7LifecycleSha256"]
+                 and json.loads(raw).get("version") == 1, "QAON7_LIFECYCLE_PREDECESSOR_CHANGED")
+    gate.require(not ACTIVE_ISSUANCE.exists() and not ACTIVE_ISSUANCE.is_symlink(),
+                 "Q102_INDEPENDENT_ISSUANCE_ALREADY_OPEN")
+
+
+def verify_issued_entry_sources(source, expected):
+    release = gate.RELEASE_ROOT / source
+    paths = {"lib/disdex-account-order-lock.ts", "lib/disdex-pending-exposure-registry.ts",
+             "lib/disdex-q102-entry-issuance.ts", "lib/disdex-quality102-causal-v1-runner.ts",
+             "lib/disdex-strict-portfolio-planner.ts", "scripts/disdex-quality102-causal-v1-live-runner.ts"}
+    gate.require(isinstance(expected, dict) and set(expected) == paths
+                 and all(gate.SHA256_RE.fullmatch(value) for value in expected.values()),
+                 "Q102_ISSUED_SOURCE_MANIFEST_INVALID")
+    for path, digest in expected.items():
+        immutable_bytes(release / path, release_digest=digest)
 
 
 def fet_pin_dropin(row):

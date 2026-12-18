@@ -82,7 +82,8 @@ def validate_plan(plan):
     if scope == IDLE_SCOPE:
         required.add("idleVolumeStateSha256")
     if schema == qaon7.SCHEMA:
-        required.add("fetBindingSha256")
+        required.update(("fetBindingSha256", "qaon7LifecycleSha256"))
+        expected["issuedEntrySources"] = plan.get("issuedEntrySources")
     gate.require(set(plan) == set(expected) | required and all(plan[k] == v for k, v in expected.items())
                  and all(gate.SHA256_RE.fullmatch(plan[k]) for k in required - {"executorsSha256"}),
                  "Q102_GUARD_EXACT_PLAN_REQUIRED")
@@ -318,8 +319,8 @@ def immutable_stage_for_q102(plan, plan_hash):
         lineage.read_flat_q102(qaon7.PREVIOUS)
         read_qaon7_fet_state()
         verify_scope_namespace(scope, source, candidate)
-        gate.require(not qaon7.LIFECYCLE.exists() and not qaon7.LIFECYCLE.is_symlink(),
-                     "QAON7_LIFECYCLE_ALREADY_PRESENT")
+        qaon7.verify_preserved_entry_state(plan)
+        qaon7.verify_issued_entry_sources(source, plan["issuedEntrySources"])
         qaon7.verify_fet_owner_process(int(candidate["states"][FET_SCOPE]["MainPID"]), qaon7.PREVIOUS)
         qaon7_readback = {"qaon7MetricHistoryOverlap": qaon7.verify_runtime_history(source, now),
                          "fetSourceSha": qaon7.FET_SHA, "fetPreviousQ102Pin": qaon7.PREVIOUS}
@@ -515,10 +516,9 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
             stopped_fet_state_sha = read_qaon7_fet_state()
             verify_scope_namespace(scope, source, config, create=True)
             qaon7.verify_runtime_history(source, gate._now_ms())
-            gate.require(not qaon7.LIFECYCLE.exists() and not qaon7.LIFECYCLE.is_symlink(),
-                         "QAON7_LIFECYCLE_ALREADY_PRESENT")
+            qaon7.verify_preserved_entry_state(plan)
+            qaon7.verify_issued_entry_sources(source, plan["issuedEntrySources"])
             lineage._migrate_flat_q102(qaon7.PREVIOUS, source, transaction / "q102-before.json")
-            restore_one(qaon7.LIFECYCLE, qaon7.EMPTY_LIFECYCLE, {"uid": 1000, "gid": 1000, "mode": 0o600})
             replace_known(fet_path, new_fet_binding)
         else:
             lineage.migrate_q102(PREVIOUS, source, transaction / "q102-before.json")
@@ -602,8 +602,7 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
             lineage.verify_pengu_p91_protection(source, P91_PROOF)
         if is_qaon7:
             lineage.read_flat_q102(source)
-            gate.require(read_known_file(qaon7.LIFECYCLE, 1000)[1] == qaon7.EMPTY_LIFECYCLE,
-                         "QAON7_WARMUP_LIFECYCLE_CHANGED")
+            qaon7.verify_preserved_entry_state(plan)
             gate.require(read_qaon7_fet_state() == stopped_fet_state_sha, "QAON7_FET_STATE_CHANGED_DURING_REBIND")
             cohort.resume_rebound_fet()
             pid = int(boot.run_state(source_row(after["runners"], FET_SCOPE)["unit"])["MainPID"])

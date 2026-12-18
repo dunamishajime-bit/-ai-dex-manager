@@ -34,7 +34,7 @@ class Qaon7CutoverTests(unittest.TestCase):
             qaon7.plan_fet_rebind(row, old.replace(prior.encode(), b"0" * 40), target)
 
     def test_preflight_validates_fet_ledger_against_its_own_immutable_source(self):
-        plan = {"schema": qaon7.SCHEMA, "scope": qaon7.Q102, "sourceSha": qaon7.SOURCE}
+        plan = {"schema": qaon7.SCHEMA, "scope": qaon7.Q102, "sourceSha": qaon7.SOURCE, "issuedEntrySources": {}}
         candidate = {"states": {qaon7.FET: {"MainPID": "123"}}}
         state = {"schema": "fet-brk48-residual-state/v1", "strategyId": qaon7.FET,
                  "runtimeCommitSha": qaon7.FET_SHA, "pending": None,
@@ -51,8 +51,8 @@ class Qaon7CutoverTests(unittest.TestCase):
             fixtures.enter_context(patch.object(guard.lineage, "read_flat_q102"))
             fixtures.enter_context(patch.object(qaon7, "verify_fet_owner_process"))
             fixtures.enter_context(patch.object(qaon7, "verify_runtime_history", return_value={"AVAXUSDT": 4544, "BTCUSDT": 4544}))
-            lifecycle = fixtures.enter_context(patch.object(qaon7, "LIFECYCLE"))
-            lifecycle.exists.return_value = lifecycle.is_symlink.return_value = False
+            fixtures.enter_context(patch.object(qaon7, "verify_preserved_entry_state"))
+            fixtures.enter_context(patch.object(qaon7, "verify_issued_entry_sources"))
             for name in ("_validate_candidate_source_for_readiness", "_validate_shared_safety", "_wait_for_live_dd_observer"):
                 fixtures.enter_context(patch.object(gate, name))
             fixtures.enter_context(patch.object(guard, "read_known_file", side_effect=lambda *_: state_bytes()))
@@ -75,6 +75,20 @@ class Qaon7CutoverTests(unittest.TestCase):
                         guard.immutable_stage_for_q102(plan, "0" * 64)
                     state[key] = None
             signed.assert_called_once()
+
+    def test_preserves_lifecycle_and_rejects_outstanding_issued_entry(self):
+        persisted = b'{"version":1,"lifecycle":{"filledAt":1797000000000}}\n'
+        metadata = {"uid": 1000, "gid": 1000, "mode": 0o600, "sha256": gate.sha256(persisted)}
+        plan = {"qaon7LifecycleSha256": metadata["sha256"]}
+        with patch.object(qaon7, "read_known_file", return_value=(metadata, persisted)), patch.object(qaon7, "ACTIVE_ISSUANCE") as active:
+            active.exists.return_value = active.is_symlink.return_value = False
+            qaon7.verify_preserved_entry_state(plan)
+            active.exists.return_value = True
+            with self.assertRaisesRegex(ValueError, "Q102_INDEPENDENT_ISSUANCE_ALREADY_OPEN"):
+                qaon7.verify_preserved_entry_state(plan)
+            active.exists.return_value = False
+            with self.assertRaisesRegex(ValueError, "QAON7_LIFECYCLE_PREDECESSOR_CHANGED"):
+                qaon7.verify_preserved_entry_state({"qaon7LifecycleSha256": "0" * 64})
 
     def test_exact_archive_overlap_and_current_closed_hours(self):
         anchor = 1740787200000

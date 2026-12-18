@@ -115,7 +115,7 @@ def main():
         directory, source, runtime_ci = "v52-stable4-capital", V52_CAPITAL_SOURCE, "49282877594"
     if qaon7_required:
         require(scope == SCOPE and not v52_capital, "QAON7_RECOVERY_SCOPE_REQUIRED")
-        directory, source, runtime_ci = "q102-qaon7-live", qaon7.SOURCE, "49299132740"
+        directory, source, runtime_ci = "q102-qaon7-live", qaon7.SOURCE, "50274161382"
     goal_id = HYPE_GOAL if scope == hype.SCOPE else BUNDLE_GOAL
     plan_path = checkout / "docs/implementation" / directory / "plan.json"
     campaign_path = checkout / "docs/implementation/goal-campaigns" / (goal_id + ".json")
@@ -136,7 +136,7 @@ def main():
     if v52_capital:
         verify_runtime_ci(env["GITHUB_TOKEN"], "49184642107", V52_CAPITAL_V4_COMPANION)
     if qaon7_required:
-        verify_runtime_ci(env["GITHUB_TOKEN"], "49184642107", qaon7.V4_COMPANION)
+        verify_runtime_ci(env["GITHUB_TOKEN"], "49683579476", qaon7.V4_COMPANION)
         verify_runtime_ci(env["GITHUB_TOKEN"], "48329006258", qaon7.FET_SHA)
     if scope == hype.SCOPE:
         verify_runtime_ci(env["GITHUB_TOKEN"], "48302880204", "feb2a1de035ec3f504049398876c28ccef6136f4")
