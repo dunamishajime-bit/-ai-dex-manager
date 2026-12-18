@@ -55,7 +55,10 @@ REQUIRED_TOKENS = {
     "lib/stable4-live-dd-writer.ts": ["Stable4LiveDdWriter","committedLedger","UNRECONCILED"],
     "lib/idle-r26-operational-certificate.ts": ["disdex-idle-r26-operational-entry-certificate/v3","NOT_CERTIFIED"],
     "lib/idle-r26-entry-certificate.ts": ["OPERATIONAL_V3"],
-    "lib/idle-priority-short-runner.ts": ["OPERATIONAL_V3"],
+    "lib/idle-priority-short-runner.ts": ["OPERATIONAL_V3", "observationOnly:!this.dependencies.runtime.renderIndependentLiveAuthorized"],
+    "lib/render-independent-six-hour-journal.ts": [
+        "RENDER_SHADOW_DIAGNOSTIC_GAP_NOT_LIVE_EVIDENCE", "unresolvedSignalTs",
+    ],
     "config/idlePriorityShortRuntime.ts": ["OPERATIONAL_V3"],
     "lib/stable4-cumulative-dd-ledger.ts": ["Stable4CumulativeDdLedger","rotateRelease"],
     "lib/disdex-runner-cumulative-dd.ts": ["evaluateRunnerDdEntry","maximumDd"],
