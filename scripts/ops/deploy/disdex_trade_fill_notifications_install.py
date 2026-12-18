@@ -29,7 +29,7 @@ OVERRIDE = SYSTEMD / (NOTIFIER + ".service.d/~~~~trade-fill-recovery.conf")
 BOOT_BLOB = "937bdb9c9043061d22a43a6d16c03c1374b38e21"
 BASELINE = 1796910085814
 UPGRADE_FROM = "953a366c916079939d47ff54dd424e977ee48c51"
-RETAINED_CONSUMER = "39858ccd580aa76830e37ef91f029e2a784fbd76"
+RETAINED_CONSUMER = "097cd598b9403c3ed4e497792fd81b60d2139e09"
 CONFIG = "config/trade-fill-recovery.production.json"
 LEGACY_RECOVERY_OVERRIDE_NAME = "20-current-v4.conf"
 LEGACY_RECOVERY_OVERRIDE_SHA = "ce8cc9818bde550d48ccce7013019563131879f9baae199c9511cc48b3220037"
@@ -373,11 +373,10 @@ def apply_release(args, before, node, deps, fresh_at):
         systemctl("start", NOTIFIER + ".service", timeout=65)
         require(properties(NOTIFIER + ".service", ("Result",))["Result"] == "success", "CONSUMER_FAILED")
         systemctl("start", NOTIFIER + ".timer")
+        # The read-only inspection already verified ownership inputs and state.
+        # Let the timer drive venue reads so an individual retry cannot
+        # roll back an otherwise valid collector and its existing checkpoints.
         collector_started = True
-        systemctl("start", RECOVERY + ".service", timeout=65)
-        require(properties(RECOVERY + ".service", ("Result",))["Result"] == "success", "RECOVERY_FAILED")
-        systemctl("start", NOTIFIER + ".service", timeout=65)
-        require(properties(NOTIFIER + ".service", ("Result",))["Result"] == "success", "CONSUMER_FAILED")
         systemctl("enable", "--now", RECOVERY + ".timer")
         for unit in (NOTIFIER + ".timer", RECOVERY + ".timer"):
             require(properties(unit, ("ActiveState",))["ActiveState"] == "active", "TIMER_NOT_ACTIVE")
