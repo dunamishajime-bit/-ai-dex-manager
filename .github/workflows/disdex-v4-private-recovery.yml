@@ -1,0 +1,216 @@
+name: DisDex V4 private recovery
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Verify or apply the signed private V4 recovery plan
+        type: choice
+        options: [preflight, apply]
+        required: true
+      private_candidate_sha:
+        description: Exact candidate from the private CI
+        required: true
+      execution_plan_sha256:
+        description: SHA-256 of the private Root plan
+        required: true
+      ci_run_id:
+        description: Successful Owner Goal Candidate CI for this public controller
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: disdex-unified-production
+  cancel-in-progress: false
+
+jobs:
+  protected-recovery:
+    if: >-
+      github.repository == 'dunamishajime-bit/-ai-dex-manager' &&
+      github.ref == 'refs/heads/master' &&
+      github.actor == 'dunamishajime-bit'
+    environment: disdex-production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify the Owner claim and call the digest-bound private Root recovery
+        env:
+          PRIVATE_CANDIDATE: ${{ inputs.private_candidate_sha }}
+          PLAN_DIGEST: ${{ inputs.execution_plan_sha256 }}
+          CI_RUN_ID: ${{ inputs.ci_run_id }}
+          MODE: ${{ inputs.mode }}
+          BRIDGE: ${{ secrets.DISDEX_HP_APPROVAL_BRIDGE_SECRET }}
+          PUBLIC_KEY: ${{ secrets.DISDEX_HP_APPROVER_PUBLIC_KEY_PEM }}
+          ROOT_KEY: ${{ secrets.DISDEX_VPS_ROOT_PRIVATE_KEY }}
+          HOST_KEYS: ${{ secrets.DISDEX_VPS_KNOWN_HOSTS }}
+          PORT: ${{ vars.DISDEX_VPS_SSH_PORT }}
+          HOST: ${{ secrets.DISDEX_VPS_SSH_HOST }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -B - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import shlex
+          import subprocess
+          import tempfile
+          import urllib.error
+          import urllib.request
+
+          env = os.environ
+          host = "professional-dismanager.net"
+          goal = "5b5c4f17-c6ea-4d3d-9c66-69c4986b6a89"
+          mode, candidate, plan, ci = (env[key] for key in ("MODE", "PRIVATE_CANDIDATE", "PLAN_DIGEST", "CI_RUN_ID"))
+          run, control = env["GITHUB_RUN_ID"], env["GITHUB_SHA"]
+          if (mode not in ("preflight", "apply") or env.get("HOST") != host
+                  or not all(re.fullmatch(r"[a-f0-9]{40}", item) for item in (candidate, control))
+                  or not re.fullmatch(r"[a-f0-9]{64}", plan)
+                  or not all(re.fullmatch(r"[0-9]{1,20}", item) for item in (ci, run))):
+              raise SystemExit("V4_PRIVATE_WORKFLOW_INPUT_INVALID")
+          if subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip() != control:
+              raise SystemExit("V4_PRIVATE_WORKFLOW_CONTROL_CHANGED")
+
+          campaign_raw = Path("docs/implementation/goal-campaigns", goal + ".json").read_bytes()
+          campaign_digest = hashlib.sha256(campaign_raw).hexdigest()
+          campaign = json.loads(campaign_raw)
+          if (campaign.get("executionPlanSha256") != plan or campaign.get("ordersEnabled") is not False
+                  or campaign.get("scope") != "STABLE4_SCOPED_RUNNERS"):
+              raise SystemExit("V4_PRIVATE_WORKFLOW_CAMPAIGN_MISMATCH")
+
+          def request(action, **fields):
+              body = json.dumps({"action": action, "goal_id": goal, **fields}).encode()
+              headers = {"Content-Type": "application/json", "Authorization": "Bearer " + env["BRIDGE"]}
+              req = urllib.request.Request("https://" + host + "/api/system/deploy-approval",
+                                           data=body, headers=headers, method="POST")
+              try:
+                  with urllib.request.urlopen(req, timeout=45) as response:
+                      result = json.load(response)
+              except urllib.error.HTTPError as error:
+                  try:
+                      reason = json.loads(error.read(4096)).get("error", "")
+                  except (ValueError, AttributeError):
+                      reason = ""
+                  if not isinstance(reason, str) or not re.fullmatch(r"GOAL_[A-Z0-9_]{1,100}", reason):
+                      reason = "GOAL_BRIDGE_CALL_REJECTED"
+                  raise SystemExit(f"V4_PRIVATE_OWNER_BRIDGE:{error.code}:{reason}") from None
+              if result.get("ok") is not True:
+                  raise SystemExit("V4_PRIVATE_OWNER_BRIDGE_FAILED")
+              return result
+
+          state = request("get_goal_status")["approval"]
+          if (state.get("status") != "APPROVED" or state.get("goalActiveClaim")
+                  or state.get("goal", {}).get("fingerprint") != campaign.get("goalFingerprint")):
+              raise SystemExit("V4_PRIVATE_OWNER_GOAL_UNAVAILABLE")
+
+          port = env.get("PORT") or "22"
+          if not port.isdecimal() or not 0 < int(port) < 65536:
+              raise SystemExit("V4_PRIVATE_SSH_PORT_INVALID")
+          with tempfile.TemporaryDirectory(prefix="v4-private-gate-") as temp:
+              temp = Path(temp)
+              for name, field in (("key", "ROOT_KEY"), ("hosts", "HOST_KEYS"), ("approval.pub", "PUBLIC_KEY")):
+                  value = env[field].strip().replace("\r", "")
+                  if not value:
+                      raise SystemExit("V4_PRIVATE_WORKFLOW_SECRET_UNAVAILABLE")
+                  (temp / name).write_text(value + "\n", encoding="utf-8")
+                  (temp / name).chmod(0o600)
+              ssh = ["ssh", "-T", "-i", str(temp / "key"), "-p", port, "-o", "BatchMode=yes",
+                     "-o", "IdentitiesOnly=yes", "-o", "StrictHostKeyChecking=yes",
+                     "-o", f"UserKnownHostsFile={temp / 'hosts'}", "-o", "ConnectTimeout=12", "root@" + host]
+
+              # The Root-owned packet carries a signed plan and an exact controller hash.
+              # This bootstrap emits no private file bytes.
+              boot = r'''
+              import hashlib,json,os,pathlib,stat,sys
+              mode,candidate,control,plan,campaign,run,ci=sys.argv[1:]
+              root=pathlib.Path("/var/lib/disdex/unified-deploy/v4-private-recovery")
+              stage=root/plan
+              for directory in (root,stage):
+                  p=directory.lstat()
+                  if directory.resolve()!=directory or not stat.S_ISDIR(p.st_mode) or p.st_uid!=0 or (p.st_mode&0o777)!=0o700:
+                      sys.exit("V4_PRIVATE_STAGE_UNTRUSTED")
+              def immutable(name):
+                  fd=os.open(stage/name,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+                  with os.fdopen(fd,"rb") as f:
+                      p=os.fstat(f.fileno())
+                      if not stat.S_ISREG(p.st_mode) or p.st_uid!=0 or p.st_gid!=0 or (p.st_mode&0o777)!=0o400 or p.st_size>1000000:
+                          sys.exit("V4_PRIVATE_STAGE_FILE_UNTRUSTED")
+                      return f.read()
+              raw=immutable("plan.json")
+              if hashlib.sha256(raw).hexdigest()!=plan:
+                  sys.exit("V4_PRIVATE_STAGE_PLAN_CHANGED")
+              body=json.loads(raw)
+              driver="disdex_v4_private_recovery.py"
+              if (body.get("ordersEnabled") is not False or body.get("privateCandidateSha")!=candidate
+                  or hashlib.sha256(immutable(driver)).hexdigest()!=body.get("controllerSha256")):
+                  sys.exit("V4_PRIVATE_STAGE_IDENTITY_CHANGED")
+              files=body.get("pythonDependenciesSha256",{})
+              if not isinstance(files,dict) or not 1<=len(files)<=45:
+                  sys.exit("V4_PRIVATE_STAGE_EXECUTOR_SET_INVALID")
+              for name,digest in files.items():
+                  if not isinstance(name,str) or not name.startswith("disdex_") or "/" in name or not name.endswith(".py"):
+                      sys.exit("V4_PRIVATE_STAGE_EXECUTOR_NAME_INVALID")
+                  if hashlib.sha256(immutable(name)).hexdigest()!=digest:
+                      sys.exit("V4_PRIVATE_STAGE_EXECUTOR_CHANGED")
+              expected=set(files)|{"plan.json","stage.cjs","stopped-close.ts","venue-exit.ts",driver}
+              if set(p.name for p in stage.iterdir())!=expected:
+                  sys.exit("V4_PRIVATE_STAGE_FILE_SET_CHANGED")
+              os.execve("/usr/bin/python3",[
+                  "/usr/bin/python3","-B",str(stage/driver),"--mode",mode,
+                  "--private-candidate",candidate,"--control-sha",control,"--execution-plan-sha256",plan,
+                  "--campaign-sha256",campaign,"--run-id",run,"--ci-run-id",ci],
+                  {"PATH":"/usr/bin:/bin","LANG":"C.UTF-8"})
+              '''
+              import textwrap
+              args = ["/usr/bin/python3", "-B", "-c", textwrap.dedent(boot), mode, candidate, control, plan, campaign_digest, run, ci]
+              claimed = False
+              passed = False
+              try:
+                  try:
+                      answer = request("claim_goal_release", ci_run_id=ci, run_id=run, target_sha=control,
+                                       plan_sha256=campaign_digest, execution_plan_sha256=plan, orders_enabled=False)
+                      claimed = True
+                  except BaseException:
+                      active = request("get_goal_status")["approval"].get("goalActiveClaim") or {}
+                      claimed = active.get("runId") == run
+                      raise
+                  if (answer.get("candidateSha") != control or answer.get("runId") != run
+                          or answer.get("ordersEnabled") is not False or answer.get("signedPlanSha256") != plan):
+                      raise SystemExit("V4_PRIVATE_OWNER_SIGNATURE_IDENTITY_MISMATCH")
+                  signed = answer["token"].encode("ascii")
+                  argv = ["python3", "-B", "scripts/ops/deploy/disdex_owner_approval.py", "verify",
+                          "--public-key", str(temp / "approval.pub"), "--repository", env["GITHUB_REPOSITORY"],
+                          "--sha", control, "--scope", "STABLE4_SCOPED_RUNNERS", "--operator", "dunamishajime-bit",
+                          "--plan-sha256", plan, "--deployment-target", host,
+                          "--operator-target", "DD1296_FINAL_ALLIN_10BPS",
+                          "--route", "GITHUB_ACTIONS", "--orders-enabled", "false"]
+                  verified = subprocess.run(argv, input=signed + b"\n", capture_output=True, timeout=25)
+                  if verified.returncode:
+                      raise SystemExit("V4_PRIVATE_OWNER_SIGNATURE_INVALID")
+                  result = subprocess.run([*ssh, shlex.join(args)], input=signed + b"\n",
+                                          capture_output=True, timeout=630)
+                  if result.returncode:
+                      reason = result.stderr.decode("utf-8", errors="replace").strip()
+                      raise SystemExit(reason if re.fullmatch(r"V4_[A-Z0-9_:]{3,150}", reason) else "V4_PRIVATE_ROOT_RUN_FAILED")
+                  receipt = json.loads(result.stdout)
+                  expected = ("V4_PRIVATE_RECOVERY_DD_AND_TIME37_READY" if mode == "apply"
+                              else "V4_PRIVATE_RECOVERY_PREFLIGHT_PASS")
+                  if (receipt.get("status") != expected or receipt.get("ordersEnabled") is not False
+                          or any(type(receipt.get(key)) is not int or receipt[key] != 0
+                                 for key in ("ordersSent", "cancelsSent", "positionChangesSent"))):
+                      raise SystemExit("V4_PRIVATE_ROOT_RECEIPT_UNVERIFIED")
+                  passed = True
+                  print(expected)
+              finally:
+                  if claimed:
+                      request("finish_goal_release", run_id=run, outcome="success" if passed else "failure", final=False)
+          PY
