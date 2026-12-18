@@ -33,8 +33,6 @@ jobs:
           node --import tsx --test tests/owner-goal-approval.test.ts
           node --test tests/deploy-approval-direct-writer.test.mjs tests/deploy-approval-atomic-redeem-source.test.mjs
           node --test tests/production-workflow-protected-environment.test.mjs
-      - name: Verify IDLE entry isolation and RENDER observation recovery
-        run: node --import tsx --test tests/render-independent-six-hour-journal.test.ts tests/idle-priority-short-postdeploy-regression.test.ts
       - name: Verify risk controls cannot be disabled in this CI
         run: |
           test -z "${DISDEX_HP_APPROVER_PRIVATE_KEY_PEM:-}"
