@@ -110,6 +110,50 @@ class ArchiveBoundary(unittest.TestCase):
 
 
 class ReleaseWorkingDirectory(unittest.TestCase):
+    def test_apply_leaves_order_read_retries_to_the_active_timer(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            stage, trading, deps, queue, systemd = [root / name for name in
+                ("stage", "trading", "dependencies", "queue", "systemd")]
+            for path in (stage, trading, deps, queue, systemd):
+                path.mkdir()
+            for name in ("state.json", "inbox.jsonl", "recovery-state.json"):
+                (queue / name).write_bytes(b"{}")
+            archive_path = stage / "runtime.tgz"
+            with tarfile.open(archive_path, "w:gz") as bundle:
+                for name in sorted(install.REQUIRED):
+                    payload = json.dumps({"baselineAt": install.BASELINE}).encode() if name == install.CONFIG else b"{}"
+                    member = tarfile.TarInfo(name)
+                    member.size = len(payload)
+                    bundle.addfile(member, io.BytesIO(payload))
+            args = SimpleNamespace(stage=str(stage), archive_sha256=install.digest(archive_path),
+                                   source_sha="b" * 40, boot_plan_sha256="c" * 64)
+            release = trading / "notification-releases" / args.source_sha
+            override = systemd / "notifier.conf"
+            original_fullmatch = install.re.fullmatch
+            stage_pattern = r"/var/lib/disdex/unified-deploy/trade-fill-notifications/[0-9]+"
+            def accept_fixture_stage(pattern, value):
+                return (pattern == stage_pattern and value == str(stage)) or original_fullmatch(pattern, value)
+            def prevent_forced_order_read(*parts, **_):
+                if parts == ("start", install.RECOVERY + ".service"):
+                    raise RuntimeError("ORDER_READ_RETRY")
+            ready = {"ExecStart": str(release / install.CONFIG), "DropInPaths": "",
+                     "Result": "success", "ActiveState": "active"}
+            with patch.object(install, "TRADING", trading), patch.object(install, "QUEUE", queue), \
+                 patch.object(install, "SYSTEMD", systemd), patch.object(install, "OVERRIDE", override), \
+                 patch.object(install, "protected"), patch.object(install, "snapshot", return_value={}), \
+                 patch.object(install.re, "fullmatch", side_effect=accept_fixture_stage), \
+                 patch.object(install, "notification_predecessor", return_value={}), \
+                 patch.object(install, "properties", return_value=ready), patch.object(install, "wait_inactive"), \
+                 patch.object(install, "command") as command, \
+                 patch.object(install, "systemctl", side_effect=prevent_forced_order_read) as systemctl:
+                install.apply_release(args, {}, Path("/usr/bin/node"), deps, install.time.monotonic())
+            self.assertIn("--inspect-only", command.call_args.args[0])
+            self.assertIn(("enable", "--now", install.RECOVERY + ".timer"),
+                          [call.args for call in systemctl.call_args_list])
+            self.assertTrue((stage / "applied.json").is_file())
+            self.assertEqual((queue / "recovery-state.json").read_bytes(), b"{}")
+
     def test_command_pins_child_working_directory_without_changing_parent(self):
         before = Path.cwd()
         with tempfile.TemporaryDirectory() as directory:
