@@ -9,11 +9,14 @@ const ASTER_CAPACITY_RUNTIME_SHA="6d3fbf99077bddbf7b427c148140cde431217889";
 const ASTER_CAPACITY_MANIFEST_SHA256="52e09eb9cae395bc93ade3ecae24ddd6c5b55fdcd5c25fd179a3881304e1584d";
 const GUARD_RUNTIME_SHA="b787a0a1e372cf3d1820bdd3d17d6c9c2caf51ba";
 const GUARD_MANIFEST_SHA256="c45ea5a870e0cefdf925f4c549d72ba96520bc500e079e5963e2638da649eb55";
+const RENDER_GAP_RUNTIME_SHA="4a5718805a0935c9d86d36cddf7010e4a760ca5d";
+const RENDER_GAP_MANIFEST_SHA256="2bfc0d3ee33cf253e5f9bc1be7e0293e2fc9935a2e38f90b19f239f6722845f5";
 const MANIFESTS=new Map([[RUNTIME_SHA,MANIFEST_SHA256],[ASTER_CAPACITY_RUNTIME_SHA,ASTER_CAPACITY_MANIFEST_SHA256],
  [GUARD_RUNTIME_SHA,GUARD_MANIFEST_SHA256],
  ["8496943e5a50c091c98b01f41e61b2517ecb8fd0","95b942bca6086b589fce2132cdb1017488eb64632b3bbd328e0d7567a91490d9"],
  ["ff2922f0fbd7857d861817bf24796e3a594e18cc","5d50c52ca2cf1490990dbf642fb2a1c964209599ada28153adb732f4c6e0825c"],
- ["4fa769754519646b147582cd3b9e35b30f4d6dfe","00e8804e689371465bc02b134683dc332e877c9908b69d267bed60f9a2ca2170"]]);
+ ["4fa769754519646b147582cd3b9e35b30f4d6dfe","00e8804e689371465bc02b134683dc332e877c9908b69d267bed60f9a2ca2170"],
+ [RENDER_GAP_RUNTIME_SHA,RENDER_GAP_MANIFEST_SHA256]]);
 const READINESS_SHA256="27b7f882cfeed40fa5b5c23a2987099a7641b7b470d63fcd70fa0110b9ce09cc";
 const SUPPLEMENT=Object.freeze({
   "config/idlePriorityShortPolicy.ts": "6e08ee22503bc44da771cad89320f9d53ac75682881a5efd6eeaf6286e7d7aa8",
@@ -33,8 +36,10 @@ const digest=(raw)=>createHash("sha256").update(raw).digest("hex");
 export async function verifyIdleSourceManifest(manifestBytes, readSource, runtimeSha=RUNTIME_SHA){
  if(digest(manifestBytes)!==MANIFESTS.get(runtimeSha))throw Error("ROOT_ISSUER_SOURCE_MANIFEST_UNTRUSTED");
  const manifest=JSON.parse(manifestBytes.toString("utf8")).sourceSha256;
- const additional=runtimeSha==="4fa769754519646b147582cd3b9e35b30f4d6dfe"
-  ?["lib/idle-q102-peer-ownership.ts","scripts/disdex-idle-q102-peer-readonly-audit.ts"]: [];
+ const additional=[];
+ if(runtimeSha==="4fa769754519646b147582cd3b9e35b30f4d6dfe")
+  additional.push("lib/idle-q102-peer-ownership.ts","scripts/disdex-idle-q102-peer-readonly-audit.ts");
+ if(runtimeSha===RENDER_GAP_RUNTIME_SHA)additional.push("lib/render-independent-six-hour-journal.ts");
  const digests={};
  for(const path of [...REQUIRED,...additional]){
   const expected=manifest[path]??SUPPLEMENT[path];

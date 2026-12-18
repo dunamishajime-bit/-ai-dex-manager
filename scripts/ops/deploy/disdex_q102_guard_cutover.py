@@ -294,6 +294,8 @@ def immutable_stage_for_q102(plan, plan_hash):
         verify_scope_namespace(scope, source, candidate)
         idle_volume_review_recovery(plan)
         gate._read_idle_flat_lineage(source, residual=True)
+        if plan.get("idleTransition") == "RENDER_MONITOR_GAP_RECOVERY":
+            gate.verify_idle_issuer_candidate_source(source)
         gate.require(all(not path.exists() and not path.is_symlink() for path in idle_certificate_paths(source)),
                      "IDLE_GUARD_NEW_AUTHORITY_ALREADY_PRESENT")
     elif scope == PENGU_SCOPE:
@@ -642,7 +644,10 @@ if __name__ == "__main__":
     try:
         main()
     except Exception as error:
-        reason = str(error).split(":")[0]
+        detail = str(error)
+        if re.fullmatch(r"IDLE_OPERATIONAL_FORMAL_ISSUER:(?:ROOT_ISSUER_[A-Z_0-9]+|IDLE_R26_OPERATIONAL_[A-Z_0-9]+|IDLE_OPERATIONAL_[A-Z_0-9]+|FAILED)", detail):
+            sys.exit(detail)
+        reason = detail.split(":")[0]
         if re.fullmatch(r"[A-Z][A-Z_0-9]{3,125}", reason):
             sys.exit(reason)
         fixed_reasons = {ImportError: "Q102_GUARD_IMPORT_ERROR", FileNotFoundError: "Q102_GUARD_FILE_MISSING",

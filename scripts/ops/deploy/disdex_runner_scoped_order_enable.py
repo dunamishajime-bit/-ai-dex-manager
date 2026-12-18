@@ -733,7 +733,7 @@ GUARD_PEER_V52_MANIFEST_SHA256 = "c45ea5a870e0cefdf925f4c549d72ba96520bc500e079e
 BUNDLE_IDLE_ISSUER = "scripts/disdex-idle-r26-operational-issue.ts"
 BUNDLE_IDLE_ISSUER_SHA256 = "6367e45f660425d6b0466221edc3012b38664297848505a866b2d9bf41c87261"
 BUNDLE_IDLE_CONTROL_ISSUER = "disdex_idle_r26_operational_control_issuer.mjs"
-BUNDLE_IDLE_CONTROL_ISSUER_SHA256 = "3e4ff32fd5913e2801a4cb9c267eb0c957761b065d58c4a722e1cd81e0b1ec03"
+BUNDLE_IDLE_CONTROL_ISSUER_SHA256 = "81ef39e218bc95755b61b09e0725f3dc9dea760115c9192480036da9c5fe2409"
 
 
 def _bundle_file_metadata(path: Path, *, allow_bundle_gid_normalization: bool) -> os.stat_result:
@@ -2747,6 +2747,33 @@ def _bundle_post_activation_audit(
         "ordersSent": 0, "cancelsSent": 0, "positionChangesSent": 0,
     }
 
+
+
+def verify_idle_issuer_candidate_source(sha: str) -> None:
+    """Use the certificate issuer's exact manifest gate before stopping IDLE."""
+    source = SCRIPT_DIR / BUNDLE_IDLE_CONTROL_ISSUER
+    root_immutable(source, mode=0o444)
+    require(sha256(source.read_bytes()) == BUNDLE_IDLE_CONTROL_ISSUER_SHA256,
+            "IDLE_OPERATIONAL_CONTROL_ISSUER_DIGEST_MISMATCH")
+    release = RELEASE_ROOT / sha
+    probe = """
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+const [, marker, path, dir, candidate] = process.argv;
+if (marker !== "manifest-preflight") process.exit(2);
+const { verifyIdleSourceManifest } = await import(pathToFileURL(path).href);
+const read = (name) => readFile(resolve(dir, name));
+await verifyIdleSourceManifest(
+    await read("docs/production/STABLE4_DD30_INTEGRATED_SOURCE_MANIFEST_20261123.json"), read, candidate,
+);
+"""
+    result = subprocess.run(
+        ["/usr/bin/node", "--input-type=module", "--eval", probe, "manifest-preflight",
+         str(source), str(release), sha],
+        cwd=release, capture_output=True, text=True, timeout=20, check=False,
+    )
+    require(result.returncode == 0, "IDLE_OPERATIONAL_CANDIDATE_SOURCE_PREFLIGHT_FAILED")
 
 
 def _issue_idle_r26_operational(state: dict[str, Any], approval: dict[str, Any], run_id: str) -> dict[str, Any]:
