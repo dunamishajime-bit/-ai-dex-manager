@@ -818,7 +818,8 @@ export class IdlePriorityShortRunner {
                             || openOrders.some(row => row.symbol === "RENDERUSDT" && activeOrder(row))
                             || state.pending?.symbol === "RENDERUSDT"),
                         cooldownUntil:Number(state.lastAcceptedBySymbol.RENDERUSDT||0)+RENDER_ENTRY_POLICY.newIndependentCooldownHours*3_600_000,
-                        requireShadowQuality:false
+                        requireShadowQuality:false,
+                        observationOnly:!this.dependencies.runtime.renderIndependentLiveAuthorized,
                     });
                     await saveRenderShadow(shadowPath,result.state);
                     renderShadowDecision=result.decision;
@@ -828,6 +829,8 @@ export class IdlePriorityShortRunner {
                         quality:renderShadowDecision.priority.reason,
                         pending:renderShadowDecision.pendingCount,
                         settled:renderShadowDecision.settledCount,
+                        observationGap:result.state.observationGaps?.at(-1)?.resumedAtTs===market.decisionTs
+                            ? result.state.observationGaps.at(-1) : undefined,
                         diagnosticOnly:true
                     });
                     }

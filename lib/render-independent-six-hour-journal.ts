@@ -17,6 +17,11 @@ export type RenderIndependentShadowState = {
  lastDecisionTs:number|null;
  pendingSignalTs:number[];
  settled:ShadowSixHourResult[];
+ observationGaps?:{
+  lastObservedTs:number;
+  resumedAtTs:number;
+  unresolvedSignalTs:number[];
+ }[];
 };
 export type RenderShadowDecision = {
  decisionTs:number;rawAccepted:boolean;rawReason:string;
@@ -24,6 +29,7 @@ export type RenderShadowDecision = {
  pendingCount:number;settledCount:number;
 };
 const MAX_BACKFILL_HOURS=12;
+const MAX_BACKFILL_MS=MAX_BACKFILL_HOURS*RENDER_H1_MS;
 function isSha(v:unknown){return typeof v==="string"&&/^[a-f0-9]{40}$/.test(v);}
 function validate(x:RenderIndependentShadowState,sha:string){
  if(x.schema!==RENDER_SHADOW_VERSION||x.runtimeSha!==sha||!isSha(sha))throw Error("RENDER_SHADOW_SHA_OR_SCHEMA_MISMATCH");
@@ -40,6 +46,24 @@ function validate(x:RenderIndependentShadowState,sha:string){
      !Number.isFinite(row.net30Pct)||!Number.isFinite(row.entryPrice)||!Number.isFinite(row.exitPrice)||
      ids.has(row.signalTs))throw Error("RENDER_SHADOW_SETTLED_INVALID");
   ids.add(row.signalTs);
+ }
+ if(x.observationGaps!==undefined){
+  if(!Array.isArray(x.observationGaps)||x.observationGaps.length===0||x.lastDecisionTs===null)
+   throw Error("RENDER_SHADOW_GAP_HISTORY_INVALID");
+  let previousResume=0;
+  for(const gap of x.observationGaps){
+   if(!gap||!Number.isSafeInteger(gap.lastObservedTs)||gap.lastObservedTs<=0||
+      !Number.isSafeInteger(gap.resumedAtTs)||gap.lastObservedTs%RENDER_H1_MS!==0||
+      gap.resumedAtTs%RENDER_H1_MS!==0||gap.resumedAtTs-gap.lastObservedTs<=MAX_BACKFILL_MS||
+      gap.lastObservedTs<previousResume||gap.resumedAtTs>x.lastDecisionTs||!Array.isArray(gap.unresolvedSignalTs))
+    throw Error("RENDER_SHADOW_GAP_HISTORY_INVALID");
+   for(const ts of gap.unresolvedSignalTs){
+    if(!Number.isSafeInteger(ts)||ts%RENDER_H1_MS!==0||ts<previousResume||ts>gap.lastObservedTs||ids.has(ts))
+     throw Error("RENDER_SHADOW_GAP_HISTORY_INVALID");
+    ids.add(ts);
+   }
+   previousResume=gap.resumedAtTs;
+  }
  }
 }
 export function emptyRenderShadow(sha:string):RenderIndependentShadowState{
@@ -83,13 +107,27 @@ export function advanceRenderShadow(input:{
  incumbentAt:(t:number)=>{route:string;score?:number}|undefined;
  sameSymbolPositionOrPending:boolean;cooldownUntil:number;
  requireShadowQuality?:boolean;
+ observationOnly?:boolean;
 }):{state:RenderIndependentShadowState;decision:RenderShadowDecision}{
  const {asOfDecisionTs:t}=input;const old=input.state;validate(old,old.runtimeSha);
  if(!Number.isSafeInteger(t)||t%RENDER_H1_MS!==0||(old.lastDecisionTs!==null&&t<old.lastDecisionTs))throw Error("RENDER_SHADOW_TIME_REWIND");
- if(old.lastDecisionTs!==null&&t-old.lastDecisionTs>MAX_BACKFILL_HOURS*RENDER_H1_MS)throw Error("RENDER_SHADOW_BACKFILL_GAP_OPERATOR_REVIEW");
+ if(old.observationGaps&&!input.observationOnly)throw Error("RENDER_SHADOW_DIAGNOSTIC_GAP_NOT_LIVE_EVIDENCE");
  const state:RenderIndependentShadowState={...old,pendingSignalTs:[...old.pendingSignalTs],settled:[...old.settled]};
+ const last=old.lastDecisionTs;
+ if(last!==null&&t-last>MAX_BACKFILL_MS){
+  if(!input.observationOnly)throw Error("RENDER_SHADOW_BACKFILL_GAP_OPERATOR_REVIEW");
+  // Leave the missed decisions unobserved. Keep earlier evidence and the
+  // unresolved signals in the ledger without settling them from later bars.
+  const fresh=evaluateRenderIndependentGate({decisionTs:t,renderM5:input.renderM5,btcM5:input.btcM5});
+  if(!fresh.features)throw Error(fresh.reason);
+  state.observationGaps=[...(old.observationGaps??[]),{
+   lastObservedTs:last,resumedAtTs:t,unresolvedSignalTs:state.pendingSignalTs,
+  }];
+  state.pendingSignalTs=[];
+  state.lastDecisionTs=null;
+ }
  let final:RenderShadowDecision|undefined;
- const first=old.lastDecisionTs===null?t:old.lastDecisionTs+RENDER_H1_MS;
+ const first=state.lastDecisionTs===null?t:state.lastDecisionTs+RENDER_H1_MS;
  for(let ts=first;ts<=t;ts+=RENDER_H1_MS){
   for(const signalTs of [...state.pendingSignalTs]){
    const result=settleSixHourShadow({signalTs,asOfTs:ts,renderM5:input.renderM5});
