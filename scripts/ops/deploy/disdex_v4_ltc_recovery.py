@@ -43,6 +43,8 @@ DD_PROOF = Path("/etc/disdex/stable4-dd-owner-manual-close.json")
 DD_LEDGER = Path("/var/lib/disdex/shared/stable4-live/dd-ledger.json")
 DD_BOOK = DD_LEDGER.with_name("private-book.json")
 DD_RUNTIME = gate.RELEASE_ROOT / "2609d22c25e20ea048eb6eca5be477c88597ff9c"
+DD_PROGRAM = gate.RELEASE_ROOT / "aabdce90ef749da59a9cdafbf35e9febf36af880" / "scripts/disdex-stable4-live-dd-writer.ts"
+IDLE_REASONS = {"NO_FRESH_NON_DUPLICATE_CANDIDATE", "NO_NATIVE_ENTRY_CANDIDATES"}
 CLOSE_ORDER_DIGEST = "45f30b876102c7a25f5b8ee7ced710c25bb0c29c8a5640eb706915e70ed23334"
 HOLD_PATH = Path("/var/lib/disdex/shared/kill-switch.json")
 LEDGER = Path("/var/lib/disdex/v12-v4/orders.json")
@@ -125,8 +127,10 @@ def merge_dd_proof(original, proof):
 def inspect_writer():
     state = boot.run_state(DD_UNIT)
     gate.require(active(state) and state["WorkingDirectory"] == str(DD_RUNTIME), "V4_LTC_DD_WRITER_CHANGED")
-    path = Path("/proc") / state["MainPID"] / "root" / DD_RUNTIME.relative_to("/")
-    program = (path / "scripts/disdex-stable4-live-dd-writer.ts").read_bytes()
+    process = Path("/proc") / state["MainPID"]
+    gate.require(os.fsencode(DD_PROGRAM) in (process / "cmdline").read_bytes().split(b"\0"),
+                 "V4_LTC_DD_WRITER_PROGRAM_CHANGED")
+    program = (process / "root" / DD_PROGRAM.relative_to("/")).read_bytes()
     gate.require(b"readStable4ManualCloseProofs" in program and bytes(DD_PROOF) in program,
                  "V4_LTC_DD_WRITER_MANUAL_PROOF_UNAVAILABLE")
     return state
@@ -218,7 +222,7 @@ def observe(cfg, peers, payloads, started):
         stamp = boot.tick_at(row, pid, started, capture=captures)
         if stamp and (not cycles or cycles[-1] < stamp):
             tick = captures[SCOPE]
-            if tick["status"] not in ("blocked", "observing"):
+            if tick["status"] != "blocked" and (tick["status"] != "observing" or tick["reason"] in IDLE_REASONS):
                 gate.require(child is None or child == tick["mainPid"], "V4_LTC_NODE_PID_CHANGED")
                 child = tick["mainPid"]
                 root = Path("/proc") / str(child) / "root" / RELEASE.relative_to("/")
