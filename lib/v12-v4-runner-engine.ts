@@ -9,11 +9,12 @@ import type {AccountLockHandle,FileAccountOrderLock} from "./disdex-account-orde
 import {lstat,readFile} from "node:fs/promises";
 import {normalizePendingExposureRegistry,readPendingExposureRegistry,type PendingExposureRegistry} from "./disdex-pending-exposure-registry";
 import {V4ExecutionStore,advanceV4Protection,advanceV4Intent,type V4ExecutionDocument,type V4ExecutionVersion,type V4OrderIntent,type V4ProtectionPhase} from "./v12-v4-execution-store";
-import {V4SharedReservations,bindV4SharedDispatchGuards,hasFreshV4SharedAccountLedger,v4SharedReservationHeld} from "./v12-v4-shared-reservations";
+import {V4SharedReservations,bindV4SharedDispatchGuards,hasFreshV4SharedAccountLedger,v4PeerPendingRegistry,v4SharedReservationHeld} from "./v12-v4-shared-reservations";
 import {V4_SIGNED_ACCOUNT_MAX_AGE_MS} from "./v12-v4-account-freshness";
 import {V4DurableOrderDispatcher,createV4AsterOrderGateway,type V4DurableOrderCommand} from "./v12-v4-durable-orders";
 import type {V12AsterLiveAdapter} from "./v12-aster-live-adapter";
 import {V4OrderCycle} from "./v12-v4-order-cycle";
+import {V4EntryTradeHistoryPending} from "./v12-v4-venue-fills";
 import {isV4LocalSlippageRejection,isV4LocalEntryRejection} from "./v12-v4-local-entry-rejection";
 import {verifyV4ResidentStops} from "./v12-v4-resident-stop-owners";
 import {planV4RetiredStops,attestV4CompletedExitMissingStop} from "./v12-v4-stop-retirement";
@@ -368,6 +369,20 @@ export class V4RunnerEngine{
      if(renewalError)throw Error("V4_ACCOUNT_LEASE_RENEWAL_FAILED");
      return result;
     }catch(error){
+     if(error instanceof V4EntryTradeHistoryPending){
+      if(renewalError)throw Error("V4_ACCOUNT_LEASE_RENEWAL_FAILED");
+      const doc=this.deps.store.read(),intent=doc.intents[error.clientOrderId];
+      if(!intent||!["ACKNOWLEDGED","TERMINAL"].includes(intent.stage)||!isReconciliableV4EntryIntent(intent,doc))throw error;
+      await lease.document();
+      if(renewalError)throw Error("V4_ACCOUNT_LEASE_RENEWAL_FAILED");
+      const eventTs=this.now();
+      if(!Number.isSafeInteger(intent.createdAt)||intent.createdAt<=0||intent.createdAt>eventTs)throw error;
+      // The lookup confirmed execution before userTrades caught up. Keep the
+      // reservation and protections intact and query the same ID next tick.
+      const review=eventTs-intent.createdAt>=90_000;
+      return {...entryBlocked(eventTs,review?"V4_ENTRY_TRADE_HISTORY_REVIEW_REQUIRED":"V4_ENTRY_TRADE_HISTORY_RETRY"),
+       retryAfterMs:review?60_000:15_000};
+     }
      if(error instanceof V4Q102HourWait){
       if(renewalError)throw Error("V4_ACCOUNT_LEASE_RENEWAL_FAILED");
       await lease.document();
@@ -613,7 +628,7 @@ export class V4RunnerEngine{
   let accountMark:ReturnType<typeof buildV4AccountMark>;
   try{
    accountMark=buildV4AccountMark({sources:peers,venue:mark,
-    registry,state:base.state,expectedPeerSha:base.releaseSha,now:observedAt,
+    registry:v4PeerPendingRegistry(registry,base,openOrders),state:base.state,expectedPeerSha:base.releaseSha,now:observedAt,
     eventId:"signed-account:"+observedAt,peerLineageMode:d.peerLineageMode,q102HeldProof});
   }catch(error){
    // Reconciliation waits are safe only with a flat V4 journal, no open orders,

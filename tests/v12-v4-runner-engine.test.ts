@@ -10,6 +10,7 @@ import {V4RunnerEngine,hasUnresolvedV4EntryLifecycle,isReconciliableV4EntryInten
 import {FreshMarginGuardPreOrderRejection} from "../lib/direct-trade-executor";
 import {AsterApiError} from "../lib/aster-v3-client";
 import {readPendingExposureRegistry} from "../lib/disdex-pending-exposure-registry";
+import {v4PeerPendingRegistry} from "../lib/v12-v4-shared-reservations";
 import {classifyV4HealthSafetyState} from "../scripts/v12-v4-production-runner";
 const sha="a".repeat(40);
 const families=["V12","PENGU","Q102","V52","FET","HYPE_LONG","IDLE","RESIDUAL"] as const;
@@ -409,7 +410,7 @@ test("mock Aster dispatch reaches signed entry fill, STOP, and shared reservatio
 });
 
 async function protectionRecoveryHarness(
- mode:"UNKNOWN_STOP_ACK"|"PARTIAL_GROWTH",
+ mode:"UNKNOWN_STOP_ACK"|"PARTIAL_GROWTH"|"FULL_ENTRY",
  ledgerDelay?:{beforeSizingMs:number; refreshedBalance:number;refreshError?:Error},
 ){
  const fixture=(await import("./fixtures/v12-v4-native-route-20261009.json")).default;
@@ -422,6 +423,7 @@ async function protectionRecoveryHarness(
  const lock=new FileAccountOrderLock(join(dir,"account.lock"),120000,join(dir,"pending.json"));
  const orders=new Map<string,any>(),fills:any[]=[];
  let entrySends=0,stopSends=0,cancels=0,positionQty=0,firstStop=true,decisionFailure:Error|undefined;
+ let entryHistoryHidden=false;
  let balance=1000,signedBalanceReads=0,delayed=false;
  const adapter:any={
   client:{getOrder:async(_s:string,cid:string)=>orders.get(cid)},
@@ -433,7 +435,7 @@ async function protectionRecoveryHarness(
    positionQty=qty*(x.side==="LONG"?1:-1);
    orders.set(x.clientOrderId,{symbol:x.symbol,clientOrderId:x.clientOrderId,orderId:id,
     status:mode==="PARTIAL_GROWTH"?"PARTIALLY_FILLED":"FILLED",side:x.side==="LONG"?"BUY":"SELL",
-    reduceOnly:false,origQty:String(full),executedQty:String(qty),avgPrice:"99",cumQuote:String(qty*99)});
+    type:"MARKET",positionSide:"BOTH",reduceOnly:false,origQty:String(full),executedQty:String(qty),avgPrice:"99",cumQuote:String(qty*99),updateTime:time});
    fills.push({symbol:x.symbol,id:801,orderId:id,side:x.side==="LONG"?"BUY":"SELL",
     price:"99",qty:String(qty),commission:"0",commissionAsset:"USDT",time});
    return {status:mode==="PARTIAL_GROWTH"?"PARTIALLY_FILLED":"FILLED",executionUnknown:false};
@@ -455,8 +457,8 @@ async function protectionRecoveryHarness(
    return [{asset:"USDT",balance:String(balance),availableBalance:String(balance)}];
   },
   getPositions:async()=>positionQty?[{symbol:candidate.symbol,positionAmt:String(positionQty),markPrice:"100",unRealizedProfit:"0"}]:[],
-  getOpenOrders:async()=>[...orders.values()].filter(o=>o.status==="NEW"),
-  getUserTrades:async()=>fills,
+  getOpenOrders:async()=>[...orders.values()].filter(o=>["NEW","PARTIALLY_FILLED"].includes(o.status)),
+  getUserTrades:async()=>entryHistoryHidden?[]:fills,
   getIncomeHistory:async()=>[],
  };
  const atrKey=[candidate.symbol,candidate.route,candidate.effectiveSide,candidate.eligibleEntryTs].join("|");
@@ -483,6 +485,7 @@ async function protectionRecoveryHarness(
  });
  return {dir,store,engine,orders,fills,candidate,
   get time(){return time},set time(v:number){time=v},
+  set entryHistoryHidden(v:boolean){entryHistoryHidden=v},
   failDecision(error:Error){decisionFailure=error},
   get entrySends(){return entrySends},get stopSends(){return stopSends},get cancels(){return cancels},
   get signedBalanceReads(){return signedBalanceReads},
@@ -784,12 +787,63 @@ test("restart recovers venue-accepted STOP after response loss without duplicate
  }finally{rmSync(h.dir,{recursive:true,force:true});}
 });
 
+test("an accepted ENTRY with delayed signed trades stays blocked, then protects without resending",async()=>{
+ const h=await protectionRecoveryHarness("FULL_ENTRY");
+ try{
+  h.entryHistoryHidden=true;
+  const first=await h.engine.tick();
+  assert.equal(first.status,"blocked");
+  assert.equal(first.reason,"V4_ENTRY_TRADE_HISTORY_RETRY");
+  assert.equal(first.orderEnabled,false);
+  assert.equal(first.retryAfterMs,15_000);
+  assert.equal(h.entrySends,1);
+  assert.equal(h.stopSends,0);
+  const pendingPath=join(h.dir,"pending.json");
+  assert.equal((await readPendingExposureRegistry(pendingPath)).entries.filter(x=>x.status!=="RELEASED").length,1);
+
+  h.time+=95_000;
+  const review=await h.engine.tick();
+  assert.equal(review.reason,"V4_ENTRY_TRADE_HISTORY_REVIEW_REQUIRED");
+  assert.equal(review.orderEnabled,false);
+  assert.equal(review.retryAfterMs,60_000);
+  assert.equal(h.entrySends,1);
+  assert.equal(h.stopSends,0);
+
+  h.entryHistoryHidden=false;
+  h.time+=60_000;
+  await h.engine.tick();
+  assert.equal(h.entrySends,1);
+  assert.equal(h.stopSends,1);
+  const [leg]=Object.values(h.store.read().state.legs);
+  const stop=h.store.read().protections[leg.id];
+  assert.equal(stop.phase,"STOP_CONFIRMED");
+  assert.equal(stop.protectedQty,leg.qty);
+  assert.equal(h.orders.get(stop.stopClientOrderId!)?.reduceOnly,true);
+ }finally{rmSync(h.dir,{recursive:true,force:true});}
+});
+
 test("additional cumulative ENTRY fill re-arms larger STOP before retiring smaller STOP",async()=>{
  const h=await protectionRecoveryHarness("PARTIAL_GROWTH");
  try{
   const first=await h.engine.tick();
   assert.equal(first.status,"submitted");
   assert.equal(h.entrySends,1);assert.equal(h.stopSends,1);
+  h.time+=1000;
+  const waiting=await h.engine.tick();
+  assert.equal(waiting.status,"blocked");
+  assert.equal(waiting.reason,"V4_ENTRY_RECONCILIATION_REQUIRED");
+  assert.equal(waiting.orderEnabled,false);
+  assert.equal(h.entrySends,1);
+  assert.equal(h.stopSends,1);
+  assert.equal(h.cancels,0);
+  const registry=await readPendingExposureRegistry(join(h.dir,"pending.json"));
+  const pending=registry.entries.filter(row=>row.status!=="RELEASED");
+  assert.equal(pending.length,1);
+  assert.equal(pending[0].notionalUsd,Object.values(h.store.read().state.legs)[0].reservationUsd);
+  assert.throws(()=>v4PeerPendingRegistry(registry,h.store.read(),[]),/V4_PARTIAL_ENTRY_RESERVATION_UNVERIFIED/);
+  const signedEntry=h.orders.get(pending[0].reservationId);
+  assert.throws(()=>v4PeerPendingRegistry(registry,h.store.read(),[{...signedEntry,orderId:"other"}]),
+   /V4_PARTIAL_ENTRY_RESERVATION_UNVERIFIED/);
   let doc=h.store.read(),leg=Object.values(doc.state.legs)[0];
   const half=leg.qty,requested=leg.requestedQty;
   assert.ok(half>0&&half<requested);

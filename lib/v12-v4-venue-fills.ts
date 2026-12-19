@@ -7,6 +7,10 @@ export type V4VenueTrade={symbol:string;id:string|number;orderId:string|number;s
  price:string|number;qty:string|number;commission:string|number;commissionAsset:string;time:number};
 export type V4EntryFillProof={order:V12AsterOrderView;trades:V4VenueTrade[]};
 
+export class V4EntryTradeHistoryPending extends Error{
+ constructor(readonly clientOrderId:string){super("TRADE_HISTORY_INCOMPLETE");}
+}
+
 /** Quantity has already matched independent fills. Preserve the cumulative
  * quote check and allow only the reported decimal rounding of the order VWAP.
  * Accounting always consumes the individual signed fill prices. */
@@ -57,7 +61,13 @@ export function reconcileV4EntryTrades(state:State,legId:string,cid:string,proof
   fills.push({type:"ENTRY_FILL",eventId:"venue-trade:"+identity,ts:at,id:legId,qty,price,feeUsd:fee});
  }
  // Apply atomically only after the full executed quantity is independently accounted for.
- if(Math.abs(quantity-executed)>Math.max(1e-8,executed*1e-10))throw Error("TRADE_HISTORY_INCOMPLETE");
+ const quantityTolerance=Math.max(1e-8,executed*1e-10);
+ if(executed-quantity>quantityTolerance){
+  if(!matchesV4ExecutionQuote(order,executed,order.quoteQuantity)||
+     quote-order.quoteQuantity>Math.max(1e-6,order.quoteQuantity*1e-8))throw Error("TRADE_QUOTE_HISTORY_CONFLICT");
+  throw new V4EntryTradeHistoryPending(cid);
+ }
+ if(quantity-executed>quantityTolerance)throw Error("TRADE_HISTORY_QTY_CONFLICT");
  if(executed>0&&!matchesV4ExecutionQuote(order,executed,quote))throw Error("TRADE_QUOTE_HISTORY_CONFLICT");
  let next=state;
  for(const fill of fills)next=applyUnique(next,fill);
