@@ -47,7 +47,7 @@ env:
   V4_IDLE_STALE_ISSUANCE_PLAN_SHA: aedab350dc4f23585518c38da40c8cfad049fe05
   V4_IDLE_STALE_ISSUER_SHA: 3233d05d4c5f7a0fb5d686c7049852c5dc2bfee5
   V4_ENTRY_HOLD_ISSUANCE_PLAN_SHA: c682e958e4a4cd82365f4e3a01e421291466b005
-  V4_ENTRY_ROUNDTRIP_ISSUANCE_PLAN_SHA: 2aa33e053400bddaf06c5827fcc2faadc917af0f
+  V4_ENTRY_ROUNDTRIP_ISSUANCE_PLAN_SHA: 756bf6dd72da0337cb4b01530a7402db239cc319
 
 concurrency:
   group: ${{ github.event_name == 'pull_request' && format('disdex-v4-scoped-cert-ci-{0}', github.event.pull_request.number) || 'disdex-unified-production' }}
