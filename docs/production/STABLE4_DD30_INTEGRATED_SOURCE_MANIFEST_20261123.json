@@ -24,7 +24,7 @@
   "sharedCryptoDailyLossPct": 7.5,
   "sourceIntegrationOnlyNoVpsWrite": true,
   "sourceSha256": {
-    ".github/workflows/disdex-owner-goal-candidate-ci.yml": "6dea43f91d5e23e6a7604eb0be9e4dea1c2f303300810edd8b3b729b85e6f803",
+    ".github/workflows/disdex-owner-goal-candidate-ci.yml": "b46626a30b98703e7eddfb523f2d19e76a2ebe0c0872a1f413dffa02e02b2d4c",
     "app/api/system/deploy-approval/route.ts": "0ee036a323098a557249201789e7c9b45208978b4a54b0f835a03d6e2ee99191",
     "config/hypeTrendLongPolicy.ts": "9c848a911dabcb8b5827eeb1072a3943034aa76671beaefca2e3854c3923cdad",
     "config/integratedProductionRiskPolicy.ts": "c06e19c5d73ec18f26dc9dd16b8ee5dcc4541cc612f89f7bcfb44d156a1113ca",
@@ -46,7 +46,7 @@
     "lib/owner-goal-approval.ts": "5806955ec4cd140688357ec4fabfc0caaa7e263df74273d6f3956d320aa61bf4",
     "lib/pengu-dual-ls-v2-portfolio-runner.ts": "d66f55ad4ff8b95b1332cfbb9141fb2785c02db2ef6e97f636762e9b6c049393",
     "lib/server/owner-goal-attestation.ts": "f2811a1b341c4e3939f21ea0f48da917ac93b300d60c490e35c7eabf0b4fe300",
-    "lib/v12-v4-runner-engine.ts": "bc4484615712370f95dac5b876306a21089aec832536046aa1384ee44f78d79a",
+    "lib/v12-v4-runner-engine.ts": "ea3fb8c2da20351268ab5a9e557f56bb9de2a0362e5ba4cacd8060e4dc48f43e",
     "lib/v12-v4-shared-reservations.ts": "790877ac4482e6a39c62bb626d0a089d95490f2ad6d3dc2b19461e2ef79b3bb7",
     "lib/v12-aster-live-adapter.ts": "18b4e4801cef16c3e3d5dcc344000df189b316b17ed349e631446e2c7e77c0b9",
     "lib/v12-v4-venue-fills.ts": "edc9d92d113eef11c9c1a3c548347508f02ea8d8f74f775e3d916c39b9b62131",

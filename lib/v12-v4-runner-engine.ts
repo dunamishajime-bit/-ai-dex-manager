@@ -62,11 +62,23 @@ export type V4OperatorExitAuthorizationInput={
  legId:string;symbol:string;positionSide:"LONG"|"SHORT";quantity:number;plannedExit?:ExitDecision;
 };
 export type V4OperatorExitAuthorization=(input:V4OperatorExitAuthorizationInput)=>Promise<void>;
-export function isReconciliableV4EntryIntent(intent:Pick<V4OrderIntent,"action"|"stage">):boolean{
- return intent.action==="ENTRY"&&intent.stage!=="TERMINAL";
+type V4EntryLifecycle=Pick<V4ExecutionDocument,"state">&Partial<Pick<V4ExecutionDocument,"protections">>;
+export function isReconciliableV4EntryIntent(
+ intent:Pick<V4OrderIntent,"action"|"stage">&Partial<Pick<V4OrderIntent,"legId">>,doc?:V4EntryLifecycle,
+):boolean{
+ if(intent.action!=="ENTRY")return false;
+ if(intent.stage!=="TERMINAL")return true;
+ if(!intent.legId||!doc)return false;
+ const leg=doc.state.legs[intent.legId];
+ if(!leg||(leg.status!=="PENDING_ENTRY"&&leg.status!=="OPEN"))return false;
+ const phase=doc.protections?.[intent.legId]?.phase;
+ // The exchange ACK can be committed before the signed fills and STOP.
+ // An uncertain STOP submission is left to the existing same-ID recovery.
+ return phase==="ENTRY_PREPARED"||phase==="ENTRY_SENT"||phase==="ENTRY_PARTIALLY_FILLED"||
+  phase==="ENTRY_FILLED_STOP_PENDING"||(leg.status==="PENDING_ENTRY"&&(!phase||phase==="STOP_CONFIRMED"));
 }
-export function hasUnresolvedV4EntryLifecycle(doc: Pick<V4ExecutionDocument,"intents"|"state">): boolean {
- return Object.values(doc.intents).some(isReconciliableV4EntryIntent)||
+export function hasUnresolvedV4EntryLifecycle(doc: Pick<V4ExecutionDocument,"intents">&V4EntryLifecycle): boolean {
+ return Object.values(doc.intents).some(intent=>isReconciliableV4EntryIntent(intent,doc))||
   Object.values(doc.state.legs).some(leg=>leg.status==="PENDING_ENTRY"||leg.reservationUsd>1e-12);
 }
 function safeDecisionFailureReason(error:unknown){
@@ -493,7 +505,8 @@ export class V4RunnerEngine{
    for(const cid of rejected)if(registry.entries.some(row=>row.reservationId===cid&&row.status!=="RELEASED"))
     await cycle.reservations.synchronize(cid);
   }
-  for(const snapshot of Object.values(d.store.read().intents).filter(isReconciliableV4EntryIntent)){
+  const snapshotDocument=d.store.read();
+  for(const snapshot of Object.values(snapshotDocument.intents).filter(i=>isReconciliableV4EntryIntent(i,snapshotDocument))){
    let intent=d.store.read().intents[snapshot.clientOrderId];
    if(intent.stage==="PREPARED"){this.abandonPreparedEntry(intent.clientOrderId);continue;}
    const currentProtection=d.store.read().protections[intent.legId];

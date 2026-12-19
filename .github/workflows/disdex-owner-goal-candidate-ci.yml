@@ -35,7 +35,7 @@ jobs:
           node --test tests/production-workflow-protected-environment.test.mjs
       - name: Validate V4 signed fill reconciliation and exposure reservations
         run: |
-          node --import tsx --test tests/v12-v4-venue-fills.test.ts tests/v12-v4-venue-exit.test.ts tests/v12-v4-durable-orders.test.ts tests/v12-v4-shared-reservations.test.ts
+          node --import tsx --test tests/v12-v4-venue-fills.test.ts tests/v12-v4-venue-exit.test.ts tests/v12-v4-durable-orders.test.ts tests/v12-v4-shared-reservations.test.ts tests/v12-v4-runner-engine.test.ts
           python3 -B -m unittest discover -s tests -p test_stable4_dd30_integrated_source_gate.py
       - name: Verify risk controls cannot be disabled in this CI
         run: |

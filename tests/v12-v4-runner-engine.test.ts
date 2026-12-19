@@ -5,7 +5,7 @@ import {mkdtempSync,rmSync,writeFileSync,readFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {FileAccountOrderLock} from "../lib/disdex-account-order-lock";
-import {V4ExecutionStore,advanceV4Intent,v4OrderIdentity} from "../lib/v12-v4-execution-store";
+import {V4ExecutionStore,advanceV4Intent,v4OrderIdentity,type V4ExecutionDocument} from "../lib/v12-v4-execution-store";
 import {V4RunnerEngine,hasUnresolvedV4EntryLifecycle,isReconciliableV4EntryIntent,classifyV4StaleExitDecisionFailure,classifyV4AccountLeaseRenewalFailure,classifyV4MarketDataReadFailure} from "../lib/v12-v4-runner-engine";
 import {FreshMarginGuardPreOrderRejection} from "../lib/direct-trade-executor";
 import {AsterApiError} from "../lib/aster-v3-client";
@@ -22,10 +22,40 @@ test("unresolved V4 entry lifecycle blocks fresh candidate admission",()=>{
  assert.equal(hasUnresolvedV4EntryLifecycle(doc),true);
  assert.equal(hasUnresolvedV4EntryLifecycle({intents:{cid:{action:"ENTRY",stage:"TERMINAL"}},state:{legs:{leg:{status:"OPEN",reservationUsd:0}}}} as any),false);
 });
-test("terminal V4 entry intents are not reconciled again after restart",()=>{
+test("already accounted and protected terminal V4 entries do not reconcile again after restart",()=>{
  assert.equal(isReconciliableV4EntryIntent({action:"ENTRY",stage:"TERMINAL"}),false);
  assert.equal(isReconciliableV4EntryIntent({action:"ENTRY",stage:"UNKNOWN"}),true);
  assert.equal(isReconciliableV4EntryIntent({action:"STOP",stage:"ACKNOWLEDGED"}),false);
+});
+test("terminal venue ACK with unresolved V4 fill or protection is selected after restart",()=>{
+ const intent={action:"ENTRY",stage:"TERMINAL",legId:"leg"} as const;
+ const state=(status:string,phase:string)=>({
+  state:{legs:{leg:{status}}},protections:{leg:{phase}},
+ }) as unknown as Pick<V4ExecutionDocument,"state"|"protections">;
+ assert.equal(isReconciliableV4EntryIntent(intent,state("PENDING_ENTRY","ENTRY_SENT")),true);
+ assert.equal(isReconciliableV4EntryIntent(intent,state("OPEN","ENTRY_SENT")),true);
+ assert.equal(isReconciliableV4EntryIntent(intent,state("OPEN","ENTRY_FILLED_STOP_PENDING")),true);
+ assert.equal(isReconciliableV4EntryIntent(intent,state("OPEN","STOP_CONFIRMED")),false);
+ assert.equal(isReconciliableV4EntryIntent(intent,state("OPEN","STOP_SENT_UNKNOWN")),false);
+ assert.equal(isReconciliableV4EntryIntent(intent,state("CLOSED","CLOSED")),false);
+});
+test("restart reconciles a terminal ENTRY by ID, then protects the fill before another cycle",async()=>{
+ const steps:string[]=[];
+ const entry={action:"ENTRY",stage:"TERMINAL",legId:"leg",clientOrderId:"cid"};
+ const leg={id:"leg",status:"PENDING_ENTRY",qty:0,reservationUsd:10};
+ const protection={phase:"ENTRY_SENT"};
+ const doc={intents:{cid:entry},state:{legs:{leg},journal:[]},protections:{leg:protection}};
+ const engine=new V4RunnerEngine({store:{read:()=>doc}} as any) as any;
+ engine.commitProtection=(_leg:string,phase:string)=>{steps.push(phase);protection.phase=phase;};
+ engine.ensureResidentProtection=async()=>{steps.push("protect");protection.phase="STOP_CONFIRMED";return true;};
+ const dispatcher={reconcile:async (id:string)=>{assert.equal(id,"cid");steps.push("query");return {status:"FILLED"};}};
+ const cycle={reconcileEntry:async (id:string)=>{
+  assert.equal(id,"cid");steps.push("signed-fills");Object.assign(leg,{status:"OPEN",qty:2.24,reservationUsd:0});
+ }};
+ await engine.reconcileEntriesAndProtection(dispatcher,cycle);
+ await engine.reconcileEntriesAndProtection(dispatcher,cycle);
+ assert.deepEqual(steps,["query","signed-fills","ENTRY_FILLED_STOP_PENDING","protect"]);
+ assert.equal(hasUnresolvedV4EntryLifecycle(doc as unknown as V4ExecutionDocument),false);
 });
 test("terminal V4 intents do not block flat market-data preparation",async()=>{
  const dir=mkdtempSync(join(tmpdir(),"v4-terminal-flat-"));
