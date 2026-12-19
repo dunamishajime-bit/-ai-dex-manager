@@ -67,9 +67,12 @@ class ScopedCertificationWorkflowTests(unittest.TestCase):
     def test_reconciled_entry_issuance_rejects_mixed_control_and_runtime(self):
         workflow = (ROOT / ".github/workflows/disdex-stable4-v4-scoped-certification.yml").read_text()
         self.assertIn(f"V4_ENTRY_ROUNDTRIP_ISSUANCE_PLAN_SHA: {MOD.ENTRY_ROUNDTRIP_ISSUANCE_CONTROL}", workflow)
+        self.assertIn(f"V4_ENTRY_ROUNDTRIP_ISSUER_SHA: {MOD.ENTRY_ROUNDTRIP_ISSUER_SHA}", workflow)
+        self.assertIn("inputs.candidate_sha == env.V4_ENTRY_ROUNDTRIP_ISSUANCE_PLAN_SHA && "
+                      "env.V4_ENTRY_ROUNDTRIP_ISSUER_SHA", workflow)
         self.assertEqual(MOD.issuer_identity("isolated-prepare", MOD.ENTRY_ROUNDTRIP_ISSUANCE_CONTROL,
                                             MOD.ENTRY_ROUNDTRIP_RUNTIME),
-                         (MOD.IDLE_STALE_ISSUER_CI, MOD.IDLE_STALE_ISSUER_SHA))
+                         (MOD.ENTRY_ROUNDTRIP_ISSUER_CI, MOD.ENTRY_ROUNDTRIP_ISSUER_SHA))
         for pair in ((CONTROL, MOD.ENTRY_ROUNDTRIP_RUNTIME), (MOD.ENTRY_ROUNDTRIP_ISSUANCE_CONTROL, RUNTIME)):
             with self.assertRaisesRegex(ValueError, "V4_ENTRY_ROUNDTRIP_ISSUANCE_IDENTITY_MISMATCH"):
                 MOD.issuer_identity("isolated-prepare", *pair)
