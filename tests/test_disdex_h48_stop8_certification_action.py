@@ -48,6 +48,16 @@ class H48Stop8CertificateTransportTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "H48_UNREVIEWED_COMPANION_PAIR"):
                     transport.read_companion_v4_proof("github", "48302880204", source, renewing=renewing)
 
+    def test_reconciled_v4_ci_is_accepted_only_for_existing_successor_renewal(self):
+        run = transport.V4_ENTRY_ROUNDTRIP_RECOVERY_CI
+        with (patch.object(transport, "verify_runtime_ci") as verify,
+              patch.object(transport, "verified_source_digest", return_value="a" * 64)):
+            proof = transport.read_companion_v4_proof("github", run, transport.GUARD_SUCCESSOR_RUNTIME_SHA, renewing=True)
+            self.assertEqual(proof["sourceSha"], transport.V4_ENTRY_ROUNDTRIP_RECOVERY)
+            verify.assert_called_once_with("github", run, transport.V4_ENTRY_ROUNDTRIP_RECOVERY)
+        with self.assertRaisesRegex(ValueError, "H48_UNREVIEWED_COMPANION_PAIR"):
+            transport.read_companion_v4_proof("github", run, transport.GUARD_SUCCESSOR_RUNTIME_SHA)
+
     def test_certificate_rotation_modes_reach_the_exact_campaign_gate(self):
         env = {
             "GITHUB_REPOSITORY": transport.REPO, "GITHUB_REF": "refs/heads/master",
