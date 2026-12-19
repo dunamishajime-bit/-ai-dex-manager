@@ -822,6 +822,44 @@ test("an accepted ENTRY with delayed signed trades stays blocked, then protects 
  }finally{rmSync(h.dir,{recursive:true,force:true});}
 });
 
+test("V4 restarts a terminal entry with a rounded signed average and installs exactly one resident STOP",async()=>{
+ const h=await protectionRecoveryHarness("FULL_ENTRY");
+ try{
+  h.entryHistoryHidden=true;
+  const first=await h.engine.tick();
+  assert.equal(first.reason,"V4_ENTRY_TRADE_HISTORY_RETRY");
+  const [intent]=Object.values(h.store.read().intents);
+  assert.equal(intent.stage,"TERMINAL");
+  const original=h.fills[0],quantity=Number(original.qty);
+  const firstQty=quantity*.4,secondQty=quantity-firstQty;
+  const firstPrice=99,secondPrice=99.00007;
+  const quote=firstQty*firstPrice+secondQty*secondPrice;
+  const order=h.orders.get(intent.clientOrderId);
+  order.avgPrice=(quote/quantity).toFixed(5);
+  order.cumQuote=String(quote);
+  assert.ok(Math.abs(quote/quantity-Number(order.avgPrice))>Number(order.avgPrice)*1e-8);
+  h.fills.splice(0,1,{...original,price:String(firstPrice),qty:String(firstQty)},
+   {...original,id:original.id+1,price:String(secondPrice),qty:String(secondQty)});
+  h.entryHistoryHidden=false;
+  h.time+=15_000;
+
+  const recoveredStore=new V4ExecutionStore(h.store.path,sha);
+  const recovered=new V4RunnerEngine({...h.engine.deps,store:recoveredStore});
+  await recovered.tick();
+  const doc=recoveredStore.read(),leg=doc.state.legs[intent.legId];
+  const protection=doc.protections[leg.id];
+  assert.equal(leg.status,"OPEN");
+  assert.equal(leg.qty,quantity);
+  assert.equal(leg.entryNotional,quote);
+  assert.equal(protection.phase,"STOP_CONFIRMED");
+  assert.equal(protection.protectedQty,quantity);
+  assert.equal(h.orders.get(protection.stopClientOrderId!)?.reduceOnly,true);
+  assert.equal(h.entrySends,1);
+  assert.equal(h.stopSends,1);
+  assert.equal(h.cancels,0);
+ }finally{rmSync(h.dir,{recursive:true,force:true});}
+});
+
 test("additional cumulative ENTRY fill re-arms larger STOP before retiring smaller STOP",async()=>{
  const h=await protectionRecoveryHarness("PARTIAL_GROWTH");
  try{

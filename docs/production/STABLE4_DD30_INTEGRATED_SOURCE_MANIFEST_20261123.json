@@ -39,7 +39,7 @@
     "scripts/disdex_aster_shared_capacity.py": "bbe9bc2768befabab2e8790118be5ed5417fb9404321886d120b5a0a395d776b",
     "deploy/systemd/aster-trade-history-git-sync.timer.d/50-aster-background-phase.conf": "e64c46b0c680fa4437dc600c50971c0a4abc0e5e5c1afd16904307125b68c21a",
     "lib/direct-trade-executor.ts": "feba611a4eac46b8dad8f1cf181846b1193e68bd3c019fb0deae9794ae2cac71",
-    "lib/v12-v4-durable-orders.ts": "1f8e2b277878b22188ca36b826d3ee3321217bcc7fba2a457288b0cfafff7b81",
+    "lib/v12-v4-durable-orders.ts": "9d057095e9b6aa89482ddddf0e5dc301bd954627ffcba05fc2b1dba9367813c3",
     "lib/disdex-quality102-causal-v1-runner.ts": "902a40904c69ee15789aac16648b697330fed6ab088a9a7952bf29d241d4986d",
     "lib/disdex-v96-live-risk-controls.ts": "00a516fca1b247b57c04507f98f680995d275f24338697cb8c70f21e9686fe47",
     "lib/disdex-v96-operator-override-audit.ts": "0d889d32e1d8156670c73d514e2886f9708fdf59b4e1ca13d788f92092a8f4dc",

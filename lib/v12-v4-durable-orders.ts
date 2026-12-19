@@ -174,7 +174,8 @@ export function createV4AsterOrderGateway(adapter:V12AsterLiveAdapter):Gateway{
     return {symbol:String(raw.symbol??"").toUpperCase(),clientOrderId:String(raw.clientOrderId??""),
      orderId:raw.orderId,status:String(raw.status??"UNKNOWN").toUpperCase(),side:raw.side,type:raw.type,
      reduceOnly:raw.reduceOnly,quantity:number(raw.origQty),executedQuantity:number(raw.executedQty),
-     averagePrice:number(raw.avgPrice),quoteQuantity:number(raw.cumQuote),
+     averagePrice:number(raw.avgPrice),averagePriceText:typeof raw.avgPrice==="string"?raw.avgPrice:undefined,
+     quoteQuantity:number(raw.cumQuote),
      updatedAt:raw.updateTime,stopPrice:number(raw.stopPrice)};
    }catch(error){if(error instanceof AsterApiError&&error.code===-2013)return null;throw error;}
   },
