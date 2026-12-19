@@ -1,0 +1,50 @@
+{
+  "baseFilesSha256": {
+    "v12-v4-hype-native-peer.ts": "0e145da618e5346856f763e209086bb7130d61af36b9106af8b399e577e38b40",
+    "v12-v4-production-runner.ts": "5b8bbd9cf0d67f37ff557a843247e1e3e9a6d6f158654708b69f8f72307f0a76"
+  },
+  "bootSha256": "2d351f9f00c33f2ea9ec1cdd649e3ffbdfaacb0c13c512a10509eaa1195f6bcd",
+  "currentPlanSha256": "00ceadd4dc9cf6e6c275b3acae879c90c9b03cdc440acefb31d4a88bfad3ef72",
+  "executorsSha256": {
+    "disdex_aster_capacity_account_lease.py": "0719d2ca6475efd0045d615da2983e33c1ae7f590e7c29389bb7a034d9b12422",
+    "disdex_aster_capacity_activation_admission.py": "7c45f879ba25172f03fa4b7212c6b366c707c160b390867fb07e8eb590002ee0",
+    "disdex_aster_capacity_boot_plan.py": "2330ff7f402280afc2bebec5f2358b42b88080a95678cfa1c8fb270b323c3acf",
+    "disdex_aster_capacity_config_packet.py": "fcd2934f53dafb84560044b18ebe7dda0c7586ffc2aeb92164522c437af0e5c6",
+    "disdex_aster_capacity_cutover_preflight.py": "153ee61b5111ac5fc32d4aef016cd9112ef80f5d064a9a7bbd6ced3365dc9ecf",
+    "disdex_aster_capacity_joint_approval.py": "d24d57612ca42cb0fac1fc6de839dd3b4bb35b1c7e0ab272e3ea6ef958a41e0b",
+    "disdex_aster_capacity_lineage.py": "313d69c12595251dc64895b6a189046eb431b268c5143ebb5a6c68dd9832fcbe",
+    "disdex_aster_capacity_native_transition.py": "32bba6dfe5cdbda8537adcbb825aa1994d66f1ab6376bded4b65fc94d605208e",
+    "disdex_aster_capacity_permits.py": "94760130b8ac76fad060d2f3ae4d7d266d2ede196da760b99e412e08380810ae",
+    "disdex_aster_capacity_recovery_files.py": "5f6cb7e7efb7d715cbff7f358a439a4ade34de7d181a5041f349c478af31dd11",
+    "disdex_aster_capacity_unit_plan.py": "75db57437c3c0a461502fbb168ee41c1b4354c1b79bb59a085523d74089ec535",
+    "disdex_deployment_contract.py": "538f9ce70313e380622ff713b3d26da2031ab27e979583250232c77311b9f632",
+    "disdex_h48_stop8_native_unit.py": "45229c56e66a2972f980872eb264ccf72cef20e0a6bbad8ed88ba9068fba276b",
+    "disdex_h48_stop8_permit_commit.py": "c0f5bb3038e752a76b79cbae85889be0c5af376df899da2b5864970be3f0f419",
+    "disdex_h48_stop8_permit_renewal.py": "7e6f7b820e2c7a8a395b7ba2941290fdbb12030b7d5f5d5a3d1d5d7ed6fcf29f",
+    "disdex_h48_stop8_preactivation.py": "35c99f5d2e13f233bd79904b4b70d0df4c1a80ba5bd98ea5f47282e915868808",
+    "disdex_owner_approval.py": "51ec2f24f1b38f4b74c284628d05428f7a0528d3e867fbc90b1f8621e947c145",
+    "disdex_runner_scoped_order_enable.py": "26de4e13a2b9117a9f0db33cc95e65d794365f94640816bd1cdc3b31c17c0a68",
+    "disdex_stable4_dd30_monitor_cutover.py": "79663cbd3a04e79947a99649a03ca9d1809bcbecae366fd0b6eea6e3f337f1ff",
+    "disdex_stable4_live_dd_prepare.py": "cfbe1087929bab3f325a6365bc66821b2f026c8f0760f91b9ce203b0b5c7fa88",
+    "disdex_stable4_pinned_boot_restore.py": "b4122654ab4c2cdb90e215b66761e8b1f89d17011facb27b6551fb7cefb537b1",
+    "disdex_v4_budget_repair_live.py": "500d6c757a4ff7c9315c4d820e31c4924aee4ee8bc7bd1aee159d1efbdbdd209",
+    "disdex_v4_companion_dd.py": "2da12e2583195e3faf54a8522b773c34289af1e0cf8eda7109ce2f196113ffdf",
+    "disdex_v4_evidence_budget_retry.py": "ba2cead449a55030a58797b05f0fe0ef610559df2907ba5057b457b6489d7e75",
+    "disdex_v4_idle_closed_review.py": "92d3de487a30907f200914ca30a7b60193e981de440b20d93492a47079799789",
+    "disdex_v4_ltc_recovery.py": "38682ff0017a6f1c7ab5922c9b0c5205778edf93f49ac1c44b5c68d8b01ebcb4",
+    "disdex_v4_scoped_refresh_schedule.py": "fecb3baba873268172052b953db7731bfb1796a10b7127a65139097db8eab7b0"
+  },
+  "filesSha256": {
+    "v12-v4-hype-native-peer.ts": "90f94a7d14da39b39af2f273272bc3657045dee9b21f8243965857c03c1d4a4f",
+    "v12-v4-production-runner.ts": "96c1f63f44cca459a7dc97ef883b7cb2caa4c7dc0dedc6a0daa6765fd6a77826"
+  },
+  "operation": "execute",
+  "ordersEnabled": true,
+  "patchSourceSha": "c0db4bf7beeb6a59ad8b3bc3bce952fc03cc6670",
+  "pinsSha256": "b632650f34a7e7894c99c9c1253bf1cdf9ce0b74d1bf78f85231875455f76df6",
+  "runnerConfigSha256": "5c4977c7c73fc13fb869b86303158ae548c45eddaf010fa69360c01759b8fecc",
+  "schema": "disdex-v4-ltc-manual-close-and-peer-recovery/v1",
+  "scope": "V12_V4",
+  "sourceSha": "24d3bd0ccc739e02a01a1e9c1794aed7f77c1572",
+  "witnessSha256": "fedc2cf404bdeabd65301b57e9f93bbe5c75ef9d7380f0f07b87f2225b4a787a"
+}
