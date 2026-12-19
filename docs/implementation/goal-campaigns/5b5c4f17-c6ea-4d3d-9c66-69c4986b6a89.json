@@ -16,5 +16,6 @@
     "signedVenueReconciliation": true
   },
   "ordersEnabled": false,
-  "executionPlanSha256": "bc05f392a9b41a2f00f14164b8e71091a06d72aefdab896d6d36499dd809d263"
+  "privateRepair": "entry-roundtrip",
+  "executionPlanSha256": "732d37f73298283c04cefca0da3d66b0ea7ba2f1d401b38a89ede8c360cadae6"
 }

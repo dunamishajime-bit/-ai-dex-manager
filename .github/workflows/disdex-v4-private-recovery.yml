@@ -83,8 +83,10 @@ jobs:
           campaign_raw = Path("docs/implementation/goal-campaigns", goal + ".json").read_bytes()
           campaign_digest = hashlib.sha256(campaign_raw).hexdigest()
           campaign = json.loads(campaign_raw)
+          repair = campaign.get("privateRepair", "stopped-time37")
           if (campaign.get("executionPlanSha256") != plan or campaign.get("ordersEnabled") is not False
-                  or campaign.get("scope") != "STABLE4_SCOPED_RUNNERS"):
+                  or campaign.get("scope") != "STABLE4_SCOPED_RUNNERS"
+                  or repair not in ("stopped-time37", "entry-roundtrip")):
               raise SystemExit("V4_PRIVATE_WORKFLOW_CAMPAIGN_MISMATCH")
 
           def request(action, **fields):
@@ -131,7 +133,7 @@ jobs:
               # This bootstrap emits no private file bytes.
               boot = r'''
               import hashlib,json,os,pathlib,stat,sys
-              mode,candidate,control,plan,campaign,run,ci=sys.argv[1:]
+              mode,candidate,control,plan,campaign,run,ci,repair=sys.argv[1:]
               root=pathlib.Path("/var/lib/disdex/unified-deploy/v4-private-recovery")
               stage=root/plan
               for directory in (root,stage):
@@ -161,7 +163,12 @@ jobs:
                       sys.exit("V4_PRIVATE_STAGE_EXECUTOR_NAME_INVALID")
                   if hashlib.sha256(immutable(name)).hexdigest()!=digest:
                       sys.exit("V4_PRIVATE_STAGE_EXECUTOR_CHANGED")
-              expected=set(files)|{"plan.json","stage.cjs","stopped-close.ts","venue-exit.ts",driver}
+              if repair=="entry-roundtrip" and body.get("schema")=="disdex-v4-entry-roundtrip-repair/v1":
+                  expected=set(files)|{"plan.json","stage.cjs","stopped-entry-roundtrip.cjs",driver}
+              elif repair=="stopped-time37" and body.get("schema")=="disdex-v4-stopped-time37-reissue/v1":
+                  expected=set(files)|{"plan.json","stage.cjs","stopped-close.ts","venue-exit.ts",driver}
+              else:
+                  sys.exit("V4_PRIVATE_STAGE_SCHEMA_CHANGED")
               if set(p.name for p in stage.iterdir())!=expected:
                   sys.exit("V4_PRIVATE_STAGE_FILE_SET_CHANGED")
               os.execve("/usr/bin/python3",[
@@ -171,7 +178,7 @@ jobs:
                   {"PATH":"/usr/bin:/bin","LANG":"C.UTF-8"})
               '''
               import textwrap
-              args = ["/usr/bin/python3", "-B", "-c", textwrap.dedent(boot), mode, candidate, control, plan, campaign_digest, run, ci]
+              args = ["/usr/bin/python3", "-B", "-c", textwrap.dedent(boot), mode, candidate, control, plan, campaign_digest, run, ci, repair]
               claimed = False
               passed = False
               try:
@@ -202,8 +209,14 @@ jobs:
                       reason = result.stderr.decode("utf-8", errors="replace").strip()
                       raise SystemExit(reason if re.fullmatch(r"V4_[A-Z0-9_:]{3,150}", reason) else "V4_PRIVATE_ROOT_RUN_FAILED")
                   receipt = json.loads(result.stdout)
-                  expected = ("V4_PRIVATE_RECOVERY_DD_AND_TIME37_READY" if mode == "apply"
-                              else "V4_PRIVATE_RECOVERY_PREFLIGHT_PASS")
+                  if repair == "entry-roundtrip":
+                      expected = "V4_LINK_REPAIR_RECONCILED" if mode == "apply" else "V4_LINK_REPAIR_PREFLIGHT_PASS"
+                      if mode == "apply" and (type(receipt.get("releasedReservations")) is not int
+                                              or receipt["releasedReservations"] != 1):
+                          raise SystemExit("V4_PRIVATE_RESERVATION_RELEASE_UNVERIFIED")
+                  else:
+                      expected = ("V4_PRIVATE_RECOVERY_DD_AND_TIME37_READY" if mode == "apply"
+                                  else "V4_PRIVATE_RECOVERY_PREFLIGHT_PASS")
                   if (receipt.get("status") != expected or receipt.get("ordersEnabled") is not False
                           or any(type(receipt.get(key)) is not int or receipt[key] != 0
                                  for key in ("ordersSent", "cancelsSent", "positionChangesSent"))):
