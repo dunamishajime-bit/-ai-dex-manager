@@ -24,7 +24,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  CONTROL: a2fb18e62299d67d2c4f624deef4ad8e30464ce4
+  CONTROL: be3a5c369f30ff050b7b9c0a00ba96c53fd1c703
   PATCH: c0db4bf7beeb6a59ad8b3bc3bce952fc03cc6670
 
 jobs:
