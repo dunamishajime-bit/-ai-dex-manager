@@ -9,7 +9,7 @@ on:
       runtime:
         description: Exact active V4 transition to verify or apply
         type: choice
-        options: [api-wait-reduction, entry-hold-recovery]
+        options: [api-wait-reduction, entry-hold-recovery, entry-roundtrip-recovery]
         default: api-wait-reduction
       ci_run_id:
         description: Successful Owner Goal Candidate CI for the pinned Root control release
@@ -37,30 +37,39 @@ env:
   ENTRY_HOLD_CONTROL_SHA: 001dc1390e14c53e631a50e8cd63ec15b6e79381
   ENTRY_HOLD_RUNTIME_SHA: 19a179afc7a882acf0d5fa12cf296520682a03bb
   ENTRY_HOLD_RUNTIME_CI: '49683579476'
+  ENTRY_ROUNDTRIP_CONTROL_SHA: 7cd4c7c2a4acf8dc27aac32ccf12b750bb74cbf6
+  ENTRY_ROUNDTRIP_RUNTIME_SHA: 24d3bd0ccc739e02a01a1e9c1794aed7f77c1572
+  ENTRY_ROUNDTRIP_RUNTIME_CI: '50466092429'
 
 jobs:
   contract:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        transition: [entry-hold, entry-roundtrip]
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ env.ENTRY_HOLD_CONTROL_SHA }}
+          ref: ${{ matrix.transition == 'entry-roundtrip' && env.ENTRY_ROUNDTRIP_CONTROL_SHA || env.ENTRY_HOLD_CONTROL_SHA }}
           persist-credentials: false
       - name: Verify exact active predecessor, rollback, and executor bytes
+        env:
+          EXPECTED_CONTROL: ${{ matrix.transition == 'entry-roundtrip' && env.ENTRY_ROUNDTRIP_CONTROL_SHA || env.ENTRY_HOLD_CONTROL_SHA }}
+          CHILD_PLAN: ${{ matrix.transition == 'entry-roundtrip' && 'v4-entry-roundtrip-child-plan.json' || 'v4-entry-hold-child-plan.json' }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$ENTRY_HOLD_CONTROL_SHA"
+          test "$(git rev-parse HEAD)" = "$EXPECTED_CONTROL"
           python3 -B -m unittest discover -s tests -p 'test_disdex_v4_budget_repair_live.py'
           python3 -B -m unittest discover -s scripts/ops/deploy -p 'test_disdex_aster_capacity_*.py'
           python3 - <<'PY'
-          import hashlib, json, pathlib
+          import hashlib, json, os, pathlib
           root = pathlib.Path("docs/implementation/v4-active-lock-cutover")
           plan = json.loads((root / "plan.json").read_bytes())
           for name, digest in plan["executorsSha256"].items():
               assert hashlib.sha256((pathlib.Path("scripts/ops/deploy") / name).read_bytes()).hexdigest() == digest, name
           bundle_raw = (root / "bundle-plan.json").read_bytes()
-          child_raw = (root / "v4-entry-hold-child-plan.json").read_bytes()
+          child_raw = (root / os.environ["CHILD_PLAN"]).read_bytes()
           assert hashlib.sha256(bundle_raw).hexdigest() == plan["bundlePlanSha256"]
           assert hashlib.sha256(child_raw).hexdigest() == plan["childPlanSha256"]
           row, = [r for r in json.loads(bundle_raw)["runners"] if r["runner"] == "V12_V4"]
@@ -73,16 +82,21 @@ jobs:
   companion:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        transition: [entry-hold, entry-roundtrip]
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ env.ENTRY_HOLD_RUNTIME_SHA }}
+          ref: ${{ matrix.transition == 'entry-roundtrip' && env.ENTRY_ROUNDTRIP_RUNTIME_SHA || env.ENTRY_HOLD_RUNTIME_SHA }}
           persist-credentials: false
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Exercise the V4 and HYPE protection paths with the lock changes
+        env:
+          EXPECTED_RUNTIME: ${{ matrix.transition == 'entry-roundtrip' && env.ENTRY_ROUNDTRIP_RUNTIME_SHA || env.ENTRY_HOLD_RUNTIME_SHA }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$ENTRY_HOLD_RUNTIME_SHA"
+          test "$(git rev-parse HEAD)" = "$EXPECTED_RUNTIME"
           node --import tsx --test \
             tests/hype-h48-native-stop8-coordinator.test.ts \
             tests/stable4-hype-priority-exit-contract.test.ts \
@@ -103,18 +117,18 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ inputs.runtime == 'entry-hold-recovery' && env.ENTRY_HOLD_CONTROL_SHA || env.V4_CONTROL_SHA }}
+          ref: ${{ inputs.runtime == 'entry-roundtrip-recovery' && env.ENTRY_ROUNDTRIP_CONTROL_SHA || inputs.runtime == 'entry-hold-recovery' && env.ENTRY_HOLD_CONTROL_SHA || env.V4_CONTROL_SHA }}
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ inputs.runtime == 'entry-hold-recovery' && env.ENTRY_HOLD_CONTROL_SHA || env.V4_CONTROL_SHA }}
+          ref: ${{ inputs.runtime == 'entry-roundtrip-recovery' && env.ENTRY_ROUNDTRIP_CONTROL_SHA || inputs.runtime == 'entry-hold-recovery' && env.ENTRY_HOLD_CONTROL_SHA || env.V4_CONTROL_SHA }}
           path: owner-plan-candidate
           persist-credentials: false
       - name: Run the exact V4-only Root transaction
         env:
-          V4_REPAIR_CANDIDATE: ${{ inputs.runtime == 'entry-hold-recovery' && env.ENTRY_HOLD_CONTROL_SHA || env.V4_CONTROL_SHA }}
+          V4_REPAIR_CANDIDATE: ${{ inputs.runtime == 'entry-roundtrip-recovery' && env.ENTRY_ROUNDTRIP_CONTROL_SHA || inputs.runtime == 'entry-hold-recovery' && env.ENTRY_HOLD_CONTROL_SHA || env.V4_CONTROL_SHA }}
           V4_REPAIR_CI: ${{ inputs.ci_run_id }}
-          V4_REPAIR_RUNTIME_CI: ${{ inputs.runtime == 'entry-hold-recovery' && env.ENTRY_HOLD_RUNTIME_CI || '49184642107' }}
+          V4_REPAIR_RUNTIME_CI: ${{ inputs.runtime == 'entry-roundtrip-recovery' && env.ENTRY_ROUNDTRIP_RUNTIME_CI || inputs.runtime == 'entry-hold-recovery' && env.ENTRY_HOLD_RUNTIME_CI || '49184642107' }}
           V4_REPAIR_PROOF: ${{ inputs.proof_id }}
           V4_REPAIR_MODE: ${{ inputs.mode }}
           GITHUB_TOKEN: ${{ github.token }}
