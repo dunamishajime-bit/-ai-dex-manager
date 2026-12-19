@@ -35,7 +35,7 @@
   },
   "killSwitchSha256": "928a1c83b08c6445211639631ed69ccf7ea935741cb21786c41fc63e294322cf",
   "ordersEnabled": true,
-  "pinsSha256": "b632650f34a7e7894c99c9c1153bf1cdf9ce0b74d1bf78f85231875455f76df6",
+  "pinsSha256": "b632650f34a7e7894c99c9c1253bf1cdf9ce0b74d1bf78f85231875455f76df6",
   "previousSourceSha": "b787a0a1e372cf3d1820bdd3d17d6c9c2caf51ba",
   "schema": "disdex-fet-flat-aster-read-timeout-cutover/v1",
   "scope": "FET_BRK48_RESIDUAL",
