@@ -19,13 +19,14 @@ V4_CACHE = "zzzzzzzzzzz-aster-capacity-v4.conf"
 V4_OVERLAY = ("disdex-aster-global-rate-budget.ts", "disdex-aster-rate-budget-policy.ts")
 V4_BROKER = "b78b0a6eee05bfdfd93e7a5414f2dc17ff8d4d7d6f61b1f3a66f9487ddfde1a3"
 MONITOR_ROOT = Path('/var/lib/disdex/stable4-dd30-monitor')
+FET_TIMEOUT_SOURCE = '1b3db584582ef821ed9144e572882e3fcd0066b6'
 
 
 def runtime_namespace_directories(inputs):
     source = inputs['releases']['peers']['sha']
     approved = {gate.CAPACITY_V52_SOURCE_SHA: ("fet", "pengu", "idle"),
                 gate.P91_GUARD_RUNTIME: ("pengu",), gate.GUARD_PEER_SOURCE_SHA: ("fet", "idle"),
-                gate.IDLE_VOLUME_SOURCE_SHA: ("idle",)}
+                gate.IDLE_VOLUME_SOURCE_SHA: ("idle",), FET_TIMEOUT_SOURCE: ("fet",)}
     gate.require(source in approved, "CAPACITY_NAMESPACE_SOURCE_NOT_APPROVED")
     requested = inputs.get("namespaceScopes", approved[source])
     gate.require(isinstance(requested, (tuple, list)) and requested and set(requested) <= set(approved[source]),

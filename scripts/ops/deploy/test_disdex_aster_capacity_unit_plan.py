@@ -37,6 +37,13 @@ class UnitPlanTests(unittest.TestCase):
         self.assertEqual({p.name for p in paths}, {'fet', 'pengu', 'idle'})
         self.assertEqual({p.parent.name for p in paths}, {gate.CAPACITY_V52_SOURCE_SHA})
 
+    def test_fet_timeout_release_has_only_its_fet_namespace(self):
+        source = unit_plan.FET_TIMEOUT_SOURCE
+        inputs = {'releases': {'peers': {'sha': source}}, 'namespaceScopes': ['fet']}
+        self.assertEqual(unit_plan.runtime_namespace_directories(inputs), {unit_plan.MONITOR_ROOT / source / 'fet'})
+        with self.assertRaisesRegex(ValueError, 'CAPACITY_NAMESPACE_SCOPE_NOT_APPROVED'):
+            unit_plan.runtime_namespace_directories({**inputs, 'namespaceScopes': ['fet', 'idle']})
+
     def test_existing_namespace_paths_are_checked_without_reownership_or_reset(self):
         inputs = {'releases': {'peers': {'sha': gate.CAPACITY_V52_SOURCE_SHA}}}
         def metadata(path):
