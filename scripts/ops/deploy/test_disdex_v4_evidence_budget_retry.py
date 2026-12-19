@@ -48,6 +48,20 @@ class BudgetRetryTest(unittest.TestCase):
             retry.run_refresh(run, sleep, lambda: 0, source="0" * 40)
         self.assertEqual(run.call_count, 2)
 
+    def test_entry_roundtrip_refresh_accepts_the_exact_live_candidate(self):
+        source = "24d3bd0ccc739e02a01a1e9c1794aed7f77c1572"
+        success = subprocess.CompletedProcess([], 0, "ok", "")
+        run = Mock(side_effect=[blocked("ASTER_GLOBAL_RATE_BUDGET_SATURATED:4000"), success])
+        sleep = Mock()
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertIs(retry.run_refresh(run, sleep, lambda: 0, source=source), success)
+        sleep.assert_called_once_with(4.7)
+        self.assertEqual(run.call_count, 2)
+        for call in run.call_args_list:
+            self.assertEqual(call.args[0][3:], ["--sha", source, "--apply", "--lease",
+                                                f"/var/lib/disdex/unified-deploy/refresh-leases/v4/{source}.json"])
+            self.assertEqual(call.kwargs["cwd"].name, source)
+
     def test_retries_local_deferral_then_returns_normal_result(self):
         success = subprocess.CompletedProcess([],0,"ok","")
         run = Mock(side_effect=[blocked("ASTER_GLOBAL_RATE_BUDGET_SATURATED:4000"),success])

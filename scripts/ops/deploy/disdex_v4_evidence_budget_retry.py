@@ -15,6 +15,7 @@ PEER_REVIEW_RECOVERY_SOURCE = "9a9987e6c855a942212d82c1f5715346da8efb9a"
 API_WAIT_REDUCTION_SOURCE = "8d871a78f3c1632678d833653d3d91b9283b8ce2"
 IDLE_STALE_RECOVERY_SOURCE = "e827bea3f1865967e3871e321a4c3c6b4e60cf37"
 ENTRY_HOLD_RECOVERY_SOURCE = "19a179afc7a882acf0d5fa12cf296520682a03bb"
+ENTRY_ROUNDTRIP_RECOVERY_SOURCE = "24d3bd0ccc739e02a01a1e9c1794aed7f77c1572"
 RELEASE_ROOT = Path("/home/deploy/disdex-trading/releases")
 LOCAL_DEFERRAL = re.compile(r"ASTER_GLOBAL_RATE_BUDGET_SATURATED:([0-9]{1,4})")
 COUNTERS = {"ordersSent": 0, "cancelsSent": 0, "positionChangesSent": 0}
@@ -44,7 +45,8 @@ def retry_delay(result):
 def run_refresh(run=subprocess.run, sleep=time.sleep, monotonic=time.monotonic, *, source=SOURCE):
     if source not in (SOURCE, RECOVERED_SOURCE, QUOTE_WAIT_SOURCE, H48_CERTIFICATE_RETRY_SOURCE,
                       BUDGET_PRIORITY_RECOVERY_SOURCE, PEER_REVIEW_RECOVERY_SOURCE, API_WAIT_REDUCTION_SOURCE,
-                      IDLE_STALE_RECOVERY_SOURCE, ENTRY_HOLD_RECOVERY_SOURCE):
+                      IDLE_STALE_RECOVERY_SOURCE, ENTRY_HOLD_RECOVERY_SOURCE,
+                      ENTRY_ROUNDTRIP_RECOVERY_SOURCE):
         raise ValueError("V4_EVIDENCE_RETRY_SOURCE_INVALID")
     release = RELEASE_ROOT / source
     command = [
