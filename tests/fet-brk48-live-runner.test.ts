@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 
+import { AsterApiError } from "../lib/aster-v3-client";
 import { FileAccountOrderLock } from "../lib/disdex-account-order-lock";
 import { createQuality102CausalV1State } from "../lib/disdex-quality102-causal-v1-state";
 import { buildSharedCryptoDailyRiskState, SHARED_CRYPTO_STRATEGIES, writeSharedCryptoDailyRisk } from "../lib/disdex-shared-crypto-daily-risk";
@@ -86,6 +87,63 @@ test("FET with an independent Q102 pin preserves Q102 exposure and reconciles on
   assert.deepEqual(await runner.tick(), { status: "held", message: "FET_ENTRY_CANCELED_RECONCILED", ordersSent: 0 });
   assert.equal((await readFetBrk48State(statePath)).pending, undefined);
   assert.deepEqual(reads, Array.from({ length: 3 }, () => ["FETUSDT", "fet-entry"]));
+});
+
+test("a flat FET tick defers only Aster read timeouts and resumes on the next successful tick", async (t) => {
+  const entryTs = Date.UTC(2026, 8, 20, 5);
+  const timeoutMessage = "Aster request timeout after 10000ms";
+  const readTimeout = new AsterApiError({ message: timeoutMessage, status: 0 });
+  const unknownExecution = new AsterApiError({ message: timeoutMessage, status: 0, executionUnknown: true });
+
+  for (const method of ["getPositions", "getOpenOrders", "getKlines"] as const) {
+    await t.test(method, async () => {
+      const root = await mkdtemp(join(tmpdir(), "fet-read-timeout-"));
+      const statePath = join(root, "state.json");
+      let failure: AsterApiError | undefined = readTimeout;
+      let concurrentFailure: Error | undefined;
+      const read = (name: typeof method, result: unknown[]) => async () => {
+        if (name === method && failure) throw failure;
+        if (name === "getOpenOrders" && concurrentFailure) throw concurrentFailure;
+        return result;
+      };
+      const runner = new FetBrk48LiveRunner({
+        client: {
+          getPositions: read("getPositions", []),
+          getOpenOrders: read("getOpenOrders", []),
+          getKlines: read("getKlines", makeKlines(entryTs, false)),
+        } as any,
+        executor: {} as any,
+        adapter: {} as any,
+        statePath,
+        runtimeSha: RUNTIME_SHA,
+        accountLock: { acquire: async () => assert.fail("flat reads must not acquire the account lock") } as any,
+        now: () => entryTs + 30_000,
+      });
+
+      try {
+        assert.deepEqual(await runner.tick(), {
+          status: "blocked", message: "FET_FLAT_ASTER_READ_TIMEOUT", ordersSent: 0,
+        });
+        assert.equal((await readFetBrk48State(statePath, RUNTIME_SHA)).lastEvaluationDecisionTs, undefined);
+
+        failure = unknownExecution;
+        await assert.rejects(runner.tick(), (error) => error === unknownExecution);
+        if (method === "getPositions") {
+          failure = readTimeout;
+          concurrentFailure = new AsterApiError({ message: "Invalid credentials", status: 401 });
+          await assert.rejects(runner.tick(), (error) => error === concurrentFailure);
+          concurrentFailure = undefined;
+        }
+
+        failure = undefined;
+        assert.deepEqual(await runner.tick(), {
+          status: "no-signal", message: "FET_NO_BRK48_SIGNAL", ordersSent: 0,
+        });
+      } finally {
+        await rm(root, { recursive: true, force: true });
+      }
+    });
+  }
 });
 
 function makeKlines(entryTs: number, signalEnabled = true) {
