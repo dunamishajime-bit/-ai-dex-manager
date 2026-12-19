@@ -30,6 +30,11 @@ SOURCE = gate.GUARD_PEER_SOURCE_SHA
 PENGU_SCOPE = "PENGU_V8"
 FET_SCOPE = "FET_BRK48_RESIDUAL"
 FET_MIGRATOR_SHA = "89b22c0e50cbd78488eebed11881432ac692656e37891165c6b57f05673a5510"
+FET_TIMEOUT_SCHEMA = "disdex-fet-flat-aster-read-timeout-cutover/v1"
+FET_TIMEOUT_SOURCE = "1b3db584582ef821ed9144e572882e3fcd0066b6"
+FET_TIMEOUT_RUNTIME_CI = "50508804927"
+FET_TIMEOUT_V4 = "24d3bd0ccc739e02a01a1e9c1794aed7f77c1572"
+FET_TIMEOUT_RUNNER_DIGEST = "d8d635805ee2efddb9e6adb241631bf67e3fc25f57332db31e5f5fff1f6c5c07"
 IDLE_SCOPE = "IDLE_PRIORITY_SHORT"
 ISOLATED_NAMESPACES = {PENGU_SCOPE: "pengu", FET_SCOPE: "fet", IDLE_SCOPE: "idle"}
 IDLE_CERTS = tuple(gate.PERMIT_ROOT / IDLE_SCOPE / (gate.IDLE_VOLUME_SOURCE_SHA + suffix)
@@ -52,6 +57,10 @@ def source_row(rows, scope):
     return found[0]
 
 
+def companion_v4(plan):
+    return FET_TIMEOUT_V4 if plan.get("schema") == FET_TIMEOUT_SCHEMA else V4
+
+
 def validate_plan(plan):
     scope = plan.get("scope")
     variants = {
@@ -62,6 +71,8 @@ def validate_plan(plan):
         FET_SCOPE: ("disdex-fet-peer-margin-guard/v1", SOURCE, PREVIOUS),
         IDLE_SCOPE: ("disdex-idle-peer-margin-guard/v1", gate.IDLE_VOLUME_SOURCE_SHA, PREVIOUS),
     }
+    if scope == FET_SCOPE and plan.get("schema") == FET_TIMEOUT_SCHEMA:
+        variants[FET_SCOPE] = (FET_TIMEOUT_SCHEMA, FET_TIMEOUT_SOURCE, SOURCE)
     gate.require(scope in variants, "SCOPED_GUARD_RUNNER_INVALID")
     schema, source, previous = variants[scope]
     expected = {
@@ -98,7 +109,8 @@ def coherent_baseline(plan):
     gate.require(before == json.loads(current[BOOT_PATH]) and before["holdSha256"] == HOLD,
                  "Q102_GUARD_BOOT_CHANGED")
     target = source_row(before["runners"], scope)
-    gate.require(target["sha"] == plan["previousSourceSha"] and source_row(before["runners"], "V12_V4")["sha"] == V4,
+    gate.require(target["sha"] == plan["previousSourceSha"]
+                 and source_row(before["runners"], "V12_V4")["sha"] == companion_v4(plan),
                  "Q102_GUARD_PREDECESSOR_CHANGED")
     boot.verify_shared(before)
     states = boot.verify_units(before)
@@ -129,23 +141,24 @@ def compile_scope(plan, plan_hash, *, now, nonce_digest):
         activation = permit_path = hype.PERMIT_PATH
         artifacts = {}
     else:
+        previous = plan["previousSourceSha"]
         prior_permit_path = artifact_paths(prior, ".order-enable.json")
         marker_path = artifact_paths(prior, ".active.json")
         prior_permit, prior_marker = map(boot.read_obj, (prior_permit_path, marker_path))
         gate.require(prior_permit["approvalId"] == prior_marker["approvalId"] == BUNDLE_GOAL
-                     and prior_permit["approvedSha"] == PREVIOUS and prior_permit["ordersEnabled"] is True
+                     and prior_permit["approvedSha"] == previous and prior_permit["ordersEnabled"] is True
                      and prior_permit["runner"] == prior_permit["scope"] == scope
                      and prior_permit["bundleActivationPlanSha256"] == prior_marker["executionPlanSha256"]
                      and min(prior_permit["expiresAt"], prior_marker["expiresAt"]) > now + 600_000,
                      "Q102_GUARD_OLD_AUTHORITY_CHANGED")
         spec = gate.RUNNER_SPECS[scope]
-        row = {"runner": scope, "sourceSha": source, "previousSourceSha": PREVIOUS,
+        row = {"runner": scope, "sourceSha": source, "previousSourceSha": previous,
                "scope": scope, "operation": spec["operation"], "unitTemplate": spec["unit_template"],
                "planSha256": plan["childPlanSha256"]}
         permit = gate.build_runner_permit(
             approval_record={"id": BUNDLE_GOAL, "ordersEnabled": True}, runner=scope, source_sha=source,
             plan_sha256=row["planSha256"], scope=scope, operation=spec["operation"],
-            kill_switch=gate._read_hold_for_source(V4)[0], kill_switch_sha256=HOLD,
+            kill_switch=gate._read_hold_for_source(companion_v4(plan))[0], kill_switch_sha256=HOLD,
             nonce_sha256=nonce_digest, issued_at=now,
             expires_at=min(prior_permit["expiresAt"], prior_marker["expiresAt"], now + 30 * 86_400_000),
         )
@@ -199,11 +212,14 @@ def verify_scope_namespace(scope, source, candidate, *, create=False):
     )
 
 
-def verify_flat_fet(source):
+def verify_flat_fet(source, previous=PREVIOUS):
     state, _ = gate.read_json(gate.FET_STATE_PATH)
-    gate._validate_flat_fet_state_for_lineage(state, from_sha=PREVIOUS, to_sha=source)
+    gate._validate_flat_fet_state_for_lineage(state, from_sha=previous, to_sha=source)
     immutable_bytes(gate.RELEASE_ROOT / source / "scripts/disdex-flat-state-sha-migrate.ts",
                     release_digest=FET_MIGRATOR_SHA)
+    if source == FET_TIMEOUT_SOURCE:
+        immutable_bytes(gate.RELEASE_ROOT / source / "lib/fet-brk48-live-runner.ts",
+                        release_digest=FET_TIMEOUT_RUNNER_DIGEST)
 
 
 def idle_volume_review_recovery(plan):
@@ -257,7 +273,7 @@ def immutable_stage_for_q102(plan, plan_hash):
         verify_scope_namespace(scope, source, candidate)
     elif scope == FET_SCOPE:
         verify_scope_namespace(scope, source, candidate)
-        verify_flat_fet(source)
+        verify_flat_fet(source, plan["previousSourceSha"])
     elif scope == IDLE_SCOPE:
         verify_scope_namespace(scope, source, candidate)
         idle_volume_review_recovery(plan)
@@ -271,8 +287,9 @@ def immutable_stage_for_q102(plan, plan_hash):
     else:
         lineage.read_flat_q102(PREVIOUS)
     gate._validate_shared_safety()
-    gate._wait_for_live_dd_observer(V4, "V4")
-    signed = gate._safe_flat_get(gate.RELEASE_ROOT / V4)
+    v4_source = companion_v4(plan)
+    gate._wait_for_live_dd_observer(v4_source, "V4")
+    signed = gate._safe_flat_get(gate.RELEASE_ROOT / v4_source)
     gate.require(signed["positions"] == signed["orders"] == 0, "Q102_GUARD_SIGNED_FLAT_REQUIRED")
     return {"scope": scope, "sourceSha": source, "signedFlat": signed, "ordersSent": 0,
             "cancelsSent": 0, "positionChangesSent": 0}
@@ -280,6 +297,7 @@ def immutable_stage_for_q102(plan, plan_hash):
 def execute(plan, plan_hash, run, first, final, deployment_fd):
     """Swap Q102 only. The new permit has no matching activation until post-warmup publication."""
     scope, source = plan["scope"], plan["sourceSha"]
+    v4_source = companion_v4(plan)
     is_pengu = scope == PENGU_SCOPE
     is_hype = scope == hype.SCOPE
     is_v52 = scope == v52.SCOPE
@@ -325,8 +343,8 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
         boot.verify_shared(before)
         peer_states = boot.verify_units(peers)
         gate.require(all(peer_states[k] == states[k] for k in peer_states), "Q102_GUARD_PEER_CHANGED")
-        gate._wait_for_live_dd_observer(V4, "V4")
-        return gate._safe_flat_get(gate.RELEASE_ROOT / V4)
+        gate._wait_for_live_dd_observer(v4_source, "V4")
+        return gate._safe_flat_get(gate.RELEASE_ROOT / v4_source)
 
     def capture():
         nonlocal recovery, masked
@@ -380,7 +398,7 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
             verify_scope_namespace(scope, source, config, create=True)
         elif is_fet:
             verify_scope_namespace(scope, source, config, create=True)
-            verify_flat_fet(source)
+            verify_flat_fet(source, plan["previousSourceSha"])
             gate._migrate_flat_fet_state_if_needed(source_sha=source, venue=venue,
                                                     backup_path=transaction / "fet-before.json")
         elif is_idle:
@@ -514,12 +532,12 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
 
     @contextmanager
     def hold_account():
-        with account_lease(V4, run) as lease:
+        with account_lease(v4_source, run) as lease:
             yield lease
 
     def rollback_flat():
         boot.verify_shared(before)
-        return gate._safe_flat_get(gate.RELEASE_ROOT / V4)
+        return gate._safe_flat_get(gate.RELEASE_ROOT / v4_source)
 
     return switch_runner_cohort(cohort, hold_account, signed_flat=safe, capture=capture, prepare=prepare,
                                 verify_cycles=wait_cycles, publish=publish, restore=restore,

@@ -12,7 +12,10 @@ import time
 from disdex_aster_capacity_joint_approval import BUNDLE_GOAL, CHARTERS, HYPE_GOAL
 import disdex_hype_guard_prepared_cutover as hype
 import disdex_v52_guard_prepared_cutover as v52
-from disdex_q102_guard_cutover import FET_SCOPE, IDLE_SCOPE, PENGU_SCOPE, SCOPE, SOURCE, gate, validate_plan
+from disdex_q102_guard_cutover import (
+    FET_SCOPE, FET_TIMEOUT_RUNTIME_CI, FET_TIMEOUT_SCHEMA, FET_TIMEOUT_SOURCE,
+    IDLE_SCOPE, PENGU_SCOPE, SCOPE, SOURCE, gate, validate_plan,
+)
 from disdex_v4_scoped_certification_action import (
     HOST, REPO, api_json, check, hash_bytes, private_write, read_regular, require, verify_runtime_ci,
 )
@@ -98,6 +101,10 @@ def main():
         FET_SCOPE: ("fet-peer-guard", SOURCE, "48329006258"),
         IDLE_SCOPE: ("idle-peer-guard", gate.IDLE_VOLUME_SOURCE_SHA, "48386026145"),
     }
+    fet_timeout = env.get("FET_FLAT_READ_TIMEOUT_CUTOVER") == "true"
+    if fet_timeout:
+        require(scope == FET_SCOPE, "FET_TIMEOUT_CUTOVER_SCOPE_INVALID")
+        identity[FET_SCOPE] = ("fet-flat-read-timeout", FET_TIMEOUT_SOURCE, FET_TIMEOUT_RUNTIME_CI)
     require(scope in identity, "SCOPED_GUARD_RUNNER_INVALID")
     directory, source, runtime_ci = identity[scope]
     goal_id = HYPE_GOAL if scope == hype.SCOPE else BUNDLE_GOAL
@@ -106,6 +113,20 @@ def main():
     raw, campaign_raw = read_regular(plan_path), read_regular(campaign_path)
     plan, campaign = json.loads(raw), json.loads(campaign_raw)
     validate_plan(plan)
+    if fet_timeout:
+        child_raw = read_regular(plan_path.with_name("child-plan.json"))
+        require(plan["schema"] == FET_TIMEOUT_SCHEMA and hash_bytes(child_raw) == plan["childPlanSha256"],
+                "FET_TIMEOUT_CUTOVER_CHILD_PLAN_INVALID")
+        require(json.loads(child_raw) == {
+            "schema": "disdex-fet-flat-read-timeout-child/v1",
+            "runner": FET_SCOPE,
+            "scope": FET_SCOPE,
+            "operation": "FET_BRK48_RESIDUAL_SCOPED_ORDER_ENABLE",
+            "previousSourceSha": plan["previousSourceSha"],
+            "sourceSha": source,
+            "killSwitchSha256": plan["killSwitchSha256"],
+            "ordersEnabled": True,
+        }, "FET_TIMEOUT_CUTOVER_CHILD_PLAN_INVALID")
     plan_hash, campaign_hash = hash_bytes(raw), hash_bytes(campaign_raw)
     charter = CHARTERS[goal_id]
     require(plan["scope"] == scope and plan["sourceSha"] == source and plan["ordersEnabled"] is True

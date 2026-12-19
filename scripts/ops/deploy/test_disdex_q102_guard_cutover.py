@@ -20,6 +20,32 @@ DIGEST = "ab" * 32
 
 
 class Q102GuardCutoverTest(unittest.TestCase):
+    def test_fet_timeout_cutover_requires_the_exact_fet_and_v4_releases(self):
+        plan = {
+            "schema": cutover.FET_TIMEOUT_SCHEMA, "scope": cutover.FET_SCOPE,
+            "previousSourceSha": NEW, "sourceSha": cutover.FET_TIMEOUT_SOURCE,
+            "killSwitchSha256": cutover.HOLD, "ordersEnabled": True,
+            "bootSha256": DIGEST, "pinsSha256": DIGEST, "currentPlanSha256": DIGEST,
+            "childPlanSha256": DIGEST, "executorsSha256": {},
+        }
+        cutover.validate_plan(plan)
+        self.assertEqual(cutover.companion_v4(plan), cutover.FET_TIMEOUT_V4)
+        self.assertEqual(cutover.companion_v4({"schema": "disdex-fet-peer-margin-guard/v1"}), cutover.V4)
+        for change in ({"previousSourceSha": OLD}, {"sourceSha": NEW}, {"scope": SCOPE}, {"ordersEnabled": False}):
+            with self.assertRaisesRegex(ValueError, "Q102_GUARD_EXACT_PLAN_REQUIRED"):
+                cutover.validate_plan({**plan, **change})
+
+    def test_fet_timeout_cutover_reads_only_the_verified_new_runner_source(self):
+        with (patch.object(gate, "read_json", return_value=({}, b"")),
+              patch.object(gate, "_validate_flat_fet_state_for_lineage") as lineage,
+              patch.object(cutover, "immutable_bytes") as immutable):
+            cutover.verify_flat_fet(cutover.FET_TIMEOUT_SOURCE, NEW)
+        lineage.assert_called_once_with({}, from_sha=NEW, to_sha=cutover.FET_TIMEOUT_SOURCE)
+        immutable.assert_any_call(
+            gate.RELEASE_ROOT / cutover.FET_TIMEOUT_SOURCE / "lib/fet-brk48-live-runner.ts",
+            release_digest=cutover.FET_TIMEOUT_RUNNER_DIGEST,
+        )
+
     def test_idle_review_migration_clears_only_proven_market_flag(self):
         evidence = {"schema": "disdex-idle-priority-state/v2", "runtimeSha": OLD, "positions": [],
                     "pending": None, "manualReview": "IDLE_RUNNER_FAIL_CLOSED:IDLE_VOLUME_MEDIAN_INVALID",
