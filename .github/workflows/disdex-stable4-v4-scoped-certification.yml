@@ -48,6 +48,7 @@ env:
   V4_IDLE_STALE_ISSUER_SHA: 3233d05d4c5f7a0fb5d686c7049852c5dc2bfee5
   V4_ENTRY_HOLD_ISSUANCE_PLAN_SHA: c682e958e4a4cd82365f4e3a01e421291466b005
   V4_ENTRY_ROUNDTRIP_ISSUANCE_PLAN_SHA: 756bf6dd72da0337cb4b01530a7402db239cc319
+  V4_ENTRY_ROUNDTRIP_ISSUER_SHA: 418298af2dd9cde96142d98bf34d2edb98022d82
 
 concurrency:
   group: ${{ github.event_name == 'pull_request' && format('disdex-v4-scoped-cert-ci-{0}', github.event.pull_request.number) || 'disdex-unified-production' }}
@@ -59,7 +60,7 @@ jobs:
     runs-on: ubuntu-24.04
     strategy:
       matrix:
-        issuer: [baseline, peer-review, idle-stale]
+        issuer: [baseline, peer-review, idle-stale, entry-roundtrip]
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -76,13 +77,13 @@ jobs:
       - name: Checkout the isolated issuer used by Root
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ matrix.issuer == 'idle-stale' && env.V4_IDLE_STALE_ISSUER_SHA || matrix.issuer == 'peer-review' && env.V4_PEER_REVIEW_ISSUER_SHA || env.V4_ISOLATED_ISSUER_SHA }}
+          ref: ${{ matrix.issuer == 'entry-roundtrip' && env.V4_ENTRY_ROUNDTRIP_ISSUER_SHA || matrix.issuer == 'idle-stale' && env.V4_IDLE_STALE_ISSUER_SHA || matrix.issuer == 'peer-review' && env.V4_PEER_REVIEW_ISSUER_SHA || env.V4_ISOLATED_ISSUER_SHA }}
           path: trusted-v4-issuer
           persist-credentials: false
       - name: Verify the isolated issuer process and freshness gates
         working-directory: trusted-v4-issuer
         env:
-          EXPECTED_ISSUER: ${{ matrix.issuer == 'idle-stale' && env.V4_IDLE_STALE_ISSUER_SHA || matrix.issuer == 'peer-review' && env.V4_PEER_REVIEW_ISSUER_SHA || env.V4_ISOLATED_ISSUER_SHA }}
+          EXPECTED_ISSUER: ${{ matrix.issuer == 'entry-roundtrip' && env.V4_ENTRY_ROUNDTRIP_ISSUER_SHA || matrix.issuer == 'idle-stale' && env.V4_IDLE_STALE_ISSUER_SHA || matrix.issuer == 'peer-review' && env.V4_PEER_REVIEW_ISSUER_SHA || env.V4_ISOLATED_ISSUER_SHA }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_ISSUER"
@@ -123,7 +124,7 @@ jobs:
         if: inputs.mode == 'isolated-prepare'
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ (inputs.candidate_sha == env.V4_IDLE_STALE_ISSUANCE_PLAN_SHA || inputs.candidate_sha == env.V4_ENTRY_HOLD_ISSUANCE_PLAN_SHA || inputs.candidate_sha == env.V4_ENTRY_ROUNDTRIP_ISSUANCE_PLAN_SHA) && env.V4_IDLE_STALE_ISSUER_SHA || (inputs.candidate_sha == env.V4_PEER_REVIEW_ISSUANCE_PLAN_SHA || inputs.candidate_sha == env.V4_API_WAIT_ISSUANCE_PLAN_SHA) && env.V4_PEER_REVIEW_ISSUER_SHA || env.V4_ISOLATED_ISSUER_SHA }}
+          ref: ${{ inputs.candidate_sha == env.V4_ENTRY_ROUNDTRIP_ISSUANCE_PLAN_SHA && env.V4_ENTRY_ROUNDTRIP_ISSUER_SHA || (inputs.candidate_sha == env.V4_IDLE_STALE_ISSUANCE_PLAN_SHA || inputs.candidate_sha == env.V4_ENTRY_HOLD_ISSUANCE_PLAN_SHA) && env.V4_IDLE_STALE_ISSUER_SHA || (inputs.candidate_sha == env.V4_PEER_REVIEW_ISSUANCE_PLAN_SHA || inputs.candidate_sha == env.V4_API_WAIT_ISSUANCE_PLAN_SHA) && env.V4_PEER_REVIEW_ISSUER_SHA || env.V4_ISOLATED_ISSUER_SHA }}
           path: trusted-v4-issuer
           persist-credentials: false
       - name: Claim and verify the certificate-only transaction
