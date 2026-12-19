@@ -38,6 +38,8 @@ IDLE_STALE_ISSUER_SHA = "3233d05d4c5f7a0fb5d686c7049852c5dc2bfee5"
 IDLE_STALE_ISSUER_CI = "49479962117"
 ENTRY_HOLD_ISSUANCE_CONTROL = "c682e958e4a4cd82365f4e3a01e421291466b005"
 ENTRY_HOLD_RUNTIME = "19a179afc7a882acf0d5fa12cf296520682a03bb"
+ENTRY_ROUNDTRIP_ISSUANCE_CONTROL = "756bf6dd72da0337cb4b01530a7402db239cc319"
+ENTRY_ROUNDTRIP_RUNTIME = "24d3bd0ccc739e02a01a1e9c1794aed7f77c1572"
 V4_ISSUER_PACKAGE = "disdex-v4-scoped-hold-preflight.cjs"
 V4_SCOPED_MODES = {"scoped-preflight": "preflight", "scoped-publish": "publish",
                    "scoped-retire": "retire-superseded-refresh", "scoped-arm-refresh": "arm-refresh",
@@ -71,6 +73,10 @@ def hash_bytes(data):
 def issuer_identity(mode, control, runtime):
     if mode != "isolated-prepare":
         return V4_ISSUER_CI, V4_ISSUER_SHA
+    if control == ENTRY_ROUNDTRIP_ISSUANCE_CONTROL or runtime == ENTRY_ROUNDTRIP_RUNTIME:
+        require(control == ENTRY_ROUNDTRIP_ISSUANCE_CONTROL and runtime == ENTRY_ROUNDTRIP_RUNTIME,
+                "V4_ENTRY_ROUNDTRIP_ISSUANCE_IDENTITY_MISMATCH")
+        return IDLE_STALE_ISSUER_CI, IDLE_STALE_ISSUER_SHA
     if control == ENTRY_HOLD_ISSUANCE_CONTROL or runtime == ENTRY_HOLD_RUNTIME:
         require(control == ENTRY_HOLD_ISSUANCE_CONTROL and runtime == ENTRY_HOLD_RUNTIME,
                 "V4_ENTRY_HOLD_ISSUANCE_IDENTITY_MISMATCH")
