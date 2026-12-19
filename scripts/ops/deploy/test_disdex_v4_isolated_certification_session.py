@@ -1,3 +1,4 @@
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -8,6 +9,36 @@ import disdex_v4_isolated_certification_session as session
 
 
 class IsolatedCertificationSessionTests(unittest.TestCase):
+    def test_reconciled_entry_requires_exact_archive_and_fresh_dd(self):
+        current, target = session.RECONCILED_ENTRY_PAIR
+        unit = f"disdex-v12-v4@{current}.service"
+        props = {"ActiveState": "failed", "MainPID": "0", "Result": "exit-code", "ExecMainStatus": "2",
+                 "WorkingDirectory": str(session.RELEASES / current)}
+        with patch.object(session, "prop", side_effect=lambda _, key: props[key]):
+            self.assertEqual(session.predecessor_state(unit, current, target), ("failed", "0"))
+            with self.assertRaisesRegex(ValueError, "V4_ISOLATED_CURRENT_UNIT_MISMATCH"):
+                session.predecessor_state(unit, current, "f" * 40)
+        files = {
+            "after-native.json": {"releaseSha": current, "revision": 5},
+            "orders.json": {"releaseSha": current, "revision": 5},
+            "pending-exposure.json": {"schema": "disdex-pending-exposure/v1", "entries": [{"status": "RELEASED"}]},
+            "dd-ledger.json": {"state": {"updatedAt": 100_000}, "liveEvidence": {"status": "RECONCILED"}},
+        }
+        def root_file(path, *_args, **_kwargs):
+            return json.dumps(files[path.name]).encode()
+        with patch.object(session, "root_dir"), patch.object(session, "root_file", side_effect=root_file), \
+             patch.object(session.time, "time", return_value=101):
+            session.verify_reconciled_entry_predecessor(1000)
+            files["dd-ledger.json"]["state"]["updatedAt"] = -500_000
+            with self.assertRaisesRegex(ValueError, "V4_ISOLATED_ENTRY_DD_NOT_READY"):
+                session.verify_reconciled_entry_predecessor(1000)
+            files["pending-exposure.json"]["entries"][0]["status"] = "PENDING"
+            with self.assertRaisesRegex(ValueError, "V4_ISOLATED_ENTRY_PENDING_RESERVATION"):
+                session.verify_reconciled_entry_predecessor(1000)
+            files["orders.json"]["revision"] = 6
+            with self.assertRaisesRegex(ValueError, "V4_ISOLATED_ENTRY_RECONCILIATION_CHANGED"):
+                session.verify_reconciled_entry_predecessor(1000)
+
     def test_peer_review_proof_requires_the_exact_stopped_runtime(self):
         current, target = session.STOPPED_PEER_REVIEW_PAIR
         unit = f"disdex-v12-v4@{current}.service"

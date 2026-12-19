@@ -43,9 +43,12 @@ STOPPED_PEER_REVIEW_PAIR = (
 )
 API_WAIT_RUNTIME = "8d871a78f3c1632678d833653d3d91b9283b8ce2"
 STOPPED_IDLE_STALE_PAIR = (API_WAIT_RUNTIME, "e827bea3f1865967e3871e321a4c3c6b4e60cf37")
+RECONCILED_ENTRY_PAIR = ("19a179afc7a882acf0d5fa12cf296520682a03bb",
+                         "24d3bd0ccc739e02a01a1e9c1794aed7f77c1572")
+RECONCILIATION_ARCHIVE = ROOT / "dd-writer-repair" / "50495178619"
 LIVE_BUDGET_PROOF_TARGETS = (STOPPED_BUDGET_PRIORITY_PAIR[1], STOPPED_PEER_REVIEW_PAIR[1],
                              API_WAIT_RUNTIME, STOPPED_IDLE_STALE_PAIR[1],
-                             "19a179afc7a882acf0d5fa12cf296520682a03bb")
+                             RECONCILED_ENTRY_PAIR[0], RECONCILED_ENTRY_PAIR[1])
 RECOVERED_BUDGET_DIGEST = "1bd850aee2da7844a1483b9c6848856aef16b2e9fdf7a37a6be95146c2417d65"
 RECOVERED_PROXY_DIGEST = "af6a29538e31c5767842f97d4b61359aaa1dfc019d2bc5779847b0b26b2354e9"
 
@@ -201,6 +204,7 @@ def predecessor_state(unit, source, target):
             STOPPED_BUDGET_PRIORITY_PAIR,
             STOPPED_PEER_REVIEW_PAIR,
             STOPPED_IDLE_STALE_PAIR,
+            RECONCILED_ENTRY_PAIR,
         }
         and (state, pid) == ("failed", "0")
         and prop(unit, "Result") == "exit-code" and prop(unit, "ExecMainStatus") == "2"
@@ -208,6 +212,22 @@ def predecessor_state(unit, source, target):
     require((state == "active" and re.fullmatch(r"[1-9][0-9]*", pid) or stopped_repair_predecessor)
             and prop(unit, "WorkingDirectory") == str(RELEASES / source), "V4_ISOLATED_CURRENT_UNIT_MISMATCH")
     return state, pid
+
+
+def verify_reconciled_entry_predecessor(deploy_uid):
+    root_dir(RECONCILIATION_ARCHIVE)
+    after = root_file(RECONCILIATION_ARCHIVE / "after-native.json", limit=64_000_000)
+    current = root_file(Path("/var/lib/disdex/v12-v4/orders.json"), (deploy_uid,), limit=64_000_000)
+    require(after == current and json.loads(after).get("releaseSha") == RECONCILED_ENTRY_PAIR[0],
+            "V4_ISOLATED_ENTRY_RECONCILIATION_CHANGED")
+    pending = json.loads(root_file(Path("/var/lib/disdex/shared/pending-exposure.json"), (0, deploy_uid), limit=16_000_000))
+    require(pending.get("schema") == "disdex-pending-exposure/v1" and isinstance(pending.get("entries"), list)
+            and all(row.get("status") == "RELEASED" for row in pending["entries"]),
+            "V4_ISOLATED_ENTRY_PENDING_RESERVATION")
+    dd = json.loads(root_file(Path("/var/lib/disdex/shared/stable4-live/dd-ledger.json"), (0, deploy_uid), limit=16_000_000))
+    updated = dd.get("state", {}).get("updatedAt")
+    require(dd.get("liveEvidence", {}).get("status") == "RECONCILED" and type(updated) is int
+            and 0 <= int(time.time() * 1000) - updated <= 120_000, "V4_ISOLATED_ENTRY_DD_NOT_READY")
 
 
 def is_quiescent(unit):
@@ -283,6 +303,8 @@ def run_session(packet, target, control, token):
     require(sha(permit_raw) == row["previousPermitSha256"] and json.loads(permit_raw).get("ordersEnabled") is True
             and json.loads(cert_raw).get("approvedSha") == before, "V4_ISOLATED_CURRENT_AUTHORITY_MISMATCH")
     prior_runtime = predecessor_state(old, before, target)
+    if (before, target) == RECONCILED_ENTRY_PAIR:
+        verify_reconciled_entry_predecessor(pwd.getpwnam("deploy").pw_uid)
     release = RELEASES / target
     root_dir(release)
     require(root_file(release / ".disdex-release-sha", limit=128).strip() == target.encode(),
