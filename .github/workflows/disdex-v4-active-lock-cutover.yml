@@ -37,7 +37,7 @@ env:
   ENTRY_HOLD_CONTROL_SHA: 001dc1390e14c53e631a50e8cd63ec15b6e79381
   ENTRY_HOLD_RUNTIME_SHA: 19a179afc7a882acf0d5fa12cf296520682a03bb
   ENTRY_HOLD_RUNTIME_CI: '49683579476'
-  ENTRY_ROUNDTRIP_CONTROL_SHA: 7cd4c7c2a4acf8dc27aac32ccf12b750bb74cbf6
+  ENTRY_ROUNDTRIP_CONTROL_SHA: 42d3ec7d9ba07baf5c237834950eb5c455eb8730
   ENTRY_ROUNDTRIP_RUNTIME_SHA: 24d3bd0ccc739e02a01a1e9c1794aed7f77c1572
   ENTRY_ROUNDTRIP_RUNTIME_CI: '50466092429'
 
@@ -63,7 +63,11 @@ jobs:
           python3 -B -m unittest discover -s tests -p 'test_disdex_v4_budget_repair_live.py'
           python3 -B -m unittest discover -s scripts/ops/deploy -p 'test_disdex_aster_capacity_*.py'
           python3 - <<'PY'
-          import hashlib, json, os, pathlib
+          import hashlib, json, os, pathlib, subprocess, sys
+          from unittest.mock import Mock
+          sys.path.insert(0, "scripts/ops/deploy")
+          from disdex_v4_evidence_budget_retry import run_refresh
+
           root = pathlib.Path("docs/implementation/v4-active-lock-cutover")
           plan = json.loads((root / "plan.json").read_bytes())
           for name, digest in plan["executorsSha256"].items():
@@ -78,6 +82,10 @@ jobs:
           assert row["previousSourceSha"] == child["previousSourceSha"] == plan["previousSourceSha"]
           assert child["reserveSafetyCapacity"] is False
           assert row["sourceSha"] == child["sourceSha"] == plan["sourceSha"]
+          success = subprocess.CompletedProcess([], 0)
+          runner = Mock(return_value=success)
+          assert run_refresh(run=runner, source=plan["sourceSha"]) is success
+          runner.assert_called_once()
           PY
   companion:
     if: github.event_name == 'pull_request'
