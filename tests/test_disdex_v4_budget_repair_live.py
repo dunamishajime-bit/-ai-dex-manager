@@ -13,6 +13,25 @@ from disdex_stable4_dd30_monitor_cutover import check_running_gross_env
 
 
 class V4BudgetRepairTests(unittest.TestCase):
+    def test_entry_roundtrip_cutover_only_allows_the_reconciled_stopped_predecessor(self):
+        transition = mod.transition_from_plan({
+            "previousSourceSha": mod.V4_ENTRY_HOLD_RECOVERY,
+            "sourceSha": mod.V4_ENTRY_ROUNDTRIP_RECOVERY,
+            "bundlePlanSha256": "a" * 64,
+            "childPlanSha256": "b" * 64,
+            "issuancePlanSha256": "c" * 64,
+            "issuanceControlSha": "d" * 40,
+        }, active=True)
+        self.assertFalse(transition.active_predecessor)
+        self.assertIn(transition.source, mod.LIVE_BROKER_RELEASES)
+        verify_hype = mod.verified_held_hype_for_transition(transition)
+        with patch.object(mod, "verify_expired_hype_remains_held") as verify:
+            verify_hype("plan", "state")
+        verify.assert_called_once_with("plan", "state", expected_source=mod.HYPE_GUARD_SUCCESSOR_SAFETY_SOURCE)
+        self.assertEqual(mod.expected_hype_companion_digest(transition, "lib/v12-v4-runner-engine.ts", "old"),
+                         mod.ENTRY_ROUNDTRIP_ENGINE_DIGEST)
+        self.assertEqual(mod.expected_hype_companion_digest(transition, "lib/v12-v4-peer-state-owners.ts", "old"), "old")
+
     def test_lease_wait_can_begin_before_lease_and_never_counts_as_a_completed_idle_tick(self):
         scope = "IDLE_PRIORITY_SHORT"
         sha = "a" * 40

@@ -23,7 +23,7 @@ from disdex_aster_capacity_native_transition import (
     V4 as OLD, V4_BUDGET_REPAIR as SOURCE, V4_LOCK_SHORTENED as LOCK_SHORTENED_V4,
     V4_GUARD_RECOVERY, V4_DD_REJECTION_REPAIR, V4_Q102_CONFIRMED_STOP_WAIT, V4_Q102_HELD_FRESHNESS,
     V4_H48_CERTIFICATE_RETRY, V4_Q102_QUOTE_WAIT, V4_BUDGET_PRIORITY_RECOVERY, V4_PEER_REVIEW_RECOVERY, V4_API_WAIT_REDUCTION,
-    V4_IDLE_STALE_RECOVERY, V4_ENTRY_HOLD_RECOVERY, publish_v4_documents, v4_public_paths,
+    V4_IDLE_STALE_RECOVERY, V4_ENTRY_HOLD_RECOVERY, V4_ENTRY_ROUNDTRIP_RECOVERY, publish_v4_documents, v4_public_paths,
 )
 from disdex_aster_capacity_recovery_files import capture_known_files, fingerprints, read_known_file, restore_known_files, restore_one
 from disdex_aster_capacity_unit_plan import FINAL, SYSTEMD, V4_CACHE, read_broker_template, rebase_unit_file, render_v4_cache
@@ -43,8 +43,10 @@ HOLD = "928a1c83b08c6445211639631ed69ccf7ea935741cb21786c41fc63e294322cf"
 PROXY = "b5cbda5c0be8ef035e25405bc87ec914ad40e940434b57ada5b9aac548263a89"
 LIVE_PROXY = "af6a29538e31c5767842f97d4b61359aaa1dfc019d2bc5779847b0b26b2354e9"
 LIVE_BROKER_RELEASES = (V4_BUDGET_PRIORITY_RECOVERY, V4_PEER_REVIEW_RECOVERY, V4_API_WAIT_REDUCTION,
-                        V4_IDLE_STALE_RECOVERY, V4_ENTRY_HOLD_RECOVERY)
+                        V4_IDLE_STALE_RECOVERY, V4_ENTRY_HOLD_RECOVERY, V4_ENTRY_ROUNDTRIP_RECOVERY)
 ENTRY_HOLD_ENGINE_DIGEST = "bc4484615712370f95dac5b876306a21089aec832536046aa1384ee44f78d79a"
+ENTRY_ROUNDTRIP_ENGINE_DIGEST = "cd39022425836d1bdce40d6c29c81cb9eac0cb2cfcb79bc2b82410115cd3ebb5"
+RECONCILED_ENTRY_ARCHIVE = boot.OPS / "dd-writer-repair" / "50495178619"
 API_WAIT_ENGINE_DIGEST = "bc8b08d7846d15f6e17e6e40733553b5e1a82124b0d28e878150da861429d456"
 IDLE_STALE_COMPANION_DIGESTS = {
     "lib/v12-v4-runner-engine.ts": "1700c4af47aad03db91b7f3ad2ac501896d3ec8aa97914433bd4bb0a30adc21f",
@@ -83,6 +85,7 @@ QUOTE_STOPPED_LEDGER_DIGEST = "fe29f7cd097d39e5e7f54081abfc7098317fdd802b6fd422a
 AVAX_SIGNED_CLOSE_AT = 1797112877300
 RETRY_EXECUTOR = "disdex_v4_evidence_budget_retry.py"
 HYPE_GUARD_SAFETY_SOURCE = "c5b94b99d83ceac8f64b37bddb6318f8008b50fe"
+HYPE_GUARD_SUCCESSOR_SAFETY_SOURCE = "83a59606dbd20a216017b8eb10e2c7ecae40bfa0"
 Q102_SETTLED_STATE_SOURCE = "349be116c47c52291d01c77ad0eeaa9e97aa6558"
 Q102_SETTLEMENT_PROOF_SHA256 = "700a44bdba7f0a9cc5d058377e4a22435ebaa231589ca00f5c1ce3869387224c"
 COUNTERS = dict.fromkeys(("ordersSent", "cancelsSent", "positionChangesSent"), 0)
@@ -162,6 +165,7 @@ def transition_from_plan(plan, *, active=False):
         (V4_Q102_QUOTE_WAIT, V4_H48_CERTIFICATE_RETRY): True,
         (V4_PEER_REVIEW_RECOVERY, V4_API_WAIT_REDUCTION): True,
         (V4_IDLE_STALE_RECOVERY, V4_ENTRY_HOLD_RECOVERY): True,
+        (V4_ENTRY_HOLD_RECOVERY, V4_ENTRY_ROUNDTRIP_RECOVERY): False,
     }
     if not active:
         approved = {budget_recovery: False, peer_recovery: False, idle_stale_recovery: False}
@@ -219,6 +223,8 @@ def refresh_retry_files_to_install(expected):
 
 
 def expected_hype_companion_digest(transition, relative, before):
+    if (transition.predecessor, transition.source) == (V4_ENTRY_HOLD_RECOVERY, V4_ENTRY_ROUNDTRIP_RECOVERY):
+        return ENTRY_ROUNDTRIP_ENGINE_DIGEST if relative == "lib/v12-v4-runner-engine.ts" else before
     if (transition.predecessor, transition.source) == (V4_IDLE_STALE_RECOVERY, V4_ENTRY_HOLD_RECOVERY):
         return ENTRY_HOLD_ENGINE_DIGEST if relative == "lib/v12-v4-runner-engine.ts" else before
     if (transition.predecessor, transition.source) == (V4_API_WAIT_REDUCTION, V4_IDLE_STALE_RECOVERY):
@@ -264,24 +270,24 @@ def verified_q102_settlement_mark(foreign):
             and q102.get("position") is None and q102.get("pending") is None)
 
 
-def verify_expired_hype_remains_held(plan, state):
+def verify_expired_hype_remains_held(plan, state, *, expected_source=HYPE_GUARD_SAFETY_SOURCE):
     """Attest the existing HYPE monitor-only condition without changing its permit."""
     row = next(item for item in plan["runners"] if item["scope"] == "HYPE_TREND_LONG")
-    gate.require(row["sha"] == HYPE_GUARD_SAFETY_SOURCE and active(state), "V4_REPAIR_HYPE_HELD_PROCESS_MISMATCH")
+    gate.require(row["sha"] == expected_source and active(state), "V4_REPAIR_HYPE_HELD_PROCESS_MISMATCH")
     permit_path = Path(next(name for name, _ in row["artifacts"] if name.endswith(".order-enable.json")))
     permit = json.loads(immutable_bytes(permit_path, 0o444))
     now = gate._now_ms()
     gate.require(type(permit.get("expiresAt")) is int and 0 < permit["expiresAt"] <= now,
                  "V4_REPAIR_HYPE_PERMIT_NOT_EXPIRED")
-    journal_path = Path("/var/lib/disdex/hype-h48/live") / HYPE_GUARD_SAFETY_SOURCE / "journal.json"
+    journal_path = Path("/var/lib/disdex/hype-h48/live") / expected_source / "journal.json"
     _, journal_raw = read_known_file(journal_path, 1000)
     journal = json.loads(journal_raw)
-    gate.require(journal.get("sourceSha") == HYPE_GUARD_SAFETY_SOURCE and journal.get("mode") == "FLAT"
+    gate.require(journal.get("sourceSha") == expected_source and journal.get("mode") == "FLAT"
                  and all(journal.get(key) is None for key in ("pending", "position", "reviewReason")),
                  "V4_REPAIR_HYPE_HELD_JOURNAL_NOT_FLAT")
     _, tick_raw = read_known_file(boot.TICKS / "hype-trend-long.json", 1000)
     tick = json.loads(tick_raw)
-    gate.require(tick.get("runtimeSha") == HYPE_GUARD_SAFETY_SOURCE and tick.get("runnerId") == "HYPE_TREND_LONG"
+    gate.require(tick.get("runtimeSha") == expected_source and tick.get("runnerId") == "HYPE_TREND_LONG"
                  and tick.get("newOrdersAllowed") is False and type(tick.get("tickCompletedAt")) is int
                  and 0 <= now - tick["tickCompletedAt"] <= 300_000
                  and type(tick.get("mainPid")) is int and tick["mainPid"] > 0,
@@ -289,7 +295,7 @@ def verify_expired_hype_remains_held(plan, state):
     group = boot.sysctl("show", row["unit"], "-p", "ControlGroup", "--value").strip()
     process = Path("/proc") / str(tick["mainPid"])
     gate.require(group and any(line.endswith(":" + group) for line in (process / "cgroup").read_text().splitlines())
-                 and (process / "cwd").resolve() == gate.RELEASE_ROOT / HYPE_GUARD_SAFETY_SOURCE,
+                 and (process / "cwd").resolve() == gate.RELEASE_ROOT / expected_source,
                  "V4_REPAIR_HYPE_HELD_TICK_WRITER_CHANGED")
 
 
@@ -320,6 +326,8 @@ def verified_quote_outage_mark(foreign, raw):
 
 
 def verified_held_hype_for_transition(transition):
+    if (transition.predecessor, transition.source) == (V4_ENTRY_HOLD_RECOVERY, V4_ENTRY_ROUNDTRIP_RECOVERY):
+        return lambda plan, state: verify_expired_hype_remains_held(plan, state, expected_source=HYPE_GUARD_SUCCESSOR_SAFETY_SOURCE)
     # Past reviewed recovery contracts are unchanged. For the IDLE stale
     # repair, accept only its exact stopped predecessor and candidate.
     if (transition.source in (V4_Q102_HELD_FRESHNESS, V4_Q102_QUOTE_WAIT)
@@ -691,6 +699,11 @@ class Repair:
         document = json.loads(raw)
         state = document["state"]
         foreign = state.get("foreign")
+        if self.transition.source == V4_ENTRY_ROUNDTRIP_RECOVERY:
+            gate.trusted_dir(RECONCILED_ENTRY_ARCHIVE, 0o700)
+            archived, content = read_known_file(RECONCILED_ENTRY_ARCHIVE / "after-native.json", 0)
+            gate.require(archived and archived["uid"] == archived["gid"] == 0 and archived["mode"] == 0o400
+                         and raw == content, "V4_REPAIR_RECONCILED_ENTRY_STATE_CHANGED")
         verified_closed_peer = (self.transition.source == V4_Q102_HELD_FRESHNESS
                                 and verified_q102_settlement_mark(foreign))
         if self.transition.source == V4_Q102_QUOTE_WAIT:
@@ -1002,7 +1015,7 @@ def main():
         if active_predecessor or transition.source in LIVE_BROKER_RELEASES:
             repair.verify_predecessor_state()
         if active_predecessor:
-            if transition.source not in (V4_Q102_HELD_FRESHNESS, V4_Q102_QUOTE_WAIT):
+            if transition.source not in (V4_Q102_HELD_FRESHNESS, V4_Q102_QUOTE_WAIT, V4_ENTRY_ROUNDTRIP_RECOVERY):
                 incumbent = replace(transition, source=transition.predecessor,
                                     child_plan=repair.predecessor["planSha256"])
                 verify_runtime_permit(incumbent)
