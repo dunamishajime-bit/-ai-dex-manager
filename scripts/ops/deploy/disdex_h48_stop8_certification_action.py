@@ -25,6 +25,7 @@ from disdex_h48_stop8_preactivation import (
     V4_PEER_REVIEW_RECOVERY, V4_PEER_REVIEW_RECOVERY_CI,
     V4_API_WAIT_REDUCTION, V4_API_WAIT_REDUCTION_CI, V4_IDLE_STALE_RECOVERY, V4_IDLE_STALE_RECOVERY_CI,
     V4_ENTRY_HOLD_RECOVERY, V4_ENTRY_HOLD_RECOVERY_CI,
+    V4_ENTRY_ROUNDTRIP_RECOVERY, V4_ENTRY_ROUNDTRIP_RECOVERY_CI,
 )
 
 SCOPE = "HYPE_TREND_LONG"
@@ -145,8 +146,11 @@ def read_companion_v4_proof(token, ci_run, hype_runtime=PERMIT_RUNTIME_SHA, *, r
     run = check(ci_run, RUN, "H48_COMPATIBLE_V4_CI_REQUIRED")
     source = COMPANION_BY_HYPE_RUNTIME.get(hype_runtime)
     require(source is not None, "H48_UNREVIEWED_COMPANION_PAIR")
-    require(hype_runtime != GUARD_SUCCESSOR_RUNTIME_SHA or run == V4_ENTRY_HOLD_RECOVERY_CI,
-            "H48_UNREVIEWED_COMPANION_PAIR")
+    if hype_runtime == GUARD_SUCCESSOR_RUNTIME_SHA:
+        if renewing and run == V4_ENTRY_ROUNDTRIP_RECOVERY_CI:
+            source = V4_ENTRY_ROUNDTRIP_RECOVERY
+        else:
+            require(run == V4_ENTRY_HOLD_RECOVERY_CI, "H48_UNREVIEWED_COMPANION_PAIR")
     if renewing and hype_runtime == GUARD_RUNTIME_SHA and run == V4_DD_REJECTION_REPAIR_CI:
         source = V4_DD_REJECTION_REPAIR
     if renewing and hype_runtime == GUARD_RUNTIME_SHA and run == V4_Q102_HELD_FRESHNESS_CI:

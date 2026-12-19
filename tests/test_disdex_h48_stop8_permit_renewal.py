@@ -64,7 +64,8 @@ class H48PermitRenewalTests(unittest.TestCase):
     def test_guard_release_lease_binds_the_verified_v4_runtime(self):
         for v4 in (renewal.GUARD_V4, renewal.V4_BUDGET_PRIORITY_RECOVERY,
                    renewal.V4_PEER_REVIEW_RECOVERY, renewal.V4_API_WAIT_REDUCTION,
-                   renewal.V4_IDLE_STALE_RECOVERY, renewal.V4_ENTRY_HOLD_RECOVERY):
+                   renewal.V4_IDLE_STALE_RECOVERY, renewal.V4_ENTRY_HOLD_RECOVERY,
+                   renewal.V4_ENTRY_ROUNDTRIP_RECOVERY):
             with self.subTest(v4=v4), patch.object(renewal, "account_lease") as account:
                 with renewal.renewal_lease("42", companion_v4=v4):
                     pass
