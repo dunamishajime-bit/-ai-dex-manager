@@ -287,7 +287,7 @@ def main():
         OPS.mkdir(mode=0o700, exist_ok=True)
         snapshot = OPS / run
         gate.trusted_dir(OPS, 0o700)
-        backup = capture_known_files(snapshot, [*changes, DD_PROOF, LEDGER, DD_LEDGER, DD_BOOK], 1000)
+        backup = capture_known_files(snapshot, [*changes, DD_PROOF, LEDGER], 1000)
         original_state = json.loads(DD_LEDGER.read_bytes())["state"]
         gate.require(read_known_file(DD_PROOF, 0) == (prior_proof, proof_bytes), "V4_LTC_DD_PROOF_RACE")
         require_flat = witness(stage, plan, "apply", run)
