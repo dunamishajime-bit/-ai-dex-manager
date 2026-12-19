@@ -1,0 +1,93 @@
+name: DisDex V4 LTC close and protected runtime recovery
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/disdex-v4-ltc-recovery.yml'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Verify the signed flat account or perform the approved V4 recovery
+        required: true
+        type: choice
+        options: [preflight, execute]
+      ci_run_id:
+        description: Successful Owner Goal Candidate CI of the pinned control revision
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('disdex-v4-ltc-recovery-{0}', github.event.pull_request.number) || 'disdex-unified-production' }}
+  cancel-in-progress: false
+
+env:
+  CONTROL: a2fb18e62299d67d2c4f624deef4ad8e30464ce4
+  PATCH: c0db4bf7beeb6a59ad8b3bc3bce952fc03cc6670
+
+jobs:
+  contract:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.CONTROL }}
+          persist-credentials: false
+      - name: Check the exact settlement plan and projection controller
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CONTROL"
+          export PYTHONPATH="$PWD/scripts/ops/deploy"
+          python3 -B -m unittest discover -s tests -p test_disdex_v4_budget_repair_live.py
+          python3 -B - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          import disdex_v4_ltc_recovery_action
+          root = Path('scripts/ops/deploy')
+          raw = Path('docs/implementation/v4-ltc-recovery/plan.json').read_bytes()
+          plan = json.loads(raw)
+          for name, digest in plan['executorsSha256'].items():
+              assert hashlib.sha256((root / name).read_bytes()).hexdigest() == digest
+          helper = root / 'disdex-v4-ltc-close-witness.ts'
+          assert hashlib.sha256(helper.read_bytes()).hexdigest() == plan['witnessSha256']
+          PY
+  recovery:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'dunamishajime-bit/-ai-dex-manager' &&
+      github.ref == 'refs/heads/master' && github.actor == 'dunamishajime-bit'
+    environment: disdex-production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.CONTROL }}
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.CONTROL }}
+          path: owner-plan-candidate
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.PATCH }}
+          path: protocol-patch
+          persist-credentials: false
+      - name: Verify the venue close and restore the pinned V4 service
+        env:
+          V4_REPAIR_CANDIDATE: ${{ env.CONTROL }}
+          V4_REPAIR_MODE: ${{ inputs.mode }}
+          V4_REPAIR_CI: ${{ inputs.ci_run_id }}
+          V4_REPAIR_RUNTIME_CI: '50466092429'
+          V4_LTC_PATCH_CI: '50523194699'
+          GITHUB_TOKEN: ${{ github.token }}
+          DISDEX_OWNER_BRIDGE: ${{ secrets.DISDEX_HP_APPROVAL_BRIDGE_SECRET }}
+          DISDEX_VPS_HOST: ${{ secrets.DISDEX_VPS_SSH_HOST }}
+          DISDEX_VPS_KEY: ${{ secrets.DISDEX_VPS_ROOT_PRIVATE_KEY }}
+          DISDEX_VPS_KNOWN_HOSTS: ${{ secrets.DISDEX_VPS_KNOWN_HOSTS }}
+          DISDEX_VPS_PORT: ${{ vars.DISDEX_VPS_SSH_PORT }}
+        run: python3 -B scripts/ops/deploy/disdex_v4_ltc_recovery_action.py
