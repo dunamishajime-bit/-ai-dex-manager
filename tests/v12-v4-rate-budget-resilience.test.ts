@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {classifyV4RateBudgetDefer,classifyV4DaemonRateBudgetOutcome,classifyV4DaemonTimeStopApprovalBlock,retryV4FlatBootstrapRateBudget,retryV4StartupExchangeInfo,classifyV4StartupExchangeInfoFailure,classifyV4HealthSafetyState,classifyV4RecoverableSafetyFailure} from "../scripts/v12-v4-production-runner";
 import type {V4ExecutionDocument} from "../lib/v12-v4-execution-store";
+import {V4NativeHypeTickUnavailable} from "../lib/v12-v4-hype-native-peer";
 
 function doc(overrides:Record<string,unknown>={}):V4ExecutionDocument{
  return {
@@ -34,6 +35,29 @@ test("HYPE observation retry requires a reconciled flat local state",()=>{
  }
  for(const failure of ["V4_HYPE_NATIVE_PEER_SIGNED_RESIDENT_STOP_MISMATCH","V4_HYPE_LEGACY_REVIEW_OR_LINEAGE_CHANGED"]){
   assert.equal(classifyV4RecoverableSafetyFailure(new Error(failure),1000,doc()),undefined);
+ }
+});
+
+test("an attested HYPE peer may defer a V4 tick with only a confirmed resident STOP", () => {
+ const protectedLeg = {id: "leg", qty: 0.418, status: "OPEN"};
+ const stop = {legId: "leg", action: "STOP", stage: "ACKNOWLEDGED"};
+ const protection = {legId: "leg", phase: "STOP_CONFIRMED", protectedQty: 0.418, stopClientOrderId: "stop"};
+ const state = {legs: {leg: protectedLeg}, executionReview: null, foreign: []};
+ const protectedDoc = doc({state, intents: {stop}, protections: {leg: protection}});
+ const temporary = new V4NativeHypeTickUnavailable();
+ assert.deepEqual(classifyV4RecoverableSafetyFailure(temporary, 1000, protectedDoc), {
+  status: "blocked", reason: "V4_PEER_ATTESTATION_RETRY_REQUIRED:V4_HYPE_NATIVE_PEER_CURRENT_TICK_UNAVAILABLE",
+  eventTs: 1000, candidateCount: 0, orderEnabled: false,
+ });
+ assert.equal(classifyV4RecoverableSafetyFailure(new Error(temporary.message), 1000, protectedDoc), undefined);
+ assert.equal(classifyV4RecoverableSafetyFailure(new Error("V4_HYPE_NATIVE_PEER_COMPLETED_TICK_NOT_ATTESTED"), 1000, protectedDoc), undefined);
+ for (const unsafe of [
+  {...protectedDoc, intents: {stop: {...stop, stage: "UNKNOWN"}}},
+  {...protectedDoc, protections: {leg: {...protection, protectedQty: 0.4}}},
+  {...protectedDoc, state: {...state, executionReview: {required: true}}},
+  {...protectedDoc, state: {...state, legs: {leg: {...protectedLeg, status: "PENDING_EXIT"}}}},
+ ]) {
+  assert.equal(classifyV4RecoverableSafetyFailure(temporary, 1000, doc(unsafe)), undefined);
  }
 });
 

@@ -12,6 +12,12 @@ import type {V4PeerSource} from "./v12-v4-peer-state-owners";
 
 const LIVE="/var/lib/disdex/hype-h48/live/";
 const fail=(reason:string):never=>{throw Error("V4_HYPE_NATIVE_PEER_"+reason)};
+export class V4NativeHypeTickUnavailable extends Error {
+  constructor() {
+    super("V4_HYPE_NATIVE_PEER_CURRENT_TICK_UNAVAILABLE");
+    this.name = "V4NativeHypeTickUnavailable";
+  }
+}
 const H48_CERTIFICATE_REPLACEMENT_ERRORS=new Set([
   "H48_STOP8_ROOT_GRANT_INVALID:IMMUTABLE_RECEIPT_NOT_ATTESTED",
   "H48_STOP8_ROOT_GRANT_INVALID:ROOT_FILE_CHANGED_DURING_READ",
@@ -74,16 +80,19 @@ async function attestSelectedPeer(path:string,identity:Awaited<ReturnType<typeof
   const journal=await new FileH48ExecutionJournalStore(path,sha).load();
   if(journal.mode!=="FLAT"&&journal.mode!=="OPEN")return fail("JOURNAL_RECONCILIATION_REQUIRED");
   const tick=await readTick();
+  const now=Date.now();
   if(tick.schema!=="disdex-runner-tick/v1"||tick.runnerId!=="HYPE_TREND_LONG"||
      tick.runtimeSha!==sha||tick.expectedSha!==sha||tick.serviceUnit!==service.unit||
      tick.workingDirectory!=="/home/deploy/disdex-trading/releases/"+sha||
      !Number.isSafeInteger(tick.mainPid)||tick.mainPid<=0||
-     !Number.isSafeInteger(tick.tickCompletedAt)||tick.tickCompletedAt>Date.now()||
-     Date.now()-tick.tickCompletedAt>120_000||tick.status==="HOLD_PROTECTED")
+     !Number.isSafeInteger(tick.tickCompletedAt)||tick.tickCompletedAt<=0||tick.tickCompletedAt>now)
     return fail("COMPLETED_TICK_NOT_ATTESTED");
   const [mainGroup,tickGroup]=await Promise.all([service.mainPid,tick.mainPid].map(
     pid=>readFile("/proc/"+pid+"/cgroup","utf8")));
   if(mainGroup!==tickGroup||!mainGroup.includes("/"+service.unit))return fail("TICK_PROCESS_NOT_IN_SERVICE");
+  if (now - tick.tickCompletedAt > 120_000 || tick.status === "HOLD_PROTECTED") {
+    throw new V4NativeHypeTickUnavailable();
+  }
   const contract=journal.position?.contract;
   const filename=contract===undefined?undefined:createHash("sha256")
     .update(encodeURIComponent(contract.positionId)).digest("hex").slice(0,40)+".json";
