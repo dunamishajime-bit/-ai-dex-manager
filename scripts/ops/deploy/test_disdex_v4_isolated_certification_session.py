@@ -26,18 +26,19 @@ class IsolatedCertificationSessionTests(unittest.TestCase):
         }
         def root_file(path, *_args, **_kwargs):
             return json.dumps(files[path.name]).encode()
-        with patch.object(session, "root_dir"), patch.object(session, "root_file", side_effect=root_file), \
-             patch.object(session.time, "time", return_value=101):
-            session.verify_reconciled_entry_predecessor(1000)
+        with (patch.object(session, "root_dir"), patch.object(session, "root_file", side_effect=root_file),
+              patch.object(session, "read_reconciled_entry_dd", side_effect=lambda *_: files["dd-ledger.json"]),
+              patch.object(session.time, "time", return_value=101)):
+            session.verify_reconciled_entry_predecessor(1000, 1000)
             files["dd-ledger.json"]["state"]["updatedAt"] = -500_000
             with self.assertRaisesRegex(ValueError, "V4_ISOLATED_ENTRY_DD_NOT_READY"):
-                session.verify_reconciled_entry_predecessor(1000)
+                session.verify_reconciled_entry_predecessor(1000, 1000)
             files["pending-exposure.json"]["entries"][0]["status"] = "PENDING"
             with self.assertRaisesRegex(ValueError, "V4_ISOLATED_ENTRY_PENDING_RESERVATION"):
-                session.verify_reconciled_entry_predecessor(1000)
+                session.verify_reconciled_entry_predecessor(1000, 1000)
             files["orders.json"]["revision"] = 6
             with self.assertRaisesRegex(ValueError, "V4_ISOLATED_ENTRY_RECONCILIATION_CHANGED"):
-                session.verify_reconciled_entry_predecessor(1000)
+                session.verify_reconciled_entry_predecessor(1000, 1000)
 
     def test_peer_review_proof_requires_the_exact_stopped_runtime(self):
         current, target = session.STOPPED_PEER_REVIEW_PAIR

@@ -214,7 +214,24 @@ def predecessor_state(unit, source, target):
     return state, pid
 
 
-def verify_reconciled_entry_predecessor(deploy_uid):
+def read_reconciled_entry_dd(deploy_uid, deploy_gid):
+    path = Path("/var/lib/disdex/shared/stable4-live/dd-ledger.json")
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as stream:
+        info = os.fstat(stream.fileno())
+        require(path.resolve() == path and stat.S_ISREG(info.st_mode) and info.st_uid == deploy_uid
+                and info.st_gid == deploy_gid and stat.S_IMODE(info.st_mode) == 0o660
+                and 0 < info.st_size <= 16_000_000, "V4_ISOLATED_ENTRY_DD_FILE_UNTRUSTED")
+        result = json.load(stream)
+    evidence = result.get("liveEvidence", {})
+    writer = prop("disdex-stable4-live-dd-writer.service", "MainPID")
+    require(result.get("schema") == "stable4-cumulative-dd-ledger/v1"
+            and evidence.get("source") == "SIGNED_LIVE_ACCOUNT_MTM_SINCE_BASELINE"
+            and re.fullmatch(r"[1-9][0-9]*", writer) and evidence.get("writerPid") == int(writer),
+            "V4_ISOLATED_ENTRY_DD_WRITER_UNVERIFIED")
+    return result
+
+
+def verify_reconciled_entry_predecessor(deploy_uid, deploy_gid):
     root_dir(RECONCILIATION_ARCHIVE)
     after = root_file(RECONCILIATION_ARCHIVE / "after-native.json", limit=64_000_000)
     current = root_file(Path("/var/lib/disdex/v12-v4/orders.json"), (deploy_uid,), limit=64_000_000)
@@ -224,7 +241,7 @@ def verify_reconciled_entry_predecessor(deploy_uid):
     require(pending.get("schema") == "disdex-pending-exposure/v1" and isinstance(pending.get("entries"), list)
             and all(row.get("status") == "RELEASED" for row in pending["entries"]),
             "V4_ISOLATED_ENTRY_PENDING_RESERVATION")
-    dd = json.loads(root_file(Path("/var/lib/disdex/shared/stable4-live/dd-ledger.json"), (0, deploy_uid), limit=16_000_000))
+    dd = read_reconciled_entry_dd(deploy_uid, deploy_gid)
     updated = dd.get("state", {}).get("updatedAt")
     require(dd.get("liveEvidence", {}).get("status") == "RECONCILED" and type(updated) is int
             and 0 <= int(time.time() * 1000) - updated <= 120_000, "V4_ISOLATED_ENTRY_DD_NOT_READY")
@@ -304,7 +321,8 @@ def run_session(packet, target, control, token):
             and json.loads(cert_raw).get("approvedSha") == before, "V4_ISOLATED_CURRENT_AUTHORITY_MISMATCH")
     prior_runtime = predecessor_state(old, before, target)
     if (before, target) == RECONCILED_ENTRY_PAIR:
-        verify_reconciled_entry_predecessor(pwd.getpwnam("deploy").pw_uid)
+        deploy = pwd.getpwnam("deploy")
+        verify_reconciled_entry_predecessor(deploy.pw_uid, deploy.pw_gid)
     release = RELEASES / target
     root_dir(release)
     require(root_file(release / ".disdex-release-sha", limit=128).strip() == target.encode(),
