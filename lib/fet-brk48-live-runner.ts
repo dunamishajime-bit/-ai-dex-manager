@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 
 import { FET_BRK48_RESIDUAL } from "@/config/fetBrk48Runtime";
 import { INTEGRATED_PRODUCTION_RISK_POLICY } from "@/config/integratedProductionRiskPolicy";
-import type { AsterKline, AsterV3Client } from "@/lib/aster-v3-client";
+import { AsterApiError, type AsterKline, type AsterV3Client } from "@/lib/aster-v3-client";
 import { classifyAsterSymbol } from "@/lib/disdex-aster-portfolio-classifier";
 import { FileAccountOrderLock } from "@/lib/disdex-account-order-lock";
 import {
@@ -93,6 +93,22 @@ export interface FetBrk48TickResult {
   ordersSent: number;
   signal?: FetBrk48Signal;
   gross?: number;
+}
+
+const FLAT_READ_TIMEOUT = {
+  status: "blocked",
+  message: "FET_FLAT_ASTER_READ_TIMEOUT",
+  ordersSent: 0,
+} as const satisfies FetBrk48TickResult;
+
+async function readBeforeEntry<T>(request: Promise<T>): Promise<T | undefined> {
+  try {
+    return await request;
+  } catch (error) {
+    if (error instanceof AsterApiError && error.status === 0 && !error.executionUnknown
+        && /^Aster request timeout after \d+ms$/.test(error.message)) return undefined;
+    throw error;
+  }
 }
 
 function finite(value: unknown, fallback = 0) {
@@ -613,13 +629,15 @@ export class FetBrk48LiveRunner {
       // candidate still falls through to the locked path below, which keeps
       // the authoritative account-wide positions/orders/risk reconciliation.
       const [prePositionRows, preOpenOrders] = await Promise.all([
-        this.deps.client.getPositions("FETUSDT"),
-        this.deps.client.getOpenOrders("FETUSDT"),
+        readBeforeEntry(this.deps.client.getPositions("FETUSDT")),
+        readBeforeEntry(this.deps.client.getOpenOrders("FETUSDT")),
       ]);
+      if (!prePositionRows || !preOpenOrders) return FLAT_READ_TIMEOUT;
       const venueFlat = prePositionRows.every((row) => Math.abs(finite(row.positionAmt)) <= EPS)
         && preOpenOrders.length === 0;
       if (venueFlat && now >= (preState.cooldownUntilTs || 0)) {
-        const preKlines = await this.deps.client.getKlines("FETUSDT", "1h", 120);
+        const preKlines = await readBeforeEntry(this.deps.client.getKlines("FETUSDT", "1h", 120));
+        if (!preKlines) return FLAT_READ_TIMEOUT;
         const preDecisionTs = Math.floor(now / 3_600_000) * 3_600_000;
         const preSignal = buildFetBrk48Signal(normalizeFetH1(preKlines, now), now);
         if (!preSignal) {

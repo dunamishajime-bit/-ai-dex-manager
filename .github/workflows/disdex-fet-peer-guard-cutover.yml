@@ -6,6 +6,11 @@ on:
       - '.github/workflows/disdex-fet-peer-guard-cutover.yml'
   workflow_dispatch:
     inputs:
+      transition:
+        description: Exact reviewed FET release transition
+        type: choice
+        options: [canonical-guard, flat-read-timeout]
+        default: canonical-guard
       mode:
         description: Signed-GET preflight or scoped FET Guard recovery
         required: true
@@ -22,32 +27,48 @@ concurrency:
 
 env:
   CONTROL_SHA: d71bcb83c1077cebcc9d48b0593559655f7eb923
+  FET_TIMEOUT_CONTROL_SHA: fb75a7040fb8989691c76780fe51af24d3645a33
+  FET_TIMEOUT_CONTROL_CI: '50509291221'
+  FET_TIMEOUT_RUNTIME_SHA: 1b3db584582ef821ed9144e572882e3fcd0066b6
 
 jobs:
   contract:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        transition: [canonical-guard, flat-read-timeout]
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ env.CONTROL_SHA }}
+          ref: ${{ matrix.transition == 'flat-read-timeout' && env.FET_TIMEOUT_CONTROL_SHA || env.CONTROL_SHA }}
           persist-credentials: false
       - name: Test FET Guard recovery state and rollback
+        env:
+          EXPECTED_CONTROL: ${{ matrix.transition == 'flat-read-timeout' && env.FET_TIMEOUT_CONTROL_SHA || env.CONTROL_SHA }}
+          TRANSITION: ${{ matrix.transition }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$CONTROL_SHA"
+          test "$(git rev-parse HEAD)" = "$EXPECTED_CONTROL"
           export PYTHONPATH="$PWD/scripts/ops/deploy"
           python3 -B -m unittest discover -s scripts/ops/deploy -p 'test_disdex_q102_guard_cutover.py' -v
           python3 -B -m unittest discover -s scripts/ops/deploy -p 'test_disdex_stable4_pinned_boot_restore.py' -v
           python3 -B -m unittest discover -s scripts/ops/deploy -p 'test_disdex_aster_capacity*.py' -v
           python3 - <<'PY'
-          import hashlib, json, re
+          import hashlib, json, os, re
           from pathlib import Path
           from disdex_q102_guard_cutover import BUNDLE_GOAL, validate_plan
-          raw = Path('docs/implementation/fet-peer-guard/plan.json').read_bytes()
+          timeout = os.environ['TRANSITION'] == 'flat-read-timeout'
+          directory = Path('docs/implementation') / ('fet-flat-read-timeout' if timeout else 'fet-peer-guard')
+          raw = (directory / 'plan.json').read_bytes()
           plan = json.loads(raw)
           validate_plan(plan)
-          assert plan['schema'] == 'disdex-fet-peer-margin-guard/v1'
+          if timeout:
+              assert plan['schema'] == 'disdex-fet-flat-aster-read-timeout-cutover/v1'
+              assert plan['sourceSha'] == os.environ['FET_TIMEOUT_RUNTIME_SHA']
+              assert hashlib.sha256((directory / 'child-plan.json').read_bytes()).hexdigest() == plan['childPlanSha256']
+          else:
+              assert plan['schema'] == 'disdex-fet-peer-margin-guard/v1'
           assert plan['scope'] == 'FET_BRK48_RESIDUAL' and plan['ordersEnabled'] is True
           for name, digest in plan['executorsSha256'].items():
               assert re.fullmatch(r'disdex_[a-z0-9_]+\.py', name)
@@ -56,6 +77,21 @@ jobs:
           assert campaign['ordersEnabled'] is True and campaign['runtimeSourceSha'] == plan['sourceSha']
           assert campaign['executionPlanSha256'] == hashlib.sha256(raw).hexdigest()
           PY
+  timeout-regression:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        source: [production-candidate, pull-request]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ matrix.source == 'production-candidate' && env.FET_TIMEOUT_RUNTIME_SHA || github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Verify transient reads and existing FET protection
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          node --import tsx --test tests/fet-brk48-live-runner.test.ts tests/fet-brk48-trailing-live-runner.test.ts
   cutover:
     if: >-
       github.event_name == 'workflow_dispatch' &&
@@ -67,13 +103,14 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ env.CONTROL_SHA }}
+          ref: ${{ inputs.transition == 'flat-read-timeout' && env.FET_TIMEOUT_CONTROL_SHA || env.CONTROL_SHA }}
           persist-credentials: false
       - name: Run only the reviewed FET canonical Guard recovery
         env:
           GUARD_TARGET_SCOPE: FET_BRK48_RESIDUAL
-          Q102_CONTROL_SHA: ${{ env.CONTROL_SHA }}
-          Q102_CONTROL_CI: '48448574195'
+          FET_FLAT_READ_TIMEOUT_CUTOVER: ${{ inputs.transition == 'flat-read-timeout' && 'true' || 'false' }}
+          Q102_CONTROL_SHA: ${{ inputs.transition == 'flat-read-timeout' && env.FET_TIMEOUT_CONTROL_SHA || env.CONTROL_SHA }}
+          Q102_CONTROL_CI: ${{ inputs.transition == 'flat-read-timeout' && env.FET_TIMEOUT_CONTROL_CI || '48448574195' }}
           Q102_MODE: ${{ inputs.mode }}
           GITHUB_TOKEN: ${{ github.token }}
           Q102_OWNER_BRIDGE: ${{ secrets.DISDEX_HP_APPROVAL_BRIDGE_SECRET }}
