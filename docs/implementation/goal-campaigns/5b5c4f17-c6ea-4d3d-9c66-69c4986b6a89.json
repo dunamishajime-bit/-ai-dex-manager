@@ -1,1 +1,21 @@
-{"executionPlanSha256":"bd20171508ea5e4c5575a76e569360aae9734c9aa523964d95ec300278ba3a9a","goalFingerprint":"a152f22a1d72315cb51bf7e7ee72587971f32b3250652cacb94f5bc74f6f7096","kind":"RESTORE_RUNNER_LIVE","operation":"STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE","ordersEnabled":true,"runtimeSourceSha":"1b3db584582ef821ed9144e572882e3fcd0066b6","safeguards":{"enforceSharedRisk":true,"failClosed":true,"noTestOrders":true,"protectExistingStops":true,"rollbackOnFailure":true,"signedVenueReconciliation":true},"schema":"disdex-owner-purpose-release/v1","scope":"STABLE4_SCOPED_RUNNERS","sourceBinding":"GITHUB_RUN_HEAD_SHA","subject":"STABLE4_SCOPED_RUNNERS","target":"professional-dismanager.net"}
+{
+  "executionPlanSha256": "782817080eaf1954a283d41c0e79d427ff834fbb84ccc8beb56b08502701b492",
+  "goalFingerprint": "a152f22a1d72315cb51bf7e7ee72587971f32b3250652cacb94f5bc74f6f7096",
+  "kind": "RESTORE_RUNNER_LIVE",
+  "operation": "STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE",
+  "ordersEnabled": true,
+  "runtimeSourceSha": "1b3db584582ef821ed9144e572882e3fcd0066b6",
+  "safeguards": {
+    "enforceSharedRisk": true,
+    "failClosed": true,
+    "noTestOrders": true,
+    "protectExistingStops": true,
+    "rollbackOnFailure": true,
+    "signedVenueReconciliation": true
+  },
+  "schema": "disdex-owner-purpose-release/v1",
+  "scope": "STABLE4_SCOPED_RUNNERS",
+  "sourceBinding": "GITHUB_RUN_HEAD_SHA",
+  "subject": "STABLE4_SCOPED_RUNNERS",
+  "target": "professional-dismanager.net"
+}
