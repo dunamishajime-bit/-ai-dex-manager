@@ -6,6 +6,24 @@ import {applyProductionEvent,type State,type Event} from "./v12-v4-production-li
 export type V4VenueTrade={symbol:string;id:string|number;orderId:string|number;side:string;
  price:string|number;qty:string|number;commission:string|number;commissionAsset:string;time:number};
 export type V4EntryFillProof={order:V12AsterOrderView;trades:V4VenueTrade[]};
+
+/** Quantity has already matched independent fills. Preserve the cumulative
+ * quote check and allow only the reported decimal rounding of the order VWAP.
+ * Accounting always consumes the individual signed fill prices. */
+export function matchesV4ExecutionQuote(order:V12AsterOrderView,quantity:number,quote:number):boolean{
+ if(!Number.isFinite(quote)||!(quote>0)||!Number.isFinite(order.quoteQuantity)||!(order.quoteQuantity>0)||
+    Math.abs(quote-order.quoteQuantity)>Math.max(1e-6,quote*1e-8))return false;
+ const average=order.averagePrice;
+ if(!Number.isFinite(average)||!(average>0))return false;
+ const derived=quote/quantity;
+ const delta=Math.abs(derived-average);
+ if(delta<=Math.max(1e-8,average*1e-8))return true;
+ const text=order.averagePriceText;
+ const digits=text&&/^\d+\.(\d{1,18})$/.exec(text)?.[1].length;
+ if(!digits||Number(text)!==average)return false;
+ const halfUnit=0.5*10**-digits;
+ return delta<=halfUnit+Number.EPSILON*Math.max(average,derived);
+}
 function number(value:unknown,label:string,zero=false){
  const n=Number(value);if(!Number.isFinite(n)||(zero?n<0:n<=0))throw Error("INVALID_VENUE_"+label);return n;
 }
@@ -40,8 +58,7 @@ export function reconcileV4EntryTrades(state:State,legId:string,cid:string,proof
  }
  // Apply atomically only after the full executed quantity is independently accounted for.
  if(Math.abs(quantity-executed)>Math.max(1e-8,executed*1e-10))throw Error("TRADE_HISTORY_INCOMPLETE");
- if(executed>0&&(Math.abs(quote-order.quoteQuantity)>Math.max(1e-6,quote*1e-8)||
-  Math.abs(quote/executed-order.averagePrice)>Math.max(1e-8,order.averagePrice*1e-8)))throw Error("TRADE_QUOTE_HISTORY_CONFLICT");
+ if(executed>0&&!matchesV4ExecutionQuote(order,executed,quote))throw Error("TRADE_QUOTE_HISTORY_CONFLICT");
  let next=state;
  for(const fill of fills)next=applyUnique(next,fill);
  if(["FILLED","CANCELED","EXPIRED","REJECTED"].includes(order.status)){

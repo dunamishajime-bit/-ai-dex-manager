@@ -10,7 +10,7 @@ export const V12_CLIENT_ORDER_PREFIX = "v12-" as const;
 
 export interface V12AsterOrderView {
     symbol: string; clientOrderId: string; orderId?: number | string; status: string; side?: AsterOrderSide; type?: string; reduceOnly?: boolean;
-    quantity: number; executedQuantity: number; averagePrice: number; quoteQuantity: number; updatedAt?: number; stopPrice?: number;
+    quantity: number; executedQuantity: number; averagePrice: number; averagePriceText?: string; quoteQuantity: number; updatedAt?: number; stopPrice?: number;
 }
 export interface V12AsterLiveAdapterOptions { maxSlippageBps?: number; reconciliationAttempts?: number; reconciliationDelayMs?: number; readRequestSpacingMs?: number; }
 function finite(value: unknown, fallback = 0) { const n = Number(value); return Number.isFinite(n) ? n : fallback; }
@@ -21,7 +21,7 @@ export function deterministicV12ClientOrderId(input: { action: "ENTRY" | "EXIT" 
     return `${V12_CLIENT_ORDER_PREFIX}${input.action.toLowerCase().slice(0, 5)}-${digest}`.slice(0, 36);
 }
 function normalizeOrder(raw: AsterOrderResponse): V12AsterOrderView {
-    return { symbol: String(raw.symbol || "").toUpperCase(), clientOrderId: String(raw.clientOrderId || ""), orderId: raw.orderId, status: String(raw.status || "UNKNOWN").toUpperCase(), side: raw.side, type: raw.type, reduceOnly: raw.reduceOnly, quantity: finite(raw.origQty), executedQuantity: finite(raw.executedQty), averagePrice: finite(raw.avgPrice), quoteQuantity: finite(raw.cumQuote), updatedAt: finite(raw.updateTime) || undefined, stopPrice: finite(raw.stopPrice) || undefined };
+    return { symbol: String(raw.symbol || "").toUpperCase(), clientOrderId: String(raw.clientOrderId || ""), orderId: raw.orderId, status: String(raw.status || "UNKNOWN").toUpperCase(), side: raw.side, type: raw.type, reduceOnly: raw.reduceOnly, quantity: finite(raw.origQty), executedQuantity: finite(raw.executedQty), averagePrice: finite(raw.avgPrice), averagePriceText: typeof raw.avgPrice === "string" ? raw.avgPrice : undefined, quoteQuantity: finite(raw.cumQuote), updatedAt: finite(raw.updateTime) || undefined, stopPrice: finite(raw.stopPrice) || undefined };
 }
 function activeStatus(status: string) { return ["NEW", "PARTIALLY_FILLED", "PENDING_NEW"].includes(status.toUpperCase()); }
 

@@ -1,5 +1,5 @@
 import type {V12AsterOrderView} from "./v12-aster-live-adapter";
-import type {V4VenueTrade} from "./v12-v4-venue-fills";
+import {matchesV4ExecutionQuote,type V4VenueTrade} from "./v12-v4-venue-fills";
 import {cooldownAfterV4ShortInitialFill} from "./v12-v4-four-rule-policy";
 import {applyProductionEvent,type State,type Event} from "./v12-v4-production-lifecycle";
 import type {AsterIncomeRow,AsterUserTradeRow,AsterOrderResponse} from "./aster-v3-client";
@@ -96,8 +96,7 @@ export function reconcileV4ExitTrades(state:State,id:string,cid:string,order:V12
  }
  if(Math.abs(quantity-executed)>Math.max(1e-8,executed*1e-10))
   throw Error("V4_EXIT_TRADE_HISTORY_INCOMPLETE");
- if(executed>0&&(Math.abs(quote-order.quoteQuantity)>Math.max(1e-6,quote*1e-8)||
-  Math.abs(quote/executed-order.averagePrice)>Math.max(1e-8,order.averagePrice*1e-8)))
+ if(executed>0&&!matchesV4ExecutionQuote(order,executed,quote))
   throw Error("V4_EXIT_EXECUTION_PRICE_MISMATCH");
  const earlyCooldown=cooldownAfterV4ShortInitialFill({
   side:leg.candidate.effectiveSide,

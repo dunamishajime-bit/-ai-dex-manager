@@ -98,7 +98,10 @@ REQUIRED_TOKENS = {
     "lib/disdex-v96-operator-override-audit.ts": ["V96_OPERATOR_OVERRIDE_EXPIRY_REQUIRED"],
     "lib/v12-v4-runner-engine.ts": [
         "attestV4CompletedExitMissingStop", "reconcileEntriesAndProtection"],
-    "lib/v12-v4-venue-exit.ts": ["reconcileV4ExternalFlatClose"],
+    "lib/v12-v4-entry-safety.ts": ["assertV4EntrySafety", "V4_MARGIN_GUARD_BLOCK", "assertSharedKillSwitchAllowsNewEntry"],
+    "lib/v12-aster-live-adapter.ts": ["averagePriceText: typeof raw.avgPrice", "normalizeStopPrice"],
+    "lib/v12-v4-venue-fills.ts": ["matchesV4ExecutionQuote", "TRADE_HISTORY_INCOMPLETE", "TRADE_QUOTE_HISTORY_CONFLICT"],
+    "lib/v12-v4-venue-exit.ts": ["reconcileV4ExternalFlatClose", "matchesV4ExecutionQuote"],
     "lib/pengu-dual-ls-v2-portfolio-runner.ts": ["penguForeignOrderConflictsWithAction"],
     "lib/disdex-runner-tick-heartbeat.ts": ["writeStable4ScopedLiveTick", "assertCurrentStable4EntryAdmission"],
     "scripts/disdex-fet-brk48-live-runner.ts": ["writeStable4ScopedLiveTick", "await runner.tick()"],

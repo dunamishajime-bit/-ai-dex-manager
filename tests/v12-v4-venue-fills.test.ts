@@ -35,3 +35,28 @@ test("a trade belonging to another order never enters the V4 leg",async()=>{
  trades:[{symbol,id:7,orderId:43,side:"SELL",price:"100",qty:"2",commission:"0.2",commissionAsset:"USDT",time:ts}]};
  assert.throws(()=>reconcileV4EntryTrades(state,id,"cid",proof,ts+1),/TRADE_ORDER_IDENTITY/);
 });
+
+test("signed split fills reconcile when the order VWAP is rounded to its reported precision",async()=>{
+ const {state,id,ts,symbol}=await setup();
+ const proof:V4EntryFillProof={order:{symbol,clientOrderId:"cid",orderId:42,status:"FILLED",side:"SELL",
+  quantity:3.24,executedQuantity:3.24,averagePrice:8.03725,averagePriceText:"8.03725",quoteQuantity:26.04068},
+  trades:[
+   {symbol,id:7,orderId:42,side:"SELL",price:"8.038",qty:"0.80",commission:"0",commissionAsset:"USDT",time:ts},
+   {symbol,id:8,orderId:42,side:"SELL",price:"8.037",qty:"2.44",commission:"0",commissionAsset:"USDT",time:ts}
+  ]};
+ const next=reconcileV4EntryTrades(state,id,"cid",proof,ts+1);
+ assert.ok(Math.abs(next.legs[id].qty-3.24)<1e-12);
+ assert.equal(next.legs[id].status,"OPEN");
+ assert.ok(Math.abs(next.legs[id].entryNotional-26.04068)<1e-12);
+ assert.deepEqual(reconcileV4EntryTrades(next,id,"cid",proof,ts+2),next);
+ for(const patch of [
+  {averagePrice:8.03726,averagePriceText:"8.03726"},
+  {averagePriceText:"8.03725000"},
+  {averagePriceText:undefined},
+  {quoteQuantity:26.04069},
+ ]){
+  assert.throws(()=>reconcileV4EntryTrades(state,id,"cid",{...proof,order:{...proof.order,...patch}},ts+1),
+   /TRADE_QUOTE_HISTORY_CONFLICT/);
+ }
+ assert.equal(state.legs[id].qty,0);
+});

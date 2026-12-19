@@ -51,6 +51,21 @@ test("ACK with missing signed trades fails without state mutation",async()=>{
  assert.throws(()=>reconcileV4ExitTrades(state,id,"cid",order,[],ts+5,ts+86400000),/HISTORY_INCOMPLETE/);
  assert.equal(state.legs[id].qty,5);
 });
+
+test("a resident reduction accepts rounded order VWAP only with matching signed cumulative quote",async()=>{
+ const {state,id,ts,symbol}=await setup();
+ const order={symbol,clientOrderId:"cid",orderId:52,status:"FILLED",side:"BUY" as const,reduceOnly:true,
+  quantity:5,executedQuantity:5,averagePrice:90.00002,averagePriceText:"90.00002",quoteQuantity:450.00012};
+ const trades=[
+  {symbol,id:18,orderId:52,side:"BUY",price:"90.00006",qty:"2",commission:"0",commissionAsset:"USDT",time:ts+4},
+  {symbol,id:19,orderId:52,side:"BUY",price:"90",qty:"3",commission:"0",commissionAsset:"USDT",time:ts+4}
+ ];
+ const result=reconcileV4ExitTrades(state,id,"cid",order,trades,ts+5,ts+5);
+ assert.equal(result.state.legs[id].status,"CLOSED");
+ assert.equal(result.state.legs[id].qty,0);
+ assert.throws(()=>reconcileV4ExitTrades(state,id,"cid",{...order,quoteQuantity:450.001},trades,ts+5,ts+5),
+  /V4_EXIT_EXECUTION_PRICE_MISMATCH/);
+});
 test("short initial-adverse exit stores only signed actual-fill cooldown",async()=>{
  const {state,id,ts,symbol}=await setup();
  const leg=state.legs[id];

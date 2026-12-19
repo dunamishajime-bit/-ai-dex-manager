@@ -20,7 +20,7 @@ MANIFEST = json.loads((
 class IntegratedStable4Dd30GuardTests(unittest.TestCase):
     def test_all_critical_sources_and_master_goal_are_verified(self):
         out = MOD.verify(ROOT)
-        self.assertEqual(out["integratedFilesVerified"], 98)
+        self.assertEqual(out["integratedFilesVerified"], len(MOD.REQUIRED_TOKENS))
         self.assertEqual(out["v4Dd30EntryHold"], "PASS")
         self.assertEqual(out["ownerGoalApprovalCode"], "PRESERVED")
         self.assertFalse(out["productionInstalled"])
@@ -28,7 +28,8 @@ class IntegratedStable4Dd30GuardTests(unittest.TestCase):
         self.assertEqual(out["oldC731Cutover"], "BLOCKED_REQUIRES_NEW_EXACT_SHA_GOAL_PLAN")
 
     def test_change_in_critical_entry_or_stop_source_rejected(self):
-        for path in ("lib/v12-v4-runner-engine.ts", "lib/v12-v4-account-freshness.ts"):
+        for path in ("lib/v12-v4-runner-engine.ts", "lib/v12-v4-account-freshness.ts", "lib/v12-aster-live-adapter.ts",
+                     "lib/v12-v4-venue-fills.ts", "lib/v12-v4-venue-exit.ts"):
             with self.subTest(path=path):
                 data = copy.deepcopy(MANIFEST)
                 data["sourceSha256"][path] = "0" * 64
