@@ -26,6 +26,7 @@ import disdex_stable4_pinned_boot_restore as boot
 ORPHAN_RUN = "48150674983"
 ORPHAN_DIGEST = "4179bdada8c462b34fd00c54cdd97b38ec567b0436d1413f4b2a4592a1c1fb2a"
 PENDING = Path("/var/lib/disdex/shared/pending-exposure.json")
+V4_LEDGER = Path("/var/lib/disdex/v12-v4/orders.json")
 RENEWALS = boot.OPS / "h48-stop8-permit-renewals"
 
 
@@ -115,6 +116,25 @@ def verify_precommit_units(plan, *, recertify):
     gate.require(all(state["OrderPermitCurrent"] is True for name, state in states.items() if name != "HYPE_TREND_LONG"),
                  "H48_RECERTIFY_PEER_AUTHORITY_NOT_CURRENT")
     return states
+
+
+def preflight_current_pair(source, v4_proof, *, recertify):
+    inspect_capacity_sources(source, v4_proof, renewing=True)
+    plan = boot.load_plan(boot.INSTALL / "plan.json")
+    boot.verify_shared(plan)
+    states = verify_precommit_units(plan, recertify=recertify)
+    require_running_renewal_pair(plan, states, source, v4_proof["sourceSha"])
+    verify_flat_state(source)
+    v4, _ = gate.read_json(V4_LEDGER)
+    legs, intents = v4.get("state", {}).get("legs"), v4.get("intents")
+    gate.require(v4.get("schema") == 2 and v4.get("releaseSha") == v4_proof["sourceSha"]
+                 and isinstance(legs, dict) and isinstance(intents, dict),
+                 "H48_RENEWAL_V4_LEDGER_UNVERIFIED")
+    gate.require(all(type(leg.get("qty")) in (int, float) and leg["qty"] == 0 for leg in legs.values())
+                 and all(intent.get("stage") == "TERMINAL" for intent in intents.values()),
+                 "H48_RENEWAL_V4_LOCAL_EXPOSURE_NOT_FLAT")
+    return {"status": "H48_RENEWAL_LOCAL_PREFLIGHT_PASS", "sourceSha": source,
+            "companionV4Sha": v4_proof["sourceSha"], **ZERO_MUTATIONS}
 
 
 def renew(source, plan_hash, goal, run, v4_proof, token, *, recertify=False, maintenance_end=None):
@@ -254,6 +274,9 @@ if __name__ == "__main__":
         from disdex_owner_approval import acquire_deployment_lock
 
         args = sys.argv[1:]
+        preflight = args[:1] == ["--preflight-current-pair"]
+        if preflight:
+            args = args[1:]
         maintenance = args[:1] == ["--maintenance"]
         if maintenance:
             args = args[1:]
@@ -263,6 +286,10 @@ if __name__ == "__main__":
         gate.require(os.geteuid() == 0 and re.fullmatch(r"[0-9]{1,20}", run)
                      and Path(__file__).parent == boot.OPS / "h48-stop8-certificate-staging" / run,
                      "H48_RENEWAL_INVOCATION_INVALID")
+        if preflight:
+            gate.require(not maintenance and not recovery, "H48_RENEWAL_PREFLIGHT_MODE_INVALID")
+            print(json.dumps(preflight_current_pair(source, json.loads(proof), recertify=recertify)), flush=True)
+            sys.exit(0)
         token = sys.stdin.buffer.read(16_385)
         gate.require(0 < len(token) <= 16_384, "H48_RENEWAL_TOKEN_INVALID")
         boot.trusted(gate.EXECUTION_LOCK)

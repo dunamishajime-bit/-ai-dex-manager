@@ -36,6 +36,9 @@ REFRESH_FRAGMENT = Path("/etc/systemd/system") / REFRESH_UNIT
 REFRESH_DROPIN = REFRESH_FRAGMENT.with_name(REFRESH_UNIT + ".d") / "zz-inj-release-bound-evidence.conf"
 COLLECTOR = RELEASE / "scripts/ops/root/disdex-v4-dynamic-evidence-refresh.ts"
 CERTIFICATE = Path("/etc/disdex/v12-v4-production-certification.json")
+REFRESH_LEASE = boot.OPS / "refresh-leases" / "v4" / (SOURCE + ".json")
+STOP_TIMEOUT_SECONDS = 70
+REFRESH_TIMEOUT_SECONDS = 130
 STATIC_EVIDENCE = {
     "routeSourceParity": Path("/etc/disdex/v12-v4-evidence/route-source-parity.json"),
     "v4ExecutionTests": Path("/etc/disdex/v12-v4-evidence/v4-execution-tests.json"),
@@ -202,7 +205,8 @@ def scopes(config):
 
 
 def service(command):
-    subprocess.run(["/usr/bin/systemctl", command, UNIT], check=True, capture_output=True, timeout=70)
+    subprocess.run(["/usr/bin/systemctl", command, UNIT], check=True, capture_output=True,
+                   timeout=STOP_TIMEOUT_SECONDS)
 
 
 def verified_mount(pid, digests):
@@ -210,6 +214,31 @@ def verified_mount(pid, digests):
     for name, expected in digests.items():
         path = root / RELEASE.relative_to("/") / name
         gate.require(gate.sha256(path.read_bytes()) == expected, "V4_INJ_RUNTIME_BYTES_CHANGED")
+
+
+def verify_stopped_predecessor(config, digests):
+    row = exact_one([runner for runner in config["runners"] if runner["scope"] == SCOPE],
+                    "V4_INJ_PREDECESSOR_PIN_MISSING")
+    artifacts = dict(row["artifacts"])
+    sources = {RELEASE / name: RELEASE / name for name in digests}
+    mounted = set()
+    for prop in ("BindPaths", "BindReadOnlyPaths"):
+        for entry in boot.sysctl("show", UNIT, "--property=" + prop, "--value").split():
+            fields = entry.split(":", 2)
+            source, target = Path(fields[0]), Path(fields[1] if len(fields) > 1 else fields[0])
+            gate.require(not any(target in path.parents for path in sources), "V4_INJ_PREDECESSOR_PARENT_BIND")
+            if target in sources:
+                gate.require(prop == "BindReadOnlyPaths" and target not in mounted
+                             and len(fields) == 3 and fields[2] in ("bind", "rbind")
+                             and artifacts.get(source.as_posix()) == digests[target.relative_to(RELEASE).as_posix()],
+                             "V4_INJ_PREDECESSOR_BIND_UNVERIFIED")
+                sources[target] = source
+                mounted.add(target)
+    for target, source in sources.items():
+        metadata, _ = read_known_file(source, 0)
+        gate.require(metadata is not None and not metadata["mode"] & 0o222
+                     and metadata["sha256"] == digests[target.relative_to(RELEASE).as_posix()],
+                     "V4_INJ_PREDECESSOR_BYTES_CHANGED")
 
 
 def verify_authority(pid):
@@ -234,7 +263,7 @@ def verify_authority(pid):
 
 def render(config, payload, artifact_dir):
     targets = {artifact_dir / (Path(name).name + ".src"): RELEASE / name for name in FILES}
-    files = {path: payload[str(target.relative_to(RELEASE))] for path, target in targets.items()}
+    files = {path: payload[target.relative_to(RELEASE).as_posix()] for path, target in targets.items()}
     sums = artifact_dir / "sha256sums"
     files[sums] = "".join(f"{gate.sha256(raw)}  {path}\n" for path, raw in files.items()).encode()
     mounts = "".join(f"BindReadOnlyPaths={path}:{target}\n" for path, target in targets.items())
@@ -276,8 +305,28 @@ def prepare_refresh(plan, artifact_dir):
 
 
 def refresh_evidence():
-    subprocess.run(["/usr/bin/systemctl", "start", REFRESH_UNIT], capture_output=True, check=True, timeout=130)
+    result = subprocess.run(["/usr/bin/systemctl", "start", REFRESH_UNIT], capture_output=True,
+                            timeout=REFRESH_TIMEOUT_SECONDS)
+    gate.require(result.returncode == 0, "V4_INJ_EVIDENCE_REFRESH_UNIT_FAILED")
     gate._validate_v4_live_evidence(RELEASE, SOURCE)
+
+
+def require_refresh_lease(hold_digest, now_ms):
+    meta, raw = read_known_file(REFRESH_LEASE, 0)
+    gate.require(meta is not None and meta["gid"] == 0 and meta["mode"] == 0o600,
+                 "V4_INJ_EVIDENCE_LEASE_UNTRUSTED")
+    lease = json.loads(raw)
+    gate.require(lease["schema"] == "disdex-v4-evidence-refresh-lease/v2"
+                 and lease["approvedSha"] == SOURCE and lease["approvedRunner"] == SCOPE
+                 and lease["scope"] == "V4_EVIDENCE_REFRESH_ONLY" and lease["ordersEnabled"] is False
+                 and lease["signatureVerified"] is True and lease["authorizationMethod"] == "OWNER_SIGNED_TOKEN"
+                 and lease.get("scopedHold", {}).get("killSwitchSha256") == hold_digest,
+                 "V4_INJ_EVIDENCE_LEASE_IDENTITY_MISMATCH")
+    approved_at, expires_at = lease["approvedAt"], lease["expiresAt"]
+    gate.require(type(approved_at) is int and type(expires_at) is int
+                 and 0 < approved_at * 1000 <= now_ms
+                 and expires_at * 1000 > now_ms + (STOP_TIMEOUT_SECONDS + REFRESH_TIMEOUT_SECONDS) * 1000,
+                 "V4_INJ_EVIDENCE_LEASE_EXPIRED_OR_TOO_CLOSE")
 
 
 def verify_runtime_permit():
@@ -336,14 +385,21 @@ def observe(plan, config, old_pid, peers, started, run):
 def execute(plan, bundle, candidate, run, ci, campaign, payload, original):
     config = boot.load_plan(BOOT)
     boot.verify_shared(config)
+    require_refresh_lease(plan["holdSha256"], boot.now())
     verify_runtime_permit()
     gate._wait_for_live_dd_observer(SOURCE, "V4")
     gate.require(active(boot.run_state(BROKER)) and boot.sysctl("is-active", REFRESH) == "active",
                  "V4_INJ_EVIDENCE_SERVICES_NOT_READY")
     before, peers = scopes(config)
-    gate.require(active(before) and before["NRestarts"] == "0", "V4_INJ_PREDECESSOR_NOT_READY")
+    was_running = active(before)
+    gate.require(before["NRestarts"] == "0" and (was_running or quiescent(UNIT)),
+                 "V4_INJ_PREDECESSOR_NOT_READY")
     old_pid = int(before["MainPID"])
-    verified_mount(old_pid, {**plan["baseSha256"], **plan["preservedSha256"]})
+    predecessor_digests = {**plan["baseSha256"], **plan["preservedSha256"]}
+    if was_running:
+        verified_mount(old_pid, predecessor_digests)
+    else:
+        verify_stopped_predecessor(config, predecessor_digests)
     artifact_dir = ARTIFACTS / gate.sha256(bundle)
     dropin, artifacts = render(config, payload, artifact_dir)
     refresh_dropin, refresh_artifacts = prepare_refresh(plan, artifact_dir)
@@ -368,6 +424,10 @@ def execute(plan, bundle, candidate, run, ci, campaign, payload, original):
                              and read_known_file(STATE, 1000)[0]["sha256"] == book
                              and all(read_known_file(p, 0) == original[p] for p in paths),
                              "V4_INJ_BASELINE_CHANGED")
+                require_refresh_lease(plan["holdSha256"], boot.now())
+                if not was_running:
+                    gate.require(quiescent(UNIT), "V4_INJ_PREDECESSOR_NOT_QUIESCENT")
+                    verify_stopped_predecessor(boot.load_plan(BOOT), predecessor_digests)
                 lease.assert_held()
                 OPS.mkdir(mode=0o700, exist_ok=True)
                 ARTIFACTS.mkdir(mode=0o755, exist_ok=True)
@@ -378,7 +438,8 @@ def execute(plan, bundle, candidate, run, ci, campaign, payload, original):
                     gate.install_exact(path, raw)
                 digest = capture_known_files(snapshot, paths, 0)
                 stop_requested = True
-                service("stop")
+                if was_running:
+                    service("stop")
                 gate.require(quiescent(UNIT), "V4_INJ_NOT_QUIESCENT")
                 verify_inventory(plan, lease, exclusive=True)
                 REFRESH_DROPIN.parent.mkdir(mode=0o755, exist_ok=True)
@@ -407,7 +468,8 @@ def execute(plan, bundle, candidate, run, ci, campaign, payload, original):
                         restore_known_files(snapshot, paths, digest, expected, 0)
                         boot.sysctl("daemon-reload")
                         scopes(boot.load_plan(BOOT))
-                        service("start")
+                        if was_running:
+                            service("start")
                     finally:
                         lease.release()
                 emit(ROLLED_BACK, sourceSha=SOURCE, **COUNTERS)

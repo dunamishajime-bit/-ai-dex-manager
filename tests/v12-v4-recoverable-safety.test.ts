@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
+import { AsterApiError } from "../lib/aster-v3-client";
 import { buildV4HealthPayload, classifyV4RecoverableSafetyFailure, waitForV4Daemon } from "../scripts/v12-v4-production-runner";
 
 test("V4 shutdown interrupts an idle wait and handles shutdown before the wait", {timeout: 1000}, async () => {
@@ -39,6 +40,23 @@ test("heartbeat liveness and last completed tick are distinct while orders remai
   assert.equal(after.heartbeatAt,1600); assert.equal(after.lastTickAt,900);
   const locked=buildV4HealthPayload("a".repeat(40),"CERTIFIED",{...blocked,status:"locked",orderEnabled:true},900,1700);
   assert.equal(locked.safetyState,"BLOCKED"); assert.equal(locked.ordersAllowed,false);
+});
+
+test("agent rejection on a GET-only reconciliation route keeps the daemon blocked", () => {
+  const rejection = new AsterApiError({status: 400, path: "/fapi/v3/openOrders", message: "No agent found"});
+  const result = classifyV4RecoverableSafetyFailure(rejection, 1000);
+  assert.deepEqual(result, {status: "blocked", reason: "V4_SIGNED_RECONCILIATION_AGENT_UNAVAILABLE",
+    eventTs: 1000, candidateCount: 0, orderEnabled: false});
+  const health = buildV4HealthPayload("a".repeat(40), "CERTIFIED", result!, 900, 1100);
+  assert.equal(health.lastTickAt, 900);
+  assert.equal(health.ordersAllowed, false);
+  for (const error of [
+    new Error("No agent found"),
+    new AsterApiError({status: 400, path: "/fapi/v3/order", message: "No agent found"}),
+    new AsterApiError({status: 400, path: "/fapi/v3/openOrders", message: "No agent found", executionUnknown: true}),
+  ]) {
+    assert.equal(classifyV4RecoverableSafetyFailure(error, 1000), undefined);
+  }
 });
 
 test("production runner publishes tick markers only after a completed processing result", () => {

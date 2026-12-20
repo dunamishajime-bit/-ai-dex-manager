@@ -304,6 +304,19 @@ def main(env):
                     staged.append(stage + "/" + name)
                     remote(["python3", "-c", STAGE_CODE, staged[-1]], Path(__file__).with_name(name).read_bytes())
             print("H48_STOP8_ROOT_PACKET_STAGED", flush=True)
+            if renewing or (rotating and not repair_projection):
+                preflight_mode = ["--reauthorize-expired"] if recertify else []
+                preflight = json.loads(remote([
+                    "python3", "-B", stage + "/" + PERMIT_RENEWAL, "--preflight-current-pair",
+                    *preflight_mode, runtime, plan_hash, goal_id, run, json.dumps(v4_proof),
+                ], capture=True, timeout=90).stdout)
+                require(preflight.get("status") == "H48_RENEWAL_LOCAL_PREFLIGHT_PASS"
+                        and preflight.get("sourceSha") == runtime
+                        and preflight.get("companionV4Sha") == v4_proof["sourceSha"]
+                        and all(type(preflight.get(key)) is int and preflight[key] == 0
+                                for key in ("ordersSent", "cancelsSent", "positionChangesSent")),
+                        "H48_RENEWAL_LOCAL_PREFLIGHT_RECEIPT_INVALID")
+                print("H48_RENEWAL_LOCAL_PREFLIGHT_PASS", flush=True)
             try:
                 reply = bridge("claim_goal_release", ci_run_id=ci_run, target_sha=control, plan_sha256=goal_hash,
                                execution_plan_sha256=plan_hash, run_id=run, orders_enabled=True)
