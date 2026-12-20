@@ -2,6 +2,7 @@
 import hashlib
 import json
 import os
+from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
 import re
@@ -37,8 +38,10 @@ REFRESH_DROPIN = REFRESH_FRAGMENT.with_name(REFRESH_UNIT + ".d") / "zz-inj-relea
 COLLECTOR = RELEASE / "scripts/ops/root/disdex-v4-dynamic-evidence-refresh.ts"
 CERTIFICATE = Path("/etc/disdex/v12-v4-production-certification.json")
 REFRESH_LEASE = boot.OPS / "refresh-leases" / "v4" / (SOURCE + ".json")
+PENDING_EXPOSURE = Path("/var/lib/disdex/shared/pending-exposure.json")
 STOP_TIMEOUT_SECONDS = 70
 REFRESH_TIMEOUT_SECONDS = 130
+REFRESH_LEASE_LIFETIME_SECONDS = 86_400
 STATIC_EVIDENCE = {
     "routeSourceParity": Path("/etc/disdex/v12-v4-evidence/route-source-parity.json"),
     "v4ExecutionTests": Path("/etc/disdex/v12-v4-evidence/v4-execution-tests.json"),
@@ -50,6 +53,7 @@ ARTIFACTS = Path("/etc/disdex/v4-inj-protected-cutover")
 READY = "V4_INJ_CUTOVER_READY_FOR_SIGNATURE"
 DONE = "V4_INJ_CUTOVER_LIVE_VERIFIED"
 ROLLED_BACK = "V4_INJ_CUTOVER_ROLLED_BACK"
+LEASE_REISSUED = "V4_INJ_EVIDENCE_LEASE_REISSUED"
 
 
 SIGNED_PROBE = r"""
@@ -311,22 +315,121 @@ def refresh_evidence():
     gate._validate_v4_live_evidence(RELEASE, SOURCE)
 
 
-def require_refresh_lease(hold_digest, now_ms):
+def read_refresh_lease(hold_digest):
     meta, raw = read_known_file(REFRESH_LEASE, 0)
     gate.require(meta is not None and meta["gid"] == 0 and meta["mode"] == 0o600,
                  "V4_INJ_EVIDENCE_LEASE_UNTRUSTED")
     lease = json.loads(raw)
     gate.require(lease["schema"] == "disdex-v4-evidence-refresh-lease/v2"
                  and lease["approvedSha"] == SOURCE and lease["approvedRunner"] == SCOPE
+                 and lease["approvedRunners"] == [SCOPE] and lease["approvedShaByRunner"] == {SCOPE: SOURCE}
                  and lease["scope"] == "V4_EVIDENCE_REFRESH_ONLY" and lease["ordersEnabled"] is False
                  and lease["signatureVerified"] is True and lease["authorizationMethod"] == "OWNER_SIGNED_TOKEN"
+                 and lease["route"] == "GITHUB_ACTIONS"
                  and lease.get("scopedHold", {}).get("killSwitchSha256") == hold_digest,
                  "V4_INJ_EVIDENCE_LEASE_IDENTITY_MISMATCH")
+    return (meta, raw), lease
+
+
+def require_refresh_lease(hold_digest, now_ms):
+    _, lease = read_refresh_lease(hold_digest)
     approved_at, expires_at = lease["approvedAt"], lease["expiresAt"]
     gate.require(type(approved_at) is int and type(expires_at) is int
                  and 0 < approved_at * 1000 <= now_ms
                  and expires_at * 1000 > now_ms + (STOP_TIMEOUT_SECONDS + REFRESH_TIMEOUT_SECONDS) * 1000,
                  "V4_INJ_EVIDENCE_LEASE_EXPIRED_OR_TOO_CLOSE")
+
+
+def reissued_lease(previous, signature, plan_digest, now_ms, certificate_until):
+    now = now_ms // 1000
+    old_start, old_end = previous["approvedAt"], previous["expiresAt"]
+    gate.require(type(old_start) is int and type(old_end) is int and 0 < old_start < old_end <= now,
+                 "V4_INJ_EVIDENCE_REISSUE_REQUIRES_EXPIRED_LEASE")
+    gate.require(signature.get("ordersEnabled") is False, "V4_INJ_EVIDENCE_REISSUE_ORDER_AUTHORITY")
+    nonce_digest = gate.sha256(signature["nonce"].encode("ascii"))
+    gate.require(nonce_digest != previous["approvalNonceDigest"], "V4_INJ_EVIDENCE_REISSUE_NONCE_REUSED")
+    end = min(now + REFRESH_LEASE_LIFETIME_SECONDS, certificate_until)
+    gate.require(end > now + STOP_TIMEOUT_SECONDS + REFRESH_TIMEOUT_SECONDS,
+                 "V4_INJ_EVIDENCE_REISSUE_CERTIFICATE_WINDOW")
+    return {**previous, "approvedAt": now, "expiresAt": end, "planSha256": plan_digest,
+            "approvalNonceDigest": nonce_digest, "leaseId": nonce_digest[:32],
+            "approvalIssuedAt": signature["issuedAt"], "approvalExpiresAt": signature["expiresAt"]}
+
+
+def read_reissue_predecessor(plan):
+    original, previous = read_refresh_lease(plan["holdSha256"])
+    gate.require(original[0]["sha256"] == plan["refreshLeaseBeforeSha256"]
+                 and type(previous.get("expiresAt")) is int and previous["expiresAt"] * 1000 <= boot.now(),
+                 "V4_INJ_EVIDENCE_REISSUE_PREDECESSOR_CHANGED")
+    cert_meta, raw_cert = read_known_file(CERTIFICATE, 0)
+    gate.require(cert_meta is not None and cert_meta["sha256"] == plan["evidenceRefresh"]["certificateSha256"],
+                 "V4_INJ_REFRESH_CERTIFICATE_CHANGED")
+    cert = json.loads(raw_cert)
+    gate.require(cert["schema"] == "disdex-v12-v4-production-certification/v5" and cert["approvedSha"] == SOURCE
+                 and cert["scopedHold"] == previous["scopedHold"], "V4_INJ_REFRESH_CERTIFICATE_CHANGED")
+    pending_meta, raw_pending = read_known_file(PENDING_EXPOSURE, 1000)
+    pending = json.loads(raw_pending)
+    gate.require(pending_meta is not None and pending["schema"] == "disdex-pending-exposure/v1"
+                 and pending["accountScope"] == "ASTER_FUTURES" and type(pending["updatedAt"]) is int
+                 and 0 <= boot.now() - pending["updatedAt"] <= 900_000 and isinstance(pending["entries"], list)
+                 and all(row["status"] == "RELEASED" for row in pending["entries"]),
+                 "V4_INJ_EVIDENCE_REISSUE_PENDING_EXPOSURE")
+    until = int(datetime.fromisoformat(cert["validUntil"].replace("Z", "+00:00")).timestamp())
+    gate.require(until * 1000 > boot.now() + (STOP_TIMEOUT_SECONDS + REFRESH_TIMEOUT_SECONDS) * 1000,
+                 "V4_INJ_EVIDENCE_REISSUE_CERTIFICATE_WINDOW")
+    return original, previous, until
+
+
+def reissue_evidence(plan, bundle, candidate, run, ci, campaign):
+    config = boot.load_plan(BOOT)
+    boot.verify_shared(config)
+    state, peers = scopes(config)
+    gate.require(quiescent(UNIT) and state["NRestarts"] == "0", "V4_INJ_EVIDENCE_REISSUE_REQUIRES_STOPPED_V4")
+    verify_stopped_predecessor(config, {**plan["baseSha256"], **plan["preservedSha256"]})
+    verify_runtime_permit()
+    original, previous, until = read_reissue_predecessor(plan)
+    plan_digest = gate.sha256(bundle)
+    with account_lease(SOURCE, run) as lease:
+        try:
+            first_ledger = verify_inventory(plan, lease, exclusive=True)
+            emit(READY, sourceSha=SOURCE)
+            signed = authorize(read_token(), candidate, run, ci, campaign, plan_digest, consume=True,
+                               orders_enabled=False)
+            current_plan = boot.load_plan(BOOT)
+            current, current_peers = scopes(current_plan)
+            gate.require(stable_identity(current) == stable_identity(state) and current_peers == peers
+                         and current_plan == config and quiescent(UNIT)
+                         and verify_inventory(plan, lease, exclusive=True) == first_ledger
+                         and read_reissue_predecessor(plan) == (original, previous, until),
+                         "V4_INJ_EVIDENCE_REISSUE_PREDECESSOR_CHANGED")
+            replacement = reissued_lease(previous, signed, plan_digest, boot.now(), until)
+            raw = gate.canonical(replacement)
+            snapshot = OPS / run
+            OPS.mkdir(mode=0o700, exist_ok=True)
+            capture_known_files(snapshot, (REFRESH_LEASE,), 0)
+            expected = {**original[0], "sha256": gate.sha256(raw)}
+            lease.assert_held()
+            try:
+                gate.require(read_known_file(REFRESH_LEASE, 0) == original, "V4_INJ_EVIDENCE_LEASE_CHANGED")
+                restore_one(REFRESH_LEASE, raw, expected)
+                gate.require(read_known_file(REFRESH_LEASE, 0) == (expected, raw) and quiescent(UNIT),
+                             "V4_INJ_EVIDENCE_LEASE_REISSUE_READBACK_FAILED")
+                require_refresh_lease(plan["holdSha256"], boot.now())
+                gate.require(boot.load_plan(BOOT) == config, "V4_INJ_EVIDENCE_REISSUE_BOOT_CHANGED")
+                boot.verify_shared(config)
+            except BaseException:
+                current_lease = read_known_file(REFRESH_LEASE, 0)
+                gate.require(current_lease in (original, (expected, raw)), "V4_INJ_EVIDENCE_LEASE_ROLLBACK_CONFLICT")
+                if current_lease != original:
+                    restore_one(REFRESH_LEASE, original[1], original[0])
+                gate.require(read_known_file(REFRESH_LEASE, 0) == original,
+                             "V4_INJ_EVIDENCE_LEASE_ROLLBACK_FAILED")
+                raise
+        finally:
+            lease.release()
+    emit(LEASE_REISSUED, sourceSha=SOURCE, patchSourceSha=plan["patchSourceSha"], ordersEnabled=False,
+         holdSha256=plan["holdSha256"], leaseSha256=expected["sha256"],
+         expiresAt=replacement["expiresAt"], **COUNTERS)
 
 
 def verify_runtime_permit():
@@ -481,15 +584,16 @@ def execute(plan, bundle, candidate, run, ci, campaign, payload, original):
 
 
 def main():
-    candidate, run, ci, campaign = sys.argv[1:]
+    candidate, run, ci, campaign, mode = sys.argv[1:]
     gate.require(os.geteuid() == 0 and gate.SHA_RE.fullmatch(candidate) and gate.RUN_ID_RE.fullmatch(run)
-                 and gate.RUN_ID_RE.fullmatch(ci) and gate.SHA256_RE.fullmatch(campaign), "V4_INJ_INVALID_INVOCATION")
+                 and gate.RUN_ID_RE.fullmatch(ci) and gate.SHA256_RE.fullmatch(campaign)
+                 and mode in ("cutover", "reissue-evidence"), "V4_INJ_INVALID_INVOCATION")
     stage = Path(__file__).resolve().parent
     gate.trusted_dir(stage, 0o700)
     raw = immutable_bytes(stage / "plan.json", 0o400)
     plan = json.loads(raw)
     gate.require(plan["schema"] == "disdex-v4-inj-protected-cutover/v1" and plan["scope"] == SCOPE
-                 and plan["sourceSha"] == SOURCE and plan["ordersEnabled"] is True
+                 and plan["sourceSha"] == SOURCE and plan["ordersEnabled"] is (mode == "cutover")
                  and gate.SHA_RE.fullmatch(plan["patchSourceSha"]) and set(plan["filesSha256"]) == set(FILES)
                  and set(plan["baseSha256"]) == set(FILES), "V4_INJ_PLAN_INVALID")
     for name, digest in plan["executorsSha256"].items():
@@ -506,7 +610,12 @@ def main():
                      original[BOOT][0] == {"sha256": plan["bootSha256"], "uid": 0, "gid": 0, "mode": 0o444}
                      and gate.sha256(boot.PINS.read_bytes()) == plan["pinsSha256"]
                      and gate.sha256(gate.HOLD_PATH.read_bytes()) == plan["holdSha256"], "V4_INJ_PINNED_BASELINE_CHANGED")
-        execute(plan, raw, candidate, run, ci, campaign, payload, original)
+        if mode == "reissue-evidence":
+            gate.require(gate.SHA256_RE.fullmatch(plan.get("refreshLeaseBeforeSha256", "")),
+                         "V4_INJ_EVIDENCE_REISSUE_PLAN_INVALID")
+            reissue_evidence(plan, raw, candidate, run, ci, campaign)
+        else:
+            execute(plan, raw, candidate, run, ci, campaign, payload, original)
 
 
 if __name__ == "__main__":
