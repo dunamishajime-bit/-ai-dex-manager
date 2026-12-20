@@ -11,10 +11,10 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Restore V4 or reissue only its expired read-only evidence lease
+        description: Restore V4, reissue its read-only lease, or verify only owned pending exposure
         required: true
         type: choice
-        options: [cutover, reissue-evidence]
+        options: [cutover, reissue-evidence, refresh-protected-pending]
         default: cutover
       control_sha:
         description: Exact Owner campaign and protected INJ cutover plan commit
@@ -87,7 +87,7 @@ jobs:
           ref: ${{ env.PATCH }}
           path: runtime-patch
           persist-credentials: false
-      - name: Apply the signed V4-only projection and verify three live cycles
+      - name: Run the signed V4-only transaction and verify its receipt
         env:
           V4_INJ_MODE: ${{ inputs.mode }}
           V4_INJ_CONTROL: ${{ inputs.control_sha }}
