@@ -1,0 +1,81 @@
+name: DisDex IDLE protected nonce review recovery
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/disdex-idle-nonce-protected-recovery.yml'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Read-only signed preflight or recovery of the exact IDLE review
+        type: choice
+        options: [preflight, execute]
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('disdex-idle-nonce-contract-{0}', github.event.pull_request.number) || 'disdex-unified-production' }}
+  cancel-in-progress: false
+
+env:
+  IDLE_CONTROL_SHA: 79fd4fd36dc69d70607cda2560453808ad68bf48
+  IDLE_CONTROL_CI: '50567427070'
+
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.IDLE_CONTROL_SHA }}
+          persist-credentials: false
+      - name: Verify the protected venue proof and review scope
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$IDLE_CONTROL_SHA"
+          export PYTHONPATH="$PWD/scripts/ops/deploy"
+          python3 -B -m unittest discover -s scripts/ops/deploy -p test_disdex_idle_nonce_protected_recovery.py -v
+          python3 -B - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+          from disdex_aster_capacity_joint_approval import BUNDLE_GOAL
+          from disdex_idle_nonce_protected_recovery import validate_plan
+          raw = Path('docs/implementation/idle-nonce-protected-recovery/plan.json').read_bytes()
+          plan = json.loads(raw)
+          validate_plan(plan)
+          for name, digest in plan['executorsSha256'].items():
+              assert Path(name).name == name
+              assert hashlib.sha256((Path('scripts/ops/deploy') / name).read_bytes()).hexdigest() == digest
+          charter = json.loads((Path('docs/implementation/goal-campaigns') / (BUNDLE_GOAL + '.json')).read_bytes())
+          assert charter['executionPlanSha256'] == hashlib.sha256(raw).hexdigest()
+          assert charter['runtimeSourceSha'] == plan['sourceSha']
+          PY
+  recovery:
+    needs: contract
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'dunamishajime-bit/-ai-dex-manager' &&
+      github.ref == 'refs/heads/master' && github.actor == 'dunamishajime-bit'
+    environment: disdex-production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.IDLE_CONTROL_SHA }}
+          persist-credentials: false
+      - name: Reconcile the protected account and restore IDLE only
+        env:
+          IDLE_MODE: ${{ inputs.mode }}
+          GITHUB_TOKEN: ${{ github.token }}
+          IDLE_OWNER_BRIDGE: ${{ secrets.DISDEX_HP_APPROVAL_BRIDGE_SECRET }}
+          IDLE_VPS_HOST: ${{ secrets.DISDEX_VPS_SSH_HOST }}
+          IDLE_VPS_KEY: ${{ secrets.DISDEX_VPS_ROOT_PRIVATE_KEY }}
+          IDLE_VPS_KNOWN_HOSTS: ${{ secrets.DISDEX_VPS_KNOWN_HOSTS }}
+          IDLE_VPS_PORT: ${{ vars.DISDEX_VPS_SSH_PORT }}
+        run: python3 -B scripts/ops/deploy/disdex_idle_nonce_protected_action.py
