@@ -80,7 +80,11 @@ async function main() {
     sequence:0,symbol:"INJUSDT",positionSide:"LONG",quantity:1,price:1,signalTs:Date.now()});
   console.log("V4_INJ_SCOPED_AUTHORITY_VERIFIED");
 }
-main().catch(()=>{process.exitCode=1;});
+main().catch(error=>{
+  const reason=String(error?.message ?? "").split(":", 1)[0];
+  if (/^(?:V4|RUNNER_ORDER_PERMIT)_[A-Z0-9_]{1,72}$/.test(reason)) console.error(reason);
+  process.exitCode=1;
+});
 """
 
 
@@ -184,11 +188,15 @@ def verify_authority(pid):
         gate.require(required in env, "V4_INJ_EFFECTIVE_LIVE_MODE_CHANGED")
     result = subprocess.run(
         ["/usr/bin/nsenter", "--target", str(pid), "--mount", "--",
-         "/usr/sbin/runuser", "-u", "deploy", "--", "/usr/bin/node", "node_modules/tsx/dist/cli.mjs",
+         "/bin/bash", "-c", 'cd "$1" && shift && exec "$@"', "v4-inj-authority", str(RELEASE),
+         "/usr/sbin/runuser", "-u", "deploy", "--", "/usr/bin/node", str(RELEASE / "node_modules/tsx/dist/cli.mjs"),
          "-e", AUTHORITY_PROBE, SOURCE],
         env={"PATH": "/usr/bin:/bin", "DISDEX_RUNNER_ORDER_APPROVAL_ID": BUNDLE_GOAL},
         cwd=RELEASE, capture_output=True, text=True, timeout=25,
     )
+    reason = result.stderr.strip()
+    if result.returncode and re.fullmatch(r"(?:V4|RUNNER_ORDER_PERMIT)_[A-Z0-9_]{1,72}", reason):
+        raise RuntimeError(reason)
     gate.require(result.returncode == 0 and result.stdout.strip() == "V4_INJ_SCOPED_AUTHORITY_VERIFIED",
                  "V4_INJ_SCOPED_AUTHORITY_PROBE_FAILED")
 

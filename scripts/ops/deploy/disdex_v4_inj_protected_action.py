@@ -84,7 +84,9 @@ def execute(env):
     runtime_ci = check(env["V4_INJ_RUNTIME_CI"], r"[0-9]{1,20}", "V4_INJ_RUNTIME_CI_INVALID")
     run = check(env["GITHUB_RUN_ID"], r"[0-9]{1,20}", "V4_INJ_RUN_INVALID")
     token = env["GITHUB_TOKEN"]
-    candidate_root = Path("owner-plan-candidate")
+    workspace = Path.cwd()
+    candidate_root = workspace / "owner-plan-candidate"
+    patch_root = workspace / "runtime-patch"
     require(subprocess.check_output(["git", "-C", str(candidate_root), "rev-parse", "HEAD"], text=True).strip()
             == candidate, "V4_INJ_CONTROL_CHECKOUT_MISMATCH")
     raw = read_regular(candidate_root / "docs/implementation/v4-inj-protected-cutover/plan.json")
@@ -92,7 +94,7 @@ def execute(env):
     patch = check(plan["patchSourceSha"], r"[a-f0-9]{40}", "V4_INJ_RUNTIME_INVALID")
     require(plan["schema"] == "disdex-v4-inj-protected-cutover/v1" and plan["sourceSha"] == protocol.SOURCE
             and plan["scope"] == protocol.SCOPE and plan["ordersEnabled"] is True
-            and patch == subprocess.check_output(["git", "-C", "runtime-patch", "rev-parse", "HEAD"], text=True).strip(),
+            and patch == subprocess.check_output(["git", "-C", str(patch_root), "rev-parse", "HEAD"], text=True).strip(),
             "V4_INJ_RUNTIME_CHECKOUT_MISMATCH")
     campaign = read_regular(candidate_root / "docs/implementation/goal-campaigns" / (BUNDLE_GOAL + ".json"))
     goal, charter = json.loads(campaign), CHARTERS[BUNDLE_GOAL]
@@ -144,12 +146,12 @@ def execute(env):
         private_write(work / "hosts", env["DISDEX_VPS_KNOWN_HOSTS"])
         packet = {"plan.json": raw}
         for name, digest in plan["filesSha256"].items():
-            payload = read_regular(Path("runtime-patch") / name)
+            payload = read_regular(patch_root / name)
             require(hash_bytes(payload) == digest, "V4_INJ_PAYLOAD_MISMATCH")
             packet[Path(name).name + ".src"] = payload
         for name, digest in plan["executorsSha256"].items():
             check(name, r"disdex_[a-z0-9_]+\.py", "V4_INJ_EXECUTOR_NAME_INVALID")
-            payload = read_regular(Path("scripts/ops/deploy") / name)
+            payload = read_regular(workspace / "scripts/ops/deploy" / name)
             require(hash_bytes(payload) == digest, "V4_INJ_EXECUTOR_MISMATCH")
             require(payload == read_regular(candidate_root / "scripts/ops/deploy" / name), "V4_INJ_CONTROL_MISMATCH")
             packet[name] = payload
