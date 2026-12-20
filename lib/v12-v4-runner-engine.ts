@@ -4,7 +4,7 @@
  * missing signed positions or assumes an ACK means an executed fill.
  */
 import {collectNativeFreshQ102Held,V4Q102HourWait,mayV4WaitForQ102HourNoOrder,waitLocallyForNativeQ102HeldHour} from "./v12-v4-q102-held-peer-proof";
-import type {AsterV3Client,AsterBalanceRow,AsterPositionRiskRow,AsterOrderResponse} from "./aster-v3-client";
+import {AsterApiError,type AsterV3Client,type AsterBalanceRow,type AsterPositionRiskRow,type AsterOrderResponse} from "./aster-v3-client";
 import type {AccountLockHandle,FileAccountOrderLock} from "./disdex-account-order-lock";
 import {lstat,readFile} from "node:fs/promises";
 import {normalizePendingExposureRegistry,readPendingExposureRegistry,type PendingExposureRegistry} from "./disdex-pending-exposure-registry";
@@ -39,6 +39,9 @@ type V4LeaseResult=V4TickResult|{prepareMarketFor:V4ExecutionVersion};
 const sameVersion=(a:V4ExecutionVersion|undefined,b:V4ExecutionVersion)=>
  a?.revision===b.revision&&a.sha256===b.sha256;
 const h2Boundary=(ms:number)=>Math.floor(ms/7_200_000);
+const signedReconciliationGets=new Set([
+ "/fapi/v3/positionRisk","/fapi/v3/openOrders","/fapi/v3/userTrades","/fapi/v3/income",
+]);
 const entryIsFresh=(entry:number,now:number)=>Number.isFinite(entry)&&entry<=now&&now-entry<=15*60_000;
 function decisionIsFresh(decision:V4LiveDecisionSnapshot,now:number){
  return Number.isSafeInteger(decision.capturedAtMs)&&decision.capturedAtMs>0&&decision.capturedAtMs<=now&&now-decision.capturedAtMs<=135*60_000;
@@ -369,6 +372,13 @@ export class V4RunnerEngine{
      if(renewalError)throw Error("V4_ACCOUNT_LEASE_RENEWAL_FAILED");
      return result;
     }catch(error){
+     if(error instanceof AsterApiError&&!error.executionUnknown&&error.path!==undefined
+        &&signedReconciliationGets.has(error.path)&&error.message.trim().toLowerCase()==="no agent found"){
+      if(renewalError)throw Error("V4_ACCOUNT_LEASE_RENEWAL_FAILED");
+      // The outer runner treats an unproved signed snapshot as blocked, so it
+      // keeps the previous completed tick and retries reconciliation, not a send.
+      throw new Error("V4_SIGNED_ACCOUNT_READ_WINDOW_STALE",{cause:error});
+     }
      if(error instanceof V4EntryTradeHistoryPending){
       if(renewalError)throw Error("V4_ACCOUNT_LEASE_RENEWAL_FAILED");
       const doc=this.deps.store.read(),intent=doc.intents[error.clientOrderId];

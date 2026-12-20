@@ -11,7 +11,7 @@ import {FreshMarginGuardPreOrderRejection} from "../lib/direct-trade-executor";
 import {AsterApiError} from "../lib/aster-v3-client";
 import {readPendingExposureRegistry} from "../lib/disdex-pending-exposure-registry";
 import {v4PeerPendingRegistry} from "../lib/v12-v4-shared-reservations";
-import {classifyV4HealthSafetyState} from "../scripts/v12-v4-production-runner";
+import {classifyV4HealthSafetyState,classifyV4RecoverableSafetyFailure} from "../scripts/v12-v4-production-runner";
 const sha="a".repeat(40);
 const families=["V12","PENGU","Q102","V52","FET","HYPE_LONG","IDLE","RESIDUAL"] as const;
 
@@ -846,6 +846,36 @@ test("restart recovers venue-accepted STOP after response loss without duplicate
   assert.equal(doc.protections[leg.id].phase,"STOP_CONFIRMED");
   assert.equal(doc.protections[leg.id].protectedQty,leg.qty);
   assert.equal([...h.orders.values()].filter((o:any)=>o.status==="NEW"&&o.type==="STOP_MARKET").length,1);
+ }finally{rmSync(h.dir,{recursive:true,force:true});}
+});
+
+test("signed GET agent rejection preserves the resident STOP and the next cycle can reconcile",async()=>{
+ const h=await protectionRecoveryHarness("FULL_ENTRY");
+ try{
+  assert.equal((await h.engine.tick()).status,"submitted");
+  const stop=Object.values(h.store.read().protections)[0];
+  const openStop={...h.orders.get(stop.stopClientOrderId!)};
+  const signedRead=h.engine.deps.client.getPositions;
+  h.time+=1000;
+  h.engine.deps.client.getPositions=async()=>{throw new AsterApiError({
+   status:400,path:"/fapi/v3/positionRisk",message:"No agent found",
+  });};
+  await assert.rejects(h.engine.tick(),error=>{
+   const blocked=classifyV4RecoverableSafetyFailure(error,h.time);
+   return blocked?.status==="blocked"&&blocked.orderEnabled===false;
+  });
+  assert.deepEqual(h.orders.get(stop.stopClientOrderId!),openStop);
+  assert.equal(h.cancels,0);
+  h.engine.deps.client.getPositions=async()=>{throw new AsterApiError({
+   status:400,path:"/fapi/v3/order",message:"No agent found",executionUnknown:true,
+  });};
+  await assert.rejects(h.engine.tick(),error=>error instanceof AsterApiError&&error.executionUnknown);
+  h.engine.deps.client.getPositions=signedRead;
+  h.time+=1000;
+  const recovered=await h.engine.tick();
+  assert.equal(recovered.status,"observing",recovered.reason);
+  assert.equal(h.entrySends,1);
+  assert.equal(h.stopSends,1);
  }finally{rmSync(h.dir,{recursive:true,force:true});}
 });
 
