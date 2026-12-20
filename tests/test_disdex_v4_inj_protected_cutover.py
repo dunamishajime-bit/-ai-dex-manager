@@ -91,7 +91,7 @@ class V4InjProtectedCutoverTest(unittest.TestCase):
               patch.object(subject, "verify_runtime_permit"),
               patch.object(subject, "read_reissue_predecessor", return_value=(object(), {}, 1400, "pending-hash")),
               patch.object(subject, "account_lease", return_value=lease),
-              patch.object(subject, "verify_inventory", side_effect=["ledger", ValueError("V4_INJ_VENUE_STOP_CHANGED")]),
+              patch.object(subject, "verify_inventory", side_effect=[("ledger", 1000), ValueError("V4_INJ_VENUE_STOP_CHANGED")]),
               patch.object(subject, "emit"), patch.object(subject, "read_token", return_value="token"),
               patch.object(subject, "authorize") as authorize,
               patch.object(subject, "restore_one") as write,
@@ -119,6 +119,55 @@ class V4InjProtectedCutoverTest(unittest.TestCase):
         ]:
             with self.subTest(reason=reason), self.assertRaisesRegex(ValueError, reason):
                 subject.require_reissue_reservation_snapshot({**pending, **edits}, checksum, 5_000_000)
+
+    def test_refresh_timestamp_must_come_from_a_recent_signed_observation(self):
+        registry = {"schema": "disdex-pending-exposure/v1", "accountScope": "ASTER_FUTURES",
+                    "updatedAt": 1000, "entries": [{"reservationId": "known", "status": "RELEASED"}]}
+        replacement = subject.refreshed_reservations(registry, 20_000, 21_000)
+        self.assertEqual(json.loads(replacement), {**registry, "updatedAt": 20_000})
+        for signed_time in (1000, 50_001, 19_999):
+            with self.subTest(signed_time=signed_time), self.assertRaisesRegex(ValueError, "SIGNED_OBSERVATION_STALE"):
+                subject.refreshed_reservations(registry, signed_time, 50_000)
+
+    def test_stopped_pending_refresh_writes_only_after_two_matching_signed_snapshots(self):
+        plan = {"baseSha256": {}, "preservedSha256": {}, "patchSourceSha": "d"*40, "holdSha256": "a"*64}
+        registry = {"schema": "disdex-pending-exposure/v1", "accountScope": "ASTER_FUTURES",
+                    "updatedAt": 1000, "entries": [{"reservationId": "known", "status": "RELEASED"}]}
+        prior = subject.gate.canonical(registry)
+        meta = {"uid": 1000, "gid": 1000, "mode": 0o600, "sha256": subject.gate.sha256(prior)}
+        replacement = subject.refreshed_reservations(registry, 9000, 9550)
+        after = {**meta, "sha256": subject.gate.sha256(replacement)}
+        lease = MagicMock(spec_set=["release", "assert_held", "__enter__", "__exit__"])
+        lease.__enter__.return_value = lease
+        state = {"ActiveState": "failed", "SubState": "failed", "MainPID": "0", "NRestarts": "0",
+                 "WorkingDirectory": str(subject.RELEASE)}
+        with (patch.object(subject.boot, "load_plan", return_value={}),
+              patch.object(subject.boot, "verify_shared"),
+              patch.object(subject.boot, "now", return_value=9550),
+              patch.object(subject, "scopes", return_value=(state, {})),
+              patch.object(subject, "quiescent", return_value=True),
+              patch.object(subject, "verify_stopped_predecessor"),
+              patch.object(subject, "verify_runtime_permit"),
+              patch.object(subject.gate, "_wait_for_live_dd_observer"),
+              patch.object(subject, "protected_pending_baseline", return_value=(meta, prior, registry)),
+              patch.object(subject, "account_lease", return_value=lease),
+              patch.object(subject, "verify_inventory", side_effect=[("ledger", 8000), ("ledger", 9000)]) as inventory,
+              patch.object(subject, "emit") as emit, patch.object(subject, "read_token", return_value="token"),
+              patch.object(subject, "authorize") as authorize,
+              patch.object(subject, "OPS", MagicMock()),
+              patch.object(subject, "capture_known_files"),
+              patch.object(subject, "read_known_file", side_effect=[(meta, prior), (after, replacement)]),
+              patch.object(subject, "restore_one") as write,
+              patch.object(subject, "service") as service):
+            subject.refresh_protected_pending(plan, b"plan", "candidate", "10", "20", "campaign")
+            self.assertEqual(inventory.call_count, 2)
+            authorize.assert_called_once_with("token", "candidate", "10", "20", "campaign",
+                                              subject.gate.sha256(b"plan"), consume=True, orders_enabled=False)
+            write.assert_called_once_with(subject.PENDING_EXPOSURE, replacement, after)
+            self.assertEqual(emit.call_args.args, (subject.PENDING_REFRESHED,))
+            self.assertFalse(emit.call_args.kwargs["ordersEnabled"])
+            service.assert_not_called()
+            lease.release.assert_called_once()
 
     def test_stopped_predecessor_requires_exact_read_only_mount_sources(self):
         name = "lib/v12-v4-hype-native-peer.ts"
@@ -208,6 +257,7 @@ class V4InjProtectedCutoverTest(unittest.TestCase):
              patch.object(subject.boot, "run_state", return_value=state), \
              patch.object(subject.boot, "sysctl", return_value="active"), \
              patch.object(subject, "require_refresh_lease"), \
+             patch.object(subject, "require_fresh_pending"), \
              patch.object(subject, "verify_runtime_permit"), \
              patch.object(subject, "prepare_refresh", return_value=(b"refresh", {})), \
              patch.object(subject.gate, "_wait_for_live_dd_observer"), \

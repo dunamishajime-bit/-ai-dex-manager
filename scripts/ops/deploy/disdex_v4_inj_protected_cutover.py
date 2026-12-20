@@ -39,6 +39,9 @@ COLLECTOR = RELEASE / "scripts/ops/root/disdex-v4-dynamic-evidence-refresh.ts"
 CERTIFICATE = Path("/etc/disdex/v12-v4-production-certification.json")
 REFRESH_LEASE = boot.OPS / "refresh-leases" / "v4" / (SOURCE + ".json")
 PENDING_EXPOSURE = Path("/var/lib/disdex/shared/pending-exposure.json")
+PENDING_MAINTENANCE = boot.OPS / "pending-maintenance"
+PENDING_MAINTENANCE_RECEIPT = PENDING_MAINTENANCE / "committed/e6afd90883544bbe9d3a6bf9e13614fa9737c65a.json"
+PENDING_FRESHNESS_MS = 15 * 60_000
 STOP_TIMEOUT_SECONDS = 70
 REFRESH_TIMEOUT_SECONDS = 130
 REFRESH_LEASE_LIFETIME_SECONDS = 86_400
@@ -54,6 +57,7 @@ READY = "V4_INJ_CUTOVER_READY_FOR_SIGNATURE"
 DONE = "V4_INJ_CUTOVER_LIVE_VERIFIED"
 ROLLED_BACK = "V4_INJ_CUTOVER_ROLLED_BACK"
 LEASE_REISSUED = "V4_INJ_EVIDENCE_LEASE_REISSUED"
+PENDING_REFRESHED = "V4_INJ_PROTECTED_PENDING_REFRESHED"
 
 
 SIGNED_PROBE = r"""
@@ -193,11 +197,12 @@ def verify_owned_stop(ledger, venue, expected, *, exclusive):
 def verify_inventory(plan, lease, *, exclusive):
     lease.assert_held()
     before, raw = read_known_file(STATE, 1000)
-    verify_owned_stop(json.loads(raw), read_inventory(), plan["position"], exclusive=exclusive)
+    inventory = read_inventory()
+    verify_owned_stop(json.loads(raw), inventory, plan["position"], exclusive=exclusive)
     lease.assert_held()
     gate.require(read_known_file(STATE, 1000)[0] == before, "V4_INJ_LEDGER_CHANGED_DURING_SIGNED_READ")
     boot.verify_shared(boot.load_plan(BOOT))
-    return before["sha256"]
+    return before["sha256"], inventory["observedAt"]
 
 
 def scopes(config):
@@ -367,10 +372,7 @@ def read_reissue_predecessor(plan):
     cert = json.loads(raw_cert)
     gate.require(cert["schema"] == "disdex-v12-v4-production-certification/v5" and cert["approvedSha"] == SOURCE
                  and cert["scopedHold"] == previous["scopedHold"], "V4_INJ_REFRESH_CERTIFICATE_CHANGED")
-    pending_meta, raw_pending = read_known_file(PENDING_EXPOSURE, 1000)
-    gate.require(pending_meta is not None and pending_meta["mode"] == 0o600,
-                 "V4_INJ_EVIDENCE_REISSUE_PENDING_UNTRUSTED")
-    pending = json.loads(raw_pending)
+    pending_meta, _, pending = read_pending_snapshot()
     require_reissue_reservation_snapshot(pending, plan["releasedReservationsSha256"], boot.now())
     until = int(datetime.fromisoformat(cert["validUntil"].replace("Z", "+00:00")).timestamp())
     gate.require(until * 1000 > boot.now() + (STOP_TIMEOUT_SECONDS + REFRESH_TIMEOUT_SECONDS) * 1000,
@@ -392,6 +394,101 @@ def require_reissue_reservation_snapshot(pending, expected, now):
                  "V4_INJ_EVIDENCE_REISSUE_RESERVATIONS_CHANGED")
 
 
+def read_pending_snapshot():
+    meta, raw = read_known_file(PENDING_EXPOSURE, 1000)
+    gate.require(meta is not None and meta["uid"] == meta["gid"] == 1000 and meta["mode"] == 0o600,
+                 "V4_INJ_PENDING_REGISTRY_UNTRUSTED")
+    return meta, raw, json.loads(raw)
+
+
+def require_fresh_pending():
+    _, _, pending = read_pending_snapshot()
+    stamp = pending.get("updatedAt")
+    gate.require(pending.get("schema") == "disdex-pending-exposure/v1"
+                 and pending.get("accountScope") == "ASTER_FUTURES"
+                 and type(stamp) is int and stamp > 0 and 0 <= boot.now() - stamp <= PENDING_FRESHNESS_MS
+                 and isinstance(pending.get("entries"), list)
+                 and all(row.get("status") == "RELEASED" for row in pending["entries"]),
+                 "V4_INJ_PENDING_PROOF_NOT_FRESH")
+
+
+def protected_pending_baseline(plan):
+    require_refresh_lease(plan["holdSha256"], boot.now())
+    revoked = PENDING_MAINTENANCE / "revoked"
+    gate.require(not revoked.exists() and not revoked.is_symlink(), "V4_INJ_PENDING_MAINTENANCE_REVOKED")
+    boot.trusted(PENDING_MAINTENANCE_RECEIPT)
+    raw = PENDING_MAINTENANCE_RECEIPT.read_bytes()
+    gate.require(gate.sha256(raw) == plan["pendingMaintenanceReceiptSha256"],
+                 "V4_INJ_PENDING_MAINTENANCE_CHANGED")
+    receipt = json.loads(raw)
+    gate.require(receipt["schema"] == "disdex-pending-maintenance-receipt/v1"
+                 and receipt["scope"] == "PENDING_RECONCILE_ONLY"
+                 and receipt["status"] == "COMMITTED_NO_ORDER_MAINTENANCE"
+                 and receipt["ordersEnabled"] is False and receipt["authorizesTrading"] is False
+                 and receipt["allowedMutations"] == ["pending-exposure.updatedAt"]
+                 and receipt["preserveEntries"] is True, "V4_INJ_PENDING_MAINTENANCE_SCOPE_INVALID")
+    baseline = read_pending_snapshot()
+    require_reissue_reservation_snapshot(baseline[2], plan["releasedReservationsSha256"], boot.now())
+    gate.require(baseline[0]["sha256"] == plan["pendingBeforeSha256"], "V4_INJ_PENDING_PREDECESSOR_CHANGED")
+    return baseline
+
+
+def refreshed_reservations(original, proof_time, now):
+    gate.require(type(proof_time) is int and original["updatedAt"] < proof_time <= now
+                 and now - proof_time <= 30_000, "V4_INJ_PENDING_SIGNED_OBSERVATION_STALE")
+    return gate.canonical({**original, "updatedAt": proof_time})
+
+
+def refresh_protected_pending(plan, bundle, candidate, run, ci, campaign):
+    config = boot.load_plan(BOOT)
+    boot.verify_shared(config)
+    before, peers = scopes(config)
+    gate.require(quiescent(UNIT) and before["NRestarts"] == "0", "V4_INJ_PENDING_REQUIRES_STOPPED_V4")
+    verify_stopped_predecessor(config, {**plan["baseSha256"], **plan["preservedSha256"]})
+    verify_runtime_permit()
+    gate._wait_for_live_dd_observer(SOURCE, "V4")
+    with account_lease(SOURCE, run) as lease:
+        try:
+            meta, prior, registry = protected_pending_baseline(plan)
+            first_ledger, first_time = verify_inventory(plan, lease, exclusive=True)
+            emit(READY, sourceSha=SOURCE)
+            authorize(read_token(), candidate, run, ci, campaign, gate.sha256(bundle), consume=True,
+                      orders_enabled=False)
+            second_ledger, observed_at = verify_inventory(plan, lease, exclusive=True)
+            current, current_peers = scopes(boot.load_plan(BOOT))
+            gate.require(first_ledger == second_ledger and observed_at > first_time
+                         and stable_identity(before) == stable_identity(current) and peers == current_peers
+                         and quiescent(UNIT) and protected_pending_baseline(plan) == (meta, prior, registry),
+                         "V4_INJ_PENDING_PROOF_CHANGED")
+            updated = refreshed_reservations(registry, observed_at, boot.now())
+            snapshot = OPS / run
+            OPS.mkdir(mode=0o700, exist_ok=True)
+            capture_known_files(snapshot, (PENDING_EXPOSURE,), 1000)
+            after_meta = {**meta, "sha256": gate.sha256(updated)}
+            lease.assert_held()
+            try:
+                gate.require(read_known_file(PENDING_EXPOSURE, 1000) == (meta, prior),
+                             "V4_INJ_PENDING_PREDECESSOR_CHANGED")
+                restore_one(PENDING_EXPOSURE, updated, after_meta)
+                gate.require(read_known_file(PENDING_EXPOSURE, 1000) == (after_meta, updated) and quiescent(UNIT),
+                             "V4_INJ_PENDING_WRITE_READBACK_FAILED")
+                boot.verify_shared(config)
+            except BaseException:
+                current_pending = read_known_file(PENDING_EXPOSURE, 1000)
+                gate.require(current_pending in ((meta, prior), (after_meta, updated)),
+                             "V4_INJ_PENDING_ROLLBACK_CONFLICT")
+                if current_pending != (meta, prior):
+                    restore_one(PENDING_EXPOSURE, prior, meta)
+                gate.require(read_known_file(PENDING_EXPOSURE, 1000) == (meta, prior),
+                             "V4_INJ_PENDING_ROLLBACK_FAILED")
+                raise
+        finally:
+            lease.release()
+    emit(PENDING_REFRESHED, sourceSha=SOURCE, patchSourceSha=plan["patchSourceSha"], ordersEnabled=False,
+         holdSha256=plan["holdSha256"], verifiedAt=observed_at, priorSha256=meta["sha256"],
+         currentSha256=after_meta["sha256"], signedSnapshots=2, **COUNTERS)
+
+
 def reissue_evidence(plan, bundle, candidate, run, ci, campaign):
     config = boot.load_plan(BOOT)
     boot.verify_shared(config)
@@ -403,7 +500,7 @@ def reissue_evidence(plan, bundle, candidate, run, ci, campaign):
     plan_digest = gate.sha256(bundle)
     with account_lease(SOURCE, run) as lease:
         try:
-            first_ledger = verify_inventory(plan, lease, exclusive=True)
+            first_ledger, _ = verify_inventory(plan, lease, exclusive=True)
             emit(READY, sourceSha=SOURCE)
             signed = authorize(read_token(), candidate, run, ci, campaign, plan_digest, consume=True,
                                orders_enabled=False)
@@ -411,7 +508,7 @@ def reissue_evidence(plan, bundle, candidate, run, ci, campaign):
             current, current_peers = scopes(current_plan)
             gate.require(stable_identity(current) == stable_identity(state) and current_peers == peers
                          and current_plan == config and quiescent(UNIT)
-                         and verify_inventory(plan, lease, exclusive=True) == first_ledger
+                         and verify_inventory(plan, lease, exclusive=True)[0] == first_ledger
                          and read_reissue_predecessor(plan) == (original, previous, until, pending_hash),
                          "V4_INJ_EVIDENCE_REISSUE_PREDECESSOR_CHANGED")
             replacement = reissued_lease(previous, signed, plan_digest, boot.now(), until)
@@ -503,6 +600,7 @@ def execute(plan, bundle, candidate, run, ci, campaign, payload, original):
     config = boot.load_plan(BOOT)
     boot.verify_shared(config)
     require_refresh_lease(plan["holdSha256"], boot.now())
+    require_fresh_pending()
     verify_runtime_permit()
     gate._wait_for_live_dd_observer(SOURCE, "V4")
     gate.require(active(boot.run_state(BROKER)) and boot.sysctl("is-active", REFRESH) == "active",
@@ -533,7 +631,7 @@ def execute(plan, bundle, candidate, run, ci, campaign, payload, original):
     try:
         with account_lease(SOURCE, run) as lease:
             try:
-                book = verify_inventory(plan, lease, exclusive=True)
+                book, _ = verify_inventory(plan, lease, exclusive=True)
                 emit(READY, sourceSha=SOURCE)
                 authorize(read_token(), candidate, run, ci, campaign, gate.sha256(bundle), consume=True, orders_enabled=True)
                 state, other = scopes(boot.load_plan(BOOT))
@@ -542,6 +640,7 @@ def execute(plan, bundle, candidate, run, ci, campaign, payload, original):
                              and all(read_known_file(p, 0) == original[p] for p in paths),
                              "V4_INJ_BASELINE_CHANGED")
                 require_refresh_lease(plan["holdSha256"], boot.now())
+                require_fresh_pending()
                 if not was_running:
                     gate.require(quiescent(UNIT), "V4_INJ_PREDECESSOR_NOT_QUIESCENT")
                     verify_stopped_predecessor(boot.load_plan(BOOT), predecessor_digests)
@@ -601,7 +700,7 @@ def main():
     candidate, run, ci, campaign, mode = sys.argv[1:]
     gate.require(os.geteuid() == 0 and gate.SHA_RE.fullmatch(candidate) and gate.RUN_ID_RE.fullmatch(run)
                  and gate.RUN_ID_RE.fullmatch(ci) and gate.SHA256_RE.fullmatch(campaign)
-                 and mode in ("cutover", "reissue-evidence"), "V4_INJ_INVALID_INVOCATION")
+                 and mode in ("cutover", "reissue-evidence", "refresh-protected-pending"), "V4_INJ_INVALID_INVOCATION")
     stage = Path(__file__).resolve().parent
     gate.trusted_dir(stage, 0o700)
     raw = immutable_bytes(stage / "plan.json", 0o400)
@@ -629,6 +728,12 @@ def main():
                              for key in ("refreshLeaseBeforeSha256", "releasedReservationsSha256")),
                          "V4_INJ_EVIDENCE_REISSUE_PLAN_INVALID")
             reissue_evidence(plan, raw, candidate, run, ci, campaign)
+        elif mode == "refresh-protected-pending":
+            gate.require(all(gate.SHA256_RE.fullmatch(plan.get(key, ""))
+                             for key in ("pendingMaintenanceReceiptSha256", "pendingBeforeSha256",
+                                         "releasedReservationsSha256")),
+                         "V4_INJ_PENDING_REFRESH_PLAN_INVALID")
+            refresh_protected_pending(plan, raw, candidate, run, ci, campaign)
         else:
             execute(plan, raw, candidate, run, ci, campaign, payload, original)
 
