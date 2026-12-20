@@ -37,6 +37,8 @@ const MAX_QUOTE_AGE_MS = 5 * 60_000;
 const ACTIVE_ORDER_STATUSES = new Set(["NEW", "PARTIALLY_FILLED", "PENDING_NEW"]);
 const CORE_SLEEVES = new Set(["V12", "PENGU_DUAL_LS_V2", "FET_RESIDUAL", "V11_EQ", "V50_POST_OPEN_BASIS", "QUALITY102_CAUSAL_V1"]);
 const SIDEcar_SLEEVES = new Set(["HYPE_LONG", "ZEC_LONG"]);
+const ASTER_NONCE_LOCK_BUSY = "ASTER_NONCE_LOCK_BUSY";
+const IDLE_NONCE_MANUAL_REVIEW = `IDLE_RUNNER_FAIL_CLOSED:${ASTER_NONCE_LOCK_BUSY}`;
 
 export function classifyIdleFlatRateBudgetDeferral(state: IdleState, error: unknown) {
     const deferred = classifyAsterRateBudgetFailure(error);
@@ -335,6 +337,33 @@ export class IdlePriorityShortRunner {
         const expectedOrderIds = new Set(state.positions.flatMap((position) => [position.stopClientOrderId, position.takeProfitClientOrderId]));
         for (const order of openOrders.filter((row) => Object.prototype.hasOwnProperty.call(IDLE_PRIORITY_SHORT_POLICY.routes, row.symbol.toUpperCase()) && activeOrder(row))) {
             if (!expectedOrderIds.has(order.clientOrderId)) return `IDLE_UNMANAGED_OPEN_ORDER:${order.symbol}:${order.clientOrderId}`;
+        }
+    }
+
+    private async recoverFlatNonceReview(state: IdleState): Promise<IdlePriorityShortTickResult> {
+        const held = { status: "held", message: "IDLE_SIGNED_READ_NONCE_RECHECK_REQUIRED", ordersSent: 0, cancelsSent: 0, positionChangesSent: 0 } as const;
+        try {
+            const registryPath = this.dependencies.runtime.pendingExposurePath;
+            if (!(await lstat(registryPath)).isFile()) return held;
+            const [positions, orders, registry] = await Promise.all([
+                this.dependencies.executor.getPositions(),
+                this.dependencies.executor.getOpenOrders(),
+                readPendingExposureRegistry(registryPath),
+            ]);
+            if (registry.entries.some(entry => entry.status !== "RELEASED" &&
+                [IDLE_PRIORITY_SHORT_STRATEGY, "IDLE_RESIDUAL_LONG"].includes(entry.strategyId))) return held;
+            if (await this.reconcileOwnership(state, positions, orders)) return held;
+            const now = this.now();
+            const reason = "IDLE_SIGNED_READ_NONCE_RECOVERED";
+            await this.dependencies.stateStore.save({
+                ...state,
+                updatedAt: now,
+                manualReview: null,
+                lastDecision: { decisionTs: now, accepted: false, reason },
+            });
+            return { ...held, message: reason };
+        } catch {
+            return held;
         }
     }
 
@@ -736,17 +765,26 @@ export class IdlePriorityShortRunner {
         try {
             await assertOperatorActivation(this.dependencies.runtime);
             const state = await this.dependencies.stateStore.load();
+            const locallyFlat = !state.pending && state.positions.length === 0;
+            if (locallyFlat && state.manualReview === IDLE_NONCE_MANUAL_REVIEW) {
+                return await this.recoverFlatNonceReview(state);
+            }
             if (state.manualReview) return { status: "manual-review", message: state.manualReview, ordersSent: 0, cancelsSent: 0, positionChangesSent: 0 };
             const recovered = await this.reconcilePending(state, lock);
             if (recovered) return recovered;
-            const [account, positions, openOrders, market] = await Promise.all([
+            const snapshot = await Promise.all([
                 this.dependencies.executor.getAccountSnapshot(),
                 this.dependencies.executor.getPositions(),
                 this.dependencies.executor.getOpenOrders(),
                 Promise.resolve(reuseFlatIdleMarketSnapshot(preloadedMarket,this.now(),
                     !state.pending&&!state.manualReview&&state.positions.length===0))
                     .then(market=>market??this.dependencies.marketData.load()),
-            ]);
+            ]).catch(error => {
+                if (locallyFlat && error instanceof Error && error.message === ASTER_NONCE_LOCK_BUSY) return null;
+                throw error;
+            });
+            if (!snapshot) return { status: "held", message: "IDLE_SIGNED_READ_NONCE_BUSY", ordersSent: 0, cancelsSent: 0, positionChangesSent: 0 };
+            const [account, positions, openOrders, market] = snapshot;
             const volumeUnavailableSymbols = new Set<string>();
             const observeVolumeFeatures = <T>(symbol: string, observe: () => T): T[] => {
                 try {

@@ -185,7 +185,9 @@ async function main() {
         const rateBudgetDeferred = result.status === "held"
             && (result.message.startsWith("IDLE_RATE_BUDGET_DEFERRED:")
                 || result.message.startsWith("IDLE_PROTECTED_POSITION_RATE_BUDGET_DEFERRED:")
-                || result.message.startsWith("IDLE_RESIDUAL_RATE_BUDGET_DEFERRED:"));
+                || result.message.startsWith("IDLE_RESIDUAL_RATE_BUDGET_DEFERRED:")
+                || result.message === "IDLE_SIGNED_READ_NONCE_BUSY"
+                || result.message === "IDLE_SIGNED_READ_NONCE_RECHECK_REQUIRED");
         // A venue rate-budget refusal means the shared budget is congested,
         // not that the account-order lock needs its short 8s retry.
         // Do not repeatedly reissue read requests while live resident STOPs
