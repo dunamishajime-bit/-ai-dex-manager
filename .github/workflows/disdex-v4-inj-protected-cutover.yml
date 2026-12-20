@@ -34,8 +34,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  PATCH: 8db277c1cbe4ee47aecbbc4bec062b8a3ecf9b4b
-  PATCH_CI: '50635093707'
+  PATCH: 886be92e2e651f2daa000bffaff8078889d2cb45
+  PATCH_CI: '50683515976'
 
 jobs:
   contract:

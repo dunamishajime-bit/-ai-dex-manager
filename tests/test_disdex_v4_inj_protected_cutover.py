@@ -89,7 +89,7 @@ class V4InjProtectedCutoverTest(unittest.TestCase):
               patch.object(subject, "quiescent", return_value=True),
               patch.object(subject, "verify_stopped_predecessor"),
               patch.object(subject, "verify_runtime_permit"),
-              patch.object(subject, "read_reissue_predecessor", return_value=(object(), {}, 1400)),
+              patch.object(subject, "read_reissue_predecessor", return_value=(object(), {}, 1400, "pending-hash")),
               patch.object(subject, "account_lease", return_value=lease),
               patch.object(subject, "verify_inventory", side_effect=["ledger", ValueError("V4_INJ_VENUE_STOP_CHANGED")]),
               patch.object(subject, "emit"), patch.object(subject, "read_token", return_value="token"),
@@ -103,6 +103,22 @@ class V4InjProtectedCutoverTest(unittest.TestCase):
             write.assert_not_called()
             service.assert_not_called()
             lease.release.assert_called_once()
+
+    def test_no_order_reissue_requires_the_exact_released_reservations_without_claiming_freshness(self):
+        pending = {"schema": "disdex-pending-exposure/v1", "accountScope": "ASTER_FUTURES",
+                   "updatedAt": 1_000, "entries": [{"reservationId": "known", "status": "RELEASED"}]}
+        checksum = subject.gate.sha256(subject.gate.canonical({
+            key: pending[key] for key in ("schema", "accountScope", "entries")
+        }))
+        subject.require_reissue_reservation_snapshot(pending, checksum, 5_000_000)
+        self.assertEqual(pending["updatedAt"], 1_000)
+        for edits, reason in [
+            ({"updatedAt": 5_000_001}, "PENDING_EXPOSURE"),
+            ({"entries": [{"reservationId": "known", "status": "PENDING"}]}, "PENDING_EXPOSURE"),
+            ({"entries": [{"reservationId": "other", "status": "RELEASED"}]}, "RESERVATIONS_CHANGED"),
+        ]:
+            with self.subTest(reason=reason), self.assertRaisesRegex(ValueError, reason):
+                subject.require_reissue_reservation_snapshot({**pending, **edits}, checksum, 5_000_000)
 
     def test_stopped_predecessor_requires_exact_read_only_mount_sources(self):
         name = "lib/v12-v4-hype-native-peer.ts"

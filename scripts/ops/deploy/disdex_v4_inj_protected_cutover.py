@@ -368,16 +368,28 @@ def read_reissue_predecessor(plan):
     gate.require(cert["schema"] == "disdex-v12-v4-production-certification/v5" and cert["approvedSha"] == SOURCE
                  and cert["scopedHold"] == previous["scopedHold"], "V4_INJ_REFRESH_CERTIFICATE_CHANGED")
     pending_meta, raw_pending = read_known_file(PENDING_EXPOSURE, 1000)
+    gate.require(pending_meta is not None and pending_meta["mode"] == 0o600,
+                 "V4_INJ_EVIDENCE_REISSUE_PENDING_UNTRUSTED")
     pending = json.loads(raw_pending)
-    gate.require(pending_meta is not None and pending["schema"] == "disdex-pending-exposure/v1"
-                 and pending["accountScope"] == "ASTER_FUTURES" and type(pending["updatedAt"]) is int
-                 and 0 <= boot.now() - pending["updatedAt"] <= 900_000 and isinstance(pending["entries"], list)
-                 and all(row["status"] == "RELEASED" for row in pending["entries"]),
-                 "V4_INJ_EVIDENCE_REISSUE_PENDING_EXPOSURE")
+    require_reissue_reservation_snapshot(pending, plan["releasedReservationsSha256"], boot.now())
     until = int(datetime.fromisoformat(cert["validUntil"].replace("Z", "+00:00")).timestamp())
     gate.require(until * 1000 > boot.now() + (STOP_TIMEOUT_SECONDS + REFRESH_TIMEOUT_SECONDS) * 1000,
                  "V4_INJ_EVIDENCE_REISSUE_CERTIFICATE_WINDOW")
-    return original, previous, until
+    return original, previous, until, pending_meta["sha256"]
+
+
+def require_reissue_reservation_snapshot(pending, expected, now):
+    # The regular reservation refresh requires an active V4 owner for held
+    # exposure. This no-order reissue instead requires a frozen RELEASED-only
+    # snapshot and two fresh, signed reads of the identical position and STOP.
+    gate.require(pending["schema"] == "disdex-pending-exposure/v1"
+                 and pending["accountScope"] == "ASTER_FUTURES" and type(pending["updatedAt"]) is int
+                 and 0 < pending["updatedAt"] <= now and isinstance(pending["entries"], list)
+                 and all(row["status"] == "RELEASED" for row in pending["entries"]),
+                 "V4_INJ_EVIDENCE_REISSUE_PENDING_EXPOSURE")
+    contents = {key: pending[key] for key in ("schema", "accountScope", "entries")}
+    gate.require(gate.sha256(gate.canonical(contents)) == expected,
+                 "V4_INJ_EVIDENCE_REISSUE_RESERVATIONS_CHANGED")
 
 
 def reissue_evidence(plan, bundle, candidate, run, ci, campaign):
@@ -387,7 +399,7 @@ def reissue_evidence(plan, bundle, candidate, run, ci, campaign):
     gate.require(quiescent(UNIT) and state["NRestarts"] == "0", "V4_INJ_EVIDENCE_REISSUE_REQUIRES_STOPPED_V4")
     verify_stopped_predecessor(config, {**plan["baseSha256"], **plan["preservedSha256"]})
     verify_runtime_permit()
-    original, previous, until = read_reissue_predecessor(plan)
+    original, previous, until, pending_hash = read_reissue_predecessor(plan)
     plan_digest = gate.sha256(bundle)
     with account_lease(SOURCE, run) as lease:
         try:
@@ -400,7 +412,7 @@ def reissue_evidence(plan, bundle, candidate, run, ci, campaign):
             gate.require(stable_identity(current) == stable_identity(state) and current_peers == peers
                          and current_plan == config and quiescent(UNIT)
                          and verify_inventory(plan, lease, exclusive=True) == first_ledger
-                         and read_reissue_predecessor(plan) == (original, previous, until),
+                         and read_reissue_predecessor(plan) == (original, previous, until, pending_hash),
                          "V4_INJ_EVIDENCE_REISSUE_PREDECESSOR_CHANGED")
             replacement = reissued_lease(previous, signed, plan_digest, boot.now(), until)
             raw = gate.canonical(replacement)
@@ -410,7 +422,9 @@ def reissue_evidence(plan, bundle, candidate, run, ci, campaign):
             expected = {**original[0], "sha256": gate.sha256(raw)}
             lease.assert_held()
             try:
-                gate.require(read_known_file(REFRESH_LEASE, 0) == original, "V4_INJ_EVIDENCE_LEASE_CHANGED")
+                gate.require(read_known_file(REFRESH_LEASE, 0) == original
+                             and read_known_file(PENDING_EXPOSURE, 1000)[0]["sha256"] == pending_hash,
+                             "V4_INJ_EVIDENCE_LEASE_OR_RESERVATIONS_CHANGED")
                 restore_one(REFRESH_LEASE, raw, expected)
                 gate.require(read_known_file(REFRESH_LEASE, 0) == (expected, raw) and quiescent(UNIT),
                              "V4_INJ_EVIDENCE_LEASE_REISSUE_READBACK_FAILED")
@@ -611,7 +625,8 @@ def main():
                      and gate.sha256(boot.PINS.read_bytes()) == plan["pinsSha256"]
                      and gate.sha256(gate.HOLD_PATH.read_bytes()) == plan["holdSha256"], "V4_INJ_PINNED_BASELINE_CHANGED")
         if mode == "reissue-evidence":
-            gate.require(gate.SHA256_RE.fullmatch(plan.get("refreshLeaseBeforeSha256", "")),
+            gate.require(all(gate.SHA256_RE.fullmatch(plan.get(key, ""))
+                             for key in ("refreshLeaseBeforeSha256", "releasedReservationsSha256")),
                          "V4_INJ_EVIDENCE_REISSUE_PLAN_INVALID")
             reissue_evidence(plan, raw, candidate, run, ci, campaign)
         else:
