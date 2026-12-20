@@ -64,7 +64,7 @@ export class V4OrderCycle{
   if(!Number.isFinite(from)||!Number.isFinite(to)||!Number.isFinite(recordedAt)||
      from<0||from>=to||to>recordedAt||to-from>86_400_000)
    throw Error("V4_FUNDING_RANGE_INVALID");
-  const snapshot=this.store.read();
+  const {document:snapshot,version}=this.store.readVersioned();
   const legs=Object.values(snapshot.state.legs).filter(l=>l.qty>0);
   if(!legs.length)return snapshot;
   const symbols=new Set(legs.map(l=>l.candidate.symbol));
@@ -78,7 +78,9 @@ export class V4OrderCycle{
   const relevant=incomes.filter(r=>Number(r.time)>from&&Number(r.time)<=to&&
     symbols.has(String(r.symbol))&&
     legs.some(l=>l.candidate.symbol===r.symbol&&Number(r.time)>=l.entryTs));
-  const doc=this.store.read();
+  const {document:doc,version:current}=this.store.readVersioned();
+  if(current.revision!==version.revision||current.sha256!==version.sha256)
+   throw Error("V4_FUNDING_LEDGER_CHANGED");
   let next=reconcileV4Funding(doc.state,relevant,recordedAt);
   next=applyProductionEvent(next,{type:"FUNDING_SCAN",
     eventId:"funding-scan:"+from+":"+to,ts:recordedAt,fromMs:from,throughMs:to});

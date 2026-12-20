@@ -422,6 +422,7 @@ async function protectionRecoveryHarness(
  store.initialize({equityUsd:1000,foreign:[],holdProtected:false});
  const lock=new FileAccountOrderLock(join(dir,"account.lock"),120000,join(dir,"pending.json"));
  const orders=new Map<string,any>(),fills:any[]=[];
+ const otherPositions=new Map<string,number>();
  let entrySends=0,stopSends=0,cancels=0,positionQty=0,firstStop=true,decisionFailure:Error|undefined;
  let entryHistoryHidden=false;
  let balance=1000,signedBalanceReads=0,delayed=false;
@@ -431,12 +432,14 @@ async function protectionRecoveryHarness(
   normalizeStopPrice:async(_s:string,p:number)=>({price:Math.round(p*100)/100,text:p.toFixed(2)}),
   cancel:async(cid:string)=>{cancels++;const o=orders.get(cid);if(o)o.status="CANCELED";},
   executeEntry:async(x:any)=>{
-   entrySends++;const full=x.quantity,qty=mode==="PARTIAL_GROWTH"?full/2:full,id=701;
-   positionQty=qty*(x.side==="LONG"?1:-1);
+   entrySends++;const full=x.quantity,qty=mode==="PARTIAL_GROWTH"?full/2:full,id=700+entrySends;
+   const signedQty=qty*(x.side==="LONG"?1:-1);
+   if(x.symbol===candidate.symbol)positionQty=signedQty;
+   else otherPositions.set(x.symbol,signedQty);
    orders.set(x.clientOrderId,{symbol:x.symbol,clientOrderId:x.clientOrderId,orderId:id,
     status:mode==="PARTIAL_GROWTH"?"PARTIALLY_FILLED":"FILLED",side:x.side==="LONG"?"BUY":"SELL",
     type:"MARKET",positionSide:"BOTH",reduceOnly:false,origQty:String(full),executedQty:String(qty),avgPrice:"99",cumQuote:String(qty*99),updateTime:time});
-   fills.push({symbol:x.symbol,id:801,orderId:id,side:x.side==="LONG"?"BUY":"SELL",
+   fills.push({symbol:x.symbol,id:800+entrySends,orderId:id,side:x.side==="LONG"?"BUY":"SELL",
     price:"99",qty:String(qty),commission:"0",commissionAsset:"USDT",time});
    return {status:mode==="PARTIAL_GROWTH"?"PARTIALLY_FILLED":"FILLED",executionUnknown:false};
   },
@@ -456,8 +459,11 @@ async function protectionRecoveryHarness(
    if(delayed&&ledgerDelay?.refreshError)throw ledgerDelay.refreshError;
    return [{asset:"USDT",balance:String(balance),availableBalance:String(balance)}];
   },
-  getPositions:async()=>positionQty?[{symbol:candidate.symbol,positionAmt:String(positionQty),markPrice:"100",unRealizedProfit:"0"}]:[],
-  getOpenOrders:async()=>[...orders.values()].filter(o=>["NEW","PARTIALLY_FILLED"].includes(o.status)),
+  getPositions:async(symbol?:string)=>[[candidate.symbol,positionQty] as const,...otherPositions]
+   .filter(([name,qty])=>qty&&(!symbol||name===symbol))
+   .map(([name,qty])=>({symbol:name,positionAmt:String(qty),markPrice:"100",unRealizedProfit:"0"})),
+  getOpenOrders:async(symbol?:string)=>[...orders.values()]
+   .filter(o=>(!symbol||o.symbol===symbol)&&["NEW","PARTIALLY_FILLED"].includes(o.status)),
   getUserTrades:async()=>entryHistoryHidden?[]:fills,
   getIncomeHistory:async()=>[],
  };
@@ -569,6 +575,62 @@ test("a revision change after market preparation forbids submission from the old
   assert.equal(h.signedBalanceReads,1,"the protective reconciliation still uses signed venue data");
   assert.equal(h.entrySends,0);
   assert.deepEqual(h.store.read().intents,{});
+ }finally{rmSync(h.dir,{recursive:true,force:true});}
+});
+
+test("a fresh distinct-symbol entry survives funding and read-back of an unchanged held STOP",async()=>{
+ const h=await protectionRecoveryHarness("FULL_ENTRY");
+ try{
+  const first=await h.engine.tick();
+  assert.equal(first.status,"submitted",first.reason);
+  const before=h.store.read();
+  const held=Object.values(before.state.legs)[0];
+  const stop=before.protections[held.id];
+  assert.equal(stop.phase,"STOP_CONFIRMED");
+  const next={...h.candidate,symbol:h.candidate.symbol==="INJUSDT"?"ETHUSDT":"INJUSDT"};
+  const fetch=h.engine.deps.fetchDecision;
+  h.engine.deps.fetchDecision=async()=>{
+   const decision=await fetch();
+   h.time+=1; // The entry pass must reconcile fresh funding again.
+   return {...decision,candidates:[next],entryAtrByCandidate:{
+    [[next.symbol,next.route,next.effectiveSide,next.eligibleEntryTs].join("|")]:1,
+   }};
+  };
+  h.time+=60_000;
+  const result=await h.engine.tick();
+  assert.equal(result.status,"submitted",result.reason);
+  const current=h.store.read();
+  assert.equal(current.state.legs[held.id].qty,held.qty);
+  assert.deepEqual(current.protections[held.id],stop);
+  assert.equal(h.orders.get(stop.stopClientOrderId!)?.status,"NEW");
+  assert.ok(current.state.journal.slice(before.state.journal.length).some(e=>e.type==="FUNDING_SCAN"));
+  assert.ok(Object.values(current.state.legs).some(l=>l.candidate.symbol===next.symbol&&l.qty>0&&
+   current.protections[l.id]?.phase==="STOP_CONFIRMED"));
+  assert.equal(h.entrySends,2);
+  assert.equal(h.stopSends,2);
+  assert.equal(h.cancels,0);
+ }finally{rmSync(h.dir,{recursive:true,force:true});}
+});
+
+test("a concurrent V4 book change during signed funding retries without appending a scan or sending an entry",async()=>{
+ const h=await protectionRecoveryHarness("FULL_ENTRY");
+ try{
+  const first=await h.engine.tick();
+  assert.equal(first.status,"submitted",first.reason);
+  const book=h.store.read();
+  h.time+=60_000;
+  h.engine.deps.client.getIncomeHistory=async()=>{
+   const current=h.store.read();
+   h.store.commit(current.revision,current);
+   return [];
+  };
+  const result=await h.engine.tick();
+  assert.equal(result.reason,"V4_FUNDING_LEDGER_RETRY");
+  assert.deepEqual(h.store.read().state.journal,book.state.journal);
+  assert.deepEqual(h.store.read().protections,book.protections);
+  assert.equal(h.entrySends,1);
+  assert.equal(h.stopSends,1);
+  assert.equal(h.cancels,0);
  }finally{rmSync(h.dir,{recursive:true,force:true});}
 });
 

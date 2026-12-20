@@ -499,7 +499,10 @@ export class V4RunnerEngine{
     Math.abs(remaining-leg.qty)>Math.max(1e-8,leg.qty*1e-7)||
     Math.abs(Number(proof.stopPrice)-desired)>Math.max(1e-12,desired*1e-10))throw Error("V4_PROTECTION_RECOVERY_CONFIRMATION_INVALID:"+targetCid);
   }
-  this.commitProtection(legId,"STOP_CONFIRMED",leg.qty,targetCid);
+  const protection=doc.protections[legId];
+  if(protection?.phase!=="STOP_CONFIRMED"||protection.protectedQty!==leg.qty||protection.stopClientOrderId!==targetCid){
+   this.commitProtection(legId,"STOP_CONFIRMED",leg.qty,targetCid);
+  }
   const confirmed=await d.client.getOpenOrders(leg.candidate.symbol);
   if(!confirmed.some(o=>o.clientOrderId===targetCid))throw Error("V4_PROTECTION_RECOVERY_CONFIRMED_STOP_NOT_OPEN:"+targetCid);
   const old=Object.values(d.store.read().intents).filter(i=>i.legId===legId&&i.action==="STOP"&&i.clientOrderId!==targetCid&&confirmed.some(o=>o.clientOrderId===i.clientOrderId));
@@ -681,7 +684,15 @@ export class V4RunnerEngine{
   await this.reconcileEntriesAndProtection(dispatcher,cycle);
   // Funding for an in-flight or stop-closed position must be signed and
   // journalled before applying a venue close to the virtual owner.
-  await cycle.reconcileFundingUpTo(this.now());
+  const beforeFunding=d.store.readVersioned().version;
+  try {
+   await cycle.reconcileFundingUpTo(this.now());
+  } catch(error) {
+   if(error instanceof Error&&error.message==="V4_FUNDING_LEDGER_CHANGED")
+    return entryBlocked(this.now(),"V4_FUNDING_LEDGER_RETRY");
+   throw error;
+  }
+  const afterFunding=d.store.readVersioned().version;
   await this.reconcileReductions(dispatcher,cycle);
   // A partial ENTRY may have accumulated additional fills while reduction
   // reconciliation was running. Re-evaluate exact STOP quantity/trigger.
@@ -705,7 +716,11 @@ export class V4RunnerEngine{
     eventTs:now,candidateCount:decision.candidateCount,orderEnabled:false};
   if(!decision.candidates.length)
    return idleResult(now);
-  if(!sameVersion(prepared.version,startingVersion)||!sameVersion(startingVersion,beforeSignedRead)||
+  // Funding can advance the journal on every held-position cycle. The signed
+  // mark above already includes that interval. A change by any other
+  // reconciliation step still requires preparing against the new book.
+  if(!sameVersion(prepared.version,startingVersion)||!sameVersion(startingVersion,beforeFunding)||
+     !sameVersion(afterFunding,beforeSignedRead)||
      !sameVersion(account.version,afterExitVersion))
    return entryBlocked(now,"V4_ENTRY_STATE_CHANGED_REPREPARE",decision.candidateCount);
   return await this.tryCandidate(decision,account,dispatcher,cycle);
