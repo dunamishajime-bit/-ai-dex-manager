@@ -340,6 +340,7 @@ export class AsterV3Client {
         const params = input.params || {};
         let retries = 0;
         let nonceRetries = 0;
+        let localSignerLockRetried = false;
         while (true) {
             try {
                 await waitForAsterGlobalRateSlot(asterFuturesRequestWeight(method, input.path, params),
@@ -350,7 +351,21 @@ export class AsterV3Client {
                     let query = ""; let body: string | undefined;
                     if (input.signed) {
                         // Re-sign each read-only retry so the nonce remains monotonic.
-                        const signed = await this.signParams(params); const payload = encodeParams({ ...signed.signedParams, signature: signed.signature });
+                        let signed: Awaited<ReturnType<AsterV3Client["signParams"]>>;
+                        try {
+                            signed = await this.signParams(params);
+                        } catch (error) {
+                            // The local allocator did not supply a nonce, so no
+                            // signed request has reached the exchange.
+                            if (method === "GET" && input.orderMutation !== true && !localSignerLockRetried
+                                && error instanceof Error && error.message === "ASTER_NONCE_LOCK_BUSY") {
+                                localSignerLockRetried = true;
+                                await sleep(150);
+                                continue;
+                            }
+                            throw error;
+                        }
+                        const payload = encodeParams({ ...signed.signedParams, signature: signed.signature });
                         if (method === "GET") query = payload; else body = payload;
                     } else {
                         const payload = encodeParams(params); if (method === "GET") query = payload; else body = payload;

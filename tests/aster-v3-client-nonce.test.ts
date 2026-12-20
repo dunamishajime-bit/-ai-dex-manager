@@ -46,3 +46,38 @@ test("nonce recovery does not retry unsigned requests or HTTP 418",async()=>{
   assert.equal(calls,1);
  }
 });
+
+test("one transient local signer lock error recovers a signed GET before sending it", async () => {
+ let signatures = 0;
+ let sends = 0;
+ const client = new AsterV3Client({privateKey:testKey,userAddress:user,
+  fetchImpl:async () => { sends++; return new Response("[]"); }});
+ const internals = client as unknown as {signParams: (params: Record<string, unknown>) => Promise<unknown>};
+ const sign = internals.signParams.bind(client);
+ internals.signParams = async (params) => {
+  signatures++;
+  if (signatures === 1) throw new Error("ASTER_NONCE_LOCK_BUSY");
+  return sign(params);
+ };
+ await client.getBalances();
+ assert.equal(signatures, 2);
+ assert.equal(sends, 1);
+});
+
+test("local signer lock retry remains bounded and order methods never retry or send", async () => {
+ for (const method of ["GET", "POST", "DELETE"] as const) {
+  let signatures = 0;
+  let sends = 0;
+  const client = new AsterV3Client({privateKey:testKey,userAddress:user,
+   fetchImpl:async () => { sends++; return new Response("[]"); }});
+  const internals = client as unknown as {
+   signParams: () => Promise<unknown>;
+   request: (input:{method:typeof method;path:string;signed:boolean;orderMutation:boolean}) => Promise<unknown>;
+  };
+  internals.signParams = async () => { signatures++; throw new Error("ASTER_NONCE_LOCK_BUSY"); };
+  await assert.rejects(internals.request({method,path:"/fapi/v3/order",signed:true,orderMutation:method!=="GET"}),
+   {message:"ASTER_NONCE_LOCK_BUSY"});
+  assert.equal(signatures, method === "GET" ? 2 : 1);
+  assert.equal(sends, 0);
+ }
+});
