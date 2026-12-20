@@ -20,7 +20,7 @@ import {readV4TimeStopApproval,approvedV4TimeStopQuote} from "../lib/v12-v4-time
 import {attachV4NativeCoreCandidates} from "../lib/v12-v4-core-candidate";
 import {liveV4PeerLineageMode,type V4PeerKind,type V4PeerSource,type V4PeerLineageMode} from "../lib/v12-v4-peer-state-owners";
 import {observeV4PeerService,observeCurrentV4PeerService} from "../lib/v12-v4-peer-service-attestation";
-import {attestV4NativeHypePeer,attestV4NativeHypePeerIfSelected} from "../lib/v12-v4-hype-native-peer";
+import {attestV4NativeHypePeer,attestV4NativeHypePeerIfSelected,V4NativeHypeTickUnavailable} from "../lib/v12-v4-hype-native-peer";
 import {attestV4HypeShadowHandoff,LEGACY_HYPE_HTTP_502_REVIEW,LEGACY_HYPE_LIVE_STATE} from "../lib/v12-v4-hype-shadow-peer";
 import {assertV4EntrySafety} from "../lib/v12-v4-entry-safety";
 import {classifyAsterRateBudgetFailure,nextAsterRateBudgetRetryMs} from "../lib/disdex-aster-rate-budget-policy";
@@ -43,6 +43,23 @@ function hasV4ExecutionToReconcile(doc:V4ExecutionDocument):boolean{
  return Object.values(doc.intents).some(intent=>intent.stage!=="TERMINAL")
   ||Object.values(doc.state.legs).some(leg=>leg.qty>0||leg.status==="PENDING_ENTRY"||leg.status==="OPEN")
   ||Object.values(doc.protections).some(protection=>protection.phase!=="CLOSED");
+}
+function canRetryHypeObservation(doc: V4ExecutionDocument): boolean {
+ const {state, intents, protections} = doc;
+ if (state.executionReview || state.foreign?.length) return false;
+ const active = Object.values(state.legs).filter(leg => leg.qty !== 0 || !["CLOSED", "CANCELLED"].includes(leg.status));
+ const unsettled = Object.values(intents).filter(intent => intent.stage !== "TERMINAL");
+ const resident = Object.values(protections).filter(protection => protection.phase !== "CLOSED");
+ // An acknowledged resident STOP is the only live intent that may wait for
+ // the peer's next attested tick. A partially filled or uncertain order must
+ // continue through the existing fail-closed handling.
+ return active.length === unsettled.length && active.length === resident.length && active.every(leg => {
+  if (leg.status !== "OPEN" || !(leg.qty > 0)) return false;
+  const protection = protections[leg.id];
+  if (protection?.phase !== "STOP_CONFIRMED" || protection.protectedQty !== leg.qty || !protection.stopClientOrderId) return false;
+  const stop = intents[protection.stopClientOrderId];
+  return stop?.legId === leg.id && stop.action === "STOP" && stop.stage === "ACKNOWLEDGED";
+ });
 }
 export function classifyV4RateBudgetDefer(error:unknown,doc:V4ExecutionDocument):V4RateBudgetDefer|undefined{
  const rate=classifyAsterRateBudgetFailure(error);
@@ -142,7 +159,8 @@ export function classifyV4RecoverableSafetyFailure(
  const hypeObservation=reason==="HYPE_SHADOW_PEER_INVALID"
   ||reason==="V4_HYPE_NATIVE_PEER_COMPLETED_TICK_NOT_ATTESTED";
  const peer=/^V4_PEER_UNIT_NOT_RUNNING_OR_WRONG_SHA:/.test(reason)
-  ||(hypeObservation&&doc!==undefined&&!hasV4ExecutionToReconcile(doc));
+  ||(hypeObservation&&doc!==undefined&&!hasV4ExecutionToReconcile(doc))
+  ||(error instanceof V4NativeHypeTickUnavailable&&doc!==undefined&&canRetryHypeObservation(doc));
  const ledger=reason==='FRESH_SHARED_ACCOUNT_LEDGER_REQUIRED'||reason==='V4_SIGNED_ACCOUNT_READ_WINDOW_STALE';
  if(!stale&&!peer&&!ledger)return;
  return {status:"blocked",reason:`${ledger?"V4_SHARED_ACCOUNT_REFRESH_REQUIRED":peer?"V4_PEER_ATTESTATION_RETRY_REQUIRED":"V4_EVIDENCE_REFRESH_REQUIRED"}:${reason}`,
