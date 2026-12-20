@@ -1,0 +1,95 @@
+name: DisDex V4 INJ protected cutover
+run-name: Protected V4 INJ cutover ${{ inputs.control_sha || 'contract tests' }}
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/disdex-v4-inj-protected-cutover.yml'
+      - 'scripts/ops/deploy/disdex_v4_inj_protected_*.py'
+      - 'tests/test_disdex_v4_inj_protected_cutover.py'
+      - 'docs/implementation/v4-inj-protected-cutover/**'
+  workflow_dispatch:
+    inputs:
+      control_sha:
+        description: Exact Owner campaign and protected INJ cutover plan commit
+        required: true
+        type: string
+      ci_run_id:
+        description: Successful Owner Goal Candidate CI for the control commit
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('disdex-v4-inj-cutover-{0}', github.event.pull_request.number) || 'disdex-unified-production' }}
+  cancel-in-progress: false
+
+env:
+  PATCH: 8db277c1cbe4ee47aecbbc4bec062b8a3ecf9b4b
+  PATCH_CI: '50635093707'
+
+jobs:
+  contract:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify INJ inventory, rollback and packet contracts
+        env:
+          PYTHONPATH: scripts/ops/deploy
+        run: python3 -B -m unittest discover -s tests -p test_disdex_v4_inj_protected_cutover.py -v
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.PATCH }}
+          path: runtime-patch
+          persist-credentials: false
+      - name: Verify both patch files match the pinned, tested runtime
+        run: |
+          python3 -B - <<'PY'
+          import hashlib, json, os, subprocess
+          from pathlib import Path
+          plan = json.loads(Path("docs/implementation/v4-inj-protected-cutover/plan.json").read_bytes())
+          assert subprocess.check_output(["git", "-C", "runtime-patch", "rev-parse", "HEAD"], text=True).strip() == os.environ["PATCH"] == plan["patchSourceSha"]
+          for name, expected in plan["filesSha256"].items():
+              assert hashlib.sha256((Path("runtime-patch") / name).read_bytes()).hexdigest() == expected
+          PY
+  cutover:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'dunamishajime-bit/-ai-dex-manager' &&
+      github.ref == 'refs/heads/master' &&
+      github.actor == 'dunamishajime-bit'
+    environment: disdex-production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ inputs.control_sha }}
+          path: owner-plan-candidate
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.PATCH }}
+          path: runtime-patch
+          persist-credentials: false
+      - name: Apply the signed V4-only projection and verify three live cycles
+        env:
+          V4_INJ_CONTROL: ${{ inputs.control_sha }}
+          V4_INJ_CONTROL_CI: ${{ inputs.ci_run_id }}
+          V4_INJ_RUNTIME_CI: ${{ env.PATCH_CI }}
+          GITHUB_TOKEN: ${{ github.token }}
+          DISDEX_OWNER_BRIDGE: ${{ secrets.DISDEX_HP_APPROVAL_BRIDGE_SECRET }}
+          DISDEX_VPS_HOST: ${{ secrets.DISDEX_VPS_SSH_HOST }}
+          DISDEX_VPS_KEY: ${{ secrets.DISDEX_VPS_ROOT_PRIVATE_KEY }}
+          DISDEX_VPS_KNOWN_HOSTS: ${{ secrets.DISDEX_VPS_KNOWN_HOSTS }}
+          DISDEX_VPS_PORT: ${{ vars.DISDEX_VPS_SSH_PORT }}
+        run: python3 -B scripts/ops/deploy/disdex_v4_inj_protected_action.py
