@@ -354,10 +354,17 @@ class AsterClient:
             from eth_account import Account
             self._signer = Account.from_key(self.private_key)
 
-    def _next_nonce(self) -> int:
+    def _next_nonce(self, *, read_only: bool = False) -> int:
         if self._signer is None:
             raise RuntimeError("Aster nonce requested without signer context")
-        self._nonce = next_aster_signer_nonce(self._signer.address, chain_id=1666, previous=self._nonce)
+        try:
+            self._nonce = next_aster_signer_nonce(self._signer.address, chain_id=1666, previous=self._nonce)
+        except RuntimeError as error:
+            if not read_only or str(error) != "ASTER_NONCE_LOCK_BUSY":
+                raise
+            # No request has been signed or sent when the local allocator is busy.
+            time.sleep(0.15)
+            self._nonce = next_aster_signer_nonce(self._signer.address, chain_id=1666, previous=self._nonce)
         return self._nonce
 
     def _signed(self, method: str, path: str, params: Dict[str, Any]) -> Any:
@@ -367,7 +374,7 @@ class AsterClient:
         signed = {
             **params,
             "recvWindow": params.get("recvWindow", self.recv_window),
-            "nonce": self._next_nonce(),
+            "nonce": self._next_nonce(read_only=method == "GET"),
             "user": self.user_address,
             "signer": self._signer.address,
         }
