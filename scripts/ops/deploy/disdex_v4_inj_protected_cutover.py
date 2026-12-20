@@ -18,7 +18,7 @@ from disdex_aster_capacity_recovery_files import capture_known_files, read_known
 from disdex_aster_capacity_joint_approval import BUNDLE_GOAL
 from disdex_owner_approval import acquire_deployment_lock
 from disdex_v4_budget_repair_live import (
-    COUNTERS, active, authorize, emit, interrupted, quiescent, read_token, stable_identity, verify_runtime_permit,
+    COUNTERS, active, authorize, emit, interrupted, quiescent, read_token, stable_identity,
 )
 
 SOURCE = "24d3bd0ccc739e02a01a1e9c1794aed7f77c1572"
@@ -98,6 +98,24 @@ main().catch(error=>{
   if (/^(?:V4|RUNNER_ORDER_PERMIT)_[A-Z0-9_]{1,72}$/.test(reason)) console.error(reason);
   process.exitCode=1;
 });
+"""
+
+PREDECESSOR_PERMIT_PROBE = r"""
+import { readFile } from "node:fs/promises";
+import { readRunnerOrderPermit } from "./lib/runner-order-permit.ts";
+import { assertV4ScopedHoldPermit, validateV4ScopedHoldBinding } from "./lib/v12-v4-scoped-hold-evidence.ts";
+import { readV4TimeStopApproval } from "./lib/v12-v4-time-stop-approval.ts";
+async function main() {
+  const [sha, approvalId, path] = process.argv.slice(1);
+  const cert = JSON.parse(await readFile(path, "utf8"));
+  const hold = validateV4ScopedHoldBinding(cert.scopedHold);
+  const permit = await readRunnerOrderPermit({runtimeSha:sha, runner:"V12_V4", scope:"V12_V4",
+    operation:"V12_V4_SCOPED_ORDER_ENABLE", planSha256:hold.runnerPlanSha256, approvalId});
+  assertV4ScopedHoldPermit(permit, hold);
+  await readV4TimeStopApproval(sha);
+  console.log("V4_INJ_PREDECESSOR_PERMIT_VERIFIED");
+}
+main().catch(()=>{process.exitCode=1;});
 """
 
 
@@ -260,6 +278,15 @@ def prepare_refresh(plan, artifact_dir):
 def refresh_evidence():
     subprocess.run(["/usr/bin/systemctl", "start", REFRESH_UNIT], capture_output=True, check=True, timeout=130)
     gate._validate_v4_live_evidence(RELEASE, SOURCE)
+
+
+def verify_runtime_permit():
+    tsx = gate._validate_tsx_runtime_for_release(release=RELEASE, tsx=RELEASE / "node_modules/.bin/tsx")
+    result = subprocess.run(["/usr/sbin/runuser", "-u", "deploy", "--", "/usr/bin/node", str(tsx), "-e",
+                             PREDECESSOR_PERMIT_PROBE, SOURCE, BUNDLE_GOAL, str(CERTIFICATE)],
+                            cwd=RELEASE, env={"PATH": "/usr/bin:/bin"}, capture_output=True, text=True, timeout=20)
+    gate.require(result.returncode == 0 and result.stdout.strip() == "V4_INJ_PREDECESSOR_PERMIT_VERIFIED",
+                 "V4_INJ_PREDECESSOR_PERMIT_NOT_VERIFIED")
 
 
 def observe(plan, config, old_pid, peers, started, run):
