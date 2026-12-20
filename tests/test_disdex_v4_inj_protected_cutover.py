@@ -56,6 +56,26 @@ class V4InjProtectedCutoverTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "V4_INJ_EVIDENCE_LEASE_EXPIRED_OR_TOO_CLOSE"):
                 subject.require_refresh_lease(hold, now)
 
+    def test_stopped_predecessor_requires_exact_read_only_mount_sources(self):
+        name = "lib/v12-v4-hype-native-peer.ts"
+        target = subject.RELEASE / name
+        pinned = "/etc/disdex/approved/v12-v4-hype-native-peer.ts.src"
+        checksum = "a" * 64
+        config = {"runners": [{"scope": subject.SCOPE, "artifacts": [[pinned, checksum]]}]}
+        mount = f"{pinned}:{target.as_posix()}:rbind"
+        with patch.object(subject, "read_known_file", return_value=(
+            {"mode": 0o444, "sha256": checksum}, b""
+        )) as read:
+            with patch.object(subject.boot, "sysctl", side_effect=["", mount]):
+                subject.verify_stopped_predecessor(config, {name: checksum})
+            self.assertEqual(read.call_args.args[0].as_posix(), pinned)
+            for mounts in ([mount, ""], ["", f"{mount} {mount}"],
+                           ["", mount.replace("/approved/", "/unapproved/")],
+                           ["", f"/etc/disdex/approved:{target.parent.as_posix()}:rbind"]):
+                with self.subTest(mounts=mounts), patch.object(subject.boot, "sysctl", side_effect=mounts):
+                    with self.assertRaisesRegex(ValueError, "V4_INJ_PREDECESSOR_"):
+                        subject.verify_stopped_predecessor(config, {name: checksum})
+
     def test_hard_block_for_stop_replacement_missing_quantity_or_trigger(self):
         for alteration in ({"clientOrderId": "replacement"}, {"orderId": 1235}, {"reduceOnly": False},
                            {"executedQty": "0.1"}, {"stopPrice": "4.83"}, {"workingType": "CONTRACT_PRICE"}):

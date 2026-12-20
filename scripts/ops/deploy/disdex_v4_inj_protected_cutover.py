@@ -216,6 +216,31 @@ def verified_mount(pid, digests):
         gate.require(gate.sha256(path.read_bytes()) == expected, "V4_INJ_RUNTIME_BYTES_CHANGED")
 
 
+def verify_stopped_predecessor(config, digests):
+    row = exact_one([runner for runner in config["runners"] if runner["scope"] == SCOPE],
+                    "V4_INJ_PREDECESSOR_PIN_MISSING")
+    artifacts = dict(row["artifacts"])
+    sources = {RELEASE / name: RELEASE / name for name in digests}
+    mounted = set()
+    for prop in ("BindPaths", "BindReadOnlyPaths"):
+        for entry in boot.sysctl("show", UNIT, "--property=" + prop, "--value").split():
+            fields = entry.split(":", 2)
+            source, target = Path(fields[0]), Path(fields[1] if len(fields) > 1 else fields[0])
+            gate.require(not any(target in path.parents for path in sources), "V4_INJ_PREDECESSOR_PARENT_BIND")
+            if target in sources:
+                gate.require(prop == "BindReadOnlyPaths" and target not in mounted
+                             and len(fields) == 3 and fields[2] in ("bind", "rbind")
+                             and artifacts.get(source.as_posix()) == digests[target.relative_to(RELEASE).as_posix()],
+                             "V4_INJ_PREDECESSOR_BIND_UNVERIFIED")
+                sources[target] = source
+                mounted.add(target)
+    for target, source in sources.items():
+        metadata, _ = read_known_file(source, 0)
+        gate.require(metadata is not None and not metadata["mode"] & 0o222
+                     and metadata["sha256"] == digests[target.relative_to(RELEASE).as_posix()],
+                     "V4_INJ_PREDECESSOR_BYTES_CHANGED")
+
+
 def verify_authority(pid):
     env = (Path("/proc") / str(pid) / "environ").read_bytes().split(b"\0")
     for required in (b"V12_V4_OPERATION_MODE=CERTIFIED", b"V12_V4_EXECUTION_STORE_PATH=" + os.fsencode(STATE),
@@ -366,9 +391,15 @@ def execute(plan, bundle, candidate, run, ci, campaign, payload, original):
     gate.require(active(boot.run_state(BROKER)) and boot.sysctl("is-active", REFRESH) == "active",
                  "V4_INJ_EVIDENCE_SERVICES_NOT_READY")
     before, peers = scopes(config)
-    gate.require(active(before) and before["NRestarts"] == "0", "V4_INJ_PREDECESSOR_NOT_READY")
+    was_running = active(before)
+    gate.require(before["NRestarts"] == "0" and (was_running or quiescent(UNIT)),
+                 "V4_INJ_PREDECESSOR_NOT_READY")
     old_pid = int(before["MainPID"])
-    verified_mount(old_pid, {**plan["baseSha256"], **plan["preservedSha256"]})
+    predecessor_digests = {**plan["baseSha256"], **plan["preservedSha256"]}
+    if was_running:
+        verified_mount(old_pid, predecessor_digests)
+    else:
+        verify_stopped_predecessor(config, predecessor_digests)
     artifact_dir = ARTIFACTS / gate.sha256(bundle)
     dropin, artifacts = render(config, payload, artifact_dir)
     refresh_dropin, refresh_artifacts = prepare_refresh(plan, artifact_dir)
@@ -394,6 +425,9 @@ def execute(plan, bundle, candidate, run, ci, campaign, payload, original):
                              and all(read_known_file(p, 0) == original[p] for p in paths),
                              "V4_INJ_BASELINE_CHANGED")
                 require_refresh_lease(plan["holdSha256"], boot.now())
+                if not was_running:
+                    gate.require(quiescent(UNIT), "V4_INJ_PREDECESSOR_NOT_QUIESCENT")
+                    verify_stopped_predecessor(boot.load_plan(BOOT), predecessor_digests)
                 lease.assert_held()
                 OPS.mkdir(mode=0o700, exist_ok=True)
                 ARTIFACTS.mkdir(mode=0o755, exist_ok=True)
@@ -404,7 +438,8 @@ def execute(plan, bundle, candidate, run, ci, campaign, payload, original):
                     gate.install_exact(path, raw)
                 digest = capture_known_files(snapshot, paths, 0)
                 stop_requested = True
-                service("stop")
+                if was_running:
+                    service("stop")
                 gate.require(quiescent(UNIT), "V4_INJ_NOT_QUIESCENT")
                 verify_inventory(plan, lease, exclusive=True)
                 REFRESH_DROPIN.parent.mkdir(mode=0o755, exist_ok=True)
@@ -433,7 +468,8 @@ def execute(plan, bundle, candidate, run, ci, campaign, payload, original):
                         restore_known_files(snapshot, paths, digest, expected, 0)
                         boot.sysctl("daemon-reload")
                         scopes(boot.load_plan(BOOT))
-                        service("start")
+                        if was_running:
+                            service("start")
                     finally:
                         lease.release()
                 emit(ROLLED_BACK, sourceSha=SOURCE, **COUNTERS)
