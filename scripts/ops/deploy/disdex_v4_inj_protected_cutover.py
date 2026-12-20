@@ -17,18 +17,31 @@ from disdex_aster_capacity_config_packet import immutable_bytes
 from disdex_aster_capacity_recovery_files import capture_known_files, read_known_file, restore_known_files, restore_one
 from disdex_aster_capacity_joint_approval import BUNDLE_GOAL
 from disdex_owner_approval import acquire_deployment_lock
-from disdex_v4_budget_repair_live import COUNTERS, active, authorize, emit, interrupted, quiescent, read_token, stable_identity
+from disdex_v4_budget_repair_live import (
+    COUNTERS, active, authorize, emit, interrupted, quiescent, read_token, stable_identity, verify_runtime_permit,
+)
 
 SOURCE = "24d3bd0ccc739e02a01a1e9c1794aed7f77c1572"
 SCOPE = "V12_V4"
 UNIT = f"disdex-v12-v4@{SOURCE}.service"
 BROKER = f"disdex-v4-rate-budget-broker@{SOURCE}.service"
-REFRESH = f"disdex-v4-dynamic-evidence-refresh@{SOURCE}.timer"
+REFRESH_UNIT = f"disdex-v4-dynamic-evidence-refresh@{SOURCE}.service"
+REFRESH = REFRESH_UNIT.removesuffix(".service") + ".timer"
 RELEASE = gate.RELEASE_ROOT / SOURCE
 FILES = ("lib/v12-v4-runner-engine.ts", "lib/v12-v4-order-cycle.ts")
 BOOT = boot.INSTALL / "plan.json"
 STATE = Path("/var/lib/disdex/v12-v4/orders.json")
 DROPIN = Path("/etc/systemd/system") / (UNIT + ".d") / "zzzzzzzzzzzz-inj-entry-reconciliation.conf"
+REFRESH_FRAGMENT = Path("/etc/systemd/system") / REFRESH_UNIT
+REFRESH_DROPIN = REFRESH_FRAGMENT.with_name(REFRESH_UNIT + ".d") / "zz-inj-release-bound-evidence.conf"
+COLLECTOR = RELEASE / "scripts/ops/root/disdex-v4-dynamic-evidence-refresh.ts"
+CERTIFICATE = Path("/etc/disdex/v12-v4-production-certification.json")
+STATIC_EVIDENCE = {
+    "routeSourceParity": Path("/etc/disdex/v12-v4-evidence/route-source-parity.json"),
+    "v4ExecutionTests": Path("/etc/disdex/v12-v4-evidence/v4-execution-tests.json"),
+}
+REFRESH_OLD_CHECK = b"validateV4SharedExecutionEvidencePayloads(payloads, sha, now, false, input.scopedHold);"
+REFRESH_SCOPED_CHECK = b"validateV4SharedExecutionEvidencePayloads(payloads, sha, now, input.scopedHold !== undefined, input.scopedHold);"
 OPS = boot.OPS / "v4-inj-protected-cutover"
 ARTIFACTS = Path("/etc/disdex/v4-inj-protected-cutover")
 READY = "V4_INJ_CUTOVER_READY_FOR_SIGNATURE"
@@ -215,6 +228,40 @@ def render(config, payload, artifact_dir):
     return dropin, {path: raw for path, raw in files.items() if path != DROPIN}
 
 
+def fixed_collector(raw):
+    # The v5 certificate already treats only the two release-bound proofs as static.
+    # Live and legacy proofs retain their timestamp checks in the shared validator.
+    gate.require(raw.count(REFRESH_OLD_CHECK) == 1, "V4_INJ_COLLECTOR_SOURCE_CHANGED")
+    return raw.replace(REFRESH_OLD_CHECK, REFRESH_SCOPED_CHECK, 1)
+
+
+def prepare_refresh(plan, artifact_dir):
+    refresh = plan["evidenceRefresh"]
+    state = boot.run_state(REFRESH_UNIT)
+    gate.require(state["FragmentPath"] == str(REFRESH_FRAGMENT) and not state["DropInPaths"]
+                 and state["NeedDaemonReload"] == "no", "V4_INJ_REFRESH_BASELINE_CHANGED")
+    for path, key in ((REFRESH_FRAGMENT, "unitSha256"), (CERTIFICATE, "certificateSha256"),
+                      (COLLECTOR, "originalCollectorSha256")):
+        gate.require(read_known_file(path, 0)[0]["sha256"] == refresh[key], "V4_INJ_REFRESH_BASELINE_CHANGED")
+    cert = json.loads(read_known_file(CERTIFICATE, 0)[1])
+    gate.require(cert["schema"] == "disdex-v12-v4-production-certification/v5" and cert["approvedSha"] == SOURCE
+                 and cert["scopedHold"]["killSwitchSha256"] == plan["holdSha256"], "V4_INJ_REFRESH_CERTIFICATE_CHANGED")
+    for key, path in STATIC_EVIDENCE.items():
+        gate.require(read_known_file(path, 0)[0]["sha256"] == cert["evidenceSha256"][key], "V4_INJ_STATIC_EVIDENCE_CHANGED")
+    raw = fixed_collector(read_known_file(COLLECTOR, 0)[1])
+    gate.require(gate.sha256(raw) == refresh["fixedCollectorSha256"], "V4_INJ_COLLECTOR_HASH_MISMATCH")
+    path = artifact_dir / "dynamic-evidence-refresh.ts.src"
+    sums = artifact_dir / "evidence-refresh.sha256sums"
+    dropin = (f"[Service]\nBindReadOnlyPaths={path}:{COLLECTOR}\n"
+              f"ExecStartPre=/usr/bin/sha256sum --strict --check {sums}\n").encode()
+    return dropin, {path: raw, sums: f"{gate.sha256(raw)}  {path}\n".encode()}
+
+
+def refresh_evidence():
+    subprocess.run(["/usr/bin/systemctl", "start", REFRESH_UNIT], capture_output=True, check=True, timeout=130)
+    gate._validate_v4_live_evidence(RELEASE, SOURCE)
+
+
 def observe(plan, config, old_pid, peers, started, run):
     row = next(row for row in config["runners"] if row["scope"] == SCOPE)
     deadline = time.monotonic() + 540
@@ -262,7 +309,7 @@ def observe(plan, config, old_pid, peers, started, run):
 def execute(plan, bundle, candidate, run, ci, campaign, payload, original):
     config = boot.load_plan(BOOT)
     boot.verify_shared(config)
-    gate._validate_v4_live_evidence(RELEASE, SOURCE)
+    verify_runtime_permit()
     gate._wait_for_live_dd_observer(SOURCE, "V4")
     gate.require(active(boot.run_state(BROKER)) and boot.sysctl("is-active", REFRESH) == "active",
                  "V4_INJ_EVIDENCE_SERVICES_NOT_READY")
@@ -272,8 +319,12 @@ def execute(plan, bundle, candidate, run, ci, campaign, payload, original):
     verified_mount(old_pid, {**plan["baseSha256"], **plan["preservedSha256"]})
     artifact_dir = ARTIFACTS / gate.sha256(bundle)
     dropin, artifacts = render(config, payload, artifact_dir)
-    paths = [BOOT, DROPIN]
-    changes = {DROPIN: dropin, BOOT: gate.canonical(config)}
+    refresh_dropin, refresh_artifacts = prepare_refresh(plan, artifact_dir)
+    artifacts.update(refresh_artifacts)
+    row = next(row for row in config["runners"] if row["scope"] == SCOPE)
+    row["artifacts"] += [[str(path), gate.sha256(raw)] for path, raw in refresh_artifacts.items()]
+    paths = [BOOT, DROPIN, REFRESH_DROPIN]
+    changes = {DROPIN: dropin, REFRESH_DROPIN: refresh_dropin, BOOT: gate.canonical(config)}
     expected = {p: {"sha256": gate.sha256(raw), "mode": 0o444, "uid": 0, "gid": 0}
                 for p, raw in changes.items()}
     snapshot = OPS / run
@@ -303,11 +354,15 @@ def execute(plan, bundle, candidate, run, ci, campaign, payload, original):
                 service("stop")
                 gate.require(quiescent(UNIT), "V4_INJ_NOT_QUIESCENT")
                 verify_inventory(plan, lease, exclusive=True)
+                REFRESH_DROPIN.parent.mkdir(mode=0o755, exist_ok=True)
+                gate.trusted_dir(REFRESH_DROPIN.parent, 0o755)
                 for path, raw in changes.items():
                     restore_one(path, raw, expected[path])
                     gate.require(read_known_file(path, 0) == (expected[path], raw), "V4_INJ_WRITE_READBACK_FAILED")
                 boot.sysctl("daemon-reload")
                 scopes(config)
+                refresh_evidence()
+                verify_inventory(plan, lease, exclusive=True)
                 lease.assert_held()
                 started = boot.now()
                 service("start")
@@ -357,8 +412,8 @@ def main():
     boot.trusted(lock)
     with os.fdopen(os.open(lock, os.O_RDONLY | os.O_NOFOLLOW), "rb") as fd:
         acquire_deployment_lock(fd.fileno())
-        original = {path: read_known_file(path, 0) for path in (BOOT, DROPIN)}
-        gate.require(original[DROPIN] == (None, None) and
+        original = {path: read_known_file(path, 0) for path in (BOOT, DROPIN, REFRESH_DROPIN)}
+        gate.require(original[DROPIN] == original[REFRESH_DROPIN] == (None, None) and
                      original[BOOT][0] == {"sha256": plan["bootSha256"], "uid": 0, "gid": 0, "mode": 0o444}
                      and gate.sha256(boot.PINS.read_bytes()) == plan["pinsSha256"]
                      and gate.sha256(gate.HOLD_PATH.read_bytes()) == plan["holdSha256"], "V4_INJ_PINNED_BASELINE_CHANGED")

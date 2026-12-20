@@ -79,6 +79,15 @@ class V4InjProtectedCutoverTest(unittest.TestCase):
         for name, digest in plan["executorsSha256"].items():
             self.assertEqual(subject.gate.sha256((Path("scripts/ops/deploy") / name).read_bytes()), digest)
 
+    def test_collector_change_is_scoped_and_exact(self):
+        original = b"before\n" + subject.REFRESH_OLD_CHECK + b"\nafter"
+        fixed = subject.fixed_collector(original)
+        self.assertEqual(fixed, b"before\n" + subject.REFRESH_SCOPED_CHECK + b"\nafter")
+        self.assertIn(b"input.scopedHold !== undefined", fixed)
+        for candidate in (fixed, original + original):
+            with self.assertRaisesRegex(ValueError, "V4_INJ_COLLECTOR_SOURCE_CHANGED"):
+                subject.fixed_collector(candidate)
+
     def test_rejected_signed_inventory_never_stops_v4_or_mutates_authority(self):
         lease = MagicMock(spec_set=["assert_held", "release", "__enter__", "__exit__"])
         lease.__enter__.return_value = lease
@@ -90,7 +99,8 @@ class V4InjProtectedCutoverTest(unittest.TestCase):
              patch.object(subject.boot, "verify_shared"), \
              patch.object(subject.boot, "run_state", return_value=state), \
              patch.object(subject.boot, "sysctl", return_value="active"), \
-             patch.object(subject.gate, "_validate_v4_live_evidence"), \
+             patch.object(subject, "verify_runtime_permit"), \
+             patch.object(subject, "prepare_refresh", return_value=(b"refresh", {})), \
              patch.object(subject.gate, "_wait_for_live_dd_observer"), \
              patch.object(subject, "scopes", return_value=(state, {})), \
              patch.object(subject, "verified_mount"), \
