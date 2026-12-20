@@ -5,7 +5,7 @@ import {readFile,lstat,mkdir,rename,writeFile} from "node:fs/promises";
 import {v4ExecutionPhase,v4MonitorIdentity,v4ReadOnlyRuntimeSha} from "../lib/v12-v4-execution-phase";
 import {dirname} from "node:path";
 import {setTimeout as delay} from "node:timers/promises";
-import {AsterV3Client} from "../lib/aster-v3-client";
+import {AsterApiError,AsterV3Client} from "../lib/aster-v3-client";
 import {V12AsterLiveAdapter} from "../lib/v12-aster-live-adapter";
 import {FileAccountOrderLock} from "../lib/disdex-account-order-lock";
 import {executeV4WithContentionAudit} from "../lib/v12-v4-lock-contention-observer";
@@ -130,7 +130,16 @@ export function classifyV4HealthSafetyState(result:{status:string;reason:string}
 // Only explicitly classified read-only safety failures can retry in place.
 // Generic transport errors may follow an order submission and must not be
 // reclassified as safe without pending-order reconciliation.
+const V4_SIGNED_RECONCILIATION_GET_PATHS = new Set([
+ "/fapi/v3/positionRisk", "/fapi/v3/openOrders", "/fapi/v3/userTrades", "/fapi/v3/income",
+]);
 export function classifyV4RecoverableSafetyFailure(error:unknown,eventTs=Date.now()):V4TickResult|undefined{
+ if(error instanceof AsterApiError && !error.executionUnknown
+   && error.message.trim().toLowerCase()==="no agent found"
+   && error.path!==undefined && V4_SIGNED_RECONCILIATION_GET_PATHS.has(error.path)){
+  return {status:"blocked",reason:"V4_SIGNED_RECONCILIATION_AGENT_UNAVAILABLE",
+   eventTs,candidateCount:0,orderEnabled:false};
+ }
  const reason=error instanceof Error?error.message:String(error);
  const stale=/^V4_EVIDENCE_STALE:(?:establishedAsterOrders|signedAsterAccount|sharedRiskAndPeers)$/.test(reason)
   ||reason==='V4_REFRESH_LEASE_EXPIRED'||reason==='V4_REFRESH_COMMIT_STALE';

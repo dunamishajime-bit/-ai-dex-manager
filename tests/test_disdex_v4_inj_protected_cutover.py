@@ -1,6 +1,7 @@
 import copy
 import json
 from pathlib import Path
+import sys
 import unittest
 from unittest.mock import MagicMock, patch
 
@@ -34,6 +35,26 @@ class V4InjProtectedCutoverTest(unittest.TestCase):
 
     def test_owned_position_and_exact_resident_stop(self):
         subject.verify_owned_stop(self.ledger, self.venue, self.position, exclusive=True)
+
+    def test_refresh_lease_must_cover_stop_and_refresh_before_cutover(self):
+        now = 1_000_000
+        hold = "a" * 64
+        lease = {"schema": "disdex-v4-evidence-refresh-lease/v2", "scope": "V4_EVIDENCE_REFRESH_ONLY",
+                 "approvedSha": subject.SOURCE, "approvedRunner": subject.SCOPE, "ordersEnabled": False,
+                 "signatureVerified": True, "authorizationMethod": "OWNER_SIGNED_TOKEN",
+                 "scopedHold": {"killSwitchSha256": hold}, "approvedAt": 900, "expiresAt": 1250}
+        with patch.object(subject, "read_known_file", side_effect=lambda *args: (
+            {"gid": 0, "mode": 0o600}, json.dumps(lease).encode()
+        )):
+            subject.require_refresh_lease(hold, now)
+            with self.assertRaisesRegex(ValueError, "V4_INJ_EVIDENCE_LEASE_IDENTITY_MISMATCH"):
+                subject.require_refresh_lease("b" * 64, now)
+            lease["expiresAt"] = 1200
+            with self.assertRaisesRegex(ValueError, "V4_INJ_EVIDENCE_LEASE_EXPIRED_OR_TOO_CLOSE"):
+                subject.require_refresh_lease(hold, now)
+            lease["expiresAt"] = 999
+            with self.assertRaisesRegex(ValueError, "V4_INJ_EVIDENCE_LEASE_EXPIRED_OR_TOO_CLOSE"):
+                subject.require_refresh_lease(hold, now)
 
     def test_hard_block_for_stop_replacement_missing_quantity_or_trigger(self):
         for alteration in ({"clientOrderId": "replacement"}, {"orderId": 1235}, {"reduceOnly": False},
@@ -77,7 +98,10 @@ class V4InjProtectedCutoverTest(unittest.TestCase):
         plan = json.loads((docs / "plan.json").read_bytes())
         self.assertEqual(set(plan["filesSha256"]), set(subject.FILES))
         for name, digest in plan["executorsSha256"].items():
-            self.assertEqual(subject.gate.sha256((Path("scripts/ops/deploy") / name).read_bytes()), digest)
+            source = (Path("scripts/ops/deploy") / name).read_bytes()
+            if sys.platform == "win32":
+                source = source.replace(b"\r\n", b"\n")
+            self.assertEqual(subject.gate.sha256(source), digest)
 
     def test_collector_change_is_scoped_and_exact(self):
         original = b"before\n" + subject.REFRESH_OLD_CHECK + b"\nafter"
@@ -93,12 +117,13 @@ class V4InjProtectedCutoverTest(unittest.TestCase):
         lease.__enter__.return_value = lease
         cfg = {"runners": [{"scope": subject.SCOPE, "artifacts": []}]}
         state = {"MainPID": "142459", "ActiveState": "active", "SubState": "running", "NRestarts": "0"}
-        plan = {"baseSha256": {}, "preservedSha256": {}}
+        plan = {"baseSha256": {}, "preservedSha256": {}, "holdSha256": "a" * 64}
         payload = {name: b"reviewed" for name in subject.FILES}
         with patch.object(subject.boot, "load_plan", return_value=cfg), \
              patch.object(subject.boot, "verify_shared"), \
              patch.object(subject.boot, "run_state", return_value=state), \
              patch.object(subject.boot, "sysctl", return_value="active"), \
+             patch.object(subject, "require_refresh_lease"), \
              patch.object(subject, "verify_runtime_permit"), \
              patch.object(subject, "prepare_refresh", return_value=(b"refresh", {})), \
              patch.object(subject.gate, "_wait_for_live_dd_observer"), \

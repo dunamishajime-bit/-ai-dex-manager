@@ -104,6 +104,29 @@ class H48PermitRenewalTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "H48_RECERTIFY_PEER_AUTHORITY_NOT_CURRENT"):
                 renewal.verify_precommit_units({}, recertify=True)
 
+    def test_local_preflight_blocks_an_open_v4_leg_before_claiming(self):
+        source = renewal.GUARD_SUCCESSOR_HYPE
+        v4 = renewal.V4_ENTRY_ROUNDTRIP_RECOVERY
+        proof = {"sourceSha": v4}
+        ledger = {"schema": 2, "releaseSha": v4, "state": {"legs": {"leg": {"qty": 3.5}}},
+                  "intents": {"stop": {"stage": "ACKNOWLEDGED"}}}
+        with (patch.object(renewal, "inspect_capacity_sources"),
+              patch.object(renewal.boot, "load_plan", return_value={}),
+              patch.object(renewal.boot, "verify_shared"),
+              patch.object(renewal, "verify_precommit_units", return_value={}),
+              patch.object(renewal, "require_running_renewal_pair"),
+              patch.object(renewal, "verify_flat_state"),
+              patch.object(renewal.gate, "read_json", return_value=(ledger, b""))):
+            with self.assertRaisesRegex(ValueError, "H48_RENEWAL_V4_LOCAL_EXPOSURE_NOT_FLAT"):
+                renewal.preflight_current_pair(source, proof, recertify=True)
+            ledger["state"]["legs"]["leg"]["qty"] = 0
+            with self.assertRaisesRegex(ValueError, "H48_RENEWAL_V4_LOCAL_EXPOSURE_NOT_FLAT"):
+                renewal.preflight_current_pair(source, proof, recertify=True)
+            ledger["intents"]["stop"]["stage"] = "TERMINAL"
+            receipt = renewal.preflight_current_pair(source, proof, recertify=True)
+            self.assertEqual(receipt["status"], "H48_RENEWAL_LOCAL_PREFLIGHT_PASS")
+            self.assertEqual(receipt["ordersSent"], 0)
+
     def test_boot_rebind_changes_only_the_exact_permit_artifact(self):
         path = "/root/hype.order-enable.json"
         prior_digest = hashlib.sha256(b"old").hexdigest()
