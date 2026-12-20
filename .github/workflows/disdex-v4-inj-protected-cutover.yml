@@ -10,6 +10,12 @@ on:
       - 'docs/implementation/v4-inj-protected-cutover/**'
   workflow_dispatch:
     inputs:
+      mode:
+        description: Restore V4 or reissue only its expired read-only evidence lease
+        required: true
+        type: choice
+        options: [cutover, reissue-evidence]
+        default: cutover
       control_sha:
         description: Exact Owner campaign and protected INJ cutover plan commit
         required: true
@@ -28,8 +34,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  PATCH: 8db277c1cbe4ee47aecbbc4bec062b8a3ecf9b4b
-  PATCH_CI: '50635093707'
+  PATCH: 886be92e2e651f2daa000bffaff8078889d2cb45
+  PATCH_CI: '50683515976'
 
 jobs:
   contract:
@@ -83,6 +89,7 @@ jobs:
           persist-credentials: false
       - name: Apply the signed V4-only projection and verify three live cycles
         env:
+          V4_INJ_MODE: ${{ inputs.mode }}
           V4_INJ_CONTROL: ${{ inputs.control_sha }}
           V4_INJ_CONTROL_CI: ${{ inputs.ci_run_id }}
           V4_INJ_RUNTIME_CI: ${{ env.PATCH_CI }}

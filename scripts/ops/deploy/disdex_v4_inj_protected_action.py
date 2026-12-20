@@ -19,7 +19,7 @@ from disdex_v4_scoped_certification_action import HOST, REPO, api_json, check, h
 EXECUTOR = "disdex_v4_inj_protected_cutover.py"
 
 
-def relay(argv, sign):
+def relay(argv, sign, *, reissue=False):
     signed = False
     result = None
     cycles = []
@@ -48,18 +48,25 @@ def relay(argv, sign):
                             process.stdin.write(sign().encode("ascii") + b"\n")
                             signed = True
                         elif kind == "V4_INJ_CYCLE_VERIFIED":
-                            require(signed and record["cycle"] == len(cycles) + 1 and len(cycles) < 3,
+                            require(not reissue and signed and record["cycle"] == len(cycles) + 1 and len(cycles) < 3,
                                     "V4_INJ_CYCLE_SEQUENCE_INVALID")
                             cycles.append(record)
-                        elif kind == protocol.DONE:
+                        elif kind == (protocol.LEASE_REISSUED if reissue else protocol.DONE):
                             result = record
                         else:
-                            require(kind == protocol.ROLLED_BACK and signed, "V4_INJ_ROOT_RESPONSE_INVALID")
+                            require(not reissue and kind == protocol.ROLLED_BACK and signed,
+                                    "V4_INJ_ROOT_RESPONSE_INVALID")
                         print(json.dumps(record, sort_keys=True), flush=True)
             require(process.wait(timeout=15) == 0 and not buffer and signed and result is not None
-                    and result.get("ordersEnabled") is True and len(cycles) == 3
-                    and all(type(result.get(key)) is int and result[key] == 0 for key in protocol.COUNTERS)
-                    and type(result.get("pid")) is int and result["pid"] > 0
+                    and result.get("ordersEnabled") is (not reissue)
+                    and all(type(result.get(key)) is int and result[key] == 0 for key in protocol.COUNTERS),
+                    "V4_INJ_ROOT_RECEIPT_INVALID")
+            if reissue:
+                require(not cycles and protocol.gate.SHA256_RE.fullmatch(result.get("leaseSha256", ""))
+                        and type(result.get("expiresAt")) is int and result["expiresAt"] > int(time.time()),
+                        "V4_INJ_EVIDENCE_LEASE_REISSUE_RECEIPT_INVALID")
+                return result
+            require(len(cycles) == 3 and type(result.get("pid")) is int and result["pid"] > 0
                     and type(result.get("producerPid")) is int and result["producerPid"] > 0
                     and all(row["pid"] == result["pid"] and row["producerPid"] == result["producerPid"] for row in cycles)
                     and result["cycles"] == [row["tickAt"] for row in cycles]
@@ -80,6 +87,8 @@ def execute(env):
     require(tuple(env[key] for key in ("GITHUB_REPOSITORY", "GITHUB_REF", "GITHUB_ACTOR", "GITHUB_EVENT_NAME"))
             == (REPO, "refs/heads/master", "dunamishajime-bit", "workflow_dispatch"), "V4_INJ_PROTECTED_ENVIRONMENT_REQUIRED")
     candidate = check(env["V4_INJ_CONTROL"], r"[a-f0-9]{40}", "V4_INJ_CONTROL_INVALID")
+    mode = check(env["V4_INJ_MODE"], r"cutover|reissue-evidence", "V4_INJ_MODE_INVALID")
+    reissue = mode == "reissue-evidence"
     ci = check(env["V4_INJ_CONTROL_CI"], r"[0-9]{1,20}", "V4_INJ_CONTROL_CI_INVALID")
     runtime_ci = check(env["V4_INJ_RUNTIME_CI"], r"[0-9]{1,20}", "V4_INJ_RUNTIME_CI_INVALID")
     run = check(env["GITHUB_RUN_ID"], r"[0-9]{1,20}", "V4_INJ_RUN_INVALID")
@@ -89,18 +98,19 @@ def execute(env):
     patch_root = workspace / "runtime-patch"
     require(subprocess.check_output(["git", "-C", str(candidate_root), "rev-parse", "HEAD"], text=True).strip()
             == candidate, "V4_INJ_CONTROL_CHECKOUT_MISMATCH")
-    raw = read_regular(candidate_root / "docs/implementation/v4-inj-protected-cutover/plan.json")
+    filename = "reissue-plan.json" if reissue else "plan.json"
+    raw = read_regular(candidate_root / "docs/implementation/v4-inj-protected-cutover" / filename)
     plan = json.loads(raw)
     patch = check(plan["patchSourceSha"], r"[a-f0-9]{40}", "V4_INJ_RUNTIME_INVALID")
     require(plan["schema"] == "disdex-v4-inj-protected-cutover/v1" and plan["sourceSha"] == protocol.SOURCE
-            and plan["scope"] == protocol.SCOPE and plan["ordersEnabled"] is True
+            and plan["scope"] == protocol.SCOPE and plan["ordersEnabled"] is (not reissue)
             and patch == subprocess.check_output(["git", "-C", str(patch_root), "rev-parse", "HEAD"], text=True).strip(),
             "V4_INJ_RUNTIME_CHECKOUT_MISMATCH")
     campaign = read_regular(candidate_root / "docs/implementation/goal-campaigns" / (BUNDLE_GOAL + ".json"))
     goal, charter = json.loads(campaign), CHARTERS[BUNDLE_GOAL]
     plan_digest, campaign_digest = hash_bytes(raw), hash_bytes(campaign)
     require(goal["runtimeSourceSha"] == protocol.SOURCE and goal["executionPlanSha256"] == plan_digest
-            and goal["goalFingerprint"] == charter["fingerprint"] and goal["ordersEnabled"] is True
+            and goal["goalFingerprint"] == charter["fingerprint"] and goal["ordersEnabled"] is (not reissue)
             and all(goal[k] == charter[k] for k in ("kind", "operation", "scope", "subject", "target")),
             "V4_INJ_CAMPAIGN_MISMATCH")
     verify_runtime_ci(token, ci, candidate)
@@ -129,14 +139,14 @@ def execute(env):
         try:
             result = bridge("claim_goal_release", ci_run_id=ci, target_sha=candidate,
                             plan_sha256=campaign_digest, execution_plan_sha256=plan_digest,
-                            run_id=run, orders_enabled=True)
+                            run_id=run, orders_enabled=not reissue)
             claimed = True
         except Exception:
             claim = bridge("get_goal_status")["approval"].get("goalActiveClaim") or {}
             claimed = claim.get("runId") == run
             raise
         require(result.get("candidateSha") == candidate and result.get("signedPlanSha256") == plan_digest
-                and result.get("runId") == run and result.get("ordersEnabled") is True,
+                and result.get("runId") == run and result.get("ordersEnabled") is (not reissue),
                 "V4_INJ_OWNER_SIGNATURE_MISMATCH")
         return check(result.get("token"), r"[A-Za-z0-9+/]{1,16382}={0,2}", "V4_INJ_OWNER_TOKEN_INVALID")
 
@@ -172,7 +182,7 @@ def execute(env):
                             destination + ":" + stage + "/"], check=True, timeout=65)
             subprocess.run([*ssh, shlex.join(["chmod", "0400", *remote])], check=True, timeout=30)
             receipt = relay([*ssh, shlex.join(["python3", "-B", stage + "/" + EXECUTOR,
-                                               candidate, run, ci, campaign_digest])], sign)
+                                               candidate, run, ci, campaign_digest, mode])], sign, reissue=reissue)
             require(receipt["patchSourceSha"] == patch and receipt["holdSha256"] == plan["holdSha256"],
                     "V4_INJ_FINAL_RECEIPT_BINDING_MISMATCH")
             done = True

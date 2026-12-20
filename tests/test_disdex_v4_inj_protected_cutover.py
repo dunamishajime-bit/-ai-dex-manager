@@ -41,6 +41,8 @@ class V4InjProtectedCutoverTest(unittest.TestCase):
         hold = "a" * 64
         lease = {"schema": "disdex-v4-evidence-refresh-lease/v2", "scope": "V4_EVIDENCE_REFRESH_ONLY",
                  "approvedSha": subject.SOURCE, "approvedRunner": subject.SCOPE, "ordersEnabled": False,
+                 "approvedRunners": [subject.SCOPE], "approvedShaByRunner": {subject.SCOPE: subject.SOURCE},
+                 "route": "GITHUB_ACTIONS",
                  "signatureVerified": True, "authorizationMethod": "OWNER_SIGNED_TOKEN",
                  "scopedHold": {"killSwitchSha256": hold}, "approvedAt": 900, "expiresAt": 1250}
         with patch.object(subject, "read_known_file", side_effect=lambda *args: (
@@ -55,6 +57,68 @@ class V4InjProtectedCutoverTest(unittest.TestCase):
             lease["expiresAt"] = 999
             with self.assertRaisesRegex(ValueError, "V4_INJ_EVIDENCE_LEASE_EXPIRED_OR_TOO_CLOSE"):
                 subject.require_refresh_lease(hold, now)
+
+    def test_reissue_binding_preserves_scope_and_respects_existing_certificate(self):
+        prior = {"ordersEnabled": False, "approvedSha": subject.SOURCE, "approvedAt": 100, "expiresAt": 990,
+                 "approvalNonceDigest": "a" * 64, "scopedHold": {"killSwitchSha256": "b" * 64}}
+        token = {"ordersEnabled": False, "nonce": "fresh", "issuedAt": 999, "expiresAt": 1199}
+        replacement = subject.reissued_lease(prior, token, "c" * 64, 1_000_000, 1400)
+        self.assertEqual(replacement["expiresAt"], 1400)
+        for key in ("approvedSha", "ordersEnabled", "scopedHold"):
+            self.assertEqual(replacement[key], prior[key])
+        self.assertEqual(replacement["planSha256"], "c" * 64)
+        self.assertEqual(replacement["leaseId"], subject.gate.sha256(b"fresh")[:32])
+        for original, claim, cap, reason in [
+            ({**prior, "expiresAt": 1001}, token, 1400, "REQUIRES_EXPIRED_LEASE"),
+            (prior, {**token, "ordersEnabled": True}, 1400, "ORDER_AUTHORITY"),
+            ({**prior, "approvalNonceDigest": subject.gate.sha256(b"fresh")}, token, 1400, "NONCE_REUSED"),
+            (prior, token, 1200, "CERTIFICATE_WINDOW"),
+        ]:
+            with self.subTest(reason=reason), self.assertRaisesRegex(ValueError, reason):
+                subject.reissued_lease(original, claim, "c" * 64, 1_000_000, cap)
+
+    def test_reissue_rechecks_existing_stop_after_claim_and_before_lease_write(self):
+        plan = {"baseSha256": {}, "preservedSha256": {}}
+        lease = MagicMock(spec_set=["release", "assert_held", "__enter__", "__exit__"])
+        lease.__enter__.return_value = lease
+        state = {"ActiveState": "failed", "SubState": "failed", "MainPID": "0", "NRestarts": "0",
+                 "WorkingDirectory": str(subject.RELEASE)}
+        with (patch.object(subject.boot, "load_plan", return_value={}),
+              patch.object(subject.boot, "verify_shared"),
+              patch.object(subject, "scopes", return_value=(state, {})),
+              patch.object(subject, "quiescent", return_value=True),
+              patch.object(subject, "verify_stopped_predecessor"),
+              patch.object(subject, "verify_runtime_permit"),
+              patch.object(subject, "read_reissue_predecessor", return_value=(object(), {}, 1400, "pending-hash")),
+              patch.object(subject, "account_lease", return_value=lease),
+              patch.object(subject, "verify_inventory", side_effect=["ledger", ValueError("V4_INJ_VENUE_STOP_CHANGED")]),
+              patch.object(subject, "emit"), patch.object(subject, "read_token", return_value="token"),
+              patch.object(subject, "authorize") as authorize,
+              patch.object(subject, "restore_one") as write,
+              patch.object(subject, "service") as service):
+            with self.assertRaisesRegex(ValueError, "V4_INJ_VENUE_STOP_CHANGED"):
+                subject.reissue_evidence(plan, b"plan", "candidate", "10", "20", "campaign")
+            authorize.assert_called_once_with("token", "candidate", "10", "20", "campaign",
+                                              subject.gate.sha256(b"plan"), consume=True, orders_enabled=False)
+            write.assert_not_called()
+            service.assert_not_called()
+            lease.release.assert_called_once()
+
+    def test_no_order_reissue_requires_the_exact_released_reservations_without_claiming_freshness(self):
+        pending = {"schema": "disdex-pending-exposure/v1", "accountScope": "ASTER_FUTURES",
+                   "updatedAt": 1_000, "entries": [{"reservationId": "known", "status": "RELEASED"}]}
+        checksum = subject.gate.sha256(subject.gate.canonical({
+            key: pending[key] for key in ("schema", "accountScope", "entries")
+        }))
+        subject.require_reissue_reservation_snapshot(pending, checksum, 5_000_000)
+        self.assertEqual(pending["updatedAt"], 1_000)
+        for edits, reason in [
+            ({"updatedAt": 5_000_001}, "PENDING_EXPOSURE"),
+            ({"entries": [{"reservationId": "known", "status": "PENDING"}]}, "PENDING_EXPOSURE"),
+            ({"entries": [{"reservationId": "other", "status": "RELEASED"}]}, "RESERVATIONS_CHANGED"),
+        ]:
+            with self.subTest(reason=reason), self.assertRaisesRegex(ValueError, reason):
+                subject.require_reissue_reservation_snapshot({**pending, **edits}, checksum, 5_000_000)
 
     def test_stopped_predecessor_requires_exact_read_only_mount_sources(self):
         name = "lib/v12-v4-hype-native-peer.ts"
