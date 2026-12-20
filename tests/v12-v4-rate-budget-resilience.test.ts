@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {classifyV4RateBudgetDefer,classifyV4DaemonRateBudgetOutcome,classifyV4DaemonTimeStopApprovalBlock,retryV4FlatBootstrapRateBudget,retryV4StartupExchangeInfo,classifyV4StartupExchangeInfoFailure,classifyV4HealthSafetyState} from "../scripts/v12-v4-production-runner";
+import {buildV4HealthPayload,classifyV4RateBudgetDefer,classifyV4DaemonRateBudgetOutcome,classifyV4DaemonTimeStopApprovalBlock,retryV4FlatBootstrapRateBudget,retryV4StartupExchangeInfo,classifyV4StartupExchangeInfoFailure,classifyV4HealthSafetyState} from "../scripts/v12-v4-production-runner";
 import type {V4ExecutionDocument} from "../lib/v12-v4-execution-store";
 
 function doc(overrides:Record<string,unknown>={}):V4ExecutionDocument{
@@ -147,8 +147,15 @@ test("daemon blocked budget branch is wired to status-dependent BLOCKED health, 
  const src=require("node:fs").readFileSync("scripts/v12-v4-production-runner.ts","utf8");
  assert.match(src,/classifyV4DaemonRateBudgetOutcome\(error,store\.read\(\)/);
  assert.match(src,/result=\{status:budget\.status,reason:budget\.reason,eventTs:Date\.now\(\),candidateCount:0,orderEnabled:false\}/);
- assert.match(src,/const failed=result\.status==="blocked"\|\|result\.status\.toLowerCase\(\)==="failed"/);
- assert.match(src,/safetyState:failed\?"BLOCKED"/);
+ const active = doc({protections:{leg:{legId:"leg",phase:"STOP_CONFIRMED",protectedQty:1,stopClientOrderId:"stop"}}});
+ const outcome = classifyV4DaemonRateBudgetOutcome(new Error("ASTER_GLOBAL_RATE_BUDGET_LOCK_TIMEOUT"), active);
+ assert.ok(outcome);
+ const heartbeat = buildV4HealthPayload(active.releaseSha, "CERTIFIED", {
+  status: outcome.status, reason: outcome.reason, eventTs: 2, candidateCount: 0, orderEnabled: false,
+ }, 1, 2);
+ assert.equal(heartbeat.safetyState, "BLOCKED");
+ assert.equal(heartbeat.ordersAllowed, false);
+ assert.equal(heartbeat.orderPermission, "BLOCKED");
 });
 
 test("missing or foreign TIME37 SHA leaves flat V4 alive but BLOCKED, never order-enabled",()=>{
