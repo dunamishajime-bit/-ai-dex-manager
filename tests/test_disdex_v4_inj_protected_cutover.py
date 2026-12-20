@@ -1,0 +1,109 @@
+import copy
+import json
+from pathlib import Path
+import unittest
+from unittest.mock import MagicMock, patch
+
+import disdex_v4_inj_protected_cutover as subject
+
+
+class V4InjProtectedCutoverTest(unittest.TestCase):
+    def setUp(self):
+        self.position = {
+            "legId": "INJUSDT:TIME:LONG:1", "entryPrice": "5.09", "stopPrice": "4.835",
+            "stopIdSha256": subject.gate.sha256(b"owned-stop"),
+            "venueIdSha256": subject.gate.sha256(b"1234"),
+        }
+        leg = self.position["legId"]
+        self.ledger = {
+            "schema": 2, "releaseSha": subject.SOURCE,
+            "state": {"legs": {leg: {"id": leg, "qty": 3.5, "status": "OPEN",
+                                     "entryNotional": 17.814999999999998,
+                                     "candidate": {"symbol": "INJUSDT", "effectiveSide": "LONG"}}}, "foreign": []},
+            "protections": {leg: {"phase": "STOP_CONFIRMED", "protectedQty": 3.5, "stopClientOrderId": "owned-stop"}},
+            "intents": {"owned-stop": {"action": "STOP", "stage": "ACKNOWLEDGED", "legId": leg,
+                                      "clientOrderId": "owned-stop", "venueOrderId": "1234",
+                                      "command": {"quantity": 3.5, "price": 4.835000000000001}}},
+        }
+        self.venue = {
+            "positions": [{"symbol": "INJUSDT", "positionSide": "BOTH", "positionAmt": "3.500", "entryPrice": "5.09"}],
+            "orders": [{"symbol": "INJUSDT", "clientOrderId": "owned-stop", "orderId": 1234, "side": "SELL",
+                        "status": "NEW", "type": "STOP_MARKET", "workingType": "MARK_PRICE", "reduceOnly": True,
+                        "closePosition": False, "stopPrice": "4.835000", "origQty": "3.5", "executedQty": "0"}],
+        }
+
+    def test_owned_position_and_exact_resident_stop(self):
+        subject.verify_owned_stop(self.ledger, self.venue, self.position, exclusive=True)
+
+    def test_hard_block_for_stop_replacement_missing_quantity_or_trigger(self):
+        for alteration in ({"clientOrderId": "replacement"}, {"orderId": 1235}, {"reduceOnly": False},
+                           {"executedQty": "0.1"}, {"stopPrice": "4.83"}, {"workingType": "CONTRACT_PRICE"}):
+            with self.subTest(alteration=alteration):
+                venue = copy.deepcopy(self.venue)
+                venue["orders"][0].update(alteration)
+                with self.assertRaisesRegex(ValueError, "V4_INJ_VENUE_STOP_CHANGED"):
+                    subject.verify_owned_stop(self.ledger, venue, self.position, exclusive=False)
+
+    def test_preflight_and_rollback_require_exclusive_initial_inventory(self):
+        self.venue["positions"].append({"symbol": "LTCUSDT"})
+        subject.verify_owned_stop(self.ledger, self.venue, self.position, exclusive=False)
+        with self.assertRaisesRegex(ValueError, "V4_INJ_UNEXPECTED_EXPOSURE"):
+            subject.verify_owned_stop(self.ledger, self.venue, self.position, exclusive=True)
+
+    def test_boot_binds_only_two_modules_and_keeps_existing_entries(self):
+        config = {"runners": [{"scope": subject.SCOPE, "artifacts": [["existing", "hash"]]},
+                             {"scope": "HYPE_TREND_LONG", "artifacts": []}]}
+        payload = {name: name.encode() for name in subject.FILES}
+        dropin, files = subject.render(config, payload, Path("/etc/disdex/fixed"))
+        self.assertEqual(dropin.count(b"BindReadOnlyPaths="), 2)
+        self.assertIn(b"sha256sum --strict --check", dropin)
+        self.assertNotIn(b"Environment=", dropin)
+        self.assertEqual(len(files), 3)
+        self.assertEqual(config["runners"][0]["artifacts"][0], ["existing", "hash"])
+        self.assertEqual(config["runners"][1]["artifacts"], [])
+        self.assertEqual(config["runners"][0]["artifacts"][-1], [str(subject.DROPIN), subject.gate.sha256(dropin)])
+
+    def test_preflight_refuses_to_continue_after_trade_book_changes(self):
+        lease = MagicMock(spec_set=["assert_held", "release"])
+        first = {"sha256": "before"}
+        second = {"sha256": "after"}
+        with patch.object(subject, "read_known_file", side_effect=[(first, json.dumps(self.ledger)), (second, b"{}")]), \
+             patch.object(subject, "read_inventory", return_value=self.venue):
+            with self.assertRaisesRegex(ValueError, "V4_INJ_LEDGER_CHANGED_DURING_SIGNED_READ"):
+                subject.verify_inventory({"position": self.position}, lease, exclusive=True)
+
+    def test_controller_plan_binds_every_executor(self):
+        docs = Path("docs/implementation/v4-inj-protected-cutover")
+        plan = json.loads((docs / "plan.json").read_bytes())
+        self.assertEqual(set(plan["filesSha256"]), set(subject.FILES))
+        for name, digest in plan["executorsSha256"].items():
+            self.assertEqual(subject.gate.sha256((Path("scripts/ops/deploy") / name).read_bytes()), digest)
+
+    def test_rejected_signed_inventory_never_stops_v4_or_mutates_authority(self):
+        lease = MagicMock(spec_set=["assert_held", "release", "__enter__", "__exit__"])
+        lease.__enter__.return_value = lease
+        cfg = {"runners": [{"scope": subject.SCOPE, "artifacts": []}]}
+        state = {"MainPID": "142459", "ActiveState": "active", "SubState": "running", "NRestarts": "0"}
+        plan = {"baseSha256": {}, "preservedSha256": {}}
+        payload = {name: b"reviewed" for name in subject.FILES}
+        with patch.object(subject.boot, "load_plan", return_value=cfg), \
+             patch.object(subject.boot, "verify_shared"), \
+             patch.object(subject.boot, "run_state", return_value=state), \
+             patch.object(subject.boot, "sysctl", return_value="active"), \
+             patch.object(subject.gate, "_validate_v4_live_evidence"), \
+             patch.object(subject.gate, "_wait_for_live_dd_observer"), \
+             patch.object(subject, "scopes", return_value=(state, {})), \
+             patch.object(subject, "verified_mount"), \
+             patch.object(subject, "account_lease", return_value=lease), \
+             patch.object(subject, "verify_inventory", side_effect=ValueError("V4_INJ_VENUE_STOP_CHANGED")), \
+             patch.object(subject, "service") as service, \
+             patch.object(subject, "authorize") as authorize:
+            with self.assertRaisesRegex(ValueError, "V4_INJ_VENUE_STOP_CHANGED"):
+                subject.execute(plan, b"plan", "candidate", "10", "20", "campaign", payload, {})
+            service.assert_not_called()
+            authorize.assert_not_called()
+            lease.release.assert_called_once()
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,367 @@
+"""Digest-bound replacement of two V4 modules with the existing INJ STOP in place."""
+import hashlib
+import json
+import os
+from decimal import Decimal
+from pathlib import Path
+import re
+import signal
+import subprocess
+import sys
+import time
+
+import disdex_runner_scoped_order_enable as gate
+import disdex_stable4_pinned_boot_restore as boot
+from disdex_aster_capacity_account_lease import account_lease
+from disdex_aster_capacity_config_packet import immutable_bytes
+from disdex_aster_capacity_recovery_files import capture_known_files, read_known_file, restore_known_files, restore_one
+from disdex_aster_capacity_joint_approval import BUNDLE_GOAL
+from disdex_owner_approval import acquire_deployment_lock
+from disdex_v4_budget_repair_live import COUNTERS, active, authorize, emit, interrupted, quiescent, read_token, stable_identity
+
+SOURCE = "24d3bd0ccc739e02a01a1e9c1794aed7f77c1572"
+SCOPE = "V12_V4"
+UNIT = f"disdex-v12-v4@{SOURCE}.service"
+BROKER = f"disdex-v4-rate-budget-broker@{SOURCE}.service"
+REFRESH = f"disdex-v4-dynamic-evidence-refresh@{SOURCE}.timer"
+RELEASE = gate.RELEASE_ROOT / SOURCE
+FILES = ("lib/v12-v4-runner-engine.ts", "lib/v12-v4-order-cycle.ts")
+BOOT = boot.INSTALL / "plan.json"
+STATE = Path("/var/lib/disdex/v12-v4/orders.json")
+DROPIN = Path("/etc/systemd/system") / (UNIT + ".d") / "zzzzzzzzzzzz-inj-entry-reconciliation.conf"
+OPS = boot.OPS / "v4-inj-protected-cutover"
+ARTIFACTS = Path("/etc/disdex/v4-inj-protected-cutover")
+READY = "V4_INJ_CUTOVER_READY_FOR_SIGNATURE"
+DONE = "V4_INJ_CUTOVER_LIVE_VERIFIED"
+ROLLED_BACK = "V4_INJ_CUTOVER_ROLLED_BACK"
+
+
+SIGNED_PROBE = r"""
+import { AsterV3Client } from "./lib/aster-v3-client.ts";
+const readOnly = (input, init) => {
+  const url = new URL(String(input));
+  if (init?.method !== "GET" || init.body || url.origin !== "https://fapi.asterdex.com" ||
+      !/^\/fapi\/v3\/(positionRisk|openOrders)$/.test(url.pathname) ||
+      !url.searchParams.has("signature")) throw Error("V4_INJ_GET_ONLY");
+  return fetch(input, {...init, redirect:"error"});
+};
+async function main() {
+  const client = new AsterV3Client({
+    baseUrl:process.env.ASTER_FUTURES_BASE_URL, userAddress:process.env.ASTER_USER_ADDRESS,
+    privateKey:process.env.ASTER_API_PRIVATE_KEY, fetchImpl:readOnly,
+    requestTimeoutMs:10000, readOnlyRateLimitMaxRetries:0,
+  });
+  if (!client.hasTradingCredentials()) throw Error("V4_INJ_SIGNED_GET_UNAVAILABLE");
+  async function get(run) {
+    for (let retry=0; ; retry++) {
+      try { return await run(); }
+      catch (error) {
+        const wait = /^ASTER_GLOBAL_RATE_BUDGET_SATURATED:([0-9]{1,4})$/.exec(error?.message);
+        if (!wait || retry === 3 || +wait[1] > 8000) throw error;
+        await new Promise(resolve => setTimeout(resolve, +wait[1] + 600));
+      }
+    }
+  }
+  const orders=await get(()=>client.getOpenOrders());
+  const positions=await get(()=>client.getPositions());
+  console.log(JSON.stringify({orders, positions:positions.filter(row=>Number(row.positionAmt)!==0), observedAt:Date.now()}));
+}
+main().catch(() => {process.exitCode=1;});
+"""
+
+AUTHORITY_PROBE = r"""
+import { readV4TimeStopApproval } from "./lib/v12-v4-time-stop-approval.ts";
+import { assertV4CertifiedOrder } from "./lib/v12-v4-certified-gates.ts";
+const sha=process.argv[1];
+async function main() {
+  await readV4TimeStopApproval(sha);
+  // Validates the current certificate, scoped permit and HOLD binding. No adapter is constructed.
+  await assertV4CertifiedOrder(sha, {legId:"read-only-authorization-proof",action:"ENTRY",
+    sequence:0,symbol:"INJUSDT",positionSide:"LONG",quantity:1,price:1,signalTs:Date.now()});
+  console.log("V4_INJ_SCOPED_AUTHORITY_VERIFIED");
+}
+main().catch(()=>{process.exitCode=1;});
+"""
+
+
+def read_inventory():
+    command = (
+        'set -ae; for f in /etc/disdex/disdex-v13d-v11eq-v96.env '
+        '/etc/disdex/disdex-v12-pengu-v2-v52.env /etc/disdex/disdex-v12-v4.env; do . "$f"; done; set +a; '
+        'export DISDEX_ACCOUNT_LOCK_PATH=/var/lib/disdex/shared/account-order.lock '
+        'DISDEX_ASTER_GLOBAL_RATE_BUDGET_PATH=/var/lib/disdex/shared/aster-rate-budget.json; '
+        'exec /usr/bin/node node_modules/tsx/dist/cli.mjs -e "$1"'
+    )
+    gate.wait_for_aster_rate_budget_quiet()
+    result = subprocess.run(["/bin/bash", "-c", command, "v4-inj-witness", SIGNED_PROBE],
+                            cwd=RELEASE, capture_output=True, text=True, timeout=70)
+    gate.require(result.returncode == 0, "V4_INJ_SIGNED_INVENTORY_UNAVAILABLE")
+    observed = json.loads(result.stdout)
+    gate.require(type(observed["observedAt"]) is int and 0 <= boot.now() - observed["observedAt"] <= 30_000,
+                 "V4_INJ_SIGNED_INVENTORY_STALE")
+    return observed
+
+
+def exact_one(rows, reason):
+    gate.require(len(rows) == 1, reason)
+    return rows[0]
+
+
+def verify_owned_stop(ledger, venue, expected, *, exclusive):
+    gate.require(ledger["schema"] == 2 and ledger["releaseSha"] == SOURCE
+                 and not ledger["state"].get("executionReview"), "V4_INJ_LEDGER_UNTRUSTED")
+    opened = [leg for leg in ledger["state"]["legs"].values() if leg["qty"] > 0]
+    leg = exact_one([row for row in opened if row["candidate"]["symbol"] == "INJUSDT"], "V4_INJ_LEG_CHANGED")
+    protection = ledger["protections"][leg["id"]]
+    stop_id = protection["stopClientOrderId"]
+    intent = ledger["intents"][stop_id]
+    quantity, price = Decimal("3.5"), Decimal(expected["stopPrice"])
+    gate.require(
+        leg["id"] == expected["legId"] and leg["status"] == "OPEN" and leg.get("plannedExit") is None
+        and leg["candidate"]["effectiveSide"] == "LONG" and Decimal(str(leg["qty"])) == quantity
+        and abs(Decimal(str(leg["entryNotional"])) - quantity * Decimal(expected["entryPrice"])) <= Decimal("1e-10")
+        and protection["phase"] == "STOP_CONFIRMED" and Decimal(str(protection["protectedQty"])) == quantity
+        and gate.sha256(stop_id.encode()) == expected["stopIdSha256"]
+        and intent["action"] == "STOP" and intent["legId"] == leg["id"] and intent["stage"] == "ACKNOWLEDGED"
+        and intent["clientOrderId"] == stop_id
+        and gate.sha256(str(intent["venueOrderId"]).encode()) == expected["venueIdSha256"]
+        and abs(Decimal(str(intent["command"]["price"])) - price) <= Decimal("1e-10")
+        and Decimal(str(intent["command"]["quantity"])) == quantity,
+        "V4_INJ_LEDGER_STOP_CHANGED",
+    )
+    positions, orders = venue["positions"], venue["orders"]
+    position = exact_one([row for row in positions if row["symbol"] == "INJUSDT"], "V4_INJ_VENUE_POSITION_CHANGED")
+    order = exact_one([row for row in orders if row["symbol"] == "INJUSDT"], "V4_INJ_VENUE_STOP_CHANGED")
+    gate.require(
+        position["positionSide"] == "BOTH" and Decimal(str(position["positionAmt"])) == quantity
+        and Decimal(str(position["entryPrice"])) == Decimal(expected["entryPrice"])
+        and order["clientOrderId"] == stop_id and str(order["orderId"]) == str(intent["venueOrderId"])
+        and (order["side"], order["status"], order["type"], order["workingType"]) == ("SELL", "NEW", "STOP_MARKET", "MARK_PRICE")
+        and order["reduceOnly"] is True and order.get("closePosition") is not True
+        and Decimal(str(order["origQty"])) == quantity and Decimal(str(order["executedQty"])) == 0
+        and Decimal(str(order["stopPrice"])) == price,
+        "V4_INJ_VENUE_STOP_CHANGED",
+    )
+    if exclusive:
+        unsettled = [row for row in ledger["intents"].values() if row["stage"] != "TERMINAL"]
+        gate.require(len(opened) == len(positions) == len(orders) == 1
+                     and unsettled == [intent] and not ledger["state"]["foreign"], "V4_INJ_UNEXPECTED_EXPOSURE")
+
+
+def verify_inventory(plan, lease, *, exclusive):
+    lease.assert_held()
+    before, raw = read_known_file(STATE, 1000)
+    verify_owned_stop(json.loads(raw), read_inventory(), plan["position"], exclusive=exclusive)
+    lease.assert_held()
+    gate.require(read_known_file(STATE, 1000)[0] == before, "V4_INJ_LEDGER_CHANGED_DURING_SIGNED_READ")
+    boot.verify_shared(boot.load_plan(BOOT))
+    return before["sha256"]
+
+
+def scopes(config):
+    states = boot.inspect_units(config)
+    gate.require(states[SCOPE]["OrderPermitCurrent"], "V4_INJ_SCOPED_PERMIT_NOT_CURRENT")
+    peers = {name: stable_identity(state) for name, state in states.items() if name != SCOPE}
+    gate.require(all(active(state) for name, state in states.items() if name != SCOPE), "V4_INJ_PEER_NOT_ACTIVE")
+    return states[SCOPE], peers
+
+
+def service(command):
+    subprocess.run(["/usr/bin/systemctl", command, UNIT], check=True, capture_output=True, timeout=70)
+
+
+def verified_mount(pid, digests):
+    root = Path("/proc") / str(pid) / "root"
+    for name, expected in digests.items():
+        path = root / RELEASE.relative_to("/") / name
+        gate.require(gate.sha256(path.read_bytes()) == expected, "V4_INJ_RUNTIME_BYTES_CHANGED")
+
+
+def verify_authority(pid):
+    env = (Path("/proc") / str(pid) / "environ").read_bytes().split(b"\0")
+    for required in (b"V12_V4_OPERATION_MODE=CERTIFIED", b"V12_V4_EXECUTION_STORE_PATH=" + os.fsencode(STATE),
+                     b"DISDEX_RUNNER_ORDER_APPROVAL_ID=" + BUNDLE_GOAL.encode()):
+        gate.require(required in env, "V4_INJ_EFFECTIVE_LIVE_MODE_CHANGED")
+    result = subprocess.run(
+        ["/usr/bin/nsenter", "--target", str(pid), "--mount", "--",
+         "/usr/sbin/runuser", "-u", "deploy", "--", "/usr/bin/node", "node_modules/tsx/dist/cli.mjs",
+         "-e", AUTHORITY_PROBE, SOURCE],
+        env={"PATH": "/usr/bin:/bin", "DISDEX_RUNNER_ORDER_APPROVAL_ID": BUNDLE_GOAL},
+        cwd=RELEASE, capture_output=True, text=True, timeout=25,
+    )
+    gate.require(result.returncode == 0 and result.stdout.strip() == "V4_INJ_SCOPED_AUTHORITY_VERIFIED",
+                 "V4_INJ_SCOPED_AUTHORITY_PROBE_FAILED")
+
+
+def render(config, payload, artifact_dir):
+    targets = {artifact_dir / (Path(name).name + ".src"): RELEASE / name for name in FILES}
+    files = {path: payload[str(target.relative_to(RELEASE))] for path, target in targets.items()}
+    sums = artifact_dir / "sha256sums"
+    files[sums] = "".join(f"{gate.sha256(raw)}  {path}\n" for path, raw in files.items()).encode()
+    mounts = "".join(f"BindReadOnlyPaths={path}:{target}\n" for path, target in targets.items())
+    dropin = f"[Service]\n{mounts}ExecStartPre=/usr/bin/sha256sum --strict --check {sums}\n".encode()
+    files[DROPIN] = dropin
+    row = next(row for row in config["runners"] if row["scope"] == SCOPE)
+    gate.require(DROPIN.as_posix() not in dict(row["artifacts"]), "V4_INJ_PROJECTION_ALREADY_PRESENT")
+    row["artifacts"] += [[str(path), gate.sha256(raw)] for path, raw in files.items()]
+    return dropin, {path: raw for path, raw in files.items() if path != DROPIN}
+
+
+def observe(plan, config, old_pid, peers, started, run):
+    row = next(row for row in config["runners"] if row["scope"] == SCOPE)
+    deadline = time.monotonic() + 540
+    times = []
+    new_pid = None
+    producer = None
+    while time.monotonic() < deadline:
+        state, current_peers = scopes(config)
+        gate.require(current_peers == peers and state["NRestarts"] == "0", "V4_INJ_PROCESS_CHANGED")
+        if active(state):
+            pid = int(state["MainPID"])
+            gate.require(pid != old_pid and new_pid in (None, pid), "V4_INJ_MAIN_PID_CHANGED")
+            new_pid = pid
+            ticks = {}
+            stamp = boot.tick_at(row, pid, started, capture=ticks)
+            tick = ticks.get(SCOPE, {})
+            acceptable = tick.get("status") == "submitted" or (
+                tick.get("status") == "observing" and tick.get("reason") in
+                ("NO_NATIVE_ENTRY_CANDIDATES", "NO_FRESH_NON_DUPLICATE_CANDIDATE", "NO_ACTION")
+            )
+            if stamp and acceptable and (not times or times[-1] < stamp):
+                child = tick["mainPid"]
+                gate.require(producer in (None, child), "V4_INJ_TICK_PRODUCER_CHANGED")
+                producer = child
+                verified_mount(child, {**plan["filesSha256"], **plan["preservedSha256"]})
+                verify_authority(child)
+                times.append(stamp)
+                emit("V4_INJ_CYCLE_VERIFIED", sourceSha=SOURCE, pid=pid, producerPid=child, cycle=len(times), tickAt=stamp)
+                if len(times) == 3:
+                    with account_lease(SOURCE, run) as lease:
+                        try:
+                            verify_inventory(plan, lease, exclusive=False)
+                            stable, other = scopes(config)
+                            gate.require(active(stable) and int(stable["MainPID"]) == pid and other == peers,
+                                         "V4_INJ_PROCESS_CHANGED")
+                        finally:
+                            lease.release()
+                    return pid, producer, times
+        elif new_pid is not None or state["ActiveState"] == "failed":
+            raise RuntimeError("V4_INJ_RUNNER_STOPPED")
+        time.sleep(4)
+    raise RuntimeError("V4_INJ_THREE_CYCLES_MISSING")
+
+
+def execute(plan, bundle, candidate, run, ci, campaign, payload, original):
+    config = boot.load_plan(BOOT)
+    boot.verify_shared(config)
+    gate._validate_v4_live_evidence(RELEASE, SOURCE)
+    gate._wait_for_live_dd_observer(SOURCE, "V4")
+    gate.require(active(boot.run_state(BROKER)) and boot.sysctl("is-active", REFRESH) == "active",
+                 "V4_INJ_EVIDENCE_SERVICES_NOT_READY")
+    before, peers = scopes(config)
+    gate.require(active(before) and before["NRestarts"] == "0", "V4_INJ_PREDECESSOR_NOT_READY")
+    old_pid = int(before["MainPID"])
+    verified_mount(old_pid, {**plan["baseSha256"], **plan["preservedSha256"]})
+    artifact_dir = ARTIFACTS / gate.sha256(bundle)
+    dropin, artifacts = render(config, payload, artifact_dir)
+    paths = [BOOT, DROPIN]
+    changes = {DROPIN: dropin, BOOT: gate.canonical(config)}
+    expected = {p: {"sha256": gate.sha256(raw), "mode": 0o444, "uid": 0, "gid": 0}
+                for p, raw in changes.items()}
+    snapshot = OPS / run
+    digest = None
+    stop_requested = False
+    try:
+        with account_lease(SOURCE, run) as lease:
+            try:
+                book = verify_inventory(plan, lease, exclusive=True)
+                emit(READY, sourceSha=SOURCE)
+                authorize(read_token(), candidate, run, ci, campaign, gate.sha256(bundle), consume=True, orders_enabled=True)
+                state, other = scopes(boot.load_plan(BOOT))
+                gate.require(stable_identity(state) == stable_identity(before) and other == peers
+                             and read_known_file(STATE, 1000)[0]["sha256"] == book
+                             and all(read_known_file(p, 0) == original[p] for p in paths),
+                             "V4_INJ_BASELINE_CHANGED")
+                lease.assert_held()
+                OPS.mkdir(mode=0o700, exist_ok=True)
+                ARTIFACTS.mkdir(mode=0o755, exist_ok=True)
+                gate.trusted_dir(ARTIFACTS, 0o755)
+                artifact_dir.mkdir(mode=0o755)
+                gate.trusted_dir(artifact_dir, 0o755)
+                for path, raw in artifacts.items():
+                    gate.install_exact(path, raw)
+                digest = capture_known_files(snapshot, paths, 0)
+                stop_requested = True
+                service("stop")
+                gate.require(quiescent(UNIT), "V4_INJ_NOT_QUIESCENT")
+                verify_inventory(plan, lease, exclusive=True)
+                for path, raw in changes.items():
+                    restore_one(path, raw, expected[path])
+                    gate.require(read_known_file(path, 0) == (expected[path], raw), "V4_INJ_WRITE_READBACK_FAILED")
+                boot.sysctl("daemon-reload")
+                scopes(config)
+                lease.assert_held()
+                started = boot.now()
+                service("start")
+            finally:
+                lease.release()
+        pid, child, times = observe(plan, config, old_pid, peers, started, run)
+    except BaseException:
+        if stop_requested:
+            try:
+                with account_lease(SOURCE, run) as lease:
+                    try:
+                        verify_inventory(plan, lease, exclusive=True)
+                        service("stop")
+                        gate.require(quiescent(UNIT), "V4_INJ_NOT_QUIESCENT")
+                        restore_known_files(snapshot, paths, digest, expected, 0)
+                        boot.sysctl("daemon-reload")
+                        scopes(boot.load_plan(BOOT))
+                        service("start")
+                    finally:
+                        lease.release()
+                emit(ROLLED_BACK, sourceSha=SOURCE, **COUNTERS)
+            except BaseException as error:
+                raise RuntimeError("V4_INJ_ROLLBACK_REQUIRES_SIGNED_AUDIT") from error
+        raise
+    emit(DONE, sourceSha=SOURCE, patchSourceSha=plan["patchSourceSha"], pid=pid, producerPid=child,
+         cycles=times, snapshotSha256=digest, holdSha256=plan["holdSha256"], ordersEnabled=True, **COUNTERS)
+
+
+def main():
+    candidate, run, ci, campaign = sys.argv[1:]
+    gate.require(os.geteuid() == 0 and gate.SHA_RE.fullmatch(candidate) and gate.RUN_ID_RE.fullmatch(run)
+                 and gate.RUN_ID_RE.fullmatch(ci) and gate.SHA256_RE.fullmatch(campaign), "V4_INJ_INVALID_INVOCATION")
+    stage = Path(__file__).resolve().parent
+    gate.trusted_dir(stage, 0o700)
+    raw = immutable_bytes(stage / "plan.json", 0o400)
+    plan = json.loads(raw)
+    gate.require(plan["schema"] == "disdex-v4-inj-protected-cutover/v1" and plan["scope"] == SCOPE
+                 and plan["sourceSha"] == SOURCE and plan["ordersEnabled"] is True
+                 and gate.SHA_RE.fullmatch(plan["patchSourceSha"]) and set(plan["filesSha256"]) == set(FILES)
+                 and set(plan["baseSha256"]) == set(FILES), "V4_INJ_PLAN_INVALID")
+    for name, digest in plan["executorsSha256"].items():
+        gate.require(re.fullmatch(r"disdex_[a-z0-9_]+\.py", name)
+                     and gate.sha256(immutable_bytes(stage / name, 0o400)) == digest, "V4_INJ_EXECUTOR_MISMATCH")
+    payload = {name: immutable_bytes(stage / (Path(name).name + ".src"), 0o400,
+                                     release_digest=plan["filesSha256"][name]) for name in FILES}
+    lock = boot.OPS / "deployment-execution.lock"
+    boot.trusted(lock)
+    with os.fdopen(os.open(lock, os.O_RDONLY | os.O_NOFOLLOW), "rb") as fd:
+        acquire_deployment_lock(fd.fileno())
+        original = {path: read_known_file(path, 0) for path in (BOOT, DROPIN)}
+        gate.require(original[DROPIN] == (None, None) and
+                     original[BOOT][0] == {"sha256": plan["bootSha256"], "uid": 0, "gid": 0, "mode": 0o444}
+                     and gate.sha256(boot.PINS.read_bytes()) == plan["pinsSha256"]
+                     and gate.sha256(gate.HOLD_PATH.read_bytes()) == plan["holdSha256"], "V4_INJ_PINNED_BASELINE_CHANGED")
+        execute(plan, raw, candidate, run, ci, campaign, payload, original)
+
+
+if __name__ == "__main__":
+    signal.signal(signal.SIGTERM, interrupted)
+    signal.signal(signal.SIGHUP, interrupted)
+    try:
+        main()
+    except Exception as exc:
+        name = str(exc)
+        sys.exit(name if re.fullmatch(r"[A-Z][A-Z_0-9:]{3,125}", name) else "V4_INJ_CUTOVER_FAILED")
