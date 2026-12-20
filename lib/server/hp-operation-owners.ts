@@ -1,8 +1,9 @@
 import { lstat, readFile } from "node:fs/promises";
 import { isAbsolute } from "node:path";
 import type { CurrentProductionRuntime } from "@/lib/server/current-production-runtime";
-import type { FlowEvent, OwnerPosition, RunnerLabel } from "@/lib/hp-operation-summary";
+import type { FlowEvent, OwnerPosition, PositionExitSchedule, RunnerLabel } from "@/lib/hp-operation-summary";
 import { RUNNERS } from "@/lib/hp-operation-summary";
+import { HOUR, productionExitSpec } from "@/lib/v12-v4-production-lifecycle";
 import type { OfficialHistoryFill } from "@/lib/aster-official-history-snapshot";
 import type { RunnerOrderObservation } from "@/lib/hp-order-availability";
 import { V4_HP_TICK_MAX_AGE_MS } from "./hp-runner-order-observation";
@@ -27,6 +28,22 @@ async function read(path:string){
  if(!isAbsolute(path))return null;
  try{const st=await lstat(path);if(!st.isFile()||st.isSymbolicLink()||st.size>8*1024*1024)return null;
  return obj(JSON.parse(await readFile(path,"utf8")));}catch{return null;}
+}
+function v4ExitSchedule(leg: Obj, route: unknown, now: number): PositionExitSchedule | null {
+  if (!positive(leg.entryTs) || leg.entryTs % HOUR !== 0 || !date(leg.entryTs, now)) return null;
+  if (leg.plannedExit != null) {
+    const exitTs = obj(leg.plannedExit)?.exitTs;
+    if (!positive(exitTs) || exitTs <= leg.entryTs || exitTs > now) return null;
+    return { at: new Date(exitTs).toISOString(), basis: "TRIGGERED" };
+  }
+  if (leg.status !== "OPEN" || typeof route !== "string") return null;
+  try {
+    const { hours } = productionExitSpec(route);
+    if (!positive(hours)) return null;
+    return { at: new Date(leg.entryTs + hours * HOUR).toISOString(), basis: "TIME_LIMIT" };
+  } catch {
+    return null;
+  }
 }
 function position(name:RunnerLabel,p:Obj,now:number):OwnerPosition|null{
  const s=symbol(name==="PENGU"?"PENGUUSDT":p.symbol),d=side(p.asterOpenSide??p.side);
@@ -167,6 +184,7 @@ export async function loadOperationOwners(
       logic: name, symbol: sym, side: direction, quantity: leg.qty, entryPrice: leg.entryNotional / leg.qty,
       signalAt: date(candidate.eligibleEntryTs, now), entryAt: date(leg.entryTs, now),
       fillAt: times?.length && times.length === verified.entryCounts.get(legId) ? times.sort()[0] : null,
+      exitSchedule: v4ExitSchedule(leg, candidate.route, now),
     });
    }
    owners.push(...holdings);

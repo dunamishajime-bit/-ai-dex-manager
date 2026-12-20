@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { RUNNERS, jstTime, matchPositionOwner, operationMotion, type FlowEvent, type OperationSummary } from "@/lib/hp-operation-summary";
 import type { LivePortfolioSnapshot } from "@/hooks/useLivePortfolio";
+import { PositionExitSchedule } from "./PositionExitSchedule";
 const names=RUNNERS.map(([,name])=>name);
 const statusLabel={LIVE:"稼働確認",MONITOR:"監視中",STOPPED:"停止",UNKNOWN:"未確認"};
 const statusColor={LIVE:"#42f5a1",MONITOR:"#64caff",STOPPED:"#ff647c",UNKNOWN:"#7186a0"};
@@ -52,7 +53,23 @@ export function NavyOperationFlow({summary,portfolio,money}:{summary:OperationSu
   <p className="min-h-5 text-xs text-sky-200/80" aria-live="polite">{active?`${active.logic} · ${active.symbol} · ${kindLabel[active.kind]} · ${jstTime(active.at)}${active.executionPriceUsd == null ? "" : ` · ${active.executionPriceUsd.toLocaleString("ja-JP", { maximumFractionDigits: 8 })} USDT`}${active.executionPriceUsd != null && active.pnl != null ? ` · ${money(active.pnl)}` : ""}`:"新しい確認済みイベントを待機中"}</p>
   <div className="grid min-w-0 gap-3 lg:grid-cols-[1fr_2fr]">
    <div className="rounded-xl border border-amber-400/30 bg-amber-950/10 p-3"><h3 className="text-sm font-bold text-amber-200">ORDER SKIPPED · 注文見送り</h3>{skipped.length?skipped.map(e=><div key={e.id} className="mt-2 text-xs">{e.logic} · {e.symbol}<div className="text-amber-200">{e.reason??"理由未取得"}</div><div className="text-slate-400">{jstTime(e.at)}</div></div>):<p className="mt-3 text-xs text-slate-400">確認済み見送り記録なし・全Runnerの記録網羅性は未確認</p>}</div>
-   <div className="rounded-xl border border-sky-400/30 bg-sky-950/20 p-3"><h3 className="text-sm font-bold text-sky-200">OPEN POSITIONS · 保有中 <span className="float-right">{positions?.length??"未取得"}</span></h3>{positions===null?<p className="mt-3 text-xs text-slate-400">建玉未取得（ゼロと判定しません）</p>:!positions.length?<p className="mt-3 text-xs text-slate-400">確認済み建玉なし</p>:positions.map(position=>{const p=position;const owner=matchPositionOwner(summary?.owners??[],position);return <div key={p.symbol+":"+p.positionSide} className="mt-2 flex flex-wrap justify-between gap-2 rounded-lg border border-sky-400/15 bg-[#081a30] p-2 text-xs"><div><b>{p.symbol} · {p.side}</b><div className="mt-1 text-[10px] text-slate-400"><span className="mr-1 rounded border border-sky-400/40 bg-sky-950 px-1 text-sky-200">{owner?.logic??"所有者未照合"}</span> · 発火基準 {jstTime(owner?.signalAt)}</div><div className="text-[10px] text-slate-400">Runner保有時刻 {jstTime(owner?.entryAt)} · 約定 {jstTime(owner?.fillAt)}</div></div><span className={p.unrealizedPnlUsd>=0?"text-profit":"text-loss"}>{position.pnlVerified?money(position.unrealizedPnlUsd):"未取得"}</span><span className="text-[10px] text-slate-400">時価 {position.markVerified?money(position.notionalUsd):"未取得"}</span></div>})}</div>
+   <div className="rounded-xl border border-sky-400/30 bg-sky-950/20 p-3">
+    <h3 className="text-sm font-bold text-sky-200">OPEN POSITIONS · 保有中 <span className="float-right">{positions?.length??"未取得"}</span></h3>
+    {positions===null?<p className="mt-3 text-xs text-slate-400">建玉未取得（ゼロと判定しません）</p>:!positions.length?<p className="mt-3 text-xs text-slate-400">確認済み建玉なし</p>:positions.map(position=>{
+     const p=position;
+     const owner=matchPositionOwner(summary?.owners??[],position);
+     return <div key={p.symbol+":"+p.positionSide} className="mt-2 flex flex-wrap justify-between gap-2 rounded-lg border border-sky-400/15 bg-[#081a30] p-2 text-xs">
+      <div>
+       <b>{p.symbol} · {p.side}</b>
+       <div className="mt-1 text-[10px] text-slate-400"><span className="mr-1 rounded border border-sky-400/40 bg-sky-950 px-1 text-sky-200">{owner?.logic??"所有者未照合"}</span> · 発火基準 {jstTime(owner?.signalAt)}</div>
+       <div className="text-[10px] text-slate-400">Runner保有時刻 {jstTime(owner?.entryAt)} · 約定 {jstTime(owner?.fillAt)}</div>
+       <PositionExitSchedule owner={owner} positionSource={portfolio?.positionSource} checkedAt={summary?.checkedAt}/>
+      </div>
+      <span className={p.unrealizedPnlUsd>=0?"text-profit":"text-loss"}>{position.pnlVerified?money(position.unrealizedPnlUsd):"未取得"}</span>
+      <span className="text-[10px] text-slate-400">時価 {position.markVerified?money(position.notionalUsd):"未取得"}</span>
+     </div>
+    })}
+   </div>
   </div>
   <p className="text-[10px] leading-relaxed text-slate-400">約定記録から発火時刻を推測しません。履歴スナップショット: {jstTime(summary?.historyAt)}{summary&&!summary.historyFresh?"（鮮度未確認）":""}。未照合の日時・保有枠は推測しません。発火・見送りは取得できた実Runner記録のみ表示します。</p>
  </section>

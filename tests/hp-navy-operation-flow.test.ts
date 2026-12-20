@@ -4,6 +4,8 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { TestContext } from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { jstDay,jstTime,runnerLabel,matchPositionOwner,operationMotion,RUNNERS,type OwnerPosition,
  confirmedSlotUsage,mergeRecentOperationEvents,type FlowEvent } from "../lib/hp-operation-summary";
 import type { OfficialHistoryFill } from "../lib/aster-official-history-snapshot";
@@ -11,6 +13,7 @@ import type { RunnerOrderObservation } from "../lib/hp-order-availability";
 import type { CurrentProductionRuntime } from "../lib/server/current-production-runtime";
 import { loadOperationOwners } from "../lib/server/hp-operation-owners";
 import { completeTick, V4_HP_TICK_MAX_AGE_MS } from "../lib/server/hp-runner-order-observation";
+import { PositionExitSchedule } from "../components/features/PositionExitSchedule";
 const owner:OwnerPosition={logic:"V4",symbol:"BTCUSDT",side:"LONG",quantity:0.01,entryPrice:100,signalAt:null,entryAt:null,fillAt:null};
 test("seven lanes in the approved display order",()=>assert.deepEqual(RUNNERS.map(x=>x[1]),["V4","V52","PENGU","Q102","IDLE","HYPE","FET"]));
 test("signed venue matching requires unique owner and exact side/quantity/price",()=>{
@@ -123,6 +126,36 @@ test("the exact ETH short appears once and a current Node child proves one open 
   assert.deepEqual([event.id, event.logic, event.kind, event.side, event.at, event.executionPriceUsd],
     ["ETHUSDT:" + fill.id, "V4", "ENTRY_FILL", "SHORT", fill.executedAt, fill.price]);
   assert.equal(data.owners[0]?.fillAt, fill.executedAt);
+});
+
+test("confirmed V4 positions display the route deadline in JST and prefer a recorded exit decision", async t => {
+  const inspect = await fixtureStore(t);
+  const ledger = v4Ledger();
+  const leg = ledger.state.legs.entry;
+  leg.entryTs = Date.parse("2026-12-16T10:00:00Z");
+  leg.candidate.route = "REC_X10_TIME_48H";
+  const view = await inspect(ledger);
+  const matched = matchPositionOwner(view.owners, liveEth);
+  assert.deepEqual(matched?.exitSchedule, { at: "2026-12-18T10:00:00.000Z", basis: "TIME_LIMIT" });
+
+  const render = (position: OwnerPosition | null, positionSource: "POSITION_RISK" | "ACCOUNT_DISCREPANCY") =>
+    renderToStaticMarkup(createElement(PositionExitSchedule, {
+      owner: position, positionSource, checkedAt: new Date(checkAt).toISOString(),
+    }));
+  assert.match(render(matched, "POSITION_RISK"), /2026\/12\/18 19:00:00 JST/);
+  assert.match(render(matched, "ACCOUNT_DISCREPANCY"), /未確認/);
+  assert.doesNotMatch(render(matched, "ACCOUNT_DISCREPANCY"), /<time/);
+  assert.doesNotMatch(render(matchPositionOwner(view.owners, { ...liveEth, quantity: 1 }), "POSITION_RISK"), /<time/);
+
+  const pending = Date.parse("2026-12-17T03:00:00Z");
+  Object.assign(leg, { status: "PENDING_EXIT", plannedExit: { exitTs: pending } });
+  const triggered = await inspect(ledger);
+  assert.deepEqual(triggered.owners[0]?.exitSchedule, { at: new Date(pending).toISOString(), basis: "TRIGGERED" });
+  assert.match(render(triggered.owners[0], "POSITION_RISK"), /決済条件成立・建玉あり/);
+
+  Object.assign(leg, { status: "OPEN", plannedExit: undefined });
+  leg.candidate.route = "UNKNOWN_ROUTE";
+  assert.equal((await inspect(ledger)).owners[0]?.exitSchedule, null);
 });
 
 test("V4 fill attribution rejects mismatched identity, direction, quantity and order ambiguity", async t => {
