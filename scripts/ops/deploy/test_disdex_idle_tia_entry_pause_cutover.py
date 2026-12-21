@@ -26,6 +26,15 @@ class IdleTiaEntryPauseCutoverTests(unittest.TestCase):
             with self.subTest(key=key), self.assertRaises(ValueError):
                 cutover.validate_plan({**plan, key: replacement})
 
+    def test_root_issuer_digest_matches_the_executor_manifest(self):
+        directory = Path(__file__).resolve().parent
+        plan_path = directory.parents[2] / "docs/implementation/idle-tia-entry-pause/plan.json"
+        plan = json.loads(plan_path.read_bytes())
+        issuer = gate.BUNDLE_IDLE_CONTROL_ISSUER
+        actual = hashlib.sha256((directory / issuer).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+        self.assertEqual(actual, gate.BUNDLE_IDLE_CONTROL_ISSUER_SHA256)
+        self.assertEqual(actual, plan["executorsSha256"][issuer])
+
     def test_warmup_requires_new_non_tia_decisions_in_each_tick(self):
         source = gate.IDLE_TIA_PAUSE_SOURCE_SHA
         meta = {"uid": 1000, "gid": 1000, "mode": 0o600}
