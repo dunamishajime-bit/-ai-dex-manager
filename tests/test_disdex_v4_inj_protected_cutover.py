@@ -6,6 +6,7 @@ import unittest
 from unittest.mock import MagicMock, patch
 
 import disdex_v4_inj_protected_cutover as subject
+import disdex_v4_inj_stop_settlement as settlement
 
 
 class V4InjProtectedCutoverTest(unittest.TestCase):
@@ -35,6 +36,47 @@ class V4InjProtectedCutoverTest(unittest.TestCase):
 
     def test_owned_position_and_exact_resident_stop(self):
         subject.verify_owned_stop(self.ledger, self.venue, self.position, exclusive=True)
+
+    def test_post_settlement_requires_exact_terminal_stop_and_flat_inventory(self):
+        ledger = copy.deepcopy(self.ledger)
+        leg = self.position["legId"]
+        ledger["state"]["legs"][leg].update(status="CLOSED", qty=0)
+        ledger["protections"][leg].update(phase="CLOSED", protectedQty=0)
+        ledger["intents"]["owned-stop"]["stage"] = "TERMINAL"
+        ledger["state"]["journal"] = [
+            {"type": "EXIT_REQUEST", "id": leg, "eventId": "venue-protection-close:owned-stop"},
+            {"type": "EXIT_FILL", "id": leg, "eventId": "venue-exit:INJUSDT:42", "actualFillTs": 3, "qty": 3.5},
+        ]
+        flat = {"positions": [], "orders": []}
+        subject.verify_settled_stop(ledger, flat, self.position)
+        for collection in ("positions", "orders"):
+            with self.subTest(collection=collection), self.assertRaisesRegex(ValueError, "SETTLED_LEDGER_OR_INVENTORY"):
+                subject.verify_settled_stop(ledger, {**flat, collection: self.venue[collection]}, self.position)
+        ledger["intents"]["owned-stop"]["venueOrderId"] = "1235"
+        with self.assertRaisesRegex(ValueError, "SETTLED_LEDGER_OR_INVENTORY"):
+            subject.verify_settled_stop(ledger, flat, self.position)
+
+    def test_settlement_witness_requires_same_control_bound_proof_on_apply(self):
+        original, digest, current = "a" * 64, "b" * 64, "c" * 64
+        lease = MagicMock(spec=["assert_held"])
+        spec = {"beforeSha256": original}
+        response = {"beforeSha256": original, "evidenceSha256": digest, "ledgerSha256": original,
+                    "observedAt": 1000, "revision": 5}
+        with patch.object(settlement.gate, "wait_for_aster_rate_budget_quiet"), \
+                patch.object(settlement.boot, "now", return_value=1001), \
+                patch.object(settlement.subprocess, "run") as run:
+            run.return_value = MagicMock(returncode=0, stdout=json.dumps(response))
+            self.assertEqual(settlement.witness(Path("/release"), subject.SOURCE, Path("/state"), spec, lease), response)
+            self.assertEqual(lease.assert_held.call_count, 2)
+            self.assertIn("preview", run.call_args.args[0])
+            with self.assertRaisesRegex(ValueError, "STOP_WITNESS_INVALID"):
+                settlement.witness(Path("/release"), subject.SOURCE, Path("/state"), spec, lease, evidence=digest)
+            response.update(ledgerSha256=current, revision=6)
+            run.return_value.stdout = json.dumps(response)
+            self.assertEqual(settlement.witness(Path("/release"), subject.SOURCE, Path("/state"), spec, lease, evidence=digest),
+                             response)
+            with self.assertRaisesRegex(ValueError, "STOP_WITNESS_INVALID"):
+                settlement.witness(Path("/release"), subject.SOURCE, Path("/state"), spec, lease, evidence="d" * 64)
 
     def test_refresh_lease_must_cover_stop_and_refresh_before_cutover(self):
         now = 1_000_000

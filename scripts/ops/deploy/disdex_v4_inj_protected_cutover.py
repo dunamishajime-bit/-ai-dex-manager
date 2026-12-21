@@ -88,6 +88,8 @@ async function main() {
   }
   const orders=await get(()=>client.getOpenOrders());
   const positions=await get(()=>client.getPositions());
+  if (positions.some(row=>typeof row.positionAmt!=="string"||!row.positionAmt.trim()||
+      !Number.isFinite(Number(row.positionAmt)))) throw Error("V4_INJ_SIGNED_POSITION_INVALID");
   console.log(JSON.stringify({orders, positions:positions.filter(row=>Number(row.positionAmt)!==0), observedAt:Date.now()}));
 }
 main().catch(() => {process.exitCode=1;});
@@ -198,11 +200,44 @@ def verify_inventory(plan, lease, *, exclusive):
     lease.assert_held()
     before, raw = read_known_file(STATE, 1000)
     inventory = read_inventory()
-    verify_owned_stop(json.loads(raw), inventory, plan["position"], exclusive=exclusive)
+    if "settledStop" in plan:
+        verify_settled_stop(json.loads(raw), inventory, plan["position"])
+    else:
+        verify_owned_stop(json.loads(raw), inventory, plan["position"], exclusive=exclusive)
     lease.assert_held()
     gate.require(read_known_file(STATE, 1000)[0] == before, "V4_INJ_LEDGER_CHANGED_DURING_SIGNED_READ")
     boot.verify_shared(boot.load_plan(BOOT))
     return before["sha256"], inventory["observedAt"]
+
+
+def verify_settled_stop(ledger, venue, expected):
+    state = ledger["state"]
+    leg_id = expected["legId"]
+    leg = state["legs"][leg_id]
+    protection = ledger["protections"][leg_id]
+    owned = exact_one(
+        [intent for cid, intent in ledger["intents"].items()
+         if gate.sha256(cid.encode()) == expected["stopIdSha256"]],
+        "V4_INJ_SETTLED_INTENT_NOT_UNIQUE",
+    )
+    fills = [event for event in state["journal"] if event["type"] == "EXIT_FILL" and event.get("id") == leg_id]
+    gate.require(
+        ledger["schema"] == 2 and ledger["releaseSha"] == SOURCE and not state.get("executionReview")
+        and not state["foreign"] and not venue["positions"] and not venue["orders"]
+        and all(row["qty"] == 0 and row["status"] in ("CLOSED", "CANCELLED") for row in state["legs"].values())
+        and all(row["stage"] == "TERMINAL" for row in ledger["intents"].values())
+        and all(row["phase"] == "CLOSED" for row in ledger["protections"].values())
+        and leg["status"] == "CLOSED" and protection["protectedQty"] == 0
+        and owned["legId"] == leg_id and owned["action"] == "STOP" and owned["stage"] == "TERMINAL"
+        and gate.sha256(owned["venueOrderId"].encode()) == expected["venueIdSha256"]
+        and all(event["eventId"].startswith("venue-exit:INJUSDT:") and type(event.get("actualFillTs")) is int
+                for event in fills)
+        and sum(Decimal(str(event["qty"])) for event in fills) == Decimal("3.5")
+        and any(event["type"] == "EXIT_REQUEST" and event.get("id") == leg_id
+                and event["eventId"] == "venue-protection-close:" + owned["clientOrderId"]
+                for event in state["journal"]),
+        "V4_INJ_SETTLED_LEDGER_OR_INVENTORY_CHANGED",
+    )
 
 
 def scopes(config):
@@ -607,6 +642,12 @@ def execute(plan, bundle, candidate, run, ci, campaign, payload, original):
                  "V4_INJ_EVIDENCE_SERVICES_NOT_READY")
     before, peers = scopes(config)
     was_running = active(before)
+    settled = plan.get("settledStop")
+    if settled is not None:
+        from disdex_v4_inj_stop_settlement import witness
+
+        gate.require(not was_running and quiescent(UNIT), "V4_INJ_SETTLEMENT_REQUIRES_STOPPED_V4")
+        settlement = {**settled, **plan["position"]}
     gate.require(before["NRestarts"] == "0" and (was_running or quiescent(UNIT)),
                  "V4_INJ_PREDECESSOR_NOT_READY")
     old_pid = int(before["MainPID"])
@@ -631,7 +672,14 @@ def execute(plan, bundle, candidate, run, ci, campaign, payload, original):
     try:
         with account_lease(SOURCE, run) as lease:
             try:
-                book, _ = verify_inventory(plan, lease, exclusive=True)
+                if settled is None:
+                    book, _ = verify_inventory(plan, lease, exclusive=True)
+                else:
+                    lease.assert_held()
+                    first_proof = witness(RELEASE, SOURCE, STATE, settlement, lease)
+                    book = first_proof["beforeSha256"]
+                    gate.require(first_proof["evidenceSha256"] == settled["evidenceSha256"],
+                                 "V4_INJ_SETTLEMENT_PLAN_PROOF_CHANGED")
                 emit(READY, sourceSha=SOURCE)
                 authorize(read_token(), candidate, run, ci, campaign, gate.sha256(bundle), consume=True, orders_enabled=True)
                 state, other = scopes(boot.load_plan(BOOT))
@@ -653,6 +701,18 @@ def execute(plan, bundle, candidate, run, ci, campaign, payload, original):
                 for path, raw in artifacts.items():
                     gate.install_exact(path, raw)
                 digest = capture_known_files(snapshot, paths, 0)
+                if settled is not None:
+                    # Saving a real venue fill is append-only. A subsequent rollback restores
+                    # the service configuration and keeps the verified venue settlement.
+                    capture_known_files(snapshot / "pre-settlement", (STATE,), 1000)
+                    lease.assert_held()
+                    proof = witness(RELEASE, SOURCE, STATE, settlement, lease, evidence=settled["evidenceSha256"])
+                    lease.assert_held()
+                    gate.require(proof["observedAt"] > first_proof["observedAt"]
+                                 and read_known_file(STATE, 1000)[0]["sha256"] == proof["ledgerSha256"],
+                                 "V4_INJ_SETTLEMENT_READBACK_CHANGED")
+                    require_fresh_pending()
+                    boot.verify_shared(config)
                 stop_requested = True
                 if was_running:
                     service("stop")
@@ -712,6 +772,14 @@ def main():
     for name, digest in plan["executorsSha256"].items():
         gate.require(re.fullmatch(r"disdex_[a-z0-9_]+\.py", name)
                      and gate.sha256(immutable_bytes(stage / name, 0o400)) == digest, "V4_INJ_EXECUTOR_MISMATCH")
+    if "settledStop" in plan:
+        settled = plan["settledStop"]
+        gate.require(
+            mode == "cutover" and "disdex_v4_inj_stop_settlement.py" in plan["executorsSha256"]
+            and set(settled) == {"beforeSha256", "evidenceSha256"}
+            and all(gate.SHA256_RE.fullmatch(value) for value in settled.values()),
+            "V4_INJ_SETTLEMENT_PLAN_INVALID",
+        )
     payload = {name: immutable_bytes(stage / (Path(name).name + ".src"), 0o400,
                                      release_digest=plan["filesSha256"][name]) for name in FILES}
     lock = boot.OPS / "deployment-execution.lock"
