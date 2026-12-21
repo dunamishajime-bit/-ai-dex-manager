@@ -65,3 +65,21 @@ class IdleFlatReadRecoveryTest(unittest.TestCase):
                 signed.return_value = receipt
                 with self.assertRaisesRegex(ValueError, "IDLE_FETCH_REVIEW_HISTORY_UNVERIFIED"):
                     repair.verify_fetch_review_history()
+
+    def test_current_incident_binds_both_runners_and_keeps_existing_protocol(self):
+        incident = repair.CURRENT_FETCH_INCIDENT_AT
+        idle, v4 = repair.FETCH_TARGETS[incident]
+        plan = {"schema": repair.FETCH_SCHEMA, "runtimeSha": idle, "incidentAt": incident}
+        current = {**self.state, "runtimeSha": idle, "updatedAt": incident, "manualReview": repair.FETCH_REVIEW}
+        self.assertEqual(repair.recoverable_state(current, plan), {**current, "manualReview": None})
+        with self.assertRaisesRegex(ValueError, "INCIDENCE_CHANGED"):
+            repair.fetch_target({**plan, "runtimeSha": repair.FETCH_RUNTIME})
+        with self.assertRaisesRegex(ValueError, "INCIDENCE_CHANGED"):
+            repair.fetch_target({**plan, "incidentAt": incident + 1})
+        with (patch.object(repair.gate, "_now_ms", return_value=incident + 30_000),
+              patch.object(repair.gate, "_validate_candidate_source") as source,
+              patch.object(repair.subprocess, "run") as signed):
+            signed.return_value = SimpleNamespace(returncode=0, stdout="IDLE_FETCH_REVIEW_SIGNED_HISTORY_FLAT\n")
+            repair.verify_fetch_review_history(plan)
+            source.assert_called_once_with(v4)
+            self.assertIn(str(incident - 300_000), signed.call_args.args[0])
