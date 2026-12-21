@@ -45,7 +45,7 @@ class V4InjProtectedCutoverTest(unittest.TestCase):
         ledger["intents"]["owned-stop"]["stage"] = "TERMINAL"
         ledger["state"]["journal"] = [
             {"type": "EXIT_REQUEST", "id": leg, "eventId": "venue-protection-close:owned-stop"},
-            {"type": "EXIT_FILL", "id": leg, "eventId": "venue-exit:INJUSDT:42", "actualFillTs": 3, "qty": 3.5},
+            {"type": "EXIT_FILL", "id": leg, "eventId": "venue-exit:INJUSDT:42", "qty": 3.5},
         ]
         flat = {"positions": [], "orders": []}
         subject.verify_settled_stop(ledger, flat, self.position)
@@ -77,6 +77,29 @@ class V4InjProtectedCutoverTest(unittest.TestCase):
                              response)
             with self.assertRaisesRegex(ValueError, "STOP_WITNESS_INVALID"):
                 settlement.witness(Path("/release"), subject.SOURCE, Path("/state"), spec, lease, evidence="d" * 64)
+
+    def test_resume_checks_pinned_committed_digest_and_never_selects_apply(self):
+        original, digest, current = "a" * 64, "b" * 64, "c" * 64
+        lease = MagicMock(spec=["assert_held"])
+        spec = {"beforeSha256": original, "committedLedgerSha256": current}
+        response = {"beforeSha256": original, "evidenceSha256": digest, "ledgerSha256": current,
+                    "observedAt": 1000, "revision": 6}
+        with patch.object(settlement.gate, "wait_for_aster_rate_budget_quiet"), \
+                patch.object(settlement.boot, "now", return_value=1001), \
+                patch.object(settlement.subprocess, "run") as run:
+            run.return_value = MagicMock(returncode=0, stdout=json.dumps(response))
+            self.assertEqual(
+                settlement.witness(Path("/release"), subject.SOURCE, Path("/state"), spec, lease,
+                                   evidence=digest, archive=b"archived prior state"), response)
+            self.assertIn("resume", run.call_args.args[0])
+            self.assertNotIn("apply", run.call_args.args[0])
+            self.assertEqual(run.call_args.kwargs["input"], "archived prior state")
+            self.assertNotIn("archived prior state", run.call_args.args[0])
+            response["ledgerSha256"] = "d" * 64
+            run.return_value.stdout = json.dumps(response)
+            with self.assertRaisesRegex(ValueError, "STOP_WITNESS_INVALID"):
+                settlement.witness(Path("/release"), subject.SOURCE, Path("/state"), spec, lease,
+                                   evidence=digest, archive=b"archived prior state")
 
     def test_refresh_lease_must_cover_stop_and_refresh_before_cutover(self):
         now = 1_000_000

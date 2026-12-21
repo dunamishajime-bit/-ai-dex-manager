@@ -1,5 +1,6 @@
 """Settle the exact, fully filled resident V4 STOP before a flat recovery."""
 import json
+import re
 import subprocess
 
 import disdex_runner_scoped_order_enable as gate
@@ -30,11 +31,16 @@ const readOnly=async (input, init)=>{
 };
 
 async function main(){
-  requireValue(process.getuid?.()===1000&&["preview","apply"].includes(mode),"INVOCATION");
+  requireValue(process.getuid?.()===1000&&["preview","apply","resume"].includes(mode),"INVOCATION");
   const prior=hash(readFileSync(path));
-  requireValue(prior===spec.beforeSha256,"LEDGER_CHANGED");
+  const resuming=mode==="resume";
+  requireValue(prior===(resuming?spec.committedLedgerSha256:spec.beforeSha256),"LEDGER_CHANGED");
   const store=new V4ExecutionStore(path,sha);
-  const doc=store.read();
+  const current=store.read();
+  const archived=resuming?readFileSync(0):undefined;
+  requireValue(!resuming||(expectedEvidence&&hash(archived)===spec.beforeSha256),"ARCHIVE_CHANGED");
+  const doc=resuming?JSON.parse(archived.toString("utf8")):current;
+  requireValue(doc.releaseSha===sha&&(!resuming||current.revision===doc.revision+1),"REVISION_CHANGED");
   const activeLegs=Object.values(doc.state.legs).filter(leg=>!["CLOSED","CANCELLED"].includes(leg.status));
   const [leg]=activeLegs;
   const protection=doc.protections[leg?.id];
@@ -105,14 +111,22 @@ async function main(){
       .map(row=>[String(row.tranId),row.time,row.income,row.asset]),
   ]));
   requireValue(!expectedEvidence||evidence===expectedEvidence,"SIGNED_PROOF_CHANGED");
-  const withFunding=reconcileV4Funding(doc.state,funding,at);
-  const requested=applyProductionEvent(withFunding,{type:"EXIT_REQUEST",eventId:"venue-protection-close:"+cid,ts:at,id:leg.id,qty:leg.qty});
+  const eventId="venue-protection-close:"+cid;
+  const recordedAt=resuming?current.state.journal.slice(doc.state.journal.length)
+    .find(event=>event.type==="EXIT_REQUEST"&&event.id===leg.id&&event.eventId===eventId)?.ts:at;
+  requireValue(Number.isSafeInteger(recordedAt)&&recordedAt>=end&&recordedAt<=at,"SETTLEMENT_TIME_CHANGED");
+  const withFunding=reconcileV4Funding(doc.state,funding,recordedAt);
+  const requested=applyProductionEvent(withFunding,{type:"EXIT_REQUEST",eventId,ts:recordedAt,id:leg.id,qty:leg.qty});
   const order={symbol:stop.symbol,clientOrderId:cid,orderId:stop.orderId,status:stop.status,side:stop.side,
     reduceOnly:stop.reduceOnly,quantity:Number(stop.origQty),executedQuantity:Number(stop.executedQty),
     averagePrice:Number(stop.avgPrice),averagePriceText:stop.avgPrice,quoteQuantity:Number(stop.cumQuote??0)};
-  const result=reconcileV4ExitTrades(requested,leg.id,cid,order,closed,at,at);
+  const result=reconcileV4ExitTrades(requested,leg.id,cid,order,closed,recordedAt,recordedAt);
   requireValue(!result.requiresReview&&result.state.legs[leg.id].status==="CLOSED"&&result.remainingQty===0,"SETTLEMENT_INCOMPLETE");
-  const settled=advanceV4Protection(advanceV4Intent({...doc,state:result.state},cid,"TERMINAL",at),leg.id,"CLOSED",at);
+  const settled=advanceV4Protection(advanceV4Intent({...doc,state:result.state},cid,"TERMINAL",recordedAt),leg.id,"CLOSED",recordedAt);
+  if(resuming){
+    const replayed={...settled,revision:doc.revision+1};
+    requireValue(hash(JSON.stringify(replayed)+"\n")===prior,"COMMITTED_SETTLEMENT_CHANGED");
+  }
   if(mode==="apply"){
     requireValue(expectedEvidence&&Number.isSafeInteger(Number(deadlineMs))&&Date.now()<Number(deadlineMs)&&
       hash(readFileSync(path))===prior,"COMMIT_CHANGED");
@@ -121,8 +135,8 @@ async function main(){
     requireValue(current.revision===doc.revision+1&&current.state.legs[leg.id]?.status==="CLOSED"&&
       current.intents[cid]?.stage==="TERMINAL"&&current.protections[leg.id]?.phase==="CLOSED","COMMIT_READBACK");
   }
-  console.log(JSON.stringify({beforeSha256:prior,evidenceSha256:evidence,observedAt:at,
-    ledgerSha256:hash(readFileSync(path)),revision:doc.revision+(mode==="apply"?1:0)}));
+  console.log(JSON.stringify({beforeSha256:spec.beforeSha256,evidenceSha256:evidence,observedAt:at,
+    ledgerSha256:hash(readFileSync(path)),revision:doc.revision+(mode==="preview"?0:1)}));
 }
 main().catch(error=>{
   const reason=String(error?.message??"").split(":")[0];
@@ -132,8 +146,10 @@ main().catch(error=>{
 """
 
 
-def witness(release, source, state, spec, lease, *, evidence=None):
-    mode = "preview" if evidence is None else "apply"
+def witness(release, source, state, spec, lease, *, evidence=None, archive=None):
+    mode = "resume" if archive is not None else ("preview" if evidence is None else "apply")
+    if archive is not None:
+        gate.require(gate.SHA256_RE.fullmatch(evidence or ""), "V4_INJ_STOP_RESUME_EVIDENCE_REQUIRED")
     command = (
         'set -ae; for f in /etc/disdex/disdex-v13d-v11eq-v96.env '
         '/etc/disdex/disdex-v12-pengu-v2-v52.env /etc/disdex/disdex-v12-v4.env; do . "$f"; done; set +a; '
@@ -147,15 +163,21 @@ def witness(release, source, state, spec, lease, *, evidence=None):
     lease.assert_held()
     args = ["/bin/bash", "-c", command, "v4-inj-stop-witness", PROBE, source, mode,
             str(state), json.dumps(spec), evidence or "", str(boot.now() + 75_000)]
-    result = subprocess.run(args, cwd=release, capture_output=True, text=True, timeout=85)
+    result = subprocess.run(args, cwd=release, capture_output=True, text=True, timeout=85,
+                            input=archive.decode("utf-8") if archive is not None else None)
     lease.assert_held()
+    reason = result.stderr.strip()
+    if result.returncode != 0 and re.fullmatch(r"(?:V4_INJ_STOP|ASTER)_[A-Z_]{1,65}", reason):
+        raise ValueError(reason)
     gate.require(result.returncode == 0, "V4_INJ_STOP_WITNESS_FAILED")
     observed = json.loads(result.stdout)
+    expected_ledger = spec["beforeSha256"] if mode == "preview" else spec.get("committedLedgerSha256")
     gate.require(observed["beforeSha256"] == spec["beforeSha256"] and
                  gate.SHA256_RE.fullmatch(observed["evidenceSha256"]) and
                  gate.SHA256_RE.fullmatch(observed["ledgerSha256"]) and
                  type(observed["observedAt"]) is int and 0 <= boot.now() - observed["observedAt"] <= 30_000 and
-                 ((observed["ledgerSha256"] == spec["beforeSha256"]) if mode == "preview" else
-                  (observed["ledgerSha256"] != spec["beforeSha256"] and observed["evidenceSha256"] == evidence)),
+                 (observed["ledgerSha256"] == expected_ledger if mode != "apply" else
+                  observed["ledgerSha256"] != spec["beforeSha256"]) and
+                 (evidence is None or observed["evidenceSha256"] == evidence),
                  "V4_INJ_STOP_WITNESS_INVALID")
     return observed
