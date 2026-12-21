@@ -318,6 +318,22 @@ def render(config, payload, artifact_dir):
     return dropin, {path: raw for path, raw in files.items() if path != DROPIN}
 
 
+def install_or_verify_artifacts(directory, expected):
+    gate.require(all(path.parent == directory for path in expected), "V4_INJ_ARTIFACT_PATH_CHANGED")
+    directory.mkdir(mode=0o755, exist_ok=True)
+    gate.trusted_dir(directory, 0o755)
+    present = set(directory.iterdir())
+    gate.require(present <= set(expected), "V4_INJ_ARTIFACT_SET_CHANGED")
+    for path in present:
+        raw = expected[path]
+        metadata, observed = read_known_file(path, 0)
+        gate.require(metadata == {"sha256": gate.sha256(raw), "mode": 0o444, "uid": 0, "gid": 0}
+                     and observed == raw, "V4_INJ_EXISTING_ARTIFACT_CHANGED")
+    for path, raw in expected.items():
+        if path not in present:
+            gate.install_exact(path, raw)
+
+
 def fixed_collector(raw):
     # The v5 certificate already treats only the two release-bound proofs as static.
     # Live and legacy proofs retain their timestamp checks in the shared validator.
@@ -704,10 +720,7 @@ def execute(plan, bundle, candidate, run, ci, campaign, payload, original):
                 OPS.mkdir(mode=0o700, exist_ok=True)
                 ARTIFACTS.mkdir(mode=0o755, exist_ok=True)
                 gate.trusted_dir(ARTIFACTS, 0o755)
-                artifact_dir.mkdir(mode=0o755)
-                gate.trusted_dir(artifact_dir, 0o755)
-                for path, raw in artifacts.items():
-                    gate.install_exact(path, raw)
+                install_or_verify_artifacts(artifact_dir, artifacts)
                 digest = capture_known_files(snapshot, paths, 0)
                 if settled is not None:
                     # Saving a real venue fill is append-only. A subsequent rollback restores

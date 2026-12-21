@@ -2,6 +2,7 @@ import copy
 import json
 from pathlib import Path
 import sys
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import MagicMock, patch
 
@@ -10,6 +11,37 @@ import disdex_v4_inj_stop_settlement as settlement
 
 
 class V4InjProtectedCutoverTest(unittest.TestCase):
+    def test_existing_matching_artifacts_are_preserved_and_only_missing_files_added(self):
+        with TemporaryDirectory() as parent:
+            directory = Path(parent) / "artifacts"
+            directory.mkdir()
+            existing, new = directory / "existing", directory / "missing"
+            existing.write_bytes(b"original")
+            metadata = {"uid": 0, "gid": 0, "mode": 0o444, "sha256": subject.gate.sha256(b"original")}
+            expected = {existing: b"original", new: b"new"}
+            with (patch.object(subject.gate, "trusted_dir"),
+                  patch.object(subject, "read_known_file", return_value=(metadata, b"original")),
+                  patch.object(subject.gate, "install_exact") as install):
+                subject.install_or_verify_artifacts(directory, expected)
+                install.assert_called_once_with(new, b"new")
+            self.assertEqual(existing.read_bytes(), b"original")
+
+    def test_tampered_or_unexpected_artifact_blocks_before_writing(self):
+        with TemporaryDirectory() as parent:
+            directory = Path(parent)
+            existing, new = directory / "existing", directory / "missing"
+            existing.write_bytes(b"tampered")
+            expected = {existing: b"original", new: b"new"}
+            with (patch.object(subject.gate, "trusted_dir"),
+                  patch.object(subject, "read_known_file", return_value=(None, b"tampered")),
+                  patch.object(subject.gate, "install_exact") as install):
+                with self.assertRaisesRegex(ValueError, "EXISTING_ARTIFACT_CHANGED"):
+                    subject.install_or_verify_artifacts(directory, expected)
+                (directory / "unrelated").write_bytes(b"keep")
+                with self.assertRaisesRegex(ValueError, "ARTIFACT_SET_CHANGED"):
+                    subject.install_or_verify_artifacts(directory, expected)
+                install.assert_not_called()
+
     def setUp(self):
         self.position = {
             "legId": "INJUSDT:TIME:LONG:1", "entryPrice": "5.09", "stopPrice": "4.835",
