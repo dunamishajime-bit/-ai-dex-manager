@@ -92,6 +92,8 @@ export type LivePerformanceTrade = {
   reason: string;
   clientOrderId: string | null;
   attributed: boolean;
+  /** Same net amount as the owner-only official history for this matched close. */
+  historyMatchedCloseNetPnlUsd?: number;
 };
 
 export type LivePerformancePoint = {
@@ -158,6 +160,7 @@ export type LivePerformanceAnalytics = {
 };
 
 export type LivePerformancePaths = {
+  includeHomeCloseEvidence?: boolean;
   historyObservation?: OfficialHistoryObservation;
   now?: number;
   historyPath?: string;
@@ -407,10 +410,12 @@ export async function loadLivePerformanceAnalytics(paths: LivePerformancePaths =
   // Reuse the existing FIFO interpretation of these same saved fills.
   // Breakeven exits still count as exits even when the fill spool has no event.
   const byOfficialId = new Map<string, LivePerformanceTrade>();
+  const matchedCloseIds = paths.includeHomeCloseEvidence ? new Set<string>() : null;
   if (historyObservation.snapshot) {
     const manualCloses = paths.manualCloses ?? await loadVerifiedManualCloses(historyObservation.snapshot.entries);
     for (const entry of historyEntriesFromSnapshot(historyObservation.snapshot, fillByOrderId, manualCloses)) {
       byOfficialId.set(entry.id, liveTradeFromOfficialHistoryEntry(entry));
+      if (matchedCloseIds && entry.provider === "AsterDex" && entry.tradeStatus === "closed" && entry.closedAt === entry.executedAt) matchedCloseIds.add(entry.id);
     }
   }
   const entries = Array.isArray(history?.entries) ? history!.entries! : [];
@@ -437,6 +442,8 @@ export async function loadLivePerformanceAnalytics(paths: LivePerformancePaths =
       netPnlUsd: realizedPnlUsd - commissionUsd,
       executionPriceUsd: typeof row.price === "number" && row.price > 0 ? row.price : null,
       exitCause: parsed?.exitCause,
+      ...(parsed && matchedCloseIds?.has(`aster:${row.symbol}:${row.id}`)
+        ? { historyMatchedCloseNetPnlUsd: parsed.netPnlUsd } : {}),
       logic: classified.logic,
       logicLabel: logicLabel(classified.logic),
       variant: classified.variant,
