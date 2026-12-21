@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  CONTROL_SHA: 161eed26226ae3451b75845fbd6706b7645ee45a
+  CONTROL_SHA: d9b16e35b650f8062e2873109d79aebb0fd7af28
 
 jobs:
   contract:
@@ -103,7 +103,7 @@ jobs:
           DISDEX_IDLE_TIA_PAUSE: '1'
           GUARD_TARGET_SCOPE: IDLE_PRIORITY_SHORT
           Q102_CONTROL_SHA: ${{ env.CONTROL_SHA }}
-          Q102_CONTROL_CI: '50880197618'
+          Q102_CONTROL_CI: '50881997031'
           Q102_MODE: ${{ inputs.mode }}
           GITHUB_TOKEN: ${{ github.token }}
           Q102_OWNER_BRIDGE: ${{ secrets.DISDEX_HP_APPROVAL_BRIDGE_SECRET }}
