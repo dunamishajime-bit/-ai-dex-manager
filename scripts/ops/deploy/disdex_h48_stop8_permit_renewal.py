@@ -125,8 +125,14 @@ def preflight_current_pair(source, v4_proof, *, recertify):
     states = verify_precommit_units(plan, recertify=recertify)
     require_running_renewal_pair(plan, states, source, v4_proof["sourceSha"])
     verify_flat_state(source)
-    v4, _ = gate.read_json(V4_LEDGER)
-    legs, intents = v4.get("state", {}).get("legs"), v4.get("intents")
+    # The V4 ledger retains history. Use the bounded runtime-file reader
+    # without changing the limit for small authority and configuration files.
+    _, raw = read_known_file(V4_LEDGER, 1000)
+    gate.require(raw is not None, "H48_RENEWAL_V4_LEDGER_UNVERIFIED")
+    v4 = json.loads(raw)
+    gate.require(isinstance(v4, dict) and isinstance(v4.get("state"), dict),
+                 "H48_RENEWAL_V4_LEDGER_UNVERIFIED")
+    legs, intents = v4["state"].get("legs"), v4.get("intents")
     gate.require(v4.get("schema") == 2 and v4.get("releaseSha") == v4_proof["sourceSha"]
                  and isinstance(legs, dict) and isinstance(intents, dict),
                  "H48_RENEWAL_V4_LEDGER_UNVERIFIED")

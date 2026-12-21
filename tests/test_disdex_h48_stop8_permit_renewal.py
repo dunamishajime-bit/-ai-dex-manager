@@ -4,6 +4,7 @@ import io
 import json
 import os
 import sys
+import tempfile
 import types
 import unittest
 from pathlib import Path
@@ -104,28 +105,53 @@ class H48PermitRenewalTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "H48_RECERTIFY_PEER_AUTHORITY_NOT_CURRENT"):
                 renewal.verify_precommit_units({}, recertify=True)
 
-    def test_local_preflight_blocks_an_open_v4_leg_before_claiming(self):
+    def test_local_preflight_reads_large_v4_ledger_and_requires_confirmed_flat_state(self):
         source = renewal.GUARD_SUCCESSOR_HYPE
         v4 = renewal.V4_ENTRY_ROUNDTRIP_RECOVERY
         proof = {"sourceSha": v4}
-        ledger = {"schema": 2, "releaseSha": v4, "state": {"legs": {"leg": {"qty": 3.5}}},
-                  "intents": {"stop": {"stage": "ACKNOWLEDGED"}}}
-        with (patch.object(renewal, "inspect_capacity_sources"),
+        ledger = {"schema": 2, "releaseSha": v4, "state": {"legs": {"leg": {"qty": 0}}},
+                  "intents": {"stop": {"stage": "TERMINAL"}}, "history": "x" * 5_057_018}
+        read_runtime_file = renewal.read_known_file
+
+        def read_test_file(path, deploy_uid):
+            self.assertEqual(deploy_uid, 1000)
+            return read_runtime_file(path, getattr(os, "getuid", lambda: 0)())
+
+        with (tempfile.TemporaryDirectory() as directory,
+              patch.object(renewal, "inspect_capacity_sources"),
               patch.object(renewal.boot, "load_plan", return_value={}),
               patch.object(renewal.boot, "verify_shared"),
               patch.object(renewal, "verify_precommit_units", return_value={}),
               patch.object(renewal, "require_running_renewal_pair"),
               patch.object(renewal, "verify_flat_state"),
-              patch.object(renewal.gate, "read_json", return_value=(ledger, b""))):
-            with self.assertRaisesRegex(ValueError, "H48_RENEWAL_V4_LOCAL_EXPOSURE_NOT_FLAT"):
-                renewal.preflight_current_pair(source, proof, recertify=True)
-            ledger["state"]["legs"]["leg"]["qty"] = 0
-            with self.assertRaisesRegex(ValueError, "H48_RENEWAL_V4_LOCAL_EXPOSURE_NOT_FLAT"):
-                renewal.preflight_current_pair(source, proof, recertify=True)
-            ledger["intents"]["stop"]["stage"] = "TERMINAL"
-            receipt = renewal.preflight_current_pair(source, proof, recertify=True)
-            self.assertEqual(receipt["status"], "H48_RENEWAL_LOCAL_PREFLIGHT_PASS")
-            self.assertEqual(receipt["ordersSent"], 0)
+              patch.object(renewal, "read_known_file", side_effect=read_test_file),
+              patch.object(os, "O_NOFOLLOW", getattr(os, "O_NOFOLLOW", 0), create=True),
+              patch.object(os, "O_NONBLOCK", getattr(os, "O_NONBLOCK", 0), create=True)):
+            path = Path(directory).resolve() / "orders.json"
+            with patch.object(renewal, "V4_LEDGER", path):
+                with self.assertRaisesRegex(ValueError, "H48_RENEWAL_V4_LEDGER_UNVERIFIED"):
+                    renewal.preflight_current_pair(source, proof, recertify=True)
+                cases = (
+                    (ledger, None),
+                    ({**ledger, "releaseSha": "f" * 40}, "H48_RENEWAL_V4_LEDGER_UNVERIFIED"),
+                    ({**ledger, "state": {"legs": {"leg": {"qty": 3.5}}}}, "H48_RENEWAL_V4_LOCAL_EXPOSURE_NOT_FLAT"),
+                    ({**ledger, "intents": {"stop": {"stage": "ACKNOWLEDGED"}}}, "H48_RENEWAL_V4_LOCAL_EXPOSURE_NOT_FLAT"),
+                )
+                for document, error in cases:
+                    path.write_text(json.dumps(document), encoding="utf-8")
+                    path.chmod(0o400 if sys.platform == "win32" else 0o600)
+                    try:
+                        if error:
+                            with self.assertRaisesRegex(ValueError, error):
+                                renewal.preflight_current_pair(source, proof, recertify=True)
+                        else:
+                            with self.assertRaisesRegex(ValueError, "JSON_FILE_INVALID"):
+                                renewal.gate.read_json(path)
+                            receipt = renewal.preflight_current_pair(source, proof, recertify=True)
+                            self.assertEqual(receipt["status"], "H48_RENEWAL_LOCAL_PREFLIGHT_PASS")
+                            self.assertEqual(receipt["ordersSent"], 0)
+                    finally:
+                        path.chmod(0o600)
 
     def test_boot_rebind_changes_only_the_exact_permit_artifact(self):
         path = "/root/hype.order-enable.json"
