@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/disdex-v4-inj-protected-cutover.yml'
       - 'scripts/ops/deploy/disdex_v4_inj_protected_*.py'
+      - 'scripts/ops/deploy/disdex_v4_inj_stop_settlement.py'
       - 'tests/test_disdex_v4_inj_protected_cutover.py'
       - 'docs/implementation/v4-inj-protected-cutover/**'
   workflow_dispatch:
@@ -63,6 +64,8 @@ jobs:
           assert subprocess.check_output(["git", "-C", "runtime-patch", "rev-parse", "HEAD"], text=True).strip() == os.environ["PATCH"] == plan["patchSourceSha"]
           for name, expected in plan["filesSha256"].items():
               assert hashlib.sha256((Path("runtime-patch") / name).read_bytes()).hexdigest() == expected
+          for name, expected in plan["executorsSha256"].items():
+              assert hashlib.sha256((Path("scripts/ops/deploy") / name).read_bytes()).hexdigest() == expected, name
           PY
   cutover:
     if: >-
