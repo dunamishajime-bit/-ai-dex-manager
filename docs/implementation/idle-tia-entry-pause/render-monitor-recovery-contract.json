@@ -7,12 +7,12 @@
   "ordersEnabled": true,
   "postSwitchCycles": 3,
   "preserveExistingOrderAuthority": true,
-  "previousSourceSha": "ff2922f0fbd7857d861817bf24796e3a594e18cc",
+  "previousSourceSha": "4a5718805a0935c9d86d36cddf7010e4a760ca5d",
   "protectExistingStops": true,
   "renderMonitorOnly": true,
   "rollbackOnFailure": true,
   "schema": "disdex-idle-render-monitor-recovery/v1",
   "scope": "IDLE_PRIORITY_SHORT",
   "signedVenueReconciliation": true,
-  "sourceSha": "4a5718805a0935c9d86d36cddf7010e4a760ca5d"
+  "sourceSha": "71ad3dfd14a2746b40bac01113ece132a98e5874"
 }

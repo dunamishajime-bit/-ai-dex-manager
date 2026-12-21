@@ -11,12 +11,15 @@ const GUARD_RUNTIME_SHA="b787a0a1e372cf3d1820bdd3d17d6c9c2caf51ba";
 const GUARD_MANIFEST_SHA256="c45ea5a870e0cefdf925f4c549d72ba96520bc500e079e5963e2638da649eb55";
 const RENDER_GAP_RUNTIME_SHA="4a5718805a0935c9d86d36cddf7010e4a760ca5d";
 const RENDER_GAP_MANIFEST_SHA256="2bfc0d3ee33cf253e5f9bc1be7e0293e2fc9935a2e38f90b19f239f6722845f5";
+const RENDER_OWNER_RUNTIME_SHA="71ad3dfd14a2746b40bac01113ece132a98e5874";
+const RENDER_OWNER_MANIFEST_SHA256="b2d9a7cbffc22a33cf14d14c37c57e3540196c04905e24ab0502e022d6006d2b";
 const MANIFESTS=new Map([[RUNTIME_SHA,MANIFEST_SHA256],[ASTER_CAPACITY_RUNTIME_SHA,ASTER_CAPACITY_MANIFEST_SHA256],
  [GUARD_RUNTIME_SHA,GUARD_MANIFEST_SHA256],
  ["8496943e5a50c091c98b01f41e61b2517ecb8fd0","95b942bca6086b589fce2132cdb1017488eb64632b3bbd328e0d7567a91490d9"],
  ["ff2922f0fbd7857d861817bf24796e3a594e18cc","5d50c52ca2cf1490990dbf642fb2a1c964209599ada28153adb732f4c6e0825c"],
  ["4fa769754519646b147582cd3b9e35b30f4d6dfe","00e8804e689371465bc02b134683dc332e877c9908b69d267bed60f9a2ca2170"],
- [RENDER_GAP_RUNTIME_SHA,RENDER_GAP_MANIFEST_SHA256]]);
+ [RENDER_GAP_RUNTIME_SHA,RENDER_GAP_MANIFEST_SHA256],
+ [RENDER_OWNER_RUNTIME_SHA,RENDER_OWNER_MANIFEST_SHA256]]);
 const READINESS_SHA256="27b7f882cfeed40fa5b5c23a2987099a7641b7b470d63fcd70fa0110b9ce09cc";
 const SUPPLEMENT=Object.freeze({
   "config/idlePriorityShortPolicy.ts": "6e08ee22503bc44da771cad89320f9d53ac75682881a5efd6eeaf6286e7d7aa8",
@@ -37,9 +40,9 @@ export async function verifyIdleSourceManifest(manifestBytes, readSource, runtim
  if(digest(manifestBytes)!==MANIFESTS.get(runtimeSha))throw Error("ROOT_ISSUER_SOURCE_MANIFEST_UNTRUSTED");
  const manifest=JSON.parse(manifestBytes.toString("utf8")).sourceSha256;
  const additional=[];
- if(runtimeSha==="4fa769754519646b147582cd3b9e35b30f4d6dfe")
+ if(runtimeSha==="4fa769754519646b147582cd3b9e35b30f4d6dfe" || runtimeSha===RENDER_OWNER_RUNTIME_SHA)
   additional.push("lib/idle-q102-peer-ownership.ts","scripts/disdex-idle-q102-peer-readonly-audit.ts");
- if(runtimeSha===RENDER_GAP_RUNTIME_SHA)additional.push("lib/render-independent-six-hour-journal.ts");
+ if(runtimeSha===RENDER_GAP_RUNTIME_SHA || runtimeSha===RENDER_OWNER_RUNTIME_SHA)additional.push("lib/render-independent-six-hour-journal.ts");
  const digests={};
  for(const path of [...REQUIRED,...additional]){
   const expected=manifest[path]??SUPPLEMENT[path];
