@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/ops/deploy
 if sys.platform == "win32":
     sys.modules.setdefault("fcntl", types.SimpleNamespace(LOCK_EX=2, LOCK_SH=1, LOCK_NB=4, LOCK_UN=8))
 import disdex_h48_stop8_permit_commit as permit_commit
+import disdex_h48_stop8_permit_preflight as preflight
 import disdex_h48_stop8_permit_renewal as renewal
 import disdex_owner_approval as owner_approval
 
@@ -111,26 +112,26 @@ class H48PermitRenewalTests(unittest.TestCase):
         proof = {"sourceSha": v4}
         ledger = {"schema": 2, "releaseSha": v4, "state": {"legs": {"leg": {"qty": 0}}},
                   "intents": {"stop": {"stage": "TERMINAL"}}, "history": "x" * 5_057_018}
-        read_runtime_file = renewal.read_known_file
+        read_runtime_file = preflight.read_known_file
 
         def read_test_file(path, deploy_uid):
             self.assertEqual(deploy_uid, 1000)
             return read_runtime_file(path, getattr(os, "getuid", lambda: 0)())
 
         with (tempfile.TemporaryDirectory() as directory,
-              patch.object(renewal, "inspect_capacity_sources"),
-              patch.object(renewal.boot, "load_plan", return_value={}),
-              patch.object(renewal.boot, "verify_shared"),
-              patch.object(renewal, "verify_precommit_units", return_value={}),
-              patch.object(renewal, "require_running_renewal_pair"),
-              patch.object(renewal, "verify_flat_state"),
-              patch.object(renewal, "read_known_file", side_effect=read_test_file),
+              patch.object(preflight, "inspect_capacity_sources"),
+              patch.object(preflight.boot, "load_plan", return_value={}),
+              patch.object(preflight.boot, "verify_shared"),
+              patch.object(preflight, "verify_precommit_units", return_value={}),
+              patch.object(preflight, "require_running_renewal_pair"),
+              patch.object(preflight, "verify_flat_state"),
+              patch.object(preflight, "read_known_file", side_effect=read_test_file),
               patch.object(os, "O_NOFOLLOW", getattr(os, "O_NOFOLLOW", 0), create=True),
               patch.object(os, "O_NONBLOCK", getattr(os, "O_NONBLOCK", 0), create=True)):
             path = Path(directory).resolve() / "orders.json"
-            with patch.object(renewal, "V4_LEDGER", path):
+            with patch.object(preflight, "V4_LEDGER", path):
                 with self.assertRaisesRegex(ValueError, "H48_RENEWAL_V4_LEDGER_UNVERIFIED"):
-                    renewal.preflight_current_pair(source, proof, recertify=True)
+                    preflight.preflight_current_pair(source, proof, recertify=True)
                 cases = (
                     (ledger, None),
                     ({**ledger, "releaseSha": "f" * 40}, "H48_RENEWAL_V4_LEDGER_UNVERIFIED"),
@@ -143,11 +144,11 @@ class H48PermitRenewalTests(unittest.TestCase):
                     try:
                         if error:
                             with self.assertRaisesRegex(ValueError, error):
-                                renewal.preflight_current_pair(source, proof, recertify=True)
+                                preflight.preflight_current_pair(source, proof, recertify=True)
                         else:
                             with self.assertRaisesRegex(ValueError, "JSON_FILE_INVALID"):
                                 renewal.gate.read_json(path)
-                            receipt = renewal.preflight_current_pair(source, proof, recertify=True)
+                            receipt = preflight.preflight_current_pair(source, proof, recertify=True)
                             self.assertEqual(receipt["status"], "H48_RENEWAL_LOCAL_PREFLIGHT_PASS")
                             self.assertEqual(receipt["ordersSent"], 0)
                     finally:
