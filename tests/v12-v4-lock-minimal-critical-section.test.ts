@@ -6,6 +6,7 @@ import {join} from "node:path";
 import {FileAccountOrderLock} from "../lib/disdex-account-order-lock";
 import {V4ExecutionStore} from "../lib/v12-v4-execution-store";
 import {V4RunnerEngine} from "../lib/v12-v4-runner-engine";
+import {V4NativeHypeTickUnavailable} from "../lib/v12-v4-hype-native-peer";
 import {asterQueueHorizonMs,planAsterRateSlot,type AsterRatePriority} from "../lib/disdex-aster-rate-budget-policy";
 
 const sha="a".repeat(40);
@@ -120,6 +121,29 @@ test("zero candidates with fresh signed flat venue and a stable empty registry a
   assert.equal(f.acquires(),1,"only the first cycle acquires");
   assert.equal(f.reads(),2,"zero-candidate path still reads fresh signed balances");
   assert.deepEqual(f.store.readVersioned(),before);
+ }finally{f.cleanup();}
+});
+
+test("signed flat no-candidate cycle defers a temporarily unavailable HYPE tick without repeating inventory under a lease",async()=>{
+ const now=Math.floor(Date.now()/H2)*H2+10000;
+ const f=fixture(now,async()=>emptyDecision(f.clock()));
+ try{
+  await f.engine.tick(await f.engine.prepareFlatMarketDecision());
+  const fetchPeers=f.engine.deps.fetchPeers;
+  f.setClock(now+1000);
+  f.pending();
+  const before=f.store.readVersioned();
+  f.engine.deps.fetchPeers=async()=>{throw new V4NativeHypeTickUnavailable();};
+  await assert.rejects(f.engine.tick(await f.engine.prepareFlatMarketDecision()),V4NativeHypeTickUnavailable);
+  assert.equal(f.acquires(),1,"deferred cycle never acquires the shared account lock");
+  assert.equal(f.reads(),2,"signed balances read once per cycle");
+  assert.deepEqual(f.store.readVersioned(),before,"no account mark or intent is committed from incomplete peer evidence");
+  f.engine.deps.fetchPeers=fetchPeers;
+  f.setClock(now+2000);
+  f.pending();
+  const recovered=await f.engine.tick(await f.engine.prepareFlatMarketDecision());
+  assert.equal(recovered.reason,"NO_NATIVE_ENTRY_CANDIDATES");
+  assert.equal(recovered.orderEnabled,false);
  }finally{f.cleanup();}
 });
 

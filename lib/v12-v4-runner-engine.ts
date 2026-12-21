@@ -23,7 +23,7 @@ import {createV4FourRuleState,desiredV4FourRuleStop} from "./v12-v4-four-rule-po
 import {applyProductionEvent,planProductionEntry,productionExitSpec,nativeEvidenceForProductionRoute,type EntryPlanInput,type ExitDecision} from "./v12-v4-production-lifecycle";
 import {buildV4AccountMark,readV4SettledQ102Stop,type V4SignedMark} from "./v12-v4-peer-account-mark";
 import {v4PeerOwners,V4PeerReconciliationPending,V4StalePeerOwnerSnapshot,type V4PeerSource,type V4PeerLineageMode} from "./v12-v4-peer-state-owners";
-import {verifyV4NativeHypePeerStop} from "./v12-v4-hype-native-peer";
+import {verifyV4NativeHypePeerStop,V4NativeHypeTickUnavailable} from "./v12-v4-hype-native-peer";
 import type {V4LiveDecisionSnapshot} from "./v12-v4-live-candidate-builder";
 import {classifyAsterRateBudgetFailure} from "./disdex-aster-rate-budget-policy";
 import {SharedKillSwitchActiveError} from "./disdex-shared-kill-switch";
@@ -261,7 +261,7 @@ export class V4RunnerEngine{
     reason:safeDecisionFailureReason(error)};
   }
  }
- private async verifyNoWorkWithoutLease(prepared:V4PreparedDecision|undefined):Promise<boolean>{
+ private async verifyNoWorkWithoutLease(prepared:V4PreparedDecision|undefined):Promise<boolean|V4NativeHypeTickUnavailable>{
   if(prepared?.kind!=="READY")return false;
   const {decision}=prepared, d=this.deps,started=this.now();
   if(decision.candidateCount!==0||decision.candidates.length||decision.errors.length||
@@ -289,10 +289,19 @@ export class V4RunnerEngine{
       !Number.isFinite(Number(row.positionAmt))||Number(row.positionAmt)!==0)||
       usdt.length!==1||Number(usdt[0].balance)!==document.state.equityUsd||
       !Number.isFinite(Number(usdt[0].availableBalance)))return false;
-   const peers=await d.fetchPeers();
+   const peers=await d.fetchPeers().catch(error=>{
+    if(error instanceof V4NativeHypeTickUnavailable)return error;
+    throw error;
+   });
    const now=this.now(),after=await readStrictFlatRegistry(d.pendingRegistryPath,now);
    if(!after||before.bytes!==after.bytes||before.identity!==after.identity||now<started||now-started>30_000||
       h2Boundary(now)!==h2Boundary(prepared.preparedAtMs)||!decisionIsFresh(decision,now))return false;
+   // Signed flat inventory and an unchanged empty registry establish that
+   // there is no order work. Keep the peer failure fail-closed and let the
+   // daemon retry later. Taking a lease now would repeat the same GETs and
+   // the same peer check while occupying the lock HYPE needs to recover.
+   if(peers instanceof V4NativeHypeTickUnavailable)
+    return sameVersion(version,d.store.readVersioned().version)?peers:false;
    verifyV4NativeHypePeerStop(peers,orders);
    const mark=buildV4AccountMark({sources:peers,venue:{capturedAt:started,equityUsd:document.state.equityUsd,positions:[]},
     registry:after.registry,state:document.state,expectedPeerSha:document.releaseSha,now,eventId:"flat-read-only",
@@ -317,7 +326,9 @@ export class V4RunnerEngine{
    this.q102HourlyWait=undefined;
   }
   prepared??=await this.prepareFlatMarketDecision();
-  if(await this.verifyNoWorkWithoutLease(prepared))return idleResult(this.now());
+  const noWork=await this.verifyNoWorkWithoutLease(prepared);
+  if(noWork instanceof V4NativeHypeTickUnavailable)throw noWork;
+  if(noWork)return idleResult(this.now());
   const result=await this.runWithAccountLease(prepared);
   if(!("prepareMarketFor" in result))return result;
   // Existing exposure is protected first. Fetch signals after releasing the
