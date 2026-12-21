@@ -20,7 +20,7 @@ async function observe(): Promise<OperationSummary> {
   const [rt, history, a, orderAvailability] = await Promise.all([
     loadCurrentProductionRuntime().catch(()=>null),
     historyPromise,
-    historyPromise.then(historyObservation => loadLivePerformanceAnalytics({ historyObservation })).catch(()=>null),
+    historyPromise.then(historyObservation => loadLivePerformanceAnalytics({ historyObservation, includeHomeCloseEvidence: true })).catch(()=>null),
     loadHpRunnerOrderObservation().catch(()=>undefined),
   ]);
   const checkedAt = new Date().toISOString();
@@ -47,6 +47,14 @@ async function observe(): Promise<OperationSummary> {
     side:t.side, signalAt:null, reason:null,
   }));
   const recent = mergeRecentOperationEvents(events, ownerData.events);
+  // A venue-confirmed close need not have provable runner/manual attribution. The same
+  // matched row appears in /history. Exclude unmatched exits, raw orders and candidates.
+  const unownedCloses: FlowEvent[] = rows.filter(t => !t.attributed && t.historyMatchedCloseNetPnlUsd !== undefined
+    && t.eventType === "EXIT_FILL").slice(0,40).map(t => ({
+      id: t.symbol + ":" + t.id, logic: "UNATTRIBUTED", symbol: t.symbol, kind: "EXIT_FILL",
+      at: t.executedAt, pnl: t.historyMatchedCloseNetPnlUsd ?? null, side: t.side, signalAt: null, reason: null,
+    }));
+  const homeEvents = mergeRecentOperationEvents([...events, ...unownedCloses], ownerData.events).slice(0,10);
   const runners = RUNNERS.map(([key,name])=>{
     const actual = orderAvailability?.runners.find(row => row.name === name);
     if (actual) {
@@ -66,7 +74,7 @@ async function observe(): Promise<OperationSummary> {
     todayWins:historyFresh?exitPnl.filter(x=>x>0).length:null,todayLosses:historyFresh?exitPnl.filter(x=>x<0).length:null,
     totals:historyUsable?{pnl:a!.totals.netPnlUsd,wins:a!.totals.wins,losses:a!.totals.losses,exitCount:a!.totals.exitCount,funding:a!.totals.fundingUsd,fees:a!.totals.commissionUsd}:null,
     assetSeries:historyUsable&&a!.assetSeriesBasis!=="CUMULATIVE_PNL_ONLY"?a!.assetSeries.slice(-1500).map(p=>({at:p.at,value:p.assetUsd})):[],
-    seriesBasis:historyUsable?a!.assetSeriesBasis:null,events:recent,
+    seriesBasis:historyUsable?a!.assetSeriesBasis:null,events:recent,homeEvents,
     // Unknown occupancy/limits must not be substituted with old policy values.
     slots:ownerData.slots,
   };
