@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  CONTROL_SHA: 800c8c287966137976ff10c344f38b97a4091605
+  CONTROL_SHA: 161eed26226ae3451b75845fbd6706b7645ee45a
 
 jobs:
   contract:
@@ -71,12 +71,18 @@ jobs:
           import { verifyIdleSourceManifest } from "./scripts/ops/deploy/disdex_idle_r26_operational_control_issuer.mjs";
           const sha = process.env.IDLE_CANDIDATE;
           const read = async (path) => execFileSync("git", ["show", sha + ":" + path]);
-          const journal = "lib/render-independent-six-hour-journal.ts";
           const manifest = await read("docs/production/STABLE4_DD30_INTEGRATED_SOURCE_MANIFEST_20261123.json");
-          assert.match((await verifyIdleSourceManifest(manifest, read, sha))[journal], /^[0-9a-f]{64}$/);
+          const verified = await verifyIdleSourceManifest(manifest, read, sha);
           await assert.rejects(verifyIdleSourceManifest(manifest, read, "0".repeat(40)), /MANIFEST_UNTRUSTED/);
-          await assert.rejects(verifyIdleSourceManifest(manifest, async (path) =>
-            path === journal ? Buffer.from("changed journal") : read(path), sha), /MANIFEST_MISMATCH/);
+          for (const modulePath of [
+            "lib/render-independent-six-hour-journal.ts",
+            "lib/idle-q102-peer-ownership.ts",
+            "scripts/disdex-idle-q102-peer-readonly-audit.ts",
+          ]) {
+            assert.match(verified[modulePath], /^[0-9a-f]{64}$/);
+            await assert.rejects(verifyIdleSourceManifest(manifest, async (path) =>
+              path === modulePath ? Buffer.from("changed module") : read(path), sha), /MANIFEST_MISMATCH/);
+          }
           JS
   cutover:
     needs: contract
@@ -97,7 +103,7 @@ jobs:
           DISDEX_IDLE_TIA_PAUSE: '1'
           GUARD_TARGET_SCOPE: IDLE_PRIORITY_SHORT
           Q102_CONTROL_SHA: ${{ env.CONTROL_SHA }}
-          Q102_CONTROL_CI: '50288036069'
+          Q102_CONTROL_CI: '50880197618'
           Q102_MODE: ${{ inputs.mode }}
           GITHUB_TOKEN: ${{ github.token }}
           Q102_OWNER_BRIDGE: ${{ secrets.DISDEX_HP_APPROVAL_BRIDGE_SECRET }}
