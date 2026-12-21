@@ -46,10 +46,11 @@ COMPANION_BY_HYPE_RUNTIME = {
 PERMIT_COMMIT = "disdex_h48_stop8_permit_commit.py"
 PERMIT_FILES = (PERMIT_COMMIT, "disdex_owner_approval.py", "disdex_deployment_contract.py")
 PERMIT_RENEWAL = "disdex_h48_stop8_permit_renewal.py"
+PERMIT_PREFLIGHT = "disdex_h48_stop8_permit_preflight.py"
 CERTIFICATE_RENEWAL = "disdex_h48_stop8_certificate_renewal.py"
 PROJECTION_REPAIR_APPLY_RUN = "49062842902"
 PROJECTION_REPAIR_CONTROLLER = "7b28d56182607c9241ac55899233e3af9b8507f8"
-RENEWAL_FILES = (PERMIT_RENEWAL, CERTIFICATE_RENEWAL, "disdex_aster_capacity_account_lease.py",
+RENEWAL_FILES = (PERMIT_RENEWAL, PERMIT_PREFLIGHT, CERTIFICATE_RENEWAL, "disdex_aster_capacity_account_lease.py",
                  "disdex_aster_capacity_config_packet.py", "disdex_aster_capacity_recovery_files.py",
                  "disdex_stable4_pinned_boot_restore.py")
 STAGING = "/var/lib/disdex/unified-deploy/h48-stop8-certificate-staging"
@@ -307,8 +308,8 @@ def main(env):
             if renewing or (rotating and not repair_projection):
                 preflight_mode = ["--reauthorize-expired"] if recertify else []
                 preflight = json.loads(remote([
-                    "python3", "-B", stage + "/" + PERMIT_RENEWAL, "--preflight-current-pair",
-                    *preflight_mode, runtime, plan_hash, goal_id, run, json.dumps(v4_proof),
+                    "python3", "-B", stage + "/" + PERMIT_PREFLIGHT,
+                    *preflight_mode, runtime, run, json.dumps(v4_proof),
                 ], capture=True, timeout=90).stdout)
                 require(preflight.get("status") == "H48_RENEWAL_LOCAL_PREFLIGHT_PASS"
                         and preflight.get("sourceSha") == runtime
