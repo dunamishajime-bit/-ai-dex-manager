@@ -257,16 +257,22 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch origin "$DATA_BRANCH"
-          git switch -C "$DATA_BRANCH" "origin/$DATA_BRANCH"
+          data_checkout="$(mktemp -d "$RUNNER_TEMP/v96-final-data.XXXXXXXX")"
+          git worktree add --detach "$data_checkout" FETCH_HEAD
+          trap 'git worktree remove --force "$data_checkout"' EXIT
+
+          # Keep the run's collector code checked out while reading and
+          # updating only the archival data branch.
+          report="$data_checkout/$DATA_DIR/final-report"
           python research/v96_stock_theme_forward_7d_quality_v2.py \
-            --input-dir "$DATA_DIR/chunks" \
-            --output-dir "$DATA_DIR/final-report" || true
+            --input-dir "$data_checkout/$DATA_DIR/chunks" \
+            --output-dir "$report"
           python research/v96_stock_theme_forward_7d_pnl.py \
-            --output-dir "$DATA_DIR/final-report" || true
-          git add "$DATA_DIR/final-report"
-          if ! git diff --cached --quiet; then
-            git commit -m "data: finalize stock-theme seven-day Forward quality v2 report"
-            git push origin "HEAD:$DATA_BRANCH"
+            --output-dir "$report"
+          git -C "$data_checkout" add "$DATA_DIR/final-report"
+          if ! git -C "$data_checkout" diff --cached --quiet; then
+            git -C "$data_checkout" commit -m "data: finalize stock-theme seven-day Forward quality v2 report"
+            git -C "$data_checkout" push origin "HEAD:$DATA_BRANCH"
           fi
           gh api --method PUT \
             "repos/${GITHUB_REPOSITORY}/actions/workflows/v96-stock-theme-forward-3d.yml/disable"
