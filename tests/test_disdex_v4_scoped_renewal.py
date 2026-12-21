@@ -3,9 +3,12 @@ from pathlib import Path, PurePosixPath
 import json
 import sys
 import unittest
+import types
 from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/ops/deploy"))
+if sys.platform == "win32":
+    sys.modules.setdefault("fcntl", types.SimpleNamespace(LOCK_EX=2, LOCK_SH=1, LOCK_NB=4, LOCK_UN=8))
 import disdex_v4_scoped_renewal as renewal
 
 
@@ -20,11 +23,11 @@ class V4ScopedRenewalTests(unittest.TestCase):
                        "active": True, "runners": [{"runner": "V12_V4"}, {"runner": "V52"}]}
 
     def test_recovered_v4_renewal_is_bound_to_its_committed_artifacts(self):
-        source = "802717a8986f9207257d8b724539c55c07e499e9"
+        source = "24d3bd0ccc739e02a01a1e9c1794aed7f77c1572"
         self.assertEqual(renewal.SOURCE, source)
-        self.assertEqual(renewal.TRANSITION.predecessor, "c2ba5e184b37fb191dda508ca64a27b815f8dd49")
-        self.assertEqual(renewal.CHILD_PLAN, "af78d18b069f140c9adbea1204cd4b15a067937986110f1e3c24831eb32c6406")
-        self.assertEqual(renewal.BUNDLE, "7caef0755fbfed76503f83b3283a0bd378dc832b4b6e2af383d6e67e866bc714")
+        self.assertEqual(renewal.TRANSITION.predecessor, "19a179afc7a882acf0d5fa12cf296520682a03bb")
+        self.assertEqual(renewal.CHILD_PLAN, "48c282e26d43c5f75fc3d046c9170a4b9744c764f8697edf41e11e4ecce83cb6")
+        self.assertEqual(renewal.BUNDLE, "f1d2f44ee6be3422af4972beef82172bc47b92bf2017989c68b2cdf16d28d411")
         self.assertEqual(renewal.PERMIT.name, f"{source}.order-enable.json")
         self.assertEqual(renewal.LEASE.name, f"{source}.json")
         self.assertEqual(renewal.REFRESH, f"disdex-v4-dynamic-evidence-refresh@{source}")
@@ -93,6 +96,41 @@ class V4ScopedRenewalTests(unittest.TestCase):
             self.assertFalse(emit.call_args.kwargs["ordersEnabled"])
             sign.assert_not_called()
             lease.assert_not_called()
+
+    def test_due_time37_renews_only_the_lease_with_the_current_v4_account_lock(self):
+        state = {"ActiveState": "active", "SubState": "running", "MainPID": "42",
+                 "NRestarts": "0", "WorkingDirectory": str(renewal.RELEASE)}
+        states = {renewal.SCOPE: state}
+        lease = {"ordersEnabled": False, "approvedAt": self.now // 1000 - 3600,
+                 "expiresAt": self.expiry // 1000, "approvalNonceDigest": "f" * 64}
+        token = {"ordersEnabled": False, "nonce": self.nonce,
+                 "issuedAt": self.now // 1000, "expiresAt": self.now // 1000 + 299}
+        orig = {renewal.LEASE: ({}, b"prior"), renewal.BOOT_PATH: ({}, b"boot")}
+        with (patch.object(renewal, "snapshot", return_value=(orig, {}, states, self.permit, {}, lease,
+                                                             self.now + 100_000_000)),
+              patch.object(renewal, "renewal_lease") as account,
+              patch.object(renewal, "flat_local_state", return_value=("ledger", "reservations")),
+              patch.object(renewal.gate, "_now_ms", return_value=self.now),
+              patch.object(renewal.gate, "_safe_flat_get", return_value={"observedAt": self.now}),
+              patch.object(renewal.gate, "_read_hold_for_source", return_value=({}, b"", renewal.HOLD)),
+              patch.object(renewal.boot, "verify_units", return_value=states),
+              patch.object(renewal.boot, "verify_shared"),
+              patch.object(renewal.boot, "run_state", return_value=state),
+              patch.object(renewal, "read_known_file", side_effect=lambda path, uid: orig[path]),
+              patch.object(renewal, "save_recovery"), patch.object(renewal, "verify_runtime_permit"),
+              patch.object(renewal, "replace_verified") as replace,
+              patch.object(renewal, "verify_refreshed_evidence") as verify_refresh,
+              patch.object(renewal, "immutable_bytes", return_value=b"boot"), patch.object(renewal, "emit")):
+            account.return_value.__enter__.return_value = Mock(spec=["assert_held"])
+            renewal.renew("124", "a" * 64, "renew-evidence", lambda: token)
+        account.assert_called_once_with("124", companion_v4=renewal.SOURCE)
+        (path, previous, raw) = replace.call_args.args
+        self.assertEqual(replace.call_count, 1)
+        self.assertEqual((path, previous), (renewal.LEASE, orig[renewal.LEASE]))
+        replacement = json.loads(raw)
+        verify_refresh.assert_called_once_with(replacement)
+        self.assertFalse(replacement["ordersEnabled"])
+        self.assertGreater(replacement["expiresAt"], lease["expiresAt"])
 
     def test_partial_write_recovery_only_restores_verified_bytes(self):
         path = renewal.LEASE

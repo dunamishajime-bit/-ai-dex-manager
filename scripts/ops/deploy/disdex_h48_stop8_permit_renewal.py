@@ -29,8 +29,8 @@ class RenewalUnsettled(RuntimeError):
 
 
 @contextmanager
-def renewal_lease(run):
-    with account_lease(CAPACITY_V4, run) as lease:
+def renewal_lease(run, *, companion_v4=CAPACITY_V4):
+    with account_lease(companion_v4, run) as lease:
         try:
             yield lease
         except RenewalUnsettled:
