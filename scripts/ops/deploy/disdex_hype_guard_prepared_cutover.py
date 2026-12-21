@@ -10,12 +10,12 @@ from disdex_aster_capacity_joint_approval import HYPE_GOAL, PUBLIC_KEY
 from disdex_aster_capacity_recovery_files import read_known_file
 from disdex_h48_stop8_preactivation import AUTHORITY, STATE
 
-PREVIOUS = "c5b94b99d83ceac8f64b37bddb6318f8008b50fe"
-SOURCE = "83a59606dbd20a216017b8eb10e2c7ecae40bfa0"
+PREVIOUS = "83a59606dbd20a216017b8eb10e2c7ecae40bfa0"
+SOURCE = "6bce028ec5c3b2becb1f969cca8efacc316377bd"
 SCOPE = "HYPE_TREND_LONG"
-PREP_RUN = "50303807186"
-CERT_PLAN = "6d3036277c854b1a4e23589d873202213e97fa2e3347cedd8405cbd54b7fd8b0"
-PRIVATE_PERMIT = "bd33b0c3898bfebbbed85efc4595d0518c2554de571004404297ae47eeddea20"
+PREP_RUN = "50799871884"
+CERT_PLAN = "f98a1aba2415d9d5a69917ba33bca69acf08bbc0fb3a20e471e5fa9e6a23bc81"
+PRIVATE_PERMIT = "05a02170d8e8e9baf334596c4e634bf9ddd73addc5e9f8b60eac5f3037972ca5"
 SIGNED_RECEIPT = Path("/var/lib/disdex/unified-deploy/h48-stop8-issuance") / (SOURCE + ".json")
 PACKET_DIR = Path("/var/lib/disdex/unified-deploy/aster-capacity-prepared-hype-permits") / (SOURCE + "-" + PREP_RUN)
 PERMIT_PATH = AUTHORITY / (SOURCE + ".order-enable.json")

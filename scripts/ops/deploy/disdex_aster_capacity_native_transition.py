@@ -69,7 +69,8 @@ def publish_v4_documents(directory, hashes, *, source=V4):
 def rebind_hype_journal(value, previous, target):
     guard = "c5b94b99d83ceac8f64b37bddb6318f8008b50fe"
     allowed = {(OLD_HYPE, HYPE), (HYPE, guard),
-               (guard, "83a59606dbd20a216017b8eb10e2c7ecae40bfa0")}
+               (guard, "83a59606dbd20a216017b8eb10e2c7ecae40bfa0"),
+               ("83a59606dbd20a216017b8eb10e2c7ecae40bfa0", "6bce028ec5c3b2becb1f969cca8efacc316377bd")}
     gate.require((previous, target) in allowed, "CAPACITY_HYPE_LINEAGE_NOT_APPROVED")
     keys = {"schema", "sourceSha", "revision", "mode", "research", "pending", "position", "reviewReason"}
     gate.require(isinstance(value, dict) and value.keys() == keys

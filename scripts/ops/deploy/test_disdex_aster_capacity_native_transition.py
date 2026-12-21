@@ -73,6 +73,21 @@ class NativeTransitionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "CAPACITY_HYPE_JOURNAL_NOT_FLAT"):
             native.rebind_hype_journal({**journal, "pending": {"clientOrderId": "fixture"}}, PREVIOUS, SOURCE)
 
+    def test_market_read_successor_preserves_flat_research_and_rejects_open_state(self):
+        previous = "83a59606dbd20a216017b8eb10e2c7ecae40bfa0"
+        source = "6bce028ec5c3b2becb1f969cca8efacc316377bd"
+        journal = {"schema": "disdex-h48-native-execution-journal/v1", "sourceSha": previous,
+                   "revision": 42, "mode": "FLAT", "pending": None, "position": None, "reviewReason": None,
+                   "research": {"sourceSha": previous, "lastEvaluatedEntryTs": 1797595200000,
+                                "nextBaseEligibleTs": 1797616800000}}
+        result = native.rebind_hype_journal(journal, previous, source)
+        self.assertEqual(result, {**journal, "sourceSha": source,
+                                  "research": {**journal["research"], "sourceSha": source}})
+        with self.assertRaisesRegex(ValueError, "CAPACITY_HYPE_JOURNAL_NOT_FLAT"):
+            native.rebind_hype_journal({**journal, "mode": "OPEN", "position": {"qty": 1}}, previous, source)
+        with self.assertRaisesRegex(ValueError, "CAPACITY_HYPE_LINEAGE_NOT_APPROVED"):
+            native.rebind_hype_journal(journal, previous, "a" * 40)
+
     def test_v4_transfer_requires_the_fresh_exact_authority_set(self):
         expected = native.v4_public_paths(native.V4)
         self.assertEqual(len(expected), 9)

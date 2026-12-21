@@ -93,7 +93,7 @@ def main():
     identity = {
         SCOPE: ("q102-peer-guard", SOURCE, "48329006258"),
         PENGU_SCOPE: ("pengu-p91-peer-guard", gate.P91_GUARD_RUNTIME, "48329005615"),
-        hype.SCOPE: ("hype-native-guard-cutover", hype.SOURCE, "50295319030"),
+        hype.SCOPE: ("hype-native-guard-cutover", hype.SOURCE, "50795337212"),
     }
     directory, source, runtime_ci = identity[scope]
     goal_id = HYPE_GOAL if scope == hype.SCOPE else BUNDLE_GOAL
@@ -112,7 +112,7 @@ def main():
     verify_runtime_ci(env["GITHUB_TOKEN"], ci, candidate)
     verify_runtime_ci(env["GITHUB_TOKEN"], runtime_ci, source)
     if scope == hype.SCOPE:
-        verify_runtime_ci(env["GITHUB_TOKEN"], "49683579476", "19a179afc7a882acf0d5fa12cf296520682a03bb")
+        verify_runtime_ci(env["GITHUB_TOKEN"], "50466092429", "24d3bd0ccc739e02a01a1e9c1794aed7f77c1572")
     if scope == PENGU_SCOPE:
         base = f"https://api.github.com/repos/{REPO}/actions/runs/48324615675"
         ci_run = api_json(base, env["GITHUB_TOKEN"])
