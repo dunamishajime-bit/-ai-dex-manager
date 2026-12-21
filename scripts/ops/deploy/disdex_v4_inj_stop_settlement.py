@@ -15,7 +15,7 @@ import {reconcileV4Funding} from "./lib/v12-v4-funding-ledger.ts";
 import {applyProductionEvent} from "./lib/v12-v4-production-lifecycle.ts";
 import {reconcileV4ExitTrades} from "./lib/v12-v4-venue-exit.ts";
 
-const [sha, mode, path, specJson, expectedEvidence] = process.argv.slice(1);
+const [sha, mode, path, specJson, expectedEvidence, deadlineMs] = process.argv.slice(1);
 const spec=JSON.parse(specJson);
 const hash=value=>createHash("sha256").update(value).digest("hex");
 const requireValue=(ok, reason)=>{if(!ok) throw Error("V4_INJ_STOP_"+reason);};
@@ -114,7 +114,8 @@ async function main(){
   requireValue(!result.requiresReview&&result.state.legs[leg.id].status==="CLOSED"&&result.remainingQty===0,"SETTLEMENT_INCOMPLETE");
   const settled=advanceV4Protection(advanceV4Intent({...doc,state:result.state},cid,"TERMINAL",at),leg.id,"CLOSED",at);
   if(mode==="apply"){
-    requireValue(expectedEvidence&&hash(readFileSync(path))===prior,"COMMIT_CHANGED");
+    requireValue(expectedEvidence&&Number.isSafeInteger(Number(deadlineMs))&&Date.now()<Number(deadlineMs)&&
+      hash(readFileSync(path))===prior,"COMMIT_CHANGED");
     store.commit(doc.revision,settled);
     const current=store.read();
     requireValue(current.revision===doc.revision+1&&current.state.legs[leg.id]?.status==="CLOSED"&&
@@ -145,7 +146,7 @@ def witness(release, source, state, spec, lease, *, evidence=None):
     # signed read and optional store commit inside this ownership interval.
     lease.assert_held()
     args = ["/bin/bash", "-c", command, "v4-inj-stop-witness", PROBE, source, mode,
-            str(state), json.dumps(spec), evidence or ""]
+            str(state), json.dumps(spec), evidence or "", str(boot.now() + 75_000)]
     result = subprocess.run(args, cwd=release, capture_output=True, text=True, timeout=85)
     lease.assert_held()
     gate.require(result.returncode == 0, "V4_INJ_STOP_WITNESS_FAILED")
