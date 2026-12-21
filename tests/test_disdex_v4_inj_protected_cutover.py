@@ -58,7 +58,7 @@ class V4InjProtectedCutoverTest(unittest.TestCase):
 
     def test_settlement_witness_requires_same_control_bound_proof_on_apply(self):
         original, digest, current = "a" * 64, "b" * 64, "c" * 64
-        lease = MagicMock()
+        lease = MagicMock(spec=["assert_held"])
         spec = {"beforeSha256": original}
         response = {"beforeSha256": original, "evidenceSha256": digest, "ledgerSha256": original,
                     "observedAt": 1000, "revision": 5}
