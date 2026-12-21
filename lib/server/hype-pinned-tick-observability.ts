@@ -18,6 +18,7 @@ const H48_SCRIPT = "scripts/disdex-hype-h48-native-live.ts";
 const H48_SCRIPT_BLOBS = new Set([
   "68543fb54efe6eada9d7930f5f1023ef6a17f864", // 83e0e60b
   "abb7b252c72df63bc9b84a494d1304bc57fd043e", // c5b94b99, canonical Margin Guard
+  "41c3dbee12c2f12d9c7ef16c545d3ceed05043ea", // 6bce028e, H48 market-read successor
 ]);
 const H48_TICK_AGE_MS = 5 * 60_000; // Native loop waits 15 seconds per cycle.
 const H48_OUTCOMES = ["RESEARCH_RECORDED", "POSITION_PROTECTED", "ORDER_HANDOFF", "HOLD_PROTECTED"];
