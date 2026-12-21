@@ -5,8 +5,15 @@ import {H48_RESEARCH_HOUR_MS as H,H48_RESEARCH_GRID_MS as GRID,H48_RESEARCH_OBSE
 import {advanceH48ResearchSequence,type H48ResearchSequence} from "./hype-h48-research-sequence";
 const fail=(reason:string):never=>{throw Error("H48_NATIVE_SHADOW_"+reason)};
 
+export function needsH48CurrentOpen(now:number,mode:string):boolean{
+  // A grid-hour open is also used to catch up research after the entry
+  // window. Non-flat lifecycles retain every existing protected exit read.
+  return mode!=="FLAT"||!Number.isSafeInteger(now)||now<=0||Math.floor(now/H)*H%GRID===0;
+}
+
 export async function readH48NativeMarket(
   client:Pick<AsterV3Client,"getKlines">,now:number,range=recentAsterClosedRange("1h",120,now),
+  includeCurrentOpen=true,
 ):Promise<{hype:PromiseSettledResult<AsterKline[]>;btc:PromiseSettledResult<AsterKline[]>}>{
   if(range.startTime===undefined||range.endTime===undefined){
     const [hype,btc]=await Promise.allSettled([
@@ -19,7 +26,7 @@ export async function readH48NativeMarket(
     client.getKlines("HYPEUSDT","1h",120,range),
     client.getKlines("BTCUSDT","1h",120,range),
     // No end time. Never join or cache the open candle request.
-    client.getKlines("HYPEUSDT","1h",1,{startTime:currentHour}),
+    includeCurrentOpen?client.getKlines("HYPEUSDT","1h",1,{startTime:currentHour}):Promise.resolve([]),
   ]);
   const exactOpen=current.status==="fulfilled"?current.value.filter(row=>row[0]===currentHour):[];
   if(hypeHistory.status==="rejected"){

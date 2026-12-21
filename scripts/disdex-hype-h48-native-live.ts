@@ -14,7 +14,7 @@ import {H48NativeOrderExecutor} from "../lib/hype-h48-native-order-executor";
 import {H48NativeStop8Coordinator} from "../lib/hype-h48-native-stop8-coordinator";
 import {checkpointH48ResearchGrid} from "../lib/hype-h48-execution-journal";
 import {assessH48ProtectedRestart} from "../lib/hype-h48-protected-restart";
-import {observeH48ShadowMarket,readH48NativeMarket,replayMissedH48ResearchGrids} from "../lib/hype-h48-shadow-market";
+import {needsH48CurrentOpen,observeH48ShadowMarket,readH48NativeMarket,replayMissedH48ResearchGrids} from "../lib/hype-h48-shadow-market";
 import {FileH48Stop8Store} from "../lib/hype-h48-stop8-journal-store";
 import {H48Stop8NativeHandoff} from "../lib/hype-h48-stop8-native-handoff";
 import {H48Stop8NativeRetirementHandoff} from "../lib/hype-h48-stop8-native-retirement-handoff";
@@ -171,11 +171,20 @@ async function main(){
   process.on("SIGTERM",stop);
   while(!stopping){
     try{
-      const {hype,btc}=await readH48NativeMarket(client,Date.now());
+      const beforeMarket=await store.load();
+      const marketAt=Date.now();
+      const includeCurrentOpen=needsH48CurrentOpen(marketAt,beforeMarket.mode);
+      let {hype,btc}=await readH48NativeMarket(client,marketAt,undefined,includeCurrentOpen);
       const lease=await orderLock.acquire("HYPE_H48_STOP8:"+sourceSha,"ASTER_FUTURES");
       if(lease){
         try{
           let state=await store.load();
+          const lockedAt=Date.now();
+          if(!includeCurrentOpen&&needsH48CurrentOpen(lockedAt,state.mode)){
+            // An intervening grid boundary or lifecycle change needs its
+            // actual open. Never send using the narrower prefetch.
+            ({hype,btc}=await readH48NativeMarket(client,lockedAt));
+          }
           const now=Date.now();
           let btcBars=btc.status==="fulfilled"?btc.value:undefined;
           if(hype.status==="fulfilled"&&btcBars&&(state.mode==="FLAT"||state.mode==="OPEN")){

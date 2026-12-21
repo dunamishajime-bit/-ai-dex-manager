@@ -2,7 +2,7 @@ import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import type {AsterKline,AsterV3Client} from "../lib/aster-v3-client";
-import {observeH48ShadowMarket,readH48NativeMarket,replayMissedH48ResearchGrids} from "../lib/hype-h48-shadow-market";
+import {needsH48CurrentOpen,observeH48ShadowMarket,readH48NativeMarket,replayMissedH48ResearchGrids} from "../lib/hype-h48-shadow-market";
 import {createH48ResearchSequence} from "../lib/hype-h48-research-sequence";
 import {evaluateH48R4WsigEntry,H48_RESEARCH_HOUR_MS as H} from "../lib/hype-h48-research-entry";
 const SHA="2f18e00f540c49173ab9330e1c69a6e7b32fe1f1";
@@ -96,6 +96,27 @@ test("H48 history failure blocks entry but an independent exact current open can
     assert.equal(observed.entry,undefined);
     assert.equal(observed.exitBoundary?.open,row.entryOpen);
   }
+});
+
+test("flat H48 drops only off-grid open queries and keeps both closed histories",async()=>{
+  const row=golden.rows[0],grid=row.entryTs,now=grid+H+1000;
+  const closed=bars(grid,row.hypeCloses,row.entryOpen,1);
+  const range={startTime:grid-118*H,endTime:grid+H-1};
+  const calls: Parameters<AsterV3Client["getKlines"]>[]=[];
+  const client:Pick<AsterV3Client,"getKlines">={getKlines:async(...args)=>{
+    calls.push(args);
+    if(args[2]===1)throw Error("unexpected off-grid open query");
+    return closed;
+  }};
+  const data=await readH48NativeMarket(client,now,range,needsH48CurrentOpen(now,"FLAT"));
+  assert.deepEqual(calls,[["HYPEUSDT","1h",120,range],["BTCUSDT","1h",120,range]]);
+  assert.deepEqual(data,{hype:{status:"fulfilled",value:closed},btc:{status:"fulfilled",value:closed}});
+  assert.equal(observeH48ShadowMarket({hype:closed,btc:closed,now,lastEvaluatedEntryTs:grid}).entry,undefined);
+  assert.equal(needsH48CurrentOpen(grid-1,"FLAT"),false);
+  assert.equal(needsH48CurrentOpen(grid,"FLAT"),true,"a new grid boundary restores the exact open read");
+  assert.equal(needsH48CurrentOpen(grid+120000,"FLAT"),true,"research catch-up still obtains the grid open");
+  for(const mode of ["OPEN","ENTRY_PENDING","EXIT_PENDING","MANUAL_REVIEW"])
+    assert.equal(needsH48CurrentOpen(now,mode),true,"non-flat lifecycle keeps its original reads");
 });
 
 test("restart catch-up preserves the BASE occupancy while suppressing retrospective entries",()=>{
