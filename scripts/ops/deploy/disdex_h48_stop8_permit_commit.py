@@ -37,6 +37,8 @@ CAPACITY_V4 = "63e4c01df16e127647a73c8f11e20a4729bfd39c"
 CAPACITY_PREDECESSOR = "a8808a1f5b9295ca4bbb00d3fb16c4faefe89084"
 GUARD_HYPE = "c5b94b99d83ceac8f64b37bddb6318f8008b50fe"
 GUARD_SUCCESSOR_HYPE = "83a59606dbd20a216017b8eb10e2c7ecae40bfa0"
+HYPE_MARKET_READ = "6bce028ec5c3b2becb1f969cca8efacc316377bd"
+HYPE_NATIVE_GUARD_SOURCES = (GUARD_HYPE, GUARD_SUCCESSOR_HYPE, HYPE_MARKET_READ)
 GUARD_V4 = "feb2a1de035ec3f504049398876c28ccef6136f4"
 PRIVATE_CAPACITY_PERMITS = Path("/var/lib/disdex/unified-deploy/aster-capacity-prepared-hype-permits")
 
@@ -116,7 +118,8 @@ def publish(source, plan, goal, run, hold, token):
 
 def inspect_capacity_sources(source, v4_proof, *, renewing=False):
     pairs = {CAPACITY_HYPE: (CAPACITY_V4,), GUARD_HYPE: (GUARD_V4,),
-             GUARD_SUCCESSOR_HYPE: (V4_ENTRY_HOLD_RECOVERY,)}
+             GUARD_SUCCESSOR_HYPE: (V4_ENTRY_HOLD_RECOVERY,),
+             HYPE_MARKET_READ: (V4_ENTRY_ROUNDTRIP_RECOVERY,)}
     if renewing:
         pairs[GUARD_SUCCESSOR_HYPE] += (V4_ENTRY_ROUNDTRIP_RECOVERY,)
         pairs[GUARD_HYPE] += (V4_DD_REJECTION_REPAIR, V4_Q102_HELD_FRESHNESS,
@@ -142,12 +145,12 @@ def inspect_capacity_sources(source, v4_proof, *, renewing=False):
 def inspect_capacity_stage(source, plan, v4_proof):
     inspect_capacity_sources(source, v4_proof)
     predecessors = {CAPACITY_HYPE: CAPACITY_PREDECESSOR, GUARD_HYPE: CAPACITY_HYPE,
-                    GUARD_SUCCESSOR_HYPE: GUARD_HYPE}
+                    GUARD_SUCCESSOR_HYPE: GUARD_HYPE, HYPE_MARKET_READ: GUARD_SUCCESSOR_HYPE}
     previous_source = predecessors[source]
     predecessor = hype_unit(previous_source)
     gate.require(active_units("disdex-hype-long@*.service") == {predecessor}, "H48_CAPACITY_PREDECESSOR_CHANGED")
     process = running_snapshot(predecessor, previous_source)
-    if source in (GUARD_HYPE, GUARD_SUCCESSOR_HYPE):
+    if source in HYPE_NATIVE_GUARD_SOURCES:
         journal, _ = gate.read_json(STATE / "live" / previous_source / "journal.json")
         gate.require(journal.get("schema") == "disdex-h48-native-execution-journal/v1"
                      and journal.get("sourceSha") == previous_source and journal.get("mode") == "FLAT"

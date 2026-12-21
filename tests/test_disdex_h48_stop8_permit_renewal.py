@@ -172,7 +172,7 @@ class H48PermitRenewalTests(unittest.TestCase):
     def test_rebind_uses_the_exact_requested_guard_hype_and_keeps_other_pins(self):
         old, new = "a" * 64, "b" * 64
         v4 = {"scope": "V12_V4", "sha": "c46ce929d783651357a63d60422bde49a42926a9", "artifacts": []}
-        for source in (renewal.GUARD_HYPE, renewal.GUARD_SUCCESSOR_HYPE):
+        for source in renewal.HYPE_NATIVE_GUARD_SOURCES:
             with self.subTest(source=source):
                 path = "/etc/disdex/stable4/h48-stop8/" + source + ".order-enable.json"
                 document = {"runners": [v4, {"scope": "HYPE_TREND_LONG", "sha": source, "artifacts": [[path, old]]}]}

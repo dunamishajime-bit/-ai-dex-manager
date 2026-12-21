@@ -14,7 +14,8 @@ import sys
 from disdex_aster_capacity_recovery_files import read_known_file, restore_one
 from disdex_h48_stop8_preactivation import V4_ENTRY_HOLD_RECOVERY, V4_ENTRY_ROUNDTRIP_RECOVERY, V4_H48_CERTIFICATE_RETRY
 from disdex_h48_stop8_permit_renewal import (
-    AUTHORITY, GUARD_HYPE, GUARD_SUCCESSOR_HYPE, ZERO_MUTATIONS, RenewalUnsettled, boot, current_hold_digest,
+    AUTHORITY, GUARD_HYPE, GUARD_SUCCESSOR_HYPE, HYPE_NATIVE_GUARD_SOURCES, ZERO_MUTATIONS,
+    RenewalUnsettled, boot, current_hold_digest,
     gate, inspect_capacity_sources, renewal_lease, require_running_renewal_pair, verify_flat_state,
 )
 from disdex_owner_approval import acquire_deployment_lock
@@ -31,7 +32,7 @@ PROJECTION_REPAIR_APPLY_RUN = "49062842902"
 
 
 def maintenance_until(source, goal, now):
-    gate.require(source in (GUARD_HYPE, GUARD_SUCCESSOR_HYPE) and goal == GOAL and WINDOW_START <= now < WINDOW_END,
+    gate.require(source in HYPE_NATIVE_GUARD_SOURCES and goal == GOAL and WINDOW_START <= now < WINDOW_END,
                  "H48_MAINTENANCE_WINDOW_NOT_AUTHORIZED")
     return WINDOW_END
 

@@ -17,7 +17,8 @@ from disdex_h48_stop8_preactivation import (
     V4_ENTRY_HOLD_RECOVERY, V4_ENTRY_ROUNDTRIP_RECOVERY,
 )
 from disdex_h48_stop8_permit_commit import (
-    AUTHORITY, CAPACITY_HYPE, CAPACITY_V4, GUARD_HYPE, GUARD_SUCCESSOR_HYPE, GUARD_V4, STATE,
+    AUTHORITY, CAPACITY_HYPE, CAPACITY_V4, GUARD_HYPE, GUARD_SUCCESSOR_HYPE, GUARD_V4,
+    HYPE_NATIVE_GUARD_SOURCES, STATE,
     V4_DD_REJECTION_REPAIR, ZERO_MUTATIONS,
     current_hold_digest, gate, inspect_capacity_sources, prepare,
 )
@@ -62,7 +63,7 @@ def validate_extension(previous, successor, now, *, recertify=False):
                  and successor["expiresAt"] - successor["issuedAt"] <= 86_400_000,
                  "H48_RENEWAL_CHANGED_AUTHORITY_OR_WINDOW")
     if recertify:
-        gate.require(previous.get("approvedSha") in (GUARD_HYPE, GUARD_SUCCESSOR_HYPE) and previous["expiresAt"] <= now
+        gate.require(previous.get("approvedSha") in HYPE_NATIVE_GUARD_SOURCES and previous["expiresAt"] <= now
                      and successor["expiresAt"] > now + 120_000, "H48_RECERTIFY_EXPIRED_WINDOW_REQUIRED")
     else:
         gate.require(now < previous["expiresAt"], "H48_RENEWAL_CHANGED_AUTHORITY_OR_WINDOW")
@@ -71,7 +72,7 @@ def validate_extension(previous, successor, now, *, recertify=False):
 def rebind_boot(plan, permit_path, previous_digest, successor_digest, *, source=CAPACITY_HYPE):
     result = deepcopy(plan)
     rows = [r for r in result["runners"] if r["scope"] == "HYPE_TREND_LONG"]
-    gate.require(source in (CAPACITY_HYPE, GUARD_HYPE, GUARD_SUCCESSOR_HYPE)
+    gate.require(source in (CAPACITY_HYPE, *HYPE_NATIVE_GUARD_SOURCES)
                  and len(rows) == 1 and rows[0]["sha"] == source,
                  "H48_RENEWAL_BOOT_SCOPE_INVALID")
     artifacts = rows[0]["artifacts"]
@@ -138,7 +139,7 @@ def preflight_current_pair(source, v4_proof, *, recertify):
 
 
 def renew(source, plan_hash, goal, run, v4_proof, token, *, recertify=False, maintenance_end=None):
-    gate.require(not recertify or source in (GUARD_HYPE, GUARD_SUCCESSOR_HYPE), "H48_RECERTIFY_SCOPE_INVALID")
+    gate.require(not recertify or source in HYPE_NATIVE_GUARD_SOURCES, "H48_RECERTIFY_SCOPE_INVALID")
     inspect_capacity_sources(source, v4_proof, renewing=True)
     permit_path = AUTHORITY / f"{source}.order-enable.json"
     boot_path = boot.INSTALL / "plan.json"
