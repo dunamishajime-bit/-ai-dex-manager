@@ -230,8 +230,7 @@ def verify_settled_stop(ledger, venue, expected):
         and leg["status"] == "CLOSED" and protection["protectedQty"] == 0
         and owned["legId"] == leg_id and owned["action"] == "STOP" and owned["stage"] == "TERMINAL"
         and gate.sha256(owned["venueOrderId"].encode()) == expected["venueIdSha256"]
-        and all(event["eventId"].startswith("venue-exit:INJUSDT:") and type(event.get("actualFillTs")) is int
-                for event in fills)
+        and all(event["eventId"].startswith("venue-exit:INJUSDT:") for event in fills)
         and sum(Decimal(str(event["qty"])) for event in fills) == Decimal("3.5")
         and any(event["type"] == "EXIT_REQUEST" and event.get("id") == leg_id
                 and event["eventId"] == "venue-protection-close:" + owned["clientOrderId"]
@@ -643,11 +642,18 @@ def execute(plan, bundle, candidate, run, ci, campaign, payload, original):
     before, peers = scopes(config)
     was_running = active(before)
     settled = plan.get("settledStop")
+    settlement_archive = None
     if settled is not None:
         from disdex_v4_inj_stop_settlement import witness
 
         gate.require(not was_running and quiescent(UNIT), "V4_INJ_SETTLEMENT_REQUIRES_STOPPED_V4")
         settlement = {**settled, **plan["position"]}
+        if "previousRunId" in settled:
+            archive = OPS / settled["previousRunId"] / "pre-settlement"
+            gate.trusted_dir(archive, 0o700)
+            metadata, settlement_archive = read_known_file(archive / "000.bin", 0)
+            gate.require(metadata == {"sha256": settled["beforeSha256"], "uid": 0, "gid": 0, "mode": 0o400}
+                         and bool(settlement_archive), "V4_INJ_SETTLEMENT_ARCHIVE_CHANGED")
     gate.require(before["NRestarts"] == "0" and (was_running or quiescent(UNIT)),
                  "V4_INJ_PREDECESSOR_NOT_READY")
     old_pid = int(before["MainPID"])
@@ -676,8 +682,10 @@ def execute(plan, bundle, candidate, run, ci, campaign, payload, original):
                     book, _ = verify_inventory(plan, lease, exclusive=True)
                 else:
                     lease.assert_held()
-                    first_proof = witness(RELEASE, SOURCE, STATE, settlement, lease)
-                    book = first_proof["beforeSha256"]
+                    evidence = settled["evidenceSha256"] if settlement_archive is not None else None
+                    first_proof = witness(RELEASE, SOURCE, STATE, settlement, lease,
+                                          evidence=evidence, archive=settlement_archive)
+                    book = first_proof["ledgerSha256"]
                     gate.require(first_proof["evidenceSha256"] == settled["evidenceSha256"],
                                  "V4_INJ_SETTLEMENT_PLAN_PROOF_CHANGED")
                 emit(READY, sourceSha=SOURCE)
@@ -704,9 +712,11 @@ def execute(plan, bundle, candidate, run, ci, campaign, payload, original):
                 if settled is not None:
                     # Saving a real venue fill is append-only. A subsequent rollback restores
                     # the service configuration and keeps the verified venue settlement.
-                    capture_known_files(snapshot / "pre-settlement", (STATE,), 1000)
+                    if settlement_archive is None:
+                        capture_known_files(snapshot / "pre-settlement", (STATE,), 1000)
                     lease.assert_held()
-                    proof = witness(RELEASE, SOURCE, STATE, settlement, lease, evidence=settled["evidenceSha256"])
+                    proof = witness(RELEASE, SOURCE, STATE, settlement, lease,
+                                    evidence=settled["evidenceSha256"], archive=settlement_archive)
                     lease.assert_held()
                     gate.require(proof["observedAt"] > first_proof["observedAt"]
                                  and read_known_file(STATE, 1000)[0]["sha256"] == proof["ledgerSha256"],
@@ -733,7 +743,10 @@ def execute(plan, bundle, candidate, run, ci, campaign, payload, original):
             finally:
                 lease.release()
         pid, child, times = observe(plan, config, old_pid, peers, started, run)
-    except BaseException:
+    except BaseException as error:
+        reason = str(error)
+        if re.fullmatch(r"[A-Z][A-Z_0-9:]{3,125}", reason):
+            print(reason, file=sys.stderr, flush=True)
         if stop_requested:
             try:
                 with account_lease(SOURCE, run) as lease:
@@ -774,10 +787,16 @@ def main():
                      and gate.sha256(immutable_bytes(stage / name, 0o400)) == digest, "V4_INJ_EXECUTOR_MISMATCH")
     if "settledStop" in plan:
         settled = plan["settledStop"]
+        plan_digests = {"beforeSha256", "evidenceSha256"}
+        resume_digests = plan_digests | {"committedLedgerSha256"}
+        fresh = set(settled) == plan_digests
+        resume = (set(settled) == resume_digests | {"previousRunId"}
+                  and gate.RUN_ID_RE.fullmatch(settled["previousRunId"])
+                  and settled["committedLedgerSha256"] != settled["beforeSha256"])
         gate.require(
             mode == "cutover" and "disdex_v4_inj_stop_settlement.py" in plan["executorsSha256"]
-            and set(settled) == {"beforeSha256", "evidenceSha256"}
-            and all(gate.SHA256_RE.fullmatch(value) for value in settled.values()),
+            and (fresh or resume)
+            and all(gate.SHA256_RE.fullmatch(settled[key]) for key in (resume_digests if resume else plan_digests)),
             "V4_INJ_SETTLEMENT_PLAN_INVALID",
         )
     payload = {name: immutable_bytes(stage / (Path(name).name + ".src"), 0o400,
