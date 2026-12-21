@@ -1,0 +1,623 @@
+{
+  "strategyId": "V96_STOCK_THEME_FORWARD_7D_PNL_V1",
+  "status": "PRELIMINARY_FORWARD_PNL_ONLY_NOT_ROBUST",
+  "selectedForProduction": false,
+  "window": {
+    "startUtc": "2026-07-22T01:00:00+00:00",
+    "endUtc": "2026-07-29T01:00:00+00:00"
+  },
+  "frozenRules": {
+    "directional": "BREADTH_67_PRIMARY, next trading-day execution, Gross 0.10",
+    "neutral": "PAIR_L20_PRIMARY, weekly strongest Long 0.05 and weakest Short 0.05",
+    "normalTurnoverBps": 20.0,
+    "severeTurnoverBps": 50.0,
+    "assumedV96Gross": 1.9,
+    "portfolioGrossCap": 2.0,
+    "retuningAllowed": false
+  },
+  "directional": {
+    "normal": {
+      "scenario": "NORMAL",
+      "metrics": {
+        "completedIntervals": 2,
+        "activeIntervals": 2,
+        "compoundedReturnPct": -0.5968677180667292,
+        "maxDrawdownPct": -0.5968677180667292,
+        "positiveIntervalRatePct": 0.0,
+        "markedToMarketReturnPct": -0.05663402197802084
+      },
+      "rows": [
+        {
+          "day": "2026-07-21",
+          "sourceDay": "2026-07-20",
+          "theme": "SEMICONDUCTOR",
+          "symbol": "SNDKUSDT",
+          "side": -1,
+          "gross": 0.1,
+          "active": true,
+          "completed": true,
+          "nextDay": "2026-07-22",
+          "rawSymbolReturn": 0.03204536980709993,
+          "fundingCost": 6.2204e-05,
+          "turnover": 0.1,
+          "return": -0.0034667409807099935,
+          "markedToMarketReturn": 0.0
+        },
+        {
+          "day": "2026-07-22",
+          "sourceDay": "2026-07-21",
+          "theme": "SEMICONDUCTOR",
+          "symbol": "MRVLUSDT",
+          "side": -1,
+          "gross": 0.1,
+          "active": true,
+          "completed": true,
+          "nextDay": "2026-07-23",
+          "rawSymbolReturn": 0.02110639938319192,
+          "fundingCost": -0.0,
+          "turnover": 0.2,
+          "return": -0.002510639938319192,
+          "markedToMarketReturn": 0.0
+        },
+        {
+          "day": "2026-07-23",
+          "sourceDay": "2026-07-22",
+          "theme": null,
+          "symbol": null,
+          "side": 0,
+          "gross": 0.0,
+          "active": false,
+          "completed": false,
+          "nextDay": null,
+          "rawSymbolReturn": null,
+          "fundingCost": 0.0,
+          "turnover": 0.1,
+          "return": 0.0,
+          "markedToMarketReturn": 0.0
+        },
+        {
+          "day": "2026-07-24",
+          "sourceDay": "2026-07-23",
+          "theme": null,
+          "symbol": null,
+          "side": 0,
+          "gross": 0.0,
+          "active": false,
+          "completed": false,
+          "nextDay": null,
+          "rawSymbolReturn": null,
+          "fundingCost": 0.0,
+          "turnover": 0.0,
+          "return": 0.0,
+          "markedToMarketReturn": 0.0
+        },
+        {
+          "day": "2026-07-27",
+          "sourceDay": "2026-07-24",
+          "theme": null,
+          "symbol": null,
+          "side": 0,
+          "gross": 0.0,
+          "active": false,
+          "completed": false,
+          "nextDay": null,
+          "rawSymbolReturn": null,
+          "fundingCost": 0.0,
+          "turnover": 0.0,
+          "return": 0.0,
+          "markedToMarketReturn": 0.0
+        },
+        {
+          "day": "2026-07-28",
+          "sourceDay": "2026-07-27",
+          "theme": "SEMICONDUCTOR",
+          "symbol": "SNDKUSDT",
+          "side": -1,
+          "gross": 0.1,
+          "active": true,
+          "completed": false,
+          "nextDay": "2026-07-29",
+          "rawSymbolReturn": -0.04648351648351645,
+          "fundingCost": -0.00015344,
+          "turnover": 0.1,
+          "return": 0.0,
+          "markedToMarketReturn": -0.0005663402197802084
+        }
+      ]
+    },
+    "severe": {
+      "scenario": "SEVERE",
+      "metrics": {
+        "completedIntervals": 3,
+        "activeIntervals": 3,
+        "compoundedReturnPct": -0.06897341426501669,
+        "maxDrawdownPct": -0.5784723810263293,
+        "positiveIntervalRatePct": 33.33333333333333,
+        "markedToMarketReturnPct": 0.0
+      },
+      "rows": [
+        {
+          "day": "2026-07-21",
+          "sourceDay": "2026-07-17",
+          "theme": "SEMICONDUCTOR",
+          "symbol": "SNDKUSDT",
+          "side": -1,
+          "gross": 0.1,
+          "active": true,
+          "completed": true,
+          "nextDay": "2026-07-22",
+          "rawSymbolReturn": 0.03204536980709993,
+          "fundingCost": 6.2204e-05,
+          "turnover": 0.1,
+          "return": -0.0038667409807099933,
+          "markedToMarketReturn": 0.0
+        },
+        {
+          "day": "2026-07-22",
+          "sourceDay": "2026-07-20",
+          "theme": "SEMICONDUCTOR",
+          "symbol": "SNDKUSDT",
+          "side": -1,
+          "gross": 0.1,
+          "active": true,
+          "completed": true,
+          "nextDay": "2026-07-23",
+          "rawSymbolReturn": 0.018177669607544855,
+          "fundingCost": 7.661e-06,
+          "turnover": 0.0,
+          "return": -0.0019254279607544857,
+          "markedToMarketReturn": 0.0
+        },
+        {
+          "day": "2026-07-23",
+          "sourceDay": "2026-07-21",
+          "theme": "SEMICONDUCTOR",
+          "symbol": "MRVLUSDT",
+          "side": -1,
+          "gross": 0.1,
+          "active": true,
+          "completed": true,
+          "nextDay": "2026-07-24",
+          "rawSymbolReturn": -0.06224634261444073,
+          "fundingCost": -0.0,
+          "turnover": 0.2,
+          "return": 0.005124634261444073,
+          "markedToMarketReturn": 0.0
+        },
+        {
+          "day": "2026-07-24",
+          "sourceDay": "2026-07-22",
+          "theme": null,
+          "symbol": null,
+          "side": 0,
+          "gross": 0.0,
+          "active": false,
+          "completed": false,
+          "nextDay": null,
+          "rawSymbolReturn": null,
+          "fundingCost": 0.0,
+          "turnover": 0.1,
+          "return": 0.0,
+          "markedToMarketReturn": 0.0
+        },
+        {
+          "day": "2026-07-27",
+          "sourceDay": "2026-07-23",
+          "theme": null,
+          "symbol": null,
+          "side": 0,
+          "gross": 0.0,
+          "active": false,
+          "completed": false,
+          "nextDay": null,
+          "rawSymbolReturn": null,
+          "fundingCost": 0.0,
+          "turnover": 0.0,
+          "return": 0.0,
+          "markedToMarketReturn": 0.0
+        },
+        {
+          "day": "2026-07-28",
+          "sourceDay": "2026-07-24",
+          "theme": null,
+          "symbol": null,
+          "side": 0,
+          "gross": 0.0,
+          "active": false,
+          "completed": false,
+          "nextDay": null,
+          "rawSymbolReturn": null,
+          "fundingCost": 0.0,
+          "turnover": 0.0,
+          "return": 0.0,
+          "markedToMarketReturn": 0.0
+        }
+      ]
+    }
+  },
+  "neutral": {
+    "normal": {
+      "scenario": "NORMAL",
+      "metrics": {
+        "completedIntervals": 0,
+        "activeIntervals": 0,
+        "compoundedReturnPct": 0.0,
+        "maxDrawdownPct": 0.0,
+        "positiveIntervalRatePct": 0.0,
+        "markedToMarketReturnPct": -0.2865501616047217
+      },
+      "rows": [
+        {
+          "day": "2026-07-21",
+          "sourceDay": "2026-07-20",
+          "decisionDay": "2026-07-17",
+          "theme": "SEMICONDUCTOR",
+          "long": "AVGOUSDT",
+          "short": "SNDKUSDT",
+          "gross": 0.1,
+          "net": 0.0,
+          "active": true,
+          "completed": false,
+          "nextDays": [
+            "2026-07-22"
+          ],
+          "rawReturns": {
+            "SNDKUSDT": 0.03204536980709993
+          },
+          "fundingCost": 3.1102e-05,
+          "turnover": 0.1,
+          "return": 0.0,
+          "markedToMarketReturn": -3.1102e-05
+        },
+        {
+          "day": "2026-07-22",
+          "sourceDay": "2026-07-21",
+          "decisionDay": "2026-07-17",
+          "theme": "SEMICONDUCTOR",
+          "long": "AVGOUSDT",
+          "short": "SNDKUSDT",
+          "gross": 0.1,
+          "net": 0.0,
+          "active": true,
+          "completed": false,
+          "nextDays": [
+            "2026-07-23"
+          ],
+          "rawReturns": {
+            "SNDKUSDT": 0.018177669607544855
+          },
+          "fundingCost": 3.8305e-06,
+          "turnover": 0.0,
+          "return": 0.0,
+          "markedToMarketReturn": -3.8305e-06
+        },
+        {
+          "day": "2026-07-23",
+          "sourceDay": "2026-07-22",
+          "decisionDay": "2026-07-17",
+          "theme": "SEMICONDUCTOR",
+          "long": "AVGOUSDT",
+          "short": "SNDKUSDT",
+          "gross": 0.1,
+          "net": 0.0,
+          "active": true,
+          "completed": false,
+          "nextDays": [
+            "2026-07-24"
+          ],
+          "rawReturns": {
+            "SNDKUSDT": -0.06841214113194394
+          },
+          "fundingCost": 6.7355e-06,
+          "turnover": 0.0,
+          "return": 0.0,
+          "markedToMarketReturn": -6.7355e-06
+        },
+        {
+          "day": "2026-07-24",
+          "sourceDay": "2026-07-23",
+          "decisionDay": "2026-07-17",
+          "theme": "SEMICONDUCTOR",
+          "long": "AVGOUSDT",
+          "short": "SNDKUSDT",
+          "gross": 0.1,
+          "net": 0.0,
+          "active": true,
+          "completed": false,
+          "nextDays": [
+            "2026-07-27"
+          ],
+          "rawReturns": {
+            "SNDKUSDT": -0.10561027436620474
+          },
+          "fundingCost": 0.0,
+          "turnover": 0.0,
+          "return": 0.0,
+          "markedToMarketReturn": 0.0
+        },
+        {
+          "day": "2026-07-27",
+          "sourceDay": "2026-07-24",
+          "decisionDay": "2026-07-24",
+          "theme": "AI",
+          "long": "METAUSDT",
+          "short": "ORCLUSDT",
+          "gross": 0.1,
+          "net": 0.0,
+          "active": true,
+          "completed": false,
+          "nextDays": [],
+          "rawReturns": {},
+          "fundingCost": 0.0,
+          "turnover": 0.2,
+          "return": 0.0,
+          "markedToMarketReturn": -0.001010183968462547
+        },
+        {
+          "day": "2026-07-28",
+          "sourceDay": "2026-07-27",
+          "decisionDay": "2026-07-24",
+          "theme": "AI",
+          "long": "METAUSDT",
+          "short": "ORCLUSDT",
+          "gross": 0.1,
+          "net": 0.0,
+          "active": true,
+          "completed": false,
+          "nextDays": [],
+          "rawReturns": {},
+          "fundingCost": 0.0,
+          "turnover": 0.0,
+          "return": 0.0,
+          "markedToMarketReturn": -0.0018136496475846698
+        }
+      ]
+    },
+    "severe": {
+      "scenario": "SEVERE",
+      "metrics": {
+        "completedIntervals": 0,
+        "activeIntervals": 0,
+        "compoundedReturnPct": 0.0,
+        "maxDrawdownPct": 0.0,
+        "positiveIntervalRatePct": 0.0,
+        "markedToMarketReturnPct": -0.18415351475846697
+      },
+      "rows": [
+        {
+          "day": "2026-07-21",
+          "sourceDay": "2026-07-17",
+          "decisionDay": "2026-07-17",
+          "theme": "SEMICONDUCTOR",
+          "long": "AVGOUSDT",
+          "short": "SNDKUSDT",
+          "gross": 0.1,
+          "net": 0.0,
+          "active": true,
+          "completed": false,
+          "nextDays": [
+            "2026-07-22"
+          ],
+          "rawReturns": {
+            "SNDKUSDT": 0.03204536980709993
+          },
+          "fundingCost": 3.1102e-05,
+          "turnover": 0.1,
+          "return": 0.0,
+          "markedToMarketReturn": -3.1102e-05
+        },
+        {
+          "day": "2026-07-22",
+          "sourceDay": "2026-07-20",
+          "decisionDay": "2026-07-17",
+          "theme": "SEMICONDUCTOR",
+          "long": "AVGOUSDT",
+          "short": "SNDKUSDT",
+          "gross": 0.1,
+          "net": 0.0,
+          "active": true,
+          "completed": false,
+          "nextDays": [
+            "2026-07-23"
+          ],
+          "rawReturns": {
+            "SNDKUSDT": 0.018177669607544855
+          },
+          "fundingCost": 3.8305e-06,
+          "turnover": 0.0,
+          "return": 0.0,
+          "markedToMarketReturn": -3.8305e-06
+        },
+        {
+          "day": "2026-07-23",
+          "sourceDay": "2026-07-21",
+          "decisionDay": "2026-07-17",
+          "theme": "SEMICONDUCTOR",
+          "long": "AVGOUSDT",
+          "short": "SNDKUSDT",
+          "gross": 0.1,
+          "net": 0.0,
+          "active": true,
+          "completed": false,
+          "nextDays": [
+            "2026-07-24"
+          ],
+          "rawReturns": {
+            "SNDKUSDT": -0.06841214113194394
+          },
+          "fundingCost": 6.7355e-06,
+          "turnover": 0.0,
+          "return": 0.0,
+          "markedToMarketReturn": -6.7355e-06
+        },
+        {
+          "day": "2026-07-24",
+          "sourceDay": "2026-07-22",
+          "decisionDay": "2026-07-17",
+          "theme": "SEMICONDUCTOR",
+          "long": "AVGOUSDT",
+          "short": "SNDKUSDT",
+          "gross": 0.1,
+          "net": 0.0,
+          "active": true,
+          "completed": false,
+          "nextDays": [
+            "2026-07-27"
+          ],
+          "rawReturns": {
+            "SNDKUSDT": -0.10561027436620474
+          },
+          "fundingCost": 0.0,
+          "turnover": 0.0,
+          "return": 0.0,
+          "markedToMarketReturn": 0.0
+        },
+        {
+          "day": "2026-07-27",
+          "sourceDay": "2026-07-23",
+          "decisionDay": "2026-07-17",
+          "theme": "SEMICONDUCTOR",
+          "long": "AVGOUSDT",
+          "short": "SNDKUSDT",
+          "gross": 0.1,
+          "net": 0.0,
+          "active": true,
+          "completed": false,
+          "nextDays": [
+            "2026-07-28"
+          ],
+          "rawReturns": {
+            "SNDKUSDT": -0.18415527945670118
+          },
+          "fundingCost": -1.37825e-05,
+          "turnover": 0.0,
+          "return": 0.0,
+          "markedToMarketReturn": 1.37825e-05
+        },
+        {
+          "day": "2026-07-28",
+          "sourceDay": "2026-07-24",
+          "decisionDay": "2026-07-24",
+          "theme": "AI",
+          "long": "METAUSDT",
+          "short": "ORCLUSDT",
+          "gross": 0.1,
+          "net": 0.0,
+          "active": true,
+          "completed": false,
+          "nextDays": [],
+          "rawReturns": {},
+          "fundingCost": 0.0,
+          "turnover": 0.2,
+          "return": 0.0,
+          "markedToMarketReturn": -0.0018136496475846698
+        }
+      ]
+    }
+  },
+  "coverage": {
+    "ADBEUSDT": {
+      "regularDays": 1,
+      "fundingRows": 123
+    },
+    "AMATUSDT": {
+      "regularDays": 12,
+      "fundingRows": 148
+    },
+    "AMDUSDT": {
+      "regularDays": 44,
+      "fundingRows": 212
+    },
+    "AMZNUSDT": {
+      "regularDays": 45,
+      "fundingRows": 294
+    },
+    "ARMUSDT": {
+      "regularDays": 31,
+      "fundingRows": 194
+    },
+    "ASMLUSDT": {
+      "regularDays": 7,
+      "fundingRows": 136
+    },
+    "AVGOUSDT": {
+      "regularDays": 24,
+      "fundingRows": 302
+    },
+    "CRMUSDT": {
+      "regularDays": 5,
+      "fundingRows": 144
+    },
+    "DRAMUSDT": {
+      "regularDays": 60,
+      "fundingRows": 258
+    },
+    "GOOGLUSDT": {
+      "regularDays": 64,
+      "fundingRows": 302
+    },
+    "INTCUSDT": {
+      "regularDays": 70,
+      "fundingRows": 294
+    },
+    "METAUSDT": {
+      "regularDays": 35,
+      "fundingRows": 302
+    },
+    "MRVLUSDT": {
+      "regularDays": 49,
+      "fundingRows": 220
+    },
+    "MSFTUSDT": {
+      "regularDays": 41,
+      "fundingRows": 315
+    },
+    "MUUSDT": {
+      "regularDays": 64,
+      "fundingRows": 302
+    },
+    "NVDAUSDT": {
+      "regularDays": 70,
+      "fundingRows": 315
+    },
+    "ORCLUSDT": {
+      "regularDays": 32,
+      "fundingRows": 220
+    },
+    "PLTRUSDT": {
+      "regularDays": 17,
+      "fundingRows": 212
+    },
+    "QCOMUSDT": {
+      "regularDays": 7,
+      "fundingRows": 149
+    },
+    "SNDKUSDT": {
+      "regularDays": 65,
+      "fundingRows": 294
+    },
+    "TSLAUSDT": {
+      "regularDays": 69,
+      "fundingRows": 294
+    },
+    "TSMUSDT": {
+      "regularDays": 38,
+      "fundingRows": 302
+    }
+  },
+  "safety": {
+    "mode": "SHADOW",
+    "orderSubmissionAllowed": false,
+    "v96WeightsMutable": false,
+    "productionChanged": false,
+    "liveChanged": false,
+    "vpsChanged": false
+  },
+  "limitations": [
+    "The window contains only about five U.S. regular sessions.",
+    "Completed next-open holding intervals are fewer than the number of sessions.",
+    "Current-listing survivorship bias remains.",
+    "Observed microstructure is reported separately and is not used to retune or select thresholds.",
+    "No result from this report can approve profitability, robustness, or Production."
+  ]
+}
