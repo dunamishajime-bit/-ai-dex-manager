@@ -21,6 +21,11 @@ FETCH_SCHEMA = "disdex-idle-flat-fetch-review-recovery/v1"
 FETCH_RUNTIME = "ff2922f0fbd7857d861817bf24796e3a594e18cc"
 FETCH_V4 = "0d63db5d3bb1b39bbdaf29d00a0f7e921a6e408d"
 FETCH_INCIDENT_AT = 1797183568513
+CURRENT_FETCH_INCIDENT_AT = 1797794725069
+FETCH_TARGETS = {
+    FETCH_INCIDENT_AT: (FETCH_RUNTIME, FETCH_V4),
+    CURRENT_FETCH_INCIDENT_AT: ("4a5718805a0935c9d86d36cddf7010e4a760ca5d", "24d3bd0ccc739e02a01a1e9c1794aed7f77c1572"),
+}
 FETCH_REVIEW = "IDLE_RUNNER_FAIL_CLOSED:fetch failed"
 FETCH_SYMBOLS = ("TAOUSDT", "TIAUSDT", "DOTUSDT", "JUPUSDT", "RENDERUSDT")
 STAGING = ROOT / "idle-flat-read-timeout"
@@ -29,15 +34,21 @@ STATE = Path("/var/lib/disdex/idle-priority/state.json")
 RESIDUAL = STATE.with_name("residual-long-state.json")
 
 
+def fetch_target(plan):
+    target = FETCH_TARGETS.get(plan.get("incidentAt"))
+    require(target is not None and plan.get("runtimeSha") == target[0], "IDLE_FETCH_REVIEW_INCIDENCE_CHANGED")
+    return target
+
+
 def recoverable_state(state, plan=None):
     fetch_review = plan is not None and plan["schema"] == FETCH_SCHEMA
-    runtime = FETCH_RUNTIME if fetch_review else RUNTIME
+    runtime = fetch_target(plan)[0] if fetch_review else RUNTIME
     review = FETCH_REVIEW if fetch_review else REVIEW
     require(state.get("schema") == "disdex-idle-priority-state/v2"
             and state.get("runtimeSha") == runtime and state.get("positions") == []
             and "pending" in state and state["pending"] is None
             and state.get("manualReview") == review
-            and (not fetch_review or state.get("updatedAt") == FETCH_INCIDENT_AT == plan["incidentAt"]),
+            and (not fetch_review or state.get("updatedAt") == plan["incidentAt"]),
             "IDLE_EXACT_FLAT_READ_TIMEOUT_REQUIRED")
     return {**state, "manualReview": None}
 
@@ -46,14 +57,15 @@ def load_plan(raw):
     result = json.loads(raw)
     fetch_review = result.get("schema") == FETCH_SCHEMA
     keys = {"schema", "scope", "runtimeSha", "killSwitchSha256", "coreStateSha256", "ordersEnabled"}
+    runtime = RUNTIME
     if fetch_review:
         keys |= {"incidentAt", "bootPlanSha256"}
-        require(result.get("incidentAt") == FETCH_INCIDENT_AT
-                and re.fullmatch(r"[a-f0-9]{64}", result.get("bootPlanSha256", "")),
+        runtime, _ = fetch_target(result)
+        require(re.fullmatch(r"[a-f0-9]{64}", result.get("bootPlanSha256", "")),
                 "IDLE_FETCH_REVIEW_INCIDENCE_CHANGED")
     require(set(result) == keys
             and result["schema"] in ("disdex-idle-flat-read-timeout-recovery/v1", FETCH_SCHEMA)
-            and result["scope"] == RUNNER and result["runtimeSha"] == (FETCH_RUNTIME if fetch_review else RUNTIME)
+            and result["scope"] == RUNNER and result["runtimeSha"] == runtime
             and result["ordersEnabled"] is False
             and all(re.fullmatch(r"[a-f0-9]{64}", result[key]) for key in ("killSwitchSha256", "coreStateSha256")),
             "IDLE_TIMEOUT_RECOVERY_PLAN_INVALID")
@@ -64,17 +76,18 @@ def existing_authority(plan, release):
     if plan["schema"] == FETCH_SCHEMA:
         import disdex_stable4_pinned_boot_restore as boot
 
+        idle_source, v4_source = fetch_target(plan)
         path = boot.INSTALL / "plan.json"
         current = boot.load_plan(path)
         require(digest(read_trusted(path, 262_144)) == plan["bootPlanSha256"]
                 and current["holdSha256"] == plan["killSwitchSha256"], "IDLE_FETCH_REVIEW_BOOT_CHANGED")
         rows = {row["scope"]: row for row in current["runners"]}
-        require(rows[RUNNER]["sha"] == FETCH_RUNTIME and rows["V12_V4"]["sha"] == FETCH_V4
-                and release == gate.RELEASE_ROOT / FETCH_RUNTIME, "IDLE_FETCH_REVIEW_PINS_CHANGED")
+        require(rows[RUNNER]["sha"] == idle_source and rows["V12_V4"]["sha"] == v4_source
+                and release == gate.RELEASE_ROOT / idle_source, "IDLE_FETCH_REVIEW_PINS_CHANGED")
         boot.verify_shared(current)
         states = boot.inspect_units(current)
         require(states[RUNNER]["OrderPermitCurrent"], "IDLE_RECOVERY_EXISTING_AUTHORITY_INVALID")
-        gate._validate_live_dd_observer(FETCH_RUNTIME, "IDLE")
+        gate._validate_live_dd_observer(idle_source, "IDLE")
         return plan["bootPlanSha256"], plan["killSwitchSha256"]
     pin = json.loads(read_trusted(monitor.PINS, 131_072))["runners"][RUNNER]
     require(pin.get("sha") == RUNTIME and pin.get("serviceUnit") == UNIT
@@ -169,22 +182,40 @@ def stop_and_verify_writer(release, unit=UNIT):
     require(writer_quiesced(snapshot, exit_status, control_pid, processes), "IDLE_RECOVERY_WRITER_STILL_RUNNING")
 
 
-def verify_fetch_review_history():
+def verify_fetch_review_history(plan=None):
     """Require signed, complete zero-fill history across this incident's IDLE routes."""
-    release = gate.RELEASE_ROOT / FETCH_V4
-    start = FETCH_INCIDENT_AT - 300_000
+    _, v4_source = fetch_target(plan) if plan is not None else (FETCH_RUNTIME, FETCH_V4)
+    release = gate.RELEASE_ROOT / v4_source
+    start = (plan["incidentAt"] if plan is not None else FETCH_INCIDENT_AT) - 300_000
     end = gate._now_ms()
     require(0 < end - start <= 24 * 60 * 60_000, "IDLE_FETCH_REVIEW_HISTORY_WINDOW_INVALID")
-    gate._validate_candidate_source(FETCH_V4)
+    gate._validate_candidate_source(v4_source)
     source = r"""
 import {AsterV3Client} from "./lib/aster-v3-client.ts";
 const [from,to,...symbols]=process.argv.slice(1);
+const readOnly=(input,init)=>{
+ const url=new URL(String(input));
+ if(init?.method!=="GET"||init.body||url.origin!=="https://fapi.asterdex.com"||
+    url.pathname!=="/fapi/v3/userTrades"||!url.searchParams.has("signature")||
+    !symbols.includes(url.searchParams.get("symbol")))throw Error("IDLE_SIGNED_HISTORY_GET_ONLY");
+ return fetch(input,{...init,redirect:"error"});
+};
 const client=new AsterV3Client({baseUrl:process.env.ASTER_FUTURES_BASE_URL,userAddress:process.env.ASTER_USER_ADDRESS,
- privateKey:process.env.ASTER_API_PRIVATE_KEY,readOnlyRateLimitMaxRetries:0,requestTimeoutMs:10000});
+ privateKey:process.env.ASTER_API_PRIVATE_KEY,readOnlyRateLimitMaxRetries:0,requestTimeoutMs:10000,fetchImpl:readOnly});
+async function trades(symbol){
+ for(let i=0;;i++){
+  try{return await client.getUserTrades(symbol,{startTime:Number(from),endTime:Number(to),limit:1000});}
+  catch(error){
+   const wait=/^ASTER_GLOBAL_RATE_BUDGET_SATURATED:([0-9]{1,4})$/.exec(String(error?.message??""));
+   if(!wait||i===2||Number(wait[1])>8000)throw error;
+   await new Promise(resolve=>setTimeout(resolve,Number(wait[1])+600));
+  }
+ }
+}
 (async()=>{
  if(!client.hasTradingCredentials())throw Error("SIGNED_HISTORY_AUTH_REQUIRED");
  for(const symbol of symbols){
-  const result=await client.getUserTrades(symbol,{startTime:Number(from),endTime:Number(to),limit:1000});
+  const result=await trades(symbol);
   if(!Array.isArray(result)||result.length!==0)throw Error("SIGNED_HISTORY_NOT_EMPTY");
  }
  console.log("IDLE_FETCH_REVIEW_SIGNED_HISTORY_FLAT");
@@ -216,16 +247,18 @@ def recover(packet, control, mode, token, run=None):
     authority = existing_authority(plan, release)
     read_flat_state(plan)
     if plan["schema"] == FETCH_SCHEMA:
-        verify_fetch_review_history()
+        verify_fetch_review_history(plan)
         gate._safe_flat_get(release)
         if execute:
             require(isinstance(run, str) and gate.RUN_ID_RE.fullmatch(run), "IDLE_RECOVERY_RUN_INVALID")
             unit = gate.RUNNER_SPECS[RUNNER]["unit_template"].format(sha=runtime)
-            with account_lease(FETCH_V4, run) as lease:
+            with account_lease(fetch_target(plan)[1], run) as lease:
                 try:
                     require(existing_authority(plan, release) == authority, "IDLE_RECOVERY_EXISTING_AUTHORITY_CHANGED")
                     original, _ = read_flat_state(plan)
-                    verify_fetch_review_history()
+                    lease.assert_held()
+                    verify_fetch_review_history(plan)
+                    lease.assert_held()
                     gate._safe_flat_get(release)
                     lease.assert_held()
                     was_active = gate._service_runtime_snapshot(unit)["activeState"] == "active"

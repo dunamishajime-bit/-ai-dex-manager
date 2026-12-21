@@ -10,7 +10,7 @@ import sys
 import tempfile
 from urllib.error import HTTPError, URLError
 
-from disdex_idle_flat_read_timeout_recovery import STAGING, load_plan
+from disdex_idle_flat_read_timeout_recovery import CURRENT_FETCH_INCIDENT_AT, STAGING, load_plan
 from disdex_q102_flat_pending_recovery_action import GOAL, STAGE
 from disdex_v4_scoped_certification_action import (
     HOST, REPO, api_json, check, hash_bytes, is_monitor_binding_goal, private_write,
@@ -52,6 +52,12 @@ def main(env):
             "IDLE_RECOVERY_CONTROL_SHA_MISMATCH")
     plan_raw = read_regular(data / "docs/implementation/idle-flat-read-timeout-recovery/plan.json")
     plan = load_plan(plan_raw)
+    if plan.get("incidentAt") == CURRENT_FETCH_INCIDENT_AT:
+        current = Path(__file__).parent
+        candidate_deploy = data / "scripts/ops/deploy"
+        for file in (*ROOT_FILES, Path(__file__).name):
+            require(read_regular(current / file) == read_regular(candidate_deploy / file),
+                    "IDLE_CURRENT_RECOVERY_EXECUTORS_CHANGED")
     goal_raw = read_regular(data / "docs/implementation/goal-campaigns" / (GOAL + ".json"))
     goal = json.loads(goal_raw)
     plan_hash = hash_bytes(plan_raw)
