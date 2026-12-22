@@ -49,7 +49,7 @@ class IdleTiaEntryPauseCutoverTests(unittest.TestCase):
 
     def test_root_issuer_digest_matches_the_executor_manifest(self):
         directory = Path(__file__).resolve().parent
-        plan_path = directory.parents[2] / "docs/implementation/idle-tia-entry-pause/plan.json"
+        plan_path = directory.parents[2] / "docs/implementation/idle-hold-admission/plan.json"
         plan = json.loads(plan_path.read_bytes())
         issuer = gate.BUNDLE_IDLE_CONTROL_ISSUER
         actual = hashlib.sha256((directory / issuer).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
