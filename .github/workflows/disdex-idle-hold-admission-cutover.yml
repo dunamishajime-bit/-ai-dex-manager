@@ -1,0 +1,89 @@
+name: DisDex IDLE HOLD admission Root cutover
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/disdex-idle-hold-admission-cutover.yml'
+  workflow_dispatch:
+    inputs:
+      mode:
+        required: true
+        type: choice
+        options: [preflight, execute]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ${{ github.event_name == 'workflow_dispatch' && 'disdex-unified-production' || format('idle-hold-contract-{0}', github.ref) }}
+  cancel-in-progress: false
+
+env:
+  CONTROL_SHA: 169bcaf0018b912e6dc086cff8156eaf05b9af80
+  RUNTIME_SHA: 3ecb65175ea8546636e251532989ddb3be402a26
+
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.CONTROL_SHA }}
+          persist-credentials: false
+      - name: Verify the exact Controller and IDLE-only plan
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$(git rev-parse HEAD)" == "$CONTROL_SHA" ]]
+          export PYTHONPATH="$PWD/scripts/ops/deploy"
+          for suite in test_disdex_idle_tia_entry_pause_cutover.py test_disdex_aster_capacity_unit_plan.py test_disdex_q102_guard_cutover.py test_disdex_aster_capacity_runner_swap.py; do
+            python3 -B -m unittest discover -s scripts/ops/deploy -p "$suite"
+          done
+          python3 -B - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          from disdex_q102_guard_cutover import BUNDLE_GOAL, IDLE_HOLD_RECOVERY_SCHEMA, validate_plan
+          digest = lambda data: hashlib.sha256(data).hexdigest()
+          plan_dir = Path('docs/implementation/idle-hold-admission')
+          raw = (plan_dir / 'plan.json').read_bytes()
+          plan = json.loads(raw)
+          child = (plan_dir / 'hold-admission-contract.json').read_bytes()
+          goal = json.loads(Path(f'docs/implementation/goal-campaigns/{BUNDLE_GOAL}.json').read_bytes())
+          validate_plan(plan)
+          assert plan['schema'] == IDLE_HOLD_RECOVERY_SCHEMA
+          assert plan['sourceSha'] == goal['runtimeSourceSha'] == os.environ['RUNTIME_SHA']
+          assert digest(child) == plan['childPlanSha256'] and digest(raw) == goal['executionPlanSha256']
+          for filename, expected in plan['executorsSha256'].items():
+              assert Path(filename).name == filename
+              assert digest((Path('scripts/ops/deploy') / filename).read_bytes()) == expected
+          PY
+
+  cutover:
+    needs: contract
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'dunamishajime-bit/-ai-dex-manager' &&
+      github.ref == 'refs/heads/master' && github.actor == 'dunamishajime-bit'
+    environment: disdex-production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.CONTROL_SHA }}
+          persist-credentials: false
+      - name: Run the signed-flat IDLE-only Root transition
+        env:
+          DISDEX_IDLE_HOLD_RECOVERY: '1'
+          GUARD_TARGET_SCOPE: IDLE_PRIORITY_SHORT
+          Q102_CONTROL_SHA: ${{ env.CONTROL_SHA }}
+          Q102_CONTROL_CI: '51063622700'
+          Q102_MODE: ${{ inputs.mode }}
+          GITHUB_TOKEN: ${{ github.token }}
+          Q102_OWNER_BRIDGE: ${{ secrets.DISDEX_HP_APPROVAL_BRIDGE_SECRET }}
+          Q102_VPS_HOST: ${{ secrets.DISDEX_VPS_SSH_HOST }}
+          Q102_VPS_KEY: ${{ secrets.DISDEX_VPS_ROOT_PRIVATE_KEY }}
+          Q102_VPS_KNOWN_HOSTS: ${{ secrets.DISDEX_VPS_KNOWN_HOSTS }}
+          Q102_VPS_PORT: ${{ vars.DISDEX_VPS_SSH_PORT }}
+        run: python3 -B scripts/ops/deploy/disdex_q102_guard_cutover_action.py
