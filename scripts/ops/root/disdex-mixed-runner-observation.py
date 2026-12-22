@@ -27,10 +27,12 @@ IDLE_SCOPE = "IDLE_PRIORITY_SHORT"
 # Only interpret the flat-account exception when the deployed runtime's
 # configuration, call site and policy are identical to the reviewed code.
 IDLE_FLAT_POLICY_FILES = {
-    "config/idlePriorityShortRuntime.ts": "109a1138dee5783994282e2d5ea30f83d6ef98b3b732a82582626e58663682f6",
-    # 71ad3dfd restores verified Q102 RENDER ownership and retains this policy.
-    "lib/idle-priority-short-runner.ts": "7977fa8e2043b86ec6590790dbe4125c30f2963452b8e960bce2371574d438f8",
-    "lib/idle-margin-age-policy.ts": "778888e5dbb97a32f55cbd3925f825554a1af697c788b0d160e0356a7182466c",
+    "config/idlePriorityShortRuntime.ts": ("109a1138dee5783994282e2d5ea30f83d6ef98b3b732a82582626e58663682f6",),
+    "lib/idle-priority-short-runner.ts": (
+        "7977fa8e2043b86ec6590790dbe4125c30f2963452b8e960bce2371574d438f8",  # 71ad3dfd, rollback
+        "87bccced16e85b1fbaeb69cf32409fb732de8a3dfa748045225ffbb0fdf6ca2d",  # 3ecb6517, scoped HOLD
+    ),
+    "lib/idle-margin-age-policy.ts": ("778888e5dbb97a32f55cbd3925f825554a1af697c788b0d160e0356a7182466c",),
 }
 MARGIN_ENV_NAMES = frozenset({MARGIN_STATE_DIR, MARGIN_STATE_FILE, MARGIN_PREORDER_ENABLED, IDLE_MARGIN_AGE})
 RUNNERS = {
@@ -189,8 +191,8 @@ def read_margin_bytes(path):
 
 def reviewed_idle_flat_margin_age(release):
     try:
-        if all(hashlib.sha256(trusted_bytes(release / name)).hexdigest() == digest
-               for name, digest in IDLE_FLAT_POLICY_FILES.items()):
+        if all(hashlib.sha256(trusted_bytes(release / name)).hexdigest() in digests
+               for name, digests in IDLE_FLAT_POLICY_FILES.items()):
             return 330_000
     except (OSError, ValueError):
         pass

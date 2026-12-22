@@ -128,6 +128,9 @@ class MixedRunnerObservationTests(unittest.TestCase):
         with patch.object(observation, "trusted_bytes", side_effect=lambda path: path.relative_to(release).as_posix().encode()), \
                 patch.object(observation.hashlib, "sha256", side_effect=lambda data: Mock(hexdigest=lambda: reviewed[data.decode()])):
             self.assertEqual(observation.reviewed_idle_flat_margin_age(release), 330_000)
+            with patch.dict(reviewed, {"lib/idle-priority-short-runner.ts":
+                                      "87bccced16e85b1fbaeb69cf32409fb732de8a3dfa748045225ffbb0fdf6ca2d"}):
+                self.assertEqual(observation.reviewed_idle_flat_margin_age(release), 330_000)
             for name, digest in tuple(reviewed.items()):
                 with self.subTest(changed=name), patch.dict(reviewed, {name: digest[::-1]}):
                     self.assertIsNone(observation.reviewed_idle_flat_margin_age(release))
