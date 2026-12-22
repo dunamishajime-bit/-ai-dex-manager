@@ -8,7 +8,7 @@ import { AsterDirectTradeExecutor, FreshMarginGuardPreOrderRejection, type Direc
 import { FileAccountOrderLock, type AccountLockHandle } from "./disdex-account-order-lock";
 import { aggregatePendingExposure, readPendingExposureRegistry } from "./disdex-pending-exposure-registry";
 import { readSharedCryptoDailyRisk } from "./disdex-shared-crypto-daily-risk";
-import { readSharedKillSwitch } from "./disdex-shared-kill-switch";
+import { assertSharedKillSwitchAllowsNewEntry } from "./disdex-shared-kill-switch";
 import { classifyAsterSymbol } from "./disdex-aster-portfolio-classifier";
 import { classifyAsterRateBudgetFailure } from "./disdex-aster-rate-budget-policy";
 import { V12AsterLiveAdapter } from "./v12-aster-live-adapter";
@@ -574,6 +574,14 @@ export class IdlePriorityShortRunner {
         if(symbol==="RENDERUSDT" && signal.route==="IDLE_RENDER_RELATIVE_SHORT" &&
            this.dependencies.runtime.renderLegacyAdverseLiveAuthorized)
             await this.assertLegacyAdverseCertified();
+        // The production overlay validates the exact scoped permit under GLOBAL HOLD.
+        // Check it before any venue preparation or reservation.
+        try {
+            await assertSharedKillSwitchAllowsNewEntry();
+        } catch {
+            return { status: "held", message: "IDLE_ENTRY_BLOCKED:SHARED_KILL_SWITCH_GATE", symbol,
+                ordersSent: 0, cancelsSent: 0, positionChangesSent: 0 };
+        }
         const quote = await this.dependencies.executor.getMarketQuote(symbol);
         if (!quoteFresh(quote, this.now())) return { status: "held", message: `IDLE_ENTRY_QUOTE_STALE:${symbol}`, symbol, ordersSent: 0, cancelsSent: 0, positionChangesSent: 0 };
         const equity = account.walletBalance + positions.reduce((sum, position) => sum + Number(position.unrealizedPnl || 0), 0);
@@ -618,7 +626,6 @@ export class IdlePriorityShortRunner {
         }
         const fullCryptoGrossAvailable = INTEGRATED_CRYPTO_CAP - exposure.cryptoGross - pendingAggregate.cryptoGross;
         const fullTotalGrossAvailable = INTEGRATED_TOTAL_CAP - exposure.totalGross - pendingAggregate.cryptoGross - pendingAggregate.stockGross;
-        const kill = await readSharedKillSwitch(process.env);
         const risk = await readSharedCryptoDailyRisk(this.dependencies.runtime.riskPath, this.now());
         let marginHealthy = false;
         // The guard reports HEALTHY every 300s. Preserve the strict configured
@@ -654,7 +661,7 @@ export class IdlePriorityShortRunner {
             nonBaselinePendingExposure: ownerPending.nonBaselinePendingExposure,
             sharedRiskHealthy: risk.ok,
             marginGuardHealthy: marginHealthy,
-            killSwitchActive: kill.active,
+            killSwitchActive: false,
             venueFiveXCrossConfirmed,
             fullCryptoGrossAvailable,
             fullTotalGrossAvailable,

@@ -54,7 +54,7 @@
     "lib/stable4-live-dd-writer.ts": "f805f5a2bcf09a4518dac8581d7d380fc9d7e4c0d6ee96ce053bebc3885155f8",
     "lib/idle-r26-operational-certificate.ts": "f2be19d27e91cfbcecadc60df4c2d09d7210056d1cee594280cdc514ba08fcf0",
     "lib/idle-r26-entry-certificate.ts": "8f476a02444fcb3c7b171bdbd961de71d09e35dccc8c9b6166b7b406c27cf4d6",
-    "lib/idle-priority-short-runner.ts": "7977fa8e2043b86ec6590790dbe4125c30f2963452b8e960bce2371574d438f8",
+    "lib/idle-priority-short-runner.ts": "87bccced16e85b1fbaeb69cf32409fb732de8a3dfa748045225ffbb0fdf6ca2d",
     "lib/idle-q102-peer-ownership.ts": "bea1f02dc31c4470ef4ee14bb4992d12d7822681bf0cccc8a14df193f4e7b8c7",
     "scripts/disdex-idle-q102-peer-readonly-audit.ts": "2b026a2174cd79bdebfbe83ab5ec8a9ca6d1ed908b5dbd6c9ae1c06118e4c778",
     "config/idlePriorityShortRuntime.ts": "109a1138dee5783994282e2d5ea30f83d6ef98b3b732a82582626e58663682f6",

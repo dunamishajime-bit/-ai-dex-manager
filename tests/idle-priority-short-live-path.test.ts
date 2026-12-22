@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
+import { mkdtemp, rm, rmdir, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
+import { IdlePriorityShortRunner, type IdlePriorityShortRunnerDependencies } from "../lib/idle-priority-short-runner";
 import {
     evaluateIdleLiveAdmission,
     buildIdleProtectionPlan,
@@ -8,6 +12,46 @@ import {
     IDLE_BASELINE_ADMISSION_SCHEMA,
     type IdleLiveAdmissionInput,
 } from "../lib/idle-priority-short-live";
+
+test("IDLE candidate checks the HOLD entry gate before venue preparation", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "idle-entry-hold-"));
+    const sharedHold = join(dir, "shared.json");
+    const legacyHold = join(dir, "legacy.json");
+    const names = ["DISDEX_SHARED_KILL_SWITCH_FILE", "DISDEX_V13D_V11EQ_V96_KILL_SWITCH_FILE",
+        "DISDEX_V52_ASTER_ONLY_KILL_SWITCH_FILE", "DISDEX_V96_KILL_SWITCH_FILE", "PENGU_DUAL_LS_V2_KILL_SWITCH_FILE"];
+    const original = names.map(name => process.env[name]);
+    let quotes = 0;
+    const runner = new IdlePriorityShortRunner({
+        runtime: { mode: "LIVE" },
+        executor: { async getMarketQuote() { quotes++; return { updatedAt: 0 }; } },
+    } as unknown as IdlePriorityShortRunnerDependencies);
+    type Entry = { enter(...args: unknown[]): Promise<{ message: string; ordersSent: number }> };
+    const enter = () => (runner as unknown as Entry).enter({}, { symbol: "DOTUSDT", route: "IDLE_GENERIC_SHORT" });
+    try {
+        for (const name of names) delete process.env[name];
+        await writeFile(sharedHold, JSON.stringify({ active: true, action: "HOLD_PROTECTED", scope: "GLOBAL" }));
+        await writeFile(legacyHold, JSON.stringify({ active: false }));
+        process.env.DISDEX_SHARED_KILL_SWITCH_FILE = sharedHold;
+        process.env.DISDEX_V13D_V11EQ_V96_KILL_SWITCH_FILE = legacyHold;
+        assert.equal((await enter()).message, "IDLE_ENTRY_BLOCKED:SHARED_KILL_SWITCH_GATE");
+        delete process.env.DISDEX_V13D_V11EQ_V96_KILL_SWITCH_FILE;
+        assert.equal((await enter()).message, "IDLE_ENTRY_BLOCKED:SHARED_KILL_SWITCH_GATE");
+        assert.equal(quotes, 0);
+        await writeFile(sharedHold, JSON.stringify({ active: false }));
+        const result = await enter();
+        assert.equal(result.message, "IDLE_ENTRY_QUOTE_STALE:DOTUSDT");
+        assert.equal(result.ordersSent, 0);
+        assert.equal(quotes, 1);
+    } finally {
+        names.forEach((name, index) => {
+            const value = original[index];
+            if (value === undefined) delete process.env[name];
+            else process.env[name] = value;
+        });
+        await Promise.all([rm(sharedHold, { force: true }), rm(legacyHold, { force: true })]);
+        await rmdir(dir);
+    }
+});
 
 const base: IdleLiveAdmissionInput = {
     runtimeMode: "LIVE",

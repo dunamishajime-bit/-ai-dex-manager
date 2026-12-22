@@ -61,6 +61,7 @@ on:
       - "lib/idle-q102-peer-ownership.ts"
       - "scripts/disdex-idle-q102-peer-readonly-audit.ts"
       - "tests/idle-q102-peer-ownership.test.ts"
+      - "tests/idle-priority-short-live-path.test.ts"
       - "tests/idle-q102-peer-readonly-audit.test.ts"
       - "lib/render-independent-six-hour-journal.ts"
       - "tests/render-independent-six-hour-journal.test.ts"
@@ -109,6 +110,7 @@ jobs:
           npx tsx --test tests/idle-r26-operational-issuer.test.ts
           npx tsx --test tests/render-independent-six-hour-journal.test.ts tests/idle-priority-short-postdeploy-regression.test.ts
           npx tsx --test tests/idle-q102-peer-ownership.test.ts tests/idle-q102-peer-readonly-audit.test.ts
+          npx tsx --test tests/idle-priority-short-live-path.test.ts tests/idle-margin-age-policy.test.ts
           python3 -m unittest discover -s tests -p test_stable4_idle_operational_issue.py
           npx tsx --test tests/v12-v4-r21-public-decision.test.ts
           npx tsx --test tests/v12-v4-r21-original-parity.test.ts
