@@ -3,7 +3,7 @@ import importlib.util
 import json
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 
 SOURCE = Path(__file__).resolve().parents[1] / "scripts/ops/root/disdex-mixed-runner-observation.py"
@@ -117,6 +117,22 @@ class MixedRunnerObservationTests(unittest.TestCase):
         self.assertEqual(observation.observe_preorder_margin("V52", {
             **env, observation.MARGIN_STATE_FILE: str(observation.SHARED_MARGIN_DIR / "guard-live.json"),
         }, now)["status"], "GUARD_PATH_MISMATCH")
+
+    def test_idle_flat_policy_requires_all_three_reviewed_sources(self):
+        release = Path("reviewed-idle-release")
+        reviewed = {
+            "config/idlePriorityShortRuntime.ts": "109a1138dee5783994282e2d5ea30f83d6ef98b3b732a82582626e58663682f6",
+            "lib/idle-priority-short-runner.ts": "7977fa8e2043b86ec6590790dbe4125c30f2963452b8e960bce2371574d438f8",
+            "lib/idle-margin-age-policy.ts": "778888e5dbb97a32f55cbd3925f825554a1af697c788b0d160e0356a7182466c",
+        }
+        with patch.object(observation, "trusted_bytes", side_effect=lambda path: path.relative_to(release).as_posix().encode()), \
+                patch.object(observation.hashlib, "sha256", side_effect=lambda data: Mock(hexdigest=lambda: reviewed[data.decode()])):
+            self.assertEqual(observation.reviewed_idle_flat_margin_age(release), 330_000)
+            for name, digest in tuple(reviewed.items()):
+                with self.subTest(changed=name), patch.dict(reviewed, {name: digest[::-1]}):
+                    self.assertIsNone(observation.reviewed_idle_flat_margin_age(release))
+        with patch.object(observation, "trusted_bytes", side_effect=ValueError("ROOT_EVIDENCE_UNTRUSTED")):
+            self.assertIsNone(observation.reviewed_idle_flat_margin_age(release))
 
     def test_idle_margin_age_between_limits_depends_on_entry_account_context(self):
         now = 700_000

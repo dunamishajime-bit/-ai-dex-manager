@@ -28,7 +28,8 @@ IDLE_SCOPE = "IDLE_PRIORITY_SHORT"
 # configuration, call site and policy are identical to the reviewed code.
 IDLE_FLAT_POLICY_FILES = {
     "config/idlePriorityShortRuntime.ts": "109a1138dee5783994282e2d5ea30f83d6ef98b3b732a82582626e58663682f6",
-    "lib/idle-priority-short-runner.ts": "17c76759250499b08b4191674c4f08514a3c681b00f871defd5dde2042171665",
+    # 71ad3dfd restores verified Q102 RENDER ownership and retains this policy.
+    "lib/idle-priority-short-runner.ts": "7977fa8e2043b86ec6590790dbe4125c30f2963452b8e960bce2371574d438f8",
     "lib/idle-margin-age-policy.ts": "778888e5dbb97a32f55cbd3925f825554a1af697c788b0d160e0356a7182466c",
 }
 MARGIN_ENV_NAMES = frozenset({MARGIN_STATE_DIR, MARGIN_STATE_FILE, MARGIN_PREORDER_ENABLED, IDLE_MARGIN_AGE})
