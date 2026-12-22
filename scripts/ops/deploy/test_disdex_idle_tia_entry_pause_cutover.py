@@ -1,6 +1,6 @@
 import hashlib
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import unittest
 from unittest.mock import patch
 
@@ -9,6 +9,27 @@ import disdex_runner_scoped_order_enable as gate
 
 
 class IdleTiaEntryPauseCutoverTests(unittest.TestCase):
+    def test_idle_hold_launch_contract_requires_only_the_canonical_path(self):
+        sha = gate.IDLE_HOLD_RECOVERY_SOURCE_SHA
+        root = Path("/immutable-overlays/idle")
+        hold = PurePosixPath("/var/lib/disdex/shared/kill-switch.json")
+        with patch.object(gate, "RELEASE_ROOT", PurePosixPath("/home/deploy/disdex-trading/releases")), \
+                patch.object(gate, "HOLD_PATH", hold):
+            idle = gate.build_dropin(unit=f"disdex-idle-priority-short@{sha}.service", runner=cutover.IDLE_SCOPE,
+                                     source_sha=sha, overlay_source=root / "overlay.ts", base_target=root / "target.ts",
+                                     env_file=root / "permit.env").decode()
+        assignment = f"DISDEX_SHARED_KILL_SWITCH_FILE={hold}"
+        self.assertIn("Environment=" + assignment, idle)
+        self.assertIn(assignment, next(line for line in idle.splitlines() if line.startswith("ExecStart=/bin/sh")))
+        self.assertIn("UnsetEnvironment=" + " ".join(gate.IDLE_HOLD_ALIASES), idle)
+        with patch.object(gate, "HOLD_PATH", hold):
+            canonical = assignment.encode()
+            cutover.verify_idle_hold_environment([canonical])
+            for entries in ([], [canonical, canonical], [canonical, b"PENGU_DUAL_LS_V2_KILL_SWITCH_FILE=/legacy"],
+                            [b"DISDEX_SHARED_KILL_SWITCH_FILE=/legacy"]):
+                with self.subTest(entries=entries), self.assertRaisesRegex(ValueError, "IDLE_HOLD_ENVIRONMENT_MISMATCH"):
+                    cutover.verify_idle_hold_environment(entries)
+
     def test_plan_binds_pause_role_and_predecessor(self):
         path = Path(__file__).resolve().parents[3] / "docs/implementation/idle-tia-entry-pause/plan.json"
         plan = json.loads(path.read_bytes())

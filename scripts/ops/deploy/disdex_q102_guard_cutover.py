@@ -33,6 +33,11 @@ FET_MIGRATOR_SHA = "89b22c0e50cbd78488eebed11881432ac692656e37891165c6b57f05673a
 IDLE_SCOPE = "IDLE_PRIORITY_SHORT"
 ISOLATED_NAMESPACES = {PENGU_SCOPE: "pengu", FET_SCOPE: "fet", IDLE_SCOPE: "idle"}
 IDLE_TIA_PAUSE_SCHEMA = "disdex-idle-r26-tia-entry-pause/v1"
+IDLE_HOLD_RECOVERY_SCHEMA = "disdex-idle-r26-hold-path-recovery/v1"
+IDLE_PROTECTED_TRANSITIONS = {
+    IDLE_TIA_PAUSE_SCHEMA: "RENDER_MONITOR_GAP_RECOVERY",
+    IDLE_HOLD_RECOVERY_SCHEMA: "HOLD_PATH_RECOVERY",
+}
 IDLE_TIA_PAUSE_V4 = "24d3bd0ccc739e02a01a1e9c1794aed7f77c1572"
 IDLE_TIA_PAUSE_DETAILS = Path("/var/lib/disdex/idle-priority/decision-details.json")
 IDLE_TIA_PAUSE_ENTRY_SYMBOLS = frozenset({"TAOUSDT", "DOTUSDT", "JUPUSDT", "RENDERUSDT"})
@@ -73,21 +78,24 @@ def validate_plan(plan):
         IDLE_SCOPE: ("disdex-idle-peer-margin-guard/v1", gate.IDLE_VOLUME_SOURCE_SHA, PREVIOUS),
     }
     gate.require(scope in variants, "SCOPED_GUARD_RUNNER_INVALID")
-    tia_pause = plan.get("schema") == IDLE_TIA_PAUSE_SCHEMA
-    gate.require(not tia_pause or scope == IDLE_SCOPE, "IDLE_TIA_PAUSE_SCOPE_INVALID")
-    schema, source, previous = (
-        (IDLE_TIA_PAUSE_SCHEMA, gate.IDLE_TIA_PAUSE_SOURCE_SHA, gate.IDLE_TIA_PAUSE_PREVIOUS_SHA)
-        if tia_pause else variants[scope]
-    )
+    idle_transition = IDLE_PROTECTED_TRANSITIONS.get(plan.get("schema"))
+    gate.require(not idle_transition or scope == IDLE_SCOPE, "IDLE_TIA_PAUSE_SCOPE_INVALID")
+    if plan.get("schema") == IDLE_HOLD_RECOVERY_SCHEMA:
+        schema, source, previous = (IDLE_HOLD_RECOVERY_SCHEMA, gate.IDLE_HOLD_RECOVERY_SOURCE_SHA,
+                                    gate.IDLE_TIA_PAUSE_SOURCE_SHA)
+    elif idle_transition:
+        schema, source, previous = IDLE_TIA_PAUSE_SCHEMA, gate.IDLE_TIA_PAUSE_SOURCE_SHA, gate.IDLE_TIA_PAUSE_PREVIOUS_SHA
+    else:
+        schema, source, previous = variants[scope]
     expected = {
         "schema": schema, "scope": scope,
         "previousSourceSha": previous, "sourceSha": source, "killSwitchSha256": HOLD,
         "ordersEnabled": True,
     }
     required = {"bootSha256", "pinsSha256", "currentPlanSha256", "childPlanSha256", "executorsSha256"}
-    if tia_pause:
+    if idle_transition:
         expected.update({"v4SourceSha": IDLE_TIA_PAUSE_V4, "entryPausedSymbol": "TIAUSDT",
-                         "idleTransition": "RENDER_MONITOR_GAP_RECOVERY"})
+                         "idleTransition": idle_transition})
         required.add("idleFlatLineageSha256")
     elif scope == IDLE_SCOPE:
         required.add("idleVolumeStateSha256")
@@ -143,7 +151,7 @@ def coherent_baseline(plan):
     states = boot.verify_units(before)
     gate.require(all(s["ActiveState"] == "active" and s["SubState"] == "running"
                      and int(s["MainPID"]) > 0 for s in states.values()), "Q102_GUARD_PEERS_NOT_READY")
-    if plan.get("idleTransition") == "RENDER_MONITOR_GAP_RECOVERY":
+    if plan.get("schema") in IDLE_PROTECTED_TRANSITIONS:
         require_render_monitor_only(int(states[IDLE_SCOPE]["MainPID"]))
     return current, before, target, states
 
@@ -244,7 +252,7 @@ def idle_volume_review_recovery(plan):
     gate.require(metadata["uid"] == metadata["gid"] == 1000 and metadata["mode"] == 0o600
                  and not state.get("pendingOrder") and not state.get("manualReviewReason") and not state.get("executionReview")
                  and not state.get("bootstrapRequired"), "IDLE_VOLUME_REVIEW_PROOF_CHANGED")
-    if plan.get("idleTransition") == "RENDER_MONITOR_GAP_RECOVERY":
+    if plan.get("schema") in IDLE_PROTECTED_TRANSITIONS:
         gate._validate_idle_flat_lineage(state, plan["previousSourceSha"])
         # Fresh no-entry observations can advance before the signed cutover.
         # All positions, pending state, cooldown and executed history stay fixed.
@@ -266,6 +274,13 @@ def require_render_monitor_only(pid):
     flag = [item[len(key):].strip().lower() for item in entries if item.startswith(key)]
     gate.require(not flag or len(flag) == 1 and flag[0] in (b"", b"0", b"false", b"off", b"no"),
                  "IDLE_RENDER_MONITOR_ONLY_REQUIRED")
+
+
+def verify_idle_hold_environment(entries):
+    prefix = b"DISDEX_SHARED_KILL_SWITCH_FILE="
+    aliases = tuple((key + "=").encode() for key in gate.IDLE_HOLD_ALIASES)
+    gate.require([entry for entry in entries if entry.startswith(prefix)] == [prefix + str(gate.HOLD_PATH).encode()]
+                 and not any(entry.startswith(aliases) for entry in entries), "IDLE_HOLD_ENVIRONMENT_MISMATCH")
 
 
 def immutable_stage_for_q102(plan, plan_hash):
@@ -294,7 +309,7 @@ def immutable_stage_for_q102(plan, plan_hash):
         verify_scope_namespace(scope, source, candidate)
         idle_volume_review_recovery(plan)
         gate._read_idle_flat_lineage(source, residual=True)
-        if plan.get("idleTransition") == "RENDER_MONITOR_GAP_RECOVERY":
+        if plan.get("schema") in IDLE_PROTECTED_TRANSITIONS:
             gate.verify_idle_issuer_candidate_source(source)
         gate.require(all(not path.exists() and not path.is_symlink() for path in idle_certificate_paths(source)),
                      "IDLE_GUARD_NEW_AUTHORITY_ALREADY_PRESENT")
@@ -334,7 +349,7 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
     is_v52 = scope == v52.SCOPE
     is_fet = scope == FET_SCOPE
     is_idle = scope == IDLE_SCOPE
-    tia_pause = plan.get("schema") == IDLE_TIA_PAUSE_SCHEMA
+    check_idle_decisions = plan.get("schema") in IDLE_PROTECTED_TRANSITIONS
     companion = plan.get("v4SourceSha", V4)
     dd_runner = {SCOPE: "Q102", PENGU_SCOPE: "PENGU", hype.SCOPE: "HYPE", v52.SCOPE: "V52", FET_SCOPE: "FET", IDLE_SCOPE: "IDLE"}[scope]
     state_path = {SCOPE: lineage.Q102_STATE, PENGU_SCOPE: lineage.PENGU_STATE, hype.SCOPE: hype.JOURNAL, v52.SCOPE: v52.STATE,
@@ -359,7 +374,7 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
     tracked = {boot.PINS, current_plan.CURRENT_PLAN, BOOT_PATH, state_path, mask}
     if is_idle:
         tracked.add(gate.IDLE_RESIDUAL_LIVE_STATE_PATH)
-    if tia_pause:
+    if check_idle_decisions:
         tracked.add(IDLE_TIA_PAUSE_DETAILS)
     mutable = sorted(tracked)
     created = {}
@@ -482,8 +497,10 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
         pid = int(status["MainPID"])
         floor = boot.process_start_floor(status, 0)
         process_env = (Path("/proc") / str(pid) / "environ").read_bytes().split(b"\0")
-        if plan.get("idleTransition") == "RENDER_MONITOR_GAP_RECOVERY":
+        if check_idle_decisions:
             require_render_monitor_only(pid)
+        if plan.get("schema") == IDLE_HOLD_RECOVERY_SCHEMA:
+            verify_idle_hold_environment(process_env)
         expected_env = gate.CANONICAL_MARGIN_GUARD_ENV
         if is_pengu:
             expected_env += ("DISDEX_STABLE4_PENGU_ENTRY_POLICY=P91",)
@@ -508,7 +525,10 @@ def execute(plan, plan_hash, run, first, final, deployment_fd):
                     if not is_hype:
                         tick = latest[scope]
                         gate.require(tick.get("newOrdersAllowed") is False, "Q102_GUARD_WARMUP_ORDERS_ALLOWED")
-                    if not tia_pause or idle_tia_pause_decision_ready(source, stamp, cycles[-1] if cycles else floor):
+                        if plan.get("schema") == IDLE_HOLD_RECOVERY_SCHEMA:
+                            tick_env = Path("/proc") / str(tick["mainPid"]) / "environ"
+                            verify_idle_hold_environment(tick_env.read_bytes().split(b"\0"))
+                    if not check_idle_decisions or idle_tia_pause_decision_ready(source, stamp, cycles[-1] if cycles else floor):
                         cycles.append(stamp)
                 if len(cycles) < 3:
                     time.sleep(4)

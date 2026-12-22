@@ -12,7 +12,8 @@ import time
 from disdex_aster_capacity_joint_approval import BUNDLE_GOAL, CHARTERS, HYPE_GOAL
 import disdex_hype_guard_prepared_cutover as hype
 import disdex_v52_guard_prepared_cutover as v52
-from disdex_q102_guard_cutover import FET_SCOPE, IDLE_SCOPE, PENGU_SCOPE, SCOPE, SOURCE, gate, validate_plan
+from disdex_q102_guard_cutover import (FET_SCOPE, IDLE_HOLD_RECOVERY_SCHEMA, IDLE_SCOPE, PENGU_SCOPE, SCOPE, SOURCE,
+                                      gate, validate_plan)
 from disdex_v4_scoped_certification_action import (
     HOST, REPO, api_json, check, hash_bytes, private_write, read_regular, require, verify_runtime_ci,
 )
@@ -99,7 +100,11 @@ def main():
         IDLE_SCOPE: ("idle-peer-guard", gate.IDLE_VOLUME_SOURCE_SHA, "48386026145"),
     }
     require(scope in identity, "SCOPED_GUARD_RUNNER_INVALID")
-    if env.get("DISDEX_IDLE_TIA_PAUSE") == "1":
+    idle_hold_recovery = env.get("DISDEX_IDLE_HOLD_RECOVERY") == "1"
+    if idle_hold_recovery:
+        require(scope == IDLE_SCOPE and env.get("DISDEX_IDLE_TIA_PAUSE") != "1", "IDLE_HOLD_RECOVERY_SCOPE_INVALID")
+        identity[scope] = ("idle-hold-admission", gate.IDLE_HOLD_RECOVERY_SOURCE_SHA, "51062541302")
+    elif env.get("DISDEX_IDLE_TIA_PAUSE") == "1":
         require(scope == IDLE_SCOPE, "IDLE_TIA_PAUSE_SCOPE_INVALID")
         identity[scope] = ("idle-tia-entry-pause", gate.IDLE_TIA_PAUSE_SOURCE_SHA, "50877938668")
     directory, source, runtime_ci = identity[scope]
@@ -109,6 +114,8 @@ def main():
     raw, campaign_raw = read_regular(plan_path), read_regular(campaign_path)
     plan, campaign = json.loads(raw), json.loads(campaign_raw)
     validate_plan(plan)
+    if idle_hold_recovery:
+        require(plan.get("schema") == IDLE_HOLD_RECOVERY_SCHEMA, "IDLE_HOLD_RECOVERY_EXACT_PLAN_REQUIRED")
     if env.get("DISDEX_IDLE_TIA_PAUSE") == "1":
         require(plan.get("schema") == "disdex-idle-r26-tia-entry-pause/v1"
                 and plan.get("entryPausedSymbol") == "TIAUSDT", "IDLE_TIA_PAUSE_EXACT_PLAN_REQUIRED")

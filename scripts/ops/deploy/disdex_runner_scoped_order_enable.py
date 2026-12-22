@@ -729,6 +729,11 @@ GUARD_PEER_SOURCE_SHA = "b787a0a1e372cf3d1820bdd3d17d6c9c2caf51ba"
 IDLE_VOLUME_SOURCE_SHA = "8496943e5a50c091c98b01f41e61b2517ecb8fd0"
 IDLE_TIA_PAUSE_SOURCE_SHA = "71ad3dfd14a2746b40bac01113ece132a98e5874"
 IDLE_TIA_PAUSE_PREVIOUS_SHA = "4a5718805a0935c9d86d36cddf7010e4a760ca5d"
+IDLE_HOLD_RECOVERY_SOURCE_SHA = "3ecb65175ea8546636e251532989ddb3be402a26"
+IDLE_HOLD_ALIASES = (
+    "DISDEX_V13D_V11EQ_V96_KILL_SWITCH_FILE", "DISDEX_V52_ASTER_ONLY_KILL_SWITCH_FILE",
+    "DISDEX_V96_KILL_SWITCH_FILE", "PENGU_DUAL_LS_V2_KILL_SWITCH_FILE",
+)
 GUARD_PEER_V52_MANIFEST_SHA256 = "c45ea5a870e0cefdf925f4c549d72ba96520bc500e079e5963e2638da649eb55"
 BUNDLE_IDLE_ISSUER = "scripts/disdex-idle-r26-operational-issue.ts"
 BUNDLE_IDLE_ISSUER_SHA256 = "6367e45f660425d6b0466221edc3012b38664297848505a866b2d9bf41c87261"
@@ -914,6 +919,7 @@ def _live_runtime_contract(*, runner: str, source_sha: str, unit: str,
         command = f"{release}/node_modules/.bin/tsx scripts/disdex-fet-brk48-live-runner.ts --daemon"
     elif runner == "IDLE_PRIORITY_SHORT":
         env = shared + [
+            f"Environment=DISDEX_SHARED_KILL_SWITCH_FILE={HOLD_PATH}",
             f"Environment=DISDEX_RUNTIME_SHA={source_sha}",
             f"Environment=DISDEX_RELEASE_ROOT={release}",
             "Environment=DISDEX_IDLE_PRIORITY_MODE=LIVE",
@@ -979,6 +985,8 @@ def build_dropin(*, unit: str, runner: str, source_sha: str,
         state_wiring += f"ReadWritePaths={ASTER_CONFIRMED_CACHE}\n"
     if canonical_margin_guard:
         state_wiring += f"ReadWritePaths={CANONICAL_MARGIN_GUARD_DIR}\n"
+    if runner == "IDLE_PRIORITY_SHORT":
+        state_wiring += "UnsetEnvironment=" + " ".join(IDLE_HOLD_ALIASES) + "\n"
     v96_wiring = (
         f"BindReadOnlyPaths={overlay_source.parent / Path(V96_RISK_MODULE).name}:"
         f"{RELEASE_ROOT / source_sha / V96_RISK_MODULE}\n"
@@ -1631,7 +1639,8 @@ def _validate_idle_lineage_readback(before: dict[str, Any], after: dict[str, Any
 
 
 def _read_idle_flat_lineage(source_sha: str, *, residual: bool = False) -> tuple[dict[str, Any] | None, bytes]:
-    require(source_sha in (BUNDLE_SOURCE_SHA, CAPACITY_V52_SOURCE_SHA, GUARD_PEER_SOURCE_SHA, IDLE_VOLUME_SOURCE_SHA, IDLE_TIA_PAUSE_SOURCE_SHA), "IDLE_STATE_LINEAGE_TARGET_INVALID")
+    require(source_sha in (BUNDLE_SOURCE_SHA, CAPACITY_V52_SOURCE_SHA, GUARD_PEER_SOURCE_SHA, IDLE_VOLUME_SOURCE_SHA,
+                           IDLE_TIA_PAUSE_SOURCE_SHA, IDLE_HOLD_RECOVERY_SOURCE_SHA), "IDLE_STATE_LINEAGE_TARGET_INVALID")
     path = IDLE_RESIDUAL_LIVE_STATE_PATH if residual else IDLE_LIVE_STATE_PATH
     if not path.exists() and not path.is_symlink():
         require(not residual, "IDLE_RESIDUAL_STATE_LINEAGE_ABSENT")
@@ -1642,6 +1651,10 @@ def _read_idle_flat_lineage(source_sha: str, *, residual: bool = False) -> tuple
             "IDLE_STATE_LINEAGE_FILE_UNSAFE")
     before, before_raw = read_json(path)
     from_sha = before.get("runtimeSha")
+    if source_sha == IDLE_HOLD_RECOVERY_SOURCE_SHA:
+        require(from_sha in (IDLE_TIA_PAUSE_SOURCE_SHA, source_sha), "IDLE_HOLD_RECOVERY_PREDECESSOR_INVALID")
+        _validate_idle_flat_lineage(before, from_sha, residual=residual)
+        return before, before_raw
     if source_sha == IDLE_TIA_PAUSE_SOURCE_SHA:
         require(from_sha in (IDLE_TIA_PAUSE_PREVIOUS_SHA, source_sha), "IDLE_TIA_PAUSE_PREDECESSOR_INVALID")
         _validate_idle_flat_lineage(before, from_sha, residual=residual)
@@ -1679,7 +1692,8 @@ def _read_idle_flat_lineage(source_sha: str, *, residual: bool = False) -> tuple
 def _migrate_idle_execution_lineage(*, source_sha: str, venue: dict[str, Any],
                                     residual: bool = False,
                                     backup_path: Path | None = None) -> dict[str, Any]:
-    require(source_sha in (BUNDLE_SOURCE_SHA, CAPACITY_V52_SOURCE_SHA, GUARD_PEER_SOURCE_SHA, IDLE_VOLUME_SOURCE_SHA, IDLE_TIA_PAUSE_SOURCE_SHA)
+    require(source_sha in (BUNDLE_SOURCE_SHA, CAPACITY_V52_SOURCE_SHA, GUARD_PEER_SOURCE_SHA, IDLE_VOLUME_SOURCE_SHA,
+                           IDLE_TIA_PAUSE_SOURCE_SHA, IDLE_HOLD_RECOVERY_SOURCE_SHA)
             and venue.get("positions") == venue.get("orders") == 0
             and type(venue.get("observedAt")) is int and 0 <= _now_ms() - venue["observedAt"] <= 120_000,
             "IDLE_STATE_LINEAGE_REQUIRES_FRESH_SIGNED_FLAT")

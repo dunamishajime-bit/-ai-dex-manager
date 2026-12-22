@@ -1,0 +1,20 @@
+{
+  "canonicalGlobalHoldOnly": true,
+  "entryPausedSymbol": "TIAUSDT",
+  "existingScopedPermitRequired": true,
+  "failClosed": true,
+  "killSwitchSha256": "928a1c83b08c6445211639631ed69ccf7ea935741cb21786c41fc63e294322cf",
+  "noTestOrders": true,
+  "operation": "IDLE_PRIORITY_SHORT_SCOPED_ORDER_ENABLE",
+  "ordersEnabled": true,
+  "postSwitchCycles": 3,
+  "preserveExistingOrderAuthority": true,
+  "previousSourceSha": "71ad3dfd14a2746b40bac01113ece132a98e5874",
+  "protectExistingStops": true,
+  "renderMonitorOnly": true,
+  "rollbackOnFailure": true,
+  "schema": "disdex-idle-hold-admission-recovery/v1",
+  "scope": "IDLE_PRIORITY_SHORT",
+  "signedVenueReconciliation": true,
+  "sourceSha": "3ecb65175ea8546636e251532989ddb3be402a26"
+}
