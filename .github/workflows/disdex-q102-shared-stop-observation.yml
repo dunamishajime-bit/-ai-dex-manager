@@ -1,0 +1,82 @@
+name: DisDex signed Q102 STOP observation
+
+on:
+  pull_request:
+    paths:
+      - "lib/resident-stop-observation.ts"
+      - "tests/resident-stop-observation.test.ts"
+      - "scripts/ops/root/disdex-runner-pin-manifest.mjs"
+      - "scripts/ops/deploy/*q102_shared_stop_observation*.py"
+      - "docs/implementation/q102-shared-stop-observation/**"
+      - ".github/workflows/disdex-q102-shared-stop-observation.yml"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Contract CI, signed no-change preflight, or observation-only deployment
+        required: true
+        type: choice
+        options: [contract, preflight, apply]
+      candidate_sha:
+        description: Exact checked candidate SHA
+        type: string
+      ci_run_id:
+        description: Exact Owner Goal Candidate CI
+        type: string
+      contract_run_id:
+        description: Exact no-deploy observation contract CI
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ${{ github.event_name == 'workflow_dispatch' && inputs.mode != 'contract' && 'disdex-unified-production' || format('q102-shared-stop-observation-{0}', github.ref) }}
+  cancel-in-progress: false
+
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: node --import tsx --test tests/resident-stop-observation.test.ts
+      - run: python3 -B -m unittest discover -s scripts/ops/deploy -p 'test_disdex_q102_shared_stop_observation.py' -v
+
+  observation-only:
+    needs: contract
+    if: >-
+      github.event_name == 'workflow_dispatch' && (inputs.mode == 'preflight' || inputs.mode == 'apply') &&
+      github.repository == 'dunamishajime-bit/-ai-dex-manager' && github.ref == 'refs/heads/master' &&
+      github.actor == 'dunamishajime-bit'
+    environment: disdex-production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 13
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ inputs.candidate_sha }}
+          path: candidate
+          persist-credentials: false
+      - name: Verify or install the Q102 read-only projection with signed inventory
+        env:
+          MODE: ${{ inputs.mode }}
+          CANDIDATE: ${{ inputs.candidate_sha }}
+          CI: ${{ inputs.ci_run_id }}
+          CONTRACT_CI: ${{ inputs.contract_run_id }}
+          GH_TOKEN: ${{ github.token }}
+          BRIDGE: ${{ secrets.DISDEX_HP_APPROVAL_BRIDGE_SECRET }}
+          HOST: ${{ secrets.DISDEX_VPS_SSH_HOST }}
+          ROOT_KEY: ${{ secrets.DISDEX_VPS_ROOT_PRIVATE_KEY }}
+          HOST_KEYS: ${{ secrets.DISDEX_VPS_KNOWN_HOSTS }}
+          PORT: ${{ vars.DISDEX_VPS_SSH_PORT }}
+        run: python3 -B scripts/ops/deploy/disdex_q102_shared_stop_observation_action.py

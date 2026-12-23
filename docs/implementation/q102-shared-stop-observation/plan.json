@@ -1,0 +1,15 @@
+{
+  "schema": "disdex-q102-shared-stop-observation/v1",
+  "ownerGoalId": "8b007d5a-f46c-4752-9f71-70d3967712c0",
+  "deploymentTarget": "professional-dismanager.net",
+  "writerSha": "2737c30e1f6d014d24a2c6d025e7f91332bf7962",
+  "q102Sha": "daf9d8990f67f45ffd37b2d7fe2d4f43deac03c6",
+  "predecessorModuleSha256": "259195475f758dac62205723225bd7b381e541e643784cdef9282aa7e215aa63",
+  "observationSha256": "7c649afc3c0d54bbad7b4df068fc441d7a374df7526820706eca47071f800155",
+  "preserveGlobalHold": true,
+  "preserveExistingStops": true,
+  "ordersSent": 0,
+  "cancelsSent": 0,
+  "positionChangesSent": 0,
+  "ordersEnabled": false
+}
