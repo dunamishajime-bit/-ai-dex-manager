@@ -29,7 +29,10 @@ async function main() {
     },
   });
   if (!client.hasTradingCredentials()) throw Error("FILL_RECOVERY_SIGNED_READ_CREDENTIALS_REQUIRED");
-  const result = await runRecoveryCycle(config, inputs, state, { getOrder: (symbol, cid) => client.getOrder(symbol, cid) });
+  const result = await runRecoveryCycle(config, inputs, state, {
+    getOrder: (symbol, cid) => client.getOrder(symbol, cid),
+    getUserTrades: (symbol, window) => client.getUserTrades(symbol, window),
+  });
   console.log(JSON.stringify({ component: "trade-fill-recovery", status: result.errors ? "RETRY_PENDING" : "OK", ...result,
     checkedAt: new Date().toISOString(), ordersSent: 0, cancelsSent: 0, positionChangesSent: 0 }));
   // A signed GET can report that an order is not yet visible. The

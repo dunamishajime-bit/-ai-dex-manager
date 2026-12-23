@@ -5,7 +5,8 @@ import { lstat, mkdir, open, readFile, readdir, rename, rm } from "node:fs/promi
 import { dirname, join, posix } from "node:path";
 import { promisify } from "node:util";
 import { collectHypeRecoveryCandidates, collectV4RecoveryCandidates, buildRecoveredTradeFillEvent,
-  type RecoveryOrderCandidate } from "./trade-fill-recovery";
+  cancelledEntryTradeWindow, triggeredStopTradeWindow, RECOVERY_TRADE_PAGE_LIMIT,
+  type RecoveryFillResult, type RecoveryOrderCandidate, type RecoveryTradeWindow } from "./trade-fill-recovery";
 import { enqueueTradeFillNotification, tradeFillNotificationKey, type TradeFillNotificationEvent } from "./trade-fill-notification";
 import { parseV4SystemdShow } from "./v12-v4-peer-service-attestation";
 
@@ -34,6 +35,7 @@ export type RecoveryInputs = { candidates: RecoveryOrderCandidate[]; issues: Arr
 export type RecoveryDependencies = {
   now?: () => number;
   getOrder: (symbol: string, clientOrderId: string) => Promise<unknown>;
+  getUserTrades?: (symbol: string, window: RecoveryTradeWindow) => Promise<unknown>;
   enqueue?: (event: TradeFillNotificationEvent) => Promise<void>;
   persist?: (state: RecoveryState) => Promise<void>;
 };
@@ -46,8 +48,16 @@ function identity(config: RecoveryConfig) {
 }
 export function assertRecoveryReadOnlyRequest(input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]): void {
   const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
-  requireValue(init?.method === "GET" && url.origin === "https://fapi.asterdex.com" &&
-    url.pathname === "/fapi/v3/order" && !url.username && !url.password, "NON_READONLY_REQUEST_FORBIDDEN");
+  const from = url.searchParams.get("startTime");
+  const to = url.searchParams.get("endTime");
+  const boundedTrades = url.pathname === "/fapi/v3/userTrades"
+    && /^[A-Z0-9]+USDT$/.test(url.searchParams.get("symbol") ?? "")
+    && from !== null && to !== null && /^\d{13}$/.test(from) && /^\d{13}$/.test(to)
+    && Number(to) >= Number(from) && Number(to) - Number(from) <= 6 * 3_600_000 + 4_000
+    && url.searchParams.get("limit") === String(RECOVERY_TRADE_PAGE_LIMIT);
+  requireValue(init?.method === "GET" && init.body == null && url.origin === "https://fapi.asterdex.com" &&
+    (url.pathname === "/fapi/v3/order" || boundedTrades) && !url.username && !url.password,
+    "NON_READONLY_REQUEST_FORBIDDEN");
 }
 export function validateRecoveryConfig(value: unknown, nowMs = Date.now()): RecoveryConfig {
   const c = value as RecoveryConfig;
@@ -298,6 +308,30 @@ function recoveryCheckpoint(config: RecoveryConfig, state: RecoveryState, candid
   const legacyFingerprint = digest({ ...candidate, sourceSha: legacySource });
   return { key, fingerprint, row: row && row.fingerprint === legacyFingerprint ? { ...row, fingerprint } : row };
 }
+async function reconcileRecoveryCandidate(candidate: RecoveryOrderCandidate,
+  baselineAt: number, now: () => number, deps: RecoveryDependencies): Promise<{ order?: unknown; result: RecoveryFillResult }> {
+  let order: unknown;
+  try {
+    order = await deps.getOrder(candidate.symbol, candidate.clientOrderId);
+  } catch (error) {
+    const window = cancelledEntryTradeWindow(candidate, now());
+    if ((error as { code?: number })?.code !== -2013 || !window || !deps.getUserTrades) throw error;
+    const trades = await deps.getUserTrades(candidate.symbol, window);
+    return Array.isArray(trades) && trades.length === 0
+      ? { result: { kind: "skip", reason: "SIGNED_CANCELLED_ENTRY_NO_EXECUTION", terminal: true } }
+      : { result: { kind: "error", reason: "SIGNED_CANCELLED_ENTRY_WINDOW_UNRESOLVED", retryable: true } };
+  }
+  let result = buildRecoveredTradeFillEvent(candidate, order, { baselineAt, nowMs: now() });
+  if (result.kind === "error" && result.reason === "SIGNED_TRIGGERED_STOP_FILLS_REQUIRED" && deps.getUserTrades) {
+    const window = triggeredStopTradeWindow(candidate, order, now());
+    if (window) {
+      const trades = await deps.getUserTrades(candidate.symbol, window);
+      result = buildRecoveredTradeFillEvent(candidate, order, { baselineAt, nowMs: now() }, trades);
+    }
+  }
+  return { order, result };
+}
+
 export async function runRecoveryCycle(config: RecoveryConfig, inputs: RecoveryInputs, state: RecoveryState, deps: RecoveryDependencies) {
   const now = deps.now ?? Date.now;
   const startedAt = now();
@@ -317,13 +351,12 @@ export async function runRecoveryCycle(config: RecoveryConfig, inputs: RecoveryI
     let row: OrderCheckpoint = { ...previous, checkedAt: now(), nextCheckAt: now() + config.pollIntervalMs, terminal: false, fingerprint };
     stats.queried += 1;
     try {
-      const order = await deps.getOrder(candidate.symbol, candidate.clientOrderId);
-      const result = buildRecoveredTradeFillEvent(candidate, order, { baselineAt: config.baselineAt, nowMs: now() });
+      const { order, result } = await reconcileRecoveryCandidate(candidate, config.baselineAt, now, deps);
       if (result.kind === "error") {
         row.reason = result.reason; row.errors = (previous?.errors ?? 0) + 1;
         stats.errors += 1; stats.reasons.push(result.reason);
       } else {
-        row.terminal = result.terminal; row.status = String((order as {status?: unknown}).status ?? "");
+        row.terminal = result.terminal; row.status = String((order as {status?: unknown} | undefined)?.status ?? "");
         row.errors = 0; row.reason = result.kind === "skip" ? result.reason : undefined;
         if (result.kind === "event") {
           const event = result.event as TradeFillNotificationEvent;
