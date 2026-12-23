@@ -138,6 +138,49 @@ function canProveFlatV4(doc:V4ExecutionDocument,recognizeVerifiedSettlementRound
    (leg.exitRemainingQty===0||(recognizeVerifiedSettlementRounding&&provedClosedV4ExitRounding(doc,leg)))&&
    (leg.status==="CLOSED"||leg.status==="CANCELLED"));
 }
+// A read-only wait can never produce an account mark or authorize a send.
+// Require a complete one-way inventory and the exact resident STOPs. Foreign
+// exposure cannot be attributed without the missing peer.
+export function verifyV4ProtectedPeerWait(doc:V4ExecutionDocument,positions:AsterPositionRiskRow[],orders:AsterOrderResponse[]){
+ if(doc.state.executionReview||doc.state.foreign.length||hasUnresolvedV4EntryLifecycle(doc))return false;
+ const net=new Map<string,number>();
+ const ids=new Set<string>();
+ for(const leg of Object.values(doc.state.legs)){
+  if(leg.status==="CLOSED"||leg.status==="CANCELLED"){
+   if(leg.qty!==0||leg.reservationUsd!==0||leg.exitRemainingQty!==0)return false;
+   continue;
+  }
+  const p=doc.protections[leg.id],cid=p?.stopClientOrderId;
+  if(leg.status!=="OPEN"||!(leg.qty>0)||!Number.isFinite(leg.qty)||leg.plannedExit||leg.reservationUsd!==0||
+     leg.exitRemainingQty!==0||!["LONG","SHORT"].includes(leg.candidate.effectiveSide)||
+     p?.phase!=="STOP_CONFIRMED"||p.protectedQty!==leg.qty||!cid||ids.has(cid))return false;
+  const intent=doc.intents[cid],order=orders.find(o=>o.clientOrderId===cid);
+  if(!intent||intent.action!=="STOP"||intent.legId!==leg.id||intent.clientOrderId!==cid||
+     !order||order.status!=="NEW"||!/^0(?:[.]0+)?$/.test(String(order.executedQty))||
+     !intent.venueOrderId||String(order.orderId)!==intent.venueOrderId)return false;
+  const sym=leg.candidate.symbol,qty=leg.qty*(leg.candidate.effectiveSide==="LONG"?1:-1);
+  if(net.has(sym)&&Math.sign(net.get(sym)!)!==Math.sign(qty))return false;
+  net.set(sym,(net.get(sym)??0)+qty);
+  ids.add(cid);
+ }
+ if(!ids.size||orders.length!==ids.size||
+    Object.values(doc.intents).some(i=>i.stage!=="TERMINAL"&&!(i.stage==="ACKNOWLEDGED"&&i.action==="STOP"&&ids.has(i.clientOrderId)))||
+    Object.values(doc.protections).some(p=>p.phase!=="CLOSED"&&(p.phase!=="STOP_CONFIRMED"||!ids.has(p.stopClientOrderId??""))))return false;
+ for(const row of positions){
+  if(typeof row.positionAmt!=="string"||!row.positionAmt.trim()||!Number.isFinite(Number(row.positionAmt)))return false;
+  const qty=Number(row.positionAmt);
+  if(!qty)continue;
+  if(row.positionSide!=="BOTH"||qty!==net.get(row.symbol))return false;
+  net.delete(row.symbol);
+ }
+ if(net.size)return false;
+ verifyV4ResidentStops(doc.state,doc.intents,orders);
+ return true;
+}
+
+class MissingV4Peer extends Error {
+ constructor(readonly kind:string,message:string){super(message);}
+}
 // Only a verified no-order Q102 wait may use the decimal settlement proof.
 export function canV4WaitForProtectedQ102(
  doc:V4ExecutionDocument, witness:Omit<Parameters<typeof mayV4WaitForQ102HourNoOrder>[0],"verifiedNoV4Work">,
@@ -418,22 +461,33 @@ export class V4RunnerEngine{
     this.q102HourlyWait={error,version:this.deps.store.readVersioned().version};
       return {status:"blocked",reason:error.message,eventTs,candidateCount:0,orderEnabled:false,retryAfterMs};
      }
-     // A rotating Q102 ownership snapshot can invalidate one read. Fail this
-     // decision closed and re-collect everything on the next tick, only with
-     // the same strict no-work proof as the IDLE path. Never reuse a mark.
-     if(error instanceof V4StalePeerOwnerSnapshot&&(error.peer==="IDLE"||error.peer==="Q102")){
+     // Retry only typed peer inventory failures. Never classify an order
+     // submission, a duplicate process or a release mismatch by loose text.
+     const missingPeer=error instanceof MissingV4Peer?error.kind:undefined;
+     const stalePeer=error instanceof V4StalePeerOwnerSnapshot&&error.peer!=="V12"?error.peer:undefined;
+     if(stalePeer||missingPeer){
       if(renewalError)throw Error("V4_ACCOUNT_LEASE_RENEWAL_FAILED");
       const store=this.deps.store,{document,version}=store.readVersioned();
-      if(!canProveFlatV4(document,true))throw error;
+      const flat=canProveFlatV4(document,true);
+      const started=this.now();
+      if(!flat){
+       if(!Object.values(document.state.legs).some(l=>l.status==="OPEN"&&l.qty>0))throw error;
+       await lease.document();
+       const positions=await this.deps.client.getPositions();
+       const orders=await this.deps.client.getOpenOrders();
+       if(!verifyV4ProtectedPeerWait(document,positions,orders))throw error;
+      }
       const registry=await readStrictFlatRegistry(this.deps.pendingRegistryPath,this.now()).catch(()=>undefined);
       await lease.document();
       if(renewalError)throw Error("V4_ACCOUNT_LEASE_RENEWAL_FAILED");
       const eventTs=this.now();
-      if(!registry||eventTs<registry.registry.updatedAt||eventTs-registry.registry.updatedAt>V4_SIGNED_ACCOUNT_MAX_AGE_MS||
+      if(eventTs<started||eventTs-started>V4_SIGNED_ACCOUNT_MAX_AGE_MS||
+         !registry||eventTs<registry.registry.updatedAt||eventTs-registry.registry.updatedAt>V4_SIGNED_ACCOUNT_MAX_AGE_MS||
          !sameVersion(version,store.readVersioned().version))throw error;
       // The stale snapshot never reaches accounting or order admission. A flat V4
       // can discard it, release the shared lease, and retry from fresh signed GETs.
-      return {...entryBlocked(eventTs,"V4_STALE_PEER_SNAPSHOT_RETRY:"+error.peer),retryAfterMs:30000};
+      const reason=missingPeer?"V4_PEER_OFFLINE_RETRY:"+missingPeer:"V4_STALE_PEER_SNAPSHOT_RETRY:"+stalePeer;
+      return {...entryBlocked(eventTs,flat?reason:"V4_PROTECTED_WAIT:"+reason),retryAfterMs:flat?30000:15000};
      }
      if(error instanceof V4PeerReconciliationPending||error instanceof V4UnownedVenueExposure){
       if(renewalError)throw Error("V4_ACCOUNT_LEASE_RENEWAL_FAILED");
@@ -589,6 +643,14 @@ export class V4RunnerEngine{
    }
   }
  }
+ private async readPeerInventory(){
+  try{return await this.deps.fetchPeers();}
+  catch(error){
+   const match=error instanceof Error&&/^V4_PEER_CURRENT_SERVICE_NOT_UNIQUE:(Q102|IDLE|FET|RESIDUAL|HYPE_LONG|PENGU|V52):0$/.exec(error.message);
+   if(match)throw new MissingV4Peer(match[1],match[0]);
+   throw error;
+  }
+ }
  private async refreshSignedAccountLedger(retireCompletedStops=true):Promise<ReconciledAccount|null>{
   const d=this.deps;
   const baseline=d.store.readVersioned();
@@ -596,12 +658,18 @@ export class V4RunnerEngine{
   const signed=async<T>(read:()=>Promise<T>):Promise<T>=>{
    const value=await read();captured.push(this.now());return value;
   };
-  const readAccount=()=>{
+  const readAccount=async()=>{
    captured=[];
-   return Promise.all([
+   // Let the signed reads and registry finish even if peer discovery fails
+   // first. A simultaneous venue/registry error must not turn into a peer wait.
+   const result=await Promise.all([
     signed(()=>d.client.getPositions()),signed(()=>d.client.getOpenOrders()),signed(()=>d.client.getBalances()),
-    d.fetchPeers(),readPendingExposureRegistry(d.pendingRegistryPath),
+    this.readPeerInventory().then(value=>({ok:true as const,value}),error=>({ok:false as const,error})),
+    readPendingExposureRegistry(d.pendingRegistryPath),
    ]);
+   const [positions,orders,balances,peers,registry]=result;
+   if(!peers.ok)throw peers.error;
+   return [positions,orders,balances,peers.value,registry] as const;
   };
   let [positions,openOrders,balances,peers,registry]=await readAccount();
   // After a crash between signed EXIT fill and STOP cancellation, retire only
@@ -624,7 +692,7 @@ export class V4RunnerEngine{
   // completed more than the 15-second observation window ago. This does not
   // relax the freshness gate: the refreshed attestation must still be active,
   // exact-SHA, and fresh when v4PeerOwners validates it.
-  peers=await d.fetchPeers();
+  peers=await this.readPeerInventory();
   const usdt=balances.find(b=>b.asset==="USDT");
   const walletUsd=Number(usdt?.balance);
   let unrealizedUsd=0;
