@@ -56,6 +56,9 @@ jobs:
           fetch-depth: 2
       - name: Verify exact pins, stale data rejection and the read-only preflight
         run: |
+          git fetch --no-tags --depth=1 origin e77f0de8e00ed7deb6f1f0ba0c6b5e0e509719e0
+          export DISDEX_BOOT_CONTROLLER_PREDECESSOR="$RUNNER_TEMP/disdex-boot-predecessor.py"
+          git show e77f0de8e00ed7deb6f1f0ba0c6b5e0e509719e0:scripts/ops/deploy/disdex_stable4_pinned_boot_restore.py > "$DISDEX_BOOT_CONTROLLER_PREDECESSOR"
           python3 -B scripts/ops/deploy/test_disdex_stable4_pinned_boot_restore.py
           python3 -B scripts/ops/deploy/test_disdex_v4_cutover_lease_recovery.py
           python3 -B scripts/ops/deploy/test_disdex_aster_capacity_cutover_preflight.py
@@ -63,15 +66,6 @@ jobs:
           python3 -B scripts/ops/deploy/test_disdex_fet_q102_pin.py
           python3 -B scripts/ops/deploy/test_disdex_aster_capacity_unit_plan.py
           python3 -B -m unittest tests.test_stable4_dd_writer_service_identity tests.test_stable4_live_dd_carry
-          git fetch --no-tags --depth=1 origin e77f0de8e00ed7deb6f1f0ba0c6b5e0e509719e0
-          PYTHONPATH=scripts/ops/deploy python3 -B - <<'PY'
-          import subprocess
-          from disdex_stable4_pinned_boot_restore import boot_freshness_candidate
-          prior = subprocess.check_output([
-              'git', 'show', 'e77f0de8e00ed7deb6f1f0ba0c6b5e0e509719e0:scripts/ops/deploy/disdex_stable4_pinned_boot_restore.py',
-          ])
-          compile(boot_freshness_candidate(prior), 'restore.py', 'exec')
-          PY
           git diff --check HEAD^ HEAD
 
   restore:
