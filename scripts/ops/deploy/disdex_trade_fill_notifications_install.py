@@ -26,9 +26,10 @@ PINS = Path("/etc/disdex/runner-pins.json")
 NOTIFIER = "disdex-trade-fill-notifier"
 RECOVERY = "disdex-trade-fill-recovery"
 OVERRIDE = SYSTEMD / (NOTIFIER + ".service.d/~~~~trade-fill-recovery.conf")
-BOOT_BLOB = "937bdb9c9043061d22a43a6d16c03c1374b38e21"
+# Verified boot freshness repair from PR #1153 and notification release from PR #1112.
+BOOT_CONTROLLER_SHA256 = "9e0fb8797c18b8120ce01b147926fbdbd122abc059e0a11fe59efe1591ba1a20"
 BASELINE = 1796910085814
-UPGRADE_FROM = "953a366c916079939d47ff54dd424e977ee48c51"
+UPGRADE_FROM = "55d07df0fccb56cd3ac0ce31bc183a58f77bd4dd"
 RETAINED_CONSUMER = "097cd598b9403c3ed4e497792fd81b60d2139e09"
 CONFIG = "config/trade-fill-recovery.production.json"
 LEGACY_RECOVERY_OVERRIDE_NAME = "20-current-v4.conf"
@@ -100,8 +101,7 @@ def snapshot(expected_boot):
 def signed_preflight():
     script = BOOT / "restore.py"
     protected(script)
-    raw = script.read_bytes().replace(b"\r\n", b"\n")
-    require(hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest() == BOOT_BLOB,
+    require(digest(script) == BOOT_CONTROLLER_SHA256,
             "BOOT_PREFLIGHT_SOURCE_CHANGED")
     output = command(["/usr/bin/python3", "-B", str(script), "--mode", "preflight", "--plan", str(BOOT / "plan.json")], 70)
     reports = [json.loads(line) for line in output.splitlines() if line.startswith("{")]

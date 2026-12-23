@@ -485,7 +485,7 @@ test("triggered V4 STOPs are recovered and delivered once while a proven unfille
       assert.equal(event.metadata?.verifiedTradeCount, 1);
     }
     const delivered: string[] = [];
-    const consumer = {
+    const consumer: Parameters<typeof processTradeFillNotificationSpool>[0] = {
       env: { NODE_ENV: "test" }, spoolPath: config.spoolPath, statePath: join(root, "consumer-state.json"),
       lockPath: join(root, "consumer.lock"), send: async (event: TradeFillNotificationEvent) => { delivered.push(event.symbol); },
     };
