@@ -26,26 +26,30 @@ def main():
     mode, phase, candidate, ci = (env[x] for x in ("MODE", "PHASE", "CANDIDATE", "CI"))
     run, control = env["GITHUB_RUN_ID"], env["GITHUB_SHA"]
     port = env.get("PORT") or "22"
-    require(mode in ("preflight", "apply") and phase in ("reissue", "restore")
+    require(mode in ("preflight", "apply") and phase in ("reissue", "restore", v4.ROUND_PHASE)
             and env["HOST"] == DEPLOYMENT_TARGET
             and port.isdecimal() and 0 < int(port) < 65536
             and all(re.fullmatch("[a-f0-9]{40}", x) for x in (candidate, control))
             and all(re.fullmatch("[0-9]{1,20}", x) for x in (run, ci)), "V4_Q102_WORKFLOW_INPUT_INVALID")
-    for cwd, expected in ((".", control), ("candidate", candidate), ("patch", v4.PATCH_CANDIDATE)):
+    contract = v4.expected_plan(phase)
+    rounding = phase == v4.ROUND_PHASE
+    patch_commit = contract["patchCandidateSha"]
+    for cwd, expected in ((".", control), ("candidate", candidate), ("patch", patch_commit)):
         require(subprocess.check_output(["git", "-C", cwd, "rev-parse", "HEAD"],
                                         text=True).strip() == expected, "V4_Q102_CHECKOUT_CHANGED")
     github_ci(ci, candidate, GOAL_WORKFLOW)
     github_ci(v4.Q102_CUTOVER_RUN, "a108e954ef23cf0a052fa30ca1fca9c161b55475",
               ".github/workflows/disdex-q102-held-position-stop-cutover.yml")
-    github_ci("51269774637", v4.PATCH_CANDIDATE, ".github/workflows/disdex-stable4-dd30-integrated-prelive-ci.yml")
-    github_ci("51269774630", v4.PATCH_CANDIDATE, ".github/workflows/disdex-stable4-live-dd-ci.yml")
+    github_ci("51352483482" if rounding else "51269774637", patch_commit,
+              ".github/workflows/disdex-stable4-dd30-integrated-prelive-ci.yml")
+    github_ci("51352483544" if rounding else "51269774630", patch_commit, ".github/workflows/disdex-stable4-live-dd-ci.yml")
     files = Path("candidate") / PLAN_DIR
     plan = (files / f"{phase}-plan.json").read_bytes()
     reissue = (files / "reissue-plan.json").read_bytes()
     campaign = Path("candidate/docs/implementation/goal-campaigns", BUNDLE_GOAL + ".json").read_bytes()
     descriptor = json.loads(campaign)
-    order_scope = phase == "restore"
-    require(json.loads(plan) == v4.expected_plan(phase) and json.loads(reissue) == v4.expected_plan("reissue")
+    order_scope = contract["ordersEnabled"]
+    require(json.loads(plan) == contract and json.loads(reissue) == v4.expected_plan("reissue")
             and descriptor.get("runtimeSourceSha") == v4.SHA and descriptor.get("scope") == BUNDLE_SCOPE
             and descriptor.get("executionPlanSha256") == sha(plan) and descriptor.get("ordersEnabled") is order_scope,
             "V4_Q102_WORKFLOW_PLAN_CHANGED")
@@ -53,9 +57,9 @@ def main():
         rel = "scripts/ops/deploy/" + name
         pinned = subprocess.check_output(["git", "-C", "candidate", "show", "HEAD:" + rel], timeout=20)
         require(pinned == Path(rel).read_bytes(), "V4_Q102_REVIEWED_CONTROLLER_CHANGED")
-    patch = subprocess.check_output(["git", "-C", "patch", "show",
-                                     "HEAD:scripts/v12-v4-production-runner.ts"], timeout=20)
-    require(sha(patch) == v4.PATCH_SHA, "V4_Q102_WORKFLOW_PATCH_CHANGED")
+    patch_path = "lib/v12-v4-runner-engine.ts" if rounding else "scripts/v12-v4-production-runner.ts"
+    patch = subprocess.check_output(["git", "-C", "patch", "show", "HEAD:" + patch_path], timeout=20)
+    require(sha(patch) == contract["patchSha256"], "V4_Q102_WORKFLOW_PATCH_CHANGED")
     approval = bridge("get_goal_status")["approval"]
     require(approval.get("status") == "APPROVED" and not approval.get("goalActiveClaim")
             and approval.get("goal", {}).get("fingerprint") == descriptor.get("goalFingerprint"),
