@@ -15,9 +15,9 @@ on:
         description: Read-only proof or the reviewed Root operation
       phase:
         type: choice
-        options: [reissue, restore, restore-rounding, restore-peer-recheck, renew-evidence]
+        options: [reissue, restore, restore-rounding, restore-peer-recheck, renew-evidence, isolate-v4, isolate-q102, renew-isolated-v4, renew-isolated-pair]
         required: true
-        description: Renew while running, reissue while stopped, or restore V4 with the existing permit
+        description: One runner overlay or one evidence phase, preserving existing permits
       candidate_sha:
         required: true
         description: Exact CI-reviewed Owner candidate for this phase
@@ -41,7 +41,7 @@ jobs:
         with:
           persist-credentials: false
       - run: |
-          python3 -B -m unittest discover -s scripts/ops/deploy -p 'test_disdex_v4_protected_q102_peer_recovery.py' -v
+          python3 -B -m unittest discover -s scripts/ops/deploy -p 'test_disdex_v4_protected_q102_peer*.py' -v
           python3 -B -m unittest discover -s scripts/ops/deploy -p 'test_disdex_q102_protected_stop_cutover.py' -v
 
   protected-recovery:
@@ -65,10 +65,10 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ inputs.phase == 'restore-peer-recheck' && '7380215fd67a52b956f09378cbc8af5597616daa' || inputs.phase == 'restore-rounding' && '3b5891b3402beaede92a2d0ab15746724bba168a' || '673bda0a5ffd7c930199cf35bf5fc47a2864dd3c' }}
+          ref: ${{ inputs.phase == 'isolate-v4' && '86a45bdd78fc77ea2245ea7ce8be42e38b8ce71b' || inputs.phase == 'isolate-q102' && '1761e62b6e9eed8535129930b008915826fa48a6' || inputs.phase == 'restore-peer-recheck' && '7380215fd67a52b956f09378cbc8af5597616daa' || inputs.phase == 'restore-rounding' && '3b5891b3402beaede92a2d0ab15746724bba168a' || '673bda0a5ffd7c930199cf35bf5fc47a2864dd3c' }}
           path: patch
           persist-credentials: false
-      - name: Run only the approved V4 phase with unchanged Q102 protection and HOLD
+      - name: Apply one reviewed phase with unchanged Q102 protection and HOLD
         env:
           MODE: ${{ inputs.mode }}
           PHASE: ${{ inputs.phase }}
