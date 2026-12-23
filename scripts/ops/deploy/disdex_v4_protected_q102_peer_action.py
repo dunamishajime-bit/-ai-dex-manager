@@ -26,7 +26,7 @@ def main():
     mode, phase, candidate, ci = (env[x] for x in ("MODE", "PHASE", "CANDIDATE", "CI"))
     run, control = env["GITHUB_RUN_ID"], env["GITHUB_SHA"]
     port = env.get("PORT") or "22"
-    require(mode in ("preflight", "apply") and phase in ("reissue", "restore", v4.ROUND_PHASE)
+    require(mode in ("preflight", "apply") and phase in ("reissue", "restore", v4.ROUND_PHASE, v4.RENEW)
             and env["HOST"] == DEPLOYMENT_TARGET
             and port.isdecimal() and 0 < int(port) < 65536
             and all(re.fullmatch("[a-f0-9]{40}", x) for x in (candidate, control))
@@ -53,7 +53,12 @@ def main():
             and descriptor.get("runtimeSourceSha") == v4.SHA and descriptor.get("scope") == BUNDLE_SCOPE
             and descriptor.get("executionPlanSha256") == sha(plan) and descriptor.get("ordersEnabled") is order_scope,
             "V4_Q102_WORKFLOW_PLAN_CHANGED")
-    for name in (*FILES, ACTION):
+    files_to_stage = FILES
+    if phase == v4.RENEW:
+        github_ci("51353761855", "a7667943a8fc410bbc9652112f3bb9f7fd66b77d",
+                  ".github/workflows/disdex-v4-protected-q102-peer-recovery.yml")
+        files_to_stage += ("disdex_aster_capacity_cutover_preflight.py", "disdex_stable4_dd30_monitor_cutover.py")
+    for name in (*files_to_stage, ACTION, "disdex_q102_protected_stop_action.py"):
         rel = "scripts/ops/deploy/" + name
         pinned = subprocess.check_output(["git", "-C", "candidate", "show", "HEAD:" + rel], timeout=20)
         require(pinned == Path(rel).read_bytes(), "V4_Q102_REVIEWED_CONTROLLER_CHANGED")
@@ -72,7 +77,7 @@ def main():
             require(secret, "V4_Q102_WORKFLOW_SSH_CREDENTIAL_UNAVAILABLE")
             (work / name).write_text(secret + "\n", encoding="utf-8")
             (work / name).chmod(0o600)
-        payload = {name: (Path("scripts/ops/deploy") / name).read_bytes() for name in FILES}
+        payload = {name: (Path("scripts/ops/deploy") / name).read_bytes() for name in files_to_stage}
         payload.update({"plan.json": plan, "runner.ts": patch})
         (work / "sha256sums").write_text("".join(f"{sha(raw)}  {name}\n" for name, raw in payload.items()))
         for name, raw in payload.items():
@@ -117,6 +122,11 @@ def main():
             receipt = json.loads(result.stdout)
             expected = "V4_Q102_PROTECTED_PREFLIGHT_PASS" if mode == "preflight" else (
                 "V4_Q102_TIME37_REISSUED" if phase == "reissue" else "V4_Q102_RESTORE_CYCLES_PASS")
+            if phase == v4.RENEW:
+                expected = "V4_Q102_RENEW_READY" if mode == "preflight" else "V4_Q102_TIME37_RENEWED"
+                require(receipt.get("ordersEnabled") is False and receipt.get("pid", 0) > 0
+                        and (mode == "preflight" or receipt["expiresAt"] > receipt["previousExpiresAt"]),
+                        "V4_Q102_RENEW_RECEIPT_INVALID")
             require(receipt.get("phase") == phase and receipt.get("status") == expected
                     and all(type(receipt.get(k)) is int and receipt[k] == 0 for k in v4.q102.COUNTS),
                     "V4_Q102_PROTECTED_ROOT_RECEIPT_INVALID")
