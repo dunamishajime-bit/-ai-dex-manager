@@ -1,0 +1,74 @@
+name: DisDex Q102 held-position STOP cutover
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/disdex-q102-held-position-stop-cutover.yml'
+      - 'scripts/ops/deploy/*q102_protected_stop*.py'
+      - 'docs/implementation/q102-protected-stop-cutover/**'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Read-only preflight or signed same-pin Q102 cutover
+        type: choice
+        options: [preflight, apply]
+        required: true
+      candidate_sha:
+        description: Exact Owner Goal Candidate CI commit with protected plan
+        required: true
+      ci_run_id:
+        description: Successful exact Owner Goal Candidate CI
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ${{ github.event_name == 'workflow_dispatch' && 'disdex-unified-production' || format('q102-protected-stop-{0}', github.ref) }}
+  cancel-in-progress: false
+
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -B -m unittest discover -s scripts/ops/deploy -p 'test_disdex_q102_protected_stop_cutover.py' -v
+  protected-cutover:
+    needs: contract
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'dunamishajime-bit/-ai-dex-manager' &&
+      github.ref == 'refs/heads/master' &&
+      github.actor == 'dunamishajime-bit'
+    environment: disdex-production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ inputs.candidate_sha }}
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: b7a61893439056abe7c58c0033f49969703b736d
+          path: patch
+          persist-credentials: false
+      - name: Verify owner approval and reconcile the same position and STOP around the cutover
+        env:
+          MODE: ${{ inputs.mode }}
+          CANDIDATE: ${{ inputs.candidate_sha }}
+          CI: ${{ inputs.ci_run_id }}
+          GH_TOKEN: ${{ github.token }}
+          BRIDGE: ${{ secrets.DISDEX_HP_APPROVAL_BRIDGE_SECRET }}
+          HOST: ${{ secrets.DISDEX_VPS_SSH_HOST }}
+          ROOT_KEY: ${{ secrets.DISDEX_VPS_ROOT_PRIVATE_KEY }}
+          HOST_KEYS: ${{ secrets.DISDEX_VPS_KNOWN_HOSTS }}
+          PORT: ${{ vars.DISDEX_VPS_SSH_PORT }}
+        run: python3 -B scripts/ops/deploy/disdex_q102_protected_stop_action.py

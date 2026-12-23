@@ -1,0 +1,14 @@
+{
+  "schema": "disdex-q102-protected-stop-cutover/v1",
+  "scope": "QUALITY102_CAUSAL_V1",
+  "runtimeSha": "daf9d8990f67f45ffd37b2d7fe2d4f43deac03c6",
+  "readerSha": "24d3bd0ccc739e02a01a1e9c1794aed7f77c1572",
+  "patchSourceSha": "b7a61893439056abe7c58c0033f49969703b736d",
+  "oldRunnerSha256": "5f5e87b212a9fb3a3a61fdbd1c726d24bb9ed3d540c99401aa7f3a5cfd36e106",
+  "patchSha256": "123ebce27ee3f6a02922eb7401c5dfaa73ccee5e1f674613e4e3965d72f91fd2",
+  "installedBootSha256": "e88f18c26ac6ec7c933c742ebddf41933753a5174dc4cf90eabaa48509043762",
+  "currentPlanSha256": "a24c2ac1d6a9c456360a7b11c7c51f3b04306fce31d61d54565e71db3b6d4b9f",
+  "holdSha256": "928a1c83b08c6445211639631ed69ccf7ea935741cb21786c41fc63e294322cf",
+  "existingOrderAuthorityOnly": true,
+  "ordersEnabled": true
+}
