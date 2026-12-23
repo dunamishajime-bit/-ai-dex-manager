@@ -50,17 +50,54 @@ BOOT_SHA = "edce9025edc98cf4e101e87eec7ec956bbfd6a83fd00281565cf483cf33e0378"
 PATCH_CANDIDATE = "673bda0a5ffd7c930199cf35bf5fc47a2864dd3c"
 PATCH_SHA = "4157995fbcadd292107a01b00a07a100ab4912439a4ce360613206254e421409"
 Q102_CUTOVER_RUN = "51272440718"
+ROUND_PHASE = "restore-rounding"
+ROUND_PATCH_CANDIDATE = "3b5891b3402beaede92a2d0ab15746724bba168a"
+ROUND_PATCH_SHA = "c85e01e9198158e7ab2d46baeddb2ca3fd488eb411a61dfd07bc879855b2d8ef"
+ROUND_BOOT_SHA = "efea9a41b3dfe3a53cf3ae6ec3c13dad734eb2e077cc9b8eb02f1cc3584172f0"
+ROUND_LEASE_SHA = "945aa87dfa8b0eaac3dd2b7294f421417646eb54089b5bc19bb8a1bde7ef9138"
+ROUND_LEDGER_SHA = "ca3bd614272252c01a96f43611b13c4dd62af3f39ed06ef10cda18b00567e157"
+ROUND_DIR = Path("/etc/disdex/v4-inj-protected-cutover/4403532a14a9f8972c9cb2759a2f16ec0a5720a1ea1845302d9605c4e44f2dcf")
+ROUND_ORDER_CYCLE = Path("/etc/disdex/v4-inj-protected-cutover/226307793b19c7e8f718722b632ce38ec7d9b8fcae474a721940afd259b8aff4/v12-v4-order-cycle.ts.src")
+
+
+def overlay_contract(phase):
+    if phase == ROUND_PHASE:
+        return {
+            "dropin": DROPIN.with_name("zzzzzzzzzzzz-inj-entry-reconciliation.conf"),
+            "dropinSha": "5a134e1afc4b781dd8e78df8f1ac2beff3992d7adcf217c4e3b3d7b4e7b15a87",
+            "target": RELEASE / "lib/v12-v4-runner-engine.ts",
+            "oldSource": ROUND_DIR / "v12-v4-runner-engine.ts.src",
+            "oldSourceSha": "7c2babe614964a3a2dddc5b941e6edda8c05b220714df8b3ad6a3032aeef4e74",
+            "oldSums": ROUND_DIR / "sha256sums",
+            "oldSumsSha": "4c6f20a19ba16fdf4a92a6e9f24cab6360b4caa120dadcea9b91b343a8112564",
+            "retained": ROUND_ORDER_CYCLE,
+            "retainedSha": "3b4f08578f5da05ea87b05c8a3378888dd3b9960e6fcab1e8213755998462ae0",
+            "patchSha": ROUND_PATCH_SHA,
+        }
+    return {"dropin": DROPIN, "dropinSha": OLD_DROPIN, "target": TARGET,
+            "oldSource": OLD_DIR / (NAME + ".src"), "oldSourceSha": OLD_RUNNER,
+            "oldSums": OLD_DIR / "sha256sums", "oldSumsSha": OLD_SUMS,
+            "retained": PEER, "retainedSha": PEER_SHA, "patchSha": PATCH_SHA}
+
 
 
 def expected_plan(phase):
-    gate.require(phase in ("reissue", "restore"), "V4_Q102_PROTECTED_PHASE_INVALID")
-    return {"schema": "disdex-v4-protected-q102-peer/v1", "phase": phase, "scope": SCOPE,
+    gate.require(phase in ("reissue", "restore", ROUND_PHASE), "V4_Q102_PROTECTED_PHASE_INVALID")
+    plan = {"schema": "disdex-v4-protected-q102-peer/v1", "phase": phase, "scope": SCOPE,
             "runtimeSha": SHA, "bootPlanSha256": BOOT_SHA, "holdSha256": q102.HOLD_SHA,
             "q102CutoverRun": Q102_CUTOVER_RUN, "q102RuntimeSha": q102.Q102_SHA,
             "q102PatchSha256": q102.PATCH_SHA, "oldLeaseSha256": EXPIRED_SHA,
             "certificateSha256": CERT_SHA, "patchCandidateSha": PATCH_CANDIDATE,
             "patchSha256": PATCH_SHA, "ordersEnabled": phase == "restore",
             "existingOrderAuthorityOnly": True}
+    if phase == ROUND_PHASE:
+        overlay = overlay_contract(phase)
+        plan.update(bootPlanSha256=ROUND_BOOT_SHA, oldLeaseSha256=ROUND_LEASE_SHA,
+                    patchCandidateSha=ROUND_PATCH_CANDIDATE, patchSha256=ROUND_PATCH_SHA,
+                    ordersEnabled=True, v4LedgerSha256=ROUND_LEDGER_SHA,
+                    predecessorModuleSha256=overlay["oldSourceSha"],
+                    predecessorDropinSha256=overlay["dropinSha"])
+    return plan
 
 
 def trusted_read(path, mode):
@@ -111,7 +148,7 @@ def authorize(args, digest):
     gate.require(len(rows) == 1, "V4_Q102_OWNER_GOAL_NOT_UNIQUE")
     row = rows[0]
     claim = row.get("goalActiveClaim") or {}
-    allowed = args.phase == "restore"
+    allowed = args.phase != "reissue"
     claimed = claim.get("claimedAt")
     gate.require(row.get("goal") == CHARTERS[BUNDLE_GOAL] and row.get("status") == "DISPATCHED"
                  and row.get("requestActor") == gate.OWNER and row.get("ordersEnabled") is True
@@ -164,22 +201,23 @@ def refresh(lease):
     gate._validate_v4_live_evidence(RELEASE, SHA)
 
 
-def exact_v4_predecessor():
-    config = immutable_bytes(DROPIN, 0o444)
-    gate.require(gate.sha256(config) == OLD_DROPIN and q102.bind_target(UNIT, TARGET) == OLD_DIR / (NAME + ".src"),
+def exact_v4_predecessor(phase):
+    o = overlay_contract(phase)
+    config = immutable_bytes(o["dropin"], 0o444)
+    gate.require(gate.sha256(config) == o["dropinSha"] and q102.bind_target(UNIT, o["target"]) == o["oldSource"],
                  "V4_Q102_PREDECESSOR_DROPIN_CHANGED")
-    for path, digest in ((OLD_DIR / (NAME + ".src"), OLD_RUNNER), (PEER, PEER_SHA),
-                         (OLD_DIR / "sha256sums", OLD_SUMS)):
-        gate.require(gate.sha256(immutable_bytes(path, 0o444)) == digest,
+    for key in ("oldSource", "retained", "oldSums"):
+        gate.require(gate.sha256(immutable_bytes(o[key], 0o444)) == o[key + "Sha"],
                      "V4_Q102_PREDECESSOR_RUNTIME_CHANGED")
     return config
 
 
-def render(old, module, sums):
-    old_target = f"{OLD_DIR}/{NAME}.src:{TARGET}\n".encode()
-    old_checks = f"--check {OLD_DIR}/sha256sums\n".encode()
+def render(old, module, sums, phase="restore"):
+    o = overlay_contract(phase)
+    old_target = f'{o["oldSource"]}:{o["target"]}\n'.encode()
+    old_checks = f'--check {o["oldSums"]}\n'.encode()
     gate.require(old.count(old_target) == old.count(old_checks) == 1, "V4_Q102_DROPIN_ANCHOR_MISMATCH")
-    return old.replace(old_target, f"{module}:{TARGET}\n".encode()).replace(old_checks, f"--check {sums}\n".encode())
+    return old.replace(old_target, f'{module}:{o["target"]}\n'.encode()).replace(old_checks, f"--check {sums}\n".encode())
 
 
 def state_proof(lease, config, peers):
@@ -209,7 +247,7 @@ def execute(args, config, boot_raw, patch, digest):
     q_state = q102.scope_identity(states[q102.Q102])
     gate.require(boot.sysctl("is-active", REFRESH + ".timer") == "active"
                  and boot.sysctl("is-active", BROKER) == "active", "V4_Q102_EVIDENCE_SERVICE_UNAVAILABLE")
-    old_config = exact_v4_predecessor()
+    old_config = exact_v4_predecessor(args.phase)
     file, old_lease, until = lease_and_certificate()
     pending_current()
     q_tick = boot.read_obj(boot.TICKS / "quality102-causal-v1.json")
@@ -228,6 +266,9 @@ def execute(args, config, boot_raw, patch, digest):
     with account_lease(SHA, args.run) as book:
         try:
             prior = state_proof(book, config, peer_states)
+            if args.phase == ROUND_PHASE:
+                gate.require(file[0]["sha256"] == ROUND_LEASE_SHA and prior[1] == ROUND_LEDGER_SHA,
+                             "V4_Q102_ROUNDING_PREDECESSOR_CHANGED")
             gate.require(q102.scope_identity(boot.run_state(q102.UNIT)) == q_state, "V4_Q102_PEER_PROCESS_CHANGED")
             if args.mode == "preflight":
                 return {"status": "V4_Q102_PROTECTED_PREFLIGHT_PASS", "phase": args.phase, **q102.COUNTS}
@@ -247,7 +288,7 @@ def execute(args, config, boot_raw, patch, digest):
                 started = restore_runtime(args, book, config, boot_raw, patch, digest, prior, peer_states, old_config)
         finally:
             book.release()
-    if args.phase == "restore":
+    if args.phase != "reissue":
         return observe_successor(args, started, prior)
     # The collector signs its normal read-only evidence and takes its own lock.
     refresh(proposed)
@@ -257,34 +298,36 @@ def execute(args, config, boot_raw, patch, digest):
 
 def restore_runtime(args, book, config, boot_raw, patch, digest, prior, peers, old_config):
     # The existing V4 and Q102 permits remain byte-for-byte unchanged.
+    o = overlay_contract(args.phase)
+    target, dropin_path, patch_sha = o["target"], o["dropin"], o["patchSha"]
     ARTIFACTS.mkdir(mode=0o755, exist_ok=True)
     gate.trusted_dir(ARTIFACTS)
     stage = ARTIFACTS / digest
     stage.mkdir(mode=0o755)
     gate.trusted_dir(stage)
-    module, sums = stage / (NAME + ".src"), stage / "sha256sums"
-    checksums = f"{PEER_SHA}  {PEER}\n{PATCH_SHA}  {module}\n".encode()
+    module, sums = stage / (target.name + ".src"), stage / "sha256sums"
+    checksums = f'{o["retainedSha"]}  {o["retained"]}\n{patch_sha}  {module}\n'.encode()
     gate.install_exact(module, patch)
     gate.install_exact(sums, checksums)
-    dropin = render(old_config, module, sums)
+    dropin = render(old_config, module, sums, args.phase)
     after = deepcopy(config)
     row = next(r for r in after["runners"] if r["scope"] == SCOPE)
-    row["artifacts"] = [[p, gate.sha256(dropin) if p == str(DROPIN) else d] for p, d in row["artifacts"]]
-    row["artifacts"] += [[str(module), PATCH_SHA], [str(sums), gate.sha256(checksums)]]
+    row["artifacts"] = [[p, gate.sha256(dropin) if p == str(dropin_path) else d] for p, d in row["artifacts"]]
+    row["artifacts"] += [[str(module), patch_sha], [str(sums), gate.sha256(checksums)]]
     boot_next = gate.canonical(after)
-    original = {p: read_known_file(p, 0) for p in (DROPIN, q102.BOOT)}
+    original = {p: read_known_file(p, 0) for p in (dropin_path, q102.BOOT)}
     expected = {p: {**original[p][0], "sha256": gate.sha256(data)}
-                for p, data in ((DROPIN, dropin), (q102.BOOT, boot_next))}
+                for p, data in ((dropin_path, dropin), (q102.BOOT, boot_next))}
     prior_path = BACKUPS / args.run
-    backup = capture_known_files(prior_path, (DROPIN, q102.BOOT), 0)
-    gate.require(original[DROPIN][1] == old_config and original[q102.BOOT][1] == boot_raw
+    backup = capture_known_files(prior_path, (dropin_path, q102.BOOT), 0)
+    gate.require(original[dropin_path][1] == old_config and original[q102.BOOT][1] == boot_raw
                  and state_proof(book, config, peers) == prior, "V4_Q102_RESTORE_PREDECESSOR_CHANGED")
     try:
         q102.stopped(UNIT)
-        restore_one(DROPIN, dropin, original[DROPIN][0])
+        restore_one(dropin_path, dropin, original[dropin_path][0])
         restore_one(q102.BOOT, boot_next, original[q102.BOOT][0])
         boot.sysctl("daemon-reload")
-        gate.require(q102.bind_target(UNIT, TARGET) == module, "V4_Q102_SUCCESSOR_BIND_NOT_EFFECTIVE")
+        gate.require(q102.bind_target(UNIT, target) == module, "V4_Q102_SUCCESSOR_BIND_NOT_EFFECTIVE")
         book.assert_held()
         action_start = boot.now()
         boot.sysctl("start", UNIT)
@@ -292,10 +335,10 @@ def restore_runtime(args, book, config, boot_raw, patch, digest, prior, peers, o
         pid = int(observed["MainPID"])
         gate.require(observed["ActiveState"] == "active" and observed["SubState"] == "running" and pid > 0,
                      "V4_Q102_SUCCESSOR_NOT_RUNNING")
-        mounted = Path("/proc") / str(pid) / "root" / TARGET.relative_to("/")
-        gate.require(gate.sha256(mounted.read_bytes()) == PATCH_SHA
+        mounted = Path("/proc") / str(pid) / "root" / target.relative_to("/")
+        gate.require(gate.sha256(mounted.read_bytes()) == patch_sha
                      and state_proof(book, after, peers) == prior, "V4_Q102_SUCCESSOR_OR_PROTECTION_CHANGED")
-        return {"status": "V4_Q102_RESTORE_SIGNED_PASS", "phase": "restore", "pid": pid,
+        return {"status": "V4_Q102_RESTORE_SIGNED_PASS", "phase": args.phase, "pid": pid,
                 "actionStartedAt": action_start, "bootSha256": gate.sha256(boot_next), **q102.COUNTS}
     except BaseException:
         book.assert_held()
@@ -304,7 +347,7 @@ def restore_runtime(args, book, config, boot_raw, patch, digest, prior, peers, o
         pending_current()
         gate.require((q102.account_proof(book, config), v4_local_digest()) == prior,
                      "V4_Q102_ROLLBACK_EXPOSURE_CHANGED")
-        restore_known_files(prior_path, (DROPIN, q102.BOOT), backup, expected, 0)
+        restore_known_files(prior_path, (dropin_path, q102.BOOT), backup, expected, 0)
         boot.sysctl("daemon-reload")
         raise
 
@@ -342,7 +385,7 @@ def observe_successor(args, started, before):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--mode", choices=("preflight", "apply"), required=True)
-    parser.add_argument("--phase", choices=("reissue", "restore"), required=True)
+    parser.add_argument("--phase", choices=("reissue", "restore", ROUND_PHASE), required=True)
     parser.add_argument("--candidate", required=True)
     parser.add_argument("--run", required=True)
     parser.add_argument("--ci", required=True)
@@ -357,13 +400,14 @@ def main():
     gate.trusted_dir(stage, 0o700)
     manifest = immutable_bytes(stage / "plan.json", 0o400)
     patch = immutable_bytes(stage / "runner.ts", 0o400)
-    gate.require(json.loads(manifest) == expected_plan(args.phase) and gate.sha256(patch) == PATCH_SHA,
+    plan = expected_plan(args.phase)
+    gate.require(json.loads(manifest) == plan and gate.sha256(patch) == plan["patchSha256"],
                  "V4_Q102_PLAN_OR_PAYLOAD_CHANGED")
     with os.fdopen(os.open(boot.OPS / "deployment-execution.lock", os.O_RDONLY | os.O_NOFOLLOW), "rb") as lock:
         acquire_deployment_lock(lock.fileno())
         baseline = immutable_bytes(q102.BOOT, 0o444)
         config = boot.load_plan(q102.BOOT)
-        gate.require(gate.sha256(baseline) == BOOT_SHA and config["holdSha256"] == q102.HOLD_SHA,
+        gate.require(gate.sha256(baseline) == plan["bootPlanSha256"] and config["holdSha256"] == q102.HOLD_SHA,
                      "V4_Q102_BOOT_PLAN_CHANGED")
         receipt = execute(args, config, baseline, patch, gate.sha256(manifest))
         print(json.dumps(receipt, sort_keys=True), flush=True)

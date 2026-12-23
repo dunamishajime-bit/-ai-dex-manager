@@ -15,7 +15,7 @@ on:
         description: Read-only proof or the reviewed Root operation
       phase:
         type: choice
-        options: [reissue, restore]
+        options: [reissue, restore, restore-rounding]
         required: true
         description: Reissue the read-only lease or restore V4 with the existing permit
       candidate_sha:
@@ -65,7 +65,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 673bda0a5ffd7c930199cf35bf5fc47a2864dd3c
+          ref: ${{ inputs.phase == 'restore-rounding' && '3b5891b3402beaede92a2d0ab15746724bba168a' || '673bda0a5ffd7c930199cf35bf5fc47a2864dd3c' }}
           path: patch
           persist-credentials: false
       - name: Run only the approved V4 phase with unchanged Q102 protection and HOLD
