@@ -97,10 +97,53 @@ function stateBlocked(state: Obj): boolean {
     .some(key => state[key] !== undefined && state[key] !== true);
 }
 
+export const Q102_STOP_OBSERVATION = "/var/lib/disdex/shared/resident-stop-observation.json";
+export const Q102_HELD_REASON = "QUALITY102_CAUSAL_V1_POSITION_HELD";
+const positive = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v > 0;
+
+// The ledger's updatedAt can still be the entry time. Bind the STOP readback
+// inside this decision to an independent, more recent venue snapshot.
+export function confirmedQ102Holding(state: Obj, snapshot: Obj | undefined, sha: string,
+  started: number, completed: number, now: number) {
+  const p = state.position;
+  if (state.version !== 1 || state.strategyId !== "QUALITY102_CAUSAL_V1" || state.mode !== "LIVE"
+    || state.runtimeCommitSha !== sha || stateBlocked(state) || !object(p) || !object(p.residentStop)
+    || !positive(state.updatedAt) || state.updatedAt > completed || !positive(p.entryTs) || p.entryTs > completed
+    || typeof p.symbol !== "string" || !/^[A-Z0-9]{2,24}USDT$/.test(p.symbol)
+    || (p.side !== 1 && p.side !== -1) || !positive(p.quantity) || !positive(p.entryPrice)) return;
+  const s = p.residentStop;
+  const close = p.side === -1 ? "BUY" : "SELL";
+  const side = p.side === -1 ? "SHORT" : "LONG";
+  if (s.protected !== true || s.readBackStatus !== "VERIFIED" || s.symbol !== p.symbol
+    || s.side !== close || !positive(s.stopPrice) || s.quantity !== p.quantity
+    || !positive(s.lastReconciledAt) || s.lastReconciledAt < started || s.lastReconciledAt > completed
+    || !(positive(s.orderId) && Number.isSafeInteger(s.orderId) || typeof s.orderId === "string" && /^[1-9]\d*$/.test(s.orderId))
+    || typeof s.clientOrderId !== "string" || !s.clientOrderId.trim()) return;
+  if (!snapshot || snapshot.schema !== "resident-stop-observation/v1" || snapshot.ok !== true
+    || snapshot.readOnly !== true || snapshot.ordersSent !== 0 || snapshot.cancelsSent !== 0
+    || !object(snapshot.ownerShaByStrategy) || snapshot.ownerShaByStrategy.Q102 !== sha
+    || !positive(snapshot.checkedAt) || snapshot.checkedAt < completed || snapshot.checkedAt > now
+    || now - snapshot.checkedAt > LIVENESS_AGE || !Array.isArray(snapshot.positions)
+    || !snapshot.positions.every(object) || !Array.isArray(snapshot.orphanStops)
+    || snapshot.orphanStops.some(o => !object(o) || o.symbol === p.symbol || o.clientOrderId === s.clientOrderId)) return;
+  const rows = snapshot.positions.filter(r => r.strategy === "Q102" || r.symbol === p.symbol);
+  const [v] = rows;
+  if (rows.length !== 1 || v.strategy !== "Q102" || v.symbol !== p.symbol || v.positionSide !== side
+    || v.quantity !== p.quantity || v.protected !== true || v.readBackStatus !== "VERIFIED"
+    || v.lastReconciledAt !== snapshot.checkedAt || !Array.isArray(v.orders) || v.orders.length !== 1) return;
+  const [order] = v.orders;
+  if (!object(order) || order.orderId !== s.orderId || order.clientOrderId !== s.clientOrderId
+    || order.reduceOnly !== true || order.side !== close || order.status !== "NEW"
+    || order.quantity !== p.quantity || order.stopPrice !== s.stopPrice) return;
+  return { symbol: p.symbol, side, quantity: p.quantity, entryPrice: p.entryPrice, entryTs: p.entryTs,
+    gross: positive(p.acceptedEntryGross) ? p.acceptedEntryGross : undefined,
+    stateUpdatedAt: state.updatedAt, stopCheckedAt: snapshot.checkedAt };
+}
+
 export function validateNativeDisplayEvidence(
   id: RunnerPinId, pin: RunnerPin, pid: number, tick: Obj,
   state: Obj | undefined, heartbeat: Obj | undefined, now: number,
-  servicePids: readonly number[] = [pid],
+  servicePids: readonly number[] = [pid], stopSnapshot?: Obj,
 ) {
   if (!nativeId(id) || !Number.isSafeInteger(pid) || pid <= 0) fail("RUNNER_UNSUPPORTED");
   const config = NATIVE[id];
@@ -117,6 +160,20 @@ export function validateNativeDisplayEvidence(
   for (const key of ["ordersSent", "cancelsSent", "positionChangesSent"]) {
     const value = tick[key];
     if (value !== undefined && (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0)) fail("COUNTER_INVALID");
+  }
+
+  // This is evidence of an exit evaluation only. Never infer entry authority
+  // or heartbeat freshness from a STOP observation or from an old supervisor.
+  if (id === "QUALITY102_CAUSAL_V1" && tick.status === "held" && tick.reason === Q102_HELD_REASON) {
+    if (!state || completed > now || tick.newOrdersAllowed !== false || tick.ordersSent !== 0
+      || [tick.cancelsSent, tick.positionChangesSent].some(v => v !== undefined && v !== 0)) fail("HELD_TICK_INVALID");
+    stateIdentity(id, pin, state);
+    const holding = confirmedQ102Holding(state, stopSnapshot, pin.sha, started, completed, now);
+    if (!holding) fail("HELD_PROTECTION_UNVERIFIED");
+    return { runtimeSha: pin.sha, expectedSha: pin.sha, mainPid: pid, updatedAt: completed,
+      matchesCurrent: true, processActive: true, monitorOnly: false, liveEnabled: false,
+      decisionReason: Q102_HELD_REASON, safetyState: "POSITION_HELD", mode: "LIVE",
+      monitorState: holding, healthReason: "保有継続・決済判定済み。保護STOPを照合済み。新規枠は使用中です。" };
   }
 
   let updatedAt = completed;

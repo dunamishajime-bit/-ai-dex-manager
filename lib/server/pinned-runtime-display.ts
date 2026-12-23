@@ -8,7 +8,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { loadReadOnlyRunnerPins } from "@/lib/server/read-only-runner-pin-telemetry";
 import type { RunnerPin, RunnerPinId } from "@/lib/server/runner-pin-manifest";
-import { nativeDisplayPaths, validateNativeDisplayEvidence } from "@/lib/server/pinned-native-runtime-display";
+import { nativeDisplayPaths, validateNativeDisplayEvidence, Q102_STOP_OBSERVATION, Q102_HELD_REASON } from "@/lib/server/pinned-native-runtime-display";
 
 const exec = promisify(execFile);
 type Obj = Record<string, unknown>;
@@ -248,7 +248,14 @@ export async function observePinnedDisplay(id: RunnerPinId, pin: RunnerPin, now=
             readObject(nativePaths.state).catch(()=>undefined),
             readObject(nativePaths.heartbeat).catch(()=>undefined),
           ]);
-          const evidence=validateNativeDisplayEvidence(id,pin,pid,tick,state,heartbeat,now,members);
+          const holding=id==="QUALITY102_CAUSAL_V1" && tick.status==="held" && tick.reason===Q102_HELD_REASON;
+          const stop=holding ? await readObject(Q102_STOP_OBSERVATION) : undefined;
+          const evidence=validateNativeDisplayEvidence(id,pin,pid,tick,state,heartbeat,now,members,stop);
+          if (holding) {
+            await membersFor(tick);
+            const latest=await readObject(nativePaths.tick);
+            if (JSON.stringify(latest)!==JSON.stringify(tick)) throw new Error("PINNED_NATIVE_TICK_CHANGED");
+          }
           await requireSameProcess();
           return {...processBase,...evidence};
         } catch (error) {

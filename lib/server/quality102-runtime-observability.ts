@@ -34,11 +34,12 @@ export type Quality102RuntimeStatus = {
   readOnly: true;
   tradingMutation: 0;
   configured: boolean;
-  status: "MONITOR_ONLY" | "LIVE" | "STALE" | "UNAVAILABLE";
+  status: "POSITION_HELD" | "MONITOR_ONLY" | "LIVE" | "STALE" | "UNAVAILABLE";
   capturedAt: string;
   updatedAt?: number;
   stateUpdatedAt?: number;
   heartbeatUpdatedAt?: number;
+  stopCheckedAt?: number;
   mode?: string;
   safetyState?: string;
   runtimeSha?: string;
@@ -131,6 +132,14 @@ export async function loadQuality102RuntimeObservability(): Promise<Quality102Ru
   const capturedAt = new Date().toISOString();
   const currentRuntime = await loadCurrentProductionRuntime().catch(() => null);
   const observation=await loadPinnedDisplayObservation("QUALITY102_CAUSAL_V1").catch(()=>null);
+  if (observation?.matchesCurrent && observation.safetyState==="POSITION_HELD" && observation.monitorState) {
+    const reason=observation.healthReason || "保有継続・新規枠使用中";
+    return {...unavailable(capturedAt,true,reason),ok:true,status:"POSITION_HELD",mode:observation.mode,
+      releaseShaVerified:true,runtimeSha:observation.runtimeSha,expectedReleaseSha:observation.expectedSha,
+      safetyState:observation.safetyState,updatedAt:observation.updatedAt,
+      stateUpdatedAt:finite(observation.monitorState.stateUpdatedAt),stopCheckedAt:finite(observation.monitorState.stopCheckedAt),
+      position:position(observation.monitorState),errors:[]};
+  }
   if (observation?.monitorOnly) {
     const reason=observation.healthReason || "Q102監視中・新規発注未許可";
     return {...unavailable(capturedAt,true,reason),status:observation.matchesCurrent?"MONITOR_ONLY":"STALE",mode:"MONITOR_ONLY",
@@ -140,6 +149,10 @@ export async function loadQuality102RuntimeObservability(): Promise<Quality102Ru
       selectorMode:currentRuntime?.quality102.selectorMode || "UNVERIFIED",
       caps:currentRuntime ? {strategyGrossCap:currentRuntime.caps.quality102Gross,cryptoGrossCap:currentRuntime.caps.cryptoGross,totalGrossCap:currentRuntime.caps.totalGross} : unavailable(capturedAt,true,reason).caps,
       errors:observation.matchesCurrent?[]:[reason]};
+  }
+  if (observation?.nativeEvidenceChecked && !observation.matchesCurrent) {
+    return {...unavailable(capturedAt,true,observation.healthReason || "現行の判定証跡を確認できません。"),
+      status:"STALE",expectedReleaseSha:observation.expectedSha,releaseShaVerified:false};
   }
   const statePath = String(process.env.QUALITY102_CAUSAL_V1_STATE_PATH || "").trim();
   if (!statePath) return unavailable(capturedAt, false, "QUALITY102_CAUSAL_V1_STATE_PATH がUIサービスに設定されていません。");

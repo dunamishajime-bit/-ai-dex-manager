@@ -71,7 +71,9 @@ test("S34 ranking records near-threshold BRK metrics without inventing a signal"
   assert.equal(brk?.metrics.volumeThreshold, 1.2);
 });
 
-test("ranking history appends once per hourly reference timestamp", async () => {
+test("ranking history appends once per hourly reference timestamp", async (t) => {
+  // Run inside the fixture's retention window even after 90 calendar days.
+  t.mock.method(Date, "now", () => ENTRY_TS + HOUR);
   const root = await mkdtemp(join(tmpdir(), "q102-ranking-"));
   try {
     const snapshot: Quality102CausalV4DecisionSnapshot = {

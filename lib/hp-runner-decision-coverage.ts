@@ -1,10 +1,11 @@
 import type { RunnerLabel } from "./hp-operation-summary";
 import { runnerDecisionLabel, type RunnerOrderObservation } from "./hp-order-availability";
-export type DecisionCoverageStatus = "NO_SIGNAL"|"CANDIDATE"|"BLOCKED_CANDIDATE"|"PRECHECK_ONLY"|"BLOCKED_PRECHECK"|"STALE"|"LIVE_EVENT_FEED"|"UNAVAILABLE";
+export type DecisionCoverageStatus = "POSITION_HELD"|"HOLDING_UNVERIFIED"|"NO_SIGNAL"|"CANDIDATE"|"BLOCKED_CANDIDATE"|"PRECHECK_ONLY"|"BLOCKED_PRECHECK"|"STALE"|"LIVE_EVENT_FEED"|"UNAVAILABLE";
 export type DecisionCoverage = { name:RunnerLabel; status:DecisionCoverageStatus; at:string|null; note:string; newOrdersAllowed:false|null };
 export type MonitorDecisionEvidence = { matchesCurrent:boolean; monitorOnly:boolean; processActive:boolean; updatedAt?:number; monitorState?:Record<string,unknown>; };
 export function classifyCurrentRunnerDecision(row: RunnerOrderObservation): DecisionCoverage {
   const status: DecisionCoverageStatus = row.decision === "NO_SIGNAL" ? "NO_SIGNAL"
+    : row.decision === "POSITION_HELD" || row.decision === "HOLDING_UNVERIFIED" ? row.decision
     : row.decision === "MARKET_CLOSED" ? "PRECHECK_ONLY"
     : row.decision === "BLOCKED" ? "BLOCKED_PRECHECK"
     : row.decision === "STALE" ? "STALE"

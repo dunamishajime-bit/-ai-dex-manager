@@ -57,7 +57,7 @@ type Q102HighVolDiagnostic = {
 };
 
 type Q102SymbolSnapshot = {
-  observationMode?: "MONITOR_ONLY";
+  observationMode?: "MONITOR_ONLY" | "POSITION_HELD";
   ok: true;
   readOnly: true;
   tradingMutation: 0;
@@ -440,6 +440,7 @@ function Quality102Detail({ details, production }: { details?: Quality102Runtime
   if (!details) return null;
   const statusLabel = details.status === "MONITOR_ONLY" ? "監視稼働中・発注停止" : details.status === "LIVE" ? "稼働確認済み（derived）" : details.status === "STALE" ? "要確認" : "状態未取得";
   const statusClass = details.status === "LIVE" ? "border-emerald-400/35 bg-emerald-500/10 text-emerald-100" : details.status === "STALE" ? "border-amber-400/35 bg-amber-500/10 text-amber-100" : "border-rose-400/35 bg-rose-500/10 text-rose-100";
+  const holding = details.status === "POSITION_HELD";
   const q102Contract = production?.quality102;
   const caps = production?.caps;
   return (
@@ -449,14 +450,14 @@ function Quality102Detail({ details, production }: { details?: Quality102Runtime
           <div className="flex items-center gap-2 text-lg font-bold text-white"><Activity className="h-5 w-5 text-gold-100" />Quality102 derived HIGH_VOL 独立スリーブ</div>
           <p className="mt-1 text-xs text-white/55">V12・PENGU・V52を優先し、余剰Crypto/Total Grossだけを使う1-slot補完ロジック。HPは読み取り専用です。</p>
         </div>
-        <div className="flex flex-wrap gap-2"><span className={`rounded-full border px-3 py-1 text-xs font-semibold ${statusClass}`}>Q102 {statusLabel}</span><span className="rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-100">tradingMutation=0</span></div>
+        <div className="flex flex-wrap gap-2"><span className={`rounded-full border px-3 py-1 text-xs font-semibold ${holding ? "border-sky-400/35 bg-sky-500/10 text-sky-100" : statusClass}`}>Q102 {holding ? "保有継続・決済監視" : statusLabel}</span><span className="rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-100">tradingMutation=0</span></div>
       </div>
       <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         {[
           ["selector", q102Contract?.selectorMode ?? details.selectorMode],
           ["strategy cap", caps ? `${caps.quality102Gross.toFixed(2)}x` : "runtime unavailable"],
           ["Crypto / Total", caps ? `${caps.cryptoGross.toFixed(2)}x / ${caps.totalGross.toFixed(2)}x` : "runtime unavailable"],
-          ["position", details.position ? `${details.position.symbol || "—"} ${details.position.side || "—"}` : "なし"],
+          ["position", details.position ? `${details.position.symbol || "—"} ${details.position.side || "—"}` : details.ok ? "なし" : "未確認"],
         ].map(([label, value]) => <div key={label} className="rounded-xl border border-white/10 bg-black/20 px-3 py-2"><div className="text-[10px] uppercase tracking-wide text-white/45">{label}</div><div className="mt-1 break-words text-sm font-semibold text-white">{value}</div></div>)}
       </div>
       <div className="mt-4 grid gap-4 xl:grid-cols-[0.85fr_1.15fr]">
@@ -465,8 +466,9 @@ function Quality102Detail({ details, production }: { details?: Quality102Runtime
           <p className="mt-2">runner更新：{time(details.updatedAt)} / state：{time(details.stateUpdatedAt)} / heartbeat：{time(details.heartbeatUpdatedAt)}</p>
           <p>mode：{details.mode || "未取得"} / safety：{details.safetyState || "未取得"}</p>
           <p>release：{details.runtimeSha ? `${shortSha(details.runtimeSha)}… / ${details.releaseShaVerified === true ? "一致" : "要確認"}` : "未取得"}</p>
-          <p>建玉：{details.position ? `${details.position.symbol || "—"} ${details.position.side || "—"} / gross ${number(details.position.gross, 3)}x` : "なし"}</p>
-          <p>pending：{details.pending ? `${details.pending.phase || "ORDER"} / ${details.pending.symbol || "—"} / ${details.pending.reason || "—"}` : "なし"}</p>
+          {holding && <p>保護STOP照合：{time(details.stopCheckedAt)}</p>}
+          <p>建玉：{details.position ? `${details.position.symbol || "—"} ${details.position.side || "—"} / gross ${number(details.position.gross, 3)}x` : details.ok ? "なし" : "未確認"}</p>
+          <p>pending：{details.pending ? `${details.pending.phase || "ORDER"} / ${details.pending.symbol || "—"} / ${details.pending.reason || "—"}` : details.ok ? "なし" : "未確認"}</p>
           <p className="mt-2 text-amber-100/85">状態根拠：{details.reason}</p>
           {details.errors.length ? <p className="mt-2 text-amber-100/75">観測注意：{details.errors.join(" / ")}</p> : null}
         </div>
@@ -644,6 +646,7 @@ function Quality102SymbolTable({ snapshot, error }: { snapshot: Q102SymbolSnapsh
   if (error) return <section className="panel-gold rounded-[28px] p-4 md:p-5"><div className="text-sm font-bold text-white">Q102 通貨別 Causal V4 判定</div><div className="mt-3 rounded-xl border border-amber-400/25 bg-amber-500/10 px-4 py-3 text-sm text-amber-100">{error}</div></section>;
   if (!snapshot) return <section className="panel-gold rounded-[28px] p-4 md:p-5"><div className="text-sm font-bold text-white">Q102 通貨別 Causal V4 判定</div><div className="mt-3 text-sm text-white/60">Production selectorをread-only評価中…</div></section>;
 
+  if(snapshot.observationMode==="POSITION_HELD") return <section className="panel-gold rounded-[28px] p-4 md:p-5"><div className="text-sm font-bold text-white">Q102 通貨別 Causal V4 判定</div><div className="mt-3 text-sm text-white/75">{snapshot.selectedReason}</div></section>;
   if(snapshot.observationMode==="MONITOR_ONLY") return <section className="panel-gold rounded-[28px] p-4 md:p-5"><div className="text-sm font-bold text-white">Q102 通貨別 Causal V4 判定</div><div className="mt-3 text-sm text-white/75">監視稼働中・新規注文停止。現行SHA {snapshot.productionSha.slice(0,12)} の観測を確認済み。売買候補は未評価であり、ゼロ件とは判定しません。</div></section>;
   const eligible = snapshot.items.filter((item) => item.eligible);
   const referenceHourUtc = Number.isFinite(snapshot.referenceTs) ? new Date(snapshot.referenceTs).getUTCHours() : -1;
