@@ -46,7 +46,7 @@
     "lib/owner-goal-approval.ts": "5806955ec4cd140688357ec4fabfc0caaa7e263df74273d6f3956d320aa61bf4",
     "lib/pengu-dual-ls-v2-portfolio-runner.ts": "d66f55ad4ff8b95b1332cfbb9141fb2785c02db2ef6e97f636762e9b6c049393",
     "lib/server/owner-goal-attestation.ts": "f2811a1b341c4e3939f21ea0f48da917ac93b300d60c490e35c7eabf0b4fe300",
-    "lib/v12-v4-runner-engine.ts": "3c90698e4e7f96a3d191b1adb431d258590d8c4a8a2923a7f4de890ae28e6bdd",
+    "lib/v12-v4-runner-engine.ts": "1556da3fb6a58f64fbfce363f0acde5a55b0d3bd205dc5c9f239e32fb7fdf5de",
     "lib/v12-v4-shared-reservations.ts": "4b8b45996f63cefcd8d36e344cadc88e8371909c6ecdfc504046de3d6344c778",
     "lib/v12-aster-live-adapter.ts": "18b4e4801cef16c3e3d5dcc344000df189b316b17ed349e631446e2c7e77c0b9",
     "lib/v12-v4-venue-fills.ts": "eff8ff7b48622290697e6ca4e0530bfed8045b7185293eafcca2dfde65c10551",

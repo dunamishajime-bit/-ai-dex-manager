@@ -5,10 +5,11 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {FileAccountOrderLock} from "../lib/disdex-account-order-lock";
 import {V4ExecutionStore} from "../lib/v12-v4-execution-store";
-import {V4RunnerEngine} from "../lib/v12-v4-runner-engine";
+import {V4RunnerEngine,verifyV4ProtectedPeerWait} from "../lib/v12-v4-runner-engine";
 import {V4NativeHypeTickUnavailable} from "../lib/v12-v4-hype-native-peer";
 import {asterQueueHorizonMs,planAsterRateSlot,type AsterRatePriority} from "../lib/disdex-aster-rate-budget-policy";
 
+import {V4StalePeerOwnerSnapshot} from "../lib/v12-v4-peer-state-owners";
 const sha="a".repeat(40);
 const H2=7200000;
 const families=["V12","PENGU","Q102","V52","FET","HYPE_LONG","IDLE","RESIDUAL"] as const;
@@ -19,6 +20,7 @@ function fixture(now:number,readMarket:(()=>Promise<any>)){
  store.initialize({equityUsd:1000,foreign:[],holdProtected:false});
  const lock=new FileAccountOrderLock(join(dir,"account.lock"),120000,join(dir,"pending.json"));
  let reads=0,clock=now,acquires=0,staleIdle=false,staleQ102=false;
+ let peerIssue:Error|undefined;
  const acquire=lock.acquire.bind(lock);
  lock.acquire=(...args)=>{acquires++;return acquire(...args);};
  const client:any={
@@ -30,12 +32,12 @@ function fixture(now:number,readMarket:(()=>Promise<any>)){
   store,accountLock:lock,client,adapter:{} as any,
   pendingRegistryPath:join(dir,"pending.json"),
   fetchDecision:readMarket,
-  fetchPeers:async()=>families.map(kind=>({kind,programSha:sha,raw:{
+  fetchPeers:async()=>{if(peerIssue)throw peerIssue;return families.map(kind=>({kind,programSha:sha,raw:{
    updatedAt:(kind==="IDLE"&&staleIdle)||(kind==="Q102"&&staleQ102)?clock-7*3600000:clock,...(kind==="V12"?{schema:"v12-x1-all-runner-state/v2",strategyId:"V12_X1.00_ALL",mode:"LIVE",activePositions:[]}:
    kind==="Q102"&&staleQ102?{version:1,strategyId:"QUALITY102_CAUSAL_V1",mode:"LIVE",position:{symbol:"DEMOUSDT",side:-1,quantity:1}}:
    kind==="V52"?{positions:{}}:kind==="IDLE"||kind==="HYPE_LONG"?{positions:[]}:
    kind==="PENGU"?{version:2,strategyId:"PENGU_DUAL_LS_V2_FINAL",mode:"LIVE",position:null}:{position:null}),
-  }})),
+  }}));},
   fetchExitFeed:async()=>({closed:[]}),
   assertAuthority:async()=>{throw Error("ORDERS_FORBIDDEN")},
   assertEntrySafety:async()=>{throw Error("ORDERS_FORBIDDEN")},
@@ -48,8 +50,66 @@ function fixture(now:number,readMarket:(()=>Promise<any>)){
  const pending=(entries:unknown[]=[])=>writeFileSync(join(dir,"pending.json"),JSON.stringify({
   schema:"disdex-pending-exposure/v1",accountScope:"ASTER_FUTURES",updatedAt:clock,entries,
  }));
- return {engine,store,client,pending,setStaleQ102:(v:boolean)=>{staleQ102=v;},setStaleIdle:(v:boolean)=>{staleIdle=v;},acquires:()=>acquires,clock:()=>clock,setClock:(ms:number)=>{clock=ms;},reads:()=>reads,cleanup:()=>rmSync(dir,{recursive:true,force:true})};
+ return {engine,store,client,pending,setPeerIssue:(e?:Error)=>{peerIssue=e;},setStaleQ102:(v:boolean)=>{staleQ102=v;},setStaleIdle:(v:boolean)=>{staleIdle=v;},acquires:()=>acquires,clock:()=>clock,setClock:(ms:number)=>{clock=ms;},reads:()=>reads,cleanup:()=>rmSync(dir,{recursive:true,force:true})};
 }
+test("stale or absent production peers defer a flat decision independently, then recover on a new snapshot",async()=>{
+ const now=Math.floor(Date.now()/H2)*H2+10000;
+ for(const peer of families.filter(p=>p!=="V12")){
+  for(const error of [new V4StalePeerOwnerSnapshot(peer),Error("V4_PEER_CURRENT_SERVICE_NOT_UNIQUE:"+peer+":0")]){
+   const f=fixture(now,async()=>emptyDecision(now));
+   try{
+    f.pending();const before=f.store.readVersioned();
+    f.setPeerIssue(error);
+    const r=await f.engine.tick();
+    assert.equal(r.status,"blocked");assert.equal(r.orderEnabled,false);
+    assert.equal(r.retryAfterMs,30000);assert.ok(r.reason.endsWith(":"+peer));
+    assert.deepEqual(f.store.readVersioned().version,before.version);
+    f.setPeerIssue();const next=await f.engine.tick();
+    assert.equal(next.reason,"NO_NATIVE_ENTRY_CANDIDATES");assert.equal(f.acquires(),2);
+   }finally{f.cleanup();}
+  }
+ }
+});
+test("held V4 waits only on its exact net and complete signed STOP inventory",()=>{
+ const doc:any={
+  state:{foreign:[],legs:{a:{id:"a",status:"OPEN",qty:2,reservationUsd:0,exitRemainingQty:0,candidate:{symbol:"OPUSDT",effectiveSide:"SHORT"}}}},
+  protections:{a:{legId:"a",phase:"STOP_CONFIRMED",stopClientOrderId:"s",protectedQty:2}},
+  intents:{s:{stage:"ACKNOWLEDGED",action:"STOP",legId:"a",clientOrderId:"s",venueOrderId:"78",command:{price:105}}}
+ };
+ const p:any={positionAmt:"-2",positionSide:"BOTH",symbol:"OPUSDT"};
+ const o:any={symbol:p.symbol,clientOrderId:"s",orderId:78,side:"BUY",type:"STOP_MARKET",reduceOnly:true,
+  status:"NEW",origQty:"2",executedQty:"0",stopPrice:"105"};
+ assert.equal(verifyV4ProtectedPeerWait(doc,[p],[o]),true);
+ for(const bad of [[],[p,p],[{...p,positionAmt:"2"}],[{...p,positionSide:"SHORT"}],[p,{...p,symbol:"ETHUSDT"}]])
+  assert.equal(verifyV4ProtectedPeerWait(doc,bad,[o]),false);
+ for(const bad of [[],[o,o],[{...o,orderId:79}],[{...o,executedQty:"1"}]])
+  assert.equal(verifyV4ProtectedPeerWait(doc,[p],bad),false);
+ assert.throws(()=>verifyV4ProtectedPeerWait(doc,[p],[{...o,reduceOnly:false}]),/IDENTITY_INVALID/);
+ assert.throws(()=>verifyV4ProtectedPeerWait(doc,[p],[{...o,stopPrice:"106"}]),/TRIGGER_MISMATCH/);
+ doc.intents.x={action:"EXIT",stage:"UNKNOWN"};
+ assert.equal(verifyV4ProtectedPeerWait(doc,[p],[o]),false);
+});
+test("a simultaneous signed account failure is not hidden by an offline peer",async()=>{
+ const now=Math.floor(Date.now()/H2)*H2+10000;
+ const f=fixture(now,async()=>emptyDecision(now));
+ try{
+  f.pending();f.setPeerIssue(Error("V4_PEER_CURRENT_SERVICE_NOT_UNIQUE:Q102:0"));
+  f.client.getPositions=async()=>{await new Promise(r=>setTimeout(r,5));throw Error("SIGNED_INVENTORY_FAILED");};
+  await assert.rejects(f.engine.tick(),/SIGNED_INVENTORY_FAILED/);
+ }finally{f.cleanup();}
+});
+test("duplicate peers, wrong lineage, corrupted state and retired V12 remain hard failures",async()=>{
+ const now=Math.floor(Date.now()/H2)*H2+10000;
+ const f=fixture(now,async()=>emptyDecision(now));
+ try{
+  f.pending();
+  for(const reason of ["V4_PEER_CURRENT_SERVICE_NOT_UNIQUE:Q102:2","PEER_PROGRAM_LINEAGE_MISMATCH",
+    "V4_LEGACY_V12_RUNNER_STILL_ACTIVE","V4_PEER_EXECUTABLE_RELEASE_SHA_MISMATCH:FET",
+    "V4_HYPE_NATIVE_PEER_SIGNED_RESIDENT_STOP_MISMATCH","V4_PEER_CURRENT_SERVICE_NOT_UNIQUE:V12:0"]){
+   f.setPeerIssue(Error(reason));await assert.rejects(f.engine.tick(),{message:reason});
+  }
+ }finally{f.cleanup();}
+});
 function emptyDecision(now:number){
  return {schema:"v12-v4-live-decision/v1",policyId:"V2_M150_D05_CORE_NATIVE",
   decisionTs:now-5000,capturedAtMs:now,sourceFingerprint:"f".repeat(64),
