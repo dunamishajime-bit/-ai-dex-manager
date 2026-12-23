@@ -138,6 +138,12 @@ function canProveFlatV4(doc:V4ExecutionDocument,recognizeVerifiedSettlementRound
    (leg.exitRemainingQty===0||(recognizeVerifiedSettlementRounding&&provedClosedV4ExitRounding(doc,leg)))&&
    (leg.status==="CLOSED"||leg.status==="CANCELLED"));
 }
+// Only a verified no-order Q102 wait may use the decimal settlement proof.
+export function canV4WaitForProtectedQ102(
+ doc:V4ExecutionDocument, witness:Omit<Parameters<typeof mayV4WaitForQ102HourNoOrder>[0],"verifiedNoV4Work">,
+){
+ return mayV4WaitForQ102HourNoOrder({...witness,verifiedNoV4Work:canProveFlatV4(doc,true)});
+}
 export function classifyV4AccountLeaseRenewalFailure(error:unknown,eventTs=Date.now()):V4TickResult|undefined{
  const reason=safeDecisionFailureReason(error);
  if(reason!=="V4_ACCOUNT_LEASE_RENEWAL_FAILED")return;
@@ -412,7 +418,10 @@ export class V4RunnerEngine{
     this.q102HourlyWait={error,version:this.deps.store.readVersioned().version};
       return {status:"blocked",reason:error.message,eventTs,candidateCount:0,orderEnabled:false,retryAfterMs};
      }
-     if(error instanceof V4StalePeerOwnerSnapshot&&error.peer==="IDLE"){
+     // A rotating Q102 ownership snapshot can invalidate one read. Fail this
+     // decision closed and re-collect everything on the next tick, only with
+     // the same strict no-work proof as the IDLE path. Never reuse a mark.
+     if(error instanceof V4StalePeerOwnerSnapshot&&(error.peer==="IDLE"||error.peer==="Q102")){
       if(renewalError)throw Error("V4_ACCOUNT_LEASE_RENEWAL_FAILED");
       const store=this.deps.store,{document,version}=store.readVersioned();
       if(!canProveFlatV4(document,true))throw error;
@@ -643,7 +652,7 @@ export class V4RunnerEngine{
   if(q102HeldProof&&q102HeldProof.kind!=="Q102_HELD_STOP_VERIFIED"){
    const doc=baseline.document;
    const held=v4PeerOwners(peers,doc.releaseSha,observedAt,d.peerLineageMode,q102HeldProof,signedCapturedAt,true);
-   if(!mayV4WaitForQ102HourNoOrder({verifiedNoV4Work:canProveFlatV4(doc),owners:held,venueOpenOrderCount:openOrders.length,
+   if(!canV4WaitForProtectedQ102(doc,{owners:held,venueOpenOrderCount:openOrders.length,
       venuePositionCount:positions.filter(p=>Number(p.positionAmt)!==0).length,registry,observedAt}))throw Error("STALE_PEER_OWNER_SNAPSHOT");
    // A wait result cannot mark the account, admit an entry, or alter peer protection.
    throw new V4Q102HourWait(q102HeldProof.waitUntil,q102HeldProof);

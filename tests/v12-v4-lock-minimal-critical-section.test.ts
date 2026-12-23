@@ -18,7 +18,7 @@ function fixture(now:number,readMarket:(()=>Promise<any>)){
  const store=new V4ExecutionStore(join(dir,"orders.json"),sha);
  store.initialize({equityUsd:1000,foreign:[],holdProtected:false});
  const lock=new FileAccountOrderLock(join(dir,"account.lock"),120000,join(dir,"pending.json"));
- let reads=0,clock=now,acquires=0,staleIdle=false;
+ let reads=0,clock=now,acquires=0,staleIdle=false,staleQ102=false;
  const acquire=lock.acquire.bind(lock);
  lock.acquire=(...args)=>{acquires++;return acquire(...args);};
  const client:any={
@@ -31,7 +31,8 @@ function fixture(now:number,readMarket:(()=>Promise<any>)){
   pendingRegistryPath:join(dir,"pending.json"),
   fetchDecision:readMarket,
   fetchPeers:async()=>families.map(kind=>({kind,programSha:sha,raw:{
-   updatedAt:kind==="IDLE"&&staleIdle?clock-7*3600000:clock,...(kind==="V12"?{schema:"v12-x1-all-runner-state/v2",strategyId:"V12_X1.00_ALL",mode:"LIVE",activePositions:[]}:
+   updatedAt:(kind==="IDLE"&&staleIdle)||(kind==="Q102"&&staleQ102)?clock-7*3600000:clock,...(kind==="V12"?{schema:"v12-x1-all-runner-state/v2",strategyId:"V12_X1.00_ALL",mode:"LIVE",activePositions:[]}:
+   kind==="Q102"&&staleQ102?{version:1,strategyId:"QUALITY102_CAUSAL_V1",mode:"LIVE",position:{symbol:"DEMOUSDT",side:-1,quantity:1}}:
    kind==="V52"?{positions:{}}:kind==="IDLE"||kind==="HYPE_LONG"?{positions:[]}:
    kind==="PENGU"?{version:2,strategyId:"PENGU_DUAL_LS_V2_FINAL",mode:"LIVE",position:null}:{position:null}),
   }})),
@@ -47,7 +48,7 @@ function fixture(now:number,readMarket:(()=>Promise<any>)){
  const pending=(entries:unknown[]=[])=>writeFileSync(join(dir,"pending.json"),JSON.stringify({
   schema:"disdex-pending-exposure/v1",accountScope:"ASTER_FUTURES",updatedAt:clock,entries,
  }));
- return {engine,store,client,pending,setStaleIdle:(v:boolean)=>{staleIdle=v;},acquires:()=>acquires,clock:()=>clock,setClock:(ms:number)=>{clock=ms;},reads:()=>reads,cleanup:()=>rmSync(dir,{recursive:true,force:true})};
+ return {engine,store,client,pending,setStaleQ102:(v:boolean)=>{staleQ102=v;},setStaleIdle:(v:boolean)=>{staleIdle=v;},acquires:()=>acquires,clock:()=>clock,setClock:(ms:number)=>{clock=ms;},reads:()=>reads,cleanup:()=>rmSync(dir,{recursive:true,force:true})};
 }
 function emptyDecision(now:number){
  return {schema:"v12-v4-live-decision/v1",policyId:"V2_M150_D05_CORE_NATIVE",
@@ -280,6 +281,36 @@ test("flat V4 releases its lease without a mark when an IDLE peer is stale, then
   const fresh=await f.engine.tick(await f.engine.prepareFlatMarketDecision());
   assert.equal(fresh.reason,"NO_NATIVE_ENTRY_CANDIDATES");
   assert.equal(fresh.orderEnabled,false);
+  assert.equal(f.store.read().state.journal.length,1);
+ }finally{f.cleanup();}
+});
+
+test("stale Q102 ownership blocks the cycle, discards the mark and recovers only on fresh reads",async()=>{
+ const now=Math.floor(Date.now()/H2)*H2+10000;
+ const f=fixture(now,async()=>emptyDecision(now));
+ try{
+  f.setStaleQ102(true);
+  f.pending();
+  const before=f.store.readVersioned();
+  const blocked=await f.engine.tick(await f.engine.prepareFlatMarketDecision());
+  assert.equal(blocked.status,"blocked");
+  assert.equal(blocked.reason,"V4_STALE_PEER_SNAPSHOT_RETRY:Q102");
+  assert.equal(blocked.orderEnabled,false);
+  assert.equal(blocked.retryAfterMs,30000);
+  assert.deepEqual(f.store.readVersioned().version,before.version);
+  const reads=f.reads();
+  assert.ok(reads>0);
+  f.pending([{reservationId:"peer-1",strategyId:"QUALITY102_CAUSAL_V1",sleeve:"CRYPTO",symbol:"DEMOUSDT",
+   side:"SHORT",gross:0.1,notionalUsd:100,status:"UNKNOWN",createdAt:now,updatedAt:now}]);
+  await assert.rejects(f.engine.tick(),/STALE_PEER_OWNER_SNAPSHOT/);
+  assert.deepEqual(f.store.readVersioned().version,before.version);
+  f.pending();
+  f.setStaleQ102(false);
+  const fresh=await f.engine.tick(await f.engine.prepareFlatMarketDecision());
+  assert.equal(fresh.reason,"NO_NATIVE_ENTRY_CANDIDATES");
+  assert.equal(fresh.orderEnabled,false);
+  assert.ok(f.reads()>reads);
+  assert.equal(f.acquires(),3);
   assert.equal(f.store.read().state.journal.length,1);
  }finally{f.cleanup();}
 });
