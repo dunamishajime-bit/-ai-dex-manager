@@ -207,5 +207,42 @@ class RecoveryTests(unittest.TestCase):
             self.assertEqual(sorted(p.name for p in Path(directory).iterdir()), ["plan.json"])
 
 
+class BootFreshnessRegressionTests(unittest.TestCase):
+    def test_boot_waits_for_shared_risk_value_error_then_checks_signed_flatness(self):
+        plan = {"runners": [{"scope": "V12_V4", "sha": "a" * 40}]}
+        with patch.object(restore, "verify_units", return_value={"V12_V4": {}}), \
+                patch.object(restore, "verify_shared", side_effect=[ValueError("SHARED_RISK_STALE"), None]) as shared, \
+                patch.object(restore, "_safe_flat_get", return_value={"positions": 0, "orders": 0}) as signed, \
+                patch.object(restore.time, "monotonic", return_value=1), patch.object(restore.time, "sleep") as wait:
+            self.assertEqual(restore.check_recovery_state(plan, boot_deadline=150)[1], {"positions": 0, "orders": 0})
+            self.assertEqual(shared.call_count, 2)
+            wait.assert_called_once_with(5)
+            signed.assert_called_once()
+
+    def test_boot_does_not_retry_on_invalid_hold_or_after_deadline(self):
+        for error, deadline, elapsed in ((ValueError("GLOBAL_HOLD_MISMATCH"), 150, 1),
+                                         (ValueError("SHARED_RISK_STALE"), 150, 150),
+                                         (ValueError("SHARED_RISK_STALE"), None, 1)):
+            with self.subTest(error=error, deadline=deadline), \
+                    patch.object(restore, "verify_units", return_value={}), \
+                    patch.object(restore, "verify_shared", side_effect=error), \
+                    patch.object(restore.time, "monotonic", return_value=elapsed), \
+                    patch.object(restore.time, "sleep") as wait, patch.object(restore, "_safe_flat_get") as signed:
+                with self.assertRaisesRegex(ValueError, str(error)):
+                    restore.check_recovery_state({}, boot_deadline=deadline)
+                wait.assert_not_called()
+                signed.assert_not_called()
+
+    def test_installed_boot_repair_changes_only_the_reviewed_exception_handler(self):
+        old = b'            except RuntimeError as exc:\n                if args.mode != "boot":\n'
+        new = old.replace(b"RuntimeError", b"(RuntimeError, ValueError)")
+        with patch.object(restore, "BOOT_FRESHNESS_PREDECESSOR", hashlib.sha256(old).hexdigest()), \
+                patch.object(restore, "BOOT_FRESHNESS_SUCCESSOR", hashlib.sha256(new).hexdigest()):
+            self.assertEqual(restore.boot_freshness_candidate(old), new)
+            self.assertEqual(restore.boot_freshness_candidate(new), new)
+            with self.assertRaisesRegex(RuntimeError, "BOOT_CONTROLLER_CHANGED"):
+                restore.boot_freshness_candidate(old + b"changed")
+
+
 if __name__ == "__main__":
     unittest.main()
