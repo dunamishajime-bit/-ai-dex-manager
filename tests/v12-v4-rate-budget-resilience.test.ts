@@ -61,6 +61,22 @@ test("an attested HYPE peer may defer a V4 tick with only a confirmed resident S
  }
 });
 
+test("V4 can await HYPE's next attested tick while Q102 retains its position", () => {
+ const peer = {owner: "Q102", symbol: "OPUSDT", side: "SHORT", qty: 2, gross: 0.2, crypto: true, pendingGross: 0};
+ const state = {...doc().state, foreign: [peer]};
+ const error = new V4NativeHypeTickUnavailable();
+ assert.deepEqual(classifyV4RecoverableSafetyFailure(error, 1000, doc({state})), {
+  status: "blocked", reason: "V4_PEER_ATTESTATION_RETRY_REQUIRED:V4_HYPE_NATIVE_PEER_CURRENT_TICK_UNAVAILABLE",
+  eventTs: 1000, candidateCount: 0, orderEnabled: false,
+ });
+ for (const unsafe of [
+  doc({state: {...state, foreign: [{...peer, pendingGross: 0.1}]}}),
+  doc({state: {...state, foreign: [{...peer, owner: "UNKNOWN"}]}}),
+  doc({state, intents: {pending: {stage: "UNKNOWN"}}}),
+  doc({state, protections: {stop: {phase: "STOP_CONFIRMED"}}}),
+ ]) assert.equal(classifyV4RecoverableSafetyFailure(error, 1000, unsafe), undefined);
+});
+
 test("flat V4 defers local Aster rate-budget saturation without enabling orders",()=>{
  const result=classifyV4RateBudgetDefer(new Error("ASTER_GLOBAL_RATE_BUDGET_SATURATED:5005"),doc());
  assert.ok(result);

@@ -1078,11 +1078,11 @@ test("peer settlement race: full signed STOP holds entries, releases lease, then
 
 
 test("only exact venue-backed decimal closure proves a persisted binary subtraction residue",async()=>{
- const {provedClosedV4ExitRounding}=await import("../lib/v12-v4-runner-engine");
+ const {provedClosedV4ExitRounding,canV4WaitForProtectedQ102}=await import("../lib/v12-v4-runner-engine");
  const id="ADAUSDT:route:LONG:10000",symbol="ADAUSDT",requested=0.1+0.2;
  const leg={id,candidate:{symbol},status:"CLOSED",qty:0,reservationUsd:0,entryNotional:0,exitRemainingQty:requested-0.3};
  const mk=(action:string)=>({legId:id,action,stage:"TERMINAL",venueOrderId:action==="ENTRY"?"101":"102"});
- const data={state:{journal:[
+ const data={state:{legs:{[id]:leg},journal:[
   {id,type:"ENTRY_FILL",eventId:"venue-trade:"+symbol+":110",qty:0.1},
   {id,type:"ENTRY_FILL",eventId:"venue-trade:"+symbol+":111",qty:0.2},
   {id,type:"EXIT_REQUEST",eventId:"route-exit:"+id,qty:requested},
@@ -1090,13 +1090,18 @@ test("only exact venue-backed decimal closure proves a persisted binary subtract
  ]},intents:{entry:mk("ENTRY"),exit:mk("EXIT")},protections:{[id]:{legId:id,phase:"CLOSED",protectedQty:0}}};
  const run=(doc:any,l:any)=>provedClosedV4ExitRounding(doc,l);
  assert.equal(run(data,leg),true);assert.ok(leg.exitRemainingQty>0);
+ const witness={owners:[{owner:"Q102"}],venuePositionCount:1,venueOpenOrderCount:1,observedAt:10_000,
+  registry:{accountScope:"ASTER_FUTURES",updatedAt:9_000,entries:[]}};
+ assert.equal(canV4WaitForProtectedQ102(data as any,witness),true,"a proven closed remainder permits the signed wait");
+ assert.equal(canV4WaitForProtectedQ102(data as any,{...witness,venueOpenOrderCount:2}),false);
+ assert.equal(canV4WaitForProtectedQ102(data as any,{...witness,registry:{...witness.registry,entries:[{status:"RESERVED"}]}}),false);
  for(const mutate of [
   (d:any)=>d.state.journal.pop(),(d:any)=>{d.state.journal[3].qty=0.29999999;},
   (d:any)=>{d.state.journal[3].eventId="venue-exit:BTCUSDT:115";},(d:any)=>{d.state.journal[3].id="another";},
   (d:any)=>{d.state.journal[1].eventId=d.state.journal[0].eventId;},(d:any)=>{delete d.intents.exit;},
   (d:any)=>{d.intents.exit.stage="UNKNOWN";},(d:any)=>{d.intents.entry.venueOrderId=null;},
   (d:any)=>{d.protections[id].protectedQty=.001;},(d:any)=>{d.state.journal[2].qty=0.3;}
- ]){const d=structuredClone(data);mutate(d);assert.equal(run(d,leg),false);}
+ ]){const d=structuredClone(data);mutate(d);assert.equal(run(d,leg),false);assert.equal(canV4WaitForProtectedQ102(d as any,witness),false);}
  for(const change of [{status:"CANCELLED"},{status:"PENDING_EXIT"},{qty:1e-16},{reservationUsd:1e-16},
         {entryNotional:1e-16},{exitRemainingQty:1e-16},{exitRemainingQty:1e-10}])
   assert.equal(run(data,{...leg,...change}),false);
