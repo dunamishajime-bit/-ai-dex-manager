@@ -12,6 +12,7 @@ import subprocess
 import sys
 import time
 
+import disdex_v4_protected_q102_peer_isolation as iso
 import disdex_q102_protected_stop_cutover as q102
 import disdex_runner_scoped_order_enable as gate
 import disdex_stable4_pinned_boot_restore as boot
@@ -102,6 +103,8 @@ def overlay_contract(phase):
 
 
 def expected_plan(phase):
+    if phase in (iso.V, iso.Q, iso.RV, iso.RQ):
+        return iso.plan(sys.modules[__name__], phase)
     gate.require(phase in ("reissue", "restore", ROUND_PHASE, RECHECK, RENEW), "V4_Q102_PROTECTED_PHASE_INVALID")
     plan = {"schema": "disdex-v4-protected-q102-peer/v1", "phase": phase, "scope": SCOPE,
             "runtimeSha": SHA, "bootPlanSha256": BOOT_SHA, "holdSha256": q102.HOLD_SHA,
@@ -264,7 +267,8 @@ def verify_units(config, *, require_stopped):
     gate.require(runner["OrderPermitCurrent"] and q["OrderPermitCurrent"]
                  and q["ActiveState"] == "active" and q["SubState"] == "running"
                  and int(q["MainPID"]) > 0, "V4_Q102_RUNNING_AUTHORITY_REQUIRED")
-    q102.mounted(int(q["MainPID"]), q102.PATCH_SHA)
+    pair = gate.sha256(gate.canonical(config)) == iso.Q_BOOT
+    q102.mounted(int(q["MainPID"]), iso.Q_SHA if pair else q102.PATCH_SHA)
     if require_stopped:
         q102.stopped(UNIT)
     boot.verify_shared(config)
@@ -317,7 +321,9 @@ readRunnerOrderPermit({runtimeSha,planSha256,approvalId,runner:"V12_V4",scope:"V
 
 
 def running_identity(config):
-    gate.require(gate.sha256(immutable_bytes(q102.BOOT, 0o444)) == RECHECK_BOOT,
+    current = gate.sha256(immutable_bytes(q102.BOOT, 0o444))
+    gate.require(current == gate.sha256(gate.canonical(config))
+                 and current in (RECHECK_BOOT, iso.V_BOOT, iso.Q_BOOT),
                  "V4_RENEW_BOOT_CHANGED")
     states = verify_units(config, require_stopped=False)
     for row in config["runners"]:
@@ -337,7 +343,7 @@ def running_identity(config):
                 gate.require(tick.get("status") == "held" and tick.get("reason") == "QUALITY102_CAUSAL_V1_POSITION_HELD",
                              "V4_RENEW_NO_HELD_TICK")
     root = Path("/proc") / states[SCOPE]["MainPID"] / "root" / RELEASE.relative_to("/")
-    for rel, expected in (("scripts/" + NAME, PATCH_SHA), ("lib/v12-v4-runner-engine.ts", RECHECK_SHA),
+    for rel, expected in (("scripts/" + NAME, PATCH_SHA), ("lib/v12-v4-runner-engine.ts", RECHECK_SHA if current == RECHECK_BOOT else iso.V_SHA),
                           ("lib/v12-v4-order-cycle.ts", overlay_contract(ROUND_PHASE)["retainedSha"])):
         gate.require(gate.sha256((root / rel).read_bytes()) == expected, "V4_RENEW_MOUNT_MISMATCH")
     broker = boot.run_state(BROKER)
@@ -379,7 +385,9 @@ def renew_running(args, config, digest):
     previous, old, until = lease_and_certificate()
     now = boot.now() // 1000
     remaining = old["expiresAt"] - now
-    gate.require((previous[0]["sha256"] == ROUND_LEASE_SHA or old["planSha256"] == digest)
+    phase = getattr(args, "phase", RENEW)
+    predecessor = ROUND_LEASE_SHA if phase == RENEW else iso.LEASE_SHA
+    gate.require((previous[0]["sha256"] == predecessor or old["planSha256"] == digest)
                  and old["scopedHold"]["runnerPlanSha256"] == CHILD and old["scopedHold"]["bundlePlanSha256"] == BUNDLE
                  and 0 < old["approvedAt"] <= now and remaining > 120 and until > old["expiresAt"],
                  "V4_RENEW_PREDECESSOR_INVALID")
@@ -388,7 +396,7 @@ def renew_running(args, config, digest):
     check_commit(old)
     check_live_authority()
     gate._wait_for_live_dd_observer(SHA, "V4")
-    receipt = {**q102.COUNTS, "phase": RENEW, "ordersEnabled": False, "pid": int(identity[SCOPE][2]),
+    receipt = {**q102.COUNTS, "phase": phase, "ordersEnabled": False, "pid": int(identity[SCOPE][2]),
                "previousExpiresAt": old["expiresAt"], "windowOpensAt": old["expiresAt"] - WINDOW}
     attempted = False
     try:
@@ -441,7 +449,9 @@ def renew_running(args, config, digest):
 
 
 def execute(args, config, boot_raw, patch, digest):
-    if args.phase == RENEW:
+    if args.phase in (iso.V, iso.Q):
+        return iso.execute(sys.modules[__name__], args, config, boot_raw, patch, digest)
+    if args.phase in (RENEW, iso.RV, iso.RQ):
         return renew_running(args, config, digest)
     states = verify_units(config, require_stopped=True)
     peer_states = {k: q102.scope_identity(v) for k, v in states.items() if k not in {q102.Q102, SCOPE}}
@@ -602,7 +612,7 @@ def observe_successor(args, started, before):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--mode", choices=("preflight", "apply"), required=True)
-    parser.add_argument("--phase", choices=("reissue", "restore", ROUND_PHASE, RECHECK, RENEW), required=True)
+    parser.add_argument("--phase", choices=("reissue", "restore", ROUND_PHASE, RECHECK, RENEW, iso.V, iso.Q, iso.RV, iso.RQ), required=True)
     parser.add_argument("--candidate", required=True)
     parser.add_argument("--run", required=True)
     parser.add_argument("--ci", required=True)

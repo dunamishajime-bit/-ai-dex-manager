@@ -16,7 +16,8 @@ import disdex_v4_protected_q102_peer_recovery as v4
 
 DRIVER = "disdex_v4_protected_q102_peer_recovery.py"
 ACTION = "disdex_v4_protected_q102_peer_action.py"
-FILES = (*Q102_FILES, DRIVER)
+iso = v4.iso
+FILES = (*Q102_FILES, DRIVER, "disdex_v4_protected_q102_peer_isolation.py")
 GOAL_WORKFLOW = ".github/workflows/disdex-owner-goal-candidate-ci.yml"
 PLAN_DIR = "docs/implementation/v4-protected-q102-peer"
 
@@ -26,7 +27,7 @@ def main():
     mode, phase, candidate, ci = (env[x] for x in ("MODE", "PHASE", "CANDIDATE", "CI"))
     run, control = env["GITHUB_RUN_ID"], env["GITHUB_SHA"]
     port = env.get("PORT") or "22"
-    require(mode in ("preflight", "apply") and phase in ("reissue", "restore", v4.ROUND_PHASE, v4.RECHECK, v4.RENEW)
+    require(mode in ("preflight", "apply") and phase in ("reissue", "restore", v4.ROUND_PHASE, v4.RECHECK, v4.RENEW, iso.V, iso.Q, iso.RV, iso.RQ)
             and env["HOST"] == DEPLOYMENT_TARGET
             and port.isdecimal() and 0 < int(port) < 65536
             and all(re.fullmatch("[a-f0-9]{40}", x) for x in (candidate, control))
@@ -41,11 +42,18 @@ def main():
     github_ci(ci, candidate, GOAL_WORKFLOW)
     github_ci(v4.Q102_CUTOVER_RUN, "a108e954ef23cf0a052fa30ca1fca9c161b55475",
               ".github/workflows/disdex-q102-held-position-stop-cutover.yml")
-    if recheck or phase == v4.RENEW:
+    isolating = phase in (iso.V, iso.Q)
+    renewing = phase in (v4.RENEW, iso.RV, iso.RQ)
+    if phase in (iso.V, iso.Q, iso.RV, iso.RQ):
+        github_ci("51462199508", iso.V_HEAD, ".github/workflows/disdex-stable4-dd30-integrated-prelive-ci.yml")
+        github_ci("51462199388", iso.V_HEAD, ".github/workflows/disdex-stable4-live-dd-ci.yml")
+        github_ci("51461185606", iso.Q_HEAD, ".github/workflows/disdex-stable4-dd30-integrated-prelive-ci.yml")
+        github_ci("51461185609", iso.Q_HEAD, ".github/workflows/q102-cutover-readonly-ci.yml")
+    if recheck or renewing or isolating:
         github_ci("51387456281", v4.RECHECK_CANDIDATE,
                   ".github/workflows/disdex-stable4-dd30-integrated-prelive-ci.yml")
         github_ci("51387456439", v4.RECHECK_CANDIDATE, ".github/workflows/disdex-stable4-live-dd-ci.yml")
-    if not recheck:
+    if not recheck and not isolating:
         github_ci("51352483482" if rounding else "51269774637", patch_commit,
               ".github/workflows/disdex-stable4-dd30-integrated-prelive-ci.yml")
         github_ci("51352483544" if rounding else "51269774630", patch_commit, ".github/workflows/disdex-stable4-live-dd-ci.yml")
@@ -56,11 +64,11 @@ def main():
     descriptor = json.loads(campaign)
     order_scope = contract["ordersEnabled"]
     require(json.loads(plan) == contract and json.loads(reissue) == v4.expected_plan("reissue")
-            and descriptor.get("runtimeSourceSha") == v4.SHA and descriptor.get("scope") == BUNDLE_SCOPE
+            and descriptor.get("runtimeSourceSha") == contract["runtimeSha"] and descriptor.get("scope") == BUNDLE_SCOPE
             and descriptor.get("executionPlanSha256") == sha(plan) and descriptor.get("ordersEnabled") is order_scope,
             "V4_Q102_WORKFLOW_PLAN_CHANGED")
     files_to_stage = FILES
-    if phase == v4.RENEW:
+    if renewing or isolating:
         github_ci("51353761855", "a7667943a8fc410bbc9652112f3bb9f7fd66b77d",
                   ".github/workflows/disdex-v4-protected-q102-peer-recovery.yml")
         files_to_stage += ("disdex_aster_capacity_cutover_preflight.py", "disdex_stable4_dd30_monitor_cutover.py")
@@ -69,6 +77,8 @@ def main():
         pinned = subprocess.check_output(["git", "-C", "candidate", "show", "HEAD:" + rel], timeout=20)
         require(pinned == Path(rel).read_bytes(), "V4_Q102_REVIEWED_CONTROLLER_CHANGED")
     patch_path = "lib/v12-v4-runner-engine.ts" if rounding or recheck else "scripts/v12-v4-production-runner.ts"
+    if isolating:
+        patch_path = "lib/v12-v4-runner-engine.ts" if phase == iso.V else "lib/disdex-quality102-causal-v1-runner.ts"
     patch = subprocess.check_output(["git", "-C", "patch", "show", "HEAD:" + patch_path], timeout=20)
     require(sha(patch) == contract["patchSha256"], "V4_Q102_WORKFLOW_PATCH_CHANGED")
     approval = bridge("get_goal_status")["approval"]
@@ -128,7 +138,7 @@ def main():
             receipt = json.loads(result.stdout)
             expected = "V4_Q102_PROTECTED_PREFLIGHT_PASS" if mode == "preflight" else (
                 "V4_Q102_TIME37_REISSUED" if phase == "reissue" else "V4_Q102_RESTORE_CYCLES_PASS")
-            if phase == v4.RENEW:
+            if renewing:
                 expected = "V4_Q102_RENEW_READY" if mode == "preflight" else "V4_Q102_TIME37_RENEWED"
                 require(receipt.get("ordersEnabled") is False and receipt.get("pid", 0) > 0
                         and (mode == "preflight" or receipt["expiresAt"] > receipt["previousExpiresAt"]),
