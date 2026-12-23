@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import mock_open, patch
 
 deploy = Path(__file__).resolve().parent
 sys.path.insert(0, str(deploy))
@@ -208,6 +208,38 @@ class RecoveryTests(unittest.TestCase):
 
 
 class BootFreshnessRegressionTests(unittest.TestCase):
+    def test_controller_only_repair_keeps_running_units_and_never_checks_flats(self):
+        plan_sha = "a" * 64
+        path = restore.INSTALL / "plan.json"
+        controller = restore.INSTALL / "restore.py"
+        plan = {"runners": [{"scope": scope} for scope in restore.TAGS]}
+        active = {scope: {"ActiveState": "active", "SubState": "running", "MainPID": str(i)}
+                  for i, scope in enumerate(restore.TAGS, 1)}
+        before = ({"uid": 0, "gid": 0, "mode": 0o444}, b"old")
+        argv = ["restore.py", "--mode", "repair-current-boot", "--plan", str(path),
+                "--expected-boot-sha", plan_sha]
+        with patch.object(sys, "argv", argv), patch.object(restore.os, "geteuid", return_value=0, create=True), \
+                patch.object(Path, "open", mock_open()), patch.object(restore.fcntl, "flock"), \
+                patch.object(restore, "trusted"), patch.object(restore, "digest", return_value=plan_sha) as digest, \
+                patch.object(restore, "load_plan", return_value=plan), \
+                patch("disdex_aster_capacity_recovery_files.read_known_file", return_value=before), \
+                patch.object(restore, "boot_freshness_candidate", return_value=b"new"), \
+                patch.object(restore, "verify_units", return_value=active), \
+                patch.object(restore, "verify_shared") as shared, \
+                patch.object(restore, "_safe_flat_get") as signed, \
+                patch.object(restore, "sysctl", return_value="enabled") as systemd, \
+                patch.object(restore, "apply_boot_freshness") as apply, patch("builtins.print"):
+            restore.main()
+            shared.assert_called_once_with(plan)
+            apply.assert_called_once_with(path, plan_sha, controller, before, b"new")
+            signed.assert_not_called()
+            systemd.assert_called_once_with("is-enabled", restore.BOOT_UNIT)
+            digest.return_value = "b" * 64
+            apply.reset_mock()
+            with self.assertRaisesRegex(RuntimeError, "CURRENT_RESTORE_BOOT_DIGEST_MISMATCH"):
+                restore.main()
+            apply.assert_not_called()
+
     def test_boot_waits_for_shared_risk_value_error_then_checks_signed_flatness(self):
         plan = {"runners": [{"scope": "V12_V4", "sha": "a" * 40}]}
         with patch.object(restore, "verify_units", return_value={"V12_V4": {}}), \
