@@ -29,6 +29,8 @@ export interface RecoveryOrderCandidate {
   confirmedEntryQuantity?: number;
   /** Changes when a durable intent is corrected, including after terminality. */
   ownerUpdatedAt?: number;
+  /** Exact durable cancellation of a zero-execution V4 entry without a venue order ID. */
+  cancelledEntryAt?: number;
   /** Earliest order update that this durable ownership can attest. */
   notBefore: number;
   /** Only local wall-clock records allow bounded venue clock skew. Omitted means exact. */
@@ -101,6 +103,10 @@ const HOUR = 3_600_000;
 const LOCAL_ORDER_CLOCK_SKEW_MS = 2_000;
 const VENUE_ORDER_TIME_SKEW_MS = 2_000;
 const ACTIONS: readonly RecoveryAction[] = ["ENTRY", "EXIT", "STOP", "TAKE_PROFIT"];
+const TRADE_PROOF_LOOKBACK_MS = 5 * 60_000;
+export const RECOVERY_TRADE_PAGE_LIMIT = 100;
+export type RecoveryTradeWindow = { startTime: number; endTime: number; limit: typeof RECOVERY_TRADE_PAGE_LIMIT };
+
 
 class EvidenceError extends Error {
   constructor(readonly reason: string, readonly retryable = false) { super(reason); }
@@ -312,10 +318,78 @@ export function collectHypeRecoveryCandidates(input: HypeRecoveryInput): Recover
   return { candidates: out.values(), issues };
 }
 
+function cancelledV4EntryAt(leg: Row, intent: Row, journal: unknown[]): number | undefined {
+  if (intent.action !== "ENTRY" || intent.stage !== "TERMINAL" || intent.venueOrderId !== undefined
+    || leg.status !== "CANCELLED" || leg.qty !== 0 || leg.entryNotional !== 0
+    || leg.reservationUsd !== 0 || leg.exitRemainingQty !== 0
+    || !timestamp(intent.createdAt) || !timestamp(intent.updatedAt)) return;
+  let terminal: number | undefined;
+  for (const value of journal) {
+    if (!value || typeof value !== "object") continue;
+    const event = value as Row;
+    if (event.id !== leg.id) continue;
+    if (event.type === "ENTRY_FILL" || event.type === "EXIT_FILL") return;
+    if (event.type !== "ENTRY_TERMINAL") continue;
+    if (terminal !== undefined || !timestamp(event.ts) || event.ts < intent.createdAt
+      || event.ts > intent.updatedAt + LOCAL_ORDER_CLOCK_SKEW_MS) return;
+    terminal = event.ts;
+  }
+  return terminal;
+}
+
+// Only a completed, bounded signed page covering the candidate's whole
+// submission window can retire an unlisted, locally cancelled entry.
+export function cancelledEntryTradeWindow(c: RecoveryOrderCandidate, now: number): RecoveryTradeWindow | undefined {
+  if (c.runner !== "V4" || c.action !== "ENTRY" || c.venueOrderId !== undefined
+    || !timestamp(c.cancelledEntryAt) || !timestamp(c.ownerUpdatedAt)
+    || c.cancelledEntryAt < c.notBefore || c.cancelledEntryAt > c.ownerUpdatedAt + LOCAL_ORDER_CLOCK_SKEW_MS
+    || c.ownerUpdatedAt - c.notBefore > 6 * HOUR) return;
+  const startTime = c.notBefore - LOCAL_ORDER_CLOCK_SKEW_MS;
+  const endTime = Math.max(c.cancelledEntryAt, c.ownerUpdatedAt) + LOCAL_ORDER_CLOCK_SKEW_MS;
+  if (startTime <= 0 || endTime > now) return;
+  return { startTime, endTime, limit: RECOVERY_TRADE_PAGE_LIMIT };
+}
+
+export function triggeredStopTradeWindow(c: RecoveryOrderCandidate, signedOrder: unknown, now: number): RecoveryTradeWindow | undefined {
+  const at = Number((signedOrder as Row | null)?.updateTime);
+  if (!timestamp(at) || at > now) return;
+  const startTime = Math.max(c.notBefore - LOCAL_ORDER_CLOCK_SKEW_MS, at - TRADE_PROOF_LOOKBACK_MS);
+  const endTime = Math.min(now, at + VENUE_ORDER_TIME_SKEW_MS);
+  return startTime <= endTime ? { startTime, endTime, limit: RECOVERY_TRADE_PAGE_LIMIT } : undefined;
+}
+
+function verifyTriggeredV4StopTrades(c: RecoveryOrderCandidate, order: Row, trades: unknown,
+  updatedAt: number, executed: number, quoteQuantity: number, now: number): number {
+  requireEvidence(trades !== undefined, "SIGNED_TRIGGERED_STOP_FILLS_REQUIRED", true);
+  const window = triggeredStopTradeWindow(c, order, now);
+  requireEvidence(window && Array.isArray(trades) && trades.length < window.limit,
+    "SIGNED_TRIGGERED_STOP_TRADE_PAGE_INCOMPLETE", true);
+  const fills = (trades as Row[]).filter(t => t && String(t.orderId) === c.venueOrderId);
+  const ids = new Set<string>();
+  let quantity = 0, quote = 0;
+  let latestFill = 0;
+  for (const f of fills) {
+    const id = orderId(f.id, "SIGNED_TRIGGERED_STOP_TRADE_ID_INVALID");
+    const qty = numeric(f.qty, "SIGNED_TRIGGERED_STOP_TRADE_QUANTITY_INVALID");
+    const price = numeric(f.price, "SIGNED_TRIGGERED_STOP_TRADE_PRICE_INVALID");
+    const at = numeric(f.time, "SIGNED_TRIGGERED_STOP_TRADE_TIME_INVALID");
+    requireEvidence(!ids.has(id) && f.symbol === c.symbol && f.side === c.side
+      && f.positionSide === "BOTH" && qty > 0 && price > 0 && timestamp(at)
+      && at >= window.startTime && at <= window.endTime, "SIGNED_TRIGGERED_STOP_TRADE_IDENTITY_MISMATCH");
+    ids.add(id); quantity += qty; quote += qty * price;
+    latestFill = Math.max(latestFill, at);
+  }
+  requireEvidence(ids.size > 0 && Math.abs(quantity - executed) <= quantityTolerance(executed)
+    && Math.abs(quote - quoteQuantity) <= Math.max(1e-6, quoteQuantity * 1e-8)
+    && Math.abs(latestFill - updatedAt) <= VENUE_ORDER_TIME_SKEW_MS,
+    "SIGNED_TRIGGERED_STOP_TRADE_TOTAL_MISMATCH", true);
+  return ids.size;
+}
+
 export function collectV4RecoveryCandidates(input: V4RecoveryInput): RecoveryCandidateCollection {
   const issues: RecoveryIssue[] = [];
   const out = accumulator("V4", issues);
-  let doc: Row, legs: Row, intents: Row, lineage: string[];
+  let doc: Row, legs: Row, intents: Row, lineage: string[], journal: unknown[];
   try {
     clock(input);
     requireEvidence(SHA.test(input.sourceSha), "V4_SCOPE_INVALID");
@@ -328,6 +402,7 @@ export function collectV4RecoveryCandidates(input: V4RecoveryInput): RecoveryCan
     lineage = [input.sourceSha, ...legacy as string[]];
     const state = row(doc.state, "V4_STATE_INVALID");
     requireEvidence(Array.isArray(state.journal), "V4_JOURNAL_INVALID");
+    journal = state.journal;
     legs = row(state.legs, "V4_LEGS_INVALID");
     intents = row(doc.intents, "V4_INTENTS_INVALID");
     row(doc.protections, "V4_PROTECTIONS_INVALID");
@@ -362,10 +437,12 @@ export function collectV4RecoveryCandidates(input: V4RecoveryInput): RecoveryCan
       if (i.stage === "TERMINAL" && i.updatedAt < input.baselineAt) continue;
       const side = action === "ENTRY" ? (c.positionSide === "LONG" ? "BUY" : "SELL")
         : (c.positionSide === "LONG" ? "SELL" : "BUY");
+      const cancelledEntryAt = cancelledV4EntryAt(leg, i, journal);
       out.add({ runner: "V4", strategyId: "V12_V4", sourceSha: input.sourceSha,
         identitySourceSha: identities[0], symbol: c.symbol, clientOrderId, action, side,
         reduceOnly: action !== "ENTRY", quantity: c.quantity, notBefore: i.createdAt, notBeforeClock: "LOCAL",
         ownerUpdatedAt: i.updatedAt,
+        ...(cancelledEntryAt === undefined ? {} : { cancelledEntryAt }),
         expectedOrderType: typeFor(action),
         ...(action === "STOP" || action === "TAKE_PROFIT" ? { expectedStopPrice: c.price } : {}),
         ...(venueOrderId === undefined ? {} : { venueOrderId }), legId, sequence,
@@ -407,13 +484,16 @@ function validateCandidate(c: RecoveryOrderCandidate) {
 }
 
 export function buildRecoveredTradeFillEvent(candidate: RecoveryOrderCandidate,
-  signedOrder: unknown, input: RecoveryClock): RecoveryFillResult {
+  signedOrder: unknown, input: RecoveryClock, signedTrades?: unknown): RecoveryFillResult {
   try {
     clock(input); validateCandidate(candidate);
     const o = row(signedOrder, "SIGNED_ORDER_MISSING");
+    const triggeredV4Stop = candidate.runner === "V4" && candidate.action === "STOP"
+      && candidate.venueOrderId !== undefined && o.type === "MARKET"
+      && o.origType === "STOP_MARKET" && o.status === "FILLED";
     requireEvidence(o.symbol === candidate.symbol && o.clientOrderId === candidate.clientOrderId
       && o.side === candidate.side && o.reduceOnly === candidate.reduceOnly
-      && o.type === candidate.expectedOrderType, "SIGNED_ORDER_IDENTITY_MISMATCH");
+      && (o.type === candidate.expectedOrderType || triggeredV4Stop), "SIGNED_ORDER_IDENTITY_MISMATCH");
     requireEvidence(o.positionSide === undefined || o.positionSide === "BOTH", "SIGNED_ORDER_POSITION_SIDE_MISMATCH");
     const venueOrderId = orderId(o.orderId, "SIGNED_ORDER_ID_INVALID");
     requireEvidence(candidate.venueOrderId === undefined || candidate.venueOrderId === venueOrderId,
@@ -486,6 +566,9 @@ export function buildRecoveredTradeFillEvent(candidate: RecoveryOrderCandidate,
     requireEvidence(Math.abs(quoteQuantity - computedQuote)
       <= Math.max(1e-6, quoteQuantity * 1e-8, roundingTolerance * (1 + 1e-8)),
       "SIGNED_FILL_PRICE_QUOTE_MISMATCH", true);
+    const verifiedTradeCount = triggeredV4Stop
+      ? verifyTriggeredV4StopTrades(candidate, o, signedTrades, updatedAt, executed, quoteQuantity, input.nowMs)
+      : undefined;
     const event: RecoveredTradeFillEvent = {
       schemaVersion: 1, strategyId: candidate.strategyId,
       eventType: candidate.action === "ENTRY" ? "ENTRY_FILL" : "EXIT_FILL",
@@ -495,7 +578,8 @@ export function buildRecoveredTradeFillEvent(candidate: RecoveryOrderCandidate,
       executedQuantity: executed, averagePrice, quoteQuantity, executedAt: new Date(updatedAt).toISOString(),
       reason: `${candidate.strategyId}_${candidate.action}_FILL_RECOVERED`,
       metadata: {
-        recoverySource: "SIGNED_GET_ORDER", runner: candidate.runner,
+        recoverySource: triggeredV4Stop ? "SIGNED_GET_ORDER_AND_USER_TRADES" : "SIGNED_GET_ORDER",
+        ...(verifiedTradeCount === undefined ? {} : { verifiedTradeCount }), runner: candidate.runner,
         sourceSha: candidate.sourceSha, identitySourceSha: candidate.identitySourceSha,
         action: candidate.action, rawOrderStatus: status,
         timestampSource: "ASTER_ORDER_UPDATE_TIME", evidence: [...candidate.evidence],

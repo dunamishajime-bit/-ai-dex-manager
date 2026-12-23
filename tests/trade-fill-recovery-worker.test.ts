@@ -95,7 +95,7 @@ function executionDocument(candidates = [candidate()]) {
       stage: "ACKNOWLEDGED", createdAt: c.notBefore, updatedAt: BASELINE + 1_000,
       venueOrderId: c.venueOrderId,
       command: { legId: c.legId, action: c.action, sequence: c.sequence, symbol: c.symbol,
-        positionSide: "LONG", quantity: c.quantity, price: c.expectedStopPrice, signalTs: BASELINE - 3_600_000 },
+        positionSide: "LONG", quantity: c.quantity, price: c.expectedStopPrice ?? 100, signalTs: BASELINE - 3_600_000 },
     };
   }
   return {
@@ -421,6 +421,113 @@ test("queue-success/state-failure replay is safely deduped by the consumer", asy
   });
 });
 
+test("triggered V4 STOPs are recovered and delivered once while a proven unfilled entry is retired", async () => {
+  await fixture(async ({ root, config, readSpool }) => {
+    const stops = [
+      candidate(1, { symbol: "INJUSDT" }),
+      candidate(2, { symbol: "NEARUSDT", side: "BUY" }),
+    ];
+    const entry = candidate(3, {
+      symbol: "AAVEUSDT", action: "ENTRY", expectedOrderType: "MARKET",
+      reduceOnly: false, expectedStopPrice: undefined, venueOrderId: undefined,
+    });
+    entry.clientOrderId = "v12-v4-" + createHash("sha256")
+      .update(JSON.stringify([V4_SHA, entry.legId, "ENTRY", 0])).digest("hex").slice(0, 28);
+    const document = executionDocument([...stops, entry]);
+    Object.assign(document.state.legs[stops[1].legId!] as object, {
+      candidate: { symbol: "NEARUSDT", effectiveSide: "SHORT", route: "OFFLINE_FIXTURE" },
+    });
+    Object.assign((document.intents[stops[1].clientOrderId] as { command: object }).command, { positionSide: "SHORT" });
+    Object.assign(document.state.legs[entry.legId!] as object, { status: "CANCELLED", qty: 0, entryNotional: 0 });
+    Object.assign(document.intents[entry.clientOrderId] as object, { stage: "TERMINAL" });
+    const terminal = { type: "ENTRY_TERMINAL", eventId: "offline-terminal", ts: BASELINE + 1_000, id: entry.legId };
+    await json(config.v4.executionPath, { ...document, state: { ...document.state, journal: [] } });
+    assert.equal((await readRecoveryInputs(config, NOW)).candidates.find(c => c.symbol === "AAVEUSDT")?.cancelledEntryAt, undefined);
+    await json(config.v4.executionPath, { ...document, state: { ...document.state, journal: [terminal] } });
+    assert.equal((await readRecoveryInputs(config, NOW)).candidates.find(c => c.symbol === "AAVEUSDT")?.cancelledEntryAt, terminal.ts);
+
+    let orderReads = 0;
+    let tradeReads = 0;
+    const deps: RecoveryDependencies = {
+      now: () => NOW,
+      getOrder: async (symbol, cid) => {
+        orderReads++;
+        if (symbol === entry.symbol) {
+          assert.equal(cid, entry.clientOrderId);
+          throw Object.assign(new Error("offline absent order"), { code: -2013 });
+        }
+        const stop = stops.find(c => c.symbol === symbol)!;
+        assert.equal(cid, stop.clientOrderId);
+        return signedOrder(stop, { type: "MARKET", origType: "STOP_MARKET" });
+      },
+      getUserTrades: async (symbol, window) => {
+        tradeReads++;
+        const stop = stops.find(c => c.symbol === symbol);
+        if (!stop) {
+          assert.deepEqual(window, { startTime: entry.notBefore - 2_000, endTime: terminal.ts + 2_000, limit: 100 });
+          return [];
+        }
+        assert.ok(window.startTime <= FILL_TIME && FILL_TIME <= window.endTime);
+        return [{ id: 71, orderId: stop.venueOrderId, symbol, side: stop.side,
+          positionSide: "BOTH", qty: "2", price: "100", time: FILL_TIME }];
+      },
+    };
+    const first = await readThenRun(config, deps);
+    assert.deepEqual([first.queued, first.errors, first.pendingCandidates], [2, 0, 0]);
+    const state = await readRecoveryState(config);
+    assert.ok(Object.values(state.orders).some(row => row.terminal && row.reason === "SIGNED_CANCELLED_ENTRY_NO_EXECUTION"));
+    const next = await readThenRun(config, { ...deps, now: () => NOW + 60_000 });
+    assert.deepEqual([next.queued, next.queried, orderReads, tradeReads], [0, 0, 3, 3]);
+    const events = await readSpool();
+    assert.deepEqual(events.map(e => e.symbol).sort(), ["INJUSDT", "NEARUSDT"]);
+    for (const event of events) {
+      assert.equal(event.eventType, "EXIT_FILL");
+      assert.equal(event.metadata?.verifiedTradeCount, 1);
+    }
+    const delivered: string[] = [];
+    const consumer: Parameters<typeof processTradeFillNotificationSpool>[0] = {
+      env: { NODE_ENV: "test" }, spoolPath: config.spoolPath, statePath: join(root, "consumer-state.json"),
+      lockPath: join(root, "consumer.lock"), send: async (event: TradeFillNotificationEvent) => { delivered.push(event.symbol); },
+    };
+    assert.equal((await processTradeFillNotificationSpool(consumer)).sent, 2);
+    assert.equal((await processTradeFillNotificationSpool(consumer)).sent, 0);
+    assert.deepEqual(delivered.sort(), ["INJUSDT", "NEARUSDT"]);
+  });
+});
+
+test("triggered STOP evidence fails closed for wrong, duplicate, missing or truncated trade rows", async () => {
+  const stop = candidate();
+  const fill = { id: 71, orderId: stop.venueOrderId, symbol: stop.symbol, side: stop.side,
+    positionSide: "BOTH", qty: "2", price: "100", time: FILL_TIME };
+  for (const trades of [[], [{ ...fill, orderId: "9999" }], [{ ...fill, side: "BUY" }],
+    [{ ...fill, qty: "1" }, { ...fill, qty: "1" }], Array.from({ length: 100 }, (_, i) => ({ ...fill, id: i + 1 }))]) {
+    const config = productionConfig();
+    const result = await runRecoveryCycle(config, inputs([stop]), initialRecoveryState(config), {
+      now: () => NOW, getOrder: async () => signedOrder(stop, { type: "MARKET", origType: "STOP_MARKET" }),
+      getUserTrades: async () => trades, persist: async () => undefined,
+      enqueue: async () => assert.fail("unverified STOP must never enqueue"),
+    });
+    assert.deepEqual([result.errors, result.queued, result.pendingCandidates], [1, 0, 1]);
+  }
+});
+
+test("non-empty or malformed signed trades cannot retire a missing V4 entry", async () => {
+  const entry = candidate(3, {
+    symbol: "AAVEUSDT", action: "ENTRY", expectedOrderType: "MARKET", reduceOnly: false,
+    venueOrderId: undefined, cancelledEntryAt: BASELINE + 1_000,
+  });
+  const config = productionConfig();
+  for (const trades of [[{ id: 71 }], { error: "unavailable" }]) {
+    const result = await runRecoveryCycle(config, inputs([entry]), initialRecoveryState(config), {
+      now: () => NOW, getOrder: async () => { throw Object.assign(new Error("offline absent order"), { code: -2013 }); },
+      getUserTrades: async () => trades, persist: async () => undefined,
+      enqueue: async () => assert.fail("unconfirmed entry must never enqueue"),
+    });
+    assert.deepEqual([result.queued, result.errors, result.pendingCandidates], [0, 1, 1]);
+    assert.deepEqual(result.reasons, ["SIGNED_CANCELLED_ENTRY_WINDOW_UNRESOLVED"]);
+  }
+});
+
 test("baseline and sourceIdentity mismatches stop before getOrder", async () => {
   for (const change of [
     (s: RecoveryState) => ({ ...s, baselineAt: BASELINE - 1 }),
@@ -563,7 +670,7 @@ test("the worker uses only the injected getOrder transport capability", async ()
   });
 });
 
-test("the actual CLI request guard accepts only explicit GET for the exact production order endpoint", () => {
+test("the actual CLI request guard accepts only explicit GET for orders and symbol-scoped bounded trades", () => {
   const allowed = "https://fapi.asterdex.com/fapi/v3/order?symbol=BTCUSDT&origClientOrderId=offline";
   for (const input of [allowed, new URL(allowed), new Request(allowed)]) {
     assert.doesNotThrow(() => assertRecoveryReadOnlyRequest(input, { method: "GET" }));
@@ -573,11 +680,18 @@ test("the actual CLI request guard accepts only explicit GET for the exact produ
   }
   for (const url of [
     "https://fapi.asterdex.com/fapi/v3/openOrders", "https://fapi.asterdex.com/fapi/v3/allOrders",
+    "https://fapi.asterdex.com/fapi/v3/userTrades?symbol=BTCUSDT",
     "https://fapi.asterdex.com/fapi/v3/order/", "https://fapi.asterdex.com/fapi/v3/%6frder",
     "http://fapi.asterdex.com/fapi/v3/order", "https://fapi.asterdex-testnet.com/fapi/v3/order",
     "https://fapi.asterdex.com.attacker.invalid/fapi/v3/order", "https://fapi.asterdex.com:444/fapi/v3/order",
     "https://user@fapi.asterdex.com/fapi/v3/order", "https://user:password@fapi.asterdex.com/fapi/v3/order",
   ]) assert.throws(() => assertRecoveryReadOnlyRequest(url, { method: "GET" }), /NON_READONLY_REQUEST_FORBIDDEN/);
+  const trades = `https://fapi.asterdex.com/fapi/v3/userTrades?symbol=BTCUSDT&startTime=${BASELINE}&endTime=${NOW}&limit=100`;
+  assert.doesNotThrow(() => assertRecoveryReadOnlyRequest(trades, { method: "GET" }));
+  assert.throws(() => assertRecoveryReadOnlyRequest(trades, { method: "POST" }), /NON_READONLY_REQUEST_FORBIDDEN/);
+  assert.throws(() => assertRecoveryReadOnlyRequest(trades, { method: "GET", body: "offline" }), /NON_READONLY_REQUEST_FORBIDDEN/);
+  assert.throws(() => assertRecoveryReadOnlyRequest(trades.replace("limit=100", "limit=1000"),
+    { method: "GET" }), /NON_READONLY_REQUEST_FORBIDDEN/);
 });
 
 test("production config bounds query count, cadence, baseline, write locations and exact source paths", () => {
