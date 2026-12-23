@@ -14,7 +14,7 @@ import disdex_v4_protected_q102_peer_recovery as v4
 class ProtectedQ102PeerRecoveryTests(unittest.TestCase):
     def test_checked_in_plans_match_both_distinct_authority_phases(self):
         root = Path(__file__).resolve().parents[3] / "docs/implementation/v4-protected-q102-peer"
-        for phase in ("reissue", "restore", v4.ROUND_PHASE):
+        for phase in ("reissue", "restore", v4.ROUND_PHASE, v4.RECHECK):
             self.assertEqual(json.loads((root / f"{phase}-plan.json").read_bytes()), v4.expected_plan(phase))
         self.assertFalse(v4.expected_plan("reissue")["ordersEnabled"])
         self.assertTrue(v4.expected_plan("restore")["ordersEnabled"])
@@ -33,6 +33,21 @@ class ProtectedQ102PeerRecoveryTests(unittest.TestCase):
         self.assertTrue(plan["existingOrderAuthorityOnly"])
         self.assertTrue(plan["ordersEnabled"])
         self.assertEqual(plan["oldLeaseSha256"], v4.ROUND_LEASE_SHA)
+
+    def test_recheck_keeps_the_existing_protected_peer_and_order_cycle(self):
+        plan = v4.expected_plan(v4.RECHECK)
+        patch = v4.overlay_contract(v4.RECHECK)
+        self.assertEqual(plan["bootPlanSha256"], v4.RUNNING_BOOT)
+        self.assertEqual(plan["patchSha256"], patch["patchSha"])
+        self.assertEqual(plan["predecessorModuleSha256"], v4.ROUND_PATCH_SHA)
+        self.assertEqual(plan["orderCycleSha256"], v4.overlay_contract(v4.ROUND_PHASE)["retainedSha"])
+        self.assertTrue(all(plan[k] is True for k in ("signedProtectedPeerOnly", "requireV4Flat",
+                                                     "requireNoPending", "existingOrderAuthorityOnly")))
+        renewal = v4.expected_plan(v4.RENEW)
+        self.assertEqual(renewal["bootPlanSha256"], v4.RECHECK_BOOT)
+        self.assertEqual(renewal["engineSha256"], plan["patchSha256"])
+        self.assertFalse(renewal["ordersEnabled"])
+        self.assertFalse(renewal["allowRestart"])
 
     def test_reissue_preserves_scope_and_stays_within_certificate(self):
         old = {"approvedAt": 1000, "expiresAt": 2000, "ordersEnabled": False,

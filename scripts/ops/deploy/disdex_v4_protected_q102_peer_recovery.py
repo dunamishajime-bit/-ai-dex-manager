@@ -65,7 +65,22 @@ ROUND_DIR = Path("/etc/disdex/v4-inj-protected-cutover/4403532a14a9f8972c9cb2759
 ROUND_ORDER_CYCLE = Path("/etc/disdex/v4-inj-protected-cutover/226307793b19c7e8f718722b632ce38ec7d9b8fcae474a721940afd259b8aff4/v12-v4-order-cycle.ts.src")
 
 
+RECHECK = "restore-peer-recheck"
+RECHECK_BOOT = "e7e691f5cc51f8f06f0c8e9d6d6291661911b75c622992b05e226f91c97d4b85"
+RECHECK_CANDIDATE = "7380215fd67a52b956f09378cbc8af5597616daa"
+RECHECK_SHA = "3c90698e4e7f96a3d191b1adb431d258590d8c4a8a2923a7f4de890ae28e6bdd"
+RECHECK_LEDGER = "a3fc222c3c4b0e8cbbde955db63540f4145d513baf5a6b3b205045ee25966e48"
+RECHECK_PREVIOUS = ARTIFACTS / "49cac99c7abd4b9cfdecbe5c84039edd42cf9ce79ac1207af130acb714ba6758"
+
+
 def overlay_contract(phase):
+    if phase == RECHECK:
+        return {**overlay_contract(ROUND_PHASE),
+                "dropinSha": "8bfeed764e55da2fa1cc6f923be48459aadbad6c004f2e1f6b55a349bff2d5aa",
+                "oldSource": RECHECK_PREVIOUS / "v12-v4-runner-engine.ts.src",
+                "oldSourceSha": ROUND_PATCH_SHA, "oldSums": RECHECK_PREVIOUS / "sha256sums",
+                "oldSumsSha": "49ae92abccff1183562c134d18cf29c8a984f385153e67fd33afb4fcea949f41",
+                "patchSha": RECHECK_SHA}
     if phase == ROUND_PHASE:
         return {
             "dropin": DROPIN.with_name("zzzzzzzzzzzz-inj-entry-reconciliation.conf"),
@@ -87,7 +102,7 @@ def overlay_contract(phase):
 
 
 def expected_plan(phase):
-    gate.require(phase in ("reissue", "restore", ROUND_PHASE, RENEW), "V4_Q102_PROTECTED_PHASE_INVALID")
+    gate.require(phase in ("reissue", "restore", ROUND_PHASE, RECHECK, RENEW), "V4_Q102_PROTECTED_PHASE_INVALID")
     plan = {"schema": "disdex-v4-protected-q102-peer/v1", "phase": phase, "scope": SCOPE,
             "runtimeSha": SHA, "bootPlanSha256": BOOT_SHA, "holdSha256": q102.HOLD_SHA,
             "q102CutoverRun": Q102_CUTOVER_RUN, "q102RuntimeSha": q102.Q102_SHA,
@@ -95,16 +110,20 @@ def expected_plan(phase):
             "certificateSha256": CERT_SHA, "patchCandidateSha": PATCH_CANDIDATE,
             "patchSha256": PATCH_SHA, "ordersEnabled": phase == "restore",
             "existingOrderAuthorityOnly": True}
-    if phase == ROUND_PHASE:
+    if phase in (ROUND_PHASE, RECHECK):
         overlay = overlay_contract(phase)
         plan.update(bootPlanSha256=ROUND_BOOT_SHA, oldLeaseSha256=ROUND_LEASE_SHA,
                     patchCandidateSha=ROUND_PATCH_CANDIDATE, patchSha256=ROUND_PATCH_SHA,
                     ordersEnabled=True, v4LedgerSha256=ROUND_LEDGER_SHA,
                     predecessorModuleSha256=overlay["oldSourceSha"],
                     predecessorDropinSha256=overlay["dropinSha"])
+    if phase == RECHECK:
+        plan.update(bootPlanSha256=RUNNING_BOOT, patchCandidateSha=RECHECK_CANDIDATE, patchSha256=RECHECK_SHA,
+                    v4LedgerSha256=RECHECK_LEDGER, requireNoPending=True, requireV4Flat=True,
+                    signedProtectedPeerOnly=True, orderCycleSha256=overlay_contract(phase)["retainedSha"])
     if phase == RENEW:
-        plan.update(bootPlanSha256=RUNNING_BOOT, oldLeaseSha256=ROUND_LEASE_SHA,
-                    engineSha256=ROUND_PATCH_SHA, orderCycleSha256=overlay_contract(ROUND_PHASE)["retainedSha"],
+        plan.update(bootPlanSha256=RECHECK_BOOT, oldLeaseSha256=ROUND_LEASE_SHA,
+                    engineSha256=RECHECK_SHA, orderCycleSha256=overlay_contract(ROUND_PHASE)["retainedSha"],
                     bundlePlanSha256=BUNDLE, runnerPlanSha256=CHILD, renewWindowSeconds=WINDOW,
                     minimumRemainingSecondsExclusive=120, maxLeaseSeconds=86400, allowRestart=False,
                     signedProtectedPeerOnly=True, requireNoPending=True, requireV4Flat=True)
@@ -298,7 +317,7 @@ readRunnerOrderPermit({runtimeSha,planSha256,approvalId,runner:"V12_V4",scope:"V
 
 
 def running_identity(config):
-    gate.require(gate.sha256(immutable_bytes(q102.BOOT, 0o444)) == RUNNING_BOOT,
+    gate.require(gate.sha256(immutable_bytes(q102.BOOT, 0o444)) == RECHECK_BOOT,
                  "V4_RENEW_BOOT_CHANGED")
     states = verify_units(config, require_stopped=False)
     for row in config["runners"]:
@@ -318,7 +337,7 @@ def running_identity(config):
                 gate.require(tick.get("status") == "held" and tick.get("reason") == "QUALITY102_CAUSAL_V1_POSITION_HELD",
                              "V4_RENEW_NO_HELD_TICK")
     root = Path("/proc") / states[SCOPE]["MainPID"] / "root" / RELEASE.relative_to("/")
-    for rel, expected in (("scripts/" + NAME, PATCH_SHA), ("lib/v12-v4-runner-engine.ts", ROUND_PATCH_SHA),
+    for rel, expected in (("scripts/" + NAME, PATCH_SHA), ("lib/v12-v4-runner-engine.ts", RECHECK_SHA),
                           ("lib/v12-v4-order-cycle.ts", overlay_contract(ROUND_PHASE)["retainedSha"])):
         gate.require(gate.sha256((root / rel).read_bytes()) == expected, "V4_RENEW_MOUNT_MISMATCH")
     broker = boot.run_state(BROKER)
@@ -429,6 +448,18 @@ def execute(args, config, boot_raw, patch, digest):
     q_state = q102.scope_identity(states[q102.Q102])
     gate.require(boot.sysctl("is-active", REFRESH + ".timer") == "active"
                  and boot.sysctl("is-active", BROKER) == "active", "V4_Q102_EVIDENCE_SERVICE_UNAVAILABLE")
+    if args.phase == RECHECK:
+        for row in config["runners"]:
+            state = states[row["scope"]]
+            if row["scope"] == SCOPE:
+                continue
+            gate.require(state["ActiveState"] == "active" and state["SubState"] == "running"
+                         and int(state["MainPID"]) > 0, "V4_RECHECK_PEER_NOT_RUNNING")
+            if not state["OrderPermitCurrent"]:
+                tick = boot.read_obj(boot.TICKS / (boot.TAGS[row["scope"]] + ".json"))
+                gate.require(row["scope"] == "HYPE_TREND_LONG" and tick.get("newOrdersAllowed") is False
+                             and boot.verified_completed_tick(row, int(state["MainPID"]), 0, tick),
+                             "V4_RECHECK_PEER_NOT_DENIED")
     old_config = exact_v4_predecessor(args.phase)
     file, old_lease, until = lease_and_certificate()
     pending_current()
@@ -448,8 +479,10 @@ def execute(args, config, boot_raw, patch, digest):
     with account_lease(SHA, args.run) as book:
         try:
             prior = state_proof(book, config, peer_states)
-            if args.phase == ROUND_PHASE:
-                gate.require(file[0]["sha256"] == ROUND_LEASE_SHA and prior[1] == ROUND_LEDGER_SHA,
+            if args.phase in (ROUND_PHASE, RECHECK):
+                gate.require(file[0]["sha256"] == ROUND_LEASE_SHA
+                             and prior[1] == expected_plan(args.phase)["v4LedgerSha256"]
+                             and (args.phase != RECHECK or prior[0][0][-2:] == (0, "NEW")),
                              "V4_Q102_ROUNDING_PREDECESSOR_CHANGED")
             gate.require(q102.scope_identity(boot.run_state(q102.UNIT)) == q_state, "V4_Q102_PEER_PROCESS_CHANGED")
             if args.mode == "preflight":
@@ -497,6 +530,8 @@ def restore_runtime(args, book, config, boot_raw, patch, digest, prior, peers, o
     row["artifacts"] = [[p, gate.sha256(dropin) if p == str(dropin_path) else d] for p, d in row["artifacts"]]
     row["artifacts"] += [[str(module), patch_sha], [str(sums), gate.sha256(checksums)]]
     boot_next = gate.canonical(after)
+    if args.phase == RECHECK:
+        gate.require(gate.sha256(boot_next) == RECHECK_BOOT, "V4_Q102_RECHECK_SUCCESSOR_NOT_BOUND")
     original = {p: read_known_file(p, 0) for p in (dropin_path, q102.BOOT)}
     expected = {p: {**original[p][0], "sha256": gate.sha256(data)}
                 for p, data in ((dropin_path, dropin), (q102.BOOT, boot_next))}
@@ -567,7 +602,7 @@ def observe_successor(args, started, before):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--mode", choices=("preflight", "apply"), required=True)
-    parser.add_argument("--phase", choices=("reissue", "restore", ROUND_PHASE, RENEW), required=True)
+    parser.add_argument("--phase", choices=("reissue", "restore", ROUND_PHASE, RECHECK, RENEW), required=True)
     parser.add_argument("--candidate", required=True)
     parser.add_argument("--run", required=True)
     parser.add_argument("--ci", required=True)
