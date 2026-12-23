@@ -1,0 +1,83 @@
+name: DisDex V4 recovery with protected Q102 exposure
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/disdex-v4-protected-q102-peer-recovery.yml'
+      - 'scripts/ops/deploy/*v4_protected_q102_peer*.py'
+      - 'docs/implementation/v4-protected-q102-peer/**'
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [preflight, apply]
+        required: true
+        description: Read-only proof or the reviewed Root operation
+      phase:
+        type: choice
+        options: [reissue, restore]
+        required: true
+        description: Reissue the read-only lease or restore V4 with the existing permit
+      candidate_sha:
+        required: true
+        description: Exact CI-reviewed Owner candidate for this phase
+      ci_run_id:
+        required: true
+        description: Successful exact Owner Goal Candidate CI
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ${{ github.event_name == 'workflow_dispatch' && 'disdex-unified-production' || format('v4-protected-q102-{0}', github.ref) }}
+  cancel-in-progress: false
+
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -B -m unittest discover -s scripts/ops/deploy -p 'test_disdex_v4_protected_q102_peer_recovery.py' -v
+          python3 -B -m unittest discover -s scripts/ops/deploy -p 'test_disdex_q102_protected_stop_cutover.py' -v
+
+  protected-recovery:
+    needs: contract
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'dunamishajime-bit/-ai-dex-manager' &&
+      github.ref == 'refs/heads/master' &&
+      github.actor == 'dunamishajime-bit'
+    environment: disdex-production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ inputs.candidate_sha }}
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 673bda0a5ffd7c930199cf35bf5fc47a2864dd3c
+          path: patch
+          persist-credentials: false
+      - name: Run only the approved V4 phase with unchanged Q102 protection and HOLD
+        env:
+          MODE: ${{ inputs.mode }}
+          PHASE: ${{ inputs.phase }}
+          CANDIDATE: ${{ inputs.candidate_sha }}
+          CI: ${{ inputs.ci_run_id }}
+          GH_TOKEN: ${{ github.token }}
+          BRIDGE: ${{ secrets.DISDEX_HP_APPROVAL_BRIDGE_SECRET }}
+          HOST: ${{ secrets.DISDEX_VPS_SSH_HOST }}
+          ROOT_KEY: ${{ secrets.DISDEX_VPS_ROOT_PRIVATE_KEY }}
+          HOST_KEYS: ${{ secrets.DISDEX_VPS_KNOWN_HOSTS }}
+          PORT: ${{ vars.DISDEX_VPS_SSH_PORT }}
+        run: python3 -B scripts/ops/deploy/disdex_v4_protected_q102_peer_action.py
