@@ -1223,7 +1223,7 @@ export class Quality102CausalV1Runner {
 
     private async validateLiveAccount(
         state: Quality102CausalV1State,
-    ): Promise<{ account: DirectAccountSnapshot; positions: DirectPosition[]; openOrders: DirectOpenOrder[]; unmanagedOpenOrders: DirectOpenOrder[]; equity: number; actualQ102?: DirectPosition }> {
+    ): Promise<{ account: DirectAccountSnapshot; positions: DirectPosition[]; openOrders: DirectOpenOrder[]; unmanagedOpenOrders: DirectOpenOrder[]; equity: number; actualQ102?: DirectPosition; verifiedOwnStopAt?: number }> {
         const [account, positions, openOrders] = await Promise.all([
             this.dependencies.executor.getAccountSnapshot(),
             this.dependencies.executor.getPositions(),
@@ -1244,6 +1244,7 @@ export class Quality102CausalV1Runner {
         exposurePositions(positions, state.position);
         const ownedStop = state.position?.residentStop;
         let matchedOwnStop: DirectOpenOrder | undefined;
+        const unclassified: DirectOpenOrder[] = [];
         for (const order of openOrders) {
             if (!String(order.symbol || "").trim() || !Number.isFinite(order.quantity) || order.quantity < 0 || !Number.isFinite(order.executedQuantity) || order.executedQuantity < 0) {
                 throw new Error("Q102_OPEN_ORDER_SNAPSHOT_INVALID");
@@ -1272,12 +1273,35 @@ export class Quality102CausalV1Runner {
                 matchedOwnStop = order;
                 continue;
             }
-            if (!isKnownBaseOrder(order)) throw new Error(`UNKNOWN_OPEN_ORDER_OWNERSHIP:${order.clientOrderId || order.symbol}`);
+            if (!isKnownBaseOrder(order)) unclassified.push(order);
+        }
+        // An unrelated order is never counted as ours or removed from the
+        // account snapshot. Only the held / reduce-only path can isolate it.
+        // Check the entire list before deciding: the signed STOP may be last.
+        const exactCover = matchedOwnStop?.status === "NEW" && matchedOwnStop.executedQuantity === 0
+            && !!actualQ102 && actualQ102.positionSide === "BOTH"
+            && state.position?.quantity === Math.abs(actualQ102.quantity)
+            && matchedOwnStop.quantity === state.position.quantity && ownedStop?.quantity === state.position.quantity;
+        for (const order of unclassified) {
+            if (!exactCover || !this.dependencies.config.residentStopRequired || !state.position
+                || (state.pending && !state.pending.reduceOnly)
+                || !/^[A-Z0-9]+USDT$/.test(order.symbol) || order.symbol === state.position.symbol.toUpperCase()
+                || !/^[A-Za-z0-9._:/-]{1,64}$/.test(order.clientOrderId ?? "") || /^q102/i.test(order.clientOrderId)
+                || !/^[1-9][0-9]*$/.test(String(order.orderId)) || !Number.isSafeInteger(Number(order.orderId))
+                || (order.status !== "NEW" && order.status !== "PARTIALLY_FILLED")
+                || (order.side !== "BUY" && order.side !== "SELL") || !order.type
+                || openOrders.some(other => other !== order && (String(other.orderId) === String(order.orderId)
+                    || other.clientOrderId === order.clientOrderId))
+                || order.executedQuantity >= order.quantity || order.quantity <= 0
+                || openOrders.some(other => other !== matchedOwnStop && other.symbol.toUpperCase() === state.position!.symbol.toUpperCase())) {
+                throw new Error(`UNKNOWN_OPEN_ORDER_OWNERSHIP:${order.clientOrderId || order.symbol}`);
+            }
         }
         const managed = new Set(managedProtectiveOrders(openOrders, positions));
         if (matchedOwnStop) managed.add(matchedOwnStop);
         const unmanagedOpenOrders = openOrders.filter((order) => !managed.has(order));
-        return { account, positions, openOrders, unmanagedOpenOrders, equity: accountEquity(account, positions), actualQ102 };
+        return { account, positions, openOrders, unmanagedOpenOrders, equity: accountEquity(account, positions), actualQ102,
+            verifiedOwnStopAt: exactCover && !unclassified.length && !unmanagedOpenOrders.length ? now : undefined };
     }
 
     private validatePendingIdentity(state: Quality102CausalV1State, pending: Quality102CausalV1PendingOrder): void {
@@ -2016,6 +2040,22 @@ export class Quality102CausalV1Runner {
                     }
                 }
                 if (!reason) {
+                    // Record a completed, matched account/position/STOP check,
+                    // never a heartbeat. Keep the original entry and decision clocks.
+                    const at = live.verifiedOwnStopAt;
+                    const stop = state.position.residentStop;
+                    const finished = this.now();
+                    if (!sharedRisk && !state.pending && at !== undefined && stop?.protected
+                        && stop.readBackStatus === "VERIFIED" && stop.lastReconciledAt >= at
+                        && stop.lastReconciledAt <= finished && at >= (state.lastReconciledAt ?? 0)
+                        && at >= state.updatedAt && finished - at <= (this.dependencies.config.maxDataAgeMs ?? MAX_DATA_AGE_MS)
+                        && live.openOrders.some(o => o.clientOrderId === stop.clientOrderId
+                            && String(o.orderId) === String(stop.orderId) && o.stopPrice === stop.stopPrice
+                            && o.quantity === stop.quantity)) {
+                        state.lastReconciledAt = at;
+                        state.updatedAt = at;
+                        await this.dependencies.stateStore.save(state);
+                    }
                     return {
                         status: "held",
                         message: sharedRisk

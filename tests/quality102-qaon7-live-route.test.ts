@@ -18,7 +18,7 @@ const SYMBOL = QAON7_POLICY.symbol;
 
 function harness(input: {
     enabled?: boolean; risk?: string; priority?: string; partial?: "working" | "terminal"; partialExit?: boolean;
-    nativeShort?: boolean; signedStopChanges?: Partial<DirectOpenOrder>; duplicateSignedStop?: boolean;
+    otherOrder?: string; otherClientId?: string; omitOwn?: boolean; nativeShort?: boolean; signedStopChanges?: Partial<DirectOpenOrder>; duplicateSignedStop?: boolean;
 } = {}) {
     let now = REFERENCE + 5_000;
     let reference = REFERENCE;
@@ -31,6 +31,7 @@ function harness(input: {
     const venueOrders = new Map<string, DirectTradeResult>();
     const stops = new Map<string, ResidentStopOrder>();
     const root = createQuality102CausalV1State("LIVE", SHA);
+    root.updatedAt = now - 1_000;
     const symbol = input.nativeShort ? "OPUSDT" : SYMBOL;
     root.initialDaemonReconciliation = { runtimeCommitSha: SHA, completedAt: now - 1_000 };
     if (input.nativeShort) {
@@ -119,8 +120,15 @@ function harness(input: {
             executor: {
                 getAccountSnapshot: async () => ({ availableBalance: 1_000, walletBalance: 1_000, asset: "USDT", updatedAt: now }),
                 getPositions: async () => position ? [{ ...position, updatedAt: now }] : [],
-                getOpenOrders: async () => [...stops.values()].filter(order => order.status === "NEW").flatMap(order => {
+                getOpenOrders: async () => input.otherOrder && !stops.size ? [{
+                    symbol: input.otherOrder, side: "BUY", orderId: 98, clientOrderId: "other-order", type: "LIMIT",
+                    status: "NEW", quantity: 2, executedQuantity: 0, reduceOnly: false, price: 100,
+                }] : [...stops.values()].filter(order => order.status === "NEW").flatMap(order => {
                     const signed = { ...order, type: "STOP_MARKET", ...input.signedStopChanges };
+                    if (input.otherOrder) {
+                        const foreign = { ...signed, symbol: input.otherOrder, orderId: 98, clientOrderId: input.otherClientId ?? "other-order" };
+                        return input.omitOwn ? [foreign] : [foreign, signed];
+                    }
                     return input.duplicateSignedStop ? [signed, { ...signed }] : [signed];
                 }),
                 getMarketQuote: async () => ({
@@ -195,6 +203,50 @@ test("Q102 keeps the exact resident STOP on a non-base short and can submit the 
     assert.equal((await t.stateStore.load()).position, undefined);
 });
 
+test("Q102 verifies held position and records real reconciliation without changing the entry time",async()=>{
+ const t=harness({nativeShort:true});
+ t.time(REFERENCE+120000);
+ const held=await t.runner().tick();
+ assert.equal(held.status,"held",held.message);
+ const s=await t.stateStore.load();
+ assert.equal(s.lastReconciledAt,REFERENCE+120000);
+ assert.equal(s.position?.entryTs,REFERENCE);
+ assert.equal(t.commands.length,0);
+});
+test("Q102 own protected reduce-only exit is independent of a separate symbol order",async()=>{
+ const t=harness({nativeShort:true,otherOrder:"OTHERUSDT"});
+ t.time(REFERENCE+QAON7_H+5000);
+ const r=await t.runner().tick();
+ assert.equal(r.exitReason,"time",r.message);
+ assert.deepEqual(t.commands.map(c=>[c.symbol,c.side,c.reduceOnly]),[["OPUSDT","BUY",true]]);
+});
+test("Q102 never isolates a competing order for the owned symbol",async()=>{
+ const t=harness({nativeShort:true,otherOrder:"OPUSDT"});
+ t.time(REFERENCE+QAON7_H+5000);
+ await t.runner().tick();assert.equal(t.commands.length,0);
+});
+test("unattributed exposure cannot open a new Q102 order while flat", async () => {
+    const t = harness({ otherOrder: "OTHERUSDT" });
+    const r = await t.runner().tick();
+    assert.match(r.message ?? "", /UNKNOWN_OPEN_ORDER_OWNERSHIP/);
+    assert.equal(t.commands.length, 0);
+    assert.equal(t.stops.size, 0);
+});
+test("a foreign order cannot attest a held snapshot or substitute for a missing Q102 STOP", async () => {
+    const t = harness({ nativeShort: true, otherOrder: "OTHERUSDT" });
+    t.time(REFERENCE + 120000);
+    const before = (await t.stateStore.load()).lastReconciledAt;
+    assert.equal((await t.runner().tick()).status, "held");
+    assert.equal((await t.stateStore.load()).lastReconciledAt, before);
+    for (const extra of [{ omitOwn: true }, { otherClientId: "q102v1-orphan" }, { otherClientId: " " },
+        { signedStopChanges: { reduceOnly: false } }]) {
+        const u = harness({ nativeShort: true, otherOrder: "OTHERUSDT", ...extra });
+        u.time(REFERENCE + QAON7_H + 5000);
+        await u.runner().tick();
+        assert.equal(u.commands.length, 0);
+        assert.equal(u.stops.size, 1);
+    }
+});
 test("Q102 withholds exit when signed STOP ownership or coverage does not match", async () => {
     for (const options of [
         { signedStopChanges: { orderId: 11 } },
