@@ -1,8 +1,10 @@
 import hashlib
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
+from types import ModuleType, SimpleNamespace
 import unittest
 from unittest.mock import mock_open, patch
 
@@ -274,6 +276,71 @@ class BootFreshnessRegressionTests(unittest.TestCase):
             self.assertEqual(restore.boot_freshness_candidate(new), new)
             with self.assertRaisesRegex(RuntimeError, "BOOT_CONTROLLER_CHANGED"):
                 restore.boot_freshness_candidate(old + b"changed")
+
+
+@unittest.skipUnless(os.environ.get("DISDEX_BOOT_CONTROLLER_PREDECESSOR"), "requires pinned boot artifact")
+class InstalledBootControllerTests(unittest.TestCase):
+    def test_pinned_boot_waits_only_for_transient_readiness_before_start(self):
+        old = Path(os.environ["DISDEX_BOOT_CONTROLLER_PREDECESSOR"]).read_bytes()
+        patched = restore.boot_freshness_candidate(old)
+        cases = (
+            ("legacy failure", old, 3, "SHARED_RISK_STALE", "SHARED_RISK_STALE", 0),
+            ("fresh after boot", patched, 3, "SHARED_RISK_STALE", None, 5),
+            ("fresh near the limit", patched, 145, "SHARED_RISK_STALE", None, 145),
+            ("never fresh", patched, 151, "SHARED_RISK_STALE", "SHARED_RISK_STALE", 150),
+            ("hold mismatch", patched, 3, "GLOBAL_HOLD_MISMATCH", "GLOBAL_HOLD_MISMATCH", 0),
+        )
+        for label, source, ready_at, reason, failure, expected_time in cases:
+            with self.subTest(label=label):
+                controller = ModuleType("installed_boot_controller")
+                exec(compile(source, "restore.py", "exec"), vars(controller))
+                clock = SimpleNamespace(elapsed=0)
+                steps = []
+                rows = [{"scope": scope, "sha": "a" * 40, "unit": f"{tag}.service"}
+                        for scope, tag in controller.TAGS.items()]
+                plan = {"holdSha256": "b" * 64, "runners": rows}
+                states = {r["scope"]: {"ActiveState": "inactive"} for r in rows}
+
+                def verify_shared(_):
+                    if clock.elapsed < ready_at:
+                        raise ValueError(reason)
+
+                def advance(seconds):
+                    clock.elapsed += seconds
+
+                def read_signed_flat(_):
+                    steps.append(("signed-flat", clock.elapsed))
+                    return {"positions": 0, "orders": 0}
+
+                def start_units(*_):
+                    steps.append(("start", clock.elapsed))
+
+                controller.time = SimpleNamespace(monotonic=lambda: clock.elapsed, sleep=advance)
+                controller.os = SimpleNamespace(geteuid=lambda: 0)
+                argv = ["restore.py", "--mode", "boot", "--plan", "plan.json"]
+                with patch.object(sys, "argv", argv), patch.object(Path, "open", mock_open()), \
+                        patch.object(controller.fcntl, "flock"), patch.object(controller, "trusted"), \
+                        patch.object(controller, "load_plan", return_value=plan), \
+                        patch.object(controller, "verify_units", return_value=states), \
+                        patch.object(controller, "verify_shared", side_effect=verify_shared), \
+                        patch.object(controller, "_safe_flat_get", side_effect=read_signed_flat) as signed, \
+                        patch.object(controller, "sysctl", side_effect=start_units) as systemd, \
+                        patch.object(controller, "now", return_value=1), \
+                        patch.object(controller, "process_start_floor", return_value=1), \
+                        patch.object(controller, "verify_cycles", return_value={}) as cycles, patch("builtins.print"):
+                    if failure:
+                        with self.assertRaisesRegex(ValueError, failure):
+                            controller.main()
+                        signed.assert_not_called()
+                        systemd.assert_not_called()
+                        cycles.assert_not_called()
+                    else:
+                        controller.main()
+                        signed.assert_called_once_with(controller.RELEASES / ("a" * 40))
+                        systemd.assert_called_once_with("start", "--no-block", *(r["unit"] for r in rows))
+                        cycles.assert_called_once_with(plan, dict.fromkeys(states, 1))
+                self.assertEqual(steps, [] if failure else [("signed-flat", expected_time), ("start", expected_time)])
+                self.assertEqual(clock.elapsed, expected_time)
 
 
 if __name__ == "__main__":
