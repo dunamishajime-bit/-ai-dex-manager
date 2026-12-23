@@ -45,6 +45,8 @@ BOOT_WAIT = {"SHARED_RISK_NOT_HEALTHY", "SHARED_RISK_STALE",
              "MARGIN_GUARD_NOT_HEALTHY", "MARGIN_GUARD_STALE",
              "ASTER_SIGNED_GET_FAILED", "ASTER_SIGNED_GET_BUDGET_SATURATED",
              "BOOT_SAFETY_PEER_NOT_READY"}
+BOOT_FRESHNESS_PREDECESSOR = "6b7b2f9c21c92aad68f536cb8c5848b79896be363fdf6c169e146127e35b9211"
+BOOT_FRESHNESS_SUCCESSOR = "9e0fb8797c18b8120ce01b147926fbdbd122abc059e0a11fe59efe1591ba1a20"
 
 def require(ok, cause):
     if not ok:
@@ -316,9 +318,36 @@ def install_boot_check(plan_path):
     sysctl("enable", BOOT_UNIT)
     require(sysctl("is-enabled", BOOT_UNIT) == "enabled", "BOOT_RECOVERY_ENABLE_FAILED")
 
+def check_recovery_state(plan, *, boot_deadline=None):
+    while True:
+        try:
+            states = verify_units(plan)
+            verify_shared(plan)
+            v4 = next(row for row in plan["runners"] if row["scope"] == "V12_V4")
+            return states, _safe_flat_get(RELEASES / v4["sha"])
+        except (RuntimeError, ValueError) as exc:
+            # Shared safety and the boot controller raise different exception
+            # types. Only the exact transient codes qualify for the boot wait.
+            if boot_deadline is None or str(exc) not in BOOT_WAIT or time.monotonic() >= boot_deadline:
+                raise
+            time.sleep(5)
+
+
+def boot_freshness_candidate(raw):
+    observed = hashlib.sha256(raw).hexdigest()
+    if observed == BOOT_FRESHNESS_SUCCESSOR:
+        return raw
+    require(observed == BOOT_FRESHNESS_PREDECESSOR, "BOOT_CONTROLLER_CHANGED")
+    anchor = b'            except RuntimeError as exc:\n                if args.mode != "boot"'
+    require(raw.count(anchor) == 1, "BOOT_FRESHNESS_ANCHOR_MISMATCH")
+    candidate = raw.replace(anchor, anchor.replace(b"RuntimeError", b"(RuntimeError, ValueError)"))
+    require(hashlib.sha256(candidate).hexdigest() == BOOT_FRESHNESS_SUCCESSOR, "BOOT_FRESHNESS_CANDIDATE_MISMATCH")
+    return candidate
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--mode", choices=("preflight", "execute", "boot", "recover-v4"), required=True)
+    parser.add_argument("--mode", choices=("preflight", "execute", "boot", "recover-v4", "recover-current"), required=True)
     parser.add_argument("--plan", type=Path, required=True)
     parser.add_argument("--expected-boot-sha")
     parser.add_argument("--staged-idle-proof", type=Path)
@@ -327,7 +356,7 @@ def main():
     require(args.staged_idle_proof is None or args.mode == "recover-v4", "V4_RESTORE_IDLE_STAGE_SCOPE_INVALID")
     # Match the common production deployment lock. Boot restores only after the
     # risk and margin units publish current state, with a bounded wait.
-    deadline = time.monotonic() + (150 if args.mode == "boot" else 0)
+    deadline = time.monotonic() + 150 if args.mode == "boot" else None
     lock_path = OPS / "deployment-execution.lock"
     trusted(lock_path)
     with lock_path.open("rb") as lock:
@@ -341,17 +370,21 @@ def main():
             extra = {"staged_idle": args.staged_idle_proof} if args.staged_idle_proof else {}
             print(json.dumps(restore_existing_v4(plan, args.plan, **extra)), flush=True)
             return
+        if args.mode == "recover-current":
+            from disdex_aster_capacity_recovery_files import capture_known_files, read_known_file, restore_one
+
+            require(args.plan == INSTALL / "plan.json" and DIGEST.fullmatch(args.expected_boot_sha or ""),
+                    "CURRENT_RESTORE_INSTALLED_BOOT_REQUIRED")
+            trusted(args.plan)
+            require(digest(args.plan) == args.expected_boot_sha, "CURRENT_RESTORE_BOOT_DIGEST_MISMATCH")
+            controller = INSTALL / "restore.py"
+            controller_before = read_known_file(controller, 0)
+            metadata, raw = controller_before
+            require(metadata and metadata["gid"] == 0 and metadata["mode"] == 0o444, "BOOT_CONTROLLER_UNTRUSTED")
+            candidate = boot_freshness_candidate(raw)
+            require(sysctl("is-enabled", BOOT_UNIT) == "enabled", "BOOT_RECOVERY_NOT_ENABLED")
         plan = load_plan(args.plan)
-        while True:
-            try:
-                states = verify_units(plan)
-                verify_shared(plan)
-                signed = _safe_flat_get(RELEASES / next(r["sha"] for r in plan["runners"] if r["scope"] == "V12_V4"))
-                break
-            except RuntimeError as exc:
-                if args.mode != "boot" or str(exc) not in BOOT_WAIT or time.monotonic() >= deadline:
-                    raise
-                time.sleep(5)
+        states, signed = check_recovery_state(plan, boot_deadline=deadline)
         print(json.dumps({"phase": "PREFLIGHT_PASS", "mode": args.mode,
                           "flatReadOnly": signed, "runners": len(states)}), flush=True)
         if args.mode == "preflight":
@@ -364,6 +397,14 @@ def main():
         proof = verify_cycles(plan, floors)
         if args.mode == "execute":
             install_boot_check(args.plan)
+        elif args.mode == "recover-current":
+            require(digest(args.plan) == args.expected_boot_sha, "CURRENT_RESTORE_BOOT_DIGEST_MISMATCH")
+            verify_shared(plan)
+            require(read_known_file(controller, 0) == controller_before, "BOOT_CONTROLLER_CHANGED")
+            if candidate != raw:
+                capture_known_files(Path(__file__).resolve().parent / "boot-controller-before", [controller], 0)
+                restore_one(controller, candidate, metadata)
+            require(digest(controller) == BOOT_FRESHNESS_SUCCESSOR, "BOOT_CONTROLLER_READBACK_MISMATCH")
         print(json.dumps({"phase": "RESTORE_PASS", "mode": args.mode, "bootRecoveryEnabled": True,
                           "holdSha256": plan["holdSha256"], "cycles": proof}), flush=True)
 
