@@ -345,9 +345,23 @@ def boot_freshness_candidate(raw):
     return candidate
 
 
+def apply_boot_freshness(plan_path, expected_boot, controller, before, candidate):
+    from disdex_aster_capacity_recovery_files import capture_known_files, read_known_file, restore_one
+
+    require(digest(plan_path) == expected_boot, "CURRENT_RESTORE_BOOT_DIGEST_MISMATCH")
+    require(read_known_file(controller, 0) == before, "BOOT_CONTROLLER_CHANGED")
+    metadata, raw = before
+    if candidate != raw:
+        capture_known_files(Path(__file__).resolve().parent / "boot-controller-before", [controller], 0)
+        restore_one(controller, candidate, metadata)
+    current = read_known_file(controller, 0)[0]
+    require(current == {**metadata, "sha256": BOOT_FRESHNESS_SUCCESSOR}, "BOOT_CONTROLLER_READBACK_MISMATCH")
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--mode", choices=("preflight", "execute", "boot", "recover-v4", "recover-current"), required=True)
+    parser.add_argument("--mode", choices=("preflight", "execute", "boot", "recover-v4", "recover-current",
+                                          "repair-current-boot"), required=True)
     parser.add_argument("--plan", type=Path, required=True)
     parser.add_argument("--expected-boot-sha")
     parser.add_argument("--staged-idle-proof", type=Path)
@@ -370,8 +384,8 @@ def main():
             extra = {"staged_idle": args.staged_idle_proof} if args.staged_idle_proof else {}
             print(json.dumps(restore_existing_v4(plan, args.plan, **extra)), flush=True)
             return
-        if args.mode == "recover-current":
-            from disdex_aster_capacity_recovery_files import capture_known_files, read_known_file, restore_one
+        if args.mode in ("recover-current", "repair-current-boot"):
+            from disdex_aster_capacity_recovery_files import read_known_file
 
             require(args.plan == INSTALL / "plan.json" and DIGEST.fullmatch(args.expected_boot_sha or ""),
                     "CURRENT_RESTORE_INSTALLED_BOOT_REQUIRED")
@@ -384,11 +398,23 @@ def main():
             candidate = boot_freshness_candidate(raw)
             require(sysctl("is-enabled", BOOT_UNIT) == "enabled", "BOOT_RECOVERY_NOT_ENABLED")
         plan = load_plan(args.plan)
+        if args.mode == "repair-current-boot":
+            states = verify_units(plan)
+            require(all(state["ActiveState"] == "active" and state["SubState"] == "running"
+                        and int(state["MainPID"]) > 0 for state in states.values()), "BOOT_REPAIR_RUNNER_NOT_ACTIVE")
+            verify_shared(plan)
+            apply_boot_freshness(args.plan, args.expected_boot_sha, controller, controller_before, candidate)
+            print(json.dumps({"phase": "BOOT_FRESHNESS_REPAIR_PASS", "bootSha256": args.expected_boot_sha,
+                              "controllerSha256": BOOT_FRESHNESS_SUCCESSOR,
+                              "runnerPids": {scope: int(s["MainPID"]) for scope, s in states.items()}}), flush=True)
+            return
         states, signed = check_recovery_state(plan, boot_deadline=deadline)
         print(json.dumps({"phase": "PREFLIGHT_PASS", "mode": args.mode,
                           "flatReadOnly": signed, "runners": len(states)}), flush=True)
         if args.mode == "preflight":
             return
+        if args.mode == "recover-current":
+            apply_boot_freshness(args.plan, args.expected_boot_sha, controller, controller_before, candidate)
         start = now()
         stopped = [row["unit"] for row in plan["runners"] if states[row["scope"]]["ActiveState"] != "active"]
         if stopped:
@@ -397,14 +423,6 @@ def main():
         proof = verify_cycles(plan, floors)
         if args.mode == "execute":
             install_boot_check(args.plan)
-        elif args.mode == "recover-current":
-            require(digest(args.plan) == args.expected_boot_sha, "CURRENT_RESTORE_BOOT_DIGEST_MISMATCH")
-            verify_shared(plan)
-            require(read_known_file(controller, 0) == controller_before, "BOOT_CONTROLLER_CHANGED")
-            if candidate != raw:
-                capture_known_files(Path(__file__).resolve().parent / "boot-controller-before", [controller], 0)
-                restore_one(controller, candidate, metadata)
-            require(digest(controller) == BOOT_FRESHNESS_SUCCESSOR, "BOOT_CONTROLLER_READBACK_MISMATCH")
         print(json.dumps({"phase": "RESTORE_PASS", "mode": args.mode, "bootRecoveryEnabled": True,
                           "holdSha256": plan["holdSha256"], "cycles": proof}), flush=True)
 
