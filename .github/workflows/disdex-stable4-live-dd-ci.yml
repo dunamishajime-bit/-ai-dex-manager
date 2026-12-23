@@ -2,6 +2,8 @@ name: STABLE4 live DD and operational contract (NO LIVE)
 on:
   pull_request:
     paths:
+      - "lib/v12-v4-runner-engine.ts"
+      - "tests/v12-v4-lock-minimal-critical-section.test.ts"
       - "lib/hype-h48-entry-sizing-dd-candidate.ts"
       - "lib/hype-h48-native-stop8-coordinator.ts"
       - "tests/hype-h48-native-stop8-coordinator.test.ts"
@@ -87,6 +89,7 @@ jobs:
         run: |
           set -euo pipefail
           npx tsx --test tests/stable4-live-dd-baseline.test.ts tests/stable4-live-preorder-dd.test.ts tests/stable4-live-preorder-io.test.ts tests/stable4-live-accounting.test.ts tests/stable4-live-dd-writer.test.ts tests/aster-client-live-dd.test.ts tests/direct-executor-live-dd.test.ts tests/aster-venue-json.test.ts tests/idle-r26-operational-certificate.test.ts
+          npx tsx --test tests/v12-v4-lock-minimal-critical-section.test.ts
           npx tsx --test tests/v12-v4-durable-orders.test.ts tests/v12-v4-durable-venue-id.test.ts
           npx tsx tests/aster-v3-client-nonce.test.ts
           npx tsx tests/aster-418-fail-closed.test.ts
