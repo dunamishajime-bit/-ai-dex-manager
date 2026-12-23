@@ -46,10 +46,18 @@ function hasV4ExecutionToReconcile(doc:V4ExecutionDocument):boolean{
 }
 function canRetryHypeObservation(doc: V4ExecutionDocument): boolean {
  const {state, intents, protections} = doc;
- if (state.executionReview || state.foreign?.length) return false;
+ if (state.executionReview) return false;
  const active = Object.values(state.legs).filter(leg => leg.qty !== 0 || !["CLOSED", "CANCELLED"].includes(leg.status));
  const unsettled = Object.values(intents).filter(intent => intent.stage !== "TERMINAL");
  const resident = Object.values(protections).filter(protection => protection.phase !== "CLOSED");
+ const foreign = state.foreign ?? [];
+ // During a transient HYPE deferral, a reconciled Q102 position can stay
+ // with its owner. V4 remains blocked until the next fully attested tick.
+ if (foreign.length) {
+  const peer = foreign[0];
+  return foreign.length === 1 && peer.owner === "Q102" && Number.isFinite(peer.qty) && peer.qty > 0
+   && peer.pendingGross === 0 && active.length === 0 && unsettled.length === 0 && resident.length === 0;
+ }
  // An acknowledged resident STOP is the only live intent that may wait for
  // the peer's next attested tick. A partially filled or uncertain order must
  // continue through the existing fail-closed handling.
