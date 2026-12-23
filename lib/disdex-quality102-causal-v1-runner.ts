@@ -1242,6 +1242,8 @@ export class Quality102CausalV1Runner {
         for (const position of positions) validatePositionSnapshot(position, now, maxAge);
         const actualQ102 = activePositionOrUndefined(state, positions);
         exposurePositions(positions, state.position);
+        const ownedStop = state.position?.residentStop;
+        let matchedOwnStop: DirectOpenOrder | undefined;
         for (const order of openOrders) {
             if (!String(order.symbol || "").trim() || !Number.isFinite(order.quantity) || order.quantity < 0 || !Number.isFinite(order.executedQuantity) || order.executedQuantity < 0) {
                 throw new Error("Q102_OPEN_ORDER_SNAPSHOT_INVALID");
@@ -1250,9 +1252,30 @@ export class Quality102CausalV1Runner {
                 && order.symbol.toUpperCase() === state.pending.symbol.toUpperCase()
                 && order.clientOrderId === state.pending.clientOrderId);
             if (pendingOwnsOrder) throw new Error(`Q102_PENDING_OPEN_ORDER_REQUIRES_RECONCILIATION:${order.clientOrderId}`);
+            // Q102 can hold symbols outside the base portfolio. Bind its STOP
+            // to the durable owner and the current signed position and order.
+            if (ownedStop?.clientOrderId && order.clientOrderId === ownedStop.clientOrderId) {
+                const closingSide = actualQ102 && actualSide(actualQ102) > 0 ? "SELL" : "BUY";
+                if (matchedOwnStop || !actualQ102 || !ownedStop.protected || ownedStop.readBackStatus !== "VERIFIED"
+                    || !Number.isSafeInteger(ownedStop.orderId) || ownedStop.orderId <= 0
+                    || String(order.orderId) !== String(ownedStop.orderId)
+                    || order.symbol !== actualQ102.symbol || order.symbol !== ownedStop.symbol
+                    || order.side !== closingSide || ownedStop.side !== closingSide
+                    || order.type !== "STOP_MARKET" || order.reduceOnly !== true
+                    || (order.status !== "NEW" && order.status !== "PARTIALLY_FILLED")
+                    || !Number.isFinite(ownedStop.stopPrice) || ownedStop.stopPrice <= 0 || order.stopPrice !== ownedStop.stopPrice
+                    || !Number.isFinite(ownedStop.quantity) || ownedStop.quantity <= 0
+                    || Math.abs(order.quantity - order.executedQuantity - Math.abs(actualQ102.quantity)) > 1e-8
+                    || Math.abs(ownedStop.quantity - Math.abs(actualQ102.quantity)) > 1e-8) {
+                    throw new Error("Q102_OWNED_RESIDENT_STOP_MISMATCH");
+                }
+                matchedOwnStop = order;
+                continue;
+            }
             if (!isKnownBaseOrder(order)) throw new Error(`UNKNOWN_OPEN_ORDER_OWNERSHIP:${order.clientOrderId || order.symbol}`);
         }
         const managed = new Set(managedProtectiveOrders(openOrders, positions));
+        if (matchedOwnStop) managed.add(matchedOwnStop);
         const unmanagedOpenOrders = openOrders.filter((order) => !managed.has(order));
         return { account, positions, openOrders, unmanagedOpenOrders, equity: accountEquity(account, positions), actualQ102 };
     }

@@ -9,14 +9,17 @@ import { Quality102CausalV1Runner } from "../lib/disdex-quality102-causal-v1-run
 import type { Quality102CausalV1Signal } from "../lib/disdex-quality102-causal-v1-signal";
 import { createQuality102CausalV1State, MemoryQuality102CausalV1StateStore } from "../lib/disdex-quality102-causal-v1-state";
 import { MemoryLiveRunnerLock } from "../lib/live-runner-state";
-import type { DirectPosition, DirectTradeCommand, DirectTradeResult } from "../lib/direct-trade-executor";
-import type { ResidentStopOrder } from "../lib/venue-resident-stop";
+import type { DirectOpenOrder, DirectPosition, DirectTradeCommand, DirectTradeResult } from "../lib/direct-trade-executor";
+import { residentStopPlan, type ResidentStopOrder } from "../lib/venue-resident-stop";
 
 const SHA = "5".repeat(40);
 const REFERENCE = Date.UTC(2026, 11, 14, 13);
 const SYMBOL = QAON7_POLICY.symbol;
 
-function harness(input: { enabled?: boolean; risk?: string; priority?: string; partial?: "working" | "terminal"; partialExit?: boolean } = {}) {
+function harness(input: {
+    enabled?: boolean; risk?: string; priority?: string; partial?: "working" | "terminal"; partialExit?: boolean;
+    nativeShort?: boolean; signedStopChanges?: Partial<DirectOpenOrder>; duplicateSignedStop?: boolean;
+} = {}) {
     let now = REFERENCE + 5_000;
     let reference = REFERENCE;
     let position: DirectPosition | undefined;
@@ -28,13 +31,28 @@ function harness(input: { enabled?: boolean; risk?: string; priority?: string; p
     const venueOrders = new Map<string, DirectTradeResult>();
     const stops = new Map<string, ResidentStopOrder>();
     const root = createQuality102CausalV1State("LIVE", SHA);
+    const symbol = input.nativeShort ? "OPUSDT" : SYMBOL;
     root.initialDaemonReconciliation = { runtimeCommitSha: SHA, completedAt: now - 1_000 };
+    if (input.nativeShort) {
+        const entryTs = REFERENCE;
+        const stop = residentStopPlan({ strategy: "Q102", symbol, side: -1, entryTs, entryPrice: 100, quantity: 2, stopFraction: 0.05 });
+        stops.set(stop.clientOrderId, { ...stop, orderId: 10, status: "NEW", executedQuantity: 0, averagePrice: 0 });
+        root.position = {
+            symbol, side: -1, entryTs, entryPrice: 100, quantity: 2, family: "PB", exitPolicy: "FIXED_HOLD_STOP",
+            maxHoldHours: 1, hardStop: 0.05, bestPrice: 100, trailActive: false,
+            residentStop: {
+                symbol, side: "BUY", quantity: 2, originalQuantity: 2, stopPrice: stop.stopPrice,
+                clientOrderId: stop.clientOrderId, orderId: 10, protected: true, readBackStatus: "VERIFIED", lastReconciledAt: now,
+            },
+        };
+        replacePosition(-2);
+    }
     const stateStore = new MemoryQuality102CausalV1StateStore(root, "LIVE", SHA);
 
     function replacePosition(quantity: number) {
         position = quantity ? {
-            symbol: SYMBOL, quantity, entryPrice: 100, markPrice: 100, positionSide: "BOTH",
-            unrealizedPnl: 0, pnlPct: 0, notionalUsd: quantity * 100, leverage: 5, updatedAt: now,
+            symbol, quantity, entryPrice: 100, markPrice: 100, positionSide: "BOTH",
+            unrealizedPnl: 0, pnlPct: 0, notionalUsd: Math.abs(quantity) * 100, leverage: 5, updatedAt: now,
         } : undefined;
     }
 
@@ -43,8 +61,8 @@ function harness(input: { enabled?: boolean; risk?: string; priority?: string; p
             now: () => now,
             config: {
                 mode: "LIVE", enabled: true, liveTradingEnabled: true, liveExecutionEnabled: true, operatorArmed: true,
-                qaon7EntryEnabled: input.enabled ?? true, residentStopRequired: true, profitFloorEnabled: true,
-                runtimeCommitSha: SHA, expectedRuntimeCommitSha: SHA, symbols: [SYMBOL],
+                qaon7EntryEnabled: input.enabled ?? !input.nativeShort, residentStopRequired: true, profitFloorEnabled: !input.nativeShort,
+                runtimeCommitSha: SHA, expectedRuntimeCommitSha: SHA, symbols: [symbol],
                 maximumGross: QUALITY102_CAUSAL_V1.maximumGross, cryptoGrossCap: QUALITY102_CAUSAL_V1.cryptoGrossCap,
                 totalGrossCap: QUALITY102_CAUSAL_V1.totalGrossCap, maximumPositions: QUALITY102_CAUSAL_V1.maximumPositions,
                 maxSlippageBps: 35, minimumOrderNotionalUsd: 5, maximumEntryDelayMs: 15 * 60_000,
@@ -101,9 +119,12 @@ function harness(input: { enabled?: boolean; risk?: string; priority?: string; p
             executor: {
                 getAccountSnapshot: async () => ({ availableBalance: 1_000, walletBalance: 1_000, asset: "USDT", updatedAt: now }),
                 getPositions: async () => position ? [{ ...position, updatedAt: now }] : [],
-                getOpenOrders: async () => [...stops.values()].filter(order => order.status === "NEW").map(order => ({ ...order, type: "STOP_MARKET" })),
+                getOpenOrders: async () => [...stops.values()].filter(order => order.status === "NEW").flatMap(order => {
+                    const signed = { ...order, type: "STOP_MARKET", ...input.signedStopChanges };
+                    return input.duplicateSignedStop ? [signed, { ...signed }] : [signed];
+                }),
                 getMarketQuote: async () => ({
-                    symbol: SYMBOL, bidPrice: 100, askPrice: 100, bidQuantity: 100, askQuantity: 100,
+                    symbol, bidPrice: 100, askPrice: 100, bidQuantity: 100, askQuantity: 100,
                     midPrice: 100, spreadBps: 0, updatedAt: now,
                 }),
                 normalizeMarketQuantity: async (symbol, quantity, price) => ({
@@ -155,6 +176,43 @@ function harness(input: { enabled?: boolean; risk?: string; priority?: string; p
         },
     };
 }
+
+test("Q102 keeps the exact resident STOP on a non-base short and can submit the normal reduce-only timeout exit", async () => {
+    const t = harness({ nativeShort: true, risk: "SHARED_KILL_SWITCH:HOLD_PROTECTED" });
+    const stop = [...t.stops.values()][0];
+    const held = await t.runner().tick();
+    assert.equal(held.status, "held", held.message);
+    assert.equal(t.commands.length, 0);
+    assert.equal(t.stops.size, 1);
+    assert.equal(t.stops.get(stop.clientOrderId)?.status, "NEW");
+    t.time(REFERENCE + QAON7_H + 5_000);
+    const exit = await t.runner().tick();
+    assert.equal(exit.exitReason, "time", exit.message);
+    assert.equal(t.commands.length, 1);
+    assert.equal(t.commands[0].side, "BUY");
+    assert.equal(t.commands[0].quantity, 2);
+    assert.equal(t.commands[0].reduceOnly, true);
+    assert.equal((await t.stateStore.load()).position, undefined);
+});
+
+test("Q102 withholds exit when signed STOP ownership or coverage does not match", async () => {
+    for (const options of [
+        { signedStopChanges: { orderId: 11 } },
+        { signedStopChanges: { clientOrderId: "unowned" } },
+        { signedStopChanges: { quantity: 1 } },
+        { signedStopChanges: { stopPrice: 106 } },
+        { signedStopChanges: { reduceOnly: false } },
+        { signedStopChanges: { side: "SELL" as const } },
+        { duplicateSignedStop: true },
+    ]) {
+        const t = harness({ nativeShort: true, ...options });
+        t.time(REFERENCE + QAON7_H + 5_000);
+        const result = await t.runner().tick();
+        assert.match(result.message, /Q102_OWNED_RESIDENT_STOP_MISMATCH|UNKNOWN_OPEN_ORDER_OWNERSHIP/);
+        assert.equal(t.commands.length, 0);
+        assert.equal([...t.stops.values()][0].status, "NEW");
+    }
+});
 
 test("flat QAON7 enters through Q102, uses 0.75x and attaches STOP5 before managing TP3", async () => {
     const t = harness();
