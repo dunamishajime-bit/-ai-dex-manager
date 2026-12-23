@@ -1,4 +1,4 @@
-"""Reissue the stopped V4 evidence lease and recover V4 with a signed, protected Q102 peer."""
+"""Renew running V4 evidence or recover stopped V4 with a signed, protected Q102 peer."""
 from __future__ import annotations
 
 import argparse
@@ -50,6 +50,11 @@ BOOT_SHA = "edce9025edc98cf4e101e87eec7ec956bbfd6a83fd00281565cf483cf33e0378"
 PATCH_CANDIDATE = "673bda0a5ffd7c930199cf35bf5fc47a2864dd3c"
 PATCH_SHA = "4157995fbcadd292107a01b00a07a100ab4912439a4ce360613206254e421409"
 Q102_CUTOVER_RUN = "51272440718"
+RENEW = "renew-evidence"
+RUNNING_BOOT = "5143e2ecb907b928118c85075f8b06640176ef9cad40cc9bd7499f01a580b7e1"
+BUNDLE = "f1d2f44ee6be3422af4972beef82172bc47b92bf2017989c68b2cdf16d28d411"
+CHILD = "48c282e26d43c5f75fc3d046c9170a4b9744c764f8697edf41e11e4ecce83cb6"
+WINDOW = 9 * 3600
 ROUND_PHASE = "restore-rounding"
 ROUND_PATCH_CANDIDATE = "3b5891b3402beaede92a2d0ab15746724bba168a"
 ROUND_PATCH_SHA = "c85e01e9198158e7ab2d46baeddb2ca3fd488eb411a61dfd07bc879855b2d8ef"
@@ -82,7 +87,7 @@ def overlay_contract(phase):
 
 
 def expected_plan(phase):
-    gate.require(phase in ("reissue", "restore", ROUND_PHASE), "V4_Q102_PROTECTED_PHASE_INVALID")
+    gate.require(phase in ("reissue", "restore", ROUND_PHASE, RENEW), "V4_Q102_PROTECTED_PHASE_INVALID")
     plan = {"schema": "disdex-v4-protected-q102-peer/v1", "phase": phase, "scope": SCOPE,
             "runtimeSha": SHA, "bootPlanSha256": BOOT_SHA, "holdSha256": q102.HOLD_SHA,
             "q102CutoverRun": Q102_CUTOVER_RUN, "q102RuntimeSha": q102.Q102_SHA,
@@ -97,6 +102,12 @@ def expected_plan(phase):
                     ordersEnabled=True, v4LedgerSha256=ROUND_LEDGER_SHA,
                     predecessorModuleSha256=overlay["oldSourceSha"],
                     predecessorDropinSha256=overlay["dropinSha"])
+    if phase == RENEW:
+        plan.update(bootPlanSha256=RUNNING_BOOT, oldLeaseSha256=ROUND_LEASE_SHA,
+                    engineSha256=ROUND_PATCH_SHA, orderCycleSha256=overlay_contract(ROUND_PHASE)["retainedSha"],
+                    bundlePlanSha256=BUNDLE, runnerPlanSha256=CHILD, renewWindowSeconds=WINDOW,
+                    minimumRemainingSecondsExclusive=120, maxLeaseSeconds=86400, allowRestart=False,
+                    signedProtectedPeerOnly=True, requireNoPending=True, requireV4Flat=True)
     return plan
 
 
@@ -148,7 +159,7 @@ def authorize(args, digest):
     gate.require(len(rows) == 1, "V4_Q102_OWNER_GOAL_NOT_UNIQUE")
     row = rows[0]
     claim = row.get("goalActiveClaim") or {}
-    allowed = args.phase != "reissue"
+    allowed = expected_plan(args.phase)["ordersEnabled"]
     claimed = claim.get("claimedAt")
     gate.require(row.get("goal") == CHARTERS[BUNDLE_GOAL] and row.get("status") == "DISPATCHED"
                  and row.get("requestActor") == gate.OWNER and row.get("ordersEnabled") is True
@@ -241,7 +252,178 @@ def verify_units(config, *, require_stopped):
     return state
 
 
+def renewal_document(old, token, now, cert_end, digest):
+    # Same time bounds as scoped renewal. This path cannot issue an expired lease.
+    end = old["expiresAt"]
+    gate.require(type(end) is int and type(old["approvedAt"]) is int and 0 < old["approvedAt"] <= now
+                 and 120 < end - now <= WINDOW and end - old["approvedAt"] <= 86400,
+                 "V4_RENEW_OUTSIDE_VALID_WINDOW")
+    gate.require(old["ordersEnabled"] is token["ordersEnabled"] is False
+                 and token["issuedAt"] <= now < token["expiresAt"], "V4_RENEW_TOKEN_INVALID")
+    expiry = min(now + 86400, cert_end)
+    nonce = gate.sha256(token["nonce"].encode("ascii"))
+    gate.require(expiry > end and nonce != old["approvalNonceDigest"], "V4_RENEW_WINDOW_OR_NONCE_INVALID")
+    return {**old, "approvedAt": now, "expiresAt": expiry, "planSha256": digest, "leaseId": nonce[:32],
+            "approvalNonceDigest": nonce, "approvalIssuedAt": token["issuedAt"],
+            "approvalExpiresAt": token["expiresAt"]}
+
+
+def check_live_authority():
+    from disdex_aster_capacity_cutover_preflight import verify_reservation_off
+    from disdex_stable4_dd30_monitor_cutover import verify_running_gross_env
+    verify_reservation_off()
+    verify_running_gross_env(UNIT, SCOPE)
+    gate._validate_v4_live_evidence(RELEASE, SHA)
+    permit_path = gate.permit_path(SCOPE, SHA)
+    permit = json.loads(trusted_read(permit_path, 0o444)[1])
+    marker = json.loads(trusted_read(gate.PERMIT_ROOT / "bundles" / (BUNDLE + ".active.json"), 0o444)[1])
+    gate.require(permit["approvalId"] == BUNDLE_GOAL and permit["planSha256"] == CHILD
+                 and permit["bundleActivationPlanSha256"] == BUNDLE and marker["expiresAt"] == permit["expiresAt"]
+                 and marker["active"] is True, "V4_RENEW_AUTHORITY_CHANGED")
+    paths = list(gate.PERMIT_ROOT.glob("*/*.order-enable.json"))
+    gate.require(len(paths) <= 512 and [p for p in paths if
+                 json.loads(read_known_file(p, 0)[1]).get("bundleActivationPlanSha256") == BUNDLE] == [permit_path],
+                 "V4_RENEW_MARKER_NOT_EXCLUSIVE")
+    tsx = gate._validate_tsx_runtime_for_release(release=RELEASE, tsx=RELEASE / "node_modules/.bin/tsx")
+    script = """
+import {readRunnerOrderPermit} from "./lib/runner-order-permit.ts";
+const [runtimeSha,planSha256,approvalId] = process.argv.slice(1);
+readRunnerOrderPermit({runtimeSha,planSha256,approvalId,runner:"V12_V4",scope:"V12_V4",
+ operation:"V12_V4_SCOPED_ORDER_ENABLE"}).then(()=>console.log("VALID")).catch(()=>{process.exitCode=1});
+"""
+    result = subprocess.run(["/usr/sbin/runuser", "-u", "deploy", "--", "/usr/bin/node", str(tsx),
+                             "-e", script, SHA, CHILD, BUNDLE_GOAL], cwd=RELEASE, env={"PATH": "/usr/bin:/bin"},
+                            text=True, capture_output=True, timeout=20)
+    gate.require(result.returncode == 0 and result.stdout.strip() == "VALID", "V4_RENEW_RUNTIME_PERMIT_INVALID")
+
+
+def running_identity(config):
+    gate.require(gate.sha256(immutable_bytes(q102.BOOT, 0o444)) == RUNNING_BOOT,
+                 "V4_RENEW_BOOT_CHANGED")
+    states = verify_units(config, require_stopped=False)
+    for row in config["runners"]:
+        key = row["scope"]
+        state = states[key]
+        pid = int(state["MainPID"])
+        gate.require(state["ActiveState"] == "active" and state["SubState"] == "running" and pid > 0,
+                     "V4_RENEW_RUNNER_NOT_RUNNING")
+        # A disabled H48 peer cannot grant authority. Require fresh proof of its denial.
+        if key in (SCOPE, q102.Q102) or not state["OrderPermitCurrent"]:
+            tick = boot.read_obj(boot.TICKS / (boot.TAGS[key] + ".json"))
+            gate.require(boot.verified_completed_tick(row, pid, 0, tick)
+                         and (state["OrderPermitCurrent"] or
+                              (key == "HYPE_TREND_LONG" and tick.get("newOrdersAllowed") is False)),
+                         "V4_RENEW_PEER_TICK_OR_AUTHORITY_INVALID")
+            if key == q102.Q102:
+                gate.require(tick.get("status") == "held" and tick.get("reason") == "QUALITY102_CAUSAL_V1_POSITION_HELD",
+                             "V4_RENEW_NO_HELD_TICK")
+    root = Path("/proc") / states[SCOPE]["MainPID"] / "root" / RELEASE.relative_to("/")
+    for rel, expected in (("scripts/" + NAME, PATCH_SHA), ("lib/v12-v4-runner-engine.ts", ROUND_PATCH_SHA),
+                          ("lib/v12-v4-order-cycle.ts", overlay_contract(ROUND_PHASE)["retainedSha"])):
+        gate.require(gate.sha256((root / rel).read_bytes()) == expected, "V4_RENEW_MOUNT_MISMATCH")
+    broker = boot.run_state(BROKER)
+    gate.require(broker["ActiveState"] == "active" and broker["SubState"] == "running"
+                 and int(broker["MainPID"]) > 0 and broker["WorkingDirectory"] == str(RELEASE)
+                 and broker["FragmentPath"] == "/etc/systemd/system/" + BROKER
+                 and boot.sysctl("is-active", REFRESH + ".timer") == "active"
+                 and boot.sysctl("is-enabled", REFRESH + ".timer") == "enabled", "V4_RENEW_BROKER_OR_TIMER")
+    fields = (Path("/proc") / broker["MainPID"] / "environ").read_bytes().split(b"\0")
+    for item in (b"DISDEX_V4_BUDGET_BROKER_MODE=LIVE", b"DISDEX_RELEASE_SHA=" + SHA.encode()):
+        gate.require([f for f in fields if f.startswith(item.split(b"=")[0] + b"=")] == [item],
+                     "V4_RENEW_BROKER_CHANGED")
+    return {k: q102.scope_identity(s) + (s["ExecMainStartTimestampMonotonic"], s.get("OrderPermitCurrent"))
+            for k, s in {**states, "broker": broker}.items()}
+
+
+def check_commit(lease):
+    commit = json.loads(immutable_bytes(COMMIT, 0o444))
+    gate.require(commit["sha"] == SHA and commit["leaseId"] == lease["leaseId"]
+                 and commit["leaseExpiresAt"] == lease["expiresAt"] and commit["planSha256"] == lease["planSha256"]
+                 and commit["ordersEnabled"] is False and commit["authorizesTrading"] is False,
+                 "V4_RENEW_COMMIT_MISMATCH")
+
+
+def locked_proof(book, config, identity):
+    pending_current()
+    proof = q102.account_proof(book, config)[0]
+    gate.require(proof[-2] == 0 and proof[-1] == "NEW", "V4_RENEW_STOP_IN_TRANSITION")
+    gate.require(type(proof[1]) is int and 0 < proof[1] <= boot.now(), "V4_RENEW_POSITION_TIME_INVALID")
+    local = v4_local_digest()
+    pending_current()
+    gate.require(running_identity(config) == identity, "V4_RENEW_IDENTITY_CHANGED")
+    gate._validate_live_dd_observer(SHA, "V4")
+    book.assert_held()
+    return proof, local
+
+
+def renew_running(args, config, digest):
+    previous, old, until = lease_and_certificate()
+    now = boot.now() // 1000
+    remaining = old["expiresAt"] - now
+    gate.require((previous[0]["sha256"] == ROUND_LEASE_SHA or old["planSha256"] == digest)
+                 and old["scopedHold"]["runnerPlanSha256"] == CHILD and old["scopedHold"]["bundlePlanSha256"] == BUNDLE
+                 and 0 < old["approvedAt"] <= now and remaining > 120 and until > old["expiresAt"],
+                 "V4_RENEW_PREDECESSOR_INVALID")
+    gate.require(args.mode == "preflight" or remaining <= WINDOW, "V4_RENEW_OUTSIDE_VALID_WINDOW")
+    identity = running_identity(config)
+    check_commit(old)
+    check_live_authority()
+    gate._wait_for_live_dd_observer(SHA, "V4")
+    receipt = {**q102.COUNTS, "phase": RENEW, "ordersEnabled": False, "pid": int(identity[SCOPE][2]),
+               "previousExpiresAt": old["expiresAt"], "windowOpensAt": old["expiresAt"] - WINDOW}
+    attempted = False
+    try:
+        with account_lease(SHA, args.run) as book:
+            try:
+                prior = locked_proof(book, config, identity)
+                gate.require(read_known_file(LEASE, 0) == previous, "V4_RENEW_LEASE_CHANGED")
+                if args.mode == "preflight":
+                    left = old["expiresAt"] - boot.now() // 1000
+                    gate.require(left > 120, "V4_RENEW_OUTSIDE_VALID_WINDOW")
+                    return {**receipt, "status": "V4_Q102_RENEW_READY", "windowOpen": left <= WINDOW}
+                token = authorize(args, digest)
+                BACKUPS.mkdir(mode=0o700, exist_ok=True)
+                gate.trusted_dir(BACKUPS, 0o700)
+                capture_known_files(BACKUPS / args.run, (LEASE,), 0)
+                gate.require(locked_proof(book, config, identity) == prior and read_known_file(LEASE, 0) == previous,
+                             "V4_RENEW_EXPOSURE_OR_LEASE_CHANGED")
+                check_commit(old)
+                proposed = renewal_document(old, token, boot.now() // 1000, until, digest)
+                content = gate.canonical(proposed)
+                written = ({**previous[0], "sha256": gate.sha256(content)}, content)
+                book.assert_held()
+                attempted = True
+                restore_one(LEASE, content, previous[0])
+            finally:
+                book.release()
+        # The collector takes its own lock. Release before refreshing.
+        gate.require(read_known_file(LEASE, 0) == written, "V4_RENEW_WRITE_NOT_VERIFIED")
+        refresh(proposed)
+        check_live_authority()
+        with account_lease(SHA, args.run) as book:
+            try:
+                gate.require(locked_proof(book, config, identity) == prior
+                             and read_known_file(LEASE, 0) == written, "V4_RENEW_POSTCHECK_CHANGED")
+                check_commit(proposed)
+            finally:
+                book.release()
+    except BaseException:
+        if not attempted:
+            raise
+        actual = read_known_file(LEASE, 0)
+        if actual == previous:
+            raise
+        gate.require(actual == written, "V4_RENEW_ROLLBACK_CONFLICT")
+        restore_one(LEASE, previous[1], previous[0])
+        gate.require(read_known_file(LEASE, 0) == previous, "V4_RENEW_ROLLBACK_NOT_VERIFIED")
+        refresh(old)
+        raise
+    return {**receipt, "status": "V4_Q102_TIME37_RENEWED", "expiresAt": proposed["expiresAt"]}
+
+
 def execute(args, config, boot_raw, patch, digest):
+    if args.phase == RENEW:
+        return renew_running(args, config, digest)
     states = verify_units(config, require_stopped=True)
     peer_states = {k: q102.scope_identity(v) for k, v in states.items() if k not in {q102.Q102, SCOPE}}
     q_state = q102.scope_identity(states[q102.Q102])
@@ -385,7 +567,7 @@ def observe_successor(args, started, before):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--mode", choices=("preflight", "apply"), required=True)
-    parser.add_argument("--phase", choices=("reissue", "restore", ROUND_PHASE), required=True)
+    parser.add_argument("--phase", choices=("reissue", "restore", ROUND_PHASE, RENEW), required=True)
     parser.add_argument("--candidate", required=True)
     parser.add_argument("--run", required=True)
     parser.add_argument("--ci", required=True)

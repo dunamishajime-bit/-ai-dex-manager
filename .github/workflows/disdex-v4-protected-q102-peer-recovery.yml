@@ -15,9 +15,9 @@ on:
         description: Read-only proof or the reviewed Root operation
       phase:
         type: choice
-        options: [reissue, restore, restore-rounding]
+        options: [reissue, restore, restore-rounding, renew-evidence]
         required: true
-        description: Reissue the read-only lease or restore V4 with the existing permit
+        description: Renew while running, reissue while stopped, or restore V4 with the existing permit
       candidate_sha:
         required: true
         description: Exact CI-reviewed Owner candidate for this phase
