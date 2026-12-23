@@ -74,15 +74,18 @@ test("S34 ranking records near-threshold BRK metrics without inventing a signal"
 test("ranking history appends once per hourly reference timestamp", async () => {
   const root = await mkdtemp(join(tmpdir(), "q102-ranking-"));
   try {
+    // An out-of-retention fixture is pruned after the first append.
+    // Use the last closed hour so this tests idempotence, not retention.
+    const closedHour = Math.floor(Date.now() / HOUR) * HOUR - HOUR;
     const snapshot: Quality102CausalV4DecisionSnapshot = {
       schemaVersion: 2,
       rankingModelVersion: "Q102_PROXIMITY_V1",
       strategyId: "QUALITY102_CAUSAL_V1",
       selectorMode: "CAUSAL_V4",
       runtimeCommitSha: "a".repeat(40),
-      capturedAt: new Date(ENTRY_TS).toISOString(),
-      decisionTs: ENTRY_TS,
-      referenceTs: ENTRY_TS,
+      capturedAt: new Date(closedHour).toISOString(),
+      decisionTs: closedHour,
+      referenceTs: closedHour,
       selectedReason: "QUALITY102_CAUSAL_V4_NO_SIGNAL",
       items: [{
         symbol: "FETUSDT",
@@ -91,7 +94,7 @@ test("ranking history appends once per hourly reference timestamp", async () => 
         requestedGross: 0,
         reason: "QUALITY102_CAUSAL_V4_NO_SIGNAL",
         selected: false,
-        referenceTs: ENTRY_TS,
+        referenceTs: closedHour,
         rankingScore: 88.5,
         rankingRank: 1,
         rankingFamily: "BRK",
