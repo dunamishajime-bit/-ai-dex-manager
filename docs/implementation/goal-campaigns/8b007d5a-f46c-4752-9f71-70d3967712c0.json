@@ -8,34 +8,14 @@
   "target": "professional-dismanager.net",
   "sourceBinding": "GITHUB_RUN_HEAD_SHA",
   "ordersEnabled": false,
-  "executionPlanSha256": "7933903ba846dab310734e4f734d30da33deda6c7ba6d712245976d56701c0ec",
-  "campaign": "STABLE4_DD30_MONITOR_ONLY_20261123",
+  "executionPlanSha256": "a31ff0d45b876e64071f2a8f4650bf99f4d0598fd192daad8713a039dbdb0386",
+  "campaign": "Q102_SHARED_STOP_OBSERVATION_ONLY_20261223",
   "candidateLineage": {
     "pullRequest": 739,
     "integratedSourceSha": "3093aeba4f17f6bb821c9f26199292d0b23d4a78",
     "dd30Scope": "V4_NEW_ENTRY_HOLD_ONLY",
     "existingStopProtection": true,
     "preserveGlobalHold": true
-  },
-  "monitorOnlyContract": {
-    "runnerScopes": [
-      "V12_V4",
-      "PENGU_V8",
-      "QUALITY102_CAUSAL_V1",
-      "V52",
-      "FET_BRK48_RESIDUAL",
-      "IDLE_PRIORITY_SHORT",
-      "HYPE_TREND_LONG"
-    ],
-    "ordersSent": 0,
-    "cancelsSent": 0,
-    "positionChangesSent": 0,
-    "signedVenueGets": 3,
-    "postCutoverCycles": 3,
-    "requireFreshHeartbeat": true,
-    "requireStableRestartCounts": true,
-    "requireStopOwnership": true,
-    "requireGlobalHoldDigestUnchanged": true
   },
   "economics": {
     "v4NewEntryDrawdownHold": 0.3,
@@ -53,5 +33,14 @@
     "noTestOrders": true,
     "enforceSharedRisk": true,
     "rollbackOnFailure": true
+  },
+  "observationOnlyContract": {
+    "runner": "QUALITY102_CAUSAL_V1",
+    "preserveCurrentRunners": true,
+    "ordersSent": 0,
+    "cancelsSent": 0,
+    "positionChangesSent": 0,
+    "requireSignedReadOnlyStopMatch": true,
+    "requireGlobalHoldDigestUnchanged": true
   }
 }
