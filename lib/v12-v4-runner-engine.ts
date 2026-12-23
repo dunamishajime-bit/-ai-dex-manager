@@ -418,7 +418,10 @@ export class V4RunnerEngine{
     this.q102HourlyWait={error,version:this.deps.store.readVersioned().version};
       return {status:"blocked",reason:error.message,eventTs,candidateCount:0,orderEnabled:false,retryAfterMs};
      }
-     if(error instanceof V4StalePeerOwnerSnapshot&&error.peer==="IDLE"){
+     // A rotating Q102 ownership snapshot can invalidate one read. Fail this
+     // decision closed and re-collect everything on the next tick, only with
+     // the same strict no-work proof as the IDLE path. Never reuse a mark.
+     if(error instanceof V4StalePeerOwnerSnapshot&&(error.peer==="IDLE"||error.peer==="Q102")){
       if(renewalError)throw Error("V4_ACCOUNT_LEASE_RENEWAL_FAILED");
       const store=this.deps.store,{document,version}=store.readVersioned();
       if(!canProveFlatV4(document,true))throw error;
