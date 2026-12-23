@@ -1,0 +1,17 @@
+{
+  "bootPlanSha256": "edce9025edc98cf4e101e87eec7ec956bbfd6a83fd00281565cf483cf33e0378",
+  "certificateSha256": "31ead5919567cea8cafc29e1e7677ce784f399e90572a6facd29557d3a65a126",
+  "existingOrderAuthorityOnly": true,
+  "holdSha256": "928a1c83b08c6445211639631ed69ccf7ea935741cb21786c41fc63e294322cf",
+  "oldLeaseSha256": "9b680e6f7039f3e609d5bea6df03005776bf485e1258004fd66634995afc1b79",
+  "ordersEnabled": false,
+  "patchCandidateSha": "673bda0a5ffd7c930199cf35bf5fc47a2864dd3c",
+  "patchSha256": "4157995fbcadd292107a01b00a07a100ab4912439a4ce360613206254e421409",
+  "phase": "reissue",
+  "q102CutoverRun": "51272440718",
+  "q102PatchSha256": "123ebce27ee3f6a02922eb7401c5dfaa73ccee5e1f674613e4e3965d72f91fd2",
+  "q102RuntimeSha": "daf9d8990f67f45ffd37b2d7fe2d4f43deac03c6",
+  "runtimeSha": "24d3bd0ccc739e02a01a1e9c1794aed7f77c1572",
+  "schema": "disdex-v4-protected-q102-peer/v1",
+  "scope": "V12_V4"
+}
