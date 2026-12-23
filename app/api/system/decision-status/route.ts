@@ -94,7 +94,7 @@ export async function GET(req: NextRequest) {
 
         if (unit.id === "V12_V4") return {...unit,status:"UNCONFIRMED" as const,reason:"V4のLIVE許可は専用runtime証跡で確認してください。"};
         if (unit.id === "PENGU_DUAL_LS_V2_FINAL") return { ...unit, releaseSha: penguRuntime.releaseSha || unit.releaseSha, status: penguRuntime.status, updatedAt: penguRuntime.updatedAt, reason: penguRuntime.reason };
-        if (unit.id === "QUALITY102_CAUSAL_V1") return { ...unit, releaseSha: quality102Runtime.runtimeSha || unit.releaseSha, status: quality102Runtime.status, updatedAt: quality102Runtime.updatedAt, reason: quality102Runtime.reason };
+        if (unit.id === "QUALITY102_CAUSAL_V1") return { ...unit, releaseSha: quality102Runtime.runtimeSha || unit.releaseSha, status: quality102Runtime.status === "POSITION_HELD" ? "RUNNING" as const : quality102Runtime.status, updatedAt: quality102Runtime.updatedAt, reason: quality102Runtime.reason };
         if (unit.id === "FET_BRK48_RESIDUAL") return { ...unit, releaseSha: fetRuntime.runtimeSha || unit.releaseSha, status: fetRuntime.status, updatedAt: fetRuntime.updatedAt, reason: fetRuntime.reason };
         if (unit.id === "HYPE_TREND_LONG") return unit;
         if (!snapshot.v52.marketOpen) return { ...unit, releaseSha: v52Top2Observability.runtimeSha || unit.releaseSha, status: "UNCONFIRMED" as const, updatedAt: v52Top2Observability.updatedAt, reason: "米国株式市場の対象時間外です。V52は市場時間外です。プロセス稼働と判定・発注許可は別です。" };

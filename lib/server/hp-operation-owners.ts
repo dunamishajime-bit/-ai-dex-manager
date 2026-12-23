@@ -6,6 +6,7 @@ import { RUNNERS } from "@/lib/hp-operation-summary";
 import { HOUR, productionExitSpec } from "@/lib/v12-v4-production-lifecycle";
 import type { OfficialHistoryFill } from "@/lib/aster-official-history-snapshot";
 import type { RunnerOrderObservation } from "@/lib/hp-order-availability";
+import { loadPinnedDisplayObservation } from "./pinned-runtime-display";
 import { V4_HP_TICK_MAX_AGE_MS } from "./hp-runner-order-observation";
 type Obj=Record<string,unknown>;
 const obj=(x:unknown):Obj|null=>x&&typeof x==="object"&&!Array.isArray(x)?x as Obj:null;
@@ -149,6 +150,17 @@ export async function loadOperationOwners(
  if(!rt)return {owners,events,slots};
  await Promise.all(RUNNERS.map(async ([key,name],i)=>{
   const u=rt.runtimeLineage.units[key];
+  if (key==="quality102" && u?.safetyState==="POSITION_HELD") {
+   // Recheck the same pinned assessment. Never promote the old state timestamp
+   // to a heartbeat or depend on entry permission while its single slot is full.
+   const current=await loadPinnedDisplayObservation("QUALITY102_CAUSAL_V1",now).catch(()=>null);
+   if (!current?.matchesCurrent || current.safetyState!=="POSITION_HELD" || !current.monitorState
+     || current.runtimeSha!==rt.productionReleaseShas.quality102 || current.mainPid!==u.mainPid
+     || current.updatedAt!==u.updatedAt) return;
+   const holding=position(name,current.monitorState,now);
+   if (holding) { owners.push(holding); slots[i]={name,used:1,max:1}; }
+   return;
+  }
   // Owner state must match its independently pinned runner. Shadow evidence never proves a real holding.
   if(key!=="v12"&&(!u?.matchesCurrent||!u.processActive||u.monitorOnly||u.liveEnabled!==true||!positive(u.updatedAt)||now-u.updatedAt>6*3600_000||u.updatedAt>now+60_000))return;
   const raw=await read(sources[key]());if(!raw)return;

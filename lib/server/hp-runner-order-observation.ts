@@ -8,6 +8,9 @@ import { loadPinnedHypeTickObservation } from "./hype-pinned-tick-observability"
 import { loadReadOnlyRunnerPins } from "./read-only-runner-pin-telemetry";
 import { RUNNER_PIN_PREFIX } from "./runner-pin-manifest";
 
+import { observePinnedDisplay, type PinnedDisplayObservation } from "./pinned-runtime-display";
+import { Q102_HELD_REASON } from "./pinned-native-runtime-display";
+
 const exec = promisify(execFile);
 const RELEASE_ROOT = "/home/deploy/disdex-trading/releases/";
 const HOLD = "/var/lib/disdex/shared/kill-switch.json";
@@ -115,12 +118,22 @@ export function completeTick(row: RunnerOrderObservation, tick: Json | null, sco
       "NO_H48_ENTRY_CANDIDATE", "NO_NATIVE_ENTRY_CANDIDATES", "QUALITY102_CAUSAL_V4_NO_SIGNAL",
       "IDLE_GENERIC_CANDIDATE_NOT_SELECTED_ROUTE",
     ].includes(String(tick.reason)) ? "NO_SIGNAL"
-    : ["blocked", "held", "locked", "failed", "manual-review", "HOLD_PROTECTED"].includes(tick.status) ? "BLOCKED"
+    : ["blocked", "blocked-local", "held", "locked", "failed", "manual-review", "HOLD_PROTECTED"].includes(tick.status) ? "BLOCKED"
     : "REPORTED";
   const decisionReason = typeof tick.reason === "string" && /^[A-Z][A-Z0-9_]{1,100}$/.test(tick.reason)
     ? tick.reason : undefined;
   return { ...row, tickAt: at, decision, decisionReason,
     runnerReportsNewOrdersAllowed: typeof tick.newOrdersAllowed === "boolean" ? tick.newOrdersAllowed : null };
+}
+
+export function classifyQ102Holding(row: RunnerOrderObservation, proof: PinnedDisplayObservation | null,
+  parentPid: number): RunnerOrderObservation {
+  if (row.name !== "Q102" || row.decision !== "BLOCKED" || row.process !== "RUNNING"
+    || row.decisionReason !== Q102_HELD_REASON || row.runnerReportsNewOrdersAllowed !== false) return row;
+  const verified = proof?.matchesCurrent && proof.processActive && !proof.monitorOnly
+    && proof.mainPid === parentPid && proof.expectedSha === row.sourceSha && proof.runtimeSha === row.sourceSha
+    && proof.safetyState === "POSITION_HELD" && proof.updatedAt === row.tickAt && proof.decisionReason === Q102_HELD_REASON;
+  return { ...row, decision: verified ? "POSITION_HELD" : "HOLDING_UNVERIFIED" };
 }
 
 export async function loadHpRunnerOrderObservation() {
@@ -169,9 +182,13 @@ export async function loadHpRunnerOrderObservation() {
       const proof = scope === HYPE ? await loadPinnedHypeTickObservation(sha, now).catch(() => null) : null;
       const expiry = scope === HYPE ? (proof?.matchesCurrent ? await hypePermit(sha, hold, digest, now).catch(() => null) : null)
         : await runnerPermit(scope, sha, now).catch(() => null);
-      const updated = completeTick(row, tick, scope, unit, root, pids, now, maxAge);
+      let updated = completeTick(row, tick, scope, unit, root, pids, now, maxAge);
+      if (scope === "QUALITY102_CAUSAL_V1" && tick?.status === "held" && updated.decisionReason === Q102_HELD_REASON) {
+        const proof = await observePinnedDisplay(scope, pins.runners[scope], now).catch(() => null);
+        updated = classifyQ102Holding(updated, proof, Number(pid));
+      }
       if (scope === HYPE && !proof?.matchesCurrent) return row;
-      if (scope === "V12_V4" && updated.tickAt !== null && tick) {
+      if ((scope === "V12_V4" || scope === "QUALITY102_CAUSAL_V1") && updated.tickAt !== null && tick) {
         const writer = String(tick.mainPid);
         const [currentUnits, currentMembers, writerCwd] = await Promise.all([
           activeRunnerUnits(),

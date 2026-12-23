@@ -51,7 +51,7 @@ export type Quality102SymbolSnapshot = {
   observerCommitSha?: string;
   rankingModelVersion?: string;
   rankingAvailable: boolean;
-  observationMode?: "MONITOR_ONLY";
+  observationMode?: "MONITOR_ONLY" | "POSITION_HELD";
   snapshotSource: "ranking" | "decision";
   productionSha: string;
   selectorMode: string;
@@ -155,6 +155,14 @@ export async function loadQuality102SymbolObservability(
   options: Quality102SymbolObservabilityOptions = {},
 ): Promise<Quality102SymbolSnapshot> {
   const runtime = await (options.loadRuntime ?? loadQuality102RuntimeObservability)();
+  if(runtime.status==="POSITION_HELD") {
+    const productionSha=String(runtime.runtimeSha||"");
+    if(!SHA_RE.test(productionSha)||runtime.expectedReleaseSha!==productionSha||runtime.releaseShaVerified!==true) throw new Error("Q102_HELD_SHA_UNVERIFIED");
+    return {ok:true,readOnly:true,tradingMutation:0,capturedAt:new Date().toISOString(),
+      rankingAvailable:false,observationMode:"POSITION_HELD",snapshotSource:"decision",
+      productionSha,selectorMode:"CAUSAL_V4",referenceTs:0,
+      selectedReason:"保有枠を1件使用中のため、新規銘柄の選定は行っていません。決済判定と保護STOPの照合を継続しています。",items:[]};
+  }
   if(runtime.status==="MONITOR_ONLY") {
     const productionSha=String(runtime.runtimeSha||"");
     if(!SHA_RE.test(productionSha)||runtime.expectedReleaseSha!==productionSha||runtime.releaseShaVerified!==true) throw new Error("Q102_MONITOR_SHA_UNVERIFIED");

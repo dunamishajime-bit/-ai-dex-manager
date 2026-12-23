@@ -6,7 +6,7 @@ export type RunnerOrderObservation = {
   sourceSha: string | null;
   permitExpiresAt: number | null;
   tickAt: number | null;
-  decision: "NO_SIGNAL" | "MARKET_CLOSED" | "BLOCKED" | "REPORTED" | "STALE" | "UNKNOWN";
+  decision: "NO_SIGNAL" | "MARKET_CLOSED" | "POSITION_HELD" | "HOLDING_UNVERIFIED" | "BLOCKED" | "REPORTED" | "STALE" | "UNKNOWN";
   decisionReason?: string;
   runnerReportsNewOrdersAllowed: boolean | null;
 };
@@ -33,6 +33,8 @@ export function runnerDecisionLabel(row: RunnerOrderObservation) {
   switch (row.decision) {
     case "MARKET_CLOSED": return "市場時間外";
     case "NO_SIGNAL": return "発火条件不成立";
+    case "POSITION_HELD": return "保有継続・決済判定済み。保護STOPを確認、1枠使用中";
+    case "HOLDING_UNVERIFIED": return "保有継続の記録あり・建玉とSTOPの照合待ち";
     case "BLOCKED": return "直近の判定で発注見送り";
     case "REPORTED": return "実Runnerの完了判定を確認";
     case "STALE": return "判定時刻の鮮度要確認";
