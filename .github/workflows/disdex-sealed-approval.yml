@@ -1,0 +1,46 @@
+name: DisDex sealed release approval
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [preflight, apply]
+        required: true
+      ci_run_id:
+        description: Exact Owner Goal Candidate CI run on master
+        required: true
+      plan_sha256:
+        description: Approved sealed plan digest
+        required: true
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: disdex-unified-production
+  cancel-in-progress: false
+jobs:
+  approval:
+    if: >-
+      github.repository == 'dunamishajime-bit/-ai-dex-manager' &&
+      github.actor == 'dunamishajime-bit' &&
+      github.triggering_actor == 'dunamishajime-bit' &&
+      github.ref == 'refs/heads/master' && github.run_attempt == '1'
+    environment: disdex-production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify exact approval and relay to installed verifier
+        env:
+          MODE: ${{ inputs.mode }}
+          CI_RUN: ${{ inputs.ci_run_id }}
+          PLAN: ${{ inputs.plan_sha256 }}
+          GH_TOKEN: ${{ github.token }}
+          BRIDGE: ${{ secrets.DISDEX_HP_APPROVAL_BRIDGE_SECRET }}
+          ROOT_KEY: ${{ secrets.DISDEX_VPS_ROOT_PRIVATE_KEY }}
+          HOST_KEYS: ${{ secrets.DISDEX_VPS_KNOWN_HOSTS }}
+          HOST: ${{ secrets.DISDEX_VPS_SSH_HOST }}
+          PORT: ${{ vars.DISDEX_VPS_SSH_PORT }}
+        run: python3 -B scripts/ops/deploy/disdex_sealed_approval.py
