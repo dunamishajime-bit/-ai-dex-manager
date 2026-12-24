@@ -138,3 +138,12 @@ test("shared STOP alerts preserve unresolved evidence without assigning ownershi
   assert.equal(detail({...proof, unresolved: [null]}), "STOP_RECONCILIATION_BLOCKED / UNKNOWN UNVERIFIED");
   assert.equal(detail({...proof, unresolved: [], reason:"VENUE_OBSERVATION_INCOMPLETE"}), "VENUE_OBSERVATION_INCOMPLETE");
 });
+
+test("a STOP proof published during the read is valid only after publication", () => {
+  const proof = {schema:"resident-stop-v4-verification/v1", status:"HEALTHY", readOnly:true,
+    v4Sha:sha, checkedAt:now + 11};
+  const detail = (at:number) => diagnosticsForRunner(row, proof, at, true).at(-1)?.detail;
+  assert.equal(detail(now), "STOP_RECONCILIATION_UNVERIFIED");
+  assert.equal(detail(now + 12), undefined);
+  assert.equal(detail(now + 180012), "STOP_RECONCILIATION_UNVERIFIED");
+});

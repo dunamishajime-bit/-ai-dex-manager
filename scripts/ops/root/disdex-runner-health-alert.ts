@@ -263,9 +263,10 @@ async function readDiagnostic(path: string): Promise<unknown> {
 }
 
 async function notifyDiagnostics(state: AlertState, observedAt: Date, snapshot: ReturnType<typeof diagnosticSnapshot>) {
-  const now = observedAt.getTime();
   if (!snapshot) return false;
   const stop = await readDiagnostic(STOP_V4_PATH);
+  // The independent STOP writer can publish between cycle start and this read.
+  const now = Date.now();
   const records = state.diagnostics ??= {};
   let deliveryFailure = false;
   for (const runner of runners) {
