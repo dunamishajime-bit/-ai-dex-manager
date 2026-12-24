@@ -128,3 +128,13 @@ test("a stale V4 unit, mismatched release, missing pin, and duplicate active wri
   assert.equal(observePinnedV4Process(v4Pin, liveSystemd, [v4Pin.serviceUnit], "b".repeat(40), v4Pin.releaseRoot).status, "UNKNOWN");
   assert.equal(observePinnedV4Process(v4Pin, liveSystemd, [v4Pin.serviceUnit], sha, "/tmp").status, "UNKNOWN");
 });
+
+test("shared STOP alerts preserve unresolved evidence without assigning ownership", () => {
+  const proof = { schema: "resident-stop-v4-verification/v1", readOnly: true, checkedAt: now,
+    v4Sha: sha, status: "BLOCKED", unresolved: [{symbol:"OPUSDT", reason:"V4_OWNERSHIP_MISSING_OR_AMBIGUOUS"}] };
+  const detail = (p: unknown) => diagnosticsForRunner(row, p, now, true).at(-1)?.detail;
+  assert.equal(detail(proof), "STOP_RECONCILIATION_BLOCKED / OPUSDT V4_OWNERSHIP_MISSING_OR_AMBIGUOUS");
+  assert.equal(detail({...proof, checkedAt: now - 180001}), "STOP_RECONCILIATION_UNVERIFIED");
+  assert.equal(detail({...proof, unresolved: [null]}), "STOP_RECONCILIATION_BLOCKED / UNKNOWN UNVERIFIED");
+  assert.equal(detail({...proof, unresolved: [], reason:"VENUE_OBSERVATION_INCOMPLETE"}), "VENUE_OBSERVATION_INCOMPLETE");
+});
