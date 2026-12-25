@@ -51,6 +51,26 @@ class Pair(unittest.TestCase):
             if mode=="apply":ssh.assert_not_called()
             else:self.assertEqual(ssh.call_args.kwargs["input"],b"[]")
 
+
+    def test_joint_wait_precedes_new_grants_and_does_not_extend_commit(self):
+        import io
+        for joint, deadline in ((True,4800),(False,800)):
+            expected = dict(phase="READY_FOR_FRESH_JOINT_SIGNATURES") if joint else dict(phase="READY_FOR_FRESH_EVIDENCE_SIGNATURE",ordersEnabled=False)
+            initial = ["old1","old2"] if joint else ["old1"]
+            fresh = ["new1","new2"] if joint else ["new1"]
+            with patch.object(relay.subprocess,"Popen") as proc, patch("queue.Queue") as q:
+                child=proc.return_value
+                child.stdin=io.BytesIO()
+                child.stdout=io.BytesIO()
+                child.returncode=0
+                child.communicate.return_value=(b"ok",None)
+                q.return_value.get.return_value=json.dumps(expected).encode()+b"\n"
+                def renew():
+                    q.return_value.get.assert_called_once_with(timeout=deadline)
+                    return fresh
+                self.assertEqual(relay.phase_exchange(["ssh"],initial,expected,renew),b"ok")
+                child.communicate.assert_called_once_with(json.dumps(fresh).encode()+b"\n",timeout=120)
+
     def setUp(self):
         self.done,self.claim=[],[]
     def test_invalid(self):
