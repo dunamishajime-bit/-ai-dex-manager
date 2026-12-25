@@ -292,11 +292,41 @@ def paired(ssh, mode, plan, run, ci, candidate, pair):
         transaction["state"] = "verified"
 
 
+def finish_failed_preparation(pair, packet):
+    """Only close a terminal failed orderless attempt. Never sign or dispatch."""
+    kind,gid,old=pair.split(",")
+    check(kind=="close-evidence" and re.fullmatch("[1-9][0-9]{0,19}",old)
+          and re.fullmatch("[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}",gid))
+    row=bridge("get_goal_status",goal_id=gid)["approval"]
+    a=row.get("goalActiveClaim") or {}
+    check(row["id"]==gid and row["status"]=="DISPATCHED" and a.get("runId")==old
+          and a.get("ordersEnabled") is False and row["approvedAt"] and
+          re.fullmatch("[a-f0-9]{40}",a["candidateSha"]) and re.fullmatch("[1-9][0-9]{0,19}",a["ciRunId"]))
+    prior=json.loads(subprocess.check_output(["gh","api",f"repos/{REPO}/actions/runs/{old}"],timeout=25))
+    check(prior["repository"]["full_name"]==REPO and str(prior["id"])==old
+          and prior["head_branch"]=="master" and prior["head_sha"]==a["candidateSha"]
+          and prior["path"]==".github/workflows/disdex-sealed-approval.yml"
+          and prior["event"]=="workflow_dispatch" and prior["actor"]["login"]==REPO.split("/")[0]
+          and prior["run_attempt"]==1 and prior["status"]=="completed" and prior["conclusion"]=="failure")
+    github_ci(a["ciRunId"],a["candidateSha"],WORKFLOW)
+    raw=Path("docs/implementation/goal-campaigns",gid+".json").read_bytes()
+    doc=json.loads(raw)
+    check(sha(raw)==a["planSha256"] and doc["goalFingerprint"]==row["goal"]["fingerprint"]==row["planSha256"]
+          and doc["preparationOnly"] is True and doc["ordersEnabled"] is False
+          and doc["sealedRelease"] is True and doc["evidencePacketSha256"]==packet
+          and doc["preserveAuthority"] is True and doc["independentCertification"] is True
+          and all(doc["safeguards"][k] is True for k in GUARDS))
+    result=bridge("finish_goal_release",goal_id=gid,run_id=old,outcome="failure",final=False)
+    check(result["goalId"]==gid and result["status"]=="APPROVED")
+    after=bridge("get_goal_status",goal_id=gid)["approval"]
+    check(after["id"]==gid and after["status"]=="APPROVED" and not after.get("goalActiveClaim"))
+
+
 def main():
     e = os.environ
     mode, plan, ci, candidate, run = (e[k] for k in ("MODE", "PLAN", "CI_RUN", "GITHUB_SHA", "GITHUB_RUN_ID"))
     port = e.get("PORT") or "22"
-    check(mode in ("preflight", "apply") and e["HOST"] == DEPLOYMENT_TARGET
+    check(mode in ("preflight", "apply", "close-failed-preparation") and e["HOST"] == DEPLOYMENT_TARGET
           and re.fullmatch("[0-9a-f]{64}", plan) and re.fullmatch("[0-9a-f]{40}", candidate)
           and all(re.fullmatch("[1-9][0-9]{0,19}", x) for x in (ci, run, port)) and int(port) <= 65535)
     check(subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip() == candidate)
@@ -304,6 +334,10 @@ def main():
                                   text=True, timeout=25).strip() == candidate)
     github_ci(ci, candidate, WORKFLOW)
     pair = e.get("PAIRED_REQUEST", "")
+    if mode == 'close-failed-preparation':
+        finish_failed_preparation(pair,plan)
+        print('FAILED_PREPARATION_CLOSED')
+        return
     if not pair:
         raw = Path("docs/implementation/goal-campaigns", BUNDLE_GOAL + ".json").read_bytes()
         validate(json.loads(raw), plan, bridge("get_goal_status")["approval"])
@@ -331,4 +365,4 @@ if __name__ == "__main__":
         main()
     except Exception:
         raise SystemExit("SEALED_RELEASE_NOT_CONFIRMED") from None
-    print("SEALED_RELEASE_RECEIPT_VERIFIED")
+    if os.environ["MODE"]!="close-failed-preparation":print("SEALED_RELEASE_RECEIPT_VERIFIED")
