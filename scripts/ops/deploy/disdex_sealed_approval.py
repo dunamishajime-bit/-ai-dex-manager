@@ -211,7 +211,10 @@ def phase_exchange(argv, payload, expected, renew):
         def receive():
             replies.put(child.stdout.readline(8193))
         Thread(target=receive,daemon=True).start()
-        record=replies.get(timeout=800)
+        # Wait for the protected warmup before requesting fresh grants.
+        # This is a transport deadline only. Never extend a grant or claim.
+        joint = expected.get("phase") == "READY_FOR_FRESH_JOINT_SIGNATURES"
+        record=replies.get(timeout=4800 if joint else 800)
         check(len(record)<=8192 and record.endswith(b"\n"))
         check(json.loads(record) == expected)
         fresh = renew()
