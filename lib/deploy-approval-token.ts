@@ -6,6 +6,7 @@ export const DEPLOY_APPROVAL_REPOSITORY = "dunamishajime-bit/-ai-dex-manager";
 export const DEPLOY_APPROVAL_TARGET = "professional-dismanager.net";
 export const DEPLOY_APPROVAL_OPERATOR_TARGET = "DD1296_FINAL_ALLIN_10BPS";
 export const DEPLOY_APPROVAL_ROUTE = "GITHUB_ACTIONS";
+export const SEALED_HYPE_GOAL = "SEALED_HYPE_STRATEGY_SWITCH";
 export const HYPE_STOP8_GOAL_OPERATION = "HYPE_STABLE4_H48_STOP8_LIVE";
 
 /** Exact-scope STABLE4 H48 production policy; not a generic SHA restoration. */
@@ -55,6 +56,7 @@ export const DEPLOY_APPROVAL_OPERATIONS = [
   "HYPE_TREND_LONG_SHA_RESTORE",
   "HYPE_STABLE4_H48_TIME_ONLY_LIVE",
   HYPE_STOP8_GOAL_OPERATION,
+  SEALED_HYPE_GOAL,
   "V4_HYPE_PEER_PIN_CONTINUITY",
   "ALL_RUNNERS_LIVE_RESTORE",
   "ALL_RUNNERS_ORDER_ENABLE_PREP",
@@ -139,6 +141,10 @@ export const DEPLOY_APPROVAL_OPERATION_POLICY: Record<
     scope: "HYPE_TREND_LONG",
     ordersEnabled: true,
     label: "STABLE4 HYPE H48時間決済（常駐STOP・TPなし／Crypto3.0x・Stock4.0x・Total4.25x・HYPE1.5x）",
+  },
+  [SEALED_HYPE_GOAL]: {
+    scope: "HYPE_TREND_LONG", ordersEnabled: true,
+    label: "HYPE 非公開戦略切替（既存の保護・発注上限を維持）",
   },
   [HYPE_STOP8_GOAL_OPERATION]: {
     scope: "HYPE_TREND_LONG",

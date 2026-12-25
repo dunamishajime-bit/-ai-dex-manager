@@ -302,3 +302,18 @@ test("Existing certified Runner resume accepts a goal charter without sacrificin
   assert.match(source, /--orders-enabled false/);
   assert.match(source, /environment:\s*\n\s+name:\s*disdex-production/);
 });
+
+test("sealed single scope is distinct from legacy, recovery and bundle approvals", () => {
+  const args={kind:"SWITCH_STRATEGY_LOGIC",operation:"SEALED_HYPE_STRATEGY_SWITCH",
+    subject:"HYPE_TREND_LONG",strategyId:"sealed-"+"a".repeat(64)};
+  const goal=makeOwnerGoal(args);
+  for(const bad of [{kind:"RESTORE_RUNNER_LIVE"},{subject:"STABLE4_SCOPED_RUNNERS"},
+    {strategyId:"H48_R4_RESIDENT_STOP8"},{strategyId:"sealed-1"}])
+    assert.throws(()=>makeOwnerGoal({...args,...bad}));
+  const plan={...planFor(goal,SHA,true,ROOT_PLAN),sealedRelease:true,preserveAuthority:true,independentCertification:true};
+  const check=(p:unknown)=>assertOwnerGoalCandidate({goal,sha:SHA,planSha256:"f".repeat(64),
+    executionPlanSha256:ROOT_PLAN,ordersEnabled:true,plan:p});
+  check(plan);
+  for(const key of ["sealedRelease","preserveAuthority","independentCertification","strategyId","executionPlanSha256"])
+    assert.throws(()=>check({...plan,[key]:false}));
+});

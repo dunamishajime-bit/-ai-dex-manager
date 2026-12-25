@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import {
   canonicalJson,
   DEPLOY_APPROVAL_OPERATION_POLICY,
-  HYPE_STOP8_GOAL_OPERATION,
+  HYPE_STOP8_GOAL_OPERATION, SEALED_HYPE_GOAL,
   type DeploymentApprovalOperation,
   type DeploymentApprovalScope,
 } from "@/lib/deploy-approval-token";
@@ -46,7 +46,7 @@ const SWITCH_OPERATIONS = new Set<DeploymentApprovalOperation>([
   "V52_SCOPED_ORDER_ENABLE", "FET_BRK48_RESIDUAL_SCOPED_ORDER_ENABLE",
   "IDLE_PRIORITY_SHORT_SCOPED_ORDER_ENABLE",
   "STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE",
-  HYPE_STOP8_GOAL_OPERATION,
+  HYPE_STOP8_GOAL_OPERATION, SEALED_HYPE_GOAL,
 ]);
 const SHA_RE = /^[0-9a-f]{40}$/;
 const HASH_RE = /^[0-9a-f]{64}$/;
@@ -75,6 +75,9 @@ export function makeOwnerGoal(input: {
   const strategyId = String(input.strategyId || "").trim();
   if (operation === HYPE_STOP8_GOAL_OPERATION && strategyId !== "H48_R4_RESIDENT_STOP8") {
     throw new Error("GOAL_HYPE_STOP8_STRATEGY_MISMATCH");
+  }
+  if (operation === SEALED_HYPE_GOAL && !/^sealed-[0-9a-f]{64}$/.test(strategyId)) {
+    throw new Error("GOAL_SEALED_STRATEGY_DIGEST_REQUIRED");
   }
   if (kind === "SWITCH_STRATEGY_LOGIC" && !STRATEGY_RE.test(strategyId)) {
     throw new Error("GOAL_STRATEGY_REQUIRED");
@@ -132,6 +135,11 @@ export function assertOwnerGoalCandidate(input: {
     throw new Error("GOAL_ORDER_PERMISSION_ESCALATION");
   }
   const plan = input.plan as Record<string, unknown> | null;
+  if (input.goal.operation === SEALED_HYPE_GOAL &&
+      (plan?.sealedRelease !== true || !input.executionPlanSha256 || !input.ordersEnabled ||
+       plan?.preserveAuthority !== true || plan?.independentCertification !== true)) {
+    throw new Error("GOAL_INDEPENDENT_SEALED_RELEASE_REQUIRED");
+  }
   if (!plan || typeof plan !== "object" || Array.isArray(plan)) {
     throw new Error("GOAL_PLAN_INVALID");
   }
