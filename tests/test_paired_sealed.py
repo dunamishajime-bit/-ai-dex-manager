@@ -27,22 +27,29 @@ class Pair(unittest.TestCase):
             if action=="get_goal_status":return {"approval":r}
             if action=="claim_goal_release":
                 self.claim.append(goal_id)
-                r["goalActiveClaim"]=dict(runId=kw["run_id"],planSha256=kw["plan_sha256"])
+                r["status"]="DISPATCHED"
+                r["goalActiveClaim"]=dict(runId=kw["run_id"],planSha256=kw["plan_sha256"],
+                                           ciRunId=kw["ci_run_id"],candidateSha=kw["target_sha"],ordersEnabled=True)
                 if failure=="timeout" and goal_id==ids[1]:raise TimeoutError
                 return dict(goalId=goal_id,goalFingerprint=r["planSha256"],planSha256=kw["plan_sha256"],
                             candidateSha=kw["target_sha"],ciRunId=kw["ci_run_id"],runId=kw["run_id"],
                             signedPlanSha256="bad" if failure=="binding" else kw["execution_plan_sha256"],
-                            token="example",ordersEnabled=True)
+                            token="example"+str(len(self.claim)),ordersEnabled=True)
             self.assertEqual(action,"finish_goal_release")
             self.done.append((goal_id,kw["outcome"]))
         with patch.object(relay,"bridge",api),patch.object(Path,"read_bytes",lambda p:json.dumps(docs[p.stem]).encode()),patch.object(relay.subprocess,"run") as ssh:
             ssh.return_value.stdout=json.dumps(dict(status=mode.upper()+"_PASS",runId="1",planSha256=plans[0],
                 authorityUnchanged=True,protectionsVerified=True,ordersSent=0,cancelsSent=0,positionChangesSent=0,
                 pairedPlanSha256=plans[1],candidateSha="c"*40,bothScopesVerified=True,ddContinuityVerified=failure!="dd"))
-            if failure=="lost": ssh.side_effect=TimeoutError
-            self.send=ssh
-            relay.paired(["ssh"],mode,plans[0],"1","2","c"*40,",".join(ids+[plans[1]]))
-            self.assertEqual(len(json.loads(ssh.call_args.kwargs["input"])),2 if mode=="apply" else 0)
+            def exchange(argv,initial,expected,renew):
+                if failure=="lost":raise TimeoutError
+                self.assertEqual(len(set(initial+renew())),4)
+                return ssh.return_value.stdout
+            with patch.object(relay,"phase_exchange",side_effect=exchange) as phase:
+                self.send=phase
+                relay.paired(["ssh"],mode,plans[0],"1","2","c"*40,",".join(ids+[plans[1]]))
+            if mode=="apply":ssh.assert_not_called()
+            else:self.assertEqual(ssh.call_args.kwargs["input"],b"[]")
 
     def setUp(self):
         self.done,self.claim=[],[]
@@ -52,12 +59,20 @@ class Pair(unittest.TestCase):
                 self.setUp()
                 with self.assertRaises((TimeoutError,ValueError)): self.simulate(reason)
                 self.assertEqual(self.send.call_count,int(reason in ("dd","lost")))
-                self.assertEqual(self.done,[] if reason in ("dd","lost") else [(g,"failure") for g in reversed(self.claim)])
+                self.assertEqual(self.done,[] if reason in ("dd","lost") else [(g,"failure") for g in reversed(self.claim[:2])])
     def test_preflight(self):
         self.simulate(mode="preflight")
         self.assertEqual(self.claim,[])
     def test_both(self):
         self.simulate()
         self.assertEqual(len(self.done),2)
-        self.assertEqual(self.done,[(g,"success") for g in reversed(self.claim)])
+        self.assertEqual(self.claim[:2],self.claim[2:])
+        self.assertEqual(self.done,[(g,"success") for g in reversed(self.claim[:2])])
+    def test_pipe(self):
+        cmd=[sys.executable,"-u","-c","import json;assert json.loads(input())==['a','b'];print('{}');assert json.loads(input())==['c','d'];print('ok')"]
+        self.assertEqual(relay.phase_exchange(cmd,["a","b"],{},lambda:["c","d"]).strip(),b"ok")
+        with self.assertRaises(ValueError):
+            relay.phase_exchange(cmd,["a","b"],{"run":"wrong"},lambda:self.fail("renew"))
+        with self.assertRaises(ValueError):
+            relay.phase_exchange(cmd,["a","b"],{},lambda:["a","d"])
 if __name__=="__main__": unittest.main()

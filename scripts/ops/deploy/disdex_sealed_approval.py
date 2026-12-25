@@ -189,6 +189,54 @@ def grant_for(item, run, ci, candidate, transaction):
                    outcome="success" if transaction["state"]=="verified" else "failure", final=False)
 
 
+def phase_exchange(argv, payload, expected, renew):
+    from queue import Queue
+    from threading import Thread
+    child = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                             stderr=subprocess.DEVNULL, bufsize=0)
+    try:
+        data = memoryview(json.dumps(payload).encode("ascii") + b"\n")
+        while data:
+            sent = child.stdin.write(data)
+            check(sent)
+            data = data[sent:]
+        replies=Queue(maxsize=1)
+        def receive():
+            replies.put(child.stdout.readline(8193))
+        Thread(target=receive,daemon=True).start()
+        record=replies.get(timeout=800)
+        check(len(record)<=8192 and record.endswith(b"\n"))
+        check(json.loads(record) == expected)
+        fresh = renew()
+        check(len(set(payload+fresh)) == 4)
+        raw, _ = child.communicate(json.dumps(fresh).encode("ascii")+b"\n",timeout=120)
+        check(child.returncode == 0 and len(raw) <= 8192)
+        return raw
+    finally:
+        if child.poll() is None:
+            child.stdin.close()
+            child.wait(timeout=120)
+        child.stdout.close()
+
+
+def renew_pair(items,run,ci,candidate):
+    fresh = []
+    for gid, campaign, plan, fp in items:
+        row = bridge("get_goal_status",goal_id=gid)["approval"]
+        active = row.get("goalActiveClaim") or {}
+        check(row["id"] == gid and row["status"]=="DISPATCHED" and row["goal"]["fingerprint"]==fp
+              and active.get("runId")==run and active.get("ciRunId")==ci and active.get("candidateSha")==candidate
+              and active.get("planSha256")==campaign and active.get("ordersEnabled") is True)
+        grant = bridge("claim_goal_release",goal_id=gid,run_id=run,ci_run_id=ci,target_sha=candidate,
+                       plan_sha256=campaign,execution_plan_sha256=plan,orders_enabled=True)
+        check(grant["goalId"]==gid and grant["goalFingerprint"]==fp and grant["planSha256"]==campaign
+              and grant["signedPlanSha256"]==plan and grant["candidateSha"]==candidate
+              and grant["ciRunId"]==ci and grant["runId"]==run and grant["ordersEnabled"] is True
+              and re.fullmatch("[!-~]{1,16384}",grant["token"]))
+        fresh.append(grant["token"])
+    return fresh
+
+
 def paired(ssh, mode, plan, run, ci, candidate, pair):
     first, second, other = pair.split(",")
     check(first != second and re.fullmatch("[0-9a-f]{64}", other) and plan != other)
@@ -200,9 +248,14 @@ def paired(ssh, mode, plan, run, ci, candidate, pair):
                           items[0][1],other,items[1][1]])
         # Once submitted, retain both claims for receipt reconciliation on a lost response.
         transaction["state"] = "indeterminate"
-        result = subprocess.run([*ssh,cmd],input=json.dumps(tokens).encode(),capture_output=True,timeout=800,check=True)
-        receipt(result.stdout,mode,plan,run)
-        data = json.loads(result.stdout)
+        if mode=="apply":
+            expected=dict(phase="READY_FOR_FRESH_JOINT_SIGNATURES",runId=run,candidateSha=candidate,
+                          planSha256=plan,pairedPlanSha256=other)
+            raw=phase_exchange([*ssh,cmd],tokens,expected,lambda:renew_pair(items,run,ci,candidate))
+        else:
+            raw=subprocess.run([*ssh,cmd],input=b"[]",capture_output=True,timeout=800,check=True).stdout
+        receipt(raw,mode,plan,run)
+        data=json.loads(raw)
         check(data["pairedPlanSha256"] == other and data["candidateSha"] == candidate and
               data["bothScopesVerified"] is True and data["ddContinuityVerified"] is True)
         transaction["state"] = "verified"
