@@ -75,4 +75,48 @@ class Pair(unittest.TestCase):
             relay.phase_exchange(cmd,["a","b"],{"run":"wrong"},lambda:self.fail("renew"))
         with self.assertRaises(ValueError):
             relay.phase_exchange(cmd,["a","b"],{},lambda:["a","d"])
+
+
+
+class Evidence(unittest.TestCase):
+    def case(self,*,permission=False,grant=False,wrong_packet=False,published=False):
+        gid="11111111-1111-4111-8111-111111111111"
+        packet,proof,candidate="a"*64,"b"*64,"c"*40
+        scope="STABLE4_SCOPED_RUNNERS"
+        goal=dict(fingerprint="d"*64,scope=scope,operation="STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE",
+                  kind="SWITCH_STRATEGY_LOGIC",subject=scope,target=relay.DEPLOYMENT_TARGET,
+                  ordersEnabled=True,strategyId="sealed-"+("e"*64))
+        record=dict(id=gid,goal=goal,status="APPROVED",approvedAt=1,ordersEnabled=True,planSha256=goal["fingerprint"])
+        doc=dict(goal,goalFingerprint=goal["fingerprint"],schema="disdex-owner-purpose-release/v1",
+                 sourceBinding="GITHUB_RUN_HEAD_SHA",sealedRelease=True,preserveAuthority=True,
+                 independentCertification=True,executionPlanSha256=proof,safeguards=dict.fromkeys(relay.GUARDS,True),
+                 ordersEnabled=permission,evidencePacketSha256=proof if wrong_packet else packet,preparationOnly=True)
+        self.calls=[]
+        def api(action,goal_id,**kw):
+            self.assertEqual(goal_id,gid)
+            if action=="get_goal_status":return dict(approval=record)
+            if action=="claim_goal_release":
+                self.assertIs(kw["orders_enabled"],False)
+                self.assertEqual(kw["execution_plan_sha256"],proof)
+                self.calls.append(action)
+                claim=dict(runId="1",ciRunId="2",candidateSha=candidate,planSha256=kw["plan_sha256"],ordersEnabled=grant)
+                record.update(status="DISPATCHED",goalActiveClaim=claim)
+                return dict(**claim,token="mock"+str(len(self.calls)),goalId=gid,goalFingerprint=goal["fingerprint"],signedPlanSha256=proof)
+            self.calls.append(kw["outcome"])
+        def exchange(argv,initial,expected,renew):
+            self.assertIs(expected["ordersEnabled"],False)
+            self.assertEqual(initial+renew(),["mock1","mock2"])
+            return json.dumps(dict(status="APPLY_PASS",runId="1",planSha256=packet,candidateSha=candidate,
+                authorityUnchanged=True,protectionsVerified=True,ordersSent=0,cancelsSent=0,positionChangesSent=0,
+                ordersEnabled=False,liveCertificatePublished=published,evidencePlanSha256=proof))
+        with patch.object(Path,"read_bytes",return_value=json.dumps(doc).encode()),patch.object(relay,"bridge",api),patch.object(relay,"phase_exchange",exchange):
+            relay.prepare_evidence(["ssh"],"apply",packet,"1","2",candidate,"evidence,"+gid+","+proof)
+
+    def test_nontrading(self):
+        self.case()
+        self.assertEqual(self.calls,["claim_goal_release"]*2+["success"])
+        for k in ("permission","grant","wrong_packet","published"):
+            with self.subTest(k=k), self.assertRaises(ValueError):self.case(**{k:True})
+            self.assertNotIn("success",self.calls)
+
 if __name__=="__main__": unittest.main()

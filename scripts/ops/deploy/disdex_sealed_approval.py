@@ -63,7 +63,11 @@ def read(name):
 raw = read("plan.json")
 check(hashlib.sha256(raw).hexdigest() == plan)
 packet = json.loads(raw)
-if pair:
+if pair and pair[0]=="evidence":
+    check(len(pair)==2 and packet.get("ordersEnabled") is False and packet.get("preparationOnly") is True
+          and packet.get("files",{}).get("evidence.json")==pair[1] and not packet.get("requireBothScopes")
+          and "pairedPlanSha256" not in packet)
+elif pair:
     check(len(pair)==2 and packet.get("pairedPlanSha256")==pair[0] and packet.get("requireBothScopes") is True)
 else:
     check("pairedPlanSha256" not in packet and not packet.get("requireBothScopes"))
@@ -138,7 +142,7 @@ def dispatch(ssh, mode, plan, run, ci, candidate, campaign):
 
 from contextlib import ExitStack, contextmanager
 
-def paired_document(gid, index, plan):
+def paired_document(gid, index, plan, *, evidence_packet=None):
     check(re.fullmatch(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}", gid))
     raw = Path("docs/implementation/goal-campaigns", gid + ".json").read_bytes()
     doc = json.loads(raw)
@@ -159,20 +163,23 @@ def paired_document(gid, index, plan):
           and doc["schema"] == "disdex-owner-purpose-release/v1"
           and doc["sourceBinding"] == "GITHUB_RUN_HEAD_SHA"
           and doc["executionPlanSha256"] == plan
-          and all(doc[k] is True for k in ("sealedRelease","preserveAuthority","independentCertification","ordersEnabled"))
+          and all(doc[k] is True for k in ("sealedRelease","preserveAuthority","independentCertification"))
+          and ((evidence_packet is None and doc["ordersEnabled"] is True and "evidencePacketSha256" not in doc)
+               or (index==0 and evidence_packet is not None and doc["ordersEnabled"] is False
+                   and doc.get("evidencePacketSha256")==evidence_packet and doc.get("preparationOnly") is True))
           and all(doc["safeguards"][k] is True for k in GUARDS))
     return gid, sha(raw), plan, purpose["fingerprint"]
 
 
 @contextmanager
-def grant_for(item, run, ci, candidate, transaction):
+def grant_for(item, run, ci, candidate, transaction, *, enabled=True):
     gid, campaign, plan, fp = item
     common = dict(goal_id=gid, run_id=run)
     claimed = False
     try:
         try:
             grant = bridge("claim_goal_release", **common, ci_run_id=ci, target_sha=candidate,
-                           plan_sha256=campaign, execution_plan_sha256=plan, orders_enabled=True)
+                           plan_sha256=campaign, execution_plan_sha256=plan, orders_enabled=enabled)
             claimed = True
         except Exception:
             active = bridge("get_goal_status", goal_id=gid)["approval"].get("goalActiveClaim") or {}
@@ -180,7 +187,7 @@ def grant_for(item, run, ci, candidate, transaction):
             raise
         check(grant["goalId"] == gid and grant["goalFingerprint"] == fp and grant["planSha256"] == campaign
               and grant["signedPlanSha256"] == plan and grant["candidateSha"] == candidate
-              and grant["ciRunId"] == ci and grant["runId"] == run and grant["ordersEnabled"] is True
+              and grant["ciRunId"] == ci and grant["runId"] == run and grant["ordersEnabled"] is enabled
               and re.fullmatch("[!-~]+",grant["token"]))
         yield grant["token"]
     finally:
@@ -208,7 +215,7 @@ def phase_exchange(argv, payload, expected, renew):
         check(len(record)<=8192 and record.endswith(b"\n"))
         check(json.loads(record) == expected)
         fresh = renew()
-        check(len(set(payload+fresh)) == 4)
+        check(len(payload)==len(fresh)==(1 if expected.get("ordersEnabled") is False else 2) and len(set(payload+fresh))==2*len(payload))
         raw, _ = child.communicate(json.dumps(fresh).encode("ascii")+b"\n",timeout=120)
         check(child.returncode == 0 and len(raw) <= 8192)
         return raw
@@ -219,22 +226,46 @@ def phase_exchange(argv, payload, expected, renew):
         child.stdout.close()
 
 
-def renew_pair(items,run,ci,candidate):
+def renew_pair(items,run,ci,candidate,*,enabled=True):
     fresh = []
     for gid, campaign, plan, fp in items:
         row = bridge("get_goal_status",goal_id=gid)["approval"]
         active = row.get("goalActiveClaim") or {}
         check(row["id"] == gid and row["status"]=="DISPATCHED" and row["goal"]["fingerprint"]==fp
               and active.get("runId")==run and active.get("ciRunId")==ci and active.get("candidateSha")==candidate
-              and active.get("planSha256")==campaign and active.get("ordersEnabled") is True)
+              and active.get("planSha256")==campaign and active.get("ordersEnabled") is enabled)
         grant = bridge("claim_goal_release",goal_id=gid,run_id=run,ci_run_id=ci,target_sha=candidate,
-                       plan_sha256=campaign,execution_plan_sha256=plan,orders_enabled=True)
+                       plan_sha256=campaign,execution_plan_sha256=plan,orders_enabled=enabled)
         check(grant["goalId"]==gid and grant["goalFingerprint"]==fp and grant["planSha256"]==campaign
               and grant["signedPlanSha256"]==plan and grant["candidateSha"]==candidate
-              and grant["ciRunId"]==ci and grant["runId"]==run and grant["ordersEnabled"] is True
+              and grant["ciRunId"]==ci and grant["runId"]==run and grant["ordersEnabled"] is enabled
               and re.fullmatch("[!-~]{1,16384}",grant["token"]))
         fresh.append(grant["token"])
     return fresh
+
+
+def prepare_evidence(ssh,mode,packet,run,ci,candidate,request):
+    kind,gid,proof=request.split(",")
+    check(kind=="evidence" and re.fullmatch("[0-9a-f]{64}",proof) and packet!=proof)
+    item=paired_document(gid,0,proof,evidence_packet=packet)
+    campaign=item[1]
+    transaction={"state":"before_dispatch"}
+    with ExitStack() as stack:
+        initial = [stack.enter_context(grant_for(item,run,ci,candidate,transaction,enabled=False))] if mode=="apply" else []
+        cmd=shlex.join(["/usr/bin/python3","-I","-B","-c",BOOT,mode,packet,run,ci,candidate,
+                        campaign,"evidence",proof])
+        transaction["state"]="indeterminate"
+        if mode=="apply":
+            expected=dict(phase="READY_FOR_FRESH_EVIDENCE_SIGNATURE",runId=run,candidateSha=candidate,
+                          planSha256=packet,evidencePlanSha256=proof,ordersEnabled=False)
+            raw=phase_exchange([*ssh,cmd],initial,expected,lambda:renew_pair([item],run,ci,candidate,enabled=False))
+        else:
+            raw=subprocess.run([*ssh,cmd],input=b"[]",capture_output=True,timeout=800,check=True).stdout
+        receipt(raw,mode,packet,run)
+        result=json.loads(raw)
+        check(result.get("ordersEnabled") is False and result.get("liveCertificatePublished") is False and
+              result.get("candidateSha")==candidate and result.get("evidencePlanSha256")==proof)
+        transaction["state"]="verified"
 
 
 def paired(ssh, mode, plan, run, ci, candidate, pair):
@@ -287,7 +318,9 @@ def main():
                "-o", "IdentitiesOnly=yes", "-o", "StrictHostKeyChecking=yes",
                "-o", "UserKnownHostsFile=" + folder + "/HOST_KEYS", "-o", "ConnectTimeout=12",
                "root@" + DEPLOYMENT_TARGET]
-        if pair:
+        if pair.startswith("evidence,"):
+            prepare_evidence(ssh,mode,plan,run,ci,candidate,pair)
+        elif pair:
             paired(ssh, mode, plan, run, ci, candidate, pair)
         else:
             dispatch(ssh, mode, plan, run, ci, candidate, sha(raw))
