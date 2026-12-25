@@ -9,6 +9,10 @@ on:
       ci_run_id:
         description: Exact Owner Goal Candidate CI run on master
         required: true
+      paired_request:
+        description: Optional linked goals and second plan digest, comma separated
+        required: false
+        type: string
       plan_sha256:
         description: Approved sealed plan digest
         required: true
@@ -34,6 +38,7 @@ jobs:
           persist-credentials: false
       - name: Verify exact approval and relay to installed verifier
         env:
+          PAIRED_REQUEST: ${{ inputs.paired_request }}
           MODE: ${{ inputs.mode }}
           CI_RUN: ${{ inputs.ci_run_id }}
           PLAN: ${{ inputs.plan_sha256 }}
