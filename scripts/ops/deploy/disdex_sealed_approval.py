@@ -24,8 +24,8 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-def bridge(action, **fields):
-    body = json.dumps(dict(action=action, goal_id=BUNDLE_GOAL, **fields)).encode()
+def bridge(action, *, goal_id=BUNDLE_GOAL, **fields):
+    body = json.dumps(dict(action=action, goal_id=goal_id, **fields)).encode()
     req = urllib.request.Request("https://" + DEPLOYMENT_TARGET + "/api/system/deploy-approval",
                                  data=body, headers={"Content-Type": "application/json",
                                                      "Authorization": "Bearer " + os.environ["BRIDGE"]})
@@ -45,7 +45,7 @@ def github_ci(run, candidate, path):
 WORKFLOW = ".github/workflows/disdex-owner-goal-candidate-ci.yml"
 BOOT = r"""
 import hashlib, json, os, pathlib, re, stat, sys
-mode, plan, run, ci, candidate, campaign = sys.argv[1:]
+mode, plan, run, ci, candidate, campaign, *pair = sys.argv[1:]
 base = pathlib.Path("/var/lib/disdex/unified-deploy/sealed-releases")
 folder = base / plan
 def check(ok):
@@ -63,6 +63,10 @@ def read(name):
 raw = read("plan.json")
 check(hashlib.sha256(raw).hexdigest() == plan)
 packet = json.loads(raw)
+if pair:
+    check(len(pair)==2 and packet.get("pairedPlanSha256")==pair[0] and packet.get("requireBothScopes") is True)
+else:
+    check("pairedPlanSha256" not in packet and not packet.get("requireBothScopes"))
 files = packet["files"]
 check(packet["schema"] == "disdex-sealed-release/v1" and packet["preserveAuthority"] is True
       and type(files) is dict and 1 <= len(files) <= 64 and "controller.py" in files
@@ -132,6 +136,78 @@ def dispatch(ssh, mode, plan, run, ci, candidate, campaign):
             bridge("finish_goal_release", run_id=run, outcome="success" if passed else "failure", final=False)
 
 
+from contextlib import ExitStack, contextmanager
+
+def paired_document(gid, index, plan):
+    check(re.fullmatch(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}", gid))
+    raw = Path("docs/implementation/goal-campaigns", gid + ".json").read_bytes()
+    doc = json.loads(raw)
+    record = bridge("get_goal_status", goal_id=gid)["approval"]
+    purpose = record["goal"]
+    operation, scope = [
+        ("STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE", "STABLE4_SCOPED_RUNNERS"),
+        ("SEALED_HYPE_STRATEGY_SWITCH", "HYPE_TREND_LONG")
+    ][index]
+    check(record["id"] == gid and record.get("approvedAt") and record["status"] == "APPROVED"
+          and not record.get("goalActiveClaim") and record["ordersEnabled"] is True
+          and purpose["fingerprint"] == doc["goalFingerprint"] == record["planSha256"]
+          and purpose["ordersEnabled"] is True and purpose["kind"] == "SWITCH_STRATEGY_LOGIC"
+          and purpose["target"] == DEPLOYMENT_TARGET and purpose["operation"] == operation
+          and purpose["scope"] == purpose["subject"] == scope
+          and re.fullmatch("sealed-[0-9a-f]{64}", purpose["strategyId"])
+          and all(doc[k] == purpose[k] for k in ("scope","operation","subject","kind","strategyId","target"))
+          and doc["schema"] == "disdex-owner-purpose-release/v1"
+          and doc["sourceBinding"] == "GITHUB_RUN_HEAD_SHA"
+          and doc["executionPlanSha256"] == plan
+          and all(doc[k] is True for k in ("sealedRelease","preserveAuthority","independentCertification","ordersEnabled"))
+          and all(doc["safeguards"][k] is True for k in GUARDS))
+    return gid, sha(raw), plan, purpose["fingerprint"]
+
+
+@contextmanager
+def grant_for(item, run, ci, candidate, transaction):
+    gid, campaign, plan, fp = item
+    common = dict(goal_id=gid, run_id=run)
+    claimed = False
+    try:
+        try:
+            grant = bridge("claim_goal_release", **common, ci_run_id=ci, target_sha=candidate,
+                           plan_sha256=campaign, execution_plan_sha256=plan, orders_enabled=True)
+            claimed = True
+        except Exception:
+            active = bridge("get_goal_status", goal_id=gid)["approval"].get("goalActiveClaim") or {}
+            claimed = active.get("runId") == run and active.get("planSha256") == campaign
+            raise
+        check(grant["goalId"] == gid and grant["goalFingerprint"] == fp and grant["planSha256"] == campaign
+              and grant["signedPlanSha256"] == plan and grant["candidateSha"] == candidate
+              and grant["ciRunId"] == ci and grant["runId"] == run and grant["ordersEnabled"] is True
+              and re.fullmatch("[!-~]+",grant["token"]))
+        yield grant["token"]
+    finally:
+        if claimed and transaction["state"] != "indeterminate":
+            bridge("finish_goal_release", **common,
+                   outcome="success" if transaction["state"]=="verified" else "failure", final=False)
+
+
+def paired(ssh, mode, plan, run, ci, candidate, pair):
+    first, second, other = pair.split(",")
+    check(first != second and re.fullmatch("[0-9a-f]{64}", other) and plan != other)
+    items = [paired_document(first,0,plan), paired_document(second,1,other)]
+    transaction = {"state":"before_dispatch"}
+    with ExitStack() as stack:
+        tokens = [stack.enter_context(grant_for(i,run,ci,candidate,transaction)) for i in items] if mode == "apply" else []
+        cmd = shlex.join(["/usr/bin/python3","-I","-B","-c",BOOT,mode,plan,run,ci,candidate,
+                          items[0][1],other,items[1][1]])
+        # Once submitted, retain both claims for receipt reconciliation on a lost response.
+        transaction["state"] = "indeterminate"
+        result = subprocess.run([*ssh,cmd],input=json.dumps(tokens).encode(),capture_output=True,timeout=800,check=True)
+        receipt(result.stdout,mode,plan,run)
+        data = json.loads(result.stdout)
+        check(data["pairedPlanSha256"] == other and data["candidateSha"] == candidate and
+              data["bothScopesVerified"] is True and data["ddContinuityVerified"] is True)
+        transaction["state"] = "verified"
+
+
 def main():
     e = os.environ
     mode, plan, ci, candidate, run = (e[k] for k in ("MODE", "PLAN", "CI_RUN", "GITHUB_SHA", "GITHUB_RUN_ID"))
@@ -143,8 +219,10 @@ def main():
     check(subprocess.check_output(["gh", "api", f"repos/{REPO}/commits/master", "--jq", ".sha"],
                                   text=True, timeout=25).strip() == candidate)
     github_ci(ci, candidate, WORKFLOW)
-    raw = Path("docs/implementation/goal-campaigns", BUNDLE_GOAL + ".json").read_bytes()
-    validate(json.loads(raw), plan, bridge("get_goal_status")["approval"])
+    pair = e.get("PAIRED_REQUEST", "")
+    if not pair:
+        raw = Path("docs/implementation/goal-campaigns", BUNDLE_GOAL + ".json").read_bytes()
+        validate(json.loads(raw), plan, bridge("get_goal_status")["approval"])
     with tempfile.TemporaryDirectory() as folder:
         for name in ("ROOT_KEY", "HOST_KEYS"):
             value = e[name].strip().replace("\r", "")
@@ -156,7 +234,10 @@ def main():
                "-o", "IdentitiesOnly=yes", "-o", "StrictHostKeyChecking=yes",
                "-o", "UserKnownHostsFile=" + folder + "/HOST_KEYS", "-o", "ConnectTimeout=12",
                "root@" + DEPLOYMENT_TARGET]
-        dispatch(ssh, mode, plan, run, ci, candidate, sha(raw))
+        if pair:
+            paired(ssh, mode, plan, run, ci, candidate, pair)
+        else:
+            dispatch(ssh, mode, plan, run, ci, candidate, sha(raw))
 
 
 if __name__ == "__main__":
