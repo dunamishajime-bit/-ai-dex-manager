@@ -70,3 +70,68 @@ class Approval(unittest.TestCase):
             gh.return_value = json.dumps({**run, k:"other"})
             with self.assertRaises(ValueError):
                 a.github_ci("8", "b"*40, a.WORKFLOW)
+
+class JointContract(unittest.TestCase):
+    def probe(self, mode, changes=None, corrupt=False):
+        # Run the real bootstrap with a temporary sealed tree and simulated root metadata.
+        import os, sys, tempfile, pathlib, stat
+        from types import SimpleNamespace
+        from contextlib import ExitStack
+        with tempfile.TemporaryDirectory() as tmp, ExitStack() as stack:
+            base = pathlib.Path(tmp).resolve()
+            files = {k:k.encode() for k in a.JOINT_EXECUTOR}
+            expected = {k:a.sha(v) for k,v in files.items()}
+            for k,v in (changes or {}).items():
+                if v is None:
+                    del files[k]
+                else:
+                    files[k]=v
+            packet = dict(schema="disdex-sealed-release/v1",preserveAuthority=True,requireBothScopes=True,
+                          pairedPlanSha256="c"*64,files={k:a.sha(v) for k,v in files.items()})
+            raw=json.dumps(packet).encode()
+            plan=a.sha(raw)
+            folder=base/plan
+            folder.mkdir()
+            (folder/"plan.json").write_bytes(raw)
+            for k,v in files.items():
+                (folder/k).write_bytes(v+(b"!" if corrupt else b""))
+            src=a.BOOT.replace('pathlib.Path("/var/lib/disdex/unified-deploy/sealed-releases")', 'test_base')
+            src=src.replace(repr(a.JOINT_EXECUTOR),repr(expected))
+            stack.enter_context(patch.object(sys,"argv",["boot",mode,plan,"7","8","a"*40,"b"*64,"c"*64,"d"*64]))
+            stack.enter_context(patch.object(pathlib.Path,"lstat",return_value=SimpleNamespace(
+                st_mode=stat.S_IFDIR|0o700,st_uid=0)))
+            original=os.fstat
+            def meta(fd):
+                return SimpleNamespace(st_mode=stat.S_IFREG|0o400,st_uid=0,st_gid=0,st_nlink=1,st_size=original(fd).st_size)
+            stack.enter_context(patch.object(os,"fstat",side_effect=meta))
+            for flag in ("O_NOFOLLOW","O_NONBLOCK"):
+                if not hasattr(os,flag):stack.enter_context(patch.object(os,flag,0,create=True))
+            start=stack.enter_context(patch.object(os,"execve"))
+            try:
+                exec(src,{"test_base":base})
+            except SystemExit as e:
+                start.assert_not_called()
+                return e.code
+            start.assert_called_once()
+            return "exec"
+
+    def test_two_required_artifacts(self):
+        self.assertEqual(set(a.JOINT_EXECUTOR),{"controller.py","private_transition.py"})
+        self.assertEqual(len(set(a.JOINT_EXECUTOR.values())),2)
+        for value in a.JOINT_EXECUTOR.values():self.assertRegex(value,r"^[a-f0-9]{64}$")
+        for mode in ("inspect-joint","preflight","apply"):
+            with self.subTest(mode=mode):
+                self.assertEqual(self.probe(mode),0 if mode=="inspect-joint" else "exec")
+                for k in a.JOINT_EXECUTOR:
+                    for v in (None,b"obsolete"):
+                        self.assertEqual(self.probe(mode,{k:v}),1)
+                self.assertEqual(self.probe(mode,corrupt=True),1)
+
+    def test_mismatch_precedes_claim(self):
+        with patch.object(a,"paired_document",return_value=("id","b"*64)), \
+             patch.object(a,"grant_for") as grant, patch.object(a.subprocess,"run") as inspect:
+            inspect.return_value.stdout=b""
+            with self.assertRaises(ValueError):
+                a.paired(["ssh"],"apply","a"*64,"7","8","b"*40,"first,second,"+"c"*64)
+            grant.assert_not_called()
+            self.assertEqual(inspect.call_args.kwargs["input"],b"")

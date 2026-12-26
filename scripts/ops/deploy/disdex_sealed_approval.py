@@ -43,7 +43,13 @@ def github_ci(run, candidate, path):
 
 
 WORKFLOW = ".github/workflows/disdex-owner-goal-candidate-ci.yml"
-BOOT = r"""
+# Pin the CI-verified entry point and transition together. Revisions require
+# a reviewed update of this pair, never a digest supplied by the caller.
+JOINT_EXECUTOR = {
+    "controller.py": "81e9fb8608e812d3df34fe08059c6e6c022184bc46317906685deabd43cbacf6",
+    "private_transition.py": "dd230ca1c7d8ede3b14c4601098749b8a5a39ee04e9226191afd1f56dbf3dc4b",
+}
+BOOT = "required = " + repr(JOINT_EXECUTOR) + "\n" + r"""
 import hashlib, json, os, pathlib, re, stat, sys
 mode, plan, run, ci, candidate, campaign, *pair = sys.argv[1:]
 base = pathlib.Path("/var/lib/disdex/unified-deploy/sealed-releases")
@@ -74,6 +80,8 @@ if pair and pair[0]=="evidence":
           and packet.get("files",{}).get("evidence.json")==pair[1] and not packet.get("requireBothScopes")
           and "pairedPlanSha256" not in packet)
 elif pair:
+    if mode in ("inspect-joint", "preflight", "apply"):
+        check(all(packet["files"].get(k) == v for k,v in required.items()))
     check(len(pair)==2 and packet.get("pairedPlanSha256")==pair[0] and packet.get("requireBothScopes") is True)
 else:
     check("pairedPlanSha256" not in packet and not packet.get("requireBothScopes"))
@@ -84,6 +92,10 @@ check(packet["schema"] == "disdex-sealed-release/v1" and packet["preserveAuthori
 for name, digest in files.items():
     check(re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,119}", name)
           and hashlib.sha256(read(name)).hexdigest() == digest)
+if mode == "inspect-joint":
+    check(len(pair) == 2 and pair[0] != "evidence")
+    print("JOINT_EXECUTOR_VERIFIED")
+    sys.exit(0)
 os.execve("/usr/bin/python3", ["/usr/bin/python3","-E","-s","-B",str(folder/"controller.py"),*sys.argv[1:]],
           {"PATH":"/usr/bin:/bin","LANG":"C.UTF-8"})
 """
@@ -290,6 +302,13 @@ def paired(ssh, mode, plan, run, ci, candidate, pair):
     first, second, other = pair.split(",")
     check(first != second and re.fullmatch("[0-9a-f]{64}", other) and plan != other)
     items = [paired_document(first,0,plan,failed_run=prior), paired_document(second,1,other,failed_run=prior)]
+    # Validate the actual sealed files before consuming either approval.
+    # BOOT repeats verification immediately before exec under the same plan hash.
+    if not prior and mode == "apply":
+        probe = shlex.join(["/usr/bin/python3","-I","-B","-c",BOOT,"inspect-joint",plan,run,ci,candidate,
+                            items[0][1],other,items[1][1]])
+        result = subprocess.run([*ssh,probe],input=b"",capture_output=True,timeout=60,check=True)
+        check(result.stdout == b"JOINT_EXECUTOR_VERIFIED\n")
     transaction = {"state":"before_dispatch"}
     with ExitStack() as stack:
         tokens = [stack.enter_context(grant_for(i,run,ci,candidate,transaction)) for i in items] if mode == "apply" else []
