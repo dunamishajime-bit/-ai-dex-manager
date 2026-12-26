@@ -317,3 +317,34 @@ test("sealed single scope is distinct from legacy, recovery and bundle approvals
   for(const key of ["sealedRelease","preserveAuthority","independentCertification","strategyId","executionPlanSha256"])
     assert.throws(()=>check({...plan,[key]:false}));
 });
+
+test("maintenance is bound to existing authority, with no switch or replay across scopes", () => {
+  const kind = "RENEW_EXISTING_AUTHORITY", strategyId = "sealed-" + "d".repeat(64);
+  const now = test.mock.method(Date, "now", () => Date.parse("2026-12-26T22:00:00Z"));
+  try {
+    for (const [operation,subject,enabled] of [
+      ["HYPE_EXISTING_PERMIT_RENEWAL","HYPE_TREND_LONG",true],
+      ["V4_TIME37_LEASE_RENEWAL","V12_V4",false],
+    ] as const) {
+      const request = {kind,operation,subject,strategyId};
+      const goal = makeOwnerGoal(request);
+      assert.equal(goal.ordersEnabled,enabled);
+      for (const other of ["RESTORE_RUNNER_LIVE","SWITCH_STRATEGY_LOGIC"])
+        assert.throws(() => makeOwnerGoal({...request,kind:other}));
+      assert.throws(() => makeOwnerGoal({...request,strategyId:""}));
+      const plan = {...planFor(goal,SHA,enabled,ROOT_PLAN),maintenanceOnly:true,noRestart:true,
+        maintenanceUntil:"2027-06-13T03:00:00Z",preserveAuthority:true,preserveCumulativeDd:true,
+        preserveGlobalHold:true,onlyBeforeExpiry:true,independentCertification:true,sealedRelease:true,
+        maintenanceExecutorSha256:"1".repeat(64)};
+      const input = {goal,sha:SHA,planSha256:"9".repeat(64),executionPlanSha256:ROOT_PLAN,ordersEnabled:enabled,plan};
+      assertOwnerGoalCandidate(input);
+      for (const key of ["maintenanceOnly","noRestart","preserveAuthority","preserveCumulativeDd",
+        "preserveGlobalHold","onlyBeforeExpiry","independentCertification","sealedRelease","maintenanceUntil","maintenanceExecutorSha256"])
+        assert.throws(() => assertOwnerGoalCandidate({...input,plan:{...plan,[key]:false}}));
+      assert.throws(() => assertOwnerGoalCandidate({...input,ordersEnabled:!enabled}));
+      assert.throws(() => assertOwnerGoalCandidate({...input,goal:switches}));
+      now.mock.mockImplementationOnce(() => Date.parse("2027-06-13T03:00:00Z"));
+      assert.throws(() => assertOwnerGoalCandidate(input),/MAINTENANCE/);
+    }
+  } finally { now.mock.restore(); }
+});

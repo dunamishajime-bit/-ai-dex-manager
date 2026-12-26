@@ -424,6 +424,13 @@ def maintenance_document(gid, plan):
     check(re.fullmatch(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}", gid))
     raw = Path("docs/implementation/goal-campaigns", gid + ".json").read_bytes()
     doc = json.loads(raw)
+    check(doc.get("kind") == "RENEW_EXISTING_AUTHORITY"
+          and doc.get("operation") in ("HYPE_EXISTING_PERMIT_RENEWAL", "V4_TIME37_LEASE_RENEWAL")
+          and doc.get("ordersEnabled") is (doc["operation"] == "HYPE_EXISTING_PERMIT_RENEWAL")
+          and doc.get("scope") == doc.get("subject") == ("HYPE_TREND_LONG" if doc["ordersEnabled"] else "V12_V4")
+          and doc.get("maintenanceUntil") == "2027-06-13T03:00:00Z"
+          and all(doc.get(k) is True for k in ("noRestart","preserveCumulativeDd","preserveGlobalHold","onlyBeforeExpiry"))
+          and re.fullmatch("sealed-[a-f0-9]{64}", doc.get("strategyId","")))
     check(doc["schema"] == "disdex-owner-purpose-release/v1"
           and doc.get("maintenanceOnly") is True and doc.get("preserveAuthority") is True
           and doc.get("sealedRelease") is True and doc.get("independentCertification") is True

@@ -57,6 +57,7 @@ export const DEPLOY_APPROVAL_OPERATIONS = [
   "HYPE_STABLE4_H48_TIME_ONLY_LIVE",
   HYPE_STOP8_GOAL_OPERATION,
   SEALED_HYPE_GOAL,
+  "HYPE_EXISTING_PERMIT_RENEWAL", "V4_TIME37_LEASE_RENEWAL",
   "V4_HYPE_PEER_PIN_CONTINUITY",
   "ALL_RUNNERS_LIVE_RESTORE",
   "ALL_RUNNERS_ORDER_ENABLE_PREP",
@@ -141,6 +142,14 @@ export const DEPLOY_APPROVAL_OPERATION_POLICY: Record<
     scope: "HYPE_TREND_LONG",
     ordersEnabled: true,
     label: "STABLE4 HYPE H48時間決済（常駐STOP・TPなし／Crypto3.0x・Stock4.0x・Total4.25x・HYPE1.5x）",
+  },
+  HYPE_EXISTING_PERMIT_RENEWAL: {
+    scope: "HYPE_TREND_LONG", ordersEnabled: true,
+    label: "HYPE 既存発注許可の期限前延長のみ（権限・保護維持、2027/6/13 12時JSTまで）",
+  },
+  V4_TIME37_LEASE_RENEWAL: {
+    scope: "V12_V4", ordersEnabled: false,
+    label: "V4 TIME37 読取専用リースの期限前延長のみ（発注権限なし、2027/6/13 12時JSTまで）",
   },
   [SEALED_HYPE_GOAL]: {
     scope: "HYPE_TREND_LONG", ordersEnabled: true,

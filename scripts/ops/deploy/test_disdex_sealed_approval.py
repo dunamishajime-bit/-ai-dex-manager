@@ -140,9 +140,9 @@ class Maintenance(unittest.TestCase):
     def setUp(self):
         self.gid = "01234567-1234-1234-1234-123456789abc"
         self.plan = "a"*64
-        self.goal = dict(kind="kind",operation="op",scope="scope",subject="subject",
+        self.goal = dict(kind="RENEW_EXISTING_AUTHORITY",operation="V4_TIME37_LEASE_RENEWAL",scope="V12_V4",subject="V12_V4",strategyId="sealed-"+"1"*64,
                          target=a.DEPLOYMENT_TARGET,ordersEnabled=True,fingerprint="f"*64)
-        self.doc = dict(self.goal, schema="disdex-owner-purpose-release/v1",maintenanceOnly=True,
+        self.doc = dict(self.goal, schema="disdex-owner-purpose-release/v1",maintenanceOnly=True,noRestart=True,preserveCumulativeDd=True,preserveGlobalHold=True,onlyBeforeExpiry=True,maintenanceUntil="2027-06-13T03:00:00Z",
                         sealedRelease=True,independentCertification=True,preserveAuthority=True,
                         sourceBinding="GITHUB_RUN_HEAD_SHA",executionPlanSha256=self.plan,
                         maintenanceExecutorSha256="e"*64,goalFingerprint="f"*64,
