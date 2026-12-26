@@ -142,7 +142,7 @@ def dispatch(ssh, mode, plan, run, ci, candidate, campaign):
 
 from contextlib import ExitStack, contextmanager
 
-def paired_document(gid, index, plan, *, evidence_packet=None):
+def paired_document(gid, index, plan, *, evidence_packet=None, failed_run=None):
     check(re.fullmatch(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}", gid))
     raw = Path("docs/implementation/goal-campaigns", gid + ".json").read_bytes()
     doc = json.loads(raw)
@@ -152,8 +152,9 @@ def paired_document(gid, index, plan, *, evidence_packet=None):
         ("STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE", "STABLE4_SCOPED_RUNNERS"),
         ("SEALED_HYPE_STRATEGY_SWITCH", "HYPE_TREND_LONG")
     ][index]
-    check(record["id"] == gid and record.get("approvedAt") and record["status"] == "APPROVED"
-          and not record.get("goalActiveClaim") and record["ordersEnabled"] is True
+    check(record["id"] == gid and record.get("approvedAt") and ((failed_run is None and record["status"]=="APPROVED" and not record.get("goalActiveClaim"))
+          or (failed_run is not None and record["status"]=="DISPATCHED" and record["goalActiveClaim"]["runId"]==failed_run))
+          and record["ordersEnabled"] is True
           and purpose["fingerprint"] == doc["goalFingerprint"] == record["planSha256"]
           and purpose["ordersEnabled"] is True and purpose["kind"] == "SWITCH_STRATEGY_LOGIC"
           and purpose["target"] == DEPLOYMENT_TARGET and purpose["operation"] == operation
@@ -325,11 +326,54 @@ def finish_failed_preparation(pair, packet):
     check(after["id"]==gid and after["status"]=="APPROVED" and not after.get("goalActiveClaim"))
 
 
+def close_pair(ssh, request, packet):
+    first,second,other,old=request.split(",")
+    check(first!=second and re.fullmatch("[1-9][0-9]{0,19}",old) and re.fullmatch("[a-f0-9]{64}",other))
+    prior=json.loads(subprocess.check_output(["gh","api",f"repos/{REPO}/actions/runs/{old}"],timeout=25))
+    candidate=prior["head_sha"]
+    check(re.fullmatch("[a-f0-9]{40}",candidate) and prior["repository"]["full_name"]==REPO
+          and str(prior["id"])==old and prior["head_branch"]=="master" and prior["run_attempt"]==1
+          and prior["path"]==".github/workflows/disdex-sealed-approval.yml" and prior["event"]=="workflow_dispatch"
+          and prior["actor"]["login"]==REPO.split("/")[0] and prior["status"]=="completed" and prior["conclusion"]=="failure")
+    claims=[]
+    for index,(gid,plan) in enumerate(((first,packet),(second,other))):
+        paired_document(gid,index,plan,failed_run=old)
+        a=bridge("get_goal_status",goal_id=gid)["approval"]["goalActiveClaim"]
+        path=f"docs/implementation/goal-campaigns/{gid}.json"
+        before=subprocess.check_output(["gh","api","-H","Accept: application/vnd.github.raw+json",
+             f"repos/{REPO}/contents/{path}?ref={candidate}"],timeout=25)
+        b=json.loads(before)
+        now=json.loads(Path(path).read_bytes())
+        check(a["candidateSha"]==candidate and a["runId"]==old and a["ordersEnabled"] is True
+              and a["planSha256"]==sha(before) and re.fullmatch("[1-9][0-9]{0,19}",a["ciRunId"])
+              and re.fullmatch("[a-f0-9]{64}",b["executionPlanSha256"])
+              and dict(b,executionPlanSha256=now["executionPlanSha256"])==now)
+        claims.append(a)
+    ci=claims[0]["ciRunId"]
+    check(ci==claims[1]["ciRunId"])
+    github_ci(ci,candidate,WORKFLOW)
+    cmd=shlex.join(["/usr/bin/python3","-I","-B","-c",BOOT,"rollback-check",packet,old,ci,candidate,
+                    claims[0]["planSha256"],other,claims[1]["planSha256"]])
+    result=json.loads(subprocess.run([*ssh,cmd],input=b"[]",capture_output=True,timeout=800,check=True).stdout)
+    check(result["status"]=="ROLLBACK-CHECK_PASS" and result["planSha256"]==packet and result["runId"]==old
+          and result["candidateSha"]==candidate and result["pairedPlanSha256"]==other
+          and all(result[k] is True for k in ("authorityUnchanged","protectionsVerified","bothScopesVerified","ddContinuityVerified"))
+          and all(type(result[k]) is int and result[k]==0 for k in ("ordersSent","cancelsSent","positionChangesSent")))
+    for gid,a in zip((first,second),claims):
+        row=bridge("get_goal_status",goal_id=gid)["approval"]
+        check(row["status"]=="DISPATCHED" and row["goalActiveClaim"]==a)
+    for gid in (first,second):
+        result=bridge("finish_goal_release",goal_id=gid,run_id=old,outcome="failure",final=False)
+        check(result["goalId"]==gid and result["status"]=="APPROVED")
+        after=bridge("get_goal_status",goal_id=gid)["approval"]
+        check(after["id"]==gid and after["status"]=="APPROVED" and not after.get("goalActiveClaim"))
+
+
 def main():
     e = os.environ
     mode, plan, ci, candidate, run = (e[k] for k in ("MODE", "PLAN", "CI_RUN", "GITHUB_SHA", "GITHUB_RUN_ID"))
     port = e.get("PORT") or "22"
-    check(mode in ("preflight", "apply", "close-failed-preparation") and e["HOST"] == DEPLOYMENT_TARGET
+    check(mode in ("preflight", "apply", "close-failed-preparation", "close-failed-pair") and e["HOST"] == DEPLOYMENT_TARGET
           and re.fullmatch("[0-9a-f]{64}", plan) and re.fullmatch("[0-9a-f]{40}", candidate)
           and all(re.fullmatch("[1-9][0-9]{0,19}", x) for x in (ci, run, port)) and int(port) <= 65535)
     check(subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip() == candidate)
@@ -355,6 +399,9 @@ def main():
                "-o", "IdentitiesOnly=yes", "-o", "StrictHostKeyChecking=yes",
                "-o", "UserKnownHostsFile=" + folder + "/HOST_KEYS", "-o", "ConnectTimeout=12",
                "root@" + DEPLOYMENT_TARGET]
+        if mode=="close-failed-pair":
+            close_pair(ssh,pair,plan)
+            return
         if pair.startswith("evidence,"):
             prepare_evidence(ssh,mode,plan,run,ci,candidate,pair)
         elif pair:

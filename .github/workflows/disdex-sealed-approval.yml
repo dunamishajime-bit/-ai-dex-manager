@@ -4,7 +4,7 @@ on:
     inputs:
       mode:
         type: choice
-        options: [preflight, apply, close-failed-preparation]
+        options: [preflight, apply, close-failed-preparation, close-failed-pair]
         required: true
       ci_run_id:
         description: Exact Owner Goal Candidate CI run on master
