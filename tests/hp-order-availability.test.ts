@@ -37,3 +37,36 @@ test("an absent, unknown or stopped process cannot contribute to the scoped labe
     assert.equal(orderAvailabilityLabel(summary, now), "共有保護中・個別未確認");
   }
 });
+
+import { installedOrigin, matchesHpOperation } from "../lib/server/hp-runner-order-observation";
+import { runnerDecisionLabel } from "../lib/hp-order-availability";
+
+test("display accepts sealed H48 only with matching launch, source, policy and protection", () => {
+  const sha = "b".repeat(40), origin = "c".repeat(64);
+  const operation = "SEALED_HYPE_STRATEGY_SWITCH", policy = "H48_R4_RESIDENT_STOP8";
+  const permit = { operation, policy };
+  const plan = { schema: "disdex-h48-stop8-certificate-plan/v3", sourceSha: sha, originPlan: origin,
+    operation, scope: "HYPE_TREND_LONG", policy, residentStopRequired: true, stopReduceOnly: true,
+    stopTriggerPct: 8, stopOrderType: "STOP_MARKET", separateOrderPermitRequired: true };
+  assert.ok(matchesHpOperation(permit, permit, plan, sha, origin));
+  for (const key of Object.keys(plan)) {
+    assert.equal(matchesHpOperation(permit, permit, {...plan, [key]: null}, sha, origin), false, key);
+  }
+  assert.equal(matchesHpOperation(permit, {...permit, operation: "other"}, plan, sha, origin), false);
+  assert.equal(matchesHpOperation(permit, permit, plan, sha, "a".repeat(64)), false);
+  const legacy = { operation: "HYPE_STABLE4_H48_STOP8_LIVE" };
+  assert.ok(matchesHpOperation(legacy, legacy, {}, sha));
+  const cmd = "export DISDEX_FKP_ORIGIN_PLAN_SHA256=" + origin + " next";
+  assert.equal(installedOrigin(cmd, "no"), origin);
+  assert.equal(installedOrigin(cmd, "yes"), undefined);
+  assert.equal(installedOrigin(cmd + cmd, "no"), undefined);
+});
+
+test("a permit is distinct from a rejected entry or missing observation", () => {
+  const row = {...permitted, decision: "BLOCKED" as const, decisionReason: "V4_ENTRY_FKP_SOURCE_OR_SIZE_UNAVAILABLE"};
+  assert.match(runnerDecisionLabel(row), /数量/);
+  assert.equal(orderAvailabilityLabel(summarizeOrderAvailability([row], true), now), "個別許可 1/7");
+  for (const decision of ["UNKNOWN","STALE"] as const) {
+    assert.equal(orderAvailabilityLabel(summarizeOrderAvailability([{...row,decision}], true), now), "共有保護中・個別未確認");
+  }
+});

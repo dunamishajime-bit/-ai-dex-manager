@@ -23,7 +23,7 @@ export default function HomePage(){
  {label:"口座純資産",value:money(balanceUsd),detail:"利用可能 "+money(availableUsd),tone:"default"},
  {label:"本日の約定純損益",value:money(summary?.todayPnl),detail:"履歴取得範囲・資金調達料除外",tone:summary?.todayPnl==null?"default":summary.todayPnl>=0?"profit":"loss"},
  {label:"含み損益",value:money(account?.unrealizedPnlUsd),detail:"Aster 読取値",tone:account==null?"default":account.unrealizedPnlUsd>=0?"profit":"loss"},
- {label:"新規注文の状態",value:orderAvailabilityLabel(summary?.orderAvailability),detail:summary?.sharedHold===true?"共有保護有効・発注は条件成立時":summary?.sharedHold===false?"共有保護なし・発注は条件成立時":"共有保護状態未確認",tone:summary?.sharedHold===true?"warning":"default"},
+ {label:summary?.orderAvailability?.currentPlanVerified?"F改良版・新規注文の状態":"新規注文の状態",value:orderAvailabilityLabel(summary?.orderAvailability),detail:summary?.sharedHold===true?"共有保護有効・発注は条件成立時":summary?.sharedHold===false?"共有保護なし・発注は条件成立時":"共有保護状態未確認",tone:summary?.sharedHold===true?"warning":"default"},
  ];
  return <main className="min-w-0 space-y-4">
   <header className="flex flex-wrap items-end justify-between gap-2"><div><h1 className="text-2xl font-bold text-sky-100">運用ホーム</h1><p className="mt-1 text-xs text-slate-400">LIVE MONITOR · 現在の運用状況</p></div><div className="text-xs text-sky-200/65">{loading?"取得中 · ":""}{jstTime(snapshot?.capturedAt)}</div></header>

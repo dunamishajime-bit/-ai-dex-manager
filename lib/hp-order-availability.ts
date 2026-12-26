@@ -11,14 +11,14 @@ export type RunnerOrderObservation = {
   runnerReportsNewOrdersAllowed: boolean | null;
 };
 
-export function summarizeOrderAvailability(runners: RunnerOrderObservation[], sharedHold: boolean | null) {
-  return { runners, sharedHold };
+export function summarizeOrderAvailability(runners: RunnerOrderObservation[], sharedHold: boolean | null, currentPlanVerified?: boolean) {
+  return { runners, sharedHold, ...(currentPlanVerified ? { currentPlanVerified } : {}) };
 }
 
 export type OrderAvailability = ReturnType<typeof summarizeOrderAvailability>;
 
 export function hasCurrentScopedPermit(runner: RunnerOrderObservation, now = Date.now()) {
-  return runner.process === "RUNNING" && runner.permitExpiresAt !== null && runner.permitExpiresAt > now;
+  return runner.process === "RUNNING" && runner.decision !== "STALE" && runner.decision !== "UNKNOWN" && runner.permitExpiresAt !== null && runner.permitExpiresAt > now;
 }
 
 export function orderAvailabilityLabel(observation: OrderAvailability | null | undefined, now = Date.now()) {
@@ -35,7 +35,8 @@ export function runnerDecisionLabel(row: RunnerOrderObservation) {
     case "NO_SIGNAL": return "発火条件不成立";
     case "POSITION_HELD": return "保有継続・決済判定済み。保護STOPを確認、1枠使用中";
     case "HOLDING_UNVERIFIED": return "保有継続の記録あり・建玉とSTOPの照合待ち";
-    case "BLOCKED": return "直近の判定で発注見送り";
+    case "BLOCKED": return row.decisionReason === "V4_ENTRY_FKP_SOURCE_OR_SIZE_UNAVAILABLE"
+      ? "候補の出所または数量を確認できず見送り" : "直近の判定で発注見送り";
     case "REPORTED": return "実Runnerの完了判定を確認";
     case "STALE": return "判定時刻の鮮度要確認";
     default: return "完了判定未取得";
