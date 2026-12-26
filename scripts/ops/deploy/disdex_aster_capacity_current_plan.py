@@ -15,10 +15,10 @@ import disdex_stable4_pinned_boot_restore as boot
 from disdex_aster_capacity_recovery_files import read_known_file, restore_one
 
 
-PREDECESSOR = "b66df3a57f5a590f66bc55149c1ca16bedce979118d1a9816c606c253cece359"
-SUCCESSOR_BOOT = "2e2768b8f5cdbf046e6475a55e453730fecb5e580d1cc3369127f9b12f5a0548"
-SUCCESSOR_PINS = "78ef0b2823a0b22b3424b23d7bb7c69934efc56084101972d91717cdb07a7d71"
-ORIGINAL_HYPE_PERMIT = "ad7b3cda71e56fdba952e98c73a8592e51f949ccd84b6e02c09007bd2667091d"
+PREDECESSOR = "a24c2ac1d6a9c456360a7b11c7c51f3b04306fce31d61d54565e71db3b6d4b9f"
+SUCCESSOR_BOOT = "311df6ec7eaae2d69db9ea7262b474e0521f6bfee7bd2473586c07670eeb0479"
+SUCCESSOR_PINS = "359199d92e8bcdf56f99b56356d57a154060fd9e3c65669a7f1afe8c284be671"
+ORIGINAL_HYPE_PERMIT = "1809332e4c81a846e122fe5a2fd9932b2d6ff23f49e046a64033e8c51094c45e"
 CURRENT_PLAN = boot.OPS / "current-plan.json"
 REFRESH_COMMIT = Path("/etc/disdex/v12-v4-evidence/refresh-commit.json")
 
