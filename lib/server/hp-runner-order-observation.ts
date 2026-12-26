@@ -46,7 +46,25 @@ async function immutable(path: string) {
   return bytes;
 }
 
-async function hypePermit(sha: string, hold: Json, digest: string, now: number) {
+export function matchesHpOperation(permit: Json, bundle: Json, plan: Json, sha: string, origin?: string) {
+  if (permit.operation === "HYPE_STABLE4_H48_STOP8_LIVE") return bundle.operation === permit.operation;
+  return permit.operation === "SEALED_HYPE_STRATEGY_SWITCH"
+    && bundle.operation === permit.operation && plan.operation === permit.operation
+    && plan.schema === "disdex-h48-stop8-certificate-plan/v3" && plan.sourceSha === sha
+    && plan.scope === HYPE && plan.policy === permit.policy && bundle.policy === permit.policy
+    && plan.residentStopRequired === true && plan.stopReduceOnly === true
+    && plan.stopTriggerPct === 8 && plan.stopOrderType === "STOP_MARKET"
+    && plan.separateOrderPermitRequired === true
+    && !!origin && /^[a-f0-9]{64}$/.test(origin) && plan.originPlan === origin;
+}
+
+export function installedOrigin(start: string, reload: string) {
+  const key = "DISDEX_FKP_ORIGIN_PLAN_SHA256=";
+  if (reload !== "no" || start.split(key).length !== 2) return undefined;
+  return /\sDISDEX_FKP_ORIGIN_PLAN_SHA256=([0-9a-f]{64})\s/.exec(start)?.[1];
+}
+
+async function hypePermit(sha: string, origin: string | undefined, hold: Json, digest: string, now: number) {
   if (hold.active !== true || hold.scope !== "GLOBAL" || hold.action !== "HOLD_PROTECTED") return null;
   const mirror = H48_STOP8_ROOT_DIR + "/runtime-public-evidence";
   const [root, raw, plan, receipt] = await Promise.all([
@@ -67,7 +85,7 @@ async function hypePermit(sha: string, hold: Json, digest: string, now: number) 
     || permit.killSwitchSha256 !== digest || object(plan).killSwitchSha256 !== digest
     || permit.certificateSha256 !== certificateSha256
     || permit.scope !== HYPE || permit.policy !== "H48_R4_RESIDENT_STOP8" || permit.ordersEnabled !== true
-    || permit.operation !== "HYPE_STABLE4_H48_STOP8_LIVE"
+    || !matchesHpOperation(permit, bundle, object(plan), sha, origin)
     || bundle.schema !== "disdex-h48-stop8-root-owner-bundle/v2" || bundle.scope !== HYPE
     || bundle.approvedSha !== sha || bundle.planSha256 !== planSha256 || bundle.approvalId !== permit.approvalId
     || typeof bundle.approvalId !== "string" || typeof bundle.issuedAt !== "number"
@@ -116,7 +134,8 @@ export function completeTick(row: RunnerOrderObservation, tick: Json | null, sco
   const decision = tick.status === "market-closed" ? "MARKET_CLOSED"
     : tick.status === "no-signal" || [
       "NO_H48_ENTRY_CANDIDATE", "NO_NATIVE_ENTRY_CANDIDATES", "QUALITY102_CAUSAL_V4_NO_SIGNAL",
-      "IDLE_GENERIC_CANDIDATE_NOT_SELECTED_ROUTE",
+      "IDLE_GENERIC_CANDIDATE_NOT_SELECTED_ROUTE", "IDLE_NO_GENERIC_CANDIDATE",
+      "PENGU V8 base Long/Short conditions are not active.",
     ].includes(String(tick.reason)) ? "NO_SIGNAL"
     : ["blocked", "blocked-local", "held", "locked", "failed", "manual-review", "HOLD_PROTECTED"].includes(tick.status) ? "BLOCKED"
     : "REPORTED";
@@ -142,6 +161,7 @@ export async function loadHpRunnerOrderObservation() {
   ]);
   const hold = object(holdBytes);
   const digest = runnerOrderPermitSha256(holdBytes);
+  const origins = new Map<string, string>();
   const runners = await Promise.all(RUNNERS.map(async ([name, scope, tickName, maxAge]) => {
     let row: RunnerOrderObservation = {
       name, process: "UNKNOWN", sourceSha: null, permitExpiresAt: null, tickAt: null,
@@ -158,14 +178,15 @@ export async function loadHpRunnerOrderObservation() {
         || (scope !== HYPE && unit !== pins.runners[scope].serviceUnit)) return row;
       const root = RELEASE_ROOT + sha;
       const [{ stdout }, marker] = await Promise.all([
-        exec("/usr/bin/systemctl", ["show", unit, "--property=ActiveState,SubState,MainPID,ControlGroup,WorkingDirectory"],
-          { timeout: 4000, maxBuffer: 4096 }),
+        exec("/usr/bin/systemctl", ["show", unit, "--property=ActiveState,SubState,MainPID,ControlGroup,WorkingDirectory,NeedDaemonReload,ExecStart"],
+          { timeout: 4000, maxBuffer: 16_384 }),
         readFile(root + "/.disdex-release-sha", "utf8"),
       ]);
       const values = Object.fromEntries(stdout.split(/\r?\n/).filter(line => line.includes("=")).map(line => {
         const at = line.indexOf("=");
         return [line.slice(0, at), line.slice(at + 1)];
       }));
+      const origin = installedOrigin(values.ExecStart ?? "", values.NeedDaemonReload);
       const pid = values.MainPID;
       const group = values.ControlGroup;
       if (values.ActiveState !== "active" || values.SubState !== "running" || !/^[1-9]\d*$/.test(pid)
@@ -180,7 +201,7 @@ export async function loadHpRunnerOrderObservation() {
       // H48 has a different pin and a separate certificate and permit. Its
       // native entrypoint and journal are checked by the existing observer.
       const proof = scope === HYPE ? await loadPinnedHypeTickObservation(sha, now).catch(() => null) : null;
-      const expiry = scope === HYPE ? (proof?.matchesCurrent ? await hypePermit(sha, hold, digest, now).catch(() => null) : null)
+      const expiry = scope === HYPE ? (proof?.matchesCurrent ? await hypePermit(sha, origin, hold, digest, now).catch(() => null) : null)
         : await runnerPermit(scope, sha, now).catch(() => null);
       let updated = completeTick(row, tick, scope, unit, root, pids, now, maxAge);
       if (scope === "QUALITY102_CAUSAL_V1" && tick?.status === "held" && updated.decisionReason === Q102_HELD_REASON) {
@@ -200,6 +221,9 @@ export async function loadHpRunnerOrderObservation() {
           || !currentUnits.includes(unit) || currentUnits.filter(member => member.startsWith(prefix + "@")).length !== 1) return row;
       }
       if (await readlink("/proc/" + pid + "/cwd") !== root) return { ...row, process: "UNKNOWN" as const };
+      if (origin && !["UNKNOWN", "STALE"].includes(updated.decision) && (scope !== HYPE || expiry !== null)) {
+        origins.set(scope, origin);
+      }
       return { ...updated, permitExpiresAt: updated.decision === "UNKNOWN" ? null : expiry };
     } catch { return row; }
   }));
@@ -208,5 +232,6 @@ export async function loadHpRunnerOrderObservation() {
   return summarizeOrderAvailability(
     sameHold ? runners : runners.map(row => ({ ...row, permitExpiresAt: null, runnerReportsNewOrdersAllowed: null })),
     sameHold && typeof hold.active === "boolean" && hold.scope === "GLOBAL" ? hold.active : null,
+    sameHold && origins.size === RUNNERS.length && new Set(origins.values()).size === 1,
   );
 }
