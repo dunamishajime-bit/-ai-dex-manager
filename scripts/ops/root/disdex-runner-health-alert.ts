@@ -263,9 +263,10 @@ async function readDiagnostic(path: string): Promise<unknown> {
 }
 
 async function notifyDiagnostics(state: AlertState, observedAt: Date, snapshot: ReturnType<typeof diagnosticSnapshot>) {
-  const now = observedAt.getTime();
   if (!snapshot) return false;
   const stop = await readDiagnostic(STOP_V4_PATH);
+  // The independent STOP writer can publish between cycle start and this read.
+  const now = Date.now();
   const records = state.diagnostics ??= {};
   let deliveryFailure = false;
   for (const runner of runners) {
@@ -293,10 +294,11 @@ async function notifyDiagnostics(state: AlertState, observedAt: Date, snapshot: 
       if (!observation.shouldSend || observation.transition === "NONE") continue;
       records[key] = { ...markRunnerAlertAttempt(observation.record, observedAt), ...evidence };
       await saveState(state);
+      const target = check.key === "stop" ? "共有口座（V4補助照合）" : runnerLabel(runner);
       const outcome = check.detail ? "要確認" : "復旧";
       try {
-        await sendAlert(`[DisTERMINAL] ${check.label} ${outcome} / ${runnerLabel(runner)}`,
-          [`対象 ${runnerLabel(runner)}`, `確認項目 ${check.label}`, `結果 ${outcome}`,
+        await sendAlert(`[DisTERMINAL] ${check.label} ${outcome} / ${target}`,
+          [`対象 ${target}`, `確認項目 ${check.label}`, `結果 ${outcome}`,
             `状態 ${check.detail ?? "正常な観測を連続確認"}`, `確認時刻 ${observedAt.toISOString()}`].join("\n"));
         records[key] = { ...markRunnerAlertDelivered(records[key], status, observedAt), ...evidence };
       } catch {

@@ -54,13 +54,19 @@ export function diagnosticsForRunner(row: RunnerDiagnosticRow | undefined, stop:
     const snapshot = code(row.entryMarginSnapshot?.status, "GUARD_EVIDENCE_UNAVAILABLE");
     checks.push({ key: "entry-snapshot", label: "発注前の共通証拠金スナップショット",
       detail: snapshot === "CURRENT" ? undefined : snapshot });
-    const proof = stop as { schema?: string; checkedAt?: number; readOnly?: boolean; v4Sha?: string; status?: string; reason?: string } | null;
+    const proof = stop as { schema?: string; checkedAt?: number; readOnly?: boolean; v4Sha?: string; status?: string; reason?: string; unresolved?: Array<{symbol?: unknown; reason?: unknown}> } | null;
     const valid = proof?.schema === "resident-stop-v4-verification/v1" && proof.readOnly === true &&
       fresh(proof.checkedAt, now, 180_000);
     const status = valid && proof.v4Sha === row.sourceSha && proof.status === "HEALTHY" ? undefined
       : valid && proof.status === "BLOCKED" ? code(proof.reason, "STOP_RECONCILIATION_BLOCKED")
       : "STOP_RECONCILIATION_UNVERIFIED";
-    checks.push({ key: "stop", label: "STOP照合", detail: status });
+    // The V4 fallback also checks unmatched positions belonging to other runners.
+    const issues = valid && proof.status === "BLOCKED" && Array.isArray(proof.unresolved)
+      ? proof.unresolved.slice(0, 5).map(item =>
+          code(item?.symbol, "UNKNOWN") + " " + code(item?.reason, "UNVERIFIED"))
+      : [];
+    checks.push({ key: "stop", label: "STOP照合",
+      detail: issues.length ? [status, ...issues].join(" / ") : status });
   }
   return checks;
 }
