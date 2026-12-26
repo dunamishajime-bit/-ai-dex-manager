@@ -46,8 +46,8 @@ WORKFLOW = ".github/workflows/disdex-owner-goal-candidate-ci.yml"
 # Pin the CI-verified entry point and transition together. Revisions require
 # a reviewed update of this pair, never a digest supplied by the caller.
 JOINT_EXECUTOR = {
-    "controller.py": "81e9fb8608e812d3df34fe08059c6e6c022184bc46317906685deabd43cbacf6",
-    "private_transition.py": "dd230ca1c7d8ede3b14c4601098749b8a5a39ee04e9226191afd1f56dbf3dc4b",
+    "controller.py": "e4558eea65f473aca04bc5da9e31babee112407ce482f4cb1384e8c7658aad3e",
+    "private_transition.py": "cdb8768149aa38fabeb06c4ee0f494ea0925bccfbd6d2b37e5d14a6144d98e31",
 }
 BOOT = "required = " + repr(JOINT_EXECUTOR) + "\n" + r"""
 import hashlib, json, os, pathlib, re, stat, sys
