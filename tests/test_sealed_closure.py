@@ -57,3 +57,13 @@ class PairClosure(unittest.TestCase):
                     with self.assertRaises(ValueError):r.close_pair(*args)
                 else:r.close_pair(*args)
                 self.assertEqual(done,[] if changes else ids)
+
+    def test_return_claim_deadline(self):
+        valid=dict(claimedAt=1)
+        r.check_expired([valid,valid],1800001)
+        for bad in ([valid],[valid,{}],[valid,dict(claimedAt=2)],[valid,dict(claimedAt=True)]):
+            with self.assertRaises(ValueError):r.check_expired(bad,1800001)
+    def test_return_without_receipt_never_claims(self):
+        with patch.object(r,"failed_pair",side_effect=ValueError),patch.object(r,"grant_for") as grant:
+            with self.assertRaises(ValueError):r.paired([],"apply","0"*64,"7","8","a"*40,"return,invalid")
+            grant.assert_not_called()
