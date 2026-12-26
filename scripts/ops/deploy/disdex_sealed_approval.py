@@ -63,6 +63,12 @@ def read(name):
 raw = read("plan.json")
 check(hashlib.sha256(raw).hexdigest() == plan)
 packet = json.loads(raw)
+if mode.startswith("return-"):
+    kind,old,stage=mode.split("-")
+    check(stage in ("preflight","apply") and len(pair)==2 and packet.get("recoveryOfRun")==old and re.fullmatch("[1-9][0-9]{0,19}",old))
+    sys.argv[1]=stage
+else:
+    check("recoveryOfRun" not in packet)
 if pair and pair[0]=="evidence":
     check(len(pair)==2 and packet.get("ordersEnabled") is False and packet.get("preparationOnly") is True
           and packet.get("files",{}).get("evidence.json")==pair[1] and not packet.get("requireBothScopes")
@@ -273,13 +279,22 @@ def prepare_evidence(ssh,mode,packet,run,ci,candidate,request):
 
 
 def paired(ssh, mode, plan, run, ci, candidate, pair):
+    prior=None
+    if pair.startswith("return,"):
+        request=pair.split(",",1)[1]
+        _,_,_,prior,_,_,claims=failed_pair(request,plan)
+        if mode=="apply":
+            import time
+            check_expired(claims,int(time.time()*1000))
+        pair=request.rsplit(",",1)[0]
     first, second, other = pair.split(",")
     check(first != second and re.fullmatch("[0-9a-f]{64}", other) and plan != other)
-    items = [paired_document(first,0,plan), paired_document(second,1,other)]
+    items = [paired_document(first,0,plan,failed_run=prior), paired_document(second,1,other,failed_run=prior)]
     transaction = {"state":"before_dispatch"}
     with ExitStack() as stack:
         tokens = [stack.enter_context(grant_for(i,run,ci,candidate,transaction)) for i in items] if mode == "apply" else []
-        cmd = shlex.join(["/usr/bin/python3","-I","-B","-c",BOOT,mode,plan,run,ci,candidate,
+        stage="return-"+prior+"-"+mode if prior else mode
+        cmd = shlex.join(["/usr/bin/python3","-I","-B","-c",BOOT,stage,plan,run,ci,candidate,
                           items[0][1],other,items[1][1]])
         # Once submitted, retain both claims for receipt reconciliation on a lost response.
         transaction["state"] = "indeterminate"
@@ -326,7 +341,10 @@ def finish_failed_preparation(pair, packet):
     check(after["id"]==gid and after["status"]=="APPROVED" and not after.get("goalActiveClaim"))
 
 
-def close_pair(ssh, request, packet):
+def check_expired(claims,now):
+    check(len(claims)==2 and all(type(a.get("claimedAt")) is int and 0<a["claimedAt"]<=now-1800000 for a in claims))
+
+def failed_pair(request,packet):
     first,second,other,old=request.split(",")
     check(first!=second and re.fullmatch("[1-9][0-9]{0,19}",old) and re.fullmatch("[a-f0-9]{64}",other))
     prior=json.loads(subprocess.check_output(["gh","api",f"repos/{REPO}/actions/runs/{old}"],timeout=25))
@@ -352,6 +370,10 @@ def close_pair(ssh, request, packet):
     ci=claims[0]["ciRunId"]
     check(ci==claims[1]["ciRunId"])
     github_ci(ci,candidate,WORKFLOW)
+    return first,second,other,old,ci,candidate,claims
+
+def close_pair(ssh, request, packet):
+    first,second,other,old,ci,candidate,claims=failed_pair(request,packet)
     cmd=shlex.join(["/usr/bin/python3","-I","-B","-c",BOOT,"rollback-check",packet,old,ci,candidate,
                     claims[0]["planSha256"],other,claims[1]["planSha256"]])
     result=json.loads(subprocess.run([*ssh,cmd],input=b"[]",capture_output=True,timeout=800,check=True).stdout)
