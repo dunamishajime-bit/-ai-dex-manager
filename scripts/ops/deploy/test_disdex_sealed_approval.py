@@ -135,3 +135,61 @@ class JointContract(unittest.TestCase):
                 a.paired(["ssh"],"apply","a"*64,"7","8","b"*40,"first,second,"+"c"*64)
             grant.assert_not_called()
             self.assertEqual(inspect.call_args.kwargs["input"],b"")
+
+class Maintenance(unittest.TestCase):
+    def setUp(self):
+        self.gid = "01234567-1234-1234-1234-123456789abc"
+        self.plan = "a"*64
+        self.goal = dict(kind="kind",operation="op",scope="scope",subject="subject",
+                         target=a.DEPLOYMENT_TARGET,ordersEnabled=True,fingerprint="f"*64)
+        self.doc = dict(self.goal, schema="disdex-owner-purpose-release/v1",maintenanceOnly=True,
+                        sealedRelease=True,independentCertification=True,preserveAuthority=True,
+                        sourceBinding="GITHUB_RUN_HEAD_SHA",executionPlanSha256=self.plan,
+                        maintenanceExecutorSha256="e"*64,goalFingerprint="f"*64,
+                        safeguards=dict.fromkeys(a.GUARDS,True),ordersEnabled=False)
+        self.row = dict(id=self.gid,goal=self.goal,status="APPROVED",approvedAt=1,planSha256="f"*64)
+
+    def validate(self):
+        with patch.object(a.Path,"read_bytes",return_value=json.dumps(self.doc).encode()), \
+             patch.object(a,"bridge",return_value={"approval": self.row}):
+            return a.maintenance_document(self.gid,self.plan)
+
+    def test_reject_drift(self):
+        self.assertIs(self.validate()[1],False)
+        for k in ["maintenanceOnly","preserveAuthority","independentCertification","sealedRelease",
+                  "executionPlanSha256","scope","operation","goalFingerprint","maintenanceExecutorSha256"]:
+            with patch.dict(self.doc,{k:"wrong"}), self.assertRaises(ValueError):
+                self.validate()
+        with patch.dict(self.row,{"goalActiveClaim":{"runId":"7"}}), self.assertRaises(ValueError):
+            self.validate()
+        with patch.dict(self.goal,{"ordersEnabled":False}),patch.dict(self.doc,{"ordersEnabled":True}),self.assertRaises(ValueError):
+            self.validate()
+
+    def test_apply_only_after_private_preflight(self):
+        import subprocess
+        item, enabled, ex = self.validate()
+        r = dict(status="PREFLIGHT_PASS",planSha256=self.plan,runId="7",candidateSha="b"*40,
+                 authorityUnchanged=True,protectionsVerified=True,ordersSent=0,cancelsSent=0,
+                 positionChangesSent=0,maintenanceOnly=True,privateCiVerified=True,processesUnchanged=True,
+                 restartCount=0,ordersEnabled=enabled,ciRunId="8",executorSha256=ex,campaignSha256=item[1])
+        def call():
+            a.maintenance(["ssh"],"apply",self.plan,"7","8","b"*40,"maintenance,"+self.gid)
+        with patch.object(a,"maintenance_document",return_value=(item,enabled,ex)), \
+             patch.object(a,"bridge") as bridge,patch.object(a.subprocess,"run") as run:
+            for key in ["privateCiVerified","processesUnchanged","protectionsVerified","ordersEnabled","restartCount"]:
+                run.return_value.stdout=json.dumps(dict(r,**{key:not r[key]}))
+                with self.assertRaises(ValueError):
+                    call()
+                bridge.assert_not_called()
+            grant=dict(goalId=self.gid,goalFingerprint=item[3],planSha256=item[1],signedPlanSha256=self.plan,
+                       candidateSha="b"*40,ciRunId="8",runId="7",ordersEnabled=False,token="mock")
+            bridge.return_value=grant
+            run.side_effect=[subprocess.CompletedProcess([],0,json.dumps(r)),subprocess.TimeoutExpired([],210)]
+            with self.assertRaises(subprocess.TimeoutExpired):
+                call()
+            self.assertEqual(bridge.call_count,1)
+            self.assertIs(bridge.call_args.kwargs["orders_enabled"],False)
+            final=dict(r,status="APPLY_PASS",beforeExpiry=True,locksReleased=True,readbackVerified=True)
+            run.side_effect=[subprocess.CompletedProcess([],0,json.dumps(x)) for x in [r,final]]
+            call()
+            self.assertEqual(bridge.call_args.kwargs["outcome"],"success")
