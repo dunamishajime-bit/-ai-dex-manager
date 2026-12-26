@@ -1,5 +1,10 @@
 name: DisDex sealed release approval
 on:
+  pull_request:
+    paths:
+      - '.github/workflows/disdex-sealed-approval.yml'
+      - 'scripts/ops/deploy/disdex_sealed_approval.py'
+      - 'scripts/ops/deploy/test_disdex_sealed_approval.py'
   workflow_dispatch:
     inputs:
       mode:
@@ -20,11 +25,23 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: disdex-unified-production
+  group: ${{ github.event_name == 'workflow_dispatch' && 'disdex-unified-production' || format('sealed-test-{0}', github.run_id) }}
   cancel-in-progress: false
 jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify sealed relay without production access
+        run: python3 -B -m unittest discover -s scripts/ops/deploy -p test_disdex_sealed_approval.py
   approval:
+    needs: contract
     if: >-
+      github.event_name == 'workflow_dispatch' &&
       github.repository == 'dunamishajime-bit/-ai-dex-manager' &&
       github.actor == 'dunamishajime-bit' &&
       github.triggering_actor == 'dunamishajime-bit' &&
