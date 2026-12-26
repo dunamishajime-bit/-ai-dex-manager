@@ -67,7 +67,8 @@ function authorize(request: NextRequest) {
 function resolveOperation(value: unknown, legacyScope?: unknown): DeploymentApprovalOperation | null {
   const operation = String(value || "").trim();
   if (operation === HYPE_STOP8_GOAL_OPERATION) return null;
-  if (operation === SEALED_HYPE_GOAL) return null;
+  if (operation === SEALED_HYPE_GOAL || operation === "HYPE_EXISTING_PERMIT_RENEWAL" ||
+      operation === "V4_TIME37_LEASE_RENEWAL") return null;
   if (operation in DEPLOY_APPROVAL_OPERATION_POLICY) {
     return operation as DeploymentApprovalOperation;
   }

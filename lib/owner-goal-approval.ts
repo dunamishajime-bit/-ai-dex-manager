@@ -17,7 +17,7 @@ export const GOAL_RELEASE_PLAN_SCHEMA = "disdex-owner-purpose-release/v1" as con
 export const GOAL_CI_WORKFLOW = ".github/workflows/disdex-owner-goal-candidate-ci.yml";
 export const GOAL_CI_WORKFLOW_NAME = "DisDex Owner Goal Candidate CI";
 
-export type GoalKind = "RESTORE_RUNNER_LIVE" | "SWITCH_STRATEGY_LOGIC";
+export type GoalKind = "RESTORE_RUNNER_LIVE" | "SWITCH_STRATEGY_LOGIC" | "RENEW_EXISTING_AUTHORITY";
 export type GoalApproval = {
   schema: typeof GOAL_APPROVAL_SCHEMA;
   kind: GoalKind;
@@ -48,6 +48,10 @@ const SWITCH_OPERATIONS = new Set<DeploymentApprovalOperation>([
   "STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE",
   HYPE_STOP8_GOAL_OPERATION, SEALED_HYPE_GOAL,
 ]);
+const RENEWALS = new Set<DeploymentApprovalOperation>([
+  "HYPE_EXISTING_PERMIT_RENEWAL", "V4_TIME37_LEASE_RENEWAL",
+]);
+const RENEWAL_END = "2027-06-13T03:00:00Z";
 const SHA_RE = /^[0-9a-f]{40}$/;
 const HASH_RE = /^[0-9a-f]{64}$/;
 const SUBJECT_RE = /^[A-Z0-9_]{2,64}$/;
@@ -59,7 +63,7 @@ export function makeOwnerGoal(input: {
   subject: string;
   strategyId?: string;
 }): GoalApproval {
-  if (input.kind !== "RESTORE_RUNNER_LIVE" && input.kind !== "SWITCH_STRATEGY_LOGIC") {
+  if (input.kind !== "RESTORE_RUNNER_LIVE" && input.kind !== "SWITCH_STRATEGY_LOGIC" && input.kind !== "RENEW_EXISTING_AUTHORITY") {
     throw new Error("GOAL_KIND_UNSUPPORTED");
   }
   if (!Object.prototype.hasOwnProperty.call(DEPLOY_APPROVAL_OPERATION_POLICY, input.operation)) {
@@ -68,7 +72,7 @@ export function makeOwnerGoal(input: {
   const kind = input.kind as GoalKind;
   const operation = input.operation as DeploymentApprovalOperation;
   const policy = DEPLOY_APPROVAL_OPERATION_POLICY[operation];
-  const allowed = kind === "RESTORE_RUNNER_LIVE" ? RESTORE_OPERATIONS : SWITCH_OPERATIONS;
+  const allowed = kind === "RENEW_EXISTING_AUTHORITY" ? RENEWALS : kind === "RESTORE_RUNNER_LIVE" ? RESTORE_OPERATIONS : SWITCH_OPERATIONS;
   if (!allowed.has(operation)) throw new Error("GOAL_OPERATION_OUT_OF_SCOPE");
   if (!SUBJECT_RE.test(input.subject)) throw new Error("GOAL_SUBJECT_INVALID");
   if (input.subject !== policy.scope) throw new Error("GOAL_SCOPE_MISMATCH");
@@ -76,13 +80,13 @@ export function makeOwnerGoal(input: {
   if (operation === HYPE_STOP8_GOAL_OPERATION && strategyId !== "H48_R4_RESIDENT_STOP8") {
     throw new Error("GOAL_HYPE_STOP8_STRATEGY_MISMATCH");
   }
-  if (operation === SEALED_HYPE_GOAL && !/^sealed-[0-9a-f]{64}$/.test(strategyId)) {
+  if ((operation === SEALED_HYPE_GOAL || kind === "RENEW_EXISTING_AUTHORITY") && !/^sealed-[0-9a-f]{64}$/.test(strategyId)) {
     throw new Error("GOAL_SEALED_STRATEGY_DIGEST_REQUIRED");
   }
   if (kind === "SWITCH_STRATEGY_LOGIC" && !STRATEGY_RE.test(strategyId)) {
     throw new Error("GOAL_STRATEGY_REQUIRED");
   }
-  if (kind !== "SWITCH_STRATEGY_LOGIC" && strategyId) {
+  if (kind === "RESTORE_RUNNER_LIVE" && strategyId) {
     throw new Error("GOAL_STRATEGY_NOT_ALLOWED");
   }
   const base = {
@@ -135,6 +139,18 @@ export function assertOwnerGoalCandidate(input: {
     throw new Error("GOAL_ORDER_PERMISSION_ESCALATION");
   }
   const plan = input.plan as Record<string, unknown> | null;
+  const maintenance = input.goal.kind === "RENEW_EXISTING_AUTHORITY";
+  if (maintenance) {
+    if (Date.now() >= Date.parse(RENEWAL_END) || plan?.maintenanceUntil !== RENEWAL_END ||
+        plan?.maintenanceOnly !== true || plan.sealedRelease !== true || plan.noRestart !== true ||
+        plan.independentCertification !== true || plan.preserveAuthority !== true ||
+        plan.preserveCumulativeDd !== true || plan.preserveGlobalHold !== true ||
+        plan.onlyBeforeExpiry !== true || !input.executionPlanSha256 ||
+        typeof plan.maintenanceExecutorSha256 !== "string" || !HASH_RE.test(plan.maintenanceExecutorSha256) ||
+        input.ordersEnabled !== input.goal.ordersEnabled) throw new Error("MAINTENANCE_CONTRACT_REQUIRED");
+  } else if (plan?.maintenanceOnly !== undefined) {
+    throw new Error("MAINTENANCE_GOAL_REQUIRED");
+  }
   if (input.goal.operation === SEALED_HYPE_GOAL &&
       (plan?.sealedRelease !== true || !input.executionPlanSha256 || !input.ordersEnabled ||
        plan?.preserveAuthority !== true || plan?.independentCertification !== true)) {

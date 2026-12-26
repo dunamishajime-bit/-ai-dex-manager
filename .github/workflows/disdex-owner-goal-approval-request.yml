@@ -6,10 +6,10 @@ on:
   workflow_dispatch:
     inputs:
       kind:
-        description: "RESTORE_RUNNER_LIVE or SWITCH_STRATEGY_LOGIC"
+        description: "Restore, switch, or renew existing authority only"
         type: choice
         required: true
-        options: [RESTORE_RUNNER_LIVE, SWITCH_STRATEGY_LOGIC]
+        options: [RESTORE_RUNNER_LIVE, SWITCH_STRATEGY_LOGIC, RENEW_EXISTING_AUTHORITY]
       operation:
         description: "Existing whitelisted deployment operation / authority envelope"
         type: string
@@ -19,7 +19,7 @@ on:
         type: string
         required: true
       strategy_id:
-        description: "Existing named strategy for a logic switch; leave empty for recovery"
+        description: "Strategy or sealed renewal scope digest; leave empty for recovery"
         type: string
         required: false
       goal_id:
