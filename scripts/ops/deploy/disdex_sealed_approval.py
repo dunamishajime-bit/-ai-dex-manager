@@ -47,7 +47,7 @@ WORKFLOW = ".github/workflows/disdex-owner-goal-candidate-ci.yml"
 # a reviewed update of this pair, never a digest supplied by the caller.
 JOINT_EXECUTOR = {
     "controller.py": "e4558eea65f473aca04bc5da9e31babee112407ce482f4cb1384e8c7658aad3e",
-    "private_transition.py": "cdb8768149aa38fabeb06c4ee0f494ea0925bccfbd6d2b37e5d14a6144d98e31",
+    "private_transition.py": "562d0812aa71e5833080a93bf347e63908bf13b0470db87434556c5f52d9f90b",
 }
 BOOT = "required = " + repr(JOINT_EXECUTOR) + "\n" + r"""
 import hashlib, json, os, pathlib, re, stat, sys
