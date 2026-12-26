@@ -75,7 +75,17 @@ if mode.startswith("return-"):
     sys.argv[1]=stage
 else:
     check("recoveryOfRun" not in packet)
-if pair and pair[0]=="evidence":
+if not pair or pair[0] != "maintenance":
+    check("maintenanceOnly" not in packet)
+if pair and pair[0] == "maintenance":
+    check(len(pair) == 3 and mode in ("preflight", "apply") and pair[2] in ("0", "1")
+          and packet.get("maintenanceOnly") is True and packet.get("noRestart") is True
+          and packet.get("independentCertification") is True
+          and packet.get("ordersEnabled") is (pair[2] == "1")
+          and packet.get("files", {}).get("controller.py") == pair[1]
+          and not packet.get("requireBothScopes") and "pairedPlanSha256" not in packet
+          and "preparationOnly" not in packet)
+elif pair and pair[0]=="evidence":
     check(len(pair)==2 and packet.get("ordersEnabled") is False and packet.get("preparationOnly") is True
           and packet.get("files",{}).get("evidence.json")==pair[1] and not packet.get("requireBothScopes")
           and "pairedPlanSha256" not in packet)
@@ -410,6 +420,57 @@ def close_pair(ssh, request, packet):
         check(after["id"]==gid and after["status"]=="APPROVED" and not after.get("goalActiveClaim"))
 
 
+def maintenance_document(gid, plan):
+    check(re.fullmatch(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}", gid))
+    raw = Path("docs/implementation/goal-campaigns", gid + ".json").read_bytes()
+    doc = json.loads(raw)
+    check(doc["schema"] == "disdex-owner-purpose-release/v1"
+          and doc.get("maintenanceOnly") is True and doc.get("preserveAuthority") is True
+          and doc.get("sealedRelease") is True and doc.get("independentCertification") is True
+          and doc.get("sourceBinding") == "GITHUB_RUN_HEAD_SHA"
+          and doc.get("target") == DEPLOYMENT_TARGET
+          and doc.get("executionPlanSha256") == plan and re.fullmatch("[a-f0-9]{64}", plan)
+          and re.fullmatch("[a-f0-9]{64}", doc["maintenanceExecutorSha256"])
+          and type(doc["ordersEnabled"]) is bool
+          and all(doc["safeguards"].get(k) is True for k in GUARDS))
+    row = bridge("get_goal_status", goal_id=gid)["approval"]
+    goal = row["goal"]
+    check(row["id"] == gid and row["status"] == "APPROVED" and row.get("approvedAt")
+          and not row.get("goalActiveClaim") and goal["fingerprint"] == row["planSha256"] == doc["goalFingerprint"]
+          and all(doc[k] == goal[k] for k in ("kind","operation","scope","subject","target"))
+          and doc.get("strategyId") == goal.get("strategyId")
+          and (not doc["ordersEnabled"] or goal["ordersEnabled"] is True))
+    return (gid, sha(raw), plan, goal["fingerprint"]), doc["ordersEnabled"], doc["maintenanceExecutorSha256"]
+
+
+def maintenance(ssh, mode, plan, run, ci, candidate, request):
+    prefix, gid = request.split(",")
+    check(prefix == "maintenance" and mode in ("preflight", "apply"))
+    item, enabled, executor = maintenance_document(gid, plan)
+    def invoke(stage, token=b""):
+        cmd = shlex.join(["/usr/bin/python3", "-I", "-B", "-c", BOOT, stage, plan, run, ci,
+                          candidate, item[1], "maintenance", executor, str(int(enabled))])
+        out = subprocess.run([*ssh, cmd], input=token, capture_output=True, timeout=210, check=True)
+        receipt(out.stdout, stage, plan, run)
+        r = json.loads(out.stdout)
+        check(r["maintenanceOnly"] is True and r["privateCiVerified"] is True
+              and r["processesUnchanged"] is True and r["restartCount"] == 0
+              and type(r["restartCount"]) is int and r["ordersEnabled"] is enabled
+              and r["candidateSha"] == candidate and r["ciRunId"] == ci
+              and r["executorSha256"] == executor and r["campaignSha256"] == item[1])
+        if stage == "apply":
+            check(r["readbackVerified"] is True and r["beforeExpiry"] is True
+                  and r["locksReleased"] is True)
+    invoke("preflight")
+    if mode == "apply":
+        state = {"state": "unclaimed"}
+        with grant_for(item, run, ci, candidate, state, enabled=enabled) as token:
+            state["state"] = "indeterminate"
+            invoke("apply", token.encode("ascii") + b"\n")
+            state["state"] = "verified"
+
+
+
 def main():
     e = os.environ
     mode, plan, ci, candidate, run = (e[k] for k in ("MODE", "PLAN", "CI_RUN", "GITHUB_SHA", "GITHUB_RUN_ID"))
@@ -443,7 +504,9 @@ def main():
         if mode=="close-failed-pair":
             close_pair(ssh,pair,plan)
             return
-        if pair.startswith("evidence,"):
+        if pair.startswith('maintenance,'):
+            maintenance(ssh,mode,plan,run,ci,candidate,pair)
+        elif pair.startswith('evidence,'):
             prepare_evidence(ssh,mode,plan,run,ci,candidate,pair)
         elif pair:
             paired(ssh, mode, plan, run, ci, candidate, pair)
