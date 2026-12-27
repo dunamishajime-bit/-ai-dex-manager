@@ -77,7 +77,19 @@ else:
     check("recoveryOfRun" not in packet)
 if not pair or pair[0] != "maintenance":
     check("maintenanceOnly" not in packet)
-if pair and pair[0] == "maintenance":
+if not pair or pair[0] != "recovery":
+    check("recoveryOnly" not in packet)
+if pair and pair[0] == "recovery":
+    check(len(pair)==5 and mode in ("preflight","apply") and pair[2] in ("0","1")
+          and packet.get("operation")==pair[3] and packet.get("goalId")==pair[4]
+          and packet.get("ordersEnabled") is (pair[2]=="1")
+          and packet.get("reissueOnlyAfterExpiry") is (pair[3]!="SEALED_DD_REPAIR")
+          and all(packet.get(k) is True for k in ("recoveryOnly","noRestart","preserveCumulativeDd",
+              "preservePositions","preserveGlobalHold","signedBeforeAfter","noRiskReset","independentCertification"))
+          and packet.get("files",{}).get("controller.py")==pair[1]
+          and not packet.get("requireBothScopes") and "pairedPlanSha256" not in packet
+          and "preparationOnly" not in packet)
+elif pair and pair[0] == "maintenance":
     check(len(pair) == 3 and mode in ("preflight", "apply") and pair[2] in ("0", "1")
           and packet.get("maintenanceOnly") is True and packet.get("noRestart") is True
           and packet.get("independentCertification") is True
@@ -201,7 +213,7 @@ def paired_document(gid, index, plan, *, evidence_packet=None, failed_run=None):
 
 
 @contextmanager
-def grant_for(item, run, ci, candidate, transaction, *, enabled=True):
+def grant_for(item, run, ci, candidate, transaction, *, enabled=True, complete=False):
     gid, campaign, plan, fp = item
     common = dict(goal_id=gid, run_id=run)
     claimed = False
@@ -222,7 +234,7 @@ def grant_for(item, run, ci, candidate, transaction, *, enabled=True):
     finally:
         if claimed and transaction["state"] != "indeterminate":
             bridge("finish_goal_release", **common,
-                   outcome="success" if transaction["state"]=="verified" else "failure", final=False)
+                   outcome="success" if transaction["state"]=="verified" else "failure", final=complete and transaction["state"]=="verified")
 
 
 def phase_exchange(argv, payload, expected, renew):
@@ -420,24 +432,42 @@ def close_pair(ssh, request, packet):
         check(after["id"]==gid and after["status"]=="APPROVED" and not after.get("goalActiveClaim"))
 
 
-def maintenance_document(gid, plan):
+RECOVERY_SCOPES = {"SEALED_DD_REPAIR":"DD_STATE_ONLY","SEALED_HYPE_REAUTH":"HYPE_TREND_LONG",
+                   "SEALED_TIME37_REISSUE":"V12_V4"}
+
+
+def maintenance_document(gid, plan, recovery=False):
     check(re.fullmatch(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}", gid))
     raw = Path("docs/implementation/goal-campaigns", gid + ".json").read_bytes()
     doc = json.loads(raw)
-    check(doc.get("kind") == "RENEW_EXISTING_AUTHORITY"
-          and doc.get("operation") in ("HYPE_EXISTING_PERMIT_RENEWAL", "V4_TIME37_LEASE_RENEWAL")
-          and doc.get("ordersEnabled") is (doc["operation"] == "HYPE_EXISTING_PERMIT_RENEWAL")
-          and doc.get("scope") == doc.get("subject") == ("HYPE_TREND_LONG" if doc["ordersEnabled"] else "V12_V4")
-          and doc.get("maintenanceUntil") == "2027-06-13T03:00:00Z"
-          and all(doc.get(k) is True for k in ("noRestart","preserveCumulativeDd","preserveGlobalHold","onlyBeforeExpiry"))
-          and re.fullmatch("sealed-[a-f0-9]{64}", doc.get("strategyId","")))
+    executor = "recoveryExecutorSha256" if recovery else "maintenanceExecutorSha256"
+    if recovery:
+        op = doc.get("operation")
+        check(doc.get("kind")=="RECOVER_SEALED_STATE" and op in RECOVERY_SCOPES
+              and doc.get("scope")==doc.get("subject")==RECOVERY_SCOPES[op]
+              and doc.get("ordersEnabled") is (op=="SEALED_HYPE_REAUTH")
+              and doc.get("reissueOnlyAfterExpiry") is (op!="SEALED_DD_REPAIR")
+              and "maintenanceOnly" not in doc and "onlyBeforeExpiry" not in doc
+              and all(doc.get(k) is True for k in ("recoveryOnly","noRestart","preserveCumulativeDd",
+                  "preserveGlobalHold","preservePositions","signedBeforeAfter","noRiskReset"))
+              and doc.get("maintenanceUntil")=="2027-06-13T03:00:00Z"
+              and re.fullmatch("sealed-[a-f0-9]{64}",doc.get("strategyId","")))
+    else:
+        check("recoveryOnly" not in doc and doc.get("maintenanceOnly") is True)
+        check(doc.get("kind") == "RENEW_EXISTING_AUTHORITY"
+              and doc.get("operation") in ("HYPE_EXISTING_PERMIT_RENEWAL", "V4_TIME37_LEASE_RENEWAL")
+              and doc.get("ordersEnabled") is (doc["operation"] == "HYPE_EXISTING_PERMIT_RENEWAL")
+              and doc.get("scope") == doc.get("subject") == ("HYPE_TREND_LONG" if doc["ordersEnabled"] else "V12_V4")
+              and doc.get("maintenanceUntil") == "2027-06-13T03:00:00Z"
+              and all(doc.get(k) is True for k in ("noRestart","preserveCumulativeDd","preserveGlobalHold","onlyBeforeExpiry"))
+              and re.fullmatch("sealed-[a-f0-9]{64}", doc.get("strategyId","")))
     check(doc["schema"] == "disdex-owner-purpose-release/v1"
-          and doc.get("maintenanceOnly") is True and doc.get("preserveAuthority") is True
+          and doc.get("preserveAuthority") is True
           and doc.get("sealedRelease") is True and doc.get("independentCertification") is True
           and doc.get("sourceBinding") == "GITHUB_RUN_HEAD_SHA"
           and doc.get("target") == DEPLOYMENT_TARGET
           and doc.get("executionPlanSha256") == plan and re.fullmatch("[a-f0-9]{64}", plan)
-          and re.fullmatch("[a-f0-9]{64}", doc["maintenanceExecutorSha256"])
+          and re.fullmatch("[a-f0-9]{64}", doc[executor])
           and type(doc["ordersEnabled"]) is bool
           and all(doc["safeguards"].get(k) is True for k in GUARDS))
     row = bridge("get_goal_status", goal_id=gid)["approval"]
@@ -447,31 +477,43 @@ def maintenance_document(gid, plan):
           and all(doc[k] == goal[k] for k in ("kind","operation","scope","subject","target"))
           and doc.get("strategyId") == goal.get("strategyId")
           and (not doc["ordersEnabled"] or goal["ordersEnabled"] is True))
-    return (gid, sha(raw), plan, goal["fingerprint"]), doc["ordersEnabled"], doc["maintenanceExecutorSha256"]
+    if recovery:
+        check(goal["ordersEnabled"] is doc["ordersEnabled"])
+        return (gid, sha(raw), plan, goal["fingerprint"]),doc["ordersEnabled"],doc[executor],op
+    return (gid, sha(raw), plan, goal["fingerprint"]), doc["ordersEnabled"], doc[executor]
 
 
 def maintenance(ssh, mode, plan, run, ci, candidate, request):
     prefix, gid = request.split(",")
-    check(prefix == "maintenance" and mode in ("preflight", "apply"))
-    item, enabled, executor = maintenance_document(gid, plan)
+    check(prefix in ("maintenance","recovery") and mode in ("preflight", "apply"))
+    recovery = prefix == "recovery"
+    if recovery:
+        item, enabled, executor, op = maintenance_document(gid, plan, True)
+    else:
+        item, enabled, executor = maintenance_document(gid, plan)
     def invoke(stage, token=b""):
         cmd = shlex.join(["/usr/bin/python3", "-I", "-B", "-c", BOOT, stage, plan, run, ci,
-                          candidate, item[1], "maintenance", executor, str(int(enabled))])
+                          candidate, item[1], prefix, executor, str(int(enabled)), *([op,gid] if recovery else [])])
         out = subprocess.run([*ssh, cmd], input=token, capture_output=True, timeout=210, check=True)
         receipt(out.stdout, stage, plan, run)
         r = json.loads(out.stdout)
-        check(r["maintenanceOnly"] is True and r["privateCiVerified"] is True
+        if recovery:
+            check(r["operation"]==op and r["goalId"]==gid and r["signedChecksPassed"] is True
+                  and r["cumulativeDdPreserved"] is True and r["positionsUnchanged"] is True
+                  and r["globalHoldUnchanged"] is True and r["stopsUnchanged"] is True
+                  and (op=="SEALED_DD_REPAIR" or r["expiredBeforeReissue"] is True))
+        check(r[prefix+"Only"] is True and r["privateCiVerified"] is True
               and r["processesUnchanged"] is True and r["restartCount"] == 0
               and type(r["restartCount"]) is int and r["ordersEnabled"] is enabled
               and r["candidateSha"] == candidate and r["ciRunId"] == ci
               and r["executorSha256"] == executor and r["campaignSha256"] == item[1])
         if stage == "apply":
-            check(r["readbackVerified"] is True and r["beforeExpiry"] is True
+            check(r["readbackVerified"] is True and (r["recoveryVerified"] if recovery else r["beforeExpiry"]) is True
                   and r["locksReleased"] is True)
     invoke("preflight")
     if mode == "apply":
         state = {"state": "unclaimed"}
-        with grant_for(item, run, ci, candidate, state, enabled=enabled) as token:
+        with grant_for(item, run, ci, candidate, state, enabled=enabled, complete=recovery) as token:
             state["state"] = "indeterminate"
             invoke("apply", token.encode("ascii") + b"\n")
             state["state"] = "verified"
@@ -511,7 +553,7 @@ def main():
         if mode=="close-failed-pair":
             close_pair(ssh,pair,plan)
             return
-        if pair.startswith('maintenance,'):
+        if pair.startswith(('maintenance,','recovery,')):
             maintenance(ssh,mode,plan,run,ci,candidate,pair)
         elif pair.startswith('evidence,'):
             prepare_evidence(ssh,mode,plan,run,ci,candidate,pair)
