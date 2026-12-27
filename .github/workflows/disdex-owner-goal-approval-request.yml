@@ -9,7 +9,7 @@ on:
         description: "Restore, switch, or renew existing authority only"
         type: choice
         required: true
-        options: [RESTORE_RUNNER_LIVE, SWITCH_STRATEGY_LOGIC, RENEW_EXISTING_AUTHORITY]
+        options: [RESTORE_RUNNER_LIVE, SWITCH_STRATEGY_LOGIC, RENEW_EXISTING_AUTHORITY, RECOVER_SEALED_STATE]
       operation:
         description: "Existing whitelisted deployment operation / authority envelope"
         type: string

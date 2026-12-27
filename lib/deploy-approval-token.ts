@@ -36,7 +36,7 @@ export function isExactStable4H48OwnerApprovalRequest(input: {
 export const DEPLOY_APPROVAL_SCOPES = [
   "V12_V4", "IDLE_PRIORITY_SHORT", "FULL_PROJECT", "V52",
   "HYPE_TREND_LONG", "QUALITY102_CAUSAL_V1", "PENGU_V8",
-  "FET_BRK48_RESIDUAL", "SHARED_CRYPTO_RISK_ONLY", "STABLE4_SCOPED_RUNNERS", "STABLE4_DD30_ALLRUNNERS",
+  "FET_BRK48_RESIDUAL", "DD_STATE_ONLY", "SHARED_CRYPTO_RISK_ONLY", "STABLE4_SCOPED_RUNNERS", "STABLE4_DD30_ALLRUNNERS",
 ] as const;
 export type DeploymentApprovalScope = (typeof DEPLOY_APPROVAL_SCOPES)[number];
 
@@ -57,6 +57,7 @@ export const DEPLOY_APPROVAL_OPERATIONS = [
   "HYPE_STABLE4_H48_TIME_ONLY_LIVE",
   HYPE_STOP8_GOAL_OPERATION,
   SEALED_HYPE_GOAL,
+  "SEALED_DD_REPAIR", "SEALED_HYPE_REAUTH", "SEALED_TIME37_REISSUE",
   "HYPE_EXISTING_PERMIT_RENEWAL", "V4_TIME37_LEASE_RENEWAL",
   "V4_HYPE_PEER_PIN_CONTINUITY",
   "ALL_RUNNERS_LIVE_RESTORE",
@@ -142,6 +143,18 @@ export const DEPLOY_APPROVAL_OPERATION_POLICY: Record<
     scope: "HYPE_TREND_LONG",
     ordersEnabled: true,
     label: "STABLE4 HYPE H48時間決済（常駐STOP・TPなし／Crypto3.0x・Stock4.0x・Total4.25x・HYPE1.5x）",
+  },
+  SEALED_DD_REPAIR: {
+    scope: "DD_STATE_ONLY", ordersEnabled: false,
+    label: "DD状態の保守的な復旧（累積DD・保護を維持、発注権限なし）",
+  },
+  SEALED_HYPE_REAUTH: {
+    scope: "HYPE_TREND_LONG", ordersEnabled: true,
+    label: "HYPE 既存範囲の失効後再認証（保護維持・権限拡大なし）",
+  },
+  SEALED_TIME37_REISSUE: {
+    scope: "V12_V4", ordersEnabled: false,
+    label: "TIME37 失効後の読取専用再発行（発注権限なし）",
   },
   HYPE_EXISTING_PERMIT_RENEWAL: {
     scope: "HYPE_TREND_LONG", ordersEnabled: true,
