@@ -213,7 +213,7 @@ def paired_document(gid, index, plan, *, evidence_packet=None, failed_run=None):
 
 
 @contextmanager
-def grant_for(item, run, ci, candidate, transaction, *, enabled=True):
+def grant_for(item, run, ci, candidate, transaction, *, enabled=True, complete=False):
     gid, campaign, plan, fp = item
     common = dict(goal_id=gid, run_id=run)
     claimed = False
@@ -234,7 +234,7 @@ def grant_for(item, run, ci, candidate, transaction, *, enabled=True):
     finally:
         if claimed and transaction["state"] != "indeterminate":
             bridge("finish_goal_release", **common,
-                   outcome="success" if transaction["state"]=="verified" else "failure", final=False)
+                   outcome="success" if transaction["state"]=="verified" else "failure", final=complete and transaction["state"]=="verified")
 
 
 def phase_exchange(argv, payload, expected, renew):
@@ -513,7 +513,7 @@ def maintenance(ssh, mode, plan, run, ci, candidate, request):
     invoke("preflight")
     if mode == "apply":
         state = {"state": "unclaimed"}
-        with grant_for(item, run, ci, candidate, state, enabled=enabled) as token:
+        with grant_for(item, run, ci, candidate, state, enabled=enabled, complete=recovery) as token:
             state["state"] = "indeterminate"
             invoke("apply", token.encode("ascii") + b"\n")
             state["state"] = "verified"

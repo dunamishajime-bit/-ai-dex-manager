@@ -165,6 +165,17 @@ class Maintenance(unittest.TestCase):
         with patch.dict(self.goal,{"ordersEnabled":False}),patch.dict(self.doc,{"ordersEnabled":True}),self.assertRaises(ValueError):
             self.validate()
 
+    def test_recovery_consumes_goal_only_after_verified(self):
+        item,enabled,ex=self.validate()
+        grant=dict(goalId=self.gid,goalFingerprint=item[3],planSha256=item[1],signedPlanSha256=self.plan,
+                   candidateSha="b"*40,ciRunId="8",runId="7",ordersEnabled=False,token="mock")
+        for complete in (False,True):
+            state={"state":"unclaimed"}
+            with patch.object(a,"bridge",return_value=grant) as bridge:
+                with a.grant_for(item,"7","8","b"*40,state,enabled=False,complete=complete):
+                    state["state"]="verified"
+                self.assertIs(bridge.call_args.kwargs["final"],complete)
+
     def test_recovery_scope(self):
         for op,scope in a.RECOVERY_SCOPES.items():
             self.goal.update(kind="RECOVER_SEALED_STATE",operation=op,subject=scope,scope=scope,ordersEnabled=op=="SEALED_HYPE_REAUTH")
