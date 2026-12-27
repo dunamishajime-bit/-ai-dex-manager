@@ -364,12 +364,18 @@ test("sealed recovery is bound to existing authority, with no switch or replay a
       for (const other of ["RESTORE_RUNNER_LIVE","SWITCH_STRATEGY_LOGIC"])
         assert.throws(() => makeOwnerGoal({...request,kind:other}));
       assert.throws(() => makeOwnerGoal({...request,strategyId:""}));
-      const plan = {...planFor(goal,SHA,enabled,ROOT_PLAN),recoveryOnly:true,noRestart:true,
+      const plan = {...planFor(goal,SHA,enabled,ROOT_PLAN),recoveryOnly:true,...(operation==="SEALED_DD_REPAIR"
+        ? {exclusiveWriterReplacement:true,writerRollbackRequired:true,noRunnerRestart:true,preserveWriterHistory:true,noOrderAuthority:true}
+        : {noRestart:true}),
         maintenanceUntil:"2027-06-13T03:00:00Z",preserveAuthority:true,preserveCumulativeDd:true,
         preserveGlobalHold:true,preservePositions:true,noRiskReset:true,signedBeforeAfter:true,reissueOnlyAfterExpiry:operation!=="SEALED_DD_REPAIR",independentCertification:true,sealedRelease:true,
         recoveryExecutorSha256:"1".repeat(64)};
       const input = {goal,sha:SHA,planSha256:"9".repeat(64),executionPlanSha256:ROOT_PLAN,ordersEnabled:enabled,plan};
       assertOwnerGoalCandidate(input);
+      if (operation==="SEALED_DD_REPAIR") {
+        for(const flag of ["noRunnerRestart","exclusiveWriterReplacement","preserveWriterHistory","noOrderAuthority","writerRollbackRequired"])
+          assert.throws(()=>assertOwnerGoalCandidate({...input,plan:{...plan,[flag]:false}}));
+      } else assert.throws(()=>assertOwnerGoalCandidate({...input,plan:{...plan,exclusiveWriterReplacement:true}}));
       assert.throws(()=>assertOwnerGoalCandidate({...input,plan:{...plan,reissueOnlyAfterExpiry:!plan.reissueOnlyAfterExpiry}}));
       for (const key of ["recoveryOnly","noRestart","preserveAuthority","preserveCumulativeDd",
         "preserveGlobalHold","preservePositions","noRiskReset","signedBeforeAfter","independentCertification","sealedRelease","maintenanceUntil","recoveryExecutorSha256"])

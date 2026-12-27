@@ -141,11 +141,16 @@ export function assertOwnerGoalCandidate(input: {
   }
   const plan = input.plan as Record<string, unknown> | null;
   if (input.goal.kind === "RECOVER_SEALED_STATE") {
+    const writer = input.goal.operation === "SEALED_DD_REPAIR";
     if (!input.executionPlanSha256 || plan?.recoveryOnly !== true ||
         plan.maintenanceOnly !== undefined || plan.sealedRelease !== true ||
         plan.preserveAuthority !== true || plan.preserveCumulativeDd !== true ||
         plan.preserveGlobalHold !== true || plan.independentCertification !== true ||
-        plan.preservePositions !== true || plan.noRestart !== true || plan.onlyBeforeExpiry !== undefined ||
+        plan.preservePositions !== true || plan.onlyBeforeExpiry !== undefined ||
+        (writer ? (plan.noRestart !== undefined || plan.noRunnerRestart !== true ||
+                   plan.exclusiveWriterReplacement !== true || plan.writerRollbackRequired !== true ||
+                   plan.preserveWriterHistory !== true || plan.noOrderAuthority !== true)
+                : (plan.noRestart !== true || plan.exclusiveWriterReplacement !== undefined)) ||
         plan.signedBeforeAfter !== true || plan.noRiskReset !== true ||
         plan.reissueOnlyAfterExpiry !== (input.goal.operation !== "SEALED_DD_REPAIR") ||
         plan.maintenanceUntil !== RENEWAL_END || Date.now() >= Date.parse(RENEWAL_END) ||

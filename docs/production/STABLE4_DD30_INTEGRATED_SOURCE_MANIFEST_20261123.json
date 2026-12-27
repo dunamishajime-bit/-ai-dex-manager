@@ -36,7 +36,7 @@
     "lib/disdex-quality102-causal-v1-runner.ts": "902a40904c69ee15789aac16648b697330fed6ab088a9a7952bf29d241d4986d",
     "lib/disdex-v96-live-risk-controls.ts": "00a516fca1b247b57c04507f98f680995d275f24338697cb8c70f21e9686fe47",
     "lib/disdex-v96-operator-override-audit.ts": "0d889d32e1d8156670c73d514e2886f9708fdf59b4e1ca13d788f92092a8f4dc",
-    "lib/owner-goal-approval.ts": "ac288139d1579ad609b7a5ae9a077b1348331fb2806c79b25267928bed873661",
+    "lib/owner-goal-approval.ts": "1fb5f0a55c9f3f172ad1ed08d36c6cecfb51c9fc87c44ec9e655ae61d647281f",
     "lib/pengu-dual-ls-v2-portfolio-runner.ts": "b6bc34a428b80e05286ca6c75506370414fd58e7a2fc286541b978652a9bf40c",
     "lib/server/owner-goal-attestation.ts": "f2811a1b341c4e3939f21ea0f48da917ac93b300d60c490e35c7eabf0b4fe300",
     "lib/v12-v4-runner-engine.ts": "b217deffbb2002f4ed3cf052dd91b06f9e84d1a845e1b400d49ec1f0e83847d0",
