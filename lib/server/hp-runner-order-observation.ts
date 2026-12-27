@@ -139,9 +139,16 @@ export function completeTick(row: RunnerOrderObservation, tick: Json | null, sco
     ].includes(String(tick.reason)) ? "NO_SIGNAL"
     : ["blocked", "blocked-local", "held", "locked", "failed", "manual-review", "HOLD_PROTECTED"].includes(tick.status) ? "BLOCKED"
     : "REPORTED";
+  // Preserve the blocking decision. Only expose a fixed category, never raw diagnostic details.
+  const wait = tick.newOrdersAllowed === false && typeof tick.reason === "string" && decision === "BLOCKED"
+    ? scope === "V12_V4" && tick.status === "blocked" && /^V4_RATE_BUDGET_RECONCILIATION_BLOCKED:ASTER_GLOBAL_RATE_BUDGET_SATURATED:[0-9]+$/.test(tick.reason)
+      ? "API_WAIT" : scope === "IDLE_PRIORITY_SHORT" && tick.status === "locked" && tick.reason === "IDLE_PRIORITY_SHORT_ACCOUNT_LOCK_BUSY"
+      ? "ACCOUNT_WAIT" : scope === "V12_V4" && tick.status === "blocked" && tick.reason === "V4_ENTRY_ADMISSION_HOLD:MIN_LIFT_BLOCKED"
+      ? "SIZE_HOLD" : undefined
+    : undefined;
   const decisionReason = typeof tick.reason === "string" && /^[A-Z][A-Z0-9_]{1,100}$/.test(tick.reason)
     ? tick.reason : undefined;
-  return { ...row, tickAt: at, decision, decisionReason,
+  return { ...row, tickAt: at, decision, decisionReason, ...(wait ? { wait } : {}),
     runnerReportsNewOrdersAllowed: typeof tick.newOrdersAllowed === "boolean" ? tick.newOrdersAllowed : null };
 }
 

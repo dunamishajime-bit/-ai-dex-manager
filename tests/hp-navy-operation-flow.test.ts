@@ -231,3 +231,25 @@ test("the V4 fallback preserves the existing latest-ten order and skips an alrea
   assert.equal(result[6].id, newEntry.id);
   assert.deepEqual(result.filter(event => event.id !== newEntry.id), history.slice(0, 9));
 });
+
+import {classifyCurrentRunnerDecision as coverage} from "../lib/hp-runner-decision-coverage";
+test("temporary waits stay blocked and retain their individual reasons", () => {
+  const reason = "V4_RATE_BUDGET_RECONCILIATION_BLOCKED:ASTER_GLOBAL_RATE_BUDGET_SATURATED:1234";
+  const row = observeTick({...tick,reason} as typeof tick);
+  assert.equal(coverage(row).note,"API枠待ち・照合保留");
+  assert.equal(coverage(row).status,"BLOCKED_PRECHECK");
+  assert.equal(row.runnerReportsNewOrdersAllowed,false);
+  assert.equal(row.permitExpiresAt,null);
+  const idle = completeTick({...observation,name:"IDLE"},{...tick,runnerId:"IDLE_PRIORITY_SHORT",status:"locked",outcome:"locked",reason:"IDLE_PRIORITY_SHORT_ACCOUNT_LOCK_BUSY"},"IDLE_PRIORITY_SHORT",service,release,["102"],checkAt,90000);
+  assert.equal(coverage(idle).note,"口座ロック待ち");
+  assert.equal(idle.decision,"BLOCKED");
+  const check = (reason:string,extra={})=>observeTick({...tick,reason,...extra} as typeof tick);
+  assert.equal(coverage(check("V4_ENTRY_ADMISSION_HOLD:MIN_LIFT_BLOCKED")).note,"注文数量で見送り");
+  assert.equal(coverage(check("NO_FRESH_NON_DUPLICATE_CANDIDATE",{status:"observing",outcome:"observing"})).note,"新しい候補なし");
+  assert.equal(check(reason,{mainPid:999}).decision,"UNKNOWN");
+  assert.equal(check(reason,{tickStartedAt:1,tickCompletedAt:2}).decision,"STALE");
+  for(const r of [reason+"x","IDLE_PRIORITY_SHORT_ACCOUNT_LOCK_BUSY","STOP_MISSING","API_WAIT"]) {
+    assert.equal(check(r).wait,undefined);
+    assert.equal(check(r).decision,"BLOCKED");
+  }
+});
