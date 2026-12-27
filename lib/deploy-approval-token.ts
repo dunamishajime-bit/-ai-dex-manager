@@ -146,7 +146,7 @@ export const DEPLOY_APPROVAL_OPERATION_POLICY: Record<
   },
   SEALED_DD_REPAIR: {
     scope: "DD_STATE_ONLY", ordersEnabled: false,
-    label: "DD状態の保守的な復旧（累積DD・保護を維持、発注権限なし）",
+    label: "DD復旧・専用書込サービスのみ交代（全Runner継続・履歴と保護維持・発注権限なし）",
   },
   SEALED_HYPE_REAUTH: {
     scope: "HYPE_TREND_LONG", ordersEnabled: true,

@@ -49,6 +49,13 @@ JOINT_EXECUTOR = {
     "controller.py": "e4558eea65f473aca04bc5da9e31babee112407ce482f4cb1384e8c7658aad3e",
     "private_transition.py": "afe6845edd373d21c1ead2ca651137810ef1e479f0779faa3c80858ce42c24b4",
 }
+def recovery_process_policy(d):
+    if d.get("operation")=="SEALED_DD_REPAIR":
+        return ("noRestart" not in d and d.get("ordersEnabled") is False and
+                all(d.get(k) is True for k in ("exclusiveWriterReplacement","writerRollbackRequired",
+                    "preserveWriterHistory","noOrderAuthority","noRunnerRestart")))
+    return d.get("noRestart") is True and "exclusiveWriterReplacement" not in d
+
 BOOT = "required = " + repr(JOINT_EXECUTOR) + "\n" + r"""
 import hashlib, json, os, pathlib, re, stat, sys
 mode, plan, run, ci, candidate, campaign, *pair = sys.argv[1:]
@@ -79,12 +86,18 @@ if not pair or pair[0] != "maintenance":
     check("maintenanceOnly" not in packet)
 if not pair or pair[0] != "recovery":
     check("recoveryOnly" not in packet)
+def recovery_process_policy(d):
+    if d.get("operation")=="SEALED_DD_REPAIR":
+        return ("noRestart" not in d and d.get("ordersEnabled") is False and
+                all(d.get(k) is True for k in ("exclusiveWriterReplacement","writerRollbackRequired",
+                    "preserveWriterHistory","noOrderAuthority","noRunnerRestart")))
+    return d.get("noRestart") is True and "exclusiveWriterReplacement" not in d
 if pair and pair[0] == "recovery":
     check(len(pair)==5 and mode in ("preflight","apply") and pair[2] in ("0","1")
           and packet.get("operation")==pair[3] and packet.get("goalId")==pair[4]
           and packet.get("ordersEnabled") is (pair[2]=="1")
           and packet.get("reissueOnlyAfterExpiry") is (pair[3]!="SEALED_DD_REPAIR")
-          and all(packet.get(k) is True for k in ("recoveryOnly","noRestart","preserveCumulativeDd",
+          and recovery_process_policy(packet) and all(packet.get(k) is True for k in ("recoveryOnly","preserveCumulativeDd",
               "preservePositions","preserveGlobalHold","signedBeforeAfter","noRiskReset","independentCertification"))
           and packet.get("files",{}).get("controller.py")==pair[1]
           and not packet.get("requireBothScopes") and "pairedPlanSha256" not in packet
@@ -448,7 +461,7 @@ def maintenance_document(gid, plan, recovery=False):
               and doc.get("ordersEnabled") is (op=="SEALED_HYPE_REAUTH")
               and doc.get("reissueOnlyAfterExpiry") is (op!="SEALED_DD_REPAIR")
               and "maintenanceOnly" not in doc and "onlyBeforeExpiry" not in doc
-              and all(doc.get(k) is True for k in ("recoveryOnly","noRestart","preserveCumulativeDd",
+              and recovery_process_policy(doc) and all(doc.get(k) is True for k in ("recoveryOnly","preserveCumulativeDd",
                   "preserveGlobalHold","preservePositions","signedBeforeAfter","noRiskReset"))
               and doc.get("maintenanceUntil")=="2027-06-13T03:00:00Z"
               and re.fullmatch("sealed-[a-f0-9]{64}",doc.get("strategyId","")))
@@ -502,9 +515,14 @@ def maintenance(ssh, mode, plan, run, ci, candidate, request):
                   and r["cumulativeDdPreserved"] is True and r["positionsUnchanged"] is True
                   and r["globalHoldUnchanged"] is True and r["stopsUnchanged"] is True
                   and (op=="SEALED_DD_REPAIR" or r["expiredBeforeReissue"] is True))
-        check(r[prefix+"Only"] is True and r["privateCiVerified"] is True
-              and r["processesUnchanged"] is True and r["restartCount"] == 0
-              and type(r["restartCount"]) is int and r["ordersEnabled"] is enabled
+        if recovery and op=="SEALED_DD_REPAIR":
+            check(r["runnerProcessesUnchanged"] is True and type(r["runnerRestartCount"]) is int
+                  and r["runnerRestartCount"]==0 and r["writerRollbackVerified"] is True
+                  and r["writerHistoryPreserved"] is True and r["exclusiveWriter"] is True
+                  and type(r["writerReplacementCount"]) is int and r["writerReplacementCount"]==int(stage=="apply"))
+        else:
+            check(r["processesUnchanged"] is True and r["restartCount"]==0 and type(r["restartCount"]) is int)
+        check(r[prefix+"Only"] is True and r["privateCiVerified"] is True and r["ordersEnabled"] is enabled
               and r["candidateSha"] == candidate and r["ciRunId"] == ci
               and r["executorSha256"] == executor and r["campaignSha256"] == item[1])
         if stage == "apply":

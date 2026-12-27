@@ -183,10 +183,17 @@ class Maintenance(unittest.TestCase):
             del doc["maintenanceOnly"],doc["onlyBeforeExpiry"]
             doc.update(recoveryOnly=True,preservePositions=True,signedBeforeAfter=True,noRiskReset=True,
                        reissueOnlyAfterExpiry=op!="SEALED_DD_REPAIR",recoveryExecutorSha256="d"*64)
+            if op=="SEALED_DD_REPAIR":
+                del doc["noRestart"]
+                doc.update(noRunnerRestart=True,exclusiveWriterReplacement=True,writerRollbackRequired=True,
+                           preserveWriterHistory=True,noOrderAuthority=True)
             def load(recovery=True):
                 with patch.object(a.Path,"read_bytes",return_value=json.dumps(doc).encode()), patch.object(a,"bridge",return_value={"approval":self.row}):
                     return a.maintenance_document(self.gid,self.plan,recovery)
             self.assertEqual(load()[3],op)
+            for flag in ("exclusiveWriterReplacement","writerRollbackRequired","noRunnerRestart","preserveWriterHistory","noOrderAuthority") if op=="SEALED_DD_REPAIR" else ("exclusiveWriterReplacement",):
+                with patch.dict(doc,{flag:op!="SEALED_DD_REPAIR"}), self.assertRaises(ValueError):
+                    load()
             with self.assertRaises(ValueError):
                 load(False)
             for k in ["scope","operation","ordersEnabled","preservePositions","signedBeforeAfter",
