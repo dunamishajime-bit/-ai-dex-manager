@@ -8,6 +8,7 @@ export type RunnerOrderObservation = {
   tickAt: number | null;
   decision: "NO_SIGNAL" | "MARKET_CLOSED" | "POSITION_HELD" | "HOLDING_UNVERIFIED" | "BLOCKED" | "REPORTED" | "STALE" | "UNKNOWN";
   decisionReason?: string;
+  wait?: "API_WAIT" | "ACCOUNT_WAIT" | "SIZE_HOLD";
   runnerReportsNewOrdersAllowed: boolean | null;
 };
 
@@ -35,9 +36,13 @@ export function runnerDecisionLabel(row: RunnerOrderObservation) {
     case "NO_SIGNAL": return "発火条件不成立";
     case "POSITION_HELD": return "保有継続・決済判定済み。保護STOPを確認、1枠使用中";
     case "HOLDING_UNVERIFIED": return "保有継続の記録あり・建玉とSTOPの照合待ち";
-    case "BLOCKED": return row.decisionReason === "V4_ENTRY_FKP_SOURCE_OR_SIZE_UNAVAILABLE"
+    case "BLOCKED": return row.wait === "API_WAIT" ? "API枠待ち・照合保留"
+      : row.wait === "ACCOUNT_WAIT" ? "口座ロック待ち"
+      : row.wait === "SIZE_HOLD" ? "注文数量で見送り"
+      : row.decisionReason === "V4_ENTRY_FKP_SOURCE_OR_SIZE_UNAVAILABLE"
       ? "候補の出所または数量を確認できず見送り" : "直近の判定で発注見送り";
-    case "REPORTED": return "実Runnerの完了判定を確認";
+    case "REPORTED": return row.name === "V4" && row.decisionReason === "NO_FRESH_NON_DUPLICATE_CANDIDATE"
+      ? "新しい候補なし" : "実Runnerの完了判定を確認";
     case "STALE": return "判定時刻の鮮度要確認";
     default: return "完了判定未取得";
   }
