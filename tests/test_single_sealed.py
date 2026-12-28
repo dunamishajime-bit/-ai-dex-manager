@@ -75,3 +75,16 @@ class Scoped(unittest.TestCase):
    with self.subTest(key=k),self.assertRaises(ValueError):relay.single_result(dict(result,**{k:0}),"apply")
   with self.assertRaises(ValueError):relay.single_result(dict(result,cycles=2),"apply")
   with self.assertRaises(ValueError):relay.single_result(result,"preflight")
+class Readiness(unittest.TestCase):
+ def test_exact(self):
+  sent=[]
+  def issue():
+   sent.append(True)
+   return b"payload"
+  code="import sys;sys.stdout.buffer.write(sys.argv[1].encode()+bytes([10]));sys.stdout.buffer.flush();print(len(sys.stdin.buffer.read()))"
+  for wrong in ['{}','{"run":"other"}','{"run":"1","run":"1"}','x'*8300]:
+   with self.assertRaises(ValueError):
+    relay.ready_exchange([sys.executable,"-c",code,wrong],{"run":"1"},issue,5)
+   self.assertFalse(sent)
+  self.assertEqual(relay.ready_exchange([sys.executable,"-c",code,'{"run":"1"}'],{"run":"1"},issue,5).strip(),b"7")
+  self.assertEqual(sent,[True])
