@@ -891,11 +891,59 @@ def post_restore(ssh,request,plan,run):
     check(after['id']==gid and after['status']=='COMPLETED' and not after.get('goalActiveClaim'))
     print('POST_RESTORE_RECONCILED')
 
+INTERRUPTED_CODE="50f2e94af959502f28e192b3399946b4ddb8a4328839519f6a9f4bbb19ce07a8"
+INTERRUPTED_DOCS=("7726ed06442c0185ce8fa8d1b5c38a72fa3310adf645b25a00af9ffbebfb29cd",
+                  "2b192a4d7580ad7a6f4247c02d5344355163b244b5b9778de296d51eccbc96dc")
+
+def read_switch_claim(gid,index,prior,raw,row,now):
+    check(sha(raw)==INTERRUPTED_DOCS[index])
+    doc=json.loads(raw)
+    check(row['id']==gid and row['planSha256']==doc['goalFingerprint']==row['goal']['fingerprint']
+          and row['goal']['operation']==doc['operation'] and row['goal']['kind']==doc['kind']=='SWITCH_STRATEGY_LOGIC'
+          and doc['ordersEnabled'] is bool(index) and row['approvedAt'] and now<row['requestExpiresAt'])
+    a=row['goalActiveClaim']
+    check(row['status']=='DISPATCHED' and a['runId']==str(prior['id']) and a['candidateSha']==prior['head_sha']
+          and a['planSha256']==sha(raw) and a['ordersEnabled'] is bool(index)
+          and row['approvedAt']<=a['claimedAt']<=now-1800000)
+    return a
+
+def finish_interrupted(ssh,request,plan,run):
+    import time
+    first,second,old,restore,previous=request.split(',')
+    check(len({first,second,restore})==3 and all(re.fullmatch('[a-f0-9-]{36}',k) for k in (first,second,restore))
+          and all(re.fullmatch('[1-9][0-9]{0,19}',k) for k in (old,previous)) and len({run,old,previous})==3)
+    prior=json.loads(subprocess.check_output(['gh','api',f'repos/{REPO}/actions/runs/{old}'],timeout=25))
+    check(prior['repository']['full_name']==REPO and str(prior['id'])==old and prior['head_branch']=='master'
+          and prior['run_attempt']==1 and prior['event']=='workflow_dispatch' and prior['status']=='completed'
+          and prior['actor']['login']==REPO.split('/')[0] and prior['conclusion']=='failure'
+          and prior['path']=='.github/workflows/disdex-sealed-approval.yml')
+    def status(k):return bridge('get_goal_status',goal_id=k)['approval']
+    claims=[]
+    for i,k in enumerate((first,second)):
+        raw=Path('docs/implementation/goal-campaigns',k+'.json').read_bytes()
+        if i:check(json.loads(raw)['executionPlanSha256']==plan)
+        claims.append(read_switch_claim(k,i,prior,raw,status(k),int(time.time()*1000)))
+    check(claims[0]['ciRunId']==claims[1]['ciRunId'])
+    github_ci(claims[0]['ciRunId'],prior['head_sha'],WORKFLOW)
+    cmd=shlex.join(['/usr/bin/python3','-I','-B','-c',POST_BOOT,INTERRUPTED_CODE,run,POST_PLAN,previous,restore,POST_DOC,'verify'])
+    proof=json.loads(subprocess.run([*ssh,cmd],input=b'',capture_output=True,timeout=745,check=True).stdout)
+    check(proof.pop('priorRelease')==old)
+    post_result(proof,run,POST_PLAN,previous,restore)
+    for k,a in zip((first,second),claims):
+        row=status(k)
+        check(row['status']=='DISPATCHED' and row['goalActiveClaim']==a and int(time.time()*1000)<row['requestExpiresAt'])
+    for k,a in zip((first,second),claims):
+        check(status(k)['goalActiveClaim']==a)
+        bridge('finish_goal_release',goal_id=k,run_id=old,outcome='failure',final=False)
+        row=status(k)
+        check(row['status']=='APPROVED' and not row.get('goalActiveClaim'))
+    print('INTERRUPTED_SWITCH_CLOSED')
+
 def main():
     e = os.environ
     mode, plan, ci, candidate, run = (e[k] for k in ("MODE", "PLAN", "CI_RUN", "GITHUB_SHA", "GITHUB_RUN_ID"))
     port = e.get("PORT") or "22"
-    check(mode in ("preflight", "apply", "close-failed-preparation", "close-failed-pair", "close-unused-recovery", "post-restore") and e["HOST"] == DEPLOYMENT_TARGET
+    check(mode in ("preflight", "apply", "close-failed-preparation", "close-failed-pair", "close-unused-recovery", "post-restore","close-interrupted-switch") and e["HOST"] == DEPLOYMENT_TARGET
           and re.fullmatch("[0-9a-f]{64}", plan) and re.fullmatch("[0-9a-f]{40}", candidate)
           and all(re.fullmatch("[1-9][0-9]{0,19}", x) for x in (ci, run, port)) and int(port) <= 65535)
     check(subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip() == candidate)
@@ -921,6 +969,9 @@ def main():
                "-o", "IdentitiesOnly=yes", "-o", "StrictHostKeyChecking=yes",
                "-o", "UserKnownHostsFile=" + folder + "/HOST_KEYS", "-o", "ConnectTimeout=12",
                "root@" + DEPLOYMENT_TARGET]
+        if mode=="close-interrupted-switch":
+            finish_interrupted(ssh,pair,plan,run)
+            return
         if mode=="post-restore":
             post_restore(ssh,pair,plan,run)
             return
