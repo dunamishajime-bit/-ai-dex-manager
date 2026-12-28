@@ -4,13 +4,14 @@ import { useEffect, useState } from "react";
 
 type RuntimeUnit = {
   id: string;
-  status: "MONITOR_ONLY" | "STOPPED" | "LIVE" | "STALE" | "UNAVAILABLE" | "UNCONFIRMED";
+  status: "RUNNING" | "MONITOR_ONLY" | "STOPPED" | "LIVE" | "STALE" | "UNAVAILABLE" | "UNCONFIRMED";
   reason?: string;
 };
 
 function statusText(unit?: RuntimeUnit) {
   if (!unit) return "未取得";
   if (unit.status==="MONITOR_ONLY") return "監視中";
+  if (unit.status==="RUNNING") return "稼働確認";
   if (unit.status==="STOPPED") return "停止";
   if (unit.id === "DISDEX_V52_V11EQ_V50_ASTER_ONLY_PLUS_CRYPTO_V96" && unit.status === "UNCONFIRMED") return "市場時間外";
   return unit.status === "LIVE" ? "LIVE" : unit.status === "STALE" ? "要確認" : "未取得";

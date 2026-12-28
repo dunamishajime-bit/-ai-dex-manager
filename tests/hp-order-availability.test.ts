@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { orderAvailabilityLabel, summarizeOrderAvailability, type RunnerOrderObservation } from "../lib/hp-order-availability";
+import { v4ProcessStatus, orderAvailabilityLabel, summarizeOrderAvailability, type RunnerOrderObservation } from "../lib/hp-order-availability";
 
 const now = 1_900_000_000_000;
 const permitted: RunnerOrderObservation = {
@@ -8,6 +8,20 @@ const permitted: RunnerOrderObservation = {
   permitExpiresAt: now + 60_000, tickAt: now - 10_000,
   decision: "NO_SIGNAL", runnerReportsNewOrdersAllowed: true,
 };
+
+test("V4 unavailable observations do not prove a stopped process", () => {
+  const v4 = { ...permitted, name: "V4" as const, permitExpiresAt: null };
+  assert.equal(v4ProcessStatus(), "UNCONFIRMED");
+  assert.equal(v4ProcessStatus(permitted), "UNCONFIRMED");
+  assert.equal(v4ProcessStatus({...v4, process:"UNKNOWN"}), "UNCONFIRMED");
+  assert.equal(v4ProcessStatus({...v4, sourceSha:null}), "UNCONFIRMED");
+  assert.equal(v4ProcessStatus({...v4, process:"STOPPED"}), "STOPPED");
+  for (const decision of ["NO_SIGNAL","UNKNOWN","STALE","BLOCKED"] as const) {
+    const row = {...v4, decision};
+    assert.equal(v4ProcessStatus(row), "RUNNING");
+    assert.doesNotMatch(orderAvailabilityLabel(summarizeOrderAvailability([row], true),now), /1\/7/);
+  }
+});
 
 test("a valid scoped permit is displayed under global hold", () => {
   const summary = summarizeOrderAvailability([permitted], true);
