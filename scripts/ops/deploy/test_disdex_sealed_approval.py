@@ -352,3 +352,20 @@ class PostRestore(unittest.TestCase):
     with patch.object(a,'bridge') as b:
         with self.assertRaises(Exception):a.post_restore([], 'a'*36+',1','f'*64,'2')
         b.assert_not_called()
+
+class Interrupted(unittest.TestCase):
+ def test_bound_claim(self):
+    from unittest.mock import patch
+    for i in range(2):
+        d=dict(goalFingerprint='g',kind='SWITCH_STRATEGY_LOGIC',ordersEnabled=bool(i),operation='op')
+        raw=json.dumps(d).encode()
+        c=dict(runId='1',candidateSha='a',planSha256=a.sha(raw),ordersEnabled=bool(i),claimedAt=10)
+        row=dict(id='k',planSha256='g',goal=dict(fingerprint='g',kind=d['kind'],operation='op'),approvedAt=9,
+                 requestExpiresAt=2100000,goalActiveClaim=c,status='DISPATCHED')
+        def probe(r):return a.read_switch_claim('k',i,dict(id=1,head_sha='a'),raw,r,2000000)
+        with patch.object(a,'INTERRUPTED_DOCS',[a.sha(raw)]*2):
+            self.assertEqual(probe(row),c)
+            for k,bad in dict(runId='9',candidateSha='b',planSha256='x',ordersEnabled=not bool(i),claimedAt=1999999).items():
+                with self.assertRaises(Exception):probe(dict(row,goalActiveClaim=dict(c,**{k:bad})))
+            with self.assertRaises(Exception):probe(dict(row,status='COMPLETED'))
+        with self.assertRaises(Exception):probe(row)
