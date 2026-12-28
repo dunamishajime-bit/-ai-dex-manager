@@ -378,10 +378,28 @@ def paired(ssh, mode, plan, run, ci, candidate, pair):
         transaction["state"] = "verified"
 
 
+def verify_failed_restore(old,current,goal,plan):
+    # Only record failure on a terminal, orderless preparation. No authorization or launch.
+    check(old["executionPlanSha256"]==plan and re.fullmatch("[a-f0-9]{64}",plan)
+          and old.get("kind")==goal.get("kind")=="RESTORE_RUNNER_LIVE"
+          and old.get("scope")==old.get("subject")==goal.get("subject")==goal.get("scope")=="V12_V4"
+          and old["target"]==goal["target"]==DEPLOYMENT_TARGET and goal["ordersEnabled"] is True
+          and old["operation"]==goal["operation"]=="V12_V4_LIVE"
+          and old["restorePhase"]=="prepare" and old["ordersEnabled"] is False
+          and old["schema"]=="disdex-owner-purpose-release/v1" and old["sourceBinding"]=="GITHUB_RUN_HEAD_SHA"
+          and not any(k in old for k in ("recoveryOnly","maintenanceOnly","pairedPlanSha256","preparationOnly"))
+          and all(old[k] is True for k in ("noRestart","restoreOnly","preserveOtherProcesses",
+              "preservePositions","noRiskReset","signedBeforeAfter","preserveCumulativeDd","preserveGlobalHold")))
+    for d in (old,current):
+        check(all(re.fullmatch("[a-f0-9]{64}",d[k]) for k in ("executionPlanSha256","restoreExecutorSha256")))
+    check(json.dumps(dict(old,executionPlanSha256=current["executionPlanSha256"],
+          restoreExecutorSha256=current["restoreExecutorSha256"]),sort_keys=True)==json.dumps(current,sort_keys=True))
+
+
 def finish_failed_preparation(pair, packet):
     """Only close a terminal failed orderless attempt. Never sign or dispatch."""
     kind,gid,old=pair.split(",")
-    check(kind=="close-evidence" and re.fullmatch("[1-9][0-9]{0,19}",old)
+    check(kind in ("close-evidence","close-restore") and re.fullmatch("[1-9][0-9]{0,19}",old)
           and re.fullmatch("[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}",gid))
     row=bridge("get_goal_status",goal_id=gid)["approval"]
     a=row.get("goalActiveClaim") or {}
@@ -395,13 +413,20 @@ def finish_failed_preparation(pair, packet):
           and prior["event"]=="workflow_dispatch" and prior["actor"]["login"]==REPO.split("/")[0]
           and prior["run_attempt"]==1 and prior["status"]=="completed" and prior["conclusion"]=="failure")
     github_ci(a["ciRunId"],a["candidateSha"],WORKFLOW)
-    raw=Path("docs/implementation/goal-campaigns",gid+".json").read_bytes()
+    path="docs/implementation/goal-campaigns/"+gid+".json"
+    current=Path(path).read_bytes()
+    raw=current
+    if kind=="close-restore":
+        raw=subprocess.check_output(["gh","api","-H","Accept: application/vnd.github.raw+json",
+              f"repos/{REPO}/contents/{path}?ref={a['candidateSha']}"],timeout=25)
+        verify_failed_restore(json.loads(raw),json.loads(current),row["goal"],packet)
     doc=json.loads(raw)
     check(sha(raw)==a["planSha256"] and doc["goalFingerprint"]==row["goal"]["fingerprint"]==row["planSha256"]
-          and doc["preparationOnly"] is True and doc["ordersEnabled"] is False
-          and doc["sealedRelease"] is True and doc["evidencePacketSha256"]==packet
-          and doc["preserveAuthority"] is True and doc["independentCertification"] is True
+          and doc["ordersEnabled"] is False
+          and doc["sealedRelease"] is True and doc["preserveAuthority"] is True and doc["independentCertification"] is True
           and all(doc["safeguards"][k] is True for k in GUARDS))
+    if kind=="close-evidence":
+        check(doc["preparationOnly"] is True and doc["evidencePacketSha256"]==packet)
     result=bridge("finish_goal_release",goal_id=gid,run_id=old,outcome="failure",final=False)
     check(result["goalId"]==gid and result["status"]=="APPROVED")
     after=bridge("get_goal_status",goal_id=gid)["approval"]
