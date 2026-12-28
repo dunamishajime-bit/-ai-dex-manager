@@ -18,12 +18,23 @@ class Scoped(unittest.TestCase):
   self.doc.update(liveGoalId=self.gid.replace("1","2"),liveGoalFingerprint="e"*64)
   self.live=dict(self.ap,id=self.doc["liveGoalId"],planSha256="e"*64,
                  goal=dict(self.ap["goal"],operation="V12_V4_LIVE",fingerprint="e"*64))
+  self.proof=dict(self.doc,operation="V12_V4_LIVE",goalFingerprint="e"*64,ordersEnabled=False,
+      executionPlanSha256="1"*64,activationGoalId=self.gid,activationPlanSha256="c"*64,preparationOnly=True)
+  for k in ("liveGoalId","liveGoalFingerprint","singleOnly"):del self.proof[k]
+ def test_proof_is_narrow_and_separate(self):
+  self.assertEqual(self.validate()[-1][0],self.live["id"])
+  for k,v in dict(ordersEnabled=True,preparationOnly=False,goalFingerprint="a"*64,executionPlanSha256="c"*64,
+     activationGoalId=self.live["id"],activationPlanSha256="e"*64,operation=self.p["operation"],preserveStops=False).items():
+   with self.subTest(key=k),patch.dict(self.proof,{k:v}),self.assertRaises(ValueError):self.validate()
+  with self.assertRaises(ValueError):self.validate(preparationCampaignSha256="0"*64)
  def test_independent_operation(self):
   with self.assertRaises(ValueError):self.validate(operation="V12_V4_LIVE")
   self.live["goal"]["strategyId"]="sealed-"+"f"*64
   with self.assertRaises(ValueError):self.validate()
  def validate(self,**updates):
-  with patch.object(Path,"read_bytes",return_value=json.dumps(dict(self.doc,**updates)).encode()),patch.object(relay,"bridge",side_effect=[{"approval":self.ap},{"approval":self.live}]):
+  proof=json.dumps(self.proof).encode()
+  updates.setdefault("preparationCampaignSha256",relay.sha(proof))
+  with patch.object(Path,"read_bytes",side_effect=[json.dumps(dict(self.doc,**updates)).encode(),proof]),patch.object(relay,"bridge",side_effect=[{"approval":self.ap},{"approval":self.live}]):
    return relay.single_document(self.gid,"c"*64)
  def test_approved(self):
   compile(relay.BOOT,"remote","exec")

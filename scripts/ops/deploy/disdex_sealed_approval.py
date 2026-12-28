@@ -676,7 +676,19 @@ def single_document(gid,plan):
           and lg["operation"]=="V12_V4_LIVE" and lg["fingerprint"]==live["planSha256"]==d["liveGoalFingerprint"]
           and re.fullmatch("[a-f0-9]{64}",lg["fingerprint"]) and lg["fingerprint"]!=g["fingerprint"]
           and all(lg[k]==g[k] for k in ("scope","subject","target","strategyId","kind","safeguardProfile")))
-    return (gid,sha(raw),plan,g["fingerprint"]),True,d["executorSha256"],d["operation"],d["strategyId"]
+    proof_raw=Path("docs/implementation/goal-campaigns",parent+".json").read_bytes()
+    proof=json.loads(proof_raw)
+    check(sha(proof_raw)==d["preparationCampaignSha256"]
+          and proof["goalFingerprint"]==lg["fingerprint"] and proof["operation"]==lg["operation"]
+          and proof["ordersEnabled"] is False and proof["preparationOnly"] is True
+          and proof["activationGoalId"]==gid and proof["activationPlanSha256"]==plan
+          and proof["executionPlanSha256"]!=plan and re.fullmatch("[a-f0-9]{64}",proof["executionPlanSha256"])
+          and all(proof[k]==d[k] for k in ("schema","scope","subject","kind","sourceBinding","strategyId","target","executorSha256","safeguards"))
+          and all(proof.get(k) is True for k in ("independentCertification","preserveAuthority","sealedRelease",
+                "signedBeforeAfter","preserveCumulativeDd","preserveGlobalHold","preservePositions",
+                "noRiskReset","preserveOtherProcesses","futureEntriesOnly","preserveStops","checkRollback")))
+    preparation=(parent,sha(proof_raw),proof["executionPlanSha256"],lg["fingerprint"])
+    return (gid,sha(raw),plan,g["fingerprint"]),True,d["executorSha256"],d["operation"],d["strategyId"],preparation
 
 
 def single_result(r,stage):
@@ -695,7 +707,7 @@ def maintenance(ssh, mode, plan, run, ci, candidate, request):
     restore = prefix == "restore"
     single = prefix == "single"
     if single:
-        item,enabled,executor,op,strategy=single_document(gid,plan)
+        item,enabled,executor,op,strategy,preparation=single_document(gid,plan)
     elif restore:
         item,enabled,executor,op = restoration_document(gid,plan)
     elif recovery:
@@ -715,6 +727,9 @@ def maintenance(ssh, mode, plan, run, ci, candidate, request):
                   and (op=="SEALED_DD_REPAIR" or r["expiredBeforeReissue"] is True))
         if single:
             check(r["operation"]==op and r["goalId"]==gid and r["strategyId"]==strategy)
+            check(r["preparationPlanSha256"]==preparation[2] and r["preparationCampaignSha256"]==preparation[1]
+                  and r["preparationOrdersEnabled"] is False and r["preparationGoalId"]==preparation[0]
+                  and (stage!="apply" or r["initialCertificateVerified"] is True))
             single_result(r,stage)
         elif restore:
             check(r["operation"]==op and r["goalId"]==gid and r["signedChecksPassed"] is True
@@ -738,7 +753,17 @@ def maintenance(ssh, mode, plan, run, ci, candidate, request):
     invoke("preflight")
     if mode == "apply":
         state = {"state": "unclaimed"}
-        with grant_for(item, run, ci, candidate, state, enabled=enabled, complete=single or recovery or (restore and enabled)) as token:
+        if single:
+            with ExitStack() as stack:
+                proof=stack.enter_context(grant_for(preparation,run,ci,candidate,state,enabled=False,complete=True))
+                activation=stack.enter_context(grant_for(item,run,ci,candidate,state,enabled=True,complete=True))
+                check(proof!=activation)
+                body=json.dumps({"preparation":proof,"activation":activation},separators=(",",":")).encode("ascii")
+                state["state"]="indeterminate"
+                invoke("apply",body+b"\n")
+                state["state"]="verified"
+            return
+        with grant_for(item, run, ci, candidate, state, enabled=enabled, complete=recovery or (restore and enabled)) as token:
             state["state"] = "indeterminate"
             invoke("apply", token.encode("ascii") + b"\n")
             state["state"] = "verified"
