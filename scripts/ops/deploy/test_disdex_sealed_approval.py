@@ -317,3 +317,19 @@ class UnusedAttempt(unittest.TestCase):
             old=obj[k];obj[k]=val
             with self.assertRaises(ValueError):test()
             obj[k]=old
+
+class RestoreInterruption(unittest.TestCase):
+    def test_only_pinned_failure(self):
+        packet,_,exe,receipt=a.UNUSED_RESTORE
+        d=dict(restoreExecutorSha256=exe,goalFingerprint='a'*64,executionPlanSha256=packet,
+               kind='RESTORE_RUNNER_LIVE',operation='V12_V4_LIVE',scope='V12_V4',subject='V12_V4',
+               target=a.DEPLOYMENT_TARGET,ordersEnabled=True,restoreOnly=True,preserveAuthority=True,
+               safeguards=dict.fromkeys(a.GUARDS,True))
+        raw=json.dumps(d).encode()
+        row=dict(goal=d|dict(fingerprint=d["goalFingerprint"]),planSha256=d["goalFingerprint"])
+        with patch.object(a,'UNUSED_RESTORE',(packet,a.sha(raw),exe,receipt)):
+            a.verify_restore_interruption(row,raw,packet)
+            for x,y,z in [(row,raw+b' ',packet),(row,raw,'0'*64),
+                         (dict(row,goal=row['goal']|dict(ordersEnabled=False)),raw,packet)]:
+                with self.assertRaises(Exception):a.verify_restore_interruption(x,y,z)
+        compile(a.RESTORE_FAILURE_CHECK,'isolated','exec')
