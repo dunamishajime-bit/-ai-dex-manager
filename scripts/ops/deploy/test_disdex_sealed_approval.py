@@ -283,3 +283,18 @@ class Restore(unittest.TestCase):
                 else:
                     send()
                     self.assertEqual(stages,["preflight","apply"])
+
+class FailedPreparation(unittest.TestCase):
+    def test_close_only_orderless_previous_attempt(self):
+        base=dict(operation="V12_V4_LIVE",scope="V12_V4",subject="V12_V4",kind="RESTORE_RUNNER_LIVE",target=a.DEPLOYMENT_TARGET)
+        g=dict(base,ordersEnabled=True)
+        d=dict(base,executionPlanSha256="a"*64,restoreExecutorSha256="b"*64,restorePhase="prepare",ordersEnabled=False,
+               schema="disdex-owner-purpose-release/v1",sourceBinding="GITHUB_RUN_HEAD_SHA",noRestart=True,restoreOnly=True,
+               preserveOtherProcesses=True,preservePositions=True,noRiskReset=True,signedBeforeAfter=True,preserveCumulativeDd=True,preserveGlobalHold=True)
+        new=dict(d,executionPlanSha256="c"*64,restoreExecutorSha256="d"*64)
+        a.verify_failed_restore(d,new,g,"a"*64)
+        for k,v in (("restorePhase","activate"),("ordersEnabled",True),("noRestart",False),("preservePositions",False),
+                    ("scope","other"),("executionPlanSha256","q"*64),("preserveAuthority",False)):
+            with self.assertRaises(Exception):a.verify_failed_restore(d,dict(new,**{k:v}),g,"a"*64)
+            with self.assertRaises(Exception):a.verify_failed_restore(dict(d,**{k:v}),new,g,"a"*64)
+        with self.assertRaises(Exception):a.verify_failed_restore(d,new,g,"c"*64)
