@@ -94,7 +94,19 @@ def recovery_process_policy(d):
     return d.get("noRestart") is True and "exclusiveWriterReplacement" not in d
 if not pair or pair[0]!="restore":
     check("restoreOnly" not in packet)
-if pair and pair[0]=="restore":
+if not pair or pair[0]!="single":
+    check("singleOnly" not in packet)
+if pair and pair[0]=="single":
+    check(len(pair)==6 and mode in ("preflight","apply") and pair[2]=="1"
+          and packet.get("operation")==pair[3]=="V12_V4_SCOPED_ORDER_ENABLE" and packet.get("goalId")==pair[4]
+          and packet.get("strategyId")==pair[5] and packet.get("scope")=="V12_V4"
+          and packet.get("kind")=="SWITCH_STRATEGY_LOGIC"
+          and packet.get("files",{}).get("controller.py")==pair[1]
+          and not any(k in packet for k in ("requireBothScopes","pairedPlanSha256","preparationOnly","restorePhase"))
+          and all(packet.get(k) is True for k in ("singleOnly","ordersEnabled","independentCertification",
+          "signedBeforeAfter","preserveCumulativeDd","preserveGlobalHold","preservePositions",
+          "noRiskReset","preserveOtherProcesses","futureEntriesOnly","preserveStops","checkRollback")))
+elif pair and pair[0]=="restore":
     check(len(pair)==5 and mode in ("preflight","apply") and pair[2] in ("0","1")
           and packet.get("operation")==pair[3]=="V12_V4_LIVE" and packet.get("goalId")==pair[4]
           and packet.get("ordersEnabled") is (pair[2]=="1")
@@ -634,12 +646,69 @@ def restoration_document(gid,plan):
     return (gid,sha(raw),plan,g["fingerprint"]),enabled,doc["restoreExecutorSha256"],doc["operation"]
 
 
+def single_document(gid,plan):
+    check(re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}",gid))
+    raw=Path("docs/implementation/goal-campaigns",gid+".json").read_bytes()
+    d=json.loads(raw)
+    check(d["schema"]=="disdex-owner-purpose-release/v1" and d["executionPlanSha256"]==plan
+          and d["kind"]=="SWITCH_STRATEGY_LOGIC" and d["operation"]=="V12_V4_SCOPED_ORDER_ENABLE"
+          and d["scope"]==d["subject"]=="V12_V4" and d["target"]==DEPLOYMENT_TARGET
+          and d["sourceBinding"]=="GITHUB_RUN_HEAD_SHA" and re.fullmatch("sealed-[a-f0-9]{64}",d["strategyId"])
+          and all(re.fullmatch("[a-f0-9]{64}",k) for k in (d["executorSha256"],plan,d["goalFingerprint"]))
+          and all(d["safeguards"].get(k) is True for k in GUARDS)
+          and all(d.get(k) is True for k in ("singleOnly","ordersEnabled","independentCertification",
+              "sealedRelease","preserveAuthority","signedBeforeAfter","preserveCumulativeDd","preserveGlobalHold",
+              "preservePositions","noRiskReset","preserveOtherProcesses","futureEntriesOnly","preserveStops","checkRollback"))
+          and not any(k in d for k in ("restoreOnly","maintenanceOnly","recoveryOnly","pairedPlanSha256","preparationOnly")))
+    a=bridge("get_goal_status",goal_id=gid)["approval"]
+    g=a["goal"]
+    check(a["id"]==gid and a["status"]=="APPROVED" and a.get("approvedAt") and not a.get("goalActiveClaim")
+          and a["ordersEnabled"] is True and g["ordersEnabled"] is True
+          and g["fingerprint"]==a["planSha256"]==d["goalFingerprint"]
+          and g["safeguardProfile"]=="FAIL_CLOSED_SIGNED_ROOT_V1"
+          and all(g[k]==d[k] for k in ("scope","subject","operation","target","strategyId","kind")))
+    parent=d["liveGoalId"]
+    check(parent!=gid and re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}",parent))
+    live=bridge("get_goal_status",goal_id=parent)["approval"]
+    lg=live["goal"]
+    check(live["id"]==parent and live["status"]=="APPROVED" and live.get("approvedAt")
+          and not live.get("goalActiveClaim") and live["ordersEnabled"] is True and lg["ordersEnabled"] is True
+          and lg["operation"]=="V12_V4_LIVE" and lg["fingerprint"]==live["planSha256"]==d["liveGoalFingerprint"]
+          and re.fullmatch("[a-f0-9]{64}",lg["fingerprint"]) and lg["fingerprint"]!=g["fingerprint"]
+          and all(lg[k]==g[k] for k in ("scope","subject","target","strategyId","kind","safeguardProfile")))
+    proof_raw=Path("docs/implementation/goal-campaigns",parent+".json").read_bytes()
+    proof=json.loads(proof_raw)
+    check(sha(proof_raw)==d["preparationCampaignSha256"]
+          and proof["goalFingerprint"]==lg["fingerprint"] and proof["operation"]==lg["operation"]
+          and proof["ordersEnabled"] is False and proof["preparationOnly"] is True
+          and proof["activationGoalId"]==gid and proof["activationPlanSha256"]==plan
+          and proof["executionPlanSha256"]!=plan and re.fullmatch("[a-f0-9]{64}",proof["executionPlanSha256"])
+          and all(proof[k]==d[k] for k in ("schema","scope","subject","kind","sourceBinding","strategyId","target","executorSha256","safeguards"))
+          and all(proof.get(k) is True for k in ("independentCertification","preserveAuthority","sealedRelease",
+                "signedBeforeAfter","preserveCumulativeDd","preserveGlobalHold","preservePositions",
+                "noRiskReset","preserveOtherProcesses","futureEntriesOnly","preserveStops","checkRollback")))
+    preparation=(parent,sha(proof_raw),proof["executionPlanSha256"],lg["fingerprint"])
+    return (gid,sha(raw),plan,g["fingerprint"]),True,d["executorSha256"],d["operation"],d["strategyId"],preparation
+
+
+def single_result(r,stage):
+    check(all(r.get(k) is True for k in ("signedChecksPassed","otherProcessesUnchanged","cumulativeDdPreserved",
+          "positionsUnchanged","globalHoldUnchanged","stopsUnchanged","rollbackVerified","futureEntriesOnly"))
+          and type(r.get("starts")) is int and r["starts"]==int(stage=="apply"))
+    if stage=="apply":
+        check(all(r.get(k) is True for k in ("samePid","time37Verified","permitVerified","bootVerified","noDuplicate"))
+              and type(r.get("cycles")) is int and r["cycles"]>=3)
+
+
 def maintenance(ssh, mode, plan, run, ci, candidate, request):
     prefix, gid = request.split(",")
-    check(prefix in ("maintenance","recovery","restore") and mode in ("preflight", "apply"))
+    check(prefix in ("maintenance","recovery","restore","single") and mode in ("preflight", "apply"))
     recovery = prefix == "recovery"
     restore = prefix == "restore"
-    if restore:
+    single = prefix == "single"
+    if single:
+        item,enabled,executor,op,strategy,preparation=single_document(gid,plan)
+    elif restore:
         item,enabled,executor,op = restoration_document(gid,plan)
     elif recovery:
         item, enabled, executor, op = maintenance_document(gid, plan, True)
@@ -647,8 +716,8 @@ def maintenance(ssh, mode, plan, run, ci, candidate, request):
         item, enabled, executor = maintenance_document(gid, plan)
     def invoke(stage, token=b""):
         cmd = shlex.join(["/usr/bin/python3", "-I", "-B", "-c", BOOT, stage, plan, run, ci,
-                          candidate, item[1], prefix, executor, str(int(enabled)), *([op,gid] if recovery or restore else [])])
-        out = subprocess.run([*ssh, cmd], input=token, capture_output=True, timeout=210, check=True)
+                          candidate, item[1], prefix, executor, str(int(enabled)), *([op,gid,strategy] if single else [op,gid] if recovery or restore else [])])
+        out = subprocess.run([*ssh, cmd], input=token, capture_output=True, timeout=960 if single else 210, check=True)
         receipt(out.stdout, stage, plan, run)
         r = json.loads(out.stdout)
         if recovery:
@@ -656,7 +725,13 @@ def maintenance(ssh, mode, plan, run, ci, candidate, request):
                   and r["cumulativeDdPreserved"] is True and r["positionsUnchanged"] is True
                   and r["globalHoldUnchanged"] is True and r["stopsUnchanged"] is True
                   and (op=="SEALED_DD_REPAIR" or r["expiredBeforeReissue"] is True))
-        if restore:
+        if single:
+            check(r["operation"]==op and r["goalId"]==gid and r["strategyId"]==strategy)
+            check(r["preparationPlanSha256"]==preparation[2] and r["preparationCampaignSha256"]==preparation[1]
+                  and r["preparationOrdersEnabled"] is False and r["preparationGoalId"]==preparation[0]
+                  and (stage!="apply" or r["initialCertificateVerified"] is True))
+            single_result(r,stage)
+        elif restore:
             check(r["operation"]==op and r["goalId"]==gid and r["signedChecksPassed"] is True
                   and r["restorePhase"]==("activate" if enabled else "prepare")
                   and all(r.get(k) is True for k in ("otherProcessesUnchanged","cumulativeDdPreserved",
@@ -673,11 +748,21 @@ def maintenance(ssh, mode, plan, run, ci, candidate, request):
               and r["candidateSha"] == candidate and r["ciRunId"] == ci
               and r["executorSha256"] == executor and r["campaignSha256"] == item[1])
         if stage == "apply":
-            check(r["readbackVerified"] is True and (r["restoreVerified"] if restore else r["recoveryVerified"] if recovery else r["beforeExpiry"]) is True
+            check(r["readbackVerified"] is True and (r["singleVerified"] if single else r["restoreVerified"] if restore else r["recoveryVerified"] if recovery else r["beforeExpiry"]) is True
                   and r["locksReleased"] is True)
     invoke("preflight")
     if mode == "apply":
         state = {"state": "unclaimed"}
+        if single:
+            with ExitStack() as stack:
+                proof=stack.enter_context(grant_for(preparation,run,ci,candidate,state,enabled=False,complete=True))
+                activation=stack.enter_context(grant_for(item,run,ci,candidate,state,enabled=True,complete=True))
+                check(proof!=activation)
+                body=json.dumps({"preparation":proof,"activation":activation},separators=(",",":")).encode("ascii")
+                state["state"]="indeterminate"
+                invoke("apply",body+b"\n")
+                state["state"]="verified"
+            return
         with grant_for(item, run, ci, candidate, state, enabled=enabled, complete=recovery or (restore and enabled)) as token:
             state["state"] = "indeterminate"
             invoke("apply", token.encode("ascii") + b"\n")
@@ -722,7 +807,7 @@ def main():
         if mode=="close-failed-pair":
             close_pair(ssh,pair,plan)
             return
-        if pair.startswith(('maintenance,','recovery,','restore,')):
+        if pair.startswith(('maintenance,','recovery,','restore,','single,')):
             maintenance(ssh,mode,plan,run,ci,candidate,pair)
         elif pair.startswith('evidence,'):
             prepare_evidence(ssh,mode,plan,run,ci,candidate,pair)
