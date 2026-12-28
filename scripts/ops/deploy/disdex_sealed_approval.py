@@ -413,9 +413,10 @@ UNUSED_RESTORE = ("9335715f93d841ff12438081a1c0da40a29151fdb1707d4b8e662980d3cd4
     "f98919916a2e4a64dd6bb6e7b807ea2c9152addb93460b7ffceb0d90c3fb6ae5",
     "a061f65a938f57a695a650f95af703cffa44ebef5616a91db7f8d4202d3a7bad")
 
-def verify_restore_interruption(row, raw, packet):
+def verify_restore_interruption(row, raw, packet, *, post=False):
     d=json.loads(raw)
-    check((packet,sha(raw),d["restoreExecutorSha256"])==UNUSED_RESTORE[:3])
+    if post:check((packet,sha(raw))==(POST_PLAN,POST_DOC))
+    else:check((packet,sha(raw),d["restoreExecutorSha256"])==UNUSED_RESTORE[:3])
     g=row["goal"]
     check(d["goalFingerprint"]==row["planSha256"]==g["fingerprint"] and d["executionPlanSha256"]==packet
         and g["kind"]==d["kind"]=="RESTORE_RUNNER_LIVE" and g["operation"]==d["operation"]=="V12_V4_LIVE"
@@ -762,6 +763,10 @@ def single_result(r,stage,contract=None):
               and type(r.get("cycles")) is int and r["cycles"]>=3)
 
 
+def relay_timeout(prefix, stage, enabled):
+    # Only extend transport observation time. Token validity is independently checked.
+    return 960 if prefix=="single" or (prefix=="restore" and stage=="apply" and enabled is True) else 210
+
 def maintenance(ssh, mode, plan, run, ci, candidate, request):
     prefix, gid = request.split(",")
     check(prefix in ("maintenance","recovery","restore","single") and mode in ("preflight", "apply"))
@@ -782,7 +787,7 @@ def maintenance(ssh, mode, plan, run, ci, candidate, request):
     def invoke(stage, token=b""):
         cmd = shlex.join(["/usr/bin/python3", "-I", "-B", "-c", BOOT, stage, plan, run, ci,
                           candidate, item[1], prefix, executor, str(int(enabled)), *([op,gid,strategy] if single else [op,gid] if recovery or restore else [])])
-        out = subprocess.run([*ssh, cmd], input=token, capture_output=True, timeout=960 if single else 210, check=True)
+        out = subprocess.run([*ssh, cmd], input=token, capture_output=True, timeout=relay_timeout(prefix,stage,enabled), check=True)
         receipt(out.stdout, stage, plan, run)
         r = json.loads(out.stdout)
         if recovery:
@@ -835,11 +840,62 @@ def maintenance(ssh, mode, plan, run, ci, candidate, request):
 
 
 
+POST_PLAN="91d81188c6408d488c9de252a72c37c0bd9ff247d4cb4129e72b268c512e7f5a"
+POST_DOC="c4169c29f1dc6999082a5a59276d85e79be1d348a7cbf05142ac040a4da2ae8e"
+POST_CODE="540c1d52dd21640b498ec823dc7d15071d7db8b750e5c42faf21761bf329ea49"
+POST_BOOT=r"""
+import hashlib,os,sys,stat
+from pathlib import Path
+h=sys.argv.pop(1)
+d=Path('/var/lib/disdex/unified-deploy/sealed-releases')/h
+p=d/'post.py'
+for f,mode in [(d,0o700),(p,0o400)]:
+    s=f.lstat()
+    if f.resolve()!=f or s.st_uid or s.st_gid or stat.S_IMODE(s.st_mode)!=mode:raise SystemExit(1)
+if not stat.S_ISREG(s.st_mode) or s.st_nlink!=1:raise SystemExit(1)
+b=p.read_bytes()
+if hashlib.sha256(b).hexdigest()!=h:raise SystemExit(1)
+exec(compile(b,str(p),'exec'),{'__name__':'__main__'})
+"""
+def post_result(data,run,plan,old,gid):
+    expected=dict(run=run,plan=plan,prior=old,goal=gid,campaign=POST_DOC,verified=True,cycles=3,
+       protectionsVerified=True,authorityUnchanged=True,ddContinuityVerified=True,starts=0,ordersSent=0,cancelsSent=0,positionChangesSent=0)
+    check(data==expected and all(type(data[k])==type(v) for k,v in expected.items()))
+
+def post_restore(ssh,request,plan,run):
+    import time
+    gid,old=request.split(',')
+    check(re.fullmatch('[a-f0-9-]{36}',gid) and re.fullmatch('[1-9][0-9]{0,19}',old) and old!=run and plan==POST_PLAN)
+    raw=Path('docs/implementation/goal-campaigns',gid+'.json').read_bytes()
+    check(sha(raw)==POST_DOC)
+    row=bridge('get_goal_status',goal_id=gid)['approval']
+    verify_restore_interruption(row,raw,plan,post=True)
+    a=row['goalActiveClaim']
+    now=int(time.time()*1000)
+    check(row['id']==gid and row['status']=='DISPATCHED' and a['runId']==old and a['ordersEnabled'] is True
+          and a['planSha256']==POST_DOC and 0<row['approvedAt']<=a['claimedAt']<=now-360000 and now<row['requestExpiresAt'])
+    prior=json.loads(subprocess.check_output(['gh','api',f'repos/{REPO}/actions/runs/{old}'],timeout=25))
+    check(prior['repository']['full_name']==REPO and str(prior['id'])==old and prior['head_sha']==a['candidateSha']
+          and prior['head_branch']=='master' and prior['run_attempt']==1 and prior['event']=='workflow_dispatch'
+          and prior['path']=='.github/workflows/disdex-sealed-approval.yml' and prior['actor']['login']==REPO.split('/')[0]
+          and prior['status']=='completed' and prior['conclusion']=='failure')
+    github_ci(a['ciRunId'],a['candidateSha'],WORKFLOW)
+    cmd=shlex.join(['/usr/bin/python3','-I','-B','-c',POST_BOOT,POST_CODE,run,plan,old,gid,POST_DOC,'verify'])
+    data=json.loads(subprocess.run([*ssh,cmd],input=b'',capture_output=True,timeout=240,check=True).stdout)
+    post_result(data,run,plan,old,gid)
+    current=bridge('get_goal_status',goal_id=gid)['approval']
+    check(current['status']=='DISPATCHED' and current['goalActiveClaim']==a and current['goal']==row['goal']
+          and int(time.time()*1000)<current['requestExpiresAt'])
+    bridge('finish_goal_release',goal_id=gid,run_id=old,outcome='success',final=True)
+    after=bridge('get_goal_status',goal_id=gid)['approval']
+    check(after['id']==gid and after['status']=='COMPLETED' and not after.get('goalActiveClaim'))
+    print('POST_RESTORE_RECONCILED')
+
 def main():
     e = os.environ
     mode, plan, ci, candidate, run = (e[k] for k in ("MODE", "PLAN", "CI_RUN", "GITHUB_SHA", "GITHUB_RUN_ID"))
     port = e.get("PORT") or "22"
-    check(mode in ("preflight", "apply", "close-failed-preparation", "close-failed-pair", "close-unused-recovery") and e["HOST"] == DEPLOYMENT_TARGET
+    check(mode in ("preflight", "apply", "close-failed-preparation", "close-failed-pair", "close-unused-recovery", "post-restore") and e["HOST"] == DEPLOYMENT_TARGET
           and re.fullmatch("[0-9a-f]{64}", plan) and re.fullmatch("[0-9a-f]{40}", candidate)
           and all(re.fullmatch("[1-9][0-9]{0,19}", x) for x in (ci, run, port)) and int(port) <= 65535)
     check(subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip() == candidate)
@@ -865,6 +921,9 @@ def main():
                "-o", "IdentitiesOnly=yes", "-o", "StrictHostKeyChecking=yes",
                "-o", "UserKnownHostsFile=" + folder + "/HOST_KEYS", "-o", "ConnectTimeout=12",
                "root@" + DEPLOYMENT_TARGET]
+        if mode=="post-restore":
+            post_restore(ssh,pair,plan,run)
+            return
         if mode=="close-unused-recovery":
             close_unused(ssh,pair,plan)
             print("UNUSED_ATTEMPT_CLOSED")

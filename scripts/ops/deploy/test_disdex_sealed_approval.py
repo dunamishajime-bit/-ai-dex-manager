@@ -231,6 +231,12 @@ class Maintenance(unittest.TestCase):
             self.assertEqual(bridge.call_args.kwargs["outcome"],"success")
 
 class Restore(unittest.TestCase):
+ def test_observation_timeout(self):
+        for prefix in ("restore","single","maintenance","recovery"):
+            for mode in ("preflight","apply"):
+                for enabled in (False,True):
+                    expected=960 if prefix=="single" or (prefix,mode,enabled)==("restore","apply",True) else 210
+                    self.assertEqual(a.relay_timeout(prefix,mode,enabled),expected)
  def test_scopes(self):
     gid='11111111-2222-3333-4444-555555555555'
     plan='d'*64
@@ -333,3 +339,16 @@ class RestoreInterruption(unittest.TestCase):
                          (dict(row,goal=row['goal']|dict(ordersEnabled=False)),raw,packet)]:
                 with self.assertRaises(Exception):a.verify_restore_interruption(x,y,z)
         compile(a.RESTORE_FAILURE_CHECK,'isolated','exec')
+
+class PostRestore(unittest.TestCase):
+ def test_exact_readback(self):
+    data=dict(run='2',plan='p',prior='1',goal='g',campaign=a.POST_DOC,verified=True,cycles=3,
+        protectionsVerified=True,authorityUnchanged=True,ddContinuityVerified=True,starts=0,ordersSent=0,cancelsSent=0,positionChangesSent=0)
+    a.post_result(data,'2','p','1','g')
+    for k,v in data.items():
+        with self.assertRaises(Exception):a.post_result(dict(data,**{k:False if v is True else 1}),'2','p','1','g')
+    with self.assertRaises(Exception):a.post_result(dict(data,starts=False),'2','p','1','g')
+ def test_no_dispatch_on_wrong_plan(self):
+    with patch.object(a,'bridge') as b:
+        with self.assertRaises(Exception):a.post_restore([], 'a'*36+',1','f'*64,'2')
+        b.assert_not_called()
