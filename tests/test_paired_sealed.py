@@ -41,14 +41,19 @@ class Pair(unittest.TestCase):
             ssh.return_value.stdout=json.dumps(dict(status=mode.upper()+"_PASS",runId="1",planSha256=plans[0],
                 authorityUnchanged=True,protectionsVerified=True,ordersSent=0,cancelsSent=0,positionChangesSent=0,
                 pairedPlanSha256=plans[1],candidateSha="c"*40,bothScopesVerified=True,ddContinuityVerified=failure!="dd"))
+            receipt=ssh.return_value.stdout
+            if mode=="apply":ssh.return_value.stdout=b"JOINT_EXECUTOR_VERIFIED\n"
             def exchange(argv,initial,expected,renew):
                 if failure=="lost":raise TimeoutError
                 self.assertEqual(len(set(initial+renew())),4)
-                return ssh.return_value.stdout
+                return receipt
             with patch.object(relay,"phase_exchange",side_effect=exchange) as phase:
                 self.send=phase
                 relay.paired(["ssh"],mode,plans[0],"1","2","c"*40,",".join(ids+[plans[1]]))
-            if mode=="apply":ssh.assert_not_called()
+            if mode=="apply":
+                ssh.assert_called_once()
+                self.assertIn("inspect-joint",ssh.call_args.args[0][-1])
+                self.assertEqual(ssh.call_args.kwargs["input"],b"")
             else:self.assertEqual(ssh.call_args.kwargs["input"],b"[]")
 
 
