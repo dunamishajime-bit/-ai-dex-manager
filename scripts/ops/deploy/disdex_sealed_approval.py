@@ -763,6 +763,31 @@ def single_result(r,stage,contract=None):
               and type(r.get("cycles")) is int and r["cycles"]>=3)
 
 
+READY_EXECUTOR="93c0393eb4aef677f7848ad845c1c8086d388fde7cac29397dfa560b953de0c8"
+
+def ready_exchange(argv,expected,issue,timeout):
+    from queue import Queue
+    from threading import Thread
+    child=subprocess.Popen(argv,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,bufsize=0)
+    try:
+        replies=Queue(maxsize=1)
+        def receive():
+            replies.put(child.stdout.readline(8193))
+        Thread(target=receive,daemon=True).start()
+        line=replies.get(timeout=260)
+        check(len(line)<=8192 and line.endswith(b"\n") and line==json.dumps(expected,sort_keys=True,separators=(",",":")).encode("ascii")+b"\n")
+        body=issue()
+        check(0<len(body)<36000)
+        out,_=child.communicate(input=body,timeout=timeout)
+        check(child.returncode==0 and len(out)<=8192)
+        return out
+    finally:
+        if child.poll() is None:
+            if not child.stdin.closed:child.stdin.close()
+            child.wait(timeout=120)
+        child.stdout.close()
+
+
 def relay_timeout(prefix, stage, enabled):
     # Only extend transport observation time. Token validity is independently checked.
     return 960 if prefix=="single" or (prefix=="restore" and stage=="apply" and enabled is True) else 210
@@ -787,9 +812,15 @@ def maintenance(ssh, mode, plan, run, ci, candidate, request):
     def invoke(stage, token=b""):
         cmd = shlex.join(["/usr/bin/python3", "-I", "-B", "-c", BOOT, stage, plan, run, ci,
                           candidate, item[1], prefix, executor, str(int(enabled)), *([op,gid,strategy] if single else [op,gid] if recovery or restore else [])])
-        out = subprocess.run([*ssh, cmd], input=token, capture_output=True, timeout=relay_timeout(prefix,stage,enabled), check=True)
-        receipt(out.stdout, stage, plan, run)
-        r = json.loads(out.stdout)
+        if single and stage=="apply" and executor==READY_EXECUTOR:
+            check(callable(token))
+            expected=dict(phase="READY_FOR_PAIRED_GRANTS",planSha256=plan,runId=run,candidateSha=candidate,
+                          ciRunId=ci,preparationPlanSha256=preparation[2])
+            raw=ready_exchange([*ssh,cmd],expected,token,relay_timeout(prefix,stage,enabled))
+        else:
+            raw=subprocess.run([*ssh,cmd],input=token,capture_output=True,timeout=relay_timeout(prefix,stage,enabled),check=True).stdout
+        receipt(raw,stage,plan,run)
+        r=json.loads(raw)
         if recovery:
             check(r["operation"]==op and r["goalId"]==gid and r["signedChecksPassed"] is True
                   and r["cumulativeDdPreserved"] is True and r["positionsUnchanged"] is True
@@ -825,12 +856,14 @@ def maintenance(ssh, mode, plan, run, ci, candidate, request):
         state = {"state": "unclaimed"}
         if single:
             with ExitStack() as stack:
-                proof=stack.enter_context(grant_for(preparation,run,ci,candidate,state,enabled=False,complete=True))
-                activation=stack.enter_context(grant_for(item,run,ci,candidate,state,enabled=True,complete=True))
-                check(proof!=activation)
-                body=json.dumps({"preparation":proof,"activation":activation},separators=(",",":")).encode("ascii")
-                state["state"]="indeterminate"
-                invoke("apply",body+b"\n")
+                def issue():
+                    proof=stack.enter_context(grant_for(preparation,run,ci,candidate,state,enabled=False,complete=True))
+                    activation=stack.enter_context(grant_for(item,run,ci,candidate,state,enabled=True,complete=True))
+                    check(proof!=activation)
+                    body=json.dumps({"preparation":proof,"activation":activation},separators=(",",":")).encode("ascii")
+                    state["state"]="indeterminate"
+                    return body+b"\n"
+                invoke("apply",issue if executor==READY_EXECUTOR else issue())
                 state["state"]="verified"
             return
         with grant_for(item, run, ci, candidate, state, enabled=enabled, complete=recovery or (restore and enabled)) as token:
@@ -891,9 +924,9 @@ def post_restore(ssh,request,plan,run):
     check(after['id']==gid and after['status']=='COMPLETED' and not after.get('goalActiveClaim'))
     print('POST_RESTORE_RECONCILED')
 
-INTERRUPTED_CODE="e7883008cd1f221ecf55b1b0e9c27b12df84e944e8744666028b09f25d00fff8"
-INTERRUPTED_DOCS=("99d8fb4473715341072d88389c910f6e93c8004d1d7ae04897d0b872fb76f8c6",
-                  "556c3470aa5cf048e997f028ee7942bddbe433e1b8c393a64c0ead541c5adf97")
+INTERRUPTED_CODE="dd0f0c305bf318470a7f9be29e12fb4be1b4d47988ab189ebdeaf0df49b457f0"
+INTERRUPTED_DOCS=("47a388079df8979dab4522d5be6d732369685b41f04d52f149cc8bf4067063b8",
+                  "dfa9569eb8997c60f2b23a8afe178fb12a1893dec1e15d4051a324161cd54909")
 
 def read_switch_claim(gid,index,prior,raw,row,now):
     check(sha(raw)==INTERRUPTED_DOCS[index])
