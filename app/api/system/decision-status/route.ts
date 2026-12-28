@@ -8,7 +8,7 @@ import { loadQuality102RuntimeObservability } from "@/lib/server/quality102-runt
 import { loadFetRuntimeObservability } from "@/lib/server/fet-runtime-observability";
 import { requestHasSignedOwnerSession } from "@/lib/server/session-auth";
 import { loadHpRunnerOrderObservation } from "@/lib/server/hp-runner-order-observation";
-import { hasCurrentScopedPermit, runnerDecisionLabel, type RunnerOrderObservation } from "@/lib/hp-order-availability";
+import { v4ProcessStatus, hasCurrentScopedPermit, runnerDecisionLabel, type RunnerOrderObservation } from "@/lib/hp-order-availability";
 export const dynamic = "force-dynamic";
 export async function GET(req: NextRequest) {
   if (!requestHasSignedOwnerSession(req)) return NextResponse.json({ ok: false, readOnly: true, error: "ログインが必要です。" }, { status: 401 });
@@ -63,6 +63,9 @@ export async function GET(req: NextRequest) {
       ...snapshot.runtime,
       units: snapshot.runtime.units.map((unit) => {
         const actual = orderAvailability?.runners.find(row => row.name === titles[unit.id]);
+        if (unit.id === "V12_V4" && v4ProcessStatus(actual) === "UNCONFIRMED") {
+          return { ...unit, status: "UNCONFIRMED" as const, reason: "V4の稼働版とプロセスを照合できません。判定と発注可否は未確認です。" };
+        }
         if (actual?.process === "RUNNING") return {
           ...unit, releaseSha: actual.sourceSha ?? unit.releaseSha, status: "RUNNING" as const,
           updatedAt: actual.tickAt ?? undefined,

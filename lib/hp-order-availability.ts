@@ -12,6 +12,15 @@ export type RunnerOrderObservation = {
   runnerReportsNewOrdersAllowed: boolean | null;
 };
 
+// A missing observation also sets processActive=false. Only an explicit
+// process observation can establish that the pinned V4 unit has stopped.
+export function v4ProcessStatus(row?: RunnerOrderObservation) {
+  if (row?.name !== "V4") return "UNCONFIRMED";
+  if (row.process === "STOPPED") return "STOPPED";
+  if (row.process === "RUNNING" && row.sourceSha && /^[a-f0-9]{40}$/.test(row.sourceSha)) return "RUNNING";
+  return "UNCONFIRMED";
+}
+
 export function summarizeOrderAvailability(runners: RunnerOrderObservation[], sharedHold: boolean | null, currentPlanVerified?: boolean) {
   return { runners, sharedHold, ...(currentPlanVerified ? { currentPlanVerified } : {}) };
 }
