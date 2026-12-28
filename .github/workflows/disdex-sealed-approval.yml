@@ -9,7 +9,7 @@ on:
     inputs:
       mode:
         type: choice
-        options: [preflight, apply, close-failed-preparation, close-failed-pair, close-unused-recovery]
+        options: [preflight, apply, close-failed-preparation, close-failed-pair, close-unused-recovery, post-restore]
         required: true
       ci_run_id:
         description: Exact Owner Goal Candidate CI run on master
