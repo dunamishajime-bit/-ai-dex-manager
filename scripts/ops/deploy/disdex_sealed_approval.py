@@ -687,14 +687,31 @@ def single_document(gid,plan):
           and all(proof.get(k) is True for k in ("independentCertification","preserveAuthority","sealedRelease",
                 "signedBeforeAfter","preserveCumulativeDd","preserveGlobalHold","preservePositions",
                 "noRiskReset","preserveOtherProcesses","futureEntriesOnly","preserveStops","checkRollback")))
+    check(("startContract" not in d and "startContract" not in proof) or
+          d.get("startContract")==proof.get("startContract")==SPLIT_START)
     preparation=(parent,sha(proof_raw),proof["executionPlanSha256"],lg["fingerprint"])
     return (gid,sha(raw),plan,g["fingerprint"]),True,d["executorSha256"],d["operation"],d["strategyId"],preparation
 
 
-def single_result(r,stage):
+SPLIT_START="READ_ONLY_THEN_CERTIFIED_V1"
+
+def single_result(r,stage,contract=None):
+    check(stage in ("apply","preflight") and contract in (None,SPLIT_START))
+    split=contract==SPLIT_START
+    check(type(r.get("starts")) is int and r["starts"]==(1+int(split))*int(stage=="apply"))
+    if split:
+        check(r.get("startContract")==contract and r.get("preparationOrdersEnabled") is False
+              and all(type(r.get(k)) is int and r[k]==int(stage=="apply")
+                      for k in ("preparationStarts","certifiedStarts")))
+        if stage=="apply":
+            check(all(r.get(k) is True for k in ("monitorOnlyVerified","preparationStoppedBeforeActivation",
+                  "independentProofVerified","noOverlap","sameReleaseVerified","noDuplicate"))
+                  and all(type(r.get(k)) is int and r[k]>0 for k in ("monitorPid","certifiedPid"))
+                  and r["monitorPid"]!=r["certifiedPid"])
+    else:
+        check(not any(k in r for k in ("startContract","preparationStarts","certifiedStarts")))
     check(all(r.get(k) is True for k in ("signedChecksPassed","otherProcessesUnchanged","cumulativeDdPreserved",
-          "positionsUnchanged","globalHoldUnchanged","stopsUnchanged","rollbackVerified","futureEntriesOnly"))
-          and type(r.get("starts")) is int and r["starts"]==int(stage=="apply"))
+          "positionsUnchanged","globalHoldUnchanged","stopsUnchanged","rollbackVerified","futureEntriesOnly")))
     if stage=="apply":
         check(all(r.get(k) is True for k in ("samePid","time37Verified","permitVerified","bootVerified","noDuplicate"))
               and type(r.get("cycles")) is int and r["cycles"]>=3)
@@ -708,6 +725,9 @@ def maintenance(ssh, mode, plan, run, ci, candidate, request):
     single = prefix == "single"
     if single:
         item,enabled,executor,op,strategy,preparation=single_document(gid,plan)
+        campaign_raw=Path("docs/implementation/goal-campaigns",gid+".json").read_bytes()
+        check(sha(campaign_raw)==item[1])
+        start_contract=json.loads(campaign_raw).get("startContract")
     elif restore:
         item,enabled,executor,op = restoration_document(gid,plan)
     elif recovery:
@@ -730,7 +750,7 @@ def maintenance(ssh, mode, plan, run, ci, candidate, request):
             check(r["preparationPlanSha256"]==preparation[2] and r["preparationCampaignSha256"]==preparation[1]
                   and r["preparationOrdersEnabled"] is False and r["preparationGoalId"]==preparation[0]
                   and (stage!="apply" or r["initialCertificateVerified"] is True))
-            single_result(r,stage)
+            single_result(r,stage,start_contract)
         elif restore:
             check(r["operation"]==op and r["goalId"]==gid and r["signedChecksPassed"] is True
                   and r["restorePhase"]==("activate" if enabled else "prepare")

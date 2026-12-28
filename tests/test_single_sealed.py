@@ -46,6 +46,24 @@ class Scoped(unittest.TestCase):
   for k,v in self.doc.items():
    if v is True:
     with self.subTest(key=k),self.assertRaises(ValueError): self.validate(**{k:False})
+ def test_split_documents(self):
+  for value in (None,False,"unexpected",relay.SPLIT_START):
+   with self.assertRaises(ValueError):self.validate(startContract=value)
+  self.proof["startContract"]=relay.SPLIT_START
+  with self.assertRaises(ValueError):self.validate()
+  self.validate(startContract=relay.SPLIT_START)
+ def test_split_receipt(self):
+  flags="signedChecksPassed otherProcessesUnchanged cumulativeDdPreserved positionsUnchanged globalHoldUnchanged stopsUnchanged rollbackVerified futureEntriesOnly samePid time37Verified permitVerified bootVerified noDuplicate monitorOnlyVerified preparationStoppedBeforeActivation independentProofVerified noOverlap sameReleaseVerified"
+  d=dict.fromkeys(flags.split(),True)
+  d.update(starts=2,preparationStarts=1,certifiedStarts=1,preparationOrdersEnabled=False,cycles=3,
+           startContract=relay.SPLIT_START,monitorPid=11,certifiedPid=12)
+  relay.single_result(d,"apply",relay.SPLIT_START)
+  relay.single_result(dict(d,starts=0,preparationStarts=0,certifiedStarts=0),"preflight",relay.SPLIT_START)
+  with self.assertRaises(ValueError):relay.single_result(d,"apply")
+  for k in d:
+   with self.subTest(k=k), self.assertRaises(ValueError):relay.single_result({n:v for n,v in d.items() if n!=k},"apply",relay.SPLIT_START)
+  for k,v in dict(starts=1,certifiedStarts=True,preparationStarts=2,monitorPid=12,preparationOrdersEnabled=True,cycles=2).items():
+   with self.assertRaises(ValueError):relay.single_result(dict(d,**{k:v}),"apply",relay.SPLIT_START)
  def test_claim(self):
   self.ap["goalActiveClaim"]={"runId":"123"}
   with self.assertRaises(ValueError): self.validate()
