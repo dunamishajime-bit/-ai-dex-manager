@@ -408,6 +408,46 @@ def verify_failed_restore(old,current,goal,plan):
           restoreExecutorSha256=current["restoreExecutorSha256"]),sort_keys=True)==json.dumps(current,sort_keys=True))
 
 
+UNUSED_RESTORE = ("5d1f20f9bdfad1702c91492f1901781c865028ece5e97feca17334f4d477f014",
+    "d5f607d9b09337fc1867d802f4975952a5fb75c2cf17639c3e4a08dd0564d418",
+    "bd54ffe8bdae8c932e615d6f09b3e671a6467ca9e758895c72685f87c066ca8a",
+    "e442ebb6f21723446a0c04526aa5a937568a6f5bbeade609bb32772b33e085eb")
+
+def verify_restore_interruption(row, raw, packet):
+    d=json.loads(raw)
+    check((packet,sha(raw),d["restoreExecutorSha256"])==UNUSED_RESTORE[:3])
+    g=row["goal"]
+    check(d["goalFingerprint"]==row["planSha256"]==g["fingerprint"] and d["executionPlanSha256"]==packet
+        and g["kind"]==d["kind"]=="RESTORE_RUNNER_LIVE" and g["operation"]==d["operation"]=="V12_V4_LIVE"
+        and all(g[k]==d[k] for k in ("target","scope","subject"))
+        and d["ordersEnabled"] is g["ordersEnabled"] is True and d["restoreOnly"] is True
+        and d["preserveAuthority"] is True and all(d["safeguards"][k] is True for k in GUARDS))
+
+RESTORE_FAILURE_CHECK = r"""
+import sys,os,hashlib,json,stat,fcntl
+from pathlib import Path
+def need(ok):
+    if not ok:raise SystemExit(1)
+def read(p):
+    with os.fdopen(os.open(p,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK),"rb") as f:
+        s=os.fstat(f.fileno())
+        need(p.resolve()==p and s.st_uid==s.st_gid==0 and stat.S_ISREG(s.st_mode) and s.st_nlink==1 and stat.S_IMODE(s.st_mode)==0o400 and 0<s.st_size<=4000000)
+        return f.read()
+h=lambda b:hashlib.sha256(b).hexdigest()
+old,plan,exe,gid,receipt=sys.argv[1:]
+root=Path('/var/lib/disdex/unified-deploy')
+with (root/'deployment-execution.lock').open('rb') as lock:
+    fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+    d=root/'sealed-releases'/plan
+    raw=read(d/'plan.json')
+    packet=json.loads(raw)
+    need(h(raw)==plan and packet['goalId']==gid and packet['restoreOnly'] is True)
+    need(h(read(d/'controller.py'))==packet['files']['controller.py']==exe)
+    for name,digest in packet['files'].items():need(h(read(d/name))==digest)
+    # Pinned local receipt verifies rejection during authentication before effects.
+    need(h(read(root/('rollback-failure-'+old+'.json')))==receipt)
+    print('NO_TRANSACTION')
+"""
 def verify_unused_attempt(row,prior,raw,gid,old,packet,now):
     c=row["goalActiveClaim"]
     d=json.loads(raw)
@@ -420,6 +460,8 @@ def verify_unused_attempt(row,prior,raw,gid,old,packet,now):
           and prior["path"]==".github/workflows/disdex-sealed-approval.yml"
           and prior["event"]=="workflow_dispatch" and prior["actor"]["login"]==REPO.split("/")[0]
           and prior["run_attempt"]==1 and prior["status"]=="completed" and prior["conclusion"]=="failure")
+    if packet==UNUSED_RESTORE[0]:
+        return verify_restore_interruption(row,raw,packet)
     check(d["goalFingerprint"]==goal["fingerprint"]==row["planSha256"]
           and d["kind"]=="RECOVER_SEALED_STATE" and d["operation"]=="SEALED_HYPE_REAUTH"
           and all(d[k]==goal[k] for k in ("operation","kind","subject","target","scope","strategyId"))
@@ -473,7 +515,10 @@ def close_unused(ssh,request,packet):
     verify_unused_attempt(row,prior,raw,gid,old,packet,int(time.time()*1000))
     c=row["goalActiveClaim"]
     github_ci(c["ciRunId"],c["candidateSha"],WORKFLOW)
-    cmd=shlex.join(["/usr/bin/python3","-I","-B","-c",UNUSED_CHECK,old,packet,json.loads(raw)["recoveryExecutorSha256"],gid])
+    if packet==UNUSED_RESTORE[0]:
+        cmd=shlex.join(["/usr/bin/python3","-I","-B","-c",RESTORE_FAILURE_CHECK,old,packet,UNUSED_RESTORE[2],gid,UNUSED_RESTORE[3]])
+    else:
+        cmd=shlex.join(["/usr/bin/python3","-I","-B","-c",UNUSED_CHECK,old,packet,json.loads(raw)["recoveryExecutorSha256"],gid])
     check(subprocess.run([*ssh,cmd],capture_output=True,timeout=30,check=True).stdout==b"NO_TRANSACTION\n")
     check(bridge("get_goal_status",goal_id=gid)["approval"]["goalActiveClaim"]==c)
     result=bridge("finish_goal_release",goal_id=gid,run_id=old,outcome="failure",final=False)
