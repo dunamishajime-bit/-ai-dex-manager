@@ -408,10 +408,10 @@ def verify_failed_restore(old,current,goal,plan):
           restoreExecutorSha256=current["restoreExecutorSha256"]),sort_keys=True)==json.dumps(current,sort_keys=True))
 
 
-UNUSED_RESTORE = ("5d1f20f9bdfad1702c91492f1901781c865028ece5e97feca17334f4d477f014",
-    "d5f607d9b09337fc1867d802f4975952a5fb75c2cf17639c3e4a08dd0564d418",
-    "bd54ffe8bdae8c932e615d6f09b3e671a6467ca9e758895c72685f87c066ca8a",
-    "e442ebb6f21723446a0c04526aa5a937568a6f5bbeade609bb32772b33e085eb")
+UNUSED_RESTORE = ("9335715f93d841ff12438081a1c0da40a29151fdb1707d4b8e662980d3cd4ccd",
+    "24d78b46951803da21f609c557ea18cba3ef2295a6240ec309ebaf5fabe34e63",
+    "f98919916a2e4a64dd6bb6e7b807ea2c9152addb93460b7ffceb0d90c3fb6ae5",
+    "a061f65a938f57a695a650f95af703cffa44ebef5616a91db7f8d4202d3a7bad")
 
 def verify_restore_interruption(row, raw, packet):
     d=json.loads(raw)
@@ -444,7 +444,7 @@ with (root/'deployment-execution.lock').open('rb') as lock:
     need(h(raw)==plan and packet['goalId']==gid and packet['restoreOnly'] is True)
     need(h(read(d/'controller.py'))==packet['files']['controller.py']==exe)
     for name,digest in packet['files'].items():need(h(read(d/name))==digest)
-    # Pinned local receipt verifies rejection during authentication before effects.
+    # Pinned local receipt verifies rejection during validation before account lock or effects.
     need(h(read(root/('rollback-failure-'+old+'.json')))==receipt)
     print('NO_TRANSACTION')
 """
