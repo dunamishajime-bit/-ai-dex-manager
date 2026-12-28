@@ -229,3 +229,57 @@ class Maintenance(unittest.TestCase):
             run.side_effect=[subprocess.CompletedProcess([],0,json.dumps(x)) for x in [r,final]]
             call()
             self.assertEqual(bridge.call_args.kwargs["outcome"],"success")
+
+class Restore(unittest.TestCase):
+ def test_scopes(self):
+    gid='11111111-2222-3333-4444-555555555555'
+    plan='d'*64
+    goal=dict(kind='RESTORE_RUNNER_LIVE',operation='V12_V4_LIVE',scope='V12_V4',subject='V12_V4',
+              target=a.DEPLOYMENT_TARGET,ordersEnabled=True,fingerprint='a'*64)
+    row=dict(id=gid,status="APPROVED",approvedAt=1,goal=goal,planSha256=goal["fingerprint"])
+    for enabled in (False,True):
+        d=dict(goal,schema="disdex-owner-purpose-release/v1",sourceBinding="GITHUB_RUN_HEAD_SHA",goalFingerprint=goal["fingerprint"],
+            executionPlanSha256=plan,restoreExecutorSha256="c"*64,ordersEnabled=enabled,noRestart=not enabled,
+            restorePhase="activate" if enabled else "prepare",safeguards=dict.fromkeys(a.GUARDS,True),
+            restoreOnly=True,sealedRelease=True,preserveOtherProcesses=True,signedBeforeAfter=True,
+            preservePositions=True,preserveCumulativeDd=True,preserveAuthority=True,independentCertification=True,
+            noRiskReset=True,preserveGlobalHold=True)
+        with patch.object(a,'bridge',return_value=dict(approval=row)),patch.object(a.Path,'read_bytes') as read:
+            read.return_value=json.dumps(d).encode()
+            self.assertIs(a.restoration_document(gid,plan)[1],enabled)
+            for k,v in dict(scope="other",noRestart=enabled,ordersEnabled=not enabled,preservePositions=False,
+                          preserveOtherProcesses=False,restorePhase="other",executionPlanSha256="b"*64,recoveryOnly=True).items():
+                read.return_value=json.dumps(dict(d,**{k:v})).encode()
+                with self.assertRaises(ValueError):a.restoration_document(gid,plan)
+    compile(a.BOOT,"root","exec")
+
+ def test_separate_tokens(self):
+    from contextlib import contextmanager
+    for enabled in (False,True):
+        for bad in (False,True):
+            phase="activate" if enabled else "prepare"
+            item=("goal","manifest","plan","fingerprint")
+            stages=[]
+            @contextmanager
+            def claim(expected,run,ci,candidate,transaction,**opts):
+                self.assertEqual(stages,["preflight"])
+                self.assertEqual(opts,dict(enabled=enabled,complete=enabled))
+                yield "example"
+            def invoke(cmd,**kwargs):
+                stage="apply" if kwargs["input"] else "preflight"
+                stages.append(stage)
+                return type("Result",(),dict(stdout=json.dumps(dict(status=stage.upper()+"_PASS",planSha256="plan",runId="7",
+                    authorityUnchanged=True,protectionsVerified=True,ordersSent=0,cancelsSent=0,positionChangesSent=0,
+                    operation="V12_V4_LIVE",goalId="goal",signedChecksPassed=True,restorePhase=phase,otherProcessesUnchanged=True,
+                    cumulativeDdPreserved=True,positionsUnchanged=True,globalHoldUnchanged=True,stopsUnchanged=True,
+                    starts=2 if bad else int(stage=="apply" and enabled),restoreOnly=True,privateCiVerified=True,ordersEnabled=enabled,
+                    candidateSha="target",ciRunId="6",executorSha256="exe",campaignSha256="manifest",readbackVerified=True,
+                    restoreVerified=True,locksReleased=True))))
+            with patch.object(a,"restoration_document",return_value=(item,enabled,"exe","V12_V4_LIVE")),patch.object(a,"grant_for",claim),patch.object(a.subprocess,"run",invoke):
+                def send():a.maintenance(["ssh"],"apply","plan","7","6","target","restore,goal")
+                if bad:
+                    with self.assertRaises(ValueError):send()
+                    self.assertEqual(stages,["preflight"])
+                else:
+                    send()
+                    self.assertEqual(stages,["preflight","apply"])
