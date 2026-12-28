@@ -396,6 +396,80 @@ def verify_failed_restore(old,current,goal,plan):
           restoreExecutorSha256=current["restoreExecutorSha256"]),sort_keys=True)==json.dumps(current,sort_keys=True))
 
 
+def verify_unused_attempt(row,prior,raw,gid,old,packet,now):
+    c=row["goalActiveClaim"]
+    d=json.loads(raw)
+    goal=row["goal"]
+    check(row["id"]==gid and row["status"]=="DISPATCHED" and row["approvedAt"] and
+          c["runId"]==old and c["ordersEnabled"] is True and c["planSha256"]==sha(raw)
+          and 0<c["claimedAt"]<=now-360000 and now<row["requestExpiresAt"])
+    check(prior["repository"]["full_name"]==REPO and str(prior["id"])==old
+          and prior["head_branch"]=="master" and prior["head_sha"]==c["candidateSha"]
+          and prior["path"]==".github/workflows/disdex-sealed-approval.yml"
+          and prior["event"]=="workflow_dispatch" and prior["actor"]["login"]==REPO.split("/")[0]
+          and prior["run_attempt"]==1 and prior["status"]=="completed" and prior["conclusion"]=="failure")
+    check(d["goalFingerprint"]==goal["fingerprint"]==row["planSha256"]
+          and d["kind"]=="RECOVER_SEALED_STATE" and d["operation"]=="SEALED_HYPE_REAUTH"
+          and all(d[k]==goal[k] for k in ("operation","kind","subject","target","scope","strategyId"))
+          and d["executionPlanSha256"]==packet and all(d[k] is True for k in
+          ("ordersEnabled","recoveryOnly","reissueOnlyAfterExpiry","preserveAuthority","noRestart"))
+          and all(d["safeguards"][k] is True for k in GUARDS))
+    # Only the audited executor that creates the exclusive transaction directory
+    # before every write. Other binaries require independent proof.
+    check(packet=="77daa0b48a9e2e7d1df12ca9ef6f4d24b44fc9320dfea111be9459cee0014007" and sha(raw)=="2ba494e8096fb16ddf103b922a81cf3e1568fc12a5d85f856150b1503194b099")
+
+
+UNUSED_CHECK = r"""
+import sys,os,hashlib,json,stat,fcntl
+from pathlib import Path
+def need(ok):
+    if not ok:raise SystemExit(1)
+def read(path):
+    with os.fdopen(os.open(path,os.O_RDONLY|os.O_NOFOLLOW),"rb") as f:
+        s=os.fstat(f.fileno())
+        need(s.st_uid==0 and stat.S_ISREG(s.st_mode) and not s.st_mode&0o022)
+        return f.read()
+def h(x):return hashlib.sha256(x).hexdigest()
+root=Path("/var/lib/disdex/unified-deploy")
+run,packet,exe,gid=sys.argv[1:]
+with os.fdopen(os.open(root/"deployment-execution.lock",os.O_RDONLY|os.O_NOFOLLOW),"rb") as lock:
+    fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+    folder=root/"sealed-releases"/packet
+    raw=read(folder/"plan.json")
+    need(h(raw)==packet and json.loads(raw)["goalId"]==gid)
+    need(h(read(folder/"controller.py"))==exe==json.loads(raw)["files"]["controller.py"])
+    try:os.lstat(root/("h48-reauth-"+run))
+    except FileNotFoundError:pass
+    else:raise SystemExit(1)
+    boot=read(root/"stable4-pinned-boot-restore"/"plan.json")
+    need(h(boot)=="7d3285c4cf8740ef9306c5a64252ba24531dfbe817a976b238852e7ce3c6bdd2")
+    row,=[r for r in json.loads(boot)["runners"] if r["scope"]=="HYPE_TREND_LONG"]
+    path="/etc/disdex/stable4/h48-stop8/"+row["sha"]+".order-enable.json"
+    pin,=[v for k,v in row["artifacts"] if k==path]
+    need(h(read(path))==pin=="604b8162e28573dde7d2d1a5fd1283c6020dfc38f053f078eba0eadb9c8284d1")
+    print("NO_TRANSACTION")
+"""
+
+
+def close_unused(ssh,request,packet):
+    import time
+    prefix,gid,old=request.split(",")
+    check(prefix=="unused" and re.fullmatch("[a-f0-9-]{36}",gid) and re.fullmatch("[1-9][0-9]{0,19}",old))
+    row=bridge("get_goal_status",goal_id=gid)["approval"]
+    prior=json.loads(subprocess.check_output(["gh","api",f"repos/{REPO}/actions/runs/{old}"],timeout=25))
+    raw=Path("docs/implementation/goal-campaigns",gid+".json").read_bytes()
+    verify_unused_attempt(row,prior,raw,gid,old,packet,int(time.time()*1000))
+    c=row["goalActiveClaim"]
+    github_ci(c["ciRunId"],c["candidateSha"],WORKFLOW)
+    cmd=shlex.join(["/usr/bin/python3","-I","-B","-c",UNUSED_CHECK,old,packet,json.loads(raw)["recoveryExecutorSha256"],gid])
+    check(subprocess.run([*ssh,cmd],capture_output=True,timeout=30,check=True).stdout==b"NO_TRANSACTION\n")
+    check(bridge("get_goal_status",goal_id=gid)["approval"]["goalActiveClaim"]==c)
+    result=bridge("finish_goal_release",goal_id=gid,run_id=old,outcome="failure",final=False)
+    check(result["goalId"]==gid and result["status"]=="APPROVED")
+    after=bridge("get_goal_status",goal_id=gid)["approval"]
+    check(after["status"]=="APPROVED" and not after.get("goalActiveClaim"))
+
+
 def finish_failed_preparation(pair, packet):
     """Only close a terminal failed orderless attempt. Never sign or dispatch."""
     kind,gid,old=pair.split(",")
@@ -615,7 +689,7 @@ def main():
     e = os.environ
     mode, plan, ci, candidate, run = (e[k] for k in ("MODE", "PLAN", "CI_RUN", "GITHUB_SHA", "GITHUB_RUN_ID"))
     port = e.get("PORT") or "22"
-    check(mode in ("preflight", "apply", "close-failed-preparation", "close-failed-pair") and e["HOST"] == DEPLOYMENT_TARGET
+    check(mode in ("preflight", "apply", "close-failed-preparation", "close-failed-pair", "close-unused-recovery") and e["HOST"] == DEPLOYMENT_TARGET
           and re.fullmatch("[0-9a-f]{64}", plan) and re.fullmatch("[0-9a-f]{40}", candidate)
           and all(re.fullmatch("[1-9][0-9]{0,19}", x) for x in (ci, run, port)) and int(port) <= 65535)
     check(subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip() == candidate)
@@ -641,6 +715,10 @@ def main():
                "-o", "IdentitiesOnly=yes", "-o", "StrictHostKeyChecking=yes",
                "-o", "UserKnownHostsFile=" + folder + "/HOST_KEYS", "-o", "ConnectTimeout=12",
                "root@" + DEPLOYMENT_TARGET]
+        if mode=="close-unused-recovery":
+            close_unused(ssh,pair,plan)
+            print("UNUSED_ATTEMPT_CLOSED")
+            return
         if mode=="close-failed-pair":
             close_pair(ssh,pair,plan)
             return
@@ -659,4 +737,4 @@ if __name__ == "__main__":
         main()
     except Exception:
         raise SystemExit("SEALED_RELEASE_NOT_CONFIRMED") from None
-    if os.environ["MODE"]!="close-failed-preparation":print("SEALED_RELEASE_RECEIPT_VERIFIED")
+    if os.environ["MODE"] not in ("close-failed-preparation","close-unused-recovery"):print("SEALED_RELEASE_RECEIPT_VERIFIED")

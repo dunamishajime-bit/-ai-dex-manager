@@ -298,3 +298,22 @@ class FailedPreparation(unittest.TestCase):
             with self.assertRaises(Exception):a.verify_failed_restore(d,dict(new,**{k:v}),g,"a"*64)
             with self.assertRaises(Exception):a.verify_failed_restore(dict(d,**{k:v}),new,g,"a"*64)
         with self.assertRaises(Exception):a.verify_failed_restore(d,new,g,"c"*64)
+
+class UnusedAttempt(unittest.TestCase):
+    def test_exact_failed_attempt_only(self):
+        gid="219298a0-9453-46b0-a016-c86424e50fe0"
+        raw=b'{"executionPlanSha256":"77daa0b48a9e2e7d1df12ca9ef6f4d24b44fc9320dfea111be9459cee0014007","goalFingerprint":"cb13169b426596ebb824cb0094fc6ba57d548a63cd0e4c4f3fe89ba907cb6774","independentCertification":true,"kind":"RECOVER_SEALED_STATE","maintenanceUntil":"2027-06-13T03:00:00Z","noRestart":true,"noRiskReset":true,"operation":"SEALED_HYPE_REAUTH","ordersEnabled":true,"preserveAuthority":true,"preserveCumulativeDd":true,"preserveGlobalHold":true,"preservePositions":true,"recoveryExecutorSha256":"9cc183a4ad97ea8491bad5178beb4994da3ad1c779f2ff4ddc162bb7d0a192aa","recoveryOnly":true,"reissueOnlyAfterExpiry":true,"safeguards":{"enforceSharedRisk":true,"failClosed":true,"noTestOrders":true,"protectExistingStops":true,"rollbackOnFailure":true,"signedVenueReconciliation":true},"schema":"disdex-owner-purpose-release/v1","scope":"HYPE_TREND_LONG","sealedRelease":true,"signedBeforeAfter":true,"sourceBinding":"GITHUB_RUN_HEAD_SHA","strategyId":"sealed-96ab92034905f3b1bd3b6f6c1adde17d4f61748cd43c4194247ba383fc8c0535","subject":"HYPE_TREND_LONG","target":"professional-dismanager.net"}'
+        d=json.loads(raw)
+        g=dict(d,fingerprint=d["goalFingerprint"])
+        c=dict(runId="22",ordersEnabled=True,claimedAt=1000,candidateSha="a"*40,planSha256=a.sha(raw))
+        r=dict(id=gid,status="DISPATCHED",approvedAt=1,requestExpiresAt=800000,goal=g,goalActiveClaim=c,planSha256=g["fingerprint"])
+        p=dict(repository=dict(full_name=a.REPO),id=22,head_branch="master",head_sha="a"*40,path=".github/workflows/disdex-sealed-approval.yml",
+               event="workflow_dispatch",actor=dict(login=a.REPO.split("/")[0]),run_attempt=1,status="completed",conclusion="failure")
+        def test():a.verify_unused_attempt(r,p,raw,gid,"22",d["executionPlanSha256"],400000)
+        test()
+        compile(a.UNUSED_CHECK,"unused","exec")
+        for obj,k,val in [(r,"status","APPROVED"),(c,"runId","33"),(c,"claimedAt",399000),(p,"conclusion","success"),
+                          (p,"run_attempt",2),(p,"status","in_progress"),(c,"planSha256","0"*64),(g,"kind","RESTORE_RUNNER_LIVE")]:
+            old=obj[k];obj[k]=val
+            with self.assertRaises(ValueError):test()
+            obj[k]=old
