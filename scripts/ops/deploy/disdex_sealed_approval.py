@@ -840,9 +840,9 @@ def maintenance(ssh, mode, plan, run, ci, candidate, request):
 
 
 
-POST_PLAN="91d81188c6408d488c9de252a72c37c0bd9ff247d4cb4129e72b268c512e7f5a"
-POST_DOC="c4169c29f1dc6999082a5a59276d85e79be1d348a7cbf05142ac040a4da2ae8e"
-POST_CODE="540c1d52dd21640b498ec823dc7d15071d7db8b750e5c42faf21761bf329ea49"
+POST_PLAN="e798422f60bc26643c3515a986c7bfe9dd2acd846ecd4c122bc7fec02d67670e"
+POST_DOC="0b46754ff5f65550314214d4880bba19dbb56865b30d34320a6428f73b52f49a"
+POST_CODE="15482240b346d8a6a08ab2dd024a9b143242d96c56cf9cd42be787af48d99638"
 POST_BOOT=r"""
 import hashlib,os,sys,stat
 from pathlib import Path
@@ -891,9 +891,9 @@ def post_restore(ssh,request,plan,run):
     check(after['id']==gid and after['status']=='COMPLETED' and not after.get('goalActiveClaim'))
     print('POST_RESTORE_RECONCILED')
 
-INTERRUPTED_CODE="50f2e94af959502f28e192b3399946b4ddb8a4328839519f6a9f4bbb19ce07a8"
-INTERRUPTED_DOCS=("7726ed06442c0185ce8fa8d1b5c38a72fa3310adf645b25a00af9ffbebfb29cd",
-                  "2b192a4d7580ad7a6f4247c02d5344355163b244b5b9778de296d51eccbc96dc")
+INTERRUPTED_CODE="84f1b1e3409e14c5346e1af32a06c087fe0aed4a7b4fb8c127f81a3295460c6b"
+INTERRUPTED_DOCS=("99d8fb4473715341072d88389c910f6e93c8004d1d7ae04897d0b872fb76f8c6",
+                  "556c3470aa5cf048e997f028ee7942bddbe433e1b8c393a64c0ead541c5adf97")
 
 def read_switch_claim(gid,index,prior,raw,row,now):
     check(sha(raw)==INTERRUPTED_DOCS[index])
