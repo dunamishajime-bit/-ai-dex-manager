@@ -986,11 +986,108 @@ def finish_interrupted(ssh,request,plan,run):
         check(row['status']=='APPROVED' and not row.get('goalActiveClaim'))
     print('INTERRUPTED_SWITCH_CLOSED')
 
+# Finalize terminal failures only. No candidate claim, token, activation, or expiry update.
+FAILURE_BINDINGS = {
+    "0f7c8b9146e519aedb319a257b2087a44062945bf191bb3d528d65ce6b46fde2":
+        ("rollback", "36040b6e3124aebafd536f092950954f580f812b0021ac1b5e84abe7b48f2420", True),
+    "0fb9b80eb82021887d1066e4d288e8c2bf7b2978d261ab9a28926b4e6dc64002":
+        ("protected", "5f18b0bd1b229a4ae681db2cc162c5c1dd6d7d9541471ef3ff7c204ef2b18914", False),
+    "062a2b87e49ac291d1200b3297363343623e7da1c0fecf5f4c9921c252ddc119":
+        ("protected", "5f18b0bd1b229a4ae681db2cc162c5c1dd6d7d9541471ef3ff7c204ef2b18914", True),
+}
+FAILURE_PROOF = r"""
+import os,sys,stat,fcntl,hashlib,subprocess,re
+from pathlib import Path
+def need(value):
+    if not value: raise ValueError('BAD_RECEIPT')
+base=Path('/var/lib/disdex/unified-deploy')
+need(base.resolve(strict=True)==base and base.stat().st_uid==0 and not base.stat().st_mode&0o022)
+def checked(p,mode):
+    need(p.resolve(strict=True)==p)
+    with os.fdopen(os.open(p,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK),'rb') as f:
+        st=os.fstat(f.fileno())
+        need(stat.S_ISREG(st.st_mode) and st.st_nlink==1 and st.st_uid==0 and stat.S_IMODE(st.st_mode)==mode and 0<st.st_size<65536)
+        data=f.read(65536)
+        need(os.path.samestat(st,p.lstat()) and len(data)==st.st_size)
+        return hashlib.sha256(data).hexdigest()
+with os.fdopen(os.open(base/'deployment-execution.lock',os.O_RDONLY|os.O_NOFOLLOW),'rb') as f:
+    st=os.fstat(f.fileno())
+    need(stat.S_ISREG(st.st_mode) and st.st_uid==0 and not st.st_mode&0o022)
+    fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB)
+    need(not subprocess.check_output(['/usr/bin/systemctl','list-units','--type=service','--state=active,activating,reloading,deactivating','--plain','--no-legend','disdex-v12-v4*.service'],timeout=12).strip())
+    for arg in sys.argv[1:]:
+        prefix,rid,pin=arg.split(',')
+        need(prefix in ('protected','rollback') and re.fullmatch('[1-9][0-9]{5,19}',rid))
+        need(checked(base/(prefix+'-failure-'+rid+'.json'),0o400)==pin)
+    print('TERMINAL_FAILURE_PROVED')
+"""
+
+def terminal_claim(raw,gid,row,prior,now):
+    pin=sha(raw)
+    check(pin in FAILURE_BINDINGS)
+    prefix,receipt,enabled=FAILURE_BINDINGS[pin]
+    doc=json.loads(raw)
+    claim=row['goalActiveClaim']
+    h=row['goalClaimHistory']
+    check(prior['repository']['full_name']==REPO and prior['head_branch']=='master'
+          and prior['status']=='completed' and prior['conclusion']=='failure' and prior['run_attempt']==1
+          and prior['actor']['login']==REPO.split('/')[0] and prior['event']=='workflow_dispatch'
+          and prior['path']=='.github/workflows/disdex-sealed-approval.yml')
+    check(row['id']==gid and row['status']=='DISPATCHED' and row['requestActor']==prior['actor']['login']
+          and row['planSha256']==row['goal']['fingerprint']==doc['goalFingerprint']
+          and row['goal']['operation']==doc['operation']==row['operation'] and row['goal']['kind']==doc['kind']
+          and row['goal']['scope']==doc['scope']=='V12_V4' and doc['target']==DEPLOYMENT_TARGET)
+    # The request cutoff is checked against the original submission. This
+    # action cannot grant authority for a subsequent submission.
+    check(row['createdAt']<=row['approvedAt']<=claim['claimedAt']<row['requestExpiresAt']
+          and claim['claimedAt']<=now-1800000 and claim['candidateSha']==prior['head_sha']
+          and claim['runId']==str(prior['id']) and claim['planSha256']==pin
+          and claim['ordersEnabled'] is doc['ordersEnabled'] is enabled
+          and re.fullmatch('[1-9][0-9]{5,19}',claim['ciRunId']))
+    check(h[-1]==claim and 'outcome' not in claim and 'finishedAt' not in claim
+          and len({x['runId'] for x in h})==len(h) and all(x.get('outcome')=='failure' for x in h[:-1]))
+    return claim,prefix+','+claim['runId']+','+receipt
+
+def record_failures(ssh,request,plan,run):
+    import time
+    ids=request.split(',')
+    check(len(ids)==len(set(ids))==len(FAILURE_BINDINGS) and all(re.fullmatch('[a-f0-9-]{36}',gid) for gid in ids))
+    docs={gid:Path('docs/implementation/goal-campaigns',gid+'.json').read_bytes() for gid in ids}
+    check({sha(raw) for raw in docs.values()}==set(FAILURE_BINDINGS) and plan==sha(','.join(sha(docs[g]) for g in ids).encode()))
+    def status(g):return bridge('get_goal_status',goal_id=g)['approval']
+    claims={}
+    proofs=set()
+    checked={}
+    for gid,raw in docs.items():
+        row=status(gid)
+        old=row['goalActiveClaim']['runId']
+        check(re.fullmatch('[1-9][0-9]{5,19}',old) and old!=run)
+        if old not in checked:
+            checked[old]=json.loads(subprocess.check_output(['gh','api',f'repos/{REPO}/actions/runs/{old}'],timeout=25))
+        prior=checked[old]
+        claim,binding=terminal_claim(raw,gid,row,prior,int(time.time()*1000))
+        github_ci(claim['ciRunId'],claim['candidateSha'],WORKFLOW)
+        claims[gid]=(claim,row)
+        proofs.add(binding)
+    check(len(proofs)==len(checked)==2)
+    cmd=shlex.join(['/usr/bin/python3','-I','-B','-c',FAILURE_PROOF,*sorted(proofs)])
+    check(subprocess.run([*ssh,cmd],input=b'',capture_output=True,check=True,timeout=35).stdout==b'TERMINAL_FAILURE_PROVED\n')
+    for gid,(claim,row) in claims.items():check(status(gid)==row)
+    for gid,(claim,row) in claims.items():
+        check(status(gid)==row)
+        bridge('finish_goal_release',goal_id=gid,run_id=claim['runId'],outcome='failure',final=False)
+        after=status(gid)
+        check(after['status']=='APPROVED' and not after.get('goalActiveClaim')
+              and all(after[k]==row[k] for k in ('goal','approvedAt','requestExpiresAt','ordersEnabled','goalClaimCount'))
+              and after['goalClaimHistory'][-1]['runId']==claim['runId'] and after['goalClaimHistory'][-1]['outcome']=='failure')
+    print('TERMINAL_FAILURES_RECORDED')
+
+
 def main():
     e = os.environ
     mode, plan, ci, candidate, run = (e[k] for k in ("MODE", "PLAN", "CI_RUN", "GITHUB_SHA", "GITHUB_RUN_ID"))
     port = e.get("PORT") or "22"
-    check(mode in ("preflight", "apply", "close-failed-preparation", "close-failed-pair", "close-unused-recovery", "post-restore","close-interrupted-switch") and e["HOST"] == DEPLOYMENT_TARGET
+    check(mode in ("preflight", "apply", "close-failed-preparation", "close-failed-pair", "close-unused-recovery", "post-restore","close-interrupted-switch","record-failed-runs") and e["HOST"] == DEPLOYMENT_TARGET
           and re.fullmatch("[0-9a-f]{64}", plan) and re.fullmatch("[0-9a-f]{40}", candidate)
           and all(re.fullmatch("[1-9][0-9]{0,19}", x) for x in (ci, run, port)) and int(port) <= 65535)
     check(subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip() == candidate)
@@ -1016,6 +1113,9 @@ def main():
                "-o", "IdentitiesOnly=yes", "-o", "StrictHostKeyChecking=yes",
                "-o", "UserKnownHostsFile=" + folder + "/HOST_KEYS", "-o", "ConnectTimeout=12",
                "root@" + DEPLOYMENT_TARGET]
+        if mode=="record-failed-runs":
+            record_failures(ssh,pair,plan,run)
+            return
         if mode=="close-interrupted-switch":
             finish_interrupted(ssh,pair,plan,run)
             return

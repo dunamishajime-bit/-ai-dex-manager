@@ -377,3 +377,41 @@ class Interrupted(unittest.TestCase):
                 with self.assertRaises(Exception):probe(dict(row,goalActiveClaim=dict(c,**{k:bad})))
             with self.assertRaises(Exception):probe(dict(row,status='COMPLETED'))
         with self.assertRaises(Exception):probe(row)
+
+
+class FailedRuns(unittest.TestCase):
+    def sample(self):
+        import hashlib
+        goal=dict(operation='V12_V4_LIVE',fingerprint='p',kind='RESTORE_RUNNER_LIVE',scope='V12_V4')
+        doc=json.dumps(dict(goal,goalFingerprint='p',ordersEnabled=True,target=a.DEPLOYMENT_TARGET)).encode()
+        c=dict(runId='1234567',claimedAt=3,candidateSha='a'*40,ciRunId='2345678',planSha256=a.sha(doc),ordersEnabled=True)
+        user=a.REPO.split('/')[0]
+        row=dict(id='goal',goal=goal,goalActiveClaim=c,goalClaimHistory=[c],requestActor=user,operation=goal['operation'],
+                 status='DISPATCHED',planSha256='p',createdAt=1,approvedAt=2,requestExpiresAt=5)
+        prior=dict(repository=dict(full_name=a.REPO),actor=dict(login=user),head_sha=c['candidateSha'],status='completed',
+                   conclusion='failure',run_attempt=1,head_branch='master',id=1234567,event='workflow_dispatch',
+                   path='.github/workflows/disdex-sealed-approval.yml')
+        return doc,row,prior
+
+    def test_failure_only(self):
+        d,r,p=self.sample()
+        def test(x=r,y=p,now=2000000):return a.terminal_claim(d,'goal',x,y,now)
+        with self.assertRaises(ValueError):test()
+        with patch.dict(a.FAILURE_BINDINGS,{a.sha(d):('rollback','b'*64,True)}):
+            self.assertEqual(test()[0],r['goalActiveClaim'])
+            for k,v in [('head_sha','wrong'),('run_attempt',2),('status','queued'),('conclusion','success'),
+                        ('id',1234568),('event','pull_request'),('head_branch','feature')]:
+                with self.assertRaises(ValueError):test(y=dict(p,**{k:v}))
+            for k,v in [('approvedAt',4),('status','COMPLETED'),('requestExpiresAt',3),('id','other')]:
+                with self.assertRaises(ValueError):test(x=dict(r,**{k:v}))
+            for k,v in [('ordersEnabled',False),('outcome','success'),('planSha256','wrong'),('runId','3456789')]:
+                c=dict(r['goalActiveClaim'],**{k:v})
+                with self.assertRaises(ValueError):test(x=dict(r,goalActiveClaim=c,goalClaimHistory=[c]))
+            with self.assertRaises(ValueError):test(now=1000)
+        compile(a.FAILURE_PROOF,'read-only','exec')
+
+    def test_reject_partial_or_duplicate(self):
+        with patch.object(a,'bridge') as bridge:
+            for ids in ['a'*36, ','.join(['a'*36]*3)]:
+                with self.assertRaises(ValueError):a.record_failures([],ids,'x','9')
+            bridge.assert_not_called()
