@@ -800,6 +800,7 @@ def single_result(r,stage,contract=None):
 
 # Only exact executors verified to implement the root-ready protocol.
 READY_EXECUTORS=frozenset({
+    "eee89cb8570ea6cbd1fcef69257374880c1b4db6cafe627afaa00149628191f8",
     "c6bc0d559e26d9ec1fae9dfdec2e474cc9c0bda932b1519e391123b95db45ea3",
     "93c0393eb4aef677f7848ad845c1c8086d388fde7cac29397dfa560b953de0c8",
     "edfdd195eb68acec7ad29d986967ba54ee44490e5b718e4aff6726b617b1bc9d",
