@@ -800,7 +800,7 @@ def single_result(r,stage,contract=None):
 
 # Only exact executors verified to implement the root-ready protocol.
 READY_EXECUTORS=frozenset({
-    "4b738e6710b4f0bbf174b7cbc1bd471199576f367f881dab934e491d886031c6",
+    "3181e4cf1320d6e0957c312911659af7ba853339ce90703ae9a53bad57c4fd2b",
     "c6bc0d559e26d9ec1fae9dfdec2e474cc9c0bda932b1519e391123b95db45ea3",
     "93c0393eb4aef677f7848ad845c1c8086d388fde7cac29397dfa560b953de0c8",
     "edfdd195eb68acec7ad29d986967ba54ee44490e5b718e4aff6726b617b1bc9d",
@@ -1063,7 +1063,7 @@ with os.fdopen(os.open(root/'deployment-execution.lock',os.O_RDONLY|os.O_NOFOLLO
     if kind=='unstarted':
         need(not os.path.lexists(Path('/home/deploy/disdex-trading/releases')/target))
     else:
-        need(executor=='4b738e6710b4f0bbf174b7cbc1bd471199576f367f881dab934e491d886031c6' and p['boot']=='346b4d1440df069b9e2a813d3d2e99c2a71c4242a10a7d1137ccc9bfc4b7c0a5')
+        need(executor=='3181e4cf1320d6e0957c312911659af7ba853339ce90703ae9a53bad57c4fd2b' and p['boot']=='346b4d1440df069b9e2a813d3d2e99c2a71c4242a10a7d1137ccc9bfc4b7c0a5')
         need(len(row['artifacts'])==15)
         for index,prefix,suffix in ((1,'/etc/disdex/runner-order-enable/V12_V4/','.order-enable.json'),
                                     (3,'/etc/disdex/v12-v4-time-stop-approvals/','.json')):
