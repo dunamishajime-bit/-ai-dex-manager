@@ -802,6 +802,7 @@ def single_result(r,stage,contract=None):
 READY_EXECUTORS=frozenset({
     "93c0393eb4aef677f7848ad845c1c8086d388fde7cac29397dfa560b953de0c8",
     "edfdd195eb68acec7ad29d986967ba54ee44490e5b718e4aff6726b617b1bc9d",
+    "36863ce218e0178449f9696ec4132b09ee23c92f822316cd11189fc94792462f",
 })
 
 
