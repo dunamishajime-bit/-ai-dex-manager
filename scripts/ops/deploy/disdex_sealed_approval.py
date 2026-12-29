@@ -425,7 +425,7 @@ UNUSED_RESTORE = ("1a98bb6267c1a38b1b87640a3ba82b42085bf27ead2373d5f92e951c39565
 
 def verify_restore_interruption(row, raw, packet, *, post=False):
     d=json.loads(raw)
-    if post:check((packet,sha(raw))==(POST_PLAN,POST_DOC))
+    if post:check(sha(raw)==post_binding(packet)[0])
     else:check((packet,sha(raw),d["restoreExecutorSha256"])==UNUSED_RESTORE[:3])
     g=row["goal"]
     check(d["goalFingerprint"]==row["planSha256"]==g["fingerprint"] and d["executionPlanSha256"]==packet
@@ -904,32 +904,39 @@ b=p.read_bytes()
 if hashlib.sha256(b).hexdigest()!=h:raise SystemExit(1)
 exec(compile(b,str(p),'exec'),{'__name__':'__main__'})
 """
-def post_result(data,run,plan,old,gid):
-    expected=dict(run=run,plan=plan,prior=old,goal=gid,campaign=POST_DOC,verified=True,cycles=3,
+def post_binding(plan):
+    if plan==POST_PLAN:return POST_DOC,POST_CODE
+    check(plan=="5888d569d6a94382bf39246b47d197425d3c87388b1dd816e3e77a8996579550")
+    return ("320970c12f128f6b0e823a815c1ef0c7364414a024baa12d84bff3ba147afab5",
+            "41e424fd3e1575653a56372decfda51e23577ae7d975740927b0bd883db59ea7")
+
+def post_result(data,run,plan,old,gid,*,document=POST_DOC):
+    expected=dict(run=run,plan=plan,prior=old,goal=gid,campaign=document,verified=True,cycles=3,
        protectionsVerified=True,authorityUnchanged=True,ddContinuityVerified=True,starts=0,ordersSent=0,cancelsSent=0,positionChangesSent=0)
     check(data==expected and all(type(data[k])==type(v) for k,v in expected.items()))
 
 def post_restore(ssh,request,plan,run):
     import time
     gid,old=request.split(',')
-    check(re.fullmatch('[a-f0-9-]{36}',gid) and re.fullmatch('[1-9][0-9]{0,19}',old) and old!=run and plan==POST_PLAN)
+    check(re.fullmatch('[a-f0-9-]{36}',gid) and re.fullmatch('[1-9][0-9]{0,19}',old) and old!=run)
+    document,verifier=post_binding(plan)
     raw=Path('docs/implementation/goal-campaigns',gid+'.json').read_bytes()
-    check(sha(raw)==POST_DOC)
+    check(sha(raw)==document)
     row=bridge('get_goal_status',goal_id=gid)['approval']
     verify_restore_interruption(row,raw,plan,post=True)
     a=row['goalActiveClaim']
     now=int(time.time()*1000)
     check(row['id']==gid and row['status']=='DISPATCHED' and a['runId']==old and a['ordersEnabled'] is True
-          and a['planSha256']==POST_DOC and 0<row['approvedAt']<=a['claimedAt']<=now-360000 and now<row['requestExpiresAt'])
+          and a['planSha256']==document and 0<row['approvedAt']<=a['claimedAt']<=now-360000 and now<row['requestExpiresAt'])
     prior=json.loads(subprocess.check_output(['gh','api',f'repos/{REPO}/actions/runs/{old}'],timeout=25))
     check(prior['repository']['full_name']==REPO and str(prior['id'])==old and prior['head_sha']==a['candidateSha']
           and prior['head_branch']=='master' and prior['run_attempt']==1 and prior['event']=='workflow_dispatch'
           and prior['path']=='.github/workflows/disdex-sealed-approval.yml' and prior['actor']['login']==REPO.split('/')[0]
           and prior['status']=='completed' and prior['conclusion']=='failure')
     github_ci(a['ciRunId'],a['candidateSha'],WORKFLOW)
-    cmd=shlex.join(['/usr/bin/python3','-I','-B','-c',POST_BOOT,POST_CODE,run,plan,old,gid,POST_DOC,'verify'])
+    cmd=shlex.join(['/usr/bin/python3','-I','-B','-c',POST_BOOT,verifier,run,plan,old,gid,document,'verify'])
     data=json.loads(subprocess.run([*ssh,cmd],input=b'',capture_output=True,timeout=240,check=True).stdout)
-    post_result(data,run,plan,old,gid)
+    post_result(data,run,plan,old,gid,document=document)
     current=bridge('get_goal_status',goal_id=gid)['approval']
     check(current['status']=='DISPATCHED' and current['goalActiveClaim']==a and current['goal']==row['goal']
           and int(time.time()*1000)<current['requestExpiresAt'])

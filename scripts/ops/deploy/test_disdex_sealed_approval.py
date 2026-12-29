@@ -349,6 +349,17 @@ class RestoreInterruption(unittest.TestCase):
         compile(a.RESTORE_FAILURE_CHECK,'isolated','exec')
 
 class PostRestore(unittest.TestCase):
+ def test_distinct_post_bindings(self):
+    self.assertEqual(a.post_binding(a.POST_PLAN),(a.POST_DOC,a.POST_CODE))
+    plan="5888d569d6a94382bf39246b47d197425d3c87388b1dd816e3e77a8996579550"
+    doc,verifier=a.post_binding(plan)
+    self.assertEqual((doc,verifier),("320970c12f128f6b0e823a815c1ef0c7364414a024baa12d84bff3ba147afab5","41e424fd3e1575653a56372decfda51e23577ae7d975740927b0bd883db59ea7"))
+    with self.assertRaises(Exception):a.post_binding(plan[:-1])
+    data=dict(run='2',plan=plan,prior='1',goal='g',campaign=doc,verified=True,cycles=3,
+        protectionsVerified=True,authorityUnchanged=True,ddContinuityVerified=True,starts=0,ordersSent=0,cancelsSent=0,positionChangesSent=0)
+    a.post_result(data,'2',plan,'1','g',document=doc)
+    with self.assertRaises(Exception):a.post_result(dict(data,campaign=a.POST_DOC),'2',plan,'1','g',document=doc)
+    with self.assertRaises(Exception):a.post_result(dict(data,verified=False),'2',plan,'1','g',document=doc)
  def test_exact_readback(self):
     data=dict(run='2',plan='p',prior='1',goal='g',campaign=a.POST_DOC,verified=True,cycles=3,
         protectionsVerified=True,authorityUnchanged=True,ddContinuityVerified=True,starts=0,ordersSent=0,cancelsSent=0,positionChangesSent=0)
