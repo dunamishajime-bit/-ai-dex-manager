@@ -351,6 +351,9 @@ class RestoreInterruption(unittest.TestCase):
 class PostRestore(unittest.TestCase):
  def test_distinct_post_bindings(self):
     self.assertEqual(a.post_binding(a.POST_PLAN),(a.POST_DOC,a.POST_CODE))
+    self.assertEqual(a.post_binding("ed5a54e5c145e2ca1ed9165fb7e7b946ddd3568432de1c8e4eaec09431526075"),
+      ("a7716b47424c90a9d26519981c5d21e2784afad04ca7812b425f1abf3f446f8f",
+       "2d88340a5a30028984c16e4f809412a84806e24babee71c3b528a680a04fc79d"))
     plan="5888d569d6a94382bf39246b47d197425d3c87388b1dd816e3e77a8996579550"
     doc,verifier=a.post_binding(plan)
     self.assertEqual((doc,verifier),("320970c12f128f6b0e823a815c1ef0c7364414a024baa12d84bff3ba147afab5","be959932c04638c5468965c1edff6437106e03b5228ed861372aef464d103c37"))
