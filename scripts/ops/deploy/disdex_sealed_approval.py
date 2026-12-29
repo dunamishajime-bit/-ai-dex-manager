@@ -459,7 +459,22 @@ with (root/'deployment-execution.lock').open('rb') as lock:
     need(h(read(root/('rollback-failure-'+old+'.json')))==receipt)
     print('NO_TRANSACTION')
 """
-def verify_unused_attempt(row,prior,raw,gid,old,packet,now):
+HYPE_ROLLBACK_REQUEST = (
+    "6477fc7b-5435-4934-bbf2-7fb4a2c7f205",
+    "52539703022",
+    "284c160e4b7526202c7b55ba1799fef7b841039e35e8f69f3017ffd98e631b0d",
+    "9a145b4fbd7bb7fbd628428c8a36606db289fb1124c756b0f14fb2a019b1bc29",
+    "6516325a3fa258f0e86196af7225ef53f90ab42cc8bcfbf3b2c04c53b5de8556",
+    "7c51964159dba24f18dc89ccd048c58ac1b974c37ff1e1920dd301a6b038ffe7",
+)
+
+
+def verify_rolled_back_hype(gid,old,packet,document,executor):
+    check((gid,old,packet,document,executor)==HYPE_ROLLBACK_REQUEST[:5])
+    return HYPE_ROLLBACK_REQUEST[5]
+
+
+def verify_unused_attempt(row,prior,raw,gid,old,packet,now,*,rolled_back=False):
     c=row["goalActiveClaim"]
     d=json.loads(raw)
     goal=row["goal"]
@@ -471,7 +486,7 @@ def verify_unused_attempt(row,prior,raw,gid,old,packet,now):
           and prior["path"]==".github/workflows/disdex-sealed-approval.yml"
           and prior["event"]=="workflow_dispatch" and prior["actor"]["login"]==REPO.split("/")[0]
           and prior["run_attempt"]==1 and prior["status"]=="completed" and prior["conclusion"]=="failure")
-    if packet==UNUSED_RESTORE[0]:
+    if packet==UNUSED_RESTORE[0] and not rolled_back:
         return verify_restore_interruption(row,raw,packet)
     check(d["goalFingerprint"]==goal["fingerprint"]==row["planSha256"]
           and d["kind"]=="RECOVER_SEALED_STATE" and d["operation"]=="SEALED_HYPE_REAUTH"
@@ -479,6 +494,8 @@ def verify_unused_attempt(row,prior,raw,gid,old,packet,now):
           and d["executionPlanSha256"]==packet and all(d[k] is True for k in
           ("ordersEnabled","recoveryOnly","reissueOnlyAfterExpiry","preserveAuthority","noRestart"))
           and all(d["safeguards"][k] is True for k in GUARDS))
+    if rolled_back:
+        return verify_rolled_back_hype(gid,old,packet,sha(raw),d["recoveryExecutorSha256"])
     # Only the audited executor that creates the exclusive transaction directory
     # before every write. Other binaries require independent proof.
     check(packet=="77daa0b48a9e2e7d1df12ca9ef6f4d24b44fc9320dfea111be9459cee0014007" and sha(raw)=="2ba494e8096fb16ddf103b922a81cf3e1568fc12a5d85f856150b1503194b099")
@@ -516,22 +533,30 @@ with os.fdopen(os.open(root/"deployment-execution.lock",os.O_RDONLY|os.O_NOFOLLO
 """
 
 
-def close_unused(ssh,request,packet):
+def close_unused(ssh,request,packet,run):
     import time
     prefix,gid,old=request.split(",")
-    check(prefix=="unused" and re.fullmatch("[a-f0-9-]{36}",gid) and re.fullmatch("[1-9][0-9]{0,19}",old))
+    check(prefix in ("unused","rolled-back") and re.fullmatch("[a-f0-9-]{36}",gid) and re.fullmatch("[1-9][0-9]{0,19}",old))
     row=bridge("get_goal_status",goal_id=gid)["approval"]
     prior=json.loads(subprocess.check_output(["gh","api",f"repos/{REPO}/actions/runs/{old}"],timeout=25))
     raw=Path("docs/implementation/goal-campaigns",gid+".json").read_bytes()
-    verify_unused_attempt(row,prior,raw,gid,old,packet,int(time.time()*1000))
+    rolled_back=prefix=="rolled-back"
+    verifier=verify_unused_attempt(row,prior,raw,gid,old,packet,int(time.time()*1000),rolled_back=rolled_back)
     c=row["goalActiveClaim"]
     github_ci(c["ciRunId"],c["candidateSha"],WORKFLOW)
-    if packet==UNUSED_RESTORE[0]:
+    if rolled_back:
+        cmd=shlex.join(["/usr/bin/python3","-I","-B","-c",POST_BOOT,verifier,"verify",old,packet,gid,sha(raw),run])
+        output=subprocess.run([*ssh,cmd],input=b"",capture_output=True,timeout=180,check=True).stdout
+        check(output==b"HYPE_ROLLBACK_VERIFIED\n")
+    elif packet==UNUSED_RESTORE[0]:
         cmd=shlex.join(["/usr/bin/python3","-I","-B","-c",RESTORE_FAILURE_CHECK,old,packet,UNUSED_RESTORE[2],gid,UNUSED_RESTORE[3]])
     else:
         cmd=shlex.join(["/usr/bin/python3","-I","-B","-c",UNUSED_CHECK,old,packet,json.loads(raw)["recoveryExecutorSha256"],gid])
-    check(subprocess.run([*ssh,cmd],capture_output=True,timeout=30,check=True).stdout==b"NO_TRANSACTION\n")
-    check(bridge("get_goal_status",goal_id=gid)["approval"]["goalActiveClaim"]==c)
+    if not rolled_back:
+        check(subprocess.run([*ssh,cmd],capture_output=True,timeout=30,check=True).stdout==b"NO_TRANSACTION\n")
+    current=bridge("get_goal_status",goal_id=gid)["approval"]
+    check(current["status"]=="DISPATCHED" and current["goalActiveClaim"]==c and current["goal"]==row["goal"])
+    check(int(time.time()*1000)<current["requestExpiresAt"])
     result=bridge("finish_goal_release",goal_id=gid,run_id=old,outcome="failure",final=False)
     check(result["goalId"]==gid and result["status"]=="APPROVED")
     after=bridge("get_goal_status",goal_id=gid)["approval"]
@@ -1133,8 +1158,8 @@ def main():
             post_restore(ssh,pair,plan,run)
             return
         if mode=="close-unused-recovery":
-            close_unused(ssh,pair,plan)
-            print("UNUSED_ATTEMPT_CLOSED")
+            close_unused(ssh,pair,plan,run)
+            print("ROLLED_BACK_ATTEMPT_CLOSED" if pair.startswith("rolled-back,") else "UNUSED_ATTEMPT_CLOSED")
             return
         if mode=="close-failed-pair":
             close_pair(ssh,pair,plan)
