@@ -1,6 +1,6 @@
 import json
 import unittest
-from unittest.mock import patch
+from unittest.mock import patch, Mock
 import disdex_sealed_approval as a
 
 
@@ -349,6 +349,24 @@ class RestoreInterruption(unittest.TestCase):
         compile(a.RESTORE_FAILURE_CHECK,'isolated','exec')
 
 class PostRestore(unittest.TestCase):
+ def test_rolled_back_hype_requires_exact_pinned_request(self):
+    parts=list(a.HYPE_ROLLBACK_REQUEST)
+    self.assertEqual(a.verify_rolled_back_hype(*parts[:5]),parts[5])
+    for i in range(5):
+        corrupted=parts[:5]
+        corrupted[i]+="0"
+        with self.assertRaises(Exception):
+            a.verify_rolled_back_hype(*corrupted)
+ def test_wrong_rollback_receipt_cannot_close_approval(self):
+    gid,old,plan,document,executor,verifier=a.HYPE_ROLLBACK_REQUEST
+    row=dict(status="DISPATCHED",goalActiveClaim=dict(ciRunId="1",candidateSha="b"*40))
+    bridge=Mock(return_value={"approval":row})
+    with patch.multiple(a,bridge=bridge,verify_unused_attempt=Mock(return_value=verifier),github_ci=Mock()), \
+         patch.object(a.subprocess,"check_output",return_value=b"{}"), \
+         patch.object(a.subprocess,"run",return_value=Mock(stdout=b"NO_TRANSACTION")):
+        with self.assertRaises(Exception):
+            a.close_unused(["ssh"],f"rolled-back,{gid},{old}",plan,"123")
+    self.assertEqual([c.args[0] for c in bridge.call_args_list],["get_goal_status"])
  def test_distinct_post_bindings(self):
     self.assertEqual(a.post_binding(a.POST_PLAN),(a.POST_DOC,a.POST_CODE))
     self.assertEqual(a.post_binding("ed5a54e5c145e2ca1ed9165fb7e7b946ddd3568432de1c8e4eaec09431526075"),
@@ -377,7 +395,7 @@ class PostRestore(unittest.TestCase):
 
 class Interrupted(unittest.TestCase):
  def test_bound_claim(self):
-    from unittest.mock import patch
+    from unittest.mock import patch, Mock
     for i in range(2):
         d=dict(goalFingerprint='g',kind='SWITCH_STRATEGY_LOGIC',ordersEnabled=bool(i),operation='op')
         raw=json.dumps(d).encode()
