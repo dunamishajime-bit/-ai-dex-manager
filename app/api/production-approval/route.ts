@@ -13,7 +13,8 @@ import {
   type DeploymentApprovalOperation,
 } from "@/lib/deploy-approval-token";
 import { verifyRequestSession } from "@/lib/server/owner-session";
-import { createOtpChallenge, consumeOtpChallenge } from "@/lib/server/otp-challenge-store";
+import { assertSameOwnerGoal } from "@/lib/owner-goal-approval";
+import { createOtpChallenge, consumeOtpChallenge, getActiveOtpChallenge } from "@/lib/server/otp-challenge-store";
 import { requireSameOriginMutation } from "@/lib/server/request-security";
 
 export const runtime = "nodejs";
@@ -51,7 +52,7 @@ function redirectUrl(request: NextRequest, params: Record<string, string>) {
 }
 
 function redirectToApproval(request: NextRequest, params: Record<string, string>) {
-  return NextResponse.redirect(redirectUrl(request, params));
+  return NextResponse.redirect(redirectUrl(request, params), 303);
 }
 
 function otpHash(subject: string, code: string) {
@@ -96,9 +97,9 @@ export async function POST(request: NextRequest) {
 
   const record = await getDeploymentApproval(requestId);
   if (!record) return redirectToApproval(request, { error: "承認リクエストが見つかりません" });
-  if (record.requestExpiresAt < Date.now() && ["PENDING", "OTP_SENT"].includes(record.status)) {
+  if (record.requestExpiresAt <= Date.now() && ["PENDING", "OTP_SENT"].includes(record.status)) {
     await mutateDeploymentApprovalAtomic(record.id, (current) => {
-      if (!current) throw new Error("APPROVAL_NOT_FOUND");
+      if (!current || !["PENDING", "OTP_SENT"].includes(current.status) || current.requestExpiresAt > Date.now()) return { result: null };
       return { next: { ...current, status: "EXPIRED", lastError: "request expired" }, result: null };
     });
     return redirectToApproval(request, { error: "承認リクエストの有効期限が切れています" });
@@ -155,6 +156,19 @@ export async function POST(request: NextRequest) {
 
     const code = String(crypto.randomInt(100000, 1000000));
     const now = Date.now();
+    // Serialize clicks before contacting the mailer. Abandoned sends expire after the cooldown.
+    const reserved = await mutateDeploymentApprovalAtomic(record.id, (current) => {
+      if (!current || !["PENDING", "OTP_SENT"].includes(current.status) ||
+          current.requestExpiresAt <= Date.now() || current.otpSentAt !== record.otpSentAt ||
+          current.planSha256 !== record.planSha256 || current.targetSha !== record.targetSha ||
+          current.scope !== record.scope || current.operation !== record.operation ||
+          current.ordersEnabled !== record.ordersEnabled ||
+          now - Math.max(current.otpSentAt ?? 0, current.otpDispatchStartedAt ?? 0) < 30_000) {
+        return { result: false };
+      }
+      return { next: { ...current, otpDispatchStartedAt: now }, result: true };
+    });
+    if (!reserved) return redirectToApproval(request, { error: "申請の状態を確認し、送信から30秒以上あけてください" });
     const sent = await sendEmail(
       APPROVAL_RECEIVER,
       "DisDex Production 操作承認コード",
@@ -179,24 +193,28 @@ export async function POST(request: NextRequest) {
       expiresAt: now + 5 * 60 * 1000,
       maxAttempts: 5,
     });
-    await mutateDeploymentApprovalAtomic(record.id, (current) => {
-      if (!current || !["PENDING", "OTP_SENT"].includes(current.status)) {
-        throw new Error("APPROVAL_NOT_OTP_ELIGIBLE");
+    const committed = await mutateDeploymentApprovalAtomic(record.id, (current) => {
+      if (!current || !["PENDING", "OTP_SENT"].includes(current.status) ||
+          current.requestExpiresAt <= Date.now() || current.otpDispatchStartedAt !== now ||
+          current.otpSentAt !== record.otpSentAt || challenge.expiresAt <= Date.now()) {
+        return { result: false };
       }
       return {
         next: {
           ...current,
           status: "OTP_SENT",
           otpSentAt: now,
+          otpDispatchStartedAt: undefined,
           otpHash: undefined,
           otpExpiresAt: undefined,
           otpAttemptsRemaining: undefined,
           lastError: undefined,
         },
-        result: null,
+        result: true,
       };
     });
-    const response = redirectToApproval(request, { message: "LIVE承認コードをメール送信しました" });
+    if (!committed) return redirectToApproval(request, { error: "送信中に申請が変更されました。現在の状態を確認してください" });
+    const response = redirectToApproval(request, { message: "承認コードを送信しました。この画面で最新のコードを入力してください" });
     setChallengeCookie(response, challenge.id);
     return response;
   }
@@ -205,13 +223,16 @@ export async function POST(request: NextRequest) {
     if (!OTP_PEPPER) return redirectToApproval(request, { error: "承認OTP秘密値が未設定です" });
     const challengeId = request.cookies.get(APPROVAL_OTP_COOKIE)?.value || "";
     const code = String(formData.get("approvalCode") || "").trim();
-    if (!challengeId || !/^\d{6}$/.test(code)) {
-      const response = redirectToApproval(request, { error: "承認challengeが無効です。再送してください" });
-      response.cookies.delete(APPROVAL_OTP_COOKIE);
-      return response;
+    if (!/^\d{6}$/.test(code)) {
+      return redirectToApproval(request, { error: "半角数字6桁で入力してください" });
     }
 
     const subject = "production:" + session.subject + ":" + record.id;
+    const active = getActiveOtpChallenge(challengeId, "DEPLOY_APPROVAL");
+    if (record.status !== "OTP_SENT" || !active || active.subject !== subject ||
+        active.createdAt !== record.otpSentAt) {
+      return redirectToApproval(request, { error: "このブラウザで使えるコードがありません。同じ申請から再送してください" });
+    }
     const consumed = await consumeOtpChallenge({
       id: challengeId,
       codeHash: otpHash(subject, code),
@@ -231,14 +252,28 @@ export async function POST(request: NextRequest) {
     try {
       await mutateDeploymentApprovalAtomic(record.id, (current) => {
         if (!current || current.status !== "OTP_SENT") throw new Error("APPROVAL_NOT_OTP_SENT");
-        if (current.requestExpiresAt < Date.now()) throw new Error("APPROVAL_EXPIRED");
+        if (current.requestExpiresAt <= Date.now() || consumed.challenge.expiresAt <= Date.now() ||
+            current.otpSentAt !== consumed.challenge.createdAt ||
+            current.planSha256 !== record.planSha256 || current.targetSha !== record.targetSha ||
+            current.operation !== record.operation || current.scope !== record.scope ||
+            current.ordersEnabled !== record.ordersEnabled) throw new Error("APPROVAL_CHANGED_OR_EXPIRED");
         const operation = resolveRecordOperation(current);
         const policy = DEPLOY_APPROVAL_OPERATION_POLICY[operation];
         if (current.scope !== policy.scope || (current.ordersEnabled ?? true) !== policy.ordersEnabled) {
           throw new Error("APPROVAL_OPERATION_POLICY_MISMATCH");
         }
 
-        const issued = issueDeploymentApprovalToken({
+        if (current.goal) {
+          assertSameOwnerGoal(current.goal);
+          if (current.goal.operation !== operation || current.goal.scope !== current.scope ||
+              current.goal.ordersEnabled !== current.ordersEnabled ||
+              current.goal.fingerprint !== current.planSha256 || current.targetSha !== "0".repeat(40)) {
+            throw new Error("APPROVAL_GOAL_MISMATCH");
+          }
+        } else if (current.targetSha === "0".repeat(40)) {
+          throw new Error("APPROVAL_GOAL_MISSING");
+        }
+        const issued = current.goal ? null : issueDeploymentApprovalToken({
           targetSha: current.targetSha,
           planSha256: current.planSha256,
           operator: OPERATOR,
@@ -253,8 +288,8 @@ export async function POST(request: NextRequest) {
             ...current,
             status: "APPROVED",
             approvedAt,
-            approvalToken: issued.token,
-            approvalTokenExpiresAt: issued.payload.expiresAt,
+            approvalToken: issued?.token,
+            approvalTokenExpiresAt: issued?.payload.expiresAt,
             approverIpHash: ipFingerprint(request),
             otpHash: undefined,
             otpExpiresAt: undefined,
@@ -271,14 +306,14 @@ export async function POST(request: NextRequest) {
         };
       });
       const response = redirectToApproval(request, {
-        message: resolveRecordOperation(record) === "ALL_RUNNERS_LIVE_RESTORE"
+        message: record.goal ? "目的を承認しました。個別の実行にはCIと署名の照合が必要です" : resolveRecordOperation(record) === "ALL_RUNNERS_LIVE_RESTORE"
           ? "全Runner LIVE復旧作業を承認しました。登録済み工程のみ有効期間内で継続できます。"
           : "本人認証が完了しました。署名済み承認証明を発行しました",
       });
       response.cookies.delete(APPROVAL_OTP_COOKIE);
       return response;
     } catch {
-      return redirectToApproval(request, { error: "署名済み承認証明の発行に失敗しました" });
+      return redirectToApproval(request, { error: "承認を確定できませんでした。申請の状態を確認してください" });
     }
   }
 
