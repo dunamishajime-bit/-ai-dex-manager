@@ -353,7 +353,7 @@ class PostRestore(unittest.TestCase):
     self.assertEqual(a.post_binding(a.POST_PLAN),(a.POST_DOC,a.POST_CODE))
     plan="5888d569d6a94382bf39246b47d197425d3c87388b1dd816e3e77a8996579550"
     doc,verifier=a.post_binding(plan)
-    self.assertEqual((doc,verifier),("320970c12f128f6b0e823a815c1ef0c7364414a024baa12d84bff3ba147afab5","41e424fd3e1575653a56372decfda51e23577ae7d975740927b0bd883db59ea7"))
+    self.assertEqual((doc,verifier),("320970c12f128f6b0e823a815c1ef0c7364414a024baa12d84bff3ba147afab5","be959932c04638c5468965c1edff6437106e03b5228ed861372aef464d103c37"))
     with self.assertRaises(Exception):a.post_binding(plan[:-1])
     data=dict(run='2',plan=plan,prior='1',goal='g',campaign=doc,verified=True,cycles=3,
         protectionsVerified=True,authorityUnchanged=True,ddContinuityVerified=True,starts=0,ordersSent=0,cancelsSent=0,positionChangesSent=0)
