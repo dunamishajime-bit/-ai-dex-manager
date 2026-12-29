@@ -38,6 +38,7 @@ export type DeploymentApprovalRecord = {
   status: DeploymentApprovalStatus;
   otpHash?: string;
   otpSentAt?: number;
+  otpDispatchStartedAt?: number;
   otpExpiresAt?: number;
   otpAttemptsRemaining?: number;
   approvedAt?: number;

@@ -1,3 +1,4 @@
+import { getActiveOtpChallenge } from "@/lib/server/otp-challenge-store";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import {
@@ -32,19 +33,18 @@ export default async function ProductionApprovalPage(props: { searchParams?: Sea
   const headerStore = await headers();
   const token = store.get(OWNER_SESSION_COOKIE)?.value || "";
   const audience = headerStore.get("x-forwarded-host") || headerStore.get("host") || "";
-  let authenticated = false;
+  let sessionSubject = "";
   if (token && audience) {
     for (const purpose of ["USER", "ADMIN"] as const) {
       try {
-        verifyOwnerSession(token, { key: loadOwnerSessionKey(), purpose, audience });
-        authenticated = true;
+        sessionSubject = verifyOwnerSession(token, { key: loadOwnerSessionKey(), purpose, audience }).subject;
         break;
       } catch {
         // Try the other signed-session purpose.
       }
     }
   }
-  if (!authenticated) redirect("/login?next=/production-approval");
+  if (!sessionSubject) redirect("/login?next=/production-approval");
 
   const searchParams = (await props.searchParams) || {};
   const message = firstValue(searchParams.message);
@@ -52,6 +52,11 @@ export default async function ProductionApprovalPage(props: { searchParams?: Sea
   const view = firstValue(searchParams.view) === "history" ? "history" : "pending";
   const inbox = await getDeploymentApprovalInbox();
   const deployApproval = inbox.pending[0] ?? null;
+  const active = deployApproval?.status === "OTP_SENT"
+    ? getActiveOtpChallenge(store.get("disdex_production_otp_challenge")?.value || "", "DEPLOY_APPROVAL")
+    : null;
+  const canVerify = !!active && !!deployApproval && active.createdAt === deployApproval.otpSentAt &&
+    active.subject === "production:" + sessionSubject + ":" + deployApproval.id;
   const operation = deployApproval ? approvalOperation(deployApproval) : null;
   const operationPolicy =
     operation && operation in DEPLOY_APPROVAL_OPERATION_POLICY
@@ -165,6 +170,7 @@ export default async function ProductionApprovalPage(props: { searchParams?: Sea
                 <span className="rounded-full border border-white/15 px-2 py-1">Orders: {(deployApproval.ordersEnabled ?? true) ? "ENABLED" : "DISABLED"}</span>
                 <span className="rounded-full border border-white/15 px-2 py-1">Status: {deployApproval.status}</span>
               </div>
+              {operationPolicy ? <p className="mt-3 text-sm text-white">{operationPolicy.label}</p> : null}
               {operation === "HYPE_STABLE4_H48_TIME_ONLY_LIVE" ? (
                 <div className="mt-4 rounded-xl border border-amber-300/35 bg-amber-300/[0.07] p-3 text-xs leading-6 text-amber-100">
                   <div className="font-bold">STABLE4 H48_TIME_ONLY：時間決済ポリシーの正式承認</div>
@@ -208,22 +214,28 @@ export default async function ProductionApprovalPage(props: { searchParams?: Sea
               ) : null}
             </div>
 
-            {deployApproval.status === "PENDING" ? (
+            {deployApproval.status === "OTP_SENT" && !canVerify ? (
+              <p role="status" className="text-sm leading-6 text-amber-100">
+                このブラウザで使えるコードがありません。申請は有効です。下のボタンで再送し、画面が切り替わるまでお待ちください。
+              </p>
+            ) : null}
+
+            {deployApproval.status === "PENDING" || deployApproval.status === "OTP_SENT" ? (
               <form method="post" action="/api/production-approval">
                 <input type="hidden" name="intent" value="request-otp" />
                 <input type="hidden" name="requestId" value={deployApproval.id} />
                 <button className="w-full rounded-2xl border border-amber-300/35 bg-amber-300/15 px-4 py-4 text-sm font-black text-amber-50">
-                  メール認証して{operationPolicy?.label || "Production操作"}を承認
+                  {deployApproval.status === "OTP_SENT" ? "承認コードを再送" : "承認コードをメールで受け取る"}
                 </button>
               </form>
             ) : null}
 
-            {deployApproval.status === "OTP_SENT" ? (
+            {deployApproval.status === "OTP_SENT" && canVerify ? (
               <form method="post" action="/api/production-approval" className="space-y-3">
                 <input type="hidden" name="intent" value="verify-otp" />
                 <input type="hidden" name="requestId" value={deployApproval.id} />
                 <div className="text-xs leading-6 text-white/70">
-                  登録メールへ送信した6桁コードを入力してください。5分で失効し、5回失敗すると無効になります。
+                  最新のメールにある6桁のコードを入力してください。送信から5分間有効です。5回間違えると無効になります。
                 </div>
                 <input
                   type="text"
@@ -237,7 +249,7 @@ export default async function ProductionApprovalPage(props: { searchParams?: Sea
                   placeholder="000000"
                 />
                 <button className="w-full rounded-2xl border border-emerald-300/35 bg-emerald-400/15 px-4 py-4 text-sm font-black text-emerald-50">
-                  正式承認して署名済み承認証明を発行
+                  {deployApproval.goal ? "この目的を正式承認" : "正式承認して署名済み承認証明を発行"}
                 </button>
               </form>
             ) : null}
@@ -247,7 +259,7 @@ export default async function ProductionApprovalPage(props: { searchParams?: Sea
                 <input type="hidden" name="intent" value="cancel" />
                 <input type="hidden" name="requestId" value={deployApproval.id} />
                 <div className="text-xs leading-6 text-white/60">
-                  認証challengeを失った場合は、現在の申請を履歴へ記録して取り消せます。その後、新しい申請を正式GitHub Actions経路から発行してください。
+                  操作自体を取りやめる場合のみ取り消してください。コードの再送に取消は不要です。
                 </div>
                 <button className="w-full rounded-2xl border border-rose-300/30 bg-rose-400/10 px-4 py-3 text-sm font-bold text-rose-100">
                   現在の承認申請を取消
