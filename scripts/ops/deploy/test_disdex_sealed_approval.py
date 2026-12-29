@@ -513,3 +513,26 @@ class UnstartedSwitch(unittest.TestCase):
                 a.unstarted_claim(record,raw,gid,run,"b"*40,enabled,369999)
             with self.assertRaises(ValueError):
                 a.unstarted_claim(record,raw,gid,run,"b"*40,not enabled,370000)
+
+class DDUnstartedTest(unittest.TestCase):
+    def test_pinned_failure_only(self):
+        from pathlib import Path
+        import subprocess
+        gid="7a302657-4946-4136-a3b4-4678c931f67d"
+        raw=Path("docs/implementation/goal-campaigns/"+gid+".json").read_bytes()
+        d=json.loads(raw)
+        d["executionPlanSha256"]="c591a65d6b6fd2b24aef0c5fbd8a101000f187e6e86eb86c359d325621bb813e"
+        raw=json.dumps(d,sort_keys=True,separators=(',',':')).encode()
+        goal=dict(d,fingerprint=d['goalFingerprint'])
+        claim=dict(ciRunId="123457",runId="123456",planSha256=a.sha(raw),candidateSha="e"*40,claimedAt=10,ordersEnabled=False)
+        row=dict(id=gid,status="DISPATCHED",planSha256=goal["fingerprint"],goal=goal,goalActiveClaim=claim,approvedAt=9,requestExpiresAt=400000)
+        prior=dict(repository=dict(full_name=a.REPO),event="workflow_dispatch",actor=dict(login=a.REPO.split("/")[0]),
+           path=".github/workflows/disdex-sealed-approval.yml",head_branch="master",run_attempt=1,status="completed",
+           conclusion="failure",id=123456,head_sha=claim["candidateSha"])
+        def verify():return a.dd_unstarted(row,prior,raw,gid,"123456",d["executionPlanSha256"],370000)
+        self.assertEqual(verify(),d["recoveryExecutorSha256"])
+        for obj,k,v in [(prior,"conclusion","success"),(claim,"ordersEnabled",True),(row,"status","APPROVED"),(claim,"claimedAt",360000),(goal,"scope","OTHER")]:
+            with patch.dict(obj,{k:v}),self.assertRaises(ValueError):verify()
+        with patch.object(a,"bridge",return_value={"approval":row}) as bridge,patch.object(a,"github_ci"),patch.object(subprocess,"check_output",side_effect=[json.dumps(prior),raw]),patch.object(subprocess,"run",return_value=Mock(stdout=b"wrong")),patch("time.time",return_value=370):
+            with self.assertRaises(ValueError):a.close_dd_unstarted([],"dd-unstarted,"+gid+",123456",d["executionPlanSha256"])
+            self.assertEqual(bridge.call_count,1)
