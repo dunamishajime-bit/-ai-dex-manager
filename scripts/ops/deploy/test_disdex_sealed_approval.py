@@ -447,3 +447,50 @@ class FailedRuns(unittest.TestCase):
             for ids in ['a'*36, ','.join(['a'*36]*3)]:
                 with self.assertRaises(ValueError):a.record_failures([],ids,'x','9')
             bridge.assert_not_called()
+
+
+class UnstartedSwitch(unittest.TestCase):
+    def test_exact_ready_capability(self):
+        for executor in a.READY_EXECUTORS:
+            self.assertTrue(a.waits_for_root(executor, a.SPLIT_START))
+            self.assertFalse(a.waits_for_root(executor, None))
+        self.assertFalse(a.waits_for_root("a" * 64, a.SPLIT_START))
+        compile(a.UNSTARTED_SWITCH_PROOF, "read-only-root-proof", "exec")
+
+    def test_ready_exchange_does_not_issue_until_exact_ready(self):
+        import sys
+        expected = {"phase": "READY_FOR_PAIRED_GRANTS", "runId": "7"}
+        script = "import sys; sys.stdout.buffer.write(sys.argv[1].encode()+bytes([10])); sys.stdout.buffer.flush(); value=sys.stdin.buffer.read(); print(len(value))"
+        issue = Mock(return_value=b"grants")
+        def invoke(message):
+            return a.ready_exchange([sys.executable, "-c", script, message], expected, issue, 8)
+        with self.assertRaises(ValueError):
+            invoke('{"phase":"READY_FOR_PAIRED_GRANTS","runId":"8"}')
+        issue.assert_not_called()
+        self.assertEqual(invoke(json.dumps(expected,sort_keys=True,separators=(",",":"))).strip(), b"6")
+        issue.assert_called_once_with()
+
+    def test_expired_exact_claim_and_scope(self):
+        first,second,run,_,_=a.UNSTARTED_SWITCH
+        for enabled,gid in ((False,first),(True,second)):
+            raw=a.Path("docs/implementation/goal-campaigns",gid+".json").read_bytes()
+            doc=json.loads(raw)
+            goal={k:doc[k] for k in ("kind","operation","scope","subject","strategyId","target")}
+            goal.update(fingerprint=doc["goalFingerprint"],ordersEnabled=True)
+            claim=dict(runId=run,ciRunId="7",candidateSha="b"*40,ordersEnabled=enabled,
+                       planSha256=a.sha(raw),claimedAt=10000)
+            record=dict(status="DISPATCHED",id=gid,requestActor=a.REPO.split("/")[0],ordersEnabled=True,
+                        approvedAt=1,planSha256=goal["fingerprint"],goal=goal,
+                        goalActiveClaim=claim,goalClaimHistory=[claim])
+            self.assertEqual(a.unstarted_claim(record,raw,gid,run,"b"*40,enabled,370000),(claim,False))
+            historical=dict(claim,outcome="failure",finishedAt=370000)
+            closed=dict(record,status="APPROVED",goalActiveClaim=None,goalClaimHistory=[historical])
+            self.assertEqual(a.unstarted_claim(closed,raw,gid,run,"b"*40,enabled,370001),(historical,True))
+            for wrong in (dict(record,revokedAt=2), dict(record,goalClaimHistory=[]),
+                          dict(record,status="APPROVED")):
+                with self.assertRaises(ValueError):
+                    a.unstarted_claim(wrong,raw,gid,run,"b"*40,enabled,370000)
+            with self.assertRaises(ValueError):
+                a.unstarted_claim(record,raw,gid,run,"b"*40,enabled,369999)
+            with self.assertRaises(ValueError):
+                a.unstarted_claim(record,raw,gid,run,"b"*40,not enabled,370000)
