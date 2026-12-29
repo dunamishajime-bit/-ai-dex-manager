@@ -800,6 +800,7 @@ def single_result(r,stage,contract=None):
 
 # Only exact executors verified to implement the root-ready protocol.
 READY_EXECUTORS=frozenset({
+    "c6bc0d559e26d9ec1fae9dfdec2e474cc9c0bda932b1519e391123b95db45ea3",
     "93c0393eb4aef677f7848ad845c1c8086d388fde7cac29397dfa560b953de0c8",
     "edfdd195eb68acec7ad29d986967ba54ee44490e5b718e4aff6726b617b1bc9d",
     "36863ce218e0178449f9696ec4132b09ee23c92f822316cd11189fc94792462f",
@@ -1006,6 +1007,22 @@ UNSTARTED_SWITCH = (
     "17a21c8481022ff5aeb76c6884c81529259297bbc8f47ed377b0f66ad18f8520",
 )
 
+ROLLED_BACK_SINGLE = (
+    *UNSTARTED_SWITCH[:2],
+    "52567476145",
+    "30812cce665c7bbe63b27e7f33d667d28c455754488caa987c51498a338b25b1",
+    "3f17180b5ac74e6eb980d0799c464a00496c7e0ac9000fd6ada7632d08a6edc9",
+)
+
+
+def interrupted_binding(request,plan,run):
+    for kind,binding in (('unstarted',UNSTARTED_SWITCH),('rolled-back-single',ROLLED_BACK_SINGLE)):
+        if request==','.join((kind,*binding[:3])):
+            check(plan==binding[3] and run!=binding[2])
+            return kind,binding
+    raise ValueError('interrupted switch binding')
+
+
 UNSTARTED_SWITCH_PROOF = r"""
 import fcntl,hashlib,json,os,re,stat,subprocess,sys
 from pathlib import Path
@@ -1021,7 +1038,8 @@ def read(path,mode=None):
         data=f.read(4_000_000)
         need(len(data)==s.st_size and os.path.samestat(s,path.lstat()))
         return data
-old,plan,goal,executor,pin=sys.argv[1:]
+old,plan,goal,executor,pin,kind=sys.argv[1:]
+need(kind in ('unstarted','rolled-back-single'))
 root=Path('/var/lib/disdex/unified-deploy')
 with os.fdopen(os.open(root/'deployment-execution.lock',os.O_RDONLY|os.O_NOFOLLOW),'rb') as lock:
     s=os.fstat(lock.fileno())
@@ -1041,7 +1059,25 @@ with os.fdopen(os.open(root/'deployment-execution.lock',os.O_RDONLY|os.O_NOFOLLO
     previous,target=p['fromSha'],p['runtime']
     need(all(re.fullmatch('[a-f0-9]{40}',v) for v in (previous,target)) and previous!=target)
     need(row['sha']==previous and row['unit']=='disdex-v12-v4@'+previous+'.service')
-    need(not os.path.lexists(Path('/home/deploy/disdex-trading/releases')/target))
+    if kind=='unstarted':
+        need(not os.path.lexists(Path('/home/deploy/disdex-trading/releases')/target))
+    else:
+        need(executor=='36863ce218e0178449f9696ec4132b09ee23c92f822316cd11189fc94792462f' and p['boot']=='346b4d1440df069b9e2a813d3d2e99c2a71c4242a10a7d1137ccc9bfc4b7c0a5')
+        need(len(row['artifacts'])==15)
+        for index,prefix,suffix in ((1,'/etc/disdex/runner-order-enable/V12_V4/','.order-enable.json'),
+                                    (3,'/etc/disdex/v12-v4-time-stop-approvals/','.json')):
+            need(row['artifacts'][index][0]==prefix+previous+suffix)
+            need(not os.path.lexists(prefix+target+suffix))
+        need(not os.path.lexists(root/'refresh-leases/v4'/(target+'.json')))
+        refresh='disdex-v4-dynamic-evidence-refresh@'
+        def unit_props(name,expected):
+            result=subprocess.check_output(['/usr/bin/systemctl','show',name,'-p',','.join(expected)],text=True,timeout=10)
+            need(dict(line.split('=',1) for line in result.splitlines())==expected)
+        dead=dict(ActiveState='inactive',SubState='dead')
+        for u in ('disdex-v12-v4@'+target+'.service',refresh+target+'.service'):
+            unit_props(u,dict(dead,MainPID='0',ControlPID='0'))
+        unit_props(refresh+target+'.timer',dead)
+        unit_props(refresh+previous+'.timer',dict(ActiveState='active',SubState='waiting'))
     need(all(digest(read(Path(path)))==expected for path,expected in row['artifacts']))
     active=subprocess.check_output(['/usr/bin/systemctl','list-units','--type=service','--state=active,activating,reloading,deactivating',
         '--plain','--no-legend','disdex-v12-v4@*.service'],text=True,timeout=12).splitlines()
@@ -1049,7 +1085,7 @@ with os.fdopen(os.open(root/'deployment-execution.lock',os.O_RDONLY|os.O_NOFOLLO
     props=dict(line.split('=',1) for line in subprocess.check_output(['/usr/bin/systemctl','show',row['unit'],
         '-p','ActiveState,SubState,MainPID,NRestarts'],text=True,timeout=12).splitlines())
     need(props['ActiveState']=='active' and props['SubState']=='running' and int(props['MainPID'])>0 and props['NRestarts']=='0')
-    print('UNSTARTED_SWITCH_VERIFIED')
+    print('UNSTARTED_SWITCH_VERIFIED' if kind=='unstarted' else 'SINGLE_ROLLBACK_VERIFIED')
 """
 
 
@@ -1081,8 +1117,8 @@ def unstarted_claim(row,raw,gid,old,candidate,enabled,now):
 
 def finish_unstarted_switch(ssh,request,plan,run):
     import time
-    first,second,old=UNSTARTED_SWITCH[:3]
-    check(request==f'unstarted,{first},{second},{old}' and plan==UNSTARTED_SWITCH[3] and run!=old)
+    kind,binding=interrupted_binding(request,plan,run)
+    first,second,old=binding[:3]
     prior=json.loads(subprocess.check_output(['gh','api',f'repos/{REPO}/actions/runs/{old}'],timeout=25))
     candidate=prior['head_sha']
     check(re.fullmatch('[a-f0-9]{40}',candidate) and prior['repository']['full_name']==REPO and str(prior['id'])==old
@@ -1106,9 +1142,9 @@ def finish_unstarted_switch(ssh,request,plan,run):
     ci=claims[0][0]['ciRunId']
     check(ci==claims[1][0]['ciRunId'])
     github_ci(ci,candidate,WORKFLOW)
-    cmd=shlex.join(['/usr/bin/python3','-I','-B','-c',UNSTARTED_SWITCH_PROOF,old,plan,second,executor,UNSTARTED_SWITCH[4]])
+    cmd=shlex.join(['/usr/bin/python3','-I','-B','-c',UNSTARTED_SWITCH_PROOF,old,plan,second,executor,binding[4],kind])
     output=subprocess.run([*ssh,cmd],input=b'',capture_output=True,timeout=40,check=True).stdout
-    check(output==b'UNSTARTED_SWITCH_VERIFIED\n')
+    check(output==(b'UNSTARTED_SWITCH_VERIFIED\n' if kind=='unstarted' else b'SINGLE_ROLLBACK_VERIFIED\n'))
     check(inspect_claims()==claims)
     for gid,(claim,closed) in zip(goals,claims):
         if closed:
@@ -1118,7 +1154,7 @@ def finish_unstarted_switch(ssh,request,plan,run):
         updated=status(gid)
         check(result['goalId']==gid and result['status']=='APPROVED'
               and updated['status']=='APPROVED' and not updated.get('goalActiveClaim'))
-    print('UNSTARTED_SWITCH_CLOSED')
+    print('UNSTARTED_SWITCH_CLOSED' if kind=='unstarted' else 'SINGLE_ROLLBACK_CLOSED')
 
 
 def finish_interrupted(ssh,request,plan,run):
@@ -1284,7 +1320,7 @@ def main():
             record_failures(ssh,pair,plan,run)
             return
         if mode=="close-interrupted-switch":
-            if pair.startswith("unstarted,"):
+            if pair.startswith(("unstarted,","rolled-back-single,")):
                 finish_unstarted_switch(ssh,pair,plan,run)
             else:
                 finish_interrupted(ssh,pair,plan,run)

@@ -457,6 +457,25 @@ class UnstartedSwitch(unittest.TestCase):
         self.assertFalse(a.waits_for_root("a" * 64, a.SPLIT_START))
         compile(a.UNSTARTED_SWITCH_PROOF, "read-only-root-proof", "exec")
 
+    def test_rolled_back_binding_is_disjoint_and_exact(self):
+        for kind,case in (("rolled-back-single",a.ROLLED_BACK_SINGLE),("unstarted",a.UNSTARTED_SWITCH)):
+            first,second,old,plan,_=case
+            request=",".join((kind,first,second,old))
+            self.assertEqual(a.interrupted_binding(request,plan,"42"),(kind,case))
+            for value,digest,run in [(request,plan,old),(request,"0"*64,"42"),
+                     (request+",",plan,"42"),(",".join((kind,second,first,old)),plan,"42"),
+                     (request.replace(old,"123"),plan,"42"),("other,"+request.split(",",1)[1],plan,"42")]:
+                with self.assertRaises(ValueError):
+                    a.interrupted_binding(value,digest,run)
+
+    def test_no_close_after_missing_rollback_proof(self):
+        first,second,old,plan,_=a.ROLLED_BACK_SINGLE
+        with patch.object(a,"bridge") as bridge, patch.object(a.subprocess,"check_output") as cmd:
+            with self.assertRaises(ValueError):
+                a.finish_unstarted_switch([],f"unstarted,{first},{second},{old}",plan,"42")
+            cmd.assert_not_called()
+            bridge.assert_not_called()
+
     def test_ready_exchange_does_not_issue_until_exact_ready(self):
         import sys
         expected = {"phase": "READY_FOR_PAIRED_GRANTS", "runId": "7"}
