@@ -798,7 +798,15 @@ def single_result(r,stage,contract=None):
               and type(r.get("cycles")) is int and r["cycles"]>=3)
 
 
-READY_EXECUTOR="93c0393eb4aef677f7848ad845c1c8086d388fde7cac29397dfa560b953de0c8"
+# Only exact executors verified to implement the root-ready protocol.
+READY_EXECUTORS=frozenset({
+    "93c0393eb4aef677f7848ad845c1c8086d388fde7cac29397dfa560b953de0c8",
+    "edfdd195eb68acec7ad29d986967ba54ee44490e5b718e4aff6726b617b1bc9d",
+})
+
+
+def waits_for_root(executor, contract):
+    return contract==SPLIT_START and executor in READY_EXECUTORS
 
 def ready_exchange(argv,expected,issue,timeout):
     from queue import Queue
@@ -847,7 +855,7 @@ def maintenance(ssh, mode, plan, run, ci, candidate, request):
     def invoke(stage, token=b""):
         cmd = shlex.join(["/usr/bin/python3", "-I", "-B", "-c", BOOT, stage, plan, run, ci,
                           candidate, item[1], prefix, executor, str(int(enabled)), *([op,gid,strategy] if single else [op,gid] if recovery or restore else [])])
-        if single and stage=="apply" and executor==READY_EXECUTOR:
+        if single and stage=="apply" and waits_for_root(executor,start_contract):
             check(callable(token))
             expected=dict(phase="READY_FOR_PAIRED_GRANTS",planSha256=plan,runId=run,candidateSha=candidate,
                           ciRunId=ci,preparationPlanSha256=preparation[2])
@@ -902,7 +910,7 @@ def maintenance(ssh, mode, plan, run, ci, candidate, request):
                     body=json.dumps({"preparation":proof,"activation":activation},separators=(",",":")).encode("ascii")
                     state["state"]="indeterminate"
                     return body+b"\n"
-                invoke("apply",issue if executor==READY_EXECUTOR else issue())
+                invoke("apply",issue if waits_for_root(executor,start_contract) else issue())
                 state["state"]="verified"
             return
         with grant_for(item, run, ci, candidate, state, enabled=enabled, complete=recovery or (restore and enabled)) as token:
@@ -988,6 +996,129 @@ def read_switch_claim(gid,index,prior,raw,row,now):
           and a['planSha256']==sha(raw) and a['ordersEnabled'] is bool(index)
           and row['approvedAt']<=a['claimedAt']<=now-1800000)
     return a
+
+UNSTARTED_SWITCH = (
+    "e2346748-c3a1-450f-90cd-d75bef422c6f",
+    "ec21fff5-5a1f-481b-a50d-6f6d04c4878b",
+    "52562711138",
+    "3fd22b00a33d2bff7aa3fd48f57ba4c8e6a1ba53dbf810a1f952a7d3b7fb71d5",
+    "17a21c8481022ff5aeb76c6884c81529259297bbc8f47ed377b0f66ad18f8520",
+)
+
+UNSTARTED_SWITCH_PROOF = r"""
+import fcntl,hashlib,json,os,re,stat,subprocess,sys
+from pathlib import Path
+def need(ok):
+    if not ok:raise ValueError('UNSTARTED_SWITCH_EVIDENCE')
+def digest(data):return hashlib.sha256(data).hexdigest()
+def read(path,mode=None):
+    need(path.resolve(strict=True)==path)
+    with os.fdopen(os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK),'rb') as f:
+        s=os.fstat(f.fileno())
+        need(stat.S_ISREG(s.st_mode) and s.st_uid==0 and s.st_nlink==1 and not s.st_mode&0o022
+             and (mode is None or stat.S_IMODE(s.st_mode)==mode) and 0<s.st_size<4_000_000)
+        data=f.read(4_000_000)
+        need(len(data)==s.st_size and os.path.samestat(s,path.lstat()))
+        return data
+old,plan,goal,executor,pin=sys.argv[1:]
+root=Path('/var/lib/disdex/unified-deploy')
+with os.fdopen(os.open(root/'deployment-execution.lock',os.O_RDONLY|os.O_NOFOLLOW),'rb') as lock:
+    s=os.fstat(lock.fileno())
+    need(stat.S_ISREG(s.st_mode) and s.st_uid==0 and not s.st_mode&0o022)
+    fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+    folder=root/'sealed-releases'/plan
+    need(folder.resolve()==folder and folder.stat().st_uid==0 and stat.S_IMODE(folder.stat().st_mode)==0o700)
+    raw=read(folder/'plan.json',0o400)
+    p=json.loads(raw)
+    need(digest(raw)==plan and p['goalId']==goal and p['scope']=='V12_V4' and p['singleOnly'] is True)
+    need(p['startContract']=='READ_ONLY_THEN_CERTIFIED_V1' and p['ordersEnabled'] is True)
+    need(digest(read(folder/'controller.py',0o400))==p['files']['controller.py']==executor)
+    need(digest(read(root/('protected-failure-'+old+'.json'),0o400))==pin)
+    boot=read(root/'stable4-pinned-boot-restore'/'plan.json')
+    need(digest(boot)==p['boot'])
+    row,=[r for r in json.loads(boot)['runners'] if r['scope']=='V12_V4']
+    previous,target=p['fromSha'],p['runtime']
+    need(all(re.fullmatch('[a-f0-9]{40}',v) for v in (previous,target)) and previous!=target)
+    need(row['sha']==previous and row['unit']=='disdex-v12-v4@'+previous+'.service')
+    need(not os.path.lexists(Path('/home/deploy/disdex-trading/releases')/target))
+    need(all(digest(read(Path(path)))==expected for path,expected in row['artifacts']))
+    active=subprocess.check_output(['/usr/bin/systemctl','list-units','--type=service','--state=active,activating,reloading,deactivating',
+        '--plain','--no-legend','disdex-v12-v4@*.service'],text=True,timeout=12).splitlines()
+    need(len(active)==1 and active[0].split()[0]==row['unit'])
+    props=dict(line.split('=',1) for line in subprocess.check_output(['/usr/bin/systemctl','show',row['unit'],
+        '-p','ActiveState,SubState,MainPID,NRestarts'],text=True,timeout=12).splitlines())
+    need(props['ActiveState']=='active' and props['SubState']=='running' and int(props['MainPID'])>0 and props['NRestarts']=='0')
+    print('UNSTARTED_SWITCH_VERIFIED')
+"""
+
+
+def unstarted_claim(row,raw,gid,old,candidate,enabled,now):
+    doc=json.loads(raw)
+    goal=row['goal']
+    history=row['goalClaimHistory']
+    check(bool(history))
+    closed=row['status']=='APPROVED' and not row.get('goalActiveClaim')
+    claim=history[-1]
+    if closed:
+        check(claim.get('outcome')=='failure' and type(claim.get('finishedAt')) is int
+              and claim['claimedAt']<=claim['finishedAt']<=now)
+    else:
+        check(row['status']=='DISPATCHED' and row['goalActiveClaim']==claim and 'outcome' not in claim)
+    check(row['id']==gid and row['requestActor']==REPO.split('/')[0]
+          and row['ordersEnabled'] is goal['ordersEnabled'] is True and bool(row['approvedAt'])
+          and all(row.get(k) is None for k in ('completedAt','revokedAt','cancelledAt','expiredAt','supersededAt'))
+          and goal['fingerprint']==row['planSha256']==doc['goalFingerprint']
+          and all(goal[k]==doc[k] for k in ('kind','operation','scope','subject','strategyId','target'))
+          and doc['kind']=='SWITCH_STRATEGY_LOGIC' and doc['scope']==doc['subject']=='V12_V4'
+          and doc['target']==DEPLOYMENT_TARGET and doc['ordersEnabled'] is enabled
+          and doc['startContract']==SPLIT_START and all(doc['safeguards'][k] is True for k in GUARDS))
+    check(claim['runId']==old and claim['candidateSha']==candidate and claim['ordersEnabled'] is enabled
+          and claim['planSha256']==sha(raw) and re.fullmatch('[1-9][0-9]{0,19}',claim['ciRunId'])
+          and type(claim['claimedAt']) is int and row['approvedAt']<=claim['claimedAt']<=now-360000)
+    return claim,closed
+
+
+def finish_unstarted_switch(ssh,request,plan,run):
+    import time
+    first,second,old=UNSTARTED_SWITCH[:3]
+    check(request==f'unstarted,{first},{second},{old}' and plan==UNSTARTED_SWITCH[3] and run!=old)
+    prior=json.loads(subprocess.check_output(['gh','api',f'repos/{REPO}/actions/runs/{old}'],timeout=25))
+    candidate=prior['head_sha']
+    check(re.fullmatch('[a-f0-9]{40}',candidate) and prior['repository']['full_name']==REPO and str(prior['id'])==old
+          and prior['head_branch']=='master' and prior['run_attempt']==1 and prior['event']=='workflow_dispatch'
+          and prior['actor']['login']==REPO.split('/')[0] and prior['path']=='.github/workflows/disdex-sealed-approval.yml'
+          and prior['status']=='completed' and prior['conclusion']=='failure')
+    def status(gid):return bridge('get_goal_status',goal_id=gid)['approval']
+    goals=(first,second)
+    raws=[Path('docs/implementation/goal-campaigns',gid+'.json').read_bytes() for gid in goals]
+    p,d=map(json.loads,raws)
+    executor=d['executorSha256']
+    check(waits_for_root(executor,d['startContract']) and p['executorSha256']==executor
+          and p.get('preparationOnly') is True and d.get('singleOnly') is True
+          and p['activationGoalId']==second and p['activationPlanSha256']==d['executionPlanSha256']==plan
+          and d['liveGoalId']==first and d['preparationCampaignSha256']==sha(raws[0]))
+    def inspect_claims():
+        now=int(time.time()*1000)
+        return [unstarted_claim(status(gid),raw,gid,old,candidate,enabled,now)
+                for enabled,gid,raw in zip((False,True),goals,raws)]
+    claims=inspect_claims()
+    ci=claims[0][0]['ciRunId']
+    check(ci==claims[1][0]['ciRunId'])
+    github_ci(ci,candidate,WORKFLOW)
+    cmd=shlex.join(['/usr/bin/python3','-I','-B','-c',UNSTARTED_SWITCH_PROOF,old,plan,second,executor,UNSTARTED_SWITCH[4]])
+    output=subprocess.run([*ssh,cmd],input=b'',capture_output=True,timeout=40,check=True).stdout
+    check(output==b'UNSTARTED_SWITCH_VERIFIED\n')
+    check(inspect_claims()==claims)
+    for gid,(claim,closed) in zip(goals,claims):
+        if closed:
+            continue
+        check(status(gid)['goalActiveClaim']==claim)
+        result=bridge('finish_goal_release',goal_id=gid,run_id=old,outcome='failure',final=False)
+        updated=status(gid)
+        check(result['goalId']==gid and result['status']=='APPROVED'
+              and updated['status']=='APPROVED' and not updated.get('goalActiveClaim'))
+    print('UNSTARTED_SWITCH_CLOSED')
+
 
 def finish_interrupted(ssh,request,plan,run):
     import time
@@ -1152,7 +1283,10 @@ def main():
             record_failures(ssh,pair,plan,run)
             return
         if mode=="close-interrupted-switch":
-            finish_interrupted(ssh,pair,plan,run)
+            if pair.startswith("unstarted,"):
+                finish_unstarted_switch(ssh,pair,plan,run)
+            else:
+                finish_interrupted(ssh,pair,plan,run)
             return
         if mode=="post-restore":
             post_restore(ssh,pair,plan,run)
