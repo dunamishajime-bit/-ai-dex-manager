@@ -50,7 +50,12 @@ JOINT_EXECUTOR = {
     "private_transition.py": "afe6845edd373d21c1ead2ca651137810ef1e479f0779faa3c80858ce42c24b4",
 }
 def recovery_process_policy(d):
-    if d.get("operation")=="SEALED_DD_REPAIR":
+    if d.get("operation")=="SEALED_V4_SINGLE_SETTLEMENT":
+        if type(d.get("settlementCount")) is not int or d["settlementCount"]!=1 or not all(
+                d.get(k) is True for k in ("requireFlat","terminalStopVerifiedZero","preserveStops",
+                                         "noCancellation","singleUse","requireStoppedOwner")):
+            return False
+    if d.get("operation") in ("SEALED_DD_REPAIR","SEALED_V4_SINGLE_SETTLEMENT"):
         return ("noRestart" not in d and d.get("ordersEnabled") is False and
                 all(d.get(k) is True for k in ("exclusiveWriterReplacement","writerRollbackRequired",
                     "preserveWriterHistory","noOrderAuthority","noRunnerRestart")))
@@ -87,7 +92,12 @@ if not pair or pair[0] != "maintenance":
 if not pair or pair[0] != "recovery":
     check("recoveryOnly" not in packet)
 def recovery_process_policy(d):
-    if d.get("operation")=="SEALED_DD_REPAIR":
+    if d.get("operation")=="SEALED_V4_SINGLE_SETTLEMENT":
+        if type(d.get("settlementCount")) is not int or d["settlementCount"]!=1 or not all(
+                d.get(k) is True for k in ("requireFlat","terminalStopVerifiedZero","preserveStops",
+                                         "noCancellation","singleUse","requireStoppedOwner")):
+            return False
+    if d.get("operation") in ("SEALED_DD_REPAIR","SEALED_V4_SINGLE_SETTLEMENT"):
         return ("noRestart" not in d and d.get("ordersEnabled") is False and
                 all(d.get(k) is True for k in ("exclusiveWriterReplacement","writerRollbackRequired",
                     "preserveWriterHistory","noOrderAuthority","noRunnerRestart")))
@@ -121,7 +131,7 @@ elif pair and pair[0] == "recovery":
     check(len(pair)==5 and mode in ("preflight","apply") and pair[2] in ("0","1")
           and packet.get("operation")==pair[3] and packet.get("goalId")==pair[4]
           and packet.get("ordersEnabled") is (pair[2]=="1")
-          and packet.get("reissueOnlyAfterExpiry") is (pair[3]!="SEALED_DD_REPAIR")
+          and packet.get("reissueOnlyAfterExpiry") is (pair[3] not in ("SEALED_DD_REPAIR","SEALED_V4_SINGLE_SETTLEMENT"))
           and recovery_process_policy(packet) and all(packet.get(k) is True for k in ("recoveryOnly","preserveCumulativeDd",
               "preservePositions","preserveGlobalHold","signedBeforeAfter","noRiskReset","independentCertification"))
           and packet.get("files",{}).get("controller.py")==pair[1]
@@ -615,7 +625,7 @@ def close_pair(ssh, request, packet):
         check(after["id"]==gid and after["status"]=="APPROVED" and not after.get("goalActiveClaim"))
 
 
-RECOVERY_SCOPES = {"SEALED_DD_REPAIR":"DD_STATE_ONLY","SEALED_HYPE_REAUTH":"HYPE_TREND_LONG",
+RECOVERY_SCOPES = {"SEALED_V4_SINGLE_SETTLEMENT":"V12_V4","SEALED_DD_REPAIR":"DD_STATE_ONLY","SEALED_HYPE_REAUTH":"HYPE_TREND_LONG",
                    "SEALED_TIME37_REISSUE":"V12_V4"}
 
 
@@ -629,7 +639,7 @@ def maintenance_document(gid, plan, recovery=False):
         check(doc.get("kind")=="RECOVER_SEALED_STATE" and op in RECOVERY_SCOPES
               and doc.get("scope")==doc.get("subject")==RECOVERY_SCOPES[op]
               and doc.get("ordersEnabled") is (op=="SEALED_HYPE_REAUTH")
-              and doc.get("reissueOnlyAfterExpiry") is (op!="SEALED_DD_REPAIR")
+              and doc.get("reissueOnlyAfterExpiry") is (op not in ("SEALED_DD_REPAIR","SEALED_V4_SINGLE_SETTLEMENT"))
               and "maintenanceOnly" not in doc and "onlyBeforeExpiry" not in doc
               and recovery_process_policy(doc) and all(doc.get(k) is True for k in ("recoveryOnly","preserveCumulativeDd",
                   "preserveGlobalHold","preservePositions","signedBeforeAfter","noRiskReset"))
@@ -825,7 +835,7 @@ def maintenance(ssh, mode, plan, run, ci, candidate, request):
             check(r["operation"]==op and r["goalId"]==gid and r["signedChecksPassed"] is True
                   and r["cumulativeDdPreserved"] is True and r["positionsUnchanged"] is True
                   and r["globalHoldUnchanged"] is True and r["stopsUnchanged"] is True
-                  and (op=="SEALED_DD_REPAIR" or r["expiredBeforeReissue"] is True))
+                  and (op in ("SEALED_DD_REPAIR","SEALED_V4_SINGLE_SETTLEMENT") or r["expiredBeforeReissue"] is True))
         if single:
             check(r["operation"]==op and r["goalId"]==gid and r["strategyId"]==strategy)
             check(r["preparationPlanSha256"]==preparation[2] and r["preparationCampaignSha256"]==preparation[1]
@@ -838,7 +848,11 @@ def maintenance(ssh, mode, plan, run, ci, candidate, request):
                   and all(r.get(k) is True for k in ("otherProcessesUnchanged","cumulativeDdPreserved",
                       "positionsUnchanged","globalHoldUnchanged","stopsUnchanged"))
                   and type(r["starts"]) is int and r["starts"]==int(enabled and stage=="apply"))
-        elif recovery and op=="SEALED_DD_REPAIR":
+        elif recovery and op in ("SEALED_DD_REPAIR","SEALED_V4_SINGLE_SETTLEMENT"):
+            if op=="SEALED_V4_SINGLE_SETTLEMENT":
+                check(type(r.get("settledCount")) is int and r["settledCount"]==int(stage=="apply")
+                      and all(r.get(k) is True for k in ("verifiedSingleExit","flatVerified",
+                          "terminalStopVerifiedZero","ownerStopped","ddReplayVerified","noCancellation")))
             check(r["runnerProcessesUnchanged"] is True and type(r["runnerRestartCount"]) is int
                   and r["runnerRestartCount"]==0 and r["writerRollbackVerified"] is True
                   and r["writerHistoryPreserved"] is True and r["exclusiveWriter"] is True
