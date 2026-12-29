@@ -905,6 +905,9 @@ if hashlib.sha256(b).hexdigest()!=h:raise SystemExit(1)
 exec(compile(b,str(p),'exec'),{'__name__':'__main__'})
 """
 def post_binding(plan):
+    if plan=="ed5a54e5c145e2ca1ed9165fb7e7b946ddd3568432de1c8e4eaec09431526075":
+        return ("a7716b47424c90a9d26519981c5d21e2784afad04ca7812b425f1abf3f446f8f",
+                "2d88340a5a30028984c16e4f809412a84806e24babee71c3b528a680a04fc79d")
     if plan==POST_PLAN:return POST_DOC,POST_CODE
     check(plan=="5888d569d6a94382bf39246b47d197425d3c87388b1dd816e3e77a8996579550")
     return ("320970c12f128f6b0e823a815c1ef0c7364414a024baa12d84bff3ba147afab5",
