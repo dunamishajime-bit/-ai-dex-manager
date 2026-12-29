@@ -534,7 +534,7 @@ with os.fdopen(os.open(root/"deployment-execution.lock",os.O_RDONLY|os.O_NOFOLLO
 
 
 
-DD_UNSTARTED_PROOF = r"""
+DD_RETURNED_PROOF = r"""
 import os,sys,fcntl,json,hashlib,stat,subprocess
 from pathlib import Path
 def h(b):return hashlib.sha256(b).hexdigest()
@@ -551,20 +551,33 @@ with open(root/'deployment-execution.lock','rb') as lock:
  fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
  d=root/'sealed-releases'/plan
  require(h(read(d/'plan.json'))==plan and h(read(d/'controller.py'))==executor)
- require(not os.path.lexists(root/('dd-admission-'+run)))
+ tx=root/('dd-admission-'+run)
+ require(tx.resolve()==tx and tx.lstat().st_uid==0 and stat.S_IMODE(tx.lstat().st_mode)==0o700)
+ require(read(tx/'unit')==read(Path('/etc/systemd/system')/unit))
+ require(set(p.name for p in tx.iterdir())=={'unit','ledger','book'})
  require(not os.path.lexists(Path('/run/systemd/system')/(unit+'.d')))
  s=dict(line.split('=',1) for line in subprocess.check_output(['/usr/bin/systemctl','show',unit,'-p','MainPID,ActiveState,SubState,NeedDaemonReload,ExecMainStartTimestampMonotonic,NRestarts,DropInPaths,RuntimeDirectoryPreserve'],text=True).splitlines())
  require(s['ActiveState']=='active' and s['SubState']=='running' and s['NeedDaemonReload']=='no' and s['RuntimeDirectoryPreserve']=='no' and not s['DropInPaths'])
- proof=[plan,run,executor,h(read(Path('/etc/systemd/system')/unit)),h(read(root/('dd-'+run+'-unapplied-runtime.conf'))),s]
+ proof=[plan,run,executor,h(read(Path('/etc/systemd/system')/unit)),h(read(tx/'unit')),s]
+ pins=json.loads(read(d/'plan.json'))['files']
+ require(set(p.name for p in d.iterdir())==set(pins)|{'plan.json'})
+ for k,v in pins.items():require(Path(k).name==k and h(read(d/k))==v)
+ sys.path.insert(0,str(d))
+ import controller as c
+ r=c.dependencies()
+ require(c.pidof(r,False,c.BASE)==int(s['MainPID']) and len(c.snapshot(r)[0])==7)
+ _,data=c.Pair(r.ROOT/'shared/stable4-live',lambda:None).freeze()
+ r.verify_mark(*data,int(s['MainPID']),r.tick())
+ c.continuity([c.parse(read(tx/k)) for k in ('ledger','book')],data)
  print(h(json.dumps(proof,sort_keys=True,separators=(',',':')).encode()))
 """
 
-def dd_unstarted(row, prior, raw, gid, old, plan, now):
+def dd_returned(row, prior, raw, gid, old, plan, now):
     # Only a terminal failure with this reviewed writer and its independent host proof.
     doc = json.loads(raw)
     goal = row["goal"]
     claim = row["goalActiveClaim"]
-    check(sha(raw) == "9687a3004bbe21771710b204cd49dd40a8ca181933dfd0373ef18654b06c7725"
+    check(sha(raw) == "fe08df8e476801c880830afe4360848db1aa5a64484b762ce97053d68236a975"
           and claim["planSha256"] == sha(raw) and doc["executionPlanSha256"] == plan
           and row["id"] == gid and row["status"] == "DISPATCHED"
           and row["planSha256"] == goal["fingerprint"] == doc["goalFingerprint"]
@@ -581,7 +594,7 @@ def dd_unstarted(row, prior, raw, gid, old, plan, now):
           and 0 < row["approvedAt"] <= claim["claimedAt"] <= now - 360000 and now < row["requestExpiresAt"])
     return doc["recoveryExecutorSha256"]
 
-def close_dd_unstarted(ssh, request, plan):
+def close_dd_returned(ssh, request, plan):
     import time
     _,gid,old=request.split(",")
     check(re.fullmatch("[a-f0-9-]{36}",gid) and re.fullmatch("[1-9][0-9]{5,19}",old))
@@ -590,12 +603,12 @@ def close_dd_unstarted(ssh, request, plan):
     prior=json.loads(subprocess.check_output(["gh","api",f"repos/{REPO}/actions/runs/{old}"],timeout=25))
     raw=subprocess.check_output(["gh","api","-H","Accept: application/vnd.github.raw+json",
         f"repos/{REPO}/contents/docs/implementation/goal-campaigns/{gid}.json?ref={prior['head_sha']}"],timeout=25)
-    executor=dd_unstarted(row,prior,raw,gid,old,plan,int(time.time()*1000))
+    executor=dd_returned(row,prior,raw,gid,old,plan,int(time.time()*1000))
     claim=row["goalActiveClaim"]
     github_ci(claim["ciRunId"],claim["candidateSha"],WORKFLOW)
-    command=shlex.join(["/usr/bin/python3","-I","-B","-c",DD_UNSTARTED_PROOF,plan,old,executor])
+    command=shlex.join(["/usr/bin/python3","-I","-B","-c",DD_RETURNED_PROOF,plan,old,executor])
     proof=subprocess.run([*ssh,command],capture_output=True,timeout=30,check=True).stdout
-    check(proof==b"22f95244fd3472ec9fd59c7fbfb2d7df4519b773ae4c5655afa4e34e7cabd93f\n" and status()==row)
+    check(proof==b"368414cfbec51e543a71c9c9cf164459c0d8b5f2e3f8011e5e74732afbbd8f9a\n" and status()==row)
     bridge("finish_goal_release",goal_id=gid,run_id=old,outcome="failure",final=False)
     after=status()
     check(after["status"]=="APPROVED" and not after.get("goalActiveClaim") and
@@ -603,8 +616,8 @@ def close_dd_unstarted(ssh, request, plan):
 
 
 def close_unused(ssh,request,packet,run):
-    if request.startswith("dd-unstarted,"):
-        return close_dd_unstarted(ssh,request,packet)
+    if request.startswith("dd-returned,"):
+        return close_dd_returned(ssh,request,packet)
     import time
     prefix,gid,old=request.split(",")
     check(prefix in ("unused","rolled-back") and re.fullmatch("[a-f0-9-]{36}",gid) and re.fullmatch("[1-9][0-9]{0,19}",old))
