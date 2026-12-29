@@ -533,7 +533,78 @@ with os.fdopen(os.open(root/"deployment-execution.lock",os.O_RDONLY|os.O_NOFOLLO
 """
 
 
+
+DD_UNSTARTED_PROOF = r"""
+import os,sys,fcntl,json,hashlib,stat,subprocess
+from pathlib import Path
+def h(b):return hashlib.sha256(b).hexdigest()
+def require(x):
+ if not x:raise ValueError('verification failed')
+root=Path('/var/lib/disdex/unified-deploy')
+unit='disdex-stable4-live-dd-writer.service'
+plan,run,executor=sys.argv[1:]
+def read(p):
+ st=p.lstat()
+ require(p.resolve()==p and stat.S_ISREG(st.st_mode) and st.st_uid==0 and not st.st_mode&0o022)
+ return p.read_bytes()
+with open(root/'deployment-execution.lock','rb') as lock:
+ fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+ d=root/'sealed-releases'/plan
+ require(h(read(d/'plan.json'))==plan and h(read(d/'controller.py'))==executor)
+ require(not os.path.lexists(root/('dd-admission-'+run)))
+ require(not os.path.lexists(Path('/run/systemd/system')/(unit+'.d')))
+ s=dict(line.split('=',1) for line in subprocess.check_output(['/usr/bin/systemctl','show',unit,'-p','MainPID,ActiveState,SubState,NeedDaemonReload,ExecMainStartTimestampMonotonic,NRestarts,DropInPaths,RuntimeDirectoryPreserve'],text=True).splitlines())
+ require(s['ActiveState']=='active' and s['SubState']=='running' and s['NeedDaemonReload']=='no' and s['RuntimeDirectoryPreserve']=='no' and not s['DropInPaths'])
+ proof=[plan,run,executor,h(read(Path('/etc/systemd/system')/unit)),h(read(root/('dd-'+run+'-unapplied-runtime.conf'))),s]
+ print(h(json.dumps(proof,sort_keys=True,separators=(',',':')).encode()))
+"""
+
+def dd_unstarted(row, prior, raw, gid, old, plan, now):
+    # Only a terminal failure with this reviewed writer and its independent host proof.
+    doc = json.loads(raw)
+    goal = row["goal"]
+    claim = row["goalActiveClaim"]
+    check(sha(raw) == "9687a3004bbe21771710b204cd49dd40a8ca181933dfd0373ef18654b06c7725"
+          and claim["planSha256"] == sha(raw) and doc["executionPlanSha256"] == plan
+          and row["id"] == gid and row["status"] == "DISPATCHED"
+          and row["planSha256"] == goal["fingerprint"] == doc["goalFingerprint"]
+          and goal["operation"] == doc["operation"] == "SEALED_DD_REPAIR"
+          and goal["scope"] == doc["scope"] == "DD_STATE_ONLY"
+          and all(goal[k] == doc[k] for k in ("subject","target","kind","strategyId"))
+          and claim["ordersEnabled"] is doc["ordersEnabled"] is goal["ordersEnabled"] is False
+          and recovery_process_policy(doc) and all(doc["safeguards"][k] is True for k in GUARDS))
+    check(prior["repository"]["full_name"] == REPO and prior["head_branch"] == "master"
+          and prior["event"] == "workflow_dispatch" and prior["actor"]["login"] == REPO.split("/")[0]
+          and prior["path"] == ".github/workflows/disdex-sealed-approval.yml"
+          and prior["run_attempt"] == 1 and prior["status"] == "completed" and prior["conclusion"] == "failure"
+          and str(prior["id"]) == old == claim["runId"] and prior["head_sha"] == claim["candidateSha"]
+          and 0 < row["approvedAt"] <= claim["claimedAt"] <= now - 360000 and now < row["requestExpiresAt"])
+    return doc["recoveryExecutorSha256"]
+
+def close_dd_unstarted(ssh, request, plan):
+    import time
+    _,gid,old=request.split(",")
+    check(re.fullmatch("[a-f0-9-]{36}",gid) and re.fullmatch("[1-9][0-9]{5,19}",old))
+    def status():return bridge("get_goal_status",goal_id=gid)["approval"]
+    row=status()
+    prior=json.loads(subprocess.check_output(["gh","api",f"repos/{REPO}/actions/runs/{old}"],timeout=25))
+    raw=subprocess.check_output(["gh","api","-H","Accept: application/vnd.github.raw+json",
+        f"repos/{REPO}/contents/docs/implementation/goal-campaigns/{gid}.json?ref={prior['head_sha']}"],timeout=25)
+    executor=dd_unstarted(row,prior,raw,gid,old,plan,int(time.time()*1000))
+    claim=row["goalActiveClaim"]
+    github_ci(claim["ciRunId"],claim["candidateSha"],WORKFLOW)
+    command=shlex.join(["/usr/bin/python3","-I","-B","-c",DD_UNSTARTED_PROOF,plan,old,executor])
+    proof=subprocess.run([*ssh,command],capture_output=True,timeout=30,check=True).stdout
+    check(proof==b"22f95244fd3472ec9fd59c7fbfb2d7df4519b773ae4c5655afa4e34e7cabd93f\n" and status()==row)
+    bridge("finish_goal_release",goal_id=gid,run_id=old,outcome="failure",final=False)
+    after=status()
+    check(after["status"]=="APPROVED" and not after.get("goalActiveClaim") and
+          all(after[k]==row[k] for k in ("goal","approvedAt","requestExpiresAt","ordersEnabled")))
+
+
 def close_unused(ssh,request,packet,run):
+    if request.startswith("dd-unstarted,"):
+        return close_dd_unstarted(ssh,request,packet)
     import time
     prefix,gid,old=request.split(",")
     check(prefix in ("unused","rolled-back") and re.fullmatch("[a-f0-9-]{36}",gid) and re.fullmatch("[1-9][0-9]{0,19}",old))
