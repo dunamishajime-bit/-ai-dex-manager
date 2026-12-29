@@ -48,7 +48,7 @@ const SWITCH_OPERATIONS = new Set<DeploymentApprovalOperation>([
   "STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE",
   HYPE_STOP8_GOAL_OPERATION, SEALED_HYPE_GOAL,
 ]);
-const REPAIRS = new Set<DeploymentApprovalOperation>(["SEALED_DD_REPAIR", "SEALED_HYPE_REAUTH", "SEALED_TIME37_REISSUE"]);
+const REPAIRS = new Set<DeploymentApprovalOperation>(["SEALED_V4_SINGLE_SETTLEMENT", "SEALED_DD_REPAIR", "SEALED_HYPE_REAUTH", "SEALED_TIME37_REISSUE"]);
 const RENEWALS = new Set<DeploymentApprovalOperation>([
   "HYPE_EXISTING_PERMIT_RENEWAL", "V4_TIME37_LEASE_RENEWAL",
 ]);
@@ -141,7 +141,12 @@ export function assertOwnerGoalCandidate(input: {
   }
   const plan = input.plan as Record<string, unknown> | null;
   if (input.goal.kind === "RECOVER_SEALED_STATE") {
-    const writer = input.goal.operation === "SEALED_DD_REPAIR";
+    const settlement = input.goal.operation === "SEALED_V4_SINGLE_SETTLEMENT";
+    if (settlement && (plan?.settlementCount !== 1 || plan.requireFlat !== true ||
+        plan.terminalStopVerifiedZero !== true || plan.preserveStops !== true ||
+        plan.noCancellation !== true || plan.singleUse !== true || plan.requireStoppedOwner !== true))
+      throw new Error("SEALED_RECOVERY_CONTRACT_REQUIRED");
+    const writer = settlement || input.goal.operation === "SEALED_DD_REPAIR";
     if (!input.executionPlanSha256 || plan?.recoveryOnly !== true ||
         plan.maintenanceOnly !== undefined || plan.sealedRelease !== true ||
         plan.preserveAuthority !== true || plan.preserveCumulativeDd !== true ||
@@ -152,7 +157,7 @@ export function assertOwnerGoalCandidate(input: {
                    plan.preserveWriterHistory !== true || plan.noOrderAuthority !== true)
                 : (plan.noRestart !== true || plan.exclusiveWriterReplacement !== undefined)) ||
         plan.signedBeforeAfter !== true || plan.noRiskReset !== true ||
-        plan.reissueOnlyAfterExpiry !== (input.goal.operation !== "SEALED_DD_REPAIR") ||
+        plan.reissueOnlyAfterExpiry !== !writer ||
         plan.maintenanceUntil !== RENEWAL_END || Date.now() >= Date.parse(RENEWAL_END) ||
         typeof plan.recoveryExecutorSha256 !== "string" || !HASH_RE.test(plan.recoveryExecutorSha256) ||
         input.ordersEnabled !== input.goal.ordersEnabled) throw new Error("SEALED_RECOVERY_CONTRACT_REQUIRED");

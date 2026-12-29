@@ -356,6 +356,7 @@ test("sealed recovery is bound to existing authority, with no switch or replay a
     for (const [operation,subject,enabled] of [
       ["SEALED_HYPE_REAUTH","HYPE_TREND_LONG",true],
       ["SEALED_DD_REPAIR","DD_STATE_ONLY",false],
+      ["SEALED_V4_SINGLE_SETTLEMENT","V12_V4",false],
       ["SEALED_TIME37_REISSUE","V12_V4",false],
     ] as const) {
       const request = {kind,operation,subject,strategyId};
@@ -364,15 +365,24 @@ test("sealed recovery is bound to existing authority, with no switch or replay a
       for (const other of ["RESTORE_RUNNER_LIVE","SWITCH_STRATEGY_LOGIC"])
         assert.throws(() => makeOwnerGoal({...request,kind:other}));
       assert.throws(() => makeOwnerGoal({...request,strategyId:""}));
-      const plan = {...planFor(goal,SHA,enabled,ROOT_PLAN),recoveryOnly:true,...(operation==="SEALED_DD_REPAIR"
+      const settlement=operation==="SEALED_V4_SINGLE_SETTLEMENT";
+      const writer=operation==="SEALED_DD_REPAIR" || settlement;
+      const plan = {...planFor(goal,SHA,enabled,ROOT_PLAN),recoveryOnly:true,
+        ...(settlement?{settlementCount:1,requireFlat:true,terminalStopVerifiedZero:true,preserveStops:true,
+          noCancellation:true,singleUse:true,requireStoppedOwner:true}:{}),...(writer
         ? {exclusiveWriterReplacement:true,writerRollbackRequired:true,noRunnerRestart:true,preserveWriterHistory:true,noOrderAuthority:true}
         : {noRestart:true}),
         maintenanceUntil:"2027-06-13T03:00:00Z",preserveAuthority:true,preserveCumulativeDd:true,
-        preserveGlobalHold:true,preservePositions:true,noRiskReset:true,signedBeforeAfter:true,reissueOnlyAfterExpiry:operation!=="SEALED_DD_REPAIR",independentCertification:true,sealedRelease:true,
+        preserveGlobalHold:true,preservePositions:true,noRiskReset:true,signedBeforeAfter:true,reissueOnlyAfterExpiry:!writer,independentCertification:true,sealedRelease:true,
         recoveryExecutorSha256:"1".repeat(64)};
       const input = {goal,sha:SHA,planSha256:"9".repeat(64),executionPlanSha256:ROOT_PLAN,ordersEnabled:enabled,plan};
       assertOwnerGoalCandidate(input);
-      if (operation==="SEALED_DD_REPAIR") {
+      if (settlement) {
+        for (const key of ["requireFlat","terminalStopVerifiedZero","preserveStops","noCancellation","singleUse","requireStoppedOwner"])
+          assert.throws(()=>assertOwnerGoalCandidate({...input,plan:{...plan,[key]:false}}));
+        for (const settlementCount of [true,0,2]) assert.throws(()=>assertOwnerGoalCandidate({...input,plan:{...plan,settlementCount}}));
+      }
+      if (writer) {
         for(const flag of ["noRunnerRestart","exclusiveWriterReplacement","preserveWriterHistory","noOrderAuthority","writerRollbackRequired"])
           assert.throws(()=>assertOwnerGoalCandidate({...input,plan:{...plan,[flag]:false}}));
       } else assert.throws(()=>assertOwnerGoalCandidate({...input,plan:{...plan,exclusiveWriterReplacement:true}}));

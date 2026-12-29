@@ -182,17 +182,25 @@ class Maintenance(unittest.TestCase):
             doc={**self.doc,**self.goal}
             del doc["maintenanceOnly"],doc["onlyBeforeExpiry"]
             doc.update(recoveryOnly=True,preservePositions=True,signedBeforeAfter=True,noRiskReset=True,
-                       reissueOnlyAfterExpiry=op!="SEALED_DD_REPAIR",recoveryExecutorSha256="d"*64)
-            if op=="SEALED_DD_REPAIR":
+                       reissueOnlyAfterExpiry=op not in ("SEALED_DD_REPAIR","SEALED_V4_SINGLE_SETTLEMENT"),recoveryExecutorSha256="d"*64)
+            if op in ("SEALED_DD_REPAIR","SEALED_V4_SINGLE_SETTLEMENT"):
                 del doc["noRestart"]
                 doc.update(noRunnerRestart=True,exclusiveWriterReplacement=True,writerRollbackRequired=True,
                            preserveWriterHistory=True,noOrderAuthority=True)
+            if op=="SEALED_V4_SINGLE_SETTLEMENT":
+                doc.update(settlementCount=1,requireFlat=True,terminalStopVerifiedZero=True,
+                           preserveStops=True,noCancellation=True,singleUse=True,requireStoppedOwner=True)
+                for k in ("settlementCount","requireFlat","terminalStopVerifiedZero","preserveStops",
+                          "noCancellation","singleUse","requireStoppedOwner"):
+                    with patch.dict(doc,{k:False}):self.assertFalse(a.recovery_process_policy(doc))
+                for n in (0,True,2):
+                    with patch.dict(doc,settlementCount=n):self.assertFalse(a.recovery_process_policy(doc))
             def load(recovery=True):
                 with patch.object(a.Path,"read_bytes",return_value=json.dumps(doc).encode()), patch.object(a,"bridge",return_value={"approval":self.row}):
                     return a.maintenance_document(self.gid,self.plan,recovery)
             self.assertEqual(load()[3],op)
-            for flag in ("exclusiveWriterReplacement","writerRollbackRequired","noRunnerRestart","preserveWriterHistory","noOrderAuthority") if op=="SEALED_DD_REPAIR" else ("exclusiveWriterReplacement",):
-                with patch.dict(doc,{flag:op!="SEALED_DD_REPAIR"}), self.assertRaises(ValueError):
+            for flag in ("exclusiveWriterReplacement","writerRollbackRequired","noRunnerRestart","preserveWriterHistory","noOrderAuthority") if op in ("SEALED_DD_REPAIR","SEALED_V4_SINGLE_SETTLEMENT") else ("exclusiveWriterReplacement",):
+                with patch.dict(doc,{flag:op not in ("SEALED_DD_REPAIR","SEALED_V4_SINGLE_SETTLEMENT")}), self.assertRaises(ValueError):
                     load()
             with self.assertRaises(ValueError):
                 load(False)
