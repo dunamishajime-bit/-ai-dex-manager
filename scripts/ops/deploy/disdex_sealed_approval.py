@@ -1010,9 +1010,9 @@ UNSTARTED_SWITCH = (
 
 ROLLED_BACK_SINGLE = (
     *UNSTARTED_SWITCH[:2],
-    "52567476145",
-    "30812cce665c7bbe63b27e7f33d667d28c455754488caa987c51498a338b25b1",
-    "3f17180b5ac74e6eb980d0799c464a00496c7e0ac9000fd6ada7632d08a6edc9",
+    "52575876515",
+    "51b3540bee90feef22095f8a9f9a1a45d87dd5a3dc209a827a43b9d233b4bfcd",
+    "968a1c920ed05cf35ec6a1e2117503b1a65f4176372afc96aaee77b6405e5165",
 )
 
 
@@ -1063,7 +1063,7 @@ with os.fdopen(os.open(root/'deployment-execution.lock',os.O_RDONLY|os.O_NOFOLLO
     if kind=='unstarted':
         need(not os.path.lexists(Path('/home/deploy/disdex-trading/releases')/target))
     else:
-        need(executor=='36863ce218e0178449f9696ec4132b09ee23c92f822316cd11189fc94792462f' and p['boot']=='346b4d1440df069b9e2a813d3d2e99c2a71c4242a10a7d1137ccc9bfc4b7c0a5')
+        need(executor=='eee89cb8570ea6cbd1fcef69257374880c1b4db6cafe627afaa00149628191f8' and p['boot']=='346b4d1440df069b9e2a813d3d2e99c2a71c4242a10a7d1137ccc9bfc4b7c0a5')
         need(len(row['artifacts'])==15)
         for index,prefix,suffix in ((1,'/etc/disdex/runner-order-enable/V12_V4/','.order-enable.json'),
                                     (3,'/etc/disdex/v12-v4-time-stop-approvals/','.json')):
