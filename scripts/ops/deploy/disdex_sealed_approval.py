@@ -230,13 +230,21 @@ def dispatch(ssh, mode, plan, run, ci, candidate, campaign):
 
 from contextlib import ExitStack, contextmanager
 
-def paired_document(gid, index, plan, *, evidence_packet=None, failed_run=None):
+def paired_document(gid, index, plan, *, evidence_packet=None, failed_run=None, bounded=None):
     check(re.fullmatch(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}", gid))
     raw = Path("docs/implementation/goal-campaigns", gid + ".json").read_bytes()
     doc = json.loads(raw)
     record = bridge("get_goal_status", goal_id=gid)["approval"]
     purpose = record["goal"]
+    if bounded is not None:
+        check(index in (0,1) and failed_run is None and evidence_packet is None)
+        check_bounded_document(doc, bounded)
+        check(doc.get("strategyId")==bounded_strategy(doc.get("scope"),doc.get("policySha256"))
+              and purpose.get("safeguardProfile")=="FAIL_CLOSED_SIGNED_ROOT_V1")
+    else:
+        check("boundedPair" not in doc)
     operation, scope = [
+        ("V12_V4_SCOPED_ORDER_ENABLE", "V12_V4") if bounded is not None else
         ("STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE", "STABLE4_SCOPED_RUNNERS"),
         ("SEALED_HYPE_STRATEGY_SWITCH", "HYPE_TREND_LONG")
     ][index]
@@ -360,6 +368,24 @@ def prepare_evidence(ssh,mode,packet,run,ci,candidate,request):
         transaction["state"]="verified"
 
 
+def bounded_strategy(scope, policy_hash):
+    check(scope in ("V12_V4","HYPE_TREND_LONG") and isinstance(policy_hash,str)
+          and re.fullmatch("[a-f0-9]{64}",policy_hash))
+    return "sealed-"+sha(("bounded-pair-v1|"+scope+"|6|2027-06-13T03:00:00Z|"+policy_hash).encode("ascii"))
+
+
+def check_bounded_document(d, peer):
+    check(d.get("boundedPair") is True and d.get("pairedPlanSha256")==peer
+          and re.fullmatch("[0-9a-f]{64}",peer)
+          and isinstance(d.get("executionPlanSha256"),str) and re.fullmatch("[0-9a-f]{64}",d["executionPlanSha256"]) and d["executionPlanSha256"]!=peer
+          and d.get("notAfter")=="2027-06-13T03:00:00Z"
+          and type(d.get("maxCalendarMonths")) is int and d["maxCalendarMonths"]==6
+          and all(d.get(k) is True for k in ("preserveGlobalHold","preserveStops","preservePositions",
+              "preserveCumulativeDd","noRiskReset","preserveOtherProcesses","checkRollback",
+              "signedBeforeAfter","independentCertification","preserveAuthority","ordersEnabled"))
+          and not any(k in d for k in ("restoreOnly","maintenanceOnly","recoveryOnly","preparationOnly")))
+
+
 def paired(ssh, mode, plan, run, ci, candidate, pair):
     prior=None
     if pair.startswith("return,"):
@@ -369,9 +395,17 @@ def paired(ssh, mode, plan, run, ci, candidate, pair):
             import time
             check_expired(claims,int(time.time()*1000))
         pair=request.rsplit(",",1)[0]
+    bounded=pair.startswith("bounded,")
+    if bounded:
+        import time
+        check(prior is None and mode in ("preflight","apply") and time.time()<1812855600)
+        pair=pair.split(",",1)[1]
     first, second, other = pair.split(",")
     check(first != second and re.fullmatch("[0-9a-f]{64}", other) and plan != other)
-    items = [paired_document(first,0,plan,failed_run=prior), paired_document(second,1,other,failed_run=prior)]
+    if bounded:
+        items=[paired_document(first,0,plan,bounded=other),paired_document(second,1,other,bounded=plan)]
+    else:
+        items = [paired_document(first,0,plan,failed_run=prior), paired_document(second,1,other,failed_run=prior)]
     # Validate the actual sealed files before consuming either approval.
     # BOOT repeats verification immediately before exec under the same plan hash.
     if not prior and mode == "apply":
@@ -381,7 +415,7 @@ def paired(ssh, mode, plan, run, ci, candidate, pair):
         check(result.stdout == b"JOINT_EXECUTOR_VERIFIED\n")
     transaction = {"state":"before_dispatch"}
     with ExitStack() as stack:
-        tokens = [stack.enter_context(grant_for(i,run,ci,candidate,transaction)) for i in items] if mode == "apply" else []
+        tokens = [stack.enter_context(grant_for(i,run,ci,candidate,transaction,complete=True) if bounded else grant_for(i,run,ci,candidate,transaction)) for i in items] if mode == "apply" else []
         stage="return-"+prior+"-"+mode if prior else mode
         cmd = shlex.join(["/usr/bin/python3","-I","-B","-c",BOOT,stage,plan,run,ci,candidate,
                           items[0][1],other,items[1][1]])
@@ -395,6 +429,10 @@ def paired(ssh, mode, plan, run, ci, candidate, pair):
             raw=subprocess.run([*ssh,cmd],input=b"[]",capture_output=True,timeout=800,check=True).stdout
         receipt(raw,mode,plan,run)
         data=json.loads(raw)
+        if bounded:
+            check(data.get("boundedPair") is True and data.get("notAfter")=="2027-06-13T03:00:00Z"
+                  and all(data.get(k) is True for k in ("preserveOtherProcesses","termBindingsVerified",
+                  "signedBeforeAfter","rollbackVerified","holdUnchanged","residentStopsVerified")))
         check(data["pairedPlanSha256"] == other and data["candidateSha"] == candidate and
               data["bothScopesVerified"] is True and data["ddContinuityVerified"] is True)
         transaction["state"] = "verified"
