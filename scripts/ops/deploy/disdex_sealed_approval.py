@@ -980,7 +980,9 @@ def ready_exchange(argv,expected,issue,timeout):
         child.stdout.close()
 
 
-def relay_timeout(prefix, stage, enabled):
+def relay_timeout(prefix, stage, enabled, operation=None):
+    if prefix=="recovery" and operation=="SEALED_DD_REPAIR" and enabled is False and stage in ("preflight","apply"):
+        return 540
     # Only extend transport observation time. Token validity is independently checked.
     return 960 if prefix=="single" or (prefix=="restore" and stage=="apply" and enabled is True) else 210
 
@@ -1010,7 +1012,7 @@ def maintenance(ssh, mode, plan, run, ci, candidate, request):
                           ciRunId=ci,preparationPlanSha256=preparation[2])
             raw=ready_exchange([*ssh,cmd],expected,token,relay_timeout(prefix,stage,enabled))
         else:
-            raw=subprocess.run([*ssh,cmd],input=token,capture_output=True,timeout=relay_timeout(prefix,stage,enabled),check=True).stdout
+            raw=subprocess.run([*ssh,cmd],input=token,capture_output=True,timeout=relay_timeout(prefix,stage,enabled,op if recovery else None),check=True).stdout
         receipt(raw,stage,plan,run)
         r=json.loads(raw)
         if recovery:
