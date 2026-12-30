@@ -115,6 +115,20 @@ class JointContract(unittest.TestCase):
             start.assert_called_once()
             return "exec"
 
+    def test_bounded_stage_requires_distinct_verified_run(self):
+        record=dict(boundedPhase="certificate",ordersEnabled=False,orderPermitIssued=False,
+                    runnerSwitchPerformed=False,certificateRun="7",certificateVerified=True,certificateSha256="a"*64)
+        a.verify_bounded_stage(record,"certificate","apply","7")
+        for k in ("ordersEnabled","orderPermitIssued","runnerSwitchPerformed"):
+            with patch.dict(record,{k:True}),self.assertRaises(ValueError):
+                a.verify_bounded_stage(record,"certificate","apply","7")
+        record["boundedPhase"]="activate"
+        for mode in ("preflight","apply"):
+            with self.assertRaises(ValueError):a.verify_bounded_stage(record,"activate",mode,"7")
+            a.verify_bounded_stage(record,"activate",mode,"8")
+            with patch.dict(record,certificateVerified=False),self.assertRaises(ValueError):
+                a.verify_bounded_stage(record,"activate",mode,"8")
+
     def test_two_required_artifacts(self):
         self.assertEqual(set(a.JOINT_EXECUTOR),{"controller.py","private_transition.py"})
         self.assertEqual(len(set(a.JOINT_EXECUTOR.values())),2)
@@ -606,3 +620,22 @@ class BoundedPair(unittest.TestCase):
                 d["preparationCampaignSha256"]=a.sha(json.dumps(prep).encode())
                 with self.assertRaises(ValueError):a.single_document(gid,"b"*64,bounded_peer=self.peer)
                 prep[field]=old
+
+class SeparateExecutor(unittest.TestCase):
+    def test_distinct(self):
+        docs=[dict(executionPlanSha256=str(i)*64,boundedPair=True,executorSha256="d"*64,
+              transitionSha256="e"*64,grantVerifierSha256="f"*64) for i in [1,2]]
+        docs.append(dict(executionPlanSha256="3"*64,ordersEnabled=False,preparationOnly=True))
+        for doc in docs:doc["boundedPhase"]="certificate"
+        def build():
+            raw=[json.dumps(d).encode() for d in docs]
+            rows=[(str(i)*36,a.sha(v),docs[i]["executionPlanSha256"],"") for i,v in enumerate(raw)]
+            with patch.object(a.Path,"read_bytes",side_effect=raw):
+                return a.bounded_boot(rows[:2],rows[2],"d"*64)
+        boot,stage=build()
+        self.assertEqual(stage,"certificate")
+        compile(boot,"bounded","exec")
+        self.assertNotIn(a.JOINT_EXECUTOR["controller.py"],boot)
+        for i,k,v in [(1,"boundedPhase","activate"),(2,"boundedPhase","skip"),(1,"transitionSha256","a"*64),(0,"executorSha256",a.JOINT_EXECUTOR["controller.py"]),
+                      (0,"grantVerifierSha256","bad"),(2,"ordersEnabled",True),(2,"executionPlanSha256","2"*64)]:
+            with patch.dict(docs[i],{k:v}),self.assertRaises(ValueError):build()
