@@ -81,6 +81,7 @@ def read(name):
 raw = read("plan.json")
 check(hashlib.sha256(raw).hexdigest() == plan)
 packet = json.loads(raw)
+check("boundedPair" not in packet)
 if mode.startswith("return-"):
     kind,old,stage=mode.split("-")
     check(stage in ("preflight","apply") and len(pair)==2 and packet.get("recoveryOfRun")==old and re.fullmatch("[1-9][0-9]{0,19}",old))
@@ -390,6 +391,56 @@ def check_bounded_document(d, peer):
           and not any(k in d for k in ("restoreOnly","maintenanceOnly","recoveryOnly","preparationOnly")))
 
 
+def verify_bounded_stage(data,phase,mode,run):
+    check(phase in ("certificate","activate") and data.get("boundedPhase")==phase)
+    check(mode in ("preflight","apply"))
+    if phase=="certificate" or mode=="preflight":
+        check(data.get("ordersEnabled") is False and data.get("orderPermitIssued") is False
+              and data.get("runnerSwitchPerformed") is False)
+    if phase=="activate" or mode=="apply":
+        source=data.get("certificateRun")
+        check(isinstance(source,str) and re.fullmatch("[1-9][0-9]{0,19}",source)
+              and (source==run)==(phase=="certificate") and data.get("certificateVerified") is True
+              and re.fullmatch("[0-9a-f]{64}",data.get("certificateSha256","")))
+
+
+def bounded_boot(items, preparation, executor):
+    # Both reviewed manifests must independently bind the same complete executor.
+    check(len(items)==2 and len({x[0] for x in [*items,preparation]})==3)
+    check(len({x[2] for x in [*items,preparation]})==3)
+    for gid,h,plan,_ in [*items,preparation]:
+        check(re.fullmatch("[0-9a-f]{64}",plan) and re.fullmatch("[0-9a-f-]{36}",gid))
+        raw=Path("docs/implementation/goal-campaigns",gid+".json").read_bytes()
+        check(sha(raw)==h)
+        d=json.loads(raw)
+        check(d["executionPlanSha256"]==plan)
+        stage=d["boundedPhase"]
+        check(stage in ("certificate","activate"))
+        if gid==items[0][0]:phase=stage
+        else:check(stage==phase)
+        if gid==preparation[0]:
+            check(d["preparationOnly"] is True and d["ordersEnabled"] is False)
+            continue
+        pins={"controller.py":d["executorSha256"],"private_transition.py":d["transitionSha256"],
+              "semiannual_grants.py":d["grantVerifierSha256"]}
+        check(d["boundedPair"] is True and pins["controller.py"]==executor)
+        check(len(set(pins.values()))==3 and all(re.fullmatch("[a-f0-9]{64}",v) and
+              v not in JOINT_EXECUTOR.values() for v in pins.values()))
+        if gid==items[0][0]:required=pins
+        else:check(required==pins)
+    guard="""check(packet.get("boundedPair") is True and mode in ("inspect-joint","preflight","apply"))
+check(packet.get("boundedPhase")==phase)
+check(packet.get("preparationPlanSha256")==bounded and packet.get("preparationOrdersEnabled") is False)
+check(pair==[peer,peer_doc] and campaign==primary_doc)
+check(packet.get("requireBothScopes") is True and packet.get("pairedPlanSha256")==peer)
+"""
+    head="phase = "+repr(phase)+"\nrequired = "+repr(required)+"\nbounded,peer,peer_doc,primary_doc = "+repr((preparation[2],items[1][2],items[1][1],items[0][1]))+"\n"
+    body=BOOT.split("\n",1)[1]
+    anchor='check("boundedPair" not in packet)\n'
+    check(body.count(anchor)==1)
+    return head+body.replace(anchor,guard),phase
+
+
 def paired(ssh, mode, plan, run, ci, candidate, pair):
     prior=None
     if pair.startswith("return,"):
@@ -407,25 +458,27 @@ def paired(ssh, mode, plan, run, ci, candidate, pair):
     first, second, other = pair.split(",")
     check(first != second and re.fullmatch("[0-9a-f]{64}", other) and plan != other)
     if bounded:
-        activation,_,_,_,_,preparation=single_document(first,plan,bounded_peer=other)
+        activation,_,executor,_,_,preparation=single_document(first,plan,bounded_peer=other)
         items=[paired_document(first,0,plan,bounded=other),paired_document(second,1,other,bounded=plan)]
         check(activation==items[0] and preparation[0] not in (first,second))
     else:
         items = [paired_document(first,0,plan,failed_run=prior), paired_document(second,1,other,failed_run=prior)]
+    boot,phase=bounded_boot(items,preparation,executor) if bounded else (BOOT,None)
+    final=phase=="activate"
     # Validate the actual sealed files before consuming either approval.
     # BOOT repeats verification immediately before exec under the same plan hash.
     if not prior and mode == "apply":
-        probe = shlex.join(["/usr/bin/python3","-I","-B","-c",BOOT,"inspect-joint",plan,run,ci,candidate,
+        probe = shlex.join(["/usr/bin/python3","-I","-B","-c",boot,"inspect-joint",plan,run,ci,candidate,
                             items[0][1],other,items[1][1]])
         result = subprocess.run([*ssh,probe],input=b"",capture_output=True,timeout=60,check=True)
         check(result.stdout == b"JOINT_EXECUTOR_VERIFIED\n")
     transaction = {"state":"before_dispatch"}
     with ExitStack() as stack:
-        tokens = [stack.enter_context(grant_for(i,run,ci,candidate,transaction,complete=True) if bounded else grant_for(i,run,ci,candidate,transaction)) for i in items] if mode == "apply" else []
+        tokens = [stack.enter_context(grant_for(i,run,ci,candidate,transaction,complete=final) if bounded else grant_for(i,run,ci,candidate,transaction)) for i in items] if mode == "apply" else []
         if bounded and mode=="apply":
-            tokens.append(stack.enter_context(grant_for(preparation,run,ci,candidate,transaction,enabled=False,complete=True)))
+            tokens.append(stack.enter_context(grant_for(preparation,run,ci,candidate,transaction,enabled=False,complete=final)))
         stage="return-"+prior+"-"+mode if prior else mode
-        cmd = shlex.join(["/usr/bin/python3","-I","-B","-c",BOOT,stage,plan,run,ci,candidate,
+        cmd = shlex.join(["/usr/bin/python3","-I","-B","-c",boot,stage,plan,run,ci,candidate,
                           items[0][1],other,items[1][1]])
         # Once submitted, retain both claims for receipt reconciliation on a lost response.
         transaction["state"] = "indeterminate"
@@ -445,6 +498,7 @@ def paired(ssh, mode, plan, run, ci, candidate, pair):
         receipt(raw,mode,plan,run)
         data=json.loads(raw)
         if bounded:
+            verify_bounded_stage(data,phase,mode,run)
             check(data.get("preparationPlanSha256")==preparation[2] and data.get("preparationOrdersEnabled") is False)
             check(data.get("boundedPair") is True and data.get("notAfter")=="2027-06-13T03:00:00Z"
                   and all(data.get(k) is True for k in ("preserveOtherProcesses","termBindingsVerified",
