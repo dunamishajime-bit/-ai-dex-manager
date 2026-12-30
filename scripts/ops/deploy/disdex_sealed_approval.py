@@ -315,7 +315,11 @@ def phase_exchange(argv, payload, expected, renew):
         check(len(record)<=8192 and record.endswith(b"\n"))
         check(json.loads(record) == expected)
         fresh = renew()
-        check(len(payload)==len(fresh)==(1 if expected.get("ordersEnabled") is False else 2) and len(set(payload+fresh))==2*len(payload))
+        size=1 if expected.get("ordersEnabled") is False else 2
+        if joint and expected.get("preparationOrdersEnabled") is False:
+            check(re.fullmatch("[0-9a-f]{64}",expected["preparationPlanSha256"]))
+            size=3
+        check(len(payload)==len(fresh)==size and len(set(payload+fresh))==2*size)
         raw, _ = child.communicate(json.dumps(fresh).encode("ascii")+b"\n",timeout=120)
         check(child.returncode == 0 and len(raw) <= 8192)
         return raw
@@ -403,7 +407,9 @@ def paired(ssh, mode, plan, run, ci, candidate, pair):
     first, second, other = pair.split(",")
     check(first != second and re.fullmatch("[0-9a-f]{64}", other) and plan != other)
     if bounded:
+        activation,_,_,_,_,preparation=single_document(first,plan,bounded_peer=other)
         items=[paired_document(first,0,plan,bounded=other),paired_document(second,1,other,bounded=plan)]
+        check(activation==items[0] and preparation[0] not in (first,second))
     else:
         items = [paired_document(first,0,plan,failed_run=prior), paired_document(second,1,other,failed_run=prior)]
     # Validate the actual sealed files before consuming either approval.
@@ -416,6 +422,8 @@ def paired(ssh, mode, plan, run, ci, candidate, pair):
     transaction = {"state":"before_dispatch"}
     with ExitStack() as stack:
         tokens = [stack.enter_context(grant_for(i,run,ci,candidate,transaction,complete=True) if bounded else grant_for(i,run,ci,candidate,transaction)) for i in items] if mode == "apply" else []
+        if bounded and mode=="apply":
+            tokens.append(stack.enter_context(grant_for(preparation,run,ci,candidate,transaction,enabled=False,complete=True)))
         stage="return-"+prior+"-"+mode if prior else mode
         cmd = shlex.join(["/usr/bin/python3","-I","-B","-c",BOOT,stage,plan,run,ci,candidate,
                           items[0][1],other,items[1][1]])
@@ -424,12 +432,20 @@ def paired(ssh, mode, plan, run, ci, candidate, pair):
         if mode=="apply":
             expected=dict(phase="READY_FOR_FRESH_JOINT_SIGNATURES",runId=run,candidateSha=candidate,
                           planSha256=plan,pairedPlanSha256=other)
-            raw=phase_exchange([*ssh,cmd],tokens,expected,lambda:renew_pair(items,run,ci,candidate))
+            if bounded:
+                expected.update(preparationPlanSha256=preparation[2],preparationOrdersEnabled=False)
+            def refresh():
+                grants=renew_pair(items,run,ci,candidate)
+                if bounded:
+                    grants+=renew_pair([preparation],run,ci,candidate,enabled=False)
+                return grants
+            raw=phase_exchange([*ssh,cmd],tokens,expected,refresh)
         else:
             raw=subprocess.run([*ssh,cmd],input=b"[]",capture_output=True,timeout=800,check=True).stdout
         receipt(raw,mode,plan,run)
         data=json.loads(raw)
         if bounded:
+            check(data.get("preparationPlanSha256")==preparation[2] and data.get("preparationOrdersEnabled") is False)
             check(data.get("boundedPair") is True and data.get("notAfter")=="2027-06-13T03:00:00Z"
                   and all(data.get(k) is True for k in ("preserveOtherProcesses","termBindingsVerified",
                   "signedBeforeAfter","rollbackVerified","holdUnchanged","residentStopsVerified")))
@@ -849,20 +865,25 @@ def restoration_document(gid,plan):
     return (gid,sha(raw),plan,g["fingerprint"]),enabled,doc["restoreExecutorSha256"],doc["operation"]
 
 
-def single_document(gid,plan):
+def single_document(gid,plan,*,bounded_peer=None):
     check(re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}",gid))
     raw=Path("docs/implementation/goal-campaigns",gid+".json").read_bytes()
     d=json.loads(raw)
+    if bounded_peer is None:
+        check("boundedPair" not in d and "pairedPlanSha256" not in d and d.get("singleOnly") is True)
+    else:
+        check_bounded_document(d,bounded_peer)
+        check("singleOnly" not in d and d.get("startContract")==SPLIT_START)
     check(d["schema"]=="disdex-owner-purpose-release/v1" and d["executionPlanSha256"]==plan
           and d["kind"]=="SWITCH_STRATEGY_LOGIC" and d["operation"]=="V12_V4_SCOPED_ORDER_ENABLE"
           and d["scope"]==d["subject"]=="V12_V4" and d["target"]==DEPLOYMENT_TARGET
           and d["sourceBinding"]=="GITHUB_RUN_HEAD_SHA" and re.fullmatch("sealed-[a-f0-9]{64}",d["strategyId"])
           and all(re.fullmatch("[a-f0-9]{64}",k) for k in (d["executorSha256"],plan,d["goalFingerprint"]))
           and all(d["safeguards"].get(k) is True for k in GUARDS)
-          and all(d.get(k) is True for k in ("singleOnly","ordersEnabled","independentCertification",
+          and all(d.get(k) is True for k in ("ordersEnabled","independentCertification",
               "sealedRelease","preserveAuthority","signedBeforeAfter","preserveCumulativeDd","preserveGlobalHold",
               "preservePositions","noRiskReset","preserveOtherProcesses","futureEntriesOnly","preserveStops","checkRollback"))
-          and not any(k in d for k in ("restoreOnly","maintenanceOnly","recoveryOnly","pairedPlanSha256","preparationOnly")))
+          and not any(k in d for k in ("restoreOnly","maintenanceOnly","recoveryOnly","preparationOnly")))
     a=bridge("get_goal_status",goal_id=gid)["approval"]
     g=a["goal"]
     check(a["id"]==gid and a["status"]=="APPROVED" and a.get("approvedAt") and not a.get("goalActiveClaim")
@@ -892,6 +913,9 @@ def single_document(gid,plan):
                 "noRiskReset","preserveOtherProcesses","futureEntriesOnly","preserveStops","checkRollback")))
     check(("startContract" not in d and "startContract" not in proof) or
           d.get("startContract")==proof.get("startContract")==SPLIT_START)
+    if bounded_peer is not None:
+        check(proof["executionPlanSha256"]!=bounded_peer
+              and all(proof[k]==d[k] for k in ("boundedPair","policySha256","notAfter","maxCalendarMonths","pairedPlanSha256")))
     preparation=(parent,sha(proof_raw),proof["executionPlanSha256"],lg["fingerprint"])
     return (gid,sha(raw),plan,g["fingerprint"]),True,d["executorSha256"],d["operation"],d["strategyId"],preparation
 

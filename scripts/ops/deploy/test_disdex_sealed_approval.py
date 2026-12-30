@@ -576,3 +576,27 @@ class BoundedPair(unittest.TestCase):
                 with self.assertRaises(ValueError):a.paired_document(gid,1-index,"b"*64,bounded=self.peer)
                 d["policySha256"]="f"*64
                 with self.assertRaises(ValueError):a.paired_document(gid,index,"b"*64,bounded=self.peer)
+    def test_readonly_sibling(self):
+        gid="abababab-1111-2222-3333-444444444444"
+        pid="abababab-2222-2222-3333-444444444444"
+        g=dict(kind="SWITCH_STRATEGY_LOGIC",scope="V12_V4",subject="V12_V4",
+               operation="V12_V4_SCOPED_ORDER_ENABLE",strategyId=a.bounded_strategy("V12_V4","d"*64),
+               ordersEnabled=True,target=a.DEPLOYMENT_TARGET,safeguardProfile="FAIL_CLOSED_SIGNED_ROOT_V1")
+        d=dict(self.d,**{k:v for k,v in g.items() if k not in self.d})
+        d.update(policySha256="d"*64,goalFingerprint="c"*64,sourceBinding="GITHUB_RUN_HEAD_SHA",
+                 safeguards=dict.fromkeys(a.GUARDS,True),sealedRelease=True,schema="disdex-owner-purpose-release/v1",
+                 executorSha256="1"*64,startContract=a.SPLIT_START,futureEntriesOnly=True,liveGoalId=pid,liveGoalFingerprint="4"*64)
+        prep=dict(d,operation="V12_V4_LIVE",ordersEnabled=False,preparationOnly=True,goalFingerprint="4"*64,
+                  executionPlanSha256="2"*64,activationGoalId=gid,activationPlanSha256="b"*64)
+        rows={i:dict(id=i,approvedAt=1,status="APPROVED",planSha256=doc["goalFingerprint"],ordersEnabled=True,
+                     goal=dict(g,operation=doc["operation"],fingerprint=doc["goalFingerprint"])) for i,doc in [(gid,d),(pid,prep)]}
+        with patch.object(a.Path,'read_bytes',autospec=True,side_effect=lambda p:json.dumps(d if p.stem==gid else prep).encode()),patch.object(a,'bridge',side_effect=lambda _,goal_id:dict(approval=rows[goal_id])):
+            d["preparationCampaignSha256"]=a.sha(json.dumps(prep).encode())
+            self.assertEqual(a.single_document(gid,"b"*64,bounded_peer=self.peer)[-1][0],pid)
+            with self.assertRaises(ValueError):a.single_document(gid,"b"*64)
+            for field,val in (("ordersEnabled",True),("executionPlanSha256",self.peer),("policySha256","3"*64),("activationGoalId",pid)):
+                old=prep[field]
+                prep[field]=val
+                d["preparationCampaignSha256"]=a.sha(json.dumps(prep).encode())
+                with self.assertRaises(ValueError):a.single_document(gid,"b"*64,bounded_peer=self.peer)
+                prep[field]=old
