@@ -239,6 +239,12 @@ class Maintenance(unittest.TestCase):
             self.assertEqual(bridge.call_args.kwargs["outcome"],"success")
 
 class Restore(unittest.TestCase):
+ def test_read_only_observation(self):
+        for mode in ("preflight","apply"):
+            self.assertEqual(a.relay_timeout("recovery",mode,False,"SEALED_DD_REPAIR"),540)
+            self.assertEqual(a.relay_timeout("recovery",mode,True,"SEALED_DD_REPAIR"),210)
+            self.assertEqual(a.relay_timeout("maintenance",mode,False,"SEALED_DD_REPAIR"),210)
+            self.assertEqual(a.relay_timeout("recovery",mode,False,"OTHER"),210)
  def test_observation_timeout(self):
         for prefix in ("restore","single","maintenance","recovery"):
             for mode in ("preflight","apply"):
