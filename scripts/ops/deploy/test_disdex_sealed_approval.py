@@ -534,6 +534,36 @@ class UnstartedSwitch(unittest.TestCase):
             with self.assertRaises(ValueError):
                 a.unstarted_claim(record,raw,gid,run,"b"*40,not enabled,370000)
 
+class EvidenceReturn(unittest.TestCase):
+    def test_exact_failed_receipt_and_unmodified_goal(self):
+        import subprocess
+        gid="6eb0231d-808a-4757-b890-ea0023277f17"
+        raw=a.Path("docs/implementation/goal-campaigns/"+gid+".json").read_bytes()
+        d=json.loads(raw)
+        d["executionPlanSha256"]="19430fd6bfb0052b8057baced0902b5c267cfffb5aec1471ad87406e40b3c41f"
+        d["recoveryExecutorSha256"]="e8a77d17dc6eaa4c7a2d6d44d84b9c3f9312ff458c0b8a73777c013f01ffa347"
+        raw=json.dumps(d,sort_keys=True,separators=(',',':')).encode()
+        goal=dict(d,fingerprint=d['goalFingerprint'])
+        claim=dict(ciRunId="123457",runId="123456",planSha256=a.sha(raw),candidateSha="e"*40,claimedAt=10,ordersEnabled=False)
+        row=dict(id=gid,status="DISPATCHED",ordersEnabled=False,planSha256=goal["fingerprint"],goal=goal,
+                 goalActiveClaim=claim,goalClaimHistory=[claim],approvedAt=9,requestExpiresAt=400000)
+        prior=dict(repository=dict(full_name=a.REPO),event="workflow_dispatch",actor=dict(login=a.REPO.split("/")[0]),
+             path=".github/workflows/disdex-sealed-approval.yml",head_branch="master",run_attempt=1,status="completed",
+             conclusion="failure",id=123456,head_sha=claim["candidateSha"])
+        def verify(output=b"RESTORATION_CONFIRMED\n"):
+            with patch.object(a,"bridge",side_effect=[{"approval":row},{"approval":row},{},
+                    {"approval":dict(row,status="APPROVED",goalActiveClaim=None,goalClaimHistory=[dict(claim,outcome="failure")])}]) as bridge, \
+                 patch.object(a,"github_ci"),patch.object(subprocess,"check_output",side_effect=[json.dumps(prior),raw]), \
+                 patch.object(subprocess,"run",return_value=Mock(stdout=output)),patch("time.time",return_value=370):
+                a.close_unused([],"evidence-returned,"+gid+",123456",d["executionPlanSha256"],"123458")
+                self.assertEqual(bridge.call_args_list[2].kwargs,dict(goal_id=gid,run_id="123456",outcome="failure",final=False))
+        verify()
+        with self.assertRaises(ValueError):verify(b"NO_TRANSACTION\n")
+        for obj,k,v in [(prior,"conclusion","success"),(prior,"run_attempt",2),(claim,"ordersEnabled",True),
+                        (row,"status","APPROVED"),(claim,"claimedAt",360000),(goal,"scope","OTHER"),(claim,"outcome","success")]:
+            with patch.dict(obj,{k:v}),self.assertRaises(ValueError):verify()
+
+
 class DDReturnedTest(unittest.TestCase):
     def test_pinned_failure_only(self):
         from pathlib import Path

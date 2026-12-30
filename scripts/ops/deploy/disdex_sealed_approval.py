@@ -723,7 +723,101 @@ def close_dd_returned(ssh, request, plan):
           all(after[k]==row[k] for k in ("goal","approvedAt","requestExpiresAt","ordersEnabled")))
 
 
+EVIDENCE_RETURNED_PROOF = r"""
+import fcntl, hashlib, json, os, re, stat, sys, time
+from pathlib import Path
+def need(ok):
+    if not ok: raise ValueError('INVALID_RESTORATION')
+def digest(data):return hashlib.sha256(data).hexdigest()
+def trusted(p):
+    s=p.lstat()
+    need(p.resolve(strict=True)==p and s.st_uid==0 and not s.st_mode&0o022)
+    return s
+def read(p,mode=None):
+    s=trusted(p)
+    need(stat.S_ISREG(s.st_mode) and s.st_nlink==1 and 0<s.st_size<16777216)
+    if mode is not None:need(stat.S_IMODE(s.st_mode)==mode)
+    with os.fdopen(os.open(p,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK),'rb') as f:
+        data=f.read(16777216)
+        need(os.path.samestat(s,os.fstat(f.fileno())) and len(data)==s.st_size)
+        return data
+root=Path('/var/lib/disdex/unified-deploy')
+plan,old,executor,gid,manifest,head,ci,pin=sys.argv[1:]
+need(re.fullmatch('[a-f0-9]{64}',plan) and re.fullmatch('[1-9][0-9]{5,19}',old))
+trusted(root)
+lock=root/'deployment-execution.lock'
+need(stat.S_ISREG(trusted(lock).st_mode))
+with os.fdopen(os.open(lock,os.O_RDONLY|os.O_NOFOLLOW),'rb') as f:
+    fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB)
+    d=root/'sealed-releases'/plan
+    trusted(d)
+    need(digest(read(d/'plan.json'))==plan and digest(read(d/'controller.py'))==executor)
+    tx=root/('renewal-'+old)
+    need(stat.S_IMODE(trusted(tx).st_mode)==0o700)
+    names=('binding.json','0.before','0.next')
+    need(set(x.name for x in tx.iterdir())==set(names))
+    data=[read(tx/k,0o400) for k in names]
+    need(digest(''.join(map(digest,data)).encode())==pin)
+    binding,before,after=map(json.loads,data)
+    need([binding[k] for k in ('plan','run','goal','manifest','candidate','ci')]==[plan,old,gid,manifest,head,ci])
+    target=before['approvedSha']
+    need(re.fullmatch('[a-f0-9]{40}',target) and target==after['approvedSha'])
+    need(all(x['ordersEnabled'] is False and x['signatureVerified'] is True for x in (before,after)))
+    need(before['expiresAt']<=time.time() and after['expiresAt']>before['expiresAt'])
+    need(read(root/'refresh-leases'/'v4'/(target+'.json'),0o600)==data[1])
+    need(set(x.name for x in tx.iterdir())==set(names))
+    print('RESTORATION_CONFIRMED')
+"""
+
+# Only reconcile a failed, reverted evidence attempt. This cannot sign or activate.
+EVIDENCE_RETURNS = {
+    "192fa37c7604b6adfcc4f06ad4979d0fa551a1516878f818b7390d05269433d2":
+        "2d6fd0a63c3198b519b1f2af5b3aff4889e43c2fb63bd7080bfc862247061025",
+}
+
+def close_returned_evidence(ssh,request,plan,run):
+    import time
+    _,gid,old=request.split(",")
+    check(re.fullmatch("[a-f0-9-]{36}",gid) and re.fullmatch("[1-9][0-9]{5,19}",old) and old!=run)
+    def status():return bridge("get_goal_status",goal_id=gid)["approval"]
+    row=status()
+    c=row["goalActiveClaim"]
+    prior=json.loads(subprocess.check_output(["gh","api",f"repos/{REPO}/actions/runs/{old}"],timeout=25))
+    check(prior["repository"]["full_name"]==REPO and prior["head_branch"]=="master"
+          and prior["event"]=="workflow_dispatch" and prior["actor"]["login"]==REPO.split("/")[0]
+          and prior["path"]==".github/workflows/disdex-sealed-approval.yml" and prior["run_attempt"]==1
+          and prior["status"]=="completed" and prior["conclusion"]=="failure"
+          and str(prior["id"])==old==c["runId"] and prior["head_sha"]==c["candidateSha"]
+          and re.fullmatch("[a-f0-9]{40}",prior["head_sha"]))
+    raw=subprocess.check_output(["gh","api","-H","Accept: application/vnd.github.raw+json",
+        f"repos/{REPO}/contents/docs/implementation/goal-campaigns/{gid}.json?ref={prior['head_sha']}"],timeout=25)
+    d=json.loads(raw)
+    goal=row["goal"]
+    now=int(time.time()*1000)
+    check(sha(raw) in EVIDENCE_RETURNS and c["planSha256"]==sha(raw) and d["executionPlanSha256"]==plan
+          and row["id"]==gid and row["status"]=="DISPATCHED" and row["goalClaimHistory"][-1]==c
+          and "outcome" not in c and "finishedAt" not in c
+          and row["planSha256"]==goal["fingerprint"]==d["goalFingerprint"]
+          and all(goal[k]==d[k] for k in ("operation","scope","subject","target","kind","strategyId"))
+          and goal["operation"]=="SEALED_TIME37_REISSUE" and goal["scope"]=="V12_V4"
+          and row["ordersEnabled"] is c["ordersEnabled"] is d["ordersEnabled"] is goal["ordersEnabled"] is False
+          and d["noRestart"] is True and recovery_process_policy(d) and all(d["safeguards"][k] is True for k in GUARDS)
+          and 0<row["approvedAt"]<=c["claimedAt"]<=now-360000 and now<row["requestExpiresAt"])
+    github_ci(c["ciRunId"],c["candidateSha"],WORKFLOW)
+    cmd=shlex.join(["/usr/bin/python3","-I","-B","-c",EVIDENCE_RETURNED_PROOF,
+                    plan,old,d["recoveryExecutorSha256"],gid,sha(raw),c["candidateSha"],c["ciRunId"],EVIDENCE_RETURNS[sha(raw)]])
+    proof=subprocess.run([*ssh,cmd],input=b"",capture_output=True,timeout=30,check=True).stdout
+    check(proof==b"RESTORATION_CONFIRMED\n" and status()==row and int(time.time()*1000)<row["requestExpiresAt"])
+    bridge("finish_goal_release",goal_id=gid,run_id=old,outcome="failure",final=False)
+    after=status()
+    check(after["status"]=="APPROVED" and not after.get("goalActiveClaim")
+          and all(after[k]==row[k] for k in ("goal","approvedAt","requestExpiresAt","ordersEnabled"))
+          and after["goalClaimHistory"][-1]["outcome"]=="failure")
+
+
 def close_unused(ssh,request,packet,run):
+    if request.startswith("evidence-returned,"):
+        return close_returned_evidence(ssh,request,packet,run)
     if request.startswith("dd-returned,"):
         return close_dd_returned(ssh,request,packet)
     import time
@@ -1533,7 +1627,7 @@ def main():
             return
         if mode=="close-unused-recovery":
             close_unused(ssh,pair,plan,run)
-            print("ROLLED_BACK_ATTEMPT_CLOSED" if pair.startswith("rolled-back,") else "UNUSED_ATTEMPT_CLOSED")
+            print("ROLLED_BACK_ATTEMPT_CLOSED" if pair.startswith(("rolled-back,","evidence-returned,")) else "UNUSED_ATTEMPT_CLOSED")
             return
         if mode=="close-failed-pair":
             close_pair(ssh,pair,plan)
