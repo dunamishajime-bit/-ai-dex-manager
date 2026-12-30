@@ -537,3 +537,42 @@ class DDReturnedTest(unittest.TestCase):
         with patch.object(a,"bridge",return_value={"approval":row}) as bridge,patch.object(a,"github_ci"),patch.object(subprocess,"check_output",side_effect=[json.dumps(prior),raw]),patch.object(subprocess,"run",return_value=Mock(stdout=b"wrong")),patch("time.time",return_value=370):
             with self.assertRaises(ValueError):a.close_dd_returned([],"dd-returned,"+gid+",123456",d["executionPlanSha256"])
             self.assertEqual(bridge.call_count,1)
+
+class BoundedPair(unittest.TestCase):
+    def setUp(self):
+        self.peer="a"*64
+        self.d=dict(boundedPair=True,pairedPlanSha256=self.peer,executionPlanSha256="b"*64,
+                    notAfter="2027-06-13T03:00:00Z",maxCalendarMonths=6)
+        for key in ("preserveGlobalHold","preserveStops","preservePositions","preserveCumulativeDd",
+                    "noRiskReset","preserveOtherProcesses","checkRollback","signedBeforeAfter",
+                    "independentCertification","preserveAuthority","ordersEnabled"):
+            self.d[key]=True
+    def test_mandatory(self):
+        a.check_bounded_document(self.d,self.peer)
+        for k in self.d:
+            with self.subTest(k=k), self.assertRaises((ValueError,KeyError)):
+                a.check_bounded_document({**self.d,k:False if self.d[k] is True else self.peer},self.peer if k!='pairedPlanSha256' else 'c'*64)
+    def test_no_mixed_modes(self):
+        for k in ("restoreOnly","maintenanceOnly","recoveryOnly","preparationOnly"):
+            with self.assertRaises(ValueError):
+                a.check_bounded_document({**self.d,k:False},self.peer)
+    def test_no_old_scope(self):
+        with patch.object(a.Path,'read_bytes',return_value=json.dumps(self.d).encode()),patch.object(a,'bridge',return_value={'approval':{'goal':{}}}):
+            with self.assertRaises(ValueError):
+                a.paired_document('1'*8+'-1111-1111-1111-'+'1'*12,0,'b'*64)
+    def test_exact_owner_goals(self):
+        for index,(scope,op) in enumerate([("V12_V4","V12_V4_SCOPED_ORDER_ENABLE"),
+                                            ("HYPE_TREND_LONG","SEALED_HYPE_STRATEGY_SWITCH")]):
+            gid="abababab-1111-2222-3333-444444444444"
+            g=dict(kind="SWITCH_STRATEGY_LOGIC",scope=scope,subject=scope,operation=op,
+                   strategyId=a.bounded_strategy(scope,"d"*64),ordersEnabled=True,target=a.DEPLOYMENT_TARGET)
+            d=dict(self.d,**{k:v for k,v in g.items() if k not in self.d})
+            d.update(policySha256="d"*64,goalFingerprint="c"*64,sourceBinding="GITHUB_RUN_HEAD_SHA",
+                     safeguards=dict.fromkeys(a.GUARDS,True),sealedRelease=True,schema="disdex-owner-purpose-release/v1")
+            r=dict(id=gid,approvedAt=1,status="APPROVED",planSha256="c"*64,ordersEnabled=True,
+                   goal=dict(g,fingerprint="c"*64,safeguardProfile="FAIL_CLOSED_SIGNED_ROOT_V1"))
+            with patch.object(a.Path,"read_bytes",side_effect=lambda: json.dumps(d).encode()),patch.object(a,"bridge",return_value={"approval":r}):
+                self.assertEqual(a.paired_document(gid,index,"b"*64,bounded=self.peer)[0],gid)
+                with self.assertRaises(ValueError):a.paired_document(gid,1-index,"b"*64,bounded=self.peer)
+                d["policySha256"]="f"*64
+                with self.assertRaises(ValueError):a.paired_document(gid,index,"b"*64,bounded=self.peer)
