@@ -714,3 +714,35 @@ class SeparateExecutor(unittest.TestCase):
         for i,k,v in [(1,"boundedPhase","activate"),(2,"boundedPhase","skip"),(1,"transitionSha256","a"*64),(0,"executorSha256",a.JOINT_EXECUTOR["controller.py"]),
                       (0,"grantVerifierSha256","bad"),(2,"ordersEnabled",True),(2,"executionPlanSha256","2"*64)]:
             with patch.dict(docs[i],{k:v}),self.assertRaises(ValueError):build()
+
+class UnissuedPreparation(unittest.TestCase):
+    def test_deny_unsettled_or_second_issue(self):
+        goal=dict(kind='k',strategyId='s',operation='o',target='t',scope='p',subject='p')
+        doc=dict(goal,boundedPhase='certificate',boundedPair=True,goalFingerprint='f',ordersEnabled=False)
+        c=dict(runId='42',ciRunId='43',claimedAt=20,candidateSha='a',planSha256='p',ordersEnabled=False)
+        row=dict(id='g',status='DISPATCHED',goal=dict(goal,fingerprint='f'),planSha256='f',
+            goalClaimHistory=[c],goalActiveClaim=c,approvedAt=10,requestActor=a.REPO.split('/')[0],ordersEnabled=True)
+        def check(**over):
+            args=dict(gid='g',old='42',ci='43',candidate='a',pin='p',enabled=False,now=305020)
+            a.unissued_claim(row,doc,**dict(args,**over))
+        check()
+        for k,v in dict(ci='44',old='41',candidate='b',pin='x',enabled=True,now=305019).items():
+            with self.assertRaises(ValueError):check(**{k:v})
+        for src,changes in [(row,dict(status='APPROVED',goalClaimHistory=[c,c],completedAt=12)),
+                            (doc,dict(boundedPhase='activate',goalFingerprint='n',ordersEnabled=True)),
+                            (c,dict(outcome='failure',finishedAt=0,ordersEnabled=True))]:
+            for k,v in changes.items():
+                with patch.dict(src,{k:v}),self.assertRaises(ValueError):check()
+        compile(a.CHECK_UNISSUED_BOUND,'no-output-proof','exec')
+    def test_no_finish_without_pin(self):
+        prior=dict(id=42,head_branch='master',head_sha='a'*40,run_attempt=1,path='.github/workflows/disdex-sealed-approval.yml',
+            event='workflow_dispatch',repository={'full_name':a.REPO},actor={'login':a.REPO.split('/')[0]},status='completed',conclusion='failure')
+        calls=[]
+        def q(op,**kw):
+            calls.append(op)
+            return {'approval':{'goalActiveClaim':{'ciRunId':'43'}}}
+        with patch.object(a.subprocess,'check_output',return_value=json.dumps(prior)),patch.object(a,'bridge',q),patch.object(a,'Path') as p:
+            p.return_value.read_bytes.return_value=b'{}'
+            with self.assertRaises(ValueError):
+                a.close_unissued_bound([],','.join(['bounded-unissued','42','1'*36,'2'*36,'3'*36]),'a'*64)
+        self.assertEqual(calls,['get_goal_status']*3)
