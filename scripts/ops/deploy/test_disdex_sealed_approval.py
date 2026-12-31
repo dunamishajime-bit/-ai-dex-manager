@@ -976,3 +976,59 @@ class LimitedRestore(unittest.TestCase):
                 else:
                     with self.assertRaises(ValueError):attempt()
                 self.assertIs(grant.call_args.kwargs["enabled"],False)
+
+
+class IndependentPreparation(unittest.TestCase):
+    def setUp(self):
+        self.req = "independent," + a.SUBSET_ID
+        self.raw = b'{"checkRollback":true,"executionPlanSha256":"1a0735163f4172e29f715ae1b9d99e55e7198026b59e3c32cc6b644be9d32928","executorSha256":"35cfffa9cf3c0a8994c6fe3809ca0f303b6b10b901b6a8a3b5b74bff3a6c77d4","goalFingerprint":"36bf22bb486c2652f5ee33e897af45295a99d0fbd1782d922f86f6c86006e02b","independentCertification":true,"independentPreparation":true,"kind":"SWITCH_STRATEGY_LOGIC","noPermitChange":true,"noRestart":true,"noRiskReset":true,"operation":"STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE","ordersEnabled":false,"otherScopesUnchanged":true,"preserveAuthority":true,"preserveCumulativeDd":true,"preserveGlobalHold":true,"preservePositions":true,"preserveStops":true,"safeguards":{"enforceSharedRisk":true,"failClosed":true,"noTestOrders":true,"protectExistingStops":true,"rollbackOnFailure":true,"signedVenueReconciliation":true},"schema":"disdex-owner-purpose-release/v1","scope":"STABLE4_SCOPED_RUNNERS","sealedRelease":true,"signedBeforeAfter":true,"sourceBinding":"GITHUB_RUN_HEAD_SHA","strategyId":"sealed-8a4cd3a405e097a85c64dfd70e4c0ea2db04d80165bd539303c0a82320ce7cc7","subject":"STABLE4_SCOPED_RUNNERS","target":"professional-dismanager.net"}'
+        self.doc = json.loads(self.raw)
+        mock_doc = patch.object(a.Path, "read_bytes", return_value=self.raw)
+        mock_doc.start()
+        self.addCleanup(mock_doc.stop)
+        self.plan = self.doc["executionPlanSha256"]
+        self.g = dict(self.doc, fingerprint=self.doc["goalFingerprint"], safeguardProfile="FAIL_CLOSED_SIGNED_ROOT_V1")
+        self.row = dict(id=a.SUBSET_ID, requestActor=a.REPO.split("/")[0], ordersEnabled=True,
+                        scope=a.SUBSET_SCOPE, operation=a.SUBSET_OP, status="APPROVED", approvedAt=1, planSha256=self.g["fingerprint"], goal=self.g)
+
+    def test_exact_binding(self):
+        with patch.object(a, "bridge", return_value={"approval": self.row}):
+            self.assertEqual(a.independent_document(self.plan, self.req), self.doc)
+            self.assertIn('check("independentPreparation" not in packet)', a.BOOT)
+            self.assertNotIn('check("independentPreparation" not in packet)', a.independent_boot(self.doc))
+            compile(a.independent_boot(self.doc), "<isolated>", "exec")
+            for req, plan in ((self.req, "f"*64), ("subset,"+a.SUBSET_ID, self.plan)):
+                with self.assertRaises(ValueError):
+                    a.independent_document(plan, req)
+            for key, value in (("status","PENDING"), ("goalActiveClaim", {"runId":"any"}),
+                               ("goal",dict(self.g, fingerprint="0"*64))):
+                with patch.object(a, "bridge", return_value={"approval": dict(self.row, **{key:value})}):
+                    with self.assertRaises(ValueError):
+                        a.independent_document(self.plan, self.req)
+
+    def test_requires_inspection_before_claim(self):
+        with patch.object(a, "bridge",return_value={"approval":self.row}), patch.object(a,"grant_for") as grant, \
+             patch.object(a.subprocess,"run",return_value=Mock(stdout=b'{}')):
+            with self.assertRaises(ValueError):
+                a.independent_release([], "apply", self.plan, "4", "2", "a"*40, self.req)
+            grant.assert_not_called()
+
+    def test_zero_authority(self):
+        def response(phase, count, allow):
+            return Mock(stdout=json.dumps(dict(status=phase+"_PASS", planSha256=self.plan,runId="4",
+                authorityUnchanged=True,protectionsVerified=True,ordersSent=0,cancelsSent=0,positionChangesSent=0,
+                goalId=a.SUBSET_ID,candidateSha="a"*40,ciRunId="2",ordersEnabled=allow,
+                reviewCount=count,readbackVerified=phase=="APPLY",ddContinuous=True,holdPreserved=True,
+                privateCiVerified=True,scopeVerified=True,otherScopesUnchanged=True)).encode())
+        with patch.object(a, "bridge",return_value={"approval":self.row}), patch.object(a,"grant_for") as grant, \
+             patch.object(a.subprocess,"run") as call:
+            grant.return_value.__enter__.return_value="fixture"
+            for count,allow in [(0,False),(2,False),(1,True),(True,False),(1,False)]:
+                call.side_effect=[response("PREFLIGHT",0,False),response("APPLY",count,allow)]
+                def attempt():a.independent_release([], "apply", self.plan, "4", "2", "a"*40, self.req)
+                if type(count) is int and count==1 and not allow:
+                    attempt()
+                else:
+                    with self.assertRaises(ValueError):attempt()
+                self.assertIs(grant.call_args.kwargs["enabled"],False)
+                self.assertIs(grant.call_args.kwargs["complete"],False)
