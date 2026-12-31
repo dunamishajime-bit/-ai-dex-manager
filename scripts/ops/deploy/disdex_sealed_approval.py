@@ -925,7 +925,7 @@ def failed_pair(request,packet):
 
 # Only an independently reviewed, terminal preparation with one initial
 # claim per scope and no second signature can use this receipt check.
-UNISSUED_BOUND_PROOF = "b6ba00ddcd6b482ab485b0284b53a6f755e707b278b80a4bd389fc6be8837dc1"
+UNISSUED_BOUND_PROOF = "4ff34996a1d65a93eb48ad8f197b962ead36517ef781b3d414e3f125e74a3e54"
 CHECK_UNISSUED_BOUND = r"""
 import os,fcntl,hashlib,json,stat,sys,re
 from pathlib import Path
