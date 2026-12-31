@@ -926,6 +926,8 @@ def failed_pair(request,packet):
 # Only an independently reviewed, terminal preparation with one initial
 # claim per scope and no second signature can use this receipt check.
 UNISSUED_BOUND_PROOF = "4ff34996a1d65a93eb48ad8f197b962ead36517ef781b3d414e3f125e74a3e54"
+# Same failure-only readback, separate exact tuple for a renewed claim.
+RETURNED_BOUND_PROOF = "24219be5d4c6cdc685c82a14e868bff31166cb62b0c3bef9e3f97d54af690fb7"
 CHECK_UNISSUED_BOUND = r"""
 import os,fcntl,hashlib,json,stat,sys,re
 from pathlib import Path
@@ -970,14 +972,24 @@ with os.fdopen(os.open(base/"deployment-execution.lock",os.O_RDONLY|os.O_NOFOLLO
     print("NO_BOUNDED_OUTPUTS")
 """
 
-def unissued_claim(row,doc,*,gid,old,ci,candidate,pin,enabled,now):
+def unissued_claim(row,doc,*,gid,old,ci,candidate,pin,enabled,now,renewed=False):
     a=row.get("goalActiveClaim")
     check(row["status"]=="DISPATCHED" and row["id"]==gid and row["ordersEnabled"] is True
           and not row.get("completedAt") and doc["goalFingerprint"]==row["goal"]["fingerprint"]==row["planSha256"]
           and doc["boundedPhase"]=="certificate" and doc["boundedPair"] is True
           and doc["ordersEnabled"] is enabled and row["requestActor"]==REPO.split("/")[0]
           and all(row["goal"][k]==doc[k] for k in ("kind","strategyId","operation","target","scope","subject")))
-    check(a and a==row["goalClaimHistory"][-1] and [r for r in row["goalClaimHistory"] if r["runId"]==old]==[a]
+    history=row["goalClaimHistory"]
+    attempts=[r for r in history if r["runId"]==old]
+    count=2 if renewed else 1
+    check(type(renewed) is bool and len(attempts)==count and history[-count:]==attempts)
+    if renewed:
+        first,last=attempts
+        check(type(first["claimedAt"]) is int and type(last["claimedAt"]) is int
+              and row["approvedAt"]<=first["claimedAt"]<last["claimedAt"]<=now-305000
+              and set(last)=={"runId","ciRunId","candidateSha","planSha256","ordersEnabled","claimedAt"}
+              and first["ordersEnabled"] is enabled and dict(first,claimedAt=last["claimedAt"])==last)
+    check(a and a==attempts[-1]
           and a["runId"]==old and a["candidateSha"]==candidate and a["ciRunId"]==ci
           and a["ordersEnabled"] is enabled and a["planSha256"]==pin and type(a["claimedAt"]) is int
           and 0<row["approvedAt"]<=a["claimedAt"]<=now-305000 and "outcome" not in a and "finishedAt" not in a)
@@ -997,12 +1009,14 @@ def close_unissued_bound(ssh,request,plan):
     rows=list(map(status,ids))
     ci=rows[0]["goalActiveClaim"]["ciRunId"]
     docs=[Path("docs/implementation/goal-campaigns",g+".json").read_bytes() for g in ids]
-    check(sha(",".join([old,candidate,ci,plan,*map(sha,docs)]).encode())==UNISSUED_BOUND_PROOF)
+    proof=sha(",".join([old,candidate,ci,plan,*map(sha,docs)]).encode())
+    check(proof in (UNISSUED_BOUND_PROOF,RETURNED_BOUND_PROOF))
+    renewed=proof==RETURNED_BOUND_PROOF
     github_ci(ci,candidate,WORKFLOW)
     for i,g in enumerate(ids):
         doc=json.loads(docs[i])
         if i==0:check(doc["executionPlanSha256"]==plan and doc["liveGoalId"]==ids[2])
-        unissued_claim(rows[i],doc,gid=g,old=old,ci=ci,candidate=candidate,pin=sha(docs[i]),enabled=i<2,now=int(time.time()*1000))
+        unissued_claim(rows[i],doc,gid=g,old=old,ci=ci,candidate=candidate,pin=sha(docs[i]),enabled=i<2,now=int(time.time()*1000),renewed=renewed)
     cmd=shlex.join(["/usr/bin/python3","-I","-B","-c",CHECK_UNISSUED_BOUND,plan])
     check(subprocess.run([*ssh,cmd],input=b"",check=True,capture_output=True,timeout=45).stdout==b"NO_BOUNDED_OUTPUTS\n")
     check(list(map(status,ids))==rows)

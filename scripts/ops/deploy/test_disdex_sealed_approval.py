@@ -734,6 +734,18 @@ class UnissuedPreparation(unittest.TestCase):
             for k,v in changes.items():
                 with patch.dict(src,{k:v}),self.assertRaises(ValueError):check()
         compile(a.CHECK_UNISSUED_BOUND,'no-output-proof','exec')
+        with self.assertRaises(ValueError):check(renewed=True)
+        first=dict(c,claimedAt=19)
+        with patch.dict(row,goalClaimHistory=[first,c]):
+            check(renewed=True)
+            with self.assertRaises(ValueError):check()
+            with self.assertRaises(ValueError):check(renewed=True,now=305019)
+            for key,val in dict(claimedAt=20,ordersEnabled=True,runId="44",ciRunId="1",candidateSha="z",
+                                planSha256="q",outcome="success",finishedAt=0).items():
+                with patch.dict(first,{key:val}),self.assertRaises(ValueError):check(renewed=True)
+            for hist in ([c,first],[first,first,c],[first,c,dict(c,runId="43")]):
+                with patch.dict(row,goalClaimHistory=hist),self.assertRaises(ValueError):check(renewed=True)
+        self.assertNotEqual(a.UNISSUED_BOUND_PROOF,a.RETURNED_BOUND_PROOF)
     def test_no_finish_without_pin(self):
         prior=dict(id=42,head_branch='master',head_sha='a'*40,run_attempt=1,path='.github/workflows/disdex-sealed-approval.yml',
             event='workflow_dispatch',repository={'full_name':a.REPO},actor={'login':a.REPO.split('/')[0]},status='completed',conclusion='failure')
