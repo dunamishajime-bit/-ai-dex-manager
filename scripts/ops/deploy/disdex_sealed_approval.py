@@ -416,9 +416,40 @@ def subset_boot():
     return BOOT.replace(anchor, prefix + "\n" + SUBSET_CHECK + "\n")
 
 
+def check_unpublished_subset(receipt_data, prior, active, run):
+    c = receipt_data.get("unissuedClaim")
+    check(type(c) is dict and set(c) == {"runId","ciRunId","candidateSha","planSha256","ordersEnabled"})
+    check(receipt_data.get("unusedVerified") is True and c["ordersEnabled"] is True
+          and c["runId"] != run and re.fullmatch("[1-9][0-9]{0,19}",c["runId"])
+          and re.fullmatch("[1-9][0-9]{0,19}",c["ciRunId"]) and c["runId"] != c["ciRunId"]
+          and re.fullmatch("[a-f0-9]{40}",c["candidateSha"]) and re.fullmatch("[a-f0-9]{64}",c["planSha256"])
+          and all(active[k] == v for k,v in c.items()) and active["ordersEnabled"] is True)
+    check(prior["repository"]["full_name"] == REPO and str(prior["id"]) == c["runId"]
+          and prior["status"] == "completed" and prior["conclusion"] == "failure"
+          and prior["head_branch"] == "master" and prior["head_sha"] == c["candidateSha"]
+          and prior["path"] == ".github/workflows/disdex-sealed-approval.yml"
+          and prior["actor"]["login"] == REPO.split("/")[0] and prior["run_attempt"] == 1
+          and prior["event"] == "workflow_dispatch")
+
+
 def subset_release(ssh, mode, plan, run, ci, candidate, request):
     check(request == "subset,"+SUBSET_ID and mode in ("preflight", "apply") and ci != run)
-    item = paired_document(SUBSET_ID, 0, plan, subset=True)
+    record = bridge("get_goal_status",goal_id=SUBSET_ID)["approval"]
+    pending = record.get("goalActiveClaim")
+    if pending:
+        check(mode == "apply" and record.get("status") == "DISPATCHED"
+              and record.get("id") == SUBSET_ID and record["goal"]["fingerprint"] == SUBSET_FP
+              and record["goal"]["scope"] == SUBSET_SCOPE and record["goal"]["operation"] == SUBSET_OP
+              and record["ordersEnabled"] is True and record["requestActor"] == REPO.split("/")[0]
+              and record["planSha256"] == SUBSET_FP and record["approvedAt"])
+        old = pending["runId"]
+        check(old != run and re.fullmatch("[1-9][0-9]{0,19}",old))
+        raw = Path("docs/implementation/goal-campaigns", SUBSET_ID+".json").read_bytes()
+        check(raw == subset_manifest(plan))
+        item = (SUBSET_ID,sha(raw),plan,SUBSET_FP)
+    else:
+        item = paired_document(SUBSET_ID, 0, plan, subset=True)
+    evidence = {}
     def invoke(stage, body):
         command = shlex.join(["/usr/bin/python3", "-I", "-B", "-c", subset_boot(),
                               stage, plan, run, ci, candidate, item[1]])
@@ -455,9 +486,25 @@ def subset_release(ssh, mode, plan, run, ci, candidate, request):
               and all(data.get(k) is True for k in ("otherScopesUnchanged", "ddContinuous",
                     "holdPreserved", "rollbackVerified", "privateCiVerified", "scopeVerified"))
               and (stage != "apply" or data.get("readbackVerified") is True))
+        if stage == "preflight":
+            evidence.update(data)
         return tuple(data[k] for k in ("termPlan", "previousBoot", "privateCiDigest"))
     before = invoke("preflight", b"")
     check(all(re.fullmatch("[0-9a-f]{64}", x) for x in before))
+    if pending:
+        # Root returned a plan-bound signed preflight proving that no marker,
+        # service transition or authority was written for this prior grant.
+        previous = json.loads(subprocess.check_output(
+            ["gh","api",f"repos/{REPO}/actions/runs/{old}"],timeout=25))
+        check_unpublished_subset(evidence,previous,pending,run)
+        github_ci(pending["ciRunId"],pending["candidateSha"],WORKFLOW)
+        current = bridge("get_goal_status",goal_id=SUBSET_ID)["approval"]
+        check(current["id"] == SUBSET_ID and current["status"] == "DISPATCHED"
+              and current["goalActiveClaim"] == pending and current["goal"] == record["goal"])
+        bridge("finish_goal_release",goal_id=SUBSET_ID,run_id=old,outcome="failure",final=False)
+        check(item == paired_document(SUBSET_ID,0,plan,subset=True))
+    else:
+        check("unissuedClaim" not in evidence and "unusedVerified" not in evidence)
     if mode == "apply":
         tx = {"state": "pending"}
         with grant_for(item, run, ci, candidate, tx, complete=True) as token:

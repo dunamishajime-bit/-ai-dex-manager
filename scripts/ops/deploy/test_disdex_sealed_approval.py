@@ -875,18 +875,43 @@ class LimitedApproval(unittest.TestCase):
     def test_read_only(self):
         self.args[1] = "preflight"
         a.subset_release(*self.args)
-        self.assertEqual(self.bridge.call_count, 1)
+        self.assertEqual(self.bridge.call_count, 2)
         self.assertEqual(self.ssh.call_args.kwargs["input"], b"")
 
     def test_verified_once(self):
         a.subset_release(*self.args)
         self.assertEqual([c.args[0] for c in self.bridge.call_args_list],
-                         ["get_goal_status", "claim_goal_release", "get_goal_status",
+                         ["get_goal_status", "get_goal_status", "claim_goal_release", "get_goal_status",
                           "claim_goal_release", "finish_goal_release"])
-        self.assertEqual(self.bridge.call_args_list[1], self.bridge.call_args_list[3])
+        self.assertEqual(self.bridge.call_args_list[2], self.bridge.call_args_list[4])
         self.assertEqual([c.kwargs["input"] for c in self.ssh.call_args_list], [b"", b"fresh"])
         self.assertTrue(self.bridge.call_args.kwargs["final"])
         self.assertEqual(self.bridge.call_args.kwargs["outcome"], "success")
+
+    def test_unpublished_exact_only(self):
+        claim = dict(runId="67",ciRunId="61",candidateSha="9"*40,planSha256="d"*64,ordersEnabled=True)
+        check = dict(unusedVerified=True,unissuedClaim=claim)
+        job = dict(id=67,repository=dict(full_name=a.REPO),head_branch="master",head_sha="9"*40,
+                   path=".github/workflows/disdex-sealed-approval.yml",event="workflow_dispatch",
+                   status="completed",conclusion="failure",run_attempt=1,actor=dict(login=a.REPO.split("/")[0]))
+        a.check_unpublished_subset(check,job,claim,"81")
+        for key in job:
+            with self.assertRaises((TypeError,KeyError,ValueError)):
+                a.check_unpublished_subset(check,dict(job,**{key:None}),claim,"81")
+        for key in claim:
+            with self.assertRaises(ValueError):
+                a.check_unpublished_subset(check,job,dict(claim,**{key:None}),"81")
+        for value in (dict(unusedVerified=False),dict(unissuedClaim=None)):
+            with self.assertRaises(ValueError):
+                a.check_unpublished_subset(dict(check,**value),job,claim,"81")
+        with self.assertRaises(ValueError):
+            a.check_unpublished_subset(check,job,claim,"67")
+
+    def test_do_not_close_without_proof(self):
+        self.row.update(status="DISPATCHED",goalActiveClaim={"runId":"67"})
+        with patch.object(a.subprocess,"check_output",return_value=b"{}"), self.assertRaises(ValueError):
+            a.subset_release(*self.args)
+        self.assertEqual([c.args[0] for c in self.bridge.call_args_list],["get_goal_status"])
 
     def test_do_not_refresh_another_run(self):
         self.drift = {"runId": "other"}
