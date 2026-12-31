@@ -929,7 +929,7 @@ UNISSUED_BOUND_PROOF = "4ff34996a1d65a93eb48ad8f197b962ead36517ef781b3d414e3f125
 # Same failure-only readback, separate exact tuple for a renewed claim.
 RETURNED_BOUND_PROOF = "24219be5d4c6cdc685c82a14e868bff31166cb62b0c3bef9e3f97d54af690fb7"
 UNSTARTED_PROOF = "c2211598f972dac80dc2b98045931d38e9ebd6f021db9f9f9a1f17f05147d76f"
-PREISSUE_PROOF = "63b90b9cccec6129e18293464c5059db0e4e619fee5f089ac74d8dc75869002a"
+PREISSUE_PROOF = "d95f486eb9a25d3592670ec6d123bba35833614867213ca6b3da5658bdd08144"
 CHECK_UNISSUED_BOUND = r"""
 import os,fcntl,hashlib,json,stat,sys,re
 from pathlib import Path
