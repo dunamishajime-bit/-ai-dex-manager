@@ -1766,6 +1766,64 @@ def record_failures(ssh,request,plan,run):
     print('TERMINAL_FAILURES_RECORDED')
 
 
+def credential_recovery(ssh, mode, plan, run, ci, candidate, request):
+    # One offline proof run, then a separate one-use recovery. Neither child
+    # can be admitted under a different branch, service or owner envelope.
+    prefix,stage,gid,previous=request.split(",")
+    check(prefix=="linked-recovery" and mode in ("apply","preflight")
+          and stage in ("certificate","permit"))
+    issuing=stage=="permit"
+    if issuing:
+        check(re.fullmatch("[1-9][0-9]{0,19}",previous) and previous not in (run,ci))
+        github_ci(previous,candidate,".github/workflows/disdex-sealed-approval.yml")
+    else:
+        check(not previous)
+    item,enabled,executor,op=maintenance_document(gid,plan,True)
+    check(enabled is True and op=="SEALED_HYPE_REAUTH")
+    raw=Path("docs/implementation/goal-campaigns",gid+".json").read_bytes()
+    d=json.loads(raw)
+    check(sha(raw)==item[1] and d["independentCertificateRun"] is True)
+    other=d["linkedNativeGoalId"]
+    check(other!=gid)
+    base=paired_document(other,1,d["linkedNativePlanSha256"])
+    proof=Path("docs/implementation/goal-campaigns",other+".json").read_bytes()
+    native=json.loads(proof)
+    check(sha(proof)==base[1]==d["linkedNativeCampaignSha256"] and native["linkedRecoveryGoalId"]==gid
+          and plan!=base[2] and d["scope"]==native["scope"] and native["target"]==d["target"]
+          and all(x.get(k) is True for x in (native,d)
+                  for k in ("noRestart","preserveStops","checkRollback","preserveGlobalHold",
+                            "preserveCumulativeDd","noRiskReset","preservePositions","signedBeforeAfter")))
+    def invoke(action,tokens):
+        argv=["/usr/bin/python3","-I","-B","-c",BOOT,action,plan,run,ci,candidate,item[1],
+              "recovery",executor,"1",op,gid]
+        payload=json.dumps(dict(stage=stage,tokens=tokens,previous=previous),separators=(",",":")).encode("ascii")
+        raw_result=subprocess.run([*ssh,shlex.join(argv)],capture_output=True,check=True,
+                                  timeout=280,input=payload).stdout
+        receipt(raw_result,action,plan,run)
+        result=json.loads(raw_result)
+        check(result["stage"]==stage and result["previous"]==previous
+              and result["orderPermitIssued"] is (issuing and action=="apply")
+              and result["certificateOnly"] is (not issuing)
+              and result["operation"]==op and result["goalId"]==gid
+              and result["candidateSha"]==candidate and result["ciRunId"]==ci
+              and result["executorSha256"]==executor and result["campaignSha256"]==item[1]
+              and result["readbackVerified"] is (action=="apply")
+              and type(result["restartCount"]) is int and result["restartCount"]==0
+              and all(result[k] is True for k in ("recoveryOnly","signedChecksPassed","cumulativeDdPreserved",
+                  "positionsUnchanged","processesUnchanged","globalHoldUnchanged","stopsUnchanged","expiredBeforeReissue")))
+    invoke("preflight",[])
+    if mode=="preflight":return
+    state={"state":"unclaimed"}
+    with ExitStack() as stack:
+        tokens=[stack.enter_context(grant_for(base,run,ci,candidate,state))]
+        if issuing:
+            tokens.append(stack.enter_context(grant_for(item,run,ci,candidate,state,complete=True)))
+            check(tokens[0]!=tokens[1])
+        state["state"]="indeterminate"
+        invoke("apply",tokens)
+        state["state"]="verified"
+
+
 def main():
     e = os.environ
     mode, plan, ci, candidate, run = (e[k] for k in ("MODE", "PLAN", "CI_RUN", "GITHUB_SHA", "GITHUB_RUN_ID"))
@@ -1815,7 +1873,9 @@ def main():
         if mode=="close-failed-pair":
             close_pair(ssh,pair,plan)
             return
-        if pair.startswith(('maintenance,','recovery,','restore,','single,')):
+        if pair.startswith('linked-recovery,'):
+            credential_recovery(ssh,mode,plan,run,ci,candidate,pair)
+        elif pair.startswith(('maintenance,','recovery,','restore,','single,')):
             maintenance(ssh,mode,plan,run,ci,candidate,pair)
         elif pair.startswith('evidence,'):
             prepare_evidence(ssh,mode,plan,run,ci,candidate,pair)
