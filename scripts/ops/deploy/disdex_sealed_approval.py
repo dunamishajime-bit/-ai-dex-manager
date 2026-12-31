@@ -83,6 +83,7 @@ check(hashlib.sha256(raw).hexdigest() == plan)
 packet = json.loads(raw)
 check("boundedPair" not in packet)
 check("isolatedRestore" not in packet)
+check("independentPreparation" not in packet)
 check("scopeOnly" not in packet)
 if mode.startswith("return-"):
     kind,old,stage=mode.split("-")
@@ -307,6 +308,76 @@ def isolated_release(ssh, mode, plan, run, ci, candidate, request):
             invoke("apply", token.encode("ascii") + b"\n")
             tx["state"] = "verified"
     print("ISOLATED_" + mode.upper() + "_VERIFIED")
+
+
+# Non-final subordinate preparation: immutable plan, no service or permit changes.
+PREP_MANIFEST = "4b0c25d6a60bc92280401a2b5d210745a1827ce280cd1736557314ab5e91e04e"
+
+
+def independent_document(plan, request):
+    check(request == "independent," + SUBSET_ID)
+    raw = Path("docs/implementation/goal-campaigns", SUBSET_ID + ".json").read_bytes()
+    check(sha(raw) == PREP_MANIFEST)
+    doc = json.loads(raw)
+    check(doc["executionPlanSha256"] == plan and doc["ordersEnabled"] is False
+          and doc["independentPreparation"] is True and doc["noRestart"] is True
+          and doc["noPermitChange"] is True and doc["preserveAuthority"] is True
+          and all(doc["safeguards"][k] is True for k in GUARDS))
+    row = bridge("get_goal_status", goal_id=SUBSET_ID)["approval"]
+    g = row["goal"]
+    check(row["id"] == SUBSET_ID and row["status"] == "APPROVED" and row.get("approvedAt") and row["planSha256"] == doc["goalFingerprint"] and not row.get("goalActiveClaim")
+          and g["fingerprint"] == doc["goalFingerprint"] and g["kind"] == doc["kind"] == "SWITCH_STRATEGY_LOGIC"
+          and g["scope"] == g["subject"] == doc["scope"] == doc["subject"]
+          and g["operation"] == doc["operation"] and g["target"] == doc["target"] == DEPLOYMENT_TARGET)
+    check(g["strategyId"] == doc["strategyId"] == "sealed-"+SUBSET_POLICY and g["fingerprint"] == SUBSET_FP
+          and row["requestActor"] == REPO.split("/")[0] and row["ordersEnabled"] is True
+          and row["scope"] == SUBSET_SCOPE and row["operation"] == SUBSET_OP
+          and g["safeguardProfile"] == "FAIL_CLOSED_SIGNED_ROOT_V1")
+    return doc
+
+
+def independent_boot(doc):
+    anchor = 'check("independentPreparation" not in packet)\n'
+    check(BOOT.count(anchor) == 1)
+    constraints = {key: doc[key] for key in (
+        "scope", "operation", "strategyId", "goalFingerprint", "ordersEnabled", "noRestart", "independentPreparation",
+        "preserveAuthority", "noPermitChange", "preserveGlobalHold", "preserveStops",
+        "preserveCumulativeDd", "preservePositions", "noRiskReset", "checkRollback",
+        "otherScopesUnchanged", "signedBeforeAfter", "independentCertification")}
+    gate = "expected = " + repr(dict(constraints, goalId=SUBSET_ID)) + "\n"
+    gate += "controller = " + repr(doc["executorSha256"]) + "\n"
+    gate += """check(not pair and mode in ("preflight", "apply"))
+check(all(type(packet[k]) is type(v) and packet[k] == v for k, v in expected.items()))
+check(packet["files"]["controller.py"] == controller)
+check(not any(k in packet for k in ("preparationOnly", "maintenanceOnly", "singleOnly", "pairedPlanSha256", "requireBothScopes", "recoveryOnly", "restoreOnly")))
+"""
+    return BOOT.replace(anchor, gate)
+
+
+def independent_release(ssh, mode, plan, run, ci, candidate, request):
+    check(mode in ("preflight", "apply") and run != ci)
+    doc = independent_document(plan, request)
+    item = (SUBSET_ID, PREP_MANIFEST, plan, doc["goalFingerprint"])
+    def invoke(stage, data):
+        command = shlex.join(["/usr/bin/python3", "-I", "-B", "-c", independent_boot(doc),
+                              stage, plan, run, ci, candidate, PREP_MANIFEST])
+        raw = subprocess.run([*ssh, command], input=data, capture_output=True, check=True, timeout=670).stdout
+        receipt(raw, stage, plan, run)
+        r = json.loads(raw)
+        check(r["goalId"] == SUBSET_ID and r["candidateSha"] == candidate and r["ciRunId"] == ci
+              and r["ordersEnabled"] is False and type(r["reviewCount"]) is int
+              and r["reviewCount"] == int(stage == "apply") and r["readbackVerified"] is (stage == "apply")
+              and all(r[k] is True for k in ("ddContinuous", "holdPreserved", "privateCiVerified",
+                                            "scopeVerified", "otherScopesUnchanged")))
+    invoke("preflight", b"")
+    if mode == "apply":
+        tx = {"state": "pending"}
+        with grant_for(item, run, ci, candidate, tx, enabled=False, complete=False) as token:
+            tx["state"] = "indeterminate"
+            invoke("apply", token.encode("ascii") + b"\n")
+            tx["state"] = "verified"
+    print("INDEPENDENT_" + mode.upper() + "_VERIFIED")
+
 
 
 def subset_manifest(plan):
@@ -2025,6 +2096,8 @@ def main():
             return
         if pair.startswith('isolated,'):
             isolated_release(ssh,mode,plan,run,ci,candidate,pair)
+        elif pair.startswith('independent,'):
+            independent_release(ssh,mode,plan,run,ci,candidate,pair)
         elif pair.startswith('subset,'):
             subset_release(ssh,mode,plan,run,ci,candidate,pair)
         elif pair.startswith('linked-recovery,'):
