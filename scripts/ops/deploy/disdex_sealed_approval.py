@@ -82,6 +82,7 @@ raw = read("plan.json")
 check(hashlib.sha256(raw).hexdigest() == plan)
 packet = json.loads(raw)
 check("boundedPair" not in packet)
+check("isolatedRestore" not in packet)
 check("scopeOnly" not in packet)
 if mode.startswith("return-"):
     kind,old,stage=mode.split("-")
@@ -240,6 +241,72 @@ SUBSET_POLICY = "8a4cd3a405e097a85c64dfd70e4c0ea2db04d80165bd539303c0a82320ce7cc
 SUBSET_END = 1812855600000
 SUBSET_SCOPE = "STABLE4_SCOPED_RUNNERS"
 SUBSET_OP = "STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE"
+
+
+# A single purpose and immutable packet. No order, permit, or restart authority.
+ISOLATED_ID = "2b652822-230f-40f8-8b67-7bdbb8d72370"
+ISOLATED_MANIFEST = "c948fb2fb54a35bc3d427fb7a60f1c1bc1b9ada633e4b440b0e0e43c11e19641"
+
+
+def isolated_document(plan, request):
+    check(request == "isolated," + ISOLATED_ID)
+    raw = Path("docs/implementation/goal-campaigns", ISOLATED_ID + ".json").read_bytes()
+    check(sha(raw) == ISOLATED_MANIFEST)
+    doc = json.loads(raw)
+    check(doc["executionPlanSha256"] == plan and doc["ordersEnabled"] is False
+          and doc["isolatedRestore"] is True and doc["noRestart"] is True
+          and doc["noPermitChange"] is True and doc["preserveAuthority"] is True
+          and all(doc["safeguards"][k] is True for k in GUARDS))
+    row = bridge("get_goal_status", goal_id=ISOLATED_ID)["approval"]
+    g = row["goal"]
+    check(row["id"] == ISOLATED_ID and row["status"] == "APPROVED" and row.get("approvedAt") and row["planSha256"] == doc["goalFingerprint"] and not row.get("goalActiveClaim")
+          and g["fingerprint"] == doc["goalFingerprint"] and g["kind"] == doc["kind"] == "RESTORE_RUNNER_LIVE"
+          and g["scope"] == g["subject"] == doc["scope"] == doc["subject"]
+          and g["operation"] == doc["operation"] and g["target"] == doc["target"] == DEPLOYMENT_TARGET)
+    return doc
+
+
+def isolated_boot(doc):
+    anchor = 'check("isolatedRestore" not in packet)\n'
+    check(BOOT.count(anchor) == 1)
+    constraints = {key: doc[key] for key in (
+        "scope", "operation", "goalFingerprint", "ordersEnabled", "noRestart", "isolatedRestore",
+        "preserveAuthority", "noPermitChange", "preserveGlobalHold", "preserveStops",
+        "preserveCumulativeDd", "preservePositions", "noRiskReset", "checkRollback",
+        "otherScopesUnchanged", "signedBeforeAfter", "independentCertification")}
+    gate = "expected = " + repr(dict(constraints, goalId=ISOLATED_ID)) + "\n"
+    gate += "controller = " + repr(doc["executorSha256"]) + "\n"
+    gate += """check(not pair and mode in ("preflight", "apply"))
+check(all(type(packet[k]) is type(v) and packet[k] == v for k, v in expected.items()))
+check(packet["files"]["controller.py"] == controller)
+check(not any(k in packet for k in ("preparationOnly", "maintenanceOnly", "singleOnly", "pairedPlanSha256", "requireBothScopes", "recoveryOnly", "restoreOnly")))
+"""
+    return BOOT.replace(anchor, gate)
+
+
+def isolated_release(ssh, mode, plan, run, ci, candidate, request):
+    check(mode in ("preflight", "apply") and run != ci)
+    doc = isolated_document(plan, request)
+    item = (ISOLATED_ID, ISOLATED_MANIFEST, plan, doc["goalFingerprint"])
+    def invoke(stage, data):
+        command = shlex.join(["/usr/bin/python3", "-I", "-B", "-c", isolated_boot(doc),
+                              stage, plan, run, ci, candidate, ISOLATED_MANIFEST])
+        raw = subprocess.run([*ssh, command], input=data, capture_output=True, check=True, timeout=670).stdout
+        receipt(raw, stage, plan, run)
+        r = json.loads(raw)
+        check(r["goalId"] == ISOLATED_ID and r["candidateSha"] == candidate and r["ciRunId"] == ci
+              and r["ordersEnabled"] is False and type(r["reviewCount"]) is int
+              and r["reviewCount"] == int(stage == "apply") and r["readbackVerified"] is (stage == "apply")
+              and all(r[k] is True for k in ("ddContinuous", "holdPreserved", "privateCiVerified",
+                                            "scopeVerified", "otherScopesUnchanged")))
+    invoke("preflight", b"")
+    if mode == "apply":
+        tx = {"state": "pending"}
+        with grant_for(item, run, ci, candidate, tx, enabled=False, complete=True) as token:
+            tx["state"] = "indeterminate"
+            invoke("apply", token.encode("ascii") + b"\n")
+            tx["state"] = "verified"
+    print("ISOLATED_" + mode.upper() + "_VERIFIED")
 
 
 def subset_manifest(plan):
@@ -1956,7 +2023,9 @@ def main():
         if mode=="close-failed-pair":
             close_pair(ssh,pair,plan)
             return
-        if pair.startswith('subset,'):
+        if pair.startswith('isolated,'):
+            isolated_release(ssh,mode,plan,run,ci,candidate,pair)
+        elif pair.startswith('subset,'):
             subset_release(ssh,mode,plan,run,ci,candidate,pair)
         elif pair.startswith('linked-recovery,'):
             credential_recovery(ssh,mode,plan,run,ci,candidate,pair)
