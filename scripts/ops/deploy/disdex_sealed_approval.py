@@ -422,7 +422,30 @@ def subset_release(ssh, mode, plan, run, ci, candidate, request):
     def invoke(stage, body):
         command = shlex.join(["/usr/bin/python3", "-I", "-B", "-c", subset_boot(),
                               stage, plan, run, ci, candidate, item[1]])
-        raw = subprocess.run([*ssh, command], input=body, capture_output=True, timeout=800, check=True).stdout
+        if stage == "preflight":
+            raw = subprocess.run([*ssh, command], input=body, capture_output=True, timeout=800, check=True).stdout
+        else:
+            check(stage == "apply")
+            expected = dict(phase="READY_FOR_SCOPED_SIGNATURE", memberCount=5, goalId=SUBSET_ID,
+                            ordersEnabled=True, planSha256=plan, runId=run, ciRunId=ci, candidateSha=candidate)
+            def renew():
+                gid, campaign, release, fp = item
+                current = bridge("get_goal_status", goal_id=gid)["approval"]
+                active = current.get("goalActiveClaim")
+                check(current.get("status") == "DISPATCHED" and active and current.get("id") == gid
+                      and active.get("runId") == run and active.get("candidateSha") == candidate
+                      and active.get("ciRunId") == ci and active.get("planSha256") == campaign
+                      and active.get("ordersEnabled") is True and current.get("goal", {}).get("fingerprint") == fp)
+                fresh = bridge("claim_goal_release", goal_id=gid, run_id=run, ci_run_id=ci,
+                               target_sha=candidate, plan_sha256=campaign, execution_plan_sha256=release,
+                               orders_enabled=True)
+                check(fresh["goalId"] == gid and fresh["goalFingerprint"] == fp
+                      and fresh["planSha256"] == campaign and fresh["signedPlanSha256"] == release
+                      and fresh["candidateSha"] == candidate and fresh["ciRunId"] == ci
+                      and fresh["runId"] == run and fresh["ordersEnabled"] is True
+                      and re.fullmatch("[!-~]+", fresh["token"]) and fresh["token"] != body)
+                return [fresh["token"]]
+            raw = phase_exchange([*ssh, command], [body], expected, renew)
         receipt(raw, stage, plan, run)
         data = json.loads(raw)
         check(data.get("goalId") == SUBSET_ID and data.get("candidateSha") == candidate
@@ -439,7 +462,7 @@ def subset_release(ssh, mode, plan, run, ci, candidate, request):
         tx = {"state": "pending"}
         with grant_for(item, run, ci, candidate, tx, complete=True) as token:
             tx["state"] = "indeterminate"
-            check(invoke("apply", token.encode("ascii")+b"\n") == before)
+            check(invoke("apply", token) == before)
             tx["state"] = "verified"
     print("SUBSET_" + mode.upper() + "_VERIFIED")
 
@@ -536,11 +559,15 @@ def phase_exchange(argv, payload, expected, renew):
         # Keep time inside the job for post-start observation, rollback and
         # receipts. Only a reviewed three-party handshake has this budget.
         bounded = joint and expected.get("preparationOrdersEnabled") is False
-        record=replies.get(timeout=3000 if bounded else 4800 if joint else 800)
+        scoped = expected.get("phase") == "READY_FOR_SCOPED_SIGNATURE"
+        if scoped:
+            check(expected.get("memberCount") == 5 and expected.get("goalId") == SUBSET_ID
+                  and expected.get("ordersEnabled") is True and len(payload) == 1)
+        record=replies.get(timeout=3000 if bounded else 4800 if joint or scoped else 800)
         check(len(record)<=8192 and record.endswith(b"\n"))
         check(json.loads(record) == expected)
         fresh = renew()
-        size=1 if expected.get("ordersEnabled") is False else 2
+        size=1 if scoped or expected.get("ordersEnabled") is False else 2
         if bounded:
             check(re.fullmatch("[0-9a-f]{64}",expected["preparationPlanSha256"]))
             size=3
@@ -548,7 +575,7 @@ def phase_exchange(argv, payload, expected, renew):
         # The remote verifier still checks expiry before each mutation.
         # After signature use, wait for the single terminal receipt, never resend.
         raw, _ = child.communicate(json.dumps(fresh).encode("ascii")+b"\n",
-                                   timeout=1050 if bounded else 120)
+                                   timeout=1050 if bounded else 300 if scoped else 120)
         check(child.returncode == 0 and len(raw) <= 8192)
         return raw
     finally:
