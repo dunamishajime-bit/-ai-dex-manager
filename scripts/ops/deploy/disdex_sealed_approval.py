@@ -82,6 +82,7 @@ raw = read("plan.json")
 check(hashlib.sha256(raw).hexdigest() == plan)
 packet = json.loads(raw)
 check("boundedPair" not in packet)
+check("scopeOnly" not in packet)
 if mode.startswith("return-"):
     kind,old,stage=mode.split("-")
     check(stage in ("preflight","apply") and len(pair)==2 and packet.get("recoveryOfRun")==old and re.fullmatch("[1-9][0-9]{0,19}",old))
@@ -231,12 +232,94 @@ def dispatch(ssh, mode, plan, run, ci, candidate, campaign):
 
 from contextlib import ExitStack, contextmanager
 
-def paired_document(gid, index, plan, *, evidence_packet=None, failed_run=None, bounded=None):
+# One limited purpose. The exact execution digest must also be in the
+# candidate's campaign document. Never treat this grant as a full bundle.
+SUBSET_ID = "9c4d0bd4-c7fd-4f2b-874e-d38491c3dcc0"
+SUBSET_FP = "36bf22bb486c2652f5ee33e897af45295a99d0fbd1782d922f86f6c86006e02b"
+SUBSET_POLICY = "8a4cd3a405e097a85c64dfd70e4c0ea2db04d80165bd539303c0a82320ce7cc7"
+SUBSET_END = 1812855600000
+SUBSET_SCOPE = "STABLE4_SCOPED_RUNNERS"
+SUBSET_OP = "STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE"
+
+
+def subset_manifest(plan):
+    check(re.fullmatch("[a-f0-9]{64}", plan) and plan != "0"*64)
+    doc = dict(schema="disdex-owner-purpose-release/v1", goalFingerprint=SUBSET_FP,
+               kind="SWITCH_STRATEGY_LOGIC", scope=SUBSET_SCOPE, subject=SUBSET_SCOPE,
+               target=DEPLOYMENT_TARGET, operation=SUBSET_OP, strategyId="sealed-"+SUBSET_POLICY,
+               sourceBinding="GITHUB_RUN_HEAD_SHA", executionPlanSha256=plan,
+               sealedRelease=True, preserveAuthority=True, independentCertification=True,
+               ordersEnabled=True, safeguards=dict.fromkeys(GUARDS, True))
+    return json.dumps(doc, sort_keys=True, separators=(",", ":")).encode()
+
+
+SUBSET_CHECK = r"""
+check(not pair and mode in ("preflight","apply"))
+check(packet.get("goalId")==only_id and packet.get("goalFingerprint")==only_fp
+      and packet.get("strategyId")=="sealed-"+only_policy
+      and packet.get("target")==only_target and packet.get("scope")==only_scope
+      and packet.get("operation")==only_op and packet.get("kind")=="SWITCH_STRATEGY_LOGIC"
+      and type(packet.get("until")) is int and packet["until"]==only_end
+      and type(packet.get("memberCount")) is int and packet["memberCount"]==5
+      and all(packet.get(k) is True for k in ("scopeOnly","ordersEnabled","independentCertification",
+          "signedBeforeAfter","preserveCumulativeDd","preserveGlobalHold","preservePositions",
+          "preserveOtherProcesses","preserveStops","noRiskReset","checkRollback","noScopeIncrease"))
+      and not any(k in packet for k in ("requireBothScopes","pairedPlanSha256","preparationOnly",
+          "restorePhase","recoveryOfRun","maintenanceOnly","restoreOnly","singleOnly","boundedPair","recoveryOnly"))
+      and all(re.fullmatch("[a-f0-9]{64}",packet[k]) for k in ("previousBoot","termPlan","privateCiDigest")))
+"""
+
+
+def subset_boot():
+    anchor = 'check("scopeOnly" not in packet)\n'
+    check(BOOT.count(anchor) == 1)
+    prefix = "only_id,only_fp,only_policy,only_target,only_scope,only_op,only_end = " + repr(
+        (SUBSET_ID, SUBSET_FP, SUBSET_POLICY, DEPLOYMENT_TARGET, SUBSET_SCOPE, SUBSET_OP, SUBSET_END))
+    return BOOT.replace(anchor, prefix + "\n" + SUBSET_CHECK + "\n")
+
+
+def subset_release(ssh, mode, plan, run, ci, candidate, request):
+    check(request == "subset,"+SUBSET_ID and mode in ("preflight", "apply") and ci != run)
+    item = paired_document(SUBSET_ID, 0, plan, subset=True)
+    def invoke(stage, body):
+        command = shlex.join(["/usr/bin/python3", "-I", "-B", "-c", subset_boot(),
+                              stage, plan, run, ci, candidate, item[1]])
+        raw = subprocess.run([*ssh, command], input=body, capture_output=True, timeout=800, check=True).stdout
+        receipt(raw, stage, plan, run)
+        data = json.loads(raw)
+        check(data.get("goalId") == SUBSET_ID and data.get("candidateSha") == candidate
+              and data.get("ciRunId") == ci and data.get("goalFingerprint") == SUBSET_FP
+              and type(data.get("memberCount")) is int and data["memberCount"] == 5
+              and type(data.get("until")) is int and data["until"] == SUBSET_END
+              and all(data.get(k) is True for k in ("otherScopesUnchanged", "ddContinuous",
+                    "holdPreserved", "rollbackVerified", "privateCiVerified", "scopeVerified"))
+              and (stage != "apply" or data.get("readbackVerified") is True))
+        return tuple(data[k] for k in ("termPlan", "previousBoot", "privateCiDigest"))
+    before = invoke("preflight", b"")
+    check(all(re.fullmatch("[0-9a-f]{64}", x) for x in before))
+    if mode == "apply":
+        tx = {"state": "pending"}
+        with grant_for(item, run, ci, candidate, tx, complete=True) as token:
+            tx["state"] = "indeterminate"
+            check(invoke("apply", token.encode("ascii")+b"\n") == before)
+            tx["state"] = "verified"
+    print("SUBSET_" + mode.upper() + "_VERIFIED")
+
+
+def paired_document(gid, index, plan, *, evidence_packet=None, failed_run=None, bounded=None, subset=False):
     check(re.fullmatch(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}", gid))
     raw = Path("docs/implementation/goal-campaigns", gid + ".json").read_bytes()
     doc = json.loads(raw)
     record = bridge("get_goal_status", goal_id=gid)["approval"]
     purpose = record["goal"]
+    check((gid == SUBSET_ID) == subset and (purpose.get("fingerprint") == SUBSET_FP) == subset
+          and (purpose.get("strategyId") == "sealed-"+SUBSET_POLICY) == subset)
+    if subset:
+        check(index == 0 and bounded is None and evidence_packet is None and failed_run is None
+              and record.get("requestActor") == REPO.split("/")[0]
+              and record.get("operation") == SUBSET_OP and record.get("scope") == SUBSET_SCOPE
+              and purpose.get("safeguardProfile") == "FAIL_CLOSED_SIGNED_ROOT_V1"
+              and raw == subset_manifest(plan))
     if bounded is not None:
         check(index in (0,1) and failed_run is None and evidence_packet is None)
         check_bounded_document(doc, bounded)
@@ -1873,7 +1956,9 @@ def main():
         if mode=="close-failed-pair":
             close_pair(ssh,pair,plan)
             return
-        if pair.startswith('linked-recovery,'):
+        if pair.startswith('subset,'):
+            subset_release(ssh,mode,plan,run,ci,candidate,pair)
+        elif pair.startswith('linked-recovery,'):
             credential_recovery(ssh,mode,plan,run,ci,candidate,pair)
         elif pair.startswith(('maintenance,','recovery,','restore,','single,')):
             maintenance(ssh,mode,plan,run,ci,candidate,pair)
