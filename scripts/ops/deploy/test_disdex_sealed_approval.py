@@ -746,6 +746,13 @@ class UnissuedPreparation(unittest.TestCase):
             for hist in ([c,first],[first,first,c],[first,c,dict(c,runId="43")]):
                 with patch.dict(row,goalClaimHistory=hist),self.assertRaises(ValueError):check(renewed=True)
         self.assertNotEqual(a.UNISSUED_BOUND_PROOF,a.RETURNED_BOUND_PROOF)
+        self.assertNotIn(a.UNSTARTED_PROOF,(a.UNISSUED_BOUND_PROOF,a.RETURNED_BOUND_PROOF))
+        with patch.dict(row,goalClaimHistory=[first,c]),patch.dict(doc,boundedPhase="activate"):
+            check(renewed=True,unstarted=True)
+            with self.assertRaises(ValueError):check(renewed=True)
+            with self.assertRaises(ValueError):check(unstarted=True)
+            with self.assertRaises(ValueError):check(renewed=True,unstarted=True,now=305019)
+            with self.assertRaises(ValueError):check(renewed=True,unstarted=True,candidate='wrong')
     def test_no_finish_without_pin(self):
         prior=dict(id=42,head_branch='master',head_sha='a'*40,run_attempt=1,path='.github/workflows/disdex-sealed-approval.yml',
             event='workflow_dispatch',repository={'full_name':a.REPO},actor={'login':a.REPO.split('/')[0]},status='completed',conclusion='failure')
