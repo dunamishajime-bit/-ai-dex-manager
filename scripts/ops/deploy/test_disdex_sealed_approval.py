@@ -773,3 +773,56 @@ class UnissuedPreparation(unittest.TestCase):
             with self.assertRaises(ValueError):
                 a.close_unissued_bound([],','.join(['bounded-unissued','42','1'*36,'2'*36,'3'*36]),'a'*64)
         self.assertEqual(calls,['get_goal_status']*3)
+
+class LinkedRecovery(unittest.TestCase):
+    def setUp(self):
+        self.gid="0"*36
+        self.nt="1"*36
+        self.plan="a"*64
+        core=dict.fromkeys(("noRestart","preserveStops","checkRollback","preserveGlobalHold",
+                            "preserveCumulativeDd","noRiskReset","preservePositions","signedBeforeAfter"), True)
+        core.update(scope="scope",target="host")
+        self.native=dict(core,linkedRecoveryGoalId=self.gid)
+        self.document=dict(core,independentCertificateRun=True,linkedNativePlanSha256="b"*64,linkedNativeGoalId=self.nt)
+        self.grants=[]
+    def send(self,stage="certificate",previous="",bad=False):
+        import contextlib
+        @contextlib.contextmanager
+        def issue(item,run,ci,sha,state,complete=False):
+            self.grants.append((item[0],complete))
+            yield item[0]
+            self.assertEqual(state["state"],"verified")
+        other=json.dumps(self.native).encode()
+        self.document["linkedNativeCampaignSha256"]=a.sha(other)
+        raw=json.dumps(self.document).encode()
+        item=(self.gid,a.sha(raw),self.plan,"fp")
+        base=(self.nt,a.sha(other),"b"*64,"fp2")
+        def call(argv,**kw):
+            data=json.loads(kw["input"])
+            apply=bool(data["tokens"])
+            permit=stage=="permit"
+            self.assertEqual(len(data["tokens"]), (1+int(permit)) if apply else 0)
+            r=dict.fromkeys(("authorityUnchanged","protectionsVerified","recoveryOnly","signedChecksPassed",
+             "cumulativeDdPreserved","positionsUnchanged","processesUnchanged","globalHoldUnchanged",
+             "stopsUnchanged","expiredBeforeReissue"),True)
+            r.update(stage=stage,previous=previous,orderPermitIssued=(permit and apply) or bad,
+               certificateOnly=not permit,operation="SEALED_HYPE_REAUTH",goalId=self.gid,
+               status="APPLY_PASS" if apply else "PREFLIGHT_PASS",planSha256=self.plan,runId="7",
+               candidateSha="head",ciRunId="3",executorSha256="exe",campaignSha256=item[1],
+               readbackVerified=apply,restartCount=0,ordersSent=0,cancelsSent=0,positionChangesSent=0)
+            return Mock(stdout=json.dumps(r).encode())
+        with patch.object(a,"github_ci"),patch.object(a,"maintenance_document",return_value=(item,True,"exe","SEALED_HYPE_REAUTH")),patch.object(a,"paired_document",return_value=base),patch.object(a.Path,"read_bytes",side_effect=[raw,other]),patch.object(a,"grant_for",issue),patch.object(a.subprocess,"run",call):
+            a.credential_recovery([],"apply",self.plan,"7","3","head","linked-recovery,"+stage+","+self.gid+","+previous)
+    def test_separate(self):
+        self.send()
+        self.assertEqual(self.grants,[(self.nt,False)])
+        self.grants.clear()
+        self.send("permit","4")
+        self.assertEqual(self.grants,[(self.nt,False),(self.gid,True)])
+    def test_before_claim(self):
+        for stage,other in (("permit","7"),("permit",""),("certificate","4"),("other","")):
+            with self.assertRaises(ValueError):self.send(stage,other)
+        with self.assertRaises(ValueError):self.send(bad=True)
+        self.native["linkedRecoveryGoalId"]="another"
+        with self.assertRaises(ValueError):self.send()
+        self.assertFalse(self.grants)
