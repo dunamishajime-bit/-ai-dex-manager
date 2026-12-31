@@ -923,7 +923,101 @@ def failed_pair(request,packet):
     github_ci(ci,candidate,WORKFLOW)
     return first,second,other,old,ci,candidate,claims
 
+# Only an independently reviewed, terminal preparation with one initial
+# claim per scope and no second signature can use this receipt check.
+UNISSUED_BOUND_PROOF = "b6ba00ddcd6b482ab485b0284b53a6f755e707b278b80a4bd389fc6be8837dc1"
+CHECK_UNISSUED_BOUND = r"""
+import os,fcntl,hashlib,json,stat,sys,re
+from pathlib import Path
+def need(ok):
+    if not ok:raise ValueError("INDETERMINATE")
+def trusted(path,mode):
+    need(path.resolve(strict=True)==path)
+    with os.fdopen(os.open(path,os.O_RDONLY|os.O_NONBLOCK|os.O_NOFOLLOW),"rb") as f:
+        st=os.fstat(f.fileno())
+        need(st.st_nlink==1 and st.st_uid==st.st_gid==0 and stat.S_ISREG(st.st_mode)
+            and stat.S_IMODE(st.st_mode)==mode and 0<st.st_size<=4000000)
+        data=f.read(4000000)
+        need(len(data)==st.st_size and os.path.samestat(st,path.lstat()))
+        return data
+def digest(b):return hashlib.sha256(b).hexdigest()
+base=Path("/var/lib/disdex/unified-deploy")
+plan=sys.argv[1]
+need(re.fullmatch("[a-f0-9]{64}",plan))
+with os.fdopen(os.open(base/"deployment-execution.lock",os.O_RDONLY|os.O_NOFOLLOW),"rb") as f:
+    st=os.fstat(f.fileno())
+    need(st.st_uid==0 and st.st_nlink==1 and stat.S_ISREG(st.st_mode) and not st.st_mode & 0o022)
+    fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB)
+    folder=base/"sealed-releases"/plan
+    raw=trusted(folder/"plan.json",0o400)
+    need(digest(raw)==plan)
+    d=json.loads(raw)
+    need(d["boundedPhase"]=="certificate" and d["boundedPair"] is True and d["certificate"] is None
+         and d["preparationOrdersEnabled"] is False and d["preserveAuthority"] is True)
+    need(set(d["files"])|{"plan.json"}=={p.name for p in folder.iterdir()})
+    for key,h in d["files"].items():
+        need(re.fullmatch("[a-zA-Z0-9][a-zA-Z0-9_.-]{0,119}",key) and digest(trusted(folder/key,0o400))==h)
+    need(digest(trusted(base/"stable4-pinned-boot-restore/plan.json",0o444))==d["previousBootSha256"])
+    ref=d["native"]["source"]["HYPE_TREND_LONG"]
+    need(re.fullmatch("[a-f0-9]{40}",ref) and ref!=d["native"]["previous"]["HYPE_TREND_LONG"])
+    out=Path("/etc/disdex/stable4/h48-stop8")
+    for p in [out/(ref+ext) for ext in (".json",".plan.json",".order-enable.json")]+[
+        base/"h48-stop8-issuance"/(ref+".json"),out/"runtime-public-evidence/h48-stop8-issuance"/(ref+".json"),
+        Path("/etc/disdex/semiannual-v2.json")]:
+        s=p.parent.lstat()
+        need(p.parent.resolve(strict=True)==p.parent and s.st_uid==0 and stat.S_ISDIR(s.st_mode)
+             and not s.st_mode & 0o022 and not os.path.lexists(p))
+    print("NO_BOUNDED_OUTPUTS")
+"""
+
+def unissued_claim(row,doc,*,gid,old,ci,candidate,pin,enabled,now):
+    a=row.get("goalActiveClaim")
+    check(row["status"]=="DISPATCHED" and row["id"]==gid and row["ordersEnabled"] is True
+          and not row.get("completedAt") and doc["goalFingerprint"]==row["goal"]["fingerprint"]==row["planSha256"]
+          and doc["boundedPhase"]=="certificate" and doc["boundedPair"] is True
+          and doc["ordersEnabled"] is enabled and row["requestActor"]==REPO.split("/")[0]
+          and all(row["goal"][k]==doc[k] for k in ("kind","strategyId","operation","target","scope","subject")))
+    check(a and a==row["goalClaimHistory"][-1] and [r for r in row["goalClaimHistory"] if r["runId"]==old]==[a]
+          and a["runId"]==old and a["candidateSha"]==candidate and a["ciRunId"]==ci
+          and a["ordersEnabled"] is enabled and a["planSha256"]==pin and type(a["claimedAt"]) is int
+          and 0<row["approvedAt"]<=a["claimedAt"]<=now-305000 and "outcome" not in a and "finishedAt" not in a)
+
+def close_unissued_bound(ssh,request,plan):
+    import time
+    kind,old,*ids=request.split(",")
+    check(kind=="bounded-unissued" and len(set(ids))==len(ids)==3
+          and all(re.fullmatch("[0-9a-f-]{36}",g) for g in ids) and re.fullmatch("[1-9][0-9]{0,19}",old))
+    prior=json.loads(subprocess.check_output(["gh","api",f"repos/{REPO}/actions/runs/{old}"],timeout=25))
+    candidate=prior["head_sha"]
+    check(str(prior["id"])==old and prior["head_branch"]=="master" and prior["run_attempt"]==1
+          and prior["path"]==".github/workflows/disdex-sealed-approval.yml" and prior["event"]=="workflow_dispatch"
+          and prior["repository"]["full_name"]==REPO and prior["actor"]["login"]==REPO.split("/")[0]
+          and prior["status"]=="completed" and prior["conclusion"]=="failure")
+    def status(g):return bridge("get_goal_status",goal_id=g)["approval"]
+    rows=list(map(status,ids))
+    ci=rows[0]["goalActiveClaim"]["ciRunId"]
+    docs=[Path("docs/implementation/goal-campaigns",g+".json").read_bytes() for g in ids]
+    check(sha(",".join([old,candidate,ci,plan,*map(sha,docs)]).encode())==UNISSUED_BOUND_PROOF)
+    github_ci(ci,candidate,WORKFLOW)
+    for i,g in enumerate(ids):
+        doc=json.loads(docs[i])
+        if i==0:check(doc["executionPlanSha256"]==plan and doc["liveGoalId"]==ids[2])
+        unissued_claim(rows[i],doc,gid=g,old=old,ci=ci,candidate=candidate,pin=sha(docs[i]),enabled=i<2,now=int(time.time()*1000))
+    cmd=shlex.join(["/usr/bin/python3","-I","-B","-c",CHECK_UNISSUED_BOUND,plan])
+    check(subprocess.run([*ssh,cmd],input=b"",check=True,capture_output=True,timeout=45).stdout==b"NO_BOUNDED_OUTPUTS\n")
+    check(list(map(status,ids))==rows)
+    for gid,row in zip(ids,rows):
+        check(status(gid)==row)
+        result=bridge("finish_goal_release",goal_id=gid,run_id=old,outcome="failure",final=False)
+        check(result["goalId"]==gid and result["status"]=="APPROVED")
+        after=status(gid)
+        check(after["status"]=="APPROVED" and not after.get("goalActiveClaim") and
+              all(after[k]==row[k] for k in ("goal","approvedAt","requestExpiresAt","ordersEnabled","goalClaimCount"))
+              and after["goalClaimHistory"][-1]["runId"]==old and after["goalClaimHistory"][-1]["outcome"]=="failure")
+
 def close_pair(ssh, request, packet):
+    if request.startswith('bounded-unissued,'):
+        return close_unissued_bound(ssh,request,packet)
     first,second,other,old,ci,candidate,claims=failed_pair(request,packet)
     cmd=shlex.join(["/usr/bin/python3","-I","-B","-c",BOOT,"rollback-check",packet,old,ci,candidate,
                     claims[0]["planSha256"],other,claims[1]["planSha256"]])
