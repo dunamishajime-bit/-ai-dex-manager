@@ -588,6 +588,51 @@ class DDReturnedTest(unittest.TestCase):
             with self.assertRaises(ValueError):a.close_dd_returned([],"dd-returned,"+gid+",123456",d["executionPlanSha256"])
             self.assertEqual(bridge.call_count,1)
 
+class ExchangeTransport(unittest.TestCase):
+    def call(self, expected, count, limit, *, bad=False, late=False):
+        import subprocess
+        import io
+        old = ["old"+str(i) for i in range(count)]
+        fresh = ["fresh"+str(i) for i in range(count)]
+        client = Mock()
+        client.stdin = io.BytesIO()
+        client.stdout = io.BytesIO(json.dumps({} if bad else expected).encode()+b"\n")
+        client.returncode = 0
+        client.poll.return_value = 0
+        client.communicate.return_value = (b"one", None)
+        if late:
+            client.communicate.side_effect = subprocess.TimeoutExpired([],limit)
+        renew = Mock(return_value=fresh)
+        with patch.object(subprocess,"Popen",return_value=client) as proc:
+            def run():
+                return a.phase_exchange(["test"],old,expected,renew)
+            if bad:
+                with self.assertRaises(ValueError):
+                    run()
+                renew.assert_not_called()
+                client.communicate.assert_not_called()
+            else:
+                if late:
+                    with self.assertRaises(subprocess.TimeoutExpired):
+                        run()
+                else:
+                    self.assertEqual(run(),b"one")
+                renew.assert_called_once_with()
+                client.communicate.assert_called_once_with(json.dumps(fresh).encode()+b"\n",timeout=limit)
+            proc.assert_called_once()
+            self.assertEqual(client.stdin.getvalue(),json.dumps(old).encode()+b"\n")
+
+    def test_budget_is_specific_to_the_three_verified_roles(self):
+        joint = dict(phase="READY_FOR_FRESH_JOINT_SIGNATURES")
+        self.call(joint,2,120)
+        self.call(dict(ordersEnabled=False),1,120)
+        self.call(dict(joint,preparationOrdersEnabled=True),2,120)
+        pair = dict(joint, preparationOrdersEnabled=False, preparationPlanSha256="a"*64)
+        self.call(pair,3,1050)
+        self.call(pair,3,1050,bad=True)
+        self.call(pair,3,1050,late=True)
+
+
 class BoundedPair(unittest.TestCase):
     def setUp(self):
         self.peer="a"*64
