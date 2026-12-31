@@ -753,6 +753,14 @@ class UnissuedPreparation(unittest.TestCase):
             with self.assertRaises(ValueError):check(unstarted=True)
             with self.assertRaises(ValueError):check(renewed=True,unstarted=True,now=305019)
             with self.assertRaises(ValueError):check(renewed=True,unstarted=True,candidate='wrong')
+        with patch.dict(row,goalClaimHistory=[c]),patch.dict(doc,boundedPhase="activate"):
+            check(unstarted=True,early=True)
+            for args in [dict(renewed=True),dict(unstarted=False),dict(candidate='wrong'),dict(now=305019)]:
+                with self.assertRaises(ValueError):check(**dict(dict(unstarted=True,early=True),**args))
+            with patch.dict(row,goalClaimHistory=[first,c]),self.assertRaises(ValueError):
+                check(unstarted=True,early=True)
+        self.assertNotIn(a.PREISSUE_PROOF,(a.UNSTARTED_PROOF,a.UNISSUED_BOUND_PROOF,a.RETURNED_BOUND_PROOF))
+        compile(a.CHECK_UNISSUED_BOUND,'closure','exec')
     def test_no_finish_without_pin(self):
         prior=dict(id=42,head_branch='master',head_sha='a'*40,run_attempt=1,path='.github/workflows/disdex-sealed-approval.yml',
             event='workflow_dispatch',repository={'full_name':a.REPO},actor={'login':a.REPO.split('/')[0]},status='completed',conclusion='failure')

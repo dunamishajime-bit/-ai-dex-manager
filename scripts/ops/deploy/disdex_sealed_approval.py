@@ -929,6 +929,7 @@ UNISSUED_BOUND_PROOF = "4ff34996a1d65a93eb48ad8f197b962ead36517ef781b3d414e3f125
 # Same failure-only readback, separate exact tuple for a renewed claim.
 RETURNED_BOUND_PROOF = "24219be5d4c6cdc685c82a14e868bff31166cb62b0c3bef9e3f97d54af690fb7"
 UNSTARTED_PROOF = "c2211598f972dac80dc2b98045931d38e9ebd6f021db9f9f9a1f17f05147d76f"
+PREISSUE_PROOF = "92f3c188726c84b228ea3bc1b9dc02d7b6a5bde07dd80951453f83e67e2c0c4e"
 CHECK_UNISSUED_BOUND = r"""
 import os,fcntl,hashlib,json,stat,sys,re
 from pathlib import Path
@@ -955,8 +956,9 @@ with os.fdopen(os.open(base/"deployment-execution.lock",os.O_RDONLY|os.O_NOFOLLO
     raw=trusted(folder/"plan.json",0o400)
     need(digest(raw)==plan)
     d=json.loads(raw)
-    activation=len(sys.argv)==4
-    need(len(sys.argv) in (2,4) and d["boundedPair"] is True and d["preparationOrdersEnabled"] is False
+    early=len(sys.argv)==5 and sys.argv[4]=="before-backup"
+    activation=len(sys.argv)==4 or early
+    need((len(sys.argv) in (2,4) or early) and d["boundedPair"] is True and d["preparationOrdersEnabled"] is False
          and d["preserveAuthority"] is True)
     if activation:
         need(d["boundedPhase"]=="activate" and d["requireBothScopes"] is True and
@@ -975,13 +977,20 @@ with os.fdopen(os.open(base/"deployment-execution.lock",os.O_RDONLY|os.O_NOFOLLO
         claim=int(sys.argv[3])
         need(0<claim<int(time.time()*1000)-305000)
         backup=base/("term-restore-"+old)
-        need(backup.resolve(strict=True)==backup and backup.stat().st_uid==0 and
-             stat.S_IMODE(backup.stat().st_mode)==0o700 and
-             {p.name for p in backup.iterdir()}=={"prior-0","prior-1","prior-2"})
+        if early:
+            need(not os.path.lexists(backup) and backup.resolve()==backup)
+        else:
+            need(backup.resolve(strict=True)==backup and backup.stat().st_uid==0 and
+                 stat.S_IMODE(backup.stat().st_mode)==0o700 and
+                 {p.name for p in backup.iterdir()}=={"prior-0","prior-1","prior-2"})
         sources=[(base/"stable4-pinned-boot-restore/plan.json",0o444),
                  (Path("/etc/disdex/runner-pins.json"),0o444),(base/"current-plan.json",0o600)]
-        for i,(src,mode) in enumerate(sources):
-            need(trusted(src,mode)==trusted(backup/("prior-"+str(i)),0o400))
+        if early:
+            need(digest(",".join(digest(trusted(src,mode)) for src,mode in sources).encode())==
+                 "a5b6c74757802c8faceb015e0f91ca456ad1266b50baaaf01e9dd64ff269f7a0")
+        else:
+            for i,(src,mode) in enumerate(sources):
+                need(trusted(src,mode)==trusted(backup/("prior-"+str(i)),0o400))
         boot=json.loads(trusted(sources[0][0],0o444))
         proof=trusted(base/"h48-stop8-issuance"/(ref+".json"),0o444)
         need(proof==trusted(out/"runtime-public-evidence/h48-stop8-issuance"/(ref+".json"),0o444))
@@ -1024,11 +1033,12 @@ with os.fdopen(os.open(base/"deployment-execution.lock",os.O_RDONLY|os.O_NOFOLLO
     print("NO_BOUNDED_OUTPUTS")
 """
 
-def unissued_claim(row,doc,*,gid,old,ci,candidate,pin,enabled,now,renewed=False,unstarted=False):
+def unissued_claim(row,doc,*,gid,old,ci,candidate,pin,enabled,now,renewed=False,unstarted=False,early=False):
     a=row.get("goalActiveClaim")
     check(row["status"]=="DISPATCHED" and row["id"]==gid and row["ordersEnabled"] is True
           and not row.get("completedAt") and doc["goalFingerprint"]==row["goal"]["fingerprint"]==row["planSha256"]
-          and type(unstarted) is bool and (not unstarted or renewed is True)
+          and type(unstarted) is type(early) is bool and (not early or (unstarted and not renewed))
+          and (not unstarted or renewed or early)
           and doc["boundedPhase"]==("activate" if unstarted else "certificate") and doc["boundedPair"] is True
           and doc["ordersEnabled"] is enabled and row["requestActor"]==REPO.split("/")[0]
           and all(row["goal"][k]==doc[k] for k in ("kind","strategyId","operation","target","scope","subject")))
@@ -1063,15 +1073,18 @@ def close_unissued_bound(ssh,request,plan):
     ci=rows[0]["goalActiveClaim"]["ciRunId"]
     docs=[Path("docs/implementation/goal-campaigns",g+".json").read_bytes() for g in ids]
     proof=sha(",".join([old,candidate,ci,plan,*map(sha,docs)]).encode())
-    check(proof in (UNISSUED_BOUND_PROOF,RETURNED_BOUND_PROOF,UNSTARTED_PROOF))
-    unstarted=proof==UNSTARTED_PROOF
-    renewed=proof==RETURNED_BOUND_PROOF or unstarted
+    check(proof in (UNISSUED_BOUND_PROOF,RETURNED_BOUND_PROOF,UNSTARTED_PROOF,PREISSUE_PROOF))
+    early=proof==PREISSUE_PROOF
+    unstarted=proof==UNSTARTED_PROOF or early
+    renewed=proof in (RETURNED_BOUND_PROOF,UNSTARTED_PROOF)
     github_ci(ci,candidate,WORKFLOW)
     for i,g in enumerate(ids):
         doc=json.loads(docs[i])
         if i==0:check(doc["executionPlanSha256"]==plan and doc["liveGoalId"]==ids[2])
-        unissued_claim(rows[i],doc,gid=g,old=old,ci=ci,candidate=candidate,pin=sha(docs[i]),enabled=i<2,now=int(time.time()*1000),renewed=renewed,unstarted=unstarted)
-    extra=[old,str(min(row["goalClaimHistory"][-2]["claimedAt"] for row in rows))] if unstarted else []
+        unissued_claim(rows[i],doc,gid=g,old=old,ci=ci,candidate=candidate,pin=sha(docs[i]),enabled=i<2,now=int(time.time()*1000),renewed=renewed,unstarted=unstarted,early=early)
+    index=-1 if early else -2
+    extra=[old,str(min(row["goalClaimHistory"][index]["claimedAt"] for row in rows))] if unstarted else []
+    if early:extra.append("before-backup")
     cmd=shlex.join(["/usr/bin/python3","-I","-B","-c",CHECK_UNISSUED_BOUND,plan,*extra])
     required=b"NO_ACTIVATION_PUBLISHED\n" if unstarted else b"NO_BOUNDED_OUTPUTS\n"
     check(subprocess.run([*ssh,cmd],input=b"",check=True,capture_output=True,timeout=45).stdout==required)
