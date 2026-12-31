@@ -783,6 +783,18 @@ class UnissuedPreparation(unittest.TestCase):
         with patch.dict(a.PRESERVED_RECEIPTS,{proof:"invalid"}),self.assertRaises(ValueError):
             a.unissued_probe(proof)
 
+    def test_interrupted_published_receipt_has_its_own_failure_path(self):
+        import disdex_sealed_approval as a
+        with self.assertRaises(ValueError):a.interruption_check(a.UNISSUED_BOUND_PROOF)
+        text=a.interruption_check(a.INTERRUPTED_PROOF)
+        compile(text,'probe','exec')
+        for needle in ['PUBLISHED_INCOMPLETE','verified.json','activationRun','305000','LOCK_EX','==expected','previousBootSha256','certificateRun']:
+            self.assertIn(needle,text)
+        for forbidden in ['NO_ACTIVATION_PUBLISHED','NO_BOUNDED_OUTPUTS','subprocess','unlink(','write_bytes']:
+            self.assertNotIn(forbidden,text)
+        with patch.object(a,'INTERRUPTED_PINS',['x']*5),self.assertRaises(ValueError):
+            a.interruption_check(a.INTERRUPTED_PROOF)
+
     def test_no_finish_without_pin(self):
         prior=dict(id=42,head_branch='master',head_sha='a'*40,run_attempt=1,path='.github/workflows/disdex-sealed-approval.yml',
             event='workflow_dispatch',repository={'full_name':a.REPO},actor={'login':a.REPO.split('/')[0]},status='completed',conclusion='failure')

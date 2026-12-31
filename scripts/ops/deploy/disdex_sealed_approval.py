@@ -1370,10 +1370,45 @@ def unissued_claim(row,doc,*,gid,old,ci,candidate,pin,enabled,now,renewed=False,
           and a["ordersEnabled"] is enabled and a["planSha256"]==pin and type(a["claimedAt"]) is int
           and 0<row["approvedAt"]<=a["claimedAt"]<=now-305000 and "outcome" not in a and "finishedAt" not in a)
 
+INTERRUPTED_PROOF = "b7ebe9305c9d8b899bbdc4ac55f6982fcc8121a357aef201660992bcf5ac9e93"
+INTERRUPTED_PINS = [
+    "166c715ae424f455cd793b136c8ba2cb3891e98bdeb8136ebc1ee091aff5cc92",
+    "23278036d3ebe186e0cd05d15d9e18303c8399cf8253a96c24385fe6ea4bc7eb",
+    "f70f892a39d648480e19780542e3220d9418665cb8426a660f24436af5e77757",
+    "667eedcdc8329a8a2bda3fd14a4639710e5ce1bf8f5eaf98fd8d5beb369c6668",
+    "f4c6cf57c25c18ff91feb517fa2b0b18c9ff399bc73a62a38ca312ac45264dc5",
+]
+
+def interruption_check(proof):
+    check(proof==INTERRUPTED_PROOF and len(INTERRUPTED_PINS)==5 and
+          all(re.fullmatch("[a-f0-9]{64}",h) for h in INTERRUPTED_PINS))
+    before,sep,_=CHECK_UNISSUED_BOUND.partition('    need(digest(trusted(base/"stable4-pinned-boot-restore/plan.json"')
+    check(sep)
+    return "expected="+repr(INTERRUPTED_PINS)+"\n"+before+r"""
+    import time
+    need(activation and not early and 0<int(sys.argv[3])<int(time.time()*1000)-305000)
+    backup=base/("term-restore-"+sys.argv[2])
+    need(backup.resolve(strict=True)==backup and backup.stat().st_uid==0 and
+         stat.S_IMODE(backup.stat().st_mode)==0o700 and not os.path.lexists(backup/"verified.json"))
+    need(digest(trusted(backup/"prior-0",0o400))==d["previousBootSha256"])
+    paths=[(base/"stable4-pinned-boot-restore/plan.json",0o444),
+           (Path("/etc/disdex/runner-pins.json"),0o444),(base/"current-plan.json",0o600),
+           (Path("/etc/disdex/peer-readiness-v1.json"),0o444),(Path("/etc/disdex/semiannual-v2.json"),0o444)]
+    raw=[trusted(p,m) for p,m in paths]
+    need([digest(x) for x in raw]==expected)
+    receipt=json.loads(raw[3])
+    need(receipt["activationRun"]==sys.argv[2] and receipt["certificateRun"]==d["certificate"]["run"]
+         and receipt["sources"]==d["native"]["source"] and raw[3]!=raw[4])
+    for k,v in receipt["sources"].items():
+        need([r["sha"] for r in json.loads(raw[0])["runners"] if r["scope"]==k]==[v])
+    print("PUBLISHED_INCOMPLETE")
+"""
+
 def close_unissued_bound(ssh,request,plan):
     import time
     kind,old,*ids=request.split(",")
-    check(kind=="bounded-unissued" and len(set(ids))==len(ids)==3
+    interrupted=kind=="bounded-interrupted"
+    check((interrupted or kind=="bounded-unissued") and len(set(ids))==len(ids)==3
           and all(re.fullmatch("[0-9a-f-]{36}",g) for g in ids) and re.fullmatch("[1-9][0-9]{0,19}",old))
     prior=json.loads(subprocess.check_output(["gh","api",f"repos/{REPO}/actions/runs/{old}"],timeout=25))
     candidate=prior["head_sha"]
@@ -1386,10 +1421,11 @@ def close_unissued_bound(ssh,request,plan):
     ci=rows[0]["goalActiveClaim"]["ciRunId"]
     docs=[Path("docs/implementation/goal-campaigns",g+".json").read_bytes() for g in ids]
     proof=sha(",".join([old,candidate,ci,plan,*map(sha,docs)]).encode())
-    check(proof in PRESERVED_RECEIPTS or proof in (UNISSUED_BOUND_PROOF,RETURNED_BOUND_PROOF,UNSTARTED_PROOF,PREISSUE_PROOF))
+    check(interrupted==(proof==INTERRUPTED_PROOF))
+    check(interrupted or proof in PRESERVED_RECEIPTS or proof in (UNISSUED_BOUND_PROOF,RETURNED_BOUND_PROOF,UNSTARTED_PROOF,PREISSUE_PROOF))
     early=proof==PREISSUE_PROOF
-    unstarted=proof==UNSTARTED_PROOF or early
-    renewed=proof in PRESERVED_RECEIPTS or proof in (RETURNED_BOUND_PROOF,UNSTARTED_PROOF)
+    unstarted=interrupted or proof==UNSTARTED_PROOF or early
+    renewed=interrupted or proof in PRESERVED_RECEIPTS or proof in (RETURNED_BOUND_PROOF,UNSTARTED_PROOF)
     github_ci(ci,candidate,WORKFLOW)
     for i,g in enumerate(ids):
         doc=json.loads(docs[i])
@@ -1398,8 +1434,9 @@ def close_unissued_bound(ssh,request,plan):
     index=-1 if early else -2
     extra=[old,str(min(row["goalClaimHistory"][index]["claimedAt"] for row in rows))] if unstarted else []
     if early:extra.append("before-backup")
-    cmd=shlex.join(["/usr/bin/python3","-I","-B","-c",unissued_probe(proof),plan,*extra])
+    cmd=shlex.join(["/usr/bin/python3","-I","-B","-c",interruption_check(proof) if interrupted else unissued_probe(proof),plan,*extra])
     required=b"NO_ACTIVATION_PUBLISHED\n" if unstarted else b"NO_BOUNDED_OUTPUTS\n"
+    if interrupted:required=b"PUBLISHED_INCOMPLETE\n"
     check(subprocess.run([*ssh,cmd],input=b"",check=True,capture_output=True,timeout=45).stdout==required)
     check(list(map(status,ids))==rows)
     for gid,row in zip(ids,rows):
@@ -1412,7 +1449,7 @@ def close_unissued_bound(ssh,request,plan):
               and after["goalClaimHistory"][-1]["runId"]==old and after["goalClaimHistory"][-1]["outcome"]=="failure")
 
 def close_pair(ssh, request, packet):
-    if request.startswith('bounded-unissued,'):
+    if request.startswith(('bounded-unissued,','bounded-interrupted,')):
         return close_unissued_bound(ssh,request,packet)
     first,second,other,old,ci,candidate,claims=failed_pair(request,packet)
     cmd=shlex.join(["/usr/bin/python3","-I","-B","-c",BOOT,"rollback-check",packet,old,ci,candidate,
