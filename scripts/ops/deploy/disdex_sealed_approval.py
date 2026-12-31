@@ -742,6 +742,32 @@ check(packet.get("requireBothScopes") is True and packet.get("pairedPlanSha256")
     return head+body.replace(anchor,guard),phase
 
 
+# The HP service verifies five independent GitHub resources per claim.
+# Check on its egress before the first claim. Never retry a partial set,
+# cache a trust decision or log credentials. The readiness hint grants nothing.
+CAPACITY_PROBE=r"""
+from urllib.request import Request,build_opener,HTTPRedirectHandler,ProxyHandler
+import json,time
+class Direct(HTTPRedirectHandler):
+    def redirect_request(self,*a,**kw):return None
+u="https://api.github.com/rate_limit"
+req=Request(u,headers={"User-Agent":"DisDex-Goal-Candidate-Attestation/1.0","Cache-Control":"no-cache"})
+with build_opener(ProxyHandler({}),Direct).open(req,timeout=12) as res:
+    if res.status!=200 or res.geturl()!=u:raise ValueError()
+    d=json.loads(res.read(32768))['resources']['core']
+    print(json.dumps([d['remaining'],d['reset']]))
+"""
+
+def check_joint_capacity(data,now):
+    remaining,reset=json.loads(data)
+    check(type(remaining) is type(reset) is int and now<reset and remaining>=3*2*5+2)
+
+def require_joint_capacity(ssh):
+    import time
+    cmd=shlex.join(['/usr/bin/python3','-IB','-c',CAPACITY_PROBE])
+    out=subprocess.run([*ssh,cmd],input=b'',capture_output=True,check=True,timeout=28).stdout
+    check_joint_capacity(out,int(time.time()))
+
 def paired(ssh, mode, plan, run, ci, candidate, pair):
     prior=None
     if pair.startswith("return,"):
@@ -773,6 +799,7 @@ def paired(ssh, mode, plan, run, ci, candidate, pair):
                             items[0][1],other,items[1][1]])
         result = subprocess.run([*ssh,probe],input=b"",capture_output=True,timeout=60,check=True)
         check(result.stdout == b"JOINT_EXECUTOR_VERIFIED\n")
+        if bounded:require_joint_capacity(ssh)
     transaction = {"state":"before_dispatch"}
     with ExitStack() as stack:
         tokens = [stack.enter_context(grant_for(i,run,ci,candidate,transaction,complete=final) if bounded else grant_for(i,run,ci,candidate,transaction)) for i in items] if mode == "apply" else []
@@ -1404,11 +1431,29 @@ def interruption_check(proof):
     print("PUBLISHED_INCOMPLETE")
 """
 
+PREDISPATCH_PROOF = "6bc1bd34dc8b37046b233e6199c2f4707c0fa4b93983d259e8e366242cdbed93"
+
+def predispatch_check(proof):
+    check(proof==PREDISPATCH_PROOF)
+    # A single expired claim per scope. No second signature, no new
+    # publication. Match the interrupted parent and all five existing pins.
+    root=interruption_check(INTERRUPTED_PROOF)
+    mark='    backup=base/("term-restore-"+sys.argv[2])'
+    check(root.count(mark)==1)
+    return root.replace(mark,'''    attempt=base/("receipt-resumption-"+sys.argv[2])
+    need(attempt.resolve()==attempt and not os.path.lexists(attempt))
+    source=json.loads(trusted(Path("/etc/disdex/peer-readiness-v1.json"),0o444))
+    parent=source["activationRun"]
+    need(parent!=sys.argv[2] and re.fullmatch("[1-9][0-9]{0,19}",parent))
+    backup=base/("term-restore-"+parent)''').replace('receipt["activationRun"]==sys.argv[2]',
+        'receipt["activationRun"]==parent').replace('PUBLISHED_INCOMPLETE','RENEWAL_NOT_DISPATCHED')
+
 def close_unissued_bound(ssh,request,plan):
     import time
     kind,old,*ids=request.split(",")
     interrupted=kind=="bounded-interrupted"
-    check((interrupted or kind=="bounded-unissued") and len(set(ids))==len(ids)==3
+    stopped=kind=="bounded-predispatch"
+    check((interrupted or stopped or kind=="bounded-unissued") and len(set(ids))==len(ids)==3
           and all(re.fullmatch("[0-9a-f-]{36}",g) for g in ids) and re.fullmatch("[1-9][0-9]{0,19}",old))
     prior=json.loads(subprocess.check_output(["gh","api",f"repos/{REPO}/actions/runs/{old}"],timeout=25))
     candidate=prior["head_sha"]
@@ -1422,8 +1467,9 @@ def close_unissued_bound(ssh,request,plan):
     docs=[Path("docs/implementation/goal-campaigns",g+".json").read_bytes() for g in ids]
     proof=sha(",".join([old,candidate,ci,plan,*map(sha,docs)]).encode())
     check(interrupted==(proof==INTERRUPTED_PROOF))
-    check(interrupted or proof in PRESERVED_RECEIPTS or proof in (UNISSUED_BOUND_PROOF,RETURNED_BOUND_PROOF,UNSTARTED_PROOF,PREISSUE_PROOF))
-    early=proof==PREISSUE_PROOF
+    check(stopped==(proof==PREDISPATCH_PROOF))
+    check(interrupted or stopped or proof in PRESERVED_RECEIPTS or proof in (UNISSUED_BOUND_PROOF,RETURNED_BOUND_PROOF,UNSTARTED_PROOF,PREISSUE_PROOF))
+    early=stopped or proof==PREISSUE_PROOF
     unstarted=interrupted or proof==UNSTARTED_PROOF or early
     renewed=interrupted or proof in PRESERVED_RECEIPTS or proof in (RETURNED_BOUND_PROOF,UNSTARTED_PROOF)
     github_ci(ci,candidate,WORKFLOW)
@@ -1433,10 +1479,11 @@ def close_unissued_bound(ssh,request,plan):
         unissued_claim(rows[i],doc,gid=g,old=old,ci=ci,candidate=candidate,pin=sha(docs[i]),enabled=i<2,now=int(time.time()*1000),renewed=renewed,unstarted=unstarted,early=early)
     index=-1 if early else -2
     extra=[old,str(min(row["goalClaimHistory"][index]["claimedAt"] for row in rows))] if unstarted else []
-    if early:extra.append("before-backup")
-    cmd=shlex.join(["/usr/bin/python3","-I","-B","-c",interruption_check(proof) if interrupted else unissued_probe(proof),plan,*extra])
+    if early and not stopped:extra.append("before-backup")
+    cmd=shlex.join(["/usr/bin/python3","-I","-B","-c",predispatch_check(proof) if stopped else interruption_check(proof) if interrupted else unissued_probe(proof),plan,*extra])
     required=b"NO_ACTIVATION_PUBLISHED\n" if unstarted else b"NO_BOUNDED_OUTPUTS\n"
     if interrupted:required=b"PUBLISHED_INCOMPLETE\n"
+    if stopped:required=b"RENEWAL_NOT_DISPATCHED\n"
     check(subprocess.run([*ssh,cmd],input=b"",check=True,capture_output=True,timeout=45).stdout==required)
     check(list(map(status,ids))==rows)
     for gid,row in zip(ids,rows):
@@ -1449,7 +1496,7 @@ def close_unissued_bound(ssh,request,plan):
               and after["goalClaimHistory"][-1]["runId"]==old and after["goalClaimHistory"][-1]["outcome"]=="failure")
 
 def close_pair(ssh, request, packet):
-    if request.startswith(('bounded-unissued,','bounded-interrupted,')):
+    if request.startswith(('bounded-unissued,','bounded-interrupted,','bounded-predispatch,')):
         return close_unissued_bound(ssh,request,packet)
     first,second,other,old,ci,candidate,claims=failed_pair(request,packet)
     cmd=shlex.join(["/usr/bin/python3","-I","-B","-c",BOOT,"rollback-check",packet,old,ci,candidate,

@@ -795,6 +795,21 @@ class UnissuedPreparation(unittest.TestCase):
         with patch.object(a,'INTERRUPTED_PINS',['x']*5),self.assertRaises(ValueError):
             a.interruption_check(a.INTERRUPTED_PROOF)
 
+    def test_budget_before_first_claim_and_unpublished_child(self):
+        import disdex_sealed_approval as a
+        a.check_joint_capacity('[32,80]',79)
+        for v in ('[31,80]','[60,79]','[true,100]','["31",80]','[0,90]'):
+            with self.assertRaises(ValueError):a.check_joint_capacity(v,79)
+        with self.assertRaises(ValueError):a.predispatch_check(a.INTERRUPTED_PROOF)
+        probe=a.predispatch_check(a.PREDISPATCH_PROOF)
+        compile(a.CAPACITY_PROBE,'query','exec')
+        compile(probe,'check','exec')
+        for tag in ['attempt.resolve()', 'not os.path.lexists(attempt)','parent!=sys.argv[2]',
+                    'receipt["activationRun"]==parent','RENEWAL_NOT_DISPATCHED','==expected','305000']:
+            self.assertIn(tag,probe)
+        self.assertNotIn('PUBLISHED_INCOMPLETE',probe)
+        self.assertNotIn('Authorization',a.CAPACITY_PROBE)
+
     def test_no_finish_without_pin(self):
         prior=dict(id=42,head_branch='master',head_sha='a'*40,run_attempt=1,path='.github/workflows/disdex-sealed-approval.yml',
             event='workflow_dispatch',repository={'full_name':a.REPO},actor={'login':a.REPO.split('/')[0]},status='completed',conclusion='failure')
