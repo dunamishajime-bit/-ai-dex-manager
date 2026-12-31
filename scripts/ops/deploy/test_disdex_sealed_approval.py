@@ -761,6 +761,28 @@ class UnissuedPreparation(unittest.TestCase):
                 check(unstarted=True,early=True)
         self.assertNotIn(a.PREISSUE_PROOF,(a.UNSTARTED_PROOF,a.UNISSUED_BOUND_PROOF,a.RETURNED_BOUND_PROOF))
         compile(a.CHECK_UNISSUED_BOUND,'closure','exec')
+    def test_preserved_marker_only_for_pinned_closure(self):
+        proof,receipt=next(iter(a.PRESERVED_RECEIPTS.items()))
+        self.assertEqual(a.unissued_probe('0'*64),a.CHECK_UNISSUED_BOUND)
+        self.assertEqual(a.unissued_probe(a.RETURNED_BOUND_PROOF),a.CHECK_UNISSUED_BOUND)
+        probe=a.unissued_probe(proof)
+        compile(probe,'check','exec')
+        block=probe[probe.index('    marker='):probe.index('    for p in [out/(ref+ext)')]
+        from textwrap import dedent
+        from pathlib import Path
+        def verify(pin,present):
+            def need(v):
+                if not v: raise ValueError()
+            env=dict(previous_receipt=receipt,Path=Path,need=need,digest=lambda b:pin,
+                     trusted=lambda p,m:None,os=Mock())
+            env['os'].path.lexists.return_value=present
+            exec(dedent(block),env)
+        verify(receipt,False)
+        with self.assertRaises(ValueError):verify('0'*64,False)
+        with self.assertRaises(ValueError):verify(receipt,True)
+        with patch.dict(a.PRESERVED_RECEIPTS,{proof:"invalid"}),self.assertRaises(ValueError):
+            a.unissued_probe(proof)
+
     def test_no_finish_without_pin(self):
         prior=dict(id=42,head_branch='master',head_sha='a'*40,run_attempt=1,path='.github/workflows/disdex-sealed-approval.yml',
             event='workflow_dispatch',repository={'full_name':a.REPO},actor={'login':a.REPO.split('/')[0]},status='completed',conclusion='failure')

@@ -1225,6 +1225,19 @@ UNISSUED_BOUND_PROOF = "4ff34996a1d65a93eb48ad8f197b962ead36517ef781b3d414e3f125
 RETURNED_BOUND_PROOF = "24219be5d4c6cdc685c82a14e868bff31166cb62b0c3bef9e3f97d54af690fb7"
 UNSTARTED_PROOF = "c2211598f972dac80dc2b98045931d38e9ebd6f021db9f9f9a1f17f05147d76f"
 PREISSUE_PROOF = "d95f486eb9a25d3592670ec6d123bba35833614867213ca6b3da5658bdd08144"
+# A predecessor receipt is legal only for this exact expired, refreshed attempt.
+PRESERVED_RECEIPTS = {
+    "08745ce56c594a5051cbcfe62b2291fe2389cd912dcde5e7f7627e01c855e9d0":
+        "f4c6cf57c25c18ff91feb517fa2b0b18c9ff399bc73a62a38ca312ac45264dc5",
+}
+
+def unissued_probe(proof):
+    if proof not in PRESERVED_RECEIPTS:
+        return CHECK_UNISSUED_BOUND
+    receipt=PRESERVED_RECEIPTS[proof]
+    check(re.fullmatch("[a-f0-9]{64}",receipt))
+    return "previous_receipt="+repr(receipt)+"\n"+CHECK_UNISSUED_BOUND
+
 CHECK_UNISSUED_BOUND = r"""
 import os,fcntl,hashlib,json,stat,sys,re
 from pathlib import Path
@@ -1319,9 +1332,14 @@ with os.fdopen(os.open(base/"deployment-execution.lock",os.O_RDONLY|os.O_NOFOLLO
         need(all(p.resolve()==p and not os.path.lexists(p) for p in absent))
         print("NO_ACTIVATION_PUBLISHED")
         sys.exit(0)
+    marker=Path("/etc/disdex/semiannual-v2.json")
+    prior=globals().get("previous_receipt")
+    if prior is not None:
+        need(digest(trusted(marker,0o444))==prior)
+        need(not os.path.lexists(marker.with_name("peer-readiness-v1.json")))
     for p in [out/(ref+ext) for ext in (".json",".plan.json",".order-enable.json")]+[
         base/"h48-stop8-issuance"/(ref+".json"),out/"runtime-public-evidence/h48-stop8-issuance"/(ref+".json"),
-        Path("/etc/disdex/semiannual-v2.json")]:
+        *([marker] if prior is None else [])]:
         s=p.parent.lstat()
         need(p.parent.resolve(strict=True)==p.parent and s.st_uid==0 and stat.S_ISDIR(s.st_mode)
              and not s.st_mode & 0o022 and not os.path.lexists(p))
@@ -1368,10 +1386,10 @@ def close_unissued_bound(ssh,request,plan):
     ci=rows[0]["goalActiveClaim"]["ciRunId"]
     docs=[Path("docs/implementation/goal-campaigns",g+".json").read_bytes() for g in ids]
     proof=sha(",".join([old,candidate,ci,plan,*map(sha,docs)]).encode())
-    check(proof in (UNISSUED_BOUND_PROOF,RETURNED_BOUND_PROOF,UNSTARTED_PROOF,PREISSUE_PROOF))
+    check(proof in PRESERVED_RECEIPTS or proof in (UNISSUED_BOUND_PROOF,RETURNED_BOUND_PROOF,UNSTARTED_PROOF,PREISSUE_PROOF))
     early=proof==PREISSUE_PROOF
     unstarted=proof==UNSTARTED_PROOF or early
-    renewed=proof in (RETURNED_BOUND_PROOF,UNSTARTED_PROOF)
+    renewed=proof in PRESERVED_RECEIPTS or proof in (RETURNED_BOUND_PROOF,UNSTARTED_PROOF)
     github_ci(ci,candidate,WORKFLOW)
     for i,g in enumerate(ids):
         doc=json.loads(docs[i])
@@ -1380,7 +1398,7 @@ def close_unissued_bound(ssh,request,plan):
     index=-1 if early else -2
     extra=[old,str(min(row["goalClaimHistory"][index]["claimedAt"] for row in rows))] if unstarted else []
     if early:extra.append("before-backup")
-    cmd=shlex.join(["/usr/bin/python3","-I","-B","-c",CHECK_UNISSUED_BOUND,plan,*extra])
+    cmd=shlex.join(["/usr/bin/python3","-I","-B","-c",unissued_probe(proof),plan,*extra])
     required=b"NO_ACTIVATION_PUBLISHED\n" if unstarted else b"NO_BOUNDED_OUTPUTS\n"
     check(subprocess.run([*ssh,cmd],input=b"",check=True,capture_output=True,timeout=45).stdout==required)
     check(list(map(status,ids))==rows)
