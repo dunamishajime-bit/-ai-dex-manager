@@ -928,6 +928,7 @@ def failed_pair(request,packet):
 UNISSUED_BOUND_PROOF = "4ff34996a1d65a93eb48ad8f197b962ead36517ef781b3d414e3f125e74a3e54"
 # Same failure-only readback, separate exact tuple for a renewed claim.
 RETURNED_BOUND_PROOF = "24219be5d4c6cdc685c82a14e868bff31166cb62b0c3bef9e3f97d54af690fb7"
+UNSTARTED_PROOF = "c2211598f972dac80dc2b98045931d38e9ebd6f021db9f9f9a1f17f05147d76f"
 CHECK_UNISSUED_BOUND = r"""
 import os,fcntl,hashlib,json,stat,sys,re
 from pathlib import Path
@@ -954,8 +955,13 @@ with os.fdopen(os.open(base/"deployment-execution.lock",os.O_RDONLY|os.O_NOFOLLO
     raw=trusted(folder/"plan.json",0o400)
     need(digest(raw)==plan)
     d=json.loads(raw)
-    need(d["boundedPhase"]=="certificate" and d["boundedPair"] is True and d["certificate"] is None
-         and d["preparationOrdersEnabled"] is False and d["preserveAuthority"] is True)
+    activation=len(sys.argv)==4
+    need(len(sys.argv) in (2,4) and d["boundedPair"] is True and d["preparationOrdersEnabled"] is False
+         and d["preserveAuthority"] is True)
+    if activation:
+        need(d["boundedPhase"]=="activate" and d["requireBothScopes"] is True and
+             set(d["certificate"])=={"run","sha256"} and re.fullmatch("[1-9][0-9]{0,19}",sys.argv[2]))
+    else:need(d["boundedPhase"]=="certificate" and d["certificate"] is None)
     need(set(d["files"])|{"plan.json"}=={p.name for p in folder.iterdir()})
     for key,h in d["files"].items():
         need(re.fullmatch("[a-zA-Z0-9][a-zA-Z0-9_.-]{0,119}",key) and digest(trusted(folder/key,0o400))==h)
@@ -963,6 +969,52 @@ with os.fdopen(os.open(base/"deployment-execution.lock",os.O_RDONLY|os.O_NOFOLLO
     ref=d["native"]["source"]["HYPE_TREND_LONG"]
     need(re.fullmatch("[a-f0-9]{40}",ref) and ref!=d["native"]["previous"]["HYPE_TREND_LONG"])
     out=Path("/etc/disdex/stable4/h48-stop8")
+    if activation:
+        import subprocess,time
+        old=sys.argv[2]
+        claim=int(sys.argv[3])
+        need(0<claim<int(time.time()*1000)-305000)
+        backup=base/("term-restore-"+old)
+        need(backup.resolve(strict=True)==backup and backup.stat().st_uid==0 and
+             stat.S_IMODE(backup.stat().st_mode)==0o700 and
+             {p.name for p in backup.iterdir()}=={"prior-0","prior-1","prior-2"})
+        sources=[(base/"stable4-pinned-boot-restore/plan.json",0o444),
+                 (Path("/etc/disdex/runner-pins.json"),0o444),(base/"current-plan.json",0o600)]
+        for i,(src,mode) in enumerate(sources):
+            need(trusted(src,mode)==trusted(backup/("prior-"+str(i)),0o400))
+        boot=json.loads(trusted(sources[0][0],0o444))
+        proof=trusted(base/"h48-stop8-issuance"/(ref+".json"),0o444)
+        need(proof==trusted(out/"runtime-public-evidence/h48-stop8-issuance"/(ref+".json"),0o444))
+        cert=json.loads(proof)
+        need(cert["runId"]==d["certificate"]["run"]!=old and cert["approvedSha"]==ref
+             and cert["orderPermitIssued"] is cert["ordersEnabled"] is False
+             and cert["certificateSha256"]==digest(trusted(out/(ref+".json"),0o444))==d["certificate"]["sha256"]
+             and digest(trusted(out/(ref+".plan.json"),0o444))==d["pairedPlanSha256"])
+        absent=[Path("/etc/disdex/semiannual-v2.json"),out/(ref+".order-enable.json")]
+        for key in ("V12_V4","HYPE_TREND_LONG"):
+            row,=[r for r in boot["runners"] if r["scope"]==key]
+            before,after=row["sha"],d["native"]["source"][key]
+            need(before==d["native"]["previous"][key]!=after and
+                 all(re.fullmatch("[a-f0-9]{40}",value) for value in (before,after)))
+            name=row["unit"]
+            need(name.endswith("@"+before+".service") and re.fullmatch("disdex-[a-z0-9-]+@[0-9a-f]{40}[.]service",name))
+            active=subprocess.check_output(["systemctl","list-units","--no-pager","--no-legend","--plain",
+                "--state=active,activating,deactivating,reloading",name.split("@")[0]+"@*.service"],text=True,timeout=5)
+            need([line.split()[0] for line in active.splitlines() if line.strip()]==[name])
+            props=subprocess.check_output(["systemctl","show",name,"-p",
+                "MainPID,ActiveState,SubState,ExecMainStartTimestampMonotonic"],text=True,timeout=5)
+            live=dict(line.split("=",1) for line in props.splitlines())
+            since=int(live["ExecMainStartTimestampMonotonic"])
+            need(live["ActiveState"]=="active" and live["SubState"]=="running" and int(live["MainPID"])>0
+                 and 0<since<time.monotonic_ns()//1000-(int(time.time()*1000)-claim)*1000)
+            grant=Path(row["artifacts"][1][0])
+            need(str(grant).count(before)==1 and grant.is_absolute() and grant.resolve(strict=True)==grant
+                 and digest(trusted(grant,0o444))==row["artifacts"][1][1])
+            absent.append(Path(str(grant).replace(before,after)))
+            if key=="V12_V4":absent.append(base/"refresh-leases/v4"/(after+".json"))
+        need(all(p.resolve()==p and not os.path.lexists(p) for p in absent))
+        print("NO_ACTIVATION_PUBLISHED")
+        sys.exit(0)
     for p in [out/(ref+ext) for ext in (".json",".plan.json",".order-enable.json")]+[
         base/"h48-stop8-issuance"/(ref+".json"),out/"runtime-public-evidence/h48-stop8-issuance"/(ref+".json"),
         Path("/etc/disdex/semiannual-v2.json")]:
@@ -972,11 +1024,12 @@ with os.fdopen(os.open(base/"deployment-execution.lock",os.O_RDONLY|os.O_NOFOLLO
     print("NO_BOUNDED_OUTPUTS")
 """
 
-def unissued_claim(row,doc,*,gid,old,ci,candidate,pin,enabled,now,renewed=False):
+def unissued_claim(row,doc,*,gid,old,ci,candidate,pin,enabled,now,renewed=False,unstarted=False):
     a=row.get("goalActiveClaim")
     check(row["status"]=="DISPATCHED" and row["id"]==gid and row["ordersEnabled"] is True
           and not row.get("completedAt") and doc["goalFingerprint"]==row["goal"]["fingerprint"]==row["planSha256"]
-          and doc["boundedPhase"]=="certificate" and doc["boundedPair"] is True
+          and type(unstarted) is bool and (not unstarted or renewed is True)
+          and doc["boundedPhase"]==("activate" if unstarted else "certificate") and doc["boundedPair"] is True
           and doc["ordersEnabled"] is enabled and row["requestActor"]==REPO.split("/")[0]
           and all(row["goal"][k]==doc[k] for k in ("kind","strategyId","operation","target","scope","subject")))
     history=row["goalClaimHistory"]
@@ -1010,15 +1063,18 @@ def close_unissued_bound(ssh,request,plan):
     ci=rows[0]["goalActiveClaim"]["ciRunId"]
     docs=[Path("docs/implementation/goal-campaigns",g+".json").read_bytes() for g in ids]
     proof=sha(",".join([old,candidate,ci,plan,*map(sha,docs)]).encode())
-    check(proof in (UNISSUED_BOUND_PROOF,RETURNED_BOUND_PROOF))
-    renewed=proof==RETURNED_BOUND_PROOF
+    check(proof in (UNISSUED_BOUND_PROOF,RETURNED_BOUND_PROOF,UNSTARTED_PROOF))
+    unstarted=proof==UNSTARTED_PROOF
+    renewed=proof==RETURNED_BOUND_PROOF or unstarted
     github_ci(ci,candidate,WORKFLOW)
     for i,g in enumerate(ids):
         doc=json.loads(docs[i])
         if i==0:check(doc["executionPlanSha256"]==plan and doc["liveGoalId"]==ids[2])
-        unissued_claim(rows[i],doc,gid=g,old=old,ci=ci,candidate=candidate,pin=sha(docs[i]),enabled=i<2,now=int(time.time()*1000),renewed=renewed)
-    cmd=shlex.join(["/usr/bin/python3","-I","-B","-c",CHECK_UNISSUED_BOUND,plan])
-    check(subprocess.run([*ssh,cmd],input=b"",check=True,capture_output=True,timeout=45).stdout==b"NO_BOUNDED_OUTPUTS\n")
+        unissued_claim(rows[i],doc,gid=g,old=old,ci=ci,candidate=candidate,pin=sha(docs[i]),enabled=i<2,now=int(time.time()*1000),renewed=renewed,unstarted=unstarted)
+    extra=[old,str(min(row["goalClaimHistory"][-2]["claimedAt"] for row in rows))] if unstarted else []
+    cmd=shlex.join(["/usr/bin/python3","-I","-B","-c",CHECK_UNISSUED_BOUND,plan,*extra])
+    required=b"NO_ACTIVATION_PUBLISHED\n" if unstarted else b"NO_BOUNDED_OUTPUTS\n"
+    check(subprocess.run([*ssh,cmd],input=b"",check=True,capture_output=True,timeout=45).stdout==required)
     check(list(map(status,ids))==rows)
     for gid,row in zip(ids,rows):
         check(status(gid)==row)
