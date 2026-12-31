@@ -312,16 +312,22 @@ def phase_exchange(argv, payload, expected, renew):
         # Wait for the protected warmup before requesting fresh grants.
         # This is a transport deadline only. Never extend a grant or claim.
         joint = expected.get("phase") == "READY_FOR_FRESH_JOINT_SIGNATURES"
-        record=replies.get(timeout=4800 if joint else 800)
+        # Keep time inside the job for post-start observation, rollback and
+        # receipts. Only a reviewed three-party handshake has this budget.
+        bounded = joint and expected.get("preparationOrdersEnabled") is False
+        record=replies.get(timeout=3000 if bounded else 4800 if joint else 800)
         check(len(record)<=8192 and record.endswith(b"\n"))
         check(json.loads(record) == expected)
         fresh = renew()
         size=1 if expected.get("ordersEnabled") is False else 2
-        if joint and expected.get("preparationOrdersEnabled") is False:
+        if bounded:
             check(re.fullmatch("[0-9a-f]{64}",expected["preparationPlanSha256"]))
             size=3
         check(len(payload)==len(fresh)==size and len(set(payload+fresh))==2*size)
-        raw, _ = child.communicate(json.dumps(fresh).encode("ascii")+b"\n",timeout=120)
+        # The remote verifier still checks expiry before each mutation.
+        # After signature use, wait for the single terminal receipt, never resend.
+        raw, _ = child.communicate(json.dumps(fresh).encode("ascii")+b"\n",
+                                   timeout=1050 if bounded else 120)
         check(child.returncode == 0 and len(raw) <= 8192)
         return raw
     finally:
