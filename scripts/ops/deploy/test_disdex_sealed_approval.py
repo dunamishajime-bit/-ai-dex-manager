@@ -854,6 +854,20 @@ class LimitedApproval(unittest.TestCase):
             "finish_goal_release": {}}[kind]))
         self.ssh = self.enterContext(patch.object(a.subprocess, "run"))
         self.ssh.side_effect = [self.response("PREFLIGHT"), self.response("APPLY")]
+        def exchange(argv, initial, ready, renew):
+            self.assertEqual(initial, ["offline"])
+            self.assertEqual(ready, dict(phase="READY_FOR_SCOPED_SIGNATURE", memberCount=5, goalId=a.SUBSET_ID,
+                                         ordersEnabled=True, planSha256=self.plan, runId="81", ciRunId="77",
+                                         candidateSha=self.args[5]))
+            self.row.update(status="DISPATCHED", goalActiveClaim=dict(runId="81", ciRunId="77",
+                planSha256=a.sha(self.doc), candidateSha=self.args[5], ordersEnabled=True))
+            self.row["goalActiveClaim"].update(self.drift)
+            self.grant.update(token=self.next_token)
+            self.assertEqual(renew(), ["fresh"])
+            return self.ssh(argv, input=b"fresh").stdout
+        self.drift = {}
+        self.next_token = "fresh"
+        self.phase = self.enterContext(patch.object(a, "phase_exchange", side_effect=exchange))
 
     def response(self, stage, **updates):
         return Mock(stdout=json.dumps(dict(self.proof, status=stage+"_PASS", **updates)).encode())
@@ -867,10 +881,24 @@ class LimitedApproval(unittest.TestCase):
     def test_verified_once(self):
         a.subset_release(*self.args)
         self.assertEqual([c.args[0] for c in self.bridge.call_args_list],
-                         ["get_goal_status", "claim_goal_release", "finish_goal_release"])
-        self.assertEqual([c.kwargs["input"] for c in self.ssh.call_args_list], [b"", b"offline\n"])
+                         ["get_goal_status", "claim_goal_release", "get_goal_status",
+                          "claim_goal_release", "finish_goal_release"])
+        self.assertEqual(self.bridge.call_args_list[1], self.bridge.call_args_list[3])
+        self.assertEqual([c.kwargs["input"] for c in self.ssh.call_args_list], [b"", b"fresh"])
         self.assertTrue(self.bridge.call_args.kwargs["final"])
         self.assertEqual(self.bridge.call_args.kwargs["outcome"], "success")
+
+    def test_do_not_refresh_another_run(self):
+        self.drift = {"runId": "other"}
+        with self.assertRaises(ValueError):
+            a.subset_release(*self.args)
+        self.assertEqual(self.bridge.call_args.args[0], "get_goal_status")
+
+    def test_never_reuse_grant(self):
+        self.next_token = "offline"
+        with self.assertRaises(ValueError):
+            a.subset_release(*self.args)
+        self.assertEqual(self.bridge.call_args.args[0], "claim_goal_release")
 
     def test_no_pair_use(self):
         with self.assertRaises(ValueError):
@@ -903,6 +931,8 @@ class LimitedApproval(unittest.TestCase):
     def test_no_finalization_on_unknown_result(self):
         for bad in (TimeoutError(), self.response("APPLY", readbackVerified=False),
                     self.response("APPLY", previousBoot="e"*64)):
+            self.row.update(status="APPROVED", goalActiveClaim=None)
+            self.grant.update(token="offline")
             self.ssh.side_effect = [self.response("PREFLIGHT"), bad]
             with self.assertRaises((TimeoutError, ValueError)):
                 a.subset_release(*self.args)
