@@ -926,3 +926,53 @@ class LimitedApproval(unittest.TestCase):
                        dict(goalFingerprint="f"*64), dict(checkRollback=False)):
             with self.assertRaises(ValueError):
                 verify(**change)
+
+
+class LimitedRestore(unittest.TestCase):
+    def setUp(self):
+        self.req = "isolated," + a.ISOLATED_ID
+        self.doc = json.loads(a.Path("docs/implementation/goal-campaigns", a.ISOLATED_ID+".json").read_bytes())
+        self.plan = self.doc["executionPlanSha256"]
+        self.g = dict(self.doc, fingerprint=self.doc["goalFingerprint"])
+        self.row = dict(id=a.ISOLATED_ID, status="APPROVED", approvedAt=1, planSha256=self.g["fingerprint"], goal=self.g)
+
+    def test_exact_binding(self):
+        with patch.object(a, "bridge", return_value={"approval": self.row}):
+            self.assertEqual(a.isolated_document(self.plan, self.req), self.doc)
+            self.assertIn('check("isolatedRestore" not in packet)', a.BOOT)
+            self.assertNotIn('check("isolatedRestore" not in packet)', a.isolated_boot(self.doc))
+            compile(a.isolated_boot(self.doc), "<isolated>", "exec")
+            for req, plan in ((self.req, "f"*64), ("subset,"+a.SUBSET_ID, self.plan)):
+                with self.assertRaises(ValueError):
+                    a.isolated_document(plan, req)
+            for key, value in (("status","PENDING"), ("goalActiveClaim", {"runId":"any"}),
+                               ("goal",dict(self.g, fingerprint="0"*64))):
+                with patch.object(a, "bridge", return_value={"approval": dict(self.row, **{key:value})}):
+                    with self.assertRaises(ValueError):
+                        a.isolated_document(self.plan, self.req)
+
+    def test_requires_inspection_before_claim(self):
+        with patch.object(a, "bridge",return_value={"approval":self.row}), patch.object(a,"grant_for") as grant, \
+             patch.object(a.subprocess,"run",return_value=Mock(stdout=b'{}')):
+            with self.assertRaises(ValueError):
+                a.isolated_release([], "apply", self.plan, "4", "2", "a"*40, self.req)
+            grant.assert_not_called()
+
+    def test_zero_authority(self):
+        def response(phase, count, allow):
+            return Mock(stdout=json.dumps(dict(status=phase+"_PASS", planSha256=self.plan,runId="4",
+                authorityUnchanged=True,protectionsVerified=True,ordersSent=0,cancelsSent=0,positionChangesSent=0,
+                goalId=a.ISOLATED_ID,candidateSha="a"*40,ciRunId="2",ordersEnabled=allow,
+                reviewCount=count,readbackVerified=phase=="APPLY",ddContinuous=True,holdPreserved=True,
+                privateCiVerified=True,scopeVerified=True,otherScopesUnchanged=True)).encode())
+        with patch.object(a, "bridge",return_value={"approval":self.row}), patch.object(a,"grant_for") as grant, \
+             patch.object(a.subprocess,"run") as call:
+            grant.return_value.__enter__.return_value="fixture"
+            for count,allow in [(0,False),(2,False),(1,True),(True,False),(1,False)]:
+                call.side_effect=[response("PREFLIGHT",0,False),response("APPLY",count,allow)]
+                def attempt():a.isolated_release([], "apply", self.plan, "4", "2", "a"*40, self.req)
+                if type(count) is int and count==1 and not allow:
+                    attempt()
+                else:
+                    with self.assertRaises(ValueError):attempt()
+                self.assertIs(grant.call_args.kwargs["enabled"],False)
