@@ -826,3 +826,103 @@ class LinkedRecovery(unittest.TestCase):
         self.native["linkedRecoveryGoalId"]="another"
         with self.assertRaises(ValueError):self.send()
         self.assertFalse(self.grants)
+
+
+class LimitedApproval(unittest.TestCase):
+    def setUp(self):
+        self.plan = "a"*64
+        self.args = [["ssh"], "apply", self.plan, "81", "77", "b"*40, "subset,"+a.SUBSET_ID]
+        self.doc = a.subset_manifest(self.plan)
+        g = json.loads(self.doc)
+        g.update(fingerprint=a.SUBSET_FP, safeguardProfile="FAIL_CLOSED_SIGNED_ROOT_V1")
+        self.row = dict(id=a.SUBSET_ID, goal=g, requestActor=a.REPO.split("/")[0],
+                        status="APPROVED", approvedAt=1, ordersEnabled=True, planSha256=a.SUBSET_FP,
+                        operation=a.SUBSET_OP, scope=a.SUBSET_SCOPE)
+        self.grant = dict(goalId=a.SUBSET_ID, goalFingerprint=a.SUBSET_FP, candidateSha=self.args[5],
+                          ciRunId="77", runId="81", planSha256=a.sha(self.doc), token="offline",
+                          signedPlanSha256=self.plan, ordersEnabled=True)
+        self.proof = dict(planSha256=self.plan, runId="81", authorityUnchanged=True,
+                          protectionsVerified=True, ordersSent=0, cancelsSent=0, positionChangesSent=0,
+                          goalId=a.SUBSET_ID, goalFingerprint=a.SUBSET_FP, candidateSha=self.args[5],
+                          ciRunId="77", memberCount=5, until=a.SUBSET_END, holdPreserved=True,
+                          otherScopesUnchanged=True, ddContinuous=True, rollbackVerified=True,
+                          privateCiVerified=True, scopeVerified=True, readbackVerified=True,
+                          previousBoot="c"*64, termPlan="d"*64, privateCiDigest="e"*64)
+        self.load = self.enterContext(patch.object(a.Path, "read_bytes", return_value=self.doc))
+        self.bridge = self.enterContext(patch.object(a, "bridge", side_effect=lambda kind, **kw: {
+            "get_goal_status": {"approval": self.row}, "claim_goal_release": self.grant,
+            "finish_goal_release": {}}[kind]))
+        self.ssh = self.enterContext(patch.object(a.subprocess, "run"))
+        self.ssh.side_effect = [self.response("PREFLIGHT"), self.response("APPLY")]
+
+    def response(self, stage, **updates):
+        return Mock(stdout=json.dumps(dict(self.proof, status=stage+"_PASS", **updates)).encode())
+
+    def test_read_only(self):
+        self.args[1] = "preflight"
+        a.subset_release(*self.args)
+        self.assertEqual(self.bridge.call_count, 1)
+        self.assertEqual(self.ssh.call_args.kwargs["input"], b"")
+
+    def test_verified_once(self):
+        a.subset_release(*self.args)
+        self.assertEqual([c.args[0] for c in self.bridge.call_args_list],
+                         ["get_goal_status", "claim_goal_release", "finish_goal_release"])
+        self.assertEqual([c.kwargs["input"] for c in self.ssh.call_args_list], [b"", b"offline\n"])
+        self.assertTrue(self.bridge.call_args.kwargs["final"])
+        self.assertEqual(self.bridge.call_args.kwargs["outcome"], "success")
+
+    def test_no_pair_use(self):
+        with self.assertRaises(ValueError):
+            a.paired_document(a.SUBSET_ID, 0, self.plan)
+        for param in ("subset,other", "subset,"+a.SUBSET_ID+",extra"):
+            with self.assertRaises(ValueError):
+                a.subset_release(*self.args[:-1], param)
+        self.ssh.assert_not_called()
+
+    def test_refuse_unapproved_or_mixed(self):
+        for item in (dict(status="PENDING"), dict(goalActiveClaim={"runId":"99"}),
+                     dict(requestActor="other"), dict(scope="extra"), dict(ordersEnabled=False)):
+            with patch.dict(self.row, item), self.assertRaises(ValueError):
+                a.subset_release(*self.args)
+        for doc in (self.doc+b"\n", a.subset_manifest("f"*64)):
+            self.load.return_value = doc
+            with self.assertRaises(ValueError):
+                a.subset_release(*self.args)
+        self.ssh.assert_not_called()
+
+    def test_no_claim_on_invalid_preflight(self):
+        for patching in (dict(until=a.SUBSET_END+1), dict(memberCount=6), dict(ddContinuous=False),
+                         dict(ordersSent=False), dict(holdPreserved=False), dict(cancelsSent=1),
+                         dict(privateCiVerified=False), dict(otherScopesUnchanged=False)):
+            self.ssh.side_effect = [self.response("PREFLIGHT", **patching)]
+            with self.assertRaises(ValueError):
+                a.subset_release(*self.args)
+        self.assertEqual({c.args[0] for c in self.bridge.call_args_list}, {"get_goal_status"})
+
+    def test_no_finalization_on_unknown_result(self):
+        for bad in (TimeoutError(), self.response("APPLY", readbackVerified=False),
+                    self.response("APPLY", previousBoot="e"*64)):
+            self.ssh.side_effect = [self.response("PREFLIGHT"), bad]
+            with self.assertRaises((TimeoutError, ValueError)):
+                a.subset_release(*self.args)
+        self.assertNotIn("finish_goal_release", [c.args[0] for c in self.bridge.call_args_list])
+
+    def test_boot_isolation(self):
+        script = a.subset_boot()
+        compile(script, "isolated", "exec")
+        self.assertIn('check("scopeOnly" not in packet)', a.BOOT)
+        policy = script[script.index("only_id,only_fp"):script.index('if mode.startswith("return-')]
+        p = dict(json.loads(self.doc), **self.proof)
+        for k in ("scopeOnly","signedBeforeAfter","preserveCumulativeDd","preserveGlobalHold",
+                  "preservePositions","preserveOtherProcesses","preserveStops","noRiskReset",
+                  "checkRollback","noScopeIncrease"):
+            p[k] = True
+        def verify(**changes):
+            exec(policy, dict(packet=dict(p, **changes), check=a.check, mode="apply", pair=[], re=a.re))
+        verify()
+        for change in (dict(scopeOnly=1), dict(until=a.SUBSET_END+1), dict(memberCount=6),
+                       dict(maintenanceOnly=True), dict(preserveCumulativeDd=False),
+                       dict(goalFingerprint="f"*64), dict(checkRollback=False)):
+            with self.assertRaises(ValueError):
+                verify(**change)
