@@ -1834,6 +1834,93 @@ def post_result(data,run,plan,old,gid,*,document=POST_DOC):
        protectionsVerified=True,authorityUnchanged=True,ddContinuityVerified=True,starts=0,ordersSent=0,cancelsSent=0,positionChangesSent=0)
     check(data==expected and all(type(data[k])==type(v) for k,v in expected.items()))
 
+SCOPED_PREVIOUS = "53110366817"
+SCOPED_PARENT = "e7e4862ade55267027abed0458bee0cf350dcbd2fe93ae462befa3ea381b954c"
+SCOPED_PARENT_DOC = "8a19181a345b2575196c5a2df078596f857b3477c6ee67413346fac547a26084"
+SCOPED_SOURCE = "090a1628aa5d18bb3c2c0abcc1a7fea5489973fb"
+SCOPED_PREVIOUS_CI = "53110055573"
+SCOPED_RECONCILIATION = "5a4ca72610433b984f8a57bc8610b0e32b53e4d8febe47efdf6b1decfe408336"
+SCOPED_RECONCILIATION_DOC = "16932cce5792c80b5d59aef3d0fa80741919bec8309356131ac1fc49c5ee0898"
+
+
+def reconciliation_manifest(plan):
+    check(plan == SCOPED_RECONCILIATION)
+    doc = json.loads(subset_manifest(plan))
+    doc.update(ordersEnabled=False, reconcileOnly=True, priorRun=SCOPED_PREVIOUS,
+               priorPlan=SCOPED_PARENT, noRestart=True, noPermitChange=True)
+    return json.dumps(doc, sort_keys=True, separators=(",", ":")).encode()
+
+
+def reconciliation_boot():
+    anchor = 'check("scopeOnly" not in packet)\n'
+    check(BOOT.count(anchor) == 1)
+    only = 'check(plan == ' + repr(SCOPED_RECONCILIATION) + ' and packet["goalId"] == ' + repr(SUBSET_ID) + ')\n'
+    return BOOT.replace(anchor, only + """
+check(not pair and mode in ("preflight","apply") and packet["ordersEnabled"] is False
+      and all(packet.get(k) is True for k in ("scopeOnly","reconcileOnly","noRestart","noPermitChange"))
+      and set(packet["files"])=={"controller.py","verified-ci.json"})
+""")
+
+
+def prior_subset(row, run, now):
+    g, claim = row["goal"], row["goalActiveClaim"]
+    check(row["id"] == SUBSET_ID and row["status"] == "DISPATCHED" and row["approvedAt"]
+          and row["requestActor"] == REPO.split("/")[0] and row["ordersEnabled"] is True
+          and row["operation"] == SUBSET_OP and row["scope"] == SUBSET_SCOPE
+          and row["planSha256"] == g["fingerprint"] == SUBSET_FP
+          and g["strategyId"] == "sealed-" + SUBSET_POLICY
+          and g["safeguardProfile"] == "FAIL_CLOSED_SIGNED_ROOT_V1"
+          and claim["runId"] == SCOPED_PREVIOUS != run and claim["candidateSha"] == SCOPED_SOURCE
+          and claim["ciRunId"] == SCOPED_PREVIOUS_CI and claim["ordersEnabled"] is True
+          and claim["planSha256"] == SCOPED_PARENT_DOC
+          and row["approvedAt"] <= claim["claimedAt"] <= now-360000 < now < row["requestExpiresAt"])
+    return claim
+
+
+def reconcile_subset(ssh, request, plan, run, ci, candidate):
+    """Close a verified failed relay and sign only its one non-trading recovery."""
+    import time
+    check(request == "reconcile," + SUBSET_ID + "," + SCOPED_PREVIOUS and plan == SCOPED_RECONCILIATION
+          and len({run, ci, SCOPED_PREVIOUS, SCOPED_PREVIOUS_CI}) == 4 and candidate != SCOPED_SOURCE)
+    path = "docs/implementation/goal-campaigns/" + SUBSET_ID + ".json"
+    raw = Path(path).read_bytes()
+    check(raw == reconciliation_manifest(plan) and sha(raw) == SCOPED_RECONCILIATION_DOC)
+    old = json.loads(subprocess.check_output(["gh", "api", f"repos/{REPO}/actions/runs/{SCOPED_PREVIOUS}"], timeout=25))
+    check(old["repository"]["full_name"] == REPO and str(old["id"]) == SCOPED_PREVIOUS
+          and old["head_sha"] == SCOPED_SOURCE and old["head_branch"] == "master"
+          and old["path"] == ".github/workflows/disdex-sealed-approval.yml"
+          and old["actor"]["login"] == REPO.split("/")[0] and old["run_attempt"] == 1
+          and old["event"] == "workflow_dispatch" and old["status"] == "completed" and old["conclusion"] == "failure")
+    github_ci(SCOPED_PREVIOUS_CI, SCOPED_SOURCE, WORKFLOW)
+    def pending():
+        row = bridge("get_goal_status", goal_id=SUBSET_ID)["approval"]
+        return prior_subset(row, run, int(time.time()*1000))
+    def invoke(stage, data):
+        command = shlex.join(["/usr/bin/python3", "-I", "-B", "-c", reconciliation_boot(),
+                              stage, plan, run, ci, candidate, sha(raw)])
+        response = subprocess.run([*ssh, command], input=data, capture_output=True, timeout=240, check=True).stdout
+        receipt(response, stage, plan, run)
+        detail = json.loads(response)
+        expected = dict(ciRunId=ci, candidateSha=candidate, goalId=SUBSET_ID, priorRun=SCOPED_PREVIOUS,
+                        priorPlan=SCOPED_PARENT, starts=0, archived=stage=="apply", flatReads=3 if stage=="apply" else 0,
+                        receiptVerified=True, certificatesVerified=True, actorsVerified=7, ddContinuous=True)
+        check(all(type(detail[k]) is type(v) and detail[k]==v for k,v in expected.items()))
+    original = pending()
+    invoke("preflight", b"")
+    check(pending()==original)
+    closed = bridge("finish_goal_release", goal_id=SUBSET_ID, run_id=SCOPED_PREVIOUS, outcome="failure", final=False)
+    check(closed["status"]=="APPROVED" and closed["goalId"]==SUBSET_ID)
+    item = (SUBSET_ID, sha(raw), plan, SUBSET_FP)
+    tx = {"state":"pending"}
+    with grant_for(item, run, ci, candidate, tx, enabled=False, complete=True) as token:
+        tx["state"]="indeterminate"
+        invoke("apply", token.encode("ascii")+b"\n")
+        tx["state"]="verified"
+    final = bridge("get_goal_status",goal_id=SUBSET_ID)["approval"]
+    check(final["id"]==SUBSET_ID and final["status"]=="COMPLETED" and not final.get("goalActiveClaim"))
+    print("SCOPED_RECONCILIATION_VERIFIED")
+
+
 def post_restore(ssh,request,plan,run):
     import time
     gid,old=request.split(',')
@@ -2265,6 +2352,9 @@ def main():
                 finish_interrupted(ssh,pair,plan,run)
             return
         if mode=="post-restore":
+            if pair.startswith("reconcile,"):
+                reconcile_subset(ssh,pair,plan,run,ci,candidate)
+                return
             post_restore(ssh,pair,plan,run)
             return
         if mode=="close-unused-recovery":
