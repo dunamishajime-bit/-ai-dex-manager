@@ -236,9 +236,12 @@ from contextlib import ExitStack, contextmanager
 
 # One limited purpose. The exact execution digest must also be in the
 # candidate's campaign document. Never treat this grant as a full bundle.
-SUBSET_ID = "9c4d0bd4-c7fd-4f2b-874e-d38491c3dcc0"
-SUBSET_FP = "36bf22bb486c2652f5ee33e897af45295a99d0fbd1782d922f86f6c86006e02b"
-SUBSET_POLICY = "8a4cd3a405e097a85c64dfd70e4c0ea2db04d80165bd539303c0a82320ce7cc7"
+COMPLETED_SUBSET = "9c4d0bd4-c7fd-4f2b-874e-d38491c3dcc0"
+PREP_FP = "36bf22bb486c2652f5ee33e897af45295a99d0fbd1782d922f86f6c86006e02b"
+PREP_POLICY = "8a4cd3a405e097a85c64dfd70e4c0ea2db04d80165bd539303c0a82320ce7cc7"
+SUBSET_ID = "726041b0-1a39-432a-8d7f-ce63ef8f587a"
+SUBSET_FP = "89c52a60fe181fe79dd42818217e93e4333b29d04e46cf8f5bf67ae941c94ab8"
+SUBSET_POLICY = "759a0c7bb50e368f32da680d1a28b5b3dc74bc1181110075fffeff3373c36af2"
 SUBSET_END = 1812855600000
 SUBSET_SCOPE = "STABLE4_SCOPED_RUNNERS"
 SUBSET_OP = "STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE"
@@ -315,21 +318,21 @@ PREP_MANIFEST = "4b0c25d6a60bc92280401a2b5d210745a1827ce280cd1736557314ab5e91e04
 
 
 def independent_document(plan, request):
-    check(request == "independent," + SUBSET_ID)
-    raw = Path("docs/implementation/goal-campaigns", SUBSET_ID + ".json").read_bytes()
+    check(request == "independent," + COMPLETED_SUBSET)
+    raw = Path("docs/implementation/goal-campaigns", COMPLETED_SUBSET + ".json").read_bytes()
     check(sha(raw) == PREP_MANIFEST)
     doc = json.loads(raw)
     check(doc["executionPlanSha256"] == plan and doc["ordersEnabled"] is False
           and doc["independentPreparation"] is True and doc["noRestart"] is True
           and doc["noPermitChange"] is True and doc["preserveAuthority"] is True
           and all(doc["safeguards"][k] is True for k in GUARDS))
-    row = bridge("get_goal_status", goal_id=SUBSET_ID)["approval"]
+    row = bridge("get_goal_status", goal_id=COMPLETED_SUBSET)["approval"]
     g = row["goal"]
-    check(row["id"] == SUBSET_ID and row["status"] == "APPROVED" and row.get("approvedAt") and row["planSha256"] == doc["goalFingerprint"] and not row.get("goalActiveClaim")
+    check(row["id"] == COMPLETED_SUBSET and row["status"] == "APPROVED" and row.get("approvedAt") and row["planSha256"] == doc["goalFingerprint"] and not row.get("goalActiveClaim")
           and g["fingerprint"] == doc["goalFingerprint"] and g["kind"] == doc["kind"] == "SWITCH_STRATEGY_LOGIC"
           and g["scope"] == g["subject"] == doc["scope"] == doc["subject"]
           and g["operation"] == doc["operation"] and g["target"] == doc["target"] == DEPLOYMENT_TARGET)
-    check(g["strategyId"] == doc["strategyId"] == "sealed-"+SUBSET_POLICY and g["fingerprint"] == SUBSET_FP
+    check(g["strategyId"] == doc["strategyId"] == "sealed-"+PREP_POLICY and g["fingerprint"] == PREP_FP
           and row["requestActor"] == REPO.split("/")[0] and row["ordersEnabled"] is True
           and row["scope"] == SUBSET_SCOPE and row["operation"] == SUBSET_OP
           and g["safeguardProfile"] == "FAIL_CLOSED_SIGNED_ROOT_V1")
@@ -344,7 +347,7 @@ def independent_boot(doc):
         "preserveAuthority", "noPermitChange", "preserveGlobalHold", "preserveStops",
         "preserveCumulativeDd", "preservePositions", "noRiskReset", "checkRollback",
         "otherScopesUnchanged", "signedBeforeAfter", "independentCertification")}
-    gate = "expected = " + repr(dict(constraints, goalId=SUBSET_ID)) + "\n"
+    gate = "expected = " + repr(dict(constraints, goalId=COMPLETED_SUBSET)) + "\n"
     gate += "controller = " + repr(doc["executorSha256"]) + "\n"
     gate += """check(not pair and mode in ("preflight", "apply"))
 check(all(type(packet[k]) is type(v) and packet[k] == v for k, v in expected.items()))
@@ -357,14 +360,14 @@ check(not any(k in packet for k in ("preparationOnly", "maintenanceOnly", "singl
 def independent_release(ssh, mode, plan, run, ci, candidate, request):
     check(mode in ("preflight", "apply") and run != ci)
     doc = independent_document(plan, request)
-    item = (SUBSET_ID, PREP_MANIFEST, plan, doc["goalFingerprint"])
+    item = (COMPLETED_SUBSET, PREP_MANIFEST, plan, doc["goalFingerprint"])
     def invoke(stage, data):
         command = shlex.join(["/usr/bin/python3", "-I", "-B", "-c", independent_boot(doc),
                               stage, plan, run, ci, candidate, PREP_MANIFEST])
         raw = subprocess.run([*ssh, command], input=data, capture_output=True, check=True, timeout=670).stdout
         receipt(raw, stage, plan, run)
         r = json.loads(raw)
-        check(r["goalId"] == SUBSET_ID and r["candidateSha"] == candidate and r["ciRunId"] == ci
+        check(r["goalId"] == COMPLETED_SUBSET and r["candidateSha"] == candidate and r["ciRunId"] == ci
               and r["ordersEnabled"] is False and type(r["reviewCount"]) is int
               and r["reviewCount"] == int(stage == "apply") and r["readbackVerified"] is (stage == "apply")
               and all(r[k] is True for k in ("ddContinuous", "holdPreserved", "privateCiVerified",
@@ -515,6 +518,7 @@ def subset_release(ssh, mode, plan, run, ci, candidate, request):
 
 
 def paired_document(gid, index, plan, *, evidence_packet=None, failed_run=None, bounded=None, subset=False):
+    check(gid != COMPLETED_SUBSET)
     check(re.fullmatch(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}", gid))
     raw = Path("docs/implementation/goal-campaigns", gid + ".json").read_bytes()
     doc = json.loads(raw)
