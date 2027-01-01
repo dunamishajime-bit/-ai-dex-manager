@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { lstat, readFile, rename, unlink, writeFile } from "node:fs/promises";
+import { constants } from "node:fs";
+import { lstat, open, readFile, rename, unlink, writeFile } from "node:fs/promises";
 
 import { PENGU_RECOVERY_V8 } from "../config/penguRecoveryV8";
 import { loadRunnerPinManifestFromFile } from "../scripts/ops/root/disdex-runner-pin-manifest.mjs";
@@ -297,18 +298,47 @@ export function observeResidentProtection(
   return { schema: "resident-stop-observation/v1", runtimeSha, ownerShaByStrategy: { ...ownerShaOverrides }, checkedAt: now, ok: true, readOnly: true, ordersSent: 0, cancelsSent: 0, positions: rows, orphanStops: orders.filter((order) => order.type === "STOP_MARKET" && !active.some((position) => position.symbol === order.symbol)).map((order) => ({ symbol: order.symbol, clientOrderId: order.clientOrderId })), unprotectedCount: rows.filter((position) => position.protected === false).length };
 }
 
+// The shared scheduler remains the sole authority. This read-only hint
+// lets an expensive inventory GET yield to existing reservations first.
+async function queuedStopReadMs(): Promise<number> {
+  const path = process.env.DISDEX_ASTER_GLOBAL_RATE_BUDGET_PATH?.trim();
+  if (!path) return 0;
+  const file = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  try {
+    const info = await file.stat();
+    if (!info.isFile() || info.size < 2 || info.size > 4096) return 0;
+    const raw = Buffer.alloc(info.size);
+    const { bytesRead } = await file.read(raw, 0, raw.length, 0);
+    if (bytesRead !== raw.length) return 0;
+    const data = JSON.parse(raw.toString("utf8"));
+    if (data?.schema !== "disdex-aster-rate-budget/v1" || !Number.isSafeInteger(data.nextAllowedAt)) return 0;
+    return Math.max(0, data.nextAllowedAt - Date.now());
+  } finally {
+    await file.close();
+  }
+}
+
 // Only the local scheduler raises this exact refusal before it reserves a
 // slot. A retry must acquire its own slot via the same signed GET path.
 export async function readStopOrdersWithBudgetRetry<T>(
   read: () => Promise<T>,
   pause: (ms: number) => Promise<void> = ms => new Promise(resolve => setTimeout(resolve, ms)),
+  ahead: () => Promise<number> = queuedStopReadMs,
 ): Promise<T> {
+  let yielded = 0;
+  for (let probe = 0; probe < 3 && yielded < 3_000; probe++) {
+    const pending = await ahead().catch(() => 0);
+    if (!Number.isSafeInteger(pending) || pending <= 0) break;
+    const delay = Math.min(pending, 3_000 - yielded);
+    yielded += delay;
+    await pause(delay);
+  }
   try {
     return await read();
   } catch (error) {
     const match = error instanceof Error && error.constructor === Error &&
       /^ASTER_GLOBAL_RATE_BUDGET_SATURATED:([1-9][0-9]{0,3})$/.exec(error.message);
-    if (!match || Number(match[1]) > 5_000) throw error;
+    if (!match || Number(match[1]) + yielded > 5_000) throw error;
     await pause(Number(match[1]));
     return read();
   }

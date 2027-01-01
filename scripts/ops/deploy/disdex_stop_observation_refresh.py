@@ -27,7 +27,7 @@ STORE = Path('/etc/disdex/q102-shared-stop-observation')
 PRIOR = STORE/'51334341079'
 OLD_HASH = '7c649afc3c0d54bbad7b4df068fc441d7a374df7526820706eca47071f800155'
 OLD_BIND = 'c8c60e40bcf7ea3499ef7dd58232cf1933c2628aed5a15273b933d50efe9d86b'
-NEW_HASH = '661ba39f981fe734b96b20f4621e48540272746c55c44794188b554d12e13bca'
+NEW_HASH = '8511c844857d1ceb4c24bdb42f99671b2bc5b6652258018636b98eb4981a7f51'
 POLICY_HASH = 'e1dd6b6787dd52e99be3aed2822fdd7f03e3b63457253cf860a81686506a6e00'
 PLAN_HASH = '90b33235896833291f8ebf9e0dd79b24041fdcd00056ddd9952804f8d16a85a3'
 
@@ -46,7 +46,7 @@ def config(raw, payload):
                     target='professional-dismanager.net', writerSha=SHA, ordersEnabled=False,
                     restartRunners=False, preserveHold=True, preserveStops=True,
                     preserveDailyLossLatch=True, priorModule=OLD_HASH, priorBinding=OLD_BIND,
-                    module=NEW_HASH, maxLocalDeferralRetries=1, maxLocalWaitMs=5000,
+                    module=NEW_HASH, maxLocalDeferralRetries=1, maxQueueYieldMs=3000, maxLocalWaitMs=5000,
                     rollback='Restore the verified prior read-only binding and restart only the shared risk writer.')
     require(json.dumps(json.loads(raw), sort_keys=True) == json.dumps(expected, sort_keys=True)
             and digest(payload) == NEW_HASH, 'PLAN_OR_MODULE')

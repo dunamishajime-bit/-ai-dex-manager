@@ -44,6 +44,13 @@ class MixedRunnerObservationTests(unittest.TestCase):
         self.assertTrue(row["preorderMargin"]["flatObservationVerified"])
         self.assertFalse(row["runnerReportsNewOrdersAllowed"])
         self.assertFalse(observation.margin_alert(row))
+        for reason in ("IDLE_R26_POLICY_FILTERED", "IDLE_PER_SYMBOL_COOLDOWN_ACTIVE"):
+            with self.subTest(reason=reason), patch.dict(tick, reason=reason):
+                self.assertFalse(observation.margin_alert(observe()))
+                with patch.dict(venue, positions=[{"protected": True}]):
+                    self.assertEqual(observe()["preorderMargin"]["status"], "GUARD_STALE")
+                with patch.dict(tick, status="blocked"):
+                    self.assertEqual(observe()["preorderMargin"]["status"], "GUARD_STALE")
         for record, changes in (
             (venue, {"positions": [{"protected": True}]}), (venue, {"ok": False}),
             (pending, {"entries": [{"status": "PENDING"}]}),

@@ -2,6 +2,37 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import {observeResidentProtection,q102ProofsFromIndependentEvidence} from '../lib/resident-stop-observation';
 import { readStopOrdersWithBudgetRetry } from '../lib/resident-stop-observation';
 
+test('an existing queue drains outside the reservation lock before the signed GET', async () => {
+  const events: string[] = [];
+  const busy = [2800, 85, 0];
+  const orders = await readStopOrdersWithBudgetRetry(
+    async () => { events.push('GET'); return [order]; },
+    async ms => { events.push(String(ms)); },
+    async () => busy.shift() ?? 0,
+  );
+  assert.deepEqual(events, ['2800', '85', 'GET']);
+  assert.deepEqual(orders, [order]);
+});
+
+test('bounded advisory pacing never starves the real rate limiter or bypasses it', async () => {
+  let waited = 0, calls = 0;
+  const failure = new Error('ASTER_GLOBAL_RATE_BUDGET_SATURATED:4762');
+  await assert.rejects(readStopOrdersWithBudgetRetry(
+    async () => { calls++; throw failure; },
+    async ms => { waited += ms; },
+    async () => 2950,
+  ), (err: unknown) => err === failure);
+  assert.equal(waited, 3000);
+  assert.equal(calls, 1);
+});
+
+test('a free queue and an unreadable hint still use the normal signed GET path', async () => {
+  for (const ahead of [async () => 0, async () => { throw new Error('unavailable'); }]) {
+    assert.equal(await readStopOrdersWithBudgetRetry(async () => 17,
+      async () => { assert.fail('unnecessary wait'); }, ahead), 17);
+  }
+});
+
 test('a deferred local read waits once and reserves through the same signed GET client', async () => {
   const events: string[] = [];
   const read = async () => {
