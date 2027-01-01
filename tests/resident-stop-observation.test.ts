@@ -1,5 +1,49 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {observeResidentProtection,q102ProofsFromIndependentEvidence} from '../lib/resident-stop-observation';
+import { readStopOrdersWithBudgetRetry } from '../lib/resident-stop-observation';
+
+test('a deferred local read waits once and reserves through the same signed GET client', async () => {
+  const events: string[] = [];
+  const read = async () => {
+    events.push('get');
+    if (events.length === 1) throw new Error('ASTER_GLOBAL_RATE_BUDGET_SATURATED:4762');
+    return [order];
+  };
+  const rows = await readStopOrdersWithBudgetRetry(read, async ms => { events.push(String(ms)); });
+  assert.deepEqual(rows, [order]);
+  assert.deepEqual(events, ['get', '4762', 'get']);
+});
+
+test('a second local deferral is returned to the fail-closed observation writer', async () => {
+  let attempts = 0;
+  await assert.rejects(readStopOrdersWithBudgetRetry(async () => {
+    attempts++;
+    throw new Error('ASTER_GLOBAL_RATE_BUDGET_SATURATED:4967');
+  }, async () => {}), /SATURATED:4967/);
+  assert.equal(attempts, 2);
+});
+
+test('never replay a completed request, an unknown failure or an excessive delay', async () => {
+  for (const message of ['HTTP 429', 'ASTER_GLOBAL_RATE_BUDGET_LOCK_TIMEOUT', 'ETIMEDOUT',
+    'ASTER_GLOBAL_RATE_BUDGET_SATURATED:0', 'ASTER_GLOBAL_RATE_BUDGET_SATURATED:5001',
+    'ASTER_GLOBAL_RATE_BUDGET_SATURATED:4012x', 'response ASTER_GLOBAL_RATE_BUDGET_SATURATED:4012',
+    'STOP_OWNER_PINS_CHANGED_DURING_OBSERVATION']) {
+    let attempts = 0;
+    const failure = new Error(message);
+    await assert.rejects(readStopOrdersWithBudgetRetry(async () => {
+      attempts++;
+      throw failure;
+    }, async () => { assert.fail('unexpected retry'); }), (error: unknown) => error === failure);
+    assert.equal(attempts, 1);
+  }
+  class VenueError extends Error {}
+  await assert.rejects(readStopOrdersWithBudgetRetry(async () => {
+    throw new VenueError('ASTER_GLOBAL_RATE_BUDGET_SATURATED:4762');
+  }, async () => { assert.fail('a venue response is not a local deferral'); }), VenueError);
+  assert.deepEqual(await readStopOrdersWithBudgetRetry(async () => [], async () => {
+    assert.fail('no delay on success');
+  }), []);
+});
 const positions=[{symbol:'FETUSDT',positionAmt:'515'}];
 const order={symbol:'FETUSDT',clientOrderId:'fet-stop-abc',orderId:55,type:'STOP_MARKET',side:'SELL',reduceOnly:true,status:'NEW',origQty:'515',executedQty:'0',stopPrice:'0.2419'};
 const states={FET:{runtimeCommitSha:'7688ed7c93a1918d8b44837339b7da5584a868f5',updatedAt:10,position:{symbol:'FETUSDT',side:1,quantity:515,stopClientOrderId:order.clientOrderId,hardStop:.2419}}};

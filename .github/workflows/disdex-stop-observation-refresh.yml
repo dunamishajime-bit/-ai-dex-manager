@@ -1,0 +1,71 @@
+name: DisDex signed shared STOP observation refresh
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/disdex-stop-observation-refresh.yml'
+      - 'scripts/ops/deploy/*disdex_stop_observation_refresh.py'
+      - 'docs/implementation/disdex-stop-observation-refresh.json'
+      - 'lib/resident-stop-observation.ts'
+      - 'tests/resident-stop-observation.test.ts'
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [check, apply, rollback]
+        required: true
+      plan_sha256:
+        type: string
+        required: true
+      approval_id:
+        type: string
+        required: false
+
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.event_name == 'workflow_dispatch' && 'disdex-unified-production' || format('maintenance-{0}', github.run_id) }}
+  cancel-in-progress: false
+
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: node --import tsx --test tests/resident-stop-observation.test.ts
+      - run: python3 -B scripts/ops/deploy/test_disdex_stop_observation_refresh.py
+      - run: python3 -B -m unittest discover -s tests -p test_disdex_mixed_runner_observation.py
+
+  production:
+    needs: contract
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'dunamishajime-bit/-ai-dex-manager' &&
+      github.actor == 'dunamishajime-bit' &&
+      github.triggering_actor == 'dunamishajime-bit' &&
+      github.ref == 'refs/heads/master' && github.run_attempt == '1'
+    environment:
+      name: disdex-production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 32
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check the signed observation module and the seven pinned services
+        env:
+          MODE: ${{ inputs.mode }}
+          PLAN_SHA256: ${{ inputs.plan_sha256 }}
+          APPROVAL_ID: ${{ inputs.approval_id }}
+          HOST: ${{ secrets.DISDEX_VPS_SSH_HOST }}
+          ROOT_KEY: ${{ secrets.DISDEX_VPS_ROOT_PRIVATE_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DISDEX_VPS_KNOWN_HOSTS }}
+          SSH_PORT: ${{ vars.DISDEX_VPS_SSH_PORT }}
+          BRIDGE: ${{ inputs.mode != 'check' && secrets.DISDEX_HP_APPROVAL_BRIDGE_SECRET || '' }}
+        run: python3 -B scripts/ops/deploy/disdex_stop_observation_refresh.py

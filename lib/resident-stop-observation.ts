@@ -297,6 +297,23 @@ export function observeResidentProtection(
   return { schema: "resident-stop-observation/v1", runtimeSha, ownerShaByStrategy: { ...ownerShaOverrides }, checkedAt: now, ok: true, readOnly: true, ordersSent: 0, cancelsSent: 0, positions: rows, orphanStops: orders.filter((order) => order.type === "STOP_MARKET" && !active.some((position) => position.symbol === order.symbol)).map((order) => ({ symbol: order.symbol, clientOrderId: order.clientOrderId })), unprotectedCount: rows.filter((position) => position.protected === false).length };
 }
 
+// Only the local scheduler raises this exact refusal before it reserves a
+// slot. A retry must acquire its own slot via the same signed GET path.
+export async function readStopOrdersWithBudgetRetry<T>(
+  read: () => Promise<T>,
+  pause: (ms: number) => Promise<void> = ms => new Promise(resolve => setTimeout(resolve, ms)),
+): Promise<T> {
+  try {
+    return await read();
+  } catch (error) {
+    const match = error instanceof Error && error.constructor === Error &&
+      /^ASTER_GLOBAL_RATE_BUDGET_SATURATED:([1-9][0-9]{0,3})$/.exec(error.message);
+    if (!match || Number(match[1]) > 5_000) throw error;
+    await pause(Number(match[1]));
+    return read();
+  }
+}
+
 let lastObservationAt = 0;
 let lastObservationSha = "";
 
@@ -311,7 +328,7 @@ export async function refreshResidentProtectionObservation(client: AsterV3Client
     if (!pinStat.isFile() || pinStat.uid !== 0 || (pinStat.mode & 0o022) !== 0) throw new Error("STOP_OWNER_PIN_MANIFEST_UNTRUSTED");
     const ownerPins = resolveResidentStopOwnerPins(await loadRunnerPinManifestFromFile(manifestPath));
     const entries = await Promise.all(Object.entries(paths).map(async ([strategy, statePath]) => [strategy, JSON.parse(await readFile(statePath, "utf8").catch(() => '{"unavailable":true}'))]));
-    const openOrders = await client.getOpenOrders();
+    const openOrders = await readStopOrdersWithBudgetRetry(() => client.getOpenOrders());
     const now = Date.now();
     const [v4Proofs, q102Proofs] = await Promise.all([readV4OwnerProofs(openOrders, now, ownerPins.V12), readQ102OwnerProofs(positions, openOrders, now, ownerPins.Q102)]);
     const currentPins = resolveResidentStopOwnerPins(await loadRunnerPinManifestFromFile(manifestPath));
@@ -329,6 +346,8 @@ export async function refreshResidentProtectionObservation(client: AsterV3Client
   } finally {
     await unlink(temporary).catch(() => undefined);
   }
-  lastObservationAt = Date.now();
-  lastObservationSha = runtimeSha;
+  // An incomplete observation must not suppress the next regular refresh
+  // with freshly read positions.
+  lastObservationAt = snapshot.ok === true ? Date.now() : 0;
+  lastObservationSha = snapshot.ok === true ? runtimeSha : "";
 }

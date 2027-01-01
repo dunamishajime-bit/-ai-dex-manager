@@ -297,7 +297,11 @@ def observe_runner(scope, pin, now):
     order_report = tick.get("newOrdersAllowed")
     decision = tick.get("status")
     if scope == IDLE_SCOPE and status == "CURRENT":
-        if decision == "no-change" and tick.get("reason") == "IDLE_NO_GENERIC_CANDIDATE":
+        # Either path ends before an entry is selected. Conditional freshness
+        # still requires complete, independent flat-account evidence below.
+        if decision == "no-change" and tick.get("reason") in (
+            "IDLE_NO_GENERIC_CANDIDATE", "IDLE_GENERIC_CANDIDATE_NOT_SELECTED_ROUTE",
+        ):
             row["idleEntryGuardDecision"] = "NOT_EXERCISED_NO_CANDIDATE"
         elif tick.get("reason") == "IDLE_ENTRY_BLOCKED:MARGIN_GUARD_NOT_HEALTHY":
             row["idleEntryGuardDecision"] = "MARGIN_GUARD_REJECTED"
