@@ -24,6 +24,8 @@ MARGIN_STATE_FILE = "DISDEX_V96_V52_MARGIN_GUARD_STATE_FILE"
 MARGIN_PREORDER_ENABLED = "DISDEX_V96_V52_PREORDER_MARGIN_GUARD_ENABLED"
 IDLE_MARGIN_AGE = "DISDEX_IDLE_PRIORITY_MARGIN_MAX_AGE_MS"
 IDLE_SCOPE = "IDLE_PRIORITY_SHORT"
+IDLE_STRICT_MS = 90_000
+IDLE_FLAT_MS = 330_000
 # Only interpret the flat-account exception when the deployed runtime's
 # configuration, call site and policy are identical to the reviewed code.
 IDLE_FLAT_POLICY_FILES = {
@@ -31,6 +33,7 @@ IDLE_FLAT_POLICY_FILES = {
     "lib/idle-priority-short-runner.ts": (
         "7977fa8e2043b86ec6590790dbe4125c30f2963452b8e960bce2371574d438f8",  # 71ad3dfd, rollback
         "87bccced16e85b1fbaeb69cf32409fb732de8a3dfa748045225ffbb0fdf6ca2d",  # 3ecb6517, scoped HOLD
+        "58fe9c49252daf303c244dc5edb24b130563b421934698c63e859a30ce251cbc",
     ),
     "lib/idle-margin-age-policy.ts": ("778888e5dbb97a32f55cbd3925f825554a1af697c788b0d160e0356a7182466c",),
 }
@@ -193,7 +196,7 @@ def reviewed_idle_flat_margin_age(release):
     try:
         if all(hashlib.sha256(trusted_bytes(release / name)).hexdigest() in digests
                for name, digests in IDLE_FLAT_POLICY_FILES.items()):
-            return 330_000
+            return IDLE_FLAT_MS
     except (OSError, ValueError):
         pass
     return None
@@ -238,11 +241,15 @@ def observe_preorder_margin(scope, environment, now, *, v4_entry_snapshot=False,
     conditional_max_age = None
     if scope == IDLE_SCOPE:
         raw_limit = environment.get(IDLE_MARGIN_AGE, "90000")
-        if not raw_limit.isdigit() or not 0 < int(raw_limit) <= 360_000:
+        if not re.fullmatch(r"[0-9]{1,6}", raw_limit) or not 0 < int(raw_limit) <= IDLE_STRICT_MS:
             return {**result, "status": "GUARD_AGE_LIMIT_UNVERIFIED"}
-        max_age = int(raw_limit) if idle_flat_max_age_ms is not None else min(max_age, int(raw_limit))
-        if idle_flat_max_age_ms is not None:
-            conditional_max_age = max(max_age, idle_flat_max_age_ms)
+        max_age = min(max_age, int(raw_limit))
+        if (idle_flat_max_age_ms == IDLE_FLAT_MS and path.parent == SHARED_MARGIN_DIR
+                and period == 300_000 and int(raw_limit) == IDLE_STRICT_MS
+                and guard.get("activeManagedPositions") == []
+                and all(type(guard.get(k)) in (int, float) and guard[k] == 0 for k in (
+                    "activeManagedPositionCount", "totalPositionInitialMarginUsd", "totalOpenOrderInitialMarginUsd"))):
+            conditional_max_age = IDLE_FLAT_MS
     evidence = {**result, "checkedAt": checked, "ageMs": now - checked, "maximumAgeMs": max_age}
     if conditional_max_age is not None:
         evidence["flatAccountMaximumAgeMs"] = conditional_max_age
@@ -314,13 +321,74 @@ def inspect_safely(callback, *args):
         return {"status": "EVIDENCE_UNAVAILABLE", "errorClass": type(error).__name__}
 
 
+def read_shared_evidence(name):
+    # Read only the private, atomically replaced files from the shared writer.
+    parent = SHARED.lstat()
+    if (not stat.S_ISDIR(parent.st_mode) or (parent.st_uid, parent.st_gid) != (1000, 1000)
+            or parent.st_mode & 0o007):
+        raise ValueError("SHARED_DIRECTORY_UNTRUSTED")
+    limit = 2 * 1024 * 1024
+    fd = os.open(SHARED / name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, "rb") as stream:
+        meta = os.fstat(stream.fileno())
+        if (not stat.S_ISREG(meta.st_mode) or (meta.st_uid, meta.st_gid) != (1000, 1000)
+                or stat.S_IMODE(meta.st_mode) != 0o600 or meta.st_nlink != 1 or not 0 < meta.st_size <= limit):
+            raise ValueError("SHARED_EVIDENCE_UNTRUSTED")
+        raw = stream.read(limit + 1)
+        if len(raw) != meta.st_size:
+            raise ValueError("SHARED_EVIDENCE_CHANGED")
+        return json.loads(raw)
+
+
+def idle_observed_flat(row, guards, now):
+    def recent(at, limit):
+        return type(at) is int and 0 < at <= now and now - at <= limit
+
+    risk = guards["SHARED_CRYPTO_RISK"]
+    if (row["status"] != "CURRENT" or row.get("idleEntryGuardDecision") != "NOT_EXERCISED_NO_CANDIDATE"
+            or not recent(row["tickCompletedAt"], IDLE_STRICT_MS)
+            or risk["status"] != "CURRENT" or guards["MARGIN_GUARD"]["status"] != "CURRENT"):
+        return False
+    # The pinned risk writer projects the account-wide signed position read.
+    # This is observational only. The Runner still needs its own same-tick proof.
+    venue = read_shared_evidence("resident-stop-observation.json")
+    if (venue["schema"] != "resident-stop-observation/v1" or venue["ok"] is not True
+            or venue["readOnly"] is not True or venue["runtimeSha"] != risk["sourceSha"]
+            or venue["ownerShaByStrategy"]["IDLE"] != row["sourceSha"]
+            or not recent(venue["checkedAt"], IDLE_STRICT_MS)
+            or venue["positions"] != [] or venue["orphanStops"] != []
+            or any(type(venue[k]) is not int or venue[k] != 0
+                   for k in ("ordersSent", "cancelsSent", "unprotectedCount"))):
+        return False
+    pending = read_shared_evidence("pending-exposure.json")
+    return (pending["schema"] == "disdex-pending-exposure/v1" and pending["accountScope"] == "ASTER_FUTURES"
+            and recent(pending["updatedAt"], IDLE_FLAT_MS) and isinstance(pending["entries"], list)
+            and all(entry["status"] == "RELEASED" for entry in pending["entries"]))
+
+
+def verify_idle_margin(row, guards, now):
+    margin = row.get("preorderMargin", {})
+    if margin.get("status") != "GUARD_CONDITIONAL_FRESHNESS":
+        return
+    try:
+        verified = idle_observed_flat(row, guards, now)
+    except (OSError, ValueError, TypeError, KeyError, RecursionError):
+        verified = False
+    if verified:
+        margin["flatObservationVerified"] = True
+    else:
+        margin.pop("flatAccountMaximumAgeMs", None)
+        margin["status"] = "GUARD_STALE"
+
+
 def margin_alert(row):
     snapshot = row.get("preorderMargin", {}).get("status")
     idle_decision = row.get("idleEntryGuardDecision")
     if row.get("status") == "CURRENT":
         if idle_decision == "MARGIN_GUARD_REJECTED":
             return True
-        if snapshot == "GUARD_CONDITIONAL_FRESHNESS" and idle_decision == "NOT_EXERCISED_NO_CANDIDATE":
+        if (snapshot == "GUARD_CONDITIONAL_FRESHNESS" and idle_decision == "NOT_EXERCISED_NO_CANDIDATE"
+                and row["preorderMargin"].get("flatObservationVerified") is True):
             return False
     return snapshot not in (None, "CURRENT")
 
@@ -342,6 +410,7 @@ def observe():
         key: inspect_safely(lambda key=key, prefix=prefix: observe_guard(pins["runners"][key], prefix))
         for key, prefix in GUARDS.items()
     }
+    verify_idle_margin(runners[IDLE_SCOPE], guards, now)
     return {
         "schema": "disdex-mixed-runner-observation/v1",
         "observedAt": now, "readOnly": True,
