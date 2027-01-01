@@ -881,8 +881,78 @@ class CampaignDocument(unittest.TestCase):
     def test_pinned_scoped_packet(self):
         raw = (a.Path(__file__).resolve().parents[3] / "docs/implementation/goal-campaigns"
                / (a.SUBSET_ID + ".json")).read_bytes()
-        self.assertEqual(a.sha(raw), "8a19181a345b2575196c5a2df078596f857b3477c6ee67413346fac547a26084")
-        self.assertEqual(raw, a.subset_manifest("e7e4862ade55267027abed0458bee0cf350dcbd2fe93ae462befa3ea381b954c"))
+        self.assertEqual(a.sha(a.subset_manifest(a.SCOPED_PARENT)), a.SCOPED_PARENT_DOC)
+        self.assertEqual(a.sha(raw), a.SCOPED_RECONCILIATION_DOC)
+        self.assertEqual(raw, a.reconciliation_manifest(a.SCOPED_RECONCILIATION))
+
+
+class Reconciliation(unittest.TestCase):
+    def setUp(self):
+        self.request = "reconcile," + a.SUBSET_ID + "," + a.SCOPED_PREVIOUS
+        self.args = [["ssh"], self.request, a.SCOPED_RECONCILIATION, "210", "211", "e"*40]
+        self.old = dict(id=int(a.SCOPED_PREVIOUS),repository=dict(full_name=a.REPO),head_sha=a.SCOPED_SOURCE,
+                        head_branch="master",path=".github/workflows/disdex-sealed-approval.yml",
+                        actor=dict(login=a.REPO.split("/")[0]),event="workflow_dispatch",run_attempt=1,
+                        status="completed",conclusion="failure")
+        self.claim = dict(runId=a.SCOPED_PREVIOUS,candidateSha=a.SCOPED_SOURCE,ciRunId=a.SCOPED_PREVIOUS_CI,
+                          ordersEnabled=True,planSha256=a.SCOPED_PARENT_DOC,claimedAt=500)
+        self.row = dict(id=a.SUBSET_ID,status="DISPATCHED",approvedAt=400,requestExpiresAt=9000000000000,
+                        requestActor=a.REPO.split("/")[0],ordersEnabled=True,operation=a.SUBSET_OP,scope=a.SUBSET_SCOPE,
+                        planSha256=a.SUBSET_FP,goalActiveClaim=self.claim,
+                        goal=dict(fingerprint=a.SUBSET_FP,strategyId="sealed-"+a.SUBSET_POLICY,
+                                  safeguardProfile="FAIL_CLOSED_SIGNED_ROOT_V1"))
+        self.events = []
+        self.result = {}
+        self.step = 0
+        def send(op,**kw):
+            self.events.append((op,kw))
+            if op=="get_goal_status":return dict(approval=self.row)
+            if op=="finish_goal_release":
+                self.row.update(status="COMPLETED" if kw["final"] else "APPROVED",goalActiveClaim=None)
+                return dict(goalId=a.SUBSET_ID,status=self.row["status"])
+            self.assertEqual(op,"claim_goal_release")
+            self.assertFalse(kw["orders_enabled"])
+            return dict(goalId=a.SUBSET_ID,goalFingerprint=a.SUBSET_FP,runId="210",ciRunId="211",candidateSha="e"*40,
+                        planSha256=a.SCOPED_RECONCILIATION_DOC,signedPlanSha256=self.args[2],ordersEnabled=False,token="offline")
+        def call(argv,**opts):
+            apply=self.step==1
+            self.assertEqual(opts["input"], b"offline\n" if apply else b"")
+            self.step+=1
+            doc=dict(status="APPLY_PASS" if apply else "PREFLIGHT_PASS",runId="210",ciRunId="211",candidateSha="e"*40,
+                     goalId=a.SUBSET_ID,planSha256=self.args[2],priorRun=a.SCOPED_PREVIOUS,priorPlan=a.SCOPED_PARENT,
+                     protectionsVerified=True,authorityUnchanged=True,ordersSent=0,cancelsSent=0,positionChangesSent=0,
+                     actorsVerified=7,starts=0,ddContinuous=True,receiptVerified=True,certificatesVerified=True,
+                     archived=apply,flatReads=3 if apply else 0)
+            if apply:doc.update(self.result)
+            return Mock(stdout=json.dumps(doc).encode())
+        for ctx in (patch.object(a,"bridge",side_effect=send),patch.object(a,"github_ci"),
+                    patch.object(a.subprocess,"check_output",side_effect=lambda *x,**kw:json.dumps(self.old).encode()),
+                    patch.object(a.subprocess,"run",side_effect=call),
+                    patch.object(a.Path,"read_bytes",return_value=a.reconciliation_manifest(self.args[2]))):
+            ctx.start()
+            self.addCleanup(ctx.stop)
+
+    def test_limited_reconciliation(self):
+        a.reconcile_subset(*self.args)
+        self.assertEqual(self.step,2)
+        finishes=[(v["run_id"],v["outcome"],v["final"]) for k,v in self.events if k=="finish_goal_release"]
+        self.assertEqual(finishes,[(a.SCOPED_PREVIOUS,"failure",False),("210","success",True)])
+        self.assertEqual(self.row["status"],"COMPLETED")
+
+    def test_wrong_prior_or_purpose_is_rejected_before_claim(self):
+        for field,value in [("runId","107"),("candidateSha","e"*40),("ordersEnabled",False),("ciRunId","211")]:
+            with patch.dict(self.claim,{field:value}),self.assertRaises(ValueError):
+                a.reconcile_subset(*self.args)
+        for field,value in [("head_branch","other"),("run_attempt",2),("conclusion","success")]:
+            with patch.dict(self.old,{field:value}),self.assertRaises(ValueError):
+                a.reconcile_subset(*self.args)
+        self.assertFalse(self.step)
+        self.assertTrue(all(k=="get_goal_status" for k,v in self.events))
+
+    def test_cannot_report_completion_on_insufficient_evidence(self):
+        self.result["flatReads"]=2
+        with self.assertRaises(ValueError):a.reconcile_subset(*self.args)
+        self.assertFalse(any(k=="finish_goal_release" and v["final"] for k,v in self.events))
 
 
 class LimitedApproval(unittest.TestCase):
