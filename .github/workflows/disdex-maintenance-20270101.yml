@@ -1,0 +1,62 @@
+name: DisDex bounded monitor refresh maintenance
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/disdex-maintenance-20270101.yml'
+      - 'scripts/ops/deploy/*disdex_maintenance_20270101.py'
+      - 'docs/implementation/disdex-maintenance-20270101.json'
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [check, apply, rollback]
+        required: true
+      plan_sha256:
+        type: string
+        required: true
+      approval_id:
+        type: string
+        required: false
+
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.event_name == 'workflow_dispatch' && 'disdex-unified-production' || format('maintenance-{0}', github.run_id) }}
+  cancel-in-progress: false
+
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -B scripts/ops/deploy/test_disdex_maintenance_20270101.py
+
+  production:
+    needs: contract
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'dunamishajime-bit/-ai-dex-manager' &&
+      github.actor == 'dunamishajime-bit' &&
+      github.triggering_actor == 'dunamishajime-bit' &&
+      github.ref == 'refs/heads/master' && github.run_attempt == '1'
+    environment: disdex-production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Validate pinned services, verify authorization and check the reconciliation schedule
+        env:
+          MODE: ${{ inputs.mode }}
+          PLAN_SHA256: ${{ inputs.plan_sha256 }}
+          APPROVAL_ID: ${{ inputs.approval_id }}
+          HOST: ${{ secrets.DISDEX_VPS_SSH_HOST }}
+          ROOT_KEY: ${{ secrets.DISDEX_VPS_ROOT_PRIVATE_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DISDEX_VPS_KNOWN_HOSTS }}
+          SSH_PORT: ${{ vars.DISDEX_VPS_SSH_PORT }}
+          BRIDGE: ${{ inputs.mode != 'check' && secrets.DISDEX_HP_APPROVAL_BRIDGE_SECRET || '' }}
+        run: python3 -B scripts/ops/deploy/disdex_maintenance_20270101.py
