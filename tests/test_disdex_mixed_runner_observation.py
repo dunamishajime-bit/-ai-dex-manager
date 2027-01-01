@@ -131,6 +131,9 @@ class MixedRunnerObservationTests(unittest.TestCase):
             with patch.dict(reviewed, {"lib/idle-priority-short-runner.ts":
                                       "87bccced16e85b1fbaeb69cf32409fb732de8a3dfa748045225ffbb0fdf6ca2d"}):
                 self.assertEqual(observation.reviewed_idle_flat_margin_age(release), 330_000)
+            with patch.dict(reviewed, {"lib/idle-priority-short-runner.ts":
+                                      "58fe9c49252daf303c244dc5edb24b130563b421934698c63e859a30ce251cbc"}):
+                self.assertEqual(observation.reviewed_idle_flat_margin_age(release), 330_000)
             for name, digest in tuple(reviewed.items()):
                 with self.subTest(changed=name), patch.dict(reviewed, {name: digest[::-1]}):
                     self.assertIsNone(observation.reviewed_idle_flat_margin_age(release))
@@ -142,7 +145,9 @@ class MixedRunnerObservationTests(unittest.TestCase):
         env = {observation.MARGIN_STATE_DIR: str(observation.SHARED_MARGIN_DIR),
                observation.MARGIN_PREORDER_ENABLED: "true"}
         document = {"schemaVersion": 1, "strategyId": "DISDEX_V96_V52_SHARED_MARGIN_GUARD",
-                    "mode": "live", "ordersAllowed": True, "stage": "HEALTHY", "pollIntervalMs": 300_000}
+                    "mode": "live", "ordersAllowed": True, "stage": "HEALTHY", "pollIntervalMs": 300_000,
+                    "activeManagedPositionCount": 0, "activeManagedPositions": [],
+                    "totalOpenOrderInitialMarginUsd": 0, "totalPositionInitialMarginUsd": 0.0}
         for age, expected in ((89_999, "CURRENT"), (90_000, "CURRENT"),
                               (90_001, "GUARD_CONDITIONAL_FRESHNESS"), (330_000, "GUARD_CONDITIONAL_FRESHNESS"),
                               (330_001, "GUARD_STALE")):
@@ -155,13 +160,100 @@ class MixedRunnerObservationTests(unittest.TestCase):
         with patch.object(observation, "read_margin_bytes",
                           return_value=json.dumps({**document, "checkedAt": now-135_000}).encode()):
             self.assertEqual(observation.observe_preorder_margin("IDLE_PRIORITY_SHORT", env, now)["status"], "GUARD_STALE")
+            self.assertEqual(observation.observe_preorder_margin(observation.IDLE_SCOPE,
+                             {**env, observation.IDLE_MARGIN_AGE: "330000"}, now,
+                             idle_flat_max_age_ms=330_000)["status"], "GUARD_AGE_LIMIT_UNVERIFIED")
+        for changes in ({"activeManagedPositionCount": 1}, {"activeManagedPositions": [{}]},
+                        {"totalPositionInitialMarginUsd": 1}, {"totalOpenOrderInitialMarginUsd": 1},
+                        {"totalPositionInitialMarginUsd": False}, {"activeManagedPositions": None}):
+            with self.subTest(changes=changes), patch.object(observation, "read_margin_bytes",
+                    return_value=json.dumps({**document, **changes, "checkedAt": now-90_001}).encode()):
+                self.assertEqual(observation.observe_preorder_margin(observation.IDLE_SCOPE, env, now,
+                                 idle_flat_max_age_ms=330_000)["status"], "GUARD_STALE")
         with patch.object(observation, "read_margin_bytes",
                           return_value=json.dumps({**document, "checkedAt": now-135_000, "ordersAllowed": False}).encode()):
             self.assertEqual(observation.observe_preorder_margin("IDLE_PRIORITY_SHORT", env, now,
                              idle_flat_max_age_ms=330_000)["status"], "GUARD_RESTRICTS_ENTRY")
 
+    def test_only_current_flat_evidence_can_qualify_idle_observation(self):
+        now = 1_000_000
+        idle = {"sourceSha": "a"*40, "status": "CURRENT", "tickCompletedAt": now-1,
+                "idleEntryGuardDecision": "NOT_EXERCISED_NO_CANDIDATE"}
+        guards = {"SHARED_CRYPTO_RISK": {"sourceSha": "b"*40, "status": "CURRENT"},
+                  "MARGIN_GUARD": {"status": "CURRENT"}}
+        venue = {"schema": "resident-stop-observation/v1", "ok": True, "readOnly": True,
+                 "runtimeSha": "b"*40, "ownerShaByStrategy": {"IDLE": "a"*40},
+                 "checkedAt": now-90_000, "positions": [], "orphanStops": [],
+                 "ordersSent": 0, "cancelsSent": 0, "unprotectedCount": 0}
+        registry = {"schema": "disdex-pending-exposure/v1", "accountScope": "ASTER_FUTURES",
+                    "updatedAt": now-330_000, "entries": [{"status": "RELEASED"}]}
+        def check(expected):
+            row = {**idle, "preorderMargin": {"status": "GUARD_CONDITIONAL_FRESHNESS"}}
+            observation.verify_idle_margin(row, guards, now)
+            self.assertEqual(row["preorderMargin"]["status"],
+                             "GUARD_CONDITIONAL_FRESHNESS" if expected else "GUARD_STALE")
+            self.assertEqual(observation.margin_alert(row), not expected)
+
+        with patch.object(observation, "read_shared_evidence", side_effect={
+                "resident-stop-observation.json": venue, "pending-exposure.json": registry}.__getitem__):
+            check(True)
+            for record, changes in (
+                (venue, {"positions": [{"protected": True}]}), (venue, {"positions": None}),
+                (venue, {"orphanStops": [{}]}), (venue, {"runtimeSha": "c"*40}),
+                (venue, {"ownerShaByStrategy": {}}), (venue, {"ok": False}), (venue, {"readOnly": False}),
+                (venue, {"checkedAt": now-90_001}), (venue, {"checkedAt": now+1}),
+                (registry, {"entries": None}), (registry, {"accountScope": "other"}),
+                (registry, {"updatedAt": now-330_001}), (registry, {"updatedAt": now+1}),
+                (idle, {"tickCompletedAt": now-90_001}), (idle, {"status": "TICK_STALE"}),
+                (idle, {"idleEntryGuardDecision": "MARGIN_GUARD_REJECTED"}),
+                (idle, {"idleEntryGuardDecision": None}),
+                (guards["SHARED_CRYPTO_RISK"], {"status": "PROCESS_NOT_RUNNING"}),
+                (guards["MARGIN_GUARD"], {"status": "PROCESS_NOT_RUNNING"}),
+            ):
+                with self.subTest(changes=changes), patch.dict(record, changes):
+                    check(False)
+            for status in ("PENDING", "SUBMITTED", "UNKNOWN", None):
+                with self.subTest(status=status), patch.dict(registry, {"entries": [{"status": status}]}):
+                    check(False)
+        for exc in (FileNotFoundError, ValueError, PermissionError):
+            with patch.object(observation, "read_shared_evidence", side_effect=exc):
+                check(False)
+
+    def test_full_report_keeps_the_alert_for_exposure_and_preserves_other_runners(self):
+        pins = {"schema": "disdex-runner-pin-manifest/v1", "target": "professional-dismanager.net",
+                "runners": {key: {} for key in (*observation.RUNNERS, *observation.GUARDS)}}
+
+        def runner(key, pin, now):
+            if key == observation.IDLE_SCOPE:
+                return {"status": "CURRENT", "runnerReportsNewOrdersAllowed": False,
+                        "idleEntryGuardDecision": "NOT_EXERCISED_NO_CANDIDATE",
+                        "preorderMargin": {"status": "GUARD_CONDITIONAL_FRESHNESS", "maximumAgeMs": 90_000}}
+            return {"status": "CURRENT", "preorderMargin": {"status": "CURRENT"}}
+
+        for flat in (True, False):
+            with (self.subTest(flat=flat), patch.object(observation, "trusted_json", return_value=pins),
+                  patch.object(Path, "read_bytes", return_value=b'{"active":true,"scope":"GLOBAL"}'),
+                  patch.object(observation, "observe_runner", side_effect=runner),
+                  patch.object(observation, "observe_guard", return_value={"status": "CURRENT"}),
+                  patch.object(observation, "idle_observed_flat", return_value=flat) as proof):
+                snapshot = observation.observe()
+                proof.assert_called_once()
+                self.assertEqual(snapshot["preorderMarginAlertCount"], 0 if flat else 1)
+                self.assertEqual(snapshot["alertCount"], 0)
+                self.assertTrue(snapshot["readOnly"])
+                self.assertTrue(all(value == 0 for value in snapshot["tradingEffects"].values()))
+                idle = snapshot["runners"].pop(observation.IDLE_SCOPE)
+                self.assertIs(idle["runnerReportsNewOrdersAllowed"], False)
+                self.assertEqual(idle["preorderMargin"]["maximumAgeMs"], 90_000)
+                self.assertEqual(len(snapshot["runners"]), 6)
+                for peer in snapshot["runners"].values():
+                    self.assertEqual(peer["preorderMargin"], {"status": "CURRENT"})
+
     def test_idle_conditional_guard_is_informational_only_for_verified_no_candidate(self):
         conditional = {"status": "GUARD_CONDITIONAL_FRESHNESS"}
+        self.assertTrue(observation.margin_alert({"status": "CURRENT", "preorderMargin": conditional,
+                                                 "idleEntryGuardDecision": "NOT_EXERCISED_NO_CANDIDATE"}))
+        conditional["flatObservationVerified"] = True
         self.assertFalse(observation.margin_alert({"status": "CURRENT", "preorderMargin": conditional,
                                                   "idleEntryGuardDecision": "NOT_EXERCISED_NO_CANDIDATE"}))
         self.assertTrue(observation.margin_alert({"status": "CURRENT", "preorderMargin": conditional,
