@@ -877,7 +877,25 @@ class LinkedRecovery(unittest.TestCase):
         self.assertFalse(self.grants)
 
 
+class CampaignDocument(unittest.TestCase):
+    def test_pinned_scoped_packet(self):
+        raw = (a.Path(__file__).resolve().parents[3] / "docs/implementation/goal-campaigns"
+               / (a.SUBSET_ID + ".json")).read_bytes()
+        self.assertEqual(a.sha(raw), "8a19181a345b2575196c5a2df078596f857b3477c6ee67413346fac547a26084")
+        self.assertEqual(raw, a.subset_manifest("e7e4862ade55267027abed0458bee0cf350dcbd2fe93ae462befa3ea381b954c"))
+
+
 class LimitedApproval(unittest.TestCase):
+    def test_completed_subset_is_not_a_current_release(self):
+        self.assertNotEqual(a.COMPLETED_SUBSET,a.SUBSET_ID)
+        with self.assertRaises(ValueError):
+            a.subset_release(*self.args[:-1],"subset,"+a.COMPLETED_SUBSET)
+        for limited in (False,True):
+            with self.assertRaises(ValueError):
+                a.paired_document(a.COMPLETED_SUBSET,0,self.plan,subset=limited)
+        self.bridge.assert_not_called()
+        self.ssh.assert_not_called()
+
     def setUp(self):
         self.plan = "a"*64
         self.args = [["ssh"], "apply", self.plan, "81", "77", "b"*40, "subset,"+a.SUBSET_ID]
@@ -1084,7 +1102,7 @@ class LimitedRestore(unittest.TestCase):
 
 class IndependentPreparation(unittest.TestCase):
     def setUp(self):
-        self.req = "independent," + a.SUBSET_ID
+        self.req = "independent," + a.COMPLETED_SUBSET
         self.raw = b'{"checkRollback":true,"executionPlanSha256":"1a0735163f4172e29f715ae1b9d99e55e7198026b59e3c32cc6b644be9d32928","executorSha256":"35cfffa9cf3c0a8994c6fe3809ca0f303b6b10b901b6a8a3b5b74bff3a6c77d4","goalFingerprint":"36bf22bb486c2652f5ee33e897af45295a99d0fbd1782d922f86f6c86006e02b","independentCertification":true,"independentPreparation":true,"kind":"SWITCH_STRATEGY_LOGIC","noPermitChange":true,"noRestart":true,"noRiskReset":true,"operation":"STABLE4_RUNNERS_SCOPED_ORDER_ENABLE_BUNDLE","ordersEnabled":false,"otherScopesUnchanged":true,"preserveAuthority":true,"preserveCumulativeDd":true,"preserveGlobalHold":true,"preservePositions":true,"preserveStops":true,"safeguards":{"enforceSharedRisk":true,"failClosed":true,"noTestOrders":true,"protectExistingStops":true,"rollbackOnFailure":true,"signedVenueReconciliation":true},"schema":"disdex-owner-purpose-release/v1","scope":"STABLE4_SCOPED_RUNNERS","sealedRelease":true,"signedBeforeAfter":true,"sourceBinding":"GITHUB_RUN_HEAD_SHA","strategyId":"sealed-8a4cd3a405e097a85c64dfd70e4c0ea2db04d80165bd539303c0a82320ce7cc7","subject":"STABLE4_SCOPED_RUNNERS","target":"professional-dismanager.net"}'
         self.doc = json.loads(self.raw)
         mock_doc = patch.object(a.Path, "read_bytes", return_value=self.raw)
@@ -1092,7 +1110,7 @@ class IndependentPreparation(unittest.TestCase):
         self.addCleanup(mock_doc.stop)
         self.plan = self.doc["executionPlanSha256"]
         self.g = dict(self.doc, fingerprint=self.doc["goalFingerprint"], safeguardProfile="FAIL_CLOSED_SIGNED_ROOT_V1")
-        self.row = dict(id=a.SUBSET_ID, requestActor=a.REPO.split("/")[0], ordersEnabled=True,
+        self.row = dict(id=a.COMPLETED_SUBSET, requestActor=a.REPO.split("/")[0], ordersEnabled=True,
                         scope=a.SUBSET_SCOPE, operation=a.SUBSET_OP, status="APPROVED", approvedAt=1, planSha256=self.g["fingerprint"], goal=self.g)
 
     def test_exact_binding(self):
@@ -1101,7 +1119,7 @@ class IndependentPreparation(unittest.TestCase):
             self.assertIn('check("independentPreparation" not in packet)', a.BOOT)
             self.assertNotIn('check("independentPreparation" not in packet)', a.independent_boot(self.doc))
             compile(a.independent_boot(self.doc), "<isolated>", "exec")
-            for req, plan in ((self.req, "f"*64), ("subset,"+a.SUBSET_ID, self.plan)):
+            for req, plan in ((self.req, "f"*64), ("subset,"+a.COMPLETED_SUBSET, self.plan)):
                 with self.assertRaises(ValueError):
                     a.independent_document(plan, req)
             for key, value in (("status","PENDING"), ("goalActiveClaim", {"runId":"any"}),
@@ -1121,7 +1139,7 @@ class IndependentPreparation(unittest.TestCase):
         def response(phase, count, allow):
             return Mock(stdout=json.dumps(dict(status=phase+"_PASS", planSha256=self.plan,runId="4",
                 authorityUnchanged=True,protectionsVerified=True,ordersSent=0,cancelsSent=0,positionChangesSent=0,
-                goalId=a.SUBSET_ID,candidateSha="a"*40,ciRunId="2",ordersEnabled=allow,
+                goalId=a.COMPLETED_SUBSET,candidateSha="a"*40,ciRunId="2",ordersEnabled=allow,
                 reviewCount=count,readbackVerified=phase=="APPLY",ddContinuous=True,holdPreserved=True,
                 privateCiVerified=True,scopeVerified=True,otherScopesUnchanged=True)).encode())
         with patch.object(a, "bridge",return_value={"approval":self.row}), patch.object(a,"grant_for") as grant, \
