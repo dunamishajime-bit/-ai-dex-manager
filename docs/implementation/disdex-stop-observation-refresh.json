@@ -1,0 +1,19 @@
+{
+  "schema": "disdex-stop-observation-refresh/v1",
+  "operation": "SHARED_CRYPTO_RISK_WRITER",
+  "scope": "SHARED_CRYPTO_RISK_ONLY",
+  "target": "professional-dismanager.net",
+  "ordersEnabled": false,
+  "restartRunners": false,
+  "preserveHold": true,
+  "preserveStops": true,
+  "preserveDailyLossLatch": true,
+  "writerSha": "2737c30e1f6d014d24a2c6d025e7f91332bf7962",
+  "priorModule": "7c649afc3c0d54bbad7b4df068fc441d7a374df7526820706eca47071f800155",
+  "module": "8511c844857d1ceb4c24bdb42f99671b2bc5b6652258018636b98eb4981a7f51",
+  "priorBinding": "c8c60e40bcf7ea3499ef7dd58232cf1933c2628aed5a15273b933d50efe9d86b",
+  "maxLocalDeferralRetries": 1,
+  "maxQueueYieldMs": 3000,
+  "maxLocalWaitMs": 5000,
+  "rollback": "Restore the verified prior read-only binding and restart only the shared risk writer."
+}

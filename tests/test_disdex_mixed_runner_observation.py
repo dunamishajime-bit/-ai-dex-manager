@@ -13,6 +13,55 @@ SPEC.loader.exec_module(observation)
 
 
 class MixedRunnerObservationTests(unittest.TestCase):
+    def test_idle_unselected_route_requires_verified_flat_and_current_no_change(self):
+        now = 1_000_000
+        pin = {"sha": "a" * 40}
+        tick = {"status": "no-change", "reason": "IDLE_GENERIC_CANDIDATE_NOT_SELECTED_ROUTE",
+                "tickCompletedAt": now - 20, "newOrdersAllowed": False}
+        guards = {"SHARED_CRYPTO_RISK": {"status": "CURRENT", "sourceSha": "b" * 40},
+                  "MARGIN_GUARD": {"status": "CURRENT"}}
+        venue = {"schema": "resident-stop-observation/v1", "ok": True, "readOnly": True,
+                 "runtimeSha": "b" * 40, "ownerShaByStrategy": {"IDLE": pin["sha"]},
+                 "checkedAt": now - 1000, "positions": [], "orphanStops": [],
+                 "ordersSent": 0, "cancelsSent": 0, "unprotectedCount": 0}
+        pending = {"schema": "disdex-pending-exposure/v1", "accountScope": "ASTER_FUTURES",
+                   "updatedAt": now - 3000, "entries": []}
+
+        def observe(status="CURRENT"):
+            with patch.object(observation, "pinned_unit", return_value=(pin["sha"], "unit", Path("."))), \
+                    patch.object(observation, "observe_process", return_value=({"mainPid": 12}, "group", None)), \
+                    patch.object(observation, "inspect_safely", return_value={"status": "GUARD_CONDITIONAL_FRESHNESS"}), \
+                    patch.object(Path, "read_bytes", return_value=json.dumps(tick).encode()), \
+                    patch.object(observation, "tick_freshness", return_value=status), \
+                    patch.object(observation, "read_shared_evidence", side_effect={
+                        "resident-stop-observation.json": venue, "pending-exposure.json": pending}.__getitem__):
+                row = observation.observe_runner(observation.IDLE_SCOPE, pin, now)
+                observation.verify_idle_margin(row, guards, now)
+                return row
+
+        row = observe()
+        self.assertEqual(row.get("idleEntryGuardDecision"), "NOT_EXERCISED_NO_CANDIDATE")
+        self.assertTrue(row["preorderMargin"]["flatObservationVerified"])
+        self.assertFalse(row["runnerReportsNewOrdersAllowed"])
+        self.assertFalse(observation.margin_alert(row))
+        for reason in ("IDLE_R26_POLICY_FILTERED", "IDLE_PER_SYMBOL_COOLDOWN_ACTIVE"):
+            with self.subTest(reason=reason), patch.dict(tick, reason=reason):
+                self.assertFalse(observation.margin_alert(observe()))
+                with patch.dict(venue, positions=[{"protected": True}]):
+                    self.assertEqual(observe()["preorderMargin"]["status"], "GUARD_STALE")
+                with patch.dict(tick, status="blocked"):
+                    self.assertEqual(observe()["preorderMargin"]["status"], "GUARD_STALE")
+        for record, changes in (
+            (venue, {"positions": [{"protected": True}]}), (venue, {"ok": False}),
+            (pending, {"entries": [{"status": "PENDING"}]}),
+            (tick, {"status": "blocked"}), (tick, {"reason": "IDLE_OTHER"}),
+            (tick, {"reason": "IDLE_ENTRY_BLOCKED:MARGIN_GUARD_NOT_HEALTHY"}),
+            (tick, {"tickCompletedAt": now - 90_001}),
+        ):
+            with self.subTest(changes=changes), patch.dict(record, changes):
+                self.assertEqual(observe()["preorderMargin"]["status"], "GUARD_STALE")
+        self.assertEqual(observe("TICK_STALE")["preorderMargin"]["status"], "GUARD_STALE")
+
     def test_tick_requires_completed_time_release_unit_and_cgroup(self):
         sha = "a" * 40
         unit = f"example@{sha}.service"
