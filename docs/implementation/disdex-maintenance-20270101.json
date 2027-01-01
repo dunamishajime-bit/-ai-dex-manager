@@ -1,0 +1,30 @@
+{
+  "schema": "disdex-monitor-maintenance/20270101",
+  "ordersEnabled": false,
+  "restartRunners": false,
+  "operation": "ALL_RUNNERS_MONITOR_REFRESH",
+  "scope": "FULL_PROJECT",
+  "boot": "6bd13650ca833662d820558bc0f7f49aad4c7518d913ee0ee7891fffcc6abab1",
+  "controller": "9e0fb8797c18b8120ce01b147926fbdbd122abc059e0a11fe59efe1591ba1a20",
+  "helper": "d5d7525fdb071fbc39c62bf378dd7aa7ca81ec4d1a3183c0f9662e2d18e741ab",
+  "units": {
+    "disdex-pending-exposure-reconcile.timer": "6b756903d6bb28931b09612638ab120dba5ffe5e7ec0de6c9660937c55d3d711",
+    "disdex-pending-exposure-reconcile-retry.timer": "d3aa76a871ba047532446dd9320b2e0d6653e5a644378fd15a87368280172f49",
+    "disdex-pending-exposure-reconcile.service": "fb13b5ee80faa84ec36e4a658324d7046a8f9a097520a97a3849d4dba3032a26",
+    "disdex-pending-exposure-reconcile.service.d/zz-failure-retry.conf": "04f64462241459b36ce809e28984efaa67ff0cd4d19f3124a5fa9e3c89b8d282",
+    "disdex-pending-exposure-reconcile.service.d/zzzz-pinned-v4-ownership-attestation.conf": "2a3c682095e6e8851ef8eff8037892a2322d96d29f14393ae60aa0f395f3e4c2",
+    "disdex-pending-exposure-reconcile.service.d/zzzzzz-window.conf": "f673519d9a129e56dd8c610bb5f35846818e408f4894408ffda552dd22e1b92f",
+    "disdex-stable4-pinned-boot-restore.service": "9b4830eaa2920babe96363a1e5cd6af0c360501720f43545e3daa13b534b63c7"
+  },
+  "changes": {
+    "intervalSeconds": 60,
+    "jitterSeconds": 5,
+    "retrySeconds": 6,
+    "retryJitterSeconds": 2,
+    "quietWindowMs": 250,
+    "quietWaitLimitMs": 4000,
+    "keepExistingPacing": true,
+    "keepFreshnessLimitSeconds": 90
+  },
+  "rollback": "Remove only the matching drop-ins from this release. Reload systemd and restart only the reconciliation timer."
+}
