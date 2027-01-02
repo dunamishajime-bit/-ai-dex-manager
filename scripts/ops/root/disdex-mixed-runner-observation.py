@@ -37,6 +37,19 @@ IDLE_FLAT_POLICY_FILES = {
     ),
     "lib/idle-margin-age-policy.ts": ("778888e5dbb97a32f55cbd3925f825554a1af697c788b0d160e0356a7182466c",),
 }
+# Each approved row identifies a single reviewed runtime, in this exact path order.
+IDLE_HELD_POLICY_PATHS = tuple(IDLE_FLAT_POLICY_FILES) + (
+    "lib/aster-v3-client.ts", "lib/direct-trade-executor.ts", "lib/disdex-aster-global-rate-budget.ts",
+)
+IDLE_HELD_POLICY_HASHES = ((
+    "109a1138dee5783994282e2d5ea30f83d6ef98b3b732a82582626e58663682f6",
+    "0a829eda0531df1990be937e7d8c2fe0e2cf73666e96bc86f7476de0b39ed680",
+    "2cb2400f30161e53f80b33582b35ed43747cd84ad317c0430fbc5d0e4b2f541c",
+    "8f0a127920de72af61c91c90ec432c68b1e0c8dfc8a6b00377bbdff9072fb5ec",
+    "81a510539de0ad4dc8e55dd5aa20e7fed78d45a25f9fbbd7b8c945bea27a8520",
+    "3fff635cfa20ae1a151fc361712f35d0cccb2a2f2e6685f3a23f7c7b71c179ee",
+),)
+IDLE_HELD_MS = 180_000
 MARGIN_ENV_NAMES = frozenset({MARGIN_STATE_DIR, MARGIN_STATE_FILE, MARGIN_PREORDER_ENABLED, IDLE_MARGIN_AGE})
 RUNNERS = {
     "V12_V4": ("disdex-v12-v4", "v12-v4", 180),
@@ -192,17 +205,23 @@ def read_margin_bytes(path):
         return stream.read(65_537)
 
 
-def reviewed_idle_flat_margin_age(release):
+def reviewed_idle_margin_policy(release):
     try:
-        if all(hashlib.sha256(trusted_bytes(release / name)).hexdigest() in digests
-               for name, digests in IDLE_FLAT_POLICY_FILES.items()):
-            return IDLE_FLAT_MS
+        hashes = {name: hashlib.sha256(trusted_bytes(release / name)).hexdigest() for name in IDLE_FLAT_POLICY_FILES}
+        if all(hashes[name] in digests for name, digests in IDLE_FLAT_POLICY_FILES.items()):
+            return {"idle_flat_max_age_ms": IDLE_FLAT_MS}
+        prefix = tuple(hashes.values())
+        if any(row[:len(prefix)] == prefix for row in IDLE_HELD_POLICY_HASHES):
+            extra = tuple(hashlib.sha256(trusted_bytes(release / name)).hexdigest()
+                          for name in IDLE_HELD_POLICY_PATHS[len(prefix):])
+            if prefix + extra in IDLE_HELD_POLICY_HASHES:
+                return {"idle_flat_max_age_ms": IDLE_FLAT_MS, "idle_held_policy": True}
     except (OSError, ValueError):
         pass
-    return None
+    return {}
 
 
-def observe_preorder_margin(scope, environment, now, *, v4_entry_snapshot=False, idle_flat_max_age_ms=None):
+def observe_preorder_margin(scope, environment, now, *, v4_entry_snapshot=False, idle_flat_max_age_ms=None, idle_held_policy=False):
     if v4_entry_snapshot:
         # assertV4EntrySafety reads a fixed path, independent of legacy
         # shared-runtime environment variables inherited by the process.
@@ -238,12 +257,19 @@ def observe_preorder_margin(scope, environment, now, *, v4_entry_snapshot=False,
     if type(period) is not int or not 0 < period <= 300_000:
         return {**result, "status": "GUARD_POLL_INTERVAL_INVALID"}
     max_age = 360_000 if v4_entry_snapshot else period + 60_000
+    held_max_age = None
     conditional_max_age = None
     if scope == IDLE_SCOPE:
         raw_limit = environment.get(IDLE_MARGIN_AGE, "90000")
         if not re.fullmatch(r"[0-9]{1,6}", raw_limit) or not 0 < int(raw_limit) <= IDLE_STRICT_MS:
             return {**result, "status": "GUARD_AGE_LIMIT_UNVERIFIED"}
         max_age = min(max_age, int(raw_limit))
+        positions = guard.get("activeManagedPositions")
+        count = guard.get("activeManagedPositionCount")
+        if (idle_held_policy and path.parent == SHARED_MARGIN_DIR and period == 60_000
+                and int(raw_limit) == IDLE_STRICT_MS and isinstance(positions, list)
+                and type(count) is int and count == len(positions) and count > 0):
+            held_max_age = IDLE_HELD_MS
         if (idle_flat_max_age_ms == IDLE_FLAT_MS and path.parent == SHARED_MARGIN_DIR
                 and period == 300_000 and int(raw_limit) == IDLE_STRICT_MS
                 and guard.get("activeManagedPositions") == []
@@ -253,12 +279,17 @@ def observe_preorder_margin(scope, environment, now, *, v4_entry_snapshot=False,
     evidence = {**result, "checkedAt": checked, "ageMs": now - checked, "maximumAgeMs": max_age}
     if conditional_max_age is not None:
         evidence["flatAccountMaximumAgeMs"] = conditional_max_age
-    if now - checked > (conditional_max_age or max_age):
+    if held_max_age is not None:
+        evidence["heldAccountConditionalMaximumAgeMs"] = held_max_age
+    if now - checked > (conditional_max_age or held_max_age or max_age):
         return {**evidence, "status": "GUARD_STALE"}
     if not result["preorderCheckEnabled"]:
         return {**evidence, "status": "GUARD_PREORDER_CHECK_DISABLED"}
     if guard.get("stage") != "HEALTHY" or guard["ordersAllowed"] is not True:
         return {**evidence, "status": "GUARD_RESTRICTS_ENTRY"}
+    if held_max_age is not None and now - checked > max_age:
+        # Only the native runner can evaluate same-tick entry evidence.
+        return {**evidence, "status": "GUARD_DELAYED_NATIVE_CHECKS_REQUIRED"}
     if conditional_max_age is not None and now - checked > max_age:
         # Observation has no same-tick independent account proof. Report
         # the conditional interval without assigning live entry eligibility.
@@ -281,7 +312,7 @@ def observe_runner(scope, pin, now):
     row["preorderMargin"] = inspect_safely(
         lambda: observe_preorder_margin(
             scope, read_margin_environment(process["mainPid"]), now,
-            idle_flat_max_age_ms=reviewed_idle_flat_margin_age(release) if scope == IDLE_SCOPE else None,
+            **(reviewed_idle_margin_policy(release) if scope == IDLE_SCOPE else {}),
         )
     )
     if scope == "V12_V4":
