@@ -292,7 +292,10 @@ def observe_runner(scope, pin, now):
         tick = json.loads((HEALTH / "ticks" / f"{tick_name}.json").read_bytes())
     except FileNotFoundError:
         return {**row, "status": "TICK_MISSING", "tickCompletedAt": None, "runnerReportsNewOrdersAllowed": None}
-    status = tick_freshness(tick, sha, unit, now, maximum_age * 1000, lambda pid: in_unit(pid, group))
+    # systemd queries can span a tick boundary. Validate against the wall
+    # clock immediately after the read, without granting future skew.
+    tick_read_at = time.time_ns() // 1_000_000
+    status = tick_freshness(tick, sha, unit, tick_read_at, maximum_age * 1000, lambda pid: in_unit(pid, group))
     completed = tick.get("tickCompletedAt")
     order_report = tick.get("newOrdersAllowed")
     decision = tick.get("status")
@@ -307,7 +310,8 @@ def observe_runner(scope, pin, now):
         elif tick.get("reason") == "IDLE_ENTRY_BLOCKED:MARGIN_GUARD_NOT_HEALTHY":
             row["idleEntryGuardDecision"] = "MARGIN_GUARD_REJECTED"
     return {
-        **row, "status": status, "tickCompletedAt": completed if type(completed) is int else None,
+        **row, "status": status, "tickObservedAt": tick_read_at,
+        "tickCompletedAt": completed if type(completed) is int else None,
         "runnerDecision": decision if isinstance(decision, str) and re.fullmatch(r"[A-Za-z_-]{1,42}", decision) else None,
         "runnerReportsNewOrdersAllowed": order_report if status == "CURRENT" and type(order_report) is bool else None,
     }
@@ -415,7 +419,8 @@ def observe():
         key: inspect_safely(lambda key=key, prefix=prefix: observe_guard(pins["runners"][key], prefix))
         for key, prefix in GUARDS.items()
     }
-    verify_idle_margin(runners[IDLE_SCOPE], guards, now)
+    # Independent flat evidence must also be current at the time of review.
+    verify_idle_margin(runners[IDLE_SCOPE], guards, time.time_ns() // 1_000_000)
     return {
         "schema": "disdex-mixed-runner-observation/v1",
         "observedAt": now, "readOnly": True,
