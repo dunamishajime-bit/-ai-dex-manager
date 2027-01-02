@@ -202,18 +202,25 @@ class MixedRunnerObservationTests(unittest.TestCase):
         }
         with patch.object(observation, "trusted_bytes", side_effect=lambda path: path.relative_to(release).as_posix().encode()), \
                 patch.object(observation.hashlib, "sha256", side_effect=lambda data: Mock(hexdigest=lambda: reviewed[data.decode()])):
-            self.assertEqual(observation.reviewed_idle_flat_margin_age(release), 330_000)
+            self.assertEqual(observation.reviewed_idle_margin_policy(release).get("idle_flat_max_age_ms"), 330_000)
             with patch.dict(reviewed, {"lib/idle-priority-short-runner.ts":
                                       "87bccced16e85b1fbaeb69cf32409fb732de8a3dfa748045225ffbb0fdf6ca2d"}):
-                self.assertEqual(observation.reviewed_idle_flat_margin_age(release), 330_000)
+                self.assertEqual(observation.reviewed_idle_margin_policy(release).get("idle_flat_max_age_ms"), 330_000)
             with patch.dict(reviewed, {"lib/idle-priority-short-runner.ts":
                                       "58fe9c49252daf303c244dc5edb24b130563b421934698c63e859a30ce251cbc"}):
-                self.assertEqual(observation.reviewed_idle_flat_margin_age(release), 330_000)
+                self.assertEqual(observation.reviewed_idle_margin_policy(release).get("idle_flat_max_age_ms"), 330_000)
+            current = dict(zip(observation.IDLE_HELD_POLICY_PATHS, observation.IDLE_HELD_POLICY_HASHES[0], strict=True))
+            self.assertEqual(len(current), 6)
+            with patch.dict(reviewed, current):
+                self.assertTrue(observation.reviewed_idle_margin_policy(release)["idle_held_policy"])
+                for name, digest in reviewed.copy().items():
+                    with patch.dict(reviewed, {name: digest[::-1]}):
+                        self.assertFalse(observation.reviewed_idle_margin_policy(release).get("idle_held_policy"))
             for name, digest in tuple(reviewed.items()):
                 with self.subTest(changed=name), patch.dict(reviewed, {name: digest[::-1]}):
-                    self.assertIsNone(observation.reviewed_idle_flat_margin_age(release))
+                    self.assertIsNone(observation.reviewed_idle_margin_policy(release).get("idle_flat_max_age_ms"))
         with patch.object(observation, "trusted_bytes", side_effect=ValueError("ROOT_EVIDENCE_UNTRUSTED")):
-            self.assertIsNone(observation.reviewed_idle_flat_margin_age(release))
+            self.assertIsNone(observation.reviewed_idle_margin_policy(release).get("idle_flat_max_age_ms"))
 
     def test_idle_margin_age_between_limits_depends_on_entry_account_context(self):
         now = 700_000
@@ -249,6 +256,28 @@ class MixedRunnerObservationTests(unittest.TestCase):
                           return_value=json.dumps({**document, "checkedAt": now-135_000, "ordersAllowed": False}).encode()):
             self.assertEqual(observation.observe_preorder_margin("IDLE_PRIORITY_SHORT", env, now,
                              idle_flat_max_age_ms=330_000)["status"], "GUARD_RESTRICTS_ENTRY")
+
+    def test_delayed_held_guard_requires_native_checks_and_warns(self):
+        env = {observation.MARGIN_STATE_DIR: str(observation.SHARED_MARGIN_DIR),
+               observation.MARGIN_PREORDER_ENABLED: "true"}
+        guard = {"schemaVersion": 1, "strategyId": "DISDEX_V96_V52_SHARED_MARGIN_GUARD",
+                 "mode": "live", "ordersAllowed": True, "stage": "HEALTHY", "pollIntervalMs": 60_000,
+                 "activeManagedPositionCount": 1, "activeManagedPositions": [{"symbol": "ABC"}]}
+        delayed = "GUARD_DELAYED_NATIVE_CHECKS_REQUIRED"
+        for age, reviewed, changes, status in (
+                (90_000, True, {}, "CURRENT"), (90_001, True, {}, delayed), (180_000, True, {}, delayed),
+                (180_001, True, {}, "GUARD_STALE"), (90_001, False, {}, "GUARD_STALE"),
+                (90_001, True, {"pollIntervalMs": 300_000}, "GUARD_STALE"),
+                (90_001, True, {"activeManagedPositionCount": 0}, "GUARD_STALE"),
+                (90_001, True, {"ordersAllowed": False}, "GUARD_RESTRICTS_ENTRY")):
+            raw = json.dumps({**guard, **changes, "checkedAt": 700_000-age}).encode()
+            with self.subTest(age=age, reviewed=reviewed, changes=changes), patch.object(
+                    observation, "read_margin_bytes", return_value=raw):
+                margin = observation.observe_preorder_margin(observation.IDLE_SCOPE, env, 700_000,
+                                                            idle_held_policy=reviewed)
+                self.assertEqual(margin["status"], status)
+                self.assertEqual(observation.margin_alert({"status": "CURRENT", "preorderMargin": margin}),
+                                 status != "CURRENT")
 
     def test_only_current_flat_evidence_can_qualify_idle_observation(self):
         now = 1_000_000
