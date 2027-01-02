@@ -22,9 +22,11 @@
     "retrySeconds": 6,
     "retryJitterSeconds": 2,
     "quietWindowMs": 250,
-    "quietWaitLimitMs": 4000,
+    "quietWaitLimitMs": 8000,
     "keepExistingPacing": true,
     "keepFreshnessLimitSeconds": 90
   },
-  "rollback": "Remove only the matching drop-ins from this release. Reload systemd and restart only the reconciliation timer."
+  "priorQuietSha256": "2c3bcf67aa57026ce5d5b3be5ea27978b456ee48d6c785e7a783fdd9c03c2300",
+  "quietSha256": "cef22bdacc05d5a12e0e05ff202e96baf90f58f006973ba66a2b123e6d96653b",
+  "rollback": "Restore only the verified previous quiet probe. Keep the service, timers, retry and Runners unchanged."
 }

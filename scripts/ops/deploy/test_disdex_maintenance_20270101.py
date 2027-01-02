@@ -60,15 +60,94 @@ class Contracts(unittest.TestCase):
     def test_sustained_quiet_and_upper_bound(self):
         clock=[]
         quiet=self.pacer['wait_quiet']
-        for n in range(33):
-            samples=iter([False]*n+[True]*33)
+        for n in range(65):
+            samples=iter([False]*n+[True]*65)
             clock.clear()
-            self.assertEqual(quiet(lambda:next(samples),clock.append),n<=30)
-            self.assertLessEqual(sum(clock),4)
+            self.assertEqual(quiet(lambda:next(samples),clock.append),n<=62)
+            self.assertLessEqual(sum(clock),8)
         clock.clear()
-        seq=iter([True,True,False]*11)
+        seq=iter([True,True,False]*22)
         self.assertFalse(quiet(lambda:next(seq),clock.append))
-        self.assertEqual(sum(clock),4)
+        self.assertEqual(sum(clock),8)
+        self.assertIn('else 255',c.PACER)
+
+    def test_bounded_window_only(self):
+        self.assertEqual(c.PREVIOUS_PACER.replace('range(33)', 'range(65)').replace('i < 32:', 'i < 64:'), c.PACER)
+        self.assertEqual(c.digest(c.PREVIOUS_PACER.encode()),self.cfg['priorQuietSha256'])
+        self.assertEqual(c.digest(c.PACER.encode()),self.cfg['quietSha256'])
+        for field in ('priorQuietSha256','quietSha256','rollback'):
+            with self.assertRaises(ValueError):
+                c.config(json.dumps({**self.cfg,field:"invalid"}).encode())
+
+    def test_quiet_upgrade_only_and_rollback(self):
+        with tempfile.TemporaryDirectory() as d, patch.object(c,'SYSTEM',Path(d)), \
+             patch.object(c,'system') as commands,patch.object(c,'trusted',side_effect=lambda p:p.read_bytes()):
+            path=c.quiet_path()
+            path.parent.mkdir()
+            path.write_bytes(c.PREVIOUS_PACER.encode())
+            with self.assertRaisesRegex(ValueError,'QUIET_DRIFT'):
+                c.replace_quiet(True,False)
+            c.replace_quiet(False,True)
+            self.assertTrue(c.quiet_version())
+            c.replace_quiet(True,False)
+            self.assertEqual(path.read_bytes(),c.PREVIOUS_PACER.encode())
+            path.write_bytes(b'unknown')
+            with self.assertRaisesRegex(ValueError,'QUIET_DRIFT'):
+                c.replace_quiet(False,True)
+            self.assertEqual(path.read_bytes(),b'unknown')
+            self.assertEqual(list(path.parent.iterdir()),[path])
+            commands.assert_not_called()
+
+    def test_quiet_upgrade_rechecks_before_replace(self):
+        with tempfile.TemporaryDirectory() as d, patch.object(c,'SYSTEM',Path(d)), \
+             patch.object(c,'trusted',side_effect=[c.PREVIOUS_PACER.encode(),b'drift']):
+            path=c.quiet_path()
+            path.parent.mkdir()
+            path.write_bytes(c.PREVIOUS_PACER.encode())
+            with self.assertRaisesRegex(ValueError,'QUIET_DRIFT'):
+                c.replace_quiet(False,True)
+            self.assertEqual(path.read_bytes(),c.PREVIOUS_PACER.encode())
+            self.assertEqual(list(path.parent.iterdir()),[path])
+
+    def test_signed_upgrade_recovers_only_its_exact_helper(self):
+        from unittest.mock import Mock
+        with tempfile.TemporaryDirectory() as d:
+            base=Path(d)
+            for key in ('SYSTEM','OPS'):
+                self.enterContext(patch.object(c,key,base))
+            self.enterContext(patch.object(c.os,'geteuid',return_value=0,create=True))
+            self.enterContext(patch.object(c,'trusted',side_effect=lambda p:p.read_bytes()))
+            (base/'deployment-execution.lock').touch()
+            path=c.quiet_path()
+            path.parent.mkdir()
+            path.write_bytes(c.PREVIOUS_PACER.encode())
+            verifier=Mock()
+            self.enterContext(patch.dict(sys.modules,{'fcntl':Mock(LOCK_EX=2,LOCK_NB=4,LOCK_SH=1),
+                                                     'disdex_owner_approval':verifier}))
+            for name, result in (('layout',True),('stable',({'a':1},12,0)),('check_runners',{'a':1}),
+                                 ('guards',(12,0)),('verify_effective',None)):
+                self.enterContext(patch.object(c,name,return_value=result))
+            def run(mode):
+                return c.root(mode,self.raw,'a'*40,'offline-placeholder')
+            self.assertEqual(run('check'),'CHECK_READY')
+            verifier.verify.assert_not_called()
+            verifier.verify.side_effect=ValueError('REJECT')
+            with self.assertRaisesRegex(ValueError,'REJECT'):
+                run('apply')
+            self.assertFalse(c.quiet_version())
+            verifier.verify.side_effect=None
+            with patch.object(c,'after_refresh',side_effect=ValueError('STALE')):
+                with self.assertRaisesRegex(ValueError,'STALE'):
+                    run('apply')
+                self.assertFalse(c.quiet_version())
+            with patch.object(c,'after_refresh'):
+                self.assertEqual(run('apply'),'APPLIED_VERIFIED')
+                self.assertTrue(c.quiet_version())
+                self.assertFalse(verifier.verify.call_args.kwargs['orders_enabled'])
+                with self.assertRaisesRegex(ValueError,'NO_CHANGE'):
+                    run('apply')
+                self.assertEqual(run('rollback'),'ROLLED_BACK')
+                self.assertEqual(path.read_bytes(),c.PREVIOUS_PACER.encode())
 
     def test_timing_and_scope(self):
         changes=c.configs()
@@ -78,7 +157,8 @@ class Contracts(unittest.TestCase):
         self.assertIn(b'RandomizedDelaySec=5s',t)
         self.assertIn(b'OnActiveSec=6s',r)
         self.assertIn(b'RandomizedDelaySec=2s',r)
-        self.assertLess(60+5+1+4+12,90)
+        self.assertEqual(self.cfg['changes']['quietWaitLimitMs'],8000)
+        self.assertLess(60+5+1+8+12,90)
         for p in changes:
             self.assertIn(p.parent.name,{c.SERVICE+'.d',c.TIMER+'.d',c.RETRY+'.d'})
 

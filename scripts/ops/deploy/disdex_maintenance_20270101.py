@@ -169,7 +169,7 @@ def stable(cfg, timeout=230):
 
 
 # Read only. Never take a trading lock or write to the shared API ledger.
-PACER = r"""import os, json, time, stat
+PREVIOUS_PACER = r"""import os, json, time, stat
 from pathlib import Path
 
 def available(folder, now):
@@ -206,6 +206,39 @@ if __name__=='__main__':
     raise SystemExit(0 if wait_quiet(probe,time.sleep) else 255)
 """
 
+# Same read-only checks and return codes. The additional samples happen
+# before acquiring any lock or invoking the signed reconciliation worker.
+PACER = PREVIOUS_PACER.replace('range(33)', 'range(65)').replace('i < 32:', 'i < 64:')
+ROLLBACK = 'Restore only the verified previous quiet probe. Keep the service, timers, retry and Runners unchanged.'
+
+
+def quiet_path():
+    return SYSTEM/(SERVICE+'.d')/'monitor-quiet.py'
+
+
+def quiet_version():
+    data = trusted(quiet_path())
+    require(data in (PREVIOUS_PACER.encode(), PACER.encode()), 'QUIET_DRIFT')
+    return data == PACER.encode()
+
+
+def replace_quiet(previous, desired):
+    import tempfile
+    path = quiet_path()
+    require(previous != desired and quiet_version() == previous, 'QUIET_DRIFT')
+    tmp = tempfile.NamedTemporaryFile(dir=path.parent, delete=False)
+    staged = Path(tmp.name)
+    try:
+        with tmp as out:
+            out.write((PACER if desired else PREVIOUS_PACER).encode())
+            out.flush()
+            os.fchmod(out.fileno(), 0o644)
+            os.fsync(out.fileno())
+        require(quiet_version() == previous, 'QUIET_DRIFT')
+        os.replace(staged, path)
+    finally:
+        staged.unlink(missing_ok=True)
+
 
 def configs():
     d = SYSTEM / (SERVICE+'.d')
@@ -225,7 +258,10 @@ def layout(cfg):
             m = path.parent.lstat()
             require(stat.S_ISDIR(m.st_mode) and m.st_uid==0 and not m.st_mode & 0o022, 'DROPIN_DIR')
         if os.path.lexists(path):
-            require(trusted(path)==content, 'UNEXPECTED_DROPIN')
+            if path == quiet_path():
+                quiet_version()
+            else:
+                require(trusted(path)==content, 'UNEXPECTED_DROPIN')
             present += 1
     require(present in (0,len(wanted)), 'PARTIAL_CONFIG')
     for unit in (TIMER, RETRY, SERVICE, COLD):
@@ -295,8 +331,11 @@ def config(raw):
     require(cfg['schema']=='disdex-monitor-maintenance/20270101' and cfg['ordersEnabled'] is False
             and cfg['restartRunners'] is False and cfg['operation']=='ALL_RUNNERS_MONITOR_REFRESH'
             and cfg['scope']=='FULL_PROJECT' and cfg['changes']==dict(intervalSeconds=60,jitterSeconds=5,
-            retrySeconds=6,retryJitterSeconds=2,quietWindowMs=250,quietWaitLimitMs=4000,
+            retrySeconds=6,retryJitterSeconds=2,quietWindowMs=250,quietWaitLimitMs=8000,
             keepExistingPacing=True,keepFreshnessLimitSeconds=90), 'PLAN')
+    require(cfg['priorQuietSha256'] == digest(PREVIOUS_PACER.encode()) == '2c3bcf67aa57026ce5d5b3be5ea27978b456ee48d6c785e7a783fdd9c03c2300'
+            and cfg['quietSha256'] == digest(PACER.encode()) == 'cef22bdacc05d5a12e0e05ff202e96baf90f58f006973ba66a2b123e6d96653b'
+            and cfg['rollback'] == ROLLBACK, 'QUIET_PLAN')
     require(len(cfg['units'])==7 and all(re.fullmatch('[0-9a-f]{64}',h) for h in cfg['units'].values()), 'HASHES')
     return cfg
 
@@ -323,11 +362,11 @@ def root(mode, raw, head, grant):
     with lock.open('rb') as fp:
         # Readers and signed reconciliation must remain live during observation.
         fcntl.flock(fp, fcntl.LOCK_SH|fcntl.LOCK_NB)
-        old = layout(cfg)
+        require(layout(cfg), 'MAINTENANCE_INCOMPLETE')
+        verify_effective()
+        old = quiet_version()
         before = stable(cfg,185)
         if mode=='check':
-            if old:
-                verify_effective()
             return 'CONFIG_CURRENT' if old else 'CHECK_READY'
         def exclusive():
             for _ in range(80):
@@ -338,22 +377,27 @@ def root(mode, raw, head, grant):
                     time.sleep(0.25)
             raise ValueError('BUSY')
         exclusive()
-        require(layout(cfg)==old and check_runners(cfg)==before[0] and guards()[0]==before[1], 'PREFLIGHT_DRIFT')
+        enable = mode=='apply'
+        require(old != enable, 'NO_CHANGE')
+        require(layout(cfg) and quiet_version()==old and check_runners(cfg)==before[0] and guards()[0]==before[1], 'PREFLIGHT_DRIFT')
+        verify_effective()
         from disdex_owner_approval import verify
         verify(grant, OPS/'owner-approval-public.pem', REPO, head, 'FULL_PROJECT',
                'dunamishajime-bit', digest(raw), nonce_dir=OPS/'nonces',
                route='GITHUB_ACTIONS', orders_enabled=False)
         start = ms()
-        enable = mode=='apply'
-        switch(cfg, enable)
-        fcntl.flock(fp, fcntl.LOCK_SH)
+        replace_quiet(old, enable)
         try:
-            after_refresh(cfg, before, enable, start)
-            require(layout(cfg)==enable,'POST_LAYOUT')
+            require(quiet_version()==enable, 'QUIET_READBACK')
+            fcntl.flock(fp, fcntl.LOCK_SH)
+            after_refresh(cfg, before, True, start)
+            require(layout(cfg) and quiet_version()==enable, 'POST_LAYOUT')
+            verify_effective()
         except BaseException:
-            if enable and not old:
-                exclusive()
-                switch(cfg,False)
+            exclusive()
+            require(layout(cfg), 'ROLLBACK_LAYOUT')
+            replace_quiet(enable, old)
+            require(quiet_version()==old, 'ROLLBACK_FAILED')
             raise
         return 'APPLIED_VERIFIED' if enable else 'ROLLED_BACK'
 
