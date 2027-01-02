@@ -2,7 +2,7 @@
   "version": 1,
   "datasetId": "WIN80_USDM_1H_REFERENCE_2025H2_2026Q1_V1",
   "strategyId": "WIN80_ULTRA90_TOP1_V1",
-  "generatedAt": "2027-01-01T22:16:33.272Z",
+  "generatedAt": "2027-01-02T06:08:51.753Z",
   "source": "binance-usdm-futures",
   "period": {
     "startTs": 1751328000000,
