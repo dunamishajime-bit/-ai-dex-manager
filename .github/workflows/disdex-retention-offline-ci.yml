@@ -6,6 +6,9 @@ on:
       - 'scripts/ops/root/disdex-vps-retention-cleanup'
       - 'tests/test_ui_retention_contract.py'
       - 'tests/test_vps_retention_dependency_protection.py'
+      - 'tests/test_vps_retention_io_budget.py'
+      - 'ops/systemd/disdex-vps-retention.service.d/80-read-budget.conf'
+      - 'docs/implementation/disdex-retention-io-plan.json'
       - '.github/workflows/disdex-retention-offline-ci.yml'
 permissions:
   contents: read
@@ -15,6 +18,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+      - name: Validate the service-only read limit with a harmless stand-in
+        run: python3 -B tests/test_vps_retention_io_budget.py
       - name: Test marker recognition and reference protection in temporary directories
         run: |
           python3 tests/test_ui_retention_contract.py
