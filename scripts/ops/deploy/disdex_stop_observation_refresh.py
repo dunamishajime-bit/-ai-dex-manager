@@ -1,4 +1,4 @@
-"""Signed read-only STOP observation upgrade for the existing risk writer."""
+"""Signed phased read and STOP observation upgrade for the existing risk writer."""
 import hashlib
 import json
 import os
@@ -24,9 +24,12 @@ CERT = SYSTEM/(WRITER+'.d')/'60-certified-no-order-scope.conf'
 BIND = CERT.parent/'61-q102-stop-observation.conf'
 MOUNT = Path('/home/deploy/disdex-trading/releases')/SHA/'lib/resident-stop-observation.ts'
 STORE = Path('/etc/disdex/q102-shared-stop-observation')
-PRIOR = STORE/'51334341079'
-OLD_HASH = '7c649afc3c0d54bbad7b4df068fc441d7a374df7526820706eca47071f800155'
-OLD_BIND = 'c8c60e40bcf7ea3499ef7dd58232cf1933c2628aed5a15273b933d50efe9d86b'
+PRIOR = STORE/'refresh-e96c94e9436e877411cc5860b882ffbc47107e3e'
+AGGREGATE = MOUNT.with_name('disdex-shared-crypto-risk-writer.ts')
+INPUT_HASH = '1bc370b7601a1258c72e0117644985dd21052ed02db928f3749bcb20d30bb5bf'
+OUTPUT_HASH = 'bf1e2f4865f0f6159532e26478af265ad1f5106ffd594209c2db8d113bc1474b'
+OLD_HASH = '8511c844857d1ceb4c24bdb42f99671b2bc5b6652258018636b98eb4981a7f51'
+OLD_BIND = '10536ea256308257a9f0dc0f515e25a642e9c98716741475fa0d3c438c989280'
 NEW_HASH = '8511c844857d1ceb4c24bdb42f99671b2bc5b6652258018636b98eb4981a7f51'
 POLICY_HASH = 'e1dd6b6787dd52e99be3aed2822fdd7f03e3b63457253cf860a81686506a6e00'
 PLAN_HASH = '90b33235896833291f8ebf9e0dd79b24041fdcd00056ddd9952804f8d16a85a3'
@@ -47,6 +50,8 @@ def config(raw, payload):
                     restartRunners=False, preserveHold=True, preserveStops=True,
                     preserveDailyLossLatch=True, priorModule=OLD_HASH, priorBinding=OLD_BIND,
                     module=NEW_HASH, maxLocalDeferralRetries=1, maxQueueYieldMs=3000, maxLocalWaitMs=5000,
+                    aggregateInput=INPUT_HASH, aggregateOutput=OUTPUT_HASH,
+                    readPhases=[2, 1], publishDeadlineMs=20000,
                     rollback='Restore the verified prior read-only binding and restart only the shared risk writer.')
     require(json.dumps(json.loads(raw), sort_keys=True) == json.dumps(expected, sort_keys=True)
             and digest(payload) == NEW_HASH, 'PLAN_OR_MODULE')
@@ -59,13 +64,53 @@ def policy(source, manifest):
     return m, m.config(manifest)
 
 
+def phase_reads(raw):
+    """Derive the overlay locally, only from the byte-pinned private source.
+
+    The four original tuple entries are two light reads, one heavy history
+    read, and a local loss latch. Retain the original expressions verbatim.
+    Drain both initial requests before retry/continuation. Never race a
+    timeout against a still-running request or publish a late snapshot.
+    """
+    require(digest(raw) == INPUT_HASH, 'WRITER_INPUT')
+    lines = raw.decode('utf-8').splitlines(keepends=True)
+    require(len(lines) == 169 and all(s.endswith('\r\n') for s in lines), 'WRITER_FORMAT')
+    names = lines[85].split('[', 1)[1].split(']', 1)[0].split(', ')
+    require(len(names) == 4 and all(re.fullmatch('[A-Za-z]+', n) for n in names), 'READ_NAMES')
+    prefix = ('    const riskReadStarted = performance.now();\r\n'
+              '    const checkReadAge = () => {\r\n'
+              '        if (performance.now() - riskReadStarted >= 20_000) throw new Error("RISK_READ_DEADLINE");\r\n'
+              '    };\r\n')
+    guard = '    checkReadAge();\r\n'
+    batch = ('    const [readA, readB, latch] = await Promise.allSettled([\r\n'
+             + lines[86] + lines[87] + lines[89] + lines[90])
+    for idx, key in ((0, 'readA'), (1, 'readB'), (3, 'latch')):
+        batch += f'    if ({key}.status === "rejected") throw {key}.reason;\r\n'
+        batch += f'    const {names[idx]} = {key}.value;\r\n'
+    batch += guard + f'    const {names[2]} = await {lines[88].strip().removesuffix(",")};\r\n'
+    out = (''.join(lines[:78]) + prefix + ''.join(lines[78:85]) + guard + batch
+           + ''.join(lines[91:148]) + guard + ''.join(lines[148:])).encode()
+    require(digest(out) == OUTPUT_HASH, 'WRITER_OUTPUT')
+    return out
+
+
 def binding(folder):
-    return (f'[Service]\nBindReadOnlyPaths={folder.as_posix()}/observation.ts:{MOUNT.as_posix()}\n'
-            f'ExecStartPre=/usr/bin/sha256sum --status --check {folder.as_posix()}/sha256sums\n').encode()
+    prefix = f'[Service]\nBindReadOnlyPaths={folder.as_posix()}/observation.ts:{MOUNT.as_posix()}\n'
+    if folder != PRIOR:
+        prefix += f'BindReadOnlyPaths={folder.as_posix()}/aggregate.ts:{AGGREGATE.as_posix()}\n'
+    return (prefix + f'ExecStartPre=/usr/bin/sha256sum --status --check {folder.as_posix()}/sha256sums\n').encode()
 
 
 def sums(folder, sha):
-    return f'{sha}  {folder.as_posix()}/observation.ts\n'.encode()
+    files = f'{sha}  {folder.as_posix()}/observation.ts\n'
+    if folder != PRIOR:
+        files += f'{OUTPUT_HASH}  {folder.as_posix()}/aggregate.ts\n'
+    return files.encode()
+
+
+def check_effective_aggregate(m, pid, changed):
+    path = Path('/proc')/pid/'root'/AGGREGATE.relative_to('/')
+    require(digest(m.trusted(path)) == (OUTPUT_HASH if changed else INPUT_HASH), 'EFFECTIVE_AGGREGATE')
 
 
 def directory(path):
@@ -76,6 +121,8 @@ def directory(path):
 
 def check_folder(m, folder, sha):
     directory(folder)
+    if folder != PRIOR:
+        require(digest(m.trusted(folder/'aggregate.ts')) == OUTPUT_HASH, 'AGGREGATE_DIGEST')
     require(digest(m.trusted(folder/'observation.ts')) == sha
             and m.trusted(folder/'sha256sums') == sums(folder, sha), 'OBSERVATION_DIGEST')
 
@@ -85,6 +132,7 @@ def snapshot(m, target):
     directory(STORE)
     check_folder(m, PRIOR, OLD_HASH)
     require(digest(binding(PRIOR)) == OLD_BIND, 'OLD_BINDING')
+    phase_reads(m.trusted(AGGREGATE))
     actual = m.trusted(BIND)
     require(actual in (binding(PRIOR), binding(target)), 'UNEXPECTED_BINDING')
     changed = actual == binding(target)
@@ -108,6 +156,7 @@ def snapshot(m, target):
             and st['NRestarts'] == '0', 'WRITER_STATE')
     mounted = Path('/proc')/st['MainPID']/'root'/MOUNT.relative_to('/')
     require(digest(m.trusted(mounted)) == (NEW_HASH if changed else OLD_HASH), 'EFFECTIVE_MODULE')
+    check_effective_aggregate(m, st['MainPID'], changed)
     return changed, st['MainPID']
 
 
@@ -140,8 +189,10 @@ def prepare(m, target, payload):
             stage = Path(temp)
             directory(stage)
             durable(stage/'observation.ts', payload)
+            durable(stage/'aggregate.ts', phase_reads(m.trusted(AGGREGATE)))
             durable(stage/'sha256sums', sums(target, NEW_HASH))
-            require(digest(m.trusted(stage/'observation.ts')) == NEW_HASH and
+            require(digest(m.trusted(stage/'aggregate.ts')) == OUTPUT_HASH and
+                    digest(m.trusted(stage/'observation.ts')) == NEW_HASH and
                     m.trusted(stage/'sha256sums') == sums(target, NEW_HASH), 'STAGING_DIGEST')
             stage.chmod(0o755)
             require(not os.path.lexists(target), 'TARGET_CHANGED')

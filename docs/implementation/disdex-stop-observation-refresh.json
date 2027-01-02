@@ -9,11 +9,18 @@
   "preserveStops": true,
   "preserveDailyLossLatch": true,
   "writerSha": "2737c30e1f6d014d24a2c6d025e7f91332bf7962",
-  "priorModule": "7c649afc3c0d54bbad7b4df068fc441d7a374df7526820706eca47071f800155",
+  "priorModule": "8511c844857d1ceb4c24bdb42f99671b2bc5b6652258018636b98eb4981a7f51",
   "module": "8511c844857d1ceb4c24bdb42f99671b2bc5b6652258018636b98eb4981a7f51",
-  "priorBinding": "c8c60e40bcf7ea3499ef7dd58232cf1933c2628aed5a15273b933d50efe9d86b",
+  "priorBinding": "10536ea256308257a9f0dc0f515e25a642e9c98716741475fa0d3c438c989280",
   "maxLocalDeferralRetries": 1,
   "maxQueueYieldMs": 3000,
   "maxLocalWaitMs": 5000,
-  "rollback": "Restore the verified prior read-only binding and restart only the shared risk writer."
+  "rollback": "Restore the verified prior read-only binding and restart only the shared risk writer.",
+  "aggregateInput": "1bc370b7601a1258c72e0117644985dd21052ed02db928f3749bcb20d30bb5bf",
+  "aggregateOutput": "bf1e2f4865f0f6159532e26478af265ad1f5106ffd594209c2db8d113bc1474b",
+  "readPhases": [
+    2,
+    1
+  ],
+  "publishDeadlineMs": 20000
 }
