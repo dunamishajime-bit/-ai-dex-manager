@@ -144,3 +144,41 @@ for (const [label, edit] of Object.entries({
 test("an unrelated PID cgroup cannot authorize the Q102 owner", () => {
  assert.equal(projectQ102(q102Fixture(),`0::/other.slice/unrelated.service`).unprotectedCount,1);
 });
+
+function completedQ102() {
+ const f = q102Fixture(), t = f.tick.tickStartedAt;
+ f.tick.status = "completed";
+ f.tick.reason = "QUALITY102_CAUSAL_V1_ENTRY_FILLED";
+ f.state.updatedAt = t + 650;
+ Object.assign(f.state.position, {entryTs:t+100});
+ Object.assign(f.state, {lastReconciledAt:t+350, pending:null});
+ Object.assign(f.orders[0], {status:"NEW", origQty:"4.25", executedQty:"0"});
+ f.state.position.residentStop.originalQuantity = 4.25;
+ return f;
+}
+test("Q102 verifies a newly filled position before the next hourly held tick", () => {
+ const result = projectQ102(completedQ102());
+ assert.equal(result.unprotectedCount, 0);
+ assert.equal(result.positions[0].strategy, "Q102");
+ assert.equal(result.positions[0].readBackStatus, "VERIFIED");
+});
+test("Q102 completed tick requires fresh entry evidence and exact independent STOP ownership", () => {
+ for(const change of [
+  (f:any)=>f.tick.status="held",
+  (f:any)=>f.tick.reason="QUALITY102_CAUSAL_V1_POSITION_HELD",
+  (f:any)=>f.state.pending={},
+  (f:any)=>delete f.state.position.entryTs,
+  (f:any)=>f.state.position.entryTs=f.tick.tickStartedAt-1,
+  (f:any)=>f.state.position.entryTs=f.tick.tickCompletedAt+1,
+  (f:any)=>f.state.lastReconciledAt=f.tick.tickStartedAt-1,
+  (f:any)=>f.state.updatedAt=f.tick.tickStartedAt-1,
+  (f:any)=>f.state.position.residentStop.lastReconciledAt=f.tick.tickStartedAt-1,
+  (f:any)=>f.orders[0].reduceOnly=false,
+  (f:any)=>f.orders[0].origQty="3.25",
+  (f:any)=>f.orders.push({...f.orders[0]}),
+  (f:any)=>f.tick.expectedSha="e".repeat(40)
+ ]){
+  const f=completedQ102(); change(f);
+  assert.equal(projectQ102(f).unprotectedCount,1,change.toString());
+ }
+});

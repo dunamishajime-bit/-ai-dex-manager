@@ -359,7 +359,7 @@ test("enqueue rejection cannot commit lastQueuedKey or terminal and retries afte
     const checkpoint = Object.values(failed.orders)[0];
     assert.equal(checkpoint.terminal, false);
     assert.equal(checkpoint.lastQueuedKey, undefined);
-    assert.equal(checkpoint.reason, "ORDER_READ_OR_QUEUE_FAILED");
+    assert.equal(checkpoint.reason, "FILL_QUEUE_FAILED");
     assert.equal(checkpoint.nextCheckAt, NOW + config.pollIntervalMs);
     await assert.rejects(readFile(config.spoolPath), { code: "ENOENT" });
     const early = await readThenRun(config, { now: () => clock, getOrder });
@@ -638,12 +638,33 @@ test("the cycle stops after the time budget and on a venue rate-limit response",
       enqueue: async () => undefined,
     });
     assert.equal(timed.queried, 1);
+    for (const [err, reason, count] of [
+      [Error("ASTER_GLOBAL_RATE_BUDGET_SATURATED:5042"), "LOCAL_RATE_BUDGET_DEFERRED", 1],
+      [Error("ASTER_GLOBAL_RATE_BUDGET_LOCK_TIMEOUT"), "LOCAL_RATE_BUDGET_DEFERRED", 1],
+      [Error("read unavailable"), "SIGNED_READ_FAILED", 2],
+    ] as const) {
+      let attempts = 0;
+      const saved = initialRecoveryState(config);
+      const result = await runRecoveryCycle(config, inputs(candidates.slice(0,2)), saved, {
+        now: () => NOW, getOrder: async () => { attempts++; throw err; }, persist: async () => {},
+      });
+      assert.equal(attempts, count);
+      assert.equal(result.errors, count);
+      assert.equal(result.queued, 0);
+      assert.equal(result.reasons[0], reason);
+      assert.ok(Object.values(saved.orders).every(row=>!row.terminal && row.reason === reason));
+    }
+    const exhausted = await runRecoveryCycle(config, inputs(candidates), initialRecoveryState(config),
+      {now:()=>NOW, getOrder:async()=>assert.fail("no time for a request"),persist:async()=>{}}, NOW-25_000);
+    assert.equal(exhausted.queried,0);
+    assert.ok(exhausted.reasons.includes("CYCLE_BUDGET_EXHAUSTED"));
     const state = initialRecoveryState(config);
     let requests = 0;
     const limited = await runRecoveryCycle(config, inputs(candidates), state, {
       now: () => NOW, getOrder: async () => { requests++; throw Object.assign(Error("offline rate limit"), { status: 429 }); },
       enqueue: async () => assert.fail("rate-limited response is not a fill"),
     });
+    assert.deepEqual(limited.reasons, ["VENUE_RATE_LIMIT_DEFERRED"]);
     assert.equal(requests, 1); assert.equal(limited.queried, 1); assert.equal(limited.errors, 1);
     assert.equal(Object.values(state.orders)[0].reason, "VENUE_RATE_LIMIT_DEFERRED");
     assert.equal(Object.values(state.orders)[0].terminal, false);

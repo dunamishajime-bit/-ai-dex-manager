@@ -4,6 +4,7 @@ import { execFile } from "node:child_process";
 import { lstat, mkdir, open, readFile, readdir, rename, rm } from "node:fs/promises";
 import { dirname, join, posix } from "node:path";
 import { promisify } from "node:util";
+import { classifyAsterRateBudgetFailure } from "./disdex-aster-rate-budget-policy";
 import { collectHypeRecoveryCandidates, collectV4RecoveryCandidates, buildRecoveredTradeFillEvent,
   cancelledEntryTradeWindow, triggeredStopTradeWindow, RECOVERY_TRADE_PAGE_LIMIT,
   type RecoveryFillResult, type RecoveryOrderCandidate, type RecoveryTradeWindow } from "./trade-fill-recovery";
@@ -332,7 +333,7 @@ async function reconcileRecoveryCandidate(candidate: RecoveryOrderCandidate,
   return { order, result };
 }
 
-export async function runRecoveryCycle(config: RecoveryConfig, inputs: RecoveryInputs, state: RecoveryState, deps: RecoveryDependencies) {
+export async function runRecoveryCycle(config: RecoveryConfig, inputs: RecoveryInputs, state: RecoveryState, deps: RecoveryDependencies, cycleStartedAt?: number) {
   const now = deps.now ?? Date.now;
   const startedAt = now();
   const persist = deps.persist ?? ((s: RecoveryState) => persistRecoveryState(config.statePath, s));
@@ -345,10 +346,15 @@ export async function runRecoveryCycle(config: RecoveryConfig, inputs: RecoveryI
     (!x.row || x.row.nextCheckAt <= startedAt || x.row.fingerprint !== x.fingerprint))
     .sort((a, b) => (a.row?.checkedAt ?? 0) - (b.row?.checkedAt ?? 0) || b.candidate.notBefore - a.candidate.notBefore);
   for (const item of prepared.slice(0, config.maxQueriesPerCycle)) {
-    if (now() - startedAt > 35_000) break;
+    if (now() - (cycleStartedAt ?? startedAt) >= 25_000) {
+      stats.reasons.push("CYCLE_BUDGET_EXHAUSTED");
+      if (!stats.queried) stats.errors += 1;
+      break;
+    }
     const { candidate, key, fingerprint } = item;
     const previous = state.orders[key];
     let row: OrderCheckpoint = { ...previous, checkedAt: now(), nextCheckAt: now() + config.pollIntervalMs, terminal: false, fingerprint };
+    let enqueueAttempted = false;
     stats.queried += 1;
     try {
       const { order, result } = await reconcileRecoveryCandidate(candidate, config.baselineAt, now, deps);
@@ -361,7 +367,12 @@ export async function runRecoveryCycle(config: RecoveryConfig, inputs: RecoveryI
         if (result.kind === "event") {
           const event = result.event as TradeFillNotificationEvent;
           const eventKey = tradeFillNotificationKey(event);
-          if (previous?.lastQueuedKey !== eventKey) { await enqueue(event); row.lastQueuedKey = eventKey; stats.queued += 1; }
+          if (previous?.lastQueuedKey !== eventKey) {
+            enqueueAttempted = true;
+            await enqueue(event);
+            row.lastQueuedKey = eventKey;
+            stats.queued += 1;
+          }
           else stats.skipped += 1;
         } else stats.skipped += 1;
       }
@@ -369,24 +380,27 @@ export async function runRecoveryCycle(config: RecoveryConfig, inputs: RecoveryI
       row.terminal = false;
       const e = error as {code?: unknown; status?: unknown};
       row.errors = (previous?.errors ?? 0) + 1;
-      row.reason = e.code === -2013 ? "ORDER_NOT_YET_VISIBLE" : "ORDER_READ_OR_QUEUE_FAILED";
-      if (e.code === -2013) stats.deferredNotVisible += 1;
+      const missingOrder = !enqueueAttempted && e?.code === -2013;
+      row.reason = enqueueAttempted ? "FILL_QUEUE_FAILED" : missingOrder ? "ORDER_NOT_YET_VISIBLE" : "SIGNED_READ_FAILED";
+      if (missingOrder) stats.deferredNotVisible += 1;
       row.nextCheckAt = now() + Math.min(300_000, config.pollIntervalMs * Math.max(1, row.errors));
       // STOP8 can close H48 before its scheduled exit, so its derived EXIT CID
       // may never be submitted. Keep it recoverable without polling archived
       // positions every few minutes. A journal-evidenced EXIT is always urgent;
       // a change of ownership evidence bypasses this backoff on the next cycle.
-      if (e.code === -2013 && candidate.runner === "HYPE" && candidate.action === "EXIT" &&
+      if (missingOrder && candidate.runner === "HYPE" && candidate.action === "EXIT" &&
         candidate.evidence.every(value => value === "HYPE_STOP8_INTENT")) {
         row.nextCheckAt = now() + Math.min(21_600_000, config.pollIntervalMs * 2 ** Math.min(10, row.errors - 1));
       }
+      if (!enqueueAttempted && (e?.status === 418 || e?.status === 429)) row.reason = "VENUE_RATE_LIMIT_DEFERRED";
+      else if (!enqueueAttempted && !missingOrder && classifyAsterRateBudgetFailure(error))
+        row.reason = "LOCAL_RATE_BUDGET_DEFERRED";
       stats.errors += 1; stats.reasons.push(row.reason);
-      if (e.status === 418 || e.status === 429) row.reason = "VENUE_RATE_LIMIT_DEFERRED";
     }
     state.orders[key] = row; state.updatedAt = now();
     requireValue(Object.keys(state.orders).length <= 50_000, "STATE_LIMIT");
     await persist(state);
-    if (row.reason === "VENUE_RATE_LIMIT_DEFERRED") break;
+    if (row.reason === "VENUE_RATE_LIMIT_DEFERRED" || row.reason === "LOCAL_RATE_BUDGET_DEFERRED") break;
   }
   stats.pendingCandidates = inputs.candidates.filter(c => {
     const { row, fingerprint } = recoveryCheckpoint(config, state, c);
