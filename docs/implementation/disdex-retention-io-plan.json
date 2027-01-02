@@ -1,0 +1,25 @@
+{
+  "schema": "disdex-retention-read-budget/v1",
+  "service": "disdex-vps-retention.service",
+  "file": "80-read-budget.conf",
+  "fileSha256": "16f392b0e16802f7353829ecf90f427c11884174bd4a58ee8962509d53596460",
+  "device": "/dev/vda",
+  "readBytesPerSecond": 8388608,
+  "serviceSha256": "e45dd9605a635bd296ef166fb42125a33194c82f9144019e1f5ec2706c239189",
+  "cleanupSha256": "a1355ed997f6df8bb8c4f6fded177ae75a34dcd8d9df58c7b05fa0ece0615e3f",
+  "existingDropInSha256": "d54f757509e4dccd7429140a6c85a2ec09107910069dd10bb435d9836fd1ae2d",
+  "timerSha256": "72d8eee6eea75dabc9d34709fdd5cf9b9c6a0a5548df3c7dd841c0ac8a97d831",
+  "timerOverrides": [
+    "7703d6ea2623933f32c67ef461e354dbef5b4a9964cddf6856070b47008835c4",
+    "4485f55f46e3a5e6b8845611b9d1d665b158631d8715b3036b0c692417ca9bf4"
+  ],
+  "requireInactive": true,
+  "requireRootDeviceMatch": true,
+  "verifyEffectiveReadLimit": true,
+  "ordersEnabled": false,
+  "restartRunners": false,
+  "startCleanup": false,
+  "changeTimer": false,
+  "changeDeletionPolicy": false,
+  "rollback": "remove-only-exact-added-drop-in"
+}
