@@ -13,6 +13,32 @@ SPEC.loader.exec_module(observation)
 
 
 class MixedRunnerObservationTests(unittest.TestCase):
+    def test_tick_written_during_process_scan_is_compared_to_the_read_clock(self):
+        started = 1_000_000
+        read_at = started + 180
+        sha, unit = "a" * 40, "v52-fixture"
+        tick = {"schema": "disdex-runner-tick/v1", "mainPid": 72,
+                "expectedSha": sha, "runtimeSha": sha, "serviceUnit": unit,
+                "status": "market-closed", "newOrdersAllowed": False}
+        for completed, expected in (
+            (started + 101, "CURRENT"), (read_at, "CURRENT"),
+            (read_at + 1, "TICK_TIME_FUTURE"),
+            (read_at - 900_001, "TICK_STALE"),
+        ):
+            with self.subTest(completed=completed), \
+                    patch.object(observation, "pinned_unit", return_value=(sha, unit, Path("."))), \
+                    patch.object(observation, "observe_process", return_value=({"mainPid": 72}, "group", None)), \
+                    patch.object(observation, "inspect_safely", return_value={"status": "CURRENT"}), \
+                    patch.object(observation, "in_unit", return_value=True), \
+                    patch.object(Path, "read_bytes", return_value=json.dumps(
+                        {**tick, "tickCompletedAt": completed}).encode()), \
+                    patch.object(observation.time, "time_ns", return_value=read_at * 1_000_000):
+                result = observation.observe_runner("V52", {"sha": sha}, started)
+                self.assertEqual(result["status"], expected)
+                self.assertEqual(result["tickObservedAt"], read_at)
+                self.assertEqual(result["processStatus"], "CURRENT")
+                self.assertFalse(result["runnerReportsNewOrdersAllowed"])
+
     def test_idle_unselected_route_requires_verified_flat_and_current_no_change(self):
         now = 1_000_000
         pin = {"sha": "a" * 40}
