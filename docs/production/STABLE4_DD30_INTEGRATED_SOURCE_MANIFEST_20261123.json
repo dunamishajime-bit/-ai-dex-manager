@@ -44,7 +44,7 @@
     "lib/v12-v4-venue-exit.ts": "016cf8356bbd08b53cf7ae1804db256e03daf711bb1b567f32c65da8ace219bd",
     "scripts/disdex_v12_v52_margin_guard_runtime.py": "606159e0ca28bacab5b221841fb1292ea69ba9dec7a9bfc5836f9fd25458296e",
     "scripts/disdex_v52_aster_only_legacy_engine.py": "df0adba284c1aa3af26e6f8e06e4349c3155326831902abd4e6a469b1937fe9c",
-    "scripts/disdex_v96_v52_margin_guard_runtime.py": "3396aa15a0ee9041dc1029d612124e8891fdaa09565e1703e4e2c176a40a5b43",
+    "scripts/disdex_v96_v52_margin_guard_runtime.py": "14cc7e7c6c21ad8d1d39792c0490e4b8e21aed741f1e417d488d6028a686972f",
     "scripts/ops/deploy/disdex_owner_approval.py": "51ec2f24f1b38f4b74c284628d05428f7a0528d3e867fbc90b1f8621e947c145",
     "scripts/ops/root/disdex-v4-resident-stop-crosscheck.py": "94299b5a073c0b25e08fda962f04a80d9672e6409445cd62d4fa6dd97c98f33f",
     "lib/aster-shared-nonce.ts": "28db324138dbdf1e5d7a680afe0abbe7e9b34f8e51ec2d1c623c58d0e8cc244a"
