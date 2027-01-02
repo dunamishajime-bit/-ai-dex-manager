@@ -29,7 +29,7 @@ OVERRIDE = SYSTEMD / (NOTIFIER + ".service.d/~~~~trade-fill-recovery.conf")
 # Verified boot freshness repair from PR #1153 and notification release from PR #1112.
 BOOT_CONTROLLER_SHA256 = "9e0fb8797c18b8120ce01b147926fbdbd122abc059e0a11fe59efe1591ba1a20"
 BASELINE = 1796910085814
-UPGRADE_FROM = "55d07df0fccb56cd3ac0ce31bc183a58f77bd4dd"
+UPGRADE_FROM = "00a332c5adb8cbaa4a55e2887e86f1316ddc6624"
 RETAINED_CONSUMER = "097cd598b9403c3ed4e497792fd81b60d2139e09"
 CONFIG = "config/trade-fill-recovery.production.json"
 LEGACY_RECOVERY_OVERRIDE_NAME = "20-current-v4.conf"
