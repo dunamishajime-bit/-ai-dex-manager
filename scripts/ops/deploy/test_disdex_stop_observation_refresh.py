@@ -1,4 +1,5 @@
 import json
+import subprocess
 from pathlib import Path
 import sys
 import types
@@ -32,6 +33,79 @@ class RefreshTests(unittest.TestCase):
             with self.subTest(key=key), self.assertRaises(ValueError):
                 task.config(json.dumps({**json.loads(RAW), key:value}).encode(), MODULE)
 
+    def test_no_partial_or_changed_aggregate_input(self):
+        with self.assertRaisesRegex(ValueError, 'WRITER_INPUT'):
+            task.phase_reads(b'wrong bytes')
+
+    def test_phased_io_order_deadline_and_errors_without_network(self):
+        # Synthetic source mirrors only the fixed layout, never private data.
+        lines = [''] * 169
+        lines[85:91] = ['    const [a, b, c, previous] = await Promise.all([',
+                        '        read(0),', '        read(1),', '        read(2),',
+                        '        read(3),', '    ]);']
+        lines[148] = '    return [a, b, c, previous];'
+        raw = ''.join(s+'\r\n' for s in lines).encode()
+        with patch.object(task, 'INPUT_HASH', task.digest(raw)), \
+                patch.object(task, 'OUTPUT_HASH', 'wrong'), \
+                self.assertRaisesRegex(ValueError, 'WRITER_OUTPUT'):
+            task.phase_reads(raw)
+        with patch.object(task, 'digest', side_effect=[task.INPUT_HASH, task.OUTPUT_HASH]):
+            fragment = task.phase_reads(raw).decode()
+        test = r"""
+const assert = require('node:assert/strict');
+async function run(read, performance) {
+""" + fragment + r"""
+}
+async function scenario(failed, slow) {
+  const started = [], completed = [];
+  let now = 0;
+  const read = async n => {
+    if (n === 2) assert.deepEqual([...completed].sort(), [0, 1, 3]);
+    started.push(n);
+    if (n === 1) await new Promise(resolve => setImmediate(resolve));
+    if (n === slow) now = 20000;
+    completed.push(n);
+    if (n === failed) throw Error("mock failure");
+    return n === 3 ? true : n;
+  };
+  const result = run(read, {now: () => now});
+  if (failed >= 0 || slow >= 0) {
+    await assert.rejects(result, failed >= 0 ? /mock failure/ : /RISK_READ_DEADLINE/);
+  } else {
+    assert.deepEqual(await result, [0, 1, 2, true]);
+  }
+  assert.deepEqual(started, failed === 2 || slow === 2 || (failed < 0 && slow < 0)
+                            ? [0, 1, 3, 2] : [0, 1, 3]);
+  assert.equal(completed.length, started.length);
+}
+(async () => {
+  await scenario(-1, -1);
+  for (const n of [0, 1, 2, 3]) await scenario(n, -1);
+  for (const n of [1, 2]) await scenario(-1, n);
+})().catch(error => { console.error(error); process.exitCode = 1; });
+"""
+        subprocess.run(['node', '-'], input=test, text=True, check=True, timeout=15)
+
+    def test_second_binding_and_rollback(self):
+        target = task.STORE/('refresh-'+HEAD)
+        old, new = task.binding(task.PRIOR), task.binding(target)
+        self.assertEqual(task.digest(old), task.OLD_BIND)
+        self.assertEqual(old.count(b'BindReadOnlyPaths='), 1)
+        self.assertEqual(new.count(b'BindReadOnlyPaths='), 2)
+        self.assertIn(b'/aggregate.ts:'+task.AGGREGATE.as_posix().encode()+b'\n', new)
+        self.assertEqual(task.sums(task.PRIOR, task.OLD_HASH).count(b'\n'), 1)
+        self.assertIn(task.OUTPUT_HASH.encode(), task.sums(target, task.NEW_HASH))
+
+    def test_changed_effective_file_rejected(self):
+        with self.assertRaisesRegex(ValueError, 'EFFECTIVE_AGGREGATE'):
+            task.check_effective_aggregate(Mock(trusted=Mock(return_value=b'wrong')), '42', True)
+
+    def test_aggregate_digest_and_time_budget_are_bound(self):
+        for field, val in [('aggregateInput', HEAD), ('aggregateOutput', HEAD),
+                           ('publishDeadlineMs', 25000), ('readPhases', [3])]:
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                task.config(json.dumps({**json.loads(RAW), field:val}).encode(), MODULE)
+
     def test_only_the_bound_writer_can_restart(self):
         m = Mock()
         m.trusted.return_value = task.binding(task.PRIOR)
@@ -51,6 +125,7 @@ class RefreshTests(unittest.TestCase):
         with patch.object(task.tempfile, 'TemporaryDirectory') as staging, \
                 patch.object(task.os.path, 'lexists', return_value=False), \
                 patch.object(task, 'directory'), patch.object(task.os, 'rename') as rename, \
+                patch.object(task, 'phase_reads', return_value=b'aggregate'), \
                 patch.object(task, 'durable', side_effect=[None, OSError('interrupted')]) as write:
             staging.return_value.__enter__.return_value = str(stage)
             with self.assertRaisesRegex(OSError, 'interrupted'):
