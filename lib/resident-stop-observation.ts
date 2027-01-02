@@ -173,8 +173,7 @@ export function q102ProofsFromIndependentEvidence(
     || tick?.schema !== "disdex-runner-tick/v1" || tick.runnerId !== state.strategyId
     || tick.runtimeSha !== sha || tick.expectedSha !== sha || tick.serviceUnit !== unit
     || tick.workingDirectory !== `/home/deploy/disdex-trading/releases/${sha}`
-    || (tick.mode != null && tick.mode !== "LIVE") || tick.status !== "held"
-    || tick.reason !== "QUALITY102_CAUSAL_V1_POSITION_HELD"
+    || (tick.mode != null && tick.mode !== "LIVE")
     || !Number.isSafeInteger(tick.mainPid) || tick.mainPid <= 0
     || !cgroup.split(/[:/\r\n]/).includes(unit)
     || !Number.isSafeInteger(begin) || !Number.isSafeInteger(completed)
@@ -184,6 +183,15 @@ export function q102ProofsFromIndependentEvidence(
 
   const position = state.position;
   const resident = position?.residentStop;
+  // The first hourly decision after entry reports completion. Bind that
+  // one transition to this tick, then require the same independent STOP,
+  // process, position and order proofs as for an established holding.
+  const heldTick = tick.status === "held" && tick.reason === "QUALITY102_CAUSAL_V1_POSITION_HELD";
+  const entryTick = tick.status === "completed" && tick.reason === "QUALITY102_CAUSAL_V1_ENTRY_FILLED"
+    && Number.isSafeInteger(position?.entryTs) && position.entryTs >= begin && position.entryTs <= completed
+    && Number.isSafeInteger(state.lastReconciledAt) && state.lastReconciledAt >= begin
+    && state.lastReconciledAt <= completed && state.updatedAt >= begin;
+  if (!heldTick && !entryTick) return [];
   const side = position?.side === 1 ? "LONG" : position?.side === -1 ? "SHORT" : undefined;
   const closeSide = side === "LONG" ? "SELL" : "BUY";
   const symbol = position?.symbol;

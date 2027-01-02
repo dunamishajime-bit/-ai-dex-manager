@@ -152,11 +152,17 @@ def classify_margin_risk(snapshot: dict, previous_stage: str = "HEALTHY") -> dic
     else:
         stage = "HEALTHY"
 
+    # Use the long interval only on a positively identified empty account.
+    # A healthy position still needs a signed check inside IDLE's 90 s limit.
+    flat = (type(snapshot.get("activeManagedPositionCount")) is int
+            and snapshot["activeManagedPositionCount"] == 0
+            and snapshot.get("activeManagedPositions") == []
+            and finite(snapshot.get("totalPositionInitialMarginUsd"), -1.0) == 0.0)
     return {
         **snapshot,
         "stage": stage,
         "ordersAllowed": stage == "HEALTHY",
-        "pollIntervalMs": HEALTHY_POLL_INTERVAL_MS if stage == "HEALTHY" else WARNING_POLL_INTERVAL_MS,
+        "pollIntervalMs": HEALTHY_POLL_INTERVAL_MS if stage == "HEALTHY" and flat else WARNING_POLL_INTERVAL_MS,
         "action": {
             "HEALTHY": "NONE",
             "WARNING": "BLOCK_NEW_ORDERS_AND_MONITOR_1M",
@@ -180,10 +186,22 @@ def self_test() -> None:
     healthy = classify_margin_risk({
         "maintenanceMarginRatioPct": 10.0,
         "minimumLiquidationBufferPct": 25.0,
+        "activeManagedPositionCount": 0,
+        "activeManagedPositions": [],
+        "totalPositionInitialMarginUsd": 0.0,
     })
     assert healthy["stage"] == "HEALTHY"
     assert healthy["pollIntervalMs"] == 300_000
     assert healthy["ordersAllowed"] is True
+    for exposure in ({"activeManagedPositionCount": 1, "activeManagedPositions": [{}]},
+                     {"activeManagedPositionCount": 0, "activeManagedPositions": [{}]},
+                     {"activeManagedPositionCount": 0, "activeManagedPositions": [], "totalPositionInitialMarginUsd": 1},
+                     {"activeManagedPositionCount": False, "activeManagedPositions": []}, {}):
+        occupied = classify_margin_risk({"maintenanceMarginRatioPct": 10.0,
+                                         "minimumLiquidationBufferPct": 25.0, **exposure})
+        assert occupied["stage"] == "HEALTHY" and occupied["ordersAllowed"] is True
+        assert occupied["pollIntervalMs"] == 60_000
+        assert occupied["thresholds"] == healthy["thresholds"] and occupied["action"] == "NONE"
 
     warning = classify_margin_risk({
         "maintenanceMarginRatioPct": 50.0,

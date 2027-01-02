@@ -5,6 +5,7 @@ import fcntl
 import json
 import os
 import signal
+import stat
 import time
 from pathlib import Path
 from typing import List
@@ -20,6 +21,32 @@ from disdex_v96_v52_margin_guard import (
 from disdex_v96_v52_margin_risk_policy import WARNING_POLL_INTERVAL_MS
 
 EMERGENCY_LOCK_WAIT_SECONDS = 25.0
+
+
+def exposure_may_have_changed(shared: Path) -> bool:
+    """Local hints only shorten a sleep. They never authorize an order or replace a signed observation."""
+    try:
+        for filename, key in (("pending-exposure.json", "entries"), ("resident-stop-observation.json", "positions")):
+            fd = os.open(shared / filename, os.O_RDONLY | getattr(os, "O_NONBLOCK", 0)
+                         | getattr(os, "O_NOFOLLOW", 0))
+            with os.fdopen(fd, "rb") as stream:
+                if not stat.S_ISREG(os.fstat(fd).st_mode):
+                    return True
+                raw = stream.read(2_000_001)
+            if len(raw) > 2_000_000:
+                return True
+            record = json.loads(raw)
+            rows = record[key]
+            if not isinstance(rows, list):
+                return True
+            if key == "entries":
+                if any(not isinstance(row, dict) or row.get("status") != "RELEASED" for row in rows):
+                    return True
+            elif rows or record.get("ok") is not True or record.get("orphanStops") != []:
+                return True
+        return False
+    except (KeyError, OSError, ValueError, TypeError, RecursionError):
+        return True
 
 
 class SerializedMarginGuard(MarginGuard):
@@ -188,10 +215,17 @@ class SerializedMarginGuard(MarginGuard):
 
         Returns True when a newly active local Kill Switch should interrupt a healthy wait.
         """
-        deadline = base.now_ms() + max(1_000, int(interval_ms))
+        started = base.now_ms()
+        deadline = started + max(1_000, int(interval_ms))
+        check_after = started + WARNING_POLL_INTERVAL_MS
         while not self.stop_requested and base.now_ms() < deadline:
             if interrupt_on_kill_switch and self._kill_switch_requests_flatten():
                 return True
+            if (interrupt_on_kill_switch and self.live and interval_ms > WARNING_POLL_INTERVAL_MS
+                    and base.now_ms() >= check_after):
+                if exposure_may_have_changed(self.state_root.parent):
+                    break
+                check_after = base.now_ms() + 5_000
             remaining_seconds = max(0.0, (deadline - base.now_ms()) / 1000.0)
             time.sleep(min(1.0, remaining_seconds))
         return False
@@ -231,10 +265,42 @@ class SerializedMarginGuard(MarginGuard):
 
 
 def self_test() -> None:
+    import tempfile
+    from unittest.mock import patch
+
     assert EMERGENCY_LOCK_WAIT_SECONDS < 30
     guard = object.__new__(SerializedMarginGuard)
     assert isinstance(guard, MarginGuard)
     assert hasattr(SerializedMarginGuard, "_wait_without_account_calls")
+    with tempfile.TemporaryDirectory() as folder:
+        shared = Path(folder)
+        pending = shared / "pending-exposure.json"
+        observed = shared / "resident-stop-observation.json"
+        guard.stop_requested, guard.live, guard.state_root = False, True, shared / "margin-risk"
+        assert exposure_may_have_changed(shared)
+        pending.write_text('{"entries":[{"status":"RELEASED"}]}')
+        observed.write_text('{"positions":[],"orphanStops":[],"ok":true}')
+        assert not exposure_may_have_changed(shared)
+
+        def elapsed(kill=False, interrupt=True):
+            clock = [0]
+            def advance(seconds):
+                clock[0] += int(seconds * 1000)
+            with patch.object(base, "now_ms", side_effect=lambda: clock[0]), patch.object(time, "sleep", side_effect=advance), \
+                 patch.object(guard, "_kill_switch_requests_flatten", return_value=kill):
+                result = guard._wait_without_account_calls(300_000, interrupt_on_kill_switch=interrupt)
+            return clock[0], result
+
+        assert elapsed() == (300_000, False)
+        assert elapsed(kill=True) == (0, True)
+        pending.write_text('{"entries":[{"status":"RESERVED"}]}')
+        assert elapsed() == (60_000, False)
+        pending.write_text('{"entries":[]}')
+        observed.write_text('{"positions":[{}],"orphanStops":[],"ok":true}')
+        assert elapsed() == (60_000, False)
+        assert elapsed(interrupt=False) == (300_000, False)
+        observed.write_text('invalid')
+        assert elapsed() == (60_000, False)
     print("V96/V52 serialized Margin Guard runtime self-test: PASS")
 
 

@@ -2,6 +2,7 @@ import { AsterV3Client } from "../../../lib/aster-v3-client";
 import { assertRecoveryReadOnlyRequest, readBoundedJson, validateRecoveryConfig, readRecoveryInputs, readRecoveryState, runRecoveryCycle } from "../../../lib/trade-fill-recovery-worker";
 
 async function main() {
+  const cycleStartedAt = Date.now();
   const args = process.argv.slice(2);
   const configIndex = args.indexOf("--config");
   if (configIndex < 0 || !args[configIndex + 1] || !args.includes("--once")) throw Error("FILL_RECOVERY_ARGUMENTS_REQUIRED");
@@ -32,7 +33,7 @@ async function main() {
   const result = await runRecoveryCycle(config, inputs, state, {
     getOrder: (symbol, cid) => client.getOrder(symbol, cid),
     getUserTrades: (symbol, window) => client.getUserTrades(symbol, window),
-  });
+  }, cycleStartedAt);
   console.log(JSON.stringify({ component: "trade-fill-recovery", status: result.errors ? "RETRY_PENDING" : "OK", ...result,
     checkedAt: new Date().toISOString(), ordersSent: 0, cancelsSent: 0, positionChangesSent: 0 }));
   // A signed GET can report that an order is not yet visible. The
